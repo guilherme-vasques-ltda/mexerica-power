@@ -145,6 +145,8 @@ const settle = () =>
 
 async function render(data: {
   desktop?: boolean
+  /** The cards this computer remembers as connected. */
+  places?: string[]
   filter?: string
   official?: OfficialMcpProvider[]
   connections?: CatalogConnection[]
@@ -167,6 +169,8 @@ async function render(data: {
   const { createRoot } = await import('react-dom/client')
   const container = dom.document.createElement('div')
 
+  if (data.places)
+    dom.localStorage.setItem('mexerica.catalog-places.v1:team', JSON.stringify(data.places))
   const slot = dom.document.createElement('aside')
 
   dom.document.body.append(slot, container)
@@ -817,6 +821,90 @@ test('Desktop counts what the list holds and keeps Outlook in one card', async (
   } finally {
     await view.unmount()
     known.atlasCatalogServices = read
+  }
+})
+
+test('connected apps keep their places until the accounts arrive, and say nothing before', async () => {
+  const read = known.atlasCatalogConnections
+  let arrive = () => {}
+
+  known.atlasCatalogConnections = () =>
+    new Promise((resolve) => {
+      arrive = () => resolve([account('hubspot', 'HubSpot'), account('whatsapp', 'WhatsApp')])
+    })
+  const view = await render({
+    desktop: true,
+    places: ['plugins-whatsapp', 'plugins-hubspot'],
+  })
+  const doc = view.dom.document
+  const row = () => doc.querySelector('[data-category="connected"]')
+  const places = () => [...(row()?.querySelectorAll('.catalog-card') ?? [])]
+
+  try {
+    assert.equal(places().length, 2)
+    assert.ok(places().every((place) => place.hasAttribute('data-skeleton')))
+    assert.ok(places().every((place) => place.getAttribute('aria-hidden') === 'true'))
+    assert.equal(row()?.getAttribute('aria-busy'), 'true')
+    assert.ok(!row()?.textContent?.includes('HubSpot'), 'a blank place names no service')
+    assert.equal(doc.querySelectorAll('.catalog-hub-page .text-success').length, 0)
+    assert.equal(doc.querySelector('button[aria-label^="Open HubSpot"]'), null)
+
+    await act(async () => arrive())
+    await settle()
+    assert.deepEqual(
+      places().map((place) => place.getAttribute('aria-label')),
+      ['Open WhatsApp · Mexerica Plugins', 'Open HubSpot · Mexerica Plugins'],
+    )
+    assert.equal(row()?.getAttribute('aria-busy'), 'false')
+  } finally {
+    known.atlasCatalogConnections = read
+    await view.unmount()
+  }
+})
+
+test('a service that is no longer connected loses its place when the accounts arrive', async () => {
+  const view = await render({
+    desktop: true,
+    places: ['plugins-hubspot'],
+    connections: [account('whatsapp', 'WhatsApp')],
+  })
+  const row = view.dom.document.querySelector('[data-category="connected"]')
+
+  assert.equal(row?.querySelectorAll('.catalog-card').length, 1)
+  assert.ok(row?.textContent?.includes('WhatsApp'))
+  assert.ok(view.dom.document.querySelector('button[aria-label^="Open HubSpot"]'))
+  const saved = view.dom.localStorage.getItem('mexerica.catalog-places.v1:team')
+
+  assert.deepEqual(JSON.parse(saved ?? ''), ['plugins-whatsapp'])
+  assert.ok(!saved?.includes('Conta de teste'), 'no account name is kept')
+  await view.unmount()
+})
+
+test('accounts that could not be read leave no blank place and do not change what is kept', async () => {
+  const read = known.atlasCatalogConnections
+
+  known.atlasCatalogConnections = async () => {
+    throw new Error('refused')
+  }
+  const view = await render({ desktop: true, places: ['plugins-hubspot'] })
+
+  try {
+    for (let i = 0; i < 100 && !view.text().includes('could not be checked'); i += 1) await settle()
+    assert.ok(view.text().includes('Your connected accounts could not be checked right now.'))
+    const doc = view.dom.document
+
+    assert.equal(doc.querySelector('[data-category="connected"] [data-skeleton]'), null)
+    assert.ok(
+      doc.querySelector('button[aria-label^="Open HubSpot"]'),
+      'the service is within reach',
+    )
+    assert.equal(
+      view.dom.localStorage.getItem('mexerica.catalog-places.v1:team'),
+      JSON.stringify(['plugins-hubspot']),
+    )
+  } finally {
+    known.atlasCatalogConnections = read
+    await view.unmount()
   }
 })
 

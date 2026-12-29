@@ -1,8 +1,9 @@
 import clsx from 'clsx'
-import { useContext, useLayoutEffect, useRef } from 'react'
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { CategorySlot } from '../catalog-hub/category-slot'
 import { scrollParent } from '../virtual-rows/useVirtualRows'
+import { readConnectedPlaces, saveConnectedPlaces } from './catalog-index-store'
 import { catalogOverview, distinguishRoutes } from './catalog-overview'
 import { CatalogToolbar } from './CatalogToolbar'
 import { useHeaderHeight } from './use-header-height'
@@ -116,6 +117,8 @@ export function ConnectorBrowse({
     return cards.length > 0 ? [{ id, title, cards }] : []
   })
   const results = desktop ? distinguishRoutes(grouped) : grouped
+  const places = useMemo(() => readConnectedPlaces(grid.teamId), [grid.teamId])
+  const every = grid.origin === 'all'
   const overview =
     desktop && !query && !current && grid.view === 'all' && !grid.list
       ? catalogOverview(
@@ -123,8 +126,15 @@ export function ConnectorBrowse({
           total('connected'),
           () => grid.setView('connected'),
           grid.sort,
+          grid.arriving && every ? places : [],
         )
       : null
+  const top =
+    overview && every && grid.allRead ? overview.apps.map(({ key }) => key).join('|') : null
+
+  useEffect(() => {
+    if (top !== null) saveConnectedPlaces(grid.teamId, top ? top.split('|') : [])
+  }, [grid.teamId, top])
   const blocks = overview?.blocks ?? results
   const unread = grid.view !== 'all' && !grid.accountsKnown
   const notices = [
@@ -195,7 +205,7 @@ export function ConnectorBrowse({
         <div className="min-w-0 flex-1 space-y-6" data-layout={grid.list ? 'list' : 'grid'}>
           <CatalogNotice texts={notices} retry={grid.recheck} />
           {overview && overview.apps.length > 0 && (
-            <section data-category="connected">
+            <section data-category="connected" aria-busy={grid.arriving}>
               <Title title={t('Connected apps')} action={overview.action} />
               <div className="catalog-connected">{overview.apps.map(({ node }) => node)}</div>
             </section>

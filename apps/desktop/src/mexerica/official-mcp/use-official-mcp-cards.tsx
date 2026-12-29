@@ -60,6 +60,7 @@ export function useOfficialMcpCards(
 
   return {
     teamId,
+    read: list,
     providers,
     /** The list could not be read now: what is missing is unknown, never "not offered". */
     failed: list.isError,

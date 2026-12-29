@@ -2583,35 +2583,6 @@ html.light .window-below-top-bar .workspace-desk {
   outline-offset: -1px;
 }
 
-/* Connector rows: an overflowing description slides to its end on hover or keyboard focus, then
-   back (see OverflowMarquee). Reduced motion wraps it to two lines instead of moving it. */
-@keyframes connector-marquee {
-  0%,
-  15% {
-    text-indent: 0;
-  }
-  50%,
-  65% {
-    text-indent: var(--marquee-shift);
-  }
-  100% {
-    text-indent: 0;
-  }
-}
-
-.group:hover .connector-marquee,
-.group:has(:focus-visible) .connector-marquee {
-  animation: connector-marquee var(--marquee-duration) ease-in-out 200ms 1;
-  text-overflow: clip;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .group:hover .connector-marquee,
-  .group:has(:focus-visible) .connector-marquee {
-    animation: none;
-  }
-}
-
 /* Temporary Bot work enters and leaves over the preserved conversation. */
 .t-bot-task-mode {
   transform: translateX(100%);

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 
 import { useTeamRole } from '../../hooks/useTeamRole'
+import { usePersonalCredentialsQuery } from '../../lib/query/account'
 import { searchTerms } from '../../views/cloud/connector-suggestions'
 import { hiddenNatives, useNativeNotReady } from '../native-readiness'
 import { useAgendasCard } from '../agendas/use-agendas-card'
@@ -60,6 +61,7 @@ export function useCatalogData({
   filter,
   catalog,
   rows,
+  loading = false,
   showSetup = SHOW_SETUP_SERVICES,
 }: {
   teamId: string
@@ -67,6 +69,8 @@ export function useCatalogData({
   catalog: readonly CatalogCategory[]
   /** The native connections. */
   rows: readonly IntegrationPlatformRow[]
+  /** Those connections are still being read. */
+  loading?: boolean
   /** Lists what still needs setup on the server; off by default. */
   showSetup?: boolean
 }) {
@@ -173,6 +177,9 @@ export function useCatalogData({
     ? cards.filter((card) => !startable.includes(card)).map(({ id }) => id)
     : []
   const tabs = useCardView({ connections, team, services, order })
+  const credentials = usePersonalCredentialsQuery()
+  const cardReads = [official, agendas, otto, todoist, boxAccounts].map(({ read }) => read)
+  const reads = [capabilities, credentials, ...accountReads, ...cardReads]
 
   return {
     capabilities,
@@ -208,6 +215,10 @@ export function useCatalogData({
       accountsKnown:
         capabilities.data !== undefined && accountReads.every(({ data }) => data !== undefined),
       accountsFailed: accountReads.some(unreadable),
+      /** Accounts of any origin are still on their way. */
+      arriving: loading || reads.some(({ isLoading }) => isLoading),
+      /** Every origin answered, so the connected cards are all of them. */
+      allRead: !loading && reads.every(({ data }) => data !== undefined),
       logoOf,
       services,
       pending,
