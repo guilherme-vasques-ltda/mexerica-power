@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { RESTART_IDLE_PROBE } from '../../../shared/mexerica/restart-activity'
+import { reportFrontendError } from '../../lib/frontendErrorReporter'
 import { coverOpen } from '../legal-consent/consentCover'
 
 import { loadNews, VERSIONS } from './news'
@@ -12,6 +13,10 @@ import type { NewsPage } from './news'
 
 /** Lets the window finish opening, with what a Bot is doing and any question it has. */
 const SETTLE_MS = 3000
+
+/** The news is inside the app, so this is a broken build; no window opens without it. */
+const notLoaded = (err: unknown) =>
+  reportFrontendError({ source: 'window-error', phase: 'whats_new_load_failed', message: String(err) })
 
 /** The page answers as it does before an update's restart: nothing written, running or open. */
 const nothingGoingOn = () =>
@@ -41,7 +46,7 @@ export function WhatsNewHost({ userId }: { userId: string }) {
     const openAll = () =>
       void loadNews(VERSIONS)
         .then((news) => show(news, true))
-        .catch(() => undefined)
+        .catch(notLoaded)
 
     window.addEventListener(OPEN_WHATS_NEW, openAll)
 
@@ -59,7 +64,7 @@ export function WhatsNewHost({ userId }: { userId: string }) {
           .then((news) => {
             if (live && nothingGoingOn()) show(news, false)
           })
-          .catch(() => undefined)
+          .catch(notLoaded)
       }, SETTLE_MS)
     }
 
