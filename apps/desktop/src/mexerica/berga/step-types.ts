@@ -45,6 +45,8 @@ export type BergaUntil = {
 }
 
 export type BergaStep = {
+  index?: number
+  blockedBy?: number[]
   sessionId?: string
   botId: string
   title: string

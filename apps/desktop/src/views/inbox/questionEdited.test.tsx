@@ -302,6 +302,22 @@ test('the words of a form stay with their question, and a pick beside them goes'
   assert.deepEqual(sent, [{ text: 'Pomar in spring', revision: 3 }])
 })
 
+test('a changed question warns about typed words even after leaving the field', async () => {
+  for (const surface of Object.values(surfaces)) {
+    await show(null)
+    stored = ask()
+    await show(surface(stored))
+    await tap('Other…')
+    await type('Pomar')
+    await act(async () => fields()[0]!.blur())
+    await show(surface(ask({ question: 'Which site?', revision: 1 })))
+    assert.deepEqual(words(), ['Pomar'])
+    assert.deepEqual(told(), [CHANGED, CHANGED])
+    await pressReturn()
+    assert.deepEqual(sent, [])
+  }
+})
+
 test('a card where nothing was picked, typed or under way changes without a word', async () => {
   for (const surface of Object.values(surfaces))
     for (const multiSelect of [true, false]) {

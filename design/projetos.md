@@ -70,6 +70,14 @@ A origem da cópia fica guardada à parte do título. Ao criar a cópia, o servi
 
 A Wiki abre a decisão exata pelo link do cartão no Berga. Mostra texto, informações da revisão e condições em linhas curtas. O histórico começa recolhido. Restaurar uma versão abre a mesma prévia por condição, com nova confirmação. A comparação quebra em tela estreita e o foco segue os controles na ordem em que aparecem.
 
+### Conferir o prazo em dois entregáveis
+
+Na Wiki ou no cartão do Berga, **Conferir entregáveis** aparece na decisão publicada em vigor com dia, hora e fuso. Uma prévia não muda o prazo. Confirmar uma alteração ou restaurar uma versão exige escolher os entregáveis novamente. O dono escolhe dois rascunhos salvos no projeto. A seleção mostra a linha exata com o prazo vigente para incluir nos dois entregáveis. Nunca exiba uma data de exemplo no lugar do combinado real. A conferência mostra o prazo escolhido, as versões das entregas, o trecho declarado e a hora da última leitura. A pessoa abre cada entrega pelo título. O estado aparece em texto. Uma fonte ausente fica sem título e com o estado **Não verificado**. Os controles se acomodam em uma coluna em janelas estreitas. Desativar encerra a conferência e preserva a decisão e os entregáveis.
+
+### Rascunhos de fluxos
+
+Em servidor compatível, **Fluxos de trabalho** tem pesquisa por nome, revisão e sequência de etapas em texto. O editor mostra a ordem com números, campos e botões com nome acessível para mover. A prévia abaixo do editor compara os títulos e as instruções anteriores com os novos, inclusive quando apenas o texto mudou. Ela diz que nada é executado. **Salvar rascunho** mantém o fluxo desligado. **Duplicar** pede uma conversa própria, sem aproveitar a conexão do original. **Iniciar execução** oferece entrada opcional para reutilizar a sequência sem alterar suas etapas.
+
 ## Wiki do projeto
 
 - No computador, **Wiki** também fica nos projetos compartilhados. Filtre só notas e decisões ativas. **Citada por** conta o conjunto visível inteiro e mostra quatro itens antes de **Mostrar tudo**. **Para conferir** aponta versões alteradas. A confirmação preserva o autor, o texto e a ordem da nota.

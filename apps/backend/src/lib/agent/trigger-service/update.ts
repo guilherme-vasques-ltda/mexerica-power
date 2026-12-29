@@ -218,6 +218,25 @@ export async function updateTrigger(
     JSON.stringify(patch.stopPoints) !== JSON.stringify(trigger.stopPoints ?? [])
   const itemJobsChanged =
     patch.itemJobs !== undefined && patch.itemJobs !== (trigger.itemJobs ?? false)
+  const reserveChanged =
+    patch.reserve !== undefined &&
+    JSON.stringify(trigger.reserve ?? null) !== JSON.stringify(patch.reserve)
+
+  if (
+    reserveChanged &&
+    (trigger.triggerType !== 'cron' ||
+      actorId !== trigger.userId ||
+      (typeof actor !== 'string' && actor.agentCaller))
+  )
+    throw new AppError(403, 'forbidden', 'Only the owner may defer a schedule')
+  if (reserveChanged && patch.reserve && trigger.personalReads)
+    throw new AppError(409, 'invalid_request', 'This private schedule uses a different balance')
+  if (
+    reserveChanged &&
+    patch.reserve &&
+    ((patch.itemJobs ?? trigger.itemJobs) || nextPrecheck || nextGate?.kind === 'exec')
+  )
+    throw new AppError(409, 'invalid_request', 'This schedule cannot wait for a balance reset')
   const notifyModeChanged =
     patch.notifyMode !== undefined && patch.notifyMode !== (trigger.notifyMode ?? 'always')
   const substantiveChanged =
@@ -231,6 +250,7 @@ export async function updateTrigger(
     itemJobsChanged ||
     quoteChanged ||
     notifyModeChanged ||
+    reserveChanged ||
     filtersChanged ||
     webhookAuthModeChanged ||
     webhookSigningSecretChanged ||
@@ -288,6 +308,7 @@ export async function updateTrigger(
       ...(stopPointsChanged && patch.stopPoints?.length ? { stopPoints: patch.stopPoints } : {}),
       ...(itemJobsChanged && patch.itemJobs ? { itemJobs: true } : {}),
       ...(quoteChanged && requireQuote ? { requireQuote: true } : {}),
+      ...(reserveChanged ? { reserve: patch.reserve } : {}),
       ...(notifyModeChanged ? { notifyMode: patch.notifyMode } : {}),
       ...(filtersChanged && nextFilters?.length ? { payloadFilters: nextFilters } : {}),
       ...(webhookAuthModeChanged && nextWebhookAuthMode
@@ -325,6 +346,15 @@ export async function updateTrigger(
     const update: UpdateFilter<AgentTrigger> = { $set }
     const $unset: Record<string, true> = {}
 
+    if (trigger.reserveWait) {
+      $unset.reserveWait = true
+      delete updated.reserveWait
+      updated.reserveOutcome = {
+        status: 'cancelled',
+        slot: trigger.reserveWait.slot,
+      }
+      $set.reserveOutcome = updated.reserveOutcome
+    }
     // A missed-run marker belongs to the schedule it was raised for.
     if (scheduleChanged) $unset.missedRunAt = true
     // The reason it was paused for, which its owner has now acted on.

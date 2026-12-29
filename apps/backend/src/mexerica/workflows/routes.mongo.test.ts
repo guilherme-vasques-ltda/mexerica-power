@@ -215,7 +215,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
     const list = await call('GET', `/${projectA}/workflows`)
 
     expect(list.status).toBe(200)
-    expect(await list.json()).toEqual({ workflows: [], runs: [] })
+    expect(await list.json()).toEqual({ workflows: [], runs: [], library: 1, canEdit: true })
   })
 
   test('advertises the confirmation template and capability only when enabled', async () => {
@@ -272,6 +272,69 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
     } finally {
       config.mexericaWorkflowConfirmations = previous
     }
+  })
+
+  test('reuses a version with new inputs and protects existing runs when a draft changes', async () => {
+    const { call, as } = await harness()
+    const base = `/${projectA}/workflows`
+    const created = await call('POST', base, createBody({ enabled: false }))
+
+    expect(created.status).toBe(201)
+    const draft = (await created.json()) as { id: string; revision: number; enabled: boolean }
+    const path = `${base}/${draft.id}`
+
+    expect(draft.enabled).toBe(false)
+    expect((await call('POST', `${path}/runs`, { input: 'October' })).status).toBe(409)
+    expect(await workflowRuns().countDocuments({ teamId: teamA })).toBe(0)
+
+    const enabled = await call('PATCH', path, { enabled: true })
+    const active = (await enabled.json()) as { revision: number }
+    const inputs = ['October', 'November']
+
+    for (const input of inputs) {
+      expect((await call('POST', `${path}/runs`, { input })).status).toBe(201)
+    }
+
+    const edit = {
+      revision: active.revision,
+      name: 'Updated',
+      stages: [{ ...stage, title: 'Check totals' }],
+    }
+
+    as(BIA, 'ADMINISTRATOR')
+    expect((await call('PATCH', path, edit)).status).toBe(403)
+    as(ANA)
+    const changed = await call('PATCH', path, edit)
+
+    expect(changed.status).toBe(200)
+    expect(await changed.json()).toMatchObject({ enabled: false, revision: active.revision + 1 })
+    expect((await call('PATCH', path, edit)).status).toBe(409)
+    for (const patch of [{ enabled: true }, { enabled: true, expectedRevision: active.revision }]) {
+      expect((await call('PATCH', path, patch)).status).toBe(409)
+      expect((await call('POST', `${path}/runs`, {})).status).toBe(409)
+    }
+    expect(
+      (await call('PATCH', path, { enabled: true, expectedRevision: active.revision + 1 })).status,
+    ).toBe(200)
+    for (const stale of [{}, { expectedRevision: active.revision }]) {
+      expect((await call('POST', `${path}/runs`, stale)).status).toBe(409)
+    }
+    expect((await call('POST', `${path}/runs`, { expectedRevision: 0 })).status).toBe(400)
+    const runs = await workflowRuns().find({ teamId: teamA }).toArray()
+
+    expect(
+      runs.map(({ input }) => input).toSorted((a, b) => (a ?? '').localeCompare(b ?? '')),
+    ).toEqual(['November', 'October'])
+    expect(runs.every((run) => run.workflowRevision === active.revision)).toBe(true)
+    expect(runs.every((run) => run.definitionSnapshot.stages[0]?.title === stage.title)).toBe(true)
+    const expectedRevision = active.revision + 2
+    const fresh = await call('POST', `${path}/runs`, { expectedRevision, input: 'December' })
+
+    expect(fresh.status).toBe(201)
+    expect(await workflowRuns().findOne({ teamId: teamA, input: 'December' })).toMatchObject({
+      workflowRevision: expectedRevision,
+      definitionSnapshot: { stages: [{ title: 'Check totals' }] },
+    })
   })
 
   test('a viewer cannot create, start or decide; an editor can', async () => {
