@@ -132,3 +132,7 @@ Em **Tirar dúvida sobre o trecho**, a consulta acompanha a conversa e a versão
 A seleção de uma mensagem oferece **Wiki** no computador com servidor compatível. A prévia mostra destino e público. Um trecho da equipe vira cópia privada no Drive antes de uma publicação separada.
 
 Na seleção da Wiki, confira os destinos a cada 15 segundos com a janela ativa e ao voltar. Se o destino perder acesso, retire a prévia e peça uma nova seleção. Nunca troque o destino automaticamente nem renove a autorização da cópia em andamento.
+
+## Voltar à última mensagem no Desktop
+
+Em grupos e conversas com Agentes, ao subir no histórico, o botão de seta para baixo aparece centralizado acima do campo de mensagem e da faixa de resposta. O contador inclui as mensagens visíveis que chegaram desde a subida. Ao voltar ao fim, o botão desaparece e a conversa acompanha as próximas mensagens. Durante a composição de texto, Escape dispensa os candidatos do teclado e mantém a edição ou o diálogo aberto.

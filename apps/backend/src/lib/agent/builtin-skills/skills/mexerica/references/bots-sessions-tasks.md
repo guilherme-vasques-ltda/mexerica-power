@@ -178,6 +178,8 @@ For a built-in provider, both the server and the connected Desktop must support 
 
 ## Group Chats & Adding People
 
+**Reading earlier messages on Desktop.** In a group or Agent conversation, scroll up to read earlier messages. The down arrow counts new messages while you read. Select it to return to the latest message and follow new replies. When editing a message with an input method, use Escape to dismiss its suggestions. Press Escape again to cancel editing.
+
 In a group, you can see when an Agent is working on a reply to that group even if someone else owns it. This indicator never shares the Agent's private messages, tools or work in other chats. It stops while the Agent waits for an answer or approval. An older server may show the indicator only to people who can open the Agent's own conversation.
 
 - **Agent groups:** combine multiple people and Agents in one channel. Everyone in the group sees each message, and each Agent decides whether to reply. Supports targeted **Reply**, `@mentions`, group photo, and external Agents (private groups only, text-only when addressed).
