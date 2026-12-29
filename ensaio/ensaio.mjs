@@ -282,7 +282,8 @@ if (SERVIDOR) await step('8. com conta: Conectores, Bot trabalhando, rascunho e 
   if (mac && process.env.CHAVEIRO) {
     const tmp = join(out, '..', 'app-novo'); mkdirSync(tmp, { recursive: true }); execFileSync('ditto', ['-x', '-k', join(out, '0.185.1', 'Mexerica-0.185.1-arm64.zip'), tmp])
     const marca = (a) => 'cdhash:' + /^CDHash=(\w+)$/m.exec(execFileSync('sh', ['-c', 'codesign -dvvv "$1" 2>&1', 'sh', a], { encoding: 'utf8' }))[1]
-    execFileSync('security', ['set-generic-password-partition-list', '-s', 'computer.mexerica.desktop.session', '-S', ['apple-tool:', 'apple:', marca(appDir), marca(join(tmp, 'Mexerica.app'))].join(','), '-k', 'ensaio', process.env.CHAVEIRO], { stdio: ['ignore', 'ignore', 'pipe'] })
+    for (const servico of ['computer.mexerica.desktop.session', 'Mexerica Safe Storage'])
+      execFileSync('security', ['set-generic-password-partition-list', '-s', servico, '-S', ['apple-tool:', 'apple:', marca(appDir), marca(join(tmp, 'Mexerica.app'))].join(','), '-k', 'ensaio', process.env.CHAVEIRO], { stdio: ['ignore', 'ignore', 'pipe'] })
     say('  ok: chaveiro de teste aceita as duas versões')
     rmSync(tmp, { recursive: true, force: true })
   }
