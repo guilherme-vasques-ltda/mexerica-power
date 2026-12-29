@@ -7,13 +7,13 @@ struct VoiceRequestsControl: View {
     @State private var open = false
 
     var body: some View {
-        if chat.isOwner, !chat.readOnly,
-           VoiceOffer.shared.capabilities(for: auth.token, consent: auth.aiConsentAccepted)?.relay?.requests == 1 {
+        if chat.isOwner, !chat.readOnly, let token = auth.token,
+           VoiceOffer.shared.capabilities(for: token, consent: auth.aiConsentAccepted)?.relay?.requests == 1 {
             Button("Requests from the call") { open = true }
                 .font(Theme.Text.label)
                 .frame(minHeight: 44)
                 .sheet(isPresented: $open) {
-                    VoiceRequestsView(token: auth.token, sessionId: chat.sessionId, teamId: chat.teamId)
+                    VoiceRequestsView(token: token, sessionId: chat.sessionId, teamId: chat.teamId)
                         .id(chat.sessionId)
                 }
         }
