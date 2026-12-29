@@ -23,6 +23,8 @@ const INPUT_MAX = 2000
 const FLAG_VALUES = [
   { of: /\b(?:mysql|mariadb)/u, value: /(\s-p)(?:'[^']*'|"[^"]*"|[^\s'";|&]+)/gu },
   { of: /\bsshpass\b/u, value: /(\s-p\s?)(?:'[^']*'|"[^"]*"|[^\s'";|&]+)/gu },
+  { of: /\bcurl\b/u, value: /(\s(?:-u|--user|--proxy-user)[\s=]?'[^:']+:)[^']+/gu },
+  { of: /\bcurl\b/u, value: /(\s(?:-u|--user|--proxy-user)[\s=]?"[^:"]+:)[^"]+/gu },
   { of: /\bcurl\b/u, value: /(\s(?:-u|--user|--proxy-user)[\s=]?['"]?[^\s:'"]+:)[^\s'"]+/gu },
 ]
 
