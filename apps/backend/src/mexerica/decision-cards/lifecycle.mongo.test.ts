@@ -634,6 +634,10 @@ test('a value given beside a flag is masked, and the rest of the command stays',
   expect(await shown(`sshpass -p ${value} ssh host`)).toBe('sshpass -p [REDACTED] ssh host')
   for (const flag of ['-u ', '--user ', '--user=', "-u '"])
     expect(await shown(`curl -s ${flag}ana:${value} https://a.example`)).not.toContain(value)
+  for (const quote of ["'", '"'])
+    expect(await shown(`curl -u ${quote}ana:${value} two${quote} https://a.example`)).toBe(
+      `curl -u ${quote}ana:[REDACTED]${quote} https://a.example`,
+    )
   expect(await shown('mkdir -p build && curl https://a.example:8080')).toBe(
     'mkdir -p build && curl https://a.example:8080',
   )

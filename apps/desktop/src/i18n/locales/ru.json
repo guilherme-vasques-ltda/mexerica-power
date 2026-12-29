@@ -3835,7 +3835,7 @@
   "Disk almost full: {free} GB free": "Диск почти заполнен: {free} ГБ свободно",
   "Disk full. Free up space and try again.": "Диск заполнен. Освободите место и попробуйте ещё раз.",
   "Disk {percent}%": "Диск {percent}%",
-  "Dismiss": "Уволить",
+  "Dismiss": "Скрыть",
   "Dismiss 1 matching question?": "Отклонить 1 соответствующий вопрос?",
   "Dismiss 1 question?": "Закрыть 1 вопрос?",
   "Dismiss Slack promo": "Скрыть баннер Slack",
