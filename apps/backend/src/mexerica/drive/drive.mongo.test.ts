@@ -39,6 +39,7 @@ import { DEFAULT_FOLDERS } from './default-folders'
 import { createBotDocument, editBotDocument, listBotDocuments, readBotDocument } from './service'
 import { documents, sweepStagedDocuments } from './storage'
 import { internalBot, internalChannel } from './turn-audience'
+import { wikiSuggestions } from './wiki-suggestions'
 
 import type {
   DriveAction,
@@ -211,6 +212,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
       s3: false,
       // This suite keeps revisions on the server's disk, as a self-hosted server may ask to.
       driveServerDisk: true,
+      wikiSuggestions: true,
     }
     ctx = storageContext()
   })
@@ -219,6 +221,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     config.mexericaBotStorage = original
     const scope = { teamId: { $in: [team, otherTeam] } }
 
+    await wikiSuggestions().deleteMany(scope)
     await documents().deleteMany(scope)
     await agentConversations().deleteMany(scope)
     await storageFiles().deleteMany(scope)
@@ -234,6 +237,103 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     await users().deleteMany({ _id: { $in: people.map((user) => new ObjectId(user)) } })
     await closeDb()
     await rm(root, { recursive: true, force: true })
+  })
+
+  const suggestions = `${base}/drive/wiki-suggestions`
+  const suggest = (draft: { id: string; title: string; text: string }) =>
+    json(call(viewer, suggestions, 'POST', draft))
+  const suggestionDraft = () => ({
+    id: crypto.randomUUID(),
+    title: 'Check the delivery calendar',
+    text: 'Before giving a delivery date, check local holidays.',
+  })
+  const decideTip = (user: string, tip: string, change: unknown) =>
+    call(user, `${suggestions}/${tip}`, 'POST', change)
+  const queue = (user: string, path = suggestions) =>
+    json<{
+      items: { id: string; title: string; text: string; mine: boolean; canReview: boolean }[]
+    }>(call(user, path))
+
+  test('only the author and current Wiki editors see an eligible suggestion', async () => {
+    const draft = suggestionDraft()
+
+    expect(await suggest(draft)).toEqual({ ok: true })
+    expect(await suggest(draft)).toEqual({ ok: true })
+    expect((await queue(viewer)).items).toMatchObject([
+      { id: draft.id, mine: true, canReview: false },
+    ])
+    expect((await queue(editor)).items).toMatchObject([
+      { id: draft.id, mine: false, canReview: true },
+    ])
+    expect((await queue(owner, `/teams/${otherTeam}/drive/wiki-suggestions`)).items).toEqual([])
+    expect(await list(owner, true)).toEqual([])
+    expect(await list(owner)).toEqual([])
+    await rejects(
+      decideTip(viewer, draft.id, { action: 'publish', title: draft.title, text: draft.text }),
+      404,
+      'not_found',
+    )
+    await rejects(
+      call(viewer, suggestions, 'POST', { ...draft, conversationId: 'outside-the-form' }),
+      400,
+      'invalid_request',
+    )
+    await rejects(
+      call(viewer, suggestions, 'POST', { ...suggestionDraft(), text: 'password=hunter2Passw0rd' }),
+      422,
+      'wiki_suggestion_secret',
+    )
+    await rejects(call(signNuphosToken(owner, 60), suggestions), 403, 'storage_person_only')
+
+    const membership = { _id: new ObjectId(team), 'members.userId': new ObjectId(editor) }
+    await teams().updateOne(membership, { $set: { 'members.$.role': 'VIEWER' } })
+    try {
+      expect((await queue(editor)).items).toEqual([])
+      await rejects(decideTip(editor, draft.id, { action: 'decline' }), 404, 'not_found')
+    } finally {
+      await teams().updateOne(membership, { $set: { 'members.$.role': 'EDITOR' } })
+    }
+
+    expect(await json(decideTip(viewer, draft.id, { action: 'withdraw' }))).toEqual({ ok: true })
+    expect((await queue(owner)).items).toEqual([])
+    expect(await wikiSuggestions().findOne({ _id: draft.id })).not.toHaveProperty('text')
+  })
+
+  test('reviewers publish only the edited text once, and decline without publishing', async () => {
+    const draft = suggestionDraft()
+    await suggest(draft)
+
+    const final = {
+      action: 'publish',
+      title: 'Allow for local holidays',
+      text: 'Check local holidays before promising a date',
+    }
+    const decisions = await Promise.all([
+      decideTip(owner, draft.id, final),
+      decideTip(editor, draft.id, final),
+    ])
+
+    expect(decisions.map((res) => res.status).sort()).toEqual([200, 409])
+    const published = await list(viewer, true)
+    expect(published).toHaveLength(1)
+    const [page] = published
+    expect(page).toMatchObject({ title: final.title, version: 1, scope: 'team' })
+    const publicCopy = await json<DriveDoc>(call(viewer, `${docs}/${page!.id}?version=wiki`))
+    expect(publicCopy.content).toBe(final.text)
+    expect(JSON.stringify(publicCopy)).not.toContain(draft.id)
+    expect(publicCopy.ownerId).not.toBe(viewer)
+    const receipt = await wikiSuggestions().findOne({ _id: draft.id })
+    expect(receipt).toMatchObject({ state: 'published', documentId: page!.id })
+    expect(receipt).not.toHaveProperty('title')
+    expect(receipt).not.toHaveProperty('text')
+    await rejects(decideTip(editor, draft.id, final), 409, 'wiki_suggestion_changed')
+
+    const declined = suggestionDraft()
+    await suggest(declined)
+    await json(decideTip(editor, declined.id, { action: 'decline' }))
+    await rejects(decideTip(owner, declined.id, final), 409, 'wiki_suggestion_changed')
+    expect(await list(viewer, true)).toHaveLength(1)
+    expect((await queue(viewer)).items).toEqual([])
   })
 
   test('the first browser catalog read only returns existing personal and team documents', async () => {

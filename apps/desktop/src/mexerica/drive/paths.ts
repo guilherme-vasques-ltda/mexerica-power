@@ -44,6 +44,16 @@ export function driveRequest(teamId: string, op: DriveOperation): Request {
   const docs = `${base}/documents`
 
   switch (op.kind) {
+    case 'wikiSuggestions':
+      return { method: 'GET', path: `${base}/wiki-suggestions` }
+    case 'suggestWiki':
+      return { method: 'POST', path: `${base}/wiki-suggestions`, body: op.draft }
+    case 'decideWikiSuggestion':
+      return {
+        method: 'POST',
+        path: `${base}/wiki-suggestions/${safeId(op.id)}`,
+        body: op.change,
+      }
     case 'reviewRequests':
       return { method: 'GET', path: `${base}/reviews` }
     case 'review':

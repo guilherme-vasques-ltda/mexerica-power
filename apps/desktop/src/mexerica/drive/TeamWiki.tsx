@@ -30,6 +30,7 @@ import { listDocuments } from './client'
 import { CreateDocument } from './CreateDocument'
 import { DriveView } from './DriveView'
 import { useDriveEnabled } from './useDriveEnabled'
+import { WikiSuggestions } from './WikiSuggestions'
 
 import type { AtlasTeam } from '../../types'
 
@@ -148,6 +149,7 @@ function WikiList({
         />
         <IconButton label={t('Refresh')} icon={<RefreshCw />} onClick={() => void docs.refetch()} />
       </div>
+      {wiki && <WikiSuggestions key={`${teamId}:${userId}`} teamId={teamId} userId={userId} />}
       {docs.isError ? (
         <LoadFailed
           message={t('Some items could not be loaded.')}

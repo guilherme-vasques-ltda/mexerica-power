@@ -88,6 +88,8 @@ When Drive is available, open **Settings → Team → Team Wiki** on Desktop.
 - **Pages** searches published versions. Authorized Agents can use these as references.
 - **Documents** shows active team originals. Editors and administrators can start with **New page**, edit the team document and choose **Publish to Wiki**. Confirm the version. Team documents are shared with the team. Later edits reach the Wiki only after **Update Wiki**. Manage personal originals in Drive.
 - **Team** reads the team name, enabled team instructions and team-wide projects directly. Edit at the source. These entries are not automatically published.
+- **Wiki suggestions** appears on supported servers under **Pages**. Choose **Suggest guidance**, write a fresh title and note, preview them and choose **Send for review**. Only you and people who can review the Wiki can see the pending suggestion. Avoid names, secrets and details shared in confidence. You can withdraw a pending suggestion. It expires after 30 days.
+- A reviewer opens the suggestion and may edit, decline or preview and publish it. Only the reviewed title and note go into **Pages**, where the team can read them. The suggestion never copies a conversation, attachment or personal method and does not change team instructions.
 
 ## Drive, Documents & Wiki
 Separate from raw file storage — a structured Markdown library for **personal**, **team**, **group**, and **Agent** documents.

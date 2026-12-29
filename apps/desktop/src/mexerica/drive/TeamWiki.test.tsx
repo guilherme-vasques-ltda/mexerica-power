@@ -38,6 +38,7 @@ mock.module('./useDriveEnabled', () => ({ useDriveEnabled: () => enabled }))
 mock.module('./client', () => ({
   listDocuments: async (_team: string, wiki: boolean) => (wiki ? [doc] : saved),
 }))
+mock.module('./WikiSuggestions', () => ({ WikiSuggestions: () => null }))
 mock.module('./DriveView', () => ({
   DriveView: ({ page, onNavigate }: { page: string; onNavigate: (s: string) => void }) => (
     <button onClick={() => onNavigate(page)}>{page}</button>
