@@ -14,6 +14,10 @@ const editable =
 const dialogs =
   'dialog[open], [role="alertdialog"]:not([aria-modal="false"]), [role="dialog"]:not([aria-modal="false"]), [aria-modal="true"]'
 
+/** The news after an update waits for the person, even away: closed by a restart, it opens again. */
+const dialogOpen = () =>
+  [...document.querySelectorAll(dialogs)].some((el) => !el.querySelector('[data-whats-new]'))
+
 /** Answers the main process before a restart nobody asked for. Only a page that answers with
  * nothing being written, recorded, running or waiting lets it go on. */
 export function useRestartProbe(active: boolean) {
@@ -49,7 +53,7 @@ export function useRestartProbe(active: boolean) {
         !composerDraftPending() &&
         !supportDraftPending() &&
         !rendererHasRestartActivity() &&
-        !document.querySelector(dialogs)
+        !dialogOpen()
       )
         event.preventDefault()
     }

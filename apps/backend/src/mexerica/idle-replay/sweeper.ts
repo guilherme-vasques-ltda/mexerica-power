@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { setImmediate } from 'node:timers/promises'
+import { setImmediate, setTimeout as sleep } from 'node:timers/promises'
 
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
@@ -12,6 +12,7 @@ type AgentRun = NonNullable<ReturnType<typeof agentRuns.get>>
 const SWEEP_MS = 60_000
 const SCAN_LIMIT = 512
 const CHECK_LIMIT = 8
+const RECONNECT_GRACE_MS = 60_000
 
 export async function conversationIdle(
   run: Pick<AgentRun, 'userId' | 'sessionId'>,
@@ -64,15 +65,33 @@ export async function relieveIdleRun(run: AgentRun, cutoff: number, deps = defau
   if (deps.current(run) && candidate(run, cutoff)) return apply()
 }
 
-/** A saved turn's replay shrinks as soon as it ends, once its last frames are on their way out. */
-export async function relieveFinishedRun(run: AgentRun) {
+let relieving: Promise<unknown> = Promise.resolve()
+
+/**
+ * A saved turn's replay shrinks once nobody has read it for `graceMs`, so a client that dropped
+ * near the end still gets every frame whole. One turn at a time, however many ended together.
+ */
+export async function relieveFinishedRun(run: AgentRun, graceMs = RECONNECT_GRACE_MS) {
   if (!config.mexericaIdleMemoryMinutes) return
-  await setImmediate()
-  if (!settled(run)) return
-  run.idleReplay?.trim()
+  for (let wait = graceMs; wait > 0; wait = run.lastAccessAt + graceMs - Date.now())
+    await sleep(wait, undefined, { ref: false })
+  const relief = relieving.then(() => shrink(run))
+
+  relieving = relief.catch(() => undefined)
+
+  return relief
+}
+
+async function shrink(run: AgentRun) {
+  const { lastAccessAt } = run
+  const idle = () => settled(run) && run.lastAccessAt === lastAccessAt
   const yes = () => Promise.resolve(true)
 
-  return relieveIdleRun(run, run.lastAccessAt, { ...defaults, idle: yes, clear: yes })
+  await setImmediate()
+  if (!idle()) return
+  await run.idleReplay?.trim(idle)
+
+  return relieveIdleRun(run, lastAccessAt, { ...defaults, idle: yes, clear: yes })
 }
 
 export function startIdleReplaySweeper() {

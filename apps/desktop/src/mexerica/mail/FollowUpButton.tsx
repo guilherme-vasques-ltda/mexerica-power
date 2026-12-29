@@ -1,64 +1,67 @@
+import { CalendarClock, Clock3, LoaderCircle, Mail, Pencil } from 'lucide-react'
 import { useState } from 'react'
 
+import {
+  localDateTime,
+  localInstants,
+} from '../../../../../packages/notice-rule/src/local-date-time.ts'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
 import { fieldClass } from '../../components/ui/input-group'
+import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { mailClient } from './client'
 import { mailError, mailErrorCode } from './errors'
 import { modeLabel } from './follow-up-label'
+import { followUpPeer } from './follow-up-peer'
 import { mailKeys } from './keys'
 
-import type { MailScope } from './client'
 import type { Message } from '../../../shared/mexerica/mail-contract'
-import type { FollowUpCard, Mode } from '../../../shared/mexerica/mail-follow-ups'
+import type { FollowUpCard, FollowUpIntent, Mode } from '../../../shared/mexerica/mail-follow-ups'
+import type { MailScope } from './client'
 
 type Props = {
   scope: MailScope
   address: string
   message: Message
   current?: FollowUpCard
+  managed?: boolean
+  reviewedCheck?: string
   onClose?: () => void
-}
-
-function localDate(iso: string) {
-  const date = new Date(iso)
-
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 }
 
 export function FollowUpButton(props: Props) {
   const { message, address } = props
   const [open, setOpen] = useState(false)
-  const sender = message.from[0]?.address.toLowerCase()
-  const recipient = message.to[0]?.address.toLowerCase()
+  const peer = followUpPeer(message, address)
 
-  if (
-    !sender ||
-    !recipient ||
-    sender === recipient ||
-    message.cc.length ||
-    message.from.length !== 1 ||
-    message.to.length !== 1 ||
-    (sender !== address && recipient !== address)
-  )
-    return null
+  if (!peer) return null
 
   return (
     <>
-      <Button size="sm" className="self-start" variant="secondary" onClick={() => setOpen(true)}>
+      <Button
+        size="sm"
+        className="self-start"
+        variant="secondary"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        {props.current ? (
+          <Pencil aria-hidden className="size-3.5" />
+        ) : (
+          <CalendarClock aria-hidden className="size-3.5" />
+        )}
         {props.current ? t('Edit') : t('Reminder')}
       </Button>
       {open && (
         <Schedule
           {...props}
-          mine={sender !== address}
-          peer={sender === address ? recipient : sender}
+          {...peer}
           close={() => {
             setOpen(false)
             props.onClose?.()
@@ -69,30 +72,58 @@ export function FollowUpButton(props: Props) {
   )
 }
 
-function Schedule({
+export function Schedule({
   scope,
   message,
   address,
   mine,
   peer,
   current,
+  intent,
+  managed,
+  reviewedCheck,
   close,
-}: Props & { mine: boolean; peer: string; close: () => void }) {
+  back,
+}: Props & {
+  mine: boolean
+  peer: string
+  close: () => void
+  back?: () => void
+  intent?: Extract<FollowUpIntent, { action: 'prepare' }>
+  managed?: boolean
+}) {
   const numbers = message.subject.split(/\D+/u).filter((value) => value && value.length <= 16)
+  const clock = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const [timeZone, setTimeZone] = useState(() => {
+    const zone = current?.timeZone ?? intent?.timeZone ?? clock
+
+    try {
+      return new Intl.DateTimeFormat('en-US', { timeZone: zone }).resolvedOptions().timeZone
+    } catch {
+      return clock
+    }
+  })
+  const [ambiguity, setAmbiguity] = useState('')
   const [reference, setReference] = useState(
-    current?.reference ?? (numbers.length === 1 ? numbers[0] : '') ?? '',
+    current?.reference ?? intent?.reference ?? (numbers.length === 1 ? numbers[0] : '') ?? '',
   )
-  const [mode, setMode] = useState<Mode>(current?.mode ?? (mine ? 'mine' : 'reply'))
-  const [date, setDate] = useState(current ? localDate(current.dueAt) : '')
+  const proposedMode = intent?.mode === 'approval' ? 'approval' : 'reply'
+  const [mode, setMode] = useState<Mode>(mine ? 'mine' : (current?.mode ?? proposedMode))
+  const [date, setDate] = useState(
+    current ? localDateTime(new Date(current.dueAt), timeZone) : (intent?.localTime ?? ''),
+  )
   const [agree, setAgree] = useState(false)
   const [busy, setBusy] = useState(false)
   const [openedAt] = useState(() => Date.now())
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
-  const at = new Date(date)
-  const valid = at.getTime() > openedAt && localDate(at.toISOString()) === date
+  const instants = localInstants(date, timeZone)
+  const at = instants.length === 1 ? instants[0] : instants.find((instant) => instant === ambiguity)
+  const due = at === undefined ? Number.NaN : Date.parse(at)
+  const valid = due > openedAt
+  const zones = [...new Set([timeZone, clock, 'UTC', ...Intl.supportedValuesOf('timeZone')])]
+  const available = managed ?? true
   const enabled = valid && agree && !busy && (mode !== 'approval' || numbers.includes(reference))
   const save = async () => {
-    if (!enabled) return
+    if (!enabled || !at) return
     setBusy(true)
     try {
       await mailClient(scope).changeReminder({
@@ -102,7 +133,8 @@ function Schedule({
         peer,
         mode,
         version: current?.version,
-        dueAt: at.toISOString(),
+        dueAt: at,
+        ...(available ? { localTime: date, reviewedCheck } : {}),
         timeZone,
         sentConsent: true,
         ...(mode === 'approval' ? { reference } : {}),
@@ -126,22 +158,33 @@ function Schedule({
       onClose={busy ? undefined : close}
       footer={
         <ModalFooter>
-          <Button disabled={!enabled} onClick={() => void save()}>
-            {t('Save')}
+          {back && (
+            <Button variant="secondary" disabled={busy} onClick={back}>
+              {t('Back')}
+            </Button>
+          )}
+          <Button disabled={!enabled} focusableWhenDisabled={busy} onClick={() => void save()}>
+            {busy && <LoaderCircle aria-hidden className="size-4 motion-safe:animate-spin" />}
+            {t('Confirm')}
           </Button>
         </ModalFooter>
       }
     >
       <ModalBody className="space-y-3">
-        <div className="break-words">
-          <div className="font-medium text-primary" dir="auto">
-            {message.subject}
-          </div>
-          <div>
-            {t('Account')} · <bdi>{address}</bdi>
-          </div>
-          <div>
-            {mine ? t('From') : t('To')} · <bdi>{peer}</bdi>
+        <div className="flex items-start gap-2.5 rounded-xl border border-line-control bg-surface-raised p-3">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-state-selected text-link">
+            <Mail aria-hidden className="size-[17px]" />
+          </span>
+          <div className="min-w-0 space-y-1 text-xs text-secondary [overflow-wrap:anywhere]">
+            <p className="text-[14px] font-semibold text-primary" dir="auto">
+              {message.subject}
+            </p>
+            <p>
+              {t('Account')} · <bdi>{address}</bdi>
+            </p>
+            <p>
+              {mine ? t('From') : t('To')} · <bdi>{peer}</bdi>
+            </p>
           </div>
         </div>
         {mine ? (
@@ -154,7 +197,12 @@ function Schedule({
                 size="sm"
                 variant={value === mode ? 'secondary' : 'ghost'}
                 aria-pressed={value === mode}
-                disabled={value === 'approval' && !numbers.length}
+                className={
+                  value === mode
+                    ? 'bg-state-selected text-link enabled:hover:bg-state-selected'
+                    : undefined
+                }
+                disabled={value === 'approval' && !numbers.length && mode !== 'approval'}
                 onClick={() => setMode(value)}
               >
                 {modeLabel(value)}
@@ -176,26 +224,57 @@ function Schedule({
             />
           </label>
         )}
-        <label className="block">
-          {t('Deadline')} · <bdi>{timeZone}</bdi>
+        <label className="block space-y-1">
+          <span className="flex items-center gap-1.5 font-semibold text-primary">
+            <CalendarClock aria-hidden className="size-4 shrink-0 text-link" />
+            {t('Deadline')}
+          </span>
           <input
             className={`${fieldClass} h-9`}
             type="datetime-local"
             value={date}
-            aria-invalid={!!date && !valid}
-            onChange={(e) => setDate(e.target.value)}
+            aria-invalid={Boolean(date) && !valid}
+            onChange={(e) => {
+              setDate(e.target.value)
+              setAmbiguity('')
+            }}
           />
         </label>
+        <AppSelect
+          ariaLabel={t('Time zone')}
+          value={timeZone}
+          onValueChange={(zone) => {
+            setTimeZone(zone)
+            setAmbiguity('')
+          }}
+          options={zones.map((zone) => ({ value: zone, label: <bdi>{zone}</bdi> }))}
+        />
+        {Boolean(date) && !instants.length && <p>{t('Choose a valid local time.')}</p>}
+        {instants.length > 1 && (
+          <AppSelect
+            ariaLabel={t('Choose the exact time')}
+            value={ambiguity}
+            onValueChange={setAmbiguity}
+            options={instants.map((instant) => ({ value: instant, label: <bdi>{instant}</bdi> }))}
+          />
+        )}
         {valid && (
-          <p className="text-xs">
-            {t('Reminder')} ·{' '}
-            {new Date(
-              mine ? Math.max(openedAt, at.getTime() - 3600000) : at.getTime(),
-            ).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'long' })}
+          <p className="flex items-start gap-2 rounded-lg bg-surface-canvas p-2 text-xs text-secondary">
+            <Clock3 aria-hidden className="size-3.5 shrink-0 text-diff-added" />
+            <span>
+              {t('Reminder')} ·{' '}
+              <bdi className="font-medium tabular-nums text-primary">
+                {new Date(mine ? Math.max(openedAt, due - 3600000) : due).toLocaleString(locale, {
+                  timeZone,
+                  dateStyle: 'medium',
+                  timeStyle: 'long',
+                })}
+              </bdi>
+            </span>
           </p>
         )}
-        <label className="flex items-start gap-2">
-          <Checkbox checked={agree} onCheckedChange={setAgree} />
+        <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-line-control p-3 text-[13px] leading-snug text-secondary transition-colors duration-150 focus-within:border-line-focus hover:bg-state-hover motion-reduce:transition-none">
+          <Checkbox checked={agree} onCheckedChange={setAgree} className="shrink-0" />
           {t('Let Berga check this conversation, including Sent. Nothing will be sent.')}
         </label>
       </ModalBody>

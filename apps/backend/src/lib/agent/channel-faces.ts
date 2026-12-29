@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { newestMessagesOf } from '@/mexerica/chat-list/newest-messages'
+
 import { chatName, isBotChat } from './db/archive'
-import { listChannelAgents } from './db/channel-agents'
+import { channelAgents, channelAgentSessions } from './db/channel-agents'
 import { conversationParticipantIds } from './db/participants'
 import { agentMessages } from './db/shared'
 import { parseMessageMetadata } from './message-metadata'
@@ -20,31 +23,37 @@ type Person = { id: string; name: string; avatarURL?: string }
 const FACES = 3
 // Enough recent posts to find who spoke last.
 const RECENT_POSTS = 20
+const POST_FIELDS = { _id: 0, metadata: 1 }
+
+type Post = { metadata?: unknown }
+type AgentSessions = Awaited<ReturnType<typeof channelAgentSessions>>
+type FacedConversation = Pick<
+  AgentConversation,
+  | 'sessionId'
+  | 'userId'
+  | 'teamId'
+  | 'participantIds'
+  | 'agentSessionIds'
+  | 'kind'
+  | 'group'
+  | 'groupPhoto'
+> & { title?: string }
+type FacesField = { faces?: ChannelFace[]; title?: string; groupPhoto?: string }
 
 /**
  * A chat's members other than the viewer, as iMessage orders them: whoever
  * spoke last first, then the rest in the order they joined.
  */
-export async function channelMembers(
-  channel: Pick<
-    AgentConversation,
-    'sessionId' | 'userId' | 'teamId' | 'participantIds' | 'agentSessionIds'
-  >,
+function channelMembers(
+  channel: FacedConversation,
   viewerId: string,
   people: Map<string, Person>,
-): Promise<ChannelFace[]> {
-  const [agents, posts] = await Promise.all([
-    listChannelAgents(channel),
-    agentMessages()
-      .find({ sessionId: channel.sessionId, userId: channel.userId })
-      .sort({ index: -1 })
-      .limit(RECENT_POSTS)
-      .project<{ metadata?: unknown }>({ _id: 0, metadata: 1 })
-      .toArray(),
-  ])
+  sessions: AgentSessions,
+  posts: Post[],
+): ChannelFace[] {
   const members = new Map<string, ChannelFace>()
 
-  for (const agent of agents)
+  for (const agent of channelAgents(channel, sessions))
     members.set(agent.sessionId, {
       id: agent.sessionId,
       name: agent.title,
@@ -78,14 +87,51 @@ export async function channelMembers(
  * named after the Bot, so renaming the Bot renames it. Other conversations carry neither.
  */
 export async function channelFacesField(
-  conversation: Parameters<typeof channelMembers>[0] &
-    Pick<AgentConversation, 'kind' | 'group' | 'groupPhoto'> & { title?: string },
+  conversation: FacedConversation,
   viewerId: string,
   people: Map<string, Person>,
-): Promise<{ faces?: ChannelFace[]; title?: string; groupPhoto?: string }> {
+): Promise<FacesField> {
   if (conversation.kind !== 'channel') return {}
-  const members = await channelMembers(conversation, viewerId, people)
+  const [sessions, posts] = await Promise.all([
+    channelAgentSessions([conversation], conversation.teamId),
+    agentMessages()
+      .find({ sessionId: conversation.sessionId, userId: conversation.userId })
+      .sort({ index: -1 })
+      .limit(RECENT_POSTS)
+      .project<Post>(POST_FIELDS)
+      .toArray(),
+  ])
 
+  return facesOf(conversation, viewerId, people, sessions, posts)
+}
+
+/** `channelFacesField` for a page of one team's rows, in their order, with two reads for them all. */
+export async function channelFacesFields(
+  rows: FacedConversation[],
+  viewerId: string,
+  people: Map<string, Person>,
+): Promise<FacesField[]> {
+  const channels = rows.filter((row) => row.kind === 'channel')
+  const [sessions, posts] = await Promise.all([
+    channelAgentSessions(channels, channels[0]?.teamId),
+    newestMessagesOf<Post>(channels, { limit: RECENT_POSTS, fields: POST_FIELDS }),
+  ])
+
+  return rows.map((row) =>
+    row.kind === 'channel'
+      ? facesOf(row, viewerId, people, sessions, posts.get(row.sessionId) ?? [])
+      : {},
+  )
+}
+
+function facesOf(
+  conversation: FacedConversation,
+  viewerId: string,
+  people: Map<string, Person>,
+  sessions: AgentSessions,
+  posts: Post[],
+): FacesField {
+  const members = channelMembers(conversation, viewerId, people, sessions, posts)
   const agents = members.filter((member) => member.agent)
   // A single Bot identifies the chat even after its human collaborators reply.
   const faces =

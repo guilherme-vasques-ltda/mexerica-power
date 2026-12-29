@@ -31,7 +31,7 @@ test('shows the real action and every value as inert text, with only one-shot co
   expect(html).toContain('Search the public web')
   expect(html).toContain('this request came after')
   expect(html).toContain('&lt;b&gt;do not render this as markup&lt;/b&gt;')
-  expect(html).toContain('&quot;limit&quot;: 2')
+  expect(html).toMatch(/>limit<\/dt><dd[^>]*><bdi>2<\/bdi><\/dd>/u)
   expect(html).toContain('Approve once')
   expect(html).toContain('Deny')
   expect(html).not.toContain('Always')

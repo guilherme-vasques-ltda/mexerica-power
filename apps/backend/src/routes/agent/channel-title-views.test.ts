@@ -45,7 +45,13 @@ const chat = () => ({
 })
 
 useDb({
-  db: (() => memory) as unknown as typeof dbActual.db,
+  // No one has posted, so the read of a page's newest messages finds none.
+  db: (() => ({
+    collection: (name: string) => ({
+      ...memory.collection(name),
+      aggregate: () => ({ toArray: async () => [] }),
+    }),
+  })) as unknown as typeof dbActual.db,
   withTransaction: (body) => body(undefined as never),
 })
 useRedis({ redisEnabled: () => false, withRedis: async () => null })

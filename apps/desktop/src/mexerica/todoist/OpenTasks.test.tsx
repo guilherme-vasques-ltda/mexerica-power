@@ -141,3 +141,48 @@ test('an archived chat stays archived; only the new private composer receives th
     await dom.happyDOM.close()
   }
 })
+
+test('the composer offers Todoist only in a writable private chat with an owned live Bot', async () => {
+  const { todoistDraftDestination } = await import('./draft-destination')
+  const own = { teamId: 'team', isOwner: true, owner: { id: 'me' } }
+  const chat = {
+    ...own,
+    kind: 'channel',
+    sessionId: 'channel',
+    agentSessionIds: ['bot'],
+    faces: [{ id: 'bot', agent: {} }],
+    generalAccess: 'none',
+    readOnly: false,
+    participantIds: ['me'],
+  }
+  const bot = { ...own, sessionId: 'bot', avatar: '05-rembrandt', title: 'Tarefas' }
+  const agents = [{ sessionId: 'bot', title: 'Tarefas', ownerId: 'me' }]
+  const eligible = (overrides: object = {}, botChanges: object = {}, faces = agents) =>
+    todoistDraftDestination(
+      'team',
+      'me',
+      { ...chat, ...overrides } as never,
+      { ...bot, ...botChanges } as never,
+      faces,
+    )
+
+  assert.equal(eligible()?.botId, 'bot')
+  for (const override of [
+    { participantIds: ['me', 'another-person'] },
+    { generalAccess: 'reply' },
+    { generalAccess: undefined },
+    { readOnly: true },
+    { archivedAt: '2026-01-01' },
+    { externalBotDirect: true },
+    { activitySource: { linkedSlackThread: true } },
+    { teamId: 'another-team' },
+    { group: true },
+  ])
+    assert.equal(eligible(override), undefined)
+  assert.equal(eligible({}, { berga: true }), undefined)
+  assert.equal(eligible({}, { owner: { id: 'another-person' } }), undefined)
+  assert.equal(
+    eligible({}, {}, [...agents, { ...agents[0]!, sessionId: 'another-bot' }]),
+    undefined,
+  )
+})

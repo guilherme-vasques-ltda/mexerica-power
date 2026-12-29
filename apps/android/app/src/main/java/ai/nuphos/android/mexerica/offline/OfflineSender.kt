@@ -112,7 +112,8 @@ internal class OfflineSender(
             progress(send.id, 100)
             // Saved first: if the app ends now, the next try knows this one may have arrived.
             mark(account, send.id, KeptState.Unconfirmed)
-            val answer = ports.post(account, send, JsonValue.Obj(body.objectValue.orEmpty() + ("sendOnce" to JsonValue.Bool(true))))
+            val answer = ports.post(account, send, JsonValue.Obj(body.objectValue.orEmpty() +
+                ("sendOnce" to JsonValue.Bool(true)) + ("streamId" to JsonValue.Str(KeptSend.turnId(send.id)))))
             return when {
                 answer.status in 200..299 -> {
                     save(account) { it.without(send.id) }

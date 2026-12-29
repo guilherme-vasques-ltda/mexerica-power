@@ -3,6 +3,9 @@ import { useId, useState } from 'react'
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
 import { AppSelect } from '../../components/ui/select'
+import { PocketActions } from '../pocket/Pocket'
+import { PocketCard } from '../pocket/PocketCard'
+import { PocketError } from '../pocket/PocketFacts'
 
 import { mcpExtrasCopy } from './copy'
 import { buildValidatedFormPayload, initialFormValues } from './formValidation'
@@ -49,7 +52,7 @@ function FormFieldRow({
           {field.label}
           {field.required ? ' *' : ''}
         </span>
-        {field.description && <span className="text-tertiary">({field.description})</span>}
+        {field.description && <span className="text-secondary">({field.description})</span>}
       </label>
     )
   }
@@ -63,7 +66,7 @@ function FormFieldRow({
           {field.label}
           {field.required ? ' *' : ''}
         </legend>
-        {field.description && <p className="text-[11px] text-tertiary">{field.description}</p>}
+        {field.description && <p className="text-[12px] text-secondary">{field.description}</p>}
         <div className="flex flex-wrap gap-2">
           {field.options.map((opt) => {
             const checked = selected.includes(opt.value)
@@ -97,7 +100,7 @@ function FormFieldRow({
         {field.label}
         {field.required ? ' *' : ''}
       </label>
-      {field.description && <p className="text-[11px] text-tertiary">{field.description}</p>}
+      {field.description && <p className="text-[12px] text-secondary">{field.description}</p>}
       {field.type === 'string' && field.options ? (
         <AppSelect
           id={id}
@@ -161,33 +164,24 @@ export function McpElicitationCard({
   }
 
   return (
-    <section
-      role="group"
-      aria-label={copy.elicitationTitle}
-      className="mb-2 space-y-2.5 rounded-xl border border-warning/40 bg-surface-raised p-3 text-sm shadow-sm"
+    <PocketCard
+      // An outside server asks, not the Agent, so the card has no face.
+      agentId={null}
+      className="mb-2"
+      title={[card.serverName, card.toolName].filter(Boolean).join(' · ')}
+      why={copy.externalServerHint}
+      note={more > 0 && `+${String(more)} ${copy.moreWaiting}`}
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="font-medium text-main">
-          {card.serverName}
-          {card.toolName ? ` · ${card.toolName}` : ''}
-        </p>
-        {more > 0 && (
-          <span className="text-[11px] text-tertiary">
-            +{more} {copy.moreWaiting}
-          </span>
-        )}
-      </div>
-      <p className="text-xs text-tertiary">{copy.externalServerHint}</p>
-      <p className="whitespace-pre-wrap text-sm text-main">{card.message}</p>
+      <p className="mb-3 whitespace-pre-wrap break-words text-[13px] text-main">{card.message}</p>
 
       {card.mode === 'url' ? (
-        <div className="space-y-2">
-          <div className="rounded-lg border border-subtle bg-surface-sunken p-2.5 text-xs">
+        <>
+          <div className="rounded-lg border border-line-control bg-surface p-2.5 text-xs">
             <p className="font-medium text-main">{card.host}</p>
             <p className="mt-0.5 break-all font-mono text-[11px] text-secondary">{card.url}</p>
-            <p className="mt-1 text-[11px] text-tertiary">{copy.externalUrlNotice}</p>
+            <p className="mt-1 text-[12px] text-secondary">{copy.externalUrlNotice}</p>
           </div>
-          <div className="flex gap-2">
+          <PocketActions>
             <Button
               size="sm"
               type="button"
@@ -199,8 +193,8 @@ export function McpElicitationCard({
             <Button size="sm" type="button" variant="ghost" disabled={busy} onClick={onDecline}>
               {copy.decline}
             </Button>
-          </div>
-        </div>
+          </PocketActions>
+        </>
       ) : (
         <form onSubmit={handleFormSubmit} className="space-y-2.5">
           {card.fields.map((field) => (
@@ -216,21 +210,17 @@ export function McpElicitationCard({
               }}
             />
           ))}
-          {error && (
-            <p role="alert" className="text-xs text-error">
-              {error}
-            </p>
-          )}
-          <div className="flex gap-2">
+          {error && <PocketError>{error}</PocketError>}
+          <PocketActions>
             <Button size="sm" type="submit" disabled={busy}>
               {copy.submitForm}
             </Button>
             <Button size="sm" type="button" variant="ghost" disabled={busy} onClick={onDecline}>
               {copy.decline}
             </Button>
-          </div>
+          </PocketActions>
         </form>
       )}
-    </section>
+    </PocketCard>
   )
 }

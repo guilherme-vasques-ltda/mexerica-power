@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Folder } from 'lucide-react'
 import { useMemo } from 'react'
+
+import { jumpToFile } from '../../mexerica/turn-changes/useDrawnNearScreen'
 
 import { FileStatusIcon } from './FileStatusIcon'
 import { buildFileTree, changedFileAnchor } from './fileTree'
@@ -32,11 +35,11 @@ function TreeRows({ nodes, depth }: { nodes: FileTreeNode<GithubPRFile>[]; depth
       <button
         key={node.path}
         type="button"
-        onClick={() =>
-          document
-            .getElementById(changedFileAnchor(file.filename))
-            ?.scrollIntoView({ block: 'start' })
-        }
+        onClick={() => {
+          const target = document.getElementById(changedFileAnchor(file.filename))
+
+          if (target) jumpToFile(target)
+        }}
         className="flex h-7 w-full items-center gap-1.5 rounded pr-2 text-left text-[12px] text-secondary transition-colors hover:bg-state-hover hover:text-main"
         style={indent}
         title={file.filename}

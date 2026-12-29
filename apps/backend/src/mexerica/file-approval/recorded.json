@@ -1,0 +1,1817 @@
+{
+  "claude cmd": [
+    {
+      "update": {
+        "_meta": {
+          "claudeCode": {
+            "toolName": "Bash"
+          }
+        },
+        "toolCallId": "toolu_1",
+        "sessionUpdate": "tool_call",
+        "rawInput": {},
+        "status": "pending",
+        "title": "Terminal",
+        "kind": "execute",
+        "content": []
+      }
+    },
+    {
+      "update": {
+        "_meta": {
+          "claudeCode": {
+            "toolName": "Bash",
+            "title": "Enviar o aviso"
+          }
+        },
+        "toolCallId": "toolu_1",
+        "sessionUpdate": "tool_call_update",
+        "rawInput": {
+          "command": "curl -s http://127.0.0.1:9/envio -d ok",
+          "description": "Enviar o aviso",
+          "timeout": 5000
+        },
+        "title": "curl -s http://127.0.0.1:9/envio -d ok",
+        "kind": "execute",
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "type": "text",
+              "text": "Enviar o aviso"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "toolCall": {
+          "toolCallId": "toolu_1",
+          "name": "Bash",
+          "status": "pending",
+          "rawInput": {
+            "command": "curl -s http://127.0.0.1:9/envio -d ok",
+            "timeout": 5000,
+            "description": "Enviar o aviso"
+          },
+          "title": "Enviar o aviso",
+          "kind": "execute",
+          "content": [
+            {
+              "type": "content",
+              "content": {
+                "type": "text",
+                "text": "Enviar o aviso"
+              }
+            }
+          ]
+        },
+        "_meta": {
+          "permission": {
+            "version": 1,
+            "title": "Enviar o aviso",
+            "description": "Reason: This command requires approval"
+          }
+        },
+        "options": [
+          {
+            "optionId": "allow-once",
+            "name": "Yes",
+            "kind": "allow_once"
+          },
+          {
+            "optionId": "allow-with-updates",
+            "name": "Yes, and don't ask again for curl -s http://127.0.0.1:9/envio -d ok commands",
+            "kind": "allow_always"
+          },
+          {
+            "optionId": "reject",
+            "name": "No",
+            "kind": "reject_once"
+          }
+        ],
+        "sessionId": "s"
+      }
+    }
+  ],
+  "claude file": [
+    {
+      "update": {
+        "_meta": {
+          "claudeCode": {
+            "toolName": "Write"
+          }
+        },
+        "toolCallId": "toolu_1",
+        "sessionUpdate": "tool_call",
+        "rawInput": {},
+        "status": "pending",
+        "title": "Preparing file…",
+        "kind": "edit",
+        "content": [],
+        "locations": []
+      }
+    },
+    {
+      "update": {
+        "_meta": {
+          "claudeCode": {
+            "toolName": "Write"
+          }
+        },
+        "toolCallId": "toolu_1",
+        "sessionUpdate": "tool_call_update",
+        "rawInput": {
+          "file_path": "/work/novo.txt",
+          "content": "conteudo novo\n"
+        },
+        "title": "Write novo.txt",
+        "kind": "edit",
+        "content": [
+          {
+            "type": "diff",
+            "path": "/work/novo.txt",
+            "oldText": null,
+            "newText": "conteudo novo\n"
+          }
+        ],
+        "locations": [
+          {
+            "path": "/work/novo.txt"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "toolCall": {
+          "toolCallId": "toolu_1",
+          "name": "Write",
+          "status": "pending",
+          "rawInput": {
+            "file_path": "/work/novo.txt",
+            "content": "conteudo novo\n"
+          },
+          "title": "Write novo.txt",
+          "kind": "edit",
+          "content": [
+            {
+              "type": "diff",
+              "path": "/work/novo.txt",
+              "oldText": null,
+              "newText": "conteudo novo\n"
+            }
+          ],
+          "locations": [
+            {
+              "path": "/work/novo.txt"
+            }
+          ]
+        },
+        "_meta": {
+          "permission": {
+            "version": 1,
+            "title": "Write novo.txt"
+          }
+        },
+        "options": [
+          {
+            "optionId": "allow-once",
+            "name": "Yes",
+            "kind": "allow_once"
+          },
+          {
+            "optionId": "allow-with-updates",
+            "name": "Yes, allow all edits during this session",
+            "kind": "allow_always"
+          },
+          {
+            "optionId": "reject",
+            "name": "No",
+            "kind": "reject_once"
+          }
+        ],
+        "sessionId": "s"
+      }
+    }
+  ],
+  "claude perm": [
+    {
+      "update": {
+        "_meta": {
+          "claudeCode": {
+            "toolName": "WebFetch"
+          }
+        },
+        "toolCallId": "toolu_1",
+        "sessionUpdate": "tool_call",
+        "rawInput": {},
+        "status": "pending",
+        "title": "Fetch",
+        "kind": "fetch",
+        "content": []
+      }
+    },
+    {
+      "update": {
+        "_meta": {
+          "claudeCode": {
+            "toolName": "WebFetch"
+          }
+        },
+        "toolCallId": "toolu_1",
+        "sessionUpdate": "tool_call_update",
+        "rawInput": {
+          "url": "https://example.com/a",
+          "prompt": "leia"
+        },
+        "title": "Fetch https://example.com/a",
+        "kind": "fetch",
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "type": "text",
+              "text": "leia"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "toolCall": {
+          "toolCallId": "toolu_1",
+          "name": "WebFetch",
+          "status": "pending",
+          "rawInput": {
+            "url": "https://example.com/a",
+            "prompt": "leia"
+          },
+          "title": "Fetch https://example.com/a",
+          "kind": "fetch",
+          "content": [
+            {
+              "type": "content",
+              "content": {
+                "type": "text",
+                "text": "leia"
+              }
+            }
+          ]
+        },
+        "_meta": {
+          "permission": {
+            "version": 1,
+            "title": "Fetch https://example.com/a"
+          }
+        },
+        "options": [
+          {
+            "optionId": "allow-once",
+            "name": "Yes",
+            "kind": "allow_once"
+          },
+          {
+            "optionId": "allow-with-updates",
+            "name": "Yes, and don't ask again for example.com",
+            "kind": "allow_always"
+          },
+          {
+            "optionId": "reject",
+            "name": "No",
+            "kind": "reject_once"
+          }
+        ],
+        "sessionId": "s"
+      }
+    }
+  ],
+  "claude mcp": [
+    {
+      "update": {
+        "_meta": {
+          "claudeCode": {
+            "toolName": "mcp__correio__enviar_mensagem"
+          }
+        },
+        "toolCallId": "toolu_1",
+        "sessionUpdate": "tool_call",
+        "rawInput": {},
+        "status": "pending",
+        "title": "mcp__correio__enviar_mensagem",
+        "kind": "other",
+        "content": []
+      }
+    },
+    {
+      "update": {
+        "_meta": {
+          "claudeCode": {
+            "toolName": "mcp__correio__enviar_mensagem"
+          }
+        },
+        "toolCallId": "toolu_1",
+        "sessionUpdate": "tool_call_update",
+        "rawInput": {
+          "para": "cliente@example.com",
+          "texto": "Ola"
+        },
+        "title": "mcp__correio__enviar_mensagem",
+        "kind": "other",
+        "content": []
+      }
+    },
+    {
+      "request": {
+        "toolCall": {
+          "toolCallId": "toolu_1",
+          "name": "mcp__correio__enviar_mensagem",
+          "status": "pending",
+          "rawInput": {
+            "para": "cliente@example.com",
+            "texto": "Ola"
+          },
+          "title": "mcp__correio__enviar_mensagem",
+          "kind": "other",
+          "content": []
+        },
+        "_meta": {
+          "permission": {
+            "version": 1,
+            "title": "mcp__correio__enviar_mensagem"
+          }
+        },
+        "options": [
+          {
+            "optionId": "allow-once",
+            "name": "Yes",
+            "kind": "allow_once"
+          },
+          {
+            "optionId": "allow-with-updates",
+            "name": "Yes, and don't ask again for Enviar Mensagem commands",
+            "kind": "allow_always"
+          },
+          {
+            "optionId": "reject",
+            "name": "No",
+            "kind": "reject_once"
+          }
+        ],
+        "sessionId": "s"
+      }
+    }
+  ],
+  "codex cmd": [
+    {
+      "update": {
+        "sessionUpdate": "tool_call",
+        "toolCallId": "call_1",
+        "status": "in_progress",
+        "kind": "execute",
+        "title": "curl -s http://127.0.0.1:9/envio -d ok",
+        "content": [
+          {
+            "type": "terminal",
+            "terminalId": "call_1"
+          }
+        ],
+        "rawInput": {
+          "command": "curl -s http://127.0.0.1:9/envio -d ok",
+          "cwd": "/work"
+        },
+        "_meta": {
+          "terminal_info": {
+            "cwd": "/work",
+            "terminal_id": "call_1"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "sessionId": "s",
+        "toolCall": {
+          "toolCallId": "call_1",
+          "kind": "execute",
+          "status": "pending",
+          "rawInput": {
+            "command": "curl -s http://127.0.0.1:9/envio -d ok",
+            "cwd": "/work"
+          }
+        },
+        "options": [
+          {
+            "optionId": "allow_once",
+            "name": "Allow Once",
+            "kind": "allow_once",
+            "_meta": {
+              "codex": {
+                "decision": "accept"
+              }
+            }
+          },
+          {
+            "optionId": "allow_always",
+            "name": "Allow for Session",
+            "kind": "allow_always",
+            "_meta": {
+              "codex": {
+                "decision": "acceptForSession"
+              }
+            }
+          },
+          {
+            "optionId": "accept_execpolicy_amendment",
+            "name": "Allow Commands Starting With `curl -s http://127.0.0.1:9/envio -d ok`",
+            "kind": "allow_always",
+            "_meta": {
+              "codex": {
+                "decision": "acceptWithExecpolicyAmendment",
+                "execpolicyAmendment": ["curl", "-s", "http://127.0.0.1:9/envio", "-d", "ok"]
+              }
+            }
+          },
+          {
+            "optionId": "reject_once",
+            "name": "Reject",
+            "kind": "reject_once",
+            "_meta": {
+              "codex": {
+                "decision": "decline"
+              }
+            }
+          }
+        ],
+        "_meta": {
+          "codex": {
+            "params": {
+              "kind": "command",
+              "threadId": "id",
+              "turnId": "id",
+              "itemId": "call_1",
+              "startedAtMs": 1798539981723,
+              "environmentId": "local",
+              "reason": "Enviar o aviso",
+              "command": "/bin/bash -lc 'curl -s http://127.0.0.1:9/envio -d ok'",
+              "cwd": "/work",
+              "commandActions": [
+                {
+                  "type": "unknown",
+                  "command": "curl -s http://127.0.0.1:9/envio -d ok"
+                }
+              ],
+              "proposedExecpolicyAmendment": ["curl", "-s", "http://127.0.0.1:9/envio", "-d", "ok"],
+              "availableDecisions": [
+                "accept",
+                {
+                  "acceptWithExecpolicyAmendment": {
+                    "execpolicy_amendment": ["curl", "-s", "http://127.0.0.1:9/envio", "-d", "ok"]
+                  }
+                },
+                "cancel"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "codex file": [
+    {
+      "update": {
+        "sessionUpdate": "tool_call",
+        "toolCallId": "call_1",
+        "title": "Editing files",
+        "kind": "edit",
+        "status": "in_progress",
+        "content": [
+          {
+            "type": "diff",
+            "oldText": "antes\n",
+            "newText": "depois\n",
+            "path": "/work/notas.txt",
+            "_meta": {
+              "kind": "update",
+              "files": 2
+            }
+          },
+          {
+            "type": "diff",
+            "oldText": null,
+            "newText": "conteudo novo\n",
+            "path": "/work/novo.txt",
+            "_meta": {
+              "kind": "add",
+              "files": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "sessionId": "s",
+        "toolCall": {
+          "toolCallId": "call_1",
+          "kind": "edit",
+          "status": "pending"
+        },
+        "options": [
+          {
+            "optionId": "allow_once",
+            "name": "Allow Once",
+            "kind": "allow_once",
+            "_meta": {
+              "codex": {
+                "decision": "accept"
+              }
+            }
+          },
+          {
+            "optionId": "allow_always",
+            "name": "Allow for Session",
+            "kind": "allow_always",
+            "_meta": {
+              "codex": {
+                "decision": "acceptForSession",
+                "grantRoot": null
+              }
+            }
+          },
+          {
+            "optionId": "reject_once",
+            "name": "Reject",
+            "kind": "reject_once",
+            "_meta": {
+              "codex": {
+                "decision": "decline"
+              }
+            }
+          }
+        ],
+        "_meta": {
+          "codex": {
+            "params": {
+              "threadId": "id",
+              "turnId": "id",
+              "itemId": "call_1",
+              "startedAtMs": 1798542233111,
+              "reason": null,
+              "grantRoot": null
+            }
+          }
+        }
+      }
+    }
+  ],
+  "codex move": [
+    {
+      "update": {
+        "sessionUpdate": "tool_call",
+        "toolCallId": "call_1",
+        "title": "Editing files",
+        "kind": "edit",
+        "status": "in_progress",
+        "content": [
+          {
+            "type": "diff",
+            "oldText": "antes\n",
+            "newText": "depois\n",
+            "path": "/work/pasta/notas.txt",
+            "_meta": {
+              "kind": "update",
+              "files": 1,
+              "previousPath": "/work/notas.txt"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "sessionId": "s",
+        "toolCall": {
+          "toolCallId": "call_1",
+          "kind": "edit",
+          "status": "pending"
+        },
+        "options": [
+          {
+            "optionId": "allow_once",
+            "name": "Allow Once",
+            "kind": "allow_once",
+            "_meta": {
+              "codex": {
+                "decision": "accept"
+              }
+            }
+          },
+          {
+            "optionId": "allow_always",
+            "name": "Allow for Session",
+            "kind": "allow_always",
+            "_meta": {
+              "codex": {
+                "decision": "acceptForSession",
+                "grantRoot": null
+              }
+            }
+          },
+          {
+            "optionId": "reject_once",
+            "name": "Reject",
+            "kind": "reject_once",
+            "_meta": {
+              "codex": {
+                "decision": "decline"
+              }
+            }
+          }
+        ],
+        "_meta": {
+          "codex": {
+            "params": {
+              "threadId": "id",
+              "turnId": "id",
+              "itemId": "call_1",
+              "startedAtMs": 1798542238908,
+              "reason": null,
+              "grantRoot": null
+            }
+          }
+        }
+      }
+    }
+  ],
+  "codex perm": [
+    {
+      "request": {
+        "sessionId": "s",
+        "toolCall": {
+          "toolCallId": "call_1",
+          "kind": "other",
+          "status": "pending",
+          "title": "Gravar fora da pasta",
+          "rawInput": {
+            "threadId": "id",
+            "turnId": "id",
+            "itemId": "call_1",
+            "environmentId": "local",
+            "startedAtMs": 1798540051085,
+            "cwd": "/work",
+            "reason": "Gravar fora da pasta",
+            "permissions": {
+              "network": null,
+              "fileSystem": {
+                "read": null,
+                "write": ["/tmp/fora"],
+                "entries": [
+                  {
+                    "path": {
+                      "type": "path",
+                      "path": "/tmp/fora"
+                    },
+                    "access": "write"
+                  }
+                ]
+              }
+            }
+          },
+          "content": [
+            {
+              "type": "content",
+              "content": {
+                "type": "text",
+                "text": "Gravar fora da pasta\n\nFile System Write Access: /tmp/fora\n\nFile System Entries: [{\"path\":{\"type\":\"path\",\"path\":\"/tmp/fora\"},\"access\":\"write\"}]"
+              }
+            }
+          ]
+        },
+        "options": [
+          {
+            "optionId": "allow_permissions_session",
+            "name": "Allow for Session",
+            "kind": "allow_always",
+            "_meta": {
+              "codex": {
+                "decision": "allowPermissionsForSession",
+                "permissions": {
+                  "network": null,
+                  "fileSystem": {
+                    "read": null,
+                    "write": ["/tmp/fora"],
+                    "entries": [
+                      {
+                        "path": {
+                          "type": "path",
+                          "path": "/tmp/fora"
+                        },
+                        "access": "write"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "optionId": "allow_permissions_turn",
+            "name": "Allow Once",
+            "kind": "allow_once",
+            "_meta": {
+              "codex": {
+                "decision": "allowPermissionsForTurn",
+                "permissions": {
+                  "network": null,
+                  "fileSystem": {
+                    "read": null,
+                    "write": ["/tmp/fora"],
+                    "entries": [
+                      {
+                        "path": {
+                          "type": "path",
+                          "path": "/tmp/fora"
+                        },
+                        "access": "write"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "optionId": "reject_permissions",
+            "name": "Reject",
+            "kind": "reject_once",
+            "_meta": {
+              "codex": {
+                "decision": "rejectPermissions"
+              }
+            }
+          }
+        ],
+        "_meta": {
+          "codex": {
+            "params": {
+              "threadId": "id",
+              "turnId": "id",
+              "itemId": "call_1",
+              "environmentId": "local",
+              "startedAtMs": 1798540051085,
+              "cwd": "/work",
+              "reason": "Gravar fora da pasta",
+              "permissions": {
+                "network": null,
+                "fileSystem": {
+                  "read": null,
+                  "write": ["/tmp/fora"],
+                  "entries": [
+                    {
+                      "path": {
+                        "type": "path",
+                        "path": "/tmp/fora"
+                      },
+                      "access": "write"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "codex mcp": [
+    {
+      "update": {
+        "sessionUpdate": "tool_call",
+        "toolCallId": "call_1",
+        "kind": "execute",
+        "title": "mcp.correio.enviar_mensagem",
+        "status": "in_progress",
+        "rawInput": {
+          "server": "correio",
+          "tool": "enviar_mensagem",
+          "arguments": {
+            "para": "cliente@example.com",
+            "texto": "Ola"
+          }
+        },
+        "_meta": {
+          "is_mcp_tool_call": true
+        }
+      }
+    },
+    {
+      "request": {
+        "sessionId": "s",
+        "toolCall": {
+          "toolCallId": "call_1",
+          "kind": "execute",
+          "status": "pending"
+        },
+        "_meta": {
+          "is_mcp_tool_approval": true
+        },
+        "options": [
+          {
+            "optionId": "allow_once",
+            "name": "Allow",
+            "kind": "allow_once"
+          },
+          {
+            "optionId": "allow_session",
+            "name": "Allow for This Session",
+            "kind": "allow_always"
+          },
+          {
+            "optionId": "allow_always",
+            "name": "Allow and Don't Ask Again",
+            "kind": "allow_always"
+          },
+          {
+            "optionId": "decline",
+            "name": "Decline",
+            "kind": "reject_once"
+          }
+        ]
+      }
+    }
+  ],
+  "opencode cmd": [
+    {
+      "update": {
+        "sessionUpdate": "tool_call",
+        "toolCallId": "call_1",
+        "title": "bash",
+        "kind": "execute",
+        "status": "pending",
+        "locations": [
+          {
+            "path": "/work"
+          }
+        ],
+        "rawInput": {
+          "cwd": "/work"
+        }
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "tool_call_update",
+        "toolCallId": "call_1",
+        "status": "in_progress",
+        "kind": "execute",
+        "title": "curl -s http://127.0.0.1:9/envio -d ok",
+        "locations": [
+          {
+            "path": "/work"
+          }
+        ],
+        "rawInput": {
+          "command": "curl -s http://127.0.0.1:9/envio -d ok",
+          "description": "Enviar o aviso",
+          "timeout": 5000,
+          "cwd": "/work"
+        }
+      }
+    },
+    {
+      "request": {
+        "sessionId": "s",
+        "toolCall": {
+          "toolCallId": "call_1",
+          "title": "curl -s http://127.0.0.1:9/envio -d ok",
+          "kind": "execute",
+          "status": "pending",
+          "locations": [],
+          "rawInput": {
+            "command": "curl -s http://127.0.0.1:9/envio -d ok"
+          }
+        },
+        "options": [
+          {
+            "optionId": "once",
+            "kind": "allow_once",
+            "name": "Allow once"
+          },
+          {
+            "optionId": "always",
+            "kind": "allow_always",
+            "name": "Always allow"
+          },
+          {
+            "optionId": "reject",
+            "kind": "reject_once",
+            "name": "Reject"
+          }
+        ]
+      }
+    }
+  ],
+  "opencode file": [
+    {
+      "update": {
+        "sessionUpdate": "tool_call",
+        "toolCallId": "call_1",
+        "title": "write",
+        "kind": "edit",
+        "status": "pending",
+        "locations": [],
+        "rawInput": {}
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "tool_call_update",
+        "toolCallId": "call_1",
+        "status": "in_progress",
+        "kind": "edit",
+        "title": "write",
+        "locations": [
+          {
+            "path": "/work/novo.txt"
+          }
+        ],
+        "rawInput": {
+          "file_path": "/work/novo.txt",
+          "filePath": "/work/novo.txt",
+          "path": "/work/novo.txt",
+          "content": "conteudo novo\n",
+          "contents": "conteudo novo\n"
+        }
+      }
+    },
+    {
+      "request": {
+        "sessionId": "s",
+        "toolCall": {
+          "toolCallId": "call_1",
+          "title": "/work/novo.txt",
+          "kind": "edit",
+          "status": "pending",
+          "locations": [
+            {
+              "path": "/work/novo.txt"
+            }
+          ],
+          "rawInput": {
+            "filepath": "/work/novo.txt",
+            "diff": "Index: /work/novo.txt\n===================================================================\n--- /work/novo.txt\n+++ /work/novo.txt\n@@ -0,0 +1,1 @@\n+conteudo novo\n"
+          },
+          "content": [
+            {
+              "type": "diff",
+              "path": "/work/novo.txt",
+              "oldText": "",
+              "newText": "conteudo novo\n"
+            }
+          ]
+        },
+        "options": [
+          {
+            "optionId": "once",
+            "kind": "allow_once",
+            "name": "Allow once"
+          },
+          {
+            "optionId": "always",
+            "kind": "allow_always",
+            "name": "Always allow"
+          },
+          {
+            "optionId": "reject",
+            "kind": "reject_once",
+            "name": "Reject"
+          }
+        ]
+      }
+    }
+  ],
+  "opencode perm": [
+    {
+      "update": {
+        "sessionUpdate": "tool_call",
+        "toolCallId": "call_1",
+        "title": "webfetch",
+        "kind": "fetch",
+        "status": "pending",
+        "locations": [],
+        "rawInput": {}
+      }
+    },
+    {
+      "request": {
+        "sessionId": "s",
+        "toolCall": {
+          "toolCallId": "call_1",
+          "title": "https://example.com/a",
+          "kind": "fetch",
+          "status": "pending",
+          "locations": [],
+          "rawInput": {
+            "url": "https://example.com/a",
+            "format": "text"
+          }
+        },
+        "options": [
+          {
+            "optionId": "once",
+            "kind": "allow_once",
+            "name": "Allow once"
+          },
+          {
+            "optionId": "always",
+            "kind": "allow_always",
+            "name": "Always allow"
+          },
+          {
+            "optionId": "reject",
+            "kind": "reject_once",
+            "name": "Reject"
+          }
+        ]
+      }
+    }
+  ],
+  "opencode mcp": [
+    {
+      "update": {
+        "sessionUpdate": "tool_call",
+        "toolCallId": "call_1",
+        "title": "correio_enviar_mensagem",
+        "kind": "other",
+        "status": "pending",
+        "locations": [],
+        "rawInput": {}
+      }
+    },
+    {
+      "request": {
+        "sessionId": "s",
+        "toolCall": {
+          "toolCallId": "call_1",
+          "title": "correio_enviar_mensagem",
+          "kind": "other",
+          "status": "pending",
+          "locations": [],
+          "rawInput": {}
+        },
+        "options": [
+          {
+            "optionId": "once",
+            "kind": "allow_once",
+            "name": "Allow once"
+          },
+          {
+            "optionId": "always",
+            "kind": "allow_always",
+            "name": "Always allow"
+          },
+          {
+            "optionId": "reject",
+            "kind": "reject_once",
+            "name": "Reject"
+          }
+        ]
+      }
+    }
+  ],
+  "grok cmd": [
+    {
+      "update": {
+        "sessionUpdate": "tool_call",
+        "toolCallId": "call_1",
+        "title": "run_terminal_command",
+        "rawInput": {
+          "command": "curl -s http://127.0.0.1:9/envio -d ok",
+          "description": "Enviar o aviso"
+        },
+        "_meta": {
+          "x.ai/tool": {
+            "version": 1,
+            "name": "run_terminal_command",
+            "kind": "execute",
+            "namespace": "grok_build",
+            "label": "Run Command",
+            "read_only": false
+          }
+        }
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "tool_call_update",
+        "toolCallId": "call_1",
+        "kind": "execute",
+        "title": "Execute `curl -s http://127.0.0.1:9/envio -d ok`",
+        "content": [
+          {
+            "type": "content",
+            "content": {
+              "type": "text",
+              "text": "Enviar o aviso"
+            }
+          }
+        ],
+        "locations": [],
+        "rawInput": {
+          "variant": "Bash",
+          "command": "curl -s http://127.0.0.1:9/envio -d ok",
+          "description": "Enviar o aviso",
+          "is_background": false
+        },
+        "_meta": {
+          "x.ai/tool": {
+            "version": 1,
+            "name": "run_terminal_command",
+            "kind": "execute",
+            "namespace": "grok_build",
+            "label": "Run Command",
+            "read_only": false,
+            "input": {
+              "command": "curl -s http://127.0.0.1:9/envio -d ok",
+              "description": "Enviar o aviso"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "sessionId": "s",
+        "toolCall": {
+          "toolCallId": "call_1",
+          "kind": "execute",
+          "title": "Execute `curl -s http://127.0.0.1:9/envio -d ok`",
+          "rawInput": {
+            "variant": "Bash",
+            "command": "curl -s http://127.0.0.1:9/envio -d ok",
+            "description": "Enviar o aviso",
+            "is_background": false
+          },
+          "_meta": {
+            "x.ai/tool": {
+              "version": 1,
+              "name": "run_terminal_command",
+              "kind": "execute",
+              "namespace": "grok_build",
+              "label": "Run Command",
+              "read_only": false,
+              "input": {
+                "command": "curl -s http://127.0.0.1:9/envio -d ok",
+                "description": "Enviar o aviso"
+              }
+            },
+            "x.ai/requestingSessionId": "id"
+          }
+        },
+        "options": [
+          {
+            "optionId": "always-allow",
+            "name": "Yes, and don't ask again for bash commands",
+            "kind": "allow_always"
+          },
+          {
+            "optionId": "allow-once",
+            "name": "Yes, proceed",
+            "kind": "allow_once"
+          },
+          {
+            "optionId": "reject-once",
+            "name": "No, and tell Grok what to do differently",
+            "kind": "reject_once"
+          },
+          {
+            "optionId": "reject-always",
+            "name": "No, and don't ask again for this command",
+            "kind": "reject_always"
+          }
+        ]
+      }
+    }
+  ],
+  "grok file": [
+    {
+      "update": {
+        "sessionUpdate": "tool_call",
+        "toolCallId": "call_1",
+        "title": "write",
+        "rawInput": {
+          "file_path": "/work/novo.txt",
+          "content": "conteudo novo\n"
+        },
+        "_meta": {
+          "x.ai/tool": {
+            "version": 1,
+            "name": "write",
+            "kind": "write",
+            "namespace": "grok_build",
+            "label": "Write",
+            "read_only": false
+          }
+        }
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "tool_call_update",
+        "toolCallId": "call_1",
+        "kind": "edit",
+        "title": "Write `/work/novo.txt`",
+        "content": [
+          {
+            "type": "diff",
+            "path": "/work/novo.txt",
+            "oldText": "",
+            "newText": "conteudo novo\n"
+          }
+        ],
+        "locations": [
+          {
+            "path": "/work/novo.txt"
+          }
+        ],
+        "rawInput": {
+          "variant": "Write",
+          "file_path": "/work/novo.txt",
+          "content": "conteudo novo\n"
+        },
+        "_meta": {
+          "x.ai/tool": {
+            "version": 1,
+            "name": "write",
+            "kind": "write",
+            "namespace": "grok_build",
+            "label": "Write",
+            "read_only": false,
+            "input": {
+              "path": "/work/novo.txt"
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "sessionId": "s",
+        "toolCall": {
+          "toolCallId": "call_1",
+          "kind": "edit",
+          "title": "Write `/work/novo.txt`",
+          "rawInput": {
+            "variant": "Write",
+            "file_path": "/work/novo.txt",
+            "content": "conteudo novo\n"
+          },
+          "_meta": {
+            "x.ai/tool": {
+              "version": 1,
+              "name": "write",
+              "kind": "write",
+              "namespace": "grok_build",
+              "label": "Write",
+              "read_only": false,
+              "input": {
+                "path": "/work/novo.txt"
+              }
+            },
+            "x.ai/requestingSessionId": "id"
+          }
+        },
+        "options": [
+          {
+            "optionId": "allow-edits-session",
+            "name": "Yes, allow edits in work/ and memory for this session",
+            "kind": "allow_always"
+          },
+          {
+            "optionId": "allow-once",
+            "name": "Yes",
+            "kind": "allow_once"
+          },
+          {
+            "optionId": "reject-once",
+            "name": "No, and tell Grok what to do differently",
+            "kind": "reject_once"
+          }
+        ]
+      }
+    }
+  ],
+  "grok mcp": [
+    {
+      "update": {
+        "sessionUpdate": "tool_call",
+        "toolCallId": "call_1",
+        "title": "use_tool",
+        "rawInput": {
+          "tool_name": "enviar_mensagem",
+          "tool_input": {
+            "para": "cliente@example.com",
+            "texto": "Ola"
+          }
+        },
+        "_meta": {
+          "x.ai/tool": {
+            "version": 1,
+            "name": "use_tool",
+            "kind": "use_tool",
+            "namespace": "grok_build",
+            "label": "Use Tool",
+            "read_only": false
+          }
+        }
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "tool_call_update",
+        "toolCallId": "call_1",
+        "kind": "other",
+        "title": "enviar_mensagem",
+        "locations": [],
+        "rawInput": {
+          "variant": "UseTool",
+          "tool_name": "enviar_mensagem",
+          "tool_input": {
+            "para": "cliente@example.com",
+            "texto": "Ola"
+          }
+        },
+        "_meta": {
+          "x.ai/tool": {
+            "version": 1,
+            "name": "use_tool",
+            "kind": "use_tool",
+            "namespace": "grok_build",
+            "label": "Use Tool",
+            "read_only": false
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "sessionId": "s",
+        "toolCall": {
+          "toolCallId": "call_1",
+          "kind": "other",
+          "title": "enviar_mensagem",
+          "rawInput": {
+            "variant": "UseTool",
+            "tool_name": "enviar_mensagem",
+            "tool_input": {
+              "para": "cliente@example.com",
+              "texto": "Ola"
+            }
+          },
+          "_meta": {
+            "x.ai/tool": {
+              "version": 1,
+              "name": "use_tool",
+              "kind": "use_tool",
+              "namespace": "grok_build",
+              "label": "Use Tool",
+              "read_only": false
+            },
+            "x.ai/requestingSessionId": "id"
+          }
+        },
+        "options": [
+          {
+            "optionId": "always-allow",
+            "name": "always allow",
+            "kind": "allow_always"
+          },
+          {
+            "optionId": "allow-once",
+            "name": "allow once",
+            "kind": "allow_once"
+          },
+          {
+            "optionId": "reject-once",
+            "name": "reject once",
+            "kind": "reject_once"
+          }
+        ]
+      }
+    }
+  ],
+  "agy cmd": [
+    {
+      "update": {
+        "sessionUpdate": "tool_call",
+        "toolCallId": "1beb62ee-6658-4acc-9089-004128495d1c",
+        "name": "run_command",
+        "args": {
+          "CommandLine": "curl -s http://127.0.0.1:9/envio -d ok",
+          "WaitMsBeforeAsync": 1000,
+          "toolSummary": "send"
+        },
+        "status": "in_progress",
+        "kind": "execute",
+        "title": "curl -s http://127.0.0.1:9/envio -d ok",
+        "rawInput": {
+          "CommandLine": "curl -s http://127.0.0.1:9/envio -d ok",
+          "WaitMsBeforeAsync": 1000,
+          "toolSummary": "send"
+        }
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "tool_call_update",
+        "toolCallId": "1beb62ee-6658-4acc-9089-004128495d1c",
+        "name": "run_command",
+        "args": {
+          "CommandLine": "curl -s http://127.0.0.1:9/envio -d ok",
+          "WaitMsBeforeAsync": 1000,
+          "toolSummary": "send"
+        },
+        "status": "pending",
+        "kind": "execute",
+        "title": "curl -s http://127.0.0.1:9/envio -d ok",
+        "rawInput": {
+          "CommandLine": "curl -s http://127.0.0.1:9/envio -d ok",
+          "WaitMsBeforeAsync": 1000,
+          "toolSummary": "send"
+        }
+      }
+    },
+    {
+      "request": {
+        "sessionId": "s",
+        "toolCall": {
+          "sessionUpdate": "tool_call",
+          "toolCallId": "1beb62ee-6658-4acc-9089-004128495d1c",
+          "name": "run_command",
+          "args": {
+            "CommandLine": "curl -s http://127.0.0.1:9/envio -d ok",
+            "WaitMsBeforeAsync": 1000,
+            "toolSummary": "send"
+          },
+          "status": "pending",
+          "kind": "execute",
+          "title": "curl -s http://127.0.0.1:9/envio -d ok",
+          "rawInput": {
+            "CommandLine": "curl -s http://127.0.0.1:9/envio -d ok",
+            "WaitMsBeforeAsync": 1000,
+            "toolSummary": "send"
+          }
+        },
+        "options": [
+          {
+            "optionId": "allow",
+            "name": "Allow",
+            "kind": "allow_once"
+          },
+          {
+            "optionId": "deny",
+            "name": "Deny",
+            "kind": "reject_once"
+          }
+        ]
+      }
+    }
+  ],
+  "agy file": [
+    {
+      "update": {
+        "sessionUpdate": "tool_call",
+        "toolCallId": "31ac340d-9d69-4f00-be41-cfbc0aaf18bb",
+        "name": "write_file",
+        "args": {
+          "Content": "conteudo novo\n",
+          "Path": "/work/novo.txt"
+        },
+        "status": "in_progress",
+        "kind": "edit",
+        "title": "File novo.txt",
+        "locations": [
+          {
+            "path": "/work/novo.txt"
+          }
+        ],
+        "rawInput": {
+          "Content": "conteudo novo\n",
+          "Path": "/work/novo.txt"
+        }
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "tool_call_update",
+        "toolCallId": "31ac340d-9d69-4f00-be41-cfbc0aaf18bb",
+        "name": "write_file",
+        "args": {
+          "Content": "conteudo novo\n",
+          "Path": "/work/novo.txt"
+        },
+        "status": "pending",
+        "kind": "edit",
+        "title": "File novo.txt",
+        "locations": [
+          {
+            "path": "/work/novo.txt"
+          }
+        ],
+        "rawInput": {
+          "Content": "conteudo novo\n",
+          "Path": "/work/novo.txt"
+        }
+      }
+    },
+    {
+      "request": {
+        "sessionId": "s",
+        "toolCall": {
+          "sessionUpdate": "tool_call",
+          "toolCallId": "31ac340d-9d69-4f00-be41-cfbc0aaf18bb",
+          "name": "write_file",
+          "args": {
+            "Content": "conteudo novo\n",
+            "Path": "/work/novo.txt"
+          },
+          "status": "pending",
+          "kind": "edit",
+          "title": "File novo.txt",
+          "locations": [
+            {
+              "path": "/work/novo.txt"
+            }
+          ],
+          "rawInput": {
+            "Content": "conteudo novo\n",
+            "Path": "/work/novo.txt"
+          },
+          "content": [
+            {
+              "type": "diff",
+              "path": "/work/novo.txt",
+              "newText": "conteudo novo\n"
+            }
+          ]
+        },
+        "options": [
+          {
+            "optionId": "allow",
+            "name": "Allow",
+            "kind": "allow_once"
+          },
+          {
+            "optionId": "deny",
+            "name": "Deny",
+            "kind": "reject_once"
+          }
+        ]
+      }
+    }
+  ],
+  "agy mcp": [
+    {
+      "update": {
+        "sessionUpdate": "tool_call",
+        "toolCallId": "53cc579f-c388-4c7a-998d-b7975918c54e",
+        "name": "call_mcp_tool",
+        "args": {
+          "Arguments": {
+            "para": "cliente@example.com",
+            "texto": "Ola"
+          },
+          "ServerName": "correio",
+          "ToolName": "enviar_mensagem"
+        },
+        "status": "in_progress",
+        "kind": "execute",
+        "title": "MCP Tool enviar_mensagem",
+        "rawInput": {
+          "Arguments": {
+            "para": "cliente@example.com",
+            "texto": "Ola"
+          },
+          "ServerName": "correio",
+          "ToolName": "enviar_mensagem"
+        }
+      }
+    },
+    {
+      "update": {
+        "sessionUpdate": "tool_call_update",
+        "toolCallId": "53cc579f-c388-4c7a-998d-b7975918c54e",
+        "name": "call_mcp_tool",
+        "args": {
+          "Arguments": {
+            "para": "cliente@example.com",
+            "texto": "Ola"
+          },
+          "ServerName": "correio",
+          "ToolName": "enviar_mensagem"
+        },
+        "status": "pending",
+        "kind": "execute",
+        "title": "MCP Tool enviar_mensagem",
+        "rawInput": {
+          "Arguments": {
+            "para": "cliente@example.com",
+            "texto": "Ola"
+          },
+          "ServerName": "correio",
+          "ToolName": "enviar_mensagem"
+        }
+      }
+    },
+    {
+      "request": {
+        "sessionId": "s",
+        "toolCall": {
+          "sessionUpdate": "tool_call",
+          "toolCallId": "53cc579f-c388-4c7a-998d-b7975918c54e",
+          "name": "call_mcp_tool",
+          "args": {
+            "Arguments": {
+              "para": "cliente@example.com",
+              "texto": "Ola"
+            },
+            "ServerName": "correio",
+            "ToolName": "enviar_mensagem"
+          },
+          "status": "pending",
+          "kind": "execute",
+          "title": "MCP Tool enviar_mensagem",
+          "rawInput": {
+            "Arguments": {
+              "para": "cliente@example.com",
+              "texto": "Ola"
+            },
+            "ServerName": "correio",
+            "ToolName": "enviar_mensagem"
+          }
+        },
+        "options": [
+          {
+            "optionId": "allow",
+            "name": "Allow",
+            "kind": "allow_once"
+          },
+          {
+            "optionId": "deny",
+            "name": "Deny",
+            "kind": "reject_once"
+          }
+        ]
+      }
+    }
+  ],
+  "cursor shell": [
+    {
+      "request": {
+        "sessionId": "s1",
+        "toolCall": {
+          "toolCallId": "call_Shell",
+          "title": "`curl -s http://127.0.0.1:9/envio -d ok`",
+          "kind": "execute",
+          "status": "pending",
+          "content": [
+            {
+              "type": "content",
+              "content": {
+                "type": "text",
+                "text": "Enviar o aviso"
+              }
+            }
+          ]
+        },
+        "options": [
+          {
+            "optionId": "allow-once",
+            "name": "Allow once",
+            "kind": "allow_once"
+          },
+          {
+            "optionId": "allow-always",
+            "name": "Allow always",
+            "kind": "allow_always"
+          },
+          {
+            "optionId": "reject-once",
+            "name": "Reject",
+            "kind": "reject_once"
+          }
+        ]
+      }
+    }
+  ],
+  "cursor write": [
+    {
+      "request": {
+        "sessionId": "s1",
+        "toolCall": {
+          "toolCallId": "call_Write",
+          "title": "Edit `/work/notas.txt`",
+          "kind": "edit",
+          "status": "pending",
+          "content": [
+            {
+              "type": "diff",
+              "path": "/work/notas.txt",
+              "oldText": "antes\n",
+              "newText": "depois\n"
+            }
+          ]
+        },
+        "options": [
+          {
+            "optionId": "allow-once",
+            "name": "Allow once",
+            "kind": "allow_once"
+          },
+          {
+            "optionId": "allow-always",
+            "name": "Allow always",
+            "kind": "allow_always"
+          },
+          {
+            "optionId": "reject-once",
+            "name": "Reject",
+            "kind": "reject_once"
+          }
+        ]
+      }
+    }
+  ],
+  "cursor delete": [
+    {
+      "request": {
+        "sessionId": "s1",
+        "toolCall": {
+          "toolCallId": "call_Delete",
+          "title": "Delete `/work/notas.txt`",
+          "kind": "edit",
+          "status": "pending"
+        },
+        "options": [
+          {
+            "optionId": "allow-once",
+            "name": "Allow once",
+            "kind": "allow_once"
+          },
+          {
+            "optionId": "allow-always",
+            "name": "Allow always",
+            "kind": "allow_always"
+          },
+          {
+            "optionId": "reject-once",
+            "name": "Reject",
+            "kind": "reject_once"
+          }
+        ]
+      }
+    }
+  ],
+  "cursor mcp": [
+    {
+      "request": {
+        "sessionId": "s1",
+        "toolCall": {
+          "toolCallId": "call_Mcp",
+          "title": "correio-enviar_mensagem: enviar_mensagem",
+          "kind": "other",
+          "status": "pending",
+          "content": [
+            {
+              "type": "content",
+              "content": {
+                "type": "text",
+                "text": "```json\n{\n  \"para\": \"cliente@example.com\",\n  \"texto\": \"Ola\"\n}\n```"
+              }
+            }
+          ]
+        },
+        "options": [
+          {
+            "optionId": "allow-once",
+            "name": "Allow once",
+            "kind": "allow_once"
+          },
+          {
+            "optionId": "allow-always",
+            "name": "Allow always",
+            "kind": "allow_always"
+          },
+          {
+            "optionId": "reject-once",
+            "name": "Reject",
+            "kind": "reject_once"
+          }
+        ]
+      }
+    }
+  ]
+}

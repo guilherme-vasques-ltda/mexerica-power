@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { nuphosOpenTeamSkills } from '../../runtime/image/team-skills.mjs'
+import { mexericaKeptFetch } from './mexerica/kept-fetch.mjs'
 import { nuphosReloadSkillPlugins } from './skills-reload.mjs'
 
 // Serialized into the adapter with `.toString()`, so it must stay self-contained: beside
@@ -36,12 +37,13 @@ export async function nuphosLocalSyncSkills(params, options = {}) {
     (typeof nuphosSessionHomeEnv === 'function' ? nuphosSessionHomeEnv(env).HOME : undefined)
   const personal = claudeOptions && sessionHome && path.join(sessionHome, 'personal-skills')
   const safeRevision = /^[A-Za-z0-9._-]{1,128}$/u
+  const keptFetch = mexericaKeptFetch()
   // Resolves to undefined when the backend confirms `installed` (304).
   const fetchBundle = async (bundleUrl, bearer, installed, timeoutMs) => {
     const headers = { authorization: `Bearer ${bearer}` }
 
     if (safeRevision.test(installed)) headers['if-none-match'] = `"${installed}"`
-    const response = await fetch(bundleUrl, {
+    const response = await keptFetch(bundleUrl, {
       headers,
       signal: AbortSignal.timeout(timeoutMs ?? options.timeoutMs ?? 20_000),
     })

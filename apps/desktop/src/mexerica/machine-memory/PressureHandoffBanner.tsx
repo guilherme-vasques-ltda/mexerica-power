@@ -9,11 +9,13 @@ import {
   diskSnoozeRevision,
   subscribeDiskSnooze,
 } from '../../components/agent/panel/diskSnooze'
+import { useClearCachesFix } from '../../components/agent/panel/useClearCachesFix'
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { diskWarning } from '../../views/settings/boxMetricsPresentation'
+import { useSeeSpace } from '../specialists/use-see-space'
 
 import {
   buildPressureHandoffPlan,
@@ -69,6 +71,14 @@ export function usePressureHandoff({
 }: UsePressureHandoffInput): { banner: ReactNode | null; diskCovered: boolean } {
   useSyncExternalStore(subscribeDiskSnooze, diskSnoozeRevision, diskSnoozeRevision)
   const disk = diskWarning(device)
+  const space = useSeeSpace(runtimeControl?.teamId ?? '', device)
+  const caches = useClearCachesFix(runtimeControl?.teamId ?? '', device)
+  const dialogs = (
+    <>
+      {space.dialog}
+      {caches.dialog}
+    </>
+  )
   const plan = buildPressureHandoffPlan({
     active,
     device,
@@ -92,7 +102,7 @@ export function usePressureHandoff({
   }
 
   if (!plan || !dismissKey || isDismissed(dismissKey, now()))
-    return { banner: null, diskCovered: false }
+    return { banner: space.dialog || caches.dialog ? dialogs : null, diskCovered: false }
 
   const busy = moving || runtimeControl?.selectDisabled === true || Boolean(runtimeControl?.confirm)
   const diskCovered = plan.pressure.reasons.includes('disk')
@@ -132,19 +142,24 @@ export function usePressureHandoff({
   return {
     diskCovered,
     banner: (
-      <PressureHandoffBanner
-        plan={plan}
-        busy={busy}
-        confirming={plan.bestTarget !== null && confirmingTargetId === plan.bestTarget.runtimeId}
-        onMove={handleMoveClick}
-        onCancelConfirm={() => setConfirmingTargetId(null)}
-        onDismiss={() => {
-          setConfirmingTargetId(null)
-          if (diskCovered && disk && device) dismissDisk(device.deviceId, disk.percent)
-          dismissedUntil.set(dismissKey, now() + PRESSURE_DISMISS_TTL_MS)
-          setDismissRevision((rev) => rev + 1)
-        }}
-      />
+      <>
+        <PressureHandoffBanner
+          plan={plan}
+          onSeeSpace={diskCovered ? space.see : undefined}
+          onFreeSpace={diskCovered ? caches.clear : undefined}
+          busy={busy}
+          confirming={plan.bestTarget !== null && confirmingTargetId === plan.bestTarget.runtimeId}
+          onMove={handleMoveClick}
+          onCancelConfirm={() => setConfirmingTargetId(null)}
+          onDismiss={() => {
+            setConfirmingTargetId(null)
+            if (diskCovered && disk && device) dismissDisk(device.deviceId, disk.percent)
+            dismissedUntil.set(dismissKey, now() + PRESSURE_DISMISS_TTL_MS)
+            setDismissRevision((rev) => rev + 1)
+          }}
+        />
+        {dialogs}
+      </>
     ),
   }
 }
@@ -156,6 +171,8 @@ export function PressureHandoffBanner({
   onMove,
   onCancelConfirm,
   onDismiss,
+  onSeeSpace,
+  onFreeSpace,
 }: {
   plan: PressureHandoffPlan
   busy: boolean
@@ -163,6 +180,10 @@ export function PressureHandoffBanner({
   onMove: (target: HandoffTarget) => void
   onCancelConfirm: () => void
   onDismiss: () => void
+  /** The person's own Mac with a full disk: opens the Maintenance Bot. */
+  onSeeSpace?: () => void
+  /** A cloud computer the person manages: asks before clearing its caches. */
+  onFreeSpace?: () => void
 }) {
   const titleId = useId()
   const { pressure, bestTarget, deviceName } = plan
@@ -174,10 +195,11 @@ export function PressureHandoffBanner({
     <div
       role="region"
       aria-labelledby={titleId}
+      data-composer-overlay=""
       className="mb-2 flex flex-wrap items-start gap-2 rounded-lg border border-line-control/80 bg-surface-muted px-3 py-2"
     >
       <Icon aria-hidden className={`mt-0.5 h-4 w-4 shrink-0 ${iconTone}`} strokeWidth={2} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-48 flex-1 break-words">
         <div id={titleId} className="text-[12.5px] font-medium text-main">
           {t('Pressure on {name}: {reasons}', {
             name: deviceName,
@@ -203,7 +225,17 @@ export function PressureHandoffBanner({
             : ''}
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-1.5">
+      <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-1.5">
+        {onSeeSpace && !confirming && (
+          <Button size="sm" variant="secondary" onClick={onSeeSpace}>
+            {t('See space')}
+          </Button>
+        )}
+        {onFreeSpace && !confirming && (
+          <Button size="sm" variant="secondary" onClick={onFreeSpace}>
+            {t('Free space')}
+          </Button>
+        )}
         {bestTarget &&
           (confirming ? (
             <>

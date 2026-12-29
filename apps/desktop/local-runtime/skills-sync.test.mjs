@@ -442,6 +442,7 @@ test('the adapter patch points the bridge and skills sync at the desktop bundle'
   const patched = patchDesktopAdapter(source)
 
   assert.ok(patched.startsWith('#!/usr/bin/env node\nasync function nuphosLocalSyncSkills('))
+  assert.match(patched, /^function mexericaKeptFetch\(/mu)
   assert.match(patched, /env\.NUPHOS_MCP_BRIDGE/u)
   assert.match(patched, /await nuphosLocalSyncSkills\(params\);/u)
   assert.match(patched, /import \{ nuphosRunSession, nuphosOpenTeamSkills \} from/u)

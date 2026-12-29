@@ -185,7 +185,7 @@ enum MexericaOfflineSendTests {
         await sender.settled()
         check(hub.ids == Array(repeating: "a", count: 5), "resent as \(hub.ids)")
         check(Set(hub.bodies).count == 1, "every try sends the same body")
-        check(hub.bodies[0]["sendOnce"] == .bool(true) && hub.bodies[0]["streamId"] == .string("a"), "sent once, on its own stream")
+        check(hub.bodies[0]["sendOnce"] == .bool(true) && hub.bodies[0]["streamId"] == .string("a-turn"), "sent once, on its own stream, whose id is not the message's")
         check(states.allSatisfy { $0 == .unconfirmed }, "written as unconfirmed before it goes")
         check(hub.pauses == [2, 4, 8, 16], "waited \(hub.pauses)")
         check(sender.outbox.items.isEmpty && hub.delivered == ["a"], "a 202 takes it off the queue")

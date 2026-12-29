@@ -33,3 +33,20 @@ export function ottoToolLabel(tool: string): string | null {
 /** A post the person approves on a card: the card opens with the whole post in view. */
 export const ottoApprovalShowsPost = (toolName: string) =>
   /(?:^|__|: )otto_(?:publish_now|schedule)$/u.test(toolName)
+
+const isText = (value: unknown) => typeof value === 'string'
+const POST_FIELDS: Record<string, (value: unknown) => boolean> = {
+  postId: isText,
+  accountId: isText,
+  account: isText,
+  network: (value) => value === 'x' || value === 'linkedin' || value === 'threads',
+  items: (value) => Array.isArray(value) && value.every(isText),
+  linkedinPage: (value) => value === null || isText(value),
+  at: isText,
+}
+
+/** Whether the post as drawn says all of the input; another connector's tool may share the name. */
+export const ottoPostSaysAll = (input: unknown) =>
+  typeof input === 'object' &&
+  input !== null &&
+  Object.entries(input).every(([key, value]) => POST_FIELDS[key]?.(value))

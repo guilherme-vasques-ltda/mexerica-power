@@ -1,6 +1,7 @@
 import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
 import type {
   TodoistAccount,
+  TodoistDraftAccess,
   TodoistEffect,
   TodoistLink,
   TodoistPreview,
@@ -24,6 +25,10 @@ export type TodoistWindowApi = {
   mexericaTodoistSetNewBots(teamId: string, allowed: boolean): Promise<TodoistAccount>
   mexericaTodoistDisconnect(teamId: string, purpose: TodoistPurpose): Promise<{ revoked: boolean }>
   mexericaTodoistProjects(teamId: string, purpose: TodoistPurpose): Promise<TodoistProject[]>
+  mexericaTodoistSaveDraftAccess(
+    teamId: string,
+    choice: TodoistDraftAccess,
+  ): Promise<TodoistAccount>
   mexericaTodoistSetProjects(teamId: string, choice: TodoistProjectChoice): Promise<TodoistAccount>
   mexericaTodoistSetBot(
     teamId: string,

@@ -1,55 +1,37 @@
 import { useContext } from 'react'
 
 import { t } from '../../../i18n'
+import { ExpiredApprovals } from '../../../mexerica/approvals/ExpiredApprovals'
+import { PocketLine } from '../../../mexerica/pocket/PocketLine'
 import { ApprovalReplyStatus } from '../../channels/ApprovalReplyStatus'
-import { useToolApproval } from '../../channels/useToolApproval'
-import { Button } from '../../ui/button'
+import { expiredApproval } from '../../channels/toolApprovals'
 
 import { CardConversationContext } from './connectCardContext'
 
 import type { AgentApprovalCard } from '../../../api/agent-input-request'
 
+/** How a stored approval ended, under the step that asked it, which already says what it does. */
 export function StoredApproval({ card }: { card: AgentApprovalCard }) {
   const conversation = useContext(CardConversationContext)
-  const reply = useToolApproval(
-    conversation?.sessionId ?? '',
-    card.toolCallId,
-    conversation?.teamId ?? '',
-    card.waitId,
-  )
 
   if (card.status === 'answered_in_chat')
-    return <p className="mt-1.5 text-[12px] text-secondary">{t('Answered in chat')}</p>
+    return <PocketLine end="done">{t('Answered in chat')}</PocketLine>
 
   if (card.status === 'answered')
     return <ApprovalReplyStatus result={{ ok: true, late: true, delivery: card.delivery }} />
 
   if (card.status !== 'timed_out') return null
+  if (!conversation || !card.canAnswer) return <ApprovalReplyStatus timedOut />
 
   return (
-    <div className="mt-2 rounded-lg border border-warning/40 bg-warning/5 px-3 py-2.5">
-      <ApprovalReplyStatus timedOut {...reply} />
-      {conversation && card.canAnswer && !reply.result?.ok && (
-        <div className="mt-2 flex flex-wrap gap-2" data-decision-card="">
-          <Button
-            size="sm"
-            type="button"
-            disabled={reply.sending}
-            onClick={() => void reply.decide('allow')}
-          >
-            {t('Send approval')}
-          </Button>
-          <Button
-            size="sm"
-            type="button"
-            variant="secondary"
-            disabled={reply.sending}
-            onClick={() => void reply.decide('reject')}
-          >
-            {t('Send denial')}
-          </Button>
-        </div>
-      )}
+    <div className="mt-2">
+      <ExpiredApprovals
+        approvals={[expiredApproval(card)]}
+        sessionId={conversation.sessionId}
+        teamId={conversation.teamId}
+        botName={conversation.name}
+        named={false}
+      />
     </div>
   )
 }

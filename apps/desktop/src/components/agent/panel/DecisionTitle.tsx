@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
 /**
- * A question as its card's title: one line, cut with an ellipsis. A cut one
+ * A question as its card's title: one line, or two with `wrap`, cut with an ellipsis. A cut one
  * shows in full on hover, and stays open in full once clicked, so a long
  * question asked before the one-line limit loses nothing. An optional `source`
  * names who asked or the subject above the heading in quiet sentence case.
@@ -13,11 +13,13 @@ export function DecisionTitle({
   as: Tag = 'h3',
   className,
   source,
+  wrap = false,
   children,
 }: {
   as?: 'h1' | 'h3'
   className?: string
   source?: ReactNode
+  wrap?: boolean
   children: string
 }) {
   const ref = useRef<HTMLHeadingElement>(null)
@@ -28,7 +30,8 @@ export function DecisionTitle({
   useLayoutEffect(() => {
     const el = ref.current
 
-    if (el && !open) setCut(el.scrollWidth > el.clientWidth + 1)
+    if (el && !open)
+      setCut(el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)
   }, [children, open])
 
   const heading = (
@@ -38,7 +41,7 @@ export function DecisionTitle({
       onClick={cut && !open ? () => setOpen(true) : undefined}
       className={clsx(
         'selectable',
-        open ? 'whitespace-pre-wrap break-words' : 'truncate',
+        open ? 'whitespace-pre-wrap break-words' : wrap ? 'line-clamp-2 break-words' : 'truncate',
         cut && !open && 'cursor-pointer',
         className,
       )}

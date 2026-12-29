@@ -1,4 +1,3 @@
-import { isGoogle } from '../../types/personal-credentials'
 import { credentialsFor } from '../../views/settings/personalAccounts'
 import { nameOf } from '../../views/settings/personalCredentials'
 
@@ -44,7 +43,7 @@ export function serviceCards(grid: CatalogGridState, services: readonly Service[
   }))
 }
 
-/** The member's own accounts of a category with any shared Google account on the same card. */
+/** The member's own accounts of a category, with any one the team shares on the same card. */
 export function personalCards({
   grid,
   items,
@@ -60,14 +59,14 @@ export function personalCards({
     key: item.provider,
     name: nameOf(item.provider),
     source:
-      grid.googleRoute(item.provider)?.direct.length === 0
+      grid.personalRoute(item.provider)?.direct.length === 0
         ? 'plugins'
         : personalSource(item.provider, grid.googleClient),
     connected:
-      (isGoogle(item.provider) && grid.nativeShared(item.provider)) ||
+      grid.nativeShared(item.provider) ||
       credentialsFor(credentials, item.provider, grid.teamId).length > 0 ||
-      (grid.googleRoute(item.provider)?.plugin.length ?? 0) > 0,
-    shared: isGoogle(item.provider) && grid.nativeShared(item.provider),
+      (grid.personalRoute(item.provider)?.plugin.length ?? 0) > 0,
+    shared: grid.nativeShared(item.provider),
     node: (
       <CatalogPersonal
         key={item.provider}

@@ -33,6 +33,8 @@ const { getRuntimeStates, publishRuntimeStates, runtimeStateOf } =
 const { runtimeTypingIn } = await import('../../lib/runtimeExecution')
 
 const active = (): RuntimeExecution => ({ state: 'active', channelIds: ['chat'] })
+
+type Messages = Parameters<typeof import('./useBotWork').useBotChatReconcile>[3]
 const reply = [
   {
     id: 'm1',
@@ -44,7 +46,11 @@ const reply = [
       sender: { type: 'agent', id: 'bot', displayName: 'Atlas', sentAt: '2026-12-18T00:00:00Z' },
     },
   },
-] as unknown as Parameters<typeof import('./useBotWork').useBotChatReconcile>[3]
+] as unknown as Messages
+const postBy = (id: string, sender = 'me') =>
+  [
+    { ...reply[0], id, role: 'user', metadata: { sender: { type: 'user', id: sender } } },
+  ] as Messages
 
 beforeEach(() => {
   publishRuntimeStates([['bot', { state: 'idle' }]])
@@ -61,7 +67,14 @@ async function until(ready: () => boolean) {
     await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
 }
 
-async function mounted(run: (dom: Window, unmount: () => Promise<void>) => Promise<void>) {
+async function mounted(
+  run: (
+    dom: Window,
+    unmount: () => Promise<void>,
+    show: (messages: Messages) => Promise<void>,
+  ) => Promise<void>,
+  first: Messages = reply,
+) {
   const dom = new Window()
   const values = {
     window: dom,
@@ -92,20 +105,20 @@ async function mounted(run: (dom: Window, unmount: () => Promise<void>) => Promi
   const { createRoot } = await import('react-dom/client')
   const { useBotChatReconcile } = await import('./useBotWork')
   const root = createRoot(dom.document.createElement('div') as unknown as HTMLElement)
-  const Probe = () => {
-    useBotChatReconcile('team', 'bot', 'chat', reply)
+  const Probe = ({ messages }: { messages: Messages }) => {
+    useBotChatReconcile('team', 'bot', 'chat', messages)
 
     return null
   }
+  const show = (messages: Messages) =>
+    act(async () => root.render(createElement(Probe, { messages })))
   const unmount = async () => {
     await act(() => root.unmount())
   }
 
   try {
-    await act(async () => {
-      root.render(createElement(Probe))
-    })
-    await run(dom, unmount)
+    await show(first)
+    await run(dom, unmount, show)
   } finally {
     await unmount().catch(() => {})
     await dom.happyDOM.close()
@@ -202,4 +215,83 @@ test('a wait that ends while the server still names the turn waits again for it'
     await until(() => probeCount === 3 && runtimeStateOf('bot')?.state === 'idle')
     assert.equal(runtimeTypingIn(runtimeStateOf('bot'), 'chat'), false)
   })
+})
+
+const pause = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)))
+
+test("a person's post shows the Bot at work once its turn starts, until it ends in silence", async () => {
+  let live = false
+
+  probe = async () =>
+    live
+      ? { runtimeState: active(), activeRun: { streamId: 's4' } }
+      : { runtimeState: { state: 'idle' }, activeRun: null }
+
+  await mounted(async () => {
+    await until(() => probes.length === 1)
+    assert.equal(runtimeTypingIn(runtimeStateOf('bot'), 'chat'), false, 'not before its turn')
+    live = true
+    await until(() => waits.length === 1)
+    assert.equal(runtimeTypingIn(runtimeStateOf('bot'), 'chat'), true)
+
+    live = false
+    await act(async () => releaseEnd())
+    await until(() => runtimeStateOf('bot')?.state === 'idle')
+    assert.equal(runtimeTypingIn(runtimeStateOf('bot'), 'chat'), false)
+    await pause(700)
+    assert.equal(probes.length, 3, 'nothing looks again after the turn')
+  }, postBy('p1'))
+})
+
+test('a start whose wait another reader took over is not waited for again', async () => {
+  probe = async () => ({ runtimeState: active(), activeRun: { streamId: 's5' } })
+
+  await mounted(async () => {
+    await until(() => waits.length === 1)
+    await act(async () => releaseEnd())
+    await until(() => probes.length === 2)
+    await pause(400)
+    assert.equal(waits.length, 1)
+    assert.equal(probes.length, 2)
+  }, postBy('p1'))
+})
+
+test('a second post takes over the first, and leaving the chat stops looking', async () => {
+  await mounted(async (_dom, unmount, show) => {
+    await pause(100)
+    await show(postBy('p2'))
+    await until(() => probes.length === 1)
+    await unmount()
+    await pause(500)
+    assert.equal(probes.length, 1)
+  }, postBy('p1'))
+})
+
+test('a Bot that starts no turn is looked at four times, then left to the list', async () => {
+  await mounted(async () => {
+    await pause(3_000)
+    assert.equal(probes.length, 4)
+    assert.equal(waits.length, 0)
+  }, postBy('p1'))
+}, 10_000)
+
+test("someone else's Bot, whose session this viewer cannot read, is never asked for", async () => {
+  await mounted(async (_dom, _unmount, show) => {
+    // Its owner's app holds its state; this one never got any.
+    const { useBotChatReconcile } = await import('./useBotWork')
+    const { createRoot } = await import('react-dom/client')
+    const root = createRoot(document.createElement('div'))
+    const Theirs = () => {
+      useBotChatReconcile('team', 'their-bot', 'chat', postBy('p1'))
+
+      return null
+    }
+
+    await show([])
+    probes = []
+    await act(async () => root.render(createElement(Theirs)))
+    await pause(400)
+    assert.deepEqual(probes, [])
+    await act(async () => root.unmount())
+  }, [])
 })

@@ -126,8 +126,9 @@ enum OfflineSendChatTests {
         check(original?.action == .send && original?.end == .offline, "offline handover left the timer open")
         let ids = posts.compactMap { $0["messages"]?.arrayValue?.last?["id"]?.stringValue }
         check(posts.count == 2 && Set(ids).count == 1, "sent again as \(ids)")
-        check(posts[0]["sendOnce"] == nil && posts[0]["streamId"]?.stringValue == ids[0], "the chat's own send starts its turn")
+        check(posts[0]["sendOnce"] == nil && posts[0]["streamId"]?.stringValue == KeptSend.turnId(ids[0]), "the chat's own send starts its turn")
         check(posts[1]["sendOnce"] == .bool(true) && posts[1]["messages"]?.arrayValue?.count == 1, "the kept one goes alone, once")
+        check(posts[1]["streamId"] == posts[0]["streamId"], "both tries are the same turn")
         await until("the queue to empty") { offline.sender.outbox.items.isEmpty }
         check(offline.deliveries["chat"] == 1, "the open chat hears of it")
         await chat.showDelivered()

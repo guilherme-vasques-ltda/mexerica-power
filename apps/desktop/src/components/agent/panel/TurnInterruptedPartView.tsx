@@ -6,7 +6,7 @@ import { t } from '../../../i18n'
 import { ConversationRefreshButton } from '../../../mexerica/chat-connect/ConversationRefreshButton'
 import { REPLY_CUT } from '../../../mexerica/cut-reply/continueReply'
 import { CutReplyLine } from '../../../mexerica/cut-reply/CutReplyLine'
-import { interruptionText, openCodeStartText } from '../../../mexerica/turn-failure/interruption'
+import { interruptionText, nextStepText } from '../../../mexerica/turn-failure/interruption'
 import { failureReason, failureText } from '../../../mexerica/turn-failure/reason'
 import { voiceNotRunText } from '../../../mexerica/voice/voice-mark'
 import { InstallButton } from '../../../views/settings/InstallAgentButton'
@@ -83,10 +83,13 @@ export function TurnInterruptedPartView({ part }: { part: TurnInterruptedPart })
 }
 
 function interruptionDetail(part: TurnInterruptedPart, known: ReturnType<typeof failureReason>) {
+  const nextStep = part.reason === 'error' ? nextStepText(part.message) : undefined
+
+  if (nextStep) return nextStep
   if (part.reason === 'timeout' || known === 'timeout') return t('The reply took too long.')
   if (known === 'offline' && part.cause !== 'offline') return undefined
   if (known !== 'unknown') return failureText(known)
-  if (!part.cause && part.reason !== 'cancelled') return openCodeStartText(part.message)
+  if (!part.cause && part.reason !== 'cancelled') return undefined
 
   return interruptionText(part.message) ?? normalizeAgentError(part.message)
 }

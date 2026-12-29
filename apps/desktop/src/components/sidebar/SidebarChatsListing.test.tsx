@@ -16,6 +16,7 @@ mock.module('./agentSessions', () => ({
   useAgentSessions: () => listing,
   removeChat: async () => {},
   retitleChat: async () => {},
+  setChatLifecycle: async () => {},
 }))
 const relisted: string[] = []
 

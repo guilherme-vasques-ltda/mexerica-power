@@ -68,6 +68,7 @@ import { storagePreloadApi } from './storage-preload'
 import { supportPreloadApi } from './support-preload'
 import { transcriptionPreloadApi } from './transcription-preload'
 import { reservedBotsPreloadApi } from './reserved-bots-preload'
+import { specialistsPreloadApi } from './specialists-preload'
 import { turnPausePreloadApi } from './turn-pause-preload'
 import { whatsappPreloadApi } from './whatsapp-preload'
 
@@ -481,6 +482,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...deviceAppsPreloadApi,
     ...whatsappPreloadApi(),
     ...reservedBotsPreloadApi(),
+    ...specialistsPreloadApi(),
     ...sealedPreloadApi,
     ...engineUpdatesPreloadApi,
     ...pluginComponentsPreloadApi,

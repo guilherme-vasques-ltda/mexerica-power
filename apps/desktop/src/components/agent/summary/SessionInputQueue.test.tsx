@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 
-import { test } from 'bun:test'
+import { jest, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import { SessionInputQueue } from './SessionInputQueue'
@@ -62,4 +65,42 @@ test('only snoozed questions listed while loading still shows the loading line',
   const markup = render([request('b', 'Ship on Friday?', '2999-01-01T09:00:00Z')], false)
 
   assert.match(markup, /Checking for questions\.\.\./)
+})
+
+test('a snooze that ends while nothing else happens brings its question back', async () => {
+  const dom = new Window()
+  const globals = { window: dom, document: dom.document, IS_REACT_ACT_ENVIRONMENT: true }
+  const before = Object.keys(globals).map(
+    (key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const,
+  )
+
+  Object.assign(globalThis, globals)
+  jest.useFakeTimers()
+  const root = createRoot(dom.document.body as unknown as HTMLElement)
+
+  try {
+    const until = new Date(Date.now() + 60_000).toISOString()
+
+    await act(() =>
+      root.render(
+        <SessionInputQueue
+          requests={[request('b', 'Ship on Friday?', until)]}
+          failed={false}
+          loaded
+          onSelect={() => {}}
+        />,
+      ),
+    )
+    assert.match(dom.document.body.innerHTML, /No questions waiting for you\./)
+
+    act(() => void jest.advanceTimersByTime(75_000))
+    assert.match(dom.document.body.innerHTML, /Needs your input · 1/)
+    assert.match(dom.document.body.innerHTML, /Ship on Friday\?/)
+  } finally {
+    act(() => root.unmount())
+    jest.useRealTimers()
+    for (const [key, was] of before)
+      if (was) Object.defineProperty(globalThis, key, was)
+      else Reflect.deleteProperty(globalThis, key)
+  }
 })

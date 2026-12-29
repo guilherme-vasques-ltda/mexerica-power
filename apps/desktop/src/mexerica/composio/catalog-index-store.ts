@@ -4,6 +4,7 @@ import type { CatalogCapabilities, CatalogService } from './contract.ts'
 
 const PREFIX = 'mexerica.catalog-index.v1:'
 const CAPS_PREFIX = 'mexerica.catalog-caps.v1:'
+const PLACES_PREFIX = 'mexerica.catalog-places.v1:'
 
 type StoredIndex = { items: CatalogService[]; savedAt: number }
 
@@ -69,6 +70,29 @@ export function saveStoredCapabilities(
   storage: Storage = localStorage,
 ) {
   save(CAPS_PREFIX + teamId, caps, storage)
+}
+
+/**
+ * Which cards were on top as connected the last time every account was read, by the card's key and
+ * never by an account's name. It only holds their places while the accounts are read again: it
+ * never says that a service is connected.
+ */
+export function readConnectedPlaces(teamId: string, storage: Storage = localStorage): string[] {
+  try {
+    const value: unknown = JSON.parse(storage.getItem(PLACES_PREFIX + teamId) ?? '[]')
+
+    return Array.isArray(value) ? value.filter((key) => typeof key === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+export function saveConnectedPlaces(
+  teamId: string,
+  keys: readonly string[],
+  storage: Storage = localStorage,
+) {
+  save(PLACES_PREFIX + teamId, keys, storage)
 }
 
 function save(key: string, value: unknown, storage: Storage) {

@@ -28,15 +28,20 @@ export function privateBot(row: Chat, teamId: string, userId: string) {
 }
 
 // The sidebar can retain an older page. Read the selected chat again without its transcript.
-export function privateDestination(teamId: string, userId: string, id: string) {
+export function privateDestination(teamId: string, userId: string, id: string, ownDraft = false) {
   return queryClient.query({
-    queryKey: queryKeys.reviewDestination(teamId, userId, id),
+    queryKey: [
+      ...queryKeys.reviewDestination(teamId, userId, id),
+      ...(ownDraft ? ['todoist'] : []),
+    ],
     queryFn: async () => {
       const row = await api.agentGetConversation(id, teamId, {
         tail: 1,
         messages: 'omit',
         runtimeState: 'omit',
       })
+
+      if (ownDraft && (row.externalBotDirect || row.activitySource?.linkedSlackThread)) return null
 
       return row.sessionId === id ? privateBot(row, teamId, userId) : null
     },

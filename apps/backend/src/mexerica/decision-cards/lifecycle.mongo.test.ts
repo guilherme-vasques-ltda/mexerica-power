@@ -16,9 +16,13 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
 import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
 
+import { serializeConversationForViewer } from '@/routes/agent/conversation-view'
+
+import { askedAction } from './asked'
 import { closeCardsForAcceptedSend } from './chat-reply'
 import { answerLateApproval, sweepLateAnswers } from './late-answer'
 import { reconcileApprovalWaits } from './reconcile'
+import { setApprovalAside } from './set-aside'
 import { APPROVAL_RETENTION_MS, cancelApprovalWaits, pruneClosedApprovalCards } from './store'
 
 import type { InputRequest } from '@/lib/agent/db/pending-decision'
@@ -478,3 +482,163 @@ test.skipIf(!mongoEnabled)(
     }
   },
 )
+
+async function openAsking(row: AgentConversation, timeoutMs = 45_000) {
+  const wait = await registerPreviewWait({
+    userId,
+    sessionId: row.sessionId,
+    kind: 'agent-permission',
+    ref: randomUUID(),
+    toolCall: {
+      title: 'Bash',
+      input: {
+        description: 'Delete 3 folders in Projects',
+        command: `API_KEY=sk-ant-api03-${'a'.repeat(95)} rm -rf a b c`,
+      },
+    },
+    approvalCard: { toolName: 'OpenAB tool', chatClosable: false },
+    timeoutMs,
+  })
+  const conversationNow = (await load(row))!
+
+  return { wait, card: conversationNow.approvalCards!.find((one) => one.waitId === wait.waitId)! }
+}
+
+const viewed = async (row: AgentConversation, id: string) =>
+  serializeConversationForViewer(
+    (await load(row)) as never,
+    { id, teamRole: 'MEMBER' } as never,
+    new Map(),
+    null,
+    null,
+  ).approvalCards?.[0] as Record<string, any> | undefined
+
+test.skipIf(!mongoEnabled)(
+  'an expired request still says what it asked, masked, only to the person it waited for',
+  async () => {
+    const row = await conversation()
+    const { wait, card } = await openAsking(row, 0)
+
+    // While it waits, the runtime alone holds the call.
+    expect(card.action).toBeUndefined()
+    await awaitPreviewDecision(wait)
+    const mine = await viewed(row, userId)
+
+    expect(mine).toMatchObject({
+      status: 'timed_out',
+      askAgain: true,
+      action: { description: 'Delete 3 folders in Projects' },
+    })
+    expect(mine?.action.command).toContain('rm -rf a b c')
+    expect(JSON.stringify(await load(row))).not.toContain('sk-ant-api03')
+    await agentConversations().updateOne(
+      { sessionId: row.sessionId },
+      { $set: { 'approvalCards.0.actorUserId': 'someone-else' } },
+    )
+    const theirs = await viewed(row, userId)
+
+    expect(theirs?.action).toBeUndefined()
+    expect(theirs?.askAgain).toBeUndefined()
+  },
+)
+
+test.skipIf(!mongoEnabled)(
+  'dismissing closes only an expired card and drops its text',
+  async () => {
+    const row = await conversation()
+    const live = await openAsking(row)
+
+    expect(await setApprovalAside(row, live.card, 'dismiss')).toBeNull()
+    expect((await load(row))?.approvalCards?.[0]?.status).toBe('waiting')
+    expect(await resolvePreviewDecision({ ...live.wait, payload: { decision: 'approved' } })).toBe(
+      true,
+    )
+    await awaitPreviewDecision(live.wait)
+    const expired = await openAsking(row, 0)
+
+    await awaitPreviewDecision(expired.wait)
+    expect(await setApprovalAside(row, expired.card, 'dismiss')).toMatchObject({ ok: true })
+    for (const card of (await load(row))!.approvalCards!) {
+      expect(card.status).toBe('finished')
+      expect(card.action).toBeUndefined()
+    }
+    expect(await listPendingUserMessages(userId, row.sessionId)).toEqual([])
+  },
+)
+
+test.skipIf(!mongoEnabled)(
+  'asking again never allows the request, whether it still waits or has expired',
+  async () => {
+    for (const timeoutMs of [45_000, 0]) {
+      const row = await conversation()
+      const { wait } = await openAsking(row, timeoutMs)
+
+      if (timeoutMs === 0) await awaitPreviewDecision(wait)
+      const card = (await load(row))!.approvalCards![0]!
+
+      try {
+        expect(await setApprovalAside(row, card, 'again')).toMatchObject({ ok: true, late: true })
+        expect(await resolvePreviewDecision({ ...wait, payload: { decision: 'approved' } })).toBe(
+          false,
+        )
+        if (timeoutMs) expect((await awaitPreviewDecision(wait)).timedOut).toBe(true)
+        const [message] = await listPendingUserMessages(userId, row.sessionId)
+
+        expect(message?.renderedText).toContain('They allowed nothing')
+        expect(message?.renderedText).not.toContain(': allow')
+        const stored = (await load(row))!.approvalCards![0]!
+
+        expect(stored).toMatchObject({ status: 'answered', decision: 'again' })
+        expect(stored.action).toBeUndefined()
+      } finally {
+        await drainPendingUserMessages(userId, row.sessionId)
+      }
+    }
+  },
+)
+
+test.skipIf(!mongoEnabled)('an approval already given is not undone by asking again', async () => {
+  const row = await conversation()
+  const { wait, card } = await openAsking(row)
+
+  expect(await resolvePreviewDecision({ ...wait, payload: { decision: 'approved' } })).toBe(true)
+  expect(await setApprovalAside(row, card, 'again')).toBeNull()
+  expect(await awaitPreviewDecision(wait)).toMatchObject({
+    decision: { payload: { decision: 'approved' } },
+  })
+  expect(await listPendingUserMessages(userId, row.sessionId)).toEqual([])
+})
+
+test('a key inside JSON text is masked, and a command keeps the rest of its input', async () => {
+  const field = ['pass', 'word'].join('')
+  const body = JSON.stringify({ [field]: 'hunter2-Correct-Horse' })
+  const nested = await askedAction({ title: 'http_request', input: { body } })
+
+  expect(nested?.input).not.toContain('hunter2')
+  expect(await askedAction({ title: 'Bash', input: { command: 'ls', cwd: '/srv' } })).toEqual({
+    title: 'Bash',
+    command: 'ls',
+    input: '{"cwd":"/srv"}',
+  })
+})
+
+test('a value given beside a flag is masked, and the rest of the command stays', async () => {
+  const value = 'made-up-value'
+  const shown = async (command: string) =>
+    (await askedAction({ title: 'Bash', input: { command } }))?.command
+
+  expect(await shown(`mysql -u root -p${value} shop -e "select 1"`)).toBe(
+    'mysql -u root -p[REDACTED] shop -e "select 1"',
+  )
+  expect(await shown(`mysqldump -p'${value} two' shop`)).toBe('mysqldump -p[REDACTED] shop')
+  expect(await shown(`sshpass -p ${value} ssh host`)).toBe('sshpass -p [REDACTED] ssh host')
+  for (const flag of ['-u ', '--user ', '--user=', "-u '"])
+    expect(await shown(`curl -s ${flag}ana:${value} https://a.example`)).not.toContain(value)
+  for (const quote of ["'", '"'])
+    expect(await shown(`curl -u ${quote}ana:${value} two${quote} https://a.example`)).toBe(
+      `curl -u ${quote}ana:[REDACTED]${quote} https://a.example`,
+    )
+  expect(await shown('mkdir -p build && curl https://a.example:8080')).toBe(
+    'mkdir -p build && curl https://a.example:8080',
+  )
+})

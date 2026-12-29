@@ -4,13 +4,18 @@ import { useEffect, useRef } from 'react'
 
 import { api } from '../../api.ts'
 import { queryKeys } from '../../lib/query/keys.ts'
+import { newestChatsQuery } from '../../mexerica/conversation-lifecycle/newestChats.ts'
 import { readConversationLifecycleEnabled } from '../../mexerica/conversation-lifecycle/preference.ts'
+import { withLifecycle } from '../../mexerica/conversation-lifecycle/sharedListing.ts'
 
 import { loadSidebarChats } from './load-sidebar-chats.ts'
 import { AGENT_SESSIONS_POLL_MS } from './state.ts'
 
 import type { AgentConversation } from '../../api/agent-types.ts'
-import type { ConversationLifecycleFilter } from '../../mexerica/conversation-lifecycle/contract.ts'
+import type {
+  ConversationLifecycle,
+  ConversationLifecycleFilter,
+} from '../../mexerica/conversation-lifecycle/contract.ts'
 import type { SharedListing } from '../../mexerica/conversation-lifecycle/sharedListing.ts'
 import type { QueryClient, QueryKey } from '@tanstack/react-query'
 
@@ -26,6 +31,8 @@ const sameChats = (a: QueryKey, b: QueryKey) => {
 
   return first === second
 }
+
+const listed = (rows: Rows) => rows.filter((row) => !row.archivedAt)
 
 /** The team's Chats, newest activity first; an optional lifecycle filter is asked of the server. */
 export const agentSessionsQuery = (
@@ -51,7 +58,7 @@ export const agentSessionsQuery = (
     queryFn: async ({ client, queryKey, signal }) => {
       // The poll reads first pages only; a first listing or an invalidated one reads them all.
       const state = client.getQueryState<Rows>(queryKey)
-      const listed = state?.isInvalidated ? undefined : state?.data
+      const known = state?.isInvalidated ? undefined : state?.data
       const load = (filter?: ConversationLifecycleFilter) =>
         // A cancelled listing (an archive, Undo or rename replaced it) stops paging.
         loadSidebarChats(
@@ -78,7 +85,10 @@ export const agentSessionsQuery = (
             )
           },
           () => !signal.aborted,
-          listed,
+          known,
+          lifecycle || state?.data
+            ? undefined
+            : (rows) => client.setQueryData(newestChatsQuery(teamId).queryKey, listed(rows)),
         )
       let rows: Rows | null
 
@@ -90,20 +100,22 @@ export const agentSessionsQuery = (
         rows = await load()
       }
 
-      return (rows ?? []).filter((row) => !row.archivedAt)
+      return listed(rows ?? [])
     },
   })
 }
 
 /**
  * {@link agentSessionsQuery}, polled; undefined until listed once. Given the rows another list
- * `shared`, it holds those and asks for nothing itself while they are complete.
+ * `shared`, it holds those and asks for nothing itself while they are complete, nor while it has
+ * to `wait` for them.
  */
 export function useAgentSessions(
   teamId: string,
   lifecycle?: ConversationLifecycleFilter,
   taskCompletion?: boolean,
   shared?: SharedListing,
+  wait = false,
 ) {
   const client = useQueryClient()
   const sharing = useRef(false)
@@ -117,12 +129,13 @@ export function useAgentSessions(
         shared.rows,
         { updatedAt: 0 },
       )
-    sharing.current = shared?.complete ?? false
-  }, [client, teamId, lifecycle, taskCompletion, shared])
+    // The rows waited for are a full list too, so this one goes on from them.
+    sharing.current = shared?.complete ?? wait
+  }, [client, teamId, lifecycle, taskCompletion, shared, wait])
 
   return useQuery({
     ...agentSessionsQuery(teamId, lifecycle, taskCompletion),
-    enabled: !shared?.complete,
+    enabled: !shared?.complete && !wait,
     refetchInterval: AGENT_SESSIONS_POLL_MS,
   })
 }
@@ -162,6 +175,17 @@ export const retitleChat = (
 ) =>
   relist(client, teamId, (rows) =>
     rows.map((row) => (row.sessionId === sessionId ? { ...row, title } : row)),
+  )
+
+/** Done, snoozed or back in Active: the server's answer shows before the next listing. */
+export const setChatLifecycle = (
+  client: QueryClient,
+  teamId: string,
+  sessionId: string,
+  lifecycle: ConversationLifecycle,
+) =>
+  relist(client, teamId, (rows) =>
+    rows.map((row) => (row.sessionId === sessionId ? withLifecycle(row, lifecycle) : row)),
   )
 
 /** A Bot's instructions its owner just saved show at once, before the next listing. */
