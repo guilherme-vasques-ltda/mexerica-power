@@ -4,10 +4,13 @@ const captures = new Set<MediaStream>()
 let holds = 0
 
 export function keepDesktopOpen() {
+  let held = true
+
   holds += 1
 
   return () => {
-    holds -= 1
+    if (held) holds -= 1
+    held = false
   }
 }
 

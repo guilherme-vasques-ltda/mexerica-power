@@ -95,12 +95,15 @@ test('text typed in any other field, an open dialog, a recording or a save holds
   assert.equal(idle(), true)
   const dialog = dom.document.createElement('div')
 
-  dialog.setAttribute('role', 'alertdialog')
   dom.document.body.append(dialog)
-  assert.equal(idle(), false)
-  // An error toast stays on screen until it is closed.
-  dialog.setAttribute('aria-modal', 'false')
-  assert.equal(idle(), true)
+  for (const role of ['dialog', 'alertdialog']) {
+    dialog.setAttribute('role', role)
+    assert.equal(idle(), false)
+    // A toast, which may stay on screen until it is closed.
+    dialog.setAttribute('aria-modal', 'false')
+    assert.equal(idle(), true)
+    dialog.removeAttribute('aria-modal')
+  }
   dialog.remove()
   const track = { readyState: 'live' }
 

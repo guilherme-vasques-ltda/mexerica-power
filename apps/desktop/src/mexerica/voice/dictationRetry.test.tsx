@@ -41,15 +41,15 @@ Object.defineProperty(dom.navigator, 'mediaDevices', {
       opened += 1
       live += 1
 
-      return {
-        getTracks: () => [
-          {
-            stop: () => {
-              live -= 1
-            },
-          },
-        ],
+      const track = {
+        readyState: 'live',
+        stop: () => {
+          live -= 1
+          track.readyState = 'ended'
+        },
       }
+
+      return { getTracks: () => [track] }
     },
   },
 })
@@ -92,6 +92,7 @@ const { toastManager } = await import('../../components/ui/toast')
 const { claimComposerDrafts, loadComposerDraft, saveComposerDraft } =
   await import('../../components/agent/panel/composerDrafts')
 const session = await import('./dictationSession')
+const { rendererHasRestartActivity } = await import('../desktop-updates/restartActivity')
 
 const container = dom.document.createElement('div')
 
@@ -397,6 +398,32 @@ test('a recording whose text already landed is not offered again', async () => {
   assert.deepEqual(inserted, ['landed'])
   assert.match(page(), /Voice input failed/)
   assert.equal(retries().length, 0)
+})
+
+test('no restart nobody asked for happens while a recording is kept or sent again', async () => {
+  const dismiss = () =>
+    press([...dom.document.querySelectorAll<HTMLElement>('[aria-label="Dismiss"]')])
+
+  assert.equal(rendererHasRestartActivity(), false)
+  await dictate('failed')
+  assert.equal(session.getDictationSessionSnapshot().phase, 'idle')
+  assert.equal(rendererHasRestartActivity(), true)
+  await dismiss()
+  assert.equal(rendererHasRestartActivity(), false)
+
+  failure = null
+  await leaveOn('left on')
+  assert.equal(rendererHasRestartActivity(), true)
+  const answer = Promise.withResolvers<void>()
+
+  hold = answer.promise
+  const [button] = waiting()
+
+  await press([button!, button!])
+  assert.equal(rendererHasRestartActivity(), true)
+  answer.resolve()
+  await settle()
+  assert.equal(rendererHasRestartActivity(), false)
 })
 
 test('it says it is working until the text arrives, and reloading the window stops it', async () => {
