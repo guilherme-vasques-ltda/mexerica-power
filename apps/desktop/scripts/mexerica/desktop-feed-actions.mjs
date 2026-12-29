@@ -71,6 +71,7 @@ if (command === 'receipt') {
       `- Version: \`${cut.version}\``,
       `- Source: \`${cut.source}\``,
       `- Release tools: \`${cut.workflow}\``,
+      `- [App changes since the last approval](${api.repoUrl}/compare/${tools.sha}...${cut.source}) and [what main has that this version does not](${api.repoUrl}/compare/${cut.source}...${cut.workflow})`,
       `- Run / attempt: \`${cut.run}\` / \`${cut.attempt}\``,
       `- Artifact: \`${cut.artifact}\` / SHA-256 \`${cut.artifactDigest}\``,
       `- Receipt SHA-256: \`${sha256}\``,
