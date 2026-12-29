@@ -5,6 +5,7 @@ import { withTransaction } from '@/lib/db'
 import { users } from '@/lib/identity/shared'
 import { redactSignedTokens } from '@/lib/claude-code-preview/mcp-token'
 
+import { withContentRule } from '../agent-prompt/content-rule'
 import { completeViaMexericaAi } from '../berga/autopilot-gateway'
 import { shouldRunScheduledTrigger } from '../scheduled-gate'
 import { fenceRow } from '../team-data/fence'
@@ -137,20 +138,26 @@ export async function runPrivatePersonalFire(
 
     if (Buffer.byteLength(prompt) > MAX_PERSONAL_INPUT) return await stop('failed')
     if (!(await current(live))) return await stop('denied')
-    const text = await deps.model(owner, SYSTEM, prompt, AbortSignal.timeout(40_000), {
-      routeId: live.routeId,
-      strict: true,
-      maxTokens: MAX_PERSONAL_OUTPUT,
-      // The gateway may retry a transient network failure. Recheck before any network attempt.
-      fetch: Object.assign(
-        async (url: Parameters<typeof fetch>[0], init: Parameters<typeof fetch>[1]) => {
-          if (!(await current(live))) throw new Error('Private automation access changed')
+    const text = await deps.model(
+      owner,
+      withContentRule(SYSTEM),
+      prompt,
+      AbortSignal.timeout(40_000),
+      {
+        routeId: live.routeId,
+        strict: true,
+        maxTokens: MAX_PERSONAL_OUTPUT,
+        // The gateway may retry a transient network failure. Recheck before any network attempt.
+        fetch: Object.assign(
+          async (url: Parameters<typeof fetch>[0], init: Parameters<typeof fetch>[1]) => {
+            if (!(await current(live))) throw new Error('Private automation access changed')
 
-          return fetch(url, init)
-        },
-        { preconnect: fetch.preconnect },
-      ),
-    })
+            return fetch(url, init)
+          },
+          { preconnect: fetch.preconnect },
+        ),
+      },
+    )
 
     if (!(await current(live))) return await stop('denied')
     if (!text || text.length > 16_384) return await stop('failed')

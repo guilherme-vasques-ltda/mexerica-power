@@ -7,6 +7,7 @@ import { TOOLLESS_TURN_MARK } from '@/mexerica/berga/autopilot-toolless'
 import { isolatedTopicAnswer } from '@/mexerica/bot-topics/restricted-answer'
 import { askWords } from '@/mexerica/bot-initiative/speak'
 import { toollessDeps } from '@/mexerica/toolless-answer'
+import { negotiateVoice } from '@/mexerica/skyberga/voice-vault-openai'
 import { LIVE_MODELS } from '@/mexerica/voice/live-catalog'
 import { startGeminiCall } from '@/mexerica/voice/relay/gemini-call'
 import { startOpenAICall } from '@/mexerica/voice/relay/openai-call'
@@ -169,6 +170,21 @@ const paths: Record<string, () => Promise<string>> = {
         }),
       ),
     ),
+  'a Skyberga call held by the server': async () => {
+    const sent: string[] = []
+    const send = Object.assign(
+      (_url: unknown, init?: RequestInit) => {
+        sent.push(texts(JSON.parse(init!.body as string)))
+
+        return Promise.resolve(new Response(null, { status: 401 }))
+      },
+      { preconnect: () => undefined },
+    )
+
+    await negotiateVoice('fixture-key', 'v=0', new AbortController().signal, send)
+
+    return sent.join('\n')
+  },
   'a Gemini call': async () =>
     texts(await callStart((open, signal) => startGeminiCall({ ...call, ticket, open, signal }))),
   'a Gemini call that reaches the Bot': async () =>
