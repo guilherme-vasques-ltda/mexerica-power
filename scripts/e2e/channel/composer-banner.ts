@@ -1,6 +1,7 @@
 // #3567: a banner above the composer (a computer's disk almost full) covered the Bot chat's newest
 // post. The chat keeps room for it: at its end, the newest post stays whole above the banner.
 import { computerWithUsage, pickRuntime } from '../channel-helpers.ts'
+import { diskPressure } from '../laptop-fixture.ts'
 import { artifacts, until } from '../processes.ts'
 
 import type { Scenario } from '../ui.ts'
@@ -18,8 +19,8 @@ const layout = (page: Page) =>
 
     scroller.scrollTop = scroller.scrollHeight
     const newest = [...scroller.querySelectorAll('.group\\/post')].at(-1)
-    const banner = [...document.querySelectorAll('[role="status"]')].find(
-      (el) => front(el) && el.textContent?.includes('almost full'),
+    const banner = [...document.querySelectorAll('[role="region"]')].find(
+      (el) => front(el) && el.textContent?.includes('Pressure on'),
     )
 
     return {
@@ -41,10 +42,7 @@ const scenario: Scenario = {
 
     try {
       await pickRuntime(page, COMPUTER, /^Claude Code/)
-      await page
-        .getByText(/disk is almost full/)
-        .first()
-        .waitFor({ timeout: 90_000 })
+      await diskPressure(page, COMPUTER, 92).waitFor({ timeout: 90_000 })
       let last = -1
 
       await until('the chat to settle at its end', async () => {

@@ -29,7 +29,6 @@ import {
 import { startSlackStub } from './slack-stub.ts'
 import { startStorage } from './storage.ts'
 import { startWebhookReceiver } from './webhook-receiver.ts'
-import { startWhatsAppStub } from './whatsapp-stub.ts'
 
 const BACKEND_DIR = resolve(import.meta.dirname, '../../apps/backend')
 const MONGO_IMAGE = 'mongo:8.0.32'
@@ -125,9 +124,13 @@ function cloudflarePending(uri: string): { _id?: string; share?: unknown } {
   ) as { _id?: string; share?: unknown }
 }
 
+/** Only named in the commands a Box is sent: nothing here downloads it. */
+const CLI_INSTALLER = 'https://e2e.mexerica.app/install.sh'
+
 export async function startStack(
   options: {
     botOnboarding?: boolean
+    /** A backend its Boxes can dial back to and install the CLI on, as a real deployment's. */
     boxes?: boolean
     freeBox?: boolean
     redis?: boolean
@@ -144,7 +147,6 @@ export async function startStack(
     ...(await startInstaboxStub()),
     ...(await startSlackStub()),
     ...(await startDiscordStub()),
-    ...(await startWhatsAppStub()),
     ...(await startWebhookReceiver()),
   }
 
@@ -170,7 +172,9 @@ export async function startStack(
       cwd: BACKEND_DIR,
       env: {
         ...backendEnv(port, url, mongoUri),
-        ...(options.boxes ? { NUPHOS_PUBLIC_BACKEND_URL: apiUrl } : {}),
+        ...(options.boxes
+          ? { NUPHOS_PUBLIC_BACKEND_URL: apiUrl, MEXERICA_CLI_INSTALL_URL: CLI_INSTALLER }
+          : {}),
         ...(options.freeBox
           ? { BOX_DEFAULT_MONTHLY_HOURS: '50', BOX_DEFAULT_VCPU_LIMIT: '2' }
           : {}),

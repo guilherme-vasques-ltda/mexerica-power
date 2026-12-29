@@ -63,6 +63,43 @@ test('an optional Drive probe excuses only the disabled-feature GET', () => {
   )
 })
 
+test('the models of an AI removed meanwhile may be missing, but not those of another', () => {
+  const device = '01234567-89ab-cdef-0123-456789abcdef'
+  const added = '89abcdef-0123-4567-89ab-cdef01234567'
+  const http = { level: 'info', event: 'http.request' }
+  const read = (agent: string) => ({
+    ...http,
+    method: 'GET',
+    path: `/teams/123456789012345678901234/agent-runtimes/local_123456789012345678901234_${device}_${agent}/model-config`,
+    status: 404,
+    error_code: 'runtime_not_found',
+  })
+  const removed = (agent: string) => ({
+    ...http,
+    method: 'DELETE',
+    path: `/agent/devices/${device}/agents/${agent}`,
+    status: 204,
+  })
+  const unexpected = [
+    read('opencode'),
+    { ...read('codex'), status: 503 },
+    { ...read('codex'), method: 'POST' },
+    { ...removed('opencode'), status: 404, error_code: 'not_found' },
+  ]
+
+  log([
+    read('codex'),
+    removed('codex'),
+    read(`claude-code_${added}`),
+    removed(added),
+    ...unexpected,
+  ])
+  assert.deepEqual(
+    backendFailures(0),
+    unexpected.map((line) => JSON.stringify(line)),
+  )
+})
+
 test('AI consent may refuse optional offers but not writes or unrelated endpoints', () => {
   const http = {
     level: 'info',
@@ -185,4 +222,27 @@ test('a desktop stream the client left is excused only as client_closed', () => 
   assert.deepEqual(backendFailures(0, DESKTOP_STREAM_LEFT), [])
   log([{ ...desktop, status: 499, error_code: 'request_timeout' }])
   assert.equal(backendFailures(0, DESKTOP_STREAM_LEFT).length, 1)
+})
+
+test('an approval may be gone once its own chat was stopped, but not before or in another', () => {
+  const chat = '/agent/conversations/01234567-89ab-cdef-0123-456789abcdef'
+  const other = '/agent/conversations/89abcdef-0123-4567-89ab-cdef01234567'
+  const http = { level: 'info', event: 'http.request' }
+  const read = (path: string) => ({
+    ...http,
+    method: 'GET',
+    path: `${path}/tool-approvals/11111111-2222-3333-4444-555555555555`,
+    status: 404,
+    error_code: 'not_found',
+  })
+  const stop = { ...http, method: 'POST', path: `${chat}/cancel-runtime`, status: 200 }
+
+  log([stop, read(chat)])
+  assert.deepEqual(backendFailures(0), [])
+  log([read(chat), stop])
+  assert.equal(backendFailures(0).length, 1)
+  log([stop, read(other)])
+  assert.equal(backendFailures(0).length, 1)
+  log([stop, { ...read(chat), method: 'POST' }])
+  assert.equal(backendFailures(0).length, 1)
 })
