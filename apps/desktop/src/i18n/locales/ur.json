@@ -8868,6 +8868,7 @@
   "Requests": "درخواستیں",
   "Requests / Allocatable": "درخواستیں / مختص",
   "Requests GitLab API access to open MRs, update metadata, and post comments": "MRs کھولنے، میٹا ڈیٹا اپ ڈیٹ کرنے اور تبصرے پوسٹ کرنے کے لیے GitLab API تک رسائی کی درخواست کرتا ہے",
+  "Requests from the call": "کال کی درخواستیں",
   "Requests per minute": "درخواستیں فی منٹ",
   "Requests to share": "شیئر کرنے کی درخواست ہے",
   "Requests: {value}": "درخواستیں: {value}",

@@ -8868,6 +8868,7 @@
   "Requests": "Запросы",
   "Requests / Allocatable": "Запросы/распределяемые",
   "Requests GitLab API access to open MRs, update metadata, and post comments": "Запрашивает GitLab API доступ для открытия MR, обновления метаданных и публикации комментариев.",
+  "Requests from the call": "Запросы из звонка",
   "Requests per minute": "Запросов в минуту",
   "Requests to share": "Просьбы поделиться",
   "Requests: {value}": "Запросы: {value}",

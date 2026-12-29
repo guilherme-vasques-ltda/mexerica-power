@@ -1,4 +1,10 @@
-import { connectProviderSocket, openaiLiveTarget, openProviderSocket, providerFailed, providerSocketError } from '../../provider-socket'
+import {
+  connectProviderSocket,
+  openaiLiveTarget,
+  openProviderSocket,
+  providerFailed,
+  providerSocketError,
+} from '../../provider-socket'
 
 import { objectOf, parse, sessionStart } from './openai-live-messages'
 

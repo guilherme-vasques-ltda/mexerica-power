@@ -2,8 +2,6 @@ import clsx from 'clsx'
 import { AudioWaveform, PhoneOff } from 'lucide-react'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
-import { Modal } from '../../../components/Modal'
-import { Button } from '../../../components/ui/button'
 import { toast } from '../../../components/ui/toast'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { locale, t } from '../../../i18n'
@@ -26,6 +24,8 @@ import { GeminiBotDialog } from './GeminiBot'
 import { GeminiTermsDialog } from './GeminiTerms'
 import { LiveCallBar } from './LiveCallBar'
 import { liveCalls, useLiveCallState } from './store'
+import { VoiceRequests } from './VoiceRequests'
+import { SwitchCallQuestion } from './SwitchCallQuestion'
 
 import type { Tab } from '../../../components/agent/panel/model'
 import type { RelayCallRequest } from '../relay-contract'
@@ -34,6 +34,11 @@ import type { RefObject } from 'react'
 /** The conversations shown with a composer that may call: a composer finds its own by the page. */
 const callable = new Map<string, string>()
 const scopeListeners = new Set<() => void>()
+const onScopeChange = (listener: () => void) => {
+  scopeListeners.add(listener)
+
+  return () => scopeListeners.delete(listener)
+}
 const scopesChanged = () => {
   for (const listener of scopeListeners) listener()
 }
@@ -41,11 +46,9 @@ const scopesChanged = () => {
 function useComposerSession(editor: RefObject<HTMLElement | null>): string | null {
   const sessionId = useSyncExternalStore(
     (listener) => {
-      scopeListeners.add(listener)
-      // The editor is in the page only once mounted: look again then.
       queueMicrotask(listener)
 
-      return () => scopeListeners.delete(listener)
+      return onScopeChange(listener)
     },
     () => composerSession(editor.current),
     () => null,
@@ -77,7 +80,15 @@ function placeCall(request: RelayCallRequest) {
  * The open conversation as a live call sees it. Sits beside the composer: the call bar shows
  * above it while the calling conversation is visible.
  */
-export function MexericaLiveCall({ tab, panel }: { tab: Tab | null; panel: { visible: boolean } }) {
+export function MexericaLiveCall({
+  tab,
+  panel,
+  teamId,
+}: {
+  tab: Tab | null
+  panel: { visible: boolean }
+  teamId?: string
+}) {
   const userId = useCurrentUser()?.id ?? ''
   const sessionId = tab?.sessionId ?? ''
   const canWrite = Boolean(tab && !tab.readOnly && !tab.foreign)
@@ -98,6 +109,14 @@ export function MexericaLiveCall({ tab, panel }: { tab: Tab | null; panel: { vis
   return (
     <div {...{ [COMPOSER_MARK]: sessionId }}>
       {sessionId && visible && <LiveCallBar sessionId={sessionId} place={placeCall} />}
+      {sessionId && visible && canWrite && (
+        <VoiceRequests
+          key={`${teamId ?? ''}:${sessionId}`}
+          userId={userId}
+          teamId={teamId}
+          sessionId={sessionId}
+        />
+      )}
       {sessionId && <GeminiTermsDialog sessionId={sessionId} userId={userId} />}
       {sessionId && <GeminiBotDialog sessionId={sessionId} userId={userId} />}
     </div>
@@ -109,11 +128,7 @@ export function LiveCallAwayFromConversation() {
   const state = useLiveCallState()
   const sessionId = state?.sessionId
   const visible = useSyncExternalStore(
-    (listener) => {
-      scopeListeners.add(listener)
-
-      return () => scopeListeners.delete(listener)
-    },
+    onScopeChange,
     () => sessionId !== undefined && callable.has(sessionId),
     () => false,
   )
@@ -131,7 +146,6 @@ export function LiveCallAwayFromConversation() {
   )
 }
 
-/** What is missing before a live call, in one plain sentence. */
 const BLOCKED = {
   off: () => t('Live voice is not available on this server.'),
   key: () => t('To talk live, save an OpenAI or Google key in Settings > Voice.'),
@@ -248,42 +262,39 @@ export function LiveCallButton({
 
   return (
     <>
-    <button
-      type="button"
-      onMouseDown={(event) => event.preventDefault()}
-      onClick={() => {
-        if (inCall) liveCalls.end(sessionId)
-        else if (otherCall) confirmSwitch(sessionId)
-        else run()
-      }}
-      className={clsx(
-        hero ? 'h-8 w-8' : 'h-7 w-7',
-        'flex items-center justify-center rounded-full transition-colors',
-        inCall
-          ? 'text-error hover:bg-state-hover'
-          : blocked
-            ? 'text-secondary hover:bg-state-hover hover:text-main'
-            : 'bg-action-primary text-inverse hover:bg-action-primary/90',
+      <button
+        type="button"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => {
+          if (inCall) liveCalls.end(sessionId)
+          else if (otherCall) confirmSwitch(sessionId)
+          else run()
+        }}
+        className={clsx(
+          hero ? 'h-8 w-8' : 'h-7 w-7',
+          'flex items-center justify-center rounded-full transition-colors',
+          inCall
+            ? 'text-error hover:bg-state-hover'
+            : blocked
+              ? 'text-secondary hover:bg-state-hover hover:text-main'
+              : 'bg-action-primary text-inverse hover:bg-action-primary/90',
+        )}
+        title={inCall ? t('Hang up') : blocked ? t('Live voice') : t('Call the Bot')}
+        aria-label={inCall ? t('Hang up') : blocked ? t('Live voice') : t('Call the Bot')}
+      >
+        {inCall ? <PhoneOff className="h-4 w-4" /> : <AudioWaveform className="h-4 w-4" />}
+      </button>
+      {switchTo === sessionId && (
+        <SwitchCallQuestion
+          from={state?.destination}
+          to={callable.get(sessionId)}
+          onClose={() => confirmSwitch(undefined)}
+          onSwitch={() => {
+            confirmSwitch(undefined)
+            run()
+          }}
+        />
       )}
-      title={inCall ? t('Hang up') : blocked ? t('Live voice') : t('Call the Bot')}
-      aria-label={inCall ? t('Hang up') : blocked ? t('Live voice') : t('Call the Bot')}
-    >
-      {inCall ? <PhoneOff className="h-4 w-4" /> : <AudioWaveform className="h-4 w-4" />}
-    </button>
-    {switchTo === sessionId && (
-      <Modal open title={t('Switch the call?')} onClose={() => confirmSwitch(undefined)}
-        footer={
-          <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => confirmSwitch(undefined)}>{t('Cancel')}</Button>
-            <Button onClick={() => { confirmSwitch(undefined); run() }}>{t('Call the Bot')}</Button>
-          </div>
-        }>
-        <div className="space-y-1 text-sm">
-          {state?.destination && <p>{t('From')} · {state.destination}</p>}
-          <p>{t('To')} · {callable.get(sessionId)}</p>
-        </div>
-      </Modal>
-    )}
     </>
   )
 }

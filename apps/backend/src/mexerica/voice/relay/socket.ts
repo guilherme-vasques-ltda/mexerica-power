@@ -45,13 +45,11 @@ import type { AuthVariables } from '@/middleware/auth'
 import type { Hono } from 'hono'
 import type { WSContext } from 'hono/ws'
 
-/** Live calls one person may open per hour, each billed to their own key. */
 export const VOICE_RELAY_CALLS_PER_HOUR = 60
 const HOUR_MS = 60 * 60 * 1000
 
 export type { RelayDeps } from './relay-deps'
 
-/** Reserves calls and upgrades sockets behind sign-in, consent and deletion checks. */
 export function mountRelayRoutes(
   app: Hono<{ Variables: AuthVariables }>,
   settings: MexericaVoiceSettings,
@@ -144,7 +142,10 @@ export function mountRelayRoutes(
       const signInId = c.get('sessionId')
       const signedIn = () => (signInId ? relay.signedIn(userId, signInId) : Promise.resolve(false))
       const authorized = (sessionId: string) =>
-        relay.conversation(c, sessionId, ticket).then(() => true, () => false)
+        relay.conversation(c, sessionId, ticket).then(
+          () => true,
+          () => false,
+        )
       const allowed = async () =>
         (await deps.consented(userId, consent)) &&
         !(await deps.deletionPending(userId)) &&
@@ -205,7 +206,6 @@ export function mountRelayRoutes(
             call?.end('consent'),
           ),
           router: gemini ? voiceRouter : openAIRouter(key, deps.upstream, ticket.places),
-          // Gemini gives no word times: a card's answer is what comes once the voice stopped.
           ...(gemini ? { wordTimes: false as const } : {}),
           owner: { userId: ticket.userId, sessionId: ticket.sessionId },
           language: ticket.language,

@@ -8868,6 +8868,7 @@
   "Requests": "คำขอ",
   "Requests / Allocatable": "คำขอ / จัดสรรได้",
   "Requests GitLab API access to open MRs, update metadata, and post comments": "ขอสิทธิ์เข้าถึง GitLab API เพื่อเปิด MR อัปเดตเมตาดาต้า และโพสต์ความคิดเห็น",
+  "Requests from the call": "คำขอจากการโทร",
   "Requests per minute": "คำขอต่อนาที",
   "Requests to share": "คำขอแชร์",
   "Requests: {value}": "คำขอ: {value}",

@@ -1386,14 +1386,20 @@ describe('a call continues the conversation with the same Bot', () => {
           if ((!authorized && projectId === 'store') || (opened && opened.projectId !== projectId))
             throw new AppError(404, 'not_found', 'Conversation not found')
 
-          return { teamId: 'team', projectId, destination: projectId === 'store' ? 'Loja' : 'Estúdio' }
+          return {
+            teamId: 'team',
+            projectId,
+            destination: projectId === 'store' ? 'Loja' : 'Estúdio',
+          }
         },
       })
 
       await c.h.saveKey()
       const app = await c.open('conv-1')
 
-      expect(app.got.texts.find((text) => text.type === 'ready')).toMatchObject({ destination: 'Loja' })
+      expect(app.got.texts.find((text) => text.type === 'ready')).toMatchObject({
+        destination: 'Loja',
+      })
       app.socket.send(new Uint8Array(1920))
       await until(() => w.chats['conv-1']?.length === 1)
       const original = c.h.provider.connections[0]!
@@ -1405,7 +1411,10 @@ describe('a call continues the conversation with the same Bot', () => {
 
       // A delayed event whose provider socket already closed cannot become a new turn.
       original.say({ type: 'session.input_transcript.delta', delta: 'pedido atrasado', end_ms: 75 })
-      original.say({ type: 'session.delegation.created', delegation: { id: 'old', target: 'client' } })
+      original.say({
+        type: 'session.delegation.created',
+        delegation: { id: 'old', target: 'client' },
+      })
       if (!authorized) {
         await app.got.closed
         expect(app.got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })

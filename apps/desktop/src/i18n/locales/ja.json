@@ -8868,6 +8868,7 @@
   "Requests": "リクエスト",
   "Requests / Allocatable": "リクエスト / 割り当て可能",
   "Requests GitLab API access to open MRs, update metadata, and post comments": "MR の作成、メタデータの更新、コメントの投稿のために GitLab API へのアクセスを要求します",
+  "Requests from the call": "通話での依頼",
   "Requests per minute": "毎分のリクエスト数",
   "Requests to share": "共有の依頼",
   "Requests: {value}": "リクエスト：{value}",

@@ -1,6 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// The session queue, as the people in a conversation see it: what waits to
-// run, in order. Only a message's sender can take it back or move it.
 
 import { setTimeout as delay } from 'node:timers/promises'
 
@@ -20,6 +18,7 @@ import { cancelHeldWait, findCancelableWait } from '@/mexerica/computer-wait/pro
 import { recoverableComputerWaits } from '@/mexerica/computer-wait/queries'
 import { computerWaitPinned, crossesComputerWait } from '@/mexerica/computer-wait/rules'
 import { computerWaits } from '@/mexerica/computer-wait/store'
+import { eraseVoiceRequestPreviews } from '@/mexerica/voice/relay/call-requests'
 
 import { parseWithSchema } from './api-route'
 import { agent } from './router'
@@ -250,9 +249,10 @@ agent.delete('/conversations/:sessionId/queue/:messageId', async (c) => {
   const { userId, conversation } = await readableConversation(c)
   const messageId = c.req.param('messageId')
 
-  if (await cancelQueuedComputerWait(conversation, userId, messageId))
-    return c.json({ ok: true, text: '' })
-  const message = await takeOwnQueued(conversation, userId, messageId)
+  const cancelled = await cancelQueuedComputerWait(conversation, userId, messageId)
+  const message = cancelled ? undefined : await takeOwnQueued(conversation, userId, messageId)
+  await eraseVoiceRequestPreviews(userId, conversation.sessionId, [messageId])
+  if (!message) return c.json({ ok: true, text: '' })
 
   sessionReleased(conversation.userId, conversation.sessionId, false)
 

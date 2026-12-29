@@ -87,7 +87,6 @@ export class LiveOperator {
     })
   }
 
-  /** The provider session is open; the operator starts watching the conversation. */
   attach(tell: NonNullable<Upstream['tell']>) {
     this.notes.attach(tell)
     // An app that shows what waits opened the call to hear it: the first look is at once.
@@ -150,7 +149,6 @@ export class LiveOperator {
     this.notes.lose(talking, back)
   }
 
-  /** One look at the conversation: a new or changed card, or work that reported back. */
   async look() {
     if (this.done || this.notes.lost) return
     await this.cards.watch(await this.options.chat.asks())
@@ -226,7 +224,11 @@ export class LiveOperator {
       .finally(() => this.working--)
 
     if (this.unasked === utterance) this.unasked = undefined
-    if (this.done || (task !== null && generation !== this.providerGeneration) || utterance.revision !== this.ledger.revision)
+    if (
+      this.done ||
+      (task !== null && generation !== this.providerGeneration) ||
+      utterance.revision !== this.ledger.revision
+    )
       return
     // A request is whole once the voice hands it over; until then more of it may come.
     if (proposal && !task && isRequest(proposal) && !bareAnswer(utterance.text)) {
@@ -290,7 +292,6 @@ export class LiveOperator {
     this.say(await answerSaid(this, card, result, this.notes.lost), 'commentary', task)
   }
 
-  /** A goodbye counts only as the person's own words (rule 4.3); it ends once its sentence played. */
   private goodbye(utterance: Utterance, task: string | null) {
     if (!this.ledger.ownWords(utterance)) return this.say(SAID.stays, 'thinking', task)
     this.done = true

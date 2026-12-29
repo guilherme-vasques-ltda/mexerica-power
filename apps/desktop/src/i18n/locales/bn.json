@@ -8868,6 +8868,7 @@
   "Requests": "অনুরোধ",
   "Requests / Allocatable": "অনুরোধ / বরাদ্দযোগ্য",
   "Requests GitLab API access to open MRs, update metadata, and post comments": "এমআর খুলতে, মেটাডেটা আপডেট করতে এবং মন্তব্য পোস্ট করতে GitLab API অ্যাক্সেসের অনুরোধ করে",
+  "Requests from the call": "কলের অনুরোধ",
   "Requests per minute": "প্রতি মিনিটে অনুরোধ",
   "Requests to share": "শেয়ার করার অনুরোধ রইল",
   "Requests: {value}": "অনুরোধ: {value}",

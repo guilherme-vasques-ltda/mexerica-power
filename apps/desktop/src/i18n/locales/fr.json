@@ -8868,6 +8868,7 @@
   "Requests": "Requêtes",
   "Requests / Allocatable": "Requests / Allouable",
   "Requests GitLab API access to open MRs, update metadata, and post comments": "Demande l’accès à l’API GitLab pour ouvrir des MR, mettre à jour les métadonnées et publier des commentaires",
+  "Requests from the call": "Demandes de l’appel",
   "Requests per minute": "Requêtes par minute",
   "Requests to share": "Demandes de partage",
   "Requests: {value}": "Requests : {value}",

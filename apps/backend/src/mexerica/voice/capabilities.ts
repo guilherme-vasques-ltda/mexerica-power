@@ -128,6 +128,7 @@ export type VoiceCapabilities = {
     geminiBot?: number
     /** A call may reach the Berga; absent on servers before it or off. */
     berga?: 1
+    requests?: 1
     /** A call may read what already waited and take a button's yes or no; absent on servers before it. */
     cards?: 1
     /** A call from an iPhone may create an automation by place; absent on servers before it or off. */
@@ -250,6 +251,7 @@ export function voiceCapabilities(
                 }
               : {}),
             ...(settings.berga ? { berga: 1 as const } : {}),
+            ...(settings.requests ? { requests: 1 as const } : {}),
             cards: 1 as const,
             ...(settings.places ? { places: 1 as const } : {}),
           },

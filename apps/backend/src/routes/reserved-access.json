@@ -916,6 +916,8 @@
     "POST /agent/conversations/:sessionId/instructions/review",
     "GET /agent/conversations/:sessionId/lifecycle",
     "PUT /agent/conversations/:sessionId/lifecycle",
+    "GET /mexerica-voice/relay/requests/:sessionId",
+    "DELETE /mexerica-voice/relay/requests/:sessionId",
     "GET /agent/conversations/:sessionId/messages",
     "POST /agent/conversations/:sessionId/messages/:messageId/feedback",
     "POST /agent/conversations/:sessionId/messages/:messageId/retract",

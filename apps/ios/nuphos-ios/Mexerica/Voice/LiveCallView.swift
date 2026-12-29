@@ -45,6 +45,7 @@ extension View {
             if let call = LiveCallCenter.shared.call, let chat, call.chat === chat {
                 LiveCallStrip(call: call).id(call.id)
             }
+            if let chat { VoiceRequestsControl(chat: chat) }
         }
         #else
         self

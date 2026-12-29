@@ -8868,6 +8868,7 @@
   "Requests": "請求",
   "Requests / Allocatable": "請求 / 可分配",
   "Requests GitLab API access to open MRs, update metadata, and post comments": "要求 GitLab API 存取權，以建立 MR、更新中繼資料及發表留言",
+  "Requests from the call": "通話請求",
   "Requests per minute": "每分鐘請求數",
   "Requests to share": "共用要求",
   "Requests: {value}": "請求：{value}",

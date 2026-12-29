@@ -8868,6 +8868,7 @@
   "Requests": "요청",
   "Requests / Allocatable": "요청 / 할당 가능",
   "Requests GitLab API access to open MRs, update metadata, and post comments": "MR 생성, 메타데이터 업데이트, 댓글 작성을 위해 GitLab API 액세스를 요청합니다",
+  "Requests from the call": "통화 중 요청",
   "Requests per minute": "분당 요청 수",
   "Requests to share": "공유 요청",
   "Requests: {value}": "요청: {value}",

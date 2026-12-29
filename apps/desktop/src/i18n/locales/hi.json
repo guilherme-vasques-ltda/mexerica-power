@@ -8868,6 +8868,7 @@
   "Requests": "अनुरोध",
   "Requests / Allocatable": "अनुरोध/आवंटन योग्य",
   "Requests GitLab API access to open MRs, update metadata, and post comments": "एमआर खोलने, मेटाडेटा अपडेट करने और टिप्पणियाँ पोस्ट करने के लिए GitLab API एक्सेस का अनुरोध करता है",
+  "Requests from the call": "कॉल के अनुरोध",
   "Requests per minute": "प्रति मिनट अनुरोध",
   "Requests to share": "साझा करने का अनुरोध",
   "Requests: {value}": "अनुरोध: {value}",

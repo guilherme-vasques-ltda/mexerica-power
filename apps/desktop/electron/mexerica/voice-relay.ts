@@ -48,7 +48,10 @@ export class RelaySocket {
   private mutes: number[] = []
   private readonly socket: RelaySocketLike
   private readonly emit: (event: RelayEvent) => void
-  private readonly closed = Promise.withResolvers<void>()
+  private resolveClosed = () => {}
+  private readonly closed = new Promise<void>((resolve) => {
+    this.resolveClosed = resolve
+  })
 
   constructor(socket: RelaySocketLike, emit: (event: RelayEvent) => void) {
     this.socket = socket
@@ -74,12 +77,12 @@ export class RelaySocket {
 
   /** The person hung up: the server ends the call and closes; this side closes if it does not. */
   hangup() {
-    if (!this.over) {
+    if (!this.over && !this.hangupTimer) {
       this.send({ type: 'hangup' })
       this.hangupTimer ??= setTimeout(() => this.finish('hangup'), HANGUP_CLOSE_MS)
     }
 
-    return this.closed.promise
+    return this.closed
   }
 
   private received(data: unknown) {
@@ -107,7 +110,7 @@ export class RelaySocket {
   private finish(reason: Extract<RelayEvent, { type: 'ended' }>['reason']) {
     if (this.over) return
     this.over = true
-    this.closed.resolve()
+    this.resolveClosed()
     clearTimeout(this.hangupTimer)
     this.emit({ type: 'ended', reason })
     this.socket.close(1000)
@@ -117,7 +120,6 @@ export class RelaySocket {
 const text = (value: unknown, max: number) =>
   typeof value === 'string' && value.length > 0 && value.length <= max ? value : undefined
 
-/** The call the window asks for, with only the fields the server reads and each one checked. */
 function callRequestOf(value: unknown): RelayCallRequest {
   const fields = (value ?? {}) as Record<string, unknown>
   const provider = RELAY_PROVIDERS.find((entry) => entry === fields.provider)
@@ -206,7 +208,6 @@ function cancel(attempt: Attempt) {
   attempt.call?.hangup()
 }
 
-/** A call cancelled while it was placed: the server hears the hang-up and the socket closes. */
 function closeCancelled(socket: RelaySocketLike) {
   if (socket.readyState === 1) socket.send(JSON.stringify({ type: 'hangup' }))
   socket.close(1000)
@@ -258,6 +259,18 @@ export async function startRelayCall(sender: Sender, key: unknown, request: unkn
 type Invoke = { sender: Sender }
 
 export const relayChannels = {
+  'mexerica:voiceRequests': (_e: unknown, sessionId: unknown, teamId: unknown, remove: unknown) => {
+    const id = text(sessionId, 200)
+
+    if (!id) throw buildAtlasError('Conversation not found', 'not_found')
+    const team = text(teamId, 200)
+    const query = team ? `?teamId=${encodeURIComponent(team)}` : ''
+    const path = `${RELAY}/requests/${encodeURIComponent(id)}${query}`
+
+    return remove === true
+      ? voiceRequest('DELETE', path, undefined, 204)
+      : voiceRequest('GET', path)
+  },
   'mexerica:liveCallStart': (e: Invoke, key: unknown, request: unknown) =>
     startRelayCall(e.sender, key, request),
   'mexerica:liveCallSend': (_e: unknown, key: unknown, message: unknown) => {

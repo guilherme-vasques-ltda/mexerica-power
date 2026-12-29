@@ -8868,6 +8868,7 @@
   "Requests": "Permintaan",
   "Requests / Allocatable": "Permintaan / Dapat dialokasikan",
   "Requests GitLab API access to open MRs, update metadata, and post comments": "Meminta akses GitLab API untuk membuka MR, memperbarui metadata, dan memposting komentar",
+  "Requests from the call": "Permintaan dari panggilan",
   "Requests per minute": "Permintaan per menit",
   "Requests to share": "Permintaan berbagi",
   "Requests: {value}": "Permintaan: {value}",
