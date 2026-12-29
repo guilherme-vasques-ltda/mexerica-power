@@ -1,3 +1,5 @@
+import { requestedSkill } from '../../mexerica/team-skills/pastedSkillRequest.ts'
+
 import type { GithubSkillPreview } from '../../../shared/types/plan-types.ts'
 
 /** The install route accepts at most this many names per request. */
@@ -9,6 +11,12 @@ export function installableNames(preview: GithubSkillPreview): string[] {
     .filter((skill) => !skill.problem)
     .map((skill) => skill.name)
     .slice(0, MAX_INSTALL_NAMES)
+}
+
+export function initialInstallSelection(preview: GithubSkillPreview, requested: string | null) {
+  if (requested === null) return installableNames(preview)
+
+  return requestedSkill(preview, requested) === 'ready' ? [requested] : []
 }
 
 /** `owner/repo/path @ ref (abc1234)`: what was resolved, so the member sees the exact commit. */

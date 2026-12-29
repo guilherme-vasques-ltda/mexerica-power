@@ -25,34 +25,45 @@ export function SkillPicker({
   items,
   selected,
   onChange,
+  showSelectAll = true,
 }: {
   items: readonly SkillPickerItem[]
   selected: ReadonlySet<string>
   onChange: (next: Set<string>) => void
+  showSelectAll?: boolean
 }) {
   const selectable = items.filter((item) => !item.disabled)
   const count = selectable.filter((item) => selected.has(item.id)).length
   const all = count > 0 && count === selectable.length
+  const headerClass =
+    'flex h-8 items-center gap-2 border-b border-line-control/60 px-1 text-[12px] text-secondary'
+  const countLabel = (
+    <span className="ms-auto text-tertiary">
+      {count === 1 ? t('One selected') : t('{count} selected', { count: String(count) })}
+    </span>
+  )
 
   return (
     <div className="flex min-h-0 flex-col">
-      <label className="flex h-8 items-center gap-2 border-b border-line-control/60 px-1 text-[12px] text-secondary">
-        <Checkbox
-          checked={all}
-          indeterminate={count > 0 && !all}
-          className="data-[indeterminate]:border-action-primary data-[indeterminate]:bg-action-primary"
-          disabled={selectable.length === 0}
-          onCheckedChange={() =>
-            onChange(all ? new Set() : new Set(selectable.map((item) => item.id)))
-          }
-        >
-          {count > 0 && !all ? <Minus className="h-3 w-3" strokeWidth={2.4} /> : undefined}
-        </Checkbox>
-        <span>{t('Select all')}</span>
-        <span className="ml-auto text-tertiary">
-          {count === 1 ? t('One selected') : t('{count} selected', { count: String(count) })}
-        </span>
-      </label>
+      {showSelectAll ? (
+        <label className={headerClass}>
+          <Checkbox
+            checked={all}
+            indeterminate={count > 0 && !all}
+            className="data-[indeterminate]:border-action-primary data-[indeterminate]:bg-action-primary"
+            disabled={selectable.length === 0}
+            onCheckedChange={() =>
+              onChange(all ? new Set() : new Set(selectable.map((item) => item.id)))
+            }
+          >
+            {count > 0 && !all ? <Minus className="h-3 w-3" strokeWidth={2.4} /> : undefined}
+          </Checkbox>
+          <span>{t('Select all')}</span>
+          {countLabel}
+        </label>
+      ) : (
+        <div className={headerClass}>{countLabel}</div>
+      )}
       <ul className="min-h-0 flex-1 overflow-auto scrollbar-thin py-1">
         {items.map((item) => (
           <li key={item.id}>
