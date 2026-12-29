@@ -14090,6 +14090,7 @@
   "{name}, {count} Bots": "{name}, {count} Agenten",
   "{name}, {spec}. Needs a bigger plan; choose a plan": "{name}, {spec}. Benötigt einen größeren Plan; Wähle einen Plan",
   "{name}: a program is using it, so it stayed.": "{name}: Ein Programm benutzt es gerade, deshalb ist es geblieben.",
+  "{name}: could not be checked, so it stayed.": "{name}: Konnte nicht geprüft werden, deshalb ist es geblieben.",
   "{name}: could not be removed completely.": "{name}: Konnte nicht vollständig entfernt werden.",
   "{name}: it changed after the list was made, so it stayed.": "{name}: Es hat sich seit der Liste geändert, deshalb ist es geblieben.",
   "{name}: part of it was in use or changed, so it stayed.": "{name}: Ein Teil war in Benutzung oder hat sich geändert und ist geblieben.",

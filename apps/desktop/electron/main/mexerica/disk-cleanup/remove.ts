@@ -1,121 +1,136 @@
 // The only code that removes what the Maintenance Bot found. It takes folders below the home that
 // the app itself chose; nothing from a server, a Bot or the window reaches it as a path.
 import { randomUUID } from 'node:crypto'
-import { chmod, lstat, readdir, realpath, rename, rm } from 'node:fs/promises'
+import { chmod, lstat, open, readdir, realpath, rename, rm } from 'node:fs/promises'
 import path from 'node:path'
 
+import { asideName, asideOf } from '../disk-space/areas.ts'
+
+import type { FileHandle } from 'node:fs/promises'
 import type { CleanupResult } from '../../../../shared/mexerica/disk-cleanup.ts'
 
-/** Every path a program has open now; it throws when that is not known. */
-export type OpenPaths = () => Promise<string[]>
+/** Every path each program has open now; it throws when that is not known. */
+export type OpenPaths = () => Promise<{ pid: number; path: string }[]>
 
-const ASIDE = '.mexerica-removing-'
-const ASIDE_NAME = /^\.mexerica-removing-[0-9a-f-]{36}$/u
-
-type Aside = { from: string; to: string }
+type Outcome = 'removed' | 'open' | 'unknown' | 'failed'
+/** Disks may keep a name in another Unicode form or letter case than the one it was asked by. */
+const plain = (target: string) => target.normalize('NFC').toLowerCase()
 
 /** A folder of the person's, on the home's disk, reached without any link. */
-async function isPlainFolder(home: string, target: string) {
+async function plainFolder(home: string, target: string) {
   const [stat, base, real, realHome] = await Promise.all([
     lstat(target),
     lstat(home),
     realpath(target),
     realpath(home),
   ])
+  const ours = stat.isDirectory() && stat.dev === base.dev && stat.uid === base.uid
 
-  return (
-    stat.isDirectory() &&
-    stat.dev === base.dev &&
-    stat.uid === base.uid &&
-    real === path.join(realHome, path.relative(home, target))
-  )
+  if (!ours || plain(real) !== plain(path.join(realHome, path.relative(home, target))))
+    throw new Error('Not a plain folder')
+
+  return { real, stat }
 }
 
-const inUse = (open: string[], folders: string[]) =>
-  open.some((each) =>
-    folders.some((folder) => each === folder || each.startsWith(`${folder}${path.sep}`)),
-  )
+/** Every folder inside, itself included; it throws when another disk is mounted in there. */
+async function foldersIn(folder: string, device: number): Promise<{ at: string; mode: number }[]> {
+  const { dev, mode } = await lstat(folder)
 
-const exists = (target: string) =>
-  lstat(target).then(
-    () => true,
-    () => false,
-  )
+  if (dev !== device) throw new Error('Another disk')
+  const inside: { at: string; mode: number }[] = [{ at: folder, mode }]
 
-/** Go keeps its modules read-only, which would stop the removal halfway. */
-async function makeWritable(folder: string): Promise<void> {
-  const { mode } = await lstat(folder)
-
-  if ((mode & 0o700) !== 0o700) await chmod(folder, (mode & 0o777) | 0o700)
   for (const each of await readdir(folder, { withFileTypes: true }))
-    if (each.isDirectory()) await makeWritable(path.join(folder, each.name))
-}
+    if (each.isDirectory())
+      for (const found of await foldersIn(path.join(folder, each.name), device)) inside.push(found)
 
-const removeAll = (folder: string) =>
-  makeWritable(folder)
-    .then(() => rm(folder, { recursive: true }))
-    .then(
-      () => true,
-      () => false,
-    )
-
-/** What an earlier removal had already set aside when the app closed in the middle of it. */
-export async function finishEarlier(home: string, folders: string[]) {
-  for (const parent of new Set(folders.map((each) => path.dirname(each))))
-    for (const name of await readdir(parent).catch(() => []))
-      if (
-        ASIDE_NAME.test(name) &&
-        (await isPlainFolder(home, path.join(parent, name)).catch(() => false))
-      )
-        await removeAll(path.join(parent, name))
+  return inside
 }
 
 /**
- * Each folder is first set aside under another name, so a tool that starts now makes a new one
- * instead of finding half of it. One a program opened meanwhile goes back to its place.
+ * Whether another program is in the folder. The app holds the folder open itself: unless the list
+ * shows that, under one of these names, the list cannot be trusted about the rest of it.
  */
+async function inUse(openPaths: OpenPaths, names: string[]): Promise<boolean> {
+  const known = names.map(plain)
+  const inside = (await openPaths())
+    .map((each) => ({ pid: each.pid, at: plain(each.path) }))
+    .filter(({ at }) => known.some((name) => at === name || at.startsWith(`${name}${path.sep}`)))
+  const own = inside.filter(({ pid, at }) => pid === process.pid && known.includes(at))
+
+  if (own.length === 0) throw new Error('Cannot tell what is open')
+
+  return inside.length > own.length
+}
+
+const missing = (target: string) =>
+  lstat(target).then(
+    () => false,
+    () => true,
+  )
+
+/**
+ * The folder is first set aside under another name, so a tool that starts now makes a new one
+ * instead of finding half of it. When a program is in it after all, it goes back to its place.
+ */
+async function removeFolder(home: string, from: string, openPaths: OpenPaths): Promise<Outcome> {
+  let held: FileHandle | undefined
+  let aside: string | undefined
+
+  try {
+    const { real, stat } = await plainFolder(home, from)
+
+    await foldersIn(from, stat.dev)
+    held = await open(from, 'r')
+    if (await inUse(openPaths, [real])) return 'open'
+    const name = path.basename(from)
+    const to = path.join(path.dirname(from), asideName(asideOf(name) ?? name, randomUUID()))
+
+    await rename(from, to)
+    aside = to
+    const moved = await lstat(to)
+
+    if (moved.ino !== stat.ino || moved.dev !== stat.dev) throw new Error('Another folder')
+    if (await inUse(openPaths, [real, path.join(path.dirname(real), path.basename(to))]))
+      return 'open'
+    const folders = await foldersIn(to, stat.dev)
+
+    aside = undefined
+    await held.close()
+    held = undefined
+
+    return await rmAll(to, folders)
+  } catch {
+    return 'unknown'
+  } finally {
+    await held?.close().catch(() => undefined)
+    if (aside && (await missing(from))) await rename(aside, from).catch(() => undefined)
+  }
+}
+
+/** Go keeps its modules read-only, which would stop the removal halfway. */
+async function rmAll(target: string, folders: { at: string; mode: number }[]): Promise<Outcome> {
+  try {
+    for (const { at, mode } of folders)
+      if ((mode & 0o700) !== 0o700) await chmod(at, (mode & 0o777) | 0o700)
+    await rm(target, { recursive: true })
+
+    return 'removed'
+  } catch {
+    return 'failed'
+  }
+}
+
 export async function removeFolders(
   home: string,
   below: string[],
   openPaths: OpenPaths,
 ): Promise<CleanupResult> {
-  const folders = below.map((each) => path.join(home, each))
-  const real = await realpath(home)
-  const names = (folder: string) => [folder, path.join(real, path.relative(home, folder))]
-  const before = await openPaths()
-  const aside: Aside[] = []
-  let used = false
-  let failed = false
+  const came: Outcome[] = []
 
-  for (const from of folders) {
-    if (inUse(before, names(from))) {
-      used = true
-      continue
-    }
-    const to = path.join(path.dirname(from), `${ASIDE}${randomUUID()}`)
+  for (const each of below) came.push(await removeFolder(home, path.join(home, each), openPaths))
+  if (came.every((one) => one === 'removed')) return 'removed'
+  if (came.includes('failed')) return 'failed'
+  if (came.includes('removed')) return 'partly'
 
-    try {
-      if (!(await isPlainFolder(home, from))) throw new Error('Not a plain folder')
-      await rename(from, to)
-      aside.push({ from, to })
-    } catch {
-      failed = true
-    }
-  }
-  const after = aside.length > 0 ? await openPaths().catch(() => undefined) : []
-  let removed = 0
-
-  for (const { from, to } of aside) {
-    if (!after || inUse(after, [...names(from), ...names(to)])) {
-      used = true
-      if (!(await exists(from))) await rename(to, from).catch(() => undefined)
-      continue
-    }
-    if (await removeAll(to)) removed += 1
-    else failed = true
-  }
-  if (removed === folders.length) return 'removed'
-  if (removed > 0) return 'partly'
-
-  return used && !failed ? 'open' : 'failed'
+  return came.includes('open') ? 'open' : 'unknown'
 }

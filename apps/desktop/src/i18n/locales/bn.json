@@ -14090,6 +14090,7 @@
   "{name}, {count} Bots": "{name}, {count} এজেন্ট",
   "{name}, {spec}. Needs a bigger plan; choose a plan": "{name}, {spec}। একটি বড় পরিকল্পনা প্রয়োজন; একটি পরিকল্পনা চয়ন করুন",
   "{name}: a program is using it, so it stayed.": "{name}: একটি প্রোগ্রাম এটি ব্যবহার করছে, তাই রাখা হয়েছে।",
+  "{name}: could not be checked, so it stayed.": "{name}: যাচাই করা যায়নি, তাই রাখা হয়েছে।",
   "{name}: could not be removed completely.": "{name}: পুরোপুরি সরানো যায়নি।",
   "{name}: it changed after the list was made, so it stayed.": "{name}: তালিকা তৈরির পরে এটি বদলেছে, তাই রাখা হয়েছে।",
   "{name}: part of it was in use or changed, so it stayed.": "{name}: এর কিছু অংশ ব্যবহারে ছিল বা বদলেছে, তাই রাখা হয়েছে।",

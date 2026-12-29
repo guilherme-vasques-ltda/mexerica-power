@@ -6,7 +6,8 @@ import path from 'node:path'
 
 import { DISK_AREAS } from '../../../../shared/mexerica/disk-space.ts'
 
-import { AREA_PATHS } from './areas.ts'
+import { AREA_PATHS, asideOf } from './areas.ts'
+import { limiter } from './limiter.ts'
 import { changedAt, emptyReady, noteReady, readyArea } from './ready.ts'
 import { IDLE_DAYS, askGit, idleDaysOf, isBare, partsOf, unitOf } from './units.ts'
 
@@ -64,24 +65,6 @@ type Measure = {
   ready: Ready
 }
 
-function limiter(max: number) {
-  let running = 0
-  const waiting: (() => void)[] = []
-
-  return async <T>(work: () => Promise<T>): Promise<T> => {
-    if (running >= max) await new Promise<void>((resolve) => waiting.push(resolve))
-    else running += 1
-    try {
-      return await work()
-    } finally {
-      const next = waiting.shift()
-
-      if (next) next()
-      else running -= 1
-    }
-  }
-}
-
 const codeOf = (error: unknown) => (error as { code?: unknown } | null)?.code
 
 function count(into: Measure, stat: Stats, at: number) {
@@ -124,14 +107,32 @@ type Reading = {
   git: ReturnType<typeof limiter>
 }
 
-type Found = { folder: string; unit?: Unit }
+type Found = { folder: string; root: string; unit?: Unit }
+
+/** The area's places and, beside them, what a removal cut short had set aside. */
+async function rootsOf(id: DiskAreaId, home: string, read: Reading['read']) {
+  const { paths, remove } = AREA_PATHS[id]
+  const places = await Promise.all(
+    paths.map(async (below) => {
+      const place = path.join(home, below)
+      const parent = path.dirname(place)
+      const names = remove === 'whole' ? await read(() => readdir(parent)).catch(() => []) : []
+      const left = names.filter((name) => asideOf(name) === path.basename(place))
+
+      return [place, ...left.map((name) => path.join(parent, name))]
+    }),
+  )
+
+  return places.flat()
+}
 
 async function measure(total: Measure, id: DiskAreaId, reading: Reading): Promise<void> {
   const { home, device, late, read } = reading
+  const each = AREA_PATHS[id].remove === 'each'
   const visit = async (target: string, from?: Found): Promise<Found | undefined> => {
     const below = path.relative(home, target)
 
-    if (from && OWNED.has(below)) return
+    if (from && (OWNED.has(below) || (!each && asideOf(path.basename(target))))) return
     if (late()) {
       total.partial = true
 
@@ -140,26 +141,32 @@ async function measure(total: Measure, id: DiskAreaId, reading: Reading): Promis
     try {
       const stat = await read(() => lstat(target))
 
-      if (stat.dev !== device) return
+      if (stat.dev !== device) {
+        total.ready.keep = true
+
+        return
+      }
       if (!from && !stat.isDirectory() && !stat.isFile()) return
       if (!from) total.found = true
       // What can be made again is as new as its last use; the person's own things, as their content.
       const at = AGAIN.has(DISK_AREAS[id]) ? reading.changed(stat) : stat.mtimeMs
 
       count(total, stat, at)
-      noteReady(total.ready, id, below, stat, at, stat.blocks * BLOCK)
+      const root = from?.root ?? below
+
+      noteReady(total.ready, id, { below, root, stat, at, bytes: stat.blocks * BLOCK })
       const unit = unitOf(total.units, id, below, stat, from?.unit)
 
       if (unit) unit.newest = Math.max(unit.newest, stat.mtimeMs)
       if (from && unit && path.basename(target) === '.git')
         unit.repositories.push({ root: from.folder, linked: !stat.isDirectory() })
 
-      return stat.isDirectory() ? { folder: target, unit } : undefined
+      return stat.isDirectory() ? { folder: target, root, unit } : undefined
     } catch (error) {
       if (codeOf(error) !== 'ENOENT') total.partial = true
     }
   }
-  const roots = AREA_PATHS[id].paths.map((each) => path.join(home, each))
+  const roots = await rootsOf(id, home, read)
   let folders = (await Promise.all(roots.map((root) => visit(root)))).filter(
     (found) => found !== undefined,
   )

@@ -14090,6 +14090,7 @@
   "{name}, {count} Bots": "{name}, {count} ایجنٹ",
   "{name}, {spec}. Needs a bigger plan; choose a plan": "{name}، {spec}۔ ایک بڑے پلان کی ضرورت ہے۔ ایک پلان منتخب کریں",
   "{name}: a program is using it, so it stayed.": "{name}: ایک پروگرام اسے استعمال کر رہا ہے، اس لیے رہنے دیا گیا۔",
+  "{name}: could not be checked, so it stayed.": "{name}: جانچ نہیں ہو سکی، اس لیے رہنے دیا گیا۔",
   "{name}: could not be removed completely.": "{name}: مکمل طور پر ہٹایا نہیں جا سکا۔",
   "{name}: it changed after the list was made, so it stayed.": "{name}: فہرست بننے کے بعد یہ بدل گیا، اس لیے رہنے دیا گیا۔",
   "{name}: part of it was in use or changed, so it stayed.": "{name}: اس کا کچھ حصہ استعمال میں تھا یا بدل گیا، اس لیے رہنے دیا گیا۔",

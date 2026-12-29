@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { spawn } from 'node:child_process'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import {
   chmod,
   link,
@@ -22,7 +23,8 @@ import { AREA_PATHS } from '../disk-space/areas.ts'
 import { changedAt } from '../disk-space/ready.ts'
 import { startScan } from '../disk-space/scan.ts'
 
-import { diskCleaner } from './index.ts'
+import { diskCleaner, openPathsFrom } from './index.ts'
+import { removeFolders } from './remove.ts'
 
 import type { DiskAreaId } from '../../../../shared/mexerica/disk-space.ts'
 
@@ -45,6 +47,44 @@ const has = (below: string) =>
     (names) => names.includes(path.basename(below)),
     () => false,
   )
+
+const LSOF = ['/usr/sbin/lsof', '/usr/bin/lsof'].find((each) => existsSync(each))
+const CUT = '00000000-0000-4000-8000-000000000000'
+
+/** The folder the app holds, as the system would list it, and what other programs have open. */
+const listing = (folders: string[], others: () => string[] | Promise<string[]>) => async () => {
+  const beside = await Promise.all(
+    folders.map(async (folder) =>
+      (await readdir(path.dirname(at(folder))))
+        .filter((name) => name.startsWith('.mexerica-removing-'))
+        .map((name) => path.join(path.dirname(at(folder)), name)),
+    ),
+  )
+
+  return [
+    ...[...new Set([...folders.map(at), ...beside.flat()])].map((each) => ({
+      pid: process.pid,
+      path: each,
+    })),
+    ...(await others()).map((each) => ({ pid: 1, path: each })),
+  ]
+}
+
+/** Another program with this file open, until `run` ends. */
+async function whileOpen(file: string, run: () => Promise<void>) {
+  const program = spawn(process.execPath, [
+    '-e',
+    'require("fs").openSync(process.argv[1]);console.log("open");setInterval(() => {}, 1000)',
+    file,
+  ])
+
+  try {
+    await new Promise((resolve) => program.stdout.once('data', resolve))
+    await run()
+  } finally {
+    program.kill()
+  }
+}
 
 const everything = async () => (await readdir(home, { recursive: true })).sort()
 
@@ -70,7 +110,10 @@ async function cleaner(overrides: Partial<Parameters<typeof diskCleaner>[0]> = {
     home,
     listed: (id) => Promise.resolve(id === 1 ? list : {}),
     again: async (id) => (await scan([id])).ready(),
-    openPaths: () => Promise.resolve(open),
+    openPaths: listing(
+      Object.values(list).flatMap(({ paths }) => paths),
+      () => open,
+    ),
     free: () => Promise.resolve(5),
     ...overrides,
   })
@@ -122,7 +165,7 @@ test('the person’s own things are never on the list, whatever is asked for', a
   assert.equal(await clean(1, own), null)
   assert.equal(await clean(9, ['npm']), null)
   assert.deepEqual(await everything(), before)
-  for (const id of ['downloads', 'otherCaches', 'capyWork', 'codexChats', 'podman', 'maven'])
+  for (const id of ['downloads', 'otherCaches', 'capyWork', 'codexChats', 'podman', 'maven', 'bun'])
     assert.ok(own.includes(id as DiskAreaId), id)
 })
 
@@ -158,13 +201,13 @@ test('what a program has open stays, also when it opens it at the last moment', 
   assert.equal((await early.clean(1, ['npm']))?.items[0]?.result, 'open')
   let asked = 0
   const late = await cleaner({
-    openPaths: async () => {
+    openPaths: listing(['.npm/_cacache'], async () => {
       asked += 1
       if (asked === 1) return []
       const [aside] = await readdir(at('.npm'))
 
       return [at(`.npm/${aside!}/a`)]
-    },
+    }),
   })
 
   assert.equal((await late.clean(1, ['npm']))?.items[0]?.result, 'open')
@@ -176,7 +219,7 @@ test('when it cannot tell what is open, everything stays', async () => {
   await put('.npm/_cacache/a')
   const { clean } = await cleaner({ openPaths: () => Promise.reject(new Error('no lsof')) })
 
-  assert.equal((await clean(1, ['npm']))?.items[0]?.result, 'failed')
+  assert.equal((await clean(1, ['npm']))?.items[0]?.result, 'unknown')
   assert.ok(await has('.npm/_cacache/a'))
 })
 
@@ -198,36 +241,113 @@ test('links are removed as links, and a folder reached through one is left alone
         npm: { paths: ['.npm/_cacache'], bytes: 1 },
         cargo: { paths: ['.cargo/registry'], bytes: 1 },
       }),
+    openPaths: listing(['.npm/_cacache'], () => []),
   })
 
   assert.deepEqual((await clean(1, ['npm', 'cargo']))?.items, [
     { id: 'npm', result: 'removed' },
-    { id: 'cargo', result: 'failed' },
+    { id: 'cargo', result: 'unknown' },
   ])
   assert.equal((await readFile(at('outside/mine'))).length, 2 * MB)
   assert.ok(await has('elsewhere/registry/b'))
 })
 
-test('read-only modules go, and a removal cut short is finished by the next', async () => {
+test('read-only modules go', async () => {
   await put('go/pkg/mod/one/file')
   await chmod(at('go/pkg/mod/one'), 0o555)
-  await put('go/pkg/mod/two/file')
-  await rename(at('go/pkg/mod/two'), at('go/pkg/.mexerica-removing-half'))
-  const cut = '.mexerica-removing-00000000-0000-4000-8000-000000000000'
-
-  await put(`go/pkg/${cut}/file`)
   const { clean } = await cleaner()
 
   assert.equal((await clean(1, ['goModules']))?.items[0]?.result, 'removed')
-  assert.deepEqual(await readdir(at('go/pkg')), ['.mexerica-removing-half'])
+  assert.deepEqual(await readdir(at('go/pkg')), [])
+})
+
+test('what a removal cut short left is offered again, also when its place is gone', async () => {
+  const left = `go/pkg/.mexerica-removing-mod-${CUT}`
+
+  await put(`${left}/file`)
+  await put('go/pkg/.mexerica-removing-half/file')
+  await put(`go/pkg/.mexerica-removing-other-${CUT}/file`)
+  open = [at(`${left}/file`)]
+  const { clean, ready } = await cleaner()
+
+  assert.deepEqual(Object.keys(await ready(1)), ['goModules'])
+  assert.equal((await clean(1, ['goModules']))?.items[0]?.result, 'open')
+  assert.ok(await has(`${left}/file`))
+  open = []
+  assert.equal((await clean(1, ['goModules']))?.items[0]?.result, 'removed')
+  assert.deepEqual((await readdir(at('go/pkg'))).sort(), [
+    '.mexerica-removing-half',
+    `.mexerica-removing-other-${CUT}`,
+  ])
+})
+
+test('what is left stays when it cannot tell what is open', async () => {
+  const left = `go/pkg/.mexerica-removing-mod-${CUT}`
+
+  await put(`${left}/file`)
+  const { clean } = await cleaner({ openPaths: () => Promise.reject(new Error('no lsof')) })
+
+  assert.equal((await clean(1, ['goModules']))?.items[0]?.result, 'unknown')
+  assert.deepEqual(await readdir(at('go/pkg')), [path.basename(left)])
+})
+
+test('programs run from the npx and pnpm dlx folders, so those are never offered', async () => {
+  await put('.npm/_npx/server/index.js')
+  await put('Library/Caches/pnpm/dlx/server/index.js')
+
+  assert.deepEqual((await scan()).ready(), {})
+})
+
+test(
+  'it finds what a program has open whatever the folder is called',
+  { skip: !LSOF },
+  async () => {
+    const before = process.env.LC_ALL
+
+    process.env.LC_ALL = 'C'
+    try {
+      for (const name of ['plain', 'José', 'back\\slash']) {
+        await put(`${name}/cache/a`)
+        await whileOpen(at(`${name}/cache/a`), async () => {
+          const result = await removeFolders(home, [`${name}/cache`], openPathsFrom(LSOF!))
+
+          assert.ok(result === 'open' || result === 'unknown', `${name}: ${result}`)
+        })
+        assert.ok(await has(`${name}/cache/a`), name)
+      }
+      assert.equal(await removeFolders(home, ['plain/cache'], openPathsFrom(LSOF!)), 'removed')
+    } finally {
+      if (before === undefined) delete process.env.LC_ALL
+      else process.env.LC_ALL = before
+    }
+  },
+)
+
+test('a folder swapped for another while it is set aside is not removed', async () => {
+  await put('.npm/_cacache/a')
+  await put('mine/a')
+  const { clean } = await cleaner({
+    openPaths: listing(['.npm/_cacache'], async () => {
+      if (await has('mine')) {
+        await rename(at('.npm/_cacache'), at('.npm/was'))
+        await rename(at('mine'), at('.npm/_cacache'))
+      }
+
+      return []
+    }),
+  })
+
+  assert.equal((await clean(1, ['npm']))?.items[0]?.result, 'unknown')
+  assert.ok(await has('.npm/_cacache/a'))
+  assert.ok(await has('.npm/was/a'))
 })
 
 test('a store that projects point into is not offered', async () => {
   await put('Library/pnpm/store/v11/files/a')
   await put('Library/pnpm/store/v11/links/b')
-  await put('.bun/install/cache/a')
+  await put('Library/Caches/pip/a')
 
-  assert.deepEqual(Object.keys((await scan()).ready()), ['bun'])
+  assert.deepEqual(Object.keys((await scan()).ready()), ['pip'])
 })
 
 test('two cleanups never run at once', async () => {

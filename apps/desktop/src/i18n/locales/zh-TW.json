@@ -14090,6 +14090,7 @@
   "{name}, {count} Bots": "{name}，{count} 個智慧體",
   "{name}, {spec}. Needs a bigger plan; choose a plan": "{name}，{spec}。需要更高階的方案；請選擇方案",
   "{name}: a program is using it, so it stayed.": "{name}：有程式正在使用，因此保留。",
+  "{name}: could not be checked, so it stayed.": "{name}：無法確認，因此保留。",
   "{name}: could not be removed completely.": "{name}：未能完全移除。",
   "{name}: it changed after the list was made, so it stayed.": "{name}：清單建立後有變更，因此保留。",
   "{name}: part of it was in use or changed, so it stayed.": "{name}：部分內容正在使用或已變更，因此保留。",

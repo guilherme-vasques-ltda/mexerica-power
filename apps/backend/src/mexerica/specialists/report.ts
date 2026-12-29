@@ -122,7 +122,7 @@ export const diskCleanup = z
         z
           .object({
             id: area,
-            result: z.enum(['removed', 'partly', 'open', 'changed', 'failed']),
+            result: z.enum(['removed', 'partly', 'open', 'changed', 'unknown', 'failed']),
           })
           .strict(),
       )

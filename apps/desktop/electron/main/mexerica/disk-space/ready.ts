@@ -9,12 +9,16 @@ import type { DiskAreaId } from '../../../../shared/mexerica/disk-space.ts'
 const MIN_BYTES = 1024 * 1024
 
 type Folder = { newest: number; bytes: number }
-export type Ready = { folders: Map<string, Folder>; shared: boolean }
+export type Ready = {
+  folders: Map<string, Folder>
+  /** Projects point into it, or another disk is mounted inside: the area stays whole. */
+  keep: boolean
+}
 /** Paths below the home. */
 export type ReadyArea = { paths: string[]; bytes: number }
 export type ReadyAreas = Partial<Record<DiskAreaId, ReadyArea>>
 
-export const emptyReady = (): Ready => ({ folders: new Map(), shared: false })
+export const emptyReady = (): Ready => ({ folders: new Map(), keep: false })
 
 /**
  * When something last changed. Unpacked files keep the dates they were packed with, so the change
@@ -22,21 +26,15 @@ export const emptyReady = (): Ready => ({ folders: new Map(), shared: false })
  */
 export const changedAt = (stat: Stats) => Math.max(stat.mtimeMs, stat.ctimeMs)
 
-export function noteReady(
-  ready: Ready,
-  id: DiskAreaId,
-  below: string,
-  stat: Stats,
-  at: number,
-  bytes: number,
-) {
-  const { paths, remove, shared } = AREA_PATHS[id]
+type Entry = { below: string; root: string; stat: Stats; at: number; bytes: number }
 
-  if (!remove) return
-  if (shared?.test(below)) ready.shared = true
-  const root = paths.find((each) => below === each || below.startsWith(`${each}/`))
+/** `root` is where the walk that found it began: one of the area's paths, or a folder set aside. */
+export function noteReady(ready: Ready, id: DiskAreaId, { below, root, stat, at, bytes }: Entry) {
+  const { remove, shared, stays } = AREA_PATHS[id]
 
-  if (!root || (remove === 'each' && below === root)) return
+  if (!remove || stays?.includes(root)) return
+  if (shared?.test(below)) ready.keep = true
+  if (remove === 'each' && below === root) return
   const key =
     remove === 'whole'
       ? root
@@ -55,8 +53,8 @@ export function noteReady(
   ready.folders.set(key, folder)
 }
 
-export function readyArea({ folders, shared }: Ready, now: number): ReadyArea | undefined {
-  if (shared) return
+export function readyArea({ folders, keep }: Ready, now: number): ReadyArea | undefined {
+  if (keep) return
   const idle = [...folders].filter(
     ([, { newest, bytes }]) => idleDaysOf(newest, now) > IDLE_DAYS && bytes >= MIN_BYTES,
   )

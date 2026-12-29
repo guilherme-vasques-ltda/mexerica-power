@@ -1,13 +1,12 @@
 import { execFile } from 'node:child_process'
 import { statfs } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import path from 'node:path'
 import { promisify } from 'node:util'
 
 import { analyzeDisk } from '../disk-space/index.ts'
 import { startScan } from '../disk-space/scan.ts'
 
-import { finishEarlier, removeFolders } from './remove.ts'
+import { removeFolders } from './remove.ts'
 
 import type {
   Cleanup,
@@ -20,14 +19,24 @@ import type { OpenPaths } from './remove.ts'
 
 const run = promisify(execFile)
 
-const openPaths: OpenPaths = async () => {
-  const { stdout } = await run('/usr/sbin/lsof', ['-nPw', '-Fn'], {
-    timeout: 120_000,
-    maxBuffer: 256 * 1024 * 1024,
-  })
+/** What `lsof` lists, by program. */
+export const openPathsFrom =
+  (lsof: string): OpenPaths =>
+  async () => {
+    // Without a language, lsof writes accents as codes; an app opened from Finder has none.
+    const { stdout } = await run(lsof, ['-nPw', '-Fpn'], {
+      env: { LC_ALL: 'en_US.UTF-8' },
+      timeout: 120_000,
+      maxBuffer: 256 * 1024 * 1024,
+    })
+    let pid = 0
 
-  return stdout.split('\n').flatMap((line) => (line.startsWith('n/') ? [line.slice(1)] : []))
-}
+    return stdout.split('\n').flatMap((line) => {
+      if (line.startsWith('p')) pid = Number(line.slice(1))
+
+      return line.startsWith('n/') ? [{ pid, path: line.slice(1) }] : []
+    })
+  }
 
 type CleanerDeps = {
   home: string
@@ -49,7 +58,7 @@ const deps: CleanerDeps = {
 
     return scan.ready()
   },
-  openPaths,
+  openPaths: openPathsFrom('/usr/sbin/lsof'),
   free: async () => {
     const disk = await statfs(homedir())
 
@@ -62,10 +71,6 @@ export function diskCleaner({ home, listed, again, openPaths: open, free }: Clea
   let running = false
 
   const area = async (id: DiskAreaId, shown: string[]): Promise<CleanupResult> => {
-    await finishEarlier(
-      home,
-      shown.map((each) => path.join(home, each)),
-    )
     const now = new Set((await again(id))[id]?.paths)
     const same = shown.filter((each) => now.has(each))
 
@@ -95,7 +100,7 @@ export function diskCleaner({ home, listed, again, openPaths: open, free }: Clea
         const items: Cleanup['items'] = []
 
         for (const { id, shown } of approved)
-          items.push({ id, result: await area(id, shown).catch(() => 'failed' as const) })
+          items.push({ id, result: await area(id, shown).catch(() => 'unknown' as const) })
 
         return { items, freeBefore, freeAfter: await free() }
       } finally {

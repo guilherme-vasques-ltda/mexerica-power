@@ -1,3 +1,4 @@
+import { diskWords } from '../../../shared/mexerica/disk-words.ts'
 import { locale, t } from '../../i18n/index.ts'
 
 import type {
@@ -7,54 +8,7 @@ import type {
   DiskVerdict,
 } from '../../../shared/mexerica/disk-space.ts'
 
-const cache = (name: string) => t('{name} cache', { name })
-const chats = (name: string) => t('{name} chats', { name })
-const copies = (name: string) => t('{name} project copies', { name })
-const rest = (name: string) => t('Other {name} files', { name })
-const machine = (name: string) => t('{name} virtual machine', { name })
-const models = (name: string) => t('AI models from {name}', { name })
-
-const AREAS: Record<DiskAreaId, () => string> = {
-  xcodeBuilds: () => t('Xcode builds'),
-  xcodeDevices: () => t('Xcode files for connected devices'),
-  goBuilds: () => cache('Go'),
-  npm: () => cache('npm'),
-  pnpm: () => cache('pnpm'),
-  yarn: () => cache('Yarn'),
-  bun: () => cache('Bun'),
-  pip: () => cache('pip'),
-  cargo: () => cache('Cargo'),
-  gradle: () => cache('Gradle'),
-  maven: () => cache('Maven'),
-  goModules: () => cache('Go modules'),
-  cocoapods: () => cache('CocoaPods'),
-  homebrew: () => cache('Homebrew'),
-  playwright: () => cache('Playwright'),
-  otherCaches: () => t('Caches of other apps'),
-  downloads: () => t('Downloads'),
-  xcodeArchives: () => t('Apps archived in Xcode'),
-  capyWorktrees: () => copies('Capy'),
-  capyWork: () => t('{name} work folders', { name: 'Capy' }),
-  capy: () => rest('Capy'),
-  codexChats: () => chats('Codex'),
-  codexWorktrees: () => copies('Codex'),
-  codex: () => rest('Codex'),
-  claudeChats: () => chats('Claude Code'),
-  claudeWorktrees: () => copies('Claude Code'),
-  claude: () => rest('Claude'),
-  cursorChats: () => chats('Cursor'),
-  cursorWorktrees: () => copies('Cursor'),
-  cursor: () => rest('Cursor'),
-  devinChats: () => chats('Devin'),
-  devin: () => rest('Devin'),
-  simulators: () => t('iPhone and iPad simulators'),
-  androidEmulators: () => t('Android emulators'),
-  podman: () => machine('Podman'),
-  claudeMachine: () => machine('Claude'),
-  linuxMachines: () => machine('Colima/Lima'),
-  ollama: () => models('Ollama'),
-  huggingface: () => models('Hugging Face'),
-}
+const { areas: AREAS, sizeOf } = diskWords(t, locale)
 
 const VERDICTS: Record<DiskVerdict, { title: () => string; why: () => string }> = {
   again: {
@@ -71,15 +25,8 @@ const VERDICTS: Record<DiskVerdict, { title: () => string; why: () => string }> 
   },
 }
 
-const MB = 1024 ** 2
-const GB = 1024 ** 3
 const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
 const moment = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
-
-export const sizeOf = (bytes: number) =>
-  bytes < GB / 10
-    ? t('{size} MB', { size: number.format(Math.round(bytes / MB)) })
-    : t('{size} GB', { size: number.format(bytes / GB) })
 
 function age(days: number) {
   if (days === 0) return t('Changed today')
@@ -106,6 +53,8 @@ function parts({ parts: inside }: DiskItem): string[] {
     ...counted(inside.unsure, (many) => t('Could not be checked: {count}', many)),
   ]
 }
+
+export { sizeOf }
 
 export const maintenanceText = {
   name: () => t('Maintenance Bot'),

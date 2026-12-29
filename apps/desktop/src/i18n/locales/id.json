@@ -14090,6 +14090,7 @@
   "{name}, {count} Bots": "{name}, {count} Agen",
   "{name}, {spec}. Needs a bigger plan; choose a plan": "{name}, {spec}. Perlu paket yang lebih besar; pilih paket",
   "{name}: a program is using it, so it stayed.": "{name}: sedang dipakai sebuah program, jadi dibiarkan.",
+  "{name}: could not be checked, so it stayed.": "{name}: tidak dapat diperiksa, jadi dibiarkan.",
   "{name}: could not be removed completely.": "{name}: tidak dapat dihapus seluruhnya.",
   "{name}: it changed after the list was made, so it stayed.": "{name}: berubah setelah daftar dibuat, jadi dibiarkan.",
   "{name}: part of it was in use or changed, so it stayed.": "{name}: sebagian sedang dipakai atau berubah, jadi dibiarkan.",

@@ -8,10 +8,13 @@ type AreaPlace = {
   folders?: RegExp
   /**
    * What the person may approve removing, as a whole or each folder inside on its own. Only what a
-   * tool makes again by itself, without a command: Maven also keeps packages installed by hand, Yarn
+   * tool makes again by itself, without a command, and no program runs from: Bun runs scripts
+   * straight from its cache, Maven also keeps packages installed by hand, Yarn
    * projects run from its cache, and Playwright's browsers come back only when asked for.
    */
   remove?: 'whole' | 'each'
+  /** Part of `paths` that never goes: programs run from there, and may be running now. */
+  stays?: string[]
   /** With this folder inside, projects point into the area instead of keeping their own copy. */
   shared?: RegExp
 }
@@ -21,18 +24,15 @@ export const AREA_PATHS: Record<DiskAreaId, AreaPlace> = {
   xcodeBuilds: { paths: ['Library/Developer/Xcode/DerivedData'], remove: 'each' },
   xcodeDevices: { paths: ['Library/Developer/Xcode/iOS DeviceSupport'], remove: 'each' },
   goBuilds: { paths: ['Library/Caches/go-build'], remove: 'whole' },
-  npm: { paths: ['.npm/_cacache', '.npm/_npx'], remove: 'whole' },
+  npm: { paths: ['.npm/_cacache', '.npm/_npx'], remove: 'whole', stays: ['.npm/_npx'] },
   pnpm: {
     paths: ['Library/pnpm/store', 'Library/Caches/pnpm'],
     remove: 'whole',
+    stays: ['Library/Caches/pnpm'],
     shared: /^Library\/pnpm\/store\/(?:[^/]+\/)?links$/u,
   },
   yarn: { paths: ['Library/Caches/Yarn', '.yarn/berry/cache'] },
-  bun: {
-    paths: ['.bun/install/cache'],
-    remove: 'whole',
-    shared: /^\.bun\/install\/cache\/links$/u,
-  },
+  bun: { paths: ['.bun/install/cache'] },
   pip: { paths: ['Library/Caches/pip'], remove: 'whole' },
   cargo: { paths: ['.cargo/registry'], remove: 'whole' },
   gradle: { paths: ['.gradle/caches'], remove: 'whole' },
@@ -81,3 +81,11 @@ export const AREA_PATHS: Record<DiskAreaId, AreaPlace> = {
   ollama: { paths: ['.ollama/models'] },
   huggingface: { paths: ['.cache/huggingface'] },
 }
+
+/** What a removal cut short left beside its place, or inside an area judged folder by folder. */
+const ASIDE = /^\.mexerica-removing-(.+)-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u
+
+export const asideName = (name: string, id: string) => `.mexerica-removing-${name}-${id}`
+
+/** The name the folder had before it was set aside. */
+export const asideOf = (name: string) => ASIDE.exec(name)?.[1]

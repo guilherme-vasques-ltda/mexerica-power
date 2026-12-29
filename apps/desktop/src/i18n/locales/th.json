@@ -14090,6 +14090,7 @@
   "{name}, {count} Bots": "{name}, {count} เอเจนต์",
   "{name}, {spec}. Needs a bigger plan; choose a plan": "{name}, {spec} ต้องใช้แพ็กเกจที่ใหญ่กว่า เลือกแพ็กเกจ",
   "{name}: a program is using it, so it stayed.": "{name}: มีโปรแกรมกำลังใช้อยู่ จึงเก็บไว้",
+  "{name}: could not be checked, so it stayed.": "{name}: ตรวจสอบไม่ได้ จึงเก็บไว้",
   "{name}: could not be removed completely.": "{name}: ลบได้ไม่หมด",
   "{name}: it changed after the list was made, so it stayed.": "{name}: มีการเปลี่ยนแปลงหลังจากทำรายการ จึงเก็บไว้",
   "{name}: part of it was in use or changed, so it stayed.": "{name}: บางส่วนกำลังใช้งานหรือมีการเปลี่ยนแปลง จึงเก็บไว้",

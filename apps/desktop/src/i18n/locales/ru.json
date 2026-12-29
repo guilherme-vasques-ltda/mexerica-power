@@ -14090,6 +14090,7 @@
   "{name}, {count} Bots": "{name}, {count} Агенты",
   "{name}, {spec}. Needs a bigger plan; choose a plan": "{name}, {spec}. Нужен более масштабный план; выбрать план",
   "{name}: a program is using it, so it stayed.": "{name}: используется программой, поэтому осталось.",
+  "{name}: could not be checked, so it stayed.": "{name}: не удалось проверить, поэтому осталось.",
   "{name}: could not be removed completely.": "{name}: не удалось удалить полностью.",
   "{name}: it changed after the list was made, so it stayed.": "{name}: изменилось после составления списка, поэтому осталось.",
   "{name}: part of it was in use or changed, so it stayed.": "{name}: часть использовалась или изменилась, поэтому осталась.",

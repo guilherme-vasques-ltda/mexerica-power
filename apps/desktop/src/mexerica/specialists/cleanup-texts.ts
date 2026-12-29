@@ -9,6 +9,7 @@ const STAYED: Record<Exclude<CleanupResult, 'removed'>, (name: string) => string
   partly: (name) => t('{name}: part of it was in use or changed, so it stayed.', { name }),
   open: (name) => t('{name}: a program is using it, so it stayed.', { name }),
   changed: (name) => t('{name}: it changed after the list was made, so it stayed.', { name }),
+  unknown: (name) => t('{name}: could not be checked, so it stayed.', { name }),
   failed: (name) => t('{name}: could not be removed completely.', { name }),
 }
 
