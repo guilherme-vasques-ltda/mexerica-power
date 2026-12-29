@@ -23,7 +23,6 @@ import { raiseWindow } from '../window-raise'
 import { mayLeaveAccount } from './account-leave'
 import { readAppIcon, setAppIcon, setDockBadge } from './app-icon'
 import { broadcastBootConfig } from './boot-config'
-import { getChangelogState } from './changelog'
 import { fileTransferReadChannels } from './channels-file-transfer'
 import { updaterChannels } from './channels-updater'
 import { pickPaths, savePastedAttachments } from './dialogs'
@@ -264,6 +263,5 @@ export const appChannels = {
 
     return dirs
   },
-  'changelog:getState': () => getChangelogState(),
   ...updaterChannels,
 } as const

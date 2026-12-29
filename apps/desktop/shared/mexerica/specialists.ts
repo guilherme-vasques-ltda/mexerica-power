@@ -1,6 +1,6 @@
 import { DISK_AREAS } from './disk-space.ts'
 
-import type { DiskAreaId, DiskItem, DiskReport } from './disk-space.ts'
+import type { DiskAreaId, DiskItem, DiskParts, DiskReport } from './disk-space.ts'
 
 /**
  * Specialists: Bots in no list, called when needed. A server announces the Maintenance Bot as
@@ -50,10 +50,22 @@ const list = (value: unknown) => {
   return value as unknown[]
 }
 
+function parts(value: unknown): DiskParts {
+  const { total, idle, outside, unsent, unsure } = record(value)
+
+  return {
+    total: number(total),
+    idle: number(idle),
+    ...(outside === undefined ? {} : { outside: number(outside) }),
+    ...(unsent === undefined ? {} : { unsent: number(unsent) }),
+    ...(unsure === undefined ? {} : { unsure: number(unsure) }),
+  }
+}
+
 /** An area a newer server knows and this app does not is left out. */
 function items(value: unknown): DiskItem[] {
   return list(value).flatMap((each) => {
-    const { id, verdict, bytes, idleDays, partial } = record(each)
+    const { id, verdict, bytes, idleDays, partial, parts: inside } = record(each)
 
     if (!isArea(id)) return []
 
@@ -64,6 +76,7 @@ function items(value: unknown): DiskItem[] {
         bytes: number(bytes),
         idleDays: number(idleDays),
         partial: partial === true,
+        ...(inside === undefined ? {} : { parts: parts(inside) }),
       },
     ]
   })

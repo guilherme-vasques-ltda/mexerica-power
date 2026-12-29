@@ -1,12 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useHelpMenu } from '../../components/sidebar/useHelpMenu'
+import { useReadyUpdate } from '../../components/useReadyUpdate'
 import { StatusDot } from '../../components/ui/status-dot'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
+import { useUnreadNews } from '../whats-new/seen'
 
 /** The dot on the profile, whose menu opens Settings: an update is ready or there is news to read. */
 export function ProfileNews() {
-  const { update, changelog } = useHelpMenu()
-  const news = changelog.unread ? t("What's new") : null
+  const update = useReadyUpdate()
+  const unread = useUnreadNews(useCurrentUser()?.id)
+  const news = unread.length > 0 ? t("What's new") : null
   const dot = update ? t('Update ready — version {version}', { version: update.version }) : news
 
   if (!dot) return null

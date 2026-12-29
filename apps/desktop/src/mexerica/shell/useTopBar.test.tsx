@@ -24,16 +24,6 @@ mock.module('../../components/useReadyUpdate', () => ({
   useReadyUpdate: () => null,
   useUpdaterState: () => ({ kind: 'idle' }),
 }))
-mock.module('../../components/useChangelog', () => ({
-  useChangelog: () => ({
-    entries: [],
-    unread: false,
-    markSeen: () => {},
-    readerEntry: null,
-    openEntry: () => {},
-    closeReader: () => {},
-  }),
-}))
 
 const { WindowWithTopBar } = await import('./TopBar')
 const { useSidebarHeader } = await import('./useTopBar')

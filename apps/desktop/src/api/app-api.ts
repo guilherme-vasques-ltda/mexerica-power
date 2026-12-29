@@ -30,7 +30,6 @@ import type { BotAccessChoice } from '../../shared/mexerica/bot-access'
 import type { ConnectionPolicyChange } from '../mexerica/connection-policy-contract'
 import type { GmailChange } from '../mexerica/gmail-contract'
 import type {
-  ChangelogState,
   PersonalCredentialDeepLinkPayload,
   PersonalCredentialProvider,
   SocialProvider,
@@ -193,8 +192,6 @@ export const appApi = {
   updaterGetAutoInstall: () => window.api.updaterGetAutoInstall(),
   updaterSetAutoInstall: (enabled: boolean) => window.api.updaterSetAutoInstall(enabled),
   onUpdaterStatus: (cb: (state: UpdaterState) => void) => window.api.onUpdaterStatus(cb),
-  changelogGetState: () => window.api.changelogGetState(),
-  onChangelogStatus: (cb: (state: ChangelogState) => void) => window.api.onChangelogStatus(cb),
   atlasListTeams: () => window.api.atlasListTeams(),
   archListDiagrams: (teamId: string) => window.api.archListDiagrams(teamId),
   archGetDiagram: (teamId: string, diagramId: string) =>
