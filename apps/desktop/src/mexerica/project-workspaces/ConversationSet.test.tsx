@@ -112,6 +112,133 @@ test('turns a set error into a plain sentence', async () => {
   )
 })
 
+test('reports partial removal by name while refreshing the conversation and the worktree list', async () => {
+  const closed = { ...api, state: 'closed' as const }
+  const calls: string[] = []
+  let removed = false
+
+  await renderUi(
+    async () => {
+      const { ToastProvider } = await import('../../components/ui/ToastProvider.tsx')
+      const { ConversationSet } = await import('./ConversationSet.tsx')
+
+      return (
+        <ToastProvider>
+          <ConversationSet
+            setId={setId}
+            members={[api, site]}
+            teamId="partial-team"
+            visible
+            managing
+            onManage={() => {}}
+          />
+        </ToastProvider>
+      )
+    },
+    async ({ body, click }) => {
+      assert.ok(body.querySelector('button[aria-label="Manage isolated copy of api"]'))
+      calls.length = 0
+      await click('Discard isolated copy')
+      assert.deepEqual(calls, [
+        'project-workspaces:set-action',
+        'project-workspaces:set-status',
+        'project-workspaces:list',
+      ])
+      assert.equal(body.querySelector('button[aria-label="Manage isolated copy of api"]'), null)
+      assert.equal(body.querySelector('[role=group][aria-label="api"]'), null)
+      assert.ok(body.querySelector('[role=group][aria-label="site"]'))
+      assert.match(body.querySelector('[role=dialog]')?.textContent ?? '', /api.*Folder removed/)
+      assert.match(body.textContent, /The isolated copy was only partly removed\./)
+      assert.match(body.textContent, /Removed api\. Removal stopped at site\./)
+      assert.doesNotMatch(body.textContent, /m1|m2|\/projects\//)
+
+      await click('Refresh')
+      assert.match(body.textContent, /Removed api\. Removal stopped at site\./)
+      await click('Dismiss')
+    },
+    (channel) => {
+      calls.push(channel)
+      if (channel === 'project-workspaces:set-action') {
+        removed = true
+
+        return Promise.resolve({ removedFolders: ['api'], stoppedAt: 'site' })
+      }
+      if (channel === 'project-workspaces:set-status')
+        return Promise.resolve({
+          set: { id: setId, members: [removed ? closed : api, site] },
+          members: [
+            {
+              id: 'm1',
+              status: { ...clean, id: 'm1', branch: removed ? null : api.branch },
+              closed: removed,
+            },
+            { id: 'm2', status: { ...clean, id: 'm2' }, closed: false },
+          ],
+        })
+
+      return Promise.resolve(removed ? [closed, site] : [api, site])
+    },
+  )
+})
+
+test('refreshes both reads after a rejected action and keeps cancellation silent', async () => {
+  const calls: string[] = []
+  let cancelled = true
+
+  await renderUi(
+    async () => {
+      const { ConversationSet } = await import('./ConversationSet.tsx')
+
+      return (
+        <ConversationSet
+          setId={setId}
+          members={[api, site]}
+          teamId="cancelled-team"
+          visible
+          managing
+          onManage={() => {}}
+        />
+      )
+    },
+    async ({ body, click }) => {
+      await click('Discard isolated copy')
+      assert.equal(body.querySelector('[role=alert]'), null)
+      assert.ok(body.querySelector('[role=group][aria-label="api"]'))
+      assert.ok(body.querySelector('[role=group][aria-label="site"]'))
+
+      calls.length = 0
+      cancelled = false
+      await click('Discard isolated copy')
+      assert.deepEqual(calls, [
+        'project-workspaces:set-action',
+        'project-workspaces:set-status',
+        'project-workspaces:list',
+      ])
+      assert.match(
+        body.querySelector('[role=alert]')?.textContent ?? '',
+        /The isolated copy changed while you confirmed/,
+      )
+    },
+    (channel) => {
+      calls.push(channel)
+      if (channel === 'project-workspaces:set-action')
+        return cancelled
+          ? Promise.resolve(false)
+          : Promise.reject(new Error('Worktree changed during confirmation at project p1'))
+      if (channel === 'project-workspaces:set-status')
+        return Promise.resolve({
+          set: { id: setId, members: [api, site] },
+          members: [
+            { id: 'm1', status: { ...clean, id: 'm1' }, closed: false },
+            { id: 'm2', status: { ...clean, id: 'm2' }, closed: false },
+          ],
+        })
+
+      return Promise.resolve([api, site])
+    },
+  )
+})
+
 test('adds one folder to the main project, then finishing the whole copy opens up', async () => {
   const calls: [string, unknown][] = []
   let merged = false

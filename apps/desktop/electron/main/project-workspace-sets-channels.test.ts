@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { EventEmitter } from 'node:events'
+import { writeFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { test, mock } from 'node:test'
@@ -271,6 +272,41 @@ test('set-action confirms once, lists each member and maintains each member', as
   assert.match(consents[0].detail, /two: 0 files changed/)
   assert.deepEqual(maintainCalls.sort(), set.members.map((member) => member.id).sort())
   assert.equal(store.getSet(set.id).closedAt !== undefined, true)
+})
+
+test('set-action replies with folder names when finishing stops after one removal', async (t) => {
+  reset()
+  const { ipc } = event()
+  const { store, projects, createSet } = await fixture(t)
+  const set = await createSet([projects[0].id, projects[1].id])
+  const [first, second] = set.members
+  const draft = path.join(second.workspacePath, 'late.txt')
+  let calls = 0
+
+  confirmResult = true
+  currentStore = {
+    directory: store.directory,
+    setAction: (...[id, action, authorize, guard, maintain]: Parameters<typeof store.setAction>) =>
+      store.setAction(
+        id,
+        action,
+        authorize,
+        () => {
+          guard()
+          if (++calls === 3) writeFileSync(draft, 'keep me')
+        },
+        maintain,
+      ),
+  }
+  const result = await channels['project-workspaces:set-action'](ipc, 'team', {
+    id: set.id,
+    action: 'complete',
+  })
+
+  assert.deepEqual(result, { removedFolders: ['one'], stoppedAt: 'two' })
+  assert.equal(store.get(first.id).state, 'closed')
+  assert.equal(store.get(second.id).state, 'ready')
+  assert.equal(await readFile(draft, 'utf8'), 'keep me')
 })
 
 test('sets lists plain sets and repositories returns an empty list when unauthorized', async () => {

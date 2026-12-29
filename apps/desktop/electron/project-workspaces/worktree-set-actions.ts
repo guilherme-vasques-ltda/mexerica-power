@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import path from 'node:path'
+
 import { worktreeAction } from './worktree-actions.ts'
 import { sessionLocks } from './worktree-locks.ts'
 import { requireWorkspaceSet } from './worktree-sets.ts'
@@ -15,6 +17,7 @@ import type {
   WorktreeStatus,
 } from './registry.ts'
 import type { Worktrees } from './worktrees.ts'
+import type { WorkspaceSetRemoval } from '../../shared/mexerica/workspace-set-removal.ts'
 
 export type SetAction = 'complete' | 'discard'
 export type SetMemberStatus = { record: StoredWorktree; status: WorktreeStatus }
@@ -123,7 +126,7 @@ export async function workspaceSetAction(
   authorize: SetActionAuthorize,
   guard: () => void,
   maintain: SetActionMaintain,
-): Promise<boolean> {
+): Promise<WorkspaceSetRemoval> {
   return sessionLocks.run(`${store.directory}\0set\0${setId}`, () =>
     runSetAction(store, setId, action, authorize, guard, maintain),
   )
@@ -136,7 +139,7 @@ async function runSetAction(
   authorize: SetActionAuthorize,
   guard: () => void,
   maintain: SetActionMaintain,
-): Promise<boolean> {
+): Promise<WorkspaceSetRemoval> {
   if (action !== 'complete' && action !== 'discard') throw new Error('Invalid workspace set action')
   const registry = store.registry.read()
   const set = requireWorkspaceSet(registry, setId)
@@ -168,12 +171,12 @@ async function runSetAction(
       throw new Error(`Worktree changed during confirmation at project ${record.projectId}`)
   }
 
-  await maintainMembers(statuses, maintain, async () => {
+  const partial = await maintainMembers(statuses, maintain, async () => {
     for (const [index, { record }] of statuses.entries())
       await verifyMember(index, await store.readStatus(record))
     guard()
 
-    const finished: string[] = []
+    const removedFolders: string[] = []
 
     for (const [index, { record, status }] of statuses.entries()) {
       try {
@@ -195,16 +198,16 @@ async function runSetAction(
           true,
         )
       } catch (error) {
-        const names = finished.length ? finished.join(', ') : 'none'
+        if (!removedFolders.length) throw error
 
-        throw new Error(
-          `Workspace set ${action} stopped at project ${record.projectId}; finished: ${names}`,
-          { cause: error },
-        )
+        return { removedFolders, stoppedAt: path.basename(record.sourceRoot) }
       }
-      finished.push(record.projectId)
+      removedFolders.push(path.basename(record.sourceRoot))
     }
   })
+
+  if (partial) return partial
+
   markClosed(store, setId)
   await removeEmptyDirectory(setRootPath(store.directory, set.id))
 

@@ -28,7 +28,7 @@ export function SetActions({
   status?: WorkspaceSetStatus
   teamId?: string
   onClose: () => void
-  onAction: (action: SetAction) => Promise<boolean>
+  onAction: (action: SetAction) => Promise<void>
   onMemberAction?: (id: string, action: WorktreeAction) => Promise<boolean>
   onRefresh: () => Promise<unknown>
   onAskBot?: (prompt: string) => void
@@ -36,7 +36,10 @@ export function SetActions({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const rows = members.map((record) => {
-    const current = status?.members.find((member) => member.id === record.id)?.status
+    const current =
+      record.state === 'closed'
+        ? undefined
+        : status?.members.find((member) => member.id === record.id)?.status
 
     return { record, current, reason: current && disabledReason(record, current) }
   })
@@ -83,8 +86,12 @@ export function SetActions({
                 <code className="text-primary">{record.branch}</code>
               </div>
               {current && statusSummary(current).map((line) => <span key={line}>{line}</span>)}
-              {(record.state !== 'ready' || current?.missing) && (
-                <span>{t('Isolated copy unavailable')}</span>
+              {record.state === 'closed' ? (
+                <span>{t('Folder removed')}</span>
+              ) : (
+                (record.state !== 'ready' || current?.missing) && (
+                  <span>{t('Isolated copy unavailable')}</span>
+                )
               )}
               {reason && <span role="status">{reason}</span>}
               {onMemberAction && record.state !== 'closed' && (
