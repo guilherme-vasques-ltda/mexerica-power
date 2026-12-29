@@ -40,6 +40,7 @@ Object.assign(dom, {
       answer: DecisionAnswer,
     ) => answered(answer),
     agentResolveDecision: async () => ({ ok: true, resolved: true }),
+    agentExplainToolApproval: async () => ({ text: 'This explains the action.', more: false }),
     agentDecideToolApproval: async (...args: unknown[]) => {
       decided.push(args)
       throw new Error('fetch failed')
@@ -413,6 +414,7 @@ test('a tool approval that could not be sent keeps nothing', async () => {
         questions: undefined,
         approvalTitle: 'Delete repository',
         toolCallId: 'call',
+        approvalTitle: 'Clear the build cache',
       }),
     },
     onOpenSource: () => {},
@@ -428,6 +430,47 @@ test('a tool approval that could not be sent keeps nothing', async () => {
   await draw(card)
   assert.equal(decided.length, 1, 'nothing is sent again by itself')
   assert.ok(buttons().some((b) => b.textContent === 'Approve once' && !b.disabled))
+})
+
+test('explaining an action keeps its risk and choices, and a second click cannot answer the next card', async () => {
+  const approval = (id: string) =>
+    createElement(ToolApprovalCard, {
+      key: id,
+      teamId: 'team',
+      row: {
+        conversation: { sessionId: 's', title: 'Task' } as AgentConversation,
+        bot: undefined,
+        request: form(`tool-approval:${id}`, {
+          category: 'tool-approval',
+          questions: undefined,
+          toolCallId: id,
+          approvalTitle: 'Clear the build cache',
+          approvalWaitId: id,
+          approvalExplainable: true,
+          risk: { reasons: ['hidden_instruction'] },
+        }),
+      },
+      onOpenSource: () => {},
+    })
+  const count = decided.length
+
+  await draw(approval('first'))
+  await tap("I don't understand")
+  assert.match(box.textContent!, /This explains the action/)
+  assert.ok(box.querySelector('[data-tool-risk]'))
+  await tap('Approve once')
+  assert.match(box.querySelector('[role="alert"]')!.textContent!, /Could not send/)
+  assert.equal(decided.length, count + 1)
+
+  await draw(approval('second'))
+  assert.doesNotMatch(box.textContent!, /This explains the action/)
+  const approve = buttons().find((button) => button.textContent === 'Approve once')!
+
+  await act(async () => {
+    approve.dispatchEvent(new dom.MouseEvent('click', { bubbles: true, detail: 2 }))
+  })
+  assert.equal(decided.length, count + 1)
+  assert.ok(!approve.disabled)
 })
 
 test('a secret is never kept, and its card comes back empty', async () => {

@@ -110,6 +110,7 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
         return
       if (target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName ?? ''))
         return
+      if (target?.closest?.('[data-approval-scroll], [data-tool-risk] [tabindex="0"]')) return
       if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
       const index = at + (event.key === 'ArrowDown' ? 1 : -1)
       const next = index >= 0 ? rows.at(index) : undefined

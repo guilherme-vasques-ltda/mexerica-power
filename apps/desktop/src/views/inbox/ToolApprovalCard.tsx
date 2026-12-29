@@ -3,10 +3,12 @@ import { api } from '../../api'
 import { ApprovalReplyStatus } from '../../components/channels/ApprovalReplyStatus'
 import { useToolApproval } from '../../components/channels/useToolApproval'
 import { ToolApprovalDetails } from '../../components/channels/ToolApprovalDetails'
-import { locale } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { ApprovalCard } from '../../mexerica/approvals/ApprovalCard'
 import { ExpiredApprovals } from '../../mexerica/approvals/ExpiredApprovals'
 import { saysWhatItAsks, whatItAsks } from '../../mexerica/approvals/what-it-asks'
+import { useApprovalScroll } from '../../mexerica/inbox-approval/useApprovalScroll'
+import { ToolRiskNotice } from '../../mexerica/outside-signals/ToolRiskNotice'
 
 import { InboxAuthor } from './InboxAuthor'
 
@@ -41,14 +43,28 @@ export function ToolApprovalCard({
     input: request.input,
   }
   const asks = whatItAsks(asked)
+  const { viewport, article, details, pageScroll, detailsHeight } = useApprovalScroll(
+    !request.approvalTimedOut,
+  )
+  const detailsScroll = detailsHeight !== undefined
+  const scrollFocus =
+    'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-focus'
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    <div
+      ref={viewport}
+      tabIndex={pageScroll ? 0 : undefined}
+      role={pageScroll ? 'region' : undefined}
+      aria-label={pageScroll ? t('Details') : undefined}
+      data-approval-scroll={pageScroll ? '' : undefined}
+      className={`flex min-h-0 flex-1 flex-col overflow-y-auto ${scrollFocus}`}
+    >
       <article
+        ref={article}
         data-tool-approval={request.toolCallId}
         data-inbox-card={request.id}
         tabIndex={-1}
-        className="mx-auto flex w-full max-w-[790px] flex-col px-4 pb-10 pt-5 @lg:px-7 @lg:pt-9 outline-none"
+        className="mx-auto flex w-full max-w-[790px] shrink-0 flex-col px-4 pb-10 pt-5 @lg:px-7 @lg:pt-9 outline-none"
       >
         <InboxAuthor
           conversation={source}
@@ -90,6 +106,20 @@ export function ToolApprovalCard({
                   }
                 : undefined
             }
+            beforeDetails={<ToolRiskNotice risk={request.risk} />}
+            wrapDetails={(content) => (
+              <div
+                ref={details}
+                tabIndex={detailsScroll ? 0 : undefined}
+                role={detailsScroll ? 'region' : undefined}
+                aria-label={detailsScroll ? t('Details') : undefined}
+                data-approval-scroll={detailsScroll ? '' : undefined}
+                style={{ maxHeight: detailsHeight }}
+                className={`leading-5 ${detailsScroll ? `overflow-y-auto ${scrollFocus}` : ''}`}
+              >
+                <div className="flow-root">{content}</div>
+              </div>
+            )}
             status={<ApprovalReplyStatus {...reply} />}
             disabled={reply.sending}
             answered={reply.result?.ok}
@@ -102,7 +132,6 @@ export function ToolApprovalCard({
               input={asks.details}
               command={asks.command}
               changes={asks.changes}
-              risk={request.risk}
             />
           </ApprovalCard>
         )}
