@@ -12,6 +12,15 @@ import {
   resolvePublicTarget,
 } from '@/lib/net/safe-outbound'
 
+import { withAbortSignal } from './trigger-precheck-abort'
+import {
+  hashPrecheckField,
+  invalidPrecheckReading,
+  precheckJsonFieldPattern,
+} from './trigger-precheck-json'
+
+export { sanitizePrecheckError } from './trigger-precheck-json'
+
 import type { TriggerType } from '@/lib/agent/trigger-db'
 import type { HostLookup } from '@/lib/net/safe-outbound'
 
@@ -22,6 +31,8 @@ export const PRECHECK_MAX_BODY_BYTES = 1024 * 1024
 export type TriggerPrecheck = {
   kind: 'http'
   url: string
+  /** An own top-level JSON field whose change must persist across two scheduled reads. */
+  confirmJsonField?: string
 }
 
 export type TriggerPrecheckHistory = {
@@ -37,7 +48,6 @@ export type PrecheckFetchDeps = {
 }
 
 const CONTROL_CHARS_RE = /\p{Cc}/u
-const MAX_ERROR_LENGTH = 240
 const defaultLookup: HostLookup = async (hostname, options) => await dns.lookup(hostname, options)
 
 /** Why `raw` cannot be used as a cron precheck URL, or null when it is safe and public HTTPS on port 443. */
@@ -73,7 +83,9 @@ export function parseTriggerPrecheck(triggerType: TriggerType, raw: unknown): Tr
   if (!raw || typeof raw !== 'object' || Array.isArray(raw))
     throw new AppError(400, 'invalid_request', 'precheck must be an object with kind and url')
   const record = raw as Record<string, unknown>
-  const unknownKeys = Object.keys(record).filter((key) => key !== 'kind' && key !== 'url')
+  const unknownKeys = Object.keys(record).filter(
+    (key) => key !== 'kind' && key !== 'url' && key !== 'confirmJsonField',
+  )
 
   if (unknownKeys.length > 0)
     throw new AppError(400, 'invalid_request', `Unknown precheck field: ${String(unknownKeys[0])}`)
@@ -85,7 +97,20 @@ export function parseTriggerPrecheck(triggerType: TriggerType, raw: unknown): Tr
 
   if (reason) throw new AppError(400, 'invalid_request', reason)
 
-  return { kind: 'http', url: new URL(record.url.trim()).href }
+  const field = record.confirmJsonField
+
+  if (field !== undefined && (typeof field !== 'string' || !precheckJsonFieldPattern.test(field)))
+    throw new AppError(
+      400,
+      'invalid_request',
+      'precheck.confirmJsonField must be a JSON key of 1–64 letters, digits, underscores or hyphens',
+    )
+
+  return {
+    kind: 'http',
+    url: new URL(record.url.trim()).href,
+    ...(field === undefined ? {} : { confirmJsonField: field }),
+  }
 }
 
 /** Redacts a precheck down to `{ kind, origin }` for trigger audit history (no path, query, or fragment). */
@@ -99,81 +124,31 @@ export function redactPrecheckForHistory(precheck: TriggerPrecheck): TriggerPrec
   }
 }
 
-/** Redacts URLs, tokens and control characters before storing `precheckState.lastError`. */
-export function sanitizePrecheckError(error: unknown): string {
-  let raw = ''
-
-  if (error instanceof Error) raw = error.message
-  else if (typeof error === 'string') raw = error
-
-  const redacted = raw
-    .replace(/\b(?:https?|ftp):\/\/\S+/giu, '[redacted-url]')
-    .replace(/\b(?:bearer|basic)\s+[a-z0-9._~+/-]+=*/giu, '[redacted-credential]')
-    .replace(
-      /\b(token|api[_-]?key|secret|password|passwd|auth|authorization|key)\s*[:=]\s*\S+/giu,
-      '$1=[redacted]',
-    )
-    .replace(/[\r\n\t]+/gu, ' ')
-    .replace(/\p{Cc}+/gu, '')
-    .replace(/\s+/gu, ' ')
-    .trim()
-    .slice(0, MAX_ERROR_LENGTH)
-    .trimEnd()
-
-  return redacted || 'Precheck request failed'
-}
-
 type ChunkReader = {
   read: () => Promise<{ done: boolean; value?: Uint8Array }>
   cancel: () => Promise<unknown>
-}
-
-async function withAbortSignal<T>(
-  promise: Promise<T>,
-  signal: AbortSignal,
-  onAbortCleanup?: () => void,
-): Promise<T> {
-  if (signal.aborted) throw new Error('Precheck timed out')
-
-  return await new Promise<T>((resolve, reject) => {
-    const onAbort = () => {
-      onAbortCleanup?.()
-      reject(new Error('Precheck timed out'))
-    }
-
-    signal.addEventListener('abort', onAbort, { once: true })
-    promise.then(
-      (result) => {
-        signal.removeEventListener('abort', onAbort)
-        resolve(result)
-      },
-      (err: unknown) => {
-        signal.removeEventListener('abort', onAbort)
-        reject(err instanceof Error ? err : new Error(String(err)))
-      },
-    )
-  })
 }
 
 async function hashResponseBody(
   response: Response,
   maxBodyBytes: number,
   controller: AbortController,
+  field?: string,
 ): Promise<string> {
   const contentLength = response.headers.get('content-length')
+  const declared = contentLength === null ? undefined : Number(contentLength)
 
-  if (contentLength !== null) {
-    const declared = Number(contentLength)
-
-    if (Number.isFinite(declared) && declared > maxBodyBytes) {
-      await response.body?.cancel().catch(() => null)
-      throw new Error('Precheck response exceeds 1 MiB limit')
-    }
+  if (declared !== undefined && Number.isFinite(declared) && declared > maxBodyBytes) {
+    await response.body?.cancel().catch(() => null)
+    throw new Error('Precheck response exceeds 1 MiB limit')
   }
 
   const hasher = createHash('sha256')
 
-  if (!response.body) return hasher.digest('hex')
+  const chunks: Uint8Array[] | null = field === undefined ? null : []
+
+  if (!response.body)
+    return field === undefined ? hasher.digest('hex') : hashPrecheckField([], field)
 
   const reader = response.body.getReader()
   let totalBytes = 0
@@ -195,13 +170,17 @@ async function hashResponseBody(
         await reader.cancel().catch(() => null)
         throw new Error('Precheck response exceeds 1 MiB limit')
       }
-      hasher.update(value)
+      if (chunks) chunks.push(value)
+      else hasher.update(value)
     }
   } finally {
     reader.releaseLock()
   }
 
-  return hasher.digest('hex')
+  if (field === undefined || !chunks) return hasher.digest('hex')
+  if (declared !== undefined && declared !== totalBytes) throw new Error(invalidPrecheckReading)
+
+  return hashPrecheckField(chunks, field)
 }
 
 /** Resolves `url` once and refuses it when any resolved address is private or reserved. */
@@ -247,7 +226,11 @@ async function assertOkResponse(response: Response): Promise<void> {
  * no redirects), sharing a single strict timeout across DNS + HTTP + body read
  * and a 1 MiB body ceiling, returning the lowercase hex SHA-256 digest.
  */
-export async function fetchPrecheckHash(rawUrl: string, deps?: PrecheckFetchDeps): Promise<string> {
+export async function fetchPrecheckHash(
+  rawUrl: string,
+  deps?: PrecheckFetchDeps,
+  field?: string,
+): Promise<string> {
   const reason = precheckUrlReason(rawUrl)
 
   if (reason) throw new OutboundBlockedError(reason, 400)
@@ -277,8 +260,12 @@ export async function fetchPrecheckHash(rawUrl: string, deps?: PrecheckFetchDeps
     })
 
     await assertOkResponse(response)
+    if (field !== undefined && (response.status === 206 || response.headers.has('content-range'))) {
+      await response.body?.cancel().catch(() => null)
+      throw new Error(invalidPrecheckReading)
+    }
 
-    return await hashResponseBody(response, maxBodyBytes, controller)
+    return await hashResponseBody(response, maxBodyBytes, controller, field)
   } catch (error) {
     if (timedOut.value) throw new Error('Precheck timed out', { cause: error })
     throw error

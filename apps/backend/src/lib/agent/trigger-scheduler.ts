@@ -16,7 +16,7 @@ import {
   reschedulePrewake,
   runPrewake,
 } from '@/mexerica/trigger-box-prewake'
-import { dispatchCronWithPrecheck } from '@/mexerica/trigger-precheck'
+import { dispatchCronWithPrecheck } from '@/mexerica/trigger-precheck-dispatch'
 import {
   cronScheduleId,
   newestFireOf,
@@ -36,11 +36,7 @@ import {
   buildBullMQConnection,
   TRIGGER_WORKER_CONCURRENCY,
 } from './trigger-scheduler-setup'
-// Straight to the section module, not the trigger-service barrel: the barrel
-// would also pull create/update/transfer into our graph and widen the cycle
-// below to files we never touch. Runtime-only cycle with trigger-service/read
-// (it schedules through us, we sweep through it) — both sides defer usage to
-// call time, so module eval is safe.
+// Import the section directly to keep the deferred scheduler/read cycle narrow.
 import { expireTriggers } from './trigger-service/read'
 
 import type { BoxPrewakeData } from '@/mexerica/trigger-box-prewake'
@@ -151,8 +147,12 @@ export async function initTriggerScheduler(): Promise<boolean> {
             logError('agent.trigger.box_prewake_failed', error, { trigger_id: triggerId })
           })
         if (trigger.precheck && !trigger.personalReads) {
-          await dispatchCronWithPrecheck(trigger, (deliveryKey) =>
-            fireTrigger(trigger, undefined, { ...fire, fireId: deliveryKey }),
+          await dispatchCronWithPrecheck(
+            trigger,
+            (fireId) => fireTrigger(trigger, undefined, { ...fire, fireId }),
+            fire.cronJob
+              ? { scheduledFor: fire.scheduledFor, sourceMillis: job.opts.prevMillis }
+              : undefined,
           )
 
           return

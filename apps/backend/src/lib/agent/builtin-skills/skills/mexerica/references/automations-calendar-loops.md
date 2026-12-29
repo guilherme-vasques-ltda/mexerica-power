@@ -66,6 +66,14 @@ Open the automation in the conversation's side panel, in **Edit Agent → Automa
 - **Limits:** the Agent chooses the id of each item. If it uses one that changes from run to run, the item can be handled twice. Work the Agent does by itself, without opening a job, is not in the list.
 - **Where it works:** the switch and the list are on **Desktop**, for automations that run in an Agent's own conversation or in a job. It is not available for ones that only post to a channel or that wake Berga, and it is hidden when the server is too old to support it.
 
+### Confirm a change from a public JSON source
+
+For a scheduled automation configured through the authenticated Automations API, set `precheck` to `{"kind":"http","url":"https://example.com/status.json","confirmJsonField":"due"}` when creating or editing it. Use one top-level JSON key with 1–64 ASCII letters, digits, underscores or hyphens, starting with a letter or underscore. The value can be text, a supported number, true, false, or null. The source must serve public HTTPS without a sign-in. The option does not read or interpret ordinary web pages.
+
+The first valid reading sets the reference without waking the Agent. A changed value waits until another scheduled time returns the same value. This takes at least one more interval. A return to the reference, an invalid response or a missing field breaks confirmation. A replay of the same job does not count as a new reading. The automation shows a pending status via the API while it waits. Response content and the compared values are private to the check and are never shown in history or sent to the Agent.
+
+To return to the immediate check of the entire response, edit `precheck` to include only `kind` and `url`. To remove the check altogether, set `precheck` to `null`. The desktop and mobile forms do not edit this option.
+
 ### Let a scheduled routine read personal data (Desktop)
 
 This pilot is off by default. On a server that offers it, open **Edit automation → What this routine can read** on an enabled schedule for your own private Task or Agent conversation. Select **Notes**, **People** or **My tasks**, choose the scope, and review what the selected AI model receives. The fields, a fictional example and the usage limits appear before **Allow reading**. Only the signed-in owner can confirm. Save draft changes before reviewing them.

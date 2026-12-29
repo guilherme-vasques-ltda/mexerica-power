@@ -225,7 +225,9 @@ export function serializeTrigger(
   const precheck =
     rawPrecheck && (exposePrecheckUrl ? rawPrecheck : redactPrecheckForHistory(rawPrecheck))
   const precheckState = rest.precheckState && {
-    ...(rest.precheckState.lastHash !== undefined ? { lastHash: rest.precheckState.lastHash } : {}),
+    ...(!rawPrecheck?.confirmJsonField && rest.precheckState.lastHash !== undefined
+      ? { lastHash: rest.precheckState.lastHash }
+      : {}),
     lastCheckedAt: rest.precheckState.lastCheckedAt,
     lastStatus: rest.precheckState.lastStatus,
     ...(rest.precheckState.lastError !== undefined
