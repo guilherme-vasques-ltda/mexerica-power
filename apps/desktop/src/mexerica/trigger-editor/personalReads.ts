@@ -42,13 +42,13 @@ export type PersonalReadHistory = {
 }
 export type PersonalReadView = {
   protectedMode: boolean
+  editorRevision: number
   context: {
     model: string
     automation: string
     bot: string
     destination: string
     basis: string
-    editorRevision: number
     areas: PersonalReadArea[]
   } | null
   options: PersonalReadOptions | null

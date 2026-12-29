@@ -6,6 +6,7 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db'
 import { fireTrigger } from '@/lib/agent/trigger-executor'
+import { triggerHistory } from '@/lib/agent/trigger-history'
 import { pauseTrigger } from '@/lib/agent/trigger-executor-authorization'
 import { deleteTrigger } from '@/lib/agent/trigger-service/delete'
 import { agentTriggers } from '@/lib/agent/trigger-db'
@@ -204,6 +205,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('isolated scheduled personal read
       .collection('mexerica_area_preferences_v1')
       .deleteMany({ _id: new ObjectId(userId) })
     await agentTriggers().deleteMany({ _id: { $in: [_id, otherTrigger] } })
+    await triggerHistory().deleteMany({ triggerId })
     await agentConversations().deleteMany({ sessionId: { $in: [sessionId, anotherRoom] } })
     await teams().deleteMany({ _id: { $in: [new ObjectId(teamId), new ObjectId(otherTeam)] } })
     await users().deleteMany({ _id: { $in: [new ObjectId(userId), new ObjectId(other)] } })
@@ -364,7 +366,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('isolated scheduled personal read
     await revoke()
     expect(await run()).toBe('denied')
     expect((await agentTriggers().findOne({ _id }))?.personalReads).toBe(true)
-    expect((await app().request(`${path}/ordinary`, { method: 'POST' })).status).toBe(200)
+    const ordinary = await app().request(`${path}/ordinary`, post({ editorRevision: 2 }))
+
+    expect(ordinary.status).toBe(200)
     expect((await agentTriggers().findOne({ _id }))?.personalReads).toBeUndefined()
   })
 
@@ -481,6 +485,74 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('isolated scheduled personal read
     await allow(notes)
   })
 
+  test('resuming ordinary runs cannot refresh a stale editor, and the stale owner can still revoke', async () => {
+    await allow(notes)
+    const reviewed = await prepare(notes)
+
+    expect(await run()).toBe('read')
+    const [runRecord] = await recentPersonalRuns(owner)
+    const resultPath = `${path}/result/${runRecord!._id}`
+
+    await agentTriggers().updateOne(
+      { _id },
+      {
+        $set: {
+          messageTemplate: 'Saved in another editor',
+          personalReadRevision: 'another-editor',
+        },
+        $inc: { configRevision: 1 },
+      },
+    )
+    const staleResume = await app().request(
+      `${path}/ordinary`,
+      post({ editorRevision: reviewed.editorRevision }),
+    )
+
+    expect(staleResume.status).toBe(409)
+    expect(await staleResume.json()).not.toHaveProperty('revision')
+    expect((await agentTriggers().findOne({ _id }))?.personalReads).toBe(true)
+    expect((await personalGrants(owner))[0]?.scope).toEqual(notes)
+    const current = await reviewForm(notes)
+
+    expect(
+      (
+        await app().request(
+          `${path}/preview`,
+          post({ ...current, editorRevision: reviewed.editorRevision }),
+        )
+      ).status,
+    ).toBe(409)
+    expect((await app().request(path, post(reviewed))).status).toBe(409)
+    expect((await revoke('notes')).status).toBe(200)
+    expect((await app().request(resultPath)).status).toBe(404)
+    expect((await agentTriggers().findOne({ _id }))?.personalReads).toBe(true)
+
+    const resumed = await app().request(
+      `${path}/ordinary`,
+      post({ editorRevision: current.editorRevision }),
+    )
+
+    expect(resumed.status).toBe(200)
+    expect(await resumed.json()).toEqual({ ok: true, revision: current.editorRevision + 1 })
+    expect((await agentTriggers().findOne({ _id }))?.personalReads).toBeUndefined()
+    expect(
+      (
+        await app().request(
+          `${path}/ordinary`,
+          post({ editorRevision: current.editorRevision + 1 }),
+        )
+      ).status,
+    ).toBe(409)
+    const changes = await triggerHistory().find({ triggerId }).sort({ at: 1 }).toArray()
+
+    expect(changes).toHaveLength(2)
+    expect(changes[0]?.after?.personalReads).toBe(true)
+    expect(changes[1]?.after?.personalReads).toBeUndefined()
+
+    await allow(notes)
+    expect((await agentTriggers().findOne({ _id }))?.personalReads).toBe(true)
+  })
+
   test('recreating a contact or a list with the same ID invalidates previews and grants', async () => {
     const { people, tasks } = services()
     const personId = crypto.randomUUID()
@@ -567,7 +639,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('isolated scheduled personal read
     const stale = (await agentTriggers().findOne({ _id }))!
 
     await allow(notes)
+
     const cronFire = { runKind: 'scheduled', cronJob: true, fireId: 'job' } as const
+
     await (
       await fireTrigger(stale, undefined, { ...cronFire, scheduledFor: now() })
     ).run

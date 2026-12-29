@@ -4,7 +4,7 @@ import { MongoServerError, ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { agentTriggers, triggerConfigRevisionFilter } from '@/lib/agent/trigger-db'
-import { withTransaction } from '@/lib/db'
+import { changedBy, writeTrigger } from '@/lib/agent/trigger-history'
 import { AppError } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
 import { zv } from '@/lib/validate'
@@ -90,7 +90,7 @@ export function createPersonalReadRoutes() {
   app.get('/:triggerId', zv('param', triggerParam), async (c) => {
     const { owner, trigger } = await owned(c, c.req.valid('param').triggerId)
 
-    return c.json(await presentPersonalRoutine(owner, trigger.personalReads === true))
+    return c.json(await presentPersonalRoutine(owner, trigger))
   })
 
   app.post('/:triggerId/preview', zv('param', triggerParam), zv('json', reviewInput), async (c) => {
@@ -113,11 +113,14 @@ export function createPersonalReadRoutes() {
     const { owner } = await owned(c, c.req.valid('param').triggerId)
     const input = c.req.valid('json')
     const { basis, scope, creation, receipt, version, until, editorRevision } = input
-    let revision: number | undefined
+    const { trigger: before } = await checkedContext(owner, input)
+    const revision = before.personalReads ? editorRevision : editorRevision + 1
+    const after = before.personalReads
+      ? before
+      : { ...before, personalReads: true as const, configRevision: revision, updatedAt: new Date() }
 
     try {
-      await withTransaction(async (session) => {
-        revision = undefined
+      await writeTrigger({ before, after, by: changedBy(owner.userId) }, async (session) => {
         const live = await checkedContext(owner, input)
 
         if (
@@ -164,46 +167,74 @@ export function createPersonalReadRoutes() {
           version,
           session,
         )
+
         if (!saved) throw changed()
+
         if (!live.trigger.personalReads) {
           await agentTriggers().updateOne(
             { _id: live.trigger._id },
-            { $set: { personalReads: true }, $inc: { configRevision: 1 } },
+            {
+              $set: { personalReads: true, updatedAt: after.updatedAt },
+              $inc: { configRevision: 1 },
+            },
             { session },
           )
         }
-        revision = live.trigger.personalReads ? editorRevision : editorRevision + 1
+
+        return true
       })
     } catch (error) {
       if (error instanceof MongoServerError && error.code === 11000) throw changed()
       throw error
     }
-    if (revision === undefined) throw changed()
 
     return c.json({ ok: true, revision })
   })
 
-  app.post('/:triggerId/ordinary', zv('param', triggerParam), async (c) => {
-    const { owner, trigger } = await owned(c, c.req.valid('param').triggerId)
+  app.post(
+    '/:triggerId/ordinary',
+    zv('param', triggerParam),
+    zv('json', z.object({ editorRevision: z.int().nonnegative() }).strict()),
+    async (c) => {
+      const { owner, trigger } = await owned(c, c.req.valid('param').triggerId)
+      const { editorRevision } = c.req.valid('json')
 
-    await withTransaction(async (session) => {
-      const update = await agentTriggers().updateOne(
-        {
-          _id: trigger._id,
-          userId: owner.userId,
-          teamId: owner.teamId,
-          ...triggerConfigRevisionFilter(trigger.configRevision ?? 0),
+      if (!trigger.personalReads || (trigger.configRevision ?? 0) !== editorRevision)
+        throw changed()
+      const after = { ...trigger, configRevision: editorRevision + 1, updatedAt: new Date() }
+
+      delete after.personalReads
+      const resumed = await writeTrigger(
+        { before: trigger, after, by: changedBy(owner.userId) },
+        async (session) => {
+          const update = await agentTriggers().updateOne(
+            {
+              _id: trigger._id,
+              userId: owner.userId,
+              teamId: owner.teamId,
+              personalReads: true,
+              ...triggerConfigRevisionFilter(editorRevision),
+            },
+            {
+              $unset: { personalReads: '' },
+              $set: { updatedAt: after.updatedAt },
+              $inc: { configRevision: 1 },
+            },
+            { session },
+          )
+
+          if (update.matchedCount !== 1) return false
+          await revokePersonalGrants(owner, undefined, session)
+
+          return true
         },
-        { $unset: { personalReads: '' }, $inc: { configRevision: 1 } },
-        { session },
       )
 
-      if (update.matchedCount !== 1) throw changed()
-      await revokePersonalGrants(owner, undefined, session)
-    })
+      if (!resumed) throw changed()
 
-    return c.json({ ok: true, revision: (trigger.configRevision ?? 0) + 1 })
-  })
+      return c.json({ ok: true, revision: editorRevision + 1 })
+    },
+  )
 
   app.delete('/', async (c) => {
     await revokePersonalGrants(c.get('personalOwner'))

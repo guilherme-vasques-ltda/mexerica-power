@@ -21,7 +21,8 @@ export type PersonalReadOperation = {
   kind: 'personalRoutineReads'
   request:
     | { action: 'list' | 'revokeAll' }
-    | { action: 'read' | 'revokeRoutine' | 'ordinary'; triggerId: string }
+    | { action: 'read' | 'revokeRoutine'; triggerId: string }
+    | { action: 'ordinary'; triggerId: string; editorRevision: number }
     | { action: 'revokeArea'; triggerId: string; area: PersonalReadArea }
     | { action: 'readResult'; triggerId: string; resultId: string }
     | ({ action: 'preview' } & ReadReviewInput)
@@ -69,7 +70,14 @@ export function personalReadRequest(
     case 'read':
       return { method: 'GET', path }
     case 'ordinary':
-      return { method: 'POST', path: `${path}/ordinary` }
+      if (!Number.isSafeInteger(request.editorRevision) || request.editorRevision < 0)
+        throw new Error('Invalid editor revision')
+
+      return {
+        method: 'POST',
+        path: `${path}/ordinary`,
+        body: { editorRevision: request.editorRevision },
+      }
     case 'revokeRoutine':
       return { method: 'DELETE', path }
     case 'revokeArea':

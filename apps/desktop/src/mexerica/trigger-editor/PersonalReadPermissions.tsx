@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
 import { t } from '../../i18n'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
+import { HomeError } from '../home/client'
 
 import { PersonalReadHistory } from './PersonalReadHistory'
 import { PersonalReadManagement } from './PersonalReadManagement'
@@ -72,10 +73,16 @@ function ReadSection({
       }
       await client.invalidateQueries({ queryKey: personalReadKey(teamId) })
     },
-    onError: personalReadError,
+    onError: (error, request) => {
+      if (request.action === 'ordinary' && error instanceof HomeError && error.status === 409) {
+        setPanel(undefined)
+        void client.invalidateQueries({ queryKey: personalReadKey(teamId) })
+      }
+      personalReadError(error)
+    },
   })
   const { context, grants, options, protectedMode } = data
-  const stale = context !== null && context.editorRevision !== revision
+  const stale = data.editorRevision !== revision
 
   return (
     <fieldset className="min-w-0 space-y-3 border-t border-line-control pt-3">
@@ -95,7 +102,7 @@ function ReadSection({
       {stale && !unsaved && (
         <div className="flex flex-wrap items-center gap-2">
           <p role="status" className="text-xs text-secondary">
-            {t('This change was refused. Reload and try again.')}
+            {t('The automation changed. Review what is shown and decide again.')}
           </p>
           <Button type="button" variant="secondary" size="xs" onClick={() => void onReload()}>
             {t('Reload')}
@@ -178,7 +185,7 @@ function ReadSection({
               type="button"
               variant="ghost"
               size="xs"
-              disabled={unsaved}
+              disabled={unsaved || stale || change.isPending}
               onClick={() => setPanel('ordinary')}
             >
               {t('Resume ordinary runs')}
@@ -223,8 +230,10 @@ function ReadSection({
               <Button
                 type="button"
                 variant="primary"
-                disabled={change.isPending}
-                onClick={() => change.mutate({ action: 'ordinary', triggerId })}
+                disabled={unsaved || stale || change.isPending}
+                onClick={() =>
+                  change.mutate({ action: 'ordinary', triggerId, editorRevision: revision })
+                }
               >
                 {t('Resume ordinary runs')}
               </Button>

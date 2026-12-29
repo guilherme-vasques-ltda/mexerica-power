@@ -16,6 +16,7 @@ import { personalGrants, recentPersonalRuns } from './personal-store'
 
 import type { PersonalContext } from './personal-context'
 import type { PermissionScope } from './store'
+import type { AgentTrigger } from '@/lib/agent/trigger-db'
 
 const notFound = () => new AppError(404, 'not_found', 'Automation read access not found')
 
@@ -60,7 +61,10 @@ export async function listPersonalReadManagement(owner: Omit<PermissionScope, 't
   return { entries }
 }
 
-export async function presentPersonalRoutine(owner: PermissionScope, protectedMode: boolean) {
+export async function presentPersonalRoutine(
+  owner: PermissionScope,
+  trigger: Pick<AgentTrigger, 'personalReads' | 'configRevision'>,
+) {
   const [context, grants, history] = await Promise.all([
     personalContext(owner),
     personalGrants(owner),
@@ -75,11 +79,11 @@ export async function presentPersonalRoutine(owner: PermissionScope, protectedMo
   )
 
   return {
-    protectedMode,
+    protectedMode: (context?.trigger ?? trigger).personalReads === true,
+    editorRevision: (context?.trigger ?? trigger).configRevision ?? 0,
     context: context && {
       ...displayPersonalRoutine(context),
       basis: context.basis,
-      editorRevision: context.trigger.configRevision ?? 0,
       areas: context.areas,
     },
     options,
