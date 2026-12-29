@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
@@ -25,6 +26,8 @@ const TEAM = {
   createdAt: '2026-01-01T00:00:00.000Z',
 }
 
+const ROLES: Record<string, string> = { [ADMIN.id]: 'ADMINISTRATOR' }
+
 useIdentity({
   authenticateSession: (async (token: string) => {
     const user =
@@ -33,8 +36,8 @@ useIdentity({
     return user ? { user, cacheHit: false, provider: 'nuphos' as const } : null
   }) as typeof identityActual.authenticateSession,
   getTeamMembership: (async (userId: string) =>
-    userId === ADMIN.id
-      ? { role: 'ADMINISTRATOR' as const, team: TEAM }
+    ROLES[userId]
+      ? { role: ROLES[userId], team: TEAM }
       : null) as typeof identityActual.getTeamMembership,
 })
 
@@ -72,4 +75,25 @@ describe('GET /admin/session', () => {
 
     expect(response.status).toBe(403)
   })
+})
+
+test('a changed admin role applies to the next request', async () => {
+  const status = async () =>
+    (
+      await app().request('/admin/session', {
+        headers: { Cookie: 'nuphos_token=valid-admin-token' },
+      })
+    ).status
+
+  try {
+    expect(await status()).toBe(200)
+    ROLES[ADMIN.id] = 'EDITOR'
+    expect(await status()).toBe(403)
+    ROLES[ADMIN.id] = 'ADMINISTRATOR'
+    expect(await status()).toBe(200)
+    delete ROLES[ADMIN.id]
+    expect(await status()).toBe(403)
+  } finally {
+    ROLES[ADMIN.id] = 'ADMINISTRATOR'
+  }
 })

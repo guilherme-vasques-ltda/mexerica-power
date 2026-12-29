@@ -4,6 +4,8 @@ import { getConversationPreviewAttachment } from '@/lib/agent/db'
 import { loadRefreshResumeFence, setSessionResumeFence } from '@/mexerica/handoff-admission'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { admitDelta } from '@/lib/agent/memory-slots/delta'
+import { AppError } from '@/lib/errors'
+import { OpenAbConnectionLostError } from './openab-acp-errors'
 import { RunHandoff } from '@/lib/lifecycle'
 import { matchesCompactionTarget } from '@/mexerica/auto-compaction/policy'
 import { compactionBlocksPrompt, finishRuntimePrompt } from '@/mexerica/auto-compaction/runtime'
@@ -81,11 +83,31 @@ export {
 } from './session-context'
 
 /** One active turn per OpenAB session. `unsent` means the agent never received it. */
-export const runClaudeCodePreviewPrompt = (args: Parameters<typeof promptTurn>[0]) =>
-  noteTurnSignIn(args.teamId, args.endpoint.runtimeId, promptTurn(args))
+export const runClaudeCodePreviewPrompt = (args: PromptTurnArgs) => {
+  let sent = false
+  const turn = promptTurn(args, () => {
+    sent = true
+  }).catch((error: unknown) => {
+    if (!sent && !cancels(args.signal) && error instanceof OpenAbConnectionLostError)
+      throw new AppError(
+        409,
+        'runtime_offline',
+        'The connection closed before the agent received the message.',
+        undefined,
+        { cause: error },
+      )
+    throw error
+  })
+
+  return noteTurnSignIn(args.teamId, args.endpoint.runtimeId, turn)
+}
 
 /** `reopened`: an earlier pass of this turn made the session and lost its connection. */
-async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<PreviewPromptResult> {
+async function promptTurn(
+  args: PromptTurnArgs,
+  sending: () => void,
+  reopened = false,
+): Promise<PreviewPromptResult> {
   if (args.conversationId.length > MAX_PREVIEW_CONVERSATION_ID_LENGTH) {
     throw new Error('Conversation id is invalid.')
   }
@@ -277,7 +299,7 @@ async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<Previ
     if (created && (await registry.acquire(session.teamId, session.endpoint)) !== client) {
       renewal?.stop()
 
-      return await promptTurn(args, true)
+      return await promptTurn(args, sending, true)
     }
     const computerWaitDelivery = args.authorizeComputerWait
       ? await computerWaitDeliveryFor(client.supportsComputerWait, args.authorizeComputerWait)
@@ -330,6 +352,8 @@ async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<Previ
     if (args.beforePrompt && !(await args.beforePrompt()))
       return { stopReason: 'cancelled', unsent: true }
     let acceptedRules: Promise<void> | undefined
+
+    sending()
     const result = await client
       .prompt(
         session.openabSessionId,
