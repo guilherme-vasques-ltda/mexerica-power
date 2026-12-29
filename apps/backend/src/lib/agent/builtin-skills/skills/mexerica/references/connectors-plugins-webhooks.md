@@ -202,6 +202,6 @@ For a team Google client, copy the redirect URLs shown in its settings into Goog
 
 A linked GitHub issue wakes its Task on assignment, closing and reopening. A closed issue stays quiet until it reopens. The app ignores its own events.
 
-### Email reminders in Berga (Desktop preview, off by default)
+### Email commitments in Berga (preview, off by default)
 
-**Reminder** appears on eligible one-to-one messages in Gmail connected directly in Email. Turn on Berga's Email notices first. Consent is separate for checking Sent in the chosen conversation. Use the private Control tower to inspect, edit, snooze or dismiss. Disconnecting or switching off Email clears these reminders. There is no automatic sending or access for Agents. See the Berga guide for how the two directions work.
+Turn on **Email** in Berga’s notices. With direct Gmail read access, open an eligible one-to-one message and choose **Reminder**, or use the private chat’s follow-up controls. Confirm the condition and the local deadline, and allow reading the selected conversation including Sent. Berga checks even while the app is closed. The private Tower shows the same card on Desktop, iPhone and Android. On Desktop you can edit the schedule and copy a draft. Turning off Email, its notices or the connection ends the watch. See the Berga guide for the difference between replies and numbered approvals.

@@ -35,6 +35,7 @@ export const EAGER_TOOLS: ReadonlySet<string> = new Set([
   'memory_get',
   'render_artifact',
   'create_thread',
+  'berga_email_follow_up',
   CHECK_ITEMS_TOOL,
   NO_NEWS_TOOL,
 ])
