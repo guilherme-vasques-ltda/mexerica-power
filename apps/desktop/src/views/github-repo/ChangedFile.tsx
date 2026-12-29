@@ -3,6 +3,8 @@ import { Collapsible } from '@base-ui/react/collapsible'
 import clsx from 'clsx'
 import { ChevronRight } from 'lucide-react'
 
+import { useDrawnNearScreen } from '../../mexerica/turn-changes/useDrawnNearScreen'
+
 import { FileStatusIcon } from './FileStatusIcon'
 import { changedFileAnchor } from './fileTree'
 
@@ -30,9 +32,13 @@ export function DiffLine({ line }: { line: string }) {
   )
 }
 
-export function ChangedFile({ file }: { file: GithubPRFile }) {
+export function ChangedFile({ file, drawAtOnce }: { file: GithubPRFile; drawAtOnce: boolean }) {
+  const { ref, drawn } = useDrawnNearScreen(drawAtOnce)
+  const lines = file.patch ? file.patch.split('\n') : null
+
   return (
     <Collapsible.Root
+      ref={ref}
       defaultOpen
       id={changedFileAnchor(file.filename)}
       className="scroll-mt-3 overflow-hidden rounded-lg border border-line-control/80 bg-state-selected"
@@ -60,11 +66,13 @@ export function ChangedFile({ file }: { file: GithubPRFile }) {
             renamed from <span className="break-all font-mono">{file.previousFilename}</span>
           </div>
         )}
-        {file.patch ? (
+        {lines ? (
           <div className="overflow-x-auto py-1 scrollbar-thin">
-            {file.patch.split('\n').map((line, index) => (
-              <DiffLine key={`${String(index)}:${line}`} line={line} />
-            ))}
+            {drawn ? (
+              lines.map((line, index) => <DiffLine key={`${String(index)}:${line}`} line={line} />)
+            ) : (
+              <div style={{ height: lines.length * 20 }} />
+            )}
           </div>
         ) : (
           <div className="px-3 py-6 text-center text-[12px] text-tertiary">
