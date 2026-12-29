@@ -83,6 +83,10 @@ function optionalReadRefusal(line: string): boolean {
 export const DESKTOP_STREAM_LEFT =
   /\/runtime-desktop\/[^"]+","status":(?:404|499,"error_code":"client_closed")/u
 
+// The app reads the models of a computer once more as a scenario forgets it, straight in Mongo.
+export const FORGOTTEN_COMPUTER_READ =
+  /"method":"GET","path":"\/teams\/[0-9a-f]+\/agent-runtimes\/local_[^"/]+\/model-config","status":404,"error_code":"runtime_not_found"/u
+
 /** The lines the backend logged since `from` lines in. */
 export function backendLog(from = 0): string[] {
   return readFileSync(logPath('backend'), 'utf8').split('\n').slice(from)

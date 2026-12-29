@@ -108,8 +108,12 @@ export const formScenario = {
         agentEvents(stack).includes('finish E2E_DELIVERY:form'),
       )
       // The Nuphos browser runs on this computer, so the person lets the Task use it.
-      // An earlier scenario's Task keeps its own composer, inert, behind this one.
-      await page.locator('button[title^="Computers"]:not([inert])').last().click()
+      // An earlier scenario's Task keeps its own composer, hidden or inert, behind this one.
+      await page
+        .locator('button[title^="Computers"]:not([inert])')
+        .filter({ visible: true })
+        .last()
+        .click()
       const all = page.getByRole('menu').getByRole('switch')
 
       await all.waitFor()

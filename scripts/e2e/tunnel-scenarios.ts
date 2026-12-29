@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { agentEvents } from './agent-log.ts'
-import { backendLines, backendLog } from './backend-log.ts'
+import { backendLines, backendLog, FORGOTTEN_COMPUTER_READ } from './backend-log.ts'
 import { forgetComputer } from './computer-scenarios.ts'
 import { artifacts, until } from './processes.ts'
 import { fixtureBundle, startSecondComputer } from './second-computer.ts'
@@ -193,6 +193,7 @@ export const tunnelScenarios: Scenario[] = [
   {
     // Yuanlin's Mac mini: Update waited for its running Tasks, so it never started.
     name: 'Update on another computer restarts it at once, and the turn running there ends',
+    expected: FORGOTTEN_COMPUTER_READ,
     run: async (page, stack) => {
       const computer = await startSecondComputer(stack, UPDATED, {
         runtimeDir: fixtureBundle(stack, 'update', UPDATE_RELEASE),
