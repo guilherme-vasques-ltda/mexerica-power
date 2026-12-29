@@ -230,6 +230,12 @@ export async function updateTrigger(
     throw new AppError(403, 'forbidden', 'Only the owner may defer a schedule')
   if (reserveChanged && patch.reserve && trigger.personalReads)
     throw new AppError(409, 'invalid_request', 'This private schedule uses a different balance')
+  if (
+    reserveChanged &&
+    patch.reserve &&
+    ((patch.itemJobs ?? trigger.itemJobs) || nextPrecheck || nextGate?.kind === 'exec')
+  )
+    throw new AppError(409, 'invalid_request', 'This schedule cannot wait for a balance reset')
   const notifyModeChanged =
     patch.notifyMode !== undefined && patch.notifyMode !== (trigger.notifyMode ?? 'always')
   const substantiveChanged =

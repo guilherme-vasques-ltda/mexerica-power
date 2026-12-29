@@ -357,7 +357,7 @@ function TriggerEditForm({
                 onChange={(newsOnly) => setDraft({ ...draft, newsOnly })}
               />
             )}
-            {trigger.reserve !== undefined && (
+            {trigger.reserve !== undefined && !draft.itemJobs && (
               <ReserveField
                 value={draft.reserve}
                 disabled={mutation.isPending}

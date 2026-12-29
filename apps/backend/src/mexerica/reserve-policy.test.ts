@@ -56,6 +56,7 @@ test('do not expose account or permit agent opt-in', () => {
     configRevision: 4,
   } as AgentTrigger
 
+  expect(reserveView({ ...trigger, itemJobs: true, requireQuote: true }, true)).toEqual({})
   expect(reserveView(trigger, false)).toEqual({})
   expect(reserveView(trigger, true)).toEqual({ reserve, reserveUntil: until })
   expect(readReserve(reserve, 'owner')).toEqual(reserve)

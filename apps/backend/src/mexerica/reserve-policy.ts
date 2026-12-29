@@ -34,6 +34,7 @@ export function readReserve(input: unknown, actor: TriggerActor) {
 export function reserveView(trigger: AgentTrigger, owner: boolean) {
   if (!owner || trigger.triggerType !== 'cron' || !trigger.targetSessionId || trigger.personalReads)
     return {}
+  if (trigger.itemJobs || trigger.precheck || trigger.scheduledGate?.kind === 'exec') return {}
   const held = trigger.reserveWait
 
   return {

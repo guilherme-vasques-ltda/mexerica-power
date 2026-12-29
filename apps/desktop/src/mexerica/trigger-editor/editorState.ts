@@ -136,6 +136,7 @@ export function triggerEditPatch(
   )
     patch.requireQuote = draft.requireQuote
   if (
+    !draft.itemJobs &&
     trigger.reserve !== undefined &&
     (draft.reserve?.hours !== before.reserve?.hours ||
       draft.reserve?.percent !== before.reserve?.percent)
