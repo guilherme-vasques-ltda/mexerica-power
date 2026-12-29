@@ -73,9 +73,12 @@ function ItemRow({
 }) {
   const { job, quote } = item
   const title = job?.title || item.key
-  const quoteTone = quote?.status === 'delivered' ? 'text-status-success'
-    : quote?.status === 'missing' ? 'text-status-warning'
-    : undefined
+  const quoteTone =
+    quote?.status === 'delivered'
+      ? 'text-status-success'
+      : quote?.status === 'missing'
+        ? 'text-status-warning'
+        : undefined
   const needsCheck = quote?.status === 'missing' || quote?.status === 'unconfirmed'
   const again = item.status !== 'again'
 
@@ -96,10 +99,7 @@ function ItemRow({
         </p>
         {quote && (
           <p className="mt-1 break-words text-xs text-secondary">
-            {t('Quote|quote')} ·{' '}
-            <span className={quoteTone}>
-              {quoteLine(quote)}
-            </span>
+            {t('Quote|quote')} · <span className={quoteTone}>{quoteLine(quote)}</span>
           </p>
         )}
       </div>

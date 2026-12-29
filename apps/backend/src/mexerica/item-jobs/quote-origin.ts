@@ -18,6 +18,7 @@ export async function quoteReservation(writer: Omit<QuoteWriter, 'turnKey'>) {
     userId: writer.userId,
     state: { $in: ['opening', 'opened'] },
     'quote.project': { $exists: true },
+    'quote.ended': { $exists: false },
     deleteAt: { $gt: new Date() },
   })
 }
@@ -30,6 +31,7 @@ function sameAttempt(row: TriggerItem) {
     jobId: row.jobId,
     'quote.serial': row.quote!.serial,
     'quote.requestId': row.quote!.requestId,
+    'quote.ended': { $exists: false },
     state: { $in: ['opening', 'opened'] as const },
   }
 }
@@ -46,12 +48,13 @@ export async function reserveQuoteVersion(
       userId: writer.userId,
       state: { $in: ['opening', 'opened'] },
       'quote.project.projectId': projectId,
+      'quote.ended': { $exists: false },
       deleteAt: { $gt: new Date() },
     },
     { session },
   )
 
-  if (!row?.quote || row.quote.ended === 'uncertain') return null
+  if (!row?.quote) return null
   const job = await agentConversations().findOne(
     {
       sessionId: writer.sessionId,

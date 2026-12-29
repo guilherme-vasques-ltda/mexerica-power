@@ -64,7 +64,7 @@ function preliminary(row: TriggerItem, job?: ItemJob): QuoteState | undefined {
   const { quote } = row
 
   if (!quote) return undefined
-  if (job && isQuoteJob(row, job) && jobIsWorking(job)) return { status: 'pending' }
+  if (!quote.ended && job && isQuoteJob(row, job) && jobIsWorking(job)) return { status: 'pending' }
   if (row.state === 'opening' && row.leaseUntil && row.leaseUntil > new Date() && !quote.ended)
     return { status: 'pending' }
 
@@ -76,6 +76,7 @@ function preliminary(row: TriggerItem, job?: ItemJob): QuoteState | undefined {
     row.unstarted ||
     job.claudeCodePreviewContext?.handedOffTurnKey ||
     quote.ended === 'uncertain' ||
+    (row.state === 'failed' && quote.ended !== 'completed') ||
     job.taskReport?.status === 'ready' ||
     job.taskReport?.status === 'blocked'
   )

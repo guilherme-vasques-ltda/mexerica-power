@@ -27,7 +27,7 @@ import { quotePrompt } from './quote-attempt'
 import { noteQuoteEnd } from './quote-origin'
 import { assertQuoteTarget, quoteCapability } from './quote-target'
 import { askAgain, itemQuote, listItems } from './routes'
-import { claimItem, planItems, markSeen, settleOpened, triggerItems, undoClaim } from './store'
+import { claimItem, planItems, markSeen, noteItemJobFailed, settleOpened, triggerItems, undoClaim } from './store'
 
 import type { TriggerItem } from './item'
 import type { ItemRun } from './run'
@@ -167,7 +167,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('MEP-2320 quote per order', () =>
       folder: `loja-${projectId}`,
       repos: [],
       instructions: '',
-      visibility: 'team',
+      visibility: 'private',
       memberIds: [],
       createdBy: userId,
       revision: 1,
@@ -300,6 +300,42 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('MEP-2320 quote per order', () =>
     )
   })
 
+  test('a new delegated turn cannot use a quote reservation after the original turn ended', async () => {
+    const work = await job(492)
+
+    expect((await work.save()).isError).toBeUndefined()
+    await work.finish()
+    const row = (await find('pedido:492'))!
+    const version = row.quote!.version!
+    const turnKey = randomUUID()
+    const ctx = { ...work.ctx, turnKey, callerTurnKey: turnKey }
+
+    await agentConversations().updateOne(
+      { sessionId: work.child },
+      {
+        $set: { claudeCodePreviewContext: { activeTurnKey: turnKey, activeTurnOrigin: 'user' } },
+      },
+    )
+    agentRuns.set(work.child, {
+      key: work.child,
+      streamId: work.child,
+      userId,
+      sessionId: work.child,
+      done: false,
+      createdAt: Date.now(),
+      channelIds: [],
+    } as never)
+
+    expect(
+      (await projectDeliverablesToolModule(ctx)).handlers(ctx).project_deliverables,
+    ).toBeUndefined()
+    expect((await work.save()).isError).toBe(true)
+    expect(await deliverables().countDocuments({ teamId, 'source.sessionId': work.child })).toBe(1)
+    await work.finish()
+    expect((await find(row.key))?.quote?.ambiguous).toBeUndefined()
+    expect(await itemQuote(scope, row._id, version.versionId)).toMatchObject({ revision: 1 })
+  })
+
   test('the exact version is checked again on access changes, retirement and hidden work', async () => {
     const work = await job(486)
 
@@ -319,7 +355,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('MEP-2320 quote per order', () =>
     expect((await states()).get('pedido:486')?.quote).toEqual({ status: 'unconfirmed' })
     await projects().updateOne(
       { _id: projectId },
-      { $set: { createdBy: userId, visibility: 'team' } },
+      { $set: { createdBy: userId, visibility: 'private' } },
     )
     const hidden = await runWithHiddenSessions(new Set([work.child]), states)
 
@@ -414,6 +450,24 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('MEP-2320 quote per order', () =>
     await undoClaim(unopened)
     expect((await states()).get('pedido:489')).toMatchObject({ status: 'waiting' })
     expect((await states()).get('pedido:489')?.quote).toBeUndefined()
+  })
+
+  test('a job that stopped after leaving a trace asks for confirmation instead of waiting', async () => {
+    const work = await job(493)
+
+    agentRuns.delete(work.child)
+    await agentConversations().updateOne(
+      { sessionId: work.child },
+      {
+        $set: { claudeCodePreview: { sessionId: 'trace-of-work' } } as never,
+        $unset: { claudeCodePreviewContext: '' },
+      },
+    )
+    await noteItemJobFailed(work.child, [`delegation-${work.child}`])
+    expect((await states()).get('pedido:493')).toMatchObject({
+      status: 'failed',
+      quote: { status: 'unconfirmed' },
+    })
   })
 
   test('a project document read failure leaves the items and only withholds confirmation', async () => {

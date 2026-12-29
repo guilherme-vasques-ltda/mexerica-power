@@ -3,6 +3,7 @@ import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query
 import { api } from '../../api'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { NOW } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { nextOccurrencesAfter } from '../../views/triggers/calendar/occurrences'
 import { clearFailureNotice, keepFailureNotice } from '../failureNotice'
@@ -46,7 +47,7 @@ export const triggerQuoteQuery = (
   queryOptions({
     queryKey: queryKeys.triggerQuote(teamId, triggerId, itemId, versionId),
     queryFn: () => api.agentTriggerQuote(triggerId, itemId, versionId, teamId),
-    staleTime: 0,
+    ...NOW,
     gcTime: 0,
     retry: false,
   })
