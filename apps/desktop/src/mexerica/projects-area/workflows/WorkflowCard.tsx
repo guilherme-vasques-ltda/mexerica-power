@@ -68,8 +68,11 @@ export function WorkflowCard({
   )
   const start = useMutation(
     {
-      mutationFn: (options: { automationId?: string; confirmationRequest?: string; input?: string }) =>
-        startWorkflowRun(teamId, projectId, workflow.id, options),
+      mutationFn: (options: {
+        automationId?: string
+        confirmationRequest?: string
+        input?: string
+      }) => startWorkflowRun(teamId, projectId, workflow.id, options),
       onSuccess: async () => {
         setChoosing(false)
         setUsing(false)

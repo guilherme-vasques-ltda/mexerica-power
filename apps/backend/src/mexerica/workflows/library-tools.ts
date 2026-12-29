@@ -74,7 +74,8 @@ export const libraryToolModule = (): PreviewToolModule => ({
     {
       name: WORKFLOW_LIST,
       description:
-        'Find enabled workflows bound to this project conversation before making a new one.',
+        'Find enabled workflows bound to this project conversation before making a new one. ' +
+        'If requiresConfirmationReference is true, ask for the exact request reference before starting. Never infer it from free text.',
       inputSchema: toolInputJsonSchema(z.object({}).strict()),
     },
     {
@@ -101,7 +102,7 @@ export const libraryToolModule = (): PreviewToolModule => ({
           createdBy: ctx.userId,
           enabled: true,
         })
-        .project({ name: 1, revision: 1, 'stages.title': 1 })
+        .project({ name: 1, revision: 1, 'stages.title': 1, 'stages.kind': 1 })
         .sort({ updatedAt: -1 })
         .limit(30)
         .toArray()
@@ -111,6 +112,9 @@ export const libraryToolModule = (): PreviewToolModule => ({
           id: row._id.toHexString(),
           name: row.name,
           revision: row.revision,
+          requiresConfirmationReference: row.stages.some(
+            (step: { kind: string }) => step.kind === 'confirmation_wait',
+          ),
           steps: row.stages.map((step: { title: string }) => step.title),
         })),
       })

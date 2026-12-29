@@ -1,5 +1,6 @@
-import type { WorkImagePage } from './work-images.ts'
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { WorkImagePage } from './work-images.ts'
+
 export type ExcerptQuestion = {
   teamId: string
   sessionId: string

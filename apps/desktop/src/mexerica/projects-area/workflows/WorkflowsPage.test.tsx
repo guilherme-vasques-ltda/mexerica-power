@@ -1761,7 +1761,8 @@ test('only a viewer who can act can skip a paused confirmation with the displaye
   }
 })
 
-test('starting a confirmation workflow sends the exact request reference', async () => {
+test('starting a confirmation workflow from the library sends the exact request reference', async () => {
+  library = true
   workflows = [
     makeWorkflow(w1, 'Pedidos', {
       stages: [

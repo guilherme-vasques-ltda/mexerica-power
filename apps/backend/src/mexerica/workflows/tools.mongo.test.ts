@@ -112,6 +112,30 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow tools', () => {
       expect(await workflows().countDocuments({ teamId })).toBe(1)
       expect(await workflowRuns().countDocuments({ teamId })).toBe(0)
       expect(json(await handles[WORKFLOW_LIST]!({}))).toMatchObject({ workflows: [] })
+      await workflows().updateOne({ teamId }, { $set: { enabled: true } })
+      const list = () => handles[WORKFLOW_LIST]!({})
+
+      expect(json(await list())).toMatchObject({
+        workflows: [{ requiresConfirmationReference: false }],
+      })
+      await workflows().updateOne(
+        { teamId },
+        {
+          $push: {
+            stages: {
+              key: 'confirmation',
+              kind: 'confirmation_wait',
+              title: 'Confirmation',
+              triggerId: new ObjectId().toHexString(),
+              event: 'order.confirmed',
+              timeoutMinutes: 1,
+            },
+          },
+        },
+      )
+      expect(json(await list())).toMatchObject({
+        workflows: [{ requiresConfirmationReference: true }],
+      })
       await agentConversations().updateOne({ sessionId }, { $set: { participantIds: ['other'] } })
       expect(await handles[WORKFLOW_LIST]!({})).toMatchObject({ isError: true })
       expect(await save(draft)).toMatchObject({ isError: true })
