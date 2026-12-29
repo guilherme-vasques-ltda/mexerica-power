@@ -95,6 +95,43 @@ test('asking for a verification code does not turn on the notice', async () => {
   })
 })
 
+test('Enter on the code confirms the notice without submitting the automation form', async () => {
+  await fixture(async (requests) => {
+    await act(() => button('Enable')?.click())
+    await wait()
+
+    const code = body().querySelector('input[autocomplete="one-time-code"]')
+
+    assert.ok(code)
+    await act(() => {
+      Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set?.call(
+        code,
+        '123456',
+      )
+      code.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+    })
+
+    const enter = new dom.KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    })
+
+    await act(() => code.dispatchEvent(enter as unknown as Event))
+    assert.equal(enter.defaultPrevented, true)
+    assert.deepEqual(
+      requests.find((operation) => operation.action === 'set'),
+      {
+        kind: 'routineNotice',
+        triggerId,
+        action: 'set',
+        destinationKey: key,
+        code: '123456',
+      },
+    )
+  })
+})
+
 test('the editor shows a failed last notice and allows revocation with unsaved changes', async () => {
   await fixture(
     async (requests) => {

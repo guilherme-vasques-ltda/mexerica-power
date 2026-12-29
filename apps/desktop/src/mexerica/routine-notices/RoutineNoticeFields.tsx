@@ -98,6 +98,9 @@ export function RoutineNoticeFields({
   const pending = change.isPending || request.isPending
   const wantsCode = !!requested && requested === data.destination?.key
   const canEnable = !unsaved && !pending && !query.isFetching && !query.isError
+  const confirm = () => {
+    if (data.destination && canEnable && code.length === 6) change.mutate(data.destination.key)
+  }
 
   return (
     <section className="space-y-2 text-sm">
@@ -130,13 +133,19 @@ export function RoutineNoticeFields({
         <label className="flex max-w-48 flex-col gap-1 text-xs">
           {t('Email code')}
           <input
-            className={fieldClass}
+            className={`${fieldClass} h-8 px-2 tabular-nums`}
             value={code}
             dir="ltr"
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={6}
             onChange={(event) => setCode(event.currentTarget.value.replace(/\D/gu, ''))}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return
+
+              event.preventDefault()
+              confirm()
+            }}
           />
         </label>
       )}
@@ -157,7 +166,7 @@ export function RoutineNoticeFields({
             type="button"
             size="sm"
             disabled={!canEnable || code.length !== 6}
-            onClick={() => data.destination && change.mutate(data.destination.key)}
+            onClick={confirm}
           >
             {t('Confirm')}
           </Button>
