@@ -2,9 +2,11 @@ import { useLayoutEffect, useRef, useState } from 'react'
 
 import { captureWorkPosition, restoreWorkPosition, useWorkListMemory } from './work-list-memory'
 
+import type { RefObject } from 'react'
 import type { WorkListState } from './work-list-memory'
 
 export function useWorkListPosition(
+  view: RefObject<HTMLDivElement | null>,
   teamId: string,
   projectId: string,
   visible: boolean,
@@ -13,7 +15,6 @@ export function useWorkListPosition(
 ) {
   const memory = useWorkListMemory()
   const [saved] = useState(() => memory?.read(teamId, projectId))
-  const view = useRef<HTMLDivElement>(null)
   const pending = useRef(saved?.position)
   const write = (patch: Partial<WorkListState>) => memory?.write(teamId, projectId, patch)
 
@@ -47,5 +48,5 @@ export function useWorkListPosition(
     return () => observer.disconnect()
   })
 
-  return { saved, view, write, capture, interrupt }
+  return { saved, write, capture, interrupt }
 }

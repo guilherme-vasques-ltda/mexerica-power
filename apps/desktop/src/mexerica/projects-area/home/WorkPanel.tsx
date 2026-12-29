@@ -42,12 +42,20 @@ export function WorkPanel({
   actions?: ReactNode
 }) {
   const [search, setSearch] = useState('')
-  const position = useWorkListPosition(teamId, projectId, visible, settled, Boolean(search.trim()))
-  const [only, setOnly] = useState<WorkGroup | 'all'>(position.saved?.only ?? 'all')
-  const [showReady, setShowReady] = useState(position.saved?.readyOpen ?? false)
+  const view = useRef<HTMLDivElement>(null)
+  const { saved, write, capture, interrupt } = useWorkListPosition(
+    view,
+    teamId,
+    projectId,
+    visible,
+    settled,
+    Boolean(search.trim()),
+  )
+  const [only, setOnly] = useState<WorkGroup | 'all'>(saved?.only ?? 'all')
+  const [showReady, setShowReady] = useState(saved?.readyOpen ?? false)
   const changeFilter = (next: WorkGroup | 'all') => {
     setOnly(next)
-    position.write({ only: next })
+    write({ only: next })
   }
   // What is done opens by itself around the Trabalho in the chat, unless folded over that one.
   const [foldedOver, setFoldedOver] = useState<string>()
@@ -62,9 +70,9 @@ export function WorkPanel({
   return (
     <div
       className="contents"
-      onPointerDownCapture={position.interrupt}
-      onWheelCapture={position.interrupt}
-      onKeyDownCapture={position.interrupt}
+      onPointerDownCapture={interrupt}
+      onWheelCapture={interrupt}
+      onKeyDownCapture={interrupt}
     >
       <div className="project-home-tools">
         <InputGroup
@@ -96,7 +104,7 @@ export function WorkPanel({
           ]}
         />
       </div>
-      <div ref={position.view} className="project-home-scroll" onScroll={position.capture}>
+      <div ref={view} className="project-home-scroll" onScroll={capture}>
         {groups.map(({ group, items }) => {
           // What is done stays folded until the person looks for it.
           const around =
@@ -114,7 +122,7 @@ export function WorkPanel({
                     aria-expanded={!folded}
                     onClick={() => {
                       setShowReady(folded)
-                      position.write({ readyOpen: folded })
+                      write({ readyOpen: folded })
                       setFoldedOver(folded ? undefined : openId)
                     }}
                   >

@@ -75,6 +75,7 @@ function ProjectsArea({
   const hasBot = useProjectBotEnabled(teamId)
   const { projects, complete } = useProjectCatalog(teamId)
   const workLists = useWorkListMemory()
+
   useLayoutEffect(() => {
     if (complete && hasBot)
       workLists?.keepVisible(
