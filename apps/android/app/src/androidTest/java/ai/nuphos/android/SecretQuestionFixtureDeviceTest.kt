@@ -127,7 +127,7 @@ class SecretQuestionFixtureDeviceTest {
         capture("secret-card")
         compose.onNodeWithText("Send securely").performClick()
         compose.waitUntil(10_000) { requests.any { it.first.url.encodedPath == "/agent/chat" } }
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("API_KEY saved on the job's runtime.").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("API_KEY · Saved on the Agent’s computer.").fetchSemanticsNodes().isNotEmpty() }
         capture("secret-card-saved")
 
         // The value is in exactly one request, the one that writes it to the runtime's file.
