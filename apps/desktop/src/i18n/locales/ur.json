@@ -11252,6 +11252,7 @@
   "The secret is encrypted before storage and exchanged for short-lived access tokens.": "راز کو ذخیرہ کرنے سے پہلے انکرپٹ کیا جاتا ہے اور قلیل المدت رسائی tokens کے لیے تبادلہ کیا جاتا ہے۔",
   "The selection adds up to {size} and the ZIP takes up to 50 MB. Select fewer.": "منتخب کردہ کل {size} کے ہیں اور ZIP میں زیادہ سے زیادہ 50 MB آتے ہیں۔ کم منتخب کریں۔",
   "The server address is the one that works {inside} the cluster. It never has to be publicly resolvable.": "سرور کا پتہ وہ ہے جو {inside} کلسٹر پر کام کرتا ہے۔ اسے کبھی بھی عوامی طور پر حل کرنے کی ضرورت نہیں ہے۔",
+  "The server also saves the exact time each group of items arrives, with minutes and seconds.": "سرور یہ بھی محفوظ کرتا ہے کہ آئٹمز کا ہر گروپ ٹھیک کس وقت پہنچا، منٹ اور سیکنڈ سمیت۔",
   "The server answered HTTP 401. Check your authentication headers or sign-in.": "سرور نے HTTP 401 کا جواب دیا۔ اپنے تصدیقی ہیڈر یا سائن ان کو چیک کریں۔",
   "The server answered HTTP 403. Check your credentials and permissions.": "سرور نے HTTP 403 کا جواب دیا۔ اپنی اسناد اور اجازتیں چیک کریں۔",
   "The server answered HTTP 405. Only Streamable HTTP is supported; use its /mcp endpoint instead.": "سرور نے HTTP 405 کا جواب دیا۔ صرف سٹریم ایبل HTTP تعاون یافتہ ہے۔ اس کے بجائے اس کا /mcp اینڈ پوائنٹ استعمال کریں۔",

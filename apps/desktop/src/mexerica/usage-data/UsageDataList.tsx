@@ -140,6 +140,11 @@ export function UsageDataList({ open, onClose }: { open: boolean; onClose: () =>
               'Like any site, the server that receives it sees the internet address (IP) of your connection. The app asks it not to keep that address or use it to find your location.',
             )}
           </p>
+          <p className="mt-1 text-secondary">
+            {t(
+              'The server also saves the exact time each group of items arrives, with minutes and seconds.',
+            )}
+          </p>
         </Part>
       </ModalBody>
     </Modal>

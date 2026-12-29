@@ -11252,6 +11252,7 @@
   "The secret is encrypted before storage and exchanged for short-lived access tokens.": "গোপনীয়তা স্টোরেজের আগে এনক্রিপ্ট করা হয় এবং স্বল্পকালীন অ্যাক্সেস tokens এর জন্য বিনিময় করা হয়।",
   "The selection adds up to {size} and the ZIP takes up to 50 MB. Select fewer.": "নির্বাচিতগুলোর মোট আকার {size}, আর একটি ZIP সর্বোচ্চ 50 MB নিতে পারে। কম নির্বাচন করুন।",
   "The server address is the one that works {inside} the cluster. It never has to be publicly resolvable.": "সার্ভারের ঠিকানা হল এক যা {inside} ক্লাস্টারে কাজ করে। এটি কখনই জনসমক্ষে সমাধানযোগ্য হতে হবে না।",
+  "The server also saves the exact time each group of items arrives, with minutes and seconds.": "আইটেমের প্রতিটি দল ঠিক কখন পৌঁছায়, সার্ভার সেই সময়ও মিনিট ও সেকেন্ডসহ সংরক্ষণ করে।",
   "The server answered HTTP 401. Check your authentication headers or sign-in.": "সার্ভারটি HTTP 401 উত্তর দিয়েছে৷ আপনার প্রমাণীকরণ শিরোনাম বা সাইন-ইন চেক করুন৷",
   "The server answered HTTP 403. Check your credentials and permissions.": "সার্ভারটি HTTP 403 উত্তর দিয়েছে৷ আপনার শংসাপত্র এবং অনুমতিগুলি পরীক্ষা করুন৷",
   "The server answered HTTP 405. Only Streamable HTTP is supported; use its /mcp endpoint instead.": "সার্ভারটি HTTP 405 এর উত্তর দিয়েছে। শুধুমাত্র স্ট্রিমযোগ্য HTTP সমর্থিত; পরিবর্তে এর /mcp এন্ডপয়েন্ট ব্যবহার করুন।",

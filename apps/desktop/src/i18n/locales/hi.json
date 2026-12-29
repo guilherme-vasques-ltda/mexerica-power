@@ -11252,6 +11252,7 @@
   "The secret is encrypted before storage and exchanged for short-lived access tokens.": "भंडारण से पहले रहस्य को एन्क्रिप्ट किया जाता है और अल्पकालिक पहुंच tokens के लिए आदान-प्रदान किया जाता है।",
   "The selection adds up to {size} and the ZIP takes up to 50 MB. Select fewer.": "चुने गए आइटम कुल {size} के हैं और ZIP में अधिकतम 50 MB आते हैं। कम चुनें।",
   "The server address is the one that works {inside} the cluster. It never has to be publicly resolvable.": "सर्वर पता वह है जो क्लस्टर {inside} पर काम करता है। इसे कभी भी सार्वजनिक रूप से समाधान योग्य नहीं होना चाहिए।",
+  "The server also saves the exact time each group of items arrives, with minutes and seconds.": "सर्वर यह भी सहेजता है कि आइटमों का हर समूह ठीक किस समय पहुँचा, मिनट और सेकंड सहित।",
   "The server answered HTTP 401. Check your authentication headers or sign-in.": "सर्वर ने HTTP 401 उत्तर दिया। अपने प्रमाणीकरण हेडर या साइन-इन की जाँच करें।",
   "The server answered HTTP 403. Check your credentials and permissions.": "सर्वर ने HTTP 403 उत्तर दिया। अपने क्रेडेंशियल्स और अनुमतियाँ जाँचें।",
   "The server answered HTTP 405. Only Streamable HTTP is supported; use its /mcp endpoint instead.": "सर्वर ने HTTP 405 उत्तर दिया। केवल स्ट्रीम करने योग्य HTTP समर्थित है; इसके बजाय इसके /mcp एंडपॉइंट का उपयोग करें।",

@@ -11252,6 +11252,7 @@
   "The secret is encrypted before storage and exchanged for short-lived access tokens.": "密鑰會在儲存前加密，並用來交換短期存取權杖。",
   "The selection adds up to {size} and the ZIP takes up to 50 MB. Select fewer.": "所選內容共 {size}，ZIP 最多 50 MB。請少選一些。",
   "The server address is the one that works {inside} the cluster. It never has to be publicly resolvable.": "伺服器位址是在叢集{inside}可用的位址，不需要能被公開解析。",
+  "The server also saves the exact time each group of items arrives, with minutes and seconds.": "伺服器也會保存每組項目到達的準確時間，精確到分和秒。",
   "The server answered HTTP 401. Check your authentication headers or sign-in.": "伺服器回應 HTTP 401。請檢查驗證標頭或登入狀態。",
   "The server answered HTTP 403. Check your credentials and permissions.": "伺服器回應 HTTP 403。請檢查憑證與權限。",
   "The server answered HTTP 405. Only Streamable HTTP is supported; use its /mcp endpoint instead.": "伺服器回應 HTTP 405。僅支援 Streamable HTTP，請改用其 /mcp 端點。",

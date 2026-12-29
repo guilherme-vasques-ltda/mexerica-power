@@ -11252,6 +11252,7 @@
   "The secret is encrypted before storage and exchanged for short-lived access tokens.": "Secret จะถูกเข้ารหัสก่อนจัดเก็บ และใช้แลกเป็นโทเค็นการเข้าถึงอายุสั้น",
   "The selection adds up to {size} and the ZIP takes up to 50 MB. Select fewer.": "รายการที่เลือกรวม {size} และ ZIP รับได้สูงสุด 50 MB เลือกให้น้อยลง",
   "The server address is the one that works {inside} the cluster. It never has to be publicly resolvable.": "ที่อยู่เซิร์ฟเวอร์คือที่อยู่ที่ใช้ได้{inside}คลัสเตอร์ ไม่จำเป็นต้องระบุได้จากสาธารณะ",
+  "The server also saves the exact time each group of items arrives, with minutes and seconds.": "เซิร์ฟเวอร์ยังเก็บเวลาที่แน่นอนที่แต่ละกลุ่มรายการมาถึง รวมถึงนาทีและวินาที",
   "The server answered HTTP 401. Check your authentication headers or sign-in.": "เซิร์ฟเวอร์ตอบกลับ HTTP 401 โปรดตรวจสอบส่วนหัวการยืนยันตัวตนหรือการเข้าสู่ระบบ",
   "The server answered HTTP 403. Check your credentials and permissions.": "เซิร์ฟเวอร์ตอบกลับ HTTP 403 โปรดตรวจสอบข้อมูลประจำตัวและสิทธิ์ของคุณ",
   "The server answered HTTP 405. Only Streamable HTTP is supported; use its /mcp endpoint instead.": "เซิร์ฟเวอร์ตอบกลับ HTTP 405 รองรับเฉพาะ Streamable HTTP เท่านั้น โปรดใช้ปลายทาง /mcp แทน",

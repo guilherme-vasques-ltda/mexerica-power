@@ -11252,6 +11252,7 @@
   "The secret is encrypted before storage and exchanged for short-lived access tokens.": "Pe ñemigua oñembotapykue oñeñongatu mboyve ha oñembohasa jeike mbykymi rehe tokens.",
   "The selection adds up to {size} and the ZIP takes up to 50 MB. Select fewer.": "Umi eiporavóva ituichakue {size} ha ZIP omoinge 50 MB peve. Eiporavo sa’ive.",
   "The server address is the one that works {inside} the cluster. It never has to be publicly resolvable.": "Pe servidor dirección haꞌehína pe ombaꞌapóva {inside} clúster-pe. Araka’eve natekotevẽi ha’e resolucionable públicamente.",
+  "The server also saves the exact time each group of items arrives, with minutes and seconds.": "Servidor oñongatu avei pe hora exacta og̃uahẽvo peteĩteĩ aty, minuto ha segundo ndive.",
   "The server answered HTTP 401. Check your authentication headers or sign-in.": "Pe servidor ombohovái HTTP 401. Ehecháke ne ñemboaje iñakãrapu’ãva térã eike.",
   "The server answered HTTP 403. Check your credentials and permissions.": "Pe servidor ombohovái HTTP 403. Ehecháke ne credencial ha permiso.",
   "The server answered HTTP 405. Only Streamable HTTP is supported; use its /mcp endpoint instead.": "Pe servidor ombohovái HTTP 405. Ojeguerohory Streamable HTTP añoite; eipuru ipunto paha /mcp hendaguépe.",

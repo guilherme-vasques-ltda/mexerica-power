@@ -11252,6 +11252,7 @@
   "The secret is encrypted before storage and exchanged for short-lived access tokens.": "Das Geheimnis wird vor der Speicherung verschlüsselt und für den kurzlebigen Zugriff tokens ausgetauscht.",
   "The selection adds up to {size} and the ZIP takes up to 50 MB. Select fewer.": "Die Auswahl umfasst {size}, und das ZIP nimmt bis zu 50 MB auf. Wähle weniger aus.",
   "The server address is the one that works {inside} the cluster. It never has to be publicly resolvable.": "The server address is the one that works {inside} the cluster. It never has to be publicly resolvable.",
+  "The server also saves the exact time each group of items arrives, with minutes and seconds.": "Der Server speichert auch die genaue Uhrzeit, zu der jede Gruppe von Einträgen ankommt, mit Minuten und Sekunden.",
   "The server answered HTTP 401. Check your authentication headers or sign-in.": "Der Server hat mit HTTP 401 geantwortet. Überprüfe deine Authentifizierungsheader oder deine Anmeldung.",
   "The server answered HTTP 403. Check your credentials and permissions.": "Der Server hat mit HTTP 403 geantwortet. Überprüfe deine Anmeldeinformationen und Berechtigungen.",
   "The server answered HTTP 405. Only Streamable HTTP is supported; use its /mcp endpoint instead.": "Der Server hat HTTP 405 geantwortet. Nur Streamable HTTP wird unterstützt; Verwende stattdessen den Endpunkt /mcp.",

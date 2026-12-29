@@ -11252,6 +11252,7 @@
   "The secret is encrypted before storage and exchanged for short-lived access tokens.": "シークレットは保存前に暗号化され、有効期間の短いアクセストークンと交換されます。",
   "The selection adds up to {size} and the ZIP takes up to 50 MB. Select fewer.": "選択した成果物は合計 {size} で、ZIP は 50 MB までです。選択を減らしてください。",
   "The server address is the one that works {inside} the cluster. It never has to be publicly resolvable.": "サーバーアドレスは、クラスターの{inside}で通用するものです。公開で名前解決できる必要はありません。",
+  "The server also saves the exact time each group of items arrives, with minutes and seconds.": "サーバーは、項目のまとまりが届いた正確な時刻も、分と秒まで保存します。",
   "The server answered HTTP 401. Check your authentication headers or sign-in.": "サーバーが HTTP 401 を返しました。認証ヘッダーまたはサインイン状態を確認してください。",
   "The server answered HTTP 403. Check your credentials and permissions.": "サーバーが HTTP 403 を返しました。認証情報と権限を確認してください。",
   "The server answered HTTP 405. Only Streamable HTTP is supported; use its /mcp endpoint instead.": "サーバーが HTTP 405 を返しました。Streamable HTTP のみ対応しています。代わりに /mcp エンドポイントを使用してください。",

@@ -11252,6 +11252,7 @@
   "The secret is encrypted before storage and exchanged for short-lived access tokens.": "Secret dienkripsi sebelum disimpan dan ditukar dengan token akses berumur pendek.",
   "The selection adds up to {size} and the ZIP takes up to 50 MB. Select fewer.": "Pilihan ini berukuran {size} dan ZIP menampung hingga 50 MB. Pilih lebih sedikit.",
   "The server address is the one that works {inside} the cluster. It never has to be publicly resolvable.": "Alamat server adalah alamat yang berfungsi {inside} klaster. Alamat ini tidak perlu dapat di-resolve secara publik.",
+  "The server also saves the exact time each group of items arrives, with minutes and seconds.": "Server juga menyimpan waktu persis saat setiap kelompok item tiba, lengkap dengan menit dan detik.",
   "The server answered HTTP 401. Check your authentication headers or sign-in.": "Server merespons HTTP 401. Periksa header autentikasi atau proses masuk Anda.",
   "The server answered HTTP 403. Check your credentials and permissions.": "Server merespons HTTP 403. Periksa kredensial dan izin Anda.",
   "The server answered HTTP 405. Only Streamable HTTP is supported; use its /mcp endpoint instead.": "Server merespons HTTP 405. Hanya Streamable HTTP yang didukung; gunakan endpoint /mcp sebagai gantinya.",
