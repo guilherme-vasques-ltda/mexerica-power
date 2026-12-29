@@ -47,6 +47,17 @@ export async function createAgentTrigger(
   input: CreateAgentTriggerInput,
   teamId: string,
 ): Promise<AgentTrigger> {
+  if (input.copyFrom) {
+    const { id, configRevision } = input.copyFrom
+    const { name, messageTemplate, targetSessionId, dedupeKey } = input
+
+    return callJson<AgentTrigger>(
+      'POST',
+      `/agent/triggers/${encodeURIComponent(id)}/copy${teamQuery(teamId)}`,
+      { name, messageTemplate, targetSessionId, dedupeKey, configRevision },
+    )
+  }
+
   return callJson<AgentTrigger>('POST', '/agent/triggers', { ...input, teamId })
 }
 
