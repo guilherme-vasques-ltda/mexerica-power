@@ -124,12 +124,16 @@ export const tunnelScenarios: Scenario[] = [
 
       try {
         await newTaskOn(page, RESET)
+        // Written before the reset: the backend gives a silent tunnel up after 15 seconds, which
+        // typing the message on a busy computer can outlast.
+        await page.getByRole('textbox', { name: 'Message' }).click()
+        await page.keyboard.type('Across a reset E2E_DELIVERY:tunnel-reset')
         const from = backendLines()
         // The redial is held a few seconds, longer than in production, so the turn lands inside it.
         const release = proxy.holdNewConnections()
 
         proxy.resetOpenConnections()
-        await send(page, 'Across a reset E2E_DELIVERY:tunnel-reset')
+        await page.keyboard.press('Enter')
         await new Promise((resolve) => setTimeout(resolve, 3_000))
         release()
         await page.getByText('ACK E2E_DELIVERY:tunnel-reset').waitFor({ timeout: 60_000 })
