@@ -19,9 +19,9 @@ import type { DecisionQuestion, QuestionState } from './decisionFormModel'
 
 /**
  * Where a question's form stands, and `onSubmit`, which holds the form as it is sent. It opens with
- * the answer that could not be sent, if there is one. Once the Bot changes the question, nothing is
- * picked any more and no key answers: the words typed stay in their field, without the caret, for
- * the person to read the question again and send them. An answer that had failed is let go whole.
+ * the answer that could not be sent, if there is one. An ordinary question changing version drops
+ * its entire draft. Other forms keep their established review behavior: no selection, and any words
+ * still on the matching field must be read and submitted again.
  */
 export function useUnsentForm({
   questions,
@@ -63,11 +63,10 @@ export function useUnsentForm({
   })
 
   const changedPlace = unsent?.of !== form.place
-  const switched = changedPlace && revision === form.revision
 
   if (changedPlace || (revision !== undefined && revision !== form.revision)) {
     const first =
-      !switched && form.kept === undefined && !form.restored
+      !changedPlace && !unsent && form.kept === undefined && !form.restored
         ? keepWords(form.states, form.questions, questions, typeable, dictating)
         : blankStates(questions, typeable)
 

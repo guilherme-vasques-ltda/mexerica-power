@@ -493,6 +493,16 @@ test('a changed question or a change of account invalidates the interrupted draf
   assert.deepEqual(shown(), BLANK)
 })
 
+test('discard the active draft when an ordinary question changes while still on screen', async () => {
+  const request = form('interrupted-while-open')
+
+  await reopen(inInbox, request)
+  await fill()
+  await show(inInbox, { ...request, revision: 2 })
+  assert.deepEqual(shown(), BLANK)
+  assert.equal(sent.length, 0)
+})
+
 test('an answer sent from another surface clears the draft', async () => {
   const request = form('draft-cross-surface')
 

@@ -48,4 +48,4 @@ Em grupos, a lista, a conversa e a revisão mostram o mesmo código do grupo, n�
 
 ### Rascunho de resposta no Desktop
 
-Quando a pessoa volta a uma pergunta comum na conversa ou na Caixa de entrada, o formulário pode recuperar o texto e as opções da mesma versão. A linha “Rascunho de resposta recuperado” oferece “Descartar rascunho” e mantém o foco onde já estava. A cópia fica na memória da janela e se perde ao fechá-la. Aprovações, riscos, planos e segredos ficam fora dessa recuperação.
+Quando a pessoa volta a uma pergunta comum na conversa ou na Caixa de entrada, o formulário pode recuperar o texto e as opções da mesma versão. A linha “Rascunho de resposta recuperado” oferece “Descartar rascunho” e mantém o foco onde já estava. Ao mudar a pergunta, limpe a resposta em preenchimento e avise que a pergunta mudou. A cópia fica na memória da janela e se perde ao fechá-la. Aprovações, riscos, planos e segredos ficam fora dessa recuperação.
