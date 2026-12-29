@@ -8,127 +8,127 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "অ্যাপ খোলা থাকা অবস্থায়, Mexerica আপনার অনুমোদিত Bot-গুলোকে আপনার ক্যালেন্ডার পড়তে এবং ইভেন্ট যোগ বা পরিবর্তন করতে দেয়।"
+            "value" : "অ্যাপ খোলা থাকা অবস্থায়, Mexerica আপনার অনুমোদিত এজেন্টদের আপনার ক্যালেন্ডার পড়তে এবং ইভেন্ট যোগ বা পরিবর্তন করতে দেয়।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica erlaubt Bots, die du freigibst, deinen Kalender zu lesen und Termine hinzuzufügen oder zu ändern, solange die App geöffnet ist."
+            "value" : "Mexerica erlaubt Agenten, die du freigibst, deinen Kalender zu lesen und Termine hinzuzufügen oder zu ändern, solange die App geöffnet ist."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Mexerica lets the bots you allow read your calendar and add or change events, while the app is open."
+            "value" : "Mexerica lets the Agents you allow read your calendar and add or change events, while the app is open."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica permite que los bots que autorices lean tu calendario y creen o cambien eventos mientras la app está abierta."
+            "value" : "Mexerica permite que los Agentes que autorices lean tu calendario y creen o cambien eventos mientras la app está abierta."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica deja que los Bots que autorices lean tu calendario y agreguen o cambien eventos mientras la app está abierta."
+            "value" : "Mexerica deja que los Agentes que autorices lean tu calendario y agreguen o cambien eventos mientras la app está abierta."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica permet aux bots que vous autorisez de lire votre calendrier et d’ajouter ou modifier des événements, tant que l’app est ouverte."
+            "value" : "Mexerica permet aux Agents que vous autorisez de lire votre calendrier et d’ajouter ou modifier des événements, tant que l’app est ouverte."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Oĩ jave jepe’a ko app, Mexerica oheja umi Bot remoneĩva omoñe’ẽ ne arapapaha ha ombojuaju térã omoambue tembiapo."
+            "value" : "Oĩ jave jepe’a ko app, Mexerica oheja umi Agente remoneĩva omoñe’ẽ ne arapapaha ha ombojuaju térã omoambue tembiapo."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "जब ऐप खुला होता है, तब Mexerica आपके द्वारा अनुमति दिए गए Bot को आपका कैलेंडर पढ़ने और इवेंट जोड़ने या बदलने देता है।"
+            "value" : "जब ऐप खुला होता है, तब Mexerica आपके द्वारा अनुमति दिए गए एजेंट को आपका कैलेंडर पढ़ने और इवेंट जोड़ने या बदलने देता है।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica mengizinkan bot yang Anda setujui membaca kalender serta menambah atau mengubah acara selama aplikasi terbuka."
+            "value" : "Mexerica mengizinkan Agen yang Anda setujui membaca kalender serta menambah atau mengubah acara selama aplikasi terbuka."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica consente ai Bot che autorizzi di leggere il calendario e aggiungere o modificare eventi mentre l’app è aperta."
+            "value" : "Mexerica consente agli Agenti che autorizzi di leggere il calendario e aggiungere o modificare eventi mentre l’app è aperta."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica は、アプリが開いている間、許可したボットにカレンダーの読み取りと予定の追加・変更を許可します。"
+            "value" : "Mexerica は、アプリが開いている間、許可したエージェントにカレンダーの読み取りと予定の追加・変更を許可します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica는 앱이 열려 있는 동안 허용한 봇이 캘린더를 읽고 일정을 추가하거나 변경할 수 있게 합니다."
+            "value" : "Mexerica는 앱이 열려 있는 동안 허용한 에이전트가 캘린더를 읽고 일정을 추가하거나 변경할 수 있게 합니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica pozwala wybranym przez Ciebie Botom odczytywać Twój kalendarz oraz dodawać lub zmieniać wydarzenia, gdy aplikacja jest otwarta."
+            "value" : "Mexerica pozwala wybranym przez Ciebie Agentom odczytywać Twój kalendarz oraz dodawać lub zmieniać wydarzenia, gdy aplikacja jest otwarta."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica deixa os bots que você autorizar lerem sua agenda e criarem ou mudarem eventos, enquanto o app está aberto."
+            "value" : "O Mexerica deixa os Agentes que você autorizar lerem sua agenda e criarem ou mudarem eventos, enquanto o app está aberto."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica permite que os Bots que autorizares leiam o teu calendário e adicionem ou alterem eventos enquanto a app está aberta."
+            "value" : "O Mexerica permite que os Agentes que autorizares leiam o teu calendário e adicionem ou alterem eventos enquanto a app está aberta."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica позволяет разрешённым тобой Bot читать твой календарь и добавлять или изменять события, пока приложение открыто."
+            "value" : "Mexerica позволяет разрешённым тобой Агентам читать твой календарь и добавлять или изменять события, пока приложение открыто."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica ให้บอทที่คุณอนุญาตอ่านปฏิทินและเพิ่มหรือแก้ไขกิจกรรมได้ขณะที่แอปเปิดอยู่"
+            "value" : "Mexerica ให้เอเจนต์ที่คุณอนุญาตอ่านปฏิทินและเพิ่มหรือแก้ไขกิจกรรมได้ขณะที่แอปเปิดอยู่"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica дозволяє дозволеним тобою Bot читати твій календар і додавати або змінювати події, поки застосунок відкрито."
+            "value" : "Mexerica дозволяє дозволеним тобою Агентам читати твій календар і додавати або змінювати події, поки застосунок відкрито."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "جب ایپ کھلی ہوتی ہے تو Mexerica آپ کے اجازت دیے ہوئے Bot کو آپ کا کیلنڈر پڑھنے اور ایونٹس شامل کرنے یا بدلنے کی اجازت دیتا ہے۔"
+            "value" : "جب ایپ کھلی ہوتی ہے تو Mexerica آپ کے اجازت دیے ہوئے ایجنٹ کو آپ کا کیلنڈر پڑھنے اور ایونٹس شامل کرنے یا بدلنے کی اجازت دیتا ہے۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在应用打开时，Mexerica 让你允许的机器人读取你的日历并添加或更改日程。"
+            "value" : "在应用打开时，Mexerica 让你允许的智能体读取你的日历并添加或更改日程。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 App 開啟時，Mexerica 讓你允許的機器人讀取你的行事曆並新增或更改行程。"
+            "value" : "在 App 開啟時，Mexerica 讓你允許的代理讀取你的行事曆並新增或更改行程。"
           }
         }
       }
@@ -271,127 +271,127 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica আপনার অনুমোদিত Bot-গুলোকে আপনার চাওয়া পরিচিতি খুঁজে বের করতে দেয়। আপনার পরিচিতি কখনো পরিবর্তন করা হয় না।"
+            "value" : "Mexerica আপনার অনুমোদিত এজেন্টদের আপনার চাওয়া পরিচিতি খুঁজে বের করতে দেয়। আপনার পরিচিতি কখনো পরিবর্তন করা হয় না।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica erlaubt Bots, die du freigibst, nach einem Kontakt zu suchen, nach dem du fragst. Deine Kontakte werden nie verändert."
+            "value" : "Mexerica erlaubt Agenten, die du freigibst, nach einem Kontakt zu suchen, nach dem du fragst. Deine Kontakte werden nie verändert."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Mexerica lets the bots you allow look up a contact you ask about. Your contacts are never changed."
+            "value" : "Mexerica lets the Agents you allow look up a contact you ask about. Your contacts are never changed."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica permite que los bots que autorices busquen un contacto que pidas. Tus contactos nunca se cambian."
+            "value" : "Mexerica permite que los Agentes que autorices busquen un contacto que pidas. Tus contactos nunca se cambian."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica deja que los Bots que autorices busquen un contacto que pidas. Tus contactos nunca se cambian."
+            "value" : "Mexerica deja que los Agentes que autorices busquen un contacto que pidas. Tus contactos nunca se cambian."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica permet aux bots que vous autorisez de rechercher un contact que vous demandez. Vos contacts ne sont jamais modifiés."
+            "value" : "Mexerica permet aux Agents que vous autorisez de rechercher un contact que vous demandez. Vos contacts ne sont jamais modifiés."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica oheja umi Bot remoneĩva oheka peteĩ máva rehapykuehóva. Ne máva kuéra araka’eve noñemoambuéi."
+            "value" : "Mexerica oheja umi Agente remoneĩva oheka peteĩ máva rehapykuehóva. Ne máva kuéra araka’eve noñemoambuéi."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica आपके द्वारा अनुमति दिए गए Bot को आपके पूछे गए संपर्क खोजने देता है। आपके संपर्क कभी नहीं बदले जाते।"
+            "value" : "Mexerica आपके द्वारा अनुमति दिए गए एजेंट को आपके पूछे गए संपर्क खोजने देता है। आपके संपर्क कभी नहीं बदले जाते।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica mengizinkan bot yang Anda setujui mencari kontak yang Anda minta. Kontak Anda tidak pernah diubah."
+            "value" : "Mexerica mengizinkan Agen yang Anda setujui mencari kontak yang Anda minta. Kontak Anda tidak pernah diubah."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica consente ai Bot che autorizzi di cercare un contatto che richiedi. I tuoi contatti non vengono mai modificati."
+            "value" : "Mexerica consente agli Agenti che autorizzi di cercare un contatto che richiedi. I tuoi contatti non vengono mai modificati."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica は、許可したボットが依頼された連絡先を検索できるようにします。連絡先が変更されることはありません。"
+            "value" : "Mexerica は、許可したエージェントが依頼された連絡先を検索できるようにします。連絡先が変更されることはありません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica는 허용한 봇이 요청한 연락처를 찾을 수 있게 합니다. 연락처는 절대 변경되지 않습니다."
+            "value" : "Mexerica는 허용한 에이전트가 요청한 연락처를 찾을 수 있게 합니다. 연락처는 절대 변경되지 않습니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica pozwala wybranym przez Ciebie Botom wyszukać kontakt, o który poprosisz. Twoje kontakty nigdy nie są zmieniane."
+            "value" : "Mexerica pozwala wybranym przez Ciebie Agentom wyszukać kontakt, o który poprosisz. Twoje kontakty nigdy nie są zmieniane."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica deixa os bots que você autorizar procurarem um contato que você pedir. Seus contatos nunca são alterados."
+            "value" : "O Mexerica deixa os Agentes que você autorizar procurarem um contato que você pedir. Seus contatos nunca são alterados."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica permite que os Bots que autorizares procurem um contacto que pedires. Os teus contactos nunca são alterados."
+            "value" : "O Mexerica permite que os Agentes que autorizares procurem um contacto que pedires. Os teus contactos nunca são alterados."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica позволяет разрешённым тобой Bot находить контакт, о котором ты спрашиваешь. Твои контакты никогда не изменяются."
+            "value" : "Mexerica позволяет разрешённым тобой Агентам находить контакт, о котором ты спрашиваешь. Твои контакты никогда не изменяются."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica ให้บอทที่คุณอนุญาตค้นหารายชื่อที่คุณขอได้ รายชื่อของคุณจะไม่ถูกแก้ไข"
+            "value" : "Mexerica ให้เอเจนต์ที่คุณอนุญาตค้นหารายชื่อที่คุณขอได้ รายชื่อของคุณจะไม่ถูกแก้ไข"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica дозволяє дозволеним тобою Bot знаходити контакт, про який ти питаєш. Твої контакти ніколи не змінюються."
+            "value" : "Mexerica дозволяє дозволеним тобою Агентам знаходити контакт, про який ти питаєш. Твої контакти ніколи не змінюються."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica آپ کے اجازت دیے ہوئے Bot کو آپ کا پوچھا ہوا رابطہ تلاش کرنے دیتا ہے۔ آپ کے رابطے کبھی نہیں بدلتے۔"
+            "value" : "Mexerica آپ کے اجازت دیے ہوئے ایجنٹ کو آپ کا پوچھا ہوا رابطہ تلاش کرنے دیتا ہے۔ آپ کے رابطے کبھی نہیں بدلتے۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica 让你允许的机器人查找你要求的联系人。你的联系人永远不会被更改。"
+            "value" : "Mexerica 让你允许的智能体查找你要求的联系人。你的联系人永远不会被更改。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica 讓你允許的機器人查找你要求的聯絡人。你的聯絡人永遠不會被更改。"
+            "value" : "Mexerica 讓你允許的代理查找你要求的聯絡人。你的聯絡人永遠不會被更改。"
           }
         }
       }
@@ -535,127 +535,127 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "আপনি কোনো Bot-এর অনুরোধ অনুমোদন করলে Mexerica একবার আপনার আনুমানিক অবস্থান পড়ে। জায়গা সংরক্ষণের জন্য আপনি চাইলে তখনও আপনার অবস্থান পড়ে।"
+            "value" : "আপনি কোনো এজেন্টের অনুরোধ অনুমোদন করলে Mexerica একবার আপনার আনুমানিক অবস্থান পড়ে। জায়গা সংরক্ষণের জন্য আপনি চাইলে তখনও আপনার অবস্থান পড়ে।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn du eine Anfrage eines Bots bestätigst, liest Mexerica einmalig deinen ungefähren Standort. Es liest auch, wo du bist, wenn du das zum Speichern eines Ortes möchtest."
+            "value" : "Wenn du eine Anfrage eines Agenten bestätigst, liest Mexerica einmalig deinen ungefähren Standort. Es liest auch, wo du bist, wenn du das zum Speichern eines Ortes möchtest."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When you approve a bot’s request, Mexerica reads your approximate location once. It also reads where you are when you ask for it to save a place."
+            "value" : "When you approve an Agent’s request, Mexerica reads your approximate location once. It also reads where you are when you ask for it to save a place."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuando apruebas la solicitud de un bot, Mexerica lee tu ubicación aproximada una vez. También lee dónde estás cuando se lo pides para guardar un lugar."
+            "value" : "Cuando apruebas la solicitud de un Agente, Mexerica lee tu ubicación aproximada una vez. También lee dónde estás cuando se lo pides para guardar un lugar."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuando aprobás el pedido de un Bot, Mexerica lee tu ubicación aproximada una vez. También lee dónde estás cuando se lo pedís para guardar un lugar."
+            "value" : "Cuando aprobás el pedido de un Agente, Mexerica lee tu ubicación aproximada una vez. También lee dónde estás cuando se lo pedís para guardar un lugar."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quand vous approuvez la demande d’un bot, Mexerica lit votre position approximative une fois. Il lit aussi où vous êtes quand vous le demandez pour enregistrer un lieu."
+            "value" : "Quand vous approuvez la demande d’un Agent, Mexerica lit votre position approximative une fois. Il lit aussi où vous êtes quand vous le demandez pour enregistrer un lieu."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remoneĩvo peteĩ Bot jerure, Mexerica omoñe’ẽ peteĩ jey moõpa reime rupi. Omoñe’ẽ avei moõpa reime rejerure jave reñongatu hag̃ua tenda."
+            "value" : "Remoneĩvo peteĩ Agente jerure, Mexerica omoñe’ẽ peteĩ jey moõpa reime rupi. Omoñe’ẽ avei moõpa reime rejerure jave reñongatu hag̃ua tenda."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "जब आप किसी Bot के अनुरोध को मंज़ूरी देते हैं, तो Mexerica एक बार आपका अनुमानित स्थान पढ़ता है। जगह सहेजने के लिए आपके कहने पर भी यह आपका स्थान पढ़ता है।"
+            "value" : "जब आप किसी एजेंट के अनुरोध को मंज़ूरी देते हैं, तो Mexerica एक बार आपका अनुमानित स्थान पढ़ता है। जगह सहेजने के लिए आपके कहने पर भी यह आपका स्थान पढ़ता है।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saat Anda menyetujui permintaan bot, Mexerica membaca perkiraan lokasi Anda sekali. Mexerica juga membaca lokasi Anda saat Anda memintanya untuk menyimpan tempat."
+            "value" : "Saat Anda menyetujui permintaan Agen, Mexerica membaca perkiraan lokasi Anda sekali. Mexerica juga membaca lokasi Anda saat Anda memintanya untuk menyimpan tempat."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando approvi la richiesta di un Bot, Mexerica legge una volta la tua posizione approssimativa. Legge anche dove sei quando lo chiedi per salvare un luogo."
+            "value" : "Quando approvi la richiesta di un Agente, Mexerica legge una volta la tua posizione approssimativa. Legge anche dove sei quando lo chiedi per salvare un luogo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ボットの依頼を承認すると、Mexerica はおおよその現在地を一度だけ読み取ります。場所を保存するために現在地を使うときも読み取ります。"
+            "value" : "エージェントの依頼を承認すると、Mexerica はおおよその現在地を一度だけ読み取ります。場所を保存するために現在地を使うときも読み取ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "봇의 요청을 승인하면 Mexerica가 대략적인 위치를 한 번 읽습니다. 장소를 저장하려고 현재 위치를 요청할 때도 읽습니다."
+            "value" : "에이전트의 요청을 승인하면 Mexerica가 대략적인 위치를 한 번 읽습니다. 장소를 저장하려고 현재 위치를 요청할 때도 읽습니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gdy zatwierdzisz prośbę Bota, Mexerica raz odczyta Twoją przybliżoną lokalizację. Odczyta też, gdzie jesteś, gdy o to poprosisz, by zapisać miejsce."
+            "value" : "Gdy zatwierdzisz prośbę Agenta, Mexerica raz odczyta Twoją przybliżoną lokalizację. Odczyta też, gdzie jesteś, gdy o to poprosisz, by zapisać miejsce."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando você aprova o pedido de um bot, o Mexerica lê sua localização aproximada uma vez. Ele também lê onde você está quando você pede isso para salvar um lugar."
+            "value" : "Quando você aprova o pedido de um Agente, o Mexerica lê sua localização aproximada uma vez. Ele também lê onde você está quando você pede isso para salvar um lugar."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando aprovas o pedido de um Bot, o Mexerica lê a tua localização aproximada uma vez. Também lê onde estás quando o pedes para guardar um lugar."
+            "value" : "Quando aprovas o pedido de um Agente, o Mexerica lê a tua localização aproximada uma vez. Também lê onde estás quando o pedes para guardar um lugar."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Когда ты одобряешь запрос Bot, Mexerica один раз считывает твоё примерное местоположение. Приложение также считывает, где ты, когда ты просишь об этом, чтобы сохранить место."
+            "value" : "Когда ты одобряешь запрос Агента, Mexerica один раз считывает твоё примерное местоположение. Приложение также считывает, где ты, когда ты просишь об этом, чтобы сохранить место."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เมื่อคุณอนุมัติคำขอของบอท Mexerica จะอ่านตำแหน่งโดยประมาณของคุณหนึ่งครั้ง และอ่านว่าคุณอยู่ที่ไหนเมื่อคุณขอเพื่อบันทึกสถานที่"
+            "value" : "เมื่อคุณอนุมัติคำขอของเอเจนต์ Mexerica จะอ่านตำแหน่งโดยประมาณของคุณหนึ่งครั้ง และอ่านว่าคุณอยู่ที่ไหนเมื่อคุณขอเพื่อบันทึกสถานที่"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Коли ти схвалюєш запит Bot, Mexerica один раз зчитує твоє приблизне місцеперебування. Застосунок також зчитує, де ти, коли ти просиш про це, щоб зберегти місце."
+            "value" : "Коли ти схвалюєш запит Агента, Mexerica один раз зчитує твоє приблизне місцеперебування. Застосунок також зчитує, де ти, коли ти просиш про це, щоб зберегти місце."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "جب آپ کسی Bot کی درخواست منظور کرتے ہیں تو Mexerica ایک بار آپ کی اندازاً لوکیشن پڑھتا ہے۔ جگہ محفوظ کرنے کے لیے آپ کے کہنے پر بھی یہ آپ کی لوکیشن پڑھتا ہے۔"
+            "value" : "جب آپ کسی ایجنٹ کی درخواست منظور کرتے ہیں تو Mexerica ایک بار آپ کی اندازاً لوکیشن پڑھتا ہے۔ جگہ محفوظ کرنے کے لیے آپ کے کہنے پر بھی یہ آپ کی لوکیشن پڑھتا ہے۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "当你批准机器人的请求时，Mexerica 会读取一次你的大致位置。你要求用当前位置保存地点时，它也会读取。"
+            "value" : "当你批准智能体的请求时，Mexerica 会读取一次你的大致位置。你要求用当前位置保存地点时，它也会读取。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "當你核准機器人的請求時，Mexerica 會讀取一次你的大概位置。你要求用目前位置儲存地點時，它也會讀取。"
+            "value" : "當你核准代理的請求時，Mexerica 會讀取一次你的大概位置。你要求用目前位置儲存地點時，它也會讀取。"
           }
         }
       }
@@ -667,127 +667,127 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica শুধুমাত্র তখনই মাইক্রোফোন ব্যবহার করে যখন আপনি মুখে বলে বার্তা লেখেন বা কোনো Bot-এর সাথে কলে থাকেন। সেটিংস > ভয়েস-এ আপনার পছন্দ অনুযায়ী, রেকর্ডিংটি এই iPhone-এ বা আপনার বেছে নেওয়া ভয়েস সেবাদাতা দ্বারা টেক্সটে রূপান্তরিত হয়।"
+            "value" : "Mexerica শুধুমাত্র তখনই মাইক্রোফোন ব্যবহার করে যখন আপনি মুখে বলে বার্তা লেখেন বা কোনো এজেন্টের সাথে কলে থাকেন। সেটিংস > ভয়েস-এ আপনার পছন্দ অনুযায়ী, রেকর্ডিংটি এই iPhone-এ বা আপনার বেছে নেওয়া ভয়েস সেবাদাতা দ্বারা টেক্সটে রূপান্তরিত হয়।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica nutzt das Mikrofon nur, während du eine Nachricht diktierst oder mit einem Bot telefonierst. Je nach Einstellung unter Einstellungen > Stimme wird die Aufnahme auf diesem iPhone oder beim gewählten Sprachanbieter in Text umgewandelt."
+            "value" : "Mexerica nutzt das Mikrofon nur, während du eine Nachricht diktierst oder mit einem Agenten telefonierst. Je nach Einstellung unter Einstellungen > Stimme wird die Aufnahme auf diesem iPhone oder beim gewählten Sprachanbieter in Text umgewandelt."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Mexerica uses the microphone only while you dictate a message or are on a call with a bot. Depending on your choice in Settings > Voice, the recording is transcribed on this iPhone or by the voice provider you picked."
+            "value" : "Mexerica uses the microphone only while you dictate a message or are on a call with an Agent. Depending on your choice in Settings > Voice, the recording is transcribed on this iPhone or by the voice provider you picked."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica usa el micrófono solo mientras dictas un mensaje o estás en una llamada con un bot. Según tu elección en Ajustes > Voz, la grabación se transcribe en este iPhone o con el proveedor de voz que elegiste."
+            "value" : "Mexerica usa el micrófono solo mientras dictas un mensaje o estás en una llamada con un Agente. Según tu elección en Ajustes > Voz, la grabación se transcribe en este iPhone o con el proveedor de voz que elegiste."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica usa el micrófono solo mientras dictás un mensaje o estás en una llamada con un Bot. Según lo que elijas en Configuración > Voz, la grabación se transcribe en este iPhone o con el proveedor de voz que elegiste."
+            "value" : "Mexerica usa el micrófono solo mientras dictás un mensaje o estás en una llamada con un Agente. Según lo que elijas en Configuración > Voz, la grabación se transcribe en este iPhone o con el proveedor de voz que elegiste."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica utilise le micro uniquement lorsque vous dictez un message ou êtes en appel avec un Bot. Selon votre choix dans Réglages > Voix, l’enregistrement est transcrit sur cet iPhone ou par le service vocal choisi."
+            "value" : "Mexerica utilise le micro uniquement lorsque vous dictez un message ou êtes en appel avec un Agent. Selon votre choix dans Réglages > Voix, l’enregistrement est transcrit sur cet iPhone ou par le service vocal choisi."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica oipuru micrófono neñe’ẽme rehaívo peteĩ marandu térã reñe’ẽvo Bot ndive añoite. Remboguapýva rupive Ñemboheko > Ñe’ẽ-pe, pe ñe’ẽ oñeha’ã ko iPhone-pe térã pe servicio de voz reiporavo va’ekuépe."
+            "value" : "Mexerica oipuru micrófono neñe’ẽme rehaívo peteĩ marandu térã reñe’ẽvo Agente ndive añoite. Remboguapýva rupive Ñemboheko > Ñe’ẽ-pe, pe ñe’ẽ oñeha’ã ko iPhone-pe térã pe servicio de voz reiporavo va’ekuépe."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica केवल तब माइक्रोफ़ोन का उपयोग करता है जब आप कोई संदेश बोलकर लिखते हैं या किसी Bot के साथ कॉल पर होते हैं। सेटिंग्स > आवाज़ में आपकी पसंद के आधार पर, रिकॉर्डिंग इस iPhone पर या आपके चुने हुए वॉइस प्रदाता द्वारा टेक्स्ट में बदली जाती है।"
+            "value" : "Mexerica केवल तब माइक्रोफ़ोन का उपयोग करता है जब आप कोई संदेश बोलकर लिखते हैं या किसी एजेंट के साथ कॉल पर होते हैं। सेटिंग्स > आवाज़ में आपकी पसंद के आधार पर, रिकॉर्डिंग इस iPhone पर या आपके चुने हुए वॉइस प्रदाता द्वारा टेक्स्ट में बदली जाती है।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica hanya menggunakan mikrofon saat Anda mendiktekan pesan atau sedang menelepon Bot. Sesuai pilihan Anda di Pengaturan > Suara, rekaman diubah menjadi teks di iPhone ini atau oleh penyedia suara yang Anda pilih."
+            "value" : "Mexerica hanya menggunakan mikrofon saat Anda mendiktekan pesan atau sedang menelepon Agen. Sesuai pilihan Anda di Pengaturan > Suara, rekaman diubah menjadi teks di iPhone ini atau oleh penyedia suara yang Anda pilih."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica usa il microfono solo mentre detti un messaggio o sei in chiamata con un Bot. In base alla tua scelta in Impostazioni > Voce, la registrazione viene trascritta su questo iPhone o dal servizio vocale scelto."
+            "value" : "Mexerica usa il microfono solo mentre detti un messaggio o sei in chiamata con un Agente. In base alla tua scelta in Impostazioni > Voce, la registrazione viene trascritta su questo iPhone o dal servizio vocale scelto."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexericaは、メッセージを音声入力しているときやBotと通話しているときだけマイクを使います。「設定 > 音声」の設定に応じて、録音はこのiPhone上または選択した音声プロバイダーで文字起こしされます。"
+            "value" : "Mexericaは、メッセージを音声入力しているときやエージェントと通話しているときだけマイクを使います。「設定 > 音声」の設定に応じて、録音はこのiPhone上または選択した音声プロバイダーで文字起こしされます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica는 메시지를 받아쓰기하거나 Bot과 통화할 때만 마이크를 사용합니다. 설정 > 음성에서 선택한 설정에 따라 녹음은 이 iPhone에서 또는 선택한 음성 제공업체에서 텍스트로 변환됩니다."
+            "value" : "Mexerica는 메시지를 받아쓰기하거나 에이전트와 통화할 때만 마이크를 사용합니다. 설정 > 음성에서 선택한 설정에 따라 녹음은 이 iPhone에서 또는 선택한 음성 제공업체에서 텍스트로 변환됩니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica używa mikrofonu tylko wtedy, gdy dyktujesz wiadomość lub rozmawiasz z Botem. Zgodnie z wyborem w Ustawienia > Głos nagranie jest zamieniane na tekst na tym iPhonie lub przez wybraną usługę głosową."
+            "value" : "Mexerica używa mikrofonu tylko wtedy, gdy dyktujesz wiadomość lub rozmawiasz z Agentem. Zgodnie z wyborem w Ustawienia > Głos nagranie jest zamieniane na tekst na tym iPhonie lub przez wybraną usługę głosową."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica usa o microfone só enquanto você dita uma mensagem ou está numa chamada com um bot. Conforme sua escolha em Ajustes > Voz, a gravação é transcrita neste iPhone ou pelo provedor de voz que você escolheu."
+            "value" : "O Mexerica usa o microfone só enquanto você dita uma mensagem ou está numa chamada com um Agente. Conforme sua escolha em Ajustes > Voz, a gravação é transcrita neste iPhone ou pelo provedor de voz que você escolheu."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica usa o microfone apenas enquanto ditas uma mensagem ou estás numa chamada com um Bot. Conforme a tua escolha em Definições > Voz, a gravação é transcrita neste iPhone ou pelo fornecedor de voz que escolheste."
+            "value" : "O Mexerica usa o microfone apenas enquanto ditas uma mensagem ou estás numa chamada com um Agente. Conforme a tua escolha em Definições > Voz, a gravação é transcrita neste iPhone ou pelo fornecedor de voz que escolheste."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica использует микрофон только пока ты диктуешь сообщение или разговариваешь с Bot. В зависимости от выбора в Настройки > Голос запись расшифровывается на этом iPhone или выбранным голосовым сервисом."
+            "value" : "Mexerica использует микрофон только пока ты диктуешь сообщение или разговариваешь с Агентом. В зависимости от выбора в Настройки > Голос запись расшифровывается на этом iPhone или выбранным голосовым сервисом."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica ใช้ไมโครโฟนเฉพาะตอนที่คุณพูดเพื่อพิมพ์ข้อความหรือกำลังโทรคุยกับ Bot เท่านั้น การบันทึกจะถูกแปลงเป็นข้อความบน iPhone เครื่องนี้หรือโดยผู้ให้บริการเสียงที่คุณเลือกตามที่ตั้งไว้ใน การตั้งค่า > เสียง"
+            "value" : "Mexerica ใช้ไมโครโฟนเฉพาะตอนที่คุณพูดเพื่อพิมพ์ข้อความหรือกำลังโทรคุยกับ เอเจนต์ เท่านั้น การบันทึกจะถูกแปลงเป็นข้อความบน iPhone เครื่องนี้หรือโดยผู้ให้บริการเสียงที่คุณเลือกตามที่ตั้งไว้ใน การตั้งค่า > เสียง"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica використовує мікрофон лише поки ти диктуєш повідомлення або розмовляєш із Bot. Залежно від вибору в Налаштування > Голос запис розшифровується на цьому iPhone або вибраним голосовим сервісом."
+            "value" : "Mexerica використовує мікрофон лише поки ти диктуєш повідомлення або розмовляєш з Агентом. Залежно від вибору в Налаштування > Голос запис розшифровується на цьому iPhone або вибраним голосовим сервісом."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica صرف اس وقت مائیکروفون استعمال کرتا ہے جب آپ پیغام بول کر لکھتے ہیں یا کسی Bot کے ساتھ کال پر ہوتے ہیں۔ ترتیبات > آواز میں آپ کے انتخاب کے مطابق، ریکارڈنگ اسی iPhone پر یا آپ کے چنے ہوئے وائس سروس فراہم کنندہ کے ذریعے تحریر میں بدلی جاتی ہے۔"
+            "value" : "Mexerica صرف اس وقت مائیکروفون استعمال کرتا ہے جب آپ پیغام بول کر لکھتے ہیں یا کسی ایجنٹ کے ساتھ کال پر ہوتے ہیں۔ ترتیبات > آواز میں آپ کے انتخاب کے مطابق، ریکارڈنگ اسی iPhone پر یا آپ کے چنے ہوئے وائس سروس فراہم کنندہ کے ذریعے تحریر میں بدلی جاتی ہے۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica 只会在你口述消息或与 Bot 通话时使用麦克风。根据你在“设置 > 语音”中的选择，录音会在这部 iPhone 上或由你选择的语音服务商转写成文字。"
+            "value" : "Mexerica 只会在你口述消息或与智能体通话时使用麦克风。根据你在“设置 > 语音”中的选择，录音会在这部 iPhone 上或由你选择的语音服务商转写成文字。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica 只會在你口述訊息或與 Bot 通話時使用麥克風。根據你在「設定 > 語音」中的選擇，錄音會在這支 iPhone 上或由你選擇的語音服務商轉寫成文字。"
+            "value" : "Mexerica 只會在你口述訊息或與代理通話時使用麥克風。根據你在「設定 > 語音」中的選擇，錄音會在這支 iPhone 上或由你選擇的語音服務商轉寫成文字。"
           }
         }
       }
@@ -799,127 +799,127 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "কোনো Bot থেকে শেয়ার করার জন্য আপনি যে ছবি ও ভিডিও বেছে নেন, Mexerica সেগুলো আপনার ফটো লাইব্রেরিতে সংরক্ষণ করে।"
+            "value" : "কোনো এজেন্ট থেকে শেয়ার করার জন্য আপনি যে ছবি ও ভিডিও বেছে নেন, Mexerica সেগুলো আপনার ফটো লাইব্রেরিতে সংরক্ষণ করে।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica speichert Bilder und Videos, die du aus einem Bot teilen möchtest, in deiner Fotomediathek."
+            "value" : "Mexerica speichert Bilder und Videos, die du von einem Agenten teilen möchtest, in deiner Fotomediathek."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Mexerica saves the images and videos you choose to share from a bot to your photo library."
+            "value" : "Mexerica saves the images and videos you choose to share from an Agent to your photo library."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica guarda en tu fototeca las imágenes y los videos que elijas compartir desde un bot."
+            "value" : "Mexerica guarda en tu fototeca las imágenes y los videos que elijas compartir desde un Agente."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica guarda en tu fototeca las imágenes y los videos que elijas compartir desde un Bot."
+            "value" : "Mexerica guarda en tu fototeca las imágenes y los videos que elijas compartir desde un Agente."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica enregistre dans votre photothèque les images et vidéos que vous choisissez de partager depuis un Bot."
+            "value" : "Mexerica enregistre dans votre photothèque les images et vidéos que vous choisissez de partager depuis un Agent."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica oñongatu ne ra’ãnga ryru-pe umi ta’ãnga ha ta’ãngamýi reiporavóva remboja’o hag̃ua peteĩ Bot-gui."
+            "value" : "Mexerica oñongatu ne ra’ãnga ryru-pe umi ta’ãnga ha ta’ãngamýi reiporavóva remboja’o hag̃ua peteĩ Agente-gui."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica उन तस्वीरों और वीडियो को आपकी फ़ोटो लाइब्रेरी में सहेजता है जिन्हें आप किसी Bot से साझा करना चुनते हैं।"
+            "value" : "Mexerica उन तस्वीरों और वीडियो को आपकी फ़ोटो लाइब्रेरी में सहेजता है जिन्हें आप किसी एजेंट से साझा करना चुनते हैं।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica menyimpan gambar dan video yang Anda pilih untuk dibagikan dari Bot ke perpustakaan foto Anda."
+            "value" : "Mexerica menyimpan gambar dan video yang Anda pilih untuk dibagikan dari Agen ke perpustakaan foto Anda."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica salva nella tua libreria foto le immagini e i video che scegli di condividere da un Bot."
+            "value" : "Mexerica salva nella tua libreria foto le immagini e i video che scegli di condividere da un Agente."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexericaは、Botから共有を選んだ画像や動画を写真ライブラリに保存します。"
+            "value" : "Mexericaは、エージェントから共有を選んだ画像や動画を写真ライブラリに保存します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica는 Bot에서 공유하기로 선택한 이미지와 동영상을 사진 보관함에 저장합니다."
+            "value" : "Mexerica는 에이전트에서 공유하기로 선택한 이미지와 동영상을 사진 보관함에 저장합니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica zapisuje w Twojej bibliotece zdjęć obrazy i filmy, które wybierzesz do udostępnienia od Bota."
+            "value" : "Mexerica zapisuje w Twojej bibliotece zdjęć obrazy i filmy, które wybierzesz do udostępnienia od Agenta."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica salva na sua Fototeca as imagens e os vídeos de um bot que você escolher compartilhar."
+            "value" : "O Mexerica salva na sua Fototeca as imagens e os vídeos de um Agente que você escolher compartilhar."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica guarda na tua Fototeca as imagens e os vídeos que escolheres partilhar a partir de um Bot."
+            "value" : "O Mexerica guarda na tua Fototeca as imagens e os vídeos que escolheres partilhar a partir de um Agente."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica сохраняет в твою медиатеку изображения и видео, которыми ты решил поделиться от Bot."
+            "value" : "Mexerica сохраняет в твою медиатеку изображения и видео, которыми ты решил поделиться от Агента."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica บันทึกรูปภาพและวิดีโอที่คุณเลือกแชร์จาก Bot ลงในคลังรูปภาพของคุณ"
+            "value" : "Mexerica บันทึกรูปภาพและวิดีโอที่คุณเลือกแชร์จาก เอเจนต์ ลงในคลังรูปภาพของคุณ"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica зберігає у твою медіатеку зображення та відео, якими ти вирішив поділитися від Bot."
+            "value" : "Mexerica зберігає у твою медіатеку зображення та відео, якими ти вирішив поділитися від Агента."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica وہ تصاویر اور ویڈیوز آپ کی فوٹو لائبریری میں محفوظ کرتا ہے جو آپ کسی Bot سے شیئر کرنے کا انتخاب کرتے ہیں۔"
+            "value" : "Mexerica وہ تصاویر اور ویڈیوز آپ کی فوٹو لائبریری میں محفوظ کرتا ہے جو آپ کسی ایجنٹ سے شیئر کرنے کا انتخاب کرتے ہیں۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica 会将你选择从 Agent 分享的图片和视频保存到你的照片图库。"
+            "value" : "Mexerica 会将你选择从智能体分享的图片和视频保存到你的照片图库。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica 會將你選擇從 Agent 分享的圖片與影片儲存到你的照片圖庫。"
+            "value" : "Mexerica 會將你選擇從代理分享的圖片與影片儲存到你的照片圖庫。"
           }
         }
       }
@@ -931,127 +931,127 @@
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "অ্যাপ খোলা থাকা অবস্থায়, Mexerica আপনার অনুমোদিত Bot-গুলোকে আপনার রিমাইন্ডার পড়তে এবং যোগ বা পরিবর্তন করতে দেয়।"
+            "value" : "অ্যাপ খোলা থাকা অবস্থায়, Mexerica আপনার অনুমোদিত এজেন্টদের আপনার রিমাইন্ডার পড়তে এবং যোগ বা পরিবর্তন করতে দেয়।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica erlaubt Bots, die du freigibst, deine Erinnerungen zu lesen und hinzuzufügen oder zu ändern, solange die App geöffnet ist."
+            "value" : "Mexerica erlaubt Agenten, die du freigibst, deine Erinnerungen zu lesen und hinzuzufügen oder zu ändern, solange die App geöffnet ist."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Mexerica lets the bots you allow read your reminders and add or change them, while the app is open."
+            "value" : "Mexerica lets the Agents you allow read your reminders and add or change them, while the app is open."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica permite que los bots que autorices lean tus recordatorios y los creen o cambien mientras la app está abierta."
+            "value" : "Mexerica permite que los Agentes que autorices lean tus recordatorios y los creen o cambien mientras la app está abierta."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica deja que los Bots que autorices lean tus recordatorios y agreguen o cambien recordatorios mientras la app está abierta."
+            "value" : "Mexerica deja que los Agentes que autorices lean tus recordatorios y agreguen o cambien recordatorios mientras la app está abierta."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica permet aux bots que vous autorisez de lire vos rappels et d’en ajouter ou modifier, tant que l’app est ouverte."
+            "value" : "Mexerica permet aux Agents que vous autorisez de lire vos rappels et d’en ajouter ou modifier, tant que l’app est ouverte."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Oĩ jave jepe’a ko app, Mexerica oheja umi Bot remoneĩva omoñe’ẽ ne mandu’arã ha ombojuaju térã omoambue."
+            "value" : "Oĩ jave jepe’a ko app, Mexerica oheja umi Agente remoneĩva omoñe’ẽ ne mandu’arã ha ombojuaju térã omoambue."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "जब ऐप खुला होता है, तब Mexerica आपके द्वारा अनुमति दिए गए Bot को आपके रिमाइंडर पढ़ने और जोड़ने या बदलने देता है।"
+            "value" : "जब ऐप खुला होता है, तब Mexerica आपके द्वारा अनुमति दिए गए एजेंट को आपके रिमाइंडर पढ़ने और जोड़ने या बदलने देता है।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica mengizinkan bot yang Anda setujui membaca pengingat serta menambah atau mengubahnya selama aplikasi terbuka."
+            "value" : "Mexerica mengizinkan Agen yang Anda setujui membaca pengingat serta menambah atau mengubahnya selama aplikasi terbuka."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica consente ai Bot che autorizzi di leggere i tuoi promemoria e aggiungerli o modificarli mentre l’app è aperta."
+            "value" : "Mexerica consente agli Agenti che autorizzi di leggere i tuoi promemoria e aggiungerli o modificarli mentre l’app è aperta."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica は、アプリが開いている間、許可したボットにリマインダーの読み取りと追加・変更を許可します。"
+            "value" : "Mexerica は、アプリが開いている間、許可したエージェントにリマインダーの読み取りと追加・変更を許可します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica는 앱이 열려 있는 동안 허용한 봇이 미리 알림을 읽고 추가하거나 변경할 수 있게 합니다."
+            "value" : "Mexerica는 앱이 열려 있는 동안 허용한 에이전트가 미리 알림을 읽고 추가하거나 변경할 수 있게 합니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica pozwala wybranym przez Ciebie Botom odczytywać Twoje przypomnienia oraz dodawać je lub zmieniać, gdy aplikacja jest otwarta."
+            "value" : "Mexerica pozwala wybranym przez Ciebie Agentom odczytywać Twoje przypomnienia oraz dodawać je lub zmieniać, gdy aplikacja jest otwarta."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica deixa os bots que você autorizar lerem seus lembretes e criarem ou mudarem lembretes, enquanto o app está aberto."
+            "value" : "O Mexerica deixa os Agentes que você autorizar lerem seus lembretes e criarem ou mudarem lembretes, enquanto o app está aberto."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Mexerica permite que os Bots que autorizares leiam os teus lembretes e adicionem ou alterem lembretes enquanto a app está aberta."
+            "value" : "O Mexerica permite que os Agentes que autorizares leiam os teus lembretes e adicionem ou alterem lembretes enquanto a app está aberta."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica позволяет разрешённым тобой Bot читать твои напоминания и добавлять или изменять их, пока приложение открыто."
+            "value" : "Mexerica позволяет разрешённым тобой Агентам читать твои напоминания и добавлять или изменять их, пока приложение открыто."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica ให้บอทที่คุณอนุญาตอ่านการเตือนความจำและเพิ่มหรือแก้ไขได้ขณะที่แอปเปิดอยู่"
+            "value" : "Mexerica ให้เอเจนต์ที่คุณอนุญาตอ่านการเตือนความจำและเพิ่มหรือแก้ไขได้ขณะที่แอปเปิดอยู่"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica дозволяє дозволеним тобою Bot читати твої нагадування і додавати або змінювати їх, поки застосунок відкрито."
+            "value" : "Mexerica дозволяє дозволеним тобою Агентам читати твої нагадування і додавати або змінювати їх, поки застосунок відкрито."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "جب ایپ کھلی ہوتی ہے تو Mexerica آپ کے اجازت دیے ہوئے Bot کو آپ کی یاددہانیاں پڑھنے اور شامل کرنے یا بدلنے کی اجازت دیتا ہے۔"
+            "value" : "جب ایپ کھلی ہوتی ہے تو Mexerica آپ کے اجازت دیے ہوئے ایجنٹ کو آپ کی یاددہانیاں پڑھنے اور شامل کرنے یا بدلنے کی اجازت دیتا ہے۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在应用打开时，Mexerica 让你允许的机器人读取你的提醒事项并添加或更改。"
+            "value" : "在应用打开时，Mexerica 让你允许的智能体读取你的提醒事项并添加或更改。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 App 開啟時，Mexerica 讓你允許的機器人讀取你的提醒事項並新增或更改。"
+            "value" : "在 App 開啟時，Mexerica 讓你允許的代理讀取你的提醒事項並新增或更改。"
           }
         }
       }
