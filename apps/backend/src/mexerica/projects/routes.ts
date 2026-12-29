@@ -20,10 +20,12 @@ import { projectCapabilities } from './capabilities'
 import { projectDataDeps } from './cleanup'
 import { createFolderRoutes } from './folders-routes'
 import { moveBot } from './conversation'
+import { projectCrudRoutes } from './crud-routes'
 import { createDecisionRoutes } from './decision-routes'
 import { noteDelete, notePatch, notesQuery, version } from './note-route-input'
 import { changeNote, createNote, listNotes, noteSchema } from './notes'
-import { PROJECT_ID, createProjectSchema, linkBotSchema, updateProjectSchema } from './schema'
+import { ruleReceiptRoutes } from './rule-receipt-routes'
+import { PROJECT_ID, linkBotSchema } from './schema'
 import {
   createSealed,
   deleteSealed,
@@ -36,14 +38,7 @@ import {
   sealedSchema,
   updateSealed,
 } from './sealed'
-import {
-  createProject,
-  deleteProject,
-  listProjects,
-  readProject,
-  serializeProject,
-  updateProject,
-} from './service'
+import { readProject } from './service'
 import { mongoProjectStore } from './store'
 
 import type { OwnsThread } from './area-refs'
@@ -147,12 +142,7 @@ export function createProjectRoutes(
       ),
     ),
   )
-  app.get('/', async (c) => c.json({ projects: await listProjects(live, actor(c)) }))
-  app.post('/', zv('json', createProjectSchema), async (c) => {
-    const who = actor(c)
-
-    return c.json(serializeProject(await createProject(live, who, c.req.valid('json')), who), 201)
-  })
+  app.route('/:projectId/rule-receipt', ruleReceiptRoutes(live.store, actor, areaOn))
   app.put('/bots/:sessionId', bot, zv('json', linkBotSchema), async (c) => {
     const who = actor(c)
 
@@ -252,29 +242,7 @@ export function createProjectRoutes(
   app.route('/', createAreaRoutes(live, areaOn, deps.owns ?? liveOwns))
   app.route('/', createFolderRoutes(live, managementOn))
   app.route('/', createWorkflowRoutes(live, workflowsOn))
-  app.get('/:projectId', project, async (c) => {
-    const who = actor(c)
-
-    return c.json(
-      serializeProject(await readProject(live, who, c.req.valid('param').projectId), who),
-    )
-  })
-  app.patch('/:projectId', project, zv('json', updateProjectSchema), async (c) => {
-    const who = actor(c)
-    const saved = await updateProject(
-      live,
-      who,
-      c.req.valid('param').projectId,
-      c.req.valid('json'),
-    )
-
-    return c.json(serializeProject(saved, who))
-  })
-  app.delete('/:projectId', project, async (c) => {
-    await deleteProject(live, actor(c), c.req.valid('param').projectId)
-
-    return c.body(null, 204)
-  })
+  app.route('/', projectCrudRoutes(live, actor))
 
   return app
 }

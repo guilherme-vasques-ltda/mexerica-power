@@ -101,6 +101,7 @@ mock.module('../../projects/queries', () => ({
   useCapability,
   useServerProject: () => ({ project, loading: false }),
   useServerProjects: () => [project],
+  useProjectCatalog: () => ({ projects: [project], complete: true }),
   useProjectsAreaEnabled: () => true,
   useProjectManagementEnabled: () => false,
   useProjectBotEnabled: () => false,
@@ -151,8 +152,13 @@ mock.module('../../projects/client', () => ({
 mock.module('../useAreaData', () => ({
   linkedConnections: () => [],
   areaKeys: { area: () => ['area'], external: () => ['external'] },
-  useNativeTasks: () => new Map([[projectId, [task]]]),
-  useExternalTasks: () => ({ byProject: new Map(), failed: false, behindSince: null }),
+  useNativeTasks: () => ({ byProject: new Map([[projectId, [task]]]), settled: true }),
+  useExternalTasks: () => ({
+    settled: true,
+    byProject: new Map(),
+    failed: false,
+    behindSince: null,
+  }),
   useProjectArea: () => ({
     area: {
       groups: [{ id: groupId, name: 'Front end', order: 1 }],

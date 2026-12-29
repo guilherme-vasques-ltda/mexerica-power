@@ -65,7 +65,10 @@ mock.module('../projects/queries', () => ({
   useProjectsAreaEnabled: () => enabled,
   useProjectManagementEnabled: () => manageOn,
   useProjectBotEnabled: () => false,
-  useServerProjects: () => [{ id: P, name: 'Mexerica', folder: 'Mexerica/mexerica' }],
+  useProjectCatalog: () => ({
+    projects: [{ id: P, name: 'Mexerica', folder: 'Mexerica/mexerica' }],
+    complete: true,
+  }),
 }))
 let chatOffered = true
 let behindSince: string | null | undefined
@@ -78,6 +81,13 @@ mock.module('../plugins/queries', () => ({
     },
   }),
 }))
+mock.module('../projects/DecisionExplorer', () => ({
+  DecisionExplorer: (props: { initialProject: string; initialDecision: string }) =>
+    createElement('div', {
+      'data-project': props.initialProject,
+      'data-decision': props.initialDecision,
+    }),
+}))
 mock.module('./home/ProjectHome', () => ({ ProjectHome: () => null }))
 mock.module('./CaptainChat', () => ({
   CaptainChat: (props: { connectionId: string; draft: string }) =>
@@ -87,9 +97,14 @@ mock.module('./useAreaData', () => ({
   linkedConnections: (list: { mexericaProjectId?: string }[], id?: string) =>
     list.filter((d) => d.mexericaProjectId === id),
   areaKeys: { area: () => ['area'], external: () => ['external'] },
-  useNativeTasks: () =>
-    new Map([[P, [task('task:a', 'done'), task('task:b', 'waiting'), task('task:c', 'working')]]]),
+  useNativeTasks: () => ({
+    byProject: new Map([
+      [P, [task('task:a', 'done'), task('task:b', 'waiting'), task('task:c', 'working')]],
+    ]),
+    settled: true,
+  }),
   useExternalTasks: () => ({
+    settled: true,
     byProject: new Map([
       [
         P,
@@ -134,7 +149,9 @@ mock.module('../../lib/taskProjects', () => ({
 }))
 const { ProjectsPage } = await import('./ProjectsPage')
 
-async function render(filter: string) {
+const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
+
+async function render(filter: string, userId?: string) {
   const container = dom.document.createElement('div')
   const opened: unknown[][] = []
 
@@ -143,14 +160,18 @@ async function render(filter: string) {
 
   await act(() =>
     root.render(
-      createElement(ProjectsPage, {
-        teamId: 'team',
-        filter,
-        onFilterChange: (next: string) => opened.push(['filter', next]),
-        onOpenConversation: (id: string) => opened.push(['open', id]),
-        onOpenAgentChat: (prompt: string, options?: { send?: boolean }) =>
-          opened.push(['ask', prompt, options]),
-      }),
+      createElement(
+        CurrentUserContext.Provider,
+        { value: userId ? ({ id: userId } as never) : null },
+        createElement(ProjectsPage, {
+          teamId: 'team',
+          filter,
+          onFilterChange: (next: string) => opened.push(['filter', next]),
+          onOpenConversation: (id: string) => opened.push(['open', id]),
+          onOpenAgentChat: (prompt: string, options?: { send?: boolean }) =>
+            opened.push(['ask', prompt, options]),
+        }),
+      ),
     ),
   )
 
@@ -172,6 +193,21 @@ test('an older server keeps the page closed', async () => {
 
   try {
     assert.match(view.container.textContent ?? '', /not available on this server/)
+  } finally {
+    await view.close()
+    enabled = true
+  }
+})
+
+test('a Wiki address opens its exact decision even without the Projects area', async () => {
+  enabled = false
+  const view = await render(`${P}/wiki/${G}`, 'ana')
+
+  try {
+    const decision = view.container.querySelector('[data-decision]')
+
+    assert.equal(decision?.getAttribute('data-project'), P)
+    assert.equal(decision?.getAttribute('data-decision'), G)
   } finally {
     await view.close()
     enabled = true

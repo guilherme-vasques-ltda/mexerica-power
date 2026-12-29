@@ -115,12 +115,13 @@ else if (args[0] === 'login' && args[1] === 'status') console.log('Logged in usi
         await page.getByText('Back to app', { exact: true }).waitFor({ state: 'detached' })
       } finally {
         provider.close()
-        await page
-          .evaluate(
-            ({ teamId, deviceId }) => window.api.boxRemoveAgent(deviceId, teamId, 'codex'),
-            { teamId: stack.teamId, deviceId: deviceId ?? '' },
-          )
-          .catch(() => {})
+        if (deviceId)
+          await page
+            .evaluate(
+              ({ teamId, deviceId }) => window.api.boxRemoveAgent(deviceId, teamId, 'codex'),
+              { teamId: stack.teamId, deviceId },
+            )
+            .catch(() => {})
         rmSync(codex, { force: true })
         await page.evaluate(() => window.api.localRuntimeRefresh())
       }
@@ -227,12 +228,13 @@ else if (args[0] === 'login' && args[1] === 'status') console.log('Logged in usi
           document.documentElement.classList.remove('dark')
           document.documentElement.classList.add('light')
         })
-        await page
-          .evaluate(
-            ({ teamId, deviceId }) => window.api.boxRemoveAgent(deviceId, teamId, 'antigravity'),
-            { teamId: stack.teamId, deviceId: deviceId ?? '' },
-          )
-          .catch(() => {})
+        if (deviceId)
+          await page
+            .evaluate(
+              ({ teamId, deviceId }) => window.api.boxRemoveAgent(deviceId, teamId, 'antigravity'),
+              { teamId: stack.teamId, deviceId },
+            )
+            .catch(() => {})
         rmSync(agy, { force: true })
         await page.evaluate(() => window.api.localRuntimeRefresh())
       }

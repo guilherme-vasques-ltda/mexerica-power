@@ -3,6 +3,7 @@
 import { db } from '@/lib/db'
 import { tokenTeamFilter, withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 
+import type { OpeningRules } from '@/mexerica/projects/rule-receipt'
 import type { ComposerSend } from '@/mexerica/decision-cards/chat-reply'
 import type { ApprovalCard } from '@/mexerica/decision-cards/store'
 import type { SessionResource } from '../session-resources'
@@ -240,6 +241,8 @@ export type AgentConversation = ConversationTaskState & {
   workspace?: { kind: 'folder'; path: string; runtimeId: string }
   /** The Mexerica project a task opened in, or a Bot was moved into (MEP-500). */
   mexericaProjectId?: string
+  /** Mexerica (MEP-2387): first private request and the rule revisions that reached it. */
+  openingProjectRules?: OpeningRules
   /** Mexerica (MEP-1974): the project this Bot is the own one of. Set on insert, by the server alone. */
   projectBotOf?: string
   /** Mexerica (MEP-1974): the project's Bot that opened this work, at any depth. Set on insert. */

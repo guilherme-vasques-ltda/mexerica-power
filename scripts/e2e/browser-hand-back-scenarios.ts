@@ -1,14 +1,13 @@
-// #4230 and #5664: an agent's browser tab is a dock tab of the Nuphos window. show brings it and
-// its sign-in popup on screen without a window of its own, and the person switching away from it
-// or closing it hands the browser back, so the conversation wakes on its own to carry on.
-import { writeFileSync } from 'node:fs'
-import { appDeviceId } from './backend-log.ts'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// #4230 and #5664: show brings an agent's browser tab and its sign-in popup up in the dock, never in
+// a window of their own, and switching away from the tab or closing it wakes the conversation.
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 
+import { agentBrowser, forClick, forSite, tabOf } from './agent-browser.ts'
 import { agentLog } from './agent-log.ts'
 import { artifacts, until } from './processes.ts'
-import { newTask, send } from './ui.ts'
+import { newTask } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 import type { AddressInfo } from 'node:net'
@@ -28,35 +27,7 @@ export const browserHandBackScenarios: Scenario[] = [
                 '<script>onmessage = () => { state.textContent = "Signed in" }</script>',
         )
       })
-      const answers: string[] = []
-      let step = 0
-      const browse = async (args: Record<string, unknown>) => {
-        const marker = `hand-back-${String(++step)}`
-        const before = agentLog(stack).length
-
-        await send(
-          page,
-          `Browse E2E_CALL local_browser ${JSON.stringify({ label: 'Sign in', device: appDeviceId(stack), ...args })} E2E_DELIVERY:${marker}`,
-        )
-        await page.getByText(`ACK E2E_DELIVERY:${marker}`).waitFor()
-        const call = agentLog(stack)
-          .slice(before)
-          .find((entry) => entry.event === 'called')
-        const answer = JSON.stringify(call?.result)
-
-        answers.push(`${JSON.stringify(args)}\n-> ${answer}`)
-        writeFileSync(join(artifacts, 'browser-hand-back.txt'), answers.join('\n\n'))
-        if (answer.includes('isError')) throw new Error(`${String(args.action)} failed: ${answer}`)
-
-        return { session: call?.sessionId ?? '', answer }
-      }
-      const tabOf = (answer: string) => {
-        const tab = Number(/tab\W+(\d+)/.exec(answer)?.[1])
-
-        if (!tab) throw new Error(`open answered without a tab: ${answer}`)
-
-        return tab
-      }
+      const browse = agentBrowser(page, stack, 'browser-hand-back')
       // A turn the person never sent: no delivery marker in its prompt.
       const woke = (from: number, session: string) =>
         agentLog(stack)
@@ -88,13 +59,21 @@ export const browserHandBackScenarios: Scenario[] = [
 
         await newTask(page)
         const before = await windows()
-        const tab = tabOf((await browse({ action: 'open', url: first })).answer)
+        const tab = tabOf(
+          await browse({ action: 'open', url: first }, forSite(first, 'Ask before acting')),
+        )
 
         if (await opensWindow(before)) throw new Error('open made a window of its own')
-        const popupOpened = page.context().waitForEvent('page')
+        await browse({ tab, name: 'Sign in' }, forClick('Sign in', 'Allow once'))
+        // The app's own dialogs are pages too, so the popup is told by its address.
+        const signInPopup = () =>
+          page
+            .context()
+            .pages()
+            .find((candidate) => candidate.url() === `${site}/oauth`)
 
-        await browse({ action: 'eval', tab, script: 'document.querySelector("button").click(); 1' })
-        const popup = await popupOpened
+        await until('the sign-in popup to open', async () => signInPopup())
+        const popup = signInPopup()!
 
         await popup.waitForLoadState()
         const beforeShow = await windows()
@@ -107,16 +86,14 @@ export const browserHandBackScenarios: Scenario[] = [
         await page.screenshot({ path: join(artifacts, 'browser-hand-back-shown.png') })
         // The person signs in; the popup closes itself and the page reads the result.
         await popup.getByRole('button', { name: 'Allow' }).click()
-        const signedIn = await browse({
-          action: 'eval',
-          tab,
-          script: 'document.getElementById("state").textContent',
-        })
+        const signedIn = await browse({ action: 'verify', tab, expected: 'Signed in' })
 
-        if (!signedIn.answer.includes('Signed in')) throw new Error('the sign-in did not finish')
+        if (!/matched\W+true/.test(signedIn.answer)) throw new Error('the sign-in did not finish')
 
         // Switching to another tab leaves the shown one: the agent wakes.
-        const other = tabOf((await browse({ action: 'open', url: second })).answer)
+        const other = tabOf(
+          await browse({ action: 'open', url: second }, forSite(second, 'Ask before acting')),
+        )
         const beforeSwitch = agentLog(stack).length
 
         // The tab's own buttons cover the middle of a narrow tab, so click its title.

@@ -196,7 +196,7 @@ export const usageQueueScenarios: Scenario[] = [
       await newTask(page)
       await pickAgent(page, 'E2E fixture agent')
       await send(page, 'Disabled key E2E_KEY_DISABLED E2E_DELIVERY:key-disabled')
-      await page.getByText(/sign-in is no longer valid/).waitFor()
+      await page.getByText(/The key or the provider was not accepted/).waitFor()
       await page.screenshot({ path: `${artifacts}/key-disabled-sign-in.png` })
       await new Promise((resolve) => setTimeout(resolve, 8_000))
       const tries = agentLog(stack).filter(

@@ -25,6 +25,8 @@ export type PromptTurnArgs = {
   undoKey?: string
   /** Mexerica: the owner, when this turn is their own request (own-request.ts). */
   ownRequest?: string
+  /** The server-identified first input of a private project job. */
+  openingProjectRequest?: string
   engineTopicRelay?: EngineTopicRelay
   locale: string
   /** What Nuphos adds to the turn, sent in the blocks before the user's own text. */

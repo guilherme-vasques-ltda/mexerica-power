@@ -3,7 +3,7 @@ import { join } from 'node:path'
 
 import { fixtureRuntimeId } from './backend-log.ts'
 import { client, must } from './binding-access-scenarios.ts'
-import { laptopOnline, LAPTOP } from './laptop-fixture.ts'
+import { diskPressure, laptopOnline, LAPTOP } from './laptop-fixture.ts'
 import { artifacts } from './processes.ts'
 import { pickInRow, pickInSubmenu, settingButton } from './ui.ts'
 
@@ -55,7 +55,7 @@ export async function replyDiskScenario(page: Page, stack: Stack) {
   let switched = false
   let deletionStatus: number
   let deletionOk: boolean
-  const warning = page.getByRole('status').filter({ hasText: 'disk is almost full (91%)' })
+  const warning = diskPressure(page, LAPTOP, 91)
   const cancel = page.getByRole('button', { name: 'Cancel reply' })
   const editor = page.locator('[contenteditable="true"]').last()
   const showReply = async () => {
@@ -99,7 +99,8 @@ export async function replyDiskScenario(page: Page, stack: Stack) {
       ])
 
       if (!p || !w || !e || !c) throw new Error('A required control has no visible box')
-      if (p.y + p.height > w.y + 1 || w.y + w.height > e.y + 1)
+      // The warning on top, then the reply, which stays joined to the composer.
+      if (w.y + w.height > p.y + 1 || p.y + p.height > e.y + 1)
         throw new Error(
           `Overlapping reply, warning or editor at ${name}: ${JSON.stringify({ p, w, e })}`,
         )
