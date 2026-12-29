@@ -109,6 +109,8 @@ Antes de criar, procure: Base UI, depois `src/components/ui/*` e `src/components
 
 Nas [sugestões de mensagem](design/chat-compositor.md), a primeira opção ocupa o campo vazio em texto secundário. Aceitar preenche o rascunho. A pessoa decide quando enviar.
 
+Na Caixa de entrada, [a sugestão de um período](design/aprovacao.md) cita o pedido privado original e só segue para o trabalho quando a pessoa confirma.
+
 ## 6. Estados
 
 Vazio, carregando, erro, desabilitado e sucesso são estados diferentes, previstos em toda tela. Leitura que falhou diz que não carregou e oferece **Tentar de novo**; nunca vira lista vazia.

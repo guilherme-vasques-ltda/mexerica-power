@@ -1,19 +1,22 @@
 import { useQuery } from '@tanstack/react-query'
 import { History } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { useClockPresentation } from '../clock-format/preference'
 
+import { RequestPeriodEditor } from './RequestPeriodEditor'
 import { saidOn } from './answer-suggestion'
 
 import type { AnswerSuggestion } from '../../../shared/mexerica/answer-suggestion'
 import type { DecisionAnswer } from '../../api/agent-chat-types'
 import type { AgentInputRequest } from '../../api/agent-types'
+
+const requestDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
 
 const answerText = ({ choices, text }: AnswerSuggestion) => choices?.join(', ') ?? text ?? ''
 
@@ -34,8 +37,10 @@ export function SuggestedAnswer({
 }) {
   useClockPresentation()
   const [muting, setMuting] = useState(false)
+  const [editing, setEditing] = useState<string>()
+  const returnFocus = useRef(false)
   const queryKey = queryKeys.answerSuggestion(teamId, sessionId, request.id, request.updatedAt)
-  const { data: suggestion } = useQuery({
+  const { data: suggestion, isError } = useQuery({
     queryKey,
     queryFn: () => window.api.agentAnswerSuggestion(sessionId, request.id, teamId),
     // Only an offer: the question reads and answers the same without it.
@@ -43,12 +48,23 @@ export function SuggestedAnswer({
     staleTime: 0,
   })
 
-  if (!suggestion) return null
+  if (!suggestion || isError) return null
   const answer = answerText(suggestion)
+  const fromRequest = 'source' in suggestion
+  const cardRevision = fromRequest ? { revision: request.revision ?? 0 } : {}
+  const edit = fromRequest && editing === suggestion.requestId
+  const send = (value: DecisionAnswer) =>
+    onAnswer({ ...value, ...cardRevision, suggestedFrom: suggestion.requestId })
   const mute = async (muted: boolean) => {
     setMuting(true)
     try {
-      await window.api.agentMuteAnswerSuggestion(sessionId, request.id, teamId, muted)
+      await window.api.agentMuteAnswerSuggestion(
+        sessionId,
+        request.id,
+        teamId,
+        muted,
+        ...(fromRequest ? [suggestion.requestId] : []),
+      )
       if (muted)
         toast.success(t('Berga won’t suggest an answer to this question.'), undefined, {
           action: { label: t('Undo'), onClick: () => void mute(false) },
@@ -71,31 +87,68 @@ export function SuggestedAnswer({
         <span className="min-w-0 break-words">{t('Berga suggests: {answer}', { answer })}</span>
       </p>
       <p className="selectable break-words text-[12px] leading-[18px] text-secondary">
-        {t('You answered “{answer}” to “{question}” on {date}, in “{title}”.', {
-          answer,
-          question: suggestion.question,
-          date: saidOn(suggestion.answeredAt),
-          title: suggestion.title?.trim() || t('Untitled task'),
-        })}
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={muting}
-          onClick={() =>
-            onAnswer({
-              ...(suggestion.choices ? { choices: suggestion.choices } : { text: suggestion.text }),
-              suggestedFrom: suggestion.requestId,
+        {fromRequest
+          ? t('From your request on {date}', {
+              date: requestDate.format(new Date(suggestion.answeredAt)),
             })
-          }
+          : t('You answered “{answer}” to “{question}” on {date}, in “{title}”.', {
+              answer,
+              question: suggestion.question,
+              date: saidOn(suggestion.answeredAt),
+              title: suggestion.title?.trim() || t('Untitled task'),
+            })}
+      </p>
+      {fromRequest && (
+        <blockquote
+          dir="auto"
+          className="selectable whitespace-pre-wrap break-words text-[13px] text-main"
         >
-          {t('Use this answer')}
-        </Button>
-        <Button variant="ghost" size="sm" disabled={muting} onClick={() => void mute(true)}>
-          {t('Don’t suggest again')}
-        </Button>
-      </div>
+          {suggestion.citation}
+        </blockquote>
+      )}
+      {edit ? (
+        <RequestPeriodEditor
+          key={suggestion.requestId}
+          initial={answer}
+          onCancel={() => {
+            returnFocus.current = true
+            setEditing(undefined)
+          }}
+          onConfirm={(text) => send({ text, editedSuggestion: true })}
+        />
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={muting}
+            onClick={() =>
+              send(suggestion.choices ? { choices: suggestion.choices } : { text: suggestion.text })
+            }
+          >
+            {t('Use this answer')}
+          </Button>
+          {fromRequest && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={muting}
+              ref={(node) => {
+                if (node && returnFocus.current) {
+                  returnFocus.current = false
+                  node.focus()
+                }
+              }}
+              onClick={() => setEditing(suggestion.requestId)}
+            >
+              {t('Edit answer')}
+            </Button>
+          )}
+          <Button variant="ghost" size="sm" disabled={muting} onClick={() => void mute(true)}>
+            {t('Don’t suggest again')}
+          </Button>
+        </div>
+      )}
     </section>
   )
 }

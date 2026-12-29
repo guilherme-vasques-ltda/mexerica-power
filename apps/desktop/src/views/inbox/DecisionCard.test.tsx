@@ -41,6 +41,7 @@ function setUpDom() {
     window: dom,
     document: dom.document,
     HTMLElement: dom.HTMLElement,
+    HTMLInputElement: dom.HTMLInputElement,
     Element: dom.Element,
     Node: dom.Node,
     ResizeObserver: dom.ResizeObserver,
@@ -328,5 +329,47 @@ test('an approval never asks for a suggestion', async () => {
 
   assert.equal(asked, 0)
   assert.doesNotMatch(card.container.textContent ?? '', /Berga suggests/)
+  await card.close()
+})
+
+test('a recovered period shows the original words and editing needs a separate confirmation', async () => {
+  const card = await openPreference(
+    {
+      agentAnswerSuggestion: async () => ({
+        requestId: 'request-period:version',
+        source: 'request',
+        citation: 'Compare outubro e novembro por região.',
+        answeredAt: '2026-12-21T09:00:00Z',
+        text: 'outubro e novembro',
+      }),
+    },
+    {
+      question: 'Quais meses devo comparar?',
+      options: undefined,
+      revision: 3,
+    },
+  )
+
+  assert.match(card.container.textContent ?? '', /From your request on .*2026/)
+  assert.equal(
+    card.container.querySelector('blockquote')?.textContent,
+    'Compare outubro e novembro por região.',
+  )
+  assert.deepEqual(card.answers, [])
+  await card.click('Edit answer')
+  assert.equal(card.container.querySelector('input')?.value, 'outubro e novembro')
+  assert.deepEqual(card.answers, [])
+  await card.click('Cancel')
+  assert.deepEqual(card.answers, [])
+  await card.click('Edit answer')
+  await card.click('Send answer')
+  assert.deepEqual(card.answers, [
+    {
+      text: 'outubro e novembro',
+      editedSuggestion: true,
+      suggestedFrom: 'request-period:version',
+      revision: 3,
+    },
+  ])
   await card.close()
 })

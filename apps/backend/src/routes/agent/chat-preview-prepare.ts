@@ -217,7 +217,11 @@ export async function persistPreviewTurnContext(
       })
     const fromResource =
       channelId && source?.channelPost?.id
-        ? { channelId, messageId: source.channelPost.id }
+        ? {
+            channelId,
+            messageId: source.channelPost.id,
+            ...(source.channelPost.more === 0 ? { singlePost: true as const } : {}),
+          }
         : await continuedChatPost(args, incoming)
     const notebookSource =
       ownerRequestId && isDirectTaskTurn(args, 0)

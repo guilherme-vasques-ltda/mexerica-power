@@ -134,6 +134,8 @@ export async function answerDecision(args: {
   expectedRevision?: number
   /** Mexerica: requires the conversation to be unarchived in the atomic close filter. */
   requireUnarchived?: boolean
+  /** Mexerica: recovered answers only close a task that is still private. */
+  privateTeamId?: string
   activeTopic?: NonNullable<ResolveInputRequestOptions['activeTopic']>
   /** Mexerica: persisted closure origin/kind for bidirectional Slack reconciliation. */
   resolution?: DecisionClosureMeta

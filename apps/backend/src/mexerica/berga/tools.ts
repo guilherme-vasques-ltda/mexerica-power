@@ -13,6 +13,7 @@ import { alwaysLoaded } from './always-loaded'
 import { directorTools } from './director-tools'
 import { MEXERICA_DOCS_TOOL } from './docs-tool'
 import { berga } from './hooks'
+import { captureRequestSource } from './request-source'
 import { ownerAsked } from './owner-asked'
 import { loopActionTools } from './proposal-loop-control'
 import { consult, noEdit, proposedBot, request, stop, text } from './tools-input'
@@ -23,6 +24,7 @@ import type {
   PreviewToolContext,
   PreviewToolModule,
 } from '@/lib/claude-code-preview/preview-tool-context'
+import type { RequestSource } from './request-source'
 import type { ToolHandler, ToolResult } from '@/lib/mcp/protocol'
 
 const LEADER_READS = new Set([
@@ -59,6 +61,7 @@ type Input = {
     locale: string
     originChannelId?: string
     ownerRequestId?: string
+    requestSource?: RequestSource
   }
   turnKey: string
 }
@@ -93,6 +96,10 @@ function tool<T extends z.ZodType>(
 
           if (ctx.turnOrigin === 'trigger' && !originChannelId)
             return toolError('The private chat changed.')
+          const requestSource =
+            name === 'berga_delegate' || name === 'berga_consult'
+              ? await captureRequestSource(ctx, originChannelId)
+              : undefined
           const result = await run(
             {
               scope,
@@ -101,6 +108,7 @@ function tool<T extends z.ZodType>(
                 sessionId,
                 locale,
                 originChannelId,
+                requestSource,
                 ...(ctx.ownerRequestId ? { ownerRequestId: ctx.ownerRequestId } : {}),
               },
               turnKey,
