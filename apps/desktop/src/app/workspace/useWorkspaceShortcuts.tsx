@@ -3,6 +3,7 @@ import { useCallback, useEffect } from 'react'
 
 import { restorePersistedTab } from '../../app/workspacePersistence'
 import { numberShortcutsClaimed } from '../../mexerica/chat/modelNumberShortcut'
+import { openWhatsNew } from '../../mexerica/whats-new/open'
 import { OPEN_COMPUTERS } from '../../views/onboarding/setup/agentSetupStore'
 import {
   TEAM_SETTINGS_DEFAULT_SECTION,
@@ -96,6 +97,11 @@ export function useWorkspaceShortcuts(a: Args) {
       // window: the onboarding branch returns before SettingsPage renders, and
       // CreateOrJoinTeamView stacks above it in DOM order.
       if (onboardingActive || createOrJoinOpen || invitationTakeoverOpen) return
+      if (action === 'open-whats-new') {
+        openWhatsNew()
+
+        return
+      }
       if (action === 'search-sessions') {
         setSettingsOpen(false)
         setSessionSearchOpen((open) => !open)

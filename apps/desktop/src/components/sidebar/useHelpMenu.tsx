@@ -7,9 +7,7 @@ import { ABOUT_UPDATES_SECTION } from '../../mexerica/about/about'
 import { AboutDialog } from '../../mexerica/about/AboutDialog'
 import { requestSettingsSection } from '../../mexerica/settings-link/openSettings'
 import { ConfirmDialog } from '../ConfirmDialog'
-import { useChangelog } from '../useChangelog'
 import { useReadyUpdate } from '../useReadyUpdate'
-import { WhatsNewReader } from '../WhatsNewReader'
 
 const DevPalette = import.meta.env.DEV
   ? lazy(() => import('../../devtools/palette').then((m) => ({ default: m.DevPalette })))
@@ -19,12 +17,11 @@ const DevPalette = import.meta.env.DEV
 export type HelpMenuState = ReturnType<typeof useHelpMenu>
 
 /**
- * What the help items need: the changelog, a ready update, and the dialogs
- * (the What's new reader, the update confirmation, the dev palette). Render
+ * What the help items need: a ready update and the dialogs
+ * (the update confirmation, About, the dev palette). Render
  * `dialogs` beside the menu, never inside it, so they stay open once it closes.
  */
 export function useHelpMenu(onOpenShortcutsHelp?: () => void) {
-  const changelog = useChangelog()
   const update = useReadyUpdate()
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [asking, setAsking] = useState(false)
@@ -55,9 +52,6 @@ export function useHelpMenu(onOpenShortcutsHelp?: () => void) {
           onClose={() => setAsking(false)}
         />
       )}
-      {changelog.readerEntry && (
-        <WhatsNewReader entry={changelog.readerEntry} onClose={changelog.closeReader} />
-      )}
       <AboutDialog open={aboutOpen} onClose={closeAbout} onOpenUpdates={openAboutUpdates} />
       {DevPalette && paletteOpen && (
         <Suspense fallback={null}>
@@ -68,7 +62,6 @@ export function useHelpMenu(onOpenShortcutsHelp?: () => void) {
   )
 
   return {
-    changelog,
     update,
     onOpenShortcutsHelp,
     openAbout: () => setAboutOpen(true),

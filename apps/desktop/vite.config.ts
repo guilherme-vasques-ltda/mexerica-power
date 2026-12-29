@@ -8,6 +8,7 @@ import electron from 'vite-plugin-electron/simple'
 
 import { buildSidebarGestures } from './scripts/build-sidebar-gestures.ts'
 import { mexericaBrandAssets } from './scripts/copy-brand-assets.ts'
+import { mexericaReleaseNews } from './scripts/release-news.ts'
 
 import type { InlineConfig, Plugin } from 'vite'
 
@@ -75,6 +76,7 @@ export default defineConfig(({ command, mode }) => ({
     react(),
     { name: 'sidebar-native-gestures', buildStart: buildSidebarGestures },
     mexericaBrandAssets(),
+    mexericaReleaseNews(),
     {
       name: 'chrome-agent-extension',
       apply: 'build',

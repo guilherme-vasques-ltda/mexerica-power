@@ -25,8 +25,6 @@ Object.defineProperty(dom, 'api', {
     appSetDockBadge: () => Promise.resolve(),
     authListAccounts: () => Promise.resolve([]),
     agentListConversations: () => Promise.resolve({ conversations: [], nextCursor: null }),
-    onChangelogStatus: () => undefined,
-    changelogGetState: () => Promise.resolve({ kind: 'unavailable' }),
     onUpdaterStatus: () => undefined,
     updaterGetState: () => Promise.resolve({ kind: 'idle' }),
   },
