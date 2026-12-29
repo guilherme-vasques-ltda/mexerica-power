@@ -28,9 +28,7 @@ export function ruleReceiptRoutes(
     return id
   }
 
-  app.get('/preview', async (c) =>
-    c.json(await projectRulePreview(store, actor(c), projectId(c))),
-  )
+  app.get('/preview', async (c) => c.json(await projectRulePreview(store, actor(c), projectId(c))))
   app.get('/included/:sessionId', async (c) => {
     const { sessionId } = c.req.param()
 
