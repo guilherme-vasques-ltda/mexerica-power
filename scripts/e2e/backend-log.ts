@@ -116,6 +116,19 @@ function readOfRemovedAgent(line: string, lines: string[]): boolean {
   })
 }
 
+/** Stop ends the request a card is about to read, so only a read right after that chat's own Stop. */
+function readOfStoppedApproval(line: string, lines: string[]): boolean {
+  const read =
+    /"level":"info".*"method":"GET","path":"(\/agent\/conversations\/[0-9a-f-]{36})\/tool-approvals\/[0-9a-f-]{36}","status":404,"error_code":"not_found"/.exec(
+      line,
+    )
+
+  if (!read) return false
+  const stop = `"method":"POST","path":"${read[1] ?? ''}/cancel-runtime","status":200`
+
+  return lines.slice(0, lines.indexOf(line)).some((other) => other.includes(stop))
+}
+
 /** The backend's refused or failed requests and logged errors since `from` lines in, but those `expected` of the scenario asking. */
 export function backendFailures(from: number, expected?: RegExp): string[] {
   const lines = backendLog(from)
@@ -129,6 +142,7 @@ export function backendFailures(from: number, expected?: RegExp): string[] {
       !NOT_RESUMABLE.test(line) &&
       !optionalReadRefusal(line) &&
       !readOfRemovedAgent(line, lines) &&
+      !readOfStoppedApproval(line, lines) &&
       !expected?.test(line),
   )
 }
