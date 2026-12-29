@@ -178,6 +178,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI || !url)('flexible scheduled reads
 
     await agentTriggers().insertOne(legacy)
     let deliveries = 0
+
     await resumeReservedFire(
       legacy,
       slot.getTime(),
