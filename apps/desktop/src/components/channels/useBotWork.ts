@@ -3,7 +3,11 @@ import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
-import { publishRuntimeStates, useAgentRuntimeStates } from '../../lib/agentRuntimeStates'
+import {
+  publishRuntimeStates,
+  runtimeStateOf,
+  useAgentRuntimeStates,
+} from '../../lib/agentRuntimeStates'
 import { entityRefQuery } from '../../lib/query/entityRefs'
 import { runtimeTurnActive } from '../../lib/runtimeExecution'
 import { relistChat } from '../../mexerica/chat-relist/relistChat'
@@ -114,8 +118,16 @@ export function useBotChatFallback(
     : undefined
 }
 
+// After a person's post lands here: the Bot's turn starts some 0.3 s after the server took it,
+// plus the way to its computer. A Bot not at work by the last look is left to the list's poll.
+const START_LOOKS_MS = [250, 350, 600, 1_000]
+
 /**
- * Keeps a Bot's runtime state in step with the server when a Bot post arrives.
+ * Keeps a Bot's runtime state in step with the server when a post arrives.
+ * A person's post is about to start a turn, which no push tells of: the Bot is looked at until
+ * it does, so "Thinking…" does not wait for the list's 4 s poll, and goes when the turn ends
+ * even without a reply.
+ *
  * The channel list can keep an older row for a Bot whose own session fell off
  * the first page, leaving its last active snapshot in the client store after
  * the turn ended; the server's own detail marks that turn idle (or names the
@@ -132,37 +144,53 @@ export function useBotChatReconcile(
   const latestId = latest?.id
 
   useEffect(() => {
-    if (!botId || !latestId || senderId !== botId) return
+    if (!botId || !latestId || !senderId) return
+    const replied = senderId === botId
+
+    // Someone else's Bot, whose session this viewer may not read: the chat's listing tells of it.
+    if (!replied && !runtimeStateOf(botId)) return
+    // At a turn's start useRelistWhenTurnEnds takes the wait over (one per run), so it is left to it.
+    const maxWaits = replied ? 3 : 1
     let cancelled = false
     let waited: string | undefined
     const attempts = new Map<string, number>()
 
-    const probe = async () => {
+    /** Whether the server named a live turn, followed to its end. */
+    const probe = async (): Promise<boolean> => {
       const detail = await api.agentGetConversation(botId, teamId, {
         tail: 1,
         messages: 'omit',
         runtimeState: 'omit',
       })
 
-      if (cancelled) return
+      if (cancelled) return true
       if (detail.runtimeState) publishRuntimeStates([[botId, detail.runtimeState]])
       const streamId = detail.activeRun?.streamId
       const tries = streamId ? (attempts.get(streamId) ?? 0) : 0
 
-      if (streamId && detail.runtimeState?.state === 'active' && tries < 3) {
+      if (!streamId || detail.runtimeState?.state !== 'active') return false
+      if (tries < maxWaits) {
         attempts.set(streamId, tries + 1)
         waited = streamId
         try {
           await window.api.agentWaitForRunEnd({ sessionId: botId, teamId, streamId })
         } catch {
-          return
+          return true
         }
         waited = undefined
         if (!cancelled) await probe()
       }
+
+      return true
+    }
+    const probeUntilStarted = async () => {
+      for (const ms of START_LOOKS_MS) {
+        await new Promise((resolve) => setTimeout(resolve, ms))
+        if (cancelled || (await probe())) return
+      }
     }
 
-    void probe().catch(() => {})
+    void (replied ? probe() : probeUntilStarted()).catch(() => {})
 
     return () => {
       cancelled = true
