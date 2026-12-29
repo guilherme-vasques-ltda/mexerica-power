@@ -9,7 +9,8 @@ import { usePinnedInputHighlight } from '../../mexerica/home/usePinnedInputHighl
 
 import { BOT_PIN_DRAG_TYPE } from './bot-pin-drag'
 import { bubbled, bubbleSpan, LANE, PIN_FACE, PIN_LABEL, previewPinOrder } from './bot-pin-order'
-import { pinDescription, showsDraft, typingCorner, TypingPreview } from './bot-status-line'
+import { pinDescription, showsDraft, typingCorner } from './bot-pin-status'
+import { TypingPreview } from './bot-status-line'
 import { BotPinFace } from './BotPinFace'
 import { BotPinPreview } from './BotPinPreview'
 import { PinBubble } from './PinBubble'
