@@ -5122,6 +5122,7 @@
   "Ignore whitespace": "শুধু স্পেসের পরিবর্তন লুকান",
   "Image": "ছবি",
   "Image Pull": "ছবি টানুন",
+  "Image album": "ছবির অ্যালবাম",
   "Image canceled": "ছবি বাতিল হয়েছে",
   "Image creation": "ছবি তৈরি",
   "Image creation needs a server with HTTPS, to keep your key private.": "আপনার কী গোপন রাখতে ছবি তৈরির জন্য HTTPS সহ সার্ভার প্রয়োজন।",

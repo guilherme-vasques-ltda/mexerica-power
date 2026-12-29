@@ -7,16 +7,31 @@ import type { AgentConversation } from '../../api/agent-types.ts'
 import type { Message } from '../../components/agent/panel/model.ts'
 
 const text = 'Prepare a graph. '.repeat(40) + 'Only count closed requests.'
-const metadata = { version: 1 as const, source: 'nuphos' as const, sender: { type: 'user' as const, id: 'owner', displayName: 'Owner' }, sentAt: '2026-01-01' }
+const metadata = {
+  version: 1 as const,
+  source: 'nuphos' as const,
+  sender: { type: 'user' as const, id: 'owner', displayName: 'Owner' },
+  sentAt: '2026-01-01',
+}
 const message: Message = {
   id: 'first',
   role: 'user',
-  parts: [{ type: 'text', text }, { type: 'reasoning', text: 'private system detail' }, { type: 'text', text: 'Include the source.' }],
+  parts: [
+    { type: 'text', text },
+    { type: 'reasoning', text: 'private system detail' },
+    { type: 'text', text: 'Include the source.' },
+  ],
   metadata,
 }
 
 test('reads the entire visible request at index zero and never uses the latest request or short preview', () => {
-  const result = initialRequest({ first: 0, messages: [message, { ...message, id: 'later', parts: [{ type: 'text', text: 'Later' }] }] }, 'owner')
+  const result = initialRequest(
+    {
+      first: 0,
+      messages: [message, { ...message, id: 'later', parts: [{ type: 'text', text: 'Later' }] }],
+    },
+    'owner',
+  )
 
   assert.equal(result, text + '\n\nInclude the source.')
   assert.match(result!, /Only count closed requests/)

@@ -15,10 +15,12 @@ export function OutputsSection({
   files,
   teamId,
   sessionId,
+  canPreview,
 }: {
   files: OutputFile[]
   teamId: string
   sessionId: string
+  canPreview: boolean
 }) {
   async function download(file: OutputFile) {
     const { groupId, fileId, fileName } = file
@@ -47,15 +49,21 @@ export function OutputsSection({
           <div className="flex min-w-0 items-center gap-2" key={file.fileId}>
             <span className="min-w-0 flex-1">
               <SummaryRow
-                icon={file.image ? <ImageIcon className="size-3.5" /> : <File className="size-3.5" />}
+                icon={
+                  file.image ? <ImageIcon className="size-3.5" /> : <File className="size-3.5" />
+                }
                 label={name}
                 labelEnd={extension}
                 title={t('Download {name}', { name: file.fileName })}
                 onClick={() => void download(file)}
               />
             </span>
-            {file.image && (
-              <OutputImage {...{ teamId, sessionId }} {...file} onDownload={() => void download(file)} />
+            {canPreview && file.image && (
+              <OutputImage
+                {...{ teamId, sessionId }}
+                {...file}
+                onDownload={() => void download(file)}
+              />
             )}
           </div>
         )

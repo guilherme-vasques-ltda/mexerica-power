@@ -5122,6 +5122,7 @@
   "Ignore whitespace": "ซ่อนเฉพาะการเปลี่ยนแปลงช่องว่าง",
   "Image": "รูปภาพ",
   "Image Pull": "การดึงอิมเมจ",
+  "Image album": "อัลบั้มรูปภาพ",
   "Image canceled": "ยกเลิกรูปภาพแล้ว",
   "Image creation": "การสร้างรูปภาพ",
   "Image creation needs a server with HTTPS, to keep your key private.": "การสร้างรูปภาพต้องใช้เซิร์ฟเวอร์ที่มี HTTPS เพื่อให้คีย์ของคุณเป็นส่วนตัว",

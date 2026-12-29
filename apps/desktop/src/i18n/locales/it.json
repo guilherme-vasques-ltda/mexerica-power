@@ -5122,6 +5122,7 @@
   "Ignore whitespace": "Nascondi solo modifiche di spazi",
   "Image": "Immagine",
   "Image Pull": "Tiratura dell'immagine",
+  "Image album": "Album delle immagini",
   "Image canceled": "Immagine annullata",
   "Image creation": "Creazione di immagini",
   "Image creation needs a server with HTTPS, to keep your key private.": "La creazione di immagini richiede un server con HTTPS, per mantenere privata la tua chiave.",

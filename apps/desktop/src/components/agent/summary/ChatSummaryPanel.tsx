@@ -8,6 +8,7 @@ import { t } from '../../../i18n'
 import { useAgentRuntimeStates } from '../../../lib/agentRuntimeStates'
 import { setChatSummaryOpen, useChatSummaryDocked } from '../../../lib/chatSummaryPanel'
 import { PanelErrorBoundary } from '../../../mexerica/error-recovery/PanelErrorBoundary'
+import { WorkImageAlbum } from '../../../mexerica/work-delivery/WorkImageAlbum'
 import { InitialRequest } from '../../../mexerica/work-delivery/InitialRequest'
 import { isOwnedWork } from '../../../mexerica/work-delivery/initial-request'
 import { useWorkSection } from '../../../mexerica/bot-plan/useWorkSection'
@@ -213,8 +214,15 @@ function SummaryBody({
           {conversation && <ChatSummaryTaskActions conversation={conversation} teamId={teamId} />}
           {!loaded && <Skeleton />}
           {ownWork && (
-            <div className="flex">
-              <InitialRequest key={JSON.stringify([teamId, userId, sessionId])} {...{ teamId, sessionId, userId }} />
+            <div className="flex flex-wrap gap-2">
+              <InitialRequest
+                key={JSON.stringify([teamId, userId, sessionId])}
+                {...{ teamId, sessionId, userId }}
+              />
+              <WorkImageAlbum
+                key={JSON.stringify([teamId, userId, sessionId, 'album'])}
+                {...{ teamId, sessionId, userId, onOpenSession }}
+              />
             </div>
           )}
           <SummaryLayout
@@ -258,7 +266,14 @@ function SummaryBody({
               outputs.length > 0 && {
                 id: 'outputs',
                 title: t('Outputs'),
-                content: <OutputsSection files={outputs} teamId={teamId} sessionId={sessionId} />,
+                content: (
+                  <OutputsSection
+                    files={outputs}
+                    teamId={teamId}
+                    sessionId={sessionId}
+                    canPreview={Boolean(ownWork)}
+                  />
+                ),
               },
             ]}
           />

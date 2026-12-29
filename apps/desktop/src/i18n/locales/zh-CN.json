@@ -5122,6 +5122,7 @@
   "Ignore whitespace": "隐藏仅空白变更",
   "Image": "图片",
   "Image Pull": "镜像拉取",
+  "Image album": "图片相册",
   "Image canceled": "图片已取消",
   "Image creation": "图片创建",
   "Image creation needs a server with HTTPS, to keep your key private.": "图片创建需要支持 HTTPS 的服务器，以保护您的密钥。",

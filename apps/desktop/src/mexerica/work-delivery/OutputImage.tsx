@@ -32,22 +32,33 @@ export function OutputImage({
   const active = useRef(false)
   const [open, setOpen] = useState(false)
   const [url, setUrl] = useState<string | null>(null)
-  const preview = useQuery({
-    queryKey: queryKeys.workImage(teamId, sessionId, groupId, fileId),
-    ...NOW,
-    gcTime: 0,
-    enabled: false,
-    queryFn: async () => {
-      const bytes = await api.fileTransferReadOne({ teamId, sessionId, groupId, fileId, maxBytes: MAX_IMAGE_BYTES })
+  const preview = useQuery(
+    {
+      queryKey: queryKeys.workImage(teamId, sessionId, groupId, fileId),
+      ...NOW,
+      gcTime: 0,
+      enabled: false,
+      queryFn: async () => {
+        const bytes = await api.fileTransferReadOne({
+          teamId,
+          sessionId,
+          groupId,
+          fileId,
+          maxBytes: MAX_IMAGE_BYTES,
+        })
 
-      return bytes ? new Blob([bytes], { type: contentType ?? '' }) : null
+        return bytes ? new Blob([bytes], { type: contentType ?? '' }) : null
+      },
     },
-  }, queryClient)
+    queryClient,
+  )
 
   useLayoutEffect(() => {
     active.current = true
 
-    return () => { active.current = false }
+    return () => {
+      active.current = false
+    }
   }, [])
 
   useEffect(() => {
@@ -95,7 +106,10 @@ export function OutputImage({
 
   return (
     <>
-      <Button ref={trigger} size="xs" variant="ghost"
+      <Button
+        ref={trigger}
+        size="xs"
+        variant="ghost"
         aria-label={t('View image {name}', { name: fileName })}
         disabled={preview.isFetching}
         onClick={() => void show()}
@@ -106,7 +120,9 @@ export function OutputImage({
         <ImageLightbox
           images={[{ url, fileName }]}
           index={open ? 0 : null}
-          onIndexChange={(index) => { if (index === null) close() }}
+          onIndexChange={(index) => {
+            if (index === null) close()
+          }}
           onDownload={onDownload}
         />
       )}

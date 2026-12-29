@@ -23,19 +23,28 @@ export function InitialRequest({
 }) {
   const [open, setOpen] = useState(false)
   const title = t('Initial request')
-  const request = useQuery({
-    queryKey: queryKeys.initialWorkRequest(teamId, userId, sessionId),
-    enabled: open,
-    ...NOW,
-    gcTime: 0,
-    queryFn: async () => {
-      const row = await api.agentGetConversation(sessionId, teamId, { messages: 'omit', runtimeState: 'omit' })
+  const request = useQuery(
+    {
+      queryKey: queryKeys.initialWorkRequest(teamId, userId, sessionId),
+      enabled: open,
+      ...NOW,
+      gcTime: 0,
+      queryFn: async () => {
+        const row = await api.agentGetConversation(sessionId, teamId, {
+          messages: 'omit',
+          runtimeState: 'omit',
+        })
 
-      if (row.sessionId !== sessionId || !isOwnedWork(row, teamId, userId)) return null
+        if (row.sessionId !== sessionId || !isOwnedWork(row, teamId, userId)) return null
 
-      return initialRequest(await readHistoryPage(teamId, sessionId, { before: 1, limit: 1 }), userId)
+        return initialRequest(
+          await readHistoryPage(teamId, sessionId, { before: 1, limit: 1 }),
+          userId,
+        )
+      },
     },
-  }, queryClient)
+    queryClient,
+  )
 
   return (
     <>

@@ -5122,6 +5122,7 @@
   "Ignore whitespace": "केवल स्पेस बदलाव छिपाएँ",
   "Image": "छवि",
   "Image Pull": "छवि खींचो",
+  "Image album": "चित्र ऐल्बम",
   "Image canceled": "छवि रद्द की गई",
   "Image creation": "छवि निर्माण",
   "Image creation needs a server with HTTPS, to keep your key private.": "आपकी कुंजी निजी रखने के लिए छवि निर्माण को HTTPS वाला सर्वर चाहिए।",

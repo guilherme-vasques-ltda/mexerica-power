@@ -5122,6 +5122,7 @@
   "Ignore whitespace": "Sembunyikan perubahan spasi saja",
   "Image": "Gambar",
   "Image Pull": "Pull image",
+  "Image album": "Album gambar",
   "Image canceled": "Gambar dibatalkan",
   "Image creation": "Pembuatan gambar",
   "Image creation needs a server with HTTPS, to keep your key private.": "Pembuatan gambar memerlukan server dengan HTTPS agar kunci Anda tetap pribadi.",

@@ -5122,6 +5122,7 @@
   "Ignore whitespace": "空白だけの変更を隠す",
   "Image": "画像",
   "Image Pull": "イメージプル",
+  "Image album": "画像アルバム",
   "Image canceled": "画像をキャンセルしました",
   "Image creation": "画像作成",
   "Image creation needs a server with HTTPS, to keep your key private.": "キーを安全に保つため、画像作成には HTTPS 対応のサーバーが必要です。",

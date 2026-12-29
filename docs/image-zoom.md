@@ -51,3 +51,5 @@ pattern and fixtures/long-image.svg rasterized to 1440x10000.
 No Desktop, abra o resumo de um Trabalho e clique em **Ver** ao lado de uma imagem de **Entregas**. Ela abre no mesmo visualizador da conversa. Escape volta ao resumo. Para baixar, clique no nome do arquivo. O resumo avisa se a imagem estiver indisponível ou expirada.
 
 Use **Ver pedido inicial** para conferir as palavras do primeiro pedido de um Trabalho seu, mesmo quando a conversa é longa. O resumo mostra o texto quando consegue confirmar o começo e a autoria. **Onde você parou** continua mostrando o último pedido.
+
+Em um Trabalho seu, **Álbum de imagens** reúne as imagens que os Agentes entregaram no Trabalho e nas subtarefas diretas. **Novo** marca entregas recentes ainda não vistas neste computador. O álbum registra somente as páginas que você abriu. Use **Carregar mais** para ver entregas anteriores e **Abrir conversa** para ir à origem de um grupo. Arquivos vencidos e imagens que o Agente só consultou ficam fora do álbum. Essa função precisa do álbum de imagens de Trabalho ativo no servidor.

@@ -15,20 +15,34 @@ for (const [key, value] of Object.entries(browser))
 const reads: unknown[] = []
 let startAvailable = false
 const text = 'Draw a graph. '.repeat(45) + 'Keep the full line at the very end.'
-mock.module('../../api', () => ({ api: {
-  agentGetConversation: async (sessionId: string, teamId: string) =>
-    ({ sessionId, teamId, isOwner: true, owner: { id: 'owner' }, firstMessage: 'Wrong preview' }),
-  agentGetConversationMessages: async (sessionId: string, page: unknown, teamId: string) => {
-    reads.push([sessionId, page, teamId])
+mock.module('../../api', () => ({
+  api: {
+    agentGetConversation: async (sessionId: string, teamId: string) => ({
+      sessionId,
+      teamId,
+      isOwner: true,
+      owner: { id: 'owner' },
+      firstMessage: 'Wrong preview',
+    }),
+    agentGetConversationMessages: async (sessionId: string, page: unknown, teamId: string) => {
+      reads.push([sessionId, page, teamId])
 
-    return { firstIndex: 0, messages: startAvailable ? [{
-      id: 'first',
-      role: 'user',
-      metadata: { version: 1, source: 'nuphos', sender: { id: 'owner', type: 'user' } },
-      parts: [{ type: 'text', text }],
-    }] : [] }
+      return {
+        firstIndex: 0,
+        messages: startAvailable
+          ? [
+              {
+                id: 'first',
+                role: 'user',
+                metadata: { version: 1, source: 'nuphos', sender: { id: 'owner', type: 'user' } },
+                parts: [{ type: 'text', text }],
+              },
+            ]
+          : [],
+      }
+    },
   },
-} }))
+}))
 
 const { InitialRequest } = await import('./InitialRequest')
 const { createRoot } = await import('react-dom/client')
@@ -44,21 +58,27 @@ test('opens the absolute beginning on demand, retries missing history and closes
   }
 
   try {
-    await act(async () => root.render(<InitialRequest sessionId="work" teamId="team" userId="owner" />))
+    await act(async () =>
+      root.render(<InitialRequest sessionId="work" teamId="team" userId="owner" />),
+    )
     assert.deepEqual(reads, [])
     const trigger = host.querySelector('button')!
     trigger.focus()
     await act(async () => trigger.click())
     await settle('Initial request unavailable')
     startAvailable = true
-    const retry = [...document.querySelectorAll('button')].find((button) => button.textContent === 'Try again')!
+    const retry = [...document.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Try again',
+    )!
     await act(async () => retry.click())
     await settle('Keep the full line at the very end.')
     assert.equal(reads.length, 2)
     assert.deepEqual(reads[0], ['work', { before: 1, limit: 1 }, 'team'])
     assert.doesNotMatch(document.body.textContent ?? '', /Wrong preview/)
     await act(async () => {
-      document.activeElement?.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      document.activeElement?.dispatchEvent(
+        new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      )
     })
     assert.equal(document.activeElement, trigger)
   } finally {

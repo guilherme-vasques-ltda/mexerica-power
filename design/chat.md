@@ -101,3 +101,5 @@ Na visualização ampliada, um vídeo que começou sem imagem mantém os control
 **Ver pedido inicial** abre o texto visível do primeiro pedido em um diálogo. Só aparece em Trabalhos próprios no Desktop. O pedido é lido sob demanda do início da conversa, mesmo que a janela do histórico mostre apenas o final. Quando o aplicativo não consegue confirmar o começo e a autoria, ele informa que o pedido está indisponível.
 
 Em **Entregas**, **Ver** abre uma imagem no visualizador já usado pela conversa. O clique no nome continua sendo **Baixar**. Escape volta ao mesmo ponto do resumo e o foco retorna a **Ver**. Se uma imagem venceu, o aviso mantém o resumo aberto.
+
+**Álbum de imagens** reúne as entregas confirmadas do Trabalho e das subtarefas diretas. As imagens aparecem por conversa de origem, com **Novo** para o que chegou desde a visita anterior. **Carregar mais** busca a próxima página. **Abrir conversa** leva à origem daquele grupo, e **Ver** abre a imagem em tamanho maior.
