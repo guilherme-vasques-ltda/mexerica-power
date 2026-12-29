@@ -6,10 +6,10 @@
 // so this module carries no authorization logic of its own — the routes' gate
 // is the gate.
 import { waitPastSessionCutoffs } from '@/lib/internal-token/revocation'
-import { selectedConversationMcpServers } from '@/lib/mcp/session-servers'
 import { logEvent } from '@/lib/observability'
 import { packageBlock } from '@/mexerica/bot-packages/context'
 import { botPacksForTurn } from '@/mexerica/bot-packs/context'
+import { selectedConversationMcpServers } from '@/mexerica/mcp-discovery/selected-servers'
 import { nextPromptRuntimeEnv } from '@/mexerica/next-prompt/store'
 
 import { listSelectedCredentials } from './credential-listing'
@@ -256,6 +256,9 @@ export async function previewSessionAccess(
           teamId,
           agentRuntime: options?.agentRuntime,
           turnKey: options?.turnKey,
+          ...(options?.humanTurn && userId === conversationOwnerUserId
+            ? { recoveryActor: userId }
+            : {}),
           proxy: {
             baseUrl: `${mount}/mcp-servers`,
             authorization: `Bearer ${token}`,

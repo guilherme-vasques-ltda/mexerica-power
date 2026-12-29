@@ -92,3 +92,7 @@ O selo de origem na visualização em lista do Catálogo usa 11 px. Na lista de 
 ## Telas (seção 6)
 
 - Conectar um serviço da equipe pela chave no Android (`mexerica/ConnectorFormPage.kt`, ex.: Better Stack, AWS) é página empurrada sobre os Conectores, nunca janela de baixo. A barra tem voltar e "Conectar". Em cima, a logo num ladrilho neutro, o nome e uma frase do que o serviço deixa os Agentes fazerem; logo abaixo, "Como conseguir a chave", que abre a página do próprio serviço. Cada campo tem o nome em cima e, quando ajuda, uma frase embaixo (nome da conta, endereço). Serviço em que cada chave é opcional diz, antes das chaves, de qual ele precisa. Uma linha diz que as chaves ficam no servidor, e "Conectar" fica preso embaixo.
+
+### Retorno de uma conexão na Conversa
+
+Uma Conversa do Antigravity pode informar que as ações de uma conexão personalizada voltaram. O aviso pertence à Conversa que ficou sem a lista. Ele chega em uma nova rodada com as ações restauradas. A pessoa pode verificar o desfecho de uma ação anterior antes de pedir que ela seja executada de novo.

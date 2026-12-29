@@ -118,3 +118,9 @@ Parallel side chat between you and one Agent (**New incognito conversation**, al
 - **Billing (`Settings → Billing`):** tool credits (today only managed meeting bots use them; voice, AI and search do not), free credits, and monthly Box plans via Stripe (Admin manages plans/cards).
 - **Server administration:** visible only to server operators when the server administrator turns it on (8 tabs, requires passkey).
 - **People in the private management panel (off unless the server operator enables it):** authorized operators can find accounts by name or email and see their teams, device types, sign-in history, and which apps signaled in the last five minutes. An open session alone does not mean someone is online. A block stops new sign-ins and actions but cannot guarantee that work already started through GitHub or Linear in another person's Agent will stop. Blocking, unblocking, and starting an account deletion require a passkey for each action. Deleting cuts off access and starts removal; the panel says what is still waiting and does not claim complete removal before it is confirmed.
+
+## When a custom connection is available again
+
+In an Antigravity conversation, if a selected custom MCP connection briefly fails to list its actions, the other available connections still work. On a later turn in the same conversation, the Agent can mention when it sees that connection's actions available again. Continuing a conversation uses the permissions already granted. If an earlier action has an unknown outcome, check what happened before asking for it again.
+
+This works on a later turn while the server still remembers the brief outage. A server administrator can switch the notices off.
