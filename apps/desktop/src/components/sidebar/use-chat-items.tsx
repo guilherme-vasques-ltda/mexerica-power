@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
 import { isBotRow, useAgentAvatarPicks } from '../../lib/agentAvatarChoices'
 import { waitingKey } from '../../lib/agentInputRequests'
@@ -7,6 +7,12 @@ import { useAgentRuntimeStates } from '../../lib/agentRuntimeStates'
 import { useAgentActivityTimes, useAgentUnreadSessions } from '../../lib/agentUnreadSessions'
 import { runtimeTurnActive, runtimeBackgroundRunning } from '../../lib/runtimeExecution'
 import { useClockPresentation } from '../../mexerica/clock-format/preference'
+import {
+  composerDraftKey,
+  composerDraftRevision,
+  composerTextDraftKeys,
+  subscribeComposerDrafts,
+} from '../agent/panel/composerDrafts'
 import { botOfChannel } from '../channels/botChannel'
 
 import { botChatRow } from './bot-status'
@@ -31,6 +37,7 @@ type SessionCacheInput = {
   waiting: string
   clock: ReturnType<typeof useClockPresentation>
   active: boolean
+  hasDraft: boolean
   runtimeState: RuntimeExecution | undefined
   unread: boolean
   lastActiveAt: string | undefined
@@ -62,6 +69,7 @@ function sameEntry(prev: SessionCacheEntry, next: SessionCacheInput): boolean {
     prev.waiting !== next.waiting ||
     prev.clock !== next.clock ||
     prev.active !== next.active ||
+    prev.hasDraft !== next.hasDraft ||
     prev.runtimeState !== next.runtimeState ||
     prev.unread !== next.unread ||
     prev.lastActiveAt !== next.lastActiveAt ||
@@ -95,12 +103,14 @@ function sameEntry(prev: SessionCacheEntry, next: SessionCacheInput): boolean {
 export function useChatItems({
   agentSessions,
   teamId,
+  userId,
   chatShown,
   agentSessionId,
   lifecycleEnabled = false,
 }: {
   agentSessions: AgentConversation[]
   teamId: string
+  userId?: string
   chatShown: boolean
   agentSessionId: string | null
   lifecycleEnabled?: boolean
@@ -110,6 +120,17 @@ export function useChatItems({
   const activityTimes = useAgentActivityTimes()
   const avatarPicks = useAgentAvatarPicks()
   const clock = useClockPresentation()
+  const draftRevision = useSyncExternalStore(
+    subscribeComposerDrafts,
+    composerDraftRevision,
+    composerDraftRevision,
+  )
+  const draftKeys = useMemo(
+    () => composerTextDraftKeys(userId, teamId),
+    // A local write or a storage event changes the inputs to the index.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [userId, teamId, draftRevision],
+  )
   const openId = chatShown ? (agentSessionId ?? undefined) : undefined
   const previousUnread = useRef(unreadSessions)
   const previousWorking = useRef<ReadonlySet<string>>(new Set())
@@ -169,6 +190,10 @@ export function useChatItems({
   for (const conversation of agentSessions) {
     const unread = unreadSessions.has(conversation.sessionId)
     const active = chatShown && agentSessionId === conversation.sessionId
+    const hasDraft =
+      !active &&
+      Boolean(conversation.title?.trim()) &&
+      draftKeys.has(composerDraftKey(teamId, conversation.sessionId))
     const runtimeState = runtimeStates.get(conversation.sessionId)
     const lastActiveAt = activityTimes.get(conversation.sessionId) ?? conversation.lastActiveAt
     const picked = avatarPicks.get(conversation.sessionId)
@@ -200,6 +225,7 @@ export function useChatItems({
       waiting,
       clock,
       active,
+      hasDraft,
       runtimeState,
       unread,
       lastActiveAt,
@@ -223,6 +249,7 @@ export function useChatItems({
       conversation: { ...conversation, lastActiveAt },
       teamId,
       active,
+      hasDraft,
       runtimeState,
       unread,
       picked,

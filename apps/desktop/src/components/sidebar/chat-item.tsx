@@ -38,6 +38,7 @@ export function chatSidebarItem({
   conversation,
   teamId,
   active,
+  hasDraft = false,
   runtimeState,
   unread,
   picked,
@@ -46,6 +47,7 @@ export function chatSidebarItem({
   conversation: AgentConversation
   teamId: string
   active: boolean
+  hasDraft?: boolean
   runtimeState: RuntimeExecution | undefined
   unread: boolean
   /** A face picked in this app since the list loaded (null: taken away), which wins. */
@@ -85,6 +87,7 @@ export function chatSidebarItem({
     provider: conversation.agentRuntime,
     enabled: true,
     active,
+    ...(hasDraft && !waiting && { hasDraft: true }),
     ...(conversation.kind === 'channel'
       ? {
           channel: true,

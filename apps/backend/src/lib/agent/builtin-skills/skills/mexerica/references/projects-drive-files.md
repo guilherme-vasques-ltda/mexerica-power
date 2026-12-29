@@ -125,6 +125,10 @@ Separate from raw file storage — a structured Markdown library for **personal*
 - **Limits:** title 1–160 chars, folder path max 256 chars, content max **250,000 chars**, comment max 2,000 chars, up to **50 sharing grants** per document, up to **20 automatic snapshots** and **1,000 history entries**.
 - **Storage destinations:** own bucket, payer's computer, operator-managed bucket, or server disk (controlled by server flags).
 
+## Spreadsheet attachments (Desktop)
+
+Open an XLSX attachment from its card to select cells in the full preview. Drag over the cells, or use Shift with the arrow keys, then choose **Copy cells** or press Ctrl+C (Cmd+C on a Mac). The selection includes empty cells and rows outside the visible area. Pasting preserves the rectangle, with formula-like text kept inactive. Choose a smaller range if the app asks you to select fewer cells. Changing worksheets clears the selection.
+
 ## Files and Storage (Agent Storage)
 Available under **Settings → Files and storage** and in the Agent sidebar (**Files**) when the server administrator turns it on.
 

@@ -207,7 +207,16 @@ export const SidebarSectionRow = memo(function SidebarSectionRow({
         preview={twoLine ? (item.previewNode ?? item.preview) : undefined}
         time={twoLine ? item.time : undefined}
         animateLabel={chatRow}
-        note={item.note}
+        note={
+          item.hasDraft && dot !== 'waiting' ? (
+            <>
+              {item.note}
+              <span className="ms-1 text-[11px] text-tertiary">{t('Draft')}</span>
+            </>
+          ) : (
+            item.note
+          )
+        }
         trailing={trailing}
         edge={foldToggle}
         hoverActions={hoverActions}
