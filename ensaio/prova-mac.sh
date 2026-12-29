@@ -1,21 +1,22 @@
 #!/usr/bin/env bash
 # Prova descartável: o app publicado, assinado de verdade, se atualiza num Mac do GitHub.
 set -euo pipefail
-source ensaio/prova-mac.env
+source ensaio/prova.env
 P="$PWD/prova"; mkdir -p "$P/site" "$P/publicada" "$P/registros"
 [[ "$DE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$PARA" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-baixar() { gh release download "desktop-v$1" --repo "$GITHUB_REPOSITORY" --dir "$2" --pattern "Mexerica-$1-arm64.zip" --pattern SHA256SUMS.txt --clobber
-  (cd "$2" && grep -F " Mexerica-$1-arm64.zip" SHA256SUMS.txt | grep -v blockmap | tr -d '\r' | shasum -a 256 -c); }
-baixar "$DE" "$P/publicada"
+baixar() { gh release download "desktop-v$1" --repo "$GITHUB_REPOSITORY" --dir "$2" --pattern "Mexerica-$1-$3" --pattern SHA256SUMS.txt --clobber
+  (cd "$2" && for f in Mexerica-*; do grep -F " $f" SHA256SUMS.txt | tr -d '\r' | awk -v f="$f" '$2==f || $2=="*"f'; done | shasum -a 256 -c); }
+baixar "$DE" "$P/publicada" arm64.zip
 if [ -n "$RUN" ]; then
   [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq '[.path, .event, .head_repository.full_name, .head_branch] | join(" ")')" = ".github/workflows/mexerica-envio-desktop.yml workflow_dispatch $GITHUB_REPOSITORY main" ]
   gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --pattern "desktop-release-$PARA-$RUN*" --dir "$P/baixado"
-  find "$P/baixado" -type f \( -name "Mexerica-$PARA-arm64.zip*" -o -name latest-mac.yml \) -exec cp {} "$P/site/" \;
+  find "$P/baixado" -type f \( -name "Mexerica-$PARA-*.zip*" -o -name "Mexerica-$PARA-*.dmg" -o -name latest-mac.yml -o -name SHA256SUMS.txt \) -exec mv {} "$P/site/" \;
+  (cd "$P/site" && for f in Mexerica-* latest-mac.yml; do awk -v f="$f" '$2==f' SHA256SUMS.txt; done | shasum -a 256 -c)
 else
-  baixar "$PARA" "$P/site"; cp ensaio/latest-mac.yml "$P/site/"
+  baixar "$PARA" "$P/site" "*.zip*"; baixar "$PARA" "$P/site" "*.dmg"; cp ensaio/latest-mac.yml "$P/site/"
 fi
 grep -qx "version: $PARA" "$P/site/latest-mac.yml"
-printf '%s\n' "$ASSINATURA" > "$P/site/latest-mac.yml.sig"
+printf '%s\n' "$ASSINATURA_MAC" > "$P/site/latest-mac.yml.sig"
 shasum -a 256 "$P"/site/*
 APP="$HOME/Applications/Mexerica.app"; DADOS="$HOME/Library/Application Support/Mexerica"; EXE="$APP/Contents/MacOS/Mexerica"
 versao() { plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist" 2>/dev/null || true; }
@@ -25,6 +26,9 @@ mkdir -p "$HOME/Applications" "$DADOS"
 ditto -x -k "$P/publicada/Mexerica-$DE-arm64.zip" "$HOME/Applications"
 [ "$(versao)" = "$DE" ] || falhou "instalou $(versao)"
 codesign --verify --deep --strict "$APP" && spctl --assess --type execute -v "$APP"
+# Os ZIPs e DMGs que vão subir: assinatura, notarização e o app de dentro, com a conferência do envio.
+APPLE_TEAM_ID=$(codesign -dvv "$APP" 2>&1 | sed -n 's/^TeamIdentifier=//p'); export APPLE_TEAM_ID; echo "::add-mask::$APPLE_TEAM_ID"
+(cd apps/desktop && node --input-type=module -e "const m = await import('./scripts/mexerica/publicar-downloads.mjs'); m.checkMacSignature(m.desktopPlan(process.argv[1]))" "$P/site")
 echo "de $DE" > "$DADOS/marcador-prova.txt"
 printf '[req]\ndistinguished_name=d\nx509_extensions=e\nprompt=no\n[d]\nCN=download.mexerica.app\n[e]\nsubjectAltName=DNS:download.mexerica.app\nbasicConstraints=critical,CA:true\nextendedKeyUsage=serverAuth\n' > "$P/c.cnf"
 /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 2 -keyout "$P/key.pem" -out "$P/cert.pem" -config "$P/c.cnf" 2>/dev/null
