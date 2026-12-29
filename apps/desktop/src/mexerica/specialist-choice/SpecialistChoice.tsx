@@ -42,6 +42,7 @@ function OwnedChoice({
   const entry = page && specialistChoice(page, scope, ignored)
 
   if (tower.isError || !entry) return null
+
   return (
     <Review
       key={JSON.stringify([
@@ -199,7 +200,7 @@ function Review({
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                   disabled={pending}
-                  className="resize-y rounded-lg border border-line-control bg-surface-sunken p-2"
+                  className="resize-y rounded-lg border border-line-control bg-surface-sunken p-2 focus:ring-1 focus:ring-line-focus"
                 />
                 <span className="text-xs text-secondary">
                   {t('Only this text is added to your draft. You decide when to send it.')}

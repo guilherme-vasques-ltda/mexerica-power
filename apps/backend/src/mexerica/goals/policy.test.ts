@@ -38,6 +38,7 @@ test('the authorized list is counted by due instant and civil day, with no missi
     ],
   }
   const now = new Date('2026-12-29T02:00:00Z')
+
   expect(overdueCount(data, 'ship', now, 'America/Sao_Paulo')).toBe(1)
   expect(overdueCount(data, 'ship', now, 'UTC')).toBe(2)
   expect(overdueCount(data, 'removed', now, 'UTC')).toBeNull()

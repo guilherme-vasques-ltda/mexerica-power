@@ -56,12 +56,9 @@ export type StoredOutcome = {
   at: Date
 }
 
-export type StoredHeldReport = {
+export type StoredHeldReport = Pick<StoredOutcome, 'summary' | 'reportId' | 'at'> & {
   status: BergaStepStatus
   kind?: BergaOutcomeKind
-  summary: string
-  reportId: string
-  at: Date
 }
 
 export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' | 'dependsOn'>> &

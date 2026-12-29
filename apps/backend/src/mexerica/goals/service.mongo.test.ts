@@ -63,6 +63,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('measurable goals', () => {
       now,
     )
     const id = goal._id.toHexString()
+
     await expect(findGoal({ ...scope, userId: new ObjectId().toHexString() }, id)).rejects.toThrow(
       'Goal not found',
     )
@@ -74,6 +75,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('measurable goals', () => {
     goal = await checkGoal(goal, at(2), 6)
     expect(goalView(goal).remaining).toBe(1)
     const paused = await changeGoal(goal, goal.revision, { status: 'paused' }, at(3))
+
     expect((await checkGoal(paused, at(4), 0)).lastGood?.value).toBe(6)
     await expect(changeGoal(goal, goal.revision, { target: 0 }, at(4))).rejects.toThrow(
       'This goal changed',
@@ -98,6 +100,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('measurable goals', () => {
   test('the owner’s list is measured, and a deleted list pauses without destroying its confirmed count', async () => {
     const secret = config.auth.jwtSecret
     const on = config.mexericaPersonalTasks.enabled
+
     Object.assign(config.auth, { jwtSecret: 'non-production-test-key' })
     Object.assign(config.mexericaPersonalTasks, { enabled: true })
     const listId = 'shipments'
@@ -110,6 +113,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('measurable goals', () => {
       due: { date: '2026-12-28' },
       completedAt: null,
     }))
+
     try {
       await tasks().insertOne({
         _id: tasksKey,
@@ -134,6 +138,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('measurable goals', () => {
         },
         now,
       )
+
       expect(goal.lastGood?.value).toBe(8)
       await tasks().updateOne({ _id: tasksKey }, { $set: { items: items.slice(0, 6) } })
       await sweepGoals(at(60))

@@ -12,6 +12,7 @@ export const goalKey = (teamId: string, userId: string) =>
 async function readGoals(teamId: string): Promise<GoalList | null> {
   try {
     const value = (await askHome(teamId, { kind: 'goals' })) as GoalList | null
+
     if (!value || !Array.isArray(value.goals) || !Array.isArray(value.sources))
       throw new HomeError('Unexpected goals response', 0)
 

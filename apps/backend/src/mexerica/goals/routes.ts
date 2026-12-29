@@ -27,6 +27,7 @@ const timeZone = z
   .refine((value) => {
     try {
       new Intl.DateTimeFormat('en', { timeZone: value })
+
       return true
     } catch {
       return false
@@ -75,6 +76,7 @@ export function createGoalRoutes() {
     userId: c.get('userId'),
     teamId: c.get('teamId'),
   })
+
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store')
     if (
@@ -98,6 +100,7 @@ export function createGoalRoutes() {
     return c.json({ goals: rows.map(goalView), sources })
   })
   const small = bodyLimit({ maxSize: 4096 })
+
   app.post('/', small, launch, async (c) =>
     c.json(goalView(await createGoal(owner(c), c.req.valid('json'), new Date())), 201),
   )
@@ -112,6 +115,7 @@ export function createGoalRoutes() {
 
       return c.json({ removed: true })
     }
+
     return c.json(
       goalView(
         payload.action === 'check'

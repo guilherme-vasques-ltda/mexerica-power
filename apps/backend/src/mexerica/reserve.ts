@@ -136,6 +136,7 @@ export async function resumeReservedFire(
   const claim = randomUUID()
   const now = clock()
   const identity = { _id, 'reserveWait.slot': held.slot, 'reserveWait.revision': held.revision }
+
   if (held.slot.getTime() !== slot || held.until > now) return
 
   const acquired = await agentTriggers().updateOne(
@@ -171,6 +172,7 @@ export async function resumeReservedFire(
     enabled: true,
     ...triggerConfigRevisionFilter(held.revision),
   }
+
   if (
     !trigger.enabled ||
     held.revision !== (trigger.configRevision ?? 0) ||
@@ -187,8 +189,10 @@ export async function resumeReservedFire(
   }
 
   let run: Promise<unknown> | undefined
+
   try {
     const current = await read(trigger, _id.toHexString(), reserve.percent, now)
+
     if (current && (current.account !== held.account || current.runtime !== held.runtime)) {
       await finish('cancelled')
 

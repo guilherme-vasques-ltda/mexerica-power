@@ -13,6 +13,7 @@ const browser: Record<string, unknown> = {
   navigator: dom.navigator,
   IS_REACT_ACT_ENVIRONMENT: true,
 }
+
 for (const key of Object.getOwnPropertyNames(dom))
   if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
 for (const [key, value] of Object.entries(browser))
@@ -90,6 +91,7 @@ test('Tower opens or prepares a request only for a freshly confirmed divergence'
     const button = Array.from(node.querySelectorAll('button')).find(
       (element) => element.textContent === label,
     )
+
     assert.ok(button, label)
     await act(async () => button.click())
     await settle()

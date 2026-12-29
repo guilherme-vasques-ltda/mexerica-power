@@ -26,6 +26,7 @@ import { CalendarEmpty, CalendarLoadNotice } from './CalendarEmpty'
 import { CalendarPeriod } from './CalendarPeriodView'
 import { CalendarUpcoming } from './CalendarUpcoming'
 import {
+  hiddenOutsideUpcoming,
   readHiddenSources,
   readPanelHidden,
   writeHiddenSources,
@@ -129,13 +130,7 @@ export function AutomationCalendarView({
         mode={mode}
         showAll={() => {
           changeHidden(new Set())
-          changeLayers(
-            upcoming
-              ? new Set(
-                  [...hiddenLayers].filter((layer) => layer !== 'automations' && layer !== 'loops'),
-                )
-              : new Set(),
-          )
+          changeLayers(upcoming ? hiddenOutsideUpcoming(hiddenLayers) : new Set())
         }}
       />
     ) : undefined

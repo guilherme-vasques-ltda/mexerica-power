@@ -1,10 +1,5 @@
-import type { LibraryEdit } from './library.ts'
-
-export type { WorkflowList } from './library.ts'
-
-// Project workflows (MEP-1389) as the server sends them: a sequence of stages a Bot runs in the
-// project's conversation, with human approvals, gates and notices. Unknown fields are ignored.
 import type { ConfirmationReceipt, ConfirmationWait } from './confirmation.ts'
+import type { LibraryEdit } from './library.ts'
 import type {
   RecoverAnswer,
   WorkflowFailure,
@@ -13,6 +8,7 @@ import type {
 } from './recovery.ts'
 import type { WorkflowReceipt, WorkflowVerdict } from './results.ts'
 
+export type { WorkflowList } from './library.ts'
 export * from './confirmation.ts'
 export * from './recovery.ts'
 export * from './results.ts'

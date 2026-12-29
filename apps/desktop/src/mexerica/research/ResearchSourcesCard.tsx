@@ -3,6 +3,7 @@ import { ChevronRight, Globe } from 'lucide-react'
 import { INLINE_LINK } from '../../components/ui/inline-link'
 import { locale, t } from '../../i18n'
 
+import { useNow } from '../bot-bridge/stateText'
 import { sourceOutdated } from './sources'
 
 import type { ResearchSources } from './sources'
@@ -15,11 +16,13 @@ const day = (date: string) =>
 /** Where a Bot's research came from: one line in the chat that opens to the links. */
 export function ResearchSourcesCard({
   found,
-  now = Date.now(),
+  now: asOf,
 }: {
   found: ResearchSources
   now?: number
 }) {
+  const clock = useNow()
+  const now = asOf ?? clock
   const stale = found.sources.some((source) => sourceOutdated(source, now))
 
   return (

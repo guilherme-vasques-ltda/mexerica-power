@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
+import { useNow } from '../bot-bridge/stateText'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { validGoalNumber } from './goal-number'
@@ -33,14 +34,15 @@ export function GoalForm({
   const [direction, setDirection] = useState<GoalDraft['direction']>('at_most')
   const [cadenceMinutes, setCadence] = useState<60 | 1440>(1440)
   const [deadline, setDeadline] = useState('')
+  const now = useNow()
   const instant = new Date(deadline)
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const valid =
     title.trim() &&
     sessionId &&
     validGoalNumber(target) &&
-    instant.getTime() > Date.now() + 60_000 &&
-    instant.getTime() <= Date.now() + 30 * 86_400_000
+    instant.getTime() > now + 60_000 &&
+    instant.getTime() <= now + 30 * 86_400_000
   const field = `${fieldClass} block h-9 w-full px-3`
 
   return (

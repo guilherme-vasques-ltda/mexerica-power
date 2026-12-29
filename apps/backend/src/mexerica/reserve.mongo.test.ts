@@ -107,6 +107,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI || !url)('flexible scheduled reads
 
       return accepted
     }
+
     await Promise.all([
       resumeReservedFire(hold, slot.getTime(), deliver, balance, () => until),
       resumeReservedFire(hold, slot.getTime(), deliver, balance, () => until),

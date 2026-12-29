@@ -66,6 +66,7 @@ export function workflowsRequest(
   }
   if (unchecked.kind === 'setWorkflowEnabled') {
     const { expectedRevision } = unchecked
+
     if (
       expectedRevision !== undefined &&
       (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1)

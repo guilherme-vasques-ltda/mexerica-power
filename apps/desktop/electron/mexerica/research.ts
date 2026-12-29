@@ -1,8 +1,8 @@
 import { readOffer, voiceRequest } from './voice-request.ts'
 
-import type { ResearchOp } from '../../src/mexerica/research/window-api.ts'
+import type { ResearchOp } from '../../shared/mexerica/research.ts'
 
-export type { ResearchOp } from '../../src/mexerica/research/window-api.ts'
+export type { ResearchOp } from '../../shared/mexerica/research.ts'
 
 const ROOT = '/mexerica-research'
 const keyPath = (service: string) => `${ROOT}/keys/${encodeURIComponent(service)}`

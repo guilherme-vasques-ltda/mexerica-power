@@ -335,10 +335,11 @@ export async function updateTrigger(
     if (trigger.reserveWait) {
       $unset.reserveWait = true
       delete updated.reserveWait
-      $set.reserveOutcome = updated.reserveOutcome = {
+      updated.reserveOutcome = {
         status: 'cancelled',
         slot: trigger.reserveWait.slot,
       }
+      $set.reserveOutcome = updated.reserveOutcome
     }
     // A missed-run marker belongs to the schedule it was raised for.
     if (cronChanged || timeZoneChanged || enabledChanged) $unset.missedRunAt = true

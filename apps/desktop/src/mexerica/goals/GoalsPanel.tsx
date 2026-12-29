@@ -48,10 +48,12 @@ export function GoalsPanel({
     queryClient,
   )
   const result = read.data
+
   if (result === null) return null
   const visible =
     read.data?.goals.filter((row) => {
       if (sessionId && row.sessionId !== sessionId) return false
+
       return (
         !attentionOnly ||
         (row.status !== 'closed' &&
@@ -61,6 +63,7 @@ export function GoalsPanel({
             (row.status === 'expired' && (!row.deadlineVerified || row.remaining !== 0))))
       )
     }) ?? []
+
   if (attentionOnly && visible.length === 0) return null
   const tasksHref = pageLocationForNavigation(
     emptyNavigation({ kind: 'team', teamId }, 'team.personalTasks'),

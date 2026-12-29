@@ -34,6 +34,7 @@ export type GoalOperation =
 export function goalRequest(base: string, request: GoalOperation) {
   if (request.kind === 'goals') return { method: 'GET' as const, path: `${base}/goals` }
   const path = `${base}/goals`
+
   if (request.kind === 'createGoal') {
     if (!request.goal || JSON.stringify(request.goal).length > 2048) throw new Error('Invalid goal')
 

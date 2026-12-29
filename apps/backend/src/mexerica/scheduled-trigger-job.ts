@@ -27,8 +27,8 @@ export async function processScheduledTrigger(job: Job, queue: Queue) {
 
   if (!trigger.personalReads)
     void prepareBoxForFire(queue, trigger).catch((error: unknown) => {
-    logError('agent.trigger.box_prewake_failed', error, { trigger_id: triggerId })
-  })
+      logError('agent.trigger.box_prewake_failed', error, { trigger_id: triggerId })
+    })
   if (trigger.precheck && !trigger.personalReads) {
     await dispatchCronWithPrecheck(trigger, (deliveryKey) =>
       fireTrigger(trigger, undefined, { ...fire, fireId: deliveryKey }),

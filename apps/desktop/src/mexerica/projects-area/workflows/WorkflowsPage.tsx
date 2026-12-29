@@ -138,6 +138,7 @@ function WorkflowsBody({
   onCreate: () => void
 }) {
   const [search, setSearch] = useState('')
+
   if (denied)
     return (
       <p role="alert" className="text-[13px] text-secondary">

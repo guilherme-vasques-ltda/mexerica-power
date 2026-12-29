@@ -108,6 +108,7 @@ export type NewGoal = Pick<
 
 export async function createGoal(owner: GoalOwner, data: NewGoal, now: Date) {
   const ms = data.deadlineAt.getTime() - now.getTime()
+
   if (ms < MIN_CHECK_GAP || ms > GOAL_DAYS * DAY_MS)
     throw new AppError(400, 'goal_deadline', 'Choose a deadline within the next 30 days')
   if (!(await ownRoom(owner, data.sessionId))) throw missing()
@@ -125,8 +126,10 @@ export async function createGoal(owner: GoalOwner, data: NewGoal, now: Date) {
     history: [],
     lastGood: null,
   }
+
   if (data.source.kind === 'overdue') {
     const value = await readAutomatic(draft, now)
+
     if (value === null)
       throw new AppError(
         400,
@@ -134,6 +137,7 @@ export async function createGoal(owner: GoalOwner, data: NewGoal, now: Date) {
         'This list cannot be read. Choose an available source.',
       )
     const first = { value, at: now, target: draft.target, direction: draft.direction }
+
     draft.lastGood = first
     draft.history.push(first)
   }
@@ -145,6 +149,7 @@ export async function createGoal(owner: GoalOwner, data: NewGoal, now: Date) {
 export async function findGoal(owner: GoalOwner, id: string) {
   if (!ObjectId.isValid(id)) throw missing()
   const goal = await goals().findOne({ ...ownerOf(owner), _id: new ObjectId(id) })
+
   if (!goal) throw missing()
 
   return goal
@@ -170,6 +175,7 @@ async function observe(goal: Goal, reading: GoalReading, expired: boolean) {
     },
     { returnDocument: 'after' },
   )
+
   return update ?? findGoal(goal, goal._id.toHexString())
 }
 
@@ -178,6 +184,7 @@ export async function checkGoal(goal: Goal, now: Date, manual?: number) {
   if (goal.status !== 'active') return goal
   const expired = now >= goal.deadlineAt
   const last = goal.history.at(-1)
+
   if (!expired && last && now.getTime() - last.at.getTime() < MIN_CHECK_GAP) return goal
   if (!(await goalAccess(goal)) || !(await ownRoom(goal, goal.sessionId))) {
     return observe(
@@ -230,6 +237,7 @@ export async function changeGoal(
     },
     { returnDocument: 'after' },
   )
+
   if (!result) throw new AppError(409, 'conflict', 'This goal changed. Reload and try again.')
 
   return result
@@ -244,6 +252,7 @@ export async function sweepGoals(now: Date) {
     .sort({ nextCheckAt: 1 })
     .limit(30)
     .toArray()
+
   for (const goal of due) await checkGoal(goal, now)
   await goals().updateMany(
     { status: 'paused', deadlineAt: { $lte: now } },
