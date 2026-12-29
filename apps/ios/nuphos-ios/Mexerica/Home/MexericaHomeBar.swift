@@ -20,19 +20,19 @@ struct MexericaHomeBar: View {
         var target: MexericaBarTab?
     }
 
-    private static let height: CGFloat = 50
+    private static let height: CGFloat = 44
     /// What a page leaves free at its bottom so its last row clears the bar.
-    static let room: CGFloat = height + 8
+    static let room: CGFloat = height + 10
 
     var body: some View {
         let order = bar.visible
         let selected = order.first { $0.page == page } ?? .areas
         let inboxTab: MexericaBarTab? = order.contains(.inbox) ? .inbox : (page == .berga ? nil : .berga)
         let width: CGFloat = switch order.count {
-        case 2: 208
-        case 3: 280
-        case 4: 400
-        default: 560
+        case 2: 172
+        case 3: 248
+        case 4: 324
+        default: 460
         }
         Group {
             if embedded && order.count > 4 {
@@ -141,13 +141,13 @@ struct MexericaHomeBar: View {
 
     private func button(_ tab: MexericaBarTab, showLabel: Bool, selected: Bool, badge: Int) -> some View {
         Button { open(tab) } label: {
-            VStack(spacing: 3) {
+            VStack(spacing: 2) {
                 tab.barSymbol()
-                    .frame(height: 20)
+                    .frame(height: 17)
                     .overlay(alignment: .topTrailing) {
                         if selected, badge == 0, tab != .berga, tab != .you {
                             Image(systemName: "leaf.fill")
-                                .font(.system(size: 7)).foregroundStyle(Theme.success)
+                                .font(.system(size: 6)).foregroundStyle(Theme.success)
                                 .offset(x: 4, y: -4)
                                 .accessibilityHidden(true)
                         }
@@ -158,12 +158,12 @@ struct MexericaHomeBar: View {
                                 .padding(.horizontal, 4)
                                 .frame(minWidth: 17, minHeight: 17)
                                 .background(Theme.attention, in: Capsule())
-                                .offset(x: tab == .berga ? 14 : 11, y: -5)
+                                .offset(x: tab == .berga ? 12 : 10, y: -4)
                         }
                     }
                 if showLabel {
                     (tab == .inbox ? Text("home.bar.inbox") : tab.title)
-                        .modifier(MexericaType(11, relativeTo: .caption2, weight: selected ? 800 : 700))
+                        .modifier(MexericaType(10, relativeTo: .caption2, weight: selected ? 800 : 700))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                 }
@@ -172,7 +172,7 @@ struct MexericaHomeBar: View {
             .padding(.horizontal, 2)
             .frame(maxWidth: .infinity, minHeight: Self.height)
             .background {
-                if selected { Capsule().fill(Theme.hairline).padding(.vertical, 3) }
+                if selected { Capsule().fill(Theme.hairline).padding(.vertical, 4).padding(.horizontal, 3) }
             }
             .contentShape(Rectangle())
         }

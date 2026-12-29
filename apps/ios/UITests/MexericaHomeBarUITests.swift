@@ -69,6 +69,18 @@ final class MexericaHomeBarUITests: XCTestCase {
         XCTAssertEqual(order(), ["berga", "bots", "areas", "you"])
     }
 
+    func testTheBarKeepsItsTouchAreaAndStaysClearOfBergasField() {
+        launch()
+        tap("berga")
+        let field = app.buttons["berga.home.chat"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        for id in order() {
+            XCTAssertGreaterThanOrEqual(tab(id).frame.height, 44, id)
+            XCTAssertGreaterThanOrEqual(tab(id).frame.width, 44, id)
+        }
+        XCTAssertGreaterThanOrEqual(tab("berga").frame.minY - field.frame.maxY, 20)
+    }
+
     func testNoBergaAndMalformedPreferenceLeaveTheBaseTabs() {
         launch(fixture: "channel-responses", order: "bots,bots,areas")
         XCTAssertEqual(order(), ["bots", "areas", "you"])
