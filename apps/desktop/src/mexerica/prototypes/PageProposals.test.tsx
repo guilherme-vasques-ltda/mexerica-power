@@ -6,6 +6,7 @@ import { act } from 'react'
 
 const dom = new Window()
 const browser: Record<string, unknown> = { window: dom, navigator: dom.navigator }
+
 browser.IS_REACT_ACT_ENVIRONMENT = true
 for (const key of Object.getOwnPropertyNames(dom))
   if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
@@ -15,6 +16,7 @@ for (const [key, value] of Object.entries(browser))
 const opened: string[] = []
 const failed: string[] = []
 let destination: string | null = null
+
 mock.module('../../app/workspace/openInApp', () => ({
   openInApp: (href: string) => opened.push(href),
 }))
@@ -48,6 +50,7 @@ const { PageProposals } = await import('./PageProposals')
 
 test('keeps B selected while viewing A and retries the same private draft once after C arrives', async () => {
   const host = document.createElement('div')
+
   document.body.append(host)
   const root = createRoot(host)
   const bodies = ['<b>A</b>', '<b>B</b>', '<b>C</b>'].map((value) =>
@@ -110,6 +113,7 @@ test('keeps B selected while viewing A and retries the same private draft once a
     assert.equal(document.querySelector('iframe')?.title, 'Option A')
     assert.match(document.body.textContent ?? '', /Selected: Option B/)
     const note = document.querySelector('textarea')!
+
     await act(async () => {
       Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')!.set!.call(
         note,

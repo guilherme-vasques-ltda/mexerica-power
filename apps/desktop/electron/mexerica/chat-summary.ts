@@ -31,6 +31,7 @@ export const chatSummaryChannels = {
     before?: string,
   ) => {
     const params = new URLSearchParams({ teamId })
+
     if (before) params.set('before', before)
     try {
       return await callJson<WorkImagePage>(

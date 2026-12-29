@@ -79,6 +79,7 @@ export function OutputImage({
       }
       const next = URL.createObjectURL(data)
       const image = new Image()
+
       image.src = next
 
       try {

@@ -6,6 +6,7 @@ import { act } from 'react'
 
 const dom = new Window()
 const browser: Record<string, unknown> = { window: dom, navigator: dom.navigator }
+
 browser.IS_REACT_ACT_ENVIRONMENT = true
 for (const key of Object.getOwnPropertyNames(dom))
   if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
@@ -15,6 +16,7 @@ for (const [key, value] of Object.entries(browser))
 const reads: unknown[] = []
 let startAvailable = false
 const text = 'Draw a graph. '.repeat(45) + 'Keep the full line at the very end.'
+
 mock.module('../../api', () => ({
   api: {
     agentGetConversation: async (sessionId: string, teamId: string) => ({
@@ -49,6 +51,7 @@ const { createRoot } = await import('react-dom/client')
 
 test('opens the absolute beginning on demand, retries missing history and closes with Escape', async () => {
   const host = document.createElement('div')
+
   document.body.append(host)
   const root = createRoot(host)
   const settle = async (expected: string) => {
@@ -63,6 +66,7 @@ test('opens the absolute beginning on demand, retries missing history and closes
     )
     assert.deepEqual(reads, [])
     const trigger = host.querySelector('button')!
+
     trigger.focus()
     await act(async () => trigger.click())
     await settle('Initial request unavailable')
@@ -70,6 +74,7 @@ test('opens the absolute beginning on demand, retries missing history and closes
     const retry = [...document.querySelectorAll('button')].find(
       (button) => button.textContent === 'Try again',
     )!
+
     await act(async () => retry.click())
     await settle('Keep the full line at the very end.')
     assert.equal(reads.length, 2)
