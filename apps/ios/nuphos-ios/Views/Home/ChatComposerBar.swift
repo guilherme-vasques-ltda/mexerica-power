@@ -974,7 +974,7 @@ private struct DictationMeter: View {
 /// A small pill control for the composer's top row.
 struct ComposerChip: View {
     var systemImage: String? = nil
-    /// An asset-catalog mark (`Logos/`) instead of a symbol.
+    /// A service whose mark shows instead of a symbol.
     var logo: String? = nil
     let title: String
     var isActive = false
@@ -1001,9 +1001,8 @@ struct ComposerChip: View {
     }
 }
 
-/// A brand mark from the asset catalog, sized like an inline symbol.
-/// Monochrome marks are template images and take the foreground colour.
-/// An asset-catalog mark; without one it holds the same space empty, never a guess.
+/// Our mark for the service `name` stands for, sized like an inline symbol; never the company's own logo.
+/// Without a name it holds the same space empty, never a guess.
 struct BrandLogo: View {
     let name: String?
     var size: CGFloat = 16
@@ -1011,7 +1010,7 @@ struct BrandLogo: View {
     var body: some View {
         Group {
             if let name {
-                Image(name).resizable().scaledToFit()
+                ServiceMark(name, size: size)
             } else {
                 Color.clear
             }

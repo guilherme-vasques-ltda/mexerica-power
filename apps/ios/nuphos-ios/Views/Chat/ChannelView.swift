@@ -944,7 +944,7 @@ struct ChatIcon: View {
     }
 
     @ViewBuilder
-    private func face(_ face: ChatFace, size: CGFloat, showBadge: Bool = true) -> some View {
+    private func face(_ face: ChatFace, size: CGFloat, showBadge: Bool = false) -> some View {
         if let agent = face.agent {
             AgentAvatar(
                 agentId: face.id,

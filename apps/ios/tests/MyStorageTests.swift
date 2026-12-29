@@ -299,7 +299,7 @@ struct MyStorageTests {
         do { _ = try await api.upload(local, name: "recibo.pdf", folder: "recebidos", contentType: nil); check(false, "a refused PUT fails") } catch {
             check((error as? BotStorageAPI.Failed)?.code == "storage_ticket_expired" && BotStorageAPI.message(error) == "O link expirou.", "a refused PUT keeps its words")
         }
-        // The cards: each service has its logo, a line of who it is good for, three steps, examples and its guide.
+        // The cards: each service has a line of who it is good for, three steps, examples and its guide.
         let catalog = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: "Shared/Localizable.xcstrings")))) as? [String: Any]
         let strings = catalog?["strings"] as? [String: Any] ?? [:]
         func translated(_ key: String) -> Bool {
@@ -326,13 +326,6 @@ struct MyStorageTests {
             check(service.needsAddress ? service.fits(address: service.placeExample.replacingOccurrences(of: "…", with: "0123456789abcdef0123456789abcdef."))
                                        : MyStorageForm.validRegion(service.placeExample), "\(service)'s example looks like its address or region")
             check(!service.keyIdExample.isEmpty, "\(service) has an access key example")
-            let folder = URL(fileURLWithPath: "nuphos-ios/Assets.xcassets/\(service.asset).imageset")
-            let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-            check(files.contains("Contents.json") && files.contains { $0.hasPrefix(service.asset + ".") }, "\(service) has its logo")
-            for svg in files where svg.hasSuffix(".svg") {
-                let text = (try? String(contentsOf: folder.appendingPathComponent(svg), encoding: .utf8)) ?? ""
-                check(!text.contains("currentColor") && !text.contains("1em"), "\(svg) draws the same in light and dark at a fixed size")
-            }
         }
         check(MyStorageForm.validBucket(StorageService.bucketExample), "the bucket example is a valid name")
         check(StorageService.example("team-files") == "Example: team-files", "the example reads as one")

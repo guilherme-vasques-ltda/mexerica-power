@@ -17,11 +17,11 @@ enum BotShareSuggestions {
 
     /// Only for the sign-in the share extension would post with: a post that lands after a
     /// sign-out or an account switch, which revoke it before `forgetAll`, suggests nothing.
-    static func donate(botId: String, name: String, provider: String?, token: String) {
+    static func donate(botId: String, name: String, token: String) {
         guard (try? SharedShareSession.read())?.token == token else { return }
         #if canImport(UIKit)
         let image = BotAvatars.notificationPNG(
-            avatar: BotFaces.shared.face(for: botId), provider: provider, background: BotFaces.shared.background(for: botId))
+            avatar: BotFaces.shared.face(for: botId), background: BotFaces.shared.background(for: botId))
         #else
         let image: Data? = nil
         #endif

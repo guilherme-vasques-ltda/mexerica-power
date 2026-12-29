@@ -56,9 +56,8 @@ enum BotAvatarTests {
         #expect(BotAvatars.notificationIdentity([:]) == nil)
         #expect(BotAvatars.notificationIdentity(["sessionId": "old-session", "teamId": "team"]) == nil)
         #expect(BotAvatars.notificationIdentity(["sessionId": "task", "agentIdentity": ["isBot": false]]) == nil)
-        #expect(BotAvatars.notificationIdentity(["agentIdentity": ["isBot": false, "provider": "future-provider"]]) == nil)
-        let task = BotAvatars.notificationIdentity(["agentIdentity": ["isBot": false, "avatar": "berga", "provider": "codex"]])!
-        #expect(task.avatar == nil && task.provider == "codex" && task.background == nil)
+        // A Task keeps the app icon, never its AI's logo.
+        #expect(BotAvatars.notificationIdentity(["agentIdentity": ["isBot": false, "avatar": "berga", "provider": "codex"]]) == nil)
         let tinted = BotAvatars.notificationIdentity(["agentIdentity": ["isBot": true, "avatar": "berga", "background": "mint"]])!
         #expect(tinted.background == "mint" && BotAvatars.backgroundHex("mint") == 0xD3EEDF)
         // No Bot is see-through: unset, None and a tint this build doesn't know all paint white.
@@ -66,11 +65,11 @@ enum BotAvatarTests {
         #expect(BotAvatars.notificationIdentity(["agentIdentity": ["isBot": true, "avatar": "future-face"]]) == nil)
         for provider in ["codex", "grok", "future-provider"] {
             let identity = BotAvatars.notificationIdentity(["agentIdentity": ["isBot": true, "avatar": "berga", "provider": provider]])!
-            #expect(identity.avatar == "berga" && identity.provider == provider)
+            #expect(identity.avatar == "berga")
             #expect(BotAvatars.runtimeLogo(provider) == (provider == "future-provider" ? nil : provider == "codex" ? "logo-openai" : "logo-grok"))
         }
         let legacyBot = BotAvatars.notificationIdentity(["agentIdentity": ["isBot": true, "avatar": "berga"]])!
-        #expect(legacyBot.provider == nil && BotAvatars.runtimeLogo(legacyBot.provider) == nil)
+        #expect(legacyBot.avatar == "berga")
         for raw in [nil, "", "future-provider"] as [String?] {
             #expect(RuntimeInstance.Provider.logo(raw) == nil)
         }
@@ -99,7 +98,7 @@ enum BotAvatarTests {
         // A server without the Mexeriquinhas pushes only an old face: it shows one Mexeriquinha per old face.
         let previousServer = BotAvatars.notificationIdentity(["sessionId": "chat", "agentIdentity": ["isBot": true, "avatar": "07-ada", "background": "mint", "provider": "codex"]])!
         #expect(previousServer.avatar == BotAvatars.legacyMexeriquinha("07-ada") && previousServer.avatar == MexeriquinhaCatalog.defaults[6])
-        #expect(previousServer.background == "mint" && previousServer.provider == "codex")
+        #expect(previousServer.background == "mint")
         #expect(BotAvatars.legacyFaces.allSatisfy { BotAvatars.asset(named: BotAvatars.legacyMexeriquinha($0)!) != nil })
         #expect(BotAvatars.notificationIdentity(["agentIdentity": ["isBot": true, "avatar": "99-custom"]]) == nil)
         // A server with the Mexeriquinhas sends the face beside the upstream name older apps read.

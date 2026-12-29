@@ -218,13 +218,11 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
   nuphos-ios/Models/Connector.swift nuphos-ios/Mexerica/MexericaChatConnect.swift nuphos-ios/Mexerica/MexericaCatalog.swift \
   nuphos-ios/Mexerica/MexericaCatalogGrid.swift nuphos-ios/Mexerica/OfficialMcp/MexericaOfficialMcp.swift tests/support/LinuxLocalized.swift tests/MexericaCatalogGridTests.swift -o "$test_dir/mexerica-catalog-grid-tests"
 "$test_dir/mexerica-catalog-grid-tests" nuphos-ios/Mexerica/MexericaCatalogGrid.swift Shared/Localizable.xcstrings
-# Every catalog connection row shows its card's logo: by slug, one query per service, the native logo first.
-swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift nuphos-ios/Views/OnboardingLanguage.swift \
-  nuphos-ios/Models/Connector.swift nuphos-ios/Mexerica/MexericaChatConnect.swift nuphos-ios/Mexerica/MexericaCatalog.swift \
-  nuphos-ios/Mexerica/MexericaCatalogGrid.swift nuphos-ios/Mexerica/OfficialMcp/MexericaOfficialMcp.swift nuphos-ios/Mexerica/MexericaCatalogLogos.swift \
-  tests/support/LinuxLocalized.swift \
-  tests/MexericaCatalogLogosTests.swift -o "$test_dir/mexerica-catalog-logos-tests"
-"$test_dir/mexerica-catalog-logos-tests"
+# Our mark for every AI and service, and no other company's logo in the app.
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Models/Connector.swift nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/ConnectAiCards.swift \
+  nuphos-ios/Mexerica/OfficialMcp/MexericaOfficialMcp.swift nuphos-ios/Mexerica/ServiceMark/ServiceMarks.swift BotAvatars/BotAvatars.swift BotAvatars/MexeriquinhaCatalog.swift \
+  tests/support/LinuxLocalized.swift tests/ServiceMarksTests.swift -o "$test_dir/service-marks-tests"
+"$test_dir/service-marks-tests"
 # The official MCP sign-ins: the six cards, the server's list, the broad permission, the return and disconnecting (MEP-1032).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/OfficialMcp/MexericaOfficialMcp.swift \
   nuphos-ios/Mexerica/OfficialMcp/MexericaOfficialMcpModel.swift tests/support/LinuxLocalized.swift tests/MexericaOfficialMcpTests.swift -o "$test_dir/mexerica-official-mcp-tests"

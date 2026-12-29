@@ -1078,8 +1078,7 @@ extension ToolbarContent {
 }
 
 #if DEBUG
-/// `-preview-logos`: every brand mark from the asset catalog, to eyeball
-/// that Xcode rendered each SVG.
+/// `-preview-logos`: the mark of every service, to look at them together.
 private struct LogoPreviewGrid: View {
     private var names: [String] {
         CredentialCatalog.providers.map(\.logo) + ["logo-claude", "logo-openai", "logo-grok", "logo-antigravity", "logo-opencode", "logo-deepseek"]

@@ -1115,7 +1115,7 @@ private struct InstaBoxInfo: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
-                Image("InstaBoxMark").resizable().renderingMode(.template).scaledToFit()
+                Image(ServiceMarks.Kind.computer.asset).resizable().renderingMode(.template).scaledToFit()
                     .frame(width: 18, height: 18)
                     .foregroundStyle(.white)
                     .frame(width: 36, height: 36)

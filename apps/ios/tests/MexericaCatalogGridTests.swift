@@ -27,7 +27,7 @@ private final class OlderServer: Catalog.Server {
 
 private func entry(_ slug: String, _ name: String? = nil, auth: String = "composio_managed") -> Catalog.Entry {
     Catalog.Entry(slug: slug, name: name ?? slug.prefix(1).uppercased() + slug.dropFirst(), description: "An English description from the catalog.",
-                  authState: auth, logoURL: URL(string: "https://logos.example/\(slug).svg"))
+                  authState: auth)
 }
 
 private func account(_ id: String, _ toolkit: String, status: String = "active") -> Catalog.Row {
@@ -125,13 +125,6 @@ enum MexericaCatalogGridTests {
         let github = cards.first { $0.slug == "github" }!
         check(github.name == "GitHub" && github.place == .native(.sourceControl), "GitHub keeps its native name and category")
         check(cards.first { $0.slug == "zoom" }!.accounts.count == 1, "Zoom's account is on its card")
-
-        // The catalog's https logo; anything else is no logo, and the initial is the fallback.
-        check(Grid.cards(services: [entry("zoom")], rows: [account("a", "zoom")], query: "").first?.logoURL?.absoluteString
-              == "https://logos.example/zoom.svg", "a card keeps the catalog's https logo")
-        let parsed = Catalog.parsePage(JSONValue.parse(#"{"items":[{"slug":"zoom","name":"Zoom","description":"x","authState":"composio_managed","logoUrl":"http://insecure.example/z.png"},{"slug":"miro","name":"Miro","description":"x","authState":"composio_managed","logoUrl":"https://user:pw@logos.example/m.png"},{"slug":"canva","name":"Canva","description":"x","authState":"composio_managed","logoUrl":"https://logos.example/c.png"}]}"#))
-        check(parsed.items.map(\.logoURL?.absoluteString) == [nil, nil, "https://logos.example/c.png"], "only a plain https logo is kept")
-        check(Grid.initialHue("Zoom") == Grid.initialHue("Zoom") && (0..<1).contains(Grid.initialHue("Zoom")), "a steady hue per name")
 
         // The text is ours or the category's, never the catalog's.
         check(Grid.line("hubspot", .sales) == "Contacts, deals and marketing.", "our words for HubSpot")
