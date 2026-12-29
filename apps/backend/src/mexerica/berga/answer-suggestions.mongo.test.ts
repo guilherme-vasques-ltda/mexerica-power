@@ -76,10 +76,12 @@ const palette: InputRequest = {
   status: 'open',
 }
 
+type Card = { sessionId: string; requestId: string; team: string }
+
 async function ask(
   request: Partial<InputRequest> = {},
   conversation: Partial<AgentConversation> = {},
-) {
+): Promise<Card> {
   const sessionId = crypto.randomUUID()
   const requestId = crypto.randomUUID()
 
@@ -99,8 +101,6 @@ async function ask(
 
   return { sessionId, requestId, team: conversation.teamId ?? teamId }
 }
-
-type Card = Awaited<ReturnType<typeof ask>>
 
 const call = (card: Card, action: string, body?: unknown, token = anaToken, version = '') =>
   app.request(
@@ -553,9 +553,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Berga suggests an answer already
     const confirm = () =>
       call(card, 'answer', { ...answer, text: 'dezembro e janeiro', editedSuggestion: true })
 
-    expect((await Promise.all([confirm(), confirm()])).map((r) => r.status).sort()).toEqual([
-      200, 409,
-    ])
+    expect(
+      (await Promise.all([confirm(), confirm()])).map((r) => r.status).toSorted((a, b) => a - b),
+    ).toEqual([200, 409])
     expect(told).toHaveLength(1)
     expect(told[0]?.text).toContain('dezembro e janeiro')
     expect(told[0]?.text).not.toContain(original)

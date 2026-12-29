@@ -39,8 +39,11 @@ const grammar = [
   }
 })
 
-const riskyContext =
-  /\b(?:send|ship|submit|email|pay|buy|approve|publish|delete|transfer|spend|password|secret|wire|override|envi\w*|pag\w*|compr[aeo]\w*|aprov\w*|aprob\w*|public\w*|exclu\w*|borr\w*|gast\w*|transfer\w*|senha\w*|contraseñ\w*|segred\w*|secret\w*)\b/iu
+const riskyContext = [
+  /\b(?:send|ship|submit|email|pay|buy|approve|publish|delete|transfer|spend|password|secret|wire|override)\b/iu,
+  /\b(?:envi|pag|compr[aeo]|aprov|aprob|public|exclu|borr|gast|transfer)\w*\b/iu,
+  /\b(?:senha|contraseñ|segred|secret)\w*\b/iu,
+]
 
 /**
  * Small, closed grammar for a single comparison. The capture is the person's
@@ -48,10 +51,9 @@ const riskyContext =
  * another operation cannot be ignored while recovering the months.
  */
 export function recoverPeriod(citation: string, request: InputRequest): DecisionAnswer | undefined {
-  if (
-    validateAutoDraft(citation, request.body) ||
-    riskyContext.test(request.body?.normalize('NFKC') ?? '')
-  )
+  const context = request.body?.normalize('NFKC') ?? ''
+
+  if (validateAutoDraft(citation, request.body) || riskyContext.some((risk) => risk.test(context)))
     return
   const question = request.question.trim()
   const options = request.options ?? []
@@ -80,7 +82,7 @@ export function recoverPeriod(citation: string, request: InputRequest): Decision
       const choices = options.filter((option) => months.includes(option.toLowerCase()))
 
       if (choices.length === 2 && choices[0]?.toLowerCase() !== choices[1]?.toLowerCase())
-        return { choices: choices.sort() }
+        return { choices: choices.toSorted((a, b) => Number(a > b) - Number(a < b)) }
     } else {
       const choices = options.filter((option) => option.toLowerCase() === text.toLowerCase())
 
