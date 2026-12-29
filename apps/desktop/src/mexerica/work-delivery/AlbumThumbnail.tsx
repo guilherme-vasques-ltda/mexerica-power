@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Image as ImageIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback } from 'react'
 
 import { api } from '../../api'
 import { queryClient } from '../../lib/query/client'
@@ -33,33 +33,36 @@ export function AlbumThumbnail({ image, teamId }: { image: WorkImage; teamId: st
     },
     queryClient,
   )
-  const [src, setSrc] = useState<string | null>(null)
-  const [broken, setBroken] = useState(false)
+  const showImage = useCallback(
+    (node: HTMLImageElement | null) => {
+      if (!node || !data) return
+      const url = URL.createObjectURL(data)
 
-  useEffect(() => {
-    if (!data) return
-    const url = URL.createObjectURL(data)
-    setSrc(url)
+      node.hidden = false
+      node.src = url
 
-    return () => URL.revokeObjectURL(url)
-  }, [data])
+      return () => URL.revokeObjectURL(url)
+    },
+    [data],
+  )
 
   return (
     <div
       ref={ref}
       aria-hidden
-      className="flex aspect-video items-center justify-center overflow-hidden rounded-md bg-surface-sunken"
+      className="relative flex aspect-video items-center justify-center overflow-hidden rounded-md bg-surface-sunken"
     >
-      {src && data && !broken ? (
+      <ImageIcon className="absolute size-5 text-secondary" />
+      {data && (
         <img
-          src={src}
+          ref={showImage}
           alt=""
           loading="lazy"
-          className="h-full w-full object-contain"
-          onError={() => setBroken(true)}
+          className="relative h-full w-full object-contain bg-surface-sunken"
+          onError={(event) => {
+            event.currentTarget.hidden = true
+          }}
         />
-      ) : (
-        <ImageIcon className="size-5 text-secondary" />
       )}
     </div>
   )
