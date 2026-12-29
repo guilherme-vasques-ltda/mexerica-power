@@ -103,7 +103,7 @@ export const settingsHistoryScenarios: Scenario[] = [
         await search.fill('not a fixture model')
         await page.getByText('No matching models', { exact: true }).waitFor()
         await search.fill('fixture-large')
-        await page.getByRole('option', { name: 'fixture-large', exact: true }).waitFor()
+        await page.getByRole('option', { name: /^fixture-large(?: |$)/ }).waitFor()
         await search.press('ArrowDown')
         await search.press('Enter')
         await modelPicker(page).getByRole('radio').last().click()
