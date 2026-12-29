@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { config } from '@/config'
 import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { SECRET_NAME } from '@/lib/agent/tools-skilled/decision-secrets'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
@@ -9,6 +10,8 @@ import { getTeamMembership } from '@/lib/identity'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import { overviewQueues } from './agent-queues'
+import { SPACE_TOOL } from '../specialists/berga-tool'
+
 import { alwaysLoaded } from './always-loaded'
 import { directorTools } from './director-tools'
 import { MEXERICA_DOCS_TOOL } from './docs-tool'
@@ -223,6 +226,13 @@ export function leaderTools() {
       stop,
       ({ scope }, { requestId }) => berga().stopBerga(scope, requestId, { model: true }),
     ),
+    ...(config.mexericaSpecialists.maintenance
+      ? [
+          tool(SPACE_TOOL.name, SPACE_TOOL.description, SPACE_TOOL.input, (ctx, args) =>
+            SPACE_TOOL.read(ctx, args),
+          ),
+        ]
+      : []),
     ...directorTools(tool),
     ...loopActionTools(tool),
   ]

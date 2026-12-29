@@ -111,6 +111,7 @@ import type { ProjectResponse } from './projects/contract'
 import type { QueueCapabilities } from './queue/contract'
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type { OIncognitoPreview, Provisioned, ReservedArchived } from './reserved-bots/client'
+import type { Maintenance, MaintenanceRun } from '../../shared/mexerica/specialists'
 import type { SealedWindowApi } from './sealed-window-api'
 import type { SessionRecentsWindowApi } from './search/session-recents-window-api'
 import type { TaskOperation, TaskResult, TaskScope } from './shared-tasks/contract'
@@ -522,6 +523,16 @@ type MexericaBridge = AiBridge & {
   mexericaReservedArchived(teamId: string): Promise<ReservedArchived[]>
   mexericaOincognitoPreview(teamId: string, locale: string): Promise<OIncognitoPreview>
   mexericaOincognitoCreate(teamId: string, locale: string): Promise<Provisioned>
+  /** False on an older server: nothing about the Maintenance Bot shows. */
+  mexericaMaintenanceOffer(): Promise<boolean>
+  mexericaMaintenance(teamId: string): Promise<Maintenance>
+  mexericaMaintenanceSet(teamId: string, on: boolean): Promise<boolean>
+  /** One step of measuring one of the person's own Macs; `scan` goes on with it. Nothing is removed. */
+  mexericaMaintenanceAnalyze(
+    teamId: string,
+    deviceId: string,
+    scan?: number,
+  ): Promise<MaintenanceRun>
   mexericaPlanStatusRules(teamId: string, botId: string): Promise<StatusRule[]>
   mexericaRevokePlanStatus(teamId: string, botId: string, id: string): Promise<boolean>
   mexericaReadFoundFile(teamId: string, file: FoundFile): Promise<Uint8Array<ArrayBuffer> | null>
