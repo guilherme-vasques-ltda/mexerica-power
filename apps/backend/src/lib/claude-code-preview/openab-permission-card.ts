@@ -11,11 +11,14 @@ import type { KnownTool } from './unattended-permission'
 // Capabilities and connectors outside this list keep their own card policies.
 const CHAT_CLOSABLE_TOOLS = new Set([
   'bash',
+  'powershell',
   'terminal',
   'execute',
   'read',
   'write',
   'edit',
+  'multiedit',
+  'notebookedit',
   'glob',
   'grep',
   'local_exec',
