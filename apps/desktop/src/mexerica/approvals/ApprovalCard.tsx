@@ -26,7 +26,7 @@ type ApprovalCardProps = Omit<PocketCardProps, 'title' | 'why' | 'note'> & {
   /** It says something, but not all of it reached this screen. */
   partial?: boolean
   /** Asks for the request in plain words, where the server offers it (MEP-1830). */
-  onExplain?: () => Promise<ApprovalExplanation>
+  explain?: { id: string; ask: () => Promise<ApprovalExplanation> }
   automation?: { teamId: string; offer: AutomationOffer }
   /** How the answer went, beside the choice. */
   status?: ReactNode
@@ -54,7 +54,7 @@ export const ApprovalCard = forwardRef<HTMLDivElement, ApprovalCardProps>(functi
     reason,
     known = true,
     partial,
-    onExplain,
+    explain,
     automation,
     status,
     disabled,
@@ -94,7 +94,8 @@ export const ApprovalCard = forwardRef<HTMLDivElement, ApprovalCardProps>(functi
     >
       <div className="[&>:empty+*]:mt-0">
         <div className="flex flex-col gap-2 empty:hidden">{children}</div>
-        {known && !answered && onExplain && <ApprovalExplain onAsk={onExplain} />}
+        {/* What was explained belongs to that request alone, never to the next one of the same step. */}
+        {known && !answered && explain && <ApprovalExplain key={explain.id} onAsk={explain.ask} />}
         {!known && !answered && <UnknownApproval {...{ partial, disabled, onAskAgain, onDeny }} />}
         {known && !answered && (
           <PocketActions>
