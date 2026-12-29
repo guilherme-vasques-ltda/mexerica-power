@@ -80,6 +80,7 @@ export async function confirmStepAdjustment(scope: BergaScope, id: string, expec
   const doc = await privateRequest(scope, id)
   const step = doc.steps[expected.index]
   const target = step?.sessionId === expected.sessionId && (await adjustmentTarget(doc, step))
+
   if (target && step) {
     // Reports or a membership change can land while the conversation and queue are checked.
     const latest = await privateRequest(scope, id)
