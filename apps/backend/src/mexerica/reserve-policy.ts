@@ -80,7 +80,7 @@ export function runtimeReserve(source: BotRuntime | null | undefined, percent: n
 
   if (!account || (local.accountKey && local.accountKey !== account)) return
 
-  return { account, runtime: instance.id, reset: resetFor(quota, percent, now) }
+  return { account, runtime: instance.id, reset: resetFor(quota, percent, now) } as const
 }
 
 export function canResume(

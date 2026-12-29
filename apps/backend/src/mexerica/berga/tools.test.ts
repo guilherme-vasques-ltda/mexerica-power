@@ -280,7 +280,7 @@ test('no deadline delegation from a nonhuman or nested turn, even with a valid o
       projectDeadline,
     })),
   }
-  const module = leaderTools().find((t) => t.definitions.some((d) => d.name === 'berga_delegate'))!
+  const module = leaderTools().find((t) => 'berga_delegate' in t.handlers(actor))!
 
   try {
     for (const caller of [
