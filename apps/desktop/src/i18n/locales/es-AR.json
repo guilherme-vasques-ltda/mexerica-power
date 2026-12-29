@@ -11422,6 +11422,7 @@
   "This address is already connected another way. Remove that account first.": "Esta dirección ya está conectada de otra forma. Primero quitá esa cuenta.",
   "This address was added with a header, so Bots cannot use it. Remove the header from the server.": "Esta dirección se agregó con un encabezado, así que los Agentes no pueden usarla. Sacá el encabezado del servidor.",
   "This app has no role assignments on the subscription. Grant it a role in the Azure portal (Access control → Add role assignment).": "Esta aplicación no tiene asignaciones de roles en la suscripción. Asígnale un rol en Azure Portal (Control de acceso → Agregar asignación de roles).",
+  "This app uses its own server, so it does not look for updates. Download new versions from the Mexerica site.": "Esta app usa un servidor propio, así que no busca actualizaciones. Descargá las nuevas versiones en el sitio de Mexerica.",
   "This approval was already answered or has expired.": "Esta aprobación ya fue respondida o expiró.",
   "This attachment can only be opened in Outlook.": "Este archivo adjunto solo se puede abrir en Outlook.",
   "This automation changed after the rehearsal started. Allow this step only once, or rehearse again.": "Esta automatización cambió después de empezar el ensayo. Permití este paso solo una vez o ensayá de nuevo.",

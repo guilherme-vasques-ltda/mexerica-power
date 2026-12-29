@@ -11422,6 +11422,7 @@
   "This address is already connected another way. Remove that account first.": "Ko dirección oñembojoajúma ambue hendáicha. Eipe’a raẽ upe cuenta.",
   "This address was added with a header, so Bots cannot use it. Remove the header from the server.": "Ko kundaharape oñembojuaju peteĩ encabezado ndive, upévare umi Agente ndaikatúi oipuru. Eipe’a pe encabezado servidor-gui.",
   "This app has no role assignments on the subscription. Grant it a role in the Azure portal (Access control → Add role assignment).": "Ko app ndorekói asignación de rol suscripción-pe. Eme’ẽ chupe peteĩ tembiaporã Azure portal-pe (Control de acceso → Emoĩve tembiaporã ñeme’ẽ).",
+  "This app uses its own server, so it does not look for updates. Download new versions from the Mexerica site.": "Ko app oipuru iservidor teéva, upévare ndohekái ñembopyahu. Emboguejy umi versión pyahu Mexerica renda guive.",
   "This approval was already answered or has expired.": "Ko aprobación oñembohovái va’ekue térã opáma ijára.",
   "This attachment can only be opened in Outlook.": "Ko adjunto ikatu ojepe’a Outlook-pe añoite.",
   "This automation changed after the rehearsal started. Allow this step only once, or rehearse again.": "Ko automatización iñambue oñepyrũ rire ñeha’ã. Emoneĩ ko paso peteĩ jeýnte, térã eñeha’ã jey.",
