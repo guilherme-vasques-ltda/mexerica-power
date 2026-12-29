@@ -1083,7 +1083,7 @@ private struct LogoPreviewGrid: View {
     private var names: [String] {
         let runtimes = ["claude", "openai", "grok", "antigravity", "opencode", "deepseek", "hermes", "pi", "cursor", "codebuddy", "minimax"]
         return runtimes.map { "logo-" + $0 } + ConnectAiCards.cards.compactMap(\.asset) + StorageService.allCases.map(\.asset)
-            + CredentialCatalog.providers.map(\.logo) + ["logo-gmail", "logo-instagram", "logo-google-calendar", "logo-google-drive"]
+            + Connector.all.map(\.logo) + ["logo-gmail", "logo-instagram", "logo-google-calendar", "logo-google-drive"]
             + MexericaOfficialMcp.known.map(\.logo)
     }
 

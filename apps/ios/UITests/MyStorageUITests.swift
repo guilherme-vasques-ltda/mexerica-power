@@ -43,7 +43,7 @@ final class MyStorageUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars.buttons.firstMatch.exists, "The page has no Back: it is not a pushed page")
         let intro = item("mexerica-my-storage-intro", in: app)
         XCTAssertTrue(intro.exists, "The page has no introduction")
-        XCTAssertTrue(intro.label.contains("Os arquivos novos dos seus Bots vão para um espaço de armazenamento seu.")
+        XCTAssertTrue(intro.label.contains("Os arquivos novos dos seus Agentes vão para um espaço de armazenamento seu.")
                       && intro.label.contains("Você paga direto ao serviço."), "The introduction is not the short one: \(intro.label)")
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Preço baixo por GB")).firstMatch.exists,
                       "A card does not say who the service is good for")
