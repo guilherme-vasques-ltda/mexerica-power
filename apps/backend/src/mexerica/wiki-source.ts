@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 import { config } from '@/config'
+import { carriesOutsideSpans } from '@/mexerica/stored-message-text'
 import { conversationAccess, generalAccessOf, isBot } from '@/lib/agent/db/access'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
@@ -61,7 +62,7 @@ type Resolved = {
 async function inspect(who: Owner, post: Post, resolved?: Resolved) {
   if (
     post.metadata?.guest ||
-    post.metadata?.outsideSpans?.length ||
+    carriesOutsideSpans(post.metadata) ||
     (post.metadata?.source && post.metadata.source !== 'nuphos') ||
     post.origin ||
     post.signedInPostId ||

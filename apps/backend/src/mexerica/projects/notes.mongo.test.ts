@@ -177,6 +177,11 @@ describe.skipIf(!mongoEnabled)('project notes in Mongo', () => {
       const tools = module.handlers(turn)
 
       expect(Object.keys(tools)).toEqual(['wiki_search', 'wiki_read', 'project_wiki_search'])
+      const directions = JSON.stringify(module.definitions)
+
+      expect(directions).toContain('Never infer policy from a title')
+      expect(directions).toContain('Reviewing a citation does not publish')
+      expect(directions).toContain('Do not try other windows, accounts or files')
       expect(module.handlers({ ...turn, turnKey: 'another' })).toEqual({})
       expect(
         (await tools.project_wiki_search!({ query: 'devolucao' })).structuredContent,
