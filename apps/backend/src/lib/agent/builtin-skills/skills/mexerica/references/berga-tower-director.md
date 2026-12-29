@@ -111,3 +111,7 @@ Configured in **Settings → Appearance → Notices and focus** or **Notice sett
 ### A delegated job is waiting for usage
 
 On Desktop, **Usage limit reached** on a delegated step in the Control tower means the queue of that specific job is waiting for usage to become available. Open the request to identify the step. A question for you takes priority. The notice clears on refresh after work resumes. Do not infer a reset time, change services or ask the person to send the job again.
+
+### Continuing a long conversation with a different AI
+
+When you switch AI in your private Berga conversation, Berga can carry excerpts from the beginning, middle and end of long instructions that fall outside the recent history. It keeps the order and the connection to the original message. If the excerpts leave out something that could change the action, Berga checks the original conversation or asks you to confirm. The original messages stay in the conversation.

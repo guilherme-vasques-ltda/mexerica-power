@@ -47,6 +47,36 @@ function partText(part: unknown): string | null {
   return null
 }
 
+function historyLine(message: UIMessage, view?: StoredTextView): string {
+  const text = message.parts
+    .map(partText)
+    .filter((value): value is string => value !== null && value.trim() !== '')
+    .join('\n')
+
+  return `${message.role === 'user' ? 'User' : 'Assistant'}: ${renderStoredMessage(message.id, text, message.metadata, view)}`
+}
+
+function appearsInHistory(message: UIMessage): boolean {
+  return message.role === 'user' || message.role === 'assistant'
+}
+
+/** The first wholly carried message, for continuity that fills gaps in this same history. */
+export function fullyCarriedHistoryStart(prior: UIMessage[]): number {
+  let budget = HISTORY_BUDGET_CHARS
+
+  for (let index = prior.length - 1; index >= 0; index--) {
+    const message = prior[index]
+
+    if (!message || !appearsInHistory(message)) continue
+    const size = historyLine(message).length
+
+    if (size > budget) return index + 1
+    budget -= size
+  }
+
+  return 0
+}
+
 /**
  * What an existing conversation looked like before this turn, for the first
  * prompt of a freshly created inner session — a pod replaced, a session
@@ -62,9 +92,7 @@ export function previewHistoryPreamble(
   /** Mexerica: a block restating what must survive the move (BERGA's continuity). */
   continuity?: string | null,
 ): string | null {
-  const prior = messages
-    .slice(0, messages.length - inputCount)
-    .filter((m) => m.role === 'user' || m.role === 'assistant')
+  const prior = messages.slice(0, messages.length - inputCount).filter(appearsInHistory)
 
   if (prior.length === 0 && !compactionSummary && !continuity) return null
   const lines: string[] = []
@@ -77,18 +105,12 @@ export function previewHistoryPreamble(
     const message = prior[index]
 
     if (!message) continue
-    const text = message.parts
-      .map(partText)
-      .filter((value): value is string => value !== null && value.trim() !== '')
-      .join('\n')
-    const render = (view?: StoredTextView) =>
-      `${message.role === 'user' ? 'User' : 'Assistant'}: ${renderStoredMessage(message.id, text, message.metadata, view)}`
-    let line = render()
+    let line = historyLine(message)
 
     // Only the newest message is ever cut, and from its start: its end is the
     // latest correction or answer, the part an agent most needs.
     if (line.length > budget && lines.length === 0)
-      line = render({ start: { drop: line.length - budget + 1, marker: '…' } })
+      line = historyLine(message, { start: { drop: line.length - budget + 1, marker: '…' } })
     if (line.length > budget) {
       omitted = true
       break

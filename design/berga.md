@@ -43,3 +43,7 @@ As linhas ficam sobre a mesma superfície. Use o laranja do Mexerica para chamar
 Selecione o horário para conferir a data completa, o fuso escolhido e os horários das conferências disponíveis, sem buscar a mensagem. O prazo e o menu funcionam com o teclado. A expansão e o retorno das ações respeitam a preferência por movimento reduzido. Durante uma ação, os outros comandos daquela linha aguardam o resultado.
 
 O Berga confere a conversa mesmo com o aplicativo fechado. Silêncio, foco e Não perturbe pausam a leitura. Uma resposta que não comprova a condição pede revisão. Edição e rascunho ficam no computador. A Torre do iPhone e do Android consulta o mesmo compromisso e abre a mensagem em texto simples. O piloto só aparece quando o servidor anuncia o recurso.
+
+### Continuidade ao trocar a IA
+
+Na Conversa privada da Berga, a retomada preserva trechos das orientações longas e a referência à mensagem original. Se o trecho não der base para decidir, a Berga consulta a Conversa ou pede confirmação antes de agir.
