@@ -11,7 +11,7 @@ const root = resolve(import.meta.dirname, '..')
 const out = join(root, '..', 'prova')
 const mac = process.platform === 'darwin'
 const FEED = mac ? 'latest-mac.yml' : 'latest.yml'
-const logs = join(out, 'registros')
+const logs = join(root, 'registros')
 mkdirSync(logs, { recursive: true })
 const start = Date.now()
 const say = (...a) => { const l = `${((Date.now() - start) / 1000).toFixed(0).padStart(4)}s ${a.join(' ')}`; console.log(l); appendFileSync(join(logs, 'ensaio.log'), l + '\n') }

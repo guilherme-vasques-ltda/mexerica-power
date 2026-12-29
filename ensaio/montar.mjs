@@ -35,7 +35,7 @@ if (!existsSync(old)) run('git', ['worktree', 'add', '--detach', old, 'desktop-v
 for (const tree of [old, root]) {
   const app = join(tree, 'apps/desktop')
   edit(join(app, 'electron/mexerica/release-signing.ts'), swap(LEGACY, keys.antiga.pub))
-  edit(join(app, 'electron/main/mexerica/packaged-debug-guard.ts'), (t) => t.replace("  'remote-debugging-port',\n", ''))
+  edit(join(app, 'electron/main/mexerica/packaged-debug-guard.ts'), (t) => t.replace(/  'remote-debugging-port',\r?\n/, ''))
   for (const file of ['electron/api-endpoint.ts', 'electron/auth-session.ts', 'electron/preload-parts/boot-config.ts', 'src/app/accounts.ts', 'src/views/useLoginServer.ts'])
     edit(join(app, file), swap(API, 'http://127.0.0.1:39100'))
 }
