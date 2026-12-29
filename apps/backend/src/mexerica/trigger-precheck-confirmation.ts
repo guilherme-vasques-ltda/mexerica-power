@@ -19,6 +19,15 @@ export type Confirmation = {
 
 export type TriggerWrites = Pick<Collection<AgentTrigger>, 'updateOne'>
 
+// A failed authorization can clear the candidate without changing the scheduled slot.
+function observedConfirmation(previous: ConfirmationState): Filter<AgentTrigger> {
+  return {
+    'precheckState.confirmation.slot': previous.slot,
+    'precheckState.confirmation.revision': previous.revision,
+    'precheckState.confirmation.candidate': previous.candidate ?? { $exists: false },
+  }
+}
+
 export function confirmationFor(
   trigger: AgentTrigger,
   slot: Date,
@@ -41,10 +50,7 @@ export function confirmationFor(
 
     if (recovering) {
       return {
-        prior: {
-          'precheckState.confirmation.slot': previous.slot,
-          'precheckState.confirmation.revision': revision,
-        },
+        prior: observedConfirmation(previous),
         next: previous,
       }
     }
@@ -54,10 +60,7 @@ export function confirmationFor(
 
   return {
     prior: previous
-      ? {
-          'precheckState.confirmation.slot': previous.slot,
-          'precheckState.confirmation.revision': previous.revision,
-        }
+      ? observedConfirmation(previous)
       : { 'precheckState.confirmation': { $exists: false } },
     next: {
       revision,
@@ -100,6 +103,8 @@ export async function interruptConfirmation(
   confirmation: Confirmation,
   revisionFilter: Filter<AgentTrigger>,
 ) {
+  const observedLease = trigger.precheckState?.inFlight
+
   await triggers.updateOne(
     {
       _id: trigger._id,
@@ -108,6 +113,9 @@ export async function interruptConfirmation(
         triggerConfigRevisionFilter(confirmation.next.revision),
         revisionFilter,
         confirmation.prior,
+        observedLease
+          ? { 'precheckState.inFlight.token': observedLease.token }
+          : { 'precheckState.inFlight': { $exists: false } },
       ],
     },
     { $unset: { 'precheckState.confirmation.candidate': '', 'precheckState.inFlight': '' } },

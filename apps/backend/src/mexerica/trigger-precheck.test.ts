@@ -1345,4 +1345,65 @@ describe('confirmed changes in a public JSON field', () => {
     expect((await read(5, '{"due":15}')).status).toBe('pending')
     expect(deliveries).toEqual([])
   })
+
+  test('a concurrent authorization failure interrupts the pending pair before the claim', async () => {
+    const { read, deliveries, store } = confirmationFixture()
+
+    await read(0, '{"due":10}')
+    await read(1, '{"due":15}')
+    const ready = Promise.withResolvers<boolean>()
+    const resume = Promise.withResolvers<boolean>()
+    let calls = 0
+    const slow = read(2, '{"due":15}', {
+      authorize: async () => {
+        if (++calls === 2) {
+          ready.resolve(true)
+          await resume.promise
+        }
+
+        return allowAuthorized()
+      },
+    })
+
+    await ready.promise
+    try {
+      await expect(
+        read(2, '{"due":15}', {
+          authorize: () => Promise.reject(new Error('Temporary denial')),
+        }),
+      ).rejects.toThrow('Temporary denial')
+      expect(store.doc.precheckState?.confirmation?.candidate).toBeUndefined()
+    } finally {
+      resume.resolve(true)
+    }
+    expect((await slow).status).toBe('skipped')
+    expect(deliveries).toHaveLength(0)
+    expect((await read(3, '{"due":15}')).status).toBe('pending')
+    expect((await read(4, '{"due":15}')).status).toBe('changed')
+    expect(deliveries).toHaveLength(1)
+  })
+
+  test('a stale interruption cannot erase a replacement lease for the same delivery', async () => {
+    const { read, deliveries, store } = confirmationFixture()
+
+    await read(0, '{"due":10}')
+    await read(1, '{"due":15}')
+    await expect(read(2, '{"due":15}', { failDispatch: true })).rejects.toThrow('Dispatch failed')
+    const pending = store.doc.precheckState?.inFlight
+
+    expect(pending).toBeDefined()
+    await expect(
+      read(2, '{"due":15}', {
+        scheduled: 3,
+        authorize: () => {
+          if (pending) pending.token = 'other-worker'
+
+          return Promise.reject(new Error('Blocked during recovery'))
+        },
+      }),
+    ).rejects.toThrow('Blocked during recovery')
+    expect(store.doc.precheckState?.inFlight?.token).toBe('other-worker')
+    expect(store.doc.precheckState?.confirmation?.candidate).toBeDefined()
+    expect(deliveries).toHaveLength(1)
+  })
 })
