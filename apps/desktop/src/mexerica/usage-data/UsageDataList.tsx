@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { USAGE_EVENTS, USAGE_WITH_EVERY_EVENT } from '../../../shared/mexerica/usage-data'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { alongWords, eventWords } from './words'
@@ -19,6 +19,8 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
     </section>
   )
 }
+
+const inWords = new Intl.ListFormat(locale, { type: 'unit' })
 
 type Said = { says: string; values?: Record<string, string> }
 
@@ -91,7 +93,7 @@ export function UsageDataList({ open, onClose }: { open: boolean; onClose: () =>
                     <div key={key} className="text-secondary">
                       <p>
                         {values
-                          ? `${says}: ${[...new Set(sent.map((code) => values[code]))].join(', ')}`
+                          ? `${says}: ${inWords.format(new Set(sent.map((code) => values[code])))}`
                           : says}
                       </p>
                       {codes && <Codes>{[key, sent.join(', ')].filter(Boolean).join(': ')}</Codes>}
@@ -128,8 +130,12 @@ export function UsageDataList({ open, onClose }: { open: boolean; onClose: () =>
         </Part>
 
         <Part title={t('Who receives it')}>
-          <p className="mt-2 text-secondary">
-            {host && <span dir="ltr">{host}. </span>}
+          {host && (
+            <p dir="ltr" className="mt-2 text-start text-primary">
+              {host}
+            </p>
+          )}
+          <p className="mt-1 text-secondary">
             {t(
               'Like any site, the server that receives it sees the internet address (IP) of your connection. The app asks it not to keep that address or use it to find your location.',
             )}

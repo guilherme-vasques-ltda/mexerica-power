@@ -38,7 +38,7 @@ const screens = (): Codes<'screen_opened', 'screen'> => ({
   plugins: t('Plugins'),
   members: t('Members'),
   accounts: t('Connectors'),
-  'archived-chats': t('Archive'),
+  'archived-chats': t('Archived'),
   repository: t('Repository'),
   artifact: t('Artifacts'),
   designs: t('Designs'),
@@ -137,7 +137,7 @@ export const eventWords = (): Words => ({
     says: t('Search was opened'),
     fields: {
       source: {
-        says: t('Button or shortcut'),
+        says: t('Which one'),
         values: { button: t('Button'), shortcut: t('Shortcut'), other: t('Other') },
       },
     },
