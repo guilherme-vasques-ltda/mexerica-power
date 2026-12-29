@@ -5,7 +5,6 @@ final class AgeCheckUITests: XCTestCase {
     private let app = XCUIApplication()
 
     private func launch(_ answer: String?, closes: Bool = false, signedIn: Bool = false, language: String = "en") {
-        app.terminate()
         app.launchArguments = ["-AppleLanguages", "(\(language))", signedIn ? "-preview-home" : "-preview-login", "-preview-no-push"]
         if let answer { app.launchArguments += ["-age-answer", answer] }
         if closes { app.launchArguments.append("-age-closes") }
