@@ -72,7 +72,7 @@ export function UsageDataQuestion({ active }: { active: boolean }) {
         </p>
         <p className="mt-2 text-[13px] leading-5 text-secondary">
           {t(
-            'Only a usage summary is sent: screens opened, times and types of error. Never what you write, names, files or your account.',
+            'Only a usage summary is sent, such as screens opened, times and types of error. Never what you write, names, files or your account.',
           )}
         </p>
         <button

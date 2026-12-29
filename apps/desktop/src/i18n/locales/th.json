@@ -7463,7 +7463,7 @@
   "Only PDFs and .zip files sent since the search began to read them.": "เฉพาะ PDF และไฟล์ .zip ที่ส่งหลังจากการค้นหาเริ่มอ่านไฟล์เหล่านี้ได้",
   "Only a connection shared from a member’s own account goes back to private, by that member or an administrator.": "เฉพาะการเชื่อมต่อที่แชร์จากบัญชีของสมาชิกเองเท่านั้นที่กลับเป็นส่วนตัวได้ โดยสมาชิกคนนั้นหรือผู้ดูแลระบบ",
   "Only a team administrator can change this.": "เฉพาะผู้ดูแลทีมเท่านั้นที่เปลี่ยนค่านี้ได้",
-  "Only a usage summary is sent: screens opened, times and types of error. Never what you write, names, files or your account.": "ส่งเฉพาะสรุปการใช้งาน: หน้าจอที่เปิด เวลาที่ใช้ และประเภทข้อผิดพลาด ไม่ส่งสิ่งที่คุณเขียน ชื่อ ไฟล์ หรือบัญชีของคุณเด็ดขาด",
+  "Only a usage summary is sent, such as screens opened, times and types of error. Never what you write, names, files or your account.": "ส่งเฉพาะสรุปการใช้งาน เช่น หน้าจอที่เปิด เวลาที่ใช้ และประเภทข้อผิดพลาด ไม่ส่งสิ่งที่คุณเขียน ชื่อ ไฟล์ หรือบัญชีของคุณเด็ดขาด",
   "Only about its own work: a question waiting for you, a finished job or a deadline. It only talks and never acts on its own.": "เฉพาะเรื่องงานของ เอเจนต์ เอง: คำถามที่รอคุณ งานที่เสร็จแล้ว หรือกำหนดเวลา เอเจนต์ พูดอย่างเดียวและไม่ลงมือทำเอง",
   "Only administrators and editors can add skills to the team.": "เฉพาะผู้ดูแลและผู้แก้ไขเท่านั้นที่เพิ่ม skills ให้ทีมได้",
   "Only administrators and editors can change the name or icon.": "มีเพียงผู้ดูแลระบบและผู้แก้ไขที่เปลี่ยนชื่อหรือไอคอนได้",

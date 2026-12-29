@@ -7463,7 +7463,7 @@
   "Only PDFs and .zip files sent since the search began to read them.": "検索が読み取りに対応した後に送信されたPDFと.zipファイルのみが対象です。",
   "Only a connection shared from a member’s own account goes back to private, by that member or an administrator.": "個人用に戻せるのは、メンバー自身のアカウントから共有された接続だけです。そのメンバーか管理者が操作できます。",
   "Only a team administrator can change this.": "これを変更できるのはチームの管理者だけです。",
-  "Only a usage summary is sent: screens opened, times and types of error. Never what you write, names, files or your account.": "送信するのは利用状況の概要だけです。開いた画面、時間、エラーの種類です。入力した内容、名前、ファイル、アカウントは決して送りません。",
+  "Only a usage summary is sent, such as screens opened, times and types of error. Never what you write, names, files or your account.": "送信するのは利用状況の概要だけです。たとえば、開いた画面、時間、エラーの種類などです。入力した内容、名前、ファイル、アカウントは決して送りません。",
   "Only about its own work: a question waiting for you, a finished job or a deadline. It only talks and never acts on its own.": "自分の仕事についてだけです。あなたを待っている質問、終わったジョブ、期限など。話すだけで、勝手に行動することはありません。",
   "Only administrators and editors can add skills to the team.": "チームに skills を追加できるのは管理者と編集者だけです。",
   "Only administrators and editors can change the name or icon.": "名前やアイコンを変更できるのは管理者と編集者だけです。",
