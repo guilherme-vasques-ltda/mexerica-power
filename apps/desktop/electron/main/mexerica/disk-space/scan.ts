@@ -7,6 +7,7 @@ import path from 'node:path'
 import { DISK_AREAS } from '../../../../shared/mexerica/disk-space.ts'
 
 import { AREA_PATHS } from './areas.ts'
+import { changedAt, emptyReady, noteReady, readyArea } from './ready.ts'
 import { IDLE_DAYS, askGit, idleDaysOf, isBare, partsOf, unitOf } from './units.ts'
 
 import type { Stats } from 'node:fs'
@@ -16,6 +17,7 @@ import type {
   DiskReport,
   UnsentFolders,
 } from '../../../../shared/mexerica/disk-space.ts'
+import type { Ready, ReadyAreas } from './ready.ts'
 import type { Unit } from './units.ts'
 
 /** Smaller areas are left out: they do not help a full disk. */
@@ -23,6 +25,7 @@ export const MIN_BYTES = 50 * 1024 * 1024
 /** Node reads files on four threads; one stays free for the rest of the app. */
 const READS_AT_ONCE = 3
 const BLOCK = 512
+const AGAIN = new Set(['build', 'packages'])
 /** What the person's work takes shows even when small: what matters there is how much of it is idle. */
 const MIN_WORK_BYTES = 1024 * 1024
 /** Git processes at once, for all areas together. */
@@ -33,6 +36,9 @@ export type ScanOptions = {
   minBytes?: number
   /** Asked before each read; once true, the analysis stops where it is. */
   stop?: () => boolean
+  /** Measures only these areas. */
+  only?: DiskAreaId[]
+  changed?: (stat: Stats) => number
 }
 
 export type Scan = {
@@ -42,6 +48,8 @@ export type Scan = {
   finished: Promise<void>
   /** Where the work not sent is, below the home. For this computer's own window, never the server. */
   unsentFolders: () => UnsentFolders
+  /** What the person may approve removing. It has the paths, so it stays on the main side of the app. */
+  ready: () => ReadyAreas
 }
 
 type Measure = {
@@ -53,6 +61,7 @@ type Measure = {
   done: boolean
   linked: Map<string, { seen: number; links: number; bytes: number }>
   units: Unit[]
+  ready: Ready
 }
 
 function limiter(max: number) {
@@ -75,10 +84,10 @@ function limiter(max: number) {
 
 const codeOf = (error: unknown) => (error as { code?: unknown } | null)?.code
 
-function count(into: Measure, stat: Stats) {
+function count(into: Measure, stat: Stats, at: number) {
   const bytes = stat.blocks * BLOCK
 
-  into.newest = Math.max(into.newest, stat.mtimeMs)
+  into.newest = Math.max(into.newest, at)
   if (stat.isDirectory() || stat.nlink < 2) {
     into.bytes += bytes
 
@@ -101,6 +110,7 @@ const emptyMeasure = (): Measure => ({
   done: false,
   linked: new Map(),
   units: [],
+  ready: emptyReady(),
 })
 
 const OWNED = new Set(Object.values(AREA_PATHS).flatMap(({ paths }) => paths))
@@ -109,6 +119,7 @@ type Reading = {
   home: string
   device: number
   late: () => boolean
+  changed: (stat: Stats) => number
   read: ReturnType<typeof limiter>
   git: ReturnType<typeof limiter>
 }
@@ -132,7 +143,11 @@ async function measure(total: Measure, id: DiskAreaId, reading: Reading): Promis
       if (stat.dev !== device) return
       if (!from && !stat.isDirectory() && !stat.isFile()) return
       if (!from) total.found = true
-      count(total, stat)
+      // What can be made again is as new as its last use; the person's own things, as their content.
+      const at = AGAIN.has(DISK_AREAS[id]) ? reading.changed(stat) : stat.mtimeMs
+
+      count(total, stat, at)
+      noteReady(total.ready, id, below, stat, at, stat.blocks * BLOCK)
       const unit = unitOf(total.units, id, below, stat, from?.unit)
 
       if (unit) unit.newest = Math.max(unit.newest, stat.mtimeMs)
@@ -185,8 +200,6 @@ function bytesOf(found: Measure) {
   return bytes
 }
 
-const AGAIN = new Set(['build', 'packages'])
-
 function verdictOf(id: DiskAreaId, idleDays: number): DiskItem['verdict'] {
   if (!AGAIN.has(DISK_AREAS[id])) return 'ask'
 
@@ -202,10 +215,11 @@ export async function startScan(home: string, options: ScanOptions = {}): Promis
     home,
     device: (await lstat(home)).dev,
     late: stop,
+    changed: options.changed ?? changedAt,
     read: limiter(READS_AT_ONCE),
     git: limiter(GIT_AT_ONCE),
   }
-  const areas = (Object.keys(AREA_PATHS) as DiskAreaId[]).map((id) => ({
+  const areas = (options.only ?? (Object.keys(AREA_PATHS) as DiskAreaId[])).map((id) => ({
     id,
     found: emptyMeasure(),
   }))
@@ -247,6 +261,14 @@ export async function startScan(home: string, options: ScanOptions = {}): Promis
           return folders.length > 0
             ? [[id, folders.sort((left, right) => left.localeCompare(right))]]
             : []
+        }),
+      ),
+    ready: () =>
+      Object.fromEntries(
+        areas.flatMap(({ id, found }) => {
+          const area = found.done && !found.partial ? readyArea(found.ready, started) : undefined
+
+          return area ? [[id, area]] : []
         }),
       ),
     report: async () => {

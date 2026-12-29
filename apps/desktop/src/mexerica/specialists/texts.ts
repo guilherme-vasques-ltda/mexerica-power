@@ -76,7 +76,7 @@ const GB = 1024 ** 3
 const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
 const moment = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
 
-const sizeOf = (bytes: number) =>
+export const sizeOf = (bytes: number) =>
   bytes < GB / 10
     ? t('{size} MB', { size: number.format(Math.round(bytes / MB)) })
     : t('{size} GB', { size: number.format(bytes / GB) })
@@ -111,7 +111,9 @@ export const maintenanceText = {
   name: () => t('Maintenance Bot'),
   see: () => t('See space'),
   intro: () =>
-    t('It looks at sizes and dates on this Mac and removes nothing. File names stay on the Mac.'),
+    t(
+      'It looks at sizes and dates on this Mac and removes only what you mark and approve. File names stay on the Mac.',
+    ),
   area: (id: DiskAreaId) => AREAS[id](),
   verdict: (verdict: DiskVerdict) => VERDICTS[verdict].title(),
   why: (verdict: DiskVerdict) => VERDICTS[verdict].why(),

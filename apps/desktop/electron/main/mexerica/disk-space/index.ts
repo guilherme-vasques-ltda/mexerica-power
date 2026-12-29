@@ -3,6 +3,7 @@ import { homedir } from 'node:os'
 import { startScan } from './scan.ts'
 
 import type { DiskReport, UnsentFolders } from '../../../../shared/mexerica/disk-space.ts'
+import type { ReadyAreas } from './ready.ts'
 import type { Scan } from './scan.ts'
 
 /** How long one request waits before it answers with what is known so far. */
@@ -60,7 +61,13 @@ export function diskAnalyzer(
     return scan?.id === wanted ? scan.unsentFolders() : {}
   }
 
-  return Object.assign(analyze, { unsentFolders })
+  const ready = async (wanted: number): Promise<ReadyAreas> => {
+    const scan = await current?.scan
+
+    return scan?.id === wanted ? scan.ready() : {}
+  }
+
+  return Object.assign(analyze, { unsentFolders, ready })
 }
 
 export const analyzeDisk = diskAnalyzer()

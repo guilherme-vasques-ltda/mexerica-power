@@ -112,4 +112,25 @@ export const diskReport = z
 
 export type DiskReport = z.infer<typeof diskReport>
 
+/** What the person approved removing on their Mac and what came of each area; never a path. */
+export const diskCleanup = z
+  .object({
+    freeBefore: bytes,
+    freeAfter: bytes,
+    items: z
+      .array(
+        z
+          .object({
+            id: area,
+            result: z.enum(['removed', 'partly', 'open', 'changed', 'failed']),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(100),
+  })
+  .strict()
+
+export type DiskCleanup = z.infer<typeof diskCleanup>
+
 export const isMeasured = (report: DiskReport) => report.measured >= report.places

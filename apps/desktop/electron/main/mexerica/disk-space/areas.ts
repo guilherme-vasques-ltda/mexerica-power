@@ -6,24 +6,40 @@ type AreaPlace = {
   chats?: RegExp
   /** The same for project folders, where Git is asked for work that was not sent. */
   folders?: RegExp
+  /**
+   * What the person may approve removing, as a whole or each folder inside on its own. Only what a
+   * tool makes again by itself, without a command: Maven also keeps packages installed by hand, Yarn
+   * projects run from its cache, and Playwright's browsers come back only when asked for.
+   */
+  remove?: 'whole' | 'each'
+  /** With this folder inside, projects point into the area instead of keeping their own copy. */
+  shared?: RegExp
 }
 
 /** Where each area is, below the person's home. An area inside another is counted only as itself. */
 export const AREA_PATHS: Record<DiskAreaId, AreaPlace> = {
-  xcodeBuilds: { paths: ['Library/Developer/Xcode/DerivedData'] },
-  xcodeDevices: { paths: ['Library/Developer/Xcode/iOS DeviceSupport'] },
-  goBuilds: { paths: ['Library/Caches/go-build'] },
-  npm: { paths: ['.npm/_cacache', '.npm/_npx'] },
-  pnpm: { paths: ['Library/pnpm/store', 'Library/Caches/pnpm'] },
+  xcodeBuilds: { paths: ['Library/Developer/Xcode/DerivedData'], remove: 'each' },
+  xcodeDevices: { paths: ['Library/Developer/Xcode/iOS DeviceSupport'], remove: 'each' },
+  goBuilds: { paths: ['Library/Caches/go-build'], remove: 'whole' },
+  npm: { paths: ['.npm/_cacache', '.npm/_npx'], remove: 'whole' },
+  pnpm: {
+    paths: ['Library/pnpm/store', 'Library/Caches/pnpm'],
+    remove: 'whole',
+    shared: /^Library\/pnpm\/store\/(?:[^/]+\/)?links$/u,
+  },
   yarn: { paths: ['Library/Caches/Yarn', '.yarn/berry/cache'] },
-  bun: { paths: ['.bun/install/cache'] },
-  pip: { paths: ['Library/Caches/pip'] },
-  cargo: { paths: ['.cargo/registry'] },
-  gradle: { paths: ['.gradle/caches'] },
+  bun: {
+    paths: ['.bun/install/cache'],
+    remove: 'whole',
+    shared: /^\.bun\/install\/cache\/links$/u,
+  },
+  pip: { paths: ['Library/Caches/pip'], remove: 'whole' },
+  cargo: { paths: ['.cargo/registry'], remove: 'whole' },
+  gradle: { paths: ['.gradle/caches'], remove: 'whole' },
   maven: { paths: ['.m2/repository'] },
-  goModules: { paths: ['go/pkg/mod'] },
-  cocoapods: { paths: ['Library/Caches/CocoaPods'] },
-  homebrew: { paths: ['Library/Caches/Homebrew'] },
+  goModules: { paths: ['go/pkg/mod'], remove: 'whole' },
+  cocoapods: { paths: ['Library/Caches/CocoaPods'], remove: 'whole' },
+  homebrew: { paths: ['Library/Caches/Homebrew'], remove: 'whole' },
   playwright: { paths: ['Library/Caches/ms-playwright'] },
   otherCaches: { paths: ['Library/Caches'] },
   downloads: { paths: ['Downloads'] },
