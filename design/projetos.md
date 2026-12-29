@@ -73,3 +73,7 @@ A Wiki abre a decisão exata pelo link do cartão no Berga. Mostra texto, inform
 ### Conferir o prazo em dois entregáveis
 
 Em **Memória do projeto**, o ícone de lista com marcas na decisão abre **Conferir entregáveis**. O dono escolhe dois rascunhos salvos no projeto. A conferência mostra o prazo escolhido, as versões das entregas, o trecho declarado e a hora da última leitura. A pessoa abre cada entrega pelo título. O estado aparece em texto. Uma fonte ausente fica sem título e com o estado **Não verificado**. Os controles se acomodam em uma coluna em janelas estreitas. Desativar encerra a conferência e preserva a decisão e os entregáveis.
+
+### Rascunhos de fluxos
+
+Em servidor compatível, **Fluxos de trabalho** tem pesquisa por nome, revisão e sequência de etapas em texto. O editor mostra a ordem com números, campos e botões com nome acessível para mover. A prévia fica abaixo do editor e diz que nada é executado. **Salvar rascunho** mantém o fluxo desligado. **Duplicar** pede uma conversa própria, sem aproveitar a conexão do original. **Iniciar execução** oferece entrada opcional para reutilizar a sequência sem alterar suas etapas.

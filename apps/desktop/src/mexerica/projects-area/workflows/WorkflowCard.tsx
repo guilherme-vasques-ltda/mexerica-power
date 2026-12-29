@@ -9,6 +9,10 @@ import { Switch } from '../../../components/ui/Switch'
 import { t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
 
+import { RunInputModal } from './RunInputModal'
+import { WorkflowDraftModal } from './WorkflowDraftModal'
+import { StepSummary } from './DraftBoard'
+import { canEditStages } from './draft-steps'
 import { removeWorkflow, setWorkflowEnabled, startWorkflowRun } from './client'
 import { notifyWorkflowError } from './errors'
 import { orderRuns } from './labels'
@@ -28,6 +32,7 @@ export function WorkflowCard({
   workflow,
   runs,
   conversationTitle,
+  library,
 }: {
   teamId: string
   userId: string
@@ -35,25 +40,39 @@ export function WorkflowCard({
   workflow: Workflow
   runs: readonly WorkflowRun[]
   conversationTitle?: string
+  library?: { canEdit: boolean }
 }) {
   const titleId = useId()
   const [removing, setRemoving] = useState(false)
   const [choosing, setChoosing] = useState(false)
+  const [draft, setDraft] = useState<'edit' | 'copy' | null>(null)
+  const [using, setUsing] = useState(false)
   const refresh = () => refreshWorkflows(teamId, userId, projectId)
   const toggle = useMutation(
     {
-      mutationFn: (enabled: boolean) => setWorkflowEnabled(teamId, projectId, workflow.id, enabled),
+      mutationFn: (enabled: boolean) =>
+        setWorkflowEnabled(
+          teamId,
+          projectId,
+          workflow.id,
+          enabled,
+          library ? workflow.revision : undefined,
+        ),
       onSuccess: refresh,
-      onError: (error: unknown) => notifyWorkflowError(error, t('Could not change the workflow')),
+      onError: (error: unknown) => {
+        void refresh()
+        notifyWorkflowError(error, t('Could not change the workflow'))
+      },
     },
     queryClient,
   )
   const start = useMutation(
     {
-      mutationFn: (options: { automationId?: string; confirmationRequest?: string }) =>
+      mutationFn: (options: { automationId?: string; confirmationRequest?: string; input?: string }) =>
         startWorkflowRun(teamId, projectId, workflow.id, options),
       onSuccess: async () => {
         setChoosing(false)
+        setUsing(false)
         await refresh()
       },
       // The run may have started with its answer lost: the button waits for the list that shows it.
@@ -70,8 +89,10 @@ export function WorkflowCard({
               (confirmationRequest === undefined ||
                 run.confirmationRequest === confirmationRequest),
           )
-        )
+        ) {
           setChoosing(false)
+          setUsing(false)
+        }
       },
     },
     queryClient,
@@ -84,6 +105,8 @@ export function WorkflowCard({
     },
     queryClient,
   )
+  const safeStages = canEditStages(workflow.stages) ? workflow.stages : undefined
+  const canDraft = library?.canEdit && safeStages
   const repairs = repairsAutomation(workflow.stages)
   const waitsForConfirmation = workflow.stages.some((stage) => stage.kind === 'confirmation_wait')
   const someoneElses = repairs && workflow.createdBy !== userId
@@ -130,9 +153,11 @@ export function WorkflowCard({
               size="sm"
               variant="secondary"
               disabled={!workflow.enabled || start.isPending || someoneElses}
-              onClick={() =>
-                repairs || waitsForConfirmation ? setChoosing(true) : start.mutate({})
-              }
+              onClick={() => {
+                if (repairs || waitsForConfirmation) setChoosing(true)
+                else if (library) setUsing(true)
+                else start.mutate({})
+              }}
             >
               {start.isPending ? (
                 <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden />
@@ -150,6 +175,10 @@ export function WorkflowCard({
                 <MoreHorizontal className="size-4" aria-hidden />
               </MenuTrigger>
               <MenuContent align="end">
+                {canDraft && <MenuItem onClick={() => setDraft('copy')}>{t('Duplicate')}</MenuItem>}
+                {canDraft && workflow.createdBy === userId && (
+                  <MenuItem onClick={() => setDraft('edit')}>{t('Edit')}</MenuItem>
+                )}
                 <MenuItem
                   destructive
                   icon={<Trash2 className="size-3.5" />}
@@ -161,6 +190,14 @@ export function WorkflowCard({
             </Menu>
           </div>
         </div>
+        {library && (
+          <div className="space-y-1 px-4 pb-3">
+            <p className="text-[12px] text-secondary">
+              {t('Version')} {workflow.revision}
+            </p>
+            <StepSummary steps={workflow.stages} />
+          </div>
+        )}
         {ordered.length > 0 && (
           <div className="border-t border-line-control/60 px-4 py-3">
             <ul className="divide-y divide-line-control/60">
@@ -179,6 +216,25 @@ export function WorkflowCard({
           </div>
         )}
       </article>
+      {using && (
+        <RunInputModal
+          name={workflow.name}
+          starting={start.isPending}
+          onStart={(input) => start.mutate(input ? { input } : {})}
+          onClose={() => setUsing(false)}
+        />
+      )}
+      {draft && safeStages && (
+        <WorkflowDraftModal
+          teamId={teamId}
+          projectId={projectId}
+          userId={userId}
+          source={workflow}
+          copying={draft === 'copy'}
+          initialSteps={safeStages}
+          onClose={() => setDraft(null)}
+        />
+      )}
       {choosing && repairs && (
         <StartRepairModal
           teamId={teamId}

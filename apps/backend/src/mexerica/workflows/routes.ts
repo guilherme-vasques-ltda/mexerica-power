@@ -8,6 +8,7 @@ import { canEditProject } from '@/mexerica/projects/access'
 import { readProject } from '@/mexerica/projects/service'
 import { agentCallerOf } from '@/mexerica/trigger-guard'
 
+import { saveWorkflowDraft } from './library'
 import {
   canDecideOnRun,
   deleteWorkflow,
@@ -92,6 +93,8 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     const waits = await queueWaits(who.teamId, list)
 
     return c.json({
+      library: 1,
+      canEdit: canEditProject(doc, who.userId, who.role),
       workflows: list.workflows.map(presentWorkflow),
       runs: await Promise.all(
         list.runs.map(async (row) =>
@@ -147,15 +150,14 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     const { projectId, workflowId } = c.req.valid('param')
     const who = await editable(c, projectId)
 
+    const body = c.req.valid('json')
+    const now = live.now()
+
     return c.json(
       presentWorkflow(
-        await setWorkflowEnabled(
-          who.teamId,
-          projectId,
-          workflowId,
-          c.req.valid('json').enabled,
-          live.now(),
-        ),
+        'enabled' in body
+          ? await setWorkflowEnabled(who.teamId, projectId, workflowId, body.enabled, now)
+          : await saveWorkflowDraft(who.teamId, projectId, workflowId, who.userId, body, now),
       ),
     )
   })

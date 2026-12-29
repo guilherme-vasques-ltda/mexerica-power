@@ -123,10 +123,12 @@ let answerLost = false
 let reread: (() => Promise<boolean>) | undefined
 let workflowResponse: (() => unknown) | undefined
 let decided: ((op: WorkflowsOperation, run: WorkflowRun) => void) | undefined
+let library = false
 let workflows: Workflow[] = []
 let runs: WorkflowRun[] = []
 
 function reset() {
+  library = false
   ops.length = 0
   messages.length = 0
   opened.length = 0
@@ -231,7 +233,7 @@ Object.assign(dom, {
         if (reread && ops.some((earlier) => earlier.kind === 'startWorkflowRun'))
           if (!(await reread())) return errorResponse(0, 'projects_unreachable', 'No answer')
 
-        const value = workflowResponse ? await workflowResponse() : { workflows, runs: [...runs] }
+        const value = workflowResponse ? await workflowResponse() : { workflows, runs: [...runs], ...(library ? { library: 1, canEdit: true } : {}) }
 
         return { ok: true, value }
       }
@@ -431,6 +433,36 @@ beforeEach(() => {
 })
 afterEach(() => {
   queryClient.clear()
+})
+
+test('library edits and undoes steps without starting a run', async () => {
+  library = true
+  workflows = [makeWorkflow(w1, 'Resumo mensal', { stages: [stageAgent, stageApproval] })]
+  runs = []
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Editar') !== undefined, 'edit menu')
+    await click(button(view.container, 'Editar'))
+    const dialog = view.container.querySelector('[data-modal]')!
+    await click(button(dialog, 'Adicionar aprovação'))
+    assert.equal(dialog.querySelectorAll('textarea').length, 3)
+    await click(button(dialog, 'Desfazer'))
+    assert.equal(dialog.querySelectorAll('textarea').length, 2)
+    await click(button(dialog, 'Revisar alterações'))
+    assert.match(dialog.textContent ?? '', /Antes.*Resumo mensal/)
+    assert.match(dialog.textContent ?? '', /Depois.*Resumo mensal/)
+    assert.equal(
+      ops.some((op) => op.kind === 'startWorkflowRun'),
+      false,
+    )
+    assert.equal(
+      ops.some((op) => op.kind === 'saveWorkflowDraft'),
+      false,
+    )
+  } finally {
+    await view.close()
+  }
 })
 
 test('lists workflows, conversation names, open runs before ended and run details', async () => {

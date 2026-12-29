@@ -196,6 +196,7 @@ export type WorkflowList = {
   workflows: Workflow[]
   runs: WorkflowRun[]
   unreadableWorkflows: number
+  library?: { canEdit: boolean }
 }
 
 export type WorkflowDraft = {
@@ -215,6 +216,13 @@ export type WorkflowsOperation =
   | { kind: 'workflows'; projectId: string }
   | { kind: 'workflowTemplates'; projectId: string }
   | { kind: 'createWorkflow'; projectId: string; draft: WorkflowDraft }
+  | {
+      kind: 'saveWorkflowDraft'
+      projectId: string
+      workflowId: string
+      revision: number
+      draft: WorkflowDraft
+    }
   | { kind: 'setWorkflowEnabled'; projectId: string; workflowId: string; enabled: boolean }
   | { kind: 'removeWorkflow'; projectId: string; workflowId: string }
   | { kind: 'stoppedAutomations'; projectId: string }
@@ -243,6 +251,7 @@ const OPERATION_KINDS = new Set<string>([
   'workflowTemplates',
   'createWorkflow',
   'setWorkflowEnabled',
+  'saveWorkflowDraft',
   'removeWorkflow',
   'stoppedAutomations',
   'startWorkflowRun',

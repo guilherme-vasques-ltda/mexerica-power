@@ -52,6 +52,17 @@ export function workflowsRequest(
     return { method: 'GET', path: `${base}/stopped-automations` }
   if (unchecked.kind === 'createWorkflow')
     return { method: 'POST', path: base, body: draftValue(unchecked.draft) }
+  if (unchecked.kind === 'saveWorkflowDraft') {
+    const { revision } = unchecked
+    if (!Number.isSafeInteger(revision) || revision < 1) fail('Invalid revision')
+    const { name, stages } = draftValue(unchecked.draft)
+
+    return {
+      method: 'PATCH',
+      path: workflowPath(base, unchecked.workflowId),
+      body: { revision, name, stages },
+    }
+  }
   if (unchecked.kind === 'setWorkflowEnabled') {
     if (typeof unchecked.enabled !== 'boolean') fail('Invalid enabled')
 

@@ -43,7 +43,19 @@ export const createBody = zv(
     })
     .strict(),
 )
-export const patchBody = zv('json', z.object({ enabled: z.boolean() }).strict())
+export const patchBody = zv(
+  'json',
+  z.union([
+    z.object({ enabled: z.boolean() }).strict(),
+    z
+      .object({
+        revision: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+        name: z.string().trim().min(1).max(MAX_NAME),
+        stages: z.array(z.unknown()).min(1).max(MAX_STAGES),
+      })
+      .strict(),
+  ]),
+)
 export const startBody = zv(
   'json',
   z

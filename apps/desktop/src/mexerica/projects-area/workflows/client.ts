@@ -76,11 +76,30 @@ export async function createWorkflow(
   return workflowAnswer(await request(teamId, { kind: 'createWorkflow', projectId, draft }))
 }
 
+export async function saveWorkflowDraft(
+  teamId: string,
+  projectId: string,
+  workflowId: string,
+  revision: number,
+  draft: WorkflowDraft,
+): Promise<Workflow> {
+  return workflowAnswer(
+    await request(teamId, {
+      kind: 'saveWorkflowDraft',
+      projectId,
+      workflowId: checkedId(workflowId),
+      revision,
+      draft,
+    }),
+  )
+}
+
 export async function setWorkflowEnabled(
   teamId: string,
   projectId: string,
   workflowId: string,
   enabled: boolean,
+  expectedRevision?: number,
 ): Promise<Workflow> {
   return workflowAnswer(
     await request(teamId, {
@@ -88,6 +107,7 @@ export async function setWorkflowEnabled(
       projectId,
       workflowId: checkedId(workflowId),
       enabled,
+      ...(expectedRevision !== undefined ? { expectedRevision } : {}),
     }),
   )
 }
@@ -108,7 +128,7 @@ export async function startWorkflowRun(
   teamId: string,
   projectId: string,
   workflowId: string,
-  options: { automationId?: string; confirmationRequest?: string } = {},
+  options: { automationId?: string; confirmationRequest?: string; input?: string } = {},
 ): Promise<WorkflowRun> {
   return runAnswer(
     await request(teamId, {

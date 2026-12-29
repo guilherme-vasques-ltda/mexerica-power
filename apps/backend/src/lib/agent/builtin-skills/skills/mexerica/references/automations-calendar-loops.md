@@ -270,6 +270,10 @@ A workflow is a short sequence of steps that runs inside one project, with an Ag
 - The history shows when a notice arrived and when it was used. A notice can arrive before the step starts if it names the run and the exact upcoming attempt. It must still be valid when the wait starts. The Agent stays at rest during the wait. A separate human approval still needs a person.
 - Use **Resume** to begin a new wait, **Skip this step** after pausing to continue by decision, or **Cancel run** to end it. If a source changes or loses access, confirm its configuration before trying again. An accepted notice never starts a second continuation on retry. For an effect with an uncertain result in a later step, check what happened before repeating it.
 
+- **Create once and reuse (Desktop):** In the project’s **Workflows** list, search by name or choose **New draft**. Add Agent or approval steps and use the arrows to order them. **Review changes** shows the sequence and a place to try an example without running anything. Saving leaves the workflow off. Review it, turn it on and choose **Start run**. Type the period or customer as input so the same sequence can run later with another value.
+- **Ask in the conversation:** In your own conversation in a private project, ask the Agent to find a workflow before saving a new one. Then explicitly ask it to save a draft using only the steps and facts you want to reuse. Keep sensitive material out of the instructions. The draft is off when created and appears in the project’s **Workflows** list.
+- **Edit and copy:** The creator can edit Agent and approval sequences in the project. If another window already saved a revision, reopen the editor before saving. Existing runs keep their original steps. To copy a sequence choose **Duplicate**, then choose a conversation you own. The copy does not inherit the original conversation or its connections. Turn off a workflow to stop new runs. Cancel open runs individually.
+
 ## One-time checks
 
 A one-time check looks at one web address once, at the time you choose, and writes the result in the conversation. It does not wake the Agent and uses no AI.
