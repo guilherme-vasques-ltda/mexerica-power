@@ -241,7 +241,10 @@ test('a member sees the catalog in the grid, once per service, in their language
   assert.ok(section('document').includes('2 connections'))
   assert.ok(section('sales').includes('Sales & CRM'), 'HubSpot gets a sales category')
   assert.ok(section('sales').includes('HubSpot'))
-  assert.ok(!text.includes('Contacts, deals and marketing.'), 'what it does is on its page')
+  assert.ok(
+    !text.includes('Find and update contacts, companies and deals.'),
+    'what it does is on its page',
+  )
   assert.ok(
     section('social').includes('Social media'),
     'the server filing makes a category of its own',

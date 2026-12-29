@@ -83,7 +83,11 @@ export function ConnectorBrowse({
       ...(id === 'more' ? [] : todoistCards(grid.todoist, id, grid.withAccounts)),
       ...(id === 'more' ? [] : boxAccountsCards(grid.boxAccounts, id)),
       ...(id === 'more' ? [] : mintlifySearchCards(grid.mintlify, id)),
-    ].filter((card) => inView(card, view) && fromOrigin(card.source, grid.origin))
+    ].filter(
+      (card) =>
+        inView(card, view) &&
+        (fromOrigin(card.source, grid.origin) || (card.plugins && grid.origin === 'plugins')),
+    )
   // Every catalog service comes through Mexerica Plugins, so one origin keeps all of them or none.
   const plugins = grid.origin !== 'native'
   const services = (id: CategoryPick, view: CardView) => (plugins ? grid.servicesIn(id, view) : [])

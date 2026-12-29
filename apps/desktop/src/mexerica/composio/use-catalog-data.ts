@@ -186,7 +186,7 @@ export function useCatalogData({
     startable,
     tabs,
     /** A service of the catalog the member can connect. */
-    google: (slug: string) => {
+    offered: (slug: string) => {
       const service = found(slug)
 
       return service && connectable(service, caps) ? service : null

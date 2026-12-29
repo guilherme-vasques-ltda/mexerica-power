@@ -102,23 +102,28 @@ export function officialMcpCards(
   withAccounts: WithAccounts = ownAccounts,
 ): BrowseCard[] {
   return state.inCategory(category).map((provider) => {
-    const card = withAccounts(provider.id, provider.name, officialMcpSummary(provider), () =>
-      state.activate(provider),
+    const open = () => state.activate(provider)
+    const { summary, shared, plugins } = withAccounts(
+      provider.id,
+      provider.name,
+      officialMcpSummary(provider),
+      open,
     )
 
     return {
       key: `official-${provider.id}`,
       name: provider.name,
       source: 'native',
-      connected: card.summary !== null,
-      shared: card.shared,
+      plugins,
+      connected: summary !== null,
+      shared,
       waiting: !provider.available && provider.connection === undefined,
       node: (
         <OfficialMcpCard
           key={`official-${provider.id}`}
           provider={provider}
-          summary={card.summary}
-          onActivate={card.open}
+          summary={summary}
+          onActivate={open}
         />
       ),
     }
