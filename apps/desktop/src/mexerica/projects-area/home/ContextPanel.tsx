@@ -1,4 +1,5 @@
 // What a project's Bot works with (MEP-1974): an overview, the wiki and the rules.
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { FileText, Settings2 } from 'lucide-react'
 
@@ -42,6 +43,9 @@ type Props = {
 
 export function ContextPanel({ teamId, project, tab, ruleId, onGo }: Props) {
   const keepsRules = useProjectRulesEnabled(teamId)
+  const [visited, setVisited] = useState(tab === 'wiki')
+
+  if (!visited && tab === 'wiki') setVisited(true)
 
   return (
     <>
@@ -63,7 +67,11 @@ export function ContextPanel({ teamId, project, tab, ruleId, onGo }: Props) {
         {tab === 'overview' && (
           <Overview teamId={teamId} project={project} keepsRules={keepsRules} onGo={onGo} />
         )}
-        {tab === 'wiki' && <Wiki teamId={teamId} projectId={project.id} />}
+        {visited && (
+          <div hidden={tab !== 'wiki'}>
+            <Wiki teamId={teamId} projectId={project.id} />
+          </div>
+        )}
         {tab === 'rules' && keepsRules && (
           <RulesPanel
             teamId={teamId}
@@ -89,7 +97,7 @@ function Overview({
     { ...projectNotesQuery(teamId, userId, project.id, 'active'), enabled: keepsNotes },
     queryClient,
   )
-  const latest = (notes.data ?? [])
+  const latest = (notes.isError ? [] : (notes.data ?? []))
     .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, LATEST)
   const rules = project.rules ?? []
@@ -203,7 +211,11 @@ function Wiki({ teamId, projectId }: { teamId: string; projectId: string }) {
         />
       )}
       {keepsNotes ? (
-        <ProjectNotes teamId={teamId} projectId={projectId} />
+        <ProjectNotes
+          key={JSON.stringify([teamId, projectId])}
+          teamId={teamId}
+          projectId={projectId}
+        />
       ) : (
         !keepsDocuments && <p className="project-home-note">{t('Nothing saved yet.')}</p>
       )}

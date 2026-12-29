@@ -4,6 +4,9 @@
  */
 export type ProjectCapabilities = {
   projects: boolean
+  wikiSelection?: boolean
+  projectWiki?: boolean
+  wikiReader?: boolean
   notes: boolean
   privateNotes: boolean
   decisions?: boolean
@@ -44,6 +47,10 @@ export function parseProjectCapabilities(input: unknown): ProjectCapabilities {
 
   return {
     projects: value?.projects === 1,
+    ...(value?.wikiSelection === 1 ? { wikiSelection: true } : {}),
+    ...(value?.projectWiki === 1
+      ? { projectWiki: true, wikiReader: value.writeNotes === false }
+      : {}),
     notes: value?.projectNotes === 1,
     privateNotes: value?.sealedProjectNotes === 1,
     ...(value?.projectDecisions === 1 ? { decisions: true } : {}),

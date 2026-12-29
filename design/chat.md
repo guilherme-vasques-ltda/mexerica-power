@@ -125,3 +125,9 @@ Em **Pesquisa na web** nos ajustes do Agente, o dono pode guardar uma página p�
 A pessoa ativa o ensaio em **Configurações → Este computador → Aparência**. Só uma proposta vigente pode aparecer na conversa, com as três escolhas no cartão. A revisão usa um diálogo com destino, motivo e rascunho editável. Se a pessoa mudar de conversa ou conta, ou desligar a opção, a revisão fecha. O texto confirmado abre no destino como rascunho.
 
 Em **Tirar dúvida sobre o trecho**, a consulta acompanha a conversa e a versão do texto selecionado. Ao mudar de conversa ou perder o acesso ao trecho, o diálogo fecha e a resposta não entra no rascunho. Quando a conversa tem um Agente identificado, o nome aparece no diálogo.
+
+## Salvar uma seleção na Wiki
+
+A seleção de uma mensagem oferece **Wiki** no computador com servidor compatível. A prévia mostra destino e público. Um trecho da equipe vira cópia privada no Drive antes de uma publicação separada.
+
+Na seleção da Wiki, confira os destinos a cada 15 segundos com a janela ativa e ao voltar. Se o destino perder acesso, retire a prévia e peça uma nova seleção. Nunca troque o destino automaticamente nem renove a autorização da cópia em andamento.

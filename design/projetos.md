@@ -77,3 +77,9 @@ Na Wiki ou no cartão do Berga, **Conferir entregáveis** aparece na decisão pu
 ### Rascunhos de fluxos
 
 Em servidor compatível, **Fluxos de trabalho** tem pesquisa por nome, revisão e sequência de etapas em texto. O editor mostra a ordem com números, campos e botões com nome acessível para mover. A prévia abaixo do editor compara os títulos e as instruções anteriores com os novos, inclusive quando apenas o texto mudou. Ela diz que nada é executado. **Salvar rascunho** mantém o fluxo desligado. **Duplicar** pede uma conversa própria, sem aproveitar a conexão do original. **Iniciar execução** oferece entrada opcional para reutilizar a sequência sem alterar suas etapas.
+
+## Wiki do projeto
+
+- No computador, **Wiki** também fica nos projetos compartilhados. Filtre só notas e decisões ativas. **Citada por** conta o conjunto visível inteiro e mostra quatro itens antes de **Mostrar tudo**. **Para conferir** aponta versões alteradas. A confirmação preserva o autor, o texto e a ordem da nota.
+- Antes de esquecer ou apagar uma nota compartilhada, mostrar o texto e pedir confirmação. Cancelar não altera a nota. Se o servidor entregar notas sem dados de citação, manter a edição de texto e ocultar as ações de citação.
+- As decisões com condições são editadas no histórico de decisões. Na lista de notas, podem ser citadas e consultadas, sem receber acréscimos de texto livre.

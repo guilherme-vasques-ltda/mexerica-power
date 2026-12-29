@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomBytes } from 'node:crypto'
 
 import { db } from '@/lib/db'
@@ -31,6 +32,15 @@ export const liveTriggerShapeFilter = {
 
 export function isRetiredTriggerShape(trigger: AgentTrigger): boolean {
   return !TRIGGER_TYPES.includes(trigger.triggerType) || 'databaseAlert' in trigger
+}
+
+/** Older rows cannot tell a schedule change from any other edit. */
+export function triggerScheduleSince(
+  trigger: Pick<AgentTrigger, 'createdAt' | 'updatedAt' | 'scheduleEffectiveAt'>,
+): Date {
+  const since = trigger.scheduleEffectiveAt ?? trigger.updatedAt
+
+  return since > trigger.createdAt ? since : trigger.createdAt
 }
 
 /** Mongo selector that treats legacy triggers without a revision as zero. */

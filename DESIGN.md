@@ -167,3 +167,8 @@ Confira só na tela que mudou. No PR basta uma linha dizendo que seguiu o DESIGN
 - Corrigiu um item de `inventario.md`: tire-o da lista.
 
 As orientações de prévia de PDF, exportação de quadros e controles da equipe ficam em [Arquivos](design/arquivos.md), [Projetos](design/projetos.md) e [Configurações](design/configuracoes.md).
+
+- As Wikis do Projeto e da Empresa mantêm públicos separados. Busca, citações, revisão e salvamento seguem os fluxos de Projetos, Configurações e Chat.
+
+O cuidado com a confirmação de remoção e a atualização da Wiki durante uma busca está em [Projetos](design/projetos.md) e [Configurações](design/configuracoes.md).
+Ao salvar uma seleção ou manter um original da equipe aberto, verifique novamente o acesso com a janela ativa. Veja [Chat](design/chat.md) e [Configurações](design/configuracoes.md).

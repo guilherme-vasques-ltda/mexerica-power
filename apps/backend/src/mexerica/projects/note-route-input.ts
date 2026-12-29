@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { zv } from '@/lib/validate'
 
-import { NOTE_LIMITS } from './notes'
+import { noteSchema } from './note-input'
 
 export const notesQuery = zv(
   'query',
@@ -14,13 +14,7 @@ export const notesQuery = zv(
     .strict(),
 )
 export const version = z.number().int().positive().safe()
-export const notePatch = zv(
-  'json',
-  z
-    .object({ version, kind: z.enum(['note', 'decision']), text: z.string().trim().min(1) })
-    .strict()
-    .refine((input) => input.text.length <= NOTE_LIMITS[input.kind], 'Too long'),
-)
+export const notePatch = zv('json', noteSchema.safeExtend({ version }))
 export const noteDelete = zv(
   'query',
   z

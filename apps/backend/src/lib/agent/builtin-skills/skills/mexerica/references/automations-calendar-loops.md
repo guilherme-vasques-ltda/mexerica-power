@@ -125,6 +125,10 @@ An automation can start **when you arrive** at a place or **when you leave** it,
 - **Limits:** up to 20 places, each about 200 meters around the pin. It runs with only what you already allowed: arriving approves nothing.
 - The options are hidden when the server is too old or has them turned off. Exporting a team leaves these automations out and lists them to recreate.
 
+### When a scheduled run is missed
+
+If the scheduler misses a run, the next check can record it in the Automation Calendar and notify the owner after a 15-minute grace period. Editing the name or instructions keeps the missed run eligible for notice, and a new notice uses the saved name. Changing the schedule or time zone, or turning the automation back on, starts counting from that change. You can open the missed occurrence in the calendar to check what happened.
+
 ### Run an automation now
 
 **Run now** runs an automation once, right away, to test it or to make up for a missed run. On **Desktop** it is in the automation's row in the conversation's side panel, in its **Automation Calendar** details and in **Edit**. On **iPhone** and **Android**, open the conversation's automations and tap one; on iPhone, **Areas → Automations** has it too. Only the owner sees it, and an Agent can never use it.
