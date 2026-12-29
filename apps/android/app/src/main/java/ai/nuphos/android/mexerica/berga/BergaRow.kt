@@ -178,6 +178,11 @@ fun BergaOverlays(berga: BergaState, openSession: (String) -> Unit, showNotice: 
             } },
         )
     }
+    BergaFailureDialog(berga)
+}
+
+@Composable
+internal fun BergaFailureDialog(berga: BergaState) {
     berga.failure?.let { failure ->
         val title = when (failure) {
             BergaState.Failure.Change -> stringResource(R.string.mexerica_berga_update_failed)
