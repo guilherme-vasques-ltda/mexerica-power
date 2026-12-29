@@ -23,6 +23,7 @@ import {
   updateAutopilotSettings,
 } from './autopilot-settings'
 import { bergaBrief, briefView, updateBergaBrief } from './brief'
+import { createCouncilRoutes } from './council/routes'
 import { createDirectorRoutes, directorCapabilities } from './director-routes'
 import {
   deliverBergaReport,
@@ -52,7 +53,7 @@ import type { DeliverDeps } from './autopilot-deliver'
 import type { AutopilotRulesDeps } from './autopilot-rules'
 import type { AutopilotSettingsView } from './autopilot-settings'
 import type { Scope } from './proposal-store'
-import type { TeamAuthVariables } from '@/middleware/auth'
+import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 import type { Context } from 'hono'
 
 type Env = { Variables: TeamAuthVariables }
@@ -109,11 +110,9 @@ export function createBergaRoutes(options?: {
 }) {
   registerBerga()
   const app = new Hono<Env>()
-
   const canPause = options?.requestPause === true
   const canResume = canPause || options?.requestPause === 'resume-only'
   const pauseCapability = canResume ? { requestPause: 1 } : {}
-
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store')
     if (
@@ -131,6 +130,7 @@ export function createBergaRoutes(options?: {
   app.get('/capabilities', (c) =>
     c.json({
       berga: 1,
+      council: 1,
       ...pauseCapability,
       autopilot: 1,
       autopilotAssisted: 1,
@@ -143,6 +143,7 @@ export function createBergaRoutes(options?: {
       ...delegationGuide.delegationGuideCapabilities(),
     }),
   )
+  app.route('/council', createCouncilRoutes())
   app.route('/', createDirectorRoutes())
   app.route('/', createActionHistoryRoutes())
   app.route('/delegation-guide', delegationGuide.createDelegationGuideRoutes())
@@ -295,6 +296,5 @@ export function createBergaRoutes(options?: {
   app.put('/bots/:botId/route', bot, zv('json', record), async (c) =>
     c.json(await updateBergaRoutePolicy(scope(c), c.req.valid('param').botId, c.req.valid('json'))),
   )
-
   return app
 }

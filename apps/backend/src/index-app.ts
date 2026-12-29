@@ -14,6 +14,7 @@ import {
   startAutopilotScheduler,
   stopAutopilotScheduler,
 } from '@/mexerica/berga/autopilot-scheduler'
+import { startCouncilWorker, stopCouncilWorker } from '@/mexerica/berga/council/worker'
 import { noteBergaRunEnd } from '@/mexerica/berga/run-crash-hook'
 import { createBotBridge, GROK_BRIDGE_PATH } from '@/mexerica/bot-bridge/routes'
 import { startBridgeSweeps } from '@/mexerica/bot-bridge/sweeps'
@@ -374,6 +375,7 @@ export async function startMexericaJobs(): Promise<void> {
   startGmailReviewSweep()
   startGoogleRevocationSweep()
   startAutopilotScheduler()
+  startCouncilWorker()
   startLoopSweeper()
   startFollowUpSweeper()
   startInitiativeSweeper()
@@ -416,5 +418,6 @@ export async function stopMexericaJobs(): Promise<void> {
     stopPdfReading(),
     stopSlackDecisionReconcileSweep?.(),
     stopAutopilotScheduler(),
+    stopCouncilWorker(),
   ])
 }
