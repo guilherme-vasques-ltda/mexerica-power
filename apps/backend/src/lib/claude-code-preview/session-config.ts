@@ -144,9 +144,10 @@ export async function conversationSessionConfig(
   return await sessionConfigView(picked, catalogFor)
 }
 
-export function runtimeCatalog(conversation: AgentConversation, viewerUserId?: string): CatalogFor {
-  const { teamId, runtimeId } = conversation
-
+export function runtimeCatalog(
+  { teamId, runtimeId }: Pick<AgentConversation, 'runtimeId' | 'teamId'>,
+  viewerUserId?: string,
+): CatalogFor {
   return teamId && runtimeId
     ? (model) => runtimeModelCatalog(teamId, runtimeId, model, viewerUserId)
     : undefined
