@@ -39,6 +39,7 @@ import { buildSlackBoundTurnPlan, findSlackBoundThread } from './chat-slack-boun
 import { acceptClientTail, normalizeIncomingChat, validateChatBody } from './chat-validate'
 import { resolveAgentCredentialAccess } from './credential-resolve'
 import { agent } from './router'
+import { appendAgentRunFrame } from './run-frames'
 import { agentRunKey, agentRuns, createAgentRun } from './run-registry'
 import { streamAgentRunResponse } from './run-stream'
 import { isQueued, queuedReply } from './session-queue-sign-in'
@@ -89,7 +90,7 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
       !isBerga(conversationForResume) ||
       conversationForResume?.userId !== userId ||
       body.continueAfterInterruption ||
-      body.decisionReplyTo ||
+      body.decisionReplyTo !== undefined ||
       body.resume)
   )
     throw reviewerTurnRefused()
@@ -132,6 +133,7 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
     c.get('cliToken'),
     teamId,
   )
+
   if (
     requiredReview &&
     parseMessageMetadata(clientView.at(-1)?.metadata)?.modelHint?.required !== true
@@ -362,10 +364,13 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
       direct: true,
       storedTurn,
       ...heldTopic(body, conversationForResume),
-      ...(composer &&
-        conversationForResume && {
-          onPersisted: () => closeCardsForAcceptedSend(conversationForResume, composer),
-        }),
+      ...((requiredReview || (composer && conversationForResume)) && {
+        onPersisted: async () => {
+          if (requiredReview) appendAgentRunFrame(run, 'data: {"type":"atlas-review-accepted"}\n\n')
+          if (composer && conversationForResume)
+            await closeCardsForAcceptedSend(conversationForResume, composer)
+        },
+      }),
     })
 
     return streamAgentRunResponse(run, body.resumeFrom)

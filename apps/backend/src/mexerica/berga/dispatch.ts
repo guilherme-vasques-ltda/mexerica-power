@@ -171,6 +171,7 @@ export async function dispatchBerga(
   await assertDelegatedModels(scope, actor.locale, parsed, (botId) => bots.get(botId)?.title)
   if (reviewer) await assertDispatchReviewer(scope, actor.locale, parsed, bots, reviewer)
   const repeats = await openRepeats(parsed, bots)
+
   if (reviewer && !reviewerOfOwnerTurn(await originOf(actor), turnKey, actor.callerTurnKey))
     throw reviewerTurnRefused()
   const { delegationThreadId } = await import('@/lib/agent/delegation-thread-id')

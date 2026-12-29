@@ -4,10 +4,8 @@ import { useState } from 'react'
 
 import { supportReady } from '../../../../shared/mexerica/support'
 import { api } from '../../../api'
-import { t } from '../../../i18n'
-import { toast } from '../../ui/toast'
-import { bergaCapabilities } from '../../../mexerica/berga/client'
 import { participantsQuery, teamMembersQuery } from '../../../lib/query/team'
+import { sendRequiredReview } from '../../../mexerica/mention/sendRequiredReview'
 import { MODEL_HINT_ATTR, mentionedModelHint } from '../../../mexerica/mention/modelHint'
 import { MentionReadErrors } from '../../../mexerica/groups/ChatReadError'
 import { botOptions } from '../../../mexerica/groups/botOptions'
@@ -243,32 +241,20 @@ export function useComposerMentions(
           ...(modelHint ? { modelHint } : {}),
         })
       const accepted = modelHint?.required
-        ? bergaCapabilities(teamId)
-            .then((caps) => {
-              if (
-                !caps.requiredReviewer ||
-                !scope?.berga ||
-                options?.mode === 'computerWait' ||
-                editorRef.current !== editor
-              )
-                throw new Error('Required reviewer unavailable')
-
-              return sendDraft()
-            })
-            .catch(() => {
-              toast.error(
-                t('Could not send the message'),
-                t('Required reviewers are unavailable here.'),
-              )
-
-              return false
-            })
+        ? sendRequiredReview(
+            teamId,
+            () =>
+              scope?.berga === true &&
+              options?.mode !== 'computerWait' &&
+              editorRef.current === editor,
+            sendDraft,
+          )
         : sendDraft()
 
       setQuery(null)
-      // Only a message that went out addresses anyone; a refused send leaves
-      // the chips in the composer and nobody uninvited.
-      if (accepted) offerInvites(ids).catch(() => setUninvited([]))
+      void Promise.resolve(accepted)
+        .then((sent) => sent && offerInvites(ids))
+        .catch(() => {})
 
       return accepted
     }

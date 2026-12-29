@@ -39,6 +39,7 @@ export const agentChannels = {
   'agent:start': (
     e: IpcMainInvokeEvent,
     args: {
+      requiredReview?: true
       streamId: string
       sessionId: string
       teamId?: string

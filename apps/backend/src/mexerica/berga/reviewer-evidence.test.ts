@@ -30,6 +30,7 @@ test('an old runtime cannot send a strict review even if its live session report
   const client = {
     getSessionConfigOptions: async () => {
       reads += 1
+
       return {}
     },
     setSessionConfigOption: async () => ({}),

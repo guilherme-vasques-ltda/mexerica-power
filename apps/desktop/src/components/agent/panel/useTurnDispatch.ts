@@ -255,6 +255,7 @@ export function useTurnDispatch(acc: Acc) {
       replyTo?: AgentMessageReply,
       onSendFailed?: () => void,
       modelHint?: AgentMessageModelHint,
+      completeReview?: (accepted: boolean) => void,
     ) =>
       runDispatchTurn(
         {
@@ -262,6 +263,7 @@ export function useTurnDispatch(acc: Acc) {
           decisionReplyTo: questionId,
           replyTo,
           completeWait,
+          completeReview,
           onSendFailed,
           teamId,
           tabsRef,
@@ -339,6 +341,7 @@ export function useTurnDispatch(acc: Acc) {
         return false
       }
 
+      if (modelHint?.required && activeId === HOME_TAB_ID) return false
       if (!trimmed && filePaths.length === 0) return false
       if (filePaths.length > 0 && !teamId) {
         toast.error(t('No team selected'), t('Select a team before attaching files.'))
@@ -416,7 +419,10 @@ export function useTurnDispatch(acc: Acc) {
       const tab = tabsRef.current.find((t) => t.id === activeId)
 
       if (!tab || tab.readOnly) return false
-      if (modelHint?.required && (tab.streaming || !tab.berga || mode === 'computerWait')) {
+      if (
+        modelHint?.required &&
+        (tab.streaming || !tab.berga || mode === 'computerWait' || questionId || turnKind)
+      ) {
         toast.error(t('Could not send the message'), t('Required reviewers are unavailable here.'))
 
         return false
@@ -468,7 +474,7 @@ export function useTurnDispatch(acc: Acc) {
           tab.runtimeState,
           turnKind,
           questionId,
-          replyTo || mode === 'computerWait' || video ? 'queue' : mode,
+          replyTo || mode === 'computerWait' || video || modelHint?.required ? 'queue' : mode,
         )
 
         // A refused steer falls back to the same server queue as an explicit queued send.
@@ -502,8 +508,8 @@ export function useTurnDispatch(acc: Acc) {
 
           return false
         }
-        // Past the checks above, dispatchTurn renders the message or queues it
-        // before anything it awaits; a later failure shows in the conversation.
+        const review = modelHint?.required ? Promise.withResolvers<boolean>() : undefined
+
         void dispatchTurn(
           activeId,
           trimmed,
@@ -515,9 +521,13 @@ export function useTurnDispatch(acc: Acc) {
           replyTo,
           onSendFailed,
           modelHint,
-        ).catch(() => onSendFailed?.())
+          review?.resolve,
+        ).catch(() => {
+          review?.resolve(false)
+          onSendFailed?.()
+        })
 
-        return true
+        return review?.promise ?? true
       }
 
       if (!teamId || !tab.sessionId || !knownConversationWorktree(teamId, tab.sessionId))
