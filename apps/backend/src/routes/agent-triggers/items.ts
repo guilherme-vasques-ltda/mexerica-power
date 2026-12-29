@@ -10,7 +10,7 @@ import {
 import { getTriggerUsage } from '@/lib/agent/trigger-usage'
 import { CRON_TIME_ZONE, nextCronRuns } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
-import { copyAutomation } from '@/mexerica/automation-copy/service'
+import { assertHumanCopy, copyAutomation } from '@/mexerica/automation-copy/service'
 import { registerTriggerItemJobRoutes } from '@/mexerica/item-jobs/routes'
 import { parseRequireQuote } from '@/mexerica/item-jobs/quote-target'
 import { assertAgentModel, limitsModels } from '@/mexerica/ios-model-limits/guard'
@@ -52,6 +52,9 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
   })
 
   agentTriggersRoutes.post('/:triggerId/copy', async (c) => {
+    const actor = withClient(c, await triggerActor(c, c.req.query('teamId')))
+
+    assertHumanCopy(actor)
     const body = await jsonObjectBody(c)
     const { name, messageTemplate, targetSessionId, configRevision, dedupeKey } = body
 
@@ -67,7 +70,6 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
     )
       throw new AppError(400, 'invalid_request', 'Choose a destination and review the copy first')
 
-    const actor = withClient(c, await triggerActor(c, c.req.query('teamId')))
     const created = await copyAutomation(
       c.req.param('triggerId'),
       { name, messageTemplate, targetSessionId, configRevision, dedupeKey },

@@ -57,6 +57,7 @@ export async function createAgentTrigger(
       { name, messageTemplate, targetSessionId, dedupeKey, configRevision },
     )
   }
+
   return callJson<AgentTrigger>('POST', '/agent/triggers', { ...input, teamId })
 }
 

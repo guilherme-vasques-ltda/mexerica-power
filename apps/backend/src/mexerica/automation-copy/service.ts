@@ -11,13 +11,17 @@ import { pausedCopy } from './policy'
 import type { TriggerActorContext } from '@/lib/agent/trigger-access'
 import type { CopyAutomationInput } from './policy'
 
+export function assertHumanCopy(actor: TriggerActorContext) {
+  if (isAgentCaller(actor))
+    throw new AppError(403, 'trigger_access_denied', 'Only the owner can copy this automation')
+}
+
 export async function copyAutomation(
   id: string,
   input: CopyAutomationInput,
   actor: TriggerActorContext,
 ) {
-  if (isAgentCaller(actor))
-    throw new AppError(403, 'trigger_access_denied', 'Only the owner can copy this automation')
+  assertHumanCopy(actor)
 
   const sourceId = parseTriggerId(id)
   const source = await findManagedTrigger(sourceId)

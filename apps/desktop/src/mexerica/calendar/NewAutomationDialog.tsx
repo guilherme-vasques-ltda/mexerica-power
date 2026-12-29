@@ -134,6 +134,7 @@ export function NewAutomationDialog({
             copyFrom: { id: copy.source.id, configRevision: copy.source.configRevision ?? 0 },
           }
         : result.input
+
       if (suggested) setPreparing(true)
       const { dedupeKey, existing } = suggested
         ? await suggested.prepare(input)
