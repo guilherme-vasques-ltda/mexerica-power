@@ -254,3 +254,7 @@ A one-time check looks at one web address once, at the time you choose, and writ
 - **Limits:** from 30 seconds to 90 days ahead, up to **10 open per conversation** and **30 per person** in each team. Records are kept for 30 days after the set time.
 - **Phones:** the result appears in the conversation on iPhone and Android; scheduling and cancelling are on Desktop.
 - The server administrator can turn one-time checks off.
+
+## Use a time range in a new Google Calendar event
+
+On Desktop in Portuguese, type “Revisão sexta das 14h às 15h” as the new event title. Check the proposed title, date and times. **Apply** fills the form. **Dismiss** keeps the original title and time. You can still edit before saving. A name in the title does not invite anyone. This suggestion is for new, timed events with an explicit day and a same-day range.

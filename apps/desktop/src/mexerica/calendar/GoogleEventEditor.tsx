@@ -7,9 +7,10 @@ import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
 import { fieldClass, InputGroup, InputGroupInput } from '../../components/ui/input-group'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { viewerTimeZone } from '../../views/triggers/cronTime'
 
+import { eventSuggestion } from './eventSuggestion'
 import { formInput, guestsNotice, warnsGuests } from './googleEventForm'
 import { GuestsField } from './GuestsField'
 import { WhereToCreate } from './WhereToCreate'
@@ -80,6 +81,11 @@ export function GoogleEventEditor({
   onCancel: () => void
 }) {
   const [form, setForm] = useState(initial)
+  const [dismissed, dismiss] = useState('')
+  const suggestion =
+    !saved && !form.allDay && dismissed !== form.title
+      ? eventSuggestion(form.title, new Date(), locale, viewerTimeZone())
+      : null
   const [where, setWhere] = useState({ accountId: accounts[0]?.id ?? '', calendarId: '' })
   const [confirming, setConfirming] = useState(false)
   const input = formInput(form, viewerTimeZone(), saved)
@@ -120,6 +126,34 @@ export function GoogleEventEditor({
         disabled={busy}
         onChange={(value) => set('title', value)}
       />
+      {suggestion && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg bg-surface-sunken p-2 text-xs text-main">
+          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+            {suggestion.title} ·{' '}
+            <bdi>
+              {suggestion.startDate} · {suggestion.startTime}–{suggestion.endTime}
+            </bdi>
+          </span>
+          <Button
+            type="button"
+            size="xs"
+            variant="secondary"
+            disabled={busy}
+            onClick={() => setForm((current) => ({ ...current, ...suggestion }))}
+          >
+            {t('Apply')}
+          </Button>
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            disabled={busy}
+            onClick={() => dismiss(form.title)}
+          >
+            {t('Dismiss')}
+          </Button>
+        </div>
+      )}
       <label className="flex items-center gap-2 text-sm text-main">
         <Checkbox
           checked={form.allDay}
