@@ -149,6 +149,8 @@ When a tool fails, a compatible app can tell whether the service is temporarily 
 
 ### The legacy MCP connection from another app
 
+In **Settings → Privacy and security → Connected apps** on Desktop, check each **/mcp** OAuth client and its last use. It can answer questions, approve actions and start Jobs on your behalf. **Revoke access** ends all sessions for that client registration, including token renewal. Other registrations and read-only connections stay active. Check the result of any action already started before trying again.
+
 The legacy MCP connection introduces Agents and Jobs to compatible AI apps. An admitted app can find an Agent in a team it can access, start a Job under that Agent, and check progress, results, or a request that needs input. Infrastructure work is still available when the existing permissions allow it. This introduction does not grant access to any team or Agent.
 
 When a tool takes more than 20 seconds, Mexerica sends a space every 20 seconds to keep the connection open. Wait for the complete JSON response. The other app can still set its own time limit.

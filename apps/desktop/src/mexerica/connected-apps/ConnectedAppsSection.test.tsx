@@ -96,3 +96,27 @@ test('with new connections off, the list stays and there is no address to paste'
     assert.equal(buttons('Copy').length, 0)
     assert.equal(buttons('Revoke access').length, 1)
   }))
+
+test('legacy tools show delegated actions and the scope of disconnect', () =>
+  shown(
+    {
+      address: null,
+      connections: [],
+      tools: [
+        {
+          legacy: true,
+          id: 'legacy:mcp_x',
+          app: 'Editor',
+          destination: 'localhost',
+          lastUsedAt: '2026-12-20T12:00:00Z',
+        },
+      ],
+    },
+    async (settle) => {
+      assert.ok(text().includes('approve actions'))
+      assert.ok(text().includes('Last used'))
+      await act(async () => buttons('Revoke access')[0]!.click())
+      await settle()
+      assert.ok(text().includes('all sessions for this MCP client'))
+    },
+  ))
