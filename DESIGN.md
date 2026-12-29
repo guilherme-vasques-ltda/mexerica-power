@@ -109,6 +109,8 @@ Antes de criar, procure: Base UI, depois `src/components/ui/*` e `src/components
 
 Nas [sugestões de mensagem](design/chat-compositor.md), a primeira opção ocupa o campo vazio em texto secundário. Aceitar preenche o rascunho. A pessoa decide quando enviar.
 
+Uma conexão aberta pela menção do Todoist mantém a [caixa de mensagem](design/chat-compositor.md) no lugar e pede a [confirmação de acesso](design/conectores.md) antes de voltar ao rascunho.
+
 ## 6. Estados
 
 Vazio, carregando, erro, desabilitado e sucesso são estados diferentes, previstos em toda tela. Leitura que falhou diz que não carregou e oferece **Tentar de novo**; nunca vira lista vazia.

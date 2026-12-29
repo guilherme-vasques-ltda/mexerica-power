@@ -11,22 +11,20 @@ import { MentionReadErrors } from '../../../mexerica/groups/ChatReadError'
 import { botOptions } from '../../../mexerica/groups/botOptions'
 import { useMentionExtras } from '../../../mexerica/mention/useMentionExtras'
 import { useMentionQuery } from '../../../mexerica/mention/useMentionQuery'
+import { useDraftConnector } from '../../../mexerica/todoist/use-draft-connector'
 import { offersDevMention } from '../../../mexerica/support/dev-mention'
 import { useSupportCapabilities } from '../../../mexerica/support/use-support'
 import { agentSessionsQuery } from '../../sidebar/agentSessions'
-import { AppAlertDialog } from '../../ui/alert-dialog'
-import { computerUseNeeded, needsComputerUse } from '../computerUse'
-import { ComputerUseConfirm } from '../ComputerUseConfirm'
 
 import { matchDevices, matchMembers, matchSessions } from './composerMention'
 import { optionChip } from './composerMentionChips'
 import { MentionPicker } from './composerMentionOptions'
 import { mentionedChipOffsetsFor } from './draftMentionSpans'
-import { announceTimelineChange } from './timelineEvents'
+import { MentionInvites } from './MentionInvites'
 
 import type { ChannelAgent } from '../../../api/agent-types'
+import type { TodoistDraftDestination } from '../../../mexerica/todoist/draft-destination'
 import type { TeamMember } from '../../../types'
-import type { ComputerUseRequest } from '../computerUse'
 import type { MentionSession } from './composerMention'
 import type { ComposerSend, MentionOption } from './composerMentionChips'
 import type { CredentialSelectorControl } from './credentialSections'
@@ -57,6 +55,7 @@ export function useComposerMentions(
   scope?: {
     teamId: string
     sessionId?: string
+    todoist?: TodoistDraftDestination
     /** A chat's own people and agents: only those people are offered, and not the sender. */
     only?: { agents: ChannelAgent[]; selfId: string }
   },
@@ -68,7 +67,6 @@ export function useComposerMentions(
     contextElement: HTMLElement
   } | null>(null)
   const [uninvited, setUninvited] = useState<TeamMember[]>([])
-  const [computerUse, setComputerUse] = useState<ComputerUseRequest | null>(null)
   // Everything the menu offers is read once and kept fresh in the background —
   // the Chats are the sidebar's own list — and every keystroke only filters it,
   // so the menu opens complete, never section by section.
@@ -99,7 +97,8 @@ export function useComposerMentions(
   ]
   const loading = team.isLoading || access.isLoading || chats.isLoading
   const reports = supportReady(useSupportCapabilities())
-  const extras = useMentionExtras(scope?.teamId, scope?.sessionId, query)
+  const connector = useDraftConnector(editorRef, onEdited, scope?.todoist)
+  const extras = useMentionExtras(scope?.teamId, scope?.sessionId, query, scope?.todoist)
   const modelsEnabled = extras.modelsEnabled
   const matches: MentionOption[] =
     query === null || loading
@@ -136,6 +135,12 @@ export function useComposerMentions(
     const caret = el && caretText(el)
 
     if (!caret || query === null || !scope) return
+    if (option.kind === 'todoist') {
+      connector.begin(option, caret.node, caret.offset, `@${query}`)
+      dismiss()
+
+      return
+    }
     if (option.kind === 'model' && el) {
       // One turn asks for one model: a new pick replaces the earlier chip.
       for (const previous of el.querySelectorAll<HTMLElement>(`[${MODEL_HINT_ATTR}]`))
@@ -212,6 +217,8 @@ export function useComposerMentions(
 
   /** Read the mentions before the composer clears; ask about them once sent. */
   function wrapSend(send: ComposerSend): ComposerSend {
+    if (connector.open) return () => false
+
     return (text, filePaths, _mentions, options) => {
       const mentions = mentionedChipOffsetsFor(editorRef.current, text)
       const modelHint = modelsEnabled ? mentionedModelHint(editorRef.current, text) : undefined
@@ -232,9 +239,9 @@ export function useComposerMentions(
     }
   }
 
-  const names = uninvited.map((member) => member.name || member.email)
   const ui = (
     <>
+      {connector.panel}
       {query !== null && (
         <MentionReadErrors team={team} access={channelId ? access : undefined} chats={chats} />
       )}
@@ -247,49 +254,13 @@ export function useComposerMentions(
         onActive={setActive}
         onClose={() => setQuery(null)}
       />
-      <AppAlertDialog
-        open={uninvited.length > 0}
-        title={
-          uninvited.length === 1
-            ? chat
-              ? t('Add {name} to this chat', { name: names[0] })
-              : t('Add {name} to this task', { name: names[0] })
-            : chat
-              ? t('Add {n} people to this chat', { n: String(uninvited.length) })
-              : t('Add {n} people to this task', { n: String(uninvited.length) })
-        }
-        description={
-          chat
-            ? t('You mentioned {names}, but they are not in this chat yet.', {
-                names: names.join(', '),
-              })
-            : t('You mentioned {names}, but they are not in this task yet.', {
-                names: names.join(', '),
-              })
-        }
-        confirmLabel={t('Add')}
-        cancelLabel={t("Don't add")}
-        onConfirm={async () => {
-          if (!scope?.sessionId) return
-          const { sessionId } = scope
-          const ids = uninvited.map((member) => member.id)
-          const invite = (grantComputerUse?: boolean) =>
-            api
-              .agentInviteConversationParticipants(sessionId, teamId, ids, grantComputerUse)
-              .then(() => announceTimelineChange(sessionId))
-
-          await invite().catch((err: unknown) => {
-            if (!needsComputerUse(err)) throw err
-            setComputerUse({
-              count: ids.length,
-              ...computerUseNeeded(err),
-              confirm: () => invite(true),
-            })
-          })
-        }}
+      <MentionInvites
+        chat={chat}
+        teamId={teamId}
+        sessionId={scope?.sessionId}
+        uninvited={uninvited}
         onClose={() => setUninvited([])}
       />
-      <ComputerUseConfirm request={computerUse} onClose={() => setComputerUse(null)} />
     </>
   )
 

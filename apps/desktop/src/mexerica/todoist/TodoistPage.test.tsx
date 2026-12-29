@@ -585,3 +585,20 @@ for (const change of ['team', 'archive', 'grant', 'project', 'bot']) {
     }
   })
 }
+
+test('the draft offer separates connection, configuration, and already sufficient access', async () => {
+  const { todoistDraftAction, canReadProject } = await import('./access')
+  const capable = { openTasks: true, draftAccess: true } as const
+  const linked = account({ accountKey: 'one', accessRevision: 'rev', projectIds: ['p1'] })
+  const readable = account({ ...linked, bots: [{ botId: 'b1', effects: ['read'] }] })
+  const active = state({ ...capable, bots: readable })
+
+  assert.equal(todoistDraftAction(state(), 'b1'), null)
+  assert.equal(todoistDraftAction(state(capable), 'b1'), 'connect')
+  assert.equal(todoistDraftAction(state({ ...capable, bots: linked }), 'b1'), 'configure')
+  assert.equal(todoistDraftAction(active, 'b1'), null)
+  assert.equal(todoistDraftAction(active, 'b2'), 'configure')
+  assert.equal(canReadProject(readable, 'b1', 'p1'), true)
+  assert.equal(canReadProject(readable, 'b1', 'another-project-with-the-same-name'), false)
+  assert.equal(canReadProject({ ...readable, bots: [] }, 'b1', 'p1'), false)
+})

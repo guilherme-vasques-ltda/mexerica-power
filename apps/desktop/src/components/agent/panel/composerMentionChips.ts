@@ -22,6 +22,8 @@ import type { MentionSession } from './composerMention'
 import type { DraftMentionSpan } from './draftMentionSpans'
 import type { MentionSegmenter } from './messageMentionText'
 
+import type { TodoistDraftOffer } from '../../../mexerica/todoist/use-draft-offer'
+
 export type ComposerSendMode = 'queue' | 'steer' | 'computerWait'
 
 /** What a send carries besides its text: the teammates its chips mention.
@@ -46,6 +48,7 @@ export type ComposerSend = (
 ) => boolean | Promise<boolean>
 
 export type MentionOption =
+  | TodoistDraftOffer
   | { kind: 'member'; member: TeamMember }
   | { kind: 'device'; device: AgentCredentialOptions['devices'][number] }
   | { kind: 'session'; session: MentionSession; mode?: MentionMode; detail?: string }
@@ -169,6 +172,8 @@ export function draftTextFragment(
 
 export function optionKey(option: MentionOption): string {
   switch (option.kind) {
+    case 'todoist':
+      return 'todoist'
     case 'member':
       return option.member.id
     case 'device':
@@ -188,7 +193,7 @@ export function optionKey(option: MentionOption): string {
 /** A chat's own agent is named, as a person is, so it knows it was addressed;
  *  any other Bot or task is its link chip, so the agent can read or reach it. */
 export function optionChip(
-  option: MentionOption,
+  option: Exclude<MentionOption, TodoistDraftOffer>,
   teamId: string,
   chatAgentIds: string[] = [],
 ): HTMLElement {

@@ -1879,6 +1879,7 @@
   "POST /teams/:teamId/todoist/sync/resolve": "member",
   "POST /teams/:teamId/todoist/sync/run": "member",
   "PUT /teams/:teamId/todoist/bots/:botId": "member",
+  "PUT /teams/:teamId/todoist/draft-access": "member",
   "PUT /teams/:teamId/todoist/new-bots": "member",
   "PUT /teams/:teamId/todoist/projects": "member",
   "GET /teams/:teamId/calendly": "member",

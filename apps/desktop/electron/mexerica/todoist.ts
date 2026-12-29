@@ -20,6 +20,7 @@ import { appCallbackUrl } from './app-callback.ts'
 
 import type { BotAccessChoice } from '../../shared/mexerica/bot-access.ts'
 import type {
+  TodoistDraftAccess,
   TodoistEffect,
   TodoistProjectChoice,
   TodoistPurpose,
@@ -160,6 +161,11 @@ export const todoistChannels = {
         }),
       ),
     ),
+  'mexerica:todoistSaveDraftAccess': async (
+    _e: unknown,
+    teamId: string,
+    choice: TodoistDraftAccess,
+  ) => parsed(parseTodoistAccount(await call('PUT', path(teamId, 'draft-access'), choice, WRITE))),
   'mexerica:todoistSetProjects': async (
     _e: unknown,
     teamId: string,
