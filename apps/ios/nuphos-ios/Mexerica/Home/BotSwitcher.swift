@@ -43,6 +43,7 @@ struct BotSwitcher: View {
     let close: () -> Void
     let select: (String) -> Void
     let berga: () -> Void
+    let quickBerga: () -> Void
     let openTask: (AgentConversation) -> Void
     let profile: () -> Void
     let connectors: () -> Void
@@ -53,6 +54,8 @@ struct BotSwitcher: View {
     @Environment(AgentStore.self) private var store
     @Environment(MexericaHome.self) private var home
     @State private var query = ""
+    @State private var searching = false
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var filter = BotListFilter.all
     @State private var scope = MexericaBarTab.bots
 
@@ -67,10 +70,10 @@ struct BotSwitcher: View {
             VStack(spacing: 0) {
                 scopes
                 if scope == .bots {
-                    BotListFilters(selection: $filter, includeUnread: false).padding(.horizontal, 12)
+                    BotListFilters(selection: $filter, includeUnread: false).padding(.horizontal, 8)
                 }
-                BotListSearch(query: $query, scope: scope, id: "bot.switch.search")
-                    .padding(.horizontal, 12).padding(.bottom, 6)
+                BotListSearch(query: $query, scope: scope, id: "bot.switch.search", compact: true, onFocus: { searching = $0 })
+                    .padding(.horizontal, 8).padding(.bottom, 6)
                 switch scope {
                 case .bots:
                     if showsBerga { bergaRow }
@@ -78,12 +81,14 @@ struct BotSwitcher: View {
                 case .projects: projects
                 default: tasks
                 }
-                if current == home.berga.chatId {
-                    MexericaHomeBar(page: .berga, inboxCount: inboxCount, select: selectPage, automations: automations, embedded: true)
-                        .padding(.top, 4)
+                if !searching {
+                    if current == home.berga.chatId {
+                        MexericaHomeBar(page: .berga, inboxCount: inboxCount, select: selectPage, automations: automations, embedded: true)
+                            .padding(.top, 4)
+                    }
+                    Divider()
+                    footer
                 }
-                Divider()
-                footer
             }
         }
         .onChange(of: projectsEnabled) { _, available in
@@ -95,12 +100,27 @@ struct BotSwitcher: View {
 
     private var scopes: some View {
         HStack(spacing: 2) {
+            if home.berga.enabled {
+                Button {
+                    close()
+                    if current != home.berga.chatId { quickBerga() }
+                } label: {
+                    Image("mexeriquinha-berga")
+                        .resizable().scaledToFit()
+                        .frame(width: 28, height: 28)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Chat with Berga")
+                .accessibilityIdentifier("bot.switch.quickBerga")
+                .disabled(home.berga.opening)
+            }
             tab(.bots)
             if projectsEnabled { tab(.projects) }
             tab(.tasks)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
     }
 
     private func tab(_ value: MexericaBarTab) -> some View {
@@ -109,7 +129,7 @@ struct BotSwitcher: View {
             query = ""
             scope = value
         } label: {
-            MexericaIcon(value.icon, size: 20)
+            MexericaIcon(value.icon, size: 18)
                 .foregroundStyle(scope == value ? Theme.brandAccent : Theme.muted)
                 .frame(maxWidth: .infinity, minHeight: 34)
                 .background(scope == value ? Theme.brandAccent.opacity(0.10) : Color.clear, in: Capsule())
@@ -132,9 +152,9 @@ struct BotSwitcher: View {
                             home.projectsRoute = .project(project.id)
                         }
                     } label: {
-                        HStack(spacing: 10) {
+                        HStack(spacing: 7) {
                             MexericaIcon(MexericaBarTab.projects.icon, size: 17).foregroundStyle(Theme.brandAccent)
-                            Text(verbatim: project.name).lineLimit(2)
+                            Text(verbatim: project.name).font(.subheadline).lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                         }.modifier(Selection(active: false))
                     }
                     .accessibilityIdentifier("bot.switch.project." + project.id)
@@ -157,10 +177,10 @@ struct BotSwitcher: View {
                 ForEach(BotJobState.allCases, id: \.self) { state in
                     if let jobs = groups[state] {
                         Text(state.title).font(.footnote.weight(.medium)).foregroundStyle(Theme.muted)
-                            .padding(.horizontal, 10).padding(.top, 10)
+                            .padding(.horizontal, 7).padding(.top, 10)
                         ForEach(jobs) { job in
                             Button { close(); openTask(job) } label: {
-                                HStack(spacing: 10) {
+                                HStack(spacing: 7) {
                                     BotJobMark(state: state).accessibilityHidden(true)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(verbatim: job.displayTitle).font(.subheadline.weight(.medium)).lineLimit(2)
@@ -203,9 +223,9 @@ struct BotSwitcher: View {
             close()
             if !active { berga() }
         } label: {
-            HStack(spacing: 10) {
-                Image("mexeriquinha-berga").resizable().scaledToFit().frame(width: 30, height: 30)
-                Text(verbatim: bergaName).font(.body.weight(.semibold))
+            HStack(spacing: 7) {
+                Image("mexeriquinha-berga").resizable().scaledToFit().frame(width: 26, height: 26)
+                Text(verbatim: bergaName).font(.subheadline.weight(.semibold))
                 Spacer()
                 if home.berga.opening { ProgressView().controlSize(.small) }
                 else if home.berga.waiting.count > 0 {
@@ -260,7 +280,7 @@ struct BotSwitcher: View {
                     }
                 }
                 .foregroundStyle(Theme.muted)
-                .padding(.horizontal, 10)
+                .padding(.horizontal, 7)
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
             }
@@ -277,9 +297,9 @@ struct BotSwitcher: View {
             close()
             if !active { select(row.sessionId) }
         } label: {
-            HStack(spacing: 10) {
-                MexericaBotFace(row: row, title: title, size: 26).accessibilityHidden(true)
-                Text(verbatim: title).font(.body.weight(.medium)).lineLimit(1)
+            HStack(spacing: 7) {
+                MexericaBotFace(row: row, title: title, size: 24).accessibilityHidden(true)
+                Text(verbatim: title).font(.subheadline.weight(.medium)).lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                 Spacer(minLength: 4)
                 switch state {
                 case .unread: Circle().fill(Theme.brandAccent).frame(width: 7, height: 7).accessibilityLabel("Unread")
@@ -294,11 +314,11 @@ struct BotSwitcher: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             Button { close(); profile() } label: {
-                HStack(spacing: 8) {
-                    AvatarView(user: user, size: 26).accessibilityHidden(true)
-                    Text(user.displayName).font(.subheadline.weight(.medium)).lineLimit(1)
+                HStack(spacing: 6) {
+                    AvatarView(user: user, size: 24).accessibilityHidden(true)
+                    Text(user.displayName).font(.footnote.weight(.medium)).lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())
@@ -307,16 +327,17 @@ struct BotSwitcher: View {
             .accessibilityIdentifier("bot.switch.profile")
             BotConnectorsButton(compact: true) { close(); connectors() }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 6)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 4)
     }
 
     private struct Selection: ViewModifier {
         let active: Bool
         func body(content: Content) -> some View {
             content
-                .padding(.horizontal, 10)
-                .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+                .padding(.horizontal, 7)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .multilineTextAlignment(.leading)
                 .background(active ? Theme.hairline : Color.clear, in: RoundedRectangle(cornerRadius: 13))
                 .contentShape(Rectangle())
         }

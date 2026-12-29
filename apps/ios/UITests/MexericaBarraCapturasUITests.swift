@@ -145,7 +145,8 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         shot("torre-completa-\(style)")
         close.tap()
         XCTAssertTrue(app.buttons["berga.options.entry"].waitForExistence(timeout: 8))
-        XCTAssertTrue(chat.isHittable)
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(chat.wait(for: \.isHittable, toEqual: true, timeout: 8))
     }
 
     func testSwitchBotsProjectsAndTasks() {
@@ -247,6 +248,44 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         shot("buscar-\(style)")
     }
 
+    func testTopicsAndQuickBerga() {
+        continueAfterFailure = false
+        func tap(_ id: String) {
+            let button = app.buttons[id]
+            XCTAssertTrue(button.wait(for: \.isHittable, toEqual: true, timeout: 15), "Cannot tap \(id)")
+            button.tap()
+        }
+
+        let agent = app.staticTexts["Financeiro"].firstMatch
+        XCTAssertTrue(item("bots").waitForExistence(timeout: 25))
+        for _ in 0..<4 where !agent.waitForExistence(timeout: 2) || agent.frame.maxY > item("bots").frame.minY {
+            app.swipeUp(velocity: .slow)
+        }
+        agent.tap()
+        tap("agent.topics")
+        let field = app.textFields["agent.topics.search"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["agent.topic.assunto-pedidos"].waitForExistence(timeout: 5))
+        shot("assuntos-\(style)")
+        field.tap()
+        field.typeText("notas")
+        XCTAssertTrue(app.buttons["agent.topic.assunto-pedidos"].waitForNonExistence(timeout: 5))
+        tap("agent.topic.assunto-notas")
+        let details = app.buttons["bot-details-entry"]
+        XCTAssertTrue(details.waitForNonExistence(timeout: 6))
+        tap("agent.topics")
+        XCTAssertTrue(app.buttons["agent.topic.assunto-notas"].wait(for: \.isSelected, toEqual: true, timeout: 6))
+        tap("agent.topic.main")
+        XCTAssertTrue(details.waitForExistence(timeout: 10))
+        tap("bot.switch")
+        tap("bot.switch.quickBerga")
+        XCTAssertTrue(app.buttons["berga.options.entry"].waitForExistence(timeout: 15))
+        shot("berga-rapido-\(style)")
+        tap("berga.quick.close")
+        XCTAssertTrue(details.wait(for: \.isHittable, toEqual: true, timeout: 8))
+        XCTAssertTrue(details.label.contains("Financeiro"), details.label)
+    }
+
     /// The call stays in the chat: its strip shows while the composer still takes text.
     func testALiveCallStaysInTheChat() {
         let bot = app.staticTexts["Financeiro"].firstMatch
@@ -268,7 +307,9 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         let collapse = app.buttons["call.collapse"]
         XCTAssertTrue(collapse.waitForExistence(timeout: 8))
         for phrase in ["Como estão os pedidos?", "Falta conferir um pedido da loja."] {
-            XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", phrase)).firstMatch.waitForExistence(timeout: 5))
+            // Each line is a leaf Text whose own label includes the speaker and the phrase.
+            let line = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", phrase)).firstMatch
+            XCTAssertTrue(line.waitForExistence(timeout: 5), "Missing Live transcript line: \(phrase)")
         }
         shot("voz-conversa-\(style)")
         let mute = app.buttons["call.mute"].firstMatch
@@ -380,6 +421,16 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         bot["sessionId"] = "financeiro"; bot["title"] = "Financeiro"; bot["avatar"] = "tesourango"; bot["messages"] = [Any]()
         own["body"] = bot
         all["GET /agent/conversations/financeiro"] = own
+        all["GET /agent/conversations/financeiro/topics"] = ["status": 200, "body": ["topics": [
+            ["sessionId": "assunto-notas", "title": "Revisar notas"],
+            ["sessionId": "assunto-pedidos", "title": "Pedidos"]
+        ]]]
+        var parallel = bot
+        parallel.removeValue(forKey: "avatar")
+        parallel["botTopicOf"] = "financeiro"
+        parallel["sessionId"] = "assunto-notas"
+        parallel["title"] = "Revisar notas"
+        all["GET /agent/conversations/assunto-notas"] = ["status": 200, "body": parallel]
         all["GET \(path)/connectors"] = ["status": 200, "body": ["github": [["id": "gh-1", "installationId": 101, "accountLogin": "loja-da-ana", "accountType": "Organization"]]]]
         let key = "KfEKSDv4ory6uq1oyRHiabWkgKrj856gju07QfOcJEo="
         all["GET /vault/devices"] = ["status": 200, "body": ["devices": [

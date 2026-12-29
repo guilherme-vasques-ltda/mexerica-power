@@ -13,6 +13,8 @@ struct ConversationView: View {
     var startWriting = false
     var openTower: (() -> Void)? = nil
     var openSwitcher: (() -> Void)? = nil
+    var topic: TopicRoute? = nil
+    var topicPicker: AgentTopicButton? = nil
     @State private var composerFocus = 0
 
     @State private var editedDraft: String?
@@ -470,6 +472,16 @@ struct ConversationView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("berga.options.entry")
+        } else if let topic {
+            HStack(spacing: 7) {
+                AgentAvatar(agentId: topic.botId, runtime: session.agentRuntime, size: 28, showBadge: false)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: topic.name).font(.subheadline.weight(.semibold))
+                    Text(verbatim: topic.title).font(.caption).foregroundStyle(Theme.muted)
+                }
+                .lineLimit(1)
+            }
+            .accessibilityElement(children: .combine)
         } else {
             taskTitle
         }
@@ -530,7 +542,8 @@ struct ConversationView: View {
         let text = Binding(get: { draft }, set: { draft = $0 })
         return VStack(spacing: 0) {
             #if os(iOS)
-            if bergaChat != nil { BotOptionsButton(open: openOptions) }
+            if bergaChat != nil { BotOptionsButton(open: openOptions).frame(maxWidth: .infinity) }
+            if topic != nil { topicPicker.frame(maxWidth: .infinity) }
             #endif
             TurnPauseSlot(pauses: session.turnPause)
             if !session.queued.isEmpty || !session.serverQueued.isEmpty || session.queueHold != nil {
@@ -620,7 +633,7 @@ struct ConversationView: View {
         #if os(iOS)
         TranscriptList(rows: showsTranscript ? rows : [], submittedRowID: session.lastSubmittedRowID, sessionID: session.sessionId,
                        composer: AnyView(composer.environment(store).readableWidth()), placeholder: AnyView(placeholder), jump: jump,
-                       optionsAction: optionsGesture, switcherAction: bergaChat == nil ? nil : openSwitcher,
+                       optionsAction: optionsGesture, switcherAction: openSwitcher,
                        rowContent: transcriptRow)
         .ignoresSafeArea(.all, edges: .bottom)
         .ignoresSafeArea(.container, edges: .top)

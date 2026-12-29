@@ -34,9 +34,51 @@ struct MexericaHomeBar: View {
         case 4: 400
         default: 560
         }
+        Group {
+            if embedded && order.count > 4 {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 0) {
+                        ForEach(order, id: \.self) { tab in
+                            button(tab, showLabel: false, selected: selected == tab, badge: tab == inboxTab ? inboxCount : 0)
+                                .frame(width: 52)
+                                .contextMenu { customize(tab); positions(for: tab, in: order) }
+                                .accessibilityActions { customize(tab); positions(for: tab, in: order) }
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
+                .frame(height: Self.height)
+                .clipShape(Capsule())
+            } else {
+                movableTabs(order, selected: selected, inboxTab: inboxTab)
+            }
+        }
+        .coordinateSpace(name: space)
+        .sensoryFeedback(.selection, trigger: drag?.target) { _, to in to != nil }
+        .padding(.horizontal, 4)
+        .frame(maxWidth: width)
+        .background {
+            Group {
+                if #available(iOS 26, *) {
+                    Capsule().fill(.clear).glassEffect(.regular, in: Capsule())
+                } else {
+                    Capsule().fill(.regularMaterial)
+                        .overlay(Capsule().strokeBorder(Theme.outline, lineWidth: 0.5))
+                }
+            }
+            .shadow(color: Theme.brandAccent.opacity(embedded ? 0.07 : 0.14), radius: 11, y: 2)
+        }
+        .padding(.horizontal, embedded ? 2 : 10)
+        .padding(.bottom, 4)
+        .frame(maxWidth: .infinity)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .sheet(isPresented: $editing) { MexericaBarEditor() }
+    }
+
+    private func movableTabs(_ order: [MexericaBarTab], selected: MexericaBarTab, inboxTab: MexericaBarTab?) -> some View {
         HStack(alignment: .top, spacing: 0) {
             ForEach(order, id: \.self) { tab in
-                button(tab, showLabel: !embedded || order.count <= 4, selected: !home.searchOpen && selected == tab, badge: tab == inboxTab ? inboxCount : 0)
+                button(tab, showLabel: !embedded, selected: !home.searchOpen && selected == tab, badge: tab == inboxTab ? inboxCount : 0)
                     .background {
                         if drag?.target == tab {
                             Capsule().strokeBorder(Theme.actionPrimary, lineWidth: 1).padding(.vertical, 3)
@@ -53,23 +95,6 @@ struct MexericaHomeBar: View {
                     }
             }
         }
-        .coordinateSpace(name: space)
-        .sensoryFeedback(.selection, trigger: drag?.target) { _, to in to != nil }
-        .padding(.horizontal, 4)
-        .frame(maxWidth: width)
-        .background {
-            if #available(iOS 26, *) {
-                Capsule().fill(.clear).glassEffect(.regular, in: Capsule())
-            } else {
-                Capsule().fill(.regularMaterial)
-                    .overlay(Capsule().strokeBorder(Theme.outline, lineWidth: 0.5))
-            }
-        }
-        .padding(.horizontal, embedded ? 2 : 10)
-        .padding(.bottom, 4)
-        .frame(maxWidth: .infinity)
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        .sheet(isPresented: $editing) { MexericaBarEditor() }
     }
 
     // Keep the gesture inside the bar. The system drag interaction competes
@@ -117,9 +142,10 @@ struct MexericaHomeBar: View {
     private func button(_ tab: MexericaBarTab, showLabel: Bool, selected: Bool, badge: Int) -> some View {
         Button { open(tab) } label: {
             VStack(spacing: 3) {
-                MexericaIcon(tab.icon, size: 18)
+                tab.barSymbol()
+                    .frame(height: 20)
                     .overlay(alignment: .topTrailing) {
-                        if selected, badge == 0, tab != .bots, tab != .you {
+                        if selected, badge == 0, tab != .berga, tab != .you {
                             Image(systemName: "leaf.fill")
                                 .font(.system(size: 7)).foregroundStyle(Theme.success)
                                 .offset(x: 4, y: -4)
@@ -132,12 +158,12 @@ struct MexericaHomeBar: View {
                                 .padding(.horizontal, 4)
                                 .frame(minWidth: 17, minHeight: 17)
                                 .background(Theme.attention, in: Capsule())
-                                .offset(x: 11, y: -5)
+                                .offset(x: tab == .berga ? 14 : 11, y: -5)
                         }
                     }
                 if showLabel {
                     (tab == .inbox ? Text("home.bar.inbox") : tab.title)
-                        .font(.caption2.weight(selected ? .semibold : .medium))
+                        .modifier(MexericaType(11, relativeTo: .caption2, weight: selected ? 800 : 700))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                 }
@@ -156,7 +182,7 @@ struct MexericaHomeBar: View {
         .accessibilityValue(badge > 0 ? Text("\(badge) waiting") : Text(""))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityShowsLargeContentViewer {
-            Label { tab.title } icon: { Image("mx-\(tab.icon)") }
+            Label { tab.title } icon: { tab.barSymbol(size: 26) }
         }
     }
 }

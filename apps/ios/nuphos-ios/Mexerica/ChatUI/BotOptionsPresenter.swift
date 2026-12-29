@@ -45,14 +45,17 @@ struct BotOptionsButton: View {
         .buttonStyle(.plain)
         .accessibilityLabel("More")
         .accessibilityIdentifier("bot.options")
-        .frame(maxWidth: .infinity)
     }
 
     private var plus: some View {
         Image(systemName: "plus")
             .font(.system(size: 15, weight: .medium))
-            .foregroundStyle(Theme.heading)
+            .foregroundStyle(Theme.brandAccent)
             .frame(width: 30, height: 30)
+            .overlay(alignment: .topTrailing) {
+                Image(systemName: "leaf.fill").font(.system(size: 7)).foregroundStyle(Theme.success)
+                    .accessibilityHidden(true)
+            }
     }
 }
 

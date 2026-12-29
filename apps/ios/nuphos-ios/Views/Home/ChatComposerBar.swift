@@ -140,7 +140,7 @@ struct ChatComposerBar<Controls: View>: View {
                 #endif
             }
             .padding(.horizontal, 16)
-            .padding(.bottom, 8)
+            .padding(.bottom, focused ? 8 : 19)
         }
         .onChange(of: nextPromptScope, initial: true) { _, scope in activeNextPromptScope = scope }
         .onDisappear { activeNextPromptScope = nil }
@@ -297,6 +297,11 @@ struct ChatComposerBar<Controls: View>: View {
             focused = false
         }
         .glass(interactive: true, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .strokeBorder(Theme.brandAccent.opacity(focused ? 0.9 : 0.62), lineWidth: focused ? 1.4 : 1)
+                .allowsHitTesting(false)
+        }
         // A menu can take focus away from the editor. Anchor it to the
         // surface so it stays mounted even when an empty editor folds.
         .overlay(alignment: .bottomLeading) {

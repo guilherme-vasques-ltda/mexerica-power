@@ -17,9 +17,21 @@ struct MexericaAreasPage: View {
                     BotConnectorsButton { go(.plugins) }
                     shortcuts(team: team.id)
                 }
-                .padding(18)
+                .padding(.horizontal, 14)
+                .padding(.top, 6)
                 .padding(.bottom, MexericaHomeBar.room)
             }
+        }
+        // The orchard fills the transparent navigation bar and only the first
+        // eight points of the original top inset. It stays put as the grid scrolls.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            Image("mx-orchard")
+                .renderingMode(.original)
+                .resizable()
+                .ignoresSafeArea(.container, edges: .top)
+                .frame(height: 8)
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
         }
         .background(Theme.surface)
         .accessibilityIdentifier("home.areas")
@@ -40,47 +52,58 @@ struct MexericaAreasPage: View {
             shortcut(.inbox, count: inboxCount) { select(.inbox) }
             if home.showsAgenda {
                 shortcut(.automations) { go(.automations) }
-                tile("agenda", icon: "calendar", title: Text("Agenda")) { go(.agenda) }
+                tile("agenda", title: Text("Agenda")) { go(.agenda) }
             }
-            tile("notes", icon: "notes", title: Text("Notes")) { go(.notes) }
-            if home.showsDrive { tile("drive", icon: "drive", title: Text("Drive")) { go(.drive) } }
-            if home.showsMail { tile("mail", icon: "mail", title: Text("mail.title")) { go(.mail) } }
-            tile("people", icon: "people", title: Text("People")) { go(.people) }
-            tile("tower", icon: "tower", title: Text("Control Tower")) { go(.tower) }
+            tile("notes", title: Text("Notes")) { go(.notes) }
+            if home.showsDrive { tile("drive", title: Text("Drive")) { go(.drive) } }
+            tile("people", title: Text("People")) { go(.people) }
+            if home.showsMail { tile("mail", title: Text("mail.title")) { go(.mail) } }
+            tile("tower", title: Text("Control Tower")) { go(.tower) }
         }
     }
 
     private func shortcut(_ tab: MexericaBarTab, count: Int = 0, action: @escaping () -> Void) -> some View {
-        tile(tab.rawValue, icon: tab.icon, title: tab.title, count: count,
-             countColor: tab == .inbox ? Theme.attention : Theme.muted, action: action)
+        tile(tab.rawValue, title: tab.title, count: count,
+             countColor: tab == .inbox ? Theme.attention : Theme.body, action: action)
             .accessibilityValue(countValue(count, for: tab))
             .contextMenu { MexericaBarPin(tab: tab) }
             .accessibilityActions { MexericaBarPin(tab: tab) }
     }
 
     private func tile(
-        _ id: String, icon: String, title: Text, count: Int = 0, countColor: Color = Theme.muted,
+        _ id: String, title: Text, count: Int = 0, countColor: Color = Theme.body,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            HStack(spacing: 7) {
-                MexericaIcon(icon, size: 17).foregroundStyle(Theme.brandAccent)
-                title
-                    .font(Theme.Text.label.weight(.medium))
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                AreaIllustration(id: id)
                 if count > 0 {
-                    Spacer(minLength: 0)
-                    Text(count, format: .number)
-                        .font(Theme.Text.caption.weight(.medium).monospacedDigit())
+                    let value = Text(count, format: .number)
+                        .modifier(MexericaType(14, relativeTo: .footnote, weight: 750))
                         .foregroundStyle(countColor)
                         .contentTransition(.numericText())
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 4) {
+                            title.fixedSize()
+                            Spacer(minLength: 0)
+                            value.fixedSize()
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            title
+                            value
+                        }
+                    }
+                } else {
+                    title
                 }
             }
+            .modifier(MexericaType(16, relativeTo: .callout, weight: 760, spacing: -0.018))
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(Theme.heading)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
-            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 80, alignment: .leading)
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.outline))
             .contentShape(Rectangle())
         }
@@ -96,5 +119,20 @@ struct MexericaAreasPage: View {
         case .tasks: return Text(verbatim: "\(String(localized: "Unread")), \(count.formatted())")
         default: return Text(count, format: .number)
         }
+    }
+}
+
+/// The compact bar keeps its monochrome symbols. Areas has room for full-color illustrations.
+struct AreaIllustration: View {
+    let id: String
+    var size: CGFloat = 36
+
+    var body: some View {
+        Image("mx-area-\(id)")
+            .renderingMode(.original)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
     }
 }

@@ -7,6 +7,7 @@ import SwiftUI
 /// the composer; posts are bubbles, yours on the right.
 struct ChannelView: View {
     @Bindable var channel: ChannelSession
+    var topicPicker: AgentTopicButton? = nil
 
     @State private var options = BotOptionsPresenter()
     @State private var showingJobs = false
@@ -751,7 +752,13 @@ struct ChannelView: View {
     #if os(iOS)
     private var onboardingComposer: some View {
         VStack(spacing: 0) {
-            if hasOptions { BotOptionsButton(open: openOptions) }
+            if hasOptions {
+                HStack(spacing: 2) {
+                    BotOptionsButton(open: openOptions)
+                    topicPicker
+                }
+                .frame(maxWidth: .infinity)
+            }
             if let target = onboardingTarget, !target.onboardingConnectorKeys.isEmpty, channel.loaded, channel.loadError == nil {
                 OnboardingConnectorActions(target: target, channel: channel)
             }

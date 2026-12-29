@@ -65,7 +65,7 @@ Estilo Clássico: o Desktop tem um segundo estilo, independente do claro e escur
 
 ## 3.3 Tipografia
 
-- **Família:** Nunito Variable (`@fontsource-variable/nunito`, licença OFL em `apps/desktop/public/licenses/`) no Desktop, com a pilha `-apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif`. iOS e Android usam a fonte do sistema. Código, caminhos e números de terminal usam a mono (`SF Mono, Menlo, Monaco, monospace`); mono não é fantasia de "técnico".
+- **Família:** Nunito Variable (`@fontsource-variable/nunito`, licença OFL em `apps/desktop/public/licenses/`) no Desktop, com a pilha `-apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif`. iOS e Android usam a fonte do sistema. No iPhone, Áreas e os rótulos da barra inferior usam Nunito variável com Dynamic Type (licença OFL em `apps/ios/nuphos-ios/Mexerica/Fonts/`). Código, caminhos e números de terminal usam a mono (`SF Mono, Menlo, Monaco, monospace`); mono não é fantasia de "técnico".
 - **Corpo do Desktop:** 13 px, altura de linha 1,45, tracking `-0.005em`, suavização em escala de cinza.
 - **Escala do Desktop (px):**
 

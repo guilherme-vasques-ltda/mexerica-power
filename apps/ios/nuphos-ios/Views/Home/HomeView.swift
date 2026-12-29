@@ -50,6 +50,7 @@ struct HomeView: View {
     @State private var openChat: AgentPage.OpenChat?
     private enum Panel { case bots, tower }
     @State private var panel: Panel?
+    @State private var quickBerga = QuickBerga()
     /// Sessions, Search, the Agenda and the floating bar (MEP-413).
     /// Keep the system's vertical side tab rail active on iPhone Duo's folded Cover Display.
     @State private var home = MexericaHome()
@@ -162,6 +163,15 @@ struct HomeView: View {
             .navigationTitle(Text(pageTitle))
             .toolbar(removing: canToggleSidebar ? nil : .sidebarToggle)
             .toolbar {
+                if !hidesHomeHeader, usesMexericaBar, page == .areas, !home.searchOpen {
+                    ToolbarItem(placement: .principal) {
+                        Text(pageTitle)
+                            .modifier(MexericaType(24, relativeTo: .title2, weight: 880, spacing: -0.045))
+                            .lineLimit(1)
+                            .foregroundStyle(Theme.heading)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                }
                 if !hidesHomeHeader, usesMexericaBar, page == .berga || page == .areas || page == .you {
                     ToolbarItem(placement: .topBarLeading) { searchButton }
                 } else if !hidesHomeHeader {
@@ -194,6 +204,7 @@ struct HomeView: View {
                 }
             }
             .toolbar(hidesHomeHeader ? .hidden : .automatic, for: .navigationBar)
+            .toolbarBackground(page == .areas && usesMexericaBar && !home.searchOpen ? .hidden : .automatic, for: .navigationBar)
             #if DEBUG
             .onAppear { if ProcessInfo.processInfo.arguments.contains("-show-app-icons") { showProfile = true } }
             #endif
@@ -280,6 +291,7 @@ struct HomeView: View {
             if let channel = openChat?.channel {
                 ChannelView(
                     channel: channel,
+                    topicPicker: topicPicker,
                     onboardingTarget: firstBotChat.flatMap {
                         $0.sessionId == channel.channelId && $0.teamId == channel.teamId ? $0 : nil
                     },
@@ -298,7 +310,8 @@ struct HomeView: View {
             } else if let openChat, let chatSession = openChat.session {
                 ConversationView(session: chatSession, initialPrompt: openChat.prompt, onArchived: { self.openChat = nil },
                                  sourcePage: page.rawValue, startWriting: openChat.startWriting,
-                                 openTower: { showPanel(.tower) }, openSwitcher: openSwitcher)
+                                 openTower: { showPanel(.tower) }, openSwitcher: openSwitcher,
+                                 topic: openChat.topic, topicPicker: topicPicker)
                     .id(openChat.id)
                     // Wide layouts expose the same task-creation sheet.
                     .toolbar { newAgentItem }
@@ -332,6 +345,7 @@ struct HomeView: View {
         split
         .accessibilityHidden(panel != nil)
         .overlay { quickPanel }
+        .quickBerga(quickBerga, current: switcherChat)
         .onChange(of: switcherChat) { _, current in
             if current == nil, panel == .bots { panel = nil }
         }
@@ -780,10 +794,30 @@ struct HomeView: View {
         }
     }
 
+    private var topicPicker: AgentTopicButton? {
+        guard let store, let chat = openChat, let channel = chat.channel ?? chat.topic?.main,
+              let bot = channel.botId, store.selectedTeam?.id == channel.teamId else { return nil }
+        let source = chat.id
+        return AgentTopicButton(main: channel, current: source, token: store.token) { next, number in
+            guard openChat?.id == source, store.selectedTeam?.id == channel.teamId,
+                  channel.botId == bot, !channel.readOnly else { return }
+            guard let next else {
+                openChat = .init(channel: channel)
+                return
+            }
+            let title = next.label(number: number)
+            let origin = TopicRoute(main: channel, botId: bot,
+                                    name: channel.agents.first { $0.sessionId == bot }?.title ?? channel.title,
+                                    title: title)
+            let session = store.session(sessionId: next.sessionId, title: title, teamId: channel.teamId)
+            openChat = .init(session: session, topic: origin)
+        }
+    }
+
     private var switcherChat: String? {
         guard usesMexericaBar, !showBotTask, !desktopOpen, let openChat,
               let team = store?.selectedTeam?.id else { return nil }
-        if let channel = openChat.channel, channel.teamId == team { return channel.channelId }
+        if let channel = openChat.channel ?? openChat.topic?.main, channel.teamId == team { return channel.channelId }
         if let chat = openChat.session, chat.teamId == team, chat.sessionId == home.berga.chatId { return chat.sessionId }
         return nil
     }
@@ -810,6 +844,7 @@ struct HomeView: View {
             BotSwitcher(user: user, current: current, close: { showPanel(nil) },
                         select: { id in _ = openListed(id) },
                         berga: { openBergaChat("", writing: false) },
+                        quickBerga: { quickBerga.present(from: current, in: store) },
                         openTask: { row in
                             guard row.teamId == nil || row.teamId == store.selectedTeam?.id else { return }
                             botTask = store.session(for: row)
@@ -877,7 +912,7 @@ struct HomeView: View {
         Task {
             guard let sessionId = await home.berga.open(locale: Locale.current.identifier(.bcp47)),
                   origin == page, previous == openChat?.id, !home.searchOpen else { return }
-            let chat = store.session(sessionId: sessionId, title: bergaName)
+            let chat = quickBerga.session(for: sessionId, in: store)
             if !text.isEmpty {
                 let draft = ComposerDrafts.text(team: chat.teamId, session: sessionId, identity: store.token)
                 let next = [draft, text].filter { !$0.isEmpty }.joined(separator: "\n\n")

@@ -47,6 +47,7 @@ struct AgentPage: View {
         var prompt: ComposerSubmission?
         var channel: ChannelSession?
         var startWriting = false
+        var topic: TopicRoute?
         var id: String { channel?.channelId ?? session?.sessionId ?? "" }
     }
 

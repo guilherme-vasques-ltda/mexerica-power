@@ -32,9 +32,21 @@ enum MexericaBarTab: String, CaseIterable {
         }
     }
 
+    @ViewBuilder
+    func barSymbol(size: CGFloat = 18) -> some View {
+        if self == .berga {
+            Image("mexeriquinha-berga")
+                .renderingMode(.original)
+                .resizable().scaledToFit()
+                .frame(width: 28, height: 28)
+                .accessibilityHidden(true)
+        } else {
+            MexericaIcon(self == .bots ? "chat" : icon, size: size)
+        }
+    }
+
     var icon: String {
         switch self {
-        case .berga: "chat"
         case .areas: "plugins"
         case .automations: "repeat"
         default: rawValue
@@ -196,7 +208,7 @@ struct MexericaBarEditor: View {
 
     private func row(_ tab: MexericaBarTab) -> some View {
         HStack(spacing: 10) {
-            MexericaIcon(tab.icon, size: 18)
+            tab.barSymbol()
             tab.title
             Spacer()
             if tab.optional { MexericaBarPin(tab: tab).buttonStyle(.borderless).labelStyle(.iconOnly) }
