@@ -32,7 +32,9 @@ async function lastApproved(runId, get, runUrl) {
     for (const deployment of entries) {
       if (
         deployment.environment !== PUBLICATION_ENV ||
-        deployment.performed_via_github_app?.slug !== 'github-actions' ||
+        // GitHub names no app when another app dispatched the run; its job and approval are checked below.
+        (deployment.performed_via_github_app ?? { slug: 'github-actions' }).slug !==
+          'github-actions' ||
         !Number.isSafeInteger(deployment.id)
       )
         continue
@@ -67,6 +69,15 @@ async function lastApproved(runId, get, runUrl) {
         !exact(run.head_sha, SHA)
       )
         throw new Error('Previous Desktop approval has unexpected provenance')
+      const reviews = await get(`/actions/runs/${previousRun}/approvals`)
+
+      if (
+        !reviews.some(
+          ({ state, environments }) =>
+            state === 'approved' && environments.some(({ name }) => name === PUBLICATION_ENV),
+        )
+      )
+        throw new Error('The previous Desktop run has no recorded approval')
       if (rollback) continue
 
       return { sha: run.head_sha, run: previousRun }

@@ -19,7 +19,7 @@ const deployment = (id, origin = 'github-actions') => ({
   id,
   sha: base,
   environment: PUBLICATION_ENV,
-  performed_via_github_app: { slug: origin },
+  performed_via_github_app: origin && { slug: origin },
 })
 const log = (run, job, state = 'in_progress') => ({ state, log_url: `${runUrl}${run}/job/${job}` })
 const git = (args) => {
@@ -59,6 +59,10 @@ function history() {
       head_sha: base,
       head_branch: 'main',
     },
+    '/actions/runs/79/approvals': [
+      { state: 'rejected', environments: [{ name: PUBLICATION_ENV }] },
+      { state: 'approved', environments: [{ name: PUBLICATION_ENV }] },
+    ],
   }
   const get = async (path) => {
     assert.ok(Object.hasOwn(entries, path), path)
@@ -82,6 +86,20 @@ test('approval comparison uses the last protected run, including an approved fai
     desktopToolsApproval({ ...input, bootstrap: head }),
     /differs from the last approved/u,
   )
+})
+
+test('a run dispatched by another app counts, and only with its recorded approval', async () => {
+  const { entries, input } = history()
+
+  entries[list] = [deployment(4, null), deployment(1, null)]
+  assert.equal((await desktopToolsApproval(input)).run, '79')
+  entries['/actions/runs/79/approvals'] = [
+    { state: 'rejected', environments: [{ name: PUBLICATION_ENV }] },
+    { state: 'approved', environments: [{ name: 'desktop-assinatura' }] },
+  ]
+  await assert.rejects(desktopToolsApproval(input), /no recorded approval/u)
+  entries['/deployments/1/statuses?per_page=100'] = [{ state: 'success', log_url: '' }]
+  await assert.rejects(desktopToolsApproval(input), /Cannot identify/u)
 })
 
 test('a first publication needs a full, explicit, first-parent comparison point', async () => {
