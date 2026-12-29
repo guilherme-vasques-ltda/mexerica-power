@@ -6,8 +6,11 @@ import { desktopsFromRuntimeState } from '../components/agent/panel/shells.ts'
 import {
   desktopTabId,
   desktopTabSession,
+  forgetSessionDesktops,
+  keepSessionDesktops,
   planDesktopTabs,
   publishSessionDesktops,
+  readSessionDesktops,
   sessionDesktopTitle,
 } from './sessionDesktops.ts'
 
@@ -59,4 +62,18 @@ test('a desktop is labelled with its Box and display from the snapshot', () => {
 test('a desktop tab names its own session, whichever chat is on screen', () => {
   assert.equal(desktopTabSession(desktopTabId('s1', 2)), 's1')
   assert.equal(desktopTabSession('tab-40c40eaa'), undefined)
+})
+
+test('a Bot chat keeps its desktops when the Bot page that showed them too closes', () => {
+  const of = () => readSessionDesktops().get('bot')?.dock
+  const chat = keepSessionDesktops('bot', { teamId: 't', desktops: [d(2)], dock: 'chat' })
+  const page = keepSessionDesktops('bot', { teamId: 't', desktops: [d(2)] })
+
+  assert.equal(of(), undefined)
+  page()
+  forgetSessionDesktops('bot')
+  assert.equal(of(), 'chat')
+  chat()
+  forgetSessionDesktops('bot', 'chat')
+  assert.equal(readSessionDesktops().has('bot'), false)
 })
