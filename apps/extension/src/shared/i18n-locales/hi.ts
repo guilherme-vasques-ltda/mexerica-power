@@ -193,6 +193,7 @@ export const HI: Record<MessageKey, string> = {
   aboutOpensInBrowser: 'आपके ब्राउज़र में खुलता है',
   aboutLinkDocumentation: 'दस्तावेज़',
   aboutLinkWebsite: 'वेबसाइट',
+  aboutLinkSupport: 'सपोर्ट से संपर्क करें',
   aboutLinkTerms: 'सेवा की शर्तें',
   aboutLinkPrivacy: 'गोपनीयता नीति',
   aboutLinkSecurity: 'सुरक्षा',
