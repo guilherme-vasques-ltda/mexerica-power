@@ -11,6 +11,7 @@ test('continuing with another Agent only opens the reviewed draft after a fresh 
   for (const [key, value] of Object.entries({
     window: dom,
     document: dom.document,
+    localStorage: dom.localStorage,
     navigator: dom.navigator,
     HTMLElement: dom.HTMLElement,
     HTMLTextAreaElement: dom.HTMLTextAreaElement,
@@ -25,6 +26,7 @@ test('continuing with another Agent only opens the reviewed draft after a fresh 
     Object.defineProperty(globalThis, key, { configurable: true, value })
 
   let owned = true
+  let waitForLatest: Promise<void> | undefined
   const bot = {
     botId: 'sales',
     name: 'Vendas',
@@ -50,14 +52,20 @@ test('continuing with another Agent only opens the reviewed draft after a fresh 
 
   mock.module('../berga/client', () => ({
     ...client,
-    readTower: async () => ({ bots: [{ ...bot, owned }], proposals: [proposal] }),
+    readTower: async () => {
+      await waitForLatest
+
+      return { bots: [{ ...bot, owned }], proposals: [proposal] }
+    },
     answerProposal: async (...args: unknown[]) => {
       decisions.push(args)
 
       return {}
     },
   }))
+  const { setStorageAccount } = await import('../../app/accountStorage')
   const { SpecialistDraft } = await import('./draft-context')
+  const { setSpecialistPilot, enrolledSpecialistPilot } = await import('./preference')
   const { SpecialistChoice } = await import('./SpecialistChoice')
   const { createRoot } = await import('react-dom/client')
   const { queryClient } = await import('../../lib/query/client')
@@ -105,7 +113,12 @@ test('continuing with another Agent only opens the reviewed draft after a fresh 
   }
 
   try {
+    setStorageAccount('viewer@server')
     await render()
+    assert.doesNotMatch(container.textContent ?? '', /Continue with Vendas/)
+    await act(async () => setSpecialistPilot(teamId, userId, true))
+    assert.equal(enrolledSpecialistPilot('other-team', userId), undefined)
+    assert.equal(enrolledSpecialistPilot(teamId, 'other-viewer'), undefined)
     await click('Continue with Vendas')
     assert.equal(dom.document.querySelector('textarea')?.value, '')
     await click('Add to draft')
@@ -135,8 +148,44 @@ test('continuing with another Agent only opens the reviewed draft after a fresh 
     await click('Open with draft')
     assert.equal(opened.length, 1)
     assert.deepEqual(decisions, [['team', 'offer', false]])
+    // A switch during revalidation may not open a draft or answer a proposal on the next account.
+    owned = true
+    proposal.id = 'account-switch'
+    await render()
+    await click('Continue with Vendas')
+    await typeDraft('This text belongs to the first account')
+    let finishCheck!: () => void
+
+    waitForLatest = new Promise<void>((resolve) => {
+      finishCheck = resolve
+    })
+    await click('Open with draft')
+    setStorageAccount('viewer@other-server')
+    await act(async () => {
+      finishCheck()
+      await waitForLatest
+    })
+    assert.equal(enrolledSpecialistPilot(teamId, userId), undefined)
+    assert.equal(opened.length, 1)
+    assert.deepEqual(decisions, [['team', 'offer', false]])
+    await render()
+    assert.doesNotMatch(container.textContent ?? '', /Continue with Vendas/)
+
+    // Leaving the pilot closes the review and returning requires fresh text.
+    setStorageAccount('viewer@server')
+    await render()
+    await click('Continue with Vendas')
+    await typeDraft('Discard when leaving the pilot')
+    await act(async () => setSpecialistPilot(teamId, userId, false))
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 30)))
+    assert.equal(dom.document.querySelector('textarea'), null)
+    assert.doesNotMatch(container.textContent ?? '', /Continue with Vendas/)
+    await act(async () => setSpecialistPilot(teamId, userId, true))
+    await click('Continue with Vendas')
+    assert.equal(dom.document.querySelector('textarea')?.value, '')
   } finally {
     await act(async () => root.unmount())
+    setStorageAccount(null)
     queryClient.clear()
     await dom.happyDOM.close()
   }

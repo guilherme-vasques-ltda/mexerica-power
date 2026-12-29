@@ -633,7 +633,7 @@ Em uma conversa de trabalho, selecione texto de uma mensagem já salva e escolha
 
 ### Escolher outro Agente no computador
 
-Quando um Agente sugere consultar um especialista seu, você pode ficar onde está, conferir e autorizar a consulta ou abrir a conversa do especialista com um rascunho. No caso da consulta, a resposta retorna à origem. Para continuar no especialista, escreva apenas as informações que ele deve receber, revise o texto e escolha **Abrir com rascunho**. O texto permanece editável e só é enviado quando você clicar em enviar. A sugestão depende do especialista estar disponível e pertencer à sua conta. Se duas sugestões estiverem pendentes para a mesma conversa, confira os trabalhos na Torre.
+Para participar do ensaio no computador, abra **Configurações → Neste computador → Aparência** e ligue **Testar sugestões de especialistas** para a equipe atual. A opção começa desligada. Quando um Agente sugere consultar um especialista seu, você pode ficar onde está, conferir e autorizar a consulta ou abrir a conversa do especialista com um rascunho. No caso da consulta, a resposta retorna à origem. Para continuar no especialista, escreva apenas as informações que ele deve receber, revise o texto e escolha **Abrir com rascunho**. O texto permanece editável e só é enviado quando você clicar em enviar. A sugestão depende do especialista estar disponível e pertencer à sua conta. Se duas sugestões estiverem pendentes para a mesma conversa, confira os trabalhos na Torre.
 
 ### Keep one public source current
 

@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useContext, useLayoutEffect, useRef, useState } from 'react'
 
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
@@ -13,15 +13,19 @@ import { bergaKeys, towerQuery } from '../berga/queries'
 import { ignoreOffer, ignoredOffers, specialistChoice } from './choice'
 
 import { SpecialistDraft } from './draft-context'
+import { enrolledSpecialistPilot, useSpecialistPilot } from './preference'
 
 type Props = { teamId: string; userId: string; sessionId: string; agentId?: string }
 
 export function SpecialistChoice(props: Props) {
   const openDraft = useContext(SpecialistDraft)
 
-  return openDraft ? (
+  const enrollment = useSpecialistPilot(props.teamId, props.userId)
+
+  return openDraft && enrollment ? (
     <OwnedChoice
-      key={JSON.stringify([props.teamId, props.userId, props.sessionId, props.agentId])}
+      key={JSON.stringify([enrollment, props.sessionId, props.agentId])}
+      enrollment={enrollment}
       {...props}
       openDraft={openDraft}
     />
@@ -34,7 +38,11 @@ function OwnedChoice({
   sessionId,
   agentId,
   openDraft,
-}: Props & { openDraft: NonNullable<React.ContextType<typeof SpecialistDraft>> }) {
+  enrollment,
+}: Props & {
+  enrollment: string
+  openDraft: NonNullable<React.ContextType<typeof SpecialistDraft>>
+}) {
   const tower = useInfiniteQuery({ ...towerQuery(teamId, userId), retry: false }, queryClient)
   const [ignored, setIgnored] = useState<ReadonlySet<string>>(() => ignoredOffers(teamId, userId))
   const page = tower.data?.pages[0]
@@ -51,7 +59,7 @@ function OwnedChoice({
         entry.proposal.role,
         entry.proposal.createdAt,
       ])}
-      {...{ teamId, userId, sessionId, agentId, entry, openDraft, ignored, setIgnored }}
+      {...{ teamId, userId, sessionId, agentId, entry, openDraft, enrollment, ignored, setIgnored }}
     />
   )
 }
@@ -63,9 +71,11 @@ function Review({
   agentId,
   entry,
   openDraft,
+  enrollment,
   ignored,
   setIgnored,
 }: Props & {
+  enrollment: string
   entry: NonNullable<ReturnType<typeof specialistChoice>>
   openDraft: NonNullable<React.ContextType<typeof SpecialistDraft>>
   ignored: ReadonlySet<string>
@@ -78,7 +88,7 @@ function Review({
   const active = useRef(false)
   const busy = useRef(false)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     active.current = true
 
     return () => {
@@ -99,16 +109,17 @@ function Review({
     setDraft('')
   }
   const shouldReview = mode !== undefined
+  const stillHere = () => active.current && enrolledSpecialistPilot(teamId, userId) === enrollment
   const complete = async (choice: 'stay' | 'consult' | 'switch') => {
     const text = draft.trim()
 
-    if (busy.current || (choice === 'switch' && !text)) return
+    if (!stillHere() || busy.current || (choice === 'switch' && !text)) return
     setPending(true)
     busy.current = true
     try {
       const latest = specialistChoice(await readTower(teamId), scope, ignored)
 
-      if (!active.current) return
+      if (!stillHere()) return
       if (
         !latest ||
         latest.proposal.id !== proposal.id ||
@@ -123,20 +134,20 @@ function Review({
       }
       await answerProposal(teamId, proposal.id, choice === 'consult')
       void refresh()
-      if (!active.current) return
+      if (!stillHere()) return
       if (choice === 'switch') {
         // Only the person's reviewed, plain text enters the destination composer.
         openDraft(latest.specialist.botId, teamId, text)
       }
       ignore()
     } catch (error) {
-      if (active.current)
+      if (stillHere())
         toast.apiError(t('Could not use this suggestion'), error, {
           fallback: t('Check your connection and try again.'),
         })
     } finally {
       busy.current = false
-      setPending(false)
+      if (active.current) setPending(false)
     }
   }
 

@@ -119,3 +119,7 @@ Uma sugestão de consulta existente pode aparecer no fim da conversa que a origi
 ### Fontes acompanhadas
 
 Em **Pesquisa na web** nos ajustes do Agente, o dono pode guardar uma página pública, escolher a validade e a frequência máxima de leitura, conferir agora ou remover a referência. A ficha mostra separadamente a última tentativa e a última leitura bem-sucedida. Quando a conversa usa uma cópia vencida ou cuja atualização falhou, o aviso aparece na linha que abre as fontes e no endereço correspondente, com a data da cópia usada. Abrir a fonte segue sendo uma ação da pessoa.
+
+## Sugestões de especialistas
+
+A pessoa ativa o ensaio em **Configurações → Neste computador → Aparência**. Só uma proposta vigente pode aparecer na conversa, com as três escolhas no cartão. A revisão usa um diálogo com destino, motivo e rascunho editável. Se a pessoa mudar de conversa ou conta, ou desligar a opção, a revisão fecha. O texto confirmado abre no destino como rascunho.
