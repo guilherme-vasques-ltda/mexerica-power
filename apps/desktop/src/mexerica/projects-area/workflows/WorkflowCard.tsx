@@ -6,21 +6,22 @@ import { AppAlertDialog } from '../../../components/ui/alert-dialog'
 import { Button } from '../../../components/ui/button'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../../components/ui/menu'
 import { Switch } from '../../../components/ui/Switch'
+import { toast } from '../../../components/ui/toast'
 import { t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
 
-import { RunInputModal } from './RunInputModal'
-import { WorkflowDraftModal } from './WorkflowDraftModal'
-import { StepSummary } from './DraftBoard'
+import { isWorkflowConflict, removeWorkflow, setWorkflowEnabled, startWorkflowRun } from './client'
 import { canEditStages } from './draft-steps'
-import { removeWorkflow, setWorkflowEnabled, startWorkflowRun } from './client'
+import { StepSummary } from './DraftBoard'
 import { notifyWorkflowError } from './errors'
 import { orderRuns } from './labels'
 import { refreshWorkflows, rereadWorkflows } from './queries'
 import { repairsAutomation } from './repair'
 import { RunCard } from './RunCard'
+import { RunInputModal } from './RunInputModal'
 import { StartConfirmationModal } from './StartConfirmationModal'
 import { StartRepairModal } from './StartRepairModal'
+import { WorkflowDraftModal } from './WorkflowDraftModal'
 
 import type { Workflow, WorkflowRun } from './contract'
 
@@ -44,9 +45,8 @@ export function WorkflowCard({
 }) {
   const titleId = useId()
   const [removing, setRemoving] = useState(false)
-  const [choosing, setChoosing] = useState(false)
+  const [launch, setLaunch] = useState<{ expectedRevision?: number }>()
   const [draft, setDraft] = useState<'edit' | 'copy' | null>(null)
-  const [using, setUsing] = useState(false)
   const refresh = () => refreshWorkflows(teamId, userId, projectId)
   const toggle = useMutation(
     {
@@ -72,14 +72,20 @@ export function WorkflowCard({
         automationId?: string
         confirmationRequest?: string
         input?: string
-      }) => startWorkflowRun(teamId, projectId, workflow.id, options),
+      }) => startWorkflowRun(teamId, projectId, workflow.id, { ...options, ...launch }),
       onSuccess: async () => {
-        setChoosing(false)
-        setUsing(false)
+        setLaunch(undefined)
         await refresh()
       },
       // The run may have started with its answer lost: the button waits for the list that shows it.
       onError: async (error: unknown, { confirmationRequest }) => {
+        if (isWorkflowConflict(error)) {
+          setLaunch(undefined)
+          toast.error(t('The automation changed. Review what is shown and decide again.'))
+          await refresh()
+
+          return
+        }
         notifyWorkflowError(error, t('Could not start a run'), confirmationRequest !== undefined)
         const list = await rereadWorkflows(teamId, userId, projectId)
         const known = new Set(runs.map((run) => run.id))
@@ -93,8 +99,7 @@ export function WorkflowCard({
                 run.confirmationRequest === confirmationRequest),
           )
         ) {
-          setChoosing(false)
-          setUsing(false)
+          setLaunch(undefined)
         }
       },
     },
@@ -157,8 +162,8 @@ export function WorkflowCard({
               variant="secondary"
               disabled={!workflow.enabled || start.isPending || someoneElses}
               onClick={() => {
-                if (repairs || waitsForConfirmation) setChoosing(true)
-                else if (library) setUsing(true)
+                if (library) setLaunch({ expectedRevision: workflow.revision })
+                else if (repairs || waitsForConfirmation) setLaunch({})
                 else start.mutate({})
               }}
             >
@@ -219,12 +224,12 @@ export function WorkflowCard({
           </div>
         )}
       </article>
-      {using && (
+      {launch && !repairs && !waitsForConfirmation && (
         <RunInputModal
           name={workflow.name}
           starting={start.isPending}
           onStart={(input) => start.mutate(input ? { input } : {})}
-          onClose={() => setUsing(false)}
+          onClose={() => setLaunch(undefined)}
         />
       )}
       {draft && safeStages && (
@@ -238,21 +243,21 @@ export function WorkflowCard({
           onClose={() => setDraft(null)}
         />
       )}
-      {choosing && repairs && (
+      {launch && repairs && (
         <StartRepairModal
           teamId={teamId}
           userId={userId}
           projectId={projectId}
           starting={start.isPending}
           onStart={(automationId) => start.mutate({ automationId })}
-          onClose={() => setChoosing(false)}
+          onClose={() => setLaunch(undefined)}
         />
       )}
-      {choosing && !repairs && waitsForConfirmation && (
+      {launch && !repairs && waitsForConfirmation && (
         <StartConfirmationModal
           starting={start.isPending}
           onStart={(confirmationRequest) => start.mutate({ confirmationRequest })}
-          onClose={() => setChoosing(false)}
+          onClose={() => setLaunch(undefined)}
         />
       )}
       <RemoveDialog

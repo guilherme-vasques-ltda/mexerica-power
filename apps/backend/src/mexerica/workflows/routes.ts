@@ -184,7 +184,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     async (c) => {
       const { projectId, workflowId } = c.req.valid('param')
       const who = await decideable(c, projectId)
-      const { input, automationId, confirmationRequest } = c.req.valid('json')
+      const { input, automationId, confirmationRequest, expectedRevision } = c.req.valid('json')
 
       return c.json(
         await present(
@@ -195,6 +195,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
               projectId,
               workflowId,
               startedBy: who.userId,
+              expectedRevision,
               ...(input === undefined ? {} : { input }),
               ...(confirmationRequest === undefined ? {} : { confirmationRequest }),
               ...(automationId === undefined ? {} : { automationId }),

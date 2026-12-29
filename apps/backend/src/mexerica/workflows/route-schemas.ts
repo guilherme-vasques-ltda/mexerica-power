@@ -49,7 +49,7 @@ export const patchBody = zv(
     z
       .object({
         enabled: z.boolean(),
-        expectedRevision: z.number().int().positive().safe().optional(),
+        expectedRevision: z.number().int().positive().optional(),
       })
       .strict(),
     z
@@ -65,6 +65,7 @@ export const startBody = zv(
   'json',
   z
     .object({
+      expectedRevision: z.number().int().positive().optional(),
       input: z.string().max(MAX_INPUT).optional(),
       confirmationRequest: confirmationReference.optional(),
       automationId: z.string().regex(WORKFLOW_ID).optional(),

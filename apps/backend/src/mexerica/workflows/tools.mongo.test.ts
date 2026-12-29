@@ -5,11 +5,13 @@ import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db/shared'
 import { agentTokenUsage } from '@/lib/agent/token-usage-db'
-import { projects } from '@/mexerica/projects/store'
-import { libraryToolModule, WORKFLOW_DRAFT, WORKFLOW_LIST } from './library-tools'
 import { closeDb, connectDb } from '@/lib/db'
+import { projects } from '@/mexerica/projects/store'
 
 import { removeAccess, seedProject, seedTeam } from './access-test-support'
+import { saveWorkflowDraft } from './library'
+import { libraryToolModule, WORKFLOW_DRAFT, WORKFLOW_LIST } from './library-tools'
+import { setWorkflowEnabled } from './management'
 import { defaultStageRunners, resetStageRunners, setStageRunners } from './ports'
 import { createWorkflow, startRun } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
@@ -142,6 +144,41 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow tools', () => {
     } finally {
       await projects().updateOne({ _id: projectId, teamId }, { $set: { visibility: 'team' } })
     }
+  })
+
+  test('a listed version cannot start different steps after editing and reactivation', async () => {
+    await agentConversations().updateOne({ sessionId }, { $set: { generalAccess: 'none' } })
+    const definition = await create([agent('old')])
+    const workflowId = definition._id.toHexString()
+    const handlers = libraryToolModule().handlers(ctx())
+    const list = async () => json(await handlers[WORKFLOW_LIST]!({})).workflows
+    const launch = workflowToolModule(true).handlers(ctx())[START_TOOL]!
+
+    expect(await list()).toMatchObject([{ id: workflowId, revision: 1 }])
+    const edited = await saveWorkflowDraft(
+      teamId,
+      projectId,
+      workflowId,
+      userId,
+      {
+        revision: 1,
+        name: 'Updated steps',
+        stages: [agent('new')],
+      },
+      later(1),
+    )
+
+    await setWorkflowEnabled(teamId, projectId, workflowId, true, later(2), edited.revision)
+    for (const stale of [{}, { expectedRevision: 1 }, { expectedRevision: -1 }]) {
+      expect(await launch({ workflowId, ...stale })).toMatchObject({ isError: true })
+    }
+    expect(await workflowRuns().countDocuments({ teamId })).toBe(0)
+    expect(await list()).toMatchObject([{ id: workflowId, revision: 3 }])
+    expect(json(await launch({ workflowId, expectedRevision: 3 }))).toMatchObject({ workflowId })
+    expect(await workflowRuns().findOne({ teamId })).toMatchObject({
+      workflowRevision: 3,
+      definitionSnapshot: { stages: [{ title: 'new' }] },
+    })
   })
 
   test('refuses a report from a conversation that is not the workflow session', async () => {

@@ -76,4 +76,4 @@ Na Wiki ou no cartão do Berga, **Conferir entregáveis** aparece na decisão pu
 
 ### Rascunhos de fluxos
 
-Em servidor compatível, **Fluxos de trabalho** tem pesquisa por nome, revisão e sequência de etapas em texto. O editor mostra a ordem com números, campos e botões com nome acessível para mover. A prévia fica abaixo do editor e diz que nada é executado. **Salvar rascunho** mantém o fluxo desligado. **Duplicar** pede uma conversa própria, sem aproveitar a conexão do original. **Iniciar execução** oferece entrada opcional para reutilizar a sequência sem alterar suas etapas.
+Em servidor compatível, **Fluxos de trabalho** tem pesquisa por nome, revisão e sequência de etapas em texto. O editor mostra a ordem com números, campos e botões com nome acessível para mover. A prévia abaixo do editor compara os títulos e as instruções anteriores com os novos, inclusive quando apenas o texto mudou. Ela diz que nada é executado. **Salvar rascunho** mantém o fluxo desligado. **Duplicar** pede uma conversa própria, sem aproveitar a conexão do original. **Iniciar execução** oferece entrada opcional para reutilizar a sequência sem alterar suas etapas.

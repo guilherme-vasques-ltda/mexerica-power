@@ -6,7 +6,7 @@ Abra **Projetos**, escolha um projeto e entre em **Fluxos de trabalho**. Procure
 
 Revise o rascunho no projeto. Adicione uma conferência, mova uma etapa com as setas e desfaça a última alteração. **Revisar alterações** mostra a sequência e permite ensaiar a leitura com um exemplo, sem executar etapas. Só salvar mantém o fluxo desligado. Em duas janelas, a segunda edição precisa ser refeita se a primeira já tiver sido salva.
 
-Depois de revisar, ligue a rotina e escolha **Iniciar execução**. Informe mês e cliente só na entrada. Para conferir outro mês, abra o mesmo cartão, mantenha a versão e altere a entrada. A edição nunca modifica a versão de um trabalho que já começou. Uma cópia pede que você escolha outra conversa e fica desligada até você confirmar. A tecla Tab chega aos controles de mover, editar, remover e revisar. Em janela estreita os passos continuam em uma lista.
+Depois de revisar, ligue a rotina e escolha **Iniciar execução**. Informe mês e cliente só na entrada. Para conferir outro mês, abra o mesmo cartão, mantenha a versão e altere a entrada. A edição nunca modifica a versão de um trabalho que já começou. Se outra janela salvar e ligar uma versão diferente enquanto você prepara a entrada, o início é recusado. Confira os passos atuais antes de abrir outra execução. Uma cópia pede que você escolha outra conversa e fica desligada até você confirmar. A tecla Tab chega aos controles de mover, editar, remover e revisar. Em janela estreita os passos continuam em uma lista.
 
 ## Decisão de arquitetura
 
@@ -22,6 +22,12 @@ Manter a biblioteca no projeto e apontar a conversa para a mesma definição. O 
 | Transformação         | Agente e aprovação com prévia sem ações                                                    | Experimentar cálculo controlado e avaliar scripts isolados só depois                    |
 
 O [Codync](https://github.com/leepokai/Codync) orientou a ideia de editar ao lado da conversa e o [OpenBot](https://github.com/openbot-hub/openbot) orientou o recorte do teste de uma etapa e de disparos perdidos. A implementação reaproveita o Mexerica. Não houve cópia do OpenBot, que tem licença não comercial.
+
+## Como conferir a versão e o acesso
+
+Abra a rotina ligada em duas janelas. Na primeira, prepare o pedido de maio. Na outra, mude apenas as instruções de uma etapa, mantendo o título. Compare o texto antigo com o novo, salve e ligue a rotina. Tentar iniciar pela primeira janela precisa resultar em zero execuções. Reabra a versão atual, confira as instruções e inicie uma vez. A nova execução deve registrar a versão atual e as instruções novas.
+
+Na conversa, a listagem devolve a revisão. O Agente informa essa revisão ao iniciar. Se ela mudou, a pessoa deve rever as etapas antes de repetir o pedido. Uma versão editada não inicia sem essa conferência, mesmo em um aplicativo antigo. Fluxos sem edição de etapas continuam aceitando a chamada anterior. Arquivar a conversa ou perder o acesso ao projeto bloqueia novos trabalhos e a entrega de avisos de execução ainda pendentes.
 
 ## Como avaliar antes de ampliar
 

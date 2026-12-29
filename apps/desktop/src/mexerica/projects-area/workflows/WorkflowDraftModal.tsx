@@ -12,8 +12,8 @@ import { ModalBody, ModalFooter } from '../../dialog/ModalLayout'
 import { useTeamConversations } from '../useTeamConversations'
 
 import { createWorkflow, isWorkflowConflict, saveWorkflowDraft } from './client'
-import { DraftBoard, StepSummary } from './DraftBoard'
-import { newAgentStep, stepText, validDraft } from './draft-steps'
+import { canEditStages, newAgentStep, stepText, validDraft } from './draft-steps'
+import { DraftBoard } from './DraftBoard'
 import { notifyWorkflowError } from './errors'
 import { WORKFLOW_LIMITS } from './model'
 import { refreshWorkflows, workflowConversations } from './queries'
@@ -29,6 +29,19 @@ type Props = {
   copying?: boolean
   initialSteps?: DraftStep[]
   onClose: () => void
+}
+
+function ReviewedSteps({ steps }: { steps: DraftStep[] }) {
+  return (
+    <ol className="list-decimal space-y-2 ps-5">
+      {steps.map((row) => (
+        <li key={row.key}>
+          <strong>{row.title}</strong>
+          <p className="whitespace-pre-wrap break-words">{stepText(row)}</p>
+        </li>
+      ))}
+    </ol>
+  )
 }
 
 export function WorkflowDraftModal({
@@ -153,25 +166,18 @@ export function WorkflowDraftModal({
         </Button>
         {review && (
           <>
-            {editing && base && (
+            {editing && base && canEditStages(base.stages) && (
               <>
                 <p className="font-medium">
                   {t('Before')} · {base.name}
                 </p>
-                <StepSummary steps={base.stages} />
+                <ReviewedSteps steps={base.stages} />
               </>
             )}
             <p className="font-medium">
               {t('After')} · {name}
             </p>
-            <ol className="list-decimal space-y-2 ps-5">
-              {steps.map((row) => (
-                <li key={row.key}>
-                  <strong>{row.title}</strong>
-                  <p className="whitespace-pre-wrap break-words">{stepText(row)}</p>
-                </li>
-              ))}
-            </ol>
+            <ReviewedSteps steps={steps} />
             <label className="block">
               {t('Example')}
               <textarea

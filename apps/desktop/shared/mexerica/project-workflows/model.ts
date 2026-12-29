@@ -223,6 +223,7 @@ export type WorkflowsOperation =
       kind: 'startWorkflowRun'
       projectId: string
       workflowId: string
+      expectedRevision?: number
       input?: string
       automationId?: string
       confirmationRequest?: string

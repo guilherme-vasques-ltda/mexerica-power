@@ -311,11 +311,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
     expect((await call('PATCH', path, edit)).status).toBe(409)
     for (const patch of [{ enabled: true }, { enabled: true, expectedRevision: active.revision }]) {
       expect((await call('PATCH', path, patch)).status).toBe(409)
-      expect((await call('POST', path + '/runs', {})).status).toBe(409)
+      expect((await call('POST', `${path}/runs`, {})).status).toBe(409)
     }
     expect(
       (await call('PATCH', path, { enabled: true, expectedRevision: active.revision + 1 })).status,
     ).toBe(200)
+    for (const stale of [{}, { expectedRevision: active.revision }]) {
+      expect((await call('POST', `${path}/runs`, stale)).status).toBe(409)
+    }
+    expect((await call('POST', `${path}/runs`, { expectedRevision: 0 })).status).toBe(400)
     const runs = await workflowRuns().find({ teamId: teamA }).toArray()
 
     expect(
@@ -323,6 +327,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
     ).toEqual(['November', 'October'])
     expect(runs.every((run) => run.workflowRevision === active.revision)).toBe(true)
     expect(runs.every((run) => run.definitionSnapshot.stages[0]?.title === stage.title)).toBe(true)
+    const expectedRevision = active.revision + 2
+    const fresh = await call('POST', `${path}/runs`, { expectedRevision, input: 'December' })
+
+    expect(fresh.status).toBe(201)
+    expect(await workflowRuns().findOne({ teamId: teamA, input: 'December' })).toMatchObject({
+      workflowRevision: expectedRevision,
+      definitionSnapshot: { stages: [{ title: 'Check totals' }] },
+    })
   })
 
   test('a viewer cannot create, start or decide; an editor can', async () => {

@@ -452,9 +452,11 @@ test('library edits and undoes steps without starting a run', async () => {
     assert.equal(dialog.querySelectorAll('textarea').length, 3)
     await click(button(dialog, 'Desfazer'))
     assert.equal(dialog.querySelectorAll('textarea').length, 2)
+    await write(dialog, 'Confira as vendas')
     await click(button(dialog, 'Revisar alterações'))
     assert.match(dialog.textContent ?? '', /Antes.*Resumo mensal/)
     assert.match(dialog.textContent ?? '', /Depois.*Resumo mensal/)
+    assert.match(dialog.textContent ?? '', /Antes.*Faça o trabalho.*Depois.*Confira as vendas/u)
     assert.equal(
       ops.some((op) => op.kind === 'startWorkflowRun'),
       false,
@@ -1761,6 +1763,36 @@ test('only a viewer who can act can skip a paused confirmation with the displaye
   }
 })
 
+test('the run dialog keeps the reviewed version across a refresh from another window', async () => {
+  library = true
+  workflows = [makeWorkflow(w1, 'Feira', { revision: 2 })]
+  runs = []
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Iniciar execução') !== undefined, 'start button')
+    await click(button(view.container, 'Iniciar execução'))
+    const dialog = view.container.querySelector('[data-modal]')
+
+    assert.ok(dialog)
+    await write(dialog, 'Maio')
+    workflows = [makeWorkflow(w1, 'Nova feira', { revision: 4 })]
+    await act(async () => queryClient.invalidateQueries())
+    await settle(() => view.container.textContent?.includes('Nova feira') === true, 'new version')
+    failures.startWorkflowRun = { status: 409, code: 'conflict', message: 'Review again' }
+    await click(button(dialog, 'Iniciar execução'))
+    assert.deepEqual(
+      ops.filter((op) => op.kind === 'startWorkflowRun'),
+      [{ kind: 'startWorkflowRun', projectId, workflowId: w1, expectedRevision: 2, input: 'Maio' }],
+    )
+    assert.equal(view.container.querySelector('[data-modal]'), null)
+    assert.ok(messages.some((text) => text.includes('A automação mudou.')))
+    assert.equal(runs.length, 0)
+  } finally {
+    await view.close()
+  }
+})
+
 test('starting a confirmation workflow from the library sends the exact request reference', async () => {
   library = true
   workflows = [
@@ -1807,6 +1839,7 @@ test('starting a confirmation workflow from the library sends the exact request 
         projectId,
         workflowId: w1,
         confirmationRequest: '482',
+        expectedRevision: 1,
       },
     )
   } finally {

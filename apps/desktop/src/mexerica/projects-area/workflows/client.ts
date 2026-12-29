@@ -128,7 +128,12 @@ export async function startWorkflowRun(
   teamId: string,
   projectId: string,
   workflowId: string,
-  options: { automationId?: string; confirmationRequest?: string; input?: string } = {},
+  options: {
+    expectedRevision?: number
+    automationId?: string
+    confirmationRequest?: string
+    input?: string
+  } = {},
 ): Promise<WorkflowRun> {
   return runAnswer(
     await request(teamId, {

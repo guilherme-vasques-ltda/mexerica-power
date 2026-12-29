@@ -35,6 +35,13 @@ const baseOf = (teamId: string, projectId: string) =>
 const workflowPath = (base: string, workflowId: string) => `${base}/${objectId(workflowId)}`
 const runPath = (base: string, runId: string) => `${base}/runs/${objectId(runId)}`
 
+function reviewedVersion(expectedRevision?: number) {
+  if (expectedRevision === undefined) return {}
+  if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1) fail('Invalid revision')
+
+  return { expectedRevision }
+}
+
 /** The authenticated route for a workflow operation; the renderer's value is checked. */
 export function workflowsRequest(
   teamId: string,
@@ -65,13 +72,6 @@ export function workflowsRequest(
     }
   }
   if (unchecked.kind === 'setWorkflowEnabled') {
-    const { expectedRevision } = unchecked
-
-    if (
-      expectedRevision !== undefined &&
-      (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1)
-    )
-      fail('Invalid revision')
     if (typeof unchecked.enabled !== 'boolean') fail('Invalid enabled')
 
     return {
@@ -79,14 +79,14 @@ export function workflowsRequest(
       path: workflowPath(base, unchecked.workflowId),
       body: {
         enabled: unchecked.enabled,
-        ...(expectedRevision !== undefined ? { expectedRevision } : {}),
+        ...reviewedVersion(unchecked.expectedRevision),
       },
     }
   }
   if (unchecked.kind === 'removeWorkflow')
     return { method: 'DELETE', path: workflowPath(base, unchecked.workflowId) }
   if (unchecked.kind === 'startWorkflowRun') {
-    const { input, automationId, confirmationRequest } = unchecked
+    const { input, automationId, confirmationRequest, expectedRevision } = unchecked
 
     if (confirmationRequest !== undefined && !isConfirmationReference(confirmationRequest))
       fail('Invalid confirmation request')
@@ -95,6 +95,7 @@ export function workflowsRequest(
       method: 'POST',
       path: `${workflowPath(base, unchecked.workflowId)}/runs`,
       body: {
+        ...reviewedVersion(expectedRevision),
         ...(input === undefined ? {} : { input: boundedInput(input) }),
         ...(confirmationRequest === undefined ? {} : { confirmationRequest }),
         ...(automationId === undefined ? {} : { automationId: objectId(automationId) }),
