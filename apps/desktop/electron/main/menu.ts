@@ -147,6 +147,7 @@ export function installApplicationMenu() {
           accelerator: 'CommandOrControl+/',
           click: () => dispatchAppShortcut('shortcuts-help'),
         },
+        { label: t("What's new"), click: () => dispatchAppShortcut('open-whats-new') },
       ],
     },
   ]

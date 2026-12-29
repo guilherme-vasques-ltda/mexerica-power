@@ -20,7 +20,7 @@ export function ModalFooter({ children, status }: { children: ReactNode; status?
   return (
     <div className={MODAL_FOOTER_CLASS}>
       {status != null && (
-        <div className="mr-auto flex min-w-0 items-center gap-2 text-[12px] text-tertiary">
+        <div className="me-auto flex min-w-0 items-center gap-2 text-[12px] text-tertiary">
           {status}
         </div>
       )}

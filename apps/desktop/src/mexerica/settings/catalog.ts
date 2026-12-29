@@ -259,7 +259,6 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('Talk to the people who make Mexerica'),
     t('Keyboard shortcuts'),
     t("What's new"),
-    t('Full changelog'),
     t('About Mexerica'),
     t('Version'),
     t('Privacy policy'),

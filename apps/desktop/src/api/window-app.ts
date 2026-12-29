@@ -45,7 +45,6 @@ import type {
   AccountSummary,
   AtlasTeam,
   AuthStatus,
-  ChangelogState,
   PersonalCredential,
   PersonalCredentialDeepLinkPayload,
   PersonalCredentialProvider,
@@ -162,8 +161,6 @@ export type WindowAppApi = MexericaWindowApi &
     updaterGetAutoInstall(): Promise<{ enabled: boolean; supported?: boolean }>
     updaterSetAutoInstall(enabled: boolean): Promise<{ enabled: boolean }>
     onUpdaterStatus(cb: (state: UpdaterState) => void): () => void
-    changelogGetState(): Promise<ChangelogState>
-    onChangelogStatus(cb: (state: ChangelogState) => void): () => void
     atlasListTeams(): Promise<AtlasTeam[]>
     archListDiagrams(teamId: string): Promise<MapList>
     archGetDiagram(teamId: string, diagramId: string): Promise<Diagram>
