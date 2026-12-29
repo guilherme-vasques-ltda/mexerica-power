@@ -61,7 +61,8 @@ export const approvalInboxScenario: Scenario = {
       document.documentElement.classList.add('light')
     })
     await page
-      .getByRole('heading', { name: 'Authorization required — Clear build', exact: true })
+      .getByRole('group', { name: `${NAME} needs your OK`, exact: true })
+      .filter({ visible: true })
       .waitFor()
     const card = await page.locator('article[data-tool-approval]').innerText()
 
@@ -95,11 +96,15 @@ async function askInATask(page: Page, stack: Stack) {
   await askTask(stack, randomUUID(), `Clear the build. E2E_PERMISSION_TITLED ${inTask}`)
   await page.getByRole('tab', { name: 'Jobs' }).click()
   await page.locator('[data-sidebar-row]').filter({ hasText: 'Clear the build' }).first().click()
-  const approve = page.getByRole('button', { name: 'Approve once', exact: true }).last()
+  const card = page
+    .getByRole('group', { name: /needs your OK$/ })
+    .filter({ visible: true, hasText: 'Clear the build cache' })
 
-  await approve.waitFor({ state: 'visible', timeout: 60_000 })
+  await card
+    .getByRole('button', { name: 'Approve once', exact: true })
+    .waitFor({ state: 'visible', timeout: 60_000 })
   await page.screenshot({ path: `${artifacts}/approval-task-light.png` })
-  await page.getByRole('button', { name: 'Deny', exact: true }).last().click()
+  await card.getByRole('button', { name: 'Deny', exact: true }).click()
   await until('the fixture to see the Task call denied', async () =>
     ran(stack, inTask, 'permission-reject'),
   )

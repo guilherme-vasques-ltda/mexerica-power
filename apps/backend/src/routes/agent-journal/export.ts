@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { agentConversations } from '@/lib/agent/db'
 import { fetchDirectoryUsers } from '@/lib/agent/directory'
 import { MUTATING_TOOL_NAMES } from '@/lib/agent/journal-capture'
@@ -35,7 +36,7 @@ import type { Hono } from 'hono'
  * Complete compliance evidence export.
  *
  * The date/mutation filters SELECT sessions, but every selected session is
- * exported from genesis through its true tail. Filtering individual events
+ * exported from its oldest kept event through its true tail. Filtering individual events
  * would break the evidence chain and could make an incomplete export look
  * valid. Limits fail explicitly; this endpoint never silently truncates.
  */
@@ -281,7 +282,7 @@ export function registerAgentJournalExportRoute(agentJournal: Hono<{ Variables: 
             ? 'explicit-sessions-complete-chains'
             : 'matching-sessions-complete-chains',
         sessionCount: sessions.length,
-        agentEventCount: docs.length,
+        agentEventCount: sessions.reduce((count, session) => count + session.events.length, 0),
         resourceEventCount: resourceEvents.length,
       },
       sessions,

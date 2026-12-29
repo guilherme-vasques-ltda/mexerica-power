@@ -45,6 +45,7 @@ export type CreateTriggerInput = {
   timeoutSeconds?: number
   stopPoints?: string[]
   itemJobs?: boolean
+  requireQuote?: boolean
   notifyMode?: NotifyMode
   /** Idempotency key: creating again with the same key returns the existing trigger. */
   dedupeKey?: string
@@ -80,6 +81,7 @@ export type UpdateTriggerPatch = {
   /** An empty list removes the points. */
   stopPoints?: string[]
   itemJobs?: boolean
+  requireQuote?: boolean
   notifyMode?: NotifyMode
   /** An empty list removes the rules. */
   payloadFilters?: unknown

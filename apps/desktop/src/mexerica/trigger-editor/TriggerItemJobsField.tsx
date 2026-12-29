@@ -12,6 +12,7 @@ export function TriggerItemJobsField({
   disabled,
   onChange,
   onOpenConversation,
+  quote,
 }: {
   teamId: string
   triggerId: string
@@ -20,6 +21,7 @@ export function TriggerItemJobsField({
   saved: boolean
   disabled: boolean
   onChange: (value: boolean) => void
+  quote?: { value: boolean; canEnable: boolean; onChange: (value: boolean) => void }
   onOpenConversation?: (sessionId: string) => void
 }) {
   return (
@@ -40,8 +42,20 @@ export function TriggerItemJobsField({
           onChange={onChange}
         />
       </div>
+      {value && quote && (
+        <div className="ms-3 flex items-center justify-between gap-4">
+          <p className="text-secondary">{t('Require one quote per order')}</p>
+          <Switch
+            checked={quote.value}
+            label={t('Require one quote per order')}
+            disabled={disabled || (!quote.canEnable && !quote.value)}
+            onChange={quote.onChange}
+          />
+        </div>
+      )}
       {value && saved && (
         <TriggerItemsList
+          key={JSON.stringify([teamId, triggerId])}
           teamId={teamId}
           triggerId={triggerId}
           onOpenConversation={onOpenConversation}

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { FileOutput as FileOutputIcon, MessageSquare } from 'lucide-react'
 // Standalone Audit log page: cross-conversation view of the
 // tamper-evident agent journal plus resource mutation events. Answers the
@@ -25,6 +26,7 @@ import { t } from '../i18n'
 
 import { AuditConversationsTable } from './audit/AuditConversationsTable'
 import { AuditEventsStream } from './audit/AuditEventsStream'
+import { RetentionNote } from './audit/AuditListChrome'
 import { McpCallsTab } from './audit/McpCallsTab'
 import { AuditExportButton, AuditFilterControls } from './audit/AuditToolbarControls'
 import { useAuditLogData } from './audit/useAuditLogData'
@@ -115,6 +117,7 @@ export function AuditLogView({
     eventRows,
     loadingMore,
     loadMore,
+    retentionDays,
     exporting,
     exportComplianceRecords,
   } = useAuditLogData({
@@ -204,6 +207,7 @@ export function AuditLogView({
 
       <div className="flex min-h-0 flex-1">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {tab !== 'mcp' && <RetentionNote days={retentionDays} />}
           {tab === 'mcp' ? (
             <McpCallsTab
               teamId={teamId}

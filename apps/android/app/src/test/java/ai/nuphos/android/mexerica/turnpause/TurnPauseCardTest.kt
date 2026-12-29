@@ -84,7 +84,7 @@ class TurnPauseCardTest {
         val session = ChatSession("synthetic-token", "team", "bot-a", aiAllowed = { true })
         state(session, "loaded", true); state(session, "messages", listOf(ChatMessage.user("oi")))
         show { ConversationTurnPause(session) }
-        await("O bot repetiu a mesma ação 12 vezes e parou.")
+        await("O Agente repetiu a mesma ação 12 vezes e parou.")
         compose.onNodeWithText("Nada se perdeu. Escolha o que acontece agora.").assertIsDisplayed()
         compose.onNodeWithText("Nina").assertDoesNotExist()
         compose.onNodeWithText("secret_tool", substring = true).assertDoesNotExist()
@@ -93,17 +93,17 @@ class TurnPauseCardTest {
         for (label in listOf("Continuando…", "Reatribuir", "Cancelar")) compose.onNodeWithText(label).assertIsNotEnabled()
         held!!.countDown()
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Continuando…").fetchSemanticsNodes().isEmpty() }
-        compose.onNodeWithText("O bot repetiu a mesma ação 12 vezes e parou.").assertDoesNotExist()
+        compose.onNodeWithText("O Agente repetiu a mesma ação 12 vezes e parou.").assertDoesNotExist()
         assertEquals(listOf("/agent/conversations/bot-a/mexerica-turn-pause/p1/continue"), posts)
     }
 
     @Test fun aBotsOwnChatReassignsWithoutNamingTheBot() {
         pauses = """{"pauses":[${pause("p1", "bot-a", "Nina", code = "cycle")}]}"""
         show { ChannelTurnPauses(chat(bot = "bot-a"), "synthetic-token", emptyList()) }
-        await("The bot went back and forth between the same steps 12 times and stopped.")
+        await("The Agent went back and forth between the same steps 12 times and stopped.")
         compose.onNodeWithText("Nina").assertDoesNotExist()
         compose.onNodeWithText("Reassign").performClick()
-        compose.onNodeWithText("Pick the Bot that takes this job").assertIsDisplayed()
+        compose.onNodeWithText("Pick the Agent that takes this job").assertIsDisplayed()
         compose.onNodeWithText("Back").performClick()
         compose.onNodeWithText("Reassign").performClick()
         compose.onNodeWithText("Rafa").performClick()
@@ -116,14 +116,14 @@ class TurnPauseCardTest {
         show { ChannelTurnPauses(chat(bot = null), "synthetic-token", emptyList()) }
         await("Nina")
         compose.onNodeWithText("Lia").assertExists()
-        assertEquals(2, compose.onAllNodesWithText("Whoever takes care of this Bot decides. A new message from you also gets it going.").fetchSemanticsNodes().size)
+        assertEquals(2, compose.onAllNodesWithText("Whoever takes care of this Agent decides. A new message from you also gets it going.").fetchSemanticsNodes().size)
         for (label in listOf("Continue", "Reassign", "Cancel", "Nothing is lost. Choose what happens next.")) compose.onNodeWithText(label).assertDoesNotExist()
     }
 
     @Test fun aBotPausedElsewhereIsOneLineWithoutAReasonOrButtons() {
         pauses = """{"pauses":[],"away":[{"sessionId":"bot-a","botName":"Nina"},{"botName":"Lia"}]}"""
         show { ChannelTurnPauses(chat(bot = null), "synthetic-token", emptyList()) }
-        await("Nina · This Bot is paused. It will reply when it is back.")
+        await("Nina · This Agent is paused. It will reply when it is back.")
         compose.onNodeWithText("Lia", substring = true).assertDoesNotExist()
         for (label in listOf("Continue", "Reassign", "Cancel")) compose.onNodeWithText(label).assertDoesNotExist()
     }

@@ -176,3 +176,20 @@ test('the news switch is sent only when changed, and never to an older server', 
   })
   assert.deepEqual(triggerEditPatch(trigger, { ...draft, newsOnly: true }, now), { patch: {} })
 })
+
+test('quotes require the offered project capability and one job per item', () => {
+  const legacy = { ...trigger, itemJobs: true }
+  const eligible = { ...legacy, quoteEditable: true as const }
+  const saved = { ...legacy, requireQuote: true }
+  const require = { ...initialTriggerDraft(eligible), requireQuote: true }
+
+  assert.deepEqual(triggerEditPatch(legacy, require, now), { patch: {} })
+  assert.deepEqual(triggerEditPatch(eligible, require, now), { patch: { requireQuote: true } })
+  assert.deepEqual(triggerEditPatch(eligible, { ...require, itemJobs: false }, now), {
+    patch: { itemJobs: false },
+  })
+  assert.deepEqual(
+    triggerEditPatch(saved, { ...initialTriggerDraft(saved), requireQuote: false }, now),
+    { patch: { requireQuote: false } },
+  )
+})

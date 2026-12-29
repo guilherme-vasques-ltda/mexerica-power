@@ -376,13 +376,15 @@ private fun LiveCallWave(moving: Boolean) {
 @Composable
 private fun status(title: String, call: LiveCall): String {
     call.problem?.let { return stringResource(problemText(it)) }
-    return when {
+    val label = when {
         call.phase == LiveCall.Phase.Ended -> stringResource(endedText(call.endReason))
         call.phase == LiveCall.Phase.Connecting -> stringResource(R.string.mexerica_live_connecting)
         call.speaking -> stringResource(R.string.mexerica_look_speaking, title)
         call.muted -> stringResource(R.string.mexerica_look_muted)
         else -> stringResource(R.string.mexerica_look_listening)
     }
+    val destination = call.destination.takeIf { call.phase == LiveCall.Phase.Live }
+    return if (destination == null) label else "$destination · $label"
 }
 
 /** The server's end codes, as the app says them; a code this app does not know reads as a plain end. */

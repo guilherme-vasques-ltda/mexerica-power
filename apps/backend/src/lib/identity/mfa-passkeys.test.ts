@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
@@ -25,14 +25,18 @@ import type * as identityActual from '@/lib/identity'
 process.env.LINODE_BYOK_ENCRYPTION_KEY = 'a'.repeat(64)
 
 let issued = 0
+// Runs while a new passkey is being verified, between the account read and the write.
+let meanwhile: () => unknown = () => {}
 
 useWebAuthn({
   generateRegistrationOptions: async () => ({ challenge: 'registration' }),
   verifyRegistrationResponse: async (o: {
     response: { id: string; signed: string }
     expectedChallenge: string
-  }) =>
-    o.response.signed === o.expectedChallenge
+  }) => {
+    await meanwhile()
+
+    return o.response.signed === o.expectedChallenge
       ? {
           verified: true,
           registrationInfo: {
@@ -44,7 +48,8 @@ useWebAuthn({
             },
           },
         }
-      : { verified: false },
+      : { verified: false }
+  },
   generateAuthenticationOptions: async () => {
     issued += 1
 
@@ -99,6 +104,7 @@ useIdentitySessions({
 useEmailOtp({ verifyEmailOtp: async () => USER })
 
 const mfa = await import('@/lib/identity/mfa')
+const { signOutEverywhere } = await import('@/lib/identity/password')
 const { base32Decode, totpCode } = await import('@/lib/identity/mfa-codes')
 const { auth } = await import('@/routes/auth')
 
@@ -131,8 +137,17 @@ async function addPasskey(id = 'key-1') {
   })
 }
 
+const notice = spyOn(notices, 'notify').mockResolvedValue(undefined)
+
+afterAll(() => {
+  notice.mockRestore()
+})
+afterEach(() => {
+  notice.mockClear()
+})
 beforeEach(() => {
   collections.clear()
+  meanwhile = () => {}
   sessionsStarted.length = 0
   collection('users').docs.push({ _id: new ObjectId(USER_ID), email: USER.email })
   // Signed in just now, so the session is recently verified.
@@ -146,15 +161,10 @@ beforeEach(() => {
 describe('adding a passkey', () => {
   test('notifies the account owner after a passkey is saved', async () => {
     await enroll()
-    const notice = spyOn(notices, 'notify').mockResolvedValue(undefined)
-
-    try {
-      expect((await addPasskey()).status).toBe(200)
-      expect(notice).toHaveBeenCalledWith(USER.email, { kind: 'passkey' }, USER_ID)
-      expect(notice).toHaveBeenCalledTimes(1)
-    } finally {
-      notice.mockRestore()
-    }
+    notice.mockClear()
+    expect((await addPasskey()).status).toBe(200)
+    expect(notice).toHaveBeenCalledWith(USER.email, { kind: 'passkey' }, USER_ID)
+    expect(notice).toHaveBeenCalledTimes(1)
   })
   test('needs two-factor authentication on first', async () => {
     const res = await call('POST', '/auth/mfa/passkeys/options')
@@ -172,6 +182,60 @@ describe('adding a passkey', () => {
     expect(account().mfa.passkeys[0]).toMatchObject({ id: 'key-1', publicKey: 'AQID', counter: 0 })
     expect(account().passkeyChallenge).toBeUndefined()
     expect((await mfa.mfaStatus(USER_ID)).passkeys).toHaveLength(1)
+  })
+
+  test('writes nothing once two-factor authentication has been turned off', async () => {
+    await enroll()
+    meanwhile = () => {
+      delete account().mfa
+    }
+    const res = await addPasskey()
+
+    expect(res.status).toBe(400)
+    expect((await json(res)).error.code).toBe('mfa_not_enabled')
+    expect(account().mfa).toBeUndefined()
+    expect(notice).not.toHaveBeenCalledWith(USER.email, { kind: 'passkey' }, USER_ID)
+  })
+
+  test.each([
+    ['its owner', (secret: string) => mfa.disableMfa(USER_ID, code(secret, 1))],
+    ['support', () => mfa.resetMfaForSupport(USER_ID)],
+  ])('writes nothing once %s turned two-factor off and it was set up again', async (_, off) => {
+    const secret = await enroll()
+
+    meanwhile = async () => {
+      await off(secret)
+      await enroll()
+    }
+    const res = await addPasskey()
+
+    expect(res.status).toBe(400)
+    expect((await json(res)).error.code).toBe('passkey_challenge_expired')
+    expect(account().mfa.passkeys).toBeUndefined()
+    expect(notice).not.toHaveBeenCalledWith(USER.email, { kind: 'passkey' }, USER_ID)
+  })
+
+  test('writes nothing once the account has been signed out everywhere', async () => {
+    await enroll()
+    meanwhile = () => signOutEverywhere(USER_ID)
+    const res = await addPasskey()
+
+    expect(res.status).toBe(400)
+    expect((await json(res)).error.code).toBe('passkey_challenge_expired')
+    expect(account().mfa.passkeys).toBeUndefined()
+    expect(notice).not.toHaveBeenCalledWith(USER.email, { kind: 'passkey' }, USER_ID)
+  })
+
+  test('writes nothing once the account has been deleted', async () => {
+    await enroll()
+    meanwhile = () => {
+      account().deletedAt = new Date()
+    }
+    const res = await addPasskey()
+
+    expect(res.status).toBe(401)
+    expect(account().mfa.passkeys).toBeUndefined()
+    expect(notice).not.toHaveBeenCalledWith(USER.email, { kind: 'passkey' }, USER_ID)
   })
 
   test('an answer to another challenge adds nothing', async () => {

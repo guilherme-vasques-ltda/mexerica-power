@@ -57,6 +57,7 @@ export type PendingUserMessage = {
   metadata?: MessageMetadata
   /** Fully rendered for the model by the bridge that received it, so draining
    *  never has to know which channel the message came from. */
+  contentHash?: string
   renderedText: string
   source: string
   receivedAt: string

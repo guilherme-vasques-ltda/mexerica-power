@@ -254,7 +254,7 @@ class QueuedStripFixtureDeviceTest {
 
     @Test fun withNoTurnAheadTheComposerAsksAndSends() {
         composer()
-        compose.onNodeWithContentDescription("Ask Nuphos anything").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Ask Mexerica anything").assertIsDisplayed()
         compose.onNodeWithContentDescription("Send").assertIsNotEnabled()
         compose.onAllNodesWithContentDescription("Queue message").assertCountEquals(0)
     }

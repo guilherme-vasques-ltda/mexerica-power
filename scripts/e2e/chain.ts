@@ -19,7 +19,11 @@ import type { Scenario } from './ui.ts'
 const START_MS = 15 * 60_000
 
 /** A scenario picks up where the one before it left the app, so a failure skips the rest. */
-export function chain(name: string, scenarios: Scenario[]) {
+export function chain(
+  name: string,
+  scenarios: Scenario[],
+  options: Parameters<typeof startStack>[0] = {},
+) {
   test.describe.serial(name, () => {
     let stack: Stack
     let desktop: Desktop | undefined
@@ -38,7 +42,7 @@ export function chain(name: string, scenarios: Scenario[]) {
       writeFileSync(marker, name)
       console.log(`Artifacts: ${artifacts}`)
       renderer = await prepareLocalRenderer(name)
-      stack = await startStack()
+      stack = await startStack(options)
       desktop = await startDesktop(stack.apiUrl)
       desktop.page.setDefaultTimeout(30_000)
       size = await desktop.page.evaluate(() => [window.innerWidth, window.innerHeight])

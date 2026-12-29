@@ -147,7 +147,21 @@ export type FoundMemory = {
   updatedAt: string // ISO
 }
 
+export type PublishedGuidance = {
+  id: string
+  revision: number
+  clauses: string[]
+}
+
 export type RecordsSurface = {
+  /** Read-only recall for a verified conversation. Returns only current published guidance
+   * visible to this reader under their recall preferences. No conversation content is passed. */
+  publishedGuidance?(input: {
+    teamId: string
+    userId: string
+    conversationId: string
+    limit: number
+  }): Promise<PublishedGuidance[]>
   /** Optional word search over what `list` serves this person in this team, newest first.
    * Every word must match; a memory restricted to one conversation is never returned. */
   search?(input: {

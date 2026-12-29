@@ -78,6 +78,8 @@ export type AgentTrigger = {
   stopPoints?: string[]
   /** MEP-1783: each run opens one job per item and skips what it handled. Absent from older servers. */
   itemJobs?: boolean
+  requireQuote?: boolean
+  quoteEditable?: true
   /** MEP-1768: `news` tells the person only when a run found something. Absent from older servers. */
   notifyMode?: AgentTriggerNotifyMode
   /** MEP-1768: how the latest runs in `news` mode ended, oldest first. */
@@ -168,6 +170,7 @@ export type UpdateAgentTriggerInput = {
   stopPoints?: string[]
   /** Only sent when the server gave `itemJobs`. */
   itemJobs?: boolean
+  requireQuote?: boolean
   notifyMode?: AgentTriggerNotifyMode
   /** `null` takes the check away; only sent when a server announced `gateReads`. */
   scheduledGate?: AgentTriggerReadsGateInput | AgentTriggerReadsRevokeInput | null
@@ -186,6 +189,8 @@ export type CreateAgentTriggerInput = {
   cronExpression: string
   timeZone: string
   dedupeKey: string
+  itemJobs?: boolean
+  requireQuote?: boolean
 }
 
 /** One item an automation follows; `again`: the person asked, and the next run that finds it obeys. */
@@ -195,7 +200,12 @@ export type AgentTriggerItem = {
   status: 'handled' | 'failed' | 'waiting' | 'again'
   handledAt?: string
   job?: { sessionId: string; title: string }
+  jobPhase?: 'working' | 'completed'
+  quote?:
+    { status: 'pending' | 'missing' | 'unconfirmed' } | { status: 'delivered'; versionId: string }
 }
+
+export type AgentTriggerQuote = { title: string; content: string; revision: number }
 
 export type AgentTriggerItems = {
   total: number
@@ -213,6 +223,12 @@ export type AgentTriggerItems = {
 
 export type AgentTriggerActionsApi = {
   agentTriggerItems(triggerId: string, teamId?: string): Promise<AgentTriggerItems>
+  agentTriggerQuote(
+    triggerId: string,
+    itemId: string,
+    versionId: string,
+    teamId: string,
+  ): Promise<AgentTriggerQuote>
   agentTriggerItemAgain(
     triggerId: string,
     itemId: string,

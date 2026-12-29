@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { audioUsageCollection, eraseAccountAudioTools } from '../voice/audio-tools/store'
 import { botVoiceCollection, eraseAccountBotVoices } from '../voice/bot-voice-store'
 import { deleteAllVoiceKeys } from '../voice/key-store'
+import { voiceRequests } from '../voice/relay/call-requests'
 import { voicePreferenceCollection } from '../voice/speech-voices'
 
 import { sameTeam, sweepErasedAccountRows } from './sign-in-erasure'
@@ -18,9 +19,20 @@ export const sweepErasedVoicePreferences = sweepErasedAccountRows([
   ['mexerica_voice_preferences', '_id'],
   ['mexerica_bot_voice', 'userId'],
   ['mexerica_voice_audio_tools', 'userId'],
+  ['mexerica_voice_requests', 'userId'],
 ])
 
 export const VOICE_TEAM_DATA: TeamDataEntry[] = [
+  {
+    collection: 'mexerica_voice_requests',
+    holds: "Private receipts for requests sent during a person's live calls",
+    exported: false,
+    why: 'Private, short-lived device-independent history for the person who made the request',
+    eraseTeam: (teamId) => voiceRequests().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => voiceRequests().deleteMany({ userId }),
+    sweep: sweepErasedVoicePreferences,
+    expiresWithin: '30 days',
+  },
   {
     collection: 'mexerica_voice_keys',
     holds: "Each person's sealed voice keys",

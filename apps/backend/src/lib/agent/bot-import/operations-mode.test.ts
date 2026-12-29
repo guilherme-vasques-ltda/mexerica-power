@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, expect, test } from 'bun:test'
 
+import { noConversationCredentials } from '@/lib/agent/db/credential-access'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAutoModeStore } from '@/lib/test/doubles/auto-mode-store'
 import { useChannelChat } from '@/lib/test/doubles/channel-chat'
@@ -28,7 +29,9 @@ useAgentDb({
         ? { sessionId, userId: 'alice', teamId: TEAM, kind: 'channel' }
         : undefined,
     ),
-  updateBotSelf: () => Promise.resolve(true),
+  updateBotSelf: () => {
+    throw new Error('Import must not overwrite edited instructions')
+  },
   upsertConversationShell: (shell) => {
     created.add(shell.sessionId)
     shells.push(shell)
@@ -53,11 +56,7 @@ beforeEach(() => {
   shells = []
 })
 
-function importOf(
-  application: 'nuphos-template' | 'grok-bot' | 'mexerica-migration',
-  fullAccess = true,
-  own = false,
-) {
+function importOf(application: 'nuphos-template' | 'grok-bot' | 'mexerica-migration') {
   const manifest = botBundleSchema.parse({
     format: 'nuphos-bot-bundle',
     version: 1,
@@ -81,32 +80,25 @@ function importOf(
   return {
     item,
     apply: () =>
-      importOperations(batch, archive, async () => {}, fullAccess, own).bot(
-        manifest.bots[0]!,
-        item,
-        true,
-      ),
+      importOperations(batch, archive, async () => {}).bot(manifest.bots[0]!, item, true),
   }
 }
 
 test.each(['nuphos-template', 'grok-bot'] as const)(
-  'a Bot imported from %s starts in Full Access, as one made with "+" does',
+  'a Bot imported from %s starts without Full Access or inherited accounts',
   async (application) => {
     const { item, apply } = importOf(application)
 
     await apply()
+    expect(shells[0]).toMatchObject({
+      instructions: 'Write cited briefs.',
+      credentialAccess: noConversationCredentials('alice'),
+    })
+    expect(shells[0]?.bot?.madeByOwner).toBeUndefined()
 
-    expect(modes).toEqual([{ sessionId: item.sessionId, userId: 'alice', bypass: true }])
+    expect(modes).toEqual([{ sessionId: item.sessionId, userId: 'alice', bypass: false }])
   },
 )
-
-test('a Bot imported without Full Access starts in the mode its importer has', async () => {
-  const { item, apply } = importOf('grok-bot', false)
-
-  await apply()
-
-  expect(modes).toEqual([{ sessionId: item.sessionId, userId: 'alice', bypass: false }])
-})
 
 test('a retried import keeps the mode the Bot already has', async () => {
   const { apply } = importOf('nuphos-template')
@@ -118,17 +110,8 @@ test('a retried import keeps the mode the Bot already has', async () => {
   expect(modes).toHaveLength(1)
 })
 
-test.each([true, false])(
-  'an import from the app (%s) says whether its owner made the Bot',
-  async (own) => {
-    await importOf('grok-bot', true, own).apply()
-
-    expect(shells[0]?.bot?.madeByOwner === true).toBe(own)
-  },
-)
-
 test('signed-in migrations start without Full Access or automatic account inheritance', async () => {
-  const { item, apply } = importOf('mexerica-migration', true, true)
+  const { item, apply } = importOf('mexerica-migration')
 
   await apply()
 

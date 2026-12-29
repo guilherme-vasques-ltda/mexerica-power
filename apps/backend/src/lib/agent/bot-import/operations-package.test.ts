@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A complete package goes through the same import, but what it brings stays with the new Bot.
 import { afterAll, beforeEach, expect, spyOn, test } from 'bun:test'
 
@@ -33,6 +34,7 @@ useAgentDb({
   },
   upsertConversationShell: (shell) => {
     created.add(shell.sessionId)
+    updates.push({ instructions: shell.instructions })
 
     return Promise.resolve()
   },
@@ -75,7 +77,6 @@ test('every element lands in the new Bot, routines off and nothing in the person
     batch,
     { digest: 'digest', manifest, files, expandedBytes: 0 },
     async () => {},
-    true,
   ).bot(manifest.bots[0]!, item, true)
 
   expect(updates).toContainEqual({ instructions: 'You help a small shop answer people.' })

@@ -551,7 +551,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                     />
                   </>
                 )}
-                <MexericaLiveCall tab={shown} panel={c} />
+                <MexericaLiveCall tab={shown} panel={c} teamId={teamId} />
                 <TurnPauseSlot
                   streamId={shown.streamId}
                   sessionId={shown.sessionId}

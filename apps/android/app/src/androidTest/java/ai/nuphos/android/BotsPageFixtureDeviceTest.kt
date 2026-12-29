@@ -305,7 +305,7 @@ class BotsPageFixtureDeviceTest {
         render()
         waitRow("bot-waiting")
         row("bot-waiting").performClick()
-        waitText("Couldn't open this Bot. Try again.")
+        waitText("Couldn’t open this Agent. Try again.")
         compose.onNodeWithText("Opened chat-new").assertDoesNotExist()
         failAddingBot = false
         compose.onNodeWithText("Try again").performClick()
@@ -327,7 +327,7 @@ class BotsPageFixtureDeviceTest {
         // Tapped while the first is still being made: this one mustn't take over the failure.
         row("bot-other").performClick()
         compose.runOnIdle { release.countDown() }
-        waitText("Couldn't open this Bot. Try again.")
+        waitText("Couldn’t open this Agent. Try again.")
         assertEquals(listOf("bot-waiting"), added.toList())
         failAddingBot = false
         compose.onNodeWithText("Try again").performClick()
@@ -355,11 +355,11 @@ class BotsPageFixtureDeviceTest {
     @Test fun anEmptyPageSaysWhatABotIsWithoutAButton() {
         render()
         waitText(empty)
-        compose.onNodeWithText("A Bot is a teammate you chat with and hand work to. Tap + to make your first one.").assertExists()
+        compose.onNodeWithText("An Agent is a teammate you chat with and hand work to. Tap + to make your first one.").assertExists()
         noPlus()
     }
 
-    private val empty = "No Bots yet"
+    private val empty = "No Agents yet"
     private fun waitEmpty() = waitText(empty)
 
     // The sheet the top bar's New Bot opens on Home, hosted beside the page here.
@@ -384,7 +384,7 @@ class BotsPageFixtureDeviceTest {
     @Test fun createNeedsAValidNameAndSaysWhatTheBotGets() {
         renderSheet()
         openSheet()
-        compose.onNodeWithText("A new Bot starts with full access, so it can act without asking first.").assertExists()
+        compose.onNodeWithText("A new Agent starts with full access, so it can act without asking first.").assertExists()
         create().assertIsNotEnabled()
         nameField().performTextInput("   ")
         create().assertIsNotEnabled()
@@ -402,7 +402,7 @@ class BotsPageFixtureDeviceTest {
         noRuntimes = true
         nameField().performTextInput("Grace")
         create().performClick()
-        waitText("This team has no runtime yet. Add one on the Runtimes page, then create your Bot.")
+        waitText("This team has no runtime yet. Add one on the Runtimes page, then create your Agent.")
         assertEquals("No Bot", 0, posts("/agent/bots"))
         assertEquals("No chat", 0, posts("/agent/channels"))
         nameField().assertTextContains("Grace")
@@ -419,9 +419,9 @@ class BotsPageFixtureDeviceTest {
         openSheet()
         nameField().performTextInput("Grace")
         create().performClick()
-        waitText("Couldn't create this Bot. Try again.")
+        waitText("Couldn't create this Agent. Try again.")
         // A list that didn't load says nothing about whether there are runtimes.
-        compose.onNodeWithText("This team has no runtime yet. Add one on the Runtimes page, then create your Bot.").assertDoesNotExist()
+        compose.onNodeWithText("This team has no runtime yet. Add one on the Runtimes page, then create your Agent.").assertDoesNotExist()
         assertEquals(0, posts("/agent/bots"))
         runtimesFail = false
         create().performClick()
@@ -450,13 +450,13 @@ class BotsPageFixtureDeviceTest {
 
     // MARK: No runtime yet: the first-runtime prompt, as on iOS.
     private val prompt = "Connect your first runtime"
-    private val adminWords = "Open Nuphos on your computer to add a Box or connect your own computer, or ask a team administrator to connect one."
-    private val memberWords = "Open Nuphos on your computer to add a Box or connect your own computer, or ask a team administrator to connect one."
+    private val adminWords = "Open Mexerica on your computer to add a Box or connect your own computer, or ask a team administrator to connect one."
+    private val memberWords = "Open Mexerica on your computer to add a Box or connect your own computer, or ask a team administrator to connect one."
     private fun asAdministrator() = InstrumentationRegistry.getInstrumentation().runOnMainSync {
         store.acceptMemberships(listOf(teamA.copy(role = "ADMINISTRATOR"), teamB), teamA.id)
     }
     private fun gone(text: String) = compose.onNodeWithText(text).assertDoesNotExist()
-    private fun noPlus() = compose.onNodeWithContentDescription("New Bot").assertDoesNotExist()
+    private fun noPlus() = compose.onNodeWithContentDescription("New Agent").assertDoesNotExist()
 
     @Test fun anAdministratorWithNoRuntimeIsToldToConnectAComputer() {
         noRuntimes = true
@@ -582,7 +582,7 @@ class BotsPageFixtureDeviceTest {
         compose.onNodeWithTag("new-bot-face:berga").performScrollTo().performClick()
         failCreatingBot = true
         create().performClick()
-        waitText("Couldn't create this Bot. Try again.")
+        waitText("Couldn't create this Agent. Try again.")
         // What was picked is still there, and the list didn't change underneath.
         nameField().assertTextContains("Grace")
         compose.onNodeWithTag("new-bot-face:berga").assertIsSelected()
@@ -598,7 +598,7 @@ class BotsPageFixtureDeviceTest {
         nameField().performTextInput("Grace")
         failAddingBot = true
         create().performClick()
-        waitText("The Bot was created, but its chat didn't open. Try again.")
+        waitText("The Agent was created, but its chat didn't open. Try again.")
         nameField().assertIsNotEnabled()
         failAddingBot = false
         create().performClick()

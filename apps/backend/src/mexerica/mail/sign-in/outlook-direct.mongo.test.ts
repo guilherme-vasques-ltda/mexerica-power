@@ -544,3 +544,70 @@ test('Gmail switched off for the team and the person leaves Outlook alone', asyn
     else process.env.MEXERICA_PLUGIN_PLATFORM = platform
   }
 })
+
+test.each([1, 2])(
+  'removing the selected account after part %i stops delivery without switching accounts',
+  async (stopAfter) => {
+    const first = await signIn(scope, ALL)
+    const identity = { id: outlook.state.id, address: outlook.state.address }
+
+    Object.assign(outlook.state, { id: 'ms-second', address: 'second@outlook.com' })
+    const second = await signIn(scope, ALL)
+
+    Object.assign(outlook.state, identity)
+    const draft = await attach(await write(first.id), 'large.pdf', Buffer.alloc(4 * MB))
+
+    outlook.state.uploaded = async () => {
+      if (outlook.state.uploads.length === stopAfter) await service.remove(scope, first.id)
+    }
+    expect(await codeOf(send(draft))).toBe('mail_send_refused')
+    expect(outlook.state.uploads).toHaveLength(stopAfter)
+    expect(outlook.drafts.size).toBe(0)
+    expect(outlook.state.sent).toHaveLength(0)
+    expect(
+      microsoft.state.urls.some((url) => url.endsWith('/send') || url.endsWith('/sendMail')),
+    ).toBe(false)
+    expect((await service.accounts(scope)).map((account) => account.id)).toEqual([second.id])
+  },
+)
+
+test('a replacement sign-in at the same address cannot send the previous grant’s draft', async () => {
+  const first = await signIn(scope, ALL)
+  const draft = await attach(await write(first.id), 'large.pdf', Buffer.alloc(4 * MB))
+
+  outlook.state.uploaded = async () => {
+    if (outlook.state.uploads.length === 2) await signIn(scope, ALL, first.id)
+  }
+  expect(await codeOf(send(draft))).toBe('mail_send_refused')
+  expect(outlook.state.uploads).toHaveLength(2)
+  expect(outlook.state.sent).toHaveLength(0)
+  expect(microsoft.state.urls.some((url) => url.endsWith('/send'))).toBe(false)
+})
+
+test('removing another account does not interrupt the selected sender', async () => {
+  const other = await signIn(scope, ALL)
+
+  Object.assign(outlook.state, { id: 'ms-second', address: 'second@outlook.com' })
+  const { id } = await signIn(scope, ALL)
+  const draft = await attach(await write(id), 'large.pdf', Buffer.alloc(4 * MB))
+
+  outlook.state.uploaded = async () => {
+    if (outlook.state.uploads.length === 1) await service.remove(scope, other.id)
+  }
+  expect(await send(draft)).toMatchObject({ state: 'sent' })
+  expect(outlook.state.sent).toHaveLength(1)
+  expect((await service.accounts(scope)).map((account) => account.id)).toEqual([id])
+})
+
+test('removal leaves a message that Outlook no longer marks as a draft alone', async () => {
+  const { id } = await signIn(scope, ALL)
+  const draft = await attach(await write(id), 'large.pdf', Buffer.alloc(4 * MB))
+
+  outlook.state.uploaded = async () => {
+    outlook.state.isDraft = false
+    await service.remove(scope, id)
+  }
+  expect(await codeOf(send(draft))).toBe('mail_send_refused')
+  expect(outlook.state.asked.some((call) => call.method === 'DELETE')).toBe(false)
+  expect(await service.accounts(scope)).toHaveLength(0)
+})

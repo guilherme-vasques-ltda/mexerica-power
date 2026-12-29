@@ -1,4 +1,7 @@
 import { expect, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import { OfflineQueuedStrip } from './OfflineQueuedStrip'
@@ -60,4 +63,77 @@ test('what was written after it waits for the AI too, in that conversation only'
   expect(count([item('one', { busy: true }), item('two')])).toBe(2)
   expect(count([item('one', { busy: true }), item('two', { sessionId: 's2' })])).toBe(1)
   expect(count([item('one', { busy: true, state: 'failed' }), item('two')])).toBe(0)
+})
+
+test('opening the oldest message while offline reads only that message and the queue count follows deliveries', () => {
+  const dom = new Window()
+  const globals: Record<string, unknown> = {
+    window: dom,
+    document: dom.document,
+    navigator: dom.navigator,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  }
+
+  for (const key of Object.getOwnPropertyNames(dom))
+    if (!(key in globalThis)) globals[key] = Reflect.get(dom, key)
+  const saved = Object.keys(globals).map(
+    (name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const,
+  )
+
+  for (const [name, value] of Object.entries(globals))
+    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value })
+  const root = createRoot(dom.document.body as unknown as HTMLElement)
+  const sends: string[] = []
+  const cancels: string[] = []
+  const first = 'Review the campaign budget before Tuesday.\nUse the approved estimate.'
+  const second = 'Review the campaign budget before Tuesday.\nUse the draft estimate.'
+  const items = [
+    item('one', { state: 'unconfirmed', text: first, files: ['approved.pdf'] }),
+    item('two', { text: second }),
+    item('three', { state: 'failed' }),
+  ]
+  const render = (pending: OutboxItem[]) =>
+    act(() =>
+      root.render(
+        <OfflineQueuedStrip
+          items={pending}
+          offline
+          onDiscard={(id) => cancels.push(id)}
+          onTry={(id) => sends.push(id)}
+        />,
+      ),
+    )
+  const click = (label: string) =>
+    act(() => {
+      const button = [...dom.document.querySelectorAll('button')].find(
+        (node) => node.textContent === label,
+      )
+
+      expect(button).toBeDefined()
+      button!.click()
+    })
+  const expanded = () => dom.document.querySelector('.whitespace-pre-wrap')?.textContent
+
+  try {
+    render(items)
+    expect(dom.document.body.textContent).toContain('Queued on this device · 3')
+    click('View first pending message')
+    expect(expanded()).toBe(first)
+    click('View message')
+    expect(expanded()).toBe(second)
+    expect(sends).toEqual([])
+    expect(cancels).toEqual([])
+
+    render([items[2]!])
+    expect(expanded()).toBeUndefined()
+    expect(dom.document.body.textContent).toContain('Queued on this device · 1')
+    render([])
+    expect(dom.document.body.textContent).toBe('')
+  } finally {
+    act(() => root.unmount())
+    for (const [name, descriptor] of saved) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor)
+      else Reflect.deleteProperty(globalThis, name)
+    }
+  }
 })

@@ -519,6 +519,84 @@
         "ur": "جب ٹیم کے پاس ابھی کوئی ڈیش بورڈ نہ ہو تو منتظم اب سابق ممبران کے چھوڑے ہوئے ذاتی ڈیش بورڈز دیکھ سکتا ہے اور انہیں رکھ سکتا ہے۔ پہلے صفحہ صرف پہلا ڈیش بورڈ بنانے کی پیشکش کرتا تھا۔",
         "gn": "Peteĩ equipo ndorekóiramo gueteri cuadro de mando, administrador ohecha ko'ág̃a umi personal miembro-kue ohejava'ekue ha ikatu oñongatu. Yma, pe kuatiarogue oikuave'ẽnte ojejapo hag̃ua peteĩha."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When an AI is out of usage, the conversation now always says that the messages waiting are sent when it renews. Before, the notice sometimes did not appear.",
+        "pt-BR": "Quando uma IA fica sem uso, a conversa agora sempre avisa que as mensagens em espera são enviadas quando ele renovar. Antes, o aviso às vezes não aparecia.",
+        "pt-PT": "Quando uma IA fica sem utilização, a conversa avisa agora sempre que as mensagens em espera são enviadas quando esta for renovada. Antes, o aviso por vezes não aparecia.",
+        "es": "Cuando una IA se queda sin uso, la conversación ahora siempre avisa de que los mensajes en espera se envían cuando se renueve. Antes, a veces el aviso no aparecía.",
+        "es-AR": "Cuando una IA se queda sin uso, la conversación ahora siempre avisa que los mensajes en espera se envían cuando se renueve. Antes, a veces el aviso no aparecía.",
+        "fr": "Quand une IA a épuisé son quota, la conversation indique désormais toujours que les messages en attente partiront à son renouvellement. Avant, cet avis n’apparaissait pas toujours.",
+        "it": "Quando un’IA ha esaurito l’utilizzo, la conversazione ora avvisa sempre che i messaggi in attesa vengono inviati al rinnovo. Prima, a volte l’avviso non compariva.",
+        "de": "Wenn das Kontingent einer KI aufgebraucht ist, sagt die Unterhaltung jetzt immer, dass wartende Nachrichten nach der Erneuerung gesendet werden. Vorher fehlte dieser Hinweis manchmal.",
+        "pl": "Gdy AI wyczerpie limit, rozmowa zawsze informuje teraz, że oczekujące wiadomości zostaną wysłane po jego odnowieniu. Wcześniej ta informacja czasem się nie pojawiała.",
+        "ru": "Когда лимит ИИ исчерпан, в разговоре теперь всегда сказано, что ожидающие сообщения отправятся после его обновления. Раньше это уведомление иногда не появлялось.",
+        "uk": "Коли ліміт ШІ вичерпано, у розмові тепер завжди сказано, що повідомлення в очікуванні буде надіслано після його оновлення. Раніше це сповіщення іноді не з’являлося.",
+        "id": "Saat batas pemakaian AI habis, percakapan kini selalu memberi tahu bahwa pesan yang menunggu dikirim setelah batas itu diperbarui. Sebelumnya, pemberitahuan ini kadang tidak muncul.",
+        "ja": "AI の利用上限に達したとき、待機中のメッセージは上限の更新後に送信されることが、会話に必ず表示されるようになりました。以前は表示されないことがありました。",
+        "ko": "AI 사용 한도에 도달하면 대기 중인 메시지가 한도 갱신 후 전송된다는 안내가 이제 대화에 항상 표시됩니다. 이전에는 안내가 나타나지 않을 때가 있었습니다.",
+        "zh-CN": "当 AI 的用量用完时，对话现在始终会说明等待中的消息会在用量恢复后发送。以前，这条提示有时不会出现。",
+        "zh-TW": "當 AI 的用量用完時，對話現在一律會說明等待中的訊息會在用量恢復後傳送。以前，這則提示有時不會出現。",
+        "th": "เมื่อ AI ใช้งานครบโควตา การสนทนาจะแจ้งเสมอว่าข้อความที่รออยู่จะถูกส่งเมื่อโควตาต่ออายุ ก่อนหน้านี้บางครั้งข้อความแจ้งนี้ไม่ปรากฏ",
+        "hi": "जब किसी AI की उपयोग सीमा पूरी हो जाती है, तो बातचीत अब हमेशा बताती है कि प्रतीक्षा कर रहे संदेश सीमा के नवीनीकृत होने पर भेजे जाएँगे। पहले यह सूचना कभी-कभी नहीं दिखती थी।",
+        "bn": "কোনো AI-এর ব্যবহারসীমা শেষ হলে কথোপকথন এখন সব সময় জানায় যে অপেক্ষমাণ বার্তাগুলো সীমা নবায়ন হলে পাঠানো হবে। আগে এই বার্তাটি কখনও কখনও দেখা যেত না।",
+        "ur": "جب کسی AI کے استعمال کی حد پوری ہو جائے تو گفتگو اب ہمیشہ بتاتی ہے کہ انتظار میں موجود پیغامات حد کی تجدید پر بھیجے جائیں گے۔ پہلے یہ اطلاع کبھی کبھی ظاہر نہیں ہوتی تھی۔",
+        "gn": "Peteĩ IA oguahẽvo ijehepyme’ẽ apýpe, ko’ág̃a ñomongeta akóinte he’i umi marandu oha’arõva oñemondotaha oñembopyahúvo. Upe mboyve, sapy’ánte ndojehechái pe marandu."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When a website form needs your personal details, the Agent now hands you the page so you can type them there. Before, it could ask for them in a card and then be unable to fill in the form.",
+        "pt-BR": "Quando um formulário de site precisa dos seus dados pessoais, o Agente agora passa a página para você digitar ali. Antes, ele podia pedir os dados em um cartão e depois não conseguir preencher o formulário.",
+        "pt-PT": "Quando um formulário de um site precisa dos seus dados pessoais, o Agente passa-lhe agora a página para os escrever ali. Antes, podia pedir os dados num cartão e depois não conseguir preencher o formulário.",
+        "es": "Cuando un formulario web necesita tus datos personales, el Agente ahora te pasa la página para que los escribas allí. Antes, podía pedírtelos en una tarjeta y luego no poder rellenar el formulario.",
+        "es-AR": "Cuando un formulario web necesita tus datos personales, el Agente ahora te pasa la página para que los escribas ahí. Antes, podía pedírtelos en una tarjeta y después no poder completar el formulario.",
+        "fr": "Quand un formulaire web demande vos informations personnelles, l’Agent vous laisse désormais la page pour les saisir vous-même. Avant, il pouvait les demander dans une carte, puis ne pas réussir à remplir le formulaire.",
+        "it": "Quando il modulo di un sito richiede i tuoi dati personali, l’Agente ora ti passa la pagina per inserirli lì. Prima poteva chiederli in una scheda e poi non riuscire a compilare il modulo.",
+        "de": "Wenn ein Webformular deine persönlichen Daten braucht, übergibt dir der Agent jetzt die Seite, damit du sie dort eingibst. Vorher konnte er sie in einer Karte abfragen und das Formular danach nicht ausfüllen.",
+        "pl": "Gdy formularz na stronie wymaga Twoich danych osobowych, Agent przekazuje Ci teraz stronę, aby można było wpisać je tam. Wcześniej mógł poprosić o nie na karcie, a potem nie móc wypełnić formularza.",
+        "ru": "Когда форме на сайте нужны ваши личные данные, Агент теперь передаёт вам страницу, чтобы вы ввели их там. Раньше он мог запросить их в карточке, а затем не суметь заполнить форму.",
+        "uk": "Коли формі на сайті потрібні ваші особисті дані, Агент тепер передає вам сторінку, щоб ви ввели їх там. Раніше він міг попросити їх у картці, а потім не зуміти заповнити форму.",
+        "id": "Saat formulir situs web memerlukan data pribadi Anda, Agen kini menyerahkan halamannya agar Anda mengetiknya di sana. Sebelumnya, Agen bisa memintanya di kartu lalu tidak dapat mengisi formulir.",
+        "ja": "ウェブサイトのフォームに個人情報が必要なとき、エージェントがページの操作をあなたに渡し、そこで入力できるようになりました。以前は、カードで情報を求めたあと、フォームに入力できないことがありました。",
+        "ko": "웹사이트 양식에 개인 정보가 필요하면 이제 에이전트가 페이지를 넘겨주어 직접 입력할 수 있습니다. 이전에는 카드로 정보를 요청한 뒤 양식을 채우지 못할 수 있었습니다.",
+        "zh-CN": "当网站表单需要你的个人信息时，智能体现在会把页面交给你，由你在页面上输入。以前，它可能会先在卡片中索取信息，之后却无法填写表单。",
+        "zh-TW": "當網站表單需要你的個人資料時，智慧體現在會把頁面交給你，由你在頁面上輸入。以前，它可能會先在卡片中索取資料，之後卻無法填寫表單。",
+        "th": "เมื่อแบบฟอร์มบนเว็บไซต์ต้องใช้ข้อมูลส่วนตัวของคุณ ตอนนี้เอเจนต์จะส่งหน้าเว็บให้คุณพิมพ์ข้อมูลที่นั่นเอง ก่อนหน้านี้เอเจนต์อาจขอข้อมูลในการ์ดแล้วกรอกแบบฟอร์มไม่ได้",
+        "hi": "जब किसी वेबसाइट के फ़ॉर्म को आपकी निजी जानकारी चाहिए, तो एजेंट अब पेज आपको सौंप देता है ताकि आप उसे वहीं लिखें। पहले वह कार्ड में जानकारी माँग सकता था और फिर फ़ॉर्म नहीं भर पाता था।",
+        "bn": "কোনো ওয়েবসাইটের ফর্মে আপনার ব্যক্তিগত তথ্য লাগলে এজেন্ট এখন পৃষ্ঠাটি আপনার হাতে দেয়, যাতে আপনি সেখানেই তা লিখতে পারেন। আগে এটি কার্ডে তথ্য চেয়ে পরে ফর্ম পূরণ করতে না-ও পারত।",
+        "ur": "جب کسی ویب سائٹ کے فارم کو آپ کی ذاتی معلومات درکار ہوں تو ایجنٹ اب صفحہ آپ کے حوالے کر دیتا ہے تاکہ آپ وہیں لکھیں۔ پہلے وہ کارڈ میں معلومات مانگ کر بعد میں فارم پُر نہیں کر پاتا تھا۔",
+        "gn": "Peteĩ formulario web oikotevẽramo ne datokuéra, Agente ombohasa ko’ág̃a ndéve pe kuatiarogue rehai hag̃ua upépe. Upe mboyve, ikatu ojerure ndéve umíva peteĩ tarjeta-pe ha upéi ndaikatúi omyenyhẽ pe formulario."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "The **Audit log** now says how many days of Agent activity the server keeps, when older records are deleted.",
+        "pt-BR": "O **Registro de auditoria** agora diz quantos dias de atividade dos Agentes o servidor guarda, quando os registros mais antigos são apagados.",
+        "pt-PT": "O **Log de auditoria** indica agora quantos dias de atividade dos Agentes o servidor guarda, quando os registos mais antigos são apagados.",
+        "es": "El **Registro de auditoría** ahora indica cuántos días de actividad de los Agentes guarda el servidor, cuando se eliminan los registros más antiguos.",
+        "es-AR": "El **Registro de auditoría** ahora indica cuántos días de actividad de los Agentes guarda el servidor, cuando se eliminan los registros más antiguos.",
+        "fr": "Le **Journal d’audit** indique maintenant combien de jours d’activité des Agents le serveur conserve, quand les entrées plus anciennes sont supprimées.",
+        "it": "Il **Registro di controllo** ora indica quanti giorni di attività degli Agenti conserva il server, quando le registrazioni più vecchie vengono eliminate.",
+        "de": "Das **Audit-Protokoll** zeigt jetzt, wie viele Tage Agentenaktivität der Server aufbewahrt, wenn ältere Einträge gelöscht werden.",
+        "pl": "**Dziennik audytu** pokazuje teraz, z ilu dni serwer przechowuje aktywność Agentów, gdy starsze wpisy są usuwane.",
+        "ru": "**Журнал аудита** теперь показывает, за сколько дней сервер хранит действия Агентов, если старые записи удаляются.",
+        "uk": "**Ревізійний журнал** тепер показує, за скільки днів сервер зберігає дії Агентів, якщо старіші записи видаляються.",
+        "id": "**Log audit** kini menunjukkan berapa hari aktivitas Agen disimpan server, jika catatan lama dihapus.",
+        "ja": "古い記録が削除される場合、**監査ログ**に、サーバーがエージェントの活動を何日分保存するかが表示されるようになりました。",
+        "ko": "오래된 기록이 삭제되는 경우, 이제 **감사 로그**에 서버가 에이전트 활동을 며칠 동안 보관하는지 표시됩니다.",
+        "zh-CN": "如果旧记录会被删除，**审计日志**现在会显示服务器保留多少天的智能体活动。",
+        "zh-TW": "如果舊記錄會被刪除，**稽核記錄**現在會顯示伺服器保留多少天的智慧體活動。",
+        "th": "**บันทึกการตรวจสอบ** จะบอกว่าเซิร์ฟเวอร์เก็บกิจกรรมของเอเจนต์ไว้กี่วัน เมื่อมีการลบบันทึกเก่า",
+        "hi": "पुराने रिकॉर्ड हटाए जाने पर, **ऑडिट लॉग** अब बताता है कि सर्वर एजेंट की गतिविधि कितने दिन रखता है।",
+        "bn": "পুরোনো রেকর্ড মুছে ফেলা হলে, **অডিট লগ** এখন জানায় সার্ভার কত দিনের এজেন্ট কার্যকলাপ রাখে।",
+        "ur": "پرانے ریکارڈ حذف ہونے کی صورت میں، **آڈٹ لاگ** اب بتاتا ہے کہ سرور ایجنٹوں کی سرگرمی کتنے دن رکھتا ہے۔",
+        "gn": "**Registro auditoría rehegua** ohechauka ko’ág̃a mboy ára Agente-kuéra rembiapo oñongatu pe servidor, oñemboguekuévo umi registro itujavéva."
+      }
     }
   ]
 }

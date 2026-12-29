@@ -3,6 +3,7 @@ package ai.nuphos.android.mexerica.about
 internal enum class AboutLinkId {
     documentation,
     website,
+    support,
     terms,
     privacy,
     security,
@@ -37,6 +38,10 @@ internal object AboutLinks {
                 "https://mexerica.app/",
                 "https://mexerica.app/pt/",
                 "https://mexerica.app/es/")),
+            AboutLink(AboutLinkId.support, AboutLinkGroup.help, localized(language,
+                "https://mexerica.app/support/",
+                "https://mexerica.app/suporte/",
+                "https://mexerica.app/es/support/")),
             AboutLink(AboutLinkId.terms, AboutLinkGroup.legal, localized(language,
                 "https://mexerica.app/terms/",
                 "https://mexerica.app/termos/",

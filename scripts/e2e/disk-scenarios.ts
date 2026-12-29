@@ -4,7 +4,7 @@
 import { join } from 'node:path'
 
 import { instaboxMachines } from './instabox-stub.ts'
-import { LAPTOP, laptopOnline } from './laptop-fixture.ts'
+import { diskPressure, LAPTOP, laptopOnline } from './laptop-fixture.ts'
 import { artifacts, until } from './processes.ts'
 import { newTask, openComputers, pickInRow, send, sizeWindow } from './ui.ts'
 
@@ -32,9 +32,7 @@ export const diskScenarios: Scenario[] = [
           .getByText(`moved this job from Claude Code in E2E fixture agent to`)
           .filter({ visible: true })
           .waitFor()
-        const banner = page.getByRole('status').filter({
-          hasText: `${LAPTOP}’s disk is almost full (93%). Agents and jobs on it may fail.`,
-        })
+        const banner = diskPressure(page, LAPTOP, 93)
 
         await banner.waitFor()
         await page.screenshot({ path: join(artifacts, 'disk-banner.png') })
@@ -83,7 +81,7 @@ export const diskScenarios: Scenario[] = [
         // #4213: with nothing to free here, Dismiss is the only thing the person can do about
         // it. The warning goes and does not come back on the next reading; the computer's card
         // in settings keeps saying it.
-        await banner.getByRole('button', { name: 'Dismiss for today' }).click()
+        await banner.getByRole('button', { name: 'Dismiss', exact: true }).click()
         await until('the dismissed disk warning to go', async () => (await banner.count()) === 0)
         // It does not come back on the next reading of the same computer.
         await page.waitForTimeout(3_000)
@@ -114,9 +112,7 @@ export const diskScenarios: Scenario[] = [
           .getByText(`moved this job from Claude Code in E2E fixture agent to`)
           .filter({ visible: true })
           .waitFor()
-        const banner = page.getByRole('status').filter({
-          hasText: `${BOX}’s disk is almost full (93%). Agents and jobs on it may fail.`,
-        })
+        const banner = diskPressure(page, BOX, 93)
 
         await banner.getByRole('button', { name: 'Free space' }).click()
         const confirm = page.getByRole('alertdialog', { name: `Clear caches on ${BOX}?` })
