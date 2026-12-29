@@ -5,27 +5,20 @@ import UIKit
 /// Exercises the production parser/assets/bitmap renderer without delivering a notification.
 final class NotificationAvatarUITests: XCTestCase {
     func testLegacyAndUnknownPayloadsNeverInventIdentity() {
-        XCTAssertNil(BotAvatars.notificationPNG(avatar: "99-custom", provider: "codex"))
-        XCTAssertNil(BotAvatars.notificationPNG(avatar: nil, provider: "future-provider"))
+        XCTAssertNil(BotAvatars.notificationPNG(avatar: "99-custom"))
+        XCTAssertNil(BotAvatars.notificationPNG(avatar: nil))
     }
 
-    func testTaskWearsItsRuntimeMark() throws {
-        let identity = try XCTUnwrap(BotAvatars.notificationIdentity(["agentIdentity": ["isBot": false, "avatar": "berga", "provider": "codex"]]))
-        XCTAssertNil(identity.avatar)
-        let png = try XCTUnwrap(BotAvatars.notificationPNG(avatar: identity.avatar, provider: identity.provider))
-        XCTAssertNotEqual(png, BotAvatars.notificationPNG(avatar: nil, provider: "grok"))
-        let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
-        attachment.name = "notification-task-codex"
-        attachment.lifetime = .keepAlways
-        add(attachment)
+    func testATaskKeepsTheAppIcon() {
+        XCTAssertNil(BotAvatars.notificationIdentity(["agentIdentity": ["isBot": false, "avatar": "berga", "provider": "codex"]]))
     }
 
     func testPickedBackgroundSitsBehindTheFace() throws {
-        let plain = try XCTUnwrap(BotAvatars.notificationPNG(avatar: "berga", provider: nil))
-        let mint = try XCTUnwrap(BotAvatars.notificationPNG(avatar: "berga", provider: nil, background: "mint"))
+        let plain = try XCTUnwrap(BotAvatars.notificationPNG(avatar: "berga"))
+        let mint = try XCTUnwrap(BotAvatars.notificationPNG(avatar: "berga", background: "mint"))
         XCTAssertNotEqual(plain, mint)
-        XCTAssertEqual(plain, BotAvatars.notificationPNG(avatar: "berga", provider: nil, background: "future-tint"))
-        XCTAssertEqual(plain, BotAvatars.notificationPNG(avatar: "berga", provider: nil, background: "none"))
+        XCTAssertEqual(plain, BotAvatars.notificationPNG(avatar: "berga", background: "future-tint"))
+        XCTAssertEqual(plain, BotAvatars.notificationPNG(avatar: "berga", background: "none"))
         for (png, name) in [(mint, "mint"), (plain, "none")] {
             let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
             attachment.name = "notification-ada-\(name)"
@@ -36,7 +29,7 @@ final class NotificationAvatarUITests: XCTestCase {
 
     /// A Bot with no tint picked sits on an opaque white disc, never a see-through one.
     func testNoTintIsAWhiteDisc() throws {
-        let png = try XCTUnwrap(BotAvatars.notificationPNG(avatar: "berga", provider: nil))
+        let png = try XCTUnwrap(BotAvatars.notificationPNG(avatar: "berga"))
         let image = try XCTUnwrap(UIImage(data: png)?.cgImage)
         var pixel = [UInt8](repeating: 0, count: 4)
         let context = try XCTUnwrap(CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
@@ -47,22 +40,16 @@ final class NotificationAvatarUITests: XCTestCase {
         XCTAssertEqual(pixel, [255, 255, 255, 255])
     }
 
-    func testChosenFaceAndEveryKnownProviderUseTheActualSharedBitmapRenderer() throws {
-        let plain = try XCTUnwrap(BotAvatars.notificationPNG(avatar: "berga", provider: nil))
-        XCTAssertEqual(plain, BotAvatars.notificationPNG(avatar: "berga", provider: "future-provider"))
-        var images = Set<Data>()
+    func testAFaceIsTheSameWhateverTheAI() throws {
+        let plain = try XCTUnwrap(BotAvatars.notificationPNG(avatar: "berga"))
         for provider in ["claude-code", "codex", "grok", "antigravity", "opencode"] {
             let identity = try XCTUnwrap(BotAvatars.notificationIdentity(["agentIdentity": ["isBot": true, "avatar": "berga", "provider": provider]]))
-            let png = try XCTUnwrap(BotAvatars.notificationPNG(avatar: identity.avatar, provider: identity.provider))
-            XCTAssertNotEqual(png, plain, "Known runtime must add its mark, not silently miss its asset")
-            XCTAssertTrue(images.insert(png).inserted, "Different providers must not reuse a default logo")
-            let bitmap = try XCTUnwrap(UIImage(data: png)?.cgImage)
-            XCTAssertEqual(bitmap.width, bitmap.height)
-            let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
-            attachment.name = "notification-ada-\(provider)"
-            attachment.lifetime = .keepAlways
-            add(attachment)
+            XCTAssertEqual(BotAvatars.notificationPNG(avatar: identity.avatar), plain, "\(provider) left a mark on the face")
         }
-        XCTAssertNotEqual(plain, BotAvatars.notificationPNG(avatar: "02-leonardo", provider: nil))
+        XCTAssertNotEqual(plain, BotAvatars.notificationPNG(avatar: "codaba"))
+        let attachment = XCTAttachment(data: plain, uniformTypeIdentifier: "public.png")
+        attachment.name = "notification-face"
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 }

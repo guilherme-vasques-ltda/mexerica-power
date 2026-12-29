@@ -6,7 +6,8 @@ struct AgentAvatar: View {
     let agentId: String
     let runtime: String?
     var size: CGFloat = 24
-    var showBadge = true
+    /// Off everywhere: a face carries no AI mark; the AI's name is in the Bot's details.
+    var showBadge = false
     var avatarBackground: String?
     @Environment(\.layoutDirection) private var layoutDirection
     @AppStorage(BotAvatars.enabledKey, store: BotAvatars.defaults) private var enabled = true

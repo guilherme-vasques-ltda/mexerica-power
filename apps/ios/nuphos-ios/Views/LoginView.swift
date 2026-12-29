@@ -207,12 +207,11 @@ struct LoginView: View {
                     Task { await session.signIn(provider: .google) }
                 } label: {
                     HStack(spacing: 12) {
-                        Image("GoogleSignIn").resizable().renderingMode(.template).scaledToFit().frame(width: 16, height: 16)
+                        Image("GoogleSignIn").resizable().scaledToFit().frame(width: 18, height: 18)
                         Text("Continue with Google")
                     }.frame(maxWidth: .infinity, minHeight: 20)
-                        .foregroundStyle(loginButtonLabel)
                 }
-                .buttonStyle(DesignPrimaryButtonStyle(minimumHeight: 44)).accessibilityIdentifier("login.google")
+                .buttonStyle(GoogleSignInButtonStyle(dark: colorScheme == .dark)).accessibilityIdentifier("login.google")
             }
             if providers.contains(.oidc) {
                 Button {

@@ -62,7 +62,7 @@ function scope(actor: ProjectActor, projectId: string, state: State): Filter<Not
 }
 
 /** One text once per project: forgotten and purged spellings keep suppressing it. */
-function hash(projectId: string, text: string) {
+export function projectNoteHash(projectId: string, text: string) {
   const plain = normalize(text)
     .replace(/[\p{P}\s]+/gu, ' ')
     .trim()
@@ -88,6 +88,7 @@ function view(actor: ProjectActor, canEdit: boolean, row: NotebookEntry) {
     updatedAt: row.updatedAt.toISOString(),
     forgottenAt: row.forgottenAt?.toISOString() ?? null,
     canManage: canEdit || row.authorId === actor.userId,
+    ...(row.decision ? { structured: true } : {}),
   }
 }
 
@@ -116,7 +117,7 @@ export async function listNotes(
       entries()
         .find(
           { ...where, ...(query.trim() ? { words: { $all: terms(query) } } : {}) },
-          { projection: { hybridVector: 0 } },
+          { projection: { hybridVector: 0, decisionHistory: 0 } },
         )
         .sort({ updatedAt: -1 })
         .limit(NOTE_LIMITS.perKind * 2)
@@ -164,7 +165,7 @@ export async function createNote(
     readers: [],
     invited: [],
     publicEpoch: 0,
-    hashes: [hash(projectId, input.text)],
+    hashes: [projectNoteHash(projectId, input.text)],
     version: 1,
     createdAt: now,
     updatedAt: now,
@@ -231,11 +232,11 @@ export async function changeNote(
     if (before.forgottenAt) conflict()
     update = { $set: { forgottenAt: meta.updatedAt, ...meta }, $unset: { hybridVector: '' } }
   } else {
-    if (before.forgottenAt) conflict()
+    if (before.forgottenAt || before.decision) conflict()
     if (action.kind !== before.kind) await full(actor, projectId, action.kind)
     update = {
       $set: { ...(await checked(action)), ...meta },
-      $addToSet: { hashes: hash(projectId, action.text) },
+      $addToSet: { hashes: projectNoteHash(projectId, action.text) },
       $unset: { hybridVector: '' },
     }
   }

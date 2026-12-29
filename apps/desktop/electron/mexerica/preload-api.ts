@@ -350,6 +350,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ),
     mexericaStopLiveCallPreview: (requestId: string) =>
       ipcRenderer.invoke('mexerica:stopLiveCallPreview', requestId),
+    mexericaVoiceRequests: (sessionId: string, teamId?: string, remove?: true) =>
+      ipcRenderer.invoke('mexerica:voiceRequests', sessionId, teamId, remove),
     mexericaLiveCallStart: (callKey: string, request: unknown) =>
       ipcRenderer.invoke('mexerica:liveCallStart', callKey, request),
     mexericaLiveCallSend: (callKey: string, message: unknown) =>

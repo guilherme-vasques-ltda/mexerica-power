@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Intents
 import UIKit
 import UserNotifications
@@ -25,8 +26,7 @@ final class NotificationService: UNNotificationServiceExtension {
         guard BotAvatars.enabled,
               let sessionId = content.userInfo["sessionId"] as? String, !sessionId.isEmpty,
               let identity = BotAvatars.notificationIdentity(content.userInfo),
-              let png = BotAvatars.notificationPNG(
-                avatar: identity.avatar, provider: identity.provider, background: identity.background) else { return nil }
+              let png = BotAvatars.notificationPNG(avatar: identity.avatar, background: identity.background) else { return nil }
         let agent = INPerson(
             personHandle: INPersonHandle(value: sessionId, type: .unknown), nameComponents: nil,
             displayName: content.title, image: INImage(imageData: png), contactIdentifier: nil, customIdentifier: sessionId)

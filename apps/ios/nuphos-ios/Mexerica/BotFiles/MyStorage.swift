@@ -67,7 +67,7 @@ nonisolated enum StorageService: String, CaseIterable, Sendable {
         self == .bunny ? String(localized: "Bunny still lists its S3 access as a preview. Keep a copy of important files elsewhere.") : nil
     }
 
-    /// The service's logo, drawn on a white tile with a border.
+    /// What its mark is known by (`ServiceMarks`).
     var asset: String { "connect-storage-\(rawValue)" }
 
     /// Who the service is good for, in one short line under its name.

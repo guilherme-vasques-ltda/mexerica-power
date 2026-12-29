@@ -24,7 +24,11 @@ import type {
 } from './contract.ts'
 
 export async function listWorkflows(teamId: string, projectId: string): Promise<WorkflowList> {
-  return parseWorkflowList(await request(teamId, { kind: 'workflows', projectId }))
+  const list = parseWorkflowList(await request(teamId, { kind: 'workflows', projectId }))
+
+  if (!list) throw new Error('Invalid workflows response')
+
+  return list
 }
 
 export async function listWorkflowTemplates(
@@ -104,7 +108,7 @@ export async function startWorkflowRun(
   teamId: string,
   projectId: string,
   workflowId: string,
-  options: { automationId?: string } = {},
+  options: { automationId?: string; confirmationRequest?: string } = {},
 ): Promise<WorkflowRun> {
   return runAnswer(
     await request(teamId, {
@@ -202,6 +206,10 @@ export const isRepairOff = hasCode('repair_off')
 export const isRepairBusy = hasCode('repair_busy')
 export const isAutomationNotStopped = hasCode('automation_not_stopped')
 
+export const isConfirmationSourceInvalid = hasCode('invalid_confirmation_source')
+export const isConfirmationRequestInvalid = hasCode('invalid_confirmation_request')
+export const isConfirmationOff = hasCode('confirmations_off')
+
 export const isWorkflowCreatorGone = hasCode('workflow_creator_without_access')
 
 export const isWorkflowDisabled = (error: unknown): boolean =>
@@ -231,3 +239,6 @@ export const isWorkflowMissing = (error: unknown): boolean =>
     error.code === 'project_not_found' ||
     error.code === 'workflow_not_found' ||
     error.code === 'run_not_found')
+
+export const isWorkflowAccessDenied = (error: unknown): boolean =>
+  isWorkflowForbidden(error) || isWorkflowMissing(error)

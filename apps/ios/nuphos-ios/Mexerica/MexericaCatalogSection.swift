@@ -95,11 +95,6 @@ final class MexericaCatalogModel {
         await official.load(server: MexericaOfficialMcpAPI(token: token), teamId: teamId)
         guard self.teamId == teamId else { return }
         await team.load(token: token, teamId: teamId, capabilities: overview?.capabilities, isAdmin: isAdministrator)
-        guard self.teamId == teamId, overview != nil else { return }
-        let slugs = (overview?.rows ?? []).map(\.connection.toolkit) + (team.overview?.rows ?? []).map(\.connection.toolkit)
-            + (team.overview?.requests ?? []).map(\.toolkit)
-        let lookup = MexericaCatalogLogos.lookup(api)
-        Task { await MexericaCatalogLogos.shared.resolve(slugs, lookup: lookup) }
     }
 
     func reload() async {
@@ -159,7 +154,6 @@ final class MexericaCatalogModel {
             let page = try await api.services(query: search, cursor: nil)
             guard !Task.isCancelled, teamId == team, search == MexericaCatalog.trimmedQuery(query) else { return }
             guard let page else { return unavailable() }
-            MexericaCatalogLogos.shared.remember(page.items)
             services = MexericaCatalog.appending(page, to: [])
             servicesCursor = page.nextCursor
             servicesSearch = search
@@ -195,7 +189,6 @@ final class MexericaCatalogModel {
             servicesCursor = nil
             return
         }
-        MexericaCatalogLogos.shared.remember(page.items)
         services = MexericaCatalog.appending(page, to: services)
         servicesCursor = page.nextCursor
         servicesFailed = false
@@ -524,7 +517,7 @@ struct MexericaCatalogPicker: View {
         let route = MexericaChatConnect.startRoute(entry.slug, capabilities).flatMap { !forTeam || $0 == "start" ? $0 : nil }
         let enabled = MexericaCatalog.canConnect(entry) && route != nil
         return HStack(spacing: 12) {
-            MexericaCatalogLogo(slug: entry.slug, name: entry.name, url: entry.logoURL)
+            MexericaCatalogLogo(slug: entry.slug, name: entry.name, place: MexericaCatalogGrid.place(serverCategory: entry.category))
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: entry.name).font(.system(size: 15)).foregroundStyle(Theme.heading).lineLimit(1)
                 Text(verbatim: entry.description.isEmpty ? MexericaCatalog.authLabel(entry) : "\(MexericaCatalog.authLabel(entry)) · \(entry.description)")

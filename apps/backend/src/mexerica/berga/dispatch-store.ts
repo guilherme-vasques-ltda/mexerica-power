@@ -4,6 +4,7 @@ import { AppError } from '@/lib/errors'
 import { untilView } from './until/view'
 
 import type { BergaRequestView } from './dispatch-view'
+import type { RequestSource } from './request-source'
 import type { BergaOutcomeKind } from './step-outcome'
 import type { BergaUntil, StoredRepeat } from './until/types'
 
@@ -82,6 +83,7 @@ export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' |
     /** The exact brief the Task got; a retry must send the same one. Never listed. */
     brief?: string
     prepared?: boolean
+    mutedPeriodQuestions?: string[]
     reportId?: string
     summary?: string
     reportedAt?: Date
@@ -102,6 +104,7 @@ export type BergaRequestDoc = {
   teamId: string
   originSessionId: string
   originChannelId?: string
+  requestSource?: RequestSource
   slot?: number
   parkedSlot?: number
   turnKey: string

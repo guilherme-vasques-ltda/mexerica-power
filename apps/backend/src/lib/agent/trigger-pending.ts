@@ -24,7 +24,12 @@ export function scheduledTriggerOf(messages: PendingUserMessage[]) {
 
 type Deps = {
   archived: (sessionId: string) => Promise<boolean>
-  live: (triggerId: string, sessionId: string, manual?: boolean) => Promise<boolean>
+  live: (
+    triggerId: string,
+    sessionId: string,
+    manual?: boolean,
+    scheduled?: boolean,
+  ) => Promise<boolean>
   /** Mexerica (MEP-1558): a released message that will not run waits for its owner again. */
   reopen?: (messageId: string) => Promise<unknown>
   /** A fire a reads check let through: still allowed under the consent it passed with. */
@@ -38,13 +43,14 @@ type Deps = {
 
 const deps: Deps = {
   archived: async (sessionId) => Boolean((await getConversationBySessionId(sessionId))?.archivedAt),
-  live: async (triggerId, sessionId, manual) =>
+  live: async (triggerId, sessionId, manual, scheduled) =>
     Boolean(
       await agentTriggers().findOne(
         {
           _id: new ObjectId(triggerId),
           targetSessionId: sessionId,
           ...(manual ? {} : { enabled: true }),
+          ...(scheduled ? { personalReads: { $ne: true } } : {}),
         },
         { projection: { _id: 1 } },
       ),
@@ -66,7 +72,7 @@ export async function liveTriggerMessages(
     const standing =
       !id ||
       (!archived &&
-        (await check.live(id, sessionId, message.manualFire)) &&
+        (await check.live(id, sessionId, message.manualFire, message.scheduledTriggerId === id)) &&
         (!message.gateConsent ||
           (await (check.gate ?? liveReadsStands)(
             id,

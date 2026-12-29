@@ -17,6 +17,13 @@ export const agentTriggerChannels = {
     agent.runAgentTrigger(triggerId, requestId, teamId),
   'agent:triggerItems': (_e: unknown, triggerId: string, teamId?: string) =>
     agent.agentTriggerItems(triggerId, teamId),
+  'agent:triggerQuote': (
+    _e: unknown,
+    triggerId: string,
+    itemId: string,
+    versionId: string,
+    teamId: string,
+  ) => agent.agentTriggerQuote(triggerId, itemId, versionId, teamId),
   'agent:triggerItemAgain': (
     _e: unknown,
     triggerId: string,

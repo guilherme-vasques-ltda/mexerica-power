@@ -13,4 +13,5 @@
     <string name="berga_follow_up_busy">メールは現在混み合っています。少し待ってからもう一度お試しください。</string>
     <string name="berga_next_check">次のチェック</string>
     <string name="berga_last_check">確認日時</string>
+    <string name="berga_check_deadline">期限を確認</string>
 </resources>

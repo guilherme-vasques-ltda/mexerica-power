@@ -56,34 +56,6 @@ export function DashboardListPage({
   const menuItems = useDashboardMenuItems(teamId, setDashboards, setDashboardToDelete)
   const canCreate = role !== undefined // a new dashboard is personal: no team write role needed
 
-  if (!loading && dashboards.length === 0) {
-    return (
-      <EmptyState
-        icon={LayoutGrid}
-        title={t('Custom boards')}
-        description={t(
-          'Dashboards chart what matters to your team — cloud spend, AI usage, delivery, and system health — with panels that pull live data from Nuphos and your connected accounts. Create one and add panels, or have Nuphos build it.',
-        )}
-        {...(canCreate
-          ? {
-              primaryAction: {
-                label: embedded ? t('New custom board') : t('Create dashboard'),
-                icon: Plus,
-                onClick: () => void createDashboard(),
-              },
-              agentAction: {
-                label: t('Build it for me'),
-                prompt: t(
-                  'Build me a Nuphos dashboard from my connected accounts — add a useful set of panels automatically.',
-                ),
-              },
-            }
-          : {})}
-        onOpenAgentChat={onOpenAgentChat}
-      />
-    )
-  }
-
   const columns: Column<NuphosDashboard>[] = [
     {
       key: 'name',
@@ -122,6 +94,45 @@ export function DashboardListPage({
       ),
     },
   ]
+  const formerMembers = role === 'ADMINISTRATOR' && !embedded && (
+    <FormerMembersSection
+      teamId={teamId}
+      columns={columns}
+      setDashboards={setDashboards}
+      onOpen={(d) => onDashboardOpened?.({ dashboardId: d.id, dashboardName: d.name })}
+    />
+  )
+
+  if (!loading && dashboards.length === 0) {
+    return (
+      <div className="flex min-h-full flex-col">
+        {formerMembers}
+        <EmptyState
+          icon={LayoutGrid}
+          title={t('Custom boards')}
+          description={t(
+            'Dashboards chart what matters to your team — cloud spend, AI usage, delivery, and system health — with panels that pull live data from Nuphos and your connected accounts. Create one and add panels, or have Nuphos build it.',
+          )}
+          {...(canCreate
+            ? {
+                primaryAction: {
+                  label: embedded ? t('New custom board') : t('Create dashboard'),
+                  icon: Plus,
+                  onClick: () => void createDashboard(),
+                },
+                agentAction: {
+                  label: t('Build it for me'),
+                  prompt: t(
+                    'Build me a Nuphos dashboard from my connected accounts — add a useful set of panels automatically.',
+                  ),
+                },
+              }
+            : {})}
+          onOpenAgentChat={onOpenAgentChat}
+        />
+      </div>
+    )
+  }
 
   return (
     <>
@@ -156,14 +167,7 @@ export function DashboardListPage({
           />
         </section>
       ))}
-      {role === 'ADMINISTRATOR' && !embedded && (
-        <FormerMembersSection
-          teamId={teamId}
-          columns={columns}
-          setDashboards={setDashboards}
-          onOpen={(d) => onDashboardOpened?.({ dashboardId: d.id, dashboardName: d.name })}
-        />
-      )}
+      {formerMembers}
       <ConfirmDialog
         open={dashboardToDelete !== null}
         title={t('Delete dashboard?')}

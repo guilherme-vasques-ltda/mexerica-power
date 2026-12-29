@@ -532,7 +532,7 @@ final class ChannelSession {
             query: [URLQueryItem(name: "teamId", value: teamId)], token: token, body: JSONValue.object(body))
         retry = nil
         if let botId {
-            BotShareSuggestions.donate(botId: botId, name: title, provider: faces.first { $0.id == botId }?.agent?.provider, token: token)
+            BotShareSuggestions.donate(botId: botId, name: title, token: token)
         }
     }
 

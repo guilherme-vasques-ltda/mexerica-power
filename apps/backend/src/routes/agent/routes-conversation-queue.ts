@@ -1,6 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// The session queue, as the people in a conversation see it: what waits to
-// run, in order. Only a message's sender can take it back or move it.
 
 import { setTimeout as delay } from 'node:timers/promises'
 
@@ -20,6 +18,7 @@ import { cancelHeldWait, findCancelableWait } from '@/mexerica/computer-wait/pro
 import { recoverableComputerWaits } from '@/mexerica/computer-wait/queries'
 import { computerWaitPinned, crossesComputerWait } from '@/mexerica/computer-wait/rules'
 import { computerWaits } from '@/mexerica/computer-wait/store'
+import { eraseCancelledVoiceRequest } from '@/mexerica/voice/relay/call-requests'
 
 import { parseWithSchema } from './api-route'
 import { agent } from './router'
@@ -141,7 +140,6 @@ const TAKEABLE = new Set(['app', 'app.computer_wait', 'mcp'])
 const sentBy = (message: PendingUserMessage, owner: string, userId: string) =>
   TAKEABLE.has(message.source) && (message.actorUserId ?? owner) === userId
 
-/** The sender's own waiting message, still queued. */
 export async function ownQueued(
   conversation: { userId: string; sessionId: string },
   userId: string,
@@ -242,6 +240,7 @@ export async function cancelQueuedComputerWait(
     await removePendingUserMessage(conversation.userId, conversation.sessionId, messageId)
   }
   computerWaitEnded(conversation.userId, conversation.sessionId)
+  await eraseCancelledVoiceRequest(userId, conversation.sessionId, messageId, wait.item?.metadata)
 
   return true
 }
@@ -250,11 +249,13 @@ agent.delete('/conversations/:sessionId/queue/:messageId', async (c) => {
   const { userId, conversation } = await readableConversation(c)
   const messageId = c.req.param('messageId')
 
-  if (await cancelQueuedComputerWait(conversation, userId, messageId))
-    return c.json({ ok: true, text: '' })
-  const message = await takeOwnQueued(conversation, userId, messageId)
+  const cancelled = await cancelQueuedComputerWait(conversation, userId, messageId)
+  const message = cancelled ? undefined : await takeOwnQueued(conversation, userId, messageId)
+
+  if (!message) return c.json({ ok: true, text: '' })
 
   sessionReleased(conversation.userId, conversation.sessionId, false)
+  await eraseCancelledVoiceRequest(userId, conversation.sessionId, messageId, message.metadata)
 
   return c.json({
     ok: true,
@@ -271,7 +272,6 @@ const queueOrder = z.object({
     .refine((ids) => new Set(ids).size === ids.length, 'ids must not repeat'),
 })
 
-// The sender's own waiting messages swap the places they hold, so no one else's message moves.
 agent.put('/conversations/:sessionId/queue/order', async (c) => {
   const { userId, conversation } = await readableConversation(c)
   const { ids } = parseWithSchema(queueOrder, await c.req.json().catch(() => null), 'invalid_body')

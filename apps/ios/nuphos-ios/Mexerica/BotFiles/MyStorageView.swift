@@ -79,7 +79,7 @@ struct MexericaMyStorageView: View {
     @ViewBuilder private func connected(_ connection: MyStorageConnection, in storage: MyStorage) -> some View {
         Section {
             HStack(alignment: .top, spacing: Theme.Space.medium) {
-                if let service = StorageService(rawValue: connection.service) { LogoTile(asset: service.asset, size: 40) }
+                if let service = StorageService(rawValue: connection.service) { ServiceTile(name: service.asset, size: 40) }
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Connected: “\(connection.bucket)” (\(storage.label(connection.service)))")
                         .font(Theme.Text.body).foregroundStyle(Theme.heading)
@@ -188,7 +188,7 @@ struct MexericaMyStorageView: View {
             form?.region = ""
         } label: {
             HStack(spacing: Theme.Space.medium) {
-                LogoTile(asset: option.service.asset, size: 40)
+                ServiceTile(name: option.service.asset, size: 40)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: Theme.Space.small) {
                         Text(verbatim: option.label).font(Theme.Text.body.weight(.semibold)).foregroundStyle(Theme.heading)

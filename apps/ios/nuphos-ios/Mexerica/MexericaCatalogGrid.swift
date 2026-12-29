@@ -82,7 +82,7 @@ enum MexericaCatalogGrid {
         var older = Dictionary(uniqueKeysWithValues: theirs.map { ($0.slug, $0) })
         for slug in replaced {
             guard let team = bound[slug], !team.isEmpty else { continue }
-            var card = older[slug] ?? Card(slug: slug, name: Connector.named(slug)?.title ?? slug, logoURL: nil,
+            var card = older[slug] ?? Card(slug: slug, name: Connector.named(slug)?.title ?? slug,
                                            place: place(slug) ?? .more, nativeKey: nativeKey(slug), accounts: [])
             card.bound = team
             older[slug] = card
@@ -126,9 +126,8 @@ enum MexericaCatalogGrid {
     struct Card: Equatable, Identifiable, Sendable {
         let slug: String
         let name: String
-        let logoURL: URL?
         let place: Place
-        /// The native connector the service is, when it is one: its logo and name are the native card's.
+        /// The native connector the service is, when it is one: its mark and name are the native card's.
         let nativeKey: String?
         let accounts: [Catalog.Row]
         /// The team's bindings of the service, on the card an official connector took over.
@@ -144,15 +143,13 @@ enum MexericaCatalogGrid {
                       replaced: Set<String> = []) -> [Card] {
         var accounts: [String: [Catalog.Row]] = [:]
         for row in rows { accounts[row.connection.toolkit, default: []].append(row) }
-        var logos: [String: URL] = [:]
-        for entry in services where logos[entry.slug] == nil { logos[entry.slug] = entry.logoURL }
         var filed: [String: Place] = [:]
         for entry in services where filed[entry.slug] == nil {
             if let place = place(serverCategory: entry.category) { filed[entry.slug] = place }
         }
         func card(_ slug: String, _ name: String) -> Card {
             let native = nativeKey(slug)
-            return Card(slug: slug, name: native.flatMap(Connector.named)?.title ?? name, logoURL: logos[slug],
+            return Card(slug: slug, name: native.flatMap(Connector.named)?.title ?? name,
                         place: filed[slug] ?? place(slug) ?? .more, nativeKey: native, accounts: accounts[slug] ?? [])
         }
         var shown = Set<String>()
@@ -172,7 +169,7 @@ enum MexericaCatalogGrid {
     /// it has left, so its sheet still shows it and can add one again.
     static func current(_ opened: Card, in cards: [Card], rows: [Catalog.Row]) -> Card {
         cards.first { $0.slug == opened.slug }
-            ?? Card(slug: opened.slug, name: opened.name, logoURL: opened.logoURL, place: opened.place, nativeKey: opened.nativeKey,
+            ?? Card(slug: opened.slug, name: opened.name, place: opened.place, nativeKey: opened.nativeKey,
                     accounts: rows.filter { $0.connection.toolkit == opened.slug }, bound: opened.bound)
     }
 
@@ -352,8 +349,4 @@ enum MexericaCatalogGrid {
         }
     }
 
-    /// A steady hue (0 to 1) per service name, so services without a logo still tell apart at a glance.
-    static func initialHue(_ name: String) -> Double {
-        Double(name.unicodeScalars.reduce(0) { ($0 * 31 + Int($1.value)) % 360 }) / 360
-    }
 }

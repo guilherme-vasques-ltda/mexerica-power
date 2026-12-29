@@ -12,7 +12,16 @@ export const sessionAccessApi = {
     requestId: string,
     teamId: string,
     muted: boolean,
-  ) => ipcRenderer.invoke('agent:muteAnswerSuggestion', sessionId, requestId, teamId, muted),
+    requestSource?: string,
+  ) =>
+    ipcRenderer.invoke(
+      'agent:muteAnswerSuggestion',
+      sessionId,
+      requestId,
+      teamId,
+      muted,
+      requestSource,
+    ),
   agentGetSessionResources: (sessionId: string, teamId: string) =>
     ipcRenderer.invoke('agent:getSessionResources', sessionId, teamId),
   agentUnlinkSessionResource: (sessionId: string, teamId: string, resourceId: string) =>

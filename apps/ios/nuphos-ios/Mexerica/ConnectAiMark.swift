@@ -18,7 +18,7 @@ struct ConnectAiMark: View {
         let shape = RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
         Group {
             if let asset = card.asset {
-                LogoTile(asset: asset, size: size)
+                ServiceTile(name: asset, size: size)
             } else {
                 Image(systemName: "powerplug").font(.system(size: size * 0.45)).foregroundStyle(Theme.heading)
                     .frame(width: size, height: size).background(Theme.surface, in: shape)
@@ -29,21 +29,7 @@ struct ConnectAiMark: View {
     }
 }
 
-/// A service's logo on a white tile with a border, the same in light and dark.
-struct LogoTile: View {
-    let asset: String
-    var size: CGFloat = 30
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
-        Image(asset).resizable().scaledToFit().frame(width: size * 0.62, height: size * 0.62)
-            .frame(width: size, height: size).background(Color.white, in: shape)
-            .overlay(shape.strokeBorder(Theme.hairline))
-            .accessibilityHidden(true)
-    }
-}
-
-/// A runtime's mark in a list: its card's for a card's runtime, else the agent's own logo.
+/// A runtime's mark in a list: its card's for a card's runtime, else the agent's own.
 struct RuntimeOrCardLogo: View {
     let runtime: RuntimeInstance
     let size: CGFloat

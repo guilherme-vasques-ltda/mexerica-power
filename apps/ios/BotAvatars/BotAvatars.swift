@@ -112,7 +112,7 @@ enum BotAvatars {
         MexeriquinhaCatalog.names[avatar] ?? avatar
     }
 
-    /// Canonical runtime asset mapping shared by the app and notification extension.
+    /// What each runtime's mark is known by in the app (`ServiceMarks`). No logo ships under these names.
     static func runtimeLogo(_ runtime: String?) -> String? {
         switch runtime {
         case "claude-code": "logo-claude"
@@ -145,35 +145,22 @@ enum BotAvatars {
         name.flatMap { backgrounds[$0] } ?? 0xFFFFFF
     }
 
-    /// A Bot shows its own face; a Task (no avatar) its runtime's mark. Old payloads,
-    /// unknown faces and runtimes this build has no logo for keep the app icon.
-    static func notificationIdentity(_ userInfo: [AnyHashable: Any]) -> (avatar: String?, provider: String?, background: String?)? {
-        guard let identity = userInfo["agentIdentity"] as? [String: Any] else { return nil }
-        let provider = identity["provider"] as? String
-        guard identity["isBot"] as? Bool == true else { return runtimeLogo(provider) == nil ? nil : (nil, provider, nil) }
+    /// A Bot shows its own face. A Task (no avatar), old payloads and unknown faces keep the app icon.
+    static func notificationIdentity(_ userInfo: [AnyHashable: Any]) -> (avatar: String, background: String?)? {
+        guard let identity = userInfo["agentIdentity"] as? [String: Any], identity["isBot"] as? Bool == true else { return nil }
         let legacy = (identity["avatar"] as? String).flatMap(legacyMexeriquinha)
         let face = [identity["mexeriquinha"] as? String, identity["avatar"] as? String, legacy].compactMap { $0 }.first { asset(named: $0) != nil }
         guard let face else { return nil }
-        return (face, provider, identity["background"] as? String)
+        return (face, identity["background"] as? String)
     }
 
 
     #if canImport(UIKit)
     /// Bitmap for INPerson, also exercised directly without delivering a notification.
-    static func notificationPNG(avatar: String?, provider: String?, background: String? = nil) -> Data? {
+    static func notificationPNG(avatar: String?, background: String? = nil) -> Data? {
         let bundle = Bundle(for: BotAvatarBundle.self)
-        let logo = runtimeLogo(provider).flatMap { UIImage(named: $0, in: bundle, compatibleWith: nil) }
-        let mark = provider == "claude-code" ? logo : logo?.withTintColor(.label, renderingMode: .alwaysOriginal)
         let size = CGSize(width: 120, height: 120)
-        guard let avatar else {
-            guard let mark else { return nil }
-            return UIGraphicsImageRenderer(size: size).pngData { context in
-                UIColor.systemBackground.setFill()
-                context.fill(CGRect(origin: .zero, size: size))
-                mark.draw(in: CGRect(x: 30, y: 30, width: 60, height: 60))
-            }
-        }
-        guard let asset = asset(named: avatar),
+        guard let asset = avatar.flatMap(Self.asset(named:)),
               let face = UIImage(named: asset, in: bundle, compatibleWith: nil) else { return nil }
         return UIGraphicsImageRenderer(size: size).pngData { context in
             let tint = backgroundHex(background)
@@ -181,12 +168,6 @@ enum BotAvatars {
                     blue: CGFloat(tint & 0xFF) / 255, alpha: 1).setFill()
             context.cgContext.fillEllipse(in: CGRect(origin: .zero, size: size))
             face.draw(in: CGRect(origin: .zero, size: size))
-            if let mark {
-                let disc = CGRect(x: 74, y: 74, width: 32, height: 32)
-                UIColor.systemBackground.setFill()
-                context.cgContext.fillEllipse(in: disc)
-                mark.draw(in: disc.insetBy(dx: 3, dy: 3))
-            }
         }
     }
     #endif

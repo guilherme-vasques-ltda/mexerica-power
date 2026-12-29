@@ -7,6 +7,13 @@ import { flatParts, headerOf, peopleOf, textOf } from './gmail-message'
 
 import type { GmailMessage } from './gmail-message'
 
+const linkID = z.string().regex(/^[a-f0-9-]{36}$/u)
+const decisionLink = z
+  .object({ projectId: linkID, decisionId: linkID, version: z.number().int().positive().safe() })
+  .strict()
+
+export type DecisionLink = z.infer<typeof decisionLink>
+
 export const gmailId = /^[a-f0-9]{1,32}$/u
 const origin = { accountId: z.string().uuid(), messageId: z.string().regex(gmailId) }
 const existing = { ...origin, version: z.string().uuid() }
@@ -31,7 +38,15 @@ export const followUpBody = z.union([
   z.object({ action: z.literal('retry'), ...existing }).strict(),
   z.object({ action: z.literal('detail'), ...existing }).strict(),
   z.object({ action: z.literal('snooze'), ...existing, until: date }).strict(),
-  z.object({ action: z.literal('save'), ...shared, mode: z.enum(['mine', 'reply']) }).strict(),
+  z.object({ action: z.literal('save'), ...shared, mode: z.literal('mine') }).strict(),
+  z
+    .object({
+      action: z.literal('save'),
+      ...shared,
+      mode: z.literal('reply'),
+      decisionLink: decisionLink.nullable().optional(),
+    })
+    .strict(),
   z
     .object({
       action: z.literal('save'),
@@ -56,6 +71,7 @@ export type FollowUp = {
   checkAt?: Date
   checkedAt?: string
   checkVersion?: string
+  decisionLink?: DecisionLink
   deadlineEvidence?: string[]
   deadlineVersion?: string
   acceptedDeadlines?: string[]

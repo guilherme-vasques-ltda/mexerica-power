@@ -175,7 +175,7 @@ extension WidgetBot {
     ]
 }
 
-/// A Bot's character on its tint, or its runtime's mark when faces are turned off.
+/// A Bot's character on its tint, or its name's first letter when faces are turned off.
 struct WidgetFace: View {
     let bot: WidgetBot
     let size: CGFloat
@@ -191,9 +191,10 @@ struct WidgetFace: View {
                 } else if BotAvatars.enabled, let asset = bot.avatar.map({ BotAvatars.asset(named: $0) ?? BotAvatars.asset(for: bot.botId) }) {
                     Image(asset).resizable().widgetAccentedRenderingMode(.desaturated)
                         .scaledToFit().padding(size * 0.075)
-                } else if let logo = BotAvatars.runtimeLogo(bot.runtime) {
-                    Image(logo).resizable().widgetAccentedRenderingMode(.desaturated)
-                        .scaledToFit().padding(size * 0.25)
+                } else {
+                    Text(verbatim: bot.name.prefix(1).uppercased())
+                        .font(.system(size: size * 0.45, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Theme.brandAccent)
                 }
             }
             .frame(width: size, height: size)

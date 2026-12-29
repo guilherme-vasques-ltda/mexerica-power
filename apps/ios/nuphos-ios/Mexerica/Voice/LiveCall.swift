@@ -21,6 +21,7 @@ final class LiveCall: Identifiable {
     /// Nil while captions are unavailable. A supported call owns its lines until it closes.
     private(set) var transcript: LiveCallTranscript?
     let chat: ChatSession
+    private(set) var destination: String?
     let provider: String
     private(set) var state = LiveCallState()
     private(set) var muted = false
@@ -454,9 +455,10 @@ final class LiveCall: Identifiable {
                 }
                 // A message this app does not know is ignored: a newer server may say more.
                 guard let parsed = LiveCallServerMessage.parse(text) else { continue }
-                if case .ready(let maxCallSeconds, _, let pace) = parsed {
+                if case .ready(let maxCallSeconds, _, let pace, let destination) = parsed {
                     guard !readyReceived, !state.ended else { continue }
                     readyReceived = true
+                    self.destination = destination
                     openingAudio = LiveCallOpeningBuffer()
                     tasks.append(Task { await finishOpening(maxCallSeconds: maxCallSeconds, pace: pace) })
                     continue

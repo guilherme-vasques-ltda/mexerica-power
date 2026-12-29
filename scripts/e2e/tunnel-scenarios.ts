@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { agentEvents } from './agent-log.ts'
-import { backendLines, backendLog } from './backend-log.ts'
+import { backendLines, backendLog, FORGOTTEN_COMPUTER_READ } from './backend-log.ts'
 import { forgetComputer } from './computer-scenarios.ts'
 import { artifacts, until } from './processes.ts'
 import { fixtureBundle, startSecondComputer } from './second-computer.ts'
@@ -39,7 +39,7 @@ export async function newTaskOn(page: Page, label: string) {
   await code.fill('e2e-code#e2e-state')
   await page.keyboard.press('Enter')
   await page.getByText(`Claude Code is ready on ${label}`).waitFor({ timeout: 60_000 })
-  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Done', exact: true }).click()
   await page.getByText('Back to app', { exact: true }).click()
 
   await newTask(page)
@@ -124,12 +124,16 @@ export const tunnelScenarios: Scenario[] = [
 
       try {
         await newTaskOn(page, RESET)
+        // Written before the reset: the backend gives a silent tunnel up after 15 seconds, which
+        // typing the message on a busy computer can outlast.
+        await page.getByRole('textbox', { name: 'Message' }).click()
+        await page.keyboard.type('Across a reset E2E_DELIVERY:tunnel-reset')
         const from = backendLines()
         // The redial is held a few seconds, longer than in production, so the turn lands inside it.
         const release = proxy.holdNewConnections()
 
         proxy.resetOpenConnections()
-        await send(page, 'Across a reset E2E_DELIVERY:tunnel-reset')
+        await page.keyboard.press('Enter')
         await new Promise((resolve) => setTimeout(resolve, 3_000))
         release()
         await page.getByText('ACK E2E_DELIVERY:tunnel-reset').waitFor({ timeout: 60_000 })
@@ -189,6 +193,7 @@ export const tunnelScenarios: Scenario[] = [
   {
     // Yuanlin's Mac mini: Update waited for its running Tasks, so it never started.
     name: 'Update on another computer restarts it at once, and the turn running there ends',
+    expected: FORGOTTEN_COMPUTER_READ,
     run: async (page, stack) => {
       const computer = await startSecondComputer(stack, UPDATED, {
         runtimeDir: fixtureBundle(stack, 'update', UPDATE_RELEASE),
@@ -225,15 +230,19 @@ export const tunnelScenarios: Scenario[] = [
         await card.screenshot({ path: join(artifacts, 'computer-update-back-light.png') })
         await page.getByText('Back to app', { exact: true }).click()
 
-        // The turn the restart ended stops running and says it was cut off; the Task carries on.
+        // The turn the restart ended stops running and says so; the Task carries on.
         await until(
           'the Task to stop running',
           async () => (await page.locator('button[title="Stop"]:visible').count()) === 0,
           120_000,
         )
-        await page.getByText(/This message was cut off/).waitFor({ timeout: 60_000 })
+        await page
+          .getByText(/The connection to the computer dropped during this turn/)
+          .filter({ visible: true })
+          .first()
+          .waitFor({ timeout: 60_000 })
         await page.screenshot({ path: join(artifacts, 'computer-update-task-after.png') })
-        // The next turn carries the cut-off message along, so its wait must not hold it.
+        // The next turn carries the lost message along, so its wait must not hold it.
         writeFileSync(UPDATE_RELEASE, '')
         await send(page, 'After the update E2E_DELIVERY:update-after')
         await page.getByText('ACK E2E_DELIVERY:update-after').waitFor({ timeout: 60_000 })
