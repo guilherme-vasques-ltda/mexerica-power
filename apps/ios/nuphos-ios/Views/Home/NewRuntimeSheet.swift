@@ -28,8 +28,8 @@ struct NewRuntimeSheet: View {
     @State private var name = ""
     /// Mexerica: the Connect your AI card this runtime is added for.
     @State private var card: ConnectAiCards.Card?
-    /// Mexerica: empty until the server says which it offers, so none appears and then goes away.
-    @State private var cards: [ConnectAiCards.Card] = []
+    /// Mexerica: all of them until the server says it limits the models here.
+    @State private var cards = ConnectAiCards.cards
     @State private var created: Created?
     @State private var busy = false
     @State private var error: String?

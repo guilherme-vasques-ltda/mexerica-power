@@ -7,7 +7,7 @@ import { requestClient } from '@/lib/request-origin'
 
 import { botMentions } from '../channel-mentions'
 
-import { OTHER_AI_CARD, modelVerdict, openRouterList } from './models'
+import { OTHER_AI_CARD, modelVerdict, namedUnrestricted, needsList, openRouterList } from './models'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { RuntimeLoginStatus } from '@/lib/claude-code-preview/runtime-login-store'
@@ -35,7 +35,8 @@ const notHere = () =>
 
 export async function assertModel(c: Header, model: string | undefined, list = currentList) {
   if (!model || !limitsModels(c)) return
-  if (modelVerdict(model, await list()) !== 'allowed') throw notHere()
+  if (modelVerdict(model, needsList(model) ? await list() : undefined) !== 'allowed')
+    throw notHere()
 }
 
 /** The picker without the models that stay out. The one in use keeps its name. */
@@ -45,7 +46,10 @@ export async function limitedOptions<State extends { options: SessionConfigOptio
   list = currentList,
 ): Promise<State> {
   if (!limitsModels(c)) return state
-  const known = await list()
+  const listed = state.options.some(
+    ({ kind, options }) => kind === 'model' && options.some(({ value }) => needsList(value)),
+  )
+  const known = listed ? await list() : undefined
 
   return {
     ...state,
@@ -53,7 +57,10 @@ export async function limitedOptions<State extends { options: SessionConfigOptio
       option.kind === 'model'
         ? {
             ...option,
-            options: option.options.filter(({ value }) => modelVerdict(value, known) === 'allowed'),
+            options: option.options.filter(
+              ({ value, name }) =>
+                modelVerdict(value, known) === 'allowed' && !namedUnrestricted(name),
+            ),
           }
         : option,
     ),
@@ -85,7 +92,9 @@ export async function assertConversationModel(
   await assertModel(c, await read(conversation, viewerUserId), list)
 }
 
-async function assertAgentModel(c: Header, id: string, viewerUserId: string) {
+/** The same by the conversation's id: a call that reaches its Bot, an automation run by hand. */
+export async function assertAgentModel(c: Header, id: string, viewerUserId: string) {
+  if (!limitsModels(c)) return
   await assertConversationModel(c, await getConversationBySessionId(id), viewerUserId)
 }
 
@@ -109,17 +118,20 @@ export async function assertChannelModels(
   for (const id of agents.length === 1 ? agents : named) await check(c, id, viewerUserId)
 }
 
-/** The sign-in steps without "Other compatible AI", and its refusal from an app that still shows it. */
+const staysOut = (value: string, label?: string) =>
+  value === OTHER_AI_CARD || namedUnrestricted(value, label)
+
+/** The sign-in steps without "Other compatible AI" or a provider named as unrestricted, and its refusal from an app that still shows it. */
 export function limitedLogin<Status extends Pick<RuntimeLoginStatus, 'step'>>(
   c: Header,
   status: Status,
 ): Status {
   if (status.step?.kind !== 'choose' || !limitsModels(c)) return status
-  const options = status.step.options.filter(({ value }) => value !== OTHER_AI_CARD)
+  const options = status.step.options.filter(({ value, label }) => !staysOut(value, label))
 
   return { ...status, step: { ...status.step, options } }
 }
 
 export function assertLoginChoice(c: Header, answer: string) {
-  if (answer === OTHER_AI_CARD && limitsModels(c)) throw notHere()
+  if (staysOut(answer) && limitsModels(c)) throw notHere()
 }

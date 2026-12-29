@@ -70,6 +70,10 @@ describe('which model may be used on the iPhone', () => {
     ['mexerica-other-0123456789abcdef/gpt-5', 'unknown'],
     ['claude-opus-5-6', 'allowed'],
     ['high', 'allowed'],
+    ['venice/venice-uncensored', 'unrestricted'],
+    ['ollama/dolphin-Uncensored:7b/high', 'unrestricted'],
+    ['unrestricted/any', 'unrestricted'],
+    ['ollama/dolphin3', 'allowed'],
   ] as const)
     test(`${model}: ${verdict}`, () => {
       expect(modelVerdict(model, list)).toBe(verdict)
@@ -102,6 +106,12 @@ describe('which model may be used on the iPhone', () => {
     await Promise.resolve()
     expect(reads).toBe(2)
     expect(await current()).toBe(list)
+  })
+
+  test('a list that does not answer holds a message only for a moment', async () => {
+    const current = openRouterList(() => new Promise(() => {}), Date.now, 5)
+
+    expect(await current()).toBeUndefined()
   })
 })
 
@@ -152,6 +162,38 @@ describe('only the iPhone and iPad, and only when turned on', () => {
     expect.assertions(4)
   })
 
+  test('only an OpenRouter model waits for the list', async () => {
+    let reads = 0
+    const counted = () => {
+      reads++
+
+      return known()
+    }
+    const picker = (value: string, name = value) => ({
+      options: [
+        {
+          id: 'model',
+          name: 'Model',
+          kind: 'model' as const,
+          currentValue: value,
+          options: [{ value, name }],
+        },
+      ],
+    })
+
+    await from(IOS, async (c) => {
+      await assertModel(c, 'claude-opus-5-6', counted)
+      await limitedOptions(c, picker('claude-opus-5-6'), counted)
+      expect(reads).toBe(0)
+      const { options } = await limitedOptions(c, picker('nano/x1', 'X1 Uncensored'), counted)
+
+      expect(options[0]!.options).toEqual([])
+      await assertModel(c, 'openrouter/maker/common', counted)
+      expect(reads).toBe(1)
+    })
+    expect.assertions(3)
+  })
+
   test('a message is refused by the model the agent runs on, and never by another app', async () => {
     const bot = { sessionId: 'bot' } as AgentConversation
     const send = (model: string | undefined) => (c: Context) =>
@@ -168,10 +210,11 @@ describe('only the iPhone and iPad, and only when turned on', () => {
       step: {
         kind: 'choose' as const,
         message: 'Pick',
-        options: ['mexerica-card:openrouter', 'mexerica-card:other'].map((value) => ({
-          value,
-          label: value,
-        })),
+        options: [
+          { value: 'mexerica-card:openrouter', label: 'OpenRouter' },
+          { value: 'mexerica-card:other', label: 'Other' },
+          { value: 'some-provider', label: 'Unrestricted' },
+        ],
       },
     }
 
