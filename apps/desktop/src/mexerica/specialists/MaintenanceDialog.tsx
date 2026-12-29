@@ -5,25 +5,20 @@ import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { Switch } from '../../components/ui/Switch'
 import { BotMotion } from '../chat/BotMotion'
-import { ModalBody, ModalEmpty, ModalFooter } from '../dialog/ModalLayout'
+import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
+import { cleanupText } from './cleanup-texts'
+import { SpaceReport } from './SpaceReport'
 import { failureText, maintenanceText as text } from './texts'
-import {
-  useMaintenance,
-  useMaintenanceSwitch,
-  useSpaceAnalysis,
-  useUnsentFolders,
-} from './use-maintenance'
+import { useCleanup } from './use-cleanup'
+import { useMaintenance, useMaintenanceSwitch, useSpaceAnalysis } from './use-maintenance'
 
-import { isMeasured } from '../../../shared/mexerica/disk-space'
-
-import type { DiskItem, DiskReport, DiskVerdict } from '../../../shared/mexerica/disk-space'
-import type { AgentDevice } from '../../api/device-types'
-import type { MaintenanceRun } from '../../../shared/mexerica/specialists'
+import type { Cleanup } from '../../../shared/mexerica/disk-cleanup'
+import type { Maintenance } from '../../../shared/mexerica/specialists'
+import type { Device } from './SpaceReport'
 
 /** A newer analysis than this is shown as it is; an older one is measured again on opening. */
 const FRESH_MS = 10 * 60_000
-const ORDER: DiskVerdict[] = ['again', 'recent', 'ask']
 
 /** The Maintenance Bot's window: what takes space on one Mac, what it did before, and its switch. */
 export function MaintenanceDialog({
@@ -44,6 +39,9 @@ export function MaintenanceDialog({
   const latest = state.data?.runs.find((run) => run.device.id === device.deviceId)
   // What is measured so far takes the place of the last analysis, and stays if it cannot finish.
   const shown = analysis.isPending || analysis.isError ? part : latest
+  const cleaning = useCleanup(teamId, device.deviceId, on ? shown?.report : undefined)
+  const { cleanup } = cleaning
+  const busy = analysis.isPending || cleanup.isPending
   const ready = state.isFetchedAfterMount && on
   const at = latest?.at
 
@@ -52,6 +50,17 @@ export function MaintenanceDialog({
     looked.current = true
     if (!at || Date.now() - Date.parse(at) > FRESH_MS) look()
   }, [ready, at, look])
+
+  const free = () =>
+    cleanup.mutate(undefined, {
+      onSuccess: (done) => {
+        if (!done) return
+        void state.refetch()
+        look()
+      },
+    })
+
+  const offer = on && cleaning.bytes > 0
 
   return (
     <Modal
@@ -62,18 +71,18 @@ export function MaintenanceDialog({
       footer={
         <ModalFooter>
           {on && (
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={analysis.isPending}
-              onClick={() => look()}
-            >
+            <Button size="sm" variant="secondary" disabled={busy} onClick={() => look()}>
               {text.again()}
             </Button>
           )}
-          <Button size="sm" variant="primary" onClick={onClose}>
+          <Button size="sm" variant={offer ? 'secondary' : 'primary'} onClick={onClose}>
             {text.close()}
           </Button>
+          {offer && (
+            <Button size="sm" variant="primary" disabled={busy} onClick={free}>
+              {cleanupText.free(cleaning.bytes)}
+            </Button>
+          )}
         </ModalFooter>
       }
     >
@@ -89,6 +98,9 @@ export function MaintenanceDialog({
           </div>
         )}
         {state.data && !on && <p>{text.off()}</p>}
+        {cleanup.isPending && <Working label={cleanupText.removing()} />}
+        {cleanup.isError && <p role="alert">{cleanupText.failed()}</p>}
+        {cleanup.data && <Receipt cleanup={cleanup.data} />}
         {on && analysis.isPending && (
           <Working
             label={text.measuring(device.label)}
@@ -98,8 +110,8 @@ export function MaintenanceDialog({
         {on && analysis.isError && (
           <p role="alert">{failureText(parseAtlasError(analysis.error).code, device.label)}</p>
         )}
-        {on && shown && <Report report={shown.report} device={device} />}
-        {state.data && state.data.runs.length > 0 && <History runs={state.data.runs} />}
+        {on && shown && <SpaceReport report={shown.report} device={device} cleaning={cleaning} />}
+        {state.data && <History {...state.data} />}
         {state.data && (
           <div className="flex items-center justify-between gap-4">
             <div>
@@ -131,106 +143,58 @@ function Working({ label, progress }: { label: string; progress?: string }) {
   )
 }
 
-type Device = Pick<AgentDevice, 'deviceId' | 'label'>
-
-function Report({ report, device }: { report: DiskReport; device: Device }) {
-  const folders = useUnsentFolders(device.deviceId, report.scan, isMeasured(report))
-
+/** What came of the cleanup, area by area, with the space before and after. */
+function Receipt({ cleanup }: { cleanup: Cleanup }) {
   return (
-    <div className="space-y-4">
-      <p className="text-[15px] font-medium tabular-nums">
-        {text.free(report.freeBytes, report.totalBytes)}
-      </p>
-      {report.items.length === 0 && <ModalEmpty title={text.empty()} />}
-      {ORDER.map((verdict) => {
-        const items = report.items.filter((item) => item.verdict === verdict)
-
-        if (items.length === 0) return null
-
-        return (
-          <section key={verdict} aria-label={text.verdict(verdict)}>
-            <h3 className="font-medium">{text.verdict(verdict)}</h3>
-            <p className="text-[12px] text-tertiary">{text.why(verdict)}</p>
-            <ul className="mt-1.5 space-y-1.5">
-              {items.map((item) => (
-                <li key={item.id} className="flex items-baseline justify-between gap-4">
-                  <span className="min-w-0">
-                    <span className="block">{text.area(item.id)}</span>
-                    <span className="block text-[12px] text-tertiary">{text.age(item)}</span>
-                    {text.parts(item).map((line) => (
-                      <span key={line} className="block text-[12px] tabular-nums text-tertiary">
-                        {line}
-                      </span>
-                    ))}
-                    <FolderDetails item={item} folders={folders?.[item.id]} device={device} />
-                  </span>
-                  <span className="shrink-0 tabular-nums text-secondary">{text.gain(item)}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )
-      })}
-      {report.unread.length > 0 && (
-        <p className="text-[12px] text-tertiary">
-          {text.unread(report.unread.map((id) => text.area(id)).join(', '))}
+    <div
+      ref={(shown) => shown?.scrollIntoView({ block: 'nearest' })}
+      role="status"
+      className="space-y-1 rounded-lg border border-line-control px-3 py-2"
+    >
+      <p className="font-medium">{cleanupText.removed(cleanup)}</p>
+      <p className="tabular-nums text-secondary">{cleanupText.space(cleanup)}</p>
+      {cleanupText.stayed(cleanup).map((line) => (
+        <p key={line} className="text-[12px] text-tertiary">
+          {line}
         </p>
-      )}
+      ))}
     </div>
   )
 }
 
-/** What the counts mean in Git's words and, on the measured Mac itself, which folders they are. */
-function FolderDetails({
-  item: { parts },
-  folders,
-  device,
-}: {
-  item: DiskItem
-  folders: string[] | undefined
-  device: Device
-}) {
-  if (!parts || !(parts.unsent || parts.outside || parts.unsure)) return null
+function History({ runs, cleanups }: Pick<Maintenance, 'runs' | 'cleanups'>) {
+  const lines = [
+    ...runs.map(({ id, device, at, askedBy, report }) => ({
+      id,
+      at,
+      title: device.label,
+      detail: text.asked(askedBy),
+      space: text.free(report.freeBytes, report.totalBytes),
+    })),
+    ...cleanups.map((cleanup) => ({
+      id: cleanup.id,
+      at: cleanup.at,
+      title: cleanupText.removed(cleanup),
+      detail: cleanup.device.label,
+      space: cleanupText.space(cleanup),
+    })),
+  ].sort((left, right) => right.at.localeCompare(left.at))
 
-  return (
-    <details className="mt-0.5 text-[12px] text-tertiary">
-      <summary className="w-fit cursor-pointer text-secondary">{text.details()}</summary>
-      <div className="mt-1 space-y-1">
-        <p>{text.gitWords()}</p>
-        {folders && (
-          <>
-            <p className="text-secondary">{text.unsentHere()}</p>
-            <ul className="space-y-0.5">
-              {folders.map((folder) => (
-                <li key={folder} dir="ltr" className="text-start [overflow-wrap:anywhere]">
-                  ~/{folder}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        {!folders && Boolean(parts.unsent) && <p>{text.unsentThere(device.label)}</p>}
-      </div>
-    </details>
-  )
-}
+  if (lines.length === 0) return null
 
-function History({ runs }: { runs: MaintenanceRun[] }) {
   return (
     <details>
       <summary className="cursor-pointer text-secondary">{text.history()}</summary>
       <ul className="mt-2 space-y-1.5 text-[12px]">
-        {runs.map((run) => (
-          <li key={run.id} className="flex items-baseline justify-between gap-4">
+        {lines.map(({ id, at, title, detail, space }) => (
+          <li key={id} className="flex items-baseline justify-between gap-4">
             <span className="min-w-0">
-              <span className="block">{run.device.label}</span>
+              <span className="block">{title}</span>
               <span className="block text-tertiary">
-                {text.when(run.at)} · {text.asked(run.askedBy)}
+                {text.when(at)} · {detail}
               </span>
             </span>
-            <span className="shrink-0 tabular-nums text-secondary">
-              {text.free(run.report.freeBytes, run.report.totalBytes)}
-            </span>
+            <span className="shrink-0 tabular-nums text-secondary">{space}</span>
           </li>
         ))}
       </ul>

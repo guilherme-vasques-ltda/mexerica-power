@@ -7,6 +7,7 @@ import {
 import { getDeviceIdentity } from '../main/device-controller.ts'
 import { analyzeDisk } from '../main/mexerica/disk-space/index.ts'
 
+import { cleanupChannels } from './specialists-cleanup.ts'
 import { request } from './json-request.ts'
 
 /** The Maintenance Bot's IPC channels, spread into the app's (main-channels.ts). */
@@ -20,4 +21,5 @@ export const specialistChannels = {
   // Answered by this computer alone, about itself: the names go to its own window and nowhere else.
   'mexerica:maintenanceFolders': (_e: unknown, deviceId: string, scan: number) =>
     getDeviceIdentity().deviceId === deviceId ? analyzeDisk.unsentFolders(scan) : {},
+  ...cleanupChannels,
 }

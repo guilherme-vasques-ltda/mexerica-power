@@ -39,7 +39,7 @@ function inside({ parts }: DiskReport['items'][number]) {
 export const SPACE_TOOL = {
   name: 'berga_disk_space',
   description:
-    'Call the Maintenance Agent, which is in no list, to see what takes space on the person’s own Mac. Use when they ask about a full disk, free space or whether something on the list can go. Pass computer when they have more than one Mac. It only reads: nothing is removed, and there is no cleanup yet. A large Mac takes minutes: while the answer has goOnWith, call again with it.',
+    'Call the Maintenance Agent, which is in no list, to see what takes space on the person’s own Mac. Use when they ask about a full disk, free space or whether something on the list can go. Pass computer when they have more than one Mac. It only reads: nothing is removed by it. A large Mac takes minutes: while the answer has goOnWith, call again with it.',
   input: noEdit.extend({
     computer: text(200).optional(),
     goOnWith: z.number().int().nonnegative().optional(),
@@ -71,7 +71,7 @@ export const SPACE_TOOL = {
     const { report, device } = run
 
     return {
-      note: 'Nothing was removed. Never remove any of this yourself or through another Bot because of this list. upToGb is the most an item could give back; atLeastGb was not measured to the end. Explain the largest in the person’s language. When they ask if one can go, answer yes, no or it depends from its why, ifRemoved and folder counts; folders with work only on this Mac, no known copy or not checked are never a yes. Say it plainly, without Git terms. You get no file, folder or project names: See space on that Mac lists the folders with work only there. There is no cleanup in Mexerica yet. On Desktop, See space under your answer opens the list.',
+      note: 'Nothing was removed. Never remove any of this yourself or through another Bot because of this list. upToGb is the most an item could give back; atLeastGb was not measured to the end. Explain the largest in the person’s language. When they ask if one can go, answer yes, no or it depends from its why, ifRemoved and folder counts; folders with work only on this Mac, no known copy or not checked are never a yes. Say it plainly, without Git terms. You get no file, folder or project names: See space on that Mac lists the folders with work only there. You cannot remove anything. On an updated Desktop, See space under your answer opens the list on that Mac, where the person can approve removing idle caches and builds; say it is theirs to approve, and never that it was done.',
       ifRemoved: IF_REMOVED,
       ...(isMeasured(report)
         ? {}
