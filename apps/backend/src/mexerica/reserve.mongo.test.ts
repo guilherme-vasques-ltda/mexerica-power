@@ -7,9 +7,11 @@ import { scheduledWithReserve } from './reserve'
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
 
 const url = process.env.TEST_REDIS_URL
+
 describe.skipIf(!process.env.TEST_MONGODB_URI || !url)('flexible scheduled reads', () => {
   const id = new ObjectId()
   let queue: Queue
+
   beforeAll(async () => {
     await connectDb()
     queue = new Queue('reserve-' + id.toHexString(), { connection: { url } })
@@ -33,19 +35,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI || !url)('flexible scheduled reads
       configRevision: 1,
       reserve: { percent: 20, hours: 3 },
     } as AgentTrigger
+
     await agentTriggers().insertOne(trigger)
     const reading = { account: 'a', runtime: 'r', revision: 1 }
     const job = { id: 'run', opts: { prevMillis: now }, data: {} }
     const schedule = () =>
       scheduledWithReserve(trigger, job, queue, async () => ({ ...reading, reset }))
+
     expect(await Promise.all([schedule(), schedule()])).toEqual([null, null])
     const jobs = await queue.getDelayed()
+
     expect(jobs).toHaveLength(1)
     const after = await agentTriggers().findOneAndUpdate(
       { _id: id },
       { $set: { 'reserveWait.until': new Date(now - 1) } },
       { returnDocument: 'after' },
     )
+
     expect(after?.reserveWait?.fireId).toBe('run')
     const resume = () =>
       scheduledWithReserve(after!, jobs[0]!, queue, async () => ({
@@ -53,6 +59,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI || !url)('flexible scheduled reads
         reset: 'ready' as const,
       }))
     const results = (await Promise.all([resume(), resume()])).filter(Boolean)
+
     expect(results).toHaveLength(1)
     expect(results[0]?.fireId).toBe('run')
     expect((await agentTriggers().findOne({ _id: id }))?.reserveWait).toBeUndefined()

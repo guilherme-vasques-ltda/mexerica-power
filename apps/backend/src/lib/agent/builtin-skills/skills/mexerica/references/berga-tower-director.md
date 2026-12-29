@@ -119,3 +119,7 @@ Na conversa privada com a pessoa, use o cartão de decisão para conferir o comb
 Exemplo: ao mudar o público de Brasil para Sul, a prévia mostra também a verba e o prazo vigentes. A pessoa pode manter ou remover cada condição omitida. O histórico mostra motivo, autoria e versão, e restaurar uma versão cria uma nova revisão. Se uma regra publicada da empresa entrar em conflito, apresente as duas fontes e peça revisão antes da ação.
 
 Em Compromissos por e-mail, um pedido de resposta pode ser vinculado a uma decisão. Se o prazo divergir ou for retirado, mostre **Conferir prazo** apenas para quem acompanha o e-mail. A pessoa continua decidindo o prazo do compromisso. Use **Nenhum** para desvincular. Em instalações com a edição de decisões desativada, ainda é possível consultar a decisão vigente e o histórico.
+
+### Try a lesson before saving
+
+In the Desktop Director's lesson editor, fill in the words, meaning and audience. Open **Try these words on two examples**. Use only examples you can read for that audience. Paste a request that needed correction and a different, approved request that should stay unchanged. The local check looks for the exact phrase, ignoring case and extra spaces. It cannot predict an Agent's answer. **Verified** means the phrase matched only the first example. A false alarm means it also matched the approved example. Try a narrower phrase. Missing or identical examples leave the result unverified. Close the test to discard both texts. Only **Save** changes the lesson.

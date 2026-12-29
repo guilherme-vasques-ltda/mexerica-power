@@ -144,6 +144,7 @@ export async function initTriggerScheduler(): Promise<boolean> {
         if (trigger.expiresAt && trigger.expiresAt.getTime() <= Date.now()) return
         if (trigger.triggerType !== 'cron') return
         const fire = await scheduledWithReserve(trigger, job, _queue!)
+
         if (!fire) return
 
         if (!trigger.personalReads)
