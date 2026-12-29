@@ -13,6 +13,12 @@ final class MexericaLojaCapturasUITests: XCTestCase {
         let hours = ahead < -11 ? ahead + 24 : ahead
         return TimeZone(identifier: "Etc/GMT\(hours > 0 ? "-" : "+")\(abs(hours))") ?? .gmt
     }()
+    /// The English set: every made-up text by its Portuguese one; nil takes the Portuguese set.
+    private static let english: [String: String]? = {
+        guard ProcessInfo.processInfo.environment["NUPHOS_SHOTS_LANG"] == "en" else { return nil }
+        let file = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appending(path: "tests/fixtures/loja-en.json")
+        return try? JSONDecoder().decode([String: String].self, from: Data(contentsOf: file))
+    }()
     private var app: XCUIApplication!
     private var folder: URL!
 
@@ -66,7 +72,7 @@ final class MexericaLojaCapturasUITests: XCTestCase {
     }
 
     func test07Areas() throws {
-        try XCTSkipIf(pad, "Areas is a tab of the iPhone's bar")
+        throw XCTSkip("Areas shows other companies' logos")
         try launch(["-page", "areas"])
         shot("07-areas", after: app.buttons["areas.tower"])
     }
@@ -79,7 +85,7 @@ final class MexericaLojaCapturasUITests: XCTestCase {
         } else {
             let shortcuts = app.buttons["home.shortcuts.button"].firstMatch
             if shortcuts.waitForExistence(timeout: 15) { shortcuts.tap() }
-            let tower = app.buttons.matching(NSPredicate(format: "identifier == 'home.shortcut.tower' OR label BEGINSWITH 'Torre'")).firstMatch
+            let tower = app.buttons.matching(NSPredicate(format: "identifier == 'home.shortcut.tower' OR label BEGINSWITH 'Torre' OR label BEGINSWITH 'Control Tower'")).firstMatch
             if tower.waitForExistence(timeout: 10) { tower.tap() }
         }
         shot("08-torre", after: text("Repassar para Estoque"))
@@ -97,7 +103,7 @@ final class MexericaLojaCapturasUITests: XCTestCase {
         try shop(from: fixture).write(to: live)
         addTeardownBlock { try? FileManager.default.removeItem(at: live) }
         app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-previewUserName", "Ana Souza",
+        app.launchArguments = ["-AppleLanguages", Self.english == nil ? "(pt-BR)" : "(en)", "-AppleLocale", Self.english == nil ? "pt_BR" : "en_US", "-previewUserName", "Ana Souza",
                                "-preview-home", "-preview-no-push", "-no-animations", "-mexerica.home.sectionsHintDismissed", "YES"] + arguments
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path, "TZ": Self.zone.identifier]
         app.launch()
@@ -107,7 +113,8 @@ final class MexericaLojaCapturasUITests: XCTestCase {
     /// two projects, and every job's state known.
     private func shop(from fixture: URL) throws -> Data {
         var source = try String(contentsOf: fixture, encoding: .utf8)
-        for (old, new) in ["Bling Pedidos": "Pedidos", "Titatinos": "Agenda", "Suporte Clientes": "Atendimento", "agenda 2026": "agenda de mesa"] {
+        for (old, new) in ["Bling Pedidos": "Pedidos", "Titatinos": "Agenda", "Suporte Clientes": "Atendimento", "agenda 2026": "agenda de mesa",
+                           "\"agentRuntime\": \"claude-code\"": "\"agentRuntime\": \"nuphos\""] {
             source = source.replacingOccurrences(of: old, with: new)
         }
         for (old, new) in ["02-vermeer": "feirinha", "05-rembrandt": "agendrica", "03-monet": "feirante", "04-cezanne": "lancafruta",
@@ -153,7 +160,15 @@ final class MexericaLojaCapturasUITests: XCTestCase {
         }
         all["GET \(path)/mexerica-projects/capabilities"] = ["status": 200, "body": ["projects": 1, "botProjects": 1]]
         all["GET \(path)/mexerica-projects"] = ["status": 200, "body": ["projects": projects]]
-        return try JSONSerialization.data(withJSONObject: all)
+        return try JSONSerialization.data(withJSONObject: translated(all))
+    }
+
+    private func translated(_ value: Any) -> Any {
+        guard let english = Self.english else { return value }
+        if let text = value as? String { return english[text] ?? text }
+        if let list = value as? [Any] { return list.map(translated) }
+        if let object = value as? [String: Any] { return object.mapValues(translated) }
+        return value
     }
 
     /// Moves every moment of the fixture by whole days and to before 9:41, so its last day is today.
@@ -173,8 +188,9 @@ final class MexericaLojaCapturasUITests: XCTestCase {
         return result
     }
 
-    private func text(_ part: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
+    private func text(_ portuguese: String) -> XCUIElement {
+        let part = Self.english?[portuguese] ?? portuguese
+        return app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
     }
 
     /// Saves the screen once `element` shows. Without it the screen is saved all the same, beside what

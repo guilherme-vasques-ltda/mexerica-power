@@ -19,7 +19,8 @@ status=$?
 say "build $status"
 [ "$status" = 0 ] || { grep -E 'error:' "$out/build.log" | sort -u | head; exit 1; }
 capturar() {
-device=$1; pasta=$2
+device=$1; pasta=$2-$3; lingua=$3; idioma=pt-BR; regiao=pt_BR
+[ "$lingua" = en ] && { idioma=en; regiao=en_US; }
 type=$(xcrun simctl list devicetypes | grep -F "$device" | head -1 | sed -E 's/.*\((com[^)]*)\).*/\1/')
 sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
 runtime=$(xcrun simctl list runtimes | grep -F "iOS $sdk" | grep -oE 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]+$' | tail -1)
@@ -30,8 +31,8 @@ id=$(xcrun simctl create loja "$type" "$runtime")
 prefs="$HOME/Library/Developer/CoreSimulator/Devices/$id/data/Library/Preferences"
 mkdir -p "$prefs"
 plutil -create xml1 "$prefs/.GlobalPreferences.plist"
-plutil -insert AppleLanguages -json '["pt-BR"]' "$prefs/.GlobalPreferences.plist"
-plutil -insert AppleLocale -string pt_BR "$prefs/.GlobalPreferences.plist"
+plutil -insert AppleLanguages -json "[\"$idioma\"]" "$prefs/.GlobalPreferences.plist"
+plutil -insert AppleLocale -string "$regiao" "$prefs/.GlobalPreferences.plist"
 defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
 limit 60 xcrun simctl boot "$id"; limit 600 xcrun simctl bootstatus "$id" -b > /dev/null; say "boot $?"
 limit 60 xcrun simctl ui "$id" appearance light
@@ -41,7 +42,7 @@ for try in 1 2 3 4; do
   sleep 15
 done
 mkdir -p "$out/$pasta"
-TEST_RUNNER_NUPHOS_SHOTS="$out/$pasta" limit 1500 xcodebuild test-without-building -project nuphos-ios.xcodeproj -scheme nuphos-ios \
+TEST_RUNNER_NUPHOS_SHOTS_LANG="$lingua" TEST_RUNNER_NUPHOS_SHOTS="$out/$pasta" limit 1500 xcodebuild test-without-building -project nuphos-ios.xcodeproj -scheme nuphos-ios \
   -destination "id=$id" -derivedDataPath "$derived" -parallel-testing-enabled NO \
   -only-testing:nuphos-iosUITests/MexericaLojaCapturasUITests > "$out/$pasta-testes.log" 2>&1
 status=$?
@@ -50,6 +51,8 @@ grep -E "Test Case .*(passed|failed)|error:" "$out/$pasta-testes.log" | cut -c1-
 [ "$status" = 0 ] || falhou=1
 limit 60 xcrun simctl shutdown "$id"
 }
-capturar "iPhone 17 Pro (" iphone
-capturar "iPad Pro 13-inch (M5)" ipad
+capturar "iPhone 17 Pro (" iphone pt
+capturar "iPhone 17 Pro (" iphone en
+capturar "iPad Pro 13-inch (M5)" ipad pt
+capturar "iPad Pro 13-inch (M5)" ipad en
 exit "$falhou"
