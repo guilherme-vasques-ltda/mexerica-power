@@ -296,6 +296,19 @@ describe('personalLinearToken', () => {
 })
 
 describe('ownPersonalCredentialOptions', () => {
+  test('Microsoft lists both accounts of this team and omits unscoped grants', async () => {
+    rows = [
+      credential({ provider: 'outlook', login: 'one', teamId: TEAM }),
+      credential({ provider: 'outlook', login: 'two', teamId: TEAM }),
+      credential({ provider: 'outlook', login: 'other', teamId: 'other' }),
+      credential({ provider: 'outlook', login: 'unknown' }),
+    ]
+    expect((await ownPersonalCredentialOptions('user-1', TEAM)).map((c) => c.login)).toEqual([
+      'one',
+      'two',
+    ])
+  })
+
   test('offers every own credential, Google ones only in the team that issued them', async () => {
     const other = new ObjectId().toHexString()
 
