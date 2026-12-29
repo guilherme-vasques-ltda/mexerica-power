@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_chat_settings_bot_name">Bot réra</string>
-    <string name="mexerica_chat_settings_bot_avatar">Bot ra’anga</string>
+    <string name="mexerica_chat_settings_bot_name">Agente réra</string>
+    <string name="mexerica_chat_settings_bot_avatar">Agente ra’anga</string>
     <string name="mexerica_chat_settings_bot_model_config">Modelo ñemboheko</string>
     <string name="mexerica_chat_settings_item">%1$s: %2$s</string>
     <string name="mexerica_chat_settings_before">Mboyve</string>

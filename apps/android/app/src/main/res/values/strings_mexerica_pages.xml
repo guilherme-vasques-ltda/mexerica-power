@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_pages_title">My pages</string>
-    <string name="mexerica_pages_description">Pages your Bots made and you published on the web.</string>
+    <string name="mexerica_pages_description">Pages your Agents made and you published on the web.</string>
     <string name="mexerica_pages_load_failed">Could not load your pages.</string>
-    <string name="mexerica_pages_empty">Nothing published yet. In Mexerica on your computer, ask a Bot for a page and choose Publish on its card.</string>
+    <string name="mexerica_pages_empty">Nothing published yet. In Mexerica on your computer, ask an Agent for a page and choose Publish on its card.</string>
     <string name="mexerica_pages_search">Search pages</string>
     <string name="mexerica_pages_no_match">Nothing matches.</string>
     <string name="mexerica_pages_usage">%1$s of %2$s new pages this month</string>
@@ -22,7 +22,7 @@
     <string name="mexerica_pages_delete">Delete page</string>
     <string name="mexerica_pages_delete_title">Delete this page from the web?</string>
     <string name="mexerica_pages_delete_body">The address stops working for everyone and cannot be used again.</string>
-    <string name="mexerica_pages_delete_keeps_file">The file stays in the Bot’s Drive.</string>
+    <string name="mexerica_pages_delete_keeps_file">The file stays in the Agent’s Drive.</string>
     <string name="mexerica_pages_changed">This page changed in the meantime. Check it and try again.</string>
     <string name="mexerica_pages_monthly_limit">You have used all your pages for this month.</string>
     <string name="mexerica_pages_size">This page is too large to publish</string>
@@ -46,11 +46,11 @@
     <string name="mexerica_pages_missing_imports">%1$s (imports more modules from the web)</string>
     <string name="mexerica_pages_published">Published on the web</string>
     <string name="mexerica_pages_publish_failed">Could not publish the page</string>
-    <string name="mexerica_pages_empty_card">Nothing published yet. Ask a Bot for a page and choose Publish on its card.</string>
+    <string name="mexerica_pages_empty_card">Nothing published yet. Ask an Agent for a page and choose Publish on its card.</string>
     <string name="mexerica_pages_outdated_card">The Drive has a newer version. Update it on the card in the chat.</string>
     <string name="mexerica_pages_renew">Renew page</string>
     <string name="mexerica_pages_deletion_incomplete">Deletion incomplete</string>
-    <string name="mexerica_pages_delete_all">The page and all its versions in the Bot’s Drive are deleted permanently.</string>
+    <string name="mexerica_pages_delete_all">The page and all its versions in the Agent’s Drive are deleted permanently.</string>
     <string name="mexerica_pages_expires">Expires: %1$s</string>
     <string name="mexerica_pages_expired">Expired</string>
 </resources>

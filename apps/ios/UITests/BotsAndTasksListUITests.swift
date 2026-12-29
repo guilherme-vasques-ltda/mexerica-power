@@ -83,6 +83,47 @@ final class BotsAndTasksListUITests: XCTestCase {
         try? FileManager.default.removeItem(at: live)
     }
 
+    func testConversationFiltersSearchAndPins() throws {
+        var responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: live)) as? [String: Any])
+        let pins = ["chat-lead", "chat-group"].map { ["label": $0, "href": "/teams/\(Self.team)/agent/\($0)"] }
+        responses["GET /teams/\(Self.team)/favorites"] = ["status": 200, "body": ["entries": pins, "revision": 1]]
+        try JSONSerialization.data(withJSONObject: responses).write(to: live, options: .atomic)
+        launch(page: "chats")
+
+        let field = app.textFields["bots.search"]
+        let leadPin = app.buttons["PinnedBot-chat-lead"]
+        let groupPin = app.buttons["PinnedBot-chat-group"]
+        let group = app.staticTexts["New Group Chat"].firstMatch
+        let lead = app.staticTexts["Release Lead"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 15))
+        XCTAssertTrue(groupPin.waitForExistence(timeout: 10))
+        XCTAssertTrue(leadPin.exists)
+        app.buttons["bots.filter.groups"].tap()
+        XCTAssertTrue(leadPin.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(lead.exists)
+        XCTAssertTrue(group.exists && groupPin.exists)
+
+        field.tap()
+        field.typeText("thursday")
+        XCTAssertTrue(groupPin.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(group.exists)
+        XCTAssertTrue(app.buttons["bots.filter.groups"].isSelected)
+        app.buttons["bots.filter.bots"].tap()
+        XCTAssertTrue(leadPin.waitForExistence(timeout: 5), "Search must match the last message as well as the title")
+        XCTAssertTrue(lead.exists)
+        XCTAssertFalse(app.staticTexts["Notes Bot"].exists)
+        app.buttons["bots.search.clear"].tap()
+        XCTAssertTrue(app.staticTexts["Notes Bot"].waitForExistence(timeout: 5))
+        XCTAssertFalse(group.exists)
+        app.buttons["bots.filter.unread"].tap()
+        XCTAssertTrue(groupPin.waitForExistence(timeout: 5))
+        XCTAssertFalse(leadPin.exists)
+        XCTAssertTrue(app.staticTexts["Docs Bot"].exists)
+        app.buttons["bots.filter.all"].tap()
+        XCTAssertTrue(leadPin.waitForExistence(timeout: 5))
+        XCTAssertTrue(groupPin.exists)
+    }
+
     func testBotsListWhatTheirBotsDispatched() throws {
         launch(page: "chats")
         let lead = app.staticTexts["Release Lead"].firstMatch
@@ -260,7 +301,7 @@ final class BotsAndTasksListUITests: XCTestCase {
         responses["GET /agent/conversations?pendingDecision=true"] = Self.page(pending)
         try JSONSerialization.data(withJSONObject: responses).write(to: live, options: .atomic)
 
-        for (question, list) in [("Ship 2.4 today?", "Bots"), ("Retry the flaky iOS job?", "Bots"), ("Scale the staging pool?", "Jobs")] {
+        for (question, list) in [("Ship 2.4 today?", "Conversations"), ("Retry the flaky iOS job?", "Conversations"), ("Scale the staging pool?", "Jobs")] {
             launch(page: "inbox")
             // The home tabs show over a list and leave the screen when a chat is open on top of it.
             let menu = app.buttons.matching(NSPredicate(format: "label == 'Jobs' AND identifier != 'BackButton'")).firstMatch

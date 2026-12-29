@@ -12,7 +12,7 @@ Use the app’s labels in the person's language. Explain one step and the expect
 - `references/mexerica.md` — profile, preferences, help
 - `references/client-surfaces.md` — Desktop, Mobile, extension, CLI
 - `references/berga-tower-director.md` — delegation, approvals, Director
-- `references/bots-sessions-tasks.md` — Bots, Jobs, groups, commands
+- `references/bots-sessions-tasks.md` — Conversations, Agents, Jobs, groups, commands
 - `references/automations-calendar-loops.md` — triggers and checks
 - `references/personal-areas.md` — My tasks, People, Notes
 - `references/projects-drive-files.md` — projects, Wiki, storage

@@ -80,17 +80,17 @@ async function render(teamId = 'team1') {
   }
 }
 
-test('the Mexerica symbol opens Bots, then a line; the Control tower lives in BERGA’s chat', async () => {
+test('the Mexerica symbol opens Conversations, then a line; the Control tower lives in BERGA’s chat', async () => {
   const rail = await render()
   const parts = [...dom.document.querySelectorAll('[data-berga-rail] > *')].map((node) =>
     node.tagName === 'DIV' ? 'line' : node.getAttribute('aria-label'),
   )
 
-  assert.deepEqual(parts, ['Bots', 'line'])
-  assert.ok(rail.button('Bots')?.querySelector('img[src$="mexerica-simbolo.svg"]'))
+  assert.deepEqual(parts, ['Conversations', 'line'])
+  assert.ok(rail.button('Conversations')?.querySelector('img[src$="mexerica-simbolo.svg"]'))
   assert.equal(rail.button('Chat with Berga'), undefined, 'BERGA opens from its card in the list')
   assert.equal(rail.button('Control tower'), undefined, 'no tower button on the rail')
-  await rail.press('Bots')
+  await rail.press('Conversations')
   assert.deepEqual(rail.events, ['bots'])
   assert.equal(asked.length, 0, 'the rail asks the server nothing')
   await rail.unmount()
@@ -115,7 +115,7 @@ test('the existing brief marks the symbol for this team only, respecting quiet h
   const rail = await render()
 
   assert.ok(mark(), 'a suggestion marks the symbol')
-  await rail.press('Bots')
+  await rail.press('Conversations')
   assert.deepEqual(rail.events, ['bots'])
   await act(async () => {
     update(true, false)

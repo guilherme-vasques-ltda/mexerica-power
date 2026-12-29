@@ -177,9 +177,7 @@ export function createWindow(
       // Use the native macOS rubber-band effect when a scroll container reaches
       // either edge. Other platforms keep Chromium's default scroll behavior.
       scrollBounce: isDarwin,
-      // Used by the What's New reader and Browser dock tabs; webview-guard
-      // enforces isolated browser sessions and restricts the reader to the
-      // changelog origin by initWebviewGuard().
+      // Used by Browser dock tabs; webview-guard enforces isolated browser sessions.
       webviewTag: true,
       additionalArguments: [
         bootConfigAdditionalArg(),

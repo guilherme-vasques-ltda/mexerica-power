@@ -3,7 +3,7 @@
     <string name="entity_todo">Todo</string>
     <string name="entity_schedule">Horario rehegua</string>
     <string name="entity_inbox">Bandeja de entrada</string>
-    <string name="entity_bot">Bot</string>
+    <string name="entity_bot">Agente</string>
     <string name="entity_task">Tembiapo</string>
     <string name="entity_done">Ojejapo</string>
     <string name="entity_overdue">Ohasáma va’ekue</string>

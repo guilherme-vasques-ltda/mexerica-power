@@ -8,7 +8,7 @@ import { credentialsFor } from '../../views/settings/personalAccounts'
 import { nameOf } from '../../views/settings/personalCredentials'
 import { TodoistMark } from '../todoist/TodoistLogo'
 import { catalogCardState } from './catalog-card'
-import { googleSlugOf, nativeKeyOf, nativeSlugs } from './catalog-dedupe'
+import { nativeKeyOf, nativeSlugs, personalSlugOf } from './catalog-dedupe'
 import { ConnectionLogo } from './ConnectionLogo'
 import { withoutMovedCopies } from './moved-copies'
 import { useStartCatalogConnection } from './use-catalog'
@@ -17,10 +17,18 @@ import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
 import type { WithAccounts } from './browse-card'
 import type { CatalogAuthState } from './contract'
 import type { PersonalCredentialProvider } from '../../types'
+import { isGoogle } from '../../types/personal-credentials'
 import type { CatalogCategory, CatalogItem } from '../../views/addIntegrationCatalog'
 import type { PersonalConnector } from '../../views/settings/personalCredentials'
 import type { ExtraSuggestion } from '../../views/cloud/connector-search'
-type Detail = { slug: string; name: string; key: boolean; native?: () => void }
+type Detail = {
+  slug: string
+  name: string
+  key: boolean
+  /** The service's other way in, and what its button says. */
+  native?: () => void
+  nativeLabel?: string
+}
 
 const SUGGESTION_LIMIT = 5
 
@@ -35,7 +43,7 @@ export function useCatalogGrid(args: Parameters<typeof useCatalogData>[0]) {
     order,
     list,
     accountReads,
-    google,
+    offered,
     startable,
     tabs,
     state,
@@ -80,6 +88,7 @@ export function useCatalogGrid(args: Parameters<typeof useCatalogData>[0]) {
       ? {
           summary: summary(slug, own),
           shared: tabs.flags(slug).shared,
+          plugins: offered(slug) !== null || accountsOf(slug).length > 0,
           open: accountsOf(slug).length > 0 ? () => openBoth(slug, name, native) : native,
         }
       : ownAccounts(slug, name, own, native)
@@ -104,12 +113,12 @@ export function useCatalogGrid(args: Parameters<typeof useCatalogData>[0]) {
   /** A native card's state, counting the accounts connected through Mexerica Plugins too. */
   const summary = (key: string, base: { text: string; attention: boolean } | null) =>
     base ?? (enabled ? catalogCardState(tabs.linesOf(serviceOf(key))).summary : null)
-  /** A Google service connects through Mexerica Plugins unless only the direct path can. */
-  const googleRoute = (provider: PersonalCredentialProvider) => {
-    const slug = googleSlugOf(provider)
+  /** A Google or Microsoft service in the catalog: its accounts there and the direct ones. */
+  const personalRoute = (provider: PersonalCredentialProvider) => {
+    const slug = personalSlugOf(provider)
 
     if (!enabled || !slug) return null
-    const service = google(slug)
+    const service = offered(slug)
     const plugin = accountsOf(slug)
 
     if (!service && plugin.length === 0) return null
@@ -122,14 +131,27 @@ export function useCatalogGrid(args: Parameters<typeof useCatalogData>[0]) {
     }
   }
 
-  /** A search result for a Google account handled here; false leaves it to the direct path. */
-  const pickPersonal = (provider: PersonalCredentialProvider) => {
-    const route = googleRoute(provider)
+  /**
+   * Opens a personal account's page: the direct one, which also lists the Mexerica Plugins
+   * accounts, or the service's own while it has no direct account.
+   */
+  const pickPersonal = (
+    provider: PersonalCredentialProvider,
+    openDirect: (provider: PersonalCredentialProvider) => void,
+  ) => {
+    const route = personalRoute(provider)
 
-    if (!route || credentials === null || route.direct.length > 0) return false
-    setDetail({ slug: route.slug, name: nameOf(provider), key: false })
-
-    return true
+    if (!route || credentials === null || route.direct.length > 0) openDirect(provider)
+    else
+      setDetail({
+        slug: route.slug,
+        name: nameOf(provider),
+        key: false,
+        ...(!isGoogle(provider) && {
+          native: () => openDirect(provider),
+          nativeLabel: t('Connect as a personal account'),
+        }),
+      })
   }
   // Before the accounts are read, a suggestion does not say its service is not connected.
   const unconnected = state.accountsKnown ? t('Connect') : null
@@ -198,7 +220,7 @@ export function useCatalogGrid(args: Parameters<typeof useCatalogData>[0]) {
     withAccounts,
     /** Whether the team shares an account of a native card's service through Mexerica Plugins. */
     nativeShared: (key: string) => tabs.flags(serviceOf(key)).shared,
-    googleRoute,
+    personalRoute,
     pickPersonal,
     /** The grid's categories, in order: every one with a card of any origin, and the picked one. */
     categories: (native: readonly (CatalogCategory & { personalItems: PersonalConnector[] })[]) =>
@@ -223,9 +245,7 @@ export function useCatalogGrid(args: Parameters<typeof useCatalogData>[0]) {
         ...(tabs.origin === 'native' ? [] : suggestions),
       ],
       searching,
-      onPickPersonal: (provider: PersonalCredentialProvider) => {
-        if (!pickPersonal(provider)) fallback(provider)
-      },
+      onPickPersonal: (provider: PersonalCredentialProvider) => pickPersonal(provider, fallback),
     }),
   }
 }

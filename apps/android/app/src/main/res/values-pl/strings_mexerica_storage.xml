@@ -24,8 +24,8 @@
     <string name="mexerica_storage_move_retrying">spróbuje ponownie</string>
     <string name="mexerica_storage_move_running">Przenoszenie już trwa. Poczekaj, aż się skończy.</string>
     <string name="mexerica_storage_backup_title">Kopia i eksport</string>
-    <string name="mexerica_storage_backup_note">Zapisuje kopię Bota lub jego rozmów w jego przestrzeni.</string>
-    <string name="mexerica_storage_backup_make">Utwórz kopię Bota</string>
+    <string name="mexerica_storage_backup_note">Zapisuje kopię Agenta lub jego rozmów w jego przestrzeni.</string>
+    <string name="mexerica_storage_backup_make">Utwórz kopię Agenta</string>
     <string name="mexerica_storage_export_make">Eksportuj rozmowy</string>
     <string name="mexerica_storage_backup_done">Kopia zapisana w Kopiach zapasowych.</string>
     <string name="mexerica_storage_backup_left">Niektóre elementy nie zmieściły się w kopii: %1$d.</string>

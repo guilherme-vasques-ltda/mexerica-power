@@ -273,8 +273,8 @@ test('these files stay out of the app catalog until their keys are in every loca
   }
 })
 
-test('the copy follows the product words: no "agent", and the mode names never change', () => {
-  for (const key of Object.keys(SKY_PT_BR)) assert.doesNotMatch(key, /\bagents?\b/i, key)
+test('the copy says Agent and preserves the mode names', () => {
+  for (const key of Object.keys(SKY_PT_BR)) assert.doesNotMatch(key, /\bbots?\b/i, key)
   assert.equal(SKY_PT_BR['Show me'], 'Mostre-me')
   assert.equal(SKY_PT_BR.Act, 'Agir')
   assert.equal(SKY_PT_BR.Stop, 'Parar')

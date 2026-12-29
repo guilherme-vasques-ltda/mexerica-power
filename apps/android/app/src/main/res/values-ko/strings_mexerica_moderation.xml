@@ -13,7 +13,7 @@
     <string name="moderation_message_info">지원팀은 사유, 메시지의 일부, 계정 및 대화 식별 정보를 받습니다. 첨부 파일과 대화 기록은 전송하지 않습니다.</string>
     <string name="moderation_member_info">지원팀은 사유와 멤버, 팀, 계정 식별 정보를 받습니다. 메시지는 전송하지 않습니다.</string>
     <string name="moderation_page_info">지원팀은 사유와 공개 링크, 계정 식별 정보를 받습니다.</string>
-    <string name="moderation_block_info">이 팀에서 서로 다이렉트 메시지나 다이렉트 채팅 초대를 보낼 수 없고, 서로의 @멘션 알림도 받지 못합니다. 대화 기록, 그룹, 팀 내 역할은 그대로 유지됩니다. 차단된 다이렉트 채팅에는 사람이나 Bot을 추가할 수 없습니다.</string>
+    <string name="moderation_block_info">이 팀에서 서로 다이렉트 메시지나 다이렉트 채팅 초대를 보낼 수 없고, 서로의 @멘션 알림도 받지 못합니다. 대화 기록, 그룹, 팀 내 역할은 그대로 유지됩니다. 차단된 다이렉트 채팅에는 사람이나 에이전트를 추가할 수 없습니다.</string>
     <string name="moderation_unblock_info">내 차단을 해제합니다. 상대방이 나를 차단하지 않았을 때만 다이렉트 메시지, 초대 및 @멘션 알림이 다시 제공됩니다.</string>
     <string name="moderation_unavailable">이 항목은 더 이상 사용할 수 없습니다.</string>
     <string name="moderation_rate_limit">신고가 너무 많습니다. 나중에 다시 시도하세요.</string>

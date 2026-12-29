@@ -2,8 +2,8 @@
 <resources>
     <string name="mexerica_look_areas">Obszary</string>
     <string name="mexerica_look_inbox">Odebrane</string>
-    <string name="mexerica_look_your_bots">Twoje Boty</string>
-    <string name="mexerica_look_group_bots">Grupuj Boty</string>
+    <string name="mexerica_look_your_bots">Twoi Agenci</string>
+    <string name="mexerica_look_group_bots">Grupuj Agentów</string>
     <string name="mexerica_look_by_status">Według statusu</string>
     <string name="mexerica_look_by_section">Według sekcji</string>
     <string name="mexerica_look_by_project">Według projektu</string>

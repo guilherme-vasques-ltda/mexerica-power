@@ -60,13 +60,13 @@ test('nothing shows while no bot uses the computer; Stop while one does; Resume 
   await push({ paused: false, active: true })
   const stop = container.querySelector('button')
 
-  assert.equal(stop?.textContent, 'Stop bots')
+  assert.equal(stop?.textContent, 'Stop Agents')
   await act(async () => {
     stop?.click()
     await Promise.resolve()
   })
   assert.equal(pause.mock.calls.length, 1)
-  assert.match(container.textContent ?? '', /Bots paused on this computer/)
+  assert.match(container.textContent ?? '', /Agents paused on this computer/)
   assert.equal(container.querySelector('[role="status"]') !== null, true)
 
   const again = container.querySelector('button')

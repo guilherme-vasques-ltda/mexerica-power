@@ -19,7 +19,7 @@
     <string name="mexerica_projects_repos">Repositorios de GitHub</string>
     <string name="mexerica_projects_no_repos">Todavía no hay repositorios.</string>
     <string name="mexerica_projects_instructions">Instrucciones del proyecto</string>
-    <string name="mexerica_projects_inside">Trabajos y Bots en él</string>
+    <string name="mexerica_projects_inside">Trabajos y Agentes en él</string>
     <string name="mexerica_projects_inside_empty">Todavía no hay nada abierto en este proyecto.</string>
     <string name="mexerica_projects_new_task">Nuevo trabajo en este proyecto</string>
     <string name="mexerica_projects_name">Nombre del proyecto</string>
@@ -29,12 +29,12 @@
     <string name="mexerica_projects_no_more_repos">No hay más repositorios. Conecta GitHub en Configuración para ver más.</string>
     <string name="mexerica_projects_add_repo">Vincular un repositorio de GitHub</string>
     <string name="mexerica_projects_who">Quién lo ve</string>
-    <string name="mexerica_projects_shared_bots">Los Bots con los que hablan otras personas solo pueden unirse a proyectos que ve todo el equipo.</string>
+    <string name="mexerica_projects_shared_bots">Los Agentes con los que hablan otras personas solo pueden unirse a proyectos que ve todo el equipo.</string>
     <string name="mexerica_projects_delete">Eliminar proyecto</string>
     <string name="mexerica_projects_create">Crear proyecto</string>
     <string name="mexerica_projects_save">Guardar</string>
     <string name="mexerica_projects_delete_title">¿Eliminar %1$s?</string>
-    <string name="mexerica_projects_delete_body">Si el proyecto tiene su propio Bot, ese Bot y los trabajos que abrió se archivan, aunque sigan en curso. Los demás trabajos y Bots se mantienen, sin el proyecto. Los clones que ya están en las computadoras no se eliminan. Se cancelan las ejecuciones de flujos de trabajo que sigan abiertas.</string>
+    <string name="mexerica_projects_delete_body">Si el proyecto tiene su propio Agente, ese Agente y los trabajos que abrió se archivan, aunque sigan en curso. Los demás trabajos y Agentes se mantienen, sin el proyecto. Los clones que ya están en las computadoras no se eliminan. Se cancelan las ejecuciones de flujos de trabajo que sigan abiertas.</string>
     <string name="mexerica_projects_bot_menu">Proyecto</string>
     <string name="mexerica_projects_bot_title">Proyecto de %1$s</string>
     <string name="mexerica_projects_none">Sin proyecto</string>

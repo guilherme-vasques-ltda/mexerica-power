@@ -7,6 +7,9 @@ import { ToolApprovalDetails } from '../../components/channels/ToolApprovalDetai
 import { Button } from '../../components/ui/button'
 import { locale, t } from '../../i18n'
 import { ApprovalExplain } from '../../mexerica/approval-explain/ApprovalExplain'
+import { ExpiredApprovals } from '../../mexerica/approvals/ExpiredApprovals'
+import { UnknownApproval } from '../../mexerica/approvals/UnknownApproval'
+import { saysWhatItAsks, whatItAsks } from '../../mexerica/approvals/what-it-asks'
 
 import { InboxAuthor } from './InboxAuthor'
 
@@ -35,6 +38,13 @@ export function ToolApprovalCard({
     request.approvalWaitId,
   )
   const waitId = request.approvalWaitId
+  const asked = {
+    title: request.approvalTitle,
+    description: request.body,
+    input: request.input,
+  }
+  const asks = whatItAsks(asked)
+  const known = saysWhatItAsks(asks)
   const sent = reply.sending || reply.result?.ok
 
   return (
@@ -50,39 +60,72 @@ export function ToolApprovalCard({
           askedAt={request.askedAt}
           onOpen={() => onOpenSource(source)}
         />
-        <h1 className="mt-3 flex items-start gap-2 text-[18px] font-semibold leading-7 text-main">
-          <ShieldCheck aria-hidden className="mt-1.5 size-5 shrink-0 text-warning" />
-          <span className="min-w-0 break-words">{request.question}</span>
-        </h1>
-        <ToolApprovalDetails description={request.body} input={request.input} risk={request.risk} />
-        {request.approvalExplainable && waitId && !reply.result?.ok && (
-          <ApprovalExplain
-            onAsk={() =>
-              api.agentExplainToolApproval(conversation.sessionId, waitId, teamId, locale)
-            }
-          />
-        )}
-        <ApprovalReplyStatus timedOut={request.approvalTimedOut} {...reply} />
-        {!reply.result?.ok && (
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              type="button"
-              disabled={sent}
-              onClick={() => void reply.decide('allow')}
-            >
-              {request.approvalTimedOut ? t('Send approval') : t('Approve once')}
-            </Button>
-            <Button
-              size="sm"
-              type="button"
-              variant="secondary"
-              disabled={sent}
-              onClick={() => void reply.decide('reject')}
-            >
-              {request.approvalTimedOut ? t('Send denial') : t('Deny')}
-            </Button>
+        {request.approvalTimedOut ? (
+          <div className="mt-3">
+            <ExpiredApprovals
+              approvals={[
+                {
+                  ...asked,
+                  waitId: waitId ?? '',
+                  toolCallId: request.toolCallId ?? '',
+                  at: Date.parse(request.askedAt),
+                  askAgain: request.approvalAskAgain,
+                },
+              ]}
+              sessionId={conversation.sessionId}
+              teamId={teamId}
+              botName={source.title}
+            />
           </div>
+        ) : (
+          <>
+            <h1 className="mt-3 flex items-start gap-2 text-[18px] font-semibold leading-7 text-main">
+              <ShieldCheck aria-hidden className="mt-1.5 size-5 shrink-0 text-warning" />
+              <span className="min-w-0 break-words">{request.question}</span>
+            </h1>
+            <ToolApprovalDetails
+              description={request.body}
+              input={request.input}
+              risk={request.risk}
+            />
+            {known && request.approvalExplainable && waitId && !reply.result?.ok && (
+              <ApprovalExplain
+                onAsk={() =>
+                  api.agentExplainToolApproval(conversation.sessionId, waitId, teamId, locale)
+                }
+              />
+            )}
+            <ApprovalReplyStatus {...reply} />
+            {!known && !reply.result?.ok && (
+              <UnknownApproval
+                partial={asks.cut}
+                disabled={sent}
+                onAskAgain={request.approvalAskAgain ? () => void reply.decide('again') : undefined}
+                onDeny={() => void reply.decide('reject')}
+              />
+            )}
+            {known && !reply.result?.ok && (
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  type="button"
+                  disabled={sent}
+                  onClick={() => void reply.decide('allow')}
+                >
+                  {t('Approve once')}
+                </Button>
+                <Button
+                  size="sm"
+                  type="button"
+                  variant="secondary"
+                  disabled={sent}
+                  onClick={() => void reply.decide('reject')}
+                >
+                  {t('Deny')}
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </article>
     </div>

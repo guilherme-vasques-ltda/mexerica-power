@@ -13,5 +13,5 @@
     <string name="mexerica_plan_status_revoke">निरस्त करें</string>
     <string name="mexerica_plan_status_revoke_failed">प्राधिकरण रद्द नहीं किया जा सका</string>
     <string name="mexerica_plan_status_revoke_title">प्राधिकरण रद्द करें?</string>
-    <string name="mexerica_plan_status_revoke_body">इस योजना को दोबारा पढ़ने के लिए बॉट को आपके प्राधिकरण की आवश्यकता होगी।</string>
+    <string name="mexerica_plan_status_revoke_body">इस योजना को दोबारा पढ़ने के लिए एजेंट को आपके प्राधिकरण की आवश्यकता होगी।</string>
 </resources>

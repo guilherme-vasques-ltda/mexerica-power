@@ -196,11 +196,11 @@ test('all-or-nothing connections offer only Nothing and Everything; unset presse
       b.getAttribute('aria-pressed'),
     ])
 
-  assert.deepEqual(levels('What this Bot may do with Own connectors (MCP) · Docs server'), [
+  assert.deepEqual(levels('What this Agent may do with Own connectors (MCP) · Docs server'), [
     ['Nothing', 'true'],
     ['Everything', 'false'],
   ])
-  assert.deepEqual(levels('What this Bot may do with Gmail · ana@example.test'), [
+  assert.deepEqual(levels('What this Agent may do with Gmail · ana@example.test'), [
     ['Nothing', 'false'],
     ['Read', 'false'],
     ['Custom', 'false'],
@@ -212,7 +212,7 @@ test('all-or-nothing connections offer only Nothing and Everything; unset presse
 test('Read is one click and saves only reading, with the revision it read', async () => {
   const view = await render([gmail])
 
-  await view.press('What this Bot may do with Gmail · ana@example.test', 'Read')
+  await view.press('What this Agent may do with Gmail · ana@example.test', 'Read')
   assert.deepEqual(writes, [
     {
       botId: 'b',
@@ -226,7 +226,7 @@ test('Read is one click and saves only reading, with the revision it read', asyn
 test('Everything on a service waits for the confirmation, then saves every connection', async () => {
   const view = await render([entry('catalog:1'), entry('catalog:2')])
 
-  await view.press('What this Bot may do with every Notion connection', 'Everything')
+  await view.press('What this Agent may do with every Notion connection', 'Everything')
   assert.deepEqual(writes, [])
   await view.click(view.buttons().find((b) => shown(b) === 'Allow all actions'))
   assert.deepEqual(
@@ -286,7 +286,7 @@ test('Custom on many asks which actions, and leaves the all-or-nothing ones as t
   assert.deepEqual(writes, [])
   const dialog = view.dom.document.querySelector('[role="alertdialog"]')
 
-  assert.equal(dialog?.getAttribute('title'), 'What this Bot may do on ana@example.test')
+  assert.equal(dialog?.getAttribute('title'), 'What this Agent may do on ana@example.test')
   assert.ok(dialog?.textContent?.includes('All-or-nothing connections left as they are: 1'))
   await view.click(view.buttons().find((b) => shown(b) === 'Save'))
   assert.deepEqual(writes, [

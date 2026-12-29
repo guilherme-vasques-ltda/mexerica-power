@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_pages_title">我的頁面</string>
-    <string name="mexerica_pages_description">由你的 Bot 製作、你發布到網路上的頁面。</string>
+    <string name="mexerica_pages_description">由你的智慧體製作、你發布到網路上的頁面。</string>
     <string name="mexerica_pages_load_failed">無法載入你的頁面。</string>
-    <string name="mexerica_pages_empty">尚未發布任何內容。請在電腦上的 Mexerica 中讓 Bot 製作一個頁面，然後在其卡片上選擇「發布」。</string>
+    <string name="mexerica_pages_empty">尚未發布任何內容。請在電腦上的 Mexerica 中讓智慧體製作一個頁面，然後在其卡片上選擇「發布」。</string>
     <string name="mexerica_pages_search">搜尋頁面</string>
     <string name="mexerica_pages_no_match">沒有相符的結果。</string>
     <string name="mexerica_pages_usage">本月新頁面：%1$s/%2$s</string>
@@ -22,7 +22,7 @@
     <string name="mexerica_pages_delete">刪除頁面</string>
     <string name="mexerica_pages_delete_title">要從網路上刪除此頁面嗎？</string>
     <string name="mexerica_pages_delete_body">此網址將對所有人失效，且無法再次使用。</string>
-    <string name="mexerica_pages_delete_keeps_file">檔案仍保留在 Bot 的 Drive 中。</string>
+    <string name="mexerica_pages_delete_keeps_file">檔案仍保留在智慧體的 Drive 中。</string>
     <string name="mexerica_pages_changed">此頁面在這段期間已變更。請檢查後再試一次。</string>
     <string name="mexerica_pages_monthly_limit">你已用完本月的所有頁面。</string>
     <string name="mexerica_pages_size">此頁面太大，無法發布</string>
@@ -46,11 +46,11 @@
     <string name="mexerica_pages_missing_imports">%1$s（會從網路匯入更多模組）</string>
     <string name="mexerica_pages_published">已發布到網路上</string>
     <string name="mexerica_pages_publish_failed">無法發布頁面</string>
-    <string name="mexerica_pages_empty_card">尚未發布任何內容。請讓 Bot 製作一個頁面，然後在其卡片上選擇「發布」。</string>
+    <string name="mexerica_pages_empty_card">尚未發布任何內容。請讓智慧體製作一個頁面，然後在其卡片上選擇「發布」。</string>
     <string name="mexerica_pages_outdated_card">Drive 中有較新的版本。請在聊天中的卡片上更新。</string>
     <string name="mexerica_pages_renew">續期頁面</string>
     <string name="mexerica_pages_deletion_incomplete">刪除未完成</string>
-    <string name="mexerica_pages_delete_all">頁面及其在 Bot Drive 中的所有版本都會永久刪除。</string>
+    <string name="mexerica_pages_delete_all">頁面及其在BotDrive 中的所有版本都會永久刪除。</string>
     <string name="mexerica_pages_expires">到期時間: %1$s</string>
     <string name="mexerica_pages_expired">已過期</string>
 </resources>

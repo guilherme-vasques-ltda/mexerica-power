@@ -41,7 +41,7 @@
     <string name="chat_trigger_edit">編輯</string>
     <string name="chat_trigger_edit_draft">"修改觸發條件「%1$s」："</string>
     <string name="chat_trigger_ask_to_change">請在這裡要求修改此觸發條件。</string>
-    <string name="chat_trigger_event_only_hint">此自動化只使用收到的文字。若要讓 Bot 採取行動，請寫下它該做什麼，例如：照下方文字的要求去做。</string>
+    <string name="chat_trigger_event_only_hint">此自動化只使用收到的文字。若要讓智慧體採取行動，請寫下它該做什麼，例如：照下方文字的要求去做。</string>
     <string name="chat_trigger_event_only_short">僅使用收到的文字</string>
     <string name="chat_image_preparing">正在準備圖片…</string>
     <string name="chat_image_share">分享圖片</string>
@@ -91,7 +91,7 @@
     <string name="chat_share_copied">已複製</string>
     <string name="chat_share_copy_link">複製連結</string>
     <string name="chat_menu_copy_task_id">複製工作 ID</string>
-    <string name="chat_menu_copy_bot_id">複製 Bot ID</string>
+    <string name="chat_menu_copy_bot_id">複製BotID</string>
     <string name="chat_share_link">分享連結</string>
     <string name="chat_share_retry">重試分享</string>
     <string name="chat_share_general_access">一般存取權</string>
@@ -206,7 +206,7 @@
     <string name="chat_summary_triggers">觸發條件</string>
     <string name="chat_summary_no_triggers">請在這裡要求安排定期執行的工作。</string>
     <string name="chat_summary_idle">閒置</string>
-    <string name="chat_bot_details_title">Bot 詳細資料</string>
+    <string name="chat_bot_details_title">智慧體詳細資料</string>
     <string name="chat_summary_idle_since">閒置 · %1$s</string>
     <string name="chat_bot_details_no_triggers">請在這裡要求安排定期執行的工作。</string>
     <string name="chat_summary_paused">已暫停</string>
@@ -214,7 +214,7 @@
     <string name="chat_dock_open_address">開啟 %1$s</string>
     <string name="chat_dock_untitled_tab">未命名</string>
     <string name="chat_dock_close_tab">關閉分頁</string>
-    <string name="chat_bot_edit">編輯 Bot</string>
+    <string name="chat_bot_edit">編輯智慧體</string>
     <string name="chat_bot_access">存取權限</string>
     <string name="chat_bot_access_all">全部</string>
     <string name="chat_bot_read_only">唯讀</string>
@@ -222,13 +222,13 @@
     <string name="chat_bot_edit_character">角色</string>
     <string name="chat_bot_edit_background">背景</string>
     <string name="chat_bot_edit_instructions">指示</string>
-    <string name="chat_bot_edit_instructions_placeholder">告訴這個 Bot 該如何工作…</string>
-    <string name="chat_bot_edit_save_failed">無法儲存 Bot</string>
+    <string name="chat_bot_edit_instructions_placeholder">告訴這個智慧體該如何工作…</string>
+    <string name="chat_bot_edit_save_failed">無法儲存智慧體</string>
     <string name="chat_trigger_run">立即執行</string>
     <string name="chat_trigger_run_title">立即執行「%1$s」？</string>
     <string name="chat_trigger_run_body">將以此自動化的權限實際執行。下次排定的時間不變。</string>
     <string name="chat_trigger_run_body_event">將以此自動化的權限實際執行，並使用測試事件代替真實事件。</string>
     <string name="chat_trigger_run_paused">它已暫停，這次執行後仍保持暫停。</string>
-    <string name="chat_trigger_run_started">自動化已開始。如果 Bot 正忙，會在空閒後立即執行。</string>
+    <string name="chat_trigger_run_started">自動化已開始。如果智慧體正忙，會在空閒後立即執行。</string>
     <string name="chat_trigger_run_failed">無法執行自動化</string>
 </resources>

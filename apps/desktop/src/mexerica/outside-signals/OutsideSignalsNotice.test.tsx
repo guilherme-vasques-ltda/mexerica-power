@@ -49,7 +49,7 @@ test('a finished reply says it once, outside the folded activity and before the 
   assert.equal(notices.length, 1)
   assert.equal(
     notices[0].querySelector('[role="status"]')?.textContent,
-    'Something the Bot read may carry a hidden order.',
+    'Something the Agent read may carry a hidden order.',
   )
   assert.equal(notices[0].closest('[data-chat-fold]'), null)
   assert.equal(notices[0].querySelectorAll('details > ul > li').length, 2)

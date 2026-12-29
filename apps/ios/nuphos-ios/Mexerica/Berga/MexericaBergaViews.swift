@@ -2,84 +2,22 @@ import SwiftUI
 
 /// The name people see for Berga, never translated.
 let bergaName = "Berga"
-private let bergaFace = "mexeriquinha-berga"
-
-private func waitingText(_ count: Int) -> String {
-    count == 1
-        ? String(localized: "1 request waiting for your decision")
-        : String(localized: "\(count) requests waiting for your decision")
-}
-
-/// One tap opens the chat. Requests are a separate target so opening them never starts a conversation.
-struct MexericaBergaRow: View {
-    let berga: MexericaBergaStore
-    let open: () -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private var support: String {
-        if berga.waiting.count > 0 { return waitingText(berga.waiting.count) }
-        return berga.needsComputer ? String(localized: "Needs a computer to chat") : String(localized: "Delegates work to your Bots")
-    }
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Button(action: open) {
-                ListRow(title: bergaName, busy: berga.opening) {
-                    EmptyView()
-                } avatar: {
-                    Image(bergaFace).resizable().scaledToFit()
-                } detail: {
-                    Text(support)
-                        .foregroundStyle(Theme.preview)
-                        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                } accessory: {
-                    EmptyView()
-                }
-            }
-            .buttonStyle(.plain)
-            .disabled(berga.opening)
-            .accessibilityLabel(Text("Chat with Berga"))
-            .accessibilityValue(Text(support))
-            .accessibilityIdentifier("berga.row")
-            if berga.waiting.hasContent { requests }
-        }
-    }
-
-    private var requests: some View {
-        let pending = berga.waiting.count
-        return Button { berga.requestsOpen = true } label: {
-            Group {
-                if pending > 0 {
-                    Text(pending > 99 ? "99+" : "\(pending)")
-                        .font(.caption.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(Theme.textInverse)
-                        .padding(.horizontal, 7)
-                        .frame(minWidth: 24, minHeight: 24)
-                        .background(Theme.attention, in: Capsule())
-                        .contentTransition(.numericText())
-                        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: pending)
-                } else {
-                    Image(systemName: "list.bullet").foregroundStyle(Theme.muted)
-                }
-            }
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(pending > 0 ? Text(support) : Text("Requests"))
-        .accessibilityIdentifier(pending > 0 ? "berga.count" : "berga.orders")
-    }
-}
 
 /// The proposals to approve or decline, then the work that needs the person, each opening its conversation.
 struct MexericaBergaRequests: View {
     let berga: MexericaBergaStore
     let openSession: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             List {
+                if berga.lastReadFailed {
+                    Section {
+                        Text("Couldn't refresh Control Tower. Showing the last loaded items.")
+                        Button("Try again") { Task { await berga.refresh() } }
+                    }
+                }
                 if !berga.waiting.proposals.isEmpty {
                     Section("Proposals") {
                         ForEach(berga.waiting.proposals) { proposal in proposalCard(proposal) }
@@ -104,23 +42,32 @@ struct MexericaBergaRequests: View {
                         }
                     }
                 }
-                if !berga.waiting.requests.isEmpty {
+                if !berga.lastReadFailed, let totals = berga.waiting.activity?.counts {
+                    BergaTotals(counts: totals)
+                }
+                if let work = berga.waiting.activity?.work, !work.isEmpty {
                     Section("Delegated requests") {
-                        ForEach(berga.waiting.requests) { request in
-                            BergaRequestCard(request: request, berga: berga)
+                        ForEach(work) { item in
+                            BergaWorkRow(work: item, berga: berga, openSession: openSession)
                         }
                     }
                 }
             }
+            .refreshable { await berga.refresh() }
             .navigationTitle(Text(verbatim: bergaName))
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }
+                }
+            }
             .safeAreaInset(edge: .top) {
                 if berga.waiting.count > 0 {
                     Text(waitingText(berga.waiting.count))
-                    .font(.footnote)
-                    .foregroundStyle(Theme.muted)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 4)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.muted)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 4)
                 }
             }
         }
@@ -171,6 +118,8 @@ struct MexericaBergaRequests: View {
 struct BergaRequestCard: View {
     let request: BergaRequest
     let berga: MexericaBergaStore
+    var work: BergaActivity.Work?
+    var openSession: ((String) -> Void)?
     @State private var confirming: BergaAction?
 
     private var title: String { request.title.isEmpty ? String(localized: "Untitled") : request.title }
@@ -184,13 +133,18 @@ struct BergaRequestCard: View {
     }
 
     var body: some View {
-        DisclosureGroup {
+        let summary = "\(status) · \(String(localized: "Steps")): \(request.done)/\(request.total)"
+        BergaRequestDisclosure(id: request.id, title: title, summary: summary) {
             VStack(alignment: .leading, spacing: 8) {
-                count("Pending", request.pending)
-                count("Starting", request.starting)
-                count("Running", request.running)
-                count("Waiting", request.waiting)
-                count("Status to confirm", request.uncertain)
+                if let work, let openSession {
+                    BergaSteps(work: work, openSession: openSession)
+                } else {
+                    count("Pending", request.pending)
+                    count("Starting", request.starting)
+                    count("Running", request.running)
+                    count("Waiting", request.waiting)
+                    count("Status to confirm", request.uncertain)
+                }
                 switch request.state {
                 case .pausing: Text("Next steps are on hold. Steps already dispatched may continue.")
                 case .paused:
@@ -209,15 +163,7 @@ struct BergaRequestCard: View {
             .font(.subheadline)
             .disabled(berga.changing)
             .padding(.vertical, 6)
-        } label: {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: title).font(.headline)
-                Text(verbatim: "\(status) · \(String(localized: "Steps")): \(request.done)/\(request.total)")
-                    .font(.footnote).foregroundStyle(Theme.muted)
-            }
-            .frame(minHeight: 44)
         }
-        .accessibilityIdentifier("berga.request.\(request.id)")
         .onChange(of: request) { _, _ in confirming = nil }
         .alert(title, isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }), presenting: confirming) { action in
             Button("Back", role: .cancel) { confirming = nil }
@@ -260,7 +206,6 @@ struct MexericaBergaOverlays: ViewModifier {
                     berga.requestsOpen = false
                     openSession(sessionId)
                 }
-                .presentationDetents([.medium, .large])
                 .modifier(failureAlert(inSheet: true))
                 .modifier(confirmAlert(inSheet: true))
             }

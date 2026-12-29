@@ -178,9 +178,9 @@ test('Undo opens the page in place of the conversation, then puts the picked fil
   assert.doesNotMatch(text, /transcript/)
   assert.match(text, /The conversation stays the same\./)
   assert.match(text, /even what you saved in that time\./)
-  assert.match(text, /Bots that run in the cloud are not included here\./)
+  assert.match(text, /Agents that run in the cloud are not included here\./)
   assert.match(text, /src\/app\.ts/)
-  assert.match(text, /before this Bot reply\./)
+  assert.match(text, /before this Agent reply\./)
   assert.match(text, /Stay as they are/)
   assert.match(text, /Changed later, outside this reply\./)
   assert.deepEqual(
@@ -328,7 +328,7 @@ test('Settings › Security erases kept versions only after the destructive dial
   const el = await render(<FileVersionsBlock />)
 
   assert.match(el.textContent ?? '', /2\.5 MB in use/)
-  assert.match(el.textContent ?? '', /Keep file versions with each Bot reply/)
+  assert.match(el.textContent ?? '', /Keep file versions with each Agent reply/)
   assert.ok(el.querySelector('[role="switch"][aria-checked="true"]'))
   await act(async () => button('Erase versions')?.click())
   await tick()

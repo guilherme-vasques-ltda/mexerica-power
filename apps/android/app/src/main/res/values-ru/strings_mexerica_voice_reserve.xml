@@ -14,7 +14,7 @@
     <string name="mexerica_voice_reserve_destination">Резервный провайдер</string>
     <string name="mexerica_voice_reserve_activate">Включить резерв</string>
     <string name="mexerica_voice_reserve_save_first">Сохраните основной голос перед настройкой резерва.</string>
-    <string name="mexerica_voice_reserve_all_help">Действует только для Bots, у которых сохранённый основной голос — %1$s; остальные завершатся ошибкой по отдельности и останутся без изменений.</string>
+    <string name="mexerica_voice_reserve_all_help">Действует только для Агентов, у которых сохранённый основной голос — %1$s; остальные завершатся ошибкой по отдельности и останутся без изменений.</string>
     <string name="mexerica_voice_reserve_undo_note">Прежний резерв не вернётся сам: настройте и разрешите его снова, если он нужен.</string>
     <string name="mexerica_voice_reserve_notice_title">Включить резерв?</string>
     <string name="mexerica_voice_reserve_notice_primary">Основной провайдер: %1$s</string>
@@ -23,7 +23,7 @@
     <string name="mexerica_voice_reserve_notice_dictation_data">Что отправляется: запись с микрофона и, если используются, подсказки терминов для диктовки.</string>
     <string name="mexerica_voice_reserve_notice_cost">Использование может оплачиваться с вашего ключа %1$s.</string>
     <string name="mexerica_voice_reserve_notice_when">Переключение происходит, только если можно подтвердить, что первая попытка не отправила данных. Каждый провайдер хранит данные по своим правилам.</string>
-    <string name="mexerica_voice_reserve_notice_bots">Bots: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_bots">Агенты: %1$s</string>
     <string name="mexerica_voice_reserve_accept">Разрешить и включить</string>
     <string name="mexerica_voice_reserve_problem_invalid">Этот резерв не подходит к основному голосу. Выберите снова.</string>
     <string name="mexerica_voice_reserve_problem_notice">Уведомление нужно разрешить снова.</string>

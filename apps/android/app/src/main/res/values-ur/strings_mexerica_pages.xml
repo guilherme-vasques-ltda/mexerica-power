@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_pages_title">میرے صفحات</string>
-    <string name="mexerica_pages_description">وہ صفحات جو آپ کے Bots نے بنائے اور آپ نے ویب پر شائع کیے۔</string>
+    <string name="mexerica_pages_description">وہ صفحات جو آپ کے ایجنٹ نے بنائے اور آپ نے ویب پر شائع کیے۔</string>
     <string name="mexerica_pages_load_failed">آپ کے صفحات لوڈ نہیں ہو سکے۔</string>
-    <string name="mexerica_pages_empty">ابھی کچھ شائع نہیں ہوا۔ اپنے کمپیوٹر پر Mexerica میں کسی Bot سے صفحہ بنوائیں اور اس کے کارڈ پر “شائع کریں” چنیں۔</string>
+    <string name="mexerica_pages_empty">ابھی کچھ شائع نہیں ہوا۔ اپنے کمپیوٹر پر Mexerica میں کسی ایجنٹ سے صفحہ بنوائیں اور اس کے کارڈ پر “شائع کریں” چنیں۔</string>
     <string name="mexerica_pages_search">صفحات تلاش کریں</string>
     <string name="mexerica_pages_no_match">کچھ بھی نہیں ملتا۔</string>
     <string name="mexerica_pages_usage">اس مہینے %2$s میں سے %1$s نئے صفحات</string>
@@ -22,7 +22,7 @@
     <string name="mexerica_pages_delete">صفحہ حذف کریں</string>
     <string name="mexerica_pages_delete_title">یہ صفحہ ویب سے حذف کریں؟</string>
     <string name="mexerica_pages_delete_body">یہ پتا سب کے لیے کام کرنا بند کر دے گا اور دوبارہ استعمال نہیں ہو سکے گا۔</string>
-    <string name="mexerica_pages_delete_keeps_file">فائل Bot کے Drive میں رہے گی۔</string>
+    <string name="mexerica_pages_delete_keeps_file">فائل ایجنٹ کے Drive میں رہے گی۔</string>
     <string name="mexerica_pages_changed">اس دوران یہ صفحہ بدل گیا۔ اسے دیکھیں اور دوبارہ کوشش کریں۔</string>
     <string name="mexerica_pages_monthly_limit">آپ اس مہینے کے تمام صفحات استعمال کر چکے ہیں۔</string>
     <string name="mexerica_pages_size">یہ صفحہ شائع کرنے کے لیے بہت بڑا ہے</string>
@@ -46,11 +46,11 @@
     <string name="mexerica_pages_missing_imports">%1$s (ویب سے مزید ماڈیولز درآمد کرتا ہے)</string>
     <string name="mexerica_pages_published">ویب پر شائع شدہ</string>
     <string name="mexerica_pages_publish_failed">صفحہ شائع نہیں ہو سکا</string>
-    <string name="mexerica_pages_empty_card">ابھی کچھ شائع نہیں ہوا۔ کسی Bot سے صفحہ بنوائیں اور اس کے کارڈ پر “شائع کریں” چنیں۔</string>
+    <string name="mexerica_pages_empty_card">ابھی کچھ شائع نہیں ہوا۔ کسی ایجنٹ سے صفحہ بنوائیں اور اس کے کارڈ پر “شائع کریں” چنیں۔</string>
     <string name="mexerica_pages_outdated_card">Drive میں نیا ورژن موجود ہے۔ اسے چیٹ کے کارڈ سے اپ ڈیٹ کریں۔</string>
     <string name="mexerica_pages_renew">صفحے کی تجدید کریں</string>
     <string name="mexerica_pages_deletion_incomplete">حذف مکمل نہیں ہوا</string>
-    <string name="mexerica_pages_delete_all">صفحہ اور Bot کے Drive میں اس کے تمام ورژن مستقل طور پر حذف ہو جائیں گے۔</string>
+    <string name="mexerica_pages_delete_all">صفحہ اور ایجنٹ کے Drive میں اس کے تمام ورژن مستقل طور پر حذف ہو جائیں گے۔</string>
     <string name="mexerica_pages_expires">میعاد ختم: %1$s</string>
     <string name="mexerica_pages_expired">میعاد ختم</string>
 </resources>

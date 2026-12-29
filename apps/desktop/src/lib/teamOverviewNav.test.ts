@@ -66,7 +66,7 @@ test('keys are unique', () => {
 
 test('resolves the nav item for each page key', () => {
   assert.equal(teamOverviewNavItemFor('team.monitoring')?.label, 'Monitoring')
-  assert.equal(teamOverviewNavItemFor('team.agent')?.label, 'New Bot')
+  assert.equal(teamOverviewNavItemFor('team.agent')?.label, 'New Agent')
   assert.equal(teamOverviewNavItemFor('team.agent-memories')?.label, 'Memories')
   assert.equal(teamOverviewNavItemFor('team.triggers')?.label, 'Inbox')
 })

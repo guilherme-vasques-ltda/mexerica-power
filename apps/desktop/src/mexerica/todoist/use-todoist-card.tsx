@@ -17,7 +17,8 @@ const CATEGORY = 'project-management'
 
 /** The Todoist card of the Connectors grid; hidden on a server that does not offer it. */
 export function useTodoistCard(teamId: string, matches: (words: string) => boolean) {
-  const state = useTodoist(teamId).data ?? null
+  const read = useTodoist(teamId)
+  const state = read.data ?? null
   const [open, setOpen] = useState(false)
   const offered = state?.available === true
   const shown = offered && matches(`Todoist ${todoistDescription()}`)
@@ -26,6 +27,7 @@ export function useTodoistCard(teamId: string, matches: (words: string) => boole
 
   return {
     teamId,
+    read,
     state,
     /** Whether this server offers Todoist natively, so Mexerica Plugins' card of it hides. */
     offered,

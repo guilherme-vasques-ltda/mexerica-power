@@ -41,7 +41,7 @@ export const channelAwayScenarios: Scenario[] = [
       const post = poster(stack)
       const channelId = agentLog(stack).find((entry) => entry.event === 'channel')?.detail ?? ''
 
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
       await page.locator('[data-post-id]:visible').first().waitFor()
       await page.evaluate(() => {

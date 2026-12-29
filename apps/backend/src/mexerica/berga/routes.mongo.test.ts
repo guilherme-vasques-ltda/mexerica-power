@@ -225,6 +225,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
         const page = await (await enabled.request('/berga/tower')).json()
 
         expect(page).toMatchObject({
+          chat: { sessionId: origin.sessionId, responding: false },
           requestPause: 1,
           requests: expect.arrayContaining([
             expect.objectContaining({
@@ -508,6 +509,31 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
     const result = await app.request('/berga/tower')
 
     expect(await result.json()).toMatchObject({ items: [], requests: [], bots: [], proposals: [] })
+    const runs = spyOn(runStore, 'getActiveAgentRunsForSessions').mockImplementation(
+      async (sessions) =>
+        sessions.map(({ sessionId }) =>
+          sessionId === one.sessionId
+            ? {
+                streamId: 'reply',
+                actorUserId: owner.toHexString(),
+                startedAt: null,
+                channelIds: [],
+                runtimeOwned: true,
+              }
+            : null,
+        ),
+    )
+
+    try {
+      const read = async (client = app) => (await client.request('/berga/tower')).json()
+      const member = appFor({ userId: teammate.toHexString() })
+
+      expect(await read()).toMatchObject({ chat: { sessionId: one.sessionId, responding: true } })
+      expect(await read(member)).toMatchObject({ chat: null })
+      expect(await towerPage(scope)).not.toHaveProperty('chat')
+    } finally {
+      runs.mockRestore()
+    }
   })
 
   test('the native tool context allows a private owner request but rejects resumed mutations and shared turns', async () => {
@@ -572,6 +598,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
       'berga_delegate',
       'berga_director_lessons',
       'berga_director_settings',
+      'berga_disk_space',
       'berga_overview',
       'berga_propose_bot',
       'berga_propose_loop_action',

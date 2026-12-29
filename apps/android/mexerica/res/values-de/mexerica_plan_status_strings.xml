@@ -13,5 +13,5 @@
     <string name="mexerica_plan_status_revoke">Widerrufen</string>
     <string name="mexerica_plan_status_revoke_failed">Die Autorisierung konnte nicht widerrufen werden</string>
     <string name="mexerica_plan_status_revoke_title">Berechtigung widerrufen?</string>
-    <string name="mexerica_plan_status_revoke_body">Der Bot benötigt deine Genehmigung, um diesen Plan erneut lesen zu können.</string>
+    <string name="mexerica_plan_status_revoke_body">Der Agent benötigt deine Genehmigung, um diesen Plan erneut lesen zu können.</string>
 </resources>

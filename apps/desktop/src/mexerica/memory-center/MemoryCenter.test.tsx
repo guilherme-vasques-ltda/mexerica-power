@@ -386,9 +386,9 @@ test('disabled provider leaves every tab accessible, with revisioned private tas
 test('memory health names each search state and stays hidden on servers without it', async () => {
   const states = [
     ['ready', /Search by meaning.*even when you use different words.*Working normally/],
-    ['loading', /Until it is ready, Bots only find.*Getting ready/],
-    ['off', /Bots only find memories with matching words\..*Off on this server/],
-    ['failed', /Until it is back, Bots only find.*Unavailable right now/],
+    ['loading', /Until it is ready, Agents only find.*Getting ready/],
+    ['off', /Agents only find memories with matching words\..*Off on this server/],
+    ['failed', /Until it is back, Agents only find.*Unavailable right now/],
   ] as const
 
   await render()
@@ -808,7 +808,7 @@ test('sharing a channel entry requires consent to the displayed audience and ent
 
   assert.ok(dialog)
   assert.match(dialog.textContent, /Team channel/)
-  assert.match(dialog.textContent, /including bots/)
+  assert.match(dialog.textContent, /including Agents/)
   assert.match(dialog.textContent, /4 in total/)
   await click('Cancel')
   assert.ok(!commands.some((cmd) => cmd.op === 'share'))

@@ -3,6 +3,9 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useState } from 'r
 
 import { api } from '../../../api'
 import { locale } from '../../../i18n'
+import { isNameless, whatItAsks } from '../../../mexerica/approvals/what-it-asks'
+import { UnknownApproval } from '../../../mexerica/approvals/UnknownApproval'
+import { approvalSentence } from '../../../mexerica/chat/approval-copy'
 import { approvalMarks } from '../../../mexerica/outside-signals/approval-marks'
 import { ApprovalReplyStatus } from '../../channels/ApprovalReplyStatus'
 import { useToolApproval } from '../../channels/useToolApproval'
@@ -40,14 +43,16 @@ export function WaitingApproval({
   others: number
   onDrawn: WaitingCardDrawn
 }) {
-  const { sessionId = '', teamId = '' } = useContext(CardConversationContext) ?? {}
+  const { sessionId = '', teamId = '', name } = useContext(CardConversationContext) ?? {}
   const { waitId, toolCallId, toolName, explainable } = card
   const reply = useToolApproval(sessionId, toolCallId, teamId, waitId)
   const answered = reply.sending || Boolean(reply.result?.ok)
   const [details, setDetails] = useState<ToolApprovalDetails>()
   const call = details?.call
   // A long input arrives cut, as text: nobody approves what they cannot see whole.
-  const drawn = call && typeof call.input !== 'string' && (!reply.result?.ok || reply.result.late)
+  const open = !reply.result?.ok || reply.result.late
+  const whole = call && typeof call.input !== 'string'
+  const drawn = details && open
 
   // Each read of the conversation brings a new `card`, so details that did not come are asked again.
   useEffect(() => {
@@ -78,6 +83,31 @@ export function WaitingApproval({
   const loadNativeCuaSummary = useCallback(() => Promise.resolve(details?.summary), [details])
 
   if (!drawn) return null
+  if (!whole)
+    return (
+      <div
+        data-decision-card=""
+        data-tool-call-id={toolCallId}
+        className="rounded-lg border border-warning/40 bg-warning/5 px-3 py-2.5 text-[12.5px] text-main"
+      >
+        {approvalSentence(
+          whatItAsks({
+            title: call?.title ?? card.action?.title,
+            description: card.action?.description,
+          }).action,
+          name,
+        )}
+        {!reply.result?.ok && (
+          <UnknownApproval
+            partial
+            disabled={reply.sending}
+            onAskAgain={card.askAgain ? () => void reply.decide('again') : undefined}
+            onDeny={() => void reply.decide('reject')}
+          />
+        )}
+        <ApprovalReplyStatus {...reply} />
+      </div>
+    )
 
   return (
     <AuthorizationActionContext.Provider
@@ -100,9 +130,10 @@ export function WaitingApproval({
             toolCallId,
             toolName,
             state: 'approval-requested',
-            input: call.input ?? { title: call.title },
+            input: call.input ?? (isNameless(call.title) ? undefined : { title: call.title }),
             approval: {
               id: waitId,
+              title: call.title,
               ...(details.summary && { hasNativeCuaSummary: true }),
               ...(explainable && { explainable: true }),
               ...approvalMarks(call),

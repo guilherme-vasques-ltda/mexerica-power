@@ -21,7 +21,7 @@
     <string name="convtext_stopped_by_user">Interrompido pelo usuário.</string>
     <string name="convtext_empty_reply">O agente devolveu uma resposta vazia.</string>
     <string name="convtext_steering_rejected">A mensagem não entrou na resposta em andamento. Tente de novo em instantes.</string>
-    <string name="convtext_stop_runtime_unreachable">A IA do Bot não respondeu e a resposta parou aqui. Tente de novo.</string>
+    <string name="convtext_stop_runtime_unreachable">A IA do Agente não respondeu e a resposta parou aqui. Tente de novo.</string>
     <string name="convtext_steering_unconfirmed">A entrega da orientação não foi confirmada. Confira o trabalho antes de tentar de novo.</string>
     <string name="convtext_delivery_unconfirmed">A entrega da mensagem não foi confirmada. Retome a conexão original.</string>
     <string name="convtext_task_reloaded">Este trabalho mudou em outro lugar e foi recarregado. Tente de novo para enviar sua mensagem.</string>

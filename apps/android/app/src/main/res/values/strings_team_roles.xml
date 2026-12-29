@@ -5,11 +5,11 @@
     <string name="team_role_viewer">Viewer</string>
     <string name="team_role_summary_administrator">Everything an Editor can do, plus members, integrations and team settings.</string>
     <string name="team_role_summary_editor">Edits the team’s shared work and uses its credentials, but can’t connect integrations or manage members.</string>
-    <string name="team_role_summary_viewer">Sees the team’s work, chats with Bots and runs read-only database queries, but can’t edit shared work or use cloud, Kubernetes or Git credentials.</string>
+    <string name="team_role_summary_viewer">Sees the team’s work, chats with Agents and runs read-only database queries, but can’t edit shared work or use cloud, Kubernetes or Git credentials.</string>
     <string name="team_role_can">Can</string>
     <string name="team_role_cannot">Can’t</string>
     <string name="team_capability_view_team">See the team’s members, Boards, dashboards and connected accounts</string>
-    <string name="team_capability_chat">Chat with Bots and work in jobs</string>
+    <string name="team_capability_chat">Chat with Agents and work in jobs</string>
     <string name="team_capability_query_databases">Run read-only queries on the team’s databases</string>
     <string name="team_capability_use_credentials">Use the team’s cloud, Kubernetes and Git credentials</string>
     <string name="team_capability_edit_shared_work">Create and edit Boards, designs, architecture diagrams and team dashboards</string>

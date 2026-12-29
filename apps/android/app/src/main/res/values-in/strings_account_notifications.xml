@@ -10,16 +10,16 @@
     <string name="account_notifications">Notifikasi</string>
     <string name="computer_notifications_load_failed">Tidak dapat memuat komputer.</string>
     <string name="computer_access_title">Akses komputer</string>
-    <string name="computer_access_intro_title">Apa yang bisa dilakukan bot tanpa bertanya</string>
-    <string name="computer_access_intro">Aktif secara default di komputer Anda sendiri, nonaktif di komputer tim. Apa yang Anda aktifkan di sini, bot lakukan sendiri saat Anda pergi; yang nonaktif akan bertanya dulu di chat, dan tidak ada yang berjalan tanpa jawaban Anda.</string>
+    <string name="computer_access_intro_title">Apa yang bisa dilakukan Agen tanpa bertanya</string>
+    <string name="computer_access_intro">Aktif secara default di komputer Anda sendiri, nonaktif di komputer tim. Apa yang Anda aktifkan di sini, Agen lakukan sendiri saat Anda pergi; yang nonaktif akan bertanya dulu di chat, dan tidak ada yang berjalan tanpa jawaban Anda.</string>
     <string name="computer_access_empty">Tidak ada komputer yang Anda kelola di tim ini.</string>
-    <string name="computer_access_help">Saat Anda memegang layar komputer dari ponsel, bot akan berhenti sejenak. Menghentikan giliran langsung memutus aksesnya ke komputer ini.</string>
+    <string name="computer_access_help">Saat Anda memegang layar komputer dari ponsel, Agen akan berhenti sejenak. Menghentikan giliran langsung memutus aksesnya ke komputer ini.</string>
     <string name="computer_access_screen">Lihat layar</string>
-    <string name="computer_access_screen_body">Bot bisa melihat isi layar ini dan membaca jendela. Tangkapan layar bisa membawa apa yang tampil di layar kembali ke chat.</string>
+    <string name="computer_access_screen_body">Agen bisa melihat isi layar ini dan membaca jendela. Tangkapan layar bisa membawa apa yang tampil di layar kembali ke chat.</string>
     <string name="computer_access_apps">Buka dan gunakan aplikasi</string>
-    <string name="computer_access_apps_body">Bot bisa mengklik dan mengetik di aplikasi pada komputer ini. Ia bisa bertindak atas nama Anda di apa pun yang sedang terbuka.</string>
+    <string name="computer_access_apps_body">Agen bisa mengklik dan mengetik di aplikasi pada komputer ini. Ia bisa bertindak atas nama Anda di apa pun yang sedang terbuka.</string>
     <string name="computer_access_terminal">Gunakan terminal</string>
-    <string name="computer_access_terminal_body">Bot bisa menjalankan perintah di terminal pada komputer ini. Sebuah perintah bisa membaca, mengubah, atau menghapus berkas.</string>
+    <string name="computer_access_terminal_body">Agen bisa menjalankan perintah di terminal pada komputer ini. Sebuah perintah bisa membaca, mengubah, atau menghapus berkas.</string>
     <string name="computer_access_load_failed">Tidak dapat memuat komputer.</string>
     <string name="account_computer_access">Akses komputer</string>
 </resources>

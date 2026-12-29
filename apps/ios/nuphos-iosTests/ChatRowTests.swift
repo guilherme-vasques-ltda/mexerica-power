@@ -537,9 +537,9 @@ enum ChatRowTests {
     /// A thread badge stays visible but no longer splits the turn into
     /// several folds that each repeat the whole turn's duration.
     private static func liftsThreadBadgesOutOfTheFold() {
-        func badge(_ id: String) -> ChatPart {
+        func badge(_ id: String, _ state: ChatPart.ToolPart.State = .outputAvailable) -> ChatPart {
             .tool(ChatPart.ToolPart(
-                toolCallId: id, toolName: "send_message_to_thread", isDynamic: false, state: .outputAvailable,
+                toolCallId: id, toolName: "send_message_to_thread", isDynamic: false, state: state,
                 input: .object(["threadId": .string("00000000-0000-4000-8000-000000000001")])
             ))
         }
@@ -553,6 +553,13 @@ enum ChatRowTests {
             "tool.msg1", "tool.msg2",
             "text:Done.",
         ], "\(shape(rows))")
+        for state in [ChatPart.ToolPart.State.inputAvailable, .outputDenied, .outputError] {
+            let partial = ChatMessage(id: "m", role: .assistant, parts: [
+                tool("a"), badge("sending", state), tool("b"), text("Done."),
+            ])
+            let visible = ChatRow.assistantRows(partial, live: state == .inputAvailable, lastApprovalCallId: nil)
+            #expect(shape(visible).contains("tool.sending"))
+        }
     }
 
     /// A block the Bot drew is its answer, as on Desktop: never a line in a run nor work inside

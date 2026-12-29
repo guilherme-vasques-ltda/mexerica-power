@@ -5,11 +5,11 @@
     <string name="team_role_viewer">檢視者</string>
     <string name="team_role_summary_administrator">可執行編輯者的所有操作，並管理成員、整合和團隊設定。</string>
     <string name="team_role_summary_editor">可編輯團隊共用的內容並使用團隊憑證，但不能連接整合或管理成員。</string>
-    <string name="team_role_summary_viewer">可以查看團隊的內容、與 Bot 對話，並對資料庫執行唯讀查詢，但不能編輯共用內容，也不能使用雲端、Kubernetes 或 Git 憑證。</string>
+    <string name="team_role_summary_viewer">可以查看團隊的內容、與智慧體對話，並對資料庫執行唯讀查詢，但不能編輯共用內容，也不能使用雲端、Kubernetes 或 Git 憑證。</string>
     <string name="team_role_can">可以</string>
     <string name="team_role_cannot">不可以</string>
     <string name="team_capability_view_team">查看團隊的成員、看板、儀表板和已連接的帳號</string>
-    <string name="team_capability_chat">與 Bot 對話，在工作中處理事務</string>
+    <string name="team_capability_chat">與智慧體對話，在工作中處理事務</string>
     <string name="team_capability_query_databases">對團隊的資料庫執行唯讀查詢</string>
     <string name="team_capability_use_credentials">使用團隊的雲端、Kubernetes 和 Git 憑證</string>
     <string name="team_capability_edit_shared_work">建立和編輯看板、設計、架構圖和團隊儀表板</string>

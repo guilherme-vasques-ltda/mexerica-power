@@ -107,7 +107,7 @@ test('the card has the three answers and says what happened in the app language'
   answers.length = 0
   const { host } = await render()
 
-  expect(host.textContent).toContain('O bot repetiu a mesma ação 12 vezes e parou.')
+  expect(host.textContent).toContain('O Agente repetiu a mesma ação 12 vezes e parou.')
   expect(buttons(host).map((b) => b.textContent)).toEqual(['Continuar', 'Reatribuir', 'Cancelar'])
   expect(host.querySelector('[role="group"]')).not.toBeNull()
 })
@@ -244,7 +244,7 @@ test('a chat shows the card of its Bot, and the answer goes to the Bot’s own c
   const host = await renderChat(open, false)
 
   expect(reads[0]).toEqual(['chat1', 'team1'])
-  expect(host.textContent).toContain('O bot repetiu a mesma ação 12 vezes e parou.')
+  expect(host.textContent).toContain('O Agente repetiu a mesma ação 12 vezes e parou.')
   expect(host.textContent).not.toContain('Nina')
   await click(named(host, 'Continuar'))
   open.length = 0
@@ -265,7 +265,7 @@ test('a group names each Bot, and who does not take care of one gets no buttons'
   expect(mine?.querySelectorAll('button')).toHaveLength(3)
   expect(theirs?.textContent).toContain('Ada')
   expect(theirs?.textContent).toContain(
-    'Quem cuida deste Bot decide. Uma nova mensagem sua também faz ele continuar.',
+    'Quem cuida deste Agente decide. Uma nova mensagem sua também faz ele continuar.',
   )
   expect(theirs?.querySelectorAll('button')).toHaveLength(0)
 })
@@ -276,7 +276,7 @@ test('a Bot paused elsewhere is one quiet line, without a reason or buttons', as
   ])
 
   expect(host.querySelector('[role="status"]')?.textContent).toBe(
-    'Nina · Este Bot está em pausa. Ele responde quando voltar.',
+    'Nina · Este Agente está em pausa. Ele responde quando voltar.',
   )
   expect(host.querySelector('[role="group"]')).toBeNull()
   expect(host.querySelectorAll('button')).toHaveLength(0)

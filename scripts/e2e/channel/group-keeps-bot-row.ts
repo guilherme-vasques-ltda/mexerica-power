@@ -31,7 +31,7 @@ export default {
     let groupId: string | undefined
 
     try {
-      await page.getByRole('tab', { name: /^Bots/ }).click()
+      await page.getByRole('tab', { name: /^Conversations/ }).click()
       const botRow = page
         .locator('[data-sidebar-row]')
         .filter({ hasText: 'E2E Group Helper' })

@@ -52,7 +52,7 @@ test('shows the repeat count in the app language and updates it live', () => {
       count: 3,
     })
   })
-  assert.equal(view.host.textContent, 'O bot repetiu esta ação 3×')
+  assert.equal(view.host.textContent, 'O Agente repetiu esta ação 3×')
   act(() => {
     handleTurnGuardFrame('stream-1', {
       type: 'atlas-turn-guard',
@@ -61,7 +61,7 @@ test('shows the repeat count in the app language and updates it live', () => {
       count: 6,
     })
   })
-  assert.equal(view.host.textContent, 'O bot repetiu esta ação 6×')
+  assert.equal(view.host.textContent, 'O Agente repetiu esta ação 6×')
   view.unmount()
 })
 

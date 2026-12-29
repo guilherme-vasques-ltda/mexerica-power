@@ -26,14 +26,6 @@ export const teamApi = {
 
     return () => ipcRenderer.off('updater:status', handler)
   },
-  changelogGetState: () => ipcRenderer.invoke('changelog:getState'),
-  onChangelogStatus: (cb: (state: unknown) => void) => {
-    const handler = (_e: unknown, state: unknown) => cb(state)
-
-    ipcRenderer.on('changelog:status', handler)
-
-    return () => ipcRenderer.off('changelog:status', handler)
-  },
   atlasListTeams: () => ipcRenderer.invoke('atlas:listTeams'),
   atlasGetSidebarFavorites: (teamId: string) =>
     ipcRenderer.invoke('atlas:getSidebarFavorites', teamId),

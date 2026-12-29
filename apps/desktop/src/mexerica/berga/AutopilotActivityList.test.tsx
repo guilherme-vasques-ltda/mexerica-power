@@ -63,7 +63,7 @@ test('explains only the repeated automatic refusal and opens the right task once
     const rows = host.querySelectorAll('li')
 
     assert.equal(rows.length, 5)
-    assert.match(rows[0]!.textContent!, /three attempts.*Open the job to guide the Bot/)
+    assert.match(rows[0]!.textContent!, /three attempts.*Open the job to guide the Agent/)
     for (const row of Array.from(rows).slice(1, 4)) {
       assert.match(row.textContent!, /Held for review/)
       assert.doesNotMatch(row.textContent!, /three attempts|unknown|repeated_block_threshold/)

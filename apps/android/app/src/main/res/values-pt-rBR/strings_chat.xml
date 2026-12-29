@@ -40,7 +40,7 @@
     <string name="chat_trigger_edit">Editar</string>
     <string name="chat_trigger_edit_draft">"Mude quando “%1$s” começa: "</string>
     <string name="chat_trigger_ask_to_change">Peça aqui para mudar quando isto começa.</string>
-    <string name="chat_trigger_event_only_hint">Esta automação usa só o texto que chega. Para o Bot agir, escreva o que ele deve fazer, por exemplo: Faça o que o texto abaixo pede.</string>
+    <string name="chat_trigger_event_only_hint">Esta automação usa só o texto que chega. Para o Agente agir, escreva o que ele deve fazer, por exemplo: Faça o que o texto abaixo pede.</string>
     <string name="chat_trigger_event_only_short">Só o texto que chega</string>
     <string name="chat_image_preparing">Preparando imagem…</string>
     <string name="chat_image_share">Compartilhar imagem</string>
@@ -85,7 +85,7 @@
     <string name="chat_share_copied">Copiado</string>
     <string name="chat_share_copy_link">Copiar link</string>
     <string name="chat_menu_copy_task_id">Copiar código do trabalho</string>
-    <string name="chat_menu_copy_bot_id">Copiar código do Bot</string>
+    <string name="chat_menu_copy_bot_id">Copiar código do Agente</string>
     <string name="chat_share_link">Compartilhar link</string>
     <string name="chat_share_retry">Tentar compartilhar de novo</string>
     <string name="chat_share_general_access">Acesso geral</string>
@@ -191,7 +191,7 @@
     <string name="chat_summary_triggers">Inícios automáticos</string>
     <string name="chat_summary_no_triggers">Peça aqui para agendar um trabalho recorrente.</string>
     <string name="chat_summary_idle">Ocioso</string>
-    <string name="chat_bot_details_title">Detalhes do Bot</string>
+    <string name="chat_bot_details_title">Detalhes do Agente</string>
     <string name="chat_summary_idle_since">Ocioso · %1$s</string>
     <string name="chat_bot_details_no_triggers">Peça aqui para agendar um trabalho recorrente.</string>
     <string name="chat_summary_paused">Pausado</string>
@@ -213,7 +213,7 @@
     <string name="chat_load_failed_title">Não foi possível carregar este trabalho</string>
     <string name="chat_summary_empty_title">Nada aqui ainda</string>
     <string name="chat_summary_empty_body">Perguntas, mudanças, trabalhos auxiliares e arquivos deste trabalho aparecem aqui conforme o trabalho avança.</string>
-    <string name="chat_bot_edit">Editar Bot</string>
+    <string name="chat_bot_edit">Editar Agente</string>
     <string name="chat_bot_access">Acesso</string>
     <string name="chat_bot_access_all">Tudo</string>
     <string name="chat_bot_read_only">Somente leitura</string>
@@ -221,8 +221,8 @@
     <string name="chat_bot_edit_character">Personagem</string>
     <string name="chat_bot_edit_background">Fundo</string>
     <string name="chat_bot_edit_instructions">Instruções</string>
-    <string name="chat_bot_edit_instructions_placeholder">Diga a este Bot como trabalhar…</string>
-    <string name="chat_bot_edit_save_failed">Não foi possível salvar o Bot</string>
+    <string name="chat_bot_edit_instructions_placeholder">Diga a este Agente como trabalhar…</string>
+    <string name="chat_bot_edit_save_failed">Não foi possível salvar o Agente</string>
     <string name="chat_image_zoom_out">Diminuir zoom</string>
     <string name="chat_image_zoom_level">Nível de zoom</string>
     <string name="chat_image_zoom_fit">Ajustar à tela</string>
@@ -234,6 +234,6 @@
     <string name="chat_trigger_run_body">Roda de verdade, com as permissões desta automação. O próximo horário não muda.</string>
     <string name="chat_trigger_run_body_event">Roda de verdade, com as permissões desta automação, usando um evento de teste no lugar de um real.</string>
     <string name="chat_trigger_run_paused">Ela está pausada e continua pausada depois desta execução.</string>
-    <string name="chat_trigger_run_started">A automação começou. Se o Bot estiver ocupado, ela roda assim que ele ficar livre.</string>
+    <string name="chat_trigger_run_started">A automação começou. Se o Agente estiver ocupado, ela roda assim que ele ficar livre.</string>
     <string name="chat_trigger_run_failed">Não foi possível rodar a automação</string>
 </resources>

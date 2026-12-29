@@ -165,6 +165,8 @@ export type ToolPart = {
     signature?: string
     approved?: boolean
     hasNativeCuaSummary?: boolean
+    /** The call as the server titles it: `toolName` may be the Bot's own words. */
+    title?: string
     /** Mexerica (MEP-1830): the server can say the action in plain words. */
     explainable?: boolean
     /** Mexerica: why the external tool deserves attention. */

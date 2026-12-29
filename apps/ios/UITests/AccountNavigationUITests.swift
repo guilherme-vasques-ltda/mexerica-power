@@ -44,6 +44,7 @@ final class AccountNavigationUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-preview-home", "-preview-no-push"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
+        app.launchArguments += ["-mexerica.home.bar.order", "berga,bots,tasks,inbox,areas"]
         app.launch()
         return app
     }
@@ -58,7 +59,8 @@ final class AccountNavigationUITests: XCTestCase {
         let app = launchPreview()
         XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 15))
         let areas = app.buttons["home.dock.areas"]
-        (areas.exists ? areas : app.buttons["home.shortcuts.button"]).tap()
+        if areas.exists { areas.tap(); app.buttons["home.settings"].tap() }
+        else { app.buttons["home.shortcuts.button"].tap() }
         let teams = app.buttons["Switch workspace"].firstMatch
         XCTAssertTrue(teams.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Computers & AI"].exists)
@@ -140,6 +142,7 @@ final class AccountNavigationUITests: XCTestCase {
         let responseFile = FileManager.default.temporaryDirectory.appending(path: "account-\(UUID().uuidString).json")
         try! JSONSerialization.data(withJSONObject: responses).write(to: responseFile)
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": responseFile.path]
+        app.launchArguments += ["-mexerica.home.bar.order", "berga,bots,tasks,inbox,areas"]
         app.launch()
         return app
     }
