@@ -42,6 +42,8 @@ let membership = true
 let connected = true
 let updates: unknown[] = []
 let lookupCount = 0
+let pullReads = 0
+let moveHead = false
 let merged = false
 let draft = false
 /** What GitHub answers for the pull request itself, when a test overrides it. */
@@ -110,6 +112,7 @@ useGithubHttp({
       return Response.json({ number: 78, title: 'Verified issue', state: 'open' })
     if (url.endsWith('/repos/org/repo')) return Response.json({ id: 34, full_name: 'org/repo' })
     if (pullFailure) return pullFailure
+    pullReads++
 
     return Response.json({
       number: 56,
@@ -119,7 +122,7 @@ useGithubHttp({
       draft,
       merged_at: merged ? '2026-10-29T03:12:00Z' : null,
       mergeable_state: 'clean',
-      head: { sha: 'a'.repeat(40) },
+      head: { sha: (moveHead && pullReads > 1 ? 'b' : 'a').repeat(40) },
       base: { repo: { id: 34, full_name: 'org/repo' } },
     })
   },
@@ -127,6 +130,8 @@ useGithubHttp({
 beforeEach(() => {
   invalidateInstallationToken(12)
   lookupCount = 0
+  pullReads = 0
+  moveHead = false
   merged = false
   draft = false
   pullFailure = undefined
@@ -255,9 +260,22 @@ test('binding resolves provider-owned identity instead of trusting a caller titl
     health: 'checks_failed',
   })
   expect(updates).toHaveLength(1)
-  // The token and the PR, then its check runs, status and reviews (the PR is not fetched twice).
-  expect(lookupCount).toBe(5)
+  // The token and PR, then its checks, status, reviews and a final revision check.
+  expect(lookupCount).toBe(6)
 })
+test('a pull request that moves during linking does not store a previous head', async () => {
+  moveHead = true
+  await expect(
+    bindSessionResource(actor, {
+      provider: 'github',
+      installationId: 12,
+      repository: 'org/repo',
+      number: 56,
+    }),
+  ).rejects.toMatchObject({ code: 'pull_revision_unconfirmed' })
+  expect(updates).toHaveLength(0)
+})
+
 test('a GitHub issue links as an issue, with no pull request health', async () => {
   conversation.linkedResources = []
   const linked = await bindSessionResource(actor, {

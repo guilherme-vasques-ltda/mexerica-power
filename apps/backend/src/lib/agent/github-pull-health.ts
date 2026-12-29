@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getInstallationToken } from '@/lib/byos/github'
 import { readCommitChecks } from '@/mexerica/github/commit-checks'
-import { getJson, readPullReviews } from '@/mexerica/github/pull-api'
+import { getJson, readPullReviews, samePullVersion } from '@/mexerica/github/pull-api'
 
 import type { CheckRun, CommitStatus } from '@/mexerica/github/commit-checks'
 import type { PullHealth, ReviewObservation } from '@/mexerica/github/review-blockers'
@@ -60,8 +60,8 @@ type PullSummary = {
   mergeable_state?: string | null
   mergeable?: boolean | null
   head: { sha: string }
+  base?: { sha?: string }
   user?: { login: string } | null
-  requested_reviewers?: { login: string }[]
 }
 
 export async function verifiedMergedPull(
@@ -191,14 +191,10 @@ export function settledCi(
 export type PullReviewDecision = { user: { login: string } | null; state: string }
 
 export function reviewDecisions(reviews: PullReviewDecision[], pull: PullSummary) {
-  const pending = new Set(pull.requested_reviewers?.map((user) => user.login))
-
   return reviews.flatMap((review) => {
     const user = review.user?.login
 
-    return user && user !== pull.user?.login && !pending.has(user)
-      ? [{ user, state: review.state }]
-      : []
+    return user && user !== pull.user?.login ? [{ user, state: review.state }] : []
   })
 }
 
@@ -228,9 +224,9 @@ export async function readPull(
     // Oldest first, so a reviewer's later approval can sit past the first page.
     readPullReviews<PullReviewDecision>(token, `${path}/reviews`),
   ])
-  const current = known ?? (await getJson<PullSummary>(token, path))
+  const current = await getJson<PullSummary>(token, path)
 
-  if (current?.state !== 'open' || current.head?.sha !== sha) return null
+  if (!current || !samePullVersion(pull, current)) return null
 
   const blockers = pullBlockers({
     checkConclusions: latestRuns(ci.checks).map((run) => run.conclusion),

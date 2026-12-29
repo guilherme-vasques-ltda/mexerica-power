@@ -44,3 +44,20 @@ export async function readPullReviews<T>(token: string, path: string, ask: Ask =
 
   return { items, complete: false }
 }
+
+type PullVersion = {
+  state: string
+  head?: { sha: string }
+  base?: { sha?: string }
+}
+
+/** Check that a pull's commit pair and state stayed the same during the read. */
+export function samePullVersion(before: PullVersion, after: PullVersion | null) {
+  return Boolean(
+    after &&
+    before.head?.sha &&
+    after.head?.sha === before.head.sha &&
+    before.base?.sha === after.base?.sha &&
+    before.state === after.state,
+  )
+}

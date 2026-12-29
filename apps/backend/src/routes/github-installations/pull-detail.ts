@@ -5,7 +5,7 @@ import { GithubApiError, getInstallationToken } from '@/lib/byos/github'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 import { prefetchedCheckRuns, readCommitChecks } from '@/mexerica/github/commit-checks'
-import { readPullReviews } from '@/mexerica/github/pull-api'
+import { readPullReviews, samePullVersion } from '@/mexerica/github/pull-api'
 import { githubJsonFor, handleGithubError } from '@/routes/github-installations/shared'
 
 import type { GithubInstallationVariables } from '@/middleware/auth'
@@ -113,7 +113,8 @@ export function registerGithubPullDetailRoute(
         const githubJson = githubJsonFor(token, base)
         const repository = `${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`
         const key = `${String(installationId)}:${owner}/${repo}#${String(pullNumber)}`
-        const pull = githubJson<RawPull>(`/pulls/${String(pullNumber)}`).catch((error: unknown) => {
+        const pullPath = `/pulls/${String(pullNumber)}`
+        const pull = githubJson<RawPull>(pullPath).catch((error: unknown) => {
           if (unreadableUntil.size >= 1000) unreadableUntil.clear()
           unreadableUntil.set(key, Date.now() + 10 * 60_000)
           throw error
@@ -144,6 +145,14 @@ export function registerGithubPullDetailRoute(
         unreadableUntil.delete(key)
         const [rawReviews, rawComments, rawReviewComments, rawCommits, rawFiles, rawChecks] =
           await details
+        const current = await githubJson<RawPull>(pullPath)
+
+        if (!samePullVersion(pr, current))
+          throw new AppError(
+            409,
+            'pull_revision_unconfirmed',
+            'The pull request changed while loading. Try again.',
+          )
         const conversation = [...rawComments, ...rawReviewComments].sort((a, b) =>
           a.created_at.localeCompare(b.created_at),
         )
@@ -157,9 +166,9 @@ export function registerGithubPullDetailRoute(
             ? pullBlockers({
                 checkConclusions: checks.map((run) => run.conclusion),
                 statusState: statusFailed ? 'failure' : rawChecks.statusState,
-                mergeable: pr.mergeable,
-                mergeableState: pr.mergeable_state,
-                reviews: reviewDecisions(rawReviews.items, pr),
+                mergeable: current.mergeable,
+                mergeableState: current.mergeable_state,
+                reviews: reviewDecisions(rawReviews.items, current),
               })
             : []
 
@@ -170,8 +179,8 @@ export function registerGithubPullDetailRoute(
           draft: pr.draft,
           body: pr.body,
           merged: pr.merged,
-          mergeable: pr.mergeable,
-          mergeableState: pr.mergeable_state,
+          mergeable: current.mergeable,
+          mergeableState: current.mergeable_state,
           author: pr.user?.login ?? 'ghost',
           authorAvatarUrl: pr.user?.avatar_url ?? '',
           labels: pr.labels.map((label) => ({ name: label.name, color: label.color })),
@@ -188,7 +197,7 @@ export function registerGithubPullDetailRoute(
           commits: pr.commits,
           comments: pr.comments,
           reviewComments: pr.review_comments,
-          requestedReviewers: pr.requested_reviewers.map((user) => ({
+          requestedReviewers: current.requested_reviewers.map((user) => ({
             login: user.login,
             avatarUrl: user.avatar_url,
           })),
@@ -271,6 +280,7 @@ export function registerGithubPullDetailRoute(
             'pull_forbidden',
             'Installation does not have pull request access to this repository',
           )
+        if (error instanceof AppError) throw error
         handleGithubError(error, 'Failed to load pull request')
       }
     },

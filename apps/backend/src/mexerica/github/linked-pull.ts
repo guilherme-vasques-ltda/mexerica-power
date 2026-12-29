@@ -44,20 +44,22 @@ export async function resolveLinkedGitHubPull(
     mergeable_state?: string | null
     mergeable?: boolean | null
     user?: { login: string } | null
-    requested_reviewers?: { login: string }[]
     head: { sha: string }
-    base: { repo: { id: number; full_name: string } }
+    base: { sha?: string; repo: { id: number; full_name: string } }
   }
 
   const mergedAt = mergedAtOf(pr.merged_at)
 
   const repository = pr.base.repo.full_name
-  const read = await readPull(input.installationId, repository, pr.number, pr).catch(() => null)
-  const pullReview = read
-    ? resolveReview(read.review, known.pullReview)
-    : pr.state === 'open' && known.pullReview?.sha === pr.head.sha
-      ? known.pullReview
-      : null
+  const read = await readPull(input.installationId, repository, pr.number, pr)
+
+  if (pr.state === 'open' && !read)
+    throw new AppError(
+      409,
+      'pull_revision_unconfirmed',
+      'Could not verify the pull request revision. Try again.',
+    )
+  const pullReview = read ? resolveReview(read.review, known.pullReview) : null
 
   return {
     provider: 'github',

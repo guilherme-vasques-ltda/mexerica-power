@@ -158,7 +158,7 @@ describe('GET /repositories/:owner/:repo/pulls/:pullNumber', () => {
   test('starts every read before the pull request answers', async () => {
     const answer = Promise.withResolvers<Response>()
     const paths = recordGithub({
-      '/pulls/7': () => answer.promise,
+      '/pulls/7': async () => (await answer.promise).clone(),
       [CHECKS_BY_REF]: () =>
         Promise.resolve(Response.json({ total_count: 1, check_runs: [checkRun(1, 'success')] })),
       [CHECKS_BY_SHA]: () =>
@@ -183,7 +183,7 @@ describe('GET /repositories/:owner/:repo/pulls/:pullNumber', () => {
         '/pulls/7/reviews',
       ]),
     )
-    expect(paths).toHaveLength(8)
+    expect(paths).toHaveLength(9)
   })
 
   test('a missing pull request is not found, whatever the other reads answer first', async () => {
@@ -279,7 +279,7 @@ describe('GET /repositories/:owner/:repo/pulls/:pullNumber', () => {
     })
 
     expect(await shownChecks()).toEqual([])
-    expect(paths).toHaveLength(9)
+    expect(paths).toHaveLength(10)
   })
 
   test('keeps the PR and marks the checks unavailable when CI fails to load', async () => {
@@ -328,4 +328,25 @@ test('returns simultaneous blockers and marks an unread later check page', async
     checkCoverage: { state: 'partial', loaded: 100, total: 101 },
     reviewsComplete: true,
   })
+})
+
+test('discards the detail when the head changes before its last read', async () => {
+  let reads = 0
+
+  recordGithub({
+    '/pulls/9': async () => {
+      reads++
+
+      return Response.json(
+        reads === 1 ? pull : { ...pull, head: { ...pull.head, sha: 'new-head' } },
+      )
+    },
+    [CHECKS_BY_SHA]: async () =>
+      Response.json({ total_count: 1, check_runs: [checkRun(1, 'success')] }),
+  })
+  const res = await app.request('/repositories/acme/app/pulls/9')
+
+  expect(res.status).toBe(409)
+  expect(await res.json()).toEqual({ code: 'pull_revision_unconfirmed' })
+  expect(reads).toBe(2)
 })

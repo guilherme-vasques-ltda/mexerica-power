@@ -17,6 +17,7 @@ let requested: string[] = []
 let checkConclusion = 'failure'
 let mergeableState = 'clean'
 let currentHead = 'a'.repeat(40)
+let requestedReviewers: { login: string }[] = []
 let reviewPages: { user: { login: string }; state: string }[][] = []
 const head = 'a'.repeat(40)
 const key = 'github/12/34/56'
@@ -94,6 +95,7 @@ useGithubHttp({
       state: 'open',
       mergeable_state: mergeableState,
       head: { sha: currentHead },
+      requested_reviewers: requestedReviewers,
     })
   },
 })
@@ -106,6 +108,7 @@ beforeEach(() => {
   mergeableState = 'clean'
   currentHead = head
   reviewPages = []
+  requestedReviewers = []
 })
 
 const suite = (conclusion: string) => ({
@@ -231,5 +234,17 @@ test('stores all blockers together and removes each one as it resolves', async (
 
   mergeableState = 'clean'
   await routeResourceWebhook('check_suite', suite('success'), 'delivery-11')
+  expect(updates.pop()).toEqual(healthUpdate(null))
+})
+
+test('asking the same reviewer again does not clear that reviewer’s change request', async () => {
+  checkConclusion = 'success'
+  requestedReviewers = [{ login: 'reviewer' }]
+  reviewPages = [[review('CHANGES_REQUESTED')]]
+  await routeResourceWebhook('check_suite', suite('success'), 'repeat-review')
+  expect(updates.pop()).toEqual(healthUpdate('changes_requested'))
+
+  reviewPages[0]!.push(review('APPROVED'))
+  await routeResourceWebhook('check_suite', suite('success'), 'review-approved')
   expect(updates.pop()).toEqual(healthUpdate(null))
 })
