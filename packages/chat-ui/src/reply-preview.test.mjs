@@ -9,3 +9,9 @@ test('automatic quotes skip quoted blocks before applying the character limit', 
   assert.equal(replyPreview('~~~\n> example\n~~~'), '~~~\n> example\n~~~')
   assert.equal(replyPreview('> 5\n\n' + '🍊'.repeat(202)), '🍊'.repeat(200))
 })
+
+test('a paragraph can continue inside a quote without another marker', () => {
+  assert.equal(replyPreview('> João disse\nPreço aprovado.\n\nEu discordo.'), 'Eu discordo.')
+  assert.equal(replyPreview('> first\nsecond\n# Answer'), '# Answer')
+  assert.equal(replyPreview('> first\nsecond\n- Answer'), '- Answer')
+})
