@@ -3,11 +3,11 @@ import { logError } from '@/lib/observability'
 import { liveSource } from '../bot-packs/call-guard'
 import { livePackItems } from '../bot-packs/items'
 
-import { methodAccounts } from './method-accounts'
 import { commandIn, commandPrompt, renderPackage } from './model'
 import { mongoPackageStore } from './store'
 
 import type { PackSource } from '../bot-packs/context'
+import type { methodAccounts } from './method-accounts'
 import type { InstalledPackage } from './model'
 import type { PackageOwner, PackageStore } from './store'
 
@@ -55,7 +55,11 @@ export const livePackageDeps: PackageDeps = {
   source: liveSource,
   store: mongoPackageStore,
   ready: readyProviders,
-  methodAccounts,
+  async methodAccounts(source) {
+    const { methodAccounts } = await import('./method-accounts')
+
+    return methodAccounts(source)
+  },
   now: () => new Date(),
 }
 

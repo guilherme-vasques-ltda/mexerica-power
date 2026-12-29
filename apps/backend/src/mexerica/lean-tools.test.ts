@@ -118,6 +118,7 @@ const leader = [
   'berga_bots',
   'berga_overview',
   'berga_delegate',
+  'berga_method',
   'berga_director_lessons',
   'berga_director_settings',
   'berga_disk_space',

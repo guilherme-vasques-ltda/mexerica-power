@@ -2,7 +2,6 @@ import { z } from 'zod'
 
 import { logError } from '@/lib/observability'
 
-import { livePackageDeps, readPackage } from './context'
 import { missingProviders } from './model'
 
 import type { PackageContext, PackageDeps } from './context'
@@ -69,11 +68,8 @@ function readPin(context: PackageContext, key: string) {
   }
 }
 
-export async function inspectMethod(
-  target: MethodTarget,
-  skill: string,
-  deps: PackageDeps = livePackageDeps,
-) {
+export async function inspectMethod(target: MethodTarget, skill: string, deps?: PackageDeps) {
+  const { readPackage } = await import('./context')
   const context = await readPackage(target.botId, target.teamId, deps)
 
   if (context?.owner.ownerId !== target.userId || context.owner.botId !== target.botId) return null
@@ -86,10 +82,12 @@ export async function checkRequiredMethod(
   target: MethodTarget,
   method: RequiredMethod,
   expected?: MethodPin,
-  deps: PackageDeps = livePackageDeps,
+  deps?: PackageDeps,
 ): Promise<MethodCheck> {
   try {
-    const context = await readPackage(target.botId, target.teamId, deps)
+    const { livePackageDeps, readPackage } = await import('./context')
+    const services = deps ?? livePackageDeps
+    const context = await readPackage(target.botId, target.teamId, services)
 
     if (
       context?.owner.ownerId !== target.userId ||
@@ -110,7 +108,7 @@ export async function checkRequiredMethod(
       (expected && expected.packageVersion !== pin.packageVersion)
     )
       return { problem: { kind: 'method_changed', current: pin } }
-    const connections = await checkConnections(context, method, skill.needs, expected, deps)
+    const connections = await checkConnections(context, method, skill.needs, expected, services)
 
     return {
       ...(connections.problem ? { problem: connections.problem } : {}),
