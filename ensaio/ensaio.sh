@@ -28,7 +28,7 @@ set modo [lindex $argv 0]
 proc cofre {} { global env; exec sh -c {cp "$(find "$TMPDIR" -maxdepth 2 -name chave-antiga-desktop.age -path '*copia-da-chave-*' | head -1)" "$T/cofre/"} }
 spawn node $env(K)/copia-da-chave.mjs
 expect "para começar." { sleep 1; send "\r" } timeout { exit 9 }
-if {$modo eq "negado"} { expect "PAROU" ; expect eof; exit 0 }
+if {$modo eq "negado"} { expect "PAROU" ; catch {expect eof}; exit 0 }
 expect "volte aqui e aperte Enter." { cofre; send "\r" } timeout { exit 9 }
 if {$modo eq "certo"} { expect "aperte Enter." { send "\r" }; expect "Não achei" }
 expect "terminar de baixar, aperte Enter." { exec sh -c {cp "$T/cofre/chave-antiga-desktop.age" "$HOME/Downloads/"}
@@ -37,7 +37,7 @@ expect "terminar de baixar, aperte Enter." { exec sh -c {cp "$T/cofre/chave-anti
 if {$modo eq "certo"} { expect "Depois de copiar, aperte Enter." { exec sh -c {pbcopy < "$T/errada.txt"}; send "\r" }; expect "Não abriu" }
 expect "Depois de copiar, aperte Enter." { exec sh -c {(echo; cat "$T/certa.txt") | pbcopy}; send "\r" } timeout { exit 9 }
 expect { "TUDO CERTO" {} "PAROU" {} timeout { exit 9 } }
-expect eof
+catch {expect eof}
 catch wait r
 exit [lindex $r 3]
 X
