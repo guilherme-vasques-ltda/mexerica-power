@@ -62,3 +62,7 @@ Em Compartilhar, o link de revisão de um documento aparece separado do link pú
 A página do visitante mostra só título, versão, texto simples e um campo para pedir alterações. Editar o próximo rascunho preserva a versão do convite. Arquivar o documento, sair da equipe, revogar o convite ou responder encerra o acesso. No computador, a Caixa mostra o pedido externo, data, versão comentada e versão atual se houver diferença. Recusar encerra o pedido. Preparar ajuste pede a escolha de um Agente e verifica a conversa privada. A versão e o pedido são inseridos como citações no rascunho. A pessoa decide se envia e quando compartilha uma versão nova. Se a versão não estiver disponível, não se usa a mais recente em seu lugar.
 
 O convite de revisão distingue quando foi criado, o primeiro acesso pelo endereço e o recebimento do pedido. Um acesso pode ser automático e não identifica quem leu. Para uma cópia aprovada, a pessoa autorizada a ver o projeto encontra a versão de origem ao lado da versão do Drive. A página do visitante recebe somente o título e o texto da revisão do Drive, sem acesso ao vínculo interno.
+
+### Documento Markdown no painel da conversa
+
+Ao reabrir o painel no Desktop, a posição volta ao primeiro bloco que estava visível, mesmo com outra largura. A posição fica em memória durante o uso do aplicativo e vale para a mesma conta, equipe, conversa e versão do documento. Alterar o conteúdo de um anexo inicia a prévia no topo. Navegar pelo mapa continua levando ao trecho escolhido.
