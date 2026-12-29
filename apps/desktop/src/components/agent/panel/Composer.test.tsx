@@ -1189,3 +1189,43 @@ test('the suggestion request waits for an empty editor outside composition, incl
     clearComposerDrafts()
   }
 })
+
+test('the local draft command preserves mixed text and bypasses the ordinary chat send', async () => {
+  const onSend = mock(() => true)
+  const onLocalCommand = mock((text: string, files: number) =>
+    text.startsWith('/acompanhar') ? text === '/acompanhar' && files === 0 : null,
+  )
+  const { host, close } = await mount(
+    <Composer {...chat} onSend={onSend} onLocalCommand={onLocalCommand} />,
+  )
+
+  try {
+    const editor = host.querySelector<HTMLElement>('[aria-label="Message"]')
+
+    assert.ok(editor)
+    const submit = async (text: string) => {
+      await act(async () => {
+        editor.textContent = text
+        if (editor.firstChild) window.getSelection()?.collapse(editor.firstChild, text.length)
+        editor.dispatchEvent(new Event('input', { bubbles: true }))
+      })
+      await act(async () => {
+        editor.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+        )
+      })
+    }
+
+    await submit('/acompanhar amanhã')
+    assert.equal(editor.textContent, '/acompanhar amanhã')
+    await submit('/acompanhar')
+    assert.equal(editor.textContent, '')
+    assert.deepEqual(onLocalCommand.mock.calls, [
+      ['/acompanhar amanhã', 0],
+      ['/acompanhar', 0],
+    ])
+    assert.equal(onSend.mock.calls.length, 0)
+  } finally {
+    await close()
+  }
+})

@@ -83,11 +83,17 @@ In **Settings → AI for Bots → Guide for choosing an AI** (a page, shown only
 - **Turned on by default;** a self-hosted server can turn it off. Your guide goes when your account is deleted, and both go when the team is deleted.
 - **One request's model choice comes first:** if you pick a model with `@Model name` in the composer before asking Berga, that choice applies to the helper jobs of that request only and takes precedence over the guides. It never changes your chat's model, and a model that is unavailable or not allowed is still refused; Berga then uses the normal guide and tells you. Turn the suggestion off in **Settings → You → Suggest models in @** (on by default).
 
-## Private email follow-ups (Desktop preview, off by default)
+## Private email follow-ups (preview, off by default)
 
-When the server offers this preview, turn on **Email** in Berga's notices and use **Reminder** on a one-to-one message in a directly connected Gmail account. Confirm the account, other person, local deadline and permission to read this conversation including Sent. Your own reply is checked one hour early. For a sent message, choose a reply or an approval by number in the subject. “I'll take a look” is a reply, not an approval.
+Turn on **Email** in Berga’s notices and use a Gmail account connected with direct Google sign-in and read access. On Desktop, open a one-to-one email and choose **Reminder**, or type `/acompanhar` alone in Berga’s private chat. Pick the account and the original email from Inbox or Sent. Asking Berga privately can also offer **Review follow-up**. For example, “Follow up on Ana’s approval of proposal 42 on Friday” needs a specific time. The request prepares a form. The watch starts when you confirm the account, person, condition, date, time, time zone and permission to check that conversation, including Sent.
 
-Open Berga's private side conversation for due reminders or the Control tower's notices for scheduled ones. Checks run only while these views are open, outside quiet hours and focus. A draft can be edited and copied. **Open** the source to **Edit** the reminder. **Snooze** defers a check by one hour. **Dismiss** ends it. Turning off Email, its notices or disconnecting the account ends its reminders. A check that cannot confirm the answer asks for review. No automatic sends, public notices or changes to project commitments. Bots cannot read this panel or set the reminder on someone's behalf.
+- **Your reply** is checked as early as one hour before the promised deadline.
+- **Waiting for a response** checks for a reply from the selected person at the deadline.
+- **Waiting for approval** requires that person to approve the exact number from the subject. “I’ll take a look” counts as a reply. An unclear response or changed date asks for review.
+- Checks run on the server even when the app is closed. Focus, quiet hours and Do not disturb hold checks until they can resume. You see one private card per watch in **Email commitments** in Berga’s private chat or under **For you** in the Control tower. Ask what you are waiting for or type `/compromissos` alone to open the same list.
+- **Open** rechecks before showing the source. On Desktop, use **Edit** to confirm a new date or condition. **Snooze** moves only the next check by one hour. **Dismiss** ends the watch. If a check fails, choose **Retry**. The app can offer a draft to edit and copy. It does not send the draft, post in chat or approve anything.
+- On iPhone and Android, open **For you** in the Tower to see the same watches, open the email text, retry, snooze or dismiss. Set up and edit watches on Desktop. CLI and extension have no email follow-up controls.
+- Turning off Email or its notices, revoking the connection or removing the account ends the watches. Bots cannot read the list, use Sent or confirm a watch on your behalf. Email can be followed only after a person picks a source. Generic waits use their own scheduling.
 
 ## Notices (Briefing) & Focus Mode
 Configured in **Settings → Appearance → Notices and focus** or **Notice settings** in the Tower:

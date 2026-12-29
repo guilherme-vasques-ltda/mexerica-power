@@ -26,6 +26,18 @@ const scope = { teamId: 'team', userId: 'me' }
 const asks: MailOp[] = []
 let items: FollowUpCard[] = []
 let supported = false
+let managed = false
+const source = {
+  id: 'b',
+  accountId: 'a',
+  from: [{ address: 'me@example.org', name: '' }],
+  to: [{ address: 'ana@example.org', name: 'Ana' }],
+  cc: [],
+  subject: 'Proposta 42',
+  html: null,
+  text: 'Fictitious source.',
+  blockedImages: 0,
+}
 
 Object.assign(dom, {
   api: {
@@ -34,11 +46,21 @@ Object.assign(dom, {
       assert.equal(team, scope.teamId)
       asks.push(op)
       if (op.kind === 'state')
-        return { active: true, mail: { version: 1, providers: ['gmail'], followUps: supported } }
+        return {
+          active: true,
+          mail: {
+            version: 1,
+            providers: ['gmail'],
+            followUps: supported,
+            managedFollowUps: managed,
+          },
+        }
+      if (op.kind === 'message') return { message: source }
       assert.equal(op.kind, 'followUps')
       const body = op.body
 
       if (body.action === 'list') return { items }
+      if (body.action === 'detail') return { ok: true, current: true, source, state: 'pending' }
       if (body.action === 'dismiss') items = items.filter((item) => item.version !== body.version)
 
       return { ok: true }
@@ -68,7 +90,11 @@ const settle = async () =>
     await new Promise((resolve) => setTimeout(resolve, 30))
   })
 
-async function mount(compact = false) {
+async function mount(
+  compact = false,
+  sessionId?: string,
+  offer?: import('../../../shared/mexerica/mail-follow-ups').FollowUpIntent,
+) {
   queryClient.clear()
   asks.length = 0
   const node = document.createElement('div')
@@ -76,7 +102,7 @@ async function mount(compact = false) {
   document.body.append(node)
   const root = createRoot(node)
 
-  await act(async () => root.render(createElement(FollowUps, { scope, compact })))
+  await act(async () => root.render(createElement(FollowUps, { scope, compact, sessionId, offer })))
   await settle()
   await settle()
 
@@ -107,6 +133,7 @@ test('an older server never receives a follow-up request', async () => {
 
 test('private RTL card offers an editable draft only for verified outstanding replies, then dismisses once', async () => {
   supported = true
+  managed = true
   items = [
     held,
     {
@@ -131,11 +158,23 @@ test('private RTL card offers an editable draft only for verified outstanding re
   try {
     const text = view.node.textContent
 
-    assert.ok(text?.includes('Review me'))
+    assert.ok(text && !text.includes('Review me'))
     assert.ok(text.includes('Could not verify this conversation.'))
     assert.ok(text.includes('Your reply'))
-    assert.equal(view.node.querySelectorAll('textarea').length, 1)
-    assert.ok(view.node.querySelector('textarea')?.value.includes('#42'))
+    assert.equal(view.node.querySelectorAll('textarea').length, 0)
+    const opener = Array.from(view.node.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Open',
+    )
+
+    assert.ok(opener)
+    await act(async () => opener.click())
+    await settle()
+    assert.ok(document.querySelector('textarea')?.value.includes('#42'))
+    assert.match(document.querySelector('[role=dialog]')?.textContent ?? '', /Fictitious source/)
+    await act(async () =>
+      document.querySelector<HTMLButtonElement>('[aria-label="Close"]')?.click(),
+    )
+    await settle()
     const dismiss = Array.from(view.node.querySelectorAll('button')).find(
       (button) => button.textContent === 'Dismiss',
     )
@@ -163,6 +202,83 @@ test('companion chat has one generic entry and hides future, private details', a
     assert.ok(view.node.textContent?.includes('(1)'))
     assert.ok(!view.node.textContent?.includes('ana@example.org'))
     assert.ok(!view.node.textContent?.includes('Review me'))
+  } finally {
+    await view.close()
+  }
+})
+
+test('a successful owner offer opens a form, and a local command never contacts the chat', async () => {
+  const { followUpOffer, useFollowUpCommands } = await import('./follow-up-intent')
+  const offer = followUpOffer({
+    id: 'turn',
+    role: 'assistant',
+    parts: [
+      {
+        type: 'tool',
+        state: 'output-available',
+        toolCallId: 'offer',
+        toolName: 'mcp__nuphos-tools__berga_email_follow_up',
+        input: { action: 'prepare', mode: 'approval', reference: '42' },
+        output: { structuredContent: { status: 'confirmation_required' } },
+      },
+    ],
+  })
+
+  assert.deepEqual(offer, { action: 'prepare', mode: 'approval', reference: '42' })
+  supported = true
+
+  let command: ReturnType<typeof useFollowUpCommands> | undefined
+
+  function ComposerFixture() {
+    command = useFollowUpCommands(scope, 'owner-chat')
+
+    return createElement(FollowUps, { scope, compact: true, sessionId: 'owner-chat', offer })
+  }
+  const node = document.createElement('div')
+  const root = createRoot(node)
+
+  document.body.append(node)
+  await act(async () => root.render(createElement(ComposerFixture)))
+  await settle()
+  try {
+    assert.match(node.textContent ?? '', /Review email follow-up/)
+    const submit = command!
+
+    await act(async () => {
+      assert.equal(submit('/compromissos next week', 0), false)
+      assert.equal(submit('/compromissos', 1), false)
+      assert.equal(submit('/compromissos', 0), true)
+    })
+    assert.match(document.querySelector('[role=dialog]')?.textContent ?? '', /Email commitments/)
+    assert.equal(
+      asks.some((op) => op.kind === 'followUps' && op.body.action === 'save'),
+      false,
+    )
+  } finally {
+    await act(async () => root.unmount())
+    node.remove()
+    queryClient.clear()
+  }
+})
+
+test('a server with the earlier pilot can still open the list and source without new actions', async () => {
+  supported = true
+  managed = false
+  items = [held]
+  const view = await mount(false)
+
+  try {
+    const close = Array.from(view.node.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Open',
+    )
+    assert.ok(close)
+    await act(async () => close.click())
+    await settle()
+    assert.match(document.querySelector('[role=dialog]')?.textContent ?? '', /Fictitious source/)
+    assert.ok(asks.some((request) => request.kind === 'message'))
+    assert.ok(
+      !asks.some((request) => request.kind === 'followUps' && request.body.action === 'detail'),
+    )
   } finally {
     await view.close()
   }

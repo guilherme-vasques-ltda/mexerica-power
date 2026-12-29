@@ -1,9 +1,15 @@
 import { useState } from 'react'
 
+import {
+  localDateTime,
+  localInstants,
+} from '../../../../../packages/notice-rule/src/local-date-time.ts'
+
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
 import { fieldClass } from '../../components/ui/input-group'
+import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
@@ -11,43 +17,29 @@ import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { mailClient } from './client'
 import { mailError, mailErrorCode } from './errors'
+import { followUpPeer } from './follow-up-peer'
 import { modeLabel } from './follow-up-label'
 import { mailKeys } from './keys'
 
 import type { MailScope } from './client'
 import type { Message } from '../../../shared/mexerica/mail-contract'
-import type { FollowUpCard, Mode } from '../../../shared/mexerica/mail-follow-ups'
+import type { FollowUpCard, FollowUpIntent, Mode } from '../../../shared/mexerica/mail-follow-ups'
 
 type Props = {
   scope: MailScope
   address: string
   message: Message
   current?: FollowUpCard
+  managed?: boolean
   onClose?: () => void
-}
-
-function localDate(iso: string) {
-  const date = new Date(iso)
-
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 }
 
 export function FollowUpButton(props: Props) {
   const { message, address } = props
   const [open, setOpen] = useState(false)
-  const sender = message.from[0]?.address.toLowerCase()
-  const recipient = message.to[0]?.address.toLowerCase()
+  const peer = followUpPeer(message, address)
 
-  if (
-    !sender ||
-    !recipient ||
-    sender === recipient ||
-    message.cc.length ||
-    message.from.length !== 1 ||
-    message.to.length !== 1 ||
-    (sender !== address && recipient !== address)
-  )
-    return null
+  if (!peer) return null
 
   return (
     <>
@@ -57,8 +49,7 @@ export function FollowUpButton(props: Props) {
       {open && (
         <Schedule
           {...props}
-          mine={sender !== address}
-          peer={sender === address ? recipient : sender}
+          {...peer}
           close={() => {
             setOpen(false)
             props.onClose?.()
@@ -69,30 +60,57 @@ export function FollowUpButton(props: Props) {
   )
 }
 
-function Schedule({
+export function Schedule({
   scope,
   message,
   address,
   mine,
   peer,
   current,
+  intent,
+  managed,
   close,
-}: Props & { mine: boolean; peer: string; close: () => void }) {
+}: Props & {
+  mine: boolean
+  peer: string
+  close: () => void
+  intent?: Extract<FollowUpIntent, { action: 'prepare' }>
+  managed?: boolean
+}) {
   const numbers = message.subject.split(/\D+/u).filter((value) => value && value.length <= 16)
+  const clock = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const [timeZone, setTimeZone] = useState(() => {
+    const zone = current?.timeZone ?? intent?.timeZone ?? clock
+
+    try {
+      return new Intl.DateTimeFormat('en-US', { timeZone: zone }).resolvedOptions().timeZone
+    } catch {
+      return clock
+    }
+  })
+  const [ambiguity, setAmbiguity] = useState('')
   const [reference, setReference] = useState(
-    current?.reference ?? (numbers.length === 1 ? numbers[0] : '') ?? '',
+    current?.reference ?? intent?.reference ?? (numbers.length === 1 ? numbers[0] : '') ?? '',
   )
-  const [mode, setMode] = useState<Mode>(current?.mode ?? (mine ? 'mine' : 'reply'))
-  const [date, setDate] = useState(current ? localDate(current.dueAt) : '')
+  const [mode, setMode] = useState<Mode>(
+    mine
+      ? 'mine'
+      : (current?.mode ?? (intent?.mode === 'approval' && numbers.length ? 'approval' : 'reply')),
+  )
+  const [date, setDate] = useState(
+    current ? localDateTime(new Date(current.dueAt), timeZone) : (intent?.localTime ?? ''),
+  )
   const [agree, setAgree] = useState(false)
   const [busy, setBusy] = useState(false)
   const [openedAt] = useState(() => Date.now())
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
-  const at = new Date(date)
-  const valid = at.getTime() > openedAt && localDate(at.toISOString()) === date
+  const instants = localInstants(date, timeZone)
+  const at = instants.length === 1 ? instants[0] : instants.find((instant) => instant === ambiguity)
+  const valid = !!at && Date.parse(at) > openedAt
+  const zones = [...new Set([timeZone, clock, 'UTC', ...Intl.supportedValuesOf('timeZone')])]
+  const available = managed ?? true
   const enabled = valid && agree && !busy && (mode !== 'approval' || numbers.includes(reference))
   const save = async () => {
-    if (!enabled) return
+    if (!enabled || !at) return
     setBusy(true)
     try {
       await mailClient(scope).changeReminder({
@@ -102,7 +120,8 @@ function Schedule({
         peer,
         mode,
         version: current?.version,
-        dueAt: at.toISOString(),
+        dueAt: at,
+        ...(available ? { localTime: date } : {}),
         timeZone,
         sentConsent: true,
         ...(mode === 'approval' ? { reference } : {}),
@@ -127,7 +146,7 @@ function Schedule({
       footer={
         <ModalFooter>
           <Button disabled={!enabled} onClick={() => void save()}>
-            {t('Save')}
+            {t('Confirm')}
           </Button>
         </ModalFooter>
       }
@@ -183,15 +202,36 @@ function Schedule({
             type="datetime-local"
             value={date}
             aria-invalid={!!date && !valid}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={(e) => {
+              setDate(e.target.value)
+              setAmbiguity('')
+            }}
           />
         </label>
+        <AppSelect
+          ariaLabel={t('Time zone')}
+          value={timeZone}
+          onValueChange={(zone) => {
+            setTimeZone(zone)
+            setAmbiguity('')
+          }}
+          options={zones.map((zone) => ({ value: zone, label: <bdi>{zone}</bdi> }))}
+        />
+        {!!date && !instants.length && <p>{t('Choose a valid local time.')}</p>}
+        {instants.length > 1 && (
+          <AppSelect
+            ariaLabel={t('Choose the exact time')}
+            value={ambiguity}
+            onValueChange={setAmbiguity}
+            options={instants.map((instant) => ({ value: instant, label: <bdi>{instant}</bdi> }))}
+          />
+        )}
         {valid && (
           <p className="text-xs">
             {t('Reminder')} ·{' '}
             {new Date(
-              mine ? Math.max(openedAt, at.getTime() - 3600000) : at.getTime(),
-            ).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'long' })}
+              mine ? Math.max(openedAt, Date.parse(at) - 3600000) : Date.parse(at),
+            ).toLocaleString(undefined, { timeZone, dateStyle: 'medium', timeStyle: 'long' })}
           </p>
         )}
         <label className="flex items-start gap-2">

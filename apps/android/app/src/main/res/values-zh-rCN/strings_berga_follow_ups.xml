@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="berga_email_commitments">邮件承诺</string>
+    <string name="berga_no_email_follow_ups">没有需要跟进的邮件</string>
+    <string name="berga_your_reply">你的回复</string>
+    <string name="berga_waiting_for_approval">等待批准</string>
+    <string name="berga_waiting_for_response">等待回复</string>
+    <string name="berga_follow_up_paused">跟进已暂停</string>
+    <string name="berga_follow_up_unavailable">无法核实此对话。</string>
+    <string name="berga_follow_up_review">审阅</string>
+    <string name="berga_follow_up_scheduled">已计划</string>
+</resources>

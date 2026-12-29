@@ -51,6 +51,7 @@ export function useComposerActions(
     clearStoredDraft,
     streaming,
     onSend,
+    onLocalCommand,
     onSendFirstQueued,
     pendingSeed,
     onSeedConsumed,
@@ -68,6 +69,7 @@ export function useComposerActions(
     clearStoredDraft: () => void
     streaming: boolean
     onSend: ComposerSend
+    onLocalCommand?: (text: string, attachments: number) => boolean | null
     onSendFirstQueued?: () => void
     pendingSeed?: AgentPromptSeed | null
     onSeedConsumed?: () => void
@@ -137,6 +139,7 @@ export function useComposerActions(
     composeOutgoing,
     onClearExtra,
     onSend: phrases.learning(onSend),
+    onLocalCommand,
     hold: secretGuard.hold,
     waitForPaste: pastes.defer,
     clearDraft,
@@ -216,6 +219,7 @@ export function useComposerActions(
     handleComposerKeyDown(e, state, {
       readOnly,
       sendBlocked,
+      allowLocalCommand: Boolean(onLocalCommand),
       recallsOnKeyDown: recalls.onKeyDown,
       insertText,
       submit,

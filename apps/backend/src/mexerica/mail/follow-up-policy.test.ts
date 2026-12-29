@@ -85,3 +85,22 @@ test('explicit sent consent, a time zone, a single reference and no other action
   ])
     expect(followUpBody.safeParse({ ...save, ...wrong }).success).toBe(false)
 })
+
+test('a verified chain settles even if unrelated mail came later', () => {
+  const question = letter(true, true, 'Segue a versão atualizada.')
+  const response = letter(false, true, 'Aprovo a 42.')
+
+  response.id = 'c'
+  response.internalDate = '300'
+  response.payload!.headers!.find(({ name }) => name === 'Message-ID')!.value = '<c>'
+  response.payload!.headers!.find(({ name }) => name === 'In-Reply-To')!.value = '<b>'
+  const later = {
+    ...letter(false, true, 'Mais uma dúvida.', 'other@example.org'),
+    id: 'd',
+    internalDate: '400',
+  }
+
+  expect(inspectThread(item, owner, [later, response, question, letter(true)]).state).toBe('closed')
+  expect(inspectThread(item, owner, [response, letter(true)]).state).toBe('review')
+  expect(result('reply', letter(false, true, 'Novo prazo até amanhã.'))).toBe('review')
+})

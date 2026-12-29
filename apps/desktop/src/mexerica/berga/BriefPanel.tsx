@@ -211,9 +211,7 @@ export function BriefPanel({
           </Button>
         </div>
       )}
-      {data?.preferences.email && !data.preferences.focus && (
-        <FollowUps scope={{ teamId, userId }} />
-      )}
+      {data?.preferences.email && <FollowUps scope={{ teamId, userId }} />}
       {data && <BriefStatus data={data} write={writer} />}
       {data && settings && (
         <div id="berga-attention-settings">

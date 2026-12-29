@@ -51,6 +51,7 @@ import { startIdleReplaySweeper } from '@/mexerica/idle-replay/sweeper'
 import { createInitiativeRoutes } from '@/mexerica/bot-initiative/routes'
 import { startInitiativeSweeper, stopInitiativeSweeper } from '@/mexerica/bot-initiative/sweeper'
 import { startLoopSweeper, stopLoopSweeper } from '@/mexerica/loops/sweeper'
+import { startFollowUpSweeper, stopFollowUpSweeper } from '@/mexerica/mail/follow-up-sweeper'
 import { startWorkflowSweeper, stopWorkflowSweeper } from '@/mexerica/workflows/sweeper'
 import { projectDataDeps } from '@/mexerica/projects/cleanup'
 import {
@@ -372,6 +373,7 @@ export async function startMexericaJobs(): Promise<void> {
   startGoogleRevocationSweep()
   startAutopilotScheduler()
   startLoopSweeper()
+  startFollowUpSweeper()
   startInitiativeSweeper()
   startWorkflowSweeper()
   startProjectDeletionSweeper(projectDataDeps)
@@ -394,6 +396,7 @@ export async function stopMexericaJobs(): Promise<void> {
   stopComputerWaitSweep?.()
   stopBellSweep?.()
   stopLoopSweeper()
+  stopFollowUpSweeper()
   stopInitiativeSweeper()
   stopWorkflowSweeper()
   stopProjectDeletionSweeper()

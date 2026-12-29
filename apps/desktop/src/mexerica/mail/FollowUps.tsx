@@ -1,182 +1,29 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
-import { fieldClass } from '../../components/ui/input-group'
-import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { mailClient } from './client'
-import { mailError } from './errors'
-import { FollowUpButton } from './FollowUpButton'
-import { modeLabel } from './follow-up-label'
+import { FOLLOW_UP_OPEN } from './follow-up-intent'
+import { FollowUpCardRow } from './FollowUpCardRow'
+import { FollowUpSource } from './FollowUpSource'
 import { mailKeys } from './keys'
-import { MessageFrame } from './MessageFrame'
 import { useMailState } from './queries'
 
+import type { OpenFollowUp } from './follow-up-intent'
 import type { MailScope } from './client'
-import type { Message } from '../../../shared/mexerica/mail-contract'
-import type { FollowUpCard } from '../../../shared/mexerica/mail-follow-ups'
+import type { FollowUpIntent } from '../../../shared/mexerica/mail-follow-ups'
 
-const oneHourLater = () => new Date(Date.now() + 3600000).toISOString()
-
-function draftFor(item: FollowUpCard) {
-  if (item.state !== 'pending' || item.mode === 'mine') return
-
-  return item.mode === 'approval' && item.reference
-    ? t('Hi, could you confirm whether you approve #{number}?', { number: item.reference })
-    : t('Hi, could you reply to this message?')
-}
-
-const when = (at: string, timeZone: string) =>
-  new Date(at).toLocaleString(undefined, { timeZone, dateStyle: 'medium', timeStyle: 'short' })
-
-function Reminder({ item, scope }: { item: FollowUpCard; scope: MailScope }) {
-  const { accountId, messageId, version } = item
-  const [source, setSource] = useState<Message>()
-  const [busy, setBusy] = useState(false)
-  const [draft, setDraft] = useState(draftFor(item))
-  const change = async (action: 'open' | 'dismiss' | 'snooze') => {
-    setBusy(true)
-    try {
-      const client = mailClient(scope)
-
-      if (action === 'open') {
-        setSource(await client.message(accountId, messageId, false))
-
-        return
-      }
-      const key = { accountId, messageId, version }
-
-      await client.changeReminder(
-        action === 'dismiss' ? { ...key, action } : { ...key, action, until: oneHourLater() },
-      )
-      await queryClient.invalidateQueries({ queryKey: mailKeys.reminders(scope) })
-    } catch (error) {
-      mailError(t('Could not verify this conversation.'), error)
-    } finally {
-      setBusy(false)
-    }
-  }
-  const copy = async () => {
-    if (!draft) return
-    try {
-      await navigator.clipboard.writeText(draft)
-      toast.success(t('Copied'))
-    } catch {
-      toast.error(t('Could not copy'))
-    }
-  }
-
-  return (
-    <li className="space-y-1 rounded-lg bg-surface-muted p-2 text-xs break-words text-secondary">
-      <p className="font-medium text-primary">
-        {item.state === 'unavailable'
-          ? t('Could not verify this conversation.')
-          : modeLabel(item.mode)}
-        {item.reference && <bdi> #{item.reference}</bdi>}
-      </p>
-      <div>
-        <bdi>{item.address}</bdi>
-        {item.peer && (
-          <>
-            {' '}
-            · <bdi>{item.peer}</bdi>
-          </>
-        )}
-      </div>
-      {item.excerpt && (
-        <p className="line-clamp-3" dir="auto">
-          {item.excerpt}
-        </p>
-      )}
-      <p>
-        {t('Deadline')} · {when(item.dueAt, item.timeZone)} · <bdi>{item.timeZone}</bdi>
-      </p>
-      {item.state === 'scheduled' && (
-        <p>
-          {t('Reminder')} · {when(item.nextAt, item.timeZone)}
-        </p>
-      )}
-      {item.state === 'review' && <p className="font-medium text-primary">{t('Review')}</p>}
-      {draftFor(item) && (
-        <div>
-          <textarea
-            className={`${fieldClass} min-h-20 py-1`}
-            aria-label={t('Draft')}
-            value={draft ?? draftFor(item)}
-            onChange={(e) => setDraft(e.target.value)}
-          />
-          <Button variant="ghost" size="xs" disabled={!draft} onClick={() => void copy()}>
-            {t('Copy')}
-          </Button>
-        </div>
-      )}
-      <div className="flex flex-wrap gap-1">
-        {(['open', 'snooze', 'dismiss'] as const).map((action) =>
-          action === 'snooze' && item.state === 'scheduled' ? null : (
-            <Button
-              key={action}
-              size="xs"
-              variant={action === 'open' ? 'secondary' : 'ghost'}
-              disabled={busy}
-              onClick={() => void change(action)}
-            >
-              {action === 'open'
-                ? t('Open')
-                : action === 'dismiss'
-                  ? t('Dismiss')
-                  : t('Snooze') + ' · ' + t('1 hour')}
-            </Button>
-          ),
-        )}
-      </div>
-      {source && (
-        <Modal
-          open
-          title={source.subject}
-          onClose={() => setSource(undefined)}
-          footer={
-            <ModalFooter>
-              <FollowUpButton
-                message={source}
-                scope={scope}
-                address={item.address}
-                current={item}
-                onClose={() => setSource(undefined)}
-              />
-            </ModalFooter>
-          }
-        >
-          <ModalBody>
-            <div dir="auto" className="min-h-60 break-words whitespace-pre-wrap">
-              {source.html === null ? (
-                source.text
-              ) : (
-                <MessageFrame html={source.html} images={false} />
-              )}
-            </div>
-          </ModalBody>
-        </Modal>
-      )}
-    </li>
-  )
-}
-
-/** Private app-only panel, mounted solely alongside Berga's personal notices. */
-export function FollowUps({ scope, compact = false }: { scope: MailScope; compact?: boolean }) {
-  const [open, setOpen] = useState(false)
-  const state = useMailState(scope)
-  const enabled = !!state.data?.active && state.data.mail.followUps === true
-  const reminders = useQuery(
+function useFollowUps(scope: MailScope, enabled: boolean) {
+  return useQuery(
     {
       queryKey: mailKeys.reminders(scope),
       queryFn: () => mailClient(scope).reminders(),
       enabled,
-      staleTime: 0,
       gcTime: 0,
       retry: false,
       refetchInterval: 60000,
@@ -184,39 +31,116 @@ export function FollowUps({ scope, compact = false }: { scope: MailScope; compac
     },
     queryClient,
   )
+}
 
-  if (!enabled || state.isError) return null
-  if (reminders.isError)
-    return compact ? null : <p role="alert">{t('Could not load your notices.')}</p>
-  if (!reminders.data?.length) return null
+/** Both entry points read the same private card. No second notice is generated. */
+export function FollowUps({
+  scope,
+  compact = false,
+  sessionId,
+  offer,
+}: {
+  scope: MailScope
+  compact?: boolean
+  sessionId?: string
+  offer?: FollowUpIntent
+}) {
+  const [open, setOpen] = useState<FollowUpIntent>()
+  const state = useMailState(scope)
+  const enabled = !state.isError && !!state.data?.active && state.data.mail.followUps === true
+  const managed = state.data?.mail.managedFollowUps === true
+  const reminders = useFollowUps(scope, enabled)
 
-  const items = reminders.data.filter((item) => !compact || item.state !== 'scheduled')
+  useEffect(() => {
+    if (!enabled || !sessionId) return
+    const listen = (event: Event) => {
+      const { detail } = event as CustomEvent<OpenFollowUp>
 
-  if (!items.length) return null
-  const list = (
-    <ul aria-label={t('Email')} className="space-y-2">
+      if (detail.sessionId === sessionId) setOpen(detail.intent)
+    }
+
+    window.addEventListener(FOLLOW_UP_OPEN, listen)
+
+    return () => window.removeEventListener(FOLLOW_UP_OPEN, listen)
+  }, [enabled, sessionId])
+
+  if (!enabled) return null
+  const items = reminders.isError ? [] : (reminders.data?.items ?? [])
+  const needsYou = items.filter(
+    (item) => item.state !== 'scheduled' && item.state !== 'paused',
+  ).length
+  const list = reminders.isError ? (
+    <div className="flex flex-wrap items-center gap-2 text-xs text-secondary" role="alert">
+      {t('Could not load your notices.')}
+      <Button size="xs" variant="secondary" onClick={() => void reminders.refetch()}>
+        {t('Retry')}
+      </Button>
+    </div>
+  ) : reminders.isPending ? (
+    <p role="status" className="text-xs text-secondary">
+      {t('Loading…')}
+    </p>
+  ) : reminders.data?.emailNotices === false ? (
+    <p className="text-xs text-secondary">{t("Turn on Email in Berga's notices first.")}</p>
+  ) : items.length ? (
+    <ul aria-label={t('Email commitments')} className="space-y-2">
       {items.map((item) => (
-        <Reminder key={item.version + item.state} scope={scope} item={item} />
+        <FollowUpCardRow
+          key={item.version + item.state}
+          scope={scope}
+          item={item}
+          managed={managed}
+        />
       ))}
     </ul>
+  ) : (
+    <p className="text-xs text-secondary">{t('No email follow-ups')}</p>
   )
 
-  if (!compact) return list
+  if (!compact)
+    return (
+      <section className="space-y-2" aria-label={t('Email commitments')}>
+        <h3 className="text-sm font-medium text-primary">{t('Email commitments')}</h3>
+        {list}
+      </section>
+    )
 
   return (
     <>
-      <Button
-        size="sm"
-        variant="secondary"
-        className="mx-3 mb-2 self-start"
-        onClick={() => setOpen(true)}
-      >
-        {t('Email')} · {t('Reminder')} ({items.length})
-      </Button>
-      {open && (
-        <Modal open title={t('Reminder')} onClose={() => setOpen(false)}>
+      <div className="mx-3 mb-2 flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="secondary" onClick={() => setOpen({ action: 'list' })}>
+          {t('Email commitments')}
+          {needsYou ? ` (${needsYou.toLocaleString()})` : ''}
+        </Button>
+        {offer?.action === 'prepare' && (
+          <Button size="sm" variant="ghost" onClick={() => setOpen(offer)}>
+            {t('Review email follow-up')}
+          </Button>
+        )}
+      </div>
+      {open?.action === 'list' && (
+        <Modal
+          open
+          title={t('Email commitments')}
+          onClose={() => setOpen(undefined)}
+          footer={
+            <ModalFooter>
+              <Button variant="secondary" onClick={() => setOpen({ action: 'prepare' })}>
+                {t('Reminder')}
+              </Button>
+            </ModalFooter>
+          }
+        >
           <ModalBody>{list}</ModalBody>
         </Modal>
+      )}
+      {open?.action === 'prepare' && (
+        <FollowUpSource
+          scope={scope}
+          close={() => setOpen(undefined)}
+          intent={open}
+          managed={managed}
+        />
       )}
     </>
   )

@@ -33,10 +33,16 @@ export function mailClient({ userId, teamId }: MailScope) {
     state: () => run<MailState | null>({ kind: 'state' }),
     activate: () => run<MailState>({ kind: 'activate' }),
     deactivate: () => run<MailState>({ kind: 'deactivate' }),
-    reminders: async () =>
-      (await run<{ items: FollowUpCard[] }>({ kind: 'followUps', body: { action: 'list' } })).items,
+    reminders: () =>
+      run<{ items: FollowUpCard[]; emailNotices?: boolean }>({
+        kind: 'followUps',
+        body: { action: 'list' },
+      }),
     changeReminder: (body: Exclude<FollowUpAction, { action: 'list' }>) =>
-      run<{ ok: true }>({ kind: 'followUps', body }),
+      run<{ ok: true; current?: boolean; source?: Message; state?: FollowUpCard['state'] }>({
+        kind: 'followUps',
+        body,
+      }),
     accounts: async () => (await run<{ accounts: MailAccount[] }>({ kind: 'accounts' })).accounts,
     connect: async (body: ConnectBody) =>
       (await run<{ account: MailAccount }>({ kind: 'connect', body })).account,
