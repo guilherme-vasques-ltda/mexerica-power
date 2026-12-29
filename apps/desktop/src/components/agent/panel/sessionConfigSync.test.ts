@@ -357,8 +357,8 @@ test('a slow background read never marks the settings slow, and a choice made du
 
 // The main process re-encodes a backend failure under this sentinel so its code
 // and message survive IPC; parseAtlasError recovers them in the renderer.
-const backendRefusal = (code: string, message: string) =>
-  new Error(`__ATLAS_API_ERROR__${JSON.stringify({ code, message })}`)
+const backendRefusal = (code: string, message: string, details?: unknown) =>
+  new Error(`__ATLAS_API_ERROR__${JSON.stringify({ code, message, details })}`)
 
 test('a refused change keeps the backend’s reason through the read-back, and the next pick clears it', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
@@ -396,6 +396,45 @@ test('a refused change keeps the backend’s reason through the read-back, and t
   assert.equal(sync.getSnapshot().writeError, undefined)
   assert.equal(sync.getSnapshot().data?.options[0].currentValue, 'high')
 })
+
+for (const heard of [true, false]) {
+  test(`a pick refused because a reply just began waits for its end (heard=${heard})`, async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] })
+    let replying = true
+    const writes: string[] = []
+    const sync = new SessionConfigSync({
+      read: async () => queueable,
+      write: async ({ value }) => {
+        writes.push(value)
+        if (replying)
+          throw backendRefusal(
+            'runtime_config_unavailable',
+            'Wait for the current reply to finish before changing model settings.',
+            { status: 'busy' },
+          )
+
+        return queueable
+      },
+    })
+
+    t.after(sync.start())
+    await flush()
+    await sync.select({ configId: 'model', value: 'latest' })
+    await flush()
+    // Asked once, not over and over while the reply runs.
+    assert.deepEqual(writes, ['latest'])
+    assert.deepEqual(sync.getSnapshot().queued, [{ configId: 'model', value: 'latest' }])
+    assert.equal(sync.getSnapshot().writeError, undefined)
+    assert.equal(sync.getSnapshot().saving, false)
+    if (heard) sync.setStreaming(true)
+    replying = false
+    if (heard) sync.setStreaming(false)
+    else t.mock.timers.tick(10_000)
+    await flush()
+    assert.deepEqual(writes, ['latest', 'latest'])
+    assert.equal(sync.getSnapshot().queued, undefined)
+  })
+}
 
 test('a change that fails without a backend reason keeps the generic note', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })

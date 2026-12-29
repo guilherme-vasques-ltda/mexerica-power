@@ -235,7 +235,7 @@ describe('OpenAB session model configuration', () => {
       expect(await controlSessionConfig(client, 'session-one')).toEqual({ status, options: [] })
       await expect(
         controlSessionConfig(client, 'session-one', { configId: 'model', value: 'a' }),
-      ).rejects.toMatchObject({ status: 409 })
+      ).rejects.toMatchObject({ status: 409, details: { status } })
     }
   })
 })

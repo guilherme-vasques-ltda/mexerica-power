@@ -285,6 +285,32 @@
         "ur": "فارغ پڑی بات چیت میں پہلا جواب جلد آتا ہے، کیونکہ آپ کے لکھنا شروع کرتے ہی اس کا AI چل پڑتا ہے۔ ایجنٹ کا کام کرنا بھی جلد نظر آتا ہے، اور فائلوں کی بڑی تبدیلیاں بہت تیزی سے کھلتی ہیں۔",
         "gn": "Ñemongeta opytáva oke ñembohovái peteĩha og̃uahẽ pya'eve, IA oñepyrũgui rehai ñepyrũvo. Avei rehecha pya'eve peteĩ Agente omba'apoha, ha marandurenda ñemoambue tuicháva ojepe'a pya'eterei."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "If you change the model, effort or fast mode just as a reply begins, your choice is now kept and applied when the reply ends. Before, it could be lost.",
+        "pt-BR": "Se você troca o modelo, o esforço ou o modo rápido bem quando uma resposta começa, a escolha agora fica guardada e vale quando a resposta termina. Antes, ela podia se perder.",
+        "pt-PT": "Se mudar o modelo, o esforço ou o modo rápido mesmo quando uma resposta começa, a escolha fica agora guardada e aplica-se quando a resposta termina. Antes, podia perder-se.",
+        "es": "Si cambias el modelo, el esfuerzo o el modo rápido justo cuando empieza una respuesta, tu elección ahora se guarda y se aplica al terminar la respuesta. Antes podía perderse.",
+        "es-AR": "Si cambiás el modelo, el esfuerzo o el modo rápido justo cuando empieza una respuesta, tu elección ahora se guarda y se aplica al terminar la respuesta. Antes podía perderse.",
+        "fr": "Si vous changez le modèle, l’effort ou le mode rapide juste au moment où une réponse commence, votre choix est maintenant conservé et appliqué à la fin de la réponse. Avant, il pouvait être perdu.",
+        "it": "Se cambi il modello, lo sforzo o la modalità veloce proprio mentre inizia una risposta, ora la scelta viene conservata e applicata al termine della risposta. Prima poteva andare persa.",
+        "de": "Wenn du Modell, Aufwand oder Schnellmodus genau beim Start einer Antwort änderst, bleibt deine Auswahl jetzt erhalten und gilt, sobald die Antwort fertig ist. Vorher konnte sie verloren gehen.",
+        "pl": "Jeśli zmienisz model, wysiłek lub tryb szybki akurat wtedy, gdy zaczyna się odpowiedź, wybór zostanie teraz zachowany i zastosowany po jej zakończeniu. Wcześniej mógł przepaść.",
+        "ru": "Если сменить модель, усилие или быстрый режим в момент начала ответа, выбор теперь сохраняется и применяется, когда ответ закончится. Раньше он мог потеряться.",
+        "uk": "Якщо змінити модель, зусилля або швидкий режим саме тоді, коли починається відповідь, вибір тепер зберігається й застосовується після її завершення. Раніше він міг загубитися.",
+        "id": "Jika Anda mengganti model, upaya, atau mode cepat tepat saat balasan dimulai, pilihan Anda kini disimpan dan diterapkan setelah balasan selesai. Sebelumnya, pilihan itu bisa hilang.",
+        "ja": "返信が始まる瞬間にモデル、思考レベル、高速モードを変更しても、その選択は保存され、返信が終わると適用されるようになりました。以前は失われることがありました。",
+        "ko": "답변이 시작되는 순간에 모델, 노력 수준 또는 빠른 모드를 바꿔도 이제 선택이 보관되었다가 답변이 끝나면 적용됩니다. 이전에는 선택이 사라질 수 있었습니다.",
+        "zh-CN": "如果在回复刚开始时更改模型、投入程度或快速模式，您的选择现在会保留，并在回复结束后生效。以前它可能会丢失。",
+        "zh-TW": "如果在回覆剛開始時變更模型、投入程度或快速模式，您的選擇現在會保留，並在回覆結束後生效。以前它可能會遺失。",
+        "th": "หากคุณเปลี่ยนโมเดล ระดับความพยายาม หรือโหมดเร็วในจังหวะที่คำตอบเริ่มพอดี ตอนนี้ตัวเลือกจะถูกเก็บไว้และนำไปใช้เมื่อคำตอบจบ ก่อนหน้านี้ตัวเลือกอาจหายไป",
+        "hi": "अगर आप जवाब शुरू होते ही मॉडल, प्रयास या तेज़ मोड बदलते हैं, तो अब आपका चुनाव सुरक्षित रहता है और जवाब पूरा होने पर लागू होता है। पहले वह खो सकता था।",
+        "bn": "উত্তর শুরু হওয়ার ঠিক মুহূর্তে মডেল, প্রচেষ্টা বা দ্রুত মোড বদলালে এখন আপনার পছন্দ রাখা থাকে এবং উত্তর শেষ হলে প্রয়োগ হয়। আগে সেটি হারিয়ে যেতে পারত।",
+        "ur": "اگر آپ جواب شروع ہوتے ہی ماڈل، کوشش یا تیز موڈ بدلیں، تو اب آپ کا انتخاب محفوظ رہتا ہے اور جواب ختم ہونے پر لاگو ہوتا ہے۔ پہلے یہ ضائع ہو سکتا تھا۔",
+        "gn": "Remoambuérõ modelo, esfuerzo térã modo pya'e oñepyrũ jave peteĩ mbohovái, ko'ág̃a ne rembiporavo oñeñongatu ha ojeporu opa vove pe mbohovái. Yma ikatu okañy."
+      }
     }
   ]
 }

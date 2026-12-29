@@ -72,6 +72,7 @@ export async function controlSessionConfig(
           status === 'busy'
             ? 'Wait for the current reply to finish before changing model settings.'
             : 'The agent session could not be restored. Refresh and try again.',
+          { status },
         )
     }
     throw refusedConfigWrite(error, selection)
