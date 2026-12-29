@@ -1,4 +1,6 @@
 name: Mexerica envio Desktop
+# desktop-feed-approval.mjs reads the commit from this title to compare the next release with it.
+run-name: Desktop ${{ inputs.commit }}
 
 # Builds the Mexerica Desktop release for every platform we ship and, only when
 # asked and approved, uploads its files to download.mexerica.app.
@@ -134,8 +136,9 @@ jobs:
             on_branch=refs/remotes/origin/main
             if [ "$PROMOVER_FEEDS" = true ] && [ -n "$release" ]; then
               on_branch="$release"
-              git merge-base --is-ancestor "$COMMIT" "$WORKFLOW_SHA" ||
-                { echo '::error::The release branch is not merged into main'; exit 1; }
+              # The head of a merged pull request is the second parent of its merge on main.
+              git log --first-parent --format='%P' "$WORKFLOW_SHA" | cut -d' ' -f2 -s | grep -Fx "$COMMIT" > /dev/null ||
+                { echo '::error::The head of the release branch was not merged into main by its own pull request'; exit 1; }
             else
               git rev-list --first-parent "$WORKFLOW_SHA" | grep -Fx "$COMMIT" > /dev/null ||
                 { echo '::error::The separate channel requires a first-parent commit of main, or the head of the release branch of its version'; exit 1; }
