@@ -5,6 +5,8 @@ import { getInstallationToken } from '@/lib/byos/github'
 import { readCommitChecks } from '@/mexerica/github/commit-checks'
 import { getJson, readPullReviews, samePullVersion } from '@/mexerica/github/pull-api'
 
+import { byCodeUnit } from './sort-order'
+
 import type { CheckRun, CommitStatus } from '@/mexerica/github/commit-checks'
 import type { PullHealth, ReviewObservation } from '@/mexerica/github/review-blockers'
 
@@ -174,7 +176,7 @@ export function settledCi(
     ...statuses.map((status) =>
       JSON.stringify(['status', status.id, status.context, status.state]),
     ),
-  ].sort()
+  ].sort(byCodeUnit)
 
   return {
     id: createHash('sha256')
