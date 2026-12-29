@@ -42,6 +42,7 @@ type EmailOtpDoc = {
 }
 
 const otps = (): Collection<EmailOtpDoc> => db().collection<EmailOtpDoc>('email_otps')
+
 export const discardScopedEmailOtp = (email: string, scope: string) =>
   otps().deleteOne({ email: otpKey(normalizeEmail(email), scope), scope })
 
@@ -286,8 +287,6 @@ function hashCode(email: string, code: string): string {
 
   return createHmac('sha256', otpHmacKey).update(`${email}:${code}`).digest('hex')
 }
-
-
 
 function safeEqual(a: string, b: string): boolean {
   const left = Buffer.from(a)

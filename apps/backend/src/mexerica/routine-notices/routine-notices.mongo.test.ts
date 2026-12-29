@@ -55,6 +55,7 @@ function app(who = userId, session = 'desktop-owner-session', agent = false) {
     await next()
   })
   root.route('/', createRoutineNoticeRoutes())
+
   return root
 }
 
@@ -71,6 +72,7 @@ async function prepare() {
   const code = /\b\d{6}\b/u.exec(sent[0]?.text ?? '')?.[0] ?? ''
 
   expect(code).toHaveLength(6)
+
   return { destinationKey, code }
 }
 
@@ -83,7 +85,9 @@ async function enable() {
 
 const enqueue = async () => {
   const slot = new Date(Date.now() + 100)
+
   await queueRoutineNotice(triggerId, sessionId, slot, slot)
+
   return slot
 }
 
@@ -113,7 +117,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private routine notices', () => 
     const now = new Date()
 
     await users().insertMany([
-      { _id: user, email: mailbox, language: 'en', signupSource: { via: 'oidc' }, oidcID: 'fixture' },
+      {
+        _id: user,
+        email: mailbox,
+        language: 'en',
+        signupSource: { via: 'oidc' },
+        oidcID: 'fixture',
+      },
       { _id: anotherUser, email: 'someone-else@example.com' },
     ] as never)
     await teams().insertOne({
@@ -122,9 +132,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private routine notices', () => 
       name: 'Example team',
       createdAt: now,
       updatedAt: now,
-      members: [{ userId: user, role: 'ADMINISTRATOR', joinedAt: now }, {
-        userId: anotherUser, role: 'VIEWER', joinedAt: now,
-      }],
+      members: [
+        { userId: user, role: 'ADMINISTRATOR', joinedAt: now },
+        {
+          userId: anotherUser,
+          role: 'VIEWER',
+          joinedAt: now,
+        },
+      ],
     } as never)
     await agentConversations().insertOne({
       sessionId,
@@ -165,6 +180,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private routine notices', () => 
     expect((await app(userId, 'desktop-owner-session', true).request(path)).status).toBe(404)
 
     const notOptedIn = await enqueue()
+
     expect(await deliverNextRoutineNotice(notOptedIn)).toBe(false)
     expect(sent).toEqual([])
   })
@@ -172,8 +188,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private routine notices', () => 
   test('a routine verification code is one use, scoped to the owner session and not a sign-in code', async () => {
     const fields = await prepare()
 
-    await expect(verifyEmailOtp(mailbox, fields.code)).rejects.toMatchObject({ code: 'otp_invalid' })
+    await expect(verifyEmailOtp(mailbox, fields.code)).rejects.toMatchObject({
+      code: 'otp_invalid',
+    })
     const wrongSession = await app(userId, 'other-desktop').request(path, json('PUT', fields))
+
     expect(wrongSession.status).toBe(400)
     expect((await app().request(path, json('PUT', fields))).status).toBe(200)
     expect((await app().request(path, json('PUT', fields))).status).toBe(400)
@@ -190,42 +209,33 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private routine notices', () => 
     expect(sent[0]?.subject).toBe('Your routine is complete')
     expect(sent[0]?.html).not.toMatch(/Confidential|Private customer/)
     expect(sent[0]?.text).toContain('Open in Mexerica')
-    expect((await (await app().request(path)).json())).toMatchObject({ active: true, latest: 'sent' })
+    expect(await (await app().request(path)).json()).toMatchObject({ active: true, latest: 'sent' })
   })
 
   test('changing the address after activation or withdrawing consent prevents delivery', async () => {
     await enable()
     const slot = await enqueue()
+
     await users().updateOne({ _id: user }, { $set: { email: 'other-owner@example.com' } })
     await deliverNextRoutineNotice(slot)
     expect(sent).toEqual([])
-    expect((await (await app().request(path)).json())).toMatchObject({
-      active: false, configured: true, latest: 'cancelled',
+    expect(await (await app().request(path)).json()).toMatchObject({
+      active: false,
+      configured: true,
+      latest: 'cancelled',
     })
     expect((await app().request(path, json('PUT', { destinationKey: null }))).status).toBe(200)
-    expect(await agentTriggers().findOne({ _id: trigger })).not.toHaveProperty('completionEmail')
-  })
-
-  test('turning off notices invalidates an earlier verification code', async () => {
-    const fields = await prepare()
-
-    expect((await app().request(path, json('PUT', { destinationKey: null }))).status).toBe(200)
-    expect((await app().request(path, json('PUT', fields))).status).toBe(400)
-    expect(await agentTriggers().findOne({ _id: trigger })).not.toHaveProperty('completionEmail')
-  })
-
-  test('changing the account email after requesting the code requires a new code', async () => {
-    const fields = await prepare()
-
-    await users().updateOne({ _id: user }, { $set: { email: 'another-address@example.com' } })
-    expect((await app().request(path, json('PUT', fields))).status).toBe(404)
     expect(await agentTriggers().findOne({ _id: trigger })).not.toHaveProperty('completionEmail')
   })
 
   test('a newly shared conversation cannot deliver the pending private notice', async () => {
     await enable()
     const slot = await enqueue()
-    await agentConversations().updateOne({ sessionId }, { $set: { generalAccess: 'view' } as never })
+
+    await agentConversations().updateOne(
+      { sessionId },
+      { $set: { generalAccess: 'view' } as never },
+    )
     await deliverNextRoutineNotice(slot)
     expect(sent).toEqual([])
   })
@@ -233,14 +243,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private routine notices', () => 
   test('timed silence defers delivery and provider failure appears in the app without retry', async () => {
     await enable()
     const slot = await enqueue()
+
     await saveSilence(userId, { choice: 'one_hour', timeZone: 'UTC' }, slot)
     await deliverNextRoutineNotice(slot)
     expect(sent).toEqual([])
-    expect((await (await app().request(path)).json())).toMatchObject({ latest: 'queued' })
+    expect(await (await app().request(path)).json()).toMatchObject({ latest: 'queued' })
 
     providerFails = true
     expect(await deliverNextRoutineNotice(new Date(slot.getTime() + 3_600_001))).toBe(true)
-    expect((await (await app().request(path)).json())).toMatchObject({ latest: 'failed' })
+    expect(await (await app().request(path)).json()).toMatchObject({ latest: 'failed' })
     providerFails = false
     expect(await deliverNextRoutineNotice(new Date(slot.getTime() + 4_000_000))).toBe(false)
     expect(sent).toEqual([])

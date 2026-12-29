@@ -115,7 +115,9 @@ export function RoutineNoticeFields({
       )}
       {data.configured && !data.active && (
         <p role="status" className="text-xs text-status-warning">
-          {data.destination ? t('Confirm your address again to get notices.') : t('Access changed. Review it again.')}
+          {data.destination
+            ? t('Confirm your address again to get notices.')
+            : t('Access changed. Review it again.')}
         </p>
       )}
       {data.active && !latest && <p className="text-xs text-secondary">{t('On')}</p>}
