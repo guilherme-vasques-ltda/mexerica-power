@@ -248,7 +248,12 @@ test('a cited deliverable is a link chip that sends its ids and never its title 
 
 test('a required review chip stays required after its draft is restored', () => {
   const editor = dom.document.createElement('div') as unknown as HTMLDivElement
-  const model = { value: 'reviewer-b', label: 'Reviewer B', runtimeId: 'computer-b', provider: 'Provider' }
+  const model = {
+    value: 'reviewer-b',
+    label: 'Reviewer B',
+    runtimeId: 'computer-b',
+    provider: 'Provider',
+  }
 
   editor.append('Review this with ', modelChip({ ...model, required: true }))
   const draft = readReviewDraft(editor)

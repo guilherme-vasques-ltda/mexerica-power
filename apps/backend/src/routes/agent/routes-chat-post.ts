@@ -57,9 +57,13 @@ const chatReceipt = sendOnce((c, teamId) =>
 )
 
 agent.use('/chat', chatReceipt)
-agent.use('/review/chat', chatReceipt)
 agent.post('/chat', (c) => postChat(c))
-agent.post('/review/chat', (c) => postChat(c, true))
+agent.post('/review/chat', (c) => {
+  if (!fromSignedInApp(c))
+    throw new AppError(403, 'berga_sign_in_required', 'Sign in to open Berga.')
+
+  return postChat(c, true)
+})
 
 async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview = false) {
   const userId = c.get('userId')
@@ -82,7 +86,6 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
   if (
     requiredReview &&
     (!config.mexericaBergaRequiredReviewer ||
-      !fromSignedInApp(c) ||
       !isBerga(conversationForResume) ||
       conversationForResume?.userId !== userId ||
       body.continueAfterInterruption ||
