@@ -136,6 +136,7 @@ export const config = {
   mexericaBergaAlwaysLoaded: bool('MEXERICA_BERGA_ALWAYS_LOADED', true),
   mexericaBergaOutcomes: bool('MEXERICA_BERGA_OUTCOMES', true),
   mexericaBergaUntil: bool('MEXERICA_BERGA_UNTIL', true),
+  mexericaBergaNoticeReplies: bool('MEXERICA_BERGA_NOTICE_REPLIES', true),
   mexericaBotStorage: mexericaBotStorageConfig(),
   mexericaWorkImages: bool('MEXERICA_WORK_IMAGES', true),
   mexericaPages: mexericaPagesConfig(),
