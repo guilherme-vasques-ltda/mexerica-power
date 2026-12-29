@@ -7,6 +7,9 @@ let saved: Record<string, unknown>
 let open: Set<number>
 let removed: (id: number) => void
 let failWrite: boolean
+let failRead: boolean
+let failTabRead: number | undefined
+let writes: number
 let moduleIndex = 0
 
 const manager = () =>
@@ -16,6 +19,9 @@ const manager = () =>
 
 beforeEach(() => {
   failWrite = false
+  failRead = false
+  failTabRead = undefined
+  writes = 0
   open = new Set([41, 42, 43, 44, 45])
   saved = {
     'mexerica.managedTabBuckets': {
@@ -25,8 +31,16 @@ beforeEach(() => {
   globalWithChrome.chrome = {
     storage: {
       session: {
-        get: async () => structuredClone(saved),
+        get: async () => {
+          if (failRead) {
+            failRead = false
+            throw new Error('Storage temporarily unavailable.')
+          }
+
+          return structuredClone(saved)
+        },
         set: async (updates: Record<string, unknown>) => {
+          writes++
           if (failWrite) throw new Error('Storage failed.')
           Object.assign(saved, structuredClone(updates))
         },
@@ -34,7 +48,11 @@ beforeEach(() => {
     },
     tabs: {
       get: async (id: number) => {
-        if (!open.has(id)) throw new Error('Tab is closed.')
+        if (failTabRead === id) {
+          failTabRead = undefined
+          throw new Error('Tab metadata temporarily unavailable.')
+        }
+        if (!open.has(id)) throw new Error(`No tab with id: ${id}.`)
 
         return { id, title: `Tab ${id}`, url: 'https://example.com' }
       },
@@ -112,4 +130,53 @@ test('closing a held tab prunes the saved permission record', async () => {
   expect(state.personHasTab(41)).toBe(false)
   expect(await state.listSessionTabs('visible', null, new Set())).toHaveLength(4)
   expect(await state.returnTabToAgent('visible', 41)).toBe(false)
+})
+
+test('a rejected session storage read leaves saved controls intact until the next operation', async () => {
+  saved['mexerica.personTabs'] = { 45: { sessionKey: 'visible', confirmed: true } }
+  failRead = true
+  const worker = await manager()
+
+  await expect(worker.closeSessionTabs('visible')).rejects.toThrow(
+    'Storage temporarily unavailable',
+  )
+  expect(worker.reserveTabForPerson('visible', 42)).toBe(false)
+  expect(writes).toBe(0)
+  expect([...open]).toEqual([41, 42, 43, 44, 45])
+  expect(saved['mexerica.personTabs']).toEqual({ 45: { sessionKey: 'visible', confirmed: true } })
+
+  expect(await worker.closeSessionTabs('visible')).toBe(4)
+  expect(worker.personHasTab(45)).toBe(true)
+  expect([...open]).toEqual([45])
+})
+
+test('a refused lookup of a personal tab does not publish partial state or forget the reservation', async () => {
+  saved['mexerica.managedTabBuckets'] = {
+    visible: { color: 'orange', title: 'Test', tabs: [41, 42, 43, 44] },
+  }
+  saved['mexerica.personTabs'] = { 45: { sessionKey: 'visible', confirmed: true } }
+  failTabRead = 45
+  const worker = await manager()
+
+  await expect(worker.ensureTabManagerHydrated()).rejects.toThrow(
+    'Tab metadata temporarily unavailable',
+  )
+  expect(worker.getSessionManagedTabIds('visible')).toEqual([])
+  expect(writes).toBe(0)
+  expect(saved['mexerica.personTabs']).toEqual({ 45: { sessionKey: 'visible', confirmed: true } })
+
+  await worker.ensureTabManagerHydrated()
+  expect(worker.personHasTab(45)).toBe(true)
+  expect(await worker.listSessionTabs('visible', null, new Set())).toContainEqual(
+    expect.objectContaining({ tabId: 45, control: 'person' }),
+  )
+})
+
+test('a lookup that confirms a reserved tab closed prunes it on restart', async () => {
+  saved['mexerica.personTabs'] = { 45: { sessionKey: 'visible', confirmed: true } }
+  open.delete(45)
+  const worker = await manager()
+
+  await worker.ensureTabManagerHydrated()
+  expect(saved['mexerica.personTabs']).toEqual({})
 })

@@ -90,6 +90,7 @@ export function heldBySession(sessionKey: string, tabId: number): boolean {
 }
 
 export function reserveTabForPerson(sessionKey: string, tabId: number): boolean {
+  if (!hydrated) return false
   const current = personTabs.get(tabId)
 
   if (current) return current.sessionKey === sessionKey
@@ -100,6 +101,7 @@ export function reserveTabForPerson(sessionKey: string, tabId: number): boolean 
 }
 
 export async function confirmTabForPerson(sessionKey: string, tabId: number): Promise<boolean> {
+  await ensureTabManagerHydrated()
   if (personTabs.get(tabId)?.sessionKey !== sessionKey) return false
   await persistBuckets({ tabId, value: { sessionKey, confirmed: true } })
 
@@ -107,6 +109,7 @@ export async function confirmTabForPerson(sessionKey: string, tabId: number): Pr
 }
 
 export async function returnTabToAgent(sessionKey: string, tabId: number): Promise<boolean> {
+  await ensureTabManagerHydrated()
   const current = personTabs.get(tabId)
 
   if (!current?.confirmed || current.sessionKey !== sessionKey) return false
@@ -115,56 +118,73 @@ export async function returnTabToAgent(sessionKey: string, tabId: number): Promi
   return true
 }
 
-/** Restores managed tab buckets after an MV3 service worker restart and drops closed tabs. */
-export async function ensureTabManagerHydrated(): Promise<void> {
-  if (hydrated) return
-  if (hydratePromise) return hydratePromise
-  hydratePromise = (async () => {
-    try {
-      const raw = await chrome.storage.session
-        ?.get([SESSION_STORAGE_KEY, PERSON_TABS_KEY])
-        .catch(() => null)
-      const saved = raw?.[SESSION_STORAGE_KEY] as Record<string, PersistedBucket> | undefined
+/** Only Chrome confirming the tab is gone can remove a saved reservation. */
+async function lookupTab(tabId: number): Promise<chrome.tabs.Tab | null> {
+  try {
+    return await chrome.tabs.get(tabId)
+  } catch (error) {
+    if (error instanceof Error && error.message === `No tab with id: ${tabId}.`) return null
+    throw error
+  }
+}
 
-      if (saved && typeof saved === 'object') {
-        for (const [sessionKey, item] of Object.entries(saved)) {
-          if (!item || !Array.isArray(item.tabs)) continue
-          const aliveTabs = new Set<number>()
+async function restoreTabManager(): Promise<void> {
+  const store = chrome.storage.session
 
-          for (const tabId of item.tabs) {
-            if (typeof tabId !== 'number') continue
-            const exists = await chrome.tabs.get(tabId).catch(() => null)
+  if (!store) throw new Error('Chrome session storage is unavailable.')
+  const raw = await store.get([SESSION_STORAGE_KEY, PERSON_TABS_KEY])
+  const saved = raw[SESSION_STORAGE_KEY] as Record<string, PersistedBucket> | undefined
+  const held = raw[PERSON_TABS_KEY] as Record<number, PersonTab> | undefined
+  const restoredBuckets = new Map<string, SessionBucket>()
+  const restoredOwners = new Map<number, string>()
+  const restoredHolds = new Map<number, PersonTab>()
 
-            if (exists?.id !== undefined) {
-              aliveTabs.add(exists.id)
-              tabOwner.set(exists.id, sessionKey)
-            }
-          }
-          if (aliveTabs.size > 0) {
-            sessions.set(sessionKey, {
-              color: item.color || 'orange',
-              title: item.title || 'Mexerica',
-              groupId: item.groupId,
-              windowId: item.windowId,
-              tabs: aliveTabs,
-            })
-          }
+  if (saved && typeof saved === 'object') {
+    for (const [sessionKey, item] of Object.entries(saved)) {
+      if (!item || !Array.isArray(item.tabs)) continue
+      const aliveTabs = new Set<number>()
+
+      for (const tabId of item.tabs) {
+        if (typeof tabId !== 'number') continue
+        const tab = await lookupTab(tabId)
+
+        if (tab?.id !== undefined) {
+          aliveTabs.add(tab.id)
+          restoredOwners.set(tab.id, sessionKey)
         }
       }
-      const held = raw?.[PERSON_TABS_KEY] as Record<number, PersonTab> | undefined
-
-      for (const [id, item] of Object.entries(held ?? {})) {
-        const tabId = Number(id)
-
-        if (!Number.isSafeInteger(tabId) || typeof item.sessionKey !== 'string') continue
-        if (await chrome.tabs.get(tabId).catch(() => null)) personTabs.set(tabId, item)
+      if (aliveTabs.size > 0) {
+        restoredBuckets.set(sessionKey, {
+          color: item.color || 'orange',
+          title: item.title || 'Mexerica',
+          groupId: item.groupId,
+          windowId: item.windowId,
+          tabs: aliveTabs,
+        })
       }
-      hydrated = true
-      await persistBuckets()
-    } finally {
-      hydratePromise = null
     }
-  })()
+  }
+  for (const [id, item] of Object.entries(held ?? {})) {
+    const tabId = Number(id)
+
+    if (!Number.isSafeInteger(tabId) || typeof item?.sessionKey !== 'string') continue
+    if (await lookupTab(tabId)) restoredHolds.set(tabId, item)
+  }
+  // Do not publish partial information or write it back if any part of the load failed.
+  for (const [key, bucket] of restoredBuckets) sessions.set(key, bucket)
+  for (const [id, key] of restoredOwners) tabOwner.set(id, key)
+  for (const [id, hold] of restoredHolds) personTabs.set(id, hold)
+  hydrated = true
+  await persistBuckets()
+}
+
+/** Restores tab control after a service worker restart. A refused read can be retried. */
+export async function ensureTabManagerHydrated(): Promise<void> {
+  if (hydratePromise) return hydratePromise
+  if (hydrated) return
+  hydratePromise = restoreTabManager().finally(() => {
+    hydratePromise = null
+  })
 
   return hydratePromise
 }
@@ -358,8 +378,13 @@ export async function listSessionTabs(
     ) {
       continue
     }
-    const tab = await chrome.tabs.get(id).catch(() => null)
+    let tab: chrome.tabs.Tab | null
 
+    try {
+      tab = await lookupTab(id)
+    } catch {
+      continue
+    }
     if (!tab || tab.id === undefined) {
       if (bucket?.tabs.delete(id)) pruned = true
       tabOwner.delete(id)
@@ -387,6 +412,7 @@ export async function listSessionTabs(
 
 /** Keeps a tab that a session's own action opened, so the session can go on in it. */
 export async function adoptTab(sessionKey: string, title: string, tabId: number): Promise<void> {
+  await ensureTabManagerHydrated()
   if (personHasTab(tabId) || tabOwner.has(tabId)) return
   getOrCreateBucket(sessionKey, title).tabs.add(tabId)
   tabOwner.set(tabId, sessionKey)

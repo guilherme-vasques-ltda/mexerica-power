@@ -122,17 +122,27 @@ chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() =>
 chrome.sidePanel.setOptions({ enabled: false }).catch(() => {})
 
 installDebuggerListeners()
-setAttachCheck(async (tabId) =>
-  borrowedSteps.has(tabId) ? canBorrowTab(tabId) : !personHasTab(tabId),
-)
+setAttachCheck(async (tabId) => {
+  try {
+    await ensureTabManagerHydrated()
+  } catch {
+    return false
+  }
+
+  return borrowedSteps.has(tabId) ? canBorrowTab(tabId) : !personHasTab(tabId)
+})
 installTabManagerListeners((sessionKey) => {
   for (const entry of panels.values()) {
-    if (entry.sessionKey === sessionKey) void pushSessionTabs(entry)
+    if (entry.sessionKey === sessionKey) void pushSessionTabs(entry).catch(reportTabLoadFailure)
   }
-  void broadcastDiagnostics()
+  void broadcastDiagnostics().catch(reportTabLoadFailure)
 })
-void ensureTabManagerHydrated()
+void ensureTabManagerHydrated().catch(reportTabLoadFailure)
 void syncXMentionsContentScript()
+
+function reportTabLoadFailure(): void {
+  recordDiag('warn', 'Chrome could not restore tab control. Try again.')
+}
 
 async function syncXMentionsContentScript(): Promise<void> {
   const settings = await loadSettings().catch(() => null)
@@ -203,7 +213,7 @@ onDebuggerDetach((tabId, reason) => {
       postToPanel(entry, { type: 'debugger-detached', tabId, reason })
     }
   }
-  void broadcastDiagnostics()
+  void broadcastDiagnostics().catch(reportTabLoadFailure)
 })
 
 chrome.action.onClicked.addListener((tab) => {
@@ -485,7 +495,7 @@ async function stopAllWork(): Promise<void> {
   }
   recordDiag('warn', 'Stopped all active browser work')
   await refreshBadges()
-  await broadcastDiagnostics()
+  await broadcastDiagnostics().catch(reportTabLoadFailure)
 }
 
 /** True when the person said yes to using this Chrome and the tab is a normal web page. */
@@ -818,7 +828,7 @@ async function executeExtensionCall(
     }
     if (entry.tabAgents.get(targetTabId) !== call.agentName) {
       entry.tabAgents.set(targetTabId, call.agentName)
-      void pushSessionTabs(entry)
+      void pushSessionTabs(entry).catch(reportTabLoadFailure)
     }
     try {
       const result = await runResolvedTabOp(entry, call, targetTabId, managed)
@@ -1328,7 +1338,9 @@ chrome.runtime.onConnect.addListener((port) => {
 
   if (port.name === STATUS_PORT_NAME) {
     statusPorts.add(port)
-    void buildDiagnostics().then((snapshot) => port.postMessage({ type: 'diagnostics', snapshot }))
+    void buildDiagnostics()
+      .then((snapshot) => port.postMessage({ type: 'diagnostics', snapshot }))
+      .catch(reportTabLoadFailure)
     port.onDisconnect.addListener(() => statusPorts.delete(port))
 
     return
@@ -1352,7 +1364,7 @@ chrome.runtime.onConnect.addListener((port) => {
   panels.set(port, entry)
   recordDiag('info', 'Side panel connected')
   void refreshBadges()
-  void broadcastDiagnostics()
+  void broadcastDiagnostics().catch(reportTabLoadFailure)
 
   port.onMessage.addListener((raw) => {
     const msg = raw as PanelToBgMessage
@@ -1363,7 +1375,7 @@ chrome.runtime.onConnect.addListener((port) => {
       entry.sessionTitle = msg.sessionTitle
       entry.driverMode = msg.driverMode
       entry.backgroundMode = msg.backgroundMode
-      void pushSessionTabs(entry)
+      void pushSessionTabs(entry).catch(reportTabLoadFailure)
 
       return
     }
@@ -1373,7 +1385,7 @@ chrome.runtime.onConnect.addListener((port) => {
       if (msg.sessionTitle) entry.sessionTitle = msg.sessionTitle
       if (msg.sessionKey && msg.sessionKey !== entry.sessionKey) {
         selectPanelSession(entry, msg.sessionKey)
-        void pushSessionTabs(entry)
+        void pushSessionTabs(entry).catch(reportTabLoadFailure)
       }
 
       return
@@ -1417,7 +1429,7 @@ chrome.runtime.onConnect.addListener((port) => {
       return
     }
     if (msg.type === 'stop-session') {
-      void stopSessionWork(entry.sessionKey, entry.tabId)
+      void stopSessionWork(entry.sessionKey, entry.tabId).catch(reportTabLoadFailure)
 
       return
     }
@@ -1442,7 +1454,7 @@ chrome.runtime.onConnect.addListener((port) => {
       return
     }
     if (msg.type === 'list-session-tabs') {
-      void pushSessionTabs(entry)
+      void pushSessionTabs(entry).catch(reportTabLoadFailure)
 
       return
     }
@@ -1450,7 +1462,7 @@ chrome.runtime.onConnect.addListener((port) => {
       void changeTabControl(entry, msg)
         .catch(() => false)
         .then(async (ok) => {
-          await Promise.all([...panels.values()].map(pushSessionTabs))
+          await Promise.allSettled([...panels.values()].map(pushSessionTabs))
           if (entry.sessionKey !== msg.sessionKey) return
           postToPanel(entry, {
             type: 'tab-control-result',
@@ -1463,7 +1475,9 @@ chrome.runtime.onConnect.addListener((port) => {
       return
     }
     if (msg.type === 'close-session-tabs') {
-      void closeSessionTabs(entry.sessionKey).then(() => pushSessionTabs(entry))
+      void closeSessionTabs(entry.sessionKey)
+        .then(() => pushSessionTabs(entry))
+        .catch(reportTabLoadFailure)
 
       return
     }
@@ -1482,13 +1496,14 @@ chrome.runtime.onConnect.addListener((port) => {
             void focusTab(msg.tabId).catch(() => {})
           }
         })
+        .catch(reportTabLoadFailure)
     }
   })
 
   port.onDisconnect.addListener(() => {
     panels.delete(port)
     recordDiag('info', 'Side panel closed; releasing debuggers')
-    void stopSessionWork(entry.sessionKey, entry.tabId)
+    void stopSessionWork(entry.sessionKey, entry.tabId).catch(reportTabLoadFailure)
   })
 })
 
@@ -1569,7 +1584,9 @@ chrome.runtime.onMessage.addListener((raw, sender, sendResponse) => {
         )
 
         if (matchingPanel) {
-          void stopSessionWork(matchingPanel.sessionKey, matchingPanel.tabId)
+          void stopSessionWork(matchingPanel.sessionKey, matchingPanel.tabId).catch(
+            reportTabLoadFailure,
+          )
 
           return
         }
