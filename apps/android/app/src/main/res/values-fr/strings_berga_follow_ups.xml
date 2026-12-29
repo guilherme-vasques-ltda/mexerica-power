@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="berga_email_commitments">Engagements par e-mail</string>
+    <string name="berga_no_email_follow_ups">Aucun engagement par e-mail</string>
+    <string name="berga_your_reply">Votre réponse</string>
+    <string name="berga_waiting_for_approval">En attente d’approbation</string>
+    <string name="berga_waiting_for_response">En attente de réponse</string>
+    <string name="berga_follow_up_paused">Suivi en pause</string>
+    <string name="berga_follow_up_unavailable">Impossible de vérifier cet échange.</string>
+    <string name="berga_follow_up_review">Examiner</string>
+    <string name="berga_follow_up_scheduled">Planifié</string>
+    <string name="berga_enable_email_notices">Activez d’abord les e-mails dans les avis de Berga.</string>
+    <string name="berga_follow_up_busy">La messagerie est occupée. Réessayez dans un instant.</string>
+    <string name="berga_next_check">Prochaine vérification</string>
+    <string name="berga_last_check">Vérifié</string>
+    <string name="berga_check_deadline">Vérifier l’échéance</string>
+</resources>

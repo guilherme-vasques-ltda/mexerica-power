@@ -24,6 +24,7 @@ export type CallOptions = {
     gone: () => void,
   ) => Promise<CallAudio>
   onChange: (state: CallState) => void
+  destination?: string
   key?: string
 }
 
@@ -48,6 +49,8 @@ export class LiveCall {
     this.key = options.key ?? crypto.randomUUID()
     this.state = {
       sessionId: options.request.sessionId,
+      teamId: options.request.teamId,
+      destination: options.destination,
       provider: options.request.provider,
       phase: 'connecting',
       muted: false,
@@ -147,8 +150,11 @@ export class LiveCall {
   /** The person hangs up: the server ends the call, and this window stops at once. */
   end() {
     if (this.over) return
-    void this.options.bridge.hangup(this.key).catch(() => undefined)
+    const closed = this.options.bridge.hangup(this.key).catch(() => undefined)
+
     this.finish('hangup')
+
+    return closed
   }
 
   private frame(pcm: Uint8Array) {
@@ -160,6 +166,7 @@ export class LiveCall {
     if (this.over) return
     switch (event.type) {
       case 'ready':
+        if (event.destination) this.set({ destination: event.destination })
         if (event.pace) this.set({ pace: { current: event.pace } })
 
         return void this.openDevice()

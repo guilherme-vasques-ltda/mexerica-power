@@ -15,7 +15,8 @@ export async function preparePageChat(
   userId: string,
   comment?: {
     text: string
-    screenshot: ArrayBuffer | ArrayBuffer[]
+    screenshot?: ArrayBuffer | ArrayBuffer[]
+    otherPage?: { name: string; bytes: Uint8Array }
     current: () => boolean
     verify: () => Promise<boolean>
   },
@@ -33,12 +34,19 @@ export async function preparePageChat(
   if (!chatId || (comment && !comment.current())) return false
   const { id, files } = await window.api.mexericaStagePage(artifactId, bytes, comment?.screenshot)
   let attached = false
+  let other: Awaited<ReturnType<typeof window.api.mexericaStagePage>> | undefined
 
   try {
     if (comment && !comment.current()) return false
-    const count = Array.isArray(comment?.screenshot) ? comment.screenshot.length : comment ? 1 : 0
+    const count = Array.isArray(comment?.screenshot)
+      ? comment.screenshot.length
+      : Number(Boolean(comment?.screenshot))
 
     if (files.length !== count + 1) throw new Error('Incomplete page attachments')
+    if (comment?.otherPage) {
+      other = await window.api.mexericaStagePage(comment.otherPage.name, comment.otherPage.bytes)
+      if (other.files.length !== 1) throw new Error('Incomplete page attachments')
+    }
     if (comment && !(await comment.verify())) throw new Error('Page changed')
     const destination = await privateDestination(teamId, userId, chatId)
 
@@ -47,7 +55,7 @@ export async function preparePageChat(
     seedChannelComposer(
       chatId,
       t('About the page “{title}” ({id}): ', { title, id: artifactId }) + (comment?.text ?? ''),
-      { append: true, filePaths: files },
+      { append: true, filePaths: [...files, ...(other?.files ?? [])] },
     )
     attached = true
     setSidebarMode(teamId, 0)
@@ -55,6 +63,9 @@ export async function preparePageChat(
 
     return true
   } finally {
-    await window.api.mexericaFinishPage(id, attached)
+    await Promise.allSettled([
+      window.api.mexericaFinishPage(id, attached),
+      ...(other ? [window.api.mexericaFinishPage(other.id, attached)] : []),
+    ])
   }
 }

@@ -80,7 +80,7 @@ export function CatalogApprovalPanel({
         </p>
       )}
       <ToolRiskNotice risk={card.risk} />
-      <PocketCode label={t('Input')} value={card.arguments} />
+      <PocketCode label={t('Data')} value={card.arguments} />
     </ApprovalCard>
   )
 }

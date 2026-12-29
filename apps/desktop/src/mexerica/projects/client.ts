@@ -45,6 +45,8 @@ export type ProjectCapabilities = {
   projects: boolean
   notes: boolean
   privateNotes: boolean
+  decisions?: boolean
+  decisionWrites?: boolean
   /** The Projects area with groups (MEP-620); off unless the server says so. */
   area: boolean
   /** The page that lists and manages every project (MEP-1293). */
@@ -85,6 +87,8 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
       projects: value?.projects === 1,
       notes: value?.projectNotes === 1,
       privateNotes: value?.sealedProjectNotes === 1,
+      ...(value?.projectDecisions === 1 ? { decisions: true } : {}),
+      ...(value?.projectDecisionWrites === 1 ? { decisionWrites: true } : {}),
       area: value?.projectsArea === 1,
       management: value?.projectManagement === 1,
       folders: value?.projectFolders === 1,

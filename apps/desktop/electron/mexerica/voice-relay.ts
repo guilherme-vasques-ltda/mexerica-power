@@ -20,7 +20,7 @@ import type { RelayCallRequest, RelayEvent } from '../../src/mexerica/voice/rela
 
 const RELAY = '/mexerica-voice/relay'
 /** A hang-up the server does not close within this long closes from this side. */
-const HANGUP_CLOSE_MS = 3000
+const HANGUP_CLOSE_MS = 7_000
 /** The server ends a call that sends more mutes than this in a second; the rest is dropped here. */
 const MUTES_PER_SECOND = 5
 
@@ -48,6 +48,10 @@ export class RelaySocket {
   private mutes: number[] = []
   private readonly socket: RelaySocketLike
   private readonly emit: (event: RelayEvent) => void
+  private resolveClosed = () => {}
+  private readonly closed = new Promise<void>((resolve) => {
+    this.resolveClosed = resolve
+  })
 
   constructor(socket: RelaySocketLike, emit: (event: RelayEvent) => void) {
     this.socket = socket
@@ -71,11 +75,14 @@ export class RelaySocket {
     this.socket.send(wire)
   }
 
-  /** The person hung up: the server ends the call and closes; this side closes if it does not. */
+  /** Wait for the server to release the call. Closing an OpenAI session can take up to 5 s. */
   hangup() {
-    if (this.over) return
-    this.send({ type: 'hangup' })
-    this.hangupTimer ??= setTimeout(() => this.finish('hangup'), HANGUP_CLOSE_MS)
+    if (!this.over && !this.hangupTimer) {
+      this.send({ type: 'hangup' })
+      this.hangupTimer ??= setTimeout(() => this.finish('hangup'), HANGUP_CLOSE_MS)
+    }
+
+    return this.closed
   }
 
   private received(data: unknown) {
@@ -103,6 +110,7 @@ export class RelaySocket {
   private finish(reason: Extract<RelayEvent, { type: 'ended' }>['reason']) {
     if (this.over) return
     this.over = true
+    this.resolveClosed()
     clearTimeout(this.hangupTimer)
     this.emit({ type: 'ended', reason })
     this.socket.close(1000)
@@ -112,7 +120,6 @@ export class RelaySocket {
 const text = (value: unknown, max: number) =>
   typeof value === 'string' && value.length > 0 && value.length <= max ? value : undefined
 
-/** The call the window asks for, with only the fields the server reads and each one checked. */
 function callRequestOf(value: unknown): RelayCallRequest {
   const fields = (value ?? {}) as Record<string, unknown>
   const provider = RELAY_PROVIDERS.find((entry) => entry === fields.provider)
@@ -187,19 +194,20 @@ const placing = new Map<string, Attempt>()
 const keyOf = (value: unknown) => text(value, 100)
 
 function hangupCall(callKey: string) {
-  calls.get(callKey)?.hangup()
+  const closed = calls.get(callKey)?.hangup()
   const attempt = placing.get(callKey)
 
   if (attempt) cancel(attempt)
+
+  return closed
 }
 
 function cancel(attempt: Attempt) {
   attempt.cancelled = true
   attempt.stop.abort()
-  attempt.call?.hangup()
+  void attempt.call?.hangup()
 }
 
-/** A call cancelled while it was placed: the server hears the hang-up and the socket closes. */
 function closeCancelled(socket: RelaySocketLike) {
   if (socket.readyState === 1) socket.send(JSON.stringify({ type: 'hangup' }))
   socket.close(1000)
@@ -213,7 +221,7 @@ export async function startRelayCall(sender: Sender, key: unknown, request: unkn
   const { teamId, ...wanted } = callRequestOf(request)
   const query = teamId ? `?teamId=${encodeURIComponent(teamId)}` : ''
 
-  hangupCall(callKey)
+  void hangupCall(callKey)
   const attempt: Attempt = { cancelled: false, stop: new AbortController() }
 
   placing.set(callKey, attempt)
@@ -251,14 +259,24 @@ export async function startRelayCall(sender: Sender, key: unknown, request: unkn
 type Invoke = { sender: Sender }
 
 export const relayChannels = {
+  'mexerica:voiceRequests': (_e: unknown, sessionId: unknown, teamId: unknown, remove: unknown) => {
+    const id = text(sessionId, 200)
+
+    if (!id) throw buildAtlasError('Conversation not found', 'not_found')
+    const team = text(teamId, 200)
+    const query = team ? `?teamId=${encodeURIComponent(team)}` : ''
+    const path = `${RELAY}/requests/${encodeURIComponent(id)}${query}`
+
+    return remove === true
+      ? voiceRequest('DELETE', path, undefined, 204)
+      : voiceRequest('GET', path)
+  },
   'mexerica:liveCallStart': (e: Invoke, key: unknown, request: unknown) =>
     startRelayCall(e.sender, key, request),
   'mexerica:liveCallSend': (_e: unknown, key: unknown, message: unknown) => {
     calls.get(keyOf(key) ?? '')?.send(message)
   },
-  'mexerica:liveCallHangup': (_e: unknown, key: unknown) => {
-    hangupCall(keyOf(key) ?? '')
-  },
+  'mexerica:liveCallHangup': (_e: unknown, key: unknown) => hangupCall(keyOf(key) ?? ''),
   'mexerica:geminiTerms': async () =>
     parseGeminiTerms(await voiceRequest('GET', `${RELAY}/gemini-terms`)),
   'mexerica:acceptGeminiTerms': async (_e: unknown, version: unknown) => {

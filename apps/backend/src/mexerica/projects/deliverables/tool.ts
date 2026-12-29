@@ -17,6 +17,7 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { externalLinks } from '@/mexerica/internal-audience'
+import { quoteToolModule } from '@/mexerica/item-jobs/quote-tool'
 
 import { canSeeProject } from '../access'
 import { othersTalkTo } from '../conversation'
@@ -214,7 +215,12 @@ export async function projectDeliverablesToolModule(
   const deps: Required<ToolDeps> = { ...defaults, ...overrides }
   const listed = await projectOf(ctx, deps).catch(() => null)
 
-  if (!listed) return none
+  if (!listed) {
+    if (overrides.conversation || !deps.enabled()) return none
+    const job = await getConversationBySessionId(ctx.sessionId).catch(() => null)
+
+    return (job && (await quoteToolModule(ctx, job).catch(() => null))) ?? none
+  }
 
   return {
     definitions: [

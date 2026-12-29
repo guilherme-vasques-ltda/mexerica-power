@@ -21,7 +21,13 @@ import { routineAgendaModule } from '@/mexerica/routine-agenda/tools'
 import { withRenameUndo } from '@/mexerica/act-alone/rename'
 import { coordinatesOnly } from '@/mexerica/berga/full-access'
 import { personalMemoryOnly, personalMemoryTools } from '@/mexerica/berga/memory'
-import { leaderTools, onlyTool, specialistTools } from '@/mexerica/berga/tools'
+import {
+  leaderTools,
+  offeredEmailFollowUp,
+  offeredProjectDecisions,
+  onlyTool,
+  specialistTools,
+} from '@/mexerica/berga/tools'
 import { botStorageToolModule } from '@/mexerica/bot-storage/tools'
 import { botTopicRelayTools } from '@/mexerica/bot-topics/relay-tools'
 import { chatMcpStatusModule } from '@/mexerica/chat-mcp-status'
@@ -292,6 +298,8 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
         markOutsideTools(
           [
             ...leaderTools(),
+            ...(await offeredEmailFollowUp(ctx)),
+            ...(await offeredProjectDecisions(ctx)),
             onlyTool(threadToolModule(), 'list_agent_runtimes'),
             onlyTool(decisionToolModule(), 'request_user_decision'),
             followUpToolModule(),
@@ -336,6 +344,8 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
             ...(ctx.bergaRole === 'specialist' ? specialistTools() : []),
             // Mexerica: Berga with full access also keeps its coordination tools (MEP-983).
             ...(ctx.bergaRole === 'leader' ? leaderTools() : []),
+            ...(await offeredEmailFollowUp(ctx)),
+            ...(await offeredProjectDecisions(ctx)),
           ],
           ctx,
         ),

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="berga_email_commitments">メールでの約束</string>
+    <string name="berga_no_email_follow_ups">フォローするメールはありません</string>
+    <string name="berga_your_reply">あなたの返信</string>
+    <string name="berga_waiting_for_approval">承認待ち</string>
+    <string name="berga_waiting_for_response">応答待ち</string>
+    <string name="berga_follow_up_paused">フォローを一時停止中</string>
+    <string name="berga_follow_up_unavailable">このやり取りを確認できませんでした。</string>
+    <string name="berga_follow_up_review">確認</string>
+    <string name="berga_follow_up_scheduled">スケジュール済み</string>
+    <string name="berga_enable_email_notices">まず Berga のお知らせでメールをオンにしてください。</string>
+    <string name="berga_follow_up_busy">メールは現在混み合っています。少し待ってからもう一度お試しください。</string>
+    <string name="berga_next_check">次のチェック</string>
+    <string name="berga_last_check">確認日時</string>
+    <string name="berga_check_deadline">期限を確認</string>
+</resources>

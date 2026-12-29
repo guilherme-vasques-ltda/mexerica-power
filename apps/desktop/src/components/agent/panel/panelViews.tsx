@@ -21,6 +21,7 @@ import { promoteQueued } from '../../../mexerica/computer-wait/promote'
 import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
 import { continueReply, ContinueReplyContext } from '../../../mexerica/cut-reply/continueReply'
 import { GmailReviewPanel } from '../../../mexerica/gmail-review/GmailReviewPanel'
+import { useFollowUpCommands } from '../../../mexerica/mail/follow-up-intent'
 import { MethodProposalDock } from '../../../mexerica/method-proposal/MethodProposalDock'
 import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
 import { heldInFull } from '../../../mexerica/queue/held'
@@ -395,11 +396,27 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     teamId ? shown?.botTopicOf : undefined,
     shown?.sessionId ?? null,
   )
+  const followUp = useFollowUpCommands(
+    shown?.berga &&
+      !shown.foreign &&
+      !shown.readOnly &&
+      !shown.unsaved &&
+      !shown.slackThread &&
+      !shown.botTopicOf &&
+      teamId &&
+      currentUserId &&
+      c.visible &&
+      c.showingConversationPage
+      ? { teamId, userId: currentUserId }
+      : undefined,
+    shown?.sessionId,
+  )
   const composerProps = shown && {
     outbox: localDelivery,
     placeholder: shown.berga ? t('Ask Berga') : undefined,
     aboveStatus,
     onSend: quote.sendWithQuote,
+    onLocalCommand: followUp,
     onStop: stopActive,
     onSendFirstQueued: sendFirstQueued,
     autoFocus: focusComposerOnOpen,
@@ -534,7 +551,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                     />
                   </>
                 )}
-                <MexericaLiveCall tab={shown} panel={c} />
+                <MexericaLiveCall tab={shown} panel={c} teamId={teamId} />
                 <TurnPauseSlot
                   streamId={shown.streamId}
                   sessionId={shown.sessionId}

@@ -11,15 +11,23 @@ import type { BotGuestChat } from '../../api/bot-directory-types'
 
 const user = { id: 'u1', name: 'Alice', email: 'a@x.dev', avatarURL: '' }
 let failed = false
+let publicBots = true
+let asked = 0
 let chats: BotGuestChat[] = []
 
 mock.module('../Modal', () => ({ Modal: ({ children }: { children: ReactNode }) => children }))
+
+mock.module('../../mexerica/guest-bot/usePublicBots', () => ({ usePublicBots: () => publicBots }))
 
 mock.module('../../lib/query/team', () => ({
   botGuestChatsQuery: (teamId: string, botId: string) => ({
     queryKey: ['guest-chats', teamId, botId],
     retry: false,
-    queryFn: () => (failed ? Promise.reject(new Error('offline')) : Promise.resolve(chats)),
+    queryFn: () => {
+      asked += 1
+
+      return failed ? Promise.reject(new Error('offline')) : Promise.resolve(chats)
+    },
   }),
   botGuestChatQuery: (teamId: string, botId: string, chatId: string) => ({
     queryKey: ['guest-chat', teamId, botId, chatId],
@@ -125,6 +133,19 @@ test('a failed list of guest chats is distinct from an empty history', async () 
   try {
     assert.match(await render(true), /Could not load conversations.*Retry/)
   } finally {
+    failed = false
+  }
+})
+
+test('with public Bots off, the refused list is not asked for and shows no error', async () => {
+  publicBots = false
+  failed = true
+  asked = 0
+  try {
+    assert.equal(await render(true), '')
+    assert.equal(asked, 0)
+  } finally {
+    publicBots = true
     failed = false
   }
 })

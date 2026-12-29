@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_requests_title">通话请求</string>
+    <string name="voice_requests_loading">正在加载…</string>
+    <string name="voice_requests_empty">暂无内容</string>
+    <string name="voice_requests_queued">排队中</string>
+    <string name="voice_requests_delivered">已交付</string>
+    <string name="voice_requests_response">响应</string>
+    <string name="voice_requests_result">查看结果</string>
+    <string name="voice_requests_clear">清除历史记录</string>
+</resources>

@@ -24,7 +24,7 @@ import { PocketCard } from '../pocket/PocketCard'
 import { PocketError, PocketFacts } from '../pocket/PocketFacts'
 import { PocketLine } from '../pocket/PocketLine'
 import { SecretInput } from '../pocket/SecretInput'
-import { secretTitle } from '../pocket/secretTitle'
+import { keyService, secretTitle } from '../pocket/secretTitle'
 import { requestSettingsSection } from '../settings-link/openSettings'
 import { isVaultConfirmDeclined } from '../vault-confirm-contract'
 
@@ -198,7 +198,7 @@ export function VaultSecretCard({
           }}
         >
           <SecretInput
-            label={name}
+            label={keyService(name) ?? name}
             value={value}
             disabled={!canType || save.isPending}
             onValue={(next) => {

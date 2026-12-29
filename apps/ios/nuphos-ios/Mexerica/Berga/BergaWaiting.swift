@@ -113,11 +113,14 @@ struct BergaActivity: Equatable, Sendable {
 
     private(set) var chatId: String?
     private(set) var responding: Bool?
+    /// False for a server from before the tower reported the chat.
+    private(set) var reportsChat = false
     private(set) var work: [Work] = []
     private(set) var counts: Counts?
     private(set) var current: Step?
 
     init(_ json: [String: Any]) {
+        reportsChat = json["chat"] != nil
         if let chat = json["chat"] as? [String: Any], let id = Self.id(chat["sessionId"]) {
             chatId = id
             responding = Self.boolean(chat["responding"])
@@ -193,6 +196,14 @@ extension MexericaBergaStore {
             guard activity.responding == false, let counts = activity.counts, counts.uncertain == 0 else { return .unknown }
             return .idle
         }
+    }
+
+    /// The server answered and nothing is in doubt; it only predates reporting replies.
+    /// There is no state to show then, neither idle nor "to confirm".
+    var stateUnreported: Bool {
+        guard phase(responding: false) == .unknown, !lastReadFailed,
+              let activity = waiting.activity, !activity.reportsChat else { return false }
+        return activity.counts?.uncertain == 0
     }
 
     func refreshSeconds(responding: Bool) -> Int {

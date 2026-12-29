@@ -1,6 +1,9 @@
 import { CATALOG_IDS, filterCatalogIds } from '@mexerica/chat-ui'
 import { Hono } from 'hono'
 
+import { DECISION_UI } from '../projects/decision-capability'
+import { FOLLOW_UP_UI } from '../mail/follow-up-capability'
+
 import type { ChatUiCatalogId } from '@mexerica/chat-ui'
 
 /**
@@ -24,4 +27,14 @@ export function createChatUiRoutes() {
   app.get('/mexerica-chat-ui/capabilities', (c) => c.json(chatUiCapabilities()))
 
   return app
+}
+
+export function normalizeDirectChatUiCatalog(raw: unknown): string[] | undefined {
+  const blocks = normalizeClientUiCatalog(raw)
+
+  const extra = Array.isArray(raw)
+    ? [FOLLOW_UP_UI, DECISION_UI].filter((id) => raw.includes(id))
+    : []
+
+  return extra.length ? [...(blocks ?? []), ...extra] : blocks
 }

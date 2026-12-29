@@ -1,4 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { DecisionExplorer } from '../projects/DecisionExplorer'
+import { decisionSourceOf } from '../projects/decision-navigation'
+
 import { useEffect, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
@@ -9,6 +12,7 @@ import { usePlugins } from '../plugins/queries'
 import { placeTask } from '../projects/client'
 import { openProjectList } from '../projects/project-page'
 import {
+  useCapability,
   useProjectBotEnabled,
   useProjectManagementEnabled,
   useProjectsAreaEnabled,
@@ -51,6 +55,27 @@ type Props = {
 export function ProjectsPage(props: Props) {
   const enabled = useProjectsAreaEnabled(props.teamId)
 
+  const userId = useCurrentUser()?.id
+  const decision = decisionSourceOf(props.filter)
+
+  if (decision && userId)
+    return (
+      <section className="project-home-scroll">
+        <div className="project-home-stack">
+          <h2>{t('Wiki')}</h2>
+          <DecisionExplorer
+            key={JSON.stringify([props.teamId, userId, decision.projectId, decision.decisionId])}
+            teamId={props.teamId}
+            userId={userId}
+            initialProject={decision.projectId}
+            initialDecision={decision.decisionId}
+            fixedProject
+            atSource
+          />
+        </div>
+      </section>
+    )
+
   if (!enabled)
     return (
       <div className="projects-page">
@@ -72,6 +97,7 @@ function ProjectsArea({
 }: Props) {
   const userId = useCurrentUser()?.id
   const hasBot = useProjectBotEnabled(teamId)
+  const decisions = useCapability(teamId, 'decisions')
   const projects = useServerProjects(teamId)
   const manage = useProjectManagementEnabled(teamId)
   const native = useNativeTasks(teamId)
@@ -224,7 +250,20 @@ function ProjectsArea({
           onMove={move}
           onChanged={refetch}
           onNavigate={onFilterChange}
-          actions={captain}
+          actions={
+            <>
+              {decisions && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => onFilterChange(`${project.id}/wiki`)}
+                >
+                  {t('Wiki')}
+                </Button>
+              )}
+              {captain}
+            </>
+          }
         />
         {detail}
         {sideChat}

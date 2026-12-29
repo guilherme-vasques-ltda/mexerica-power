@@ -8,6 +8,7 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logError } from '@/lib/observability'
 
 import { MAX_ITEMS_PER_CHECK, MAX_JOBS_PER_RUN, itemId, itemSchema, seenAs } from './item'
+import { quotePrompt } from './quote-attempt'
 import { activeItemRuns, givePlaceBack, takePlace } from './run'
 import { resume } from './resume'
 import { runsHere } from './runs-here'
@@ -139,7 +140,7 @@ async function open(
     })
   }
   if (plan.do === 'resume' && row?.jobId && typeof args.prompt === 'string') {
-    const resumed = await resume(ctx, row.jobId, args.prompt)
+    const resumed = await resume(ctx, row.jobId, quotePrompt(row, args.prompt))
 
     if (resumed) {
       await settleOpened(row, item.version)
@@ -204,7 +205,11 @@ async function open(
   let answer: Answer
 
   try {
-    answer = await create({ ...args, requestId: claimed.requestId })
+    answer = await create({
+      ...args,
+      ...(typeof args.prompt === 'string' ? { prompt: quotePrompt(claimed.row, args.prompt) } : {}),
+      requestId: claimed.requestId,
+    })
   } catch (error) {
     await settle(false)
     throw error

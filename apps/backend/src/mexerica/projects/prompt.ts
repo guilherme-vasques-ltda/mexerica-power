@@ -1,6 +1,7 @@
 // What a task or Bot in a project is told (MEP-500): where the project's repositories live, how
 // to get them there with the github skill, and the project's own instructions.
 import { config } from '@/config'
+import { getConversation } from '@/lib/agent/db'
 import { generalAccessOf } from '@/lib/agent/db/access'
 import { getTeamMembers } from '@/lib/identity/teams'
 import { logEvent } from '@/lib/observability'
@@ -9,6 +10,7 @@ import { entries } from '@/mexerica/notebooks/store'
 
 import { canEditProject, canSeeProject } from './access'
 import { othersTalkTo } from './conversation'
+import { confirmedDecisionLines } from './decision-prompt'
 import { noteTarget } from './notes'
 import { homeFolder, repoFolder, reposForBots } from './schema'
 import { mongoProjectStore } from './store'
@@ -155,6 +157,7 @@ async function readNotes(conversation: Placed, project: ProjectDoc): Promise<Pro
         teamId: project.teamId,
         target: noteTarget(project._id),
         audience: 'project',
+        decisionSubject: { $exists: false },
         purged: { $ne: true },
         forgottenAt: null,
       },
@@ -203,4 +206,31 @@ export async function projectBlock(
 
     return ''
   }
+}
+
+/** Confirmed decisions are reread for each direct, human turn, outside standing instructions. */
+export async function projectDecisionContext(teamId: string, userId: string, sessionId: string) {
+  if (!config.projectNotes) return ''
+  const conversation = await getConversation(sessionId, userId, teamId)
+  const id = conversation?.mexericaProjectId
+
+  if (!conversation?.avatar || !id) return ''
+  const project = await mongoProjectStore.get(teamId, id)
+
+  if (!project || !canSeeProject(project, userId)) return ''
+  const lines = await confirmedDecisionLines(project, conversation, (authors) =>
+    trustedWriters(conversation, project, authors),
+  )
+  let remaining = NOTES_BUDGET
+  const selected = []
+
+  for (const line of lines) {
+    if (line.length > remaining) break
+    selected.push(line)
+    remaining -= line.length + 1
+  }
+
+  return selected.some((line) => line.startsWith('{'))
+    ? ['<mexerica_project_decisions>', ...selected, '</mexerica_project_decisions>'].join('\n')
+    : ''
 }

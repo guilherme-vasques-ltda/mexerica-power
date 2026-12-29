@@ -75,6 +75,7 @@ function indexes() {
     mailAccounts().createIndex({ teamId: 1, ownerUserId: 1, address: 1 }, { unique: true }),
     mailAccounts().createIndex({ ownerUserId: 1 }),
     mailAccounts().createIndex({ 'direct.subject': 1 }, { sparse: true }),
+    mailAccounts().createIndex({ provider: 1, status: 1, 'followUps.checkAt': 1 }),
   ]).catch((error: unknown) => {
     ready = undefined
     throw error

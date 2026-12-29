@@ -45,6 +45,7 @@ extension View {
             if let call = LiveCallCenter.shared.call, let chat, call.chat === chat {
                 LiveCallStrip(call: call).id(call.id)
             }
+            if let chat { VoiceRequestsControl(chat: chat) }
         }
         #else
         self
@@ -256,6 +257,9 @@ struct LiveCallStrip: View {
             HStack(spacing: 8) {
                 LiveCallFace(call: call, size: 30)
                 VStack(spacing: 0) {
+                    if let destination = call.destination {
+                        Text(verbatim: destination).font(.caption.weight(.medium)).lineLimit(1)
+                    }
                     MicrophoneWave(call: call)
                     HStack(spacing: 5) {
                         Text(status).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
