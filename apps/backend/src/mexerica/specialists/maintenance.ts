@@ -1,6 +1,7 @@
 // The Maintenance Agent: asleep and out of every list until the person, from the full-disk notice, or
 // their Berga calls it. It has no conversation, no AI and no tool. The Mac's own app measures the
-// disk and this keeps the answer, so nothing here or there can remove a file.
+// disk and this keeps the answer. Nothing here can ask a Mac to remove a file: the person approves
+// that in the app on the Mac itself, which tells the server only what came of it.
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
@@ -15,10 +16,12 @@ import { diskReport, isMeasured } from './report'
 import { specialistStore } from './store'
 
 import type { DeviceAppHost } from '../device-apps/devices'
-import type { SpecialistRun, SpecialistScope, SpecialistStore } from './store'
+import type { DiskCleanup } from './report'
+import type { SpecialistCleanup, SpecialistRun, SpecialistScope, SpecialistStore } from './store'
 
 export type MaintenanceDeps = {
   enabled: () => boolean
+  cleanup: () => boolean
   store: SpecialistStore
   hosts: (userId: string) => Promise<DeviceAppHost[]>
   member: (scope: SpecialistScope) => Promise<boolean>
@@ -28,6 +31,7 @@ export type MaintenanceDeps = {
 
 export const maintenanceDeps: MaintenanceDeps = {
   enabled: () => config.mexericaSpecialists.maintenance,
+  cleanup: () => config.mexericaSpecialists.cleanup,
   store: specialistStore,
   hosts: (userId) => deviceAppHosts(userId),
   member: async ({ userId, teamId }) => Boolean(await getTeamMembership(userId, teamId)),
@@ -92,4 +96,33 @@ export async function analyzeSpace(
   })
 
   return run
+}
+
+/** Keeps what the person already removed on their own Mac, so it shows in what the Agent did. */
+export async function keepCleanup(
+  scope: SpecialistScope,
+  deviceId: string,
+  cleanup: DiskCleanup,
+  deps: MaintenanceDeps = maintenanceDeps,
+): Promise<SpecialistCleanup> {
+  const host = (await ownMacs(scope.userId, deps)).find((mac) => mac.deviceId === deviceId)
+
+  if (!host) throw new AppError(404, 'device_not_found', 'This is not one of the person’s Macs.')
+  const kept: SpecialistCleanup = {
+    _id: new ObjectId(),
+    ...scope,
+    specialist: 'maintenance',
+    device: { id: host.deviceId, label: host.label },
+    cleanup,
+    at: deps.now(),
+  }
+
+  await deps.store.addCleanup(kept)
+  logEvent('info', 'mexerica.specialist.cleanup', {
+    specialist: 'maintenance',
+    items: cleanup.items.length,
+    removed: cleanup.items.filter(({ result }) => result === 'removed').length,
+  })
+
+  return kept
 }

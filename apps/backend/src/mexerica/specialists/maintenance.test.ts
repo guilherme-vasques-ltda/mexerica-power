@@ -2,11 +2,11 @@ import { expect, test } from 'bun:test'
 import { readdirSync, readFileSync } from 'node:fs'
 
 import { SPACE_TOOL } from './berga-tool'
-import { analyzeSpace } from './maintenance'
-import { diskReport } from './report'
+import { analyzeSpace, keepCleanup } from './maintenance'
+import { diskCleanup, diskReport } from './report'
 
 import type { MaintenanceDeps } from './maintenance'
-import type { SpecialistRun } from './store'
+import type { SpecialistCleanup, SpecialistRun } from './store'
 
 const scope = { userId: 'ana', teamId: 'team' }
 const report = {
@@ -24,10 +24,12 @@ const report = {
 
 function fake(overrides: Partial<MaintenanceDeps> = {}) {
   const runs: SpecialistRun[] = []
+  const cleanups: SpecialistCleanup[] = []
   const asked: string[] = []
   let on = true
   const deps: MaintenanceDeps = {
     enabled: () => true,
+    cleanup: () => true,
     store: {
       isOn: () => Promise.resolve(on),
       setOn: (_user, _specialist, next) => {
@@ -41,6 +43,12 @@ function fake(overrides: Partial<MaintenanceDeps> = {}) {
         return Promise.resolve()
       },
       list: () => Promise.resolve(runs),
+      addCleanup: (cleanup) => {
+        cleanups.push(cleanup)
+
+        return Promise.resolve()
+      },
+      listCleanups: () => Promise.resolve(cleanups),
     },
     hosts: () =>
       Promise.resolve([
@@ -58,7 +66,7 @@ function fake(overrides: Partial<MaintenanceDeps> = {}) {
     ...overrides,
   }
 
-  return { deps, runs, asked }
+  return { deps, runs, cleanups, asked }
 }
 
 const codeOf = (work: Promise<unknown>) =>
@@ -203,4 +211,24 @@ test('the only thing ever asked of a Mac here is the read-only analysis', () => 
   expect([...sent.matchAll(/app: 'storage',\s+op: '(\w+)'/gu)].map((match) => match[1])).toEqual([
     'analyze',
   ])
+})
+
+test('a cleanup is kept for an own Mac only, without anything but areas and sizes', async () => {
+  const { deps, cleanups, asked } = fake()
+  const cleanup = { freeBefore: 1, freeAfter: 2, items: [{ id: 'npm', result: 'removed' }] }
+
+  await keepCleanup(scope, 'mac', diskCleanup.parse(cleanup), deps)
+  expect(cleanups).toMatchObject([{ ...scope, device: { id: 'mac' }, cleanup }])
+  expect(await codeOf(keepCleanup(scope, 'other', diskCleanup.parse(cleanup), deps))).toBe(
+    'device_not_found',
+  )
+  expect(cleanups).toHaveLength(1)
+  for (const extra of [
+    { ...cleanup, path: '/Users/ana' },
+    { ...cleanup, items: [{ id: 'npm', result: 'removed', path: '/Users/ana' }] },
+    { ...cleanup, items: [{ id: '/Users/ana', result: 'removed' }] },
+  ])
+    expect(diskCleanup.safeParse(extra).success).toBe(false)
+  // The server never asks a Mac to remove anything.
+  expect(asked).toEqual([])
 })

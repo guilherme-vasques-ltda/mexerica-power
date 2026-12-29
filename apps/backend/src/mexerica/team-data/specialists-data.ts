@@ -11,7 +11,7 @@ export const SPECIALISTS_TEAM_DATA: TeamDataEntry[] = [
   {
     collection: 'mexerica_specialist_runs',
     holds:
-      'What the Maintenance Bot found on a person’s own Mac: kinds of area, sizes and ages, never names or paths',
+      'What the Maintenance Bot found and removed on a person’s own Mac: kinds of area, sizes and ages, never names or paths',
     exported: false,
     why: 'About one person’s computer, valid only on this server',
     eraseTeam: (teamId) => runs().deleteMany({ teamId: sameTeam(teamId) }),

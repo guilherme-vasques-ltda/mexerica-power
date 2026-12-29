@@ -87,7 +87,9 @@ after(async () => {
   await rm(home, { recursive: true, force: true })
 })
 
-const begin = (options = {}) => startScan(home, { now: () => NOW, minBytes: 1, ...options })
+// Only the content's date can be set for a test, so it stands for the change time too.
+const begin = (options = {}) =>
+  startScan(home, { now: () => NOW, minBytes: 1, changed: (stat) => stat.mtimeMs, ...options })
 
 async function scan(options = {}) {
   const started = await begin(options)
@@ -285,6 +287,7 @@ test('one analysis answers in parts, for everyone who asks, until it ends', asyn
         id,
         finished,
         unsentFolders: () => ({ capyWork: ['here'] }),
+        ready: () => ({ npm: { paths: ['.npm/_cacache'], bytes: 1 } }),
         report: async () => ({
           ...(await real.report()),
           scan: id,
@@ -304,6 +307,8 @@ test('one analysis answers in parts, for everyone who asks, until it ends', asyn
   assert.equal((await analyze(1)).scan, 1)
   assert.deepEqual(await analyze.unsentFolders(1), { capyWork: ['here'] })
   assert.deepEqual(await analyze.unsentFolders(9), {})
+  assert.deepEqual(await analyze.ready(1), { npm: { paths: ['.npm/_cacache'], bytes: 1 } })
+  assert.deepEqual(await analyze.ready(9), {})
   assert.equal((await analyze()).scan, 2)
   assert.equal(runs, 2)
 })
