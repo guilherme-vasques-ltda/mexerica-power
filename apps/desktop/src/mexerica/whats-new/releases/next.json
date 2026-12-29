@@ -129,6 +129,32 @@
         "ur": "بہت سی گفتگوئیں ہوں تو ایپ زیادہ تیزی سے کھلتی ہے: تازہ ترین پہلے نظر آتی ہیں اور باقی فوراً بعد آ جاتی ہیں۔",
         "gn": "Heta ñomongeta oĩ jave, pe app ojepe'a pya'eve: umi ipyahuvéva ojehechauka raẽ ha umi ambue og̃uahẽ upe rire."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Notifications from Agents arrive sooner, even with the window hidden, and the app uses less battery while it is idle.",
+        "pt-BR": "As notificações dos Agentes chegam mais cedo, mesmo com a janela escondida, e o app gasta menos bateria quando está parado.",
+        "pt-PT": "As notificações dos Agentes chegam mais cedo, mesmo com a janela escondida, e a app gasta menos bateria quando está parada.",
+        "es": "Las notificaciones de los Agentes llegan antes, incluso con la ventana oculta, y la app gasta menos batería cuando está inactiva.",
+        "es-AR": "Las notificaciones de los Agentes llegan antes, incluso con la ventana oculta, y la app gasta menos batería cuando está inactiva.",
+        "fr": "Les notifications des Agents arrivent plus tôt, même quand la fenêtre est masquée, et l’app consomme moins de batterie au repos.",
+        "it": "Le notifiche degli Agenti arrivano prima, anche con la finestra nascosta, e l’app consuma meno batteria quando è inattiva.",
+        "de": "Benachrichtigungen von Agents kommen früher an, auch bei ausgeblendetem Fenster, und die App verbraucht im Leerlauf weniger Akku.",
+        "pl": "Powiadomienia od Agentów przychodzą szybciej, nawet gdy okno jest ukryte, a bezczynna aplikacja zużywa mniej baterii.",
+        "ru": "Уведомления от Агентов приходят раньше, даже если окно скрыто, а в простое приложение расходует меньше заряда.",
+        "uk": "Сповіщення від Агентів надходять раніше, навіть коли вікно приховане, а в стані спокою застосунок витрачає менше заряду.",
+        "id": "Notifikasi dari Agen tiba lebih cepat, bahkan saat jendela disembunyikan, dan aplikasi memakai lebih sedikit baterai saat diam.",
+        "ja": "ウィンドウを隠していても、エージェントからの通知がより早く届きます。何もしていないときの電池の消費も減りました。",
+        "ko": "창이 숨겨져 있어도 에이전트의 알림이 더 빨리 도착하고, 앱이 쉬고 있을 때 배터리를 덜 사용합니다.",
+        "zh-CN": "即使窗口已隐藏，智能体的通知也会更早送达，应用空闲时也更省电。",
+        "zh-TW": "即使視窗已隱藏，智慧體的通知也會更早送達，應用程式閒置時也更省電。",
+        "th": "การแจ้งเตือนจากเอเจนต์มาถึงเร็วขึ้น แม้ซ่อนหน้าต่างอยู่ และแอปใช้แบตเตอรี่น้อยลงเมื่อไม่ได้ใช้งาน",
+        "hi": "एजेंट की सूचनाएँ जल्दी पहुँचती हैं, भले ही विंडो छिपी हो, और खाली रहने पर ऐप कम बैटरी खर्च करता है।",
+        "bn": "উইন্ডো লুকানো থাকলেও এজেন্টদের বিজ্ঞপ্তি আগে পৌঁছায়, আর নিষ্ক্রিয় থাকলে অ্যাপ কম ব্যাটারি খরচ করে।",
+        "ur": "ونڈو چھپی ہو تب بھی ایجنٹس کی اطلاعات جلد پہنچتی ہیں، اور فارغ ہونے پر ایپ کم بیٹری خرچ کرتی ہے۔",
+        "gn": "Umi Agente momarandu og̃uahẽ pya'eve, ovetã oñeñomi jave jepe, ha pe app oiporu sa'ive batería ndojejapói jave mba'eve."
+      }
     }
   ]
 }

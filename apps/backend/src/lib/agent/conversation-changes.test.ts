@@ -83,6 +83,20 @@ function open(options: { isMember?: () => Promise<boolean>; clock?: { at: number
 }
 
 describe('conversation changes, as one member hears them', () => {
+  test("a turn's end is heard of by who lists the chat, unless too many do", async () => {
+    const stream = open()
+    const others = (count: number) => Array.from({ length: count }, (_, i) => `other-${i}`)
+    const ended = { listedRow: 'activity', generalAccess: 'view' } as const
+
+    stream.change({ ...ended, sessionId: 'own', userId: VIEWER, participantIds: others(9) })
+    stream.change({ ...ended, sessionId: 'joined', participantIds: [VIEWER] })
+    stream.change({ ...ended, sessionId: 'only-readable' })
+    stream.change({ ...ended, sessionId: 'crowded', userId: VIEWER, participantIds: others(10) })
+    await stream.settle()
+    expect(stream.heard()).toEqual(['own', 'joined'])
+    await stream.close()
+  })
+
   test("another member's private Task is never heard of", async () => {
     const stream = open()
 

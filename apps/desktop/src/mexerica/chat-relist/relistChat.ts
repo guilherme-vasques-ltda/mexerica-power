@@ -4,6 +4,8 @@ import { queryKeys } from '../../lib/query/keys.ts'
 import { readAgain } from '../../lib/query/readAgain.ts'
 import { PAGE_ROWS } from '../conversation-lifecycle/sharedListing.ts'
 
+import { readNews } from './readNews.ts'
+
 import type { AgentConversation } from '../../api/agent-types.ts'
 import type { QueryClient } from '@tanstack/react-query'
 
@@ -22,13 +24,15 @@ const placeOf = (client: QueryClient, teamId: string, sessionId: string) =>
 /**
  * Reads every page again when a row the poll cannot reach changed on another device: one listed
  * past the first page, or one restored that is not listed. A burst reads once, then once more.
+ * New activity brings its row to the first pages, so those are read, now instead of on the poll.
  */
 export async function relistRow(
   client: QueryClient,
   teamId: string,
   sessionId: string,
-  change: 'changed' | 'restored',
+  change: 'changed' | 'restored' | 'activity',
 ) {
+  if (change === 'activity') return readNews(client, queryKeys.agentSessions(teamId))
   const place = placeOf(client, teamId, sessionId)
 
   if (place >= PAGE_ROWS || (place < 0 && change === 'restored')) {

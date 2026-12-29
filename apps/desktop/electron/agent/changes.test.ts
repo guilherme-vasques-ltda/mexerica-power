@@ -46,7 +46,7 @@ test('a team the backend refuses is not asked for again until a window follows i
 })
 
 test('a changed list row is passed on, and a value this version does not know is not', async () => {
-  const lines = ['changed', 'later'].map(
+  const lines = ['activity', 'later'].map(
     (listedRow) => `data: ${JSON.stringify({ sessionId: 'a', revision: '', listedRow })}\n\n`,
   )
   const fetched = mock.method(globalThis, 'fetch', async () =>
@@ -58,7 +58,7 @@ test('a changed list row is passed on, and a value this version does not know is
     followAgentChanges('rows')
     await until(() => told.length > 3)
     assert.deepEqual(told.slice(1, 3), [
-      { teamId: 'rows', sessionId: 'a', listedRow: 'changed' },
+      { teamId: 'rows', sessionId: 'a', listedRow: 'activity' },
       { teamId: 'rows', sessionId: 'a' },
     ])
     // The 404 ends the follow; without it the retry would outlive this test.
