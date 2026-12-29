@@ -92,7 +92,11 @@ export const settingsHistoryScenarios: Scenario[] = [
 
         // The person picks a model only this agent offers and the highest effort, in one go.
         // The chip opens on the model list, with effort in the column beside it.
-        await page.getByTitle('Conversation usage').filter({ hasText: 'Unavailable' }).waitFor()
+        // The Task it was opened from stays mounted, hidden, with its own.
+        await page
+          .getByTitle('Conversation usage')
+          .filter({ hasText: 'Unavailable', visible: true })
+          .waitFor()
         await openModelChip(page)
         const search = page.getByRole('combobox', { name: 'Search models' })
 

@@ -230,8 +230,10 @@ export const computerCardScenarios: Scenario[] = [
           'New Agent to be offered',
           async () => (await firstBot.isVisible()) || add.isVisible(),
         )
-        if (await firstBot.isVisible()) await firstBot.click()
-        else {
+        if (await firstBot.isVisible()) {
+          await firstBot.click()
+          await page.getByRole('button', { name: /^Create from scratch/ }).click()
+        } else {
           await add.click()
           await page.getByRole('menuitem', { name: 'New Agent' }).click()
         }
