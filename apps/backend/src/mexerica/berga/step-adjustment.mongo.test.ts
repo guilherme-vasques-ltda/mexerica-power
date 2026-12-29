@@ -91,9 +91,10 @@ function conversation(
 }
 
 async function seed(doc: BergaRequestDoc, extra: Partial<AgentConversation> = {}) {
-  await bergaRequests().insertOne(doc)
   const step = doc.steps[0]
 
+  if (!step) throw new Error('The adjustment fixture needs a step.')
+  await bergaRequests().insertOne(doc)
   await agentConversations().insertOne(
     conversation(step.sessionId, {
       parentSessionId: step.botId,
@@ -242,8 +243,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       } finally {
         localQueues.delete(queue)
       }
+      const step = doc.steps[0]
+
+      if (!step) throw new Error('The adjustment fixture needs a step.')
       expect(
-        await ingestReport(doc, doc.steps[0], {
+        await ingestReport(doc, step, {
           id: 'late',
           status: 'done',
           summary: 'Late reply',
@@ -254,7 +258,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       const persisted = (await bergaRequests().findOne({ _id: doc._id }))?.steps[0]
 
       expect(persisted?.heldReport?.reportId).toBe('late')
-      expect(persisted?.outcome).toEqual(doc.steps[0].outcome)
+      expect(persisted?.outcome).toEqual(step.outcome)
     }, 30_000)
 
     test('reserved specialists and work from a channel are unavailable', async () => {
