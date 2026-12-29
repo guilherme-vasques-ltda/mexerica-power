@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { canSeeConversationName } from '@/lib/agent/conversation-visibility'
 import { agentConversations } from '@/lib/agent/db'
 import { knownProviderCostUsd } from '@/lib/agent/model-pricing'
@@ -185,52 +186,48 @@ export async function getTeamUsageSeries(
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([date, members]) => ({ date, members: Array.from(members.values()) }))
 
-  // Per-range top sessions — one faceted aggregation grouped by session.
-  const sessionPipeline = (rangeStart: Date) => [
-    { $match: { createdAt: { $gte: rangeStart }, ...withoutHiddenSessions() } },
-    {
-      $group: {
-        _id: {
-          sessionId: '$sessionId',
-          userId: '$userId',
-          provider: '$provider',
-          modelId: '$modelId',
+  // Per-range top sessions, grouped by session. One read per range: a $facet returns every range
+  // as a single document, which a large team's month outgrows, and the whole request fails.
+  const sessionsSince = (rangeStart: Date) =>
+    agentTokenUsage()
+      .aggregate<UsageGroupRow>([
+        { $match: { ...scope, createdAt: { $gte: rangeStart }, ...withoutHiddenSessions() } },
+        {
+          $group: {
+            _id: {
+              sessionId: '$sessionId',
+              userId: '$userId',
+              provider: '$provider',
+              modelId: '$modelId',
+            },
+            ...KIND_TOKEN_SUMS,
+            ...MODEL_CALL_COST_SUMS,
+          },
         },
-        ...KIND_TOKEN_SUMS,
-        ...MODEL_CALL_COST_SUMS,
-      },
-    },
-    {
-      $project: {
-        _id: 0,
-        sessionId: '$_id.sessionId',
-        userId: '$_id.userId',
-        provider: '$_id.provider',
-        modelId: '$_id.modelId',
-        ...KIND_TOKEN_FIELDS,
-        ...MODEL_CALL_COST_FIELDS,
-      },
-    },
-  ]
-  const [facet] = await agentTokenUsage()
-    .aggregate<Record<keyof SessionsByRange, UsageGroupRow[]>>([
-      { $match: { ...scope, createdAt: { $gte: since } } },
-      {
-        $facet: {
-          '7d': sessionPipeline(ranges['7d']),
-          '14d': sessionPipeline(ranges['14d']),
-          '30d': sessionPipeline(ranges['30d']),
-          mtd: sessionPipeline(ranges.mtd),
+        {
+          $project: {
+            _id: 0,
+            sessionId: '$_id.sessionId',
+            userId: '$_id.userId',
+            provider: '$_id.provider',
+            modelId: '$_id.modelId',
+            ...KIND_TOKEN_FIELDS,
+            ...MODEL_CALL_COST_FIELDS,
+          },
         },
-      },
-    ])
-    .toArray()
-
+      ])
+      .toArray()
+  const [last7, last14, last30, monthToDate] = await Promise.all([
+    sessionsSince(ranges['7d']),
+    sessionsSince(ranges['14d']),
+    sessionsSince(ranges['30d']),
+    sessionsSince(ranges.mtd),
+  ])
   const topByRange = {
-    '7d': topSessions(facet?.['7d'] ?? []),
-    '14d': topSessions(facet?.['14d'] ?? []),
-    '30d': topSessions(facet?.['30d'] ?? []),
-    mtd: topSessions(facet?.mtd ?? []),
+    '7d': topSessions(last7),
+    '14d': topSessions(last14),
+    '30d': topSessions(last30),
+    mtd: topSessions(monthToDate),
   }
 
   // Resolve titles for the union of top sessions (≤40 lookups).

@@ -107,6 +107,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "With many conversations, the app opens faster: the newest ones appear first and the rest arrive right after.",
+        "pt-BR": "Com muitas conversas, o app abre mais rápido: as mais novas aparecem primeiro e as outras chegam logo depois.",
+        "pt-PT": "Com muitas conversas, a app abre mais depressa: as mais recentes aparecem primeiro e as outras chegam logo a seguir.",
+        "es": "Con muchas conversaciones, la app se abre más rápido: las más recientes aparecen primero y el resto llega enseguida.",
+        "es-AR": "Con muchas conversaciones, la app se abre más rápido: las más recientes aparecen primero y el resto llega enseguida.",
+        "fr": "Avec beaucoup de conversations, l’app s’ouvre plus vite : les plus récentes apparaissent d’abord et les autres arrivent juste après.",
+        "it": "Con molte conversazioni, l’app si apre più velocemente: le più recenti compaiono per prime e le altre arrivano subito dopo.",
+        "de": "Bei vielen Unterhaltungen öffnet sich die App schneller: Die neuesten erscheinen zuerst, die übrigen folgen gleich danach.",
+        "pl": "Przy wielu rozmowach aplikacja otwiera się szybciej: najnowsze pojawiają się od razu, a pozostałe zaraz po nich.",
+        "ru": "Если бесед много, приложение открывается быстрее: сначала появляются самые новые, а остальные — сразу после них.",
+        "uk": "Якщо розмов багато, застосунок відкривається швидше: спочатку з’являються найновіші, а решта — одразу після них.",
+        "id": "Jika ada banyak percakapan, aplikasi terbuka lebih cepat: yang terbaru muncul lebih dulu dan sisanya segera menyusul.",
+        "ja": "会話が多くても、アプリがより速く開きます。新しい会話が先に表示され、残りはすぐ後に続きます。",
+        "ko": "대화가 많아도 앱이 더 빨리 열립니다. 최신 대화가 먼저 나타나고 나머지는 바로 이어서 표시됩니다.",
+        "zh-CN": "对话较多时，应用打开得更快：最新的对话先显示，其余的随后出现。",
+        "zh-TW": "對話較多時，應用程式開啟得更快：最新的對話先顯示，其餘的隨後出現。",
+        "th": "เมื่อมีการสนทนาจำนวนมาก แอปจะเปิดเร็วขึ้น โดยการสนทนาล่าสุดจะแสดงก่อน แล้วที่เหลือจะตามมาทันที",
+        "hi": "बहुत सारी बातचीत होने पर भी ऐप तेज़ी से खुलता है: सबसे नई बातचीत पहले दिखती हैं और बाकी तुरंत बाद आती हैं।",
+        "bn": "অনেক কথোপকথন থাকলেও অ্যাপ দ্রুত খোলে: সবচেয়ে নতুনগুলো আগে দেখা যায়, বাকিগুলো ঠিক পরেই আসে।",
+        "ur": "بہت سی گفتگوئیں ہوں تو ایپ زیادہ تیزی سے کھلتی ہے: تازہ ترین پہلے نظر آتی ہیں اور باقی فوراً بعد آ جاتی ہیں۔",
+        "gn": "Heta ñomongeta oĩ jave, pe app ojepe'a pya'eve: umi ipyahuvéva ojehechauka raẽ ha umi ambue og̃uahẽ upe rire."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "Notifications from Agents arrive sooner, even with the window hidden, and the app uses less battery while it is idle.",
         "pt-BR": "As notificações dos Agentes chegam mais cedo, mesmo com a janela escondida, e o app gasta menos bateria quando está parado.",
         "pt-PT": "As notificações dos Agentes chegam mais cedo, mesmo com a janela escondida, e a app gasta menos bateria quando está parada.",

@@ -95,35 +95,39 @@ return 0`
 
 export function createRedisPresenceStore(): LocalRuntimePresenceStore {
   // Reads issued in the same tick share one MGET, so a list of N computers costs one
-  // round trip and one timeout rather than N.
-  let batch: { keys: string[]; values: Promise<(string | null)[] | null> } | null = null
+  // round trip and one timeout rather than N. A computer read more than once in it, as by
+  // every chat it runs, is parsed once.
+  let batch: Map<string, Promise<LocalRuntimePresence | null>> | null = null
+  let values: Promise<(string | null)[] | null>
 
-  function read(key: string): Promise<string | null> {
+  function read(key: string): Promise<LocalRuntimePresence | null> {
     if (!batch) {
-      const keys: string[] = []
+      const asked = new Map<string, Promise<LocalRuntimePresence | null>>()
 
-      batch = {
-        keys,
-        values: Promise.resolve().then(() => {
-          batch = null
+      batch = asked
+      values = Promise.resolve().then(() => {
+        batch = null
 
-          return withRedis((c) => c.mget(keys))
-        }),
-      }
+        return withRedis((c) => c.mget([...asked.keys()]))
+      })
     }
-    const index = batch.keys.push(key) - 1
+    const index = batch.size
+    const presence =
+      batch.get(key) ??
+      values.then((found) => {
+        const raw = found?.[index]
+        const parsed = raw ? parseJson<LocalRuntimePresence>(raw) : null
 
-    return batch.values.then((values) => values?.[index] ?? null)
+        return parsed?.seenAt ? parsed : null
+      })
+
+    batch.set(key, presence)
+
+    return presence
   }
 
   return {
-    async get(userId, deviceId) {
-      const raw = await read(presenceKey(userId, deviceId))
-
-      const presence = raw ? parseJson<LocalRuntimePresence>(raw) : null
-
-      return presence?.seenAt ? presence : null
-    },
+    get: (userId, deviceId) => read(presenceKey(userId, deviceId)),
     async claim(userId, deviceId, conn, presence) {
       const previous = await withRedis((c) =>
         c.eval(

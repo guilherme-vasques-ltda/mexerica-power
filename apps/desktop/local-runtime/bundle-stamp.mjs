@@ -12,6 +12,7 @@ export const PATCH_SOURCES = [
   'adapter-patches.mjs',
   'box-desktop-mcp.mjs',
   'skills-sync.mjs',
+  'mexerica/kept-fetch.mjs',
   'skills-reload.mjs',
   'claude-session-env.mjs',
   'terminal-key-turn.mjs',

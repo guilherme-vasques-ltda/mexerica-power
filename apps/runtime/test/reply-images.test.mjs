@@ -163,3 +163,47 @@ for (const provider of ['claude-code', 'codex'])
       assert.equal(sent.join(''), before + chunk)
     }
   })
+
+for (const provider of ['claude-code', 'codex'])
+  test(`${provider}: a tool's picture goes up once, in rawOutput`, async () => {
+    const sent = []
+    const agent = { prompt: async () => {} }
+    if (provider === 'codex')
+      agent.connection = { notify: async (_method, value) => sent.push(value.update) }
+    else agent.client = { sessionUpdate: async (value) => sent.push(value.update) }
+    const meta =
+      provider === 'codex' ? { 'ai.nuphos/codex': { env } } : { claudeCode: { options: { env } } }
+    nuphosReplyImages(agent, { cwd: '/tmp', _meta: meta }, { sessionId: 'native' })
+    const notify = async (update) => {
+      const value = { sessionId: 'native', update }
+      if (provider === 'codex') await agent.connection.notify('session/update', value)
+      else await agent.client.sessionUpdate(value)
+      return sent.pop()
+    }
+    const call = { sessionUpdate: 'tool_call_update', toolCallId: 'c1' }
+    const hook = (toolResponse) => ({
+      ...call,
+      _meta: { claudeCode: { toolName: 'Read', toolResponse } },
+    })
+    const claude = (data) => [
+      { type: 'text', text: 'shot' },
+      { type: 'image', source: { type: 'base64', media_type: 'image/png', data } },
+    ]
+    const done = (data) => ({
+      ...call,
+      status: 'completed',
+      content: [
+        { type: 'content', content: { type: 'text', text: 'shot' } },
+        { type: 'content', content: { type: 'image', mimeType: 'image/png', data } },
+      ],
+      rawOutput: claude('PNG'),
+    })
+    const file = (base64) => ({ type: 'image', file: { base64, type: 'image/png' } })
+
+    assert.deepEqual(await notify(done('PNG')), done(''))
+    assert.deepEqual(await notify(hook(claude('PNG'))), hook(claude('')))
+    assert.deepEqual(await notify(hook(file('PNG'))), hook(file('')))
+    // Edit's answer is what tells the backend which lines changed.
+    const edit = hook({ filePath: '/w/a.ts', structuredPatch: [{ oldStart: 1, lines: ['+a'] }] })
+    assert.deepEqual(await notify(edit), edit)
+  })
