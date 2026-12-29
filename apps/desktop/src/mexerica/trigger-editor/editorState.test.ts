@@ -6,6 +6,7 @@ import {
   previewRuns,
   previewSchedule,
   stopPointLines,
+  triggerDraftExpiry,
   triggerEditPatch,
 } from './editorState.ts'
 
@@ -57,6 +58,31 @@ test('a rename still saves an existing schedule with no runs before expiry', () 
   assert.deepEqual(triggerEditPatch(before, { ...draft, name: 'New name' }, now), {
     patch: { name: 'New name' },
   })
+})
+
+test('a schedule edit previews an unchanged expiry with its stored seconds', () => {
+  const savedExpiry = '2026-12-21T12:34:56.000Z'
+  const before = { ...trigger, timeZone: 'UTC', expiresAt: savedExpiry }
+  const baseline = initialTriggerDraft(before)
+  const draft = { ...baseline, expression: '34 12 * * *' }
+  const preview = previewSchedule(
+    draft.expression,
+    draft.zone,
+    now,
+    triggerDraftExpiry(draft.expiry, baseline.expiry, savedExpiry),
+  )
+
+  assert.deepEqual(preview, { runs: [new Date('2026-12-21T12:34:00Z')], conflict: undefined })
+  assert.deepEqual(triggerEditPatch(before, draft, now), {
+    patch: { cronExpression: draft.expression, timeZone: 'UTC' },
+  })
+  const editedExpiry = initialTriggerDraft({ ...before, expiresAt: '2026-12-21T12:33:00Z' }).expiry
+
+  assert.equal(
+    triggerDraftExpiry(editedExpiry, baseline.expiry, savedExpiry)?.toISOString(),
+    '2026-12-21T12:33:00.000Z',
+  )
+  assert.equal(triggerDraftExpiry('', baseline.expiry, savedExpiry), undefined)
 })
 
 test('a changed schedule carries its original time zone, and unchanged settings are omitted', () => {

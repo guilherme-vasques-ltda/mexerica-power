@@ -9,12 +9,12 @@ export type StopAttempt = {
   streamId: string | null
   prompt: string | undefined
   before: RuntimeExecution | undefined
-  status: 'sending' | 'requested' | 'reported' | 'unconfirmed'
+  status: 'sending' | 'requested' | 'stopped-locally' | 'send-failed' | 'unconfirmed'
 }
 
 export type StopAnnouncement = {
   id: number
-  outcome?: 'stopped' | 'unconfirmed' | 'reported'
+  outcome?: 'stopped' | 'unconfirmed' | 'stopped-locally' | 'send-failed'
 }
 
 export function lastStopPrompt(tab: Tab) {
@@ -43,7 +43,8 @@ export function stopAnnouncement(tab: Tab): StopAnnouncement | undefined {
   if (!attempt || !sameStopTurn(tab, attempt)) return undefined
   const { id, status, before } = attempt
 
-  if (status === 'reported' || status === 'unconfirmed') return { id, outcome: status }
+  if (status === 'stopped-locally' || status === 'send-failed' || status === 'unconfirmed')
+    return { id, outcome: status }
   if (status === 'sending') return { id }
 
   const now = tab.runtimeState

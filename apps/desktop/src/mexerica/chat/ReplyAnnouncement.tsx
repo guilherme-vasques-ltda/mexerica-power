@@ -20,19 +20,29 @@ export function ReplyAnnouncement({
   const region = useRef<HTMLSpanElement>(null)
   const stopId = stop?.id
   const outcome = stop?.outcome
-  const previous = useRef({ running, reply, stopId })
+  const previous = useRef({ running, reply, stopId, pendingFinish: false })
   const notice = useRef({ id: stopId, started: 0, done: false })
 
   useEffect(() => {
     const before = previous.current
+    const finished =
+      !running &&
+      Boolean(reply) &&
+      (before.running || (running === undefined && before.reply !== reply))
+    // A normal finish can arrive while the Stop request is still in flight.
+    const pendingFinish =
+      stopId !== undefined &&
+      (finished || (before.stopId === stopId && before.reply === reply && before.pendingFinish))
 
-    previous.current = { running, reply, stopId }
-    if (!region.current || stopId !== undefined) return
-    if (running || !reply || before.stopId !== undefined) region.current.textContent = ''
-    else if (before.running || (running === undefined && before.reply !== reply)) {
+    previous.current = { running, reply, stopId, pendingFinish }
+    if (!region.current || (stopId !== undefined && outcome !== 'send-failed')) return
+    if (running || !reply || (stopId === undefined && before.stopId !== undefined)) {
+      if (stopId === undefined) region.current.textContent = ''
+    } else if (finished || pendingFinish) {
+      previous.current.pendingFinish = false
       region.current.textContent = `${name}: ${t('Reply finished')}`
     }
-  }, [name, reply, running, stopId])
+  }, [name, outcome, reply, running, stopId])
 
   useEffect(() => {
     const live = region.current
@@ -50,7 +60,7 @@ export function ReplyAnnouncement({
     const { started, done } = notice.current
 
     // On mount a previous attempt is history. Refusals and local-only stops use the existing toast.
-    if (!started || done || outcome === 'reported') return
+    if (!started || done || outcome === 'stopped-locally' || outcome === 'send-failed') return
     const earliest = started + (outcome ? STOP_NOTICE_INTERVAL : STOP_CONFIRMATION_TIMEOUT)
     const timer = setTimeout(
       () => {

@@ -58,6 +58,13 @@ export function initialTriggerDraft(trigger: AgentTrigger) {
 
 export type TriggerDraft = ReturnType<typeof initialTriggerDraft>
 
+/** The date field shows minutes, but an unchanged expiry keeps its stored instant. */
+export function triggerDraftExpiry(expiry: string, baseline: string, saved?: string) {
+  const value = expiry === baseline ? saved : expiry
+
+  return value ? new Date(value) : undefined
+}
+
 function upcomingRuns(expression: string, zone: string, now: Date) {
   if (expression.trim().split(/\s+/u).length !== 5) return []
   try {
@@ -110,7 +117,7 @@ export function triggerEditPatch(
     patch.timeZone = draft.zone
   }
   if (draft.expiry !== before.expiry) {
-    const expiry = draft.expiry ? new Date(draft.expiry) : null
+    const expiry = triggerDraftExpiry(draft.expiry, before.expiry, trigger.expiresAt)
 
     if (expiry && (!Number.isFinite(expiry.getTime()) || expiry.getTime() <= now.getTime()))
       return { problem: 'expiry' }

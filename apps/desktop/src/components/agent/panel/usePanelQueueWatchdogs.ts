@@ -123,17 +123,19 @@ export function usePanelQueueWatchdogs({
         ({ ok, status }) => {
           if (status === 'runtime_unreachable') {
             // The existing toast announces this local-only outcome once.
-            settle('reported', () =>
+            settle('stopped-locally', () =>
               toast.info(t("The runtime didn't respond; the turn was stopped here."), undefined, {
                 dedupe: false,
               }),
             )
+          } else if (!ok) {
+            settle('send-failed', () => toast.error(t('Could not send the stop request')))
           } else {
-            settle(ok !== false && status === 'requested' ? 'requested' : 'unconfirmed')
+            settle(status === 'requested' ? 'requested' : 'unconfirmed')
           }
         },
         (error: unknown) => {
-          settle('reported', () =>
+          settle('send-failed', () =>
             toast.apiError(t('Could not send the stop request'), error, {
               fallback: t('Check your connection and try again.'),
               dedupe: false,

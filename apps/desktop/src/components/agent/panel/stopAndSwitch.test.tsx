@@ -216,7 +216,7 @@ test('an unreachable Agent reports a local stop once even if a cancelled snapsho
   assert.equal(tab.phase, null)
   assert.deepEqual(
     stopAnnouncement({ ...tab, runtimeState: { ...tab.runtimeState!, phase: 'cancelled' } }),
-    { id: 1, outcome: 'reported' },
+    { id: 1, outcome: 'stopped-locally' },
   )
   await new Promise((resolve) => setTimeout(resolve, STOP_NOTICE_INTERVAL))
   assert.deepEqual(toasts, [t("The runtime didn't respond; the turn was stopped here.")])
@@ -239,6 +239,7 @@ test('a failed stop response does not announce after leaving and reopening its c
   await new Promise((resolve) => setTimeout(resolve, STOP_NOTICE_INTERVAL))
 
   assert.equal(tabs[0]!.phase, null)
+  assert.deepEqual(stopAnnouncement(tabs[0]!), { id: 1, outcome: 'send-failed' })
   assert.deepEqual(toasts, [])
 })
 

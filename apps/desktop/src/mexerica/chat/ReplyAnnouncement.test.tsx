@@ -108,3 +108,47 @@ test('switching conversations drops a pending announcement and opening a previou
   await new Promise((resolve) => setTimeout(resolve, STOP_NOTICE_INTERVAL))
   assert.equal(host.textContent, '')
 })
+
+test('a failed Stop request still lets the same reply finish, even if it finishes first', () => {
+  function update(name: string, running: boolean, stop?: StopAnnouncement) {
+    act(() =>
+      root.render(
+        <ReplyAnnouncement key={name} name={name} running={running} reply="thanks" stop={stop} />,
+      ),
+    )
+
+    return host.textContent
+  }
+
+  const pending = { id: 1 }
+  const failed = { id: 1, outcome: 'send-failed' } as const
+
+  assert.equal(update('Garden', true), '')
+  assert.equal(update('Garden', true, pending), `Garden: ${t('Stop requested')}`)
+  assert.equal(update('Garden', true, failed), `Garden: ${t('Stop requested')}`)
+  assert.equal(update('Garden', false, failed), `Garden: ${t('Reply finished')}`)
+
+  assert.equal(update('Herbs', true), '')
+  assert.equal(update('Herbs', true, pending), `Herbs: ${t('Stop requested')}`)
+  assert.equal(update('Herbs', false, pending), `Herbs: ${t('Stop requested')}`)
+  assert.equal(update('Herbs', false, failed), `Herbs: ${t('Reply finished')}`)
+})
+
+test('a local-only stop never announces that the reply finished', () => {
+  act(() => root.render(<ReplyAnnouncement name="Garden" running reply="partial" />))
+  act(() =>
+    root.render(<ReplyAnnouncement name="Garden" running reply="partial" stop={{ id: 1 }} />),
+  )
+  act(() =>
+    root.render(
+      <ReplyAnnouncement
+        name="Garden"
+        running={false}
+        reply="partial"
+        stop={{ id: 1, outcome: 'stopped-locally' }}
+      />,
+    ),
+  )
+
+  assert.equal(host.textContent, `Garden: ${t('Stop requested')}`)
+})
