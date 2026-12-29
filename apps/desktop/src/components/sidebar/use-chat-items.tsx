@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { isBotRow, useAgentAvatarPicks } from '../../lib/agentAvatarChoices'
 import { waitingKey } from '../../lib/agentInputRequests'
@@ -7,12 +7,8 @@ import { useAgentRuntimeStates } from '../../lib/agentRuntimeStates'
 import { useAgentActivityTimes, useAgentUnreadSessions } from '../../lib/agentUnreadSessions'
 import { runtimeTurnActive, runtimeBackgroundRunning } from '../../lib/runtimeExecution'
 import { useClockPresentation } from '../../mexerica/clock-format/preference'
-import {
-  composerDraftKey,
-  composerDraftRevision,
-  composerTextDraftKeys,
-  subscribeComposerDrafts,
-} from '../agent/panel/composerDrafts'
+import { composerDraftKey } from '../agent/panel/composerDrafts'
+import { useComposerTextDraftKeys } from '../agent/panel/useComposerTextDraftKeys'
 import { botOfChannel } from '../channels/botChannel'
 
 import { botChatRow } from './bot-status'
@@ -120,16 +116,7 @@ export function useChatItems({
   const activityTimes = useAgentActivityTimes()
   const avatarPicks = useAgentAvatarPicks()
   const clock = useClockPresentation()
-  const draftRevision = useSyncExternalStore(
-    subscribeComposerDrafts,
-    composerDraftRevision,
-    composerDraftRevision,
-  )
-  const draftKeys = useMemo(
-    () => composerTextDraftKeys(userId, teamId),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [userId, teamId, draftRevision],
-  )
+  const draftKeys = useComposerTextDraftKeys(userId, teamId)
   const openId = chatShown ? (agentSessionId ?? undefined) : undefined
   const previousUnread = useRef(unreadSessions)
   const previousWorking = useRef<ReadonlySet<string>>(new Set())
@@ -168,6 +155,7 @@ export function useChatItems({
 
   const byId = new Map(agentSessions.map((conversation) => [conversation.sessionId, conversation]))
   const kidsOf = new Map<string, AgentConversation[]>()
+
   // A Bot is never listed as a sub-agent under another Bot's chat; it has a row of its own.
   for (const conversation of agentSessions)
     if (
@@ -184,6 +172,7 @@ export function useChatItems({
   const nextBySession = new Map<string, SessionCacheEntry>()
   const nextItems: Item[] = []
   let changed = agentSessions.length !== cacheState.bySession.size
+
   for (const conversation of agentSessions) {
     const unread = unreadSessions.has(conversation.sessionId)
     const active = chatShown && agentSessionId === conversation.sessionId
