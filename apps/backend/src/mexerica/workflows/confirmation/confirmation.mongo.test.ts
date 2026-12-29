@@ -447,6 +447,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed workflow confirmations in
       await reason(await webhook(run, { deliveryId: 'ambiguous-before-skip', attempt: undefined })),
     ).toBe('needs_review')
     const paused = await pauseRun(teamId, runId, at(2000), userId)
+
     await recover(teamId, runId, userId, { choice: 'skip', version: paused.version }, at(3000))
     expect(await status(run)).toMatchObject({ stageIndex: 1, status: 'waiting_approval' })
     await decide(teamId, runId, userId, 'reject', true, at(4000))
@@ -511,6 +512,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed workflow confirmations in
       ),
     ).toBe('needs_review')
     const after = new Date(expiry.getTime() + 1)
+
     expect(
       (await presentLiveRun((await status(run))!, after, { userId, canDecide: true }))
         .confirmationWait?.status,

@@ -16,6 +16,7 @@ import { reportAgentResult, startRun } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
 
 import type { WorkflowRun } from './store'
+import type { WorkflowTemplate } from './templates'
 import type { NuphosTeamRole } from '@/lib/identity/types'
 import type { TeamAuthVariables } from '@/mexerica/projects/route-env'
 import type { ProjectDoc } from '@/mexerica/projects/schema'
@@ -235,7 +236,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
 
       return (await response.json()) as {
         confirmationWait?: boolean
-        templates: { id: string; stages: { key: string; kind: string; timeoutMinutes: number }[] }[]
+        templates: WorkflowTemplate[]
       }
     }
 
