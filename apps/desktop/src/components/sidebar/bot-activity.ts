@@ -22,7 +22,9 @@ export function activityOf(bot: Run | undefined, kids: Run[]): Activity {
   const requests = runs.flatMap((run) => waitingInputRequests(run.conversation))
 
   if (requests.length > 0) {
-    const inputRequestedAt = Math.max(...requests.map((request) => Date.parse(request.askedAt) || 0))
+    const inputRequestedAt = Math.max(
+      ...requests.map((request) => Date.parse(request.askedAt) || 0),
+    )
 
     return { kind: 'asking', ...(inputRequestedAt && { inputRequestedAt }) }
   }

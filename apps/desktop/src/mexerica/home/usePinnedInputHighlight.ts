@@ -5,6 +5,7 @@ import type { Item } from '../../components/sidebar/types'
 
 const HIGHLIGHT_MS = 1_600
 const ATTRIBUTE = 'data-input-highlight'
+
 type SeenPin = {
   button: HTMLButtonElement
   waiting: boolean

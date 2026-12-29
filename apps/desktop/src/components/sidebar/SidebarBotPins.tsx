@@ -64,6 +64,7 @@ export function SidebarBotPins({
     if (onPlace) onPlace(item, before)
     else if (!pinned(item)) toggle(item)
   })
+
   usePinnedInputHighlight(teamId, pins, visible, pinShelf)
   const { dragged, setDragged, ghost, ...pointerHandlers } = useBotPinDrag(
     bots,
