@@ -1,4 +1,5 @@
 import {
+  isConfirmationReference,
   isWorkflowCancelledStage,
   isWorkflowId,
   isWorkflowProjectId,
@@ -6,6 +7,7 @@ import {
   isWorkflowRunStatus,
   isWorkflowStageKind,
 } from './contract.ts'
+import { parseConfirmation } from './parse-confirmation.ts'
 import { parseFailure, parseSetAside, parseStepBots } from './parse-recovery.ts'
 import { parseRepair } from './parse-repair.ts'
 import { parseVerdict } from './verdict.ts'
@@ -65,6 +67,10 @@ function parseStage(value: unknown): WorkflowStage | null {
       ? { ...base, kind: stage.kind, prompt: stage.prompt, onReject: stage.onReject }
       : { ...base, kind: stage.kind, prompt: stage.prompt }
   }
+  if (stage.kind === 'confirmation_wait')
+    return isWorkflowId(stage.triggerId) && isConfirmationReference(stage.event)
+      ? { ...base, kind: stage.kind, triggerId: stage.triggerId, event: stage.event }
+      : { ...base, kind: stage.kind }
   const gate = RECORD(stage.gate)
 
   return gate ? { ...base, kind: stage.kind, gate } : null
@@ -197,6 +203,7 @@ export function parseWorkflowRun(value: unknown): WorkflowRun | null {
     projectId: run.projectId,
     workflowId: run.workflowId,
     ...runDetails(run, repair?.mine === false),
+    ...parseConfirmation(run),
     status: run.status,
     ...(run.status === 'queued' &&
     (run.queueWait === 'team_capacity' || run.queueWait === 'workflow_capacity')

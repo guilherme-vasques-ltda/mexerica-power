@@ -2,6 +2,7 @@
 import { boundedInput, draftValue, fail } from './input.ts'
 import {
   GUIDANCE_LIMIT,
+  isConfirmationReference,
   isRecoverChoice,
   isRunDecision,
   isWorkflowsOperation,
@@ -63,13 +64,17 @@ export function workflowsRequest(
   if (unchecked.kind === 'removeWorkflow')
     return { method: 'DELETE', path: workflowPath(base, unchecked.workflowId) }
   if (unchecked.kind === 'startWorkflowRun') {
-    const { input, automationId } = unchecked
+    const { input, automationId, confirmationRequest } = unchecked
+
+    if (confirmationRequest !== undefined && !isConfirmationReference(confirmationRequest))
+      fail('Invalid confirmation request')
 
     return {
       method: 'POST',
       path: `${workflowPath(base, unchecked.workflowId)}/runs`,
       body: {
         ...(input === undefined ? {} : { input: boundedInput(input) }),
+        ...(confirmationRequest === undefined ? {} : { confirmationRequest }),
         ...(automationId === undefined ? {} : { automationId: objectId(automationId) }),
       },
     }

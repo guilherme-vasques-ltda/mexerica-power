@@ -1400,3 +1400,213 @@ test('withheld, empty, skipped and late results are distinct and never reuse the
     await view.close()
   }
 })
+
+test('the previous notice for 482 stays on its closed attempt while the reopened request waits', async () => {
+  const first = '2026-12-20T12:10:00.000Z'
+  const reopened = '2026-12-20T13:00:00.000Z'
+  const deadline = '2026-12-20T14:00:00.000Z'
+  const stage = {
+    kind: 'confirmation_wait' as const,
+    key: 'confirmation',
+    title: 'Aguardar confirmação',
+    timeoutMinutes: 60,
+  }
+  const config = { ...stage, triggerId: 'abcdefabcdefabcdefabcdef', event: 'request.confirmed' }
+
+  workflows = [makeWorkflow(w1, 'Pedidos', { stages: [config, stageNotify] })]
+  runs = [
+    makeRun(runActive, w1, {
+      status: 'running',
+      stageIndex: 0,
+      createdAt: reopened,
+      stageDeadlineAt: deadline,
+      workflowRevision: 1,
+      stages: [stage, stageNotify],
+      confirmationRequest: '482',
+      confirmationWait: {
+        stageKey: stage.key,
+        status: 'waiting',
+        attempt: 0,
+        round: 0,
+        version: 2,
+      },
+    }),
+    makeRun(runDone, w1, {
+      status: 'cancelled',
+      stageIndex: 0,
+      endedAt: first,
+      workflowRevision: 1,
+      stages: [stage, stageNotify],
+      confirmationRequest: '482',
+      confirmationHistory: [
+        {
+          stageKey: stage.key,
+          status: 'closed_attempt',
+          attempt: 0,
+          round: 0,
+          receivedAt: reopened,
+          usedAt: null,
+        },
+      ],
+    }),
+  ]
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Histórico de confirmações') !== undefined, 'history')
+    const current = view.container.querySelector('[aria-current="step"]')
+    const history = button(view.container, 'Histórico de confirmações')
+
+    assert.ok(current)
+    assert.equal(view.container.textContent?.match(/Referência do pedido 482/gu)?.length, 2)
+    assert.match(current.textContent ?? '', /Aguardando confirmação/u)
+    assert.match(current.textContent ?? '', /Tentativa 1 · Período de espera 1/u)
+    assert.equal(current.querySelector('time')?.getAttribute('datetime'), deadline)
+    assert.doesNotMatch(current.textContent ?? '', /Aviso ignorado/u)
+    assert.equal(history?.getAttribute('aria-expanded'), 'false')
+    await click(history)
+    const previous = history?.closest('[data-stage-state]')
+
+    assert.equal(history?.getAttribute('aria-expanded'), 'true')
+    assert.match(previous?.textContent ?? '', /Aviso ignorado: esta tentativa já terminou/u)
+    assert.match(previous?.textContent ?? '', /Tentativa 1 · Período de espera 1/u)
+    assert.equal(previous?.querySelector('time')?.getAttribute('datetime'), reopened)
+    assert.equal(previous?.querySelectorAll('time').length, 1)
+    assert.equal(current.querySelector('time')?.getAttribute('datetime'), deadline)
+
+    const receivedAt = '2026-12-20T13:15:40.000Z'
+    const usedAt = '2026-12-20T13:15:42.000Z'
+    const reopenedRun = runs[0]
+
+    assert.ok(reopenedRun)
+    Object.assign(reopenedRun, {
+      status: 'completed',
+      stageIndex: 1,
+      endedAt: usedAt,
+      stageDeadlineAt: null,
+      confirmationWait: undefined,
+      confirmationHistory: [
+        { stageKey: stage.key, status: 'used', attempt: 0, round: 0, receivedAt, usedAt },
+      ],
+    })
+    await act(() => queryClient.invalidateQueries())
+    const confirmed = view.container.querySelector('[data-stage-state="done"]')
+
+    assert.ok(confirmed)
+    await click(button(confirmed, 'Histórico de confirmações'))
+    assert.match(confirmed.textContent ?? '', /A confirmação fez o fluxo avançar/u)
+    assert.deepEqual(
+      [...confirmed.querySelectorAll('time')].map((time) => time.getAttribute('datetime')),
+      [receivedAt, usedAt],
+    )
+    assert.match(previous?.textContent ?? '', /Aviso ignorado: esta tentativa já terminou/u)
+  } finally {
+    await view.close()
+  }
+})
+
+test('only a viewer who can act can skip a paused confirmation with the displayed version', async () => {
+  const stage = {
+    kind: 'confirmation_wait' as const,
+    key: 'confirmation',
+    title: 'Aguardar confirmação',
+    timeoutMinutes: 60,
+  }
+
+  workflows = [makeWorkflow(w1, 'Pedidos', { stages: [stage, stageNotify] })]
+  const paused = (version?: number) =>
+    makeRun(runPaused, w1, {
+      status: 'paused',
+      stageIndex: 0,
+      confirmationRequest: '482',
+      confirmationWait: {
+        stageKey: stage.key,
+        status: 'needs_review',
+        attempt: 0,
+        round: 0,
+        ...(version === undefined ? {} : { version, canSkip: true }),
+      },
+    })
+
+  runs = [paused()]
+  const reader = await mount()
+
+  try {
+    await settle(() => reader.container.textContent?.includes('Confira a qual tentativa'), 'review')
+    assert.equal(button(reader.container, 'Pular esta etapa'), undefined)
+    assert.equal(button(reader.container, 'Retomar'), undefined)
+    assert.equal(button(reader.container, 'Cancelar'), undefined)
+  } finally {
+    await reader.close()
+  }
+
+  queryClient.clear()
+  runs = [paused(12)]
+  const editor = await mount()
+
+  try {
+    await settle(() => button(editor.container, 'Pular esta etapa') !== undefined, 'manual skip')
+    await click(button(editor.container, 'Pular esta etapa'))
+    assert.deepEqual(recoveries().at(-1), {
+      kind: 'recoverWorkflowRun',
+      projectId,
+      runId: runPaused,
+      choice: 'skip',
+      version: 12,
+    })
+  } finally {
+    await editor.close()
+  }
+})
+
+test('starting a confirmation workflow sends the exact request reference', async () => {
+  workflows = [
+    makeWorkflow(w1, 'Pedidos', {
+      stages: [
+        {
+          kind: 'confirmation_wait',
+          key: 'confirmation',
+          title: 'Aguardar confirmação',
+          timeoutMinutes: 60,
+        },
+      ],
+    }),
+  ]
+  runs = []
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Iniciar execução') !== undefined, 'start button')
+    await click(button(view.container, 'Iniciar execução'))
+    const dialog = view.container.querySelector('[data-modal]')
+    const reference = dialog?.querySelector('input')
+
+    assert.ok(dialog && reference)
+    const start = () => button(dialog, 'Iniciar execução')
+
+    assert.ok(start()?.hasAttribute('disabled'))
+    assert.equal(
+      ops.some((op) => op.kind === 'startWorkflowRun'),
+      false,
+    )
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set
+
+      assert.ok(setter)
+      setter.call(reference, '482')
+      reference.dispatchEvent(new dom.Event('input', { bubbles: true }))
+    })
+    await click(start())
+    assert.deepEqual(
+      ops.find((op) => op.kind === 'startWorkflowRun'),
+      {
+        kind: 'startWorkflowRun',
+        projectId,
+        workflowId: w1,
+        confirmationRequest: '482',
+      },
+    )
+  } finally {
+    await view.close()
+  }
+})

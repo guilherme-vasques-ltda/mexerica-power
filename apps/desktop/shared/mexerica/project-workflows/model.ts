@@ -1,5 +1,6 @@
 // Project workflows (MEP-1389) as the server sends them: a sequence of stages a Bot runs in the
 // project's conversation, with human approvals, gates and notices. Unknown fields are ignored.
+import type { ConfirmationReceipt, ConfirmationWait } from './confirmation.ts'
 import type {
   RecoverAnswer,
   WorkflowFailure,
@@ -7,6 +8,7 @@ import type {
   WorkflowStepBot,
 } from './recovery.ts'
 
+export * from './confirmation.ts'
 export * from './recovery.ts'
 
 export const WORKFLOW_STAGE_KINDS = [
@@ -15,6 +17,7 @@ export const WORKFLOW_STAGE_KINDS = [
   'human_approval',
   'notify',
   'repair_action',
+  'confirmation_wait',
 ] as const
 export type WorkflowStageKind = (typeof WORKFLOW_STAGE_KINDS)[number]
 
@@ -60,6 +63,7 @@ export type WorkflowStage =
   | (StageBase & { kind: 'human_approval'; prompt: string; onReject?: string })
   | (StageBase & { kind: 'notify'; message: string })
   | (StageBase & { kind: 'repair_action'; action: WorkflowRepairAction })
+  | (StageBase & { kind: 'confirmation_wait'; triggerId?: string; event?: string })
   /** A kind only a newer server knows: it is shown by its title and never sent back. */
   | (StageBase & { kind: 'unknown' })
 
@@ -167,6 +171,9 @@ export type WorkflowRun = {
   workflowRevision?: number
   stages?: WorkflowStage[]
   receipts?: WorkflowReceipt[]
+  confirmationRequest?: string
+  confirmationWait?: ConfirmationWait
+  confirmationHistory?: ConfirmationReceipt[]
   status: WorkflowRunStatus
   queueWait?: QueueWait
   stageIndex: number
@@ -233,6 +240,7 @@ export type WorkflowsOperation =
       workflowId: string
       input?: string
       automationId?: string
+      confirmationRequest?: string
     }
   | {
       kind: 'decideWorkflowRun'
