@@ -5,8 +5,8 @@
     <string name="mexerica_files_takes_up">Ocupa %1$s</string>
     <string name="mexerica_files_usage">%1$d%% usado · %2$s de %3$s · %4$s livre</string>
     <string name="mexerica_files_usage_near">Quase sem espaço. Apague arquivos ou esvazie a lixeira para liberar espaço.</string>
-    <string name="mexerica_files_usage_full">Sem espaço. O Bot não consegue guardar arquivos novos até você liberar espaço.</string>
-    <string name="mexerica_files_usage_zero">Esta conta não tem espaço para arquivos. O Bot não consegue guardar arquivos novos.</string>
+    <string name="mexerica_files_usage_full">Sem espaço. O Agente não consegue guardar arquivos novos até você liberar espaço.</string>
+    <string name="mexerica_files_usage_zero">Esta conta não tem espaço para arquivos. O Agente não consegue guardar arquivos novos.</string>
     <string name="mexerica_files_biggest">O que mais ocupa espaço</string>
     <string name="mexerica_files_folder_received">Recebidos</string>
     <string name="mexerica_files_folder_generated">Gerados</string>
@@ -27,7 +27,7 @@
     <string name="mexerica_files_move_to_trash">Mover para a lixeira</string>
     <string name="mexerica_files_restore">Restaurar</string>
     <string name="mexerica_files_download">Baixar</string>
-    <string name="mexerica_files_deletion_title">O Bot pede para apagar arquivos de vez</string>
+    <string name="mexerica_files_deletion_title">O Agente pede para apagar arquivos de vez</string>
     <string name="mexerica_files_deletion_lost">O que será perdido: %1$s, %2$s. Não dá para desfazer.</string>
     <string name="mexerica_files_and_more">e mais %1$d</string>
     <string name="mexerica_files_already_confirmed">Você já confirmou. A exclusão parou antes de terminar.</string>

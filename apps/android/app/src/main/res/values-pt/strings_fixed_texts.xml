@@ -2,9 +2,9 @@
 <!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="fixed_use_passkey">Usar chave de acesso</string>
-    <string name="fixed_bot_make_failed">Não deu para transformar em Bot. Tente de novo.</string>
+    <string name="fixed_bot_make_failed">Não deu para transformar em Agente. Tente de novo.</string>
     <string name="fixed_bot_turn_task_failed">Não deu para transformar em Trabalho. Tente de novo.</string>
-    <string name="fixed_bot_open_failed">Não deu para abrir este Bot. Tente de novo.</string>
+    <string name="fixed_bot_open_failed">Não deu para abrir este Agente. Tente de novo.</string>
     <string name="fixed_agent_rename_owner_only">Só quem criou pode renomear.</string>
     <string name="fixed_agent_archive_participant_only">Só quem participa deste trabalho pode arquivá-lo.</string>
     <string name="fixed_title_length">O título precisa ter de 1 a 120 caracteres.</string>
@@ -47,7 +47,7 @@
     <string name="fixed_wake_computer_failed">Não deu para ligar o computador.</string>
     <string name="fixed_team_name_length">O nome do time precisa ter de 1 a 80 caracteres.</string>
     <string name="fixed_signin_in_progress_none">Não há login em andamento para esta conta.</string>
-    <string name="fixed_runtime_rejected">A IA do Bot recusou o pedido. Tente de novo. (erro %1$d)</string>
+    <string name="fixed_runtime_rejected">A IA do Agente recusou o pedido. Tente de novo. (erro %1$d)</string>
     <string name="fixed_voice_choose_team">Escolha um time e entre para usar a voz.</string>
     <string name="fixed_voice_expired">Entre de novo para usar a voz.</string>
     <string name="fixed_voice_subscription">A entrada de voz está incluída numa assinatura Mexerica. Escolha um time com assinatura para continuar.</string>
@@ -69,13 +69,13 @@
     <string name="fixed_desktop_connect_failed">Não deu para falar com este computador. Confira se ele está ligado e tente de novo.</string>
     <string name="fixed_desktop_unsupported">Esta tela do computador não é suportada.</string>
     <string name="fixed_model_unconfirmed">Modelo não confirmado</string>
-    <string name="fixed_bot_archive_search_failed">Não foi possível verificar suas conversas com este Bot, então nada foi arquivado. Tente de novo.</string>
+    <string name="fixed_bot_archive_search_failed">Não foi possível verificar suas conversas com este Agente, então nada foi arquivado. Tente de novo.</string>
     <string name="fixed_bot_archive_search_incomplete">Não foi possível ler todas as suas conversas, então nada foi arquivado. Tente de novo mais tarde.</string>
-    <string name="fixed_bot_archive_failed">Não foi possível arquivar este Bot. Nada foi alterado. Tente de novo.</string>
+    <string name="fixed_bot_archive_failed">Não foi possível arquivar este Agente. Nada foi alterado. Tente de novo.</string>
     <string name="fixed_bot_archive_stopped">O arquivamento parou porque seu acesso ou sua equipe mudou. Nada mais foi enviado.</string>
     <string name="fixed_bot_archive_no_access">O Mexerica recusou a mudança para esta conta, então nada mais foi enviado.</string>
     <string name="fixed_bot_archive_not_restored">O arquivamento falhou, e não foi possível restaurar tudo o que já tinha sido arquivado.</string>
-    <string name="fixed_bot_archive_restored">Suas conversas com este Bot estão de volta.</string>
+    <string name="fixed_bot_archive_restored">Suas conversas com este Agente estão de volta.</string>
     <string name="fixed_queue_refresh_failed">Não foi possível atualizar as mensagens da fila. Tente de novo para ver como elas estão agora.</string>
     <string name="fixed_queue_message_gone">Esta mensagem não está mais esperando. Talvez já esteja em andamento.</string>
     <string name="fixed_queue_take_back_unconfirmed">Não foi possível confirmar a retirada da mensagem. Atualize a fila antes de tentar de novo.</string>

@@ -13,7 +13,7 @@
     <string name="moderation_message_info">Tim dukungan menerima alasan, kutipan teks, serta referensi akun dan percakapan. Lampiran dan riwayat percakapan tidak dikirim.</string>
     <string name="moderation_member_info">Tim dukungan menerima alasan serta referensi anggota, tim, dan akun Anda. Tidak ada pesan yang dikirim.</string>
     <string name="moderation_page_info">Tim dukungan menerima alasan, tautan publik, dan referensi akun Anda.</string>
-    <string name="moderation_block_info">Di tim ini, kalian tidak bisa saling mengirim pesan langsung atau undangan percakapan langsung maupun menerima notifikasi @sebutan satu sama lain. Riwayat, grup, dan peran tim tidak berubah. Kalian tidak dapat menambahkan orang atau Bot ke percakapan langsung yang diblokir.</string>
+    <string name="moderation_block_info">Di tim ini, kalian tidak bisa saling mengirim pesan langsung atau undangan percakapan langsung maupun menerima notifikasi @sebutan satu sama lain. Riwayat, grup, dan peran tim tidak berubah. Kalian tidak dapat menambahkan orang atau Agen ke percakapan langsung yang diblokir.</string>
     <string name="moderation_unblock_info">Menghapus blokir Anda. Pesan langsung, undangan, dan notifikasi @sebutan kembali hanya jika orang itu tidak memblokir Anda.</string>
     <string name="moderation_unavailable">Item ini tidak lagi tersedia.</string>
     <string name="moderation_rate_limit">Terlalu banyak laporan. Coba lagi nanti.</string>

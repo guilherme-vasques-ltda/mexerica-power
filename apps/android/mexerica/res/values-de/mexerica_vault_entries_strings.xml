@@ -10,15 +10,15 @@
     <string name="mexerica_vault_entries_unavailable">Auf diesem Gerät nicht verfügbar</string>
     <string name="mexerica_vault_entries_unavailable_body">Nicht mit diesem Gerät geteilt oder von einer neueren App gespeichert.</string>
     <string name="mexerica_vault_entries_failed">Tresor-Einträge konnten nicht abgerufen werden.</string>
-    <string name="mexerica_vault_entries_alias_shown">Name für Bots: %1$s</string>
+    <string name="mexerica_vault_entries_alias_shown">Name für Agenten: %1$s</string>
     <string name="mexerica_vault_entries_hidden_value">Versteckter Wert</string>
     <string name="mexerica_vault_entries_save_copy">Eine Kopie speichern…</string>
     <string name="mexerica_vault_entries_delete_title">%1$s löschen?</string>
     <string name="mexerica_vault_entries_delete_body">Jedes Gerät verliert es. Dies kann nicht rückgängig gemacht werden.</string>
     <string name="mexerica_vault_entries_new_type">Neues %1$s</string>
     <string name="mexerica_vault_entries_title_hint">Wird nur auf deinen Geräten angezeigt.</string>
-    <string name="mexerica_vault_entries_alias_hint">Optional. Dieser Name wird dem Bot angezeigt; Persönliche Daten weglassen.</string>
-    <string name="mexerica_vault_entries_bot_hint">Wird dem Bot angezeigt, wenn du diesen Artikel teilen.</string>
+    <string name="mexerica_vault_entries_alias_hint">Optional. Dieser Name wird dem Agenten angezeigt; Persönliche Daten weglassen.</string>
+    <string name="mexerica_vault_entries_bot_hint">Wird dem Agenten angezeigt, wenn du diesen Artikel teilen.</string>
     <string name="mexerica_vault_entries_masked_hint">Versteckt. Nie an die KI gesendet.</string>
     <string name="mexerica_vault_entries_keep">Lässt du das Feld leer, um den gespeicherten Wert beizubehalten</string>
     <string name="mexerica_vault_entries_choose_file">Wähle eine Datei…</string>
@@ -51,7 +51,7 @@
     <string name="mexerica_vault_entries_field_main_phone">Haupttelefon</string>
     <string name="mexerica_vault_entries_field_text">Text</string>
     <string name="mexerica_vault_entries_field_file">Datei</string>
-    <string name="mexerica_vault_entries_field_alias">Name für Bots</string>
+    <string name="mexerica_vault_entries_field_alias">Name für Agenten</string>
     <string name="mexerica_vault_entries_field_title">Titel</string>
     <string name="mexerica_vault_entries_error_required">Erforderlich.</string>
     <string name="mexerica_vault_entries_error_too_long">Zu lang.</string>

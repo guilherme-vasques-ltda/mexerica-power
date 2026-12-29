@@ -145,7 +145,7 @@ const button = (label: string) =>
   [...container.querySelectorAll('button')].find(
     (one) => one.textContent === label,
   ) as HTMLButtonElement
-const add = (label = 'Add Bot') => act(async () => button(label).click())
+const add = (label = 'Add Agent') => act(async () => button(label).click())
 
 test('a first try refused before any preview starts afresh, asking for no runtime', async () => {
   chooses = [refused, () => Promise.resolve(preview([{ kind: 'bot', state: 'pending' }]))]

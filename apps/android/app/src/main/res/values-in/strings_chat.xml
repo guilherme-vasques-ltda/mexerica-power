@@ -41,7 +41,7 @@
     <string name="chat_trigger_edit">Edit</string>
     <string name="chat_trigger_edit_draft">"Ubah pemicu “%1$s”: "</string>
     <string name="chat_trigger_ask_to_change">Minta di sini untuk mengubah pemicu ini.</string>
-    <string name="chat_trigger_event_only_hint">Otomatisasi ini hanya memakai teks yang masuk. Agar Bot bertindak, tulis apa yang harus dilakukannya, misalnya: Lakukan apa yang diminta teks di bawah ini.</string>
+    <string name="chat_trigger_event_only_hint">Otomatisasi ini hanya memakai teks yang masuk. Agar Agen bertindak, tulis apa yang harus dilakukannya, misalnya: Lakukan apa yang diminta teks di bawah ini.</string>
     <string name="chat_trigger_event_only_short">Hanya teks yang masuk</string>
     <string name="chat_image_preparing">Menyiapkan gambar…</string>
     <string name="chat_image_share">Bagikan gambar</string>
@@ -91,7 +91,7 @@
     <string name="chat_share_copied">Disalin</string>
     <string name="chat_share_copy_link">Salin tautan</string>
     <string name="chat_menu_copy_task_id">Salin ID pekerjaan</string>
-    <string name="chat_menu_copy_bot_id">Salin ID Bot</string>
+    <string name="chat_menu_copy_bot_id">Salin ID Agen</string>
     <string name="chat_share_link">Bagikan tautan</string>
     <string name="chat_share_retry">Coba bagikan lagi</string>
     <string name="chat_share_general_access">Akses umum</string>
@@ -206,7 +206,7 @@
     <string name="chat_summary_triggers">Pemicu</string>
     <string name="chat_summary_no_triggers">Minta di sini untuk menjadwalkan pekerjaan rutin.</string>
     <string name="chat_summary_idle">Menganggur</string>
-    <string name="chat_bot_details_title">Detail bot</string>
+    <string name="chat_bot_details_title">Detail Agen</string>
     <string name="chat_summary_idle_since">Menganggur · %1$s</string>
     <string name="chat_bot_details_no_triggers">Minta di sini untuk menjadwalkan pekerjaan rutin.</string>
     <string name="chat_summary_paused">Dijeda</string>
@@ -214,7 +214,7 @@
     <string name="chat_dock_open_address">Buka %1$s</string>
     <string name="chat_dock_untitled_tab">Tanpa judul</string>
     <string name="chat_dock_close_tab">Tutup tab</string>
-    <string name="chat_bot_edit">Edit Bot</string>
+    <string name="chat_bot_edit">Edit Agen</string>
     <string name="chat_bot_access">Akses</string>
     <string name="chat_bot_access_all">Semua</string>
     <string name="chat_bot_read_only">Hanya baca</string>
@@ -222,13 +222,13 @@
     <string name="chat_bot_edit_character">Karakter</string>
     <string name="chat_bot_edit_background">Latar</string>
     <string name="chat_bot_edit_instructions">Instruksi</string>
-    <string name="chat_bot_edit_instructions_placeholder">Beri tahu Bot ini cara bekerja…</string>
-    <string name="chat_bot_edit_save_failed">Tidak dapat menyimpan Bot</string>
+    <string name="chat_bot_edit_instructions_placeholder">Beri tahu Agen ini cara bekerja…</string>
+    <string name="chat_bot_edit_save_failed">Tidak dapat menyimpan Agen</string>
     <string name="chat_trigger_run">Jalankan sekarang</string>
     <string name="chat_trigger_run_title">Jalankan “%1$s” sekarang?</string>
     <string name="chat_trigger_run_body">Ini benar-benar dijalankan, dengan izin otomatisasi ini. Jadwal berikutnya tidak berubah.</string>
     <string name="chat_trigger_run_body_event">Ini benar-benar dijalankan, dengan izin otomatisasi ini, memakai peristiwa uji alih-alih yang asli.</string>
     <string name="chat_trigger_run_paused">Otomatisasi ini dijeda dan tetap dijeda setelah dijalankan.</string>
-    <string name="chat_trigger_run_started">Otomatisasi dimulai. Jika Bot sedang sibuk, otomatisasi berjalan begitu Bot senggang.</string>
+    <string name="chat_trigger_run_started">Otomatisasi dimulai. Jika Agen sedang sibuk, otomatisasi berjalan begitu Agen senggang.</string>
     <string name="chat_trigger_run_failed">Tidak dapat menjalankan otomatisasi</string>
 </resources>

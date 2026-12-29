@@ -7,6 +7,7 @@ struct MexericaHomeBar: View {
     let select: (HomePage) -> Void
     let automations: () -> Void
     @Environment(MexericaHome.self) private var home
+    var embedded = false
     var bar = MexericaBarOrder()
     @Namespace private var space
     @State private var frames: [MexericaBarTab: CGRect] = [:]
@@ -35,7 +36,7 @@ struct MexericaHomeBar: View {
         }
         HStack(alignment: .top, spacing: 0) {
             ForEach(order, id: \.self) { tab in
-                button(tab, selected: !home.searchOpen && selected == tab, badge: tab == inboxTab ? inboxCount : 0)
+                button(tab, showLabel: !embedded || order.count <= 4, selected: !home.searchOpen && selected == tab, badge: tab == inboxTab ? inboxCount : 0)
                     .background {
                         if drag?.target == tab {
                             Capsule().strokeBorder(Theme.actionPrimary, lineWidth: 1).padding(.vertical, 3)
@@ -64,7 +65,7 @@ struct MexericaHomeBar: View {
                     .overlay(Capsule().strokeBorder(Theme.outline, lineWidth: 0.5))
             }
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, embedded ? 2 : 10)
         .padding(.bottom, 4)
         .frame(maxWidth: .infinity)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
@@ -113,11 +114,17 @@ struct MexericaHomeBar: View {
         if tab == .automations, home.showsAgenda { automations() }
     }
 
-    private func button(_ tab: MexericaBarTab, selected: Bool, badge: Int) -> some View {
+    private func button(_ tab: MexericaBarTab, showLabel: Bool, selected: Bool, badge: Int) -> some View {
         Button { open(tab) } label: {
             VStack(spacing: 3) {
                 MexericaIcon(tab.icon, size: 18)
                     .overlay(alignment: .topTrailing) {
+                        if selected, badge == 0, tab != .bots, tab != .you {
+                            Image(systemName: "leaf.fill")
+                                .font(.system(size: 7)).foregroundStyle(Theme.success)
+                                .offset(x: 4, y: -4)
+                                .accessibilityHidden(true)
+                        }
                         if badge > 0 {
                             Text(badge > 99 ? "99+" : "\(badge)")
                                 .font(.caption2.weight(.semibold).monospacedDigit())
@@ -128,10 +135,12 @@ struct MexericaHomeBar: View {
                                 .offset(x: 11, y: -5)
                         }
                     }
-                (tab == .inbox ? Text("home.bar.inbox") : tab.title)
-                    .font(.caption2.weight(selected ? .semibold : .medium))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                if showLabel {
+                    (tab == .inbox ? Text("home.bar.inbox") : tab.title)
+                        .font(.caption2.weight(selected ? .semibold : .medium))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
             }
             .foregroundStyle(selected ? Theme.brandAccent : Theme.muted)
             .padding(.horizontal, 2)

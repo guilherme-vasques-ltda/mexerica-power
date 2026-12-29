@@ -7,6 +7,7 @@ struct BergaHomePage: View {
     let inboxCount: Int
     let open: (String) -> Void
     let select: (HomePage) -> Void
+    let openWork: (String) -> Void
     var question: BotQuestion? = nil
     var openQuestion: ((BotQuestion) -> Void)? = nil
     var compose: (() -> Void)? = nil
@@ -17,6 +18,7 @@ struct BergaHomePage: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var refreshing = false
+    @State private var expanded = false
 
     private var activity: BergaStatus { BergaStatus(berga: berga, responding: false) }
     private var waiting: BergaWaiting { berga.waiting }
@@ -39,11 +41,7 @@ struct BergaHomePage: View {
                         .padding(.top, 12)
                         .multilineTextAlignment(.center)
                     Spacer(minLength: 22)
-                    if let step, decisions > 0 || question != nil || phase == .responding {
-                        currentStep(step)
-                        Divider()
-                    }
-                    counters(jobs)
+                    activityPanel(jobs)
                     write
                 }
                 .frame(maxWidth: 560, minHeight: space.size.height)
@@ -55,6 +53,105 @@ struct BergaHomePage: View {
         }
         .background(Theme.surface)
         .buttonStyle(.plain)
+    }
+
+    @ViewBuilder private func activityPanel(_ jobs: Jobs) -> some View {
+        // A delegated job can also be on the team list. Do not sum the two counts.
+        let delegated = berga.lastReadFailed ? 0 : waiting.activity?.counts?.running ?? 0
+        let count = jobs.running > 0 ? jobs.running : delegated
+        let pending = inboxCount > 0 ? inboxCount : decisions
+        if pending > 0 || count > 0 || jobs.pending > 0 || step != nil {
+            VStack(spacing: 0) {
+                Button { setExpanded(!expanded) } label: {
+                    HStack(spacing: 7) {
+                        MexericaSegment(working: count > 0)
+                        if pending > 0 {
+                            Text("\(pending) waiting for you")
+                                .foregroundStyle(Theme.brandAccent)
+                                .fontWeight(.medium)
+                        }
+                        if count > 0 {
+                            Text("\(count) active")
+                        } else if jobs.pending > 0 {
+                            Text("\(jobs.pending) waiting")
+                        } else if pending == 0 {
+                            Text("Requests")
+                        }
+                        Image(systemName: "chevron.up")
+                            .font(.caption2.weight(.semibold))
+                            .rotationEffect(.degrees(expanded ? 180 : 0))
+                            .accessibilityHidden(true)
+                    }
+                    .font(.footnote).monospacedDigit()
+                    .contentTransition(.numericText())
+                    .foregroundStyle(Theme.muted)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .accessibilityHint(expanded ? Text("Show less") : Text("Show more"))
+                .accessibilityIdentifier("berga.home.activity")
+                if expanded {
+                    details(jobs)
+                        .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .simultaneousGesture(DragGesture(minimumDistance: 12).onEnded { drag in
+                let dy = drag.translation.height
+                if abs(dy) > 18 && abs(dy) > abs(drag.translation.width) * 1.5 {
+                    setExpanded(dy < 0)
+                }
+            })
+            .sensoryFeedback(.selection, trigger: expanded)
+        }
+    }
+
+    private func setExpanded(_ value: Bool) {
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.28)) { expanded = value }
+    }
+
+    private func details(_ jobs: Jobs) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Divider()
+            if let question, let openQuestion {
+                Button { openQuestion(question) } label: {
+                    Label(question.request.question, systemImage: "questionmark.circle")
+                        .lineLimit(2).frame(minHeight: 44).multilineTextAlignment(.leading)
+                }
+                .foregroundStyle(Theme.brandAccent)
+            }
+            if decisions > 0 {
+                Button { berga.requestsOpen = true } label: {
+                    Label(waitingText(decisions), systemImage: "tray")
+                        .frame(minHeight: 44)
+                }
+                .foregroundStyle(Theme.brandAccent)
+            }
+            if let step {
+                if let work = waiting.activity?.work.first(where: { $0.open && $0.steps.contains(step) }), work.steps.count > 1 {
+                    Button { berga.requestsOpen = true } label: {
+                        HStack {
+                            Text(verbatim: work.title.isEmpty ? context(for: step) : work.title)
+                                .font(.subheadline.weight(.semibold)).lineLimit(2)
+                            Spacer()
+                            Text("\(step.id + 1) of \(step.total)").font(.footnote.monospacedDigit())
+                            arrow
+                        }
+                        .frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("berga.home.current")
+                    BergaSteps(work: work, openSession: openWork)
+                } else {
+                    currentStep(step)
+                }
+            } else if let job = jobs.current {
+                Button { openWork(job.sessionId) } label: {
+                    Label(job.displayTitle, systemImage: "arrow.up.right")
+                        .lineLimit(2).frame(minHeight: 44)
+                }
+            }
+            counters(jobs).frame(maxWidth: .infinity)
+        }
+        .font(.subheadline)
     }
 
     private var avatar: some View {
@@ -106,7 +203,7 @@ struct BergaHomePage: View {
                 requests { action("Review") }
             } else if phase == .responding {
                 headline(String(localized: "Answering…"))
-                TypingDots(size: 5, color: Theme.link).accessibilityHidden(true)
+                TypingDots(size: 5, color: Theme.brandAccent).accessibilityHidden(true)
                 if step == nil, waiting.hasDetails { requestLink }
             } else if let step {
                 headline(step.title.isEmpty ? activity.summary : step.title, context(for: step))
@@ -154,7 +251,7 @@ struct BergaHomePage: View {
         requests {
             HStack(spacing: 8) {
                 if decisions > 0 {
-                    Text(waitingText(decisions)).foregroundStyle(Theme.link)
+                    Text(waitingText(decisions)).foregroundStyle(Theme.brandAccent)
                 } else {
                     if !berga.lastReadFailed, let done = waiting.activity?.counts?.completed, done > 0 {
                         Image(systemName: "checkmark.circle").foregroundStyle(Theme.success)
@@ -182,7 +279,7 @@ struct BergaHomePage: View {
             Text(title)
             arrow
         }
-        .font(.subheadline.weight(.medium)).foregroundStyle(Theme.link)
+        .font(.subheadline.weight(.medium)).foregroundStyle(Theme.brandAccent)
         .frame(minHeight: 44).contentShape(Rectangle())
     }
 
@@ -199,7 +296,7 @@ struct BergaHomePage: View {
             if step.total > 1 { Text("\(step.id + 1) of \(step.total)").monospacedDigit() }
             arrow
         }
-        .font(.subheadline).foregroundStyle(Theme.link)
+        .font(.subheadline).foregroundStyle(Theme.brandAccent)
         .frame(minHeight: 44).contentShape(Rectangle())
     }
 
@@ -289,7 +386,7 @@ struct BergaHomePage: View {
             if let compose { compose() } else { open("") }
         } label: {
             HStack(spacing: 12) {
-                MexericaIcon("pencil", size: 18).foregroundStyle(Theme.heading)
+                MexericaIcon("pencil", size: 18).foregroundStyle(Theme.brandAccent)
                 Text("Chat with Berga").font(.body)
                 Spacer(minLength: 0)
                 arrow

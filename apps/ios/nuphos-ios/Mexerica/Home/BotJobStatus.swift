@@ -71,7 +71,7 @@ struct BotJobMark: View {
     var body: some View {
         Group {
             if state == .running && !reduceMotion {
-                ProgressView().controlSize(.small).tint(state.color)
+                MexericaSegment(working: true)
             } else {
                 Image(systemName: state.symbol).foregroundStyle(state.color)
             }

@@ -5,11 +5,11 @@
     <string name="team_role_viewer">ผู้ดู</string>
     <string name="team_role_summary_administrator">ทำได้ทุกอย่างที่ผู้แก้ไขทำได้ พร้อมจัดการสมาชิก การเชื่อมต่อ และการตั้งค่าทีม</string>
     <string name="team_role_summary_editor">แก้ไขงานที่ทีมแชร์และใช้ข้อมูลรับรองของทีมได้ แต่เพิ่มการเชื่อมต่อหรือจัดการสมาชิกไม่ได้</string>
-    <string name="team_role_summary_viewer">ดูงานของทีม แชตกับบอท และเรียกใช้คิวรีฐานข้อมูลแบบอ่านอย่างเดียวได้ แต่แก้ไขงานที่แชร์หรือใช้ข้อมูลรับรองคลาวด์ Kubernetes หรือ Git ไม่ได้</string>
+    <string name="team_role_summary_viewer">ดูงานของทีม แชตกับเอเจนต์ และเรียกใช้คิวรีฐานข้อมูลแบบอ่านอย่างเดียวได้ แต่แก้ไขงานที่แชร์หรือใช้ข้อมูลรับรองคลาวด์ Kubernetes หรือ Git ไม่ได้</string>
     <string name="team_role_can">ทำได้</string>
     <string name="team_role_cannot">ทำไม่ได้</string>
     <string name="team_capability_view_team">ดูสมาชิก Boards แดชบอร์ด และบัญชีที่เชื่อมต่อของทีม</string>
-    <string name="team_capability_chat">แชตกับบอทและทำงานในภารกิจต่างๆ</string>
+    <string name="team_capability_chat">แชตกับเอเจนต์และทำงานในภารกิจต่างๆ</string>
     <string name="team_capability_query_databases">เรียกใช้คิวรีแบบอ่านอย่างเดียวกับฐานข้อมูลของทีม</string>
     <string name="team_capability_use_credentials">ใช้ข้อมูลรับรองคลาวด์ Kubernetes และ Git ของทีม</string>
     <string name="team_capability_edit_shared_work">สร้างและแก้ไข Boards ดีไซน์ แผนภาพสถาปัตยกรรม และแดชบอร์ดของทีม</string>

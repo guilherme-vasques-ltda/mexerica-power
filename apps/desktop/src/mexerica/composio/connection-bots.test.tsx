@@ -146,7 +146,7 @@ async function render(botAccess = true) {
     open: () =>
       click(
         [...dom.document.querySelectorAll('button')].find((each) =>
-          each.textContent?.startsWith('Which Bots can use it'),
+          each.textContent?.startsWith('Which Agents can use it'),
         ),
       ),
     unmount: () => act(() => root.unmount()),
@@ -159,7 +159,7 @@ test('a new account asks first, with every Bot chosen, and starts only once conf
 
   await page.press('Connect')
   assert.deepEqual(added, [])
-  assert.equal(page.checked(), 'All Bots')
+  assert.equal(page.checked(), 'All Agents')
   assert.ok(page.text().includes('including the ones you create later'))
   await page.press('Cancel')
   assert.deepEqual(added, [])
@@ -176,9 +176,9 @@ test('the confirmation names each Bot, marks the unknown ones and lets each be t
   const page = await render()
 
   await page.press('Connect')
-  for (const text of ['Ana', 'Bia', 'These Bots will be turned on.'])
+  for (const text of ['Ana', 'Bia', 'These Agents will be turned on.'])
     assert.ok(page.text().includes(text))
-  assert.equal(page.text().split('We could not confirm who made this Bot').length, 2)
+  assert.equal(page.text().split('We could not confirm who made this Agent').length, 2)
   await page.turn('Bia')
   await page.press('Allow and connect')
   assert.deepEqual(added, [
@@ -193,7 +193,7 @@ test('all cannot be confirmed without the list', async () => {
   const page = await render()
 
   await page.press('Connect')
-  for (let tries = 0; tries < 40 && !page.text().includes('Could not load your Bots'); tries++)
+  for (let tries = 0; tries < 40 && !page.text().includes('Could not load your Agents'); tries++)
     await act(wait)
   await page.press('Allow and connect')
   assert.deepEqual(added, [])
@@ -209,9 +209,9 @@ test('picking Bots names only the ones turned on, from the person’s own', asyn
   const page = await render()
 
   await page.press('Connect')
-  await page.choose('Selected Bots')
+  await page.choose('Selected Agents')
   assert.ok(!page.text().includes('Of someone else'))
-  assert.ok(page.text().includes('Connect without Bots'))
+  assert.ok(page.text().includes('Connect without Agents'))
   await page.turn('Bia')
   await page.press('Allow and connect')
   assert.deepEqual(added, [{ mode: 'selected', botIds: ['bia'], confirmAllActions: true }])
@@ -224,7 +224,7 @@ test('a server without the choice connects as before, with no promise about Bots
 
   await page.press('Connect')
   assert.deepEqual(added, [undefined])
-  assert.ok(!page.text().includes('All Bots'))
+  assert.ok(!page.text().includes('All Agents'))
   await page.unmount()
 })
 
@@ -234,11 +234,11 @@ test('opening a connected account to all Bots asks first and sends the revision 
   policies = { ana: { mode: 'all', effects: [], revision: 1 } }
   const page = await render()
 
-  assert.ok(page.text().includes('Bots allowed: 1'))
+  assert.ok(page.text().includes('Agents allowed: 1'))
   await page.open()
-  await page.choose('All Bots')
+  await page.choose('All Agents')
   assert.deepEqual(writes, [])
-  await page.press('Allow all Bots')
+  await page.press('Allow all Agents')
   assert.deepEqual(writes, [
     [
       'team',
@@ -259,10 +259,10 @@ test('with all chosen, a Bot with its own choice shows as an exception and picki
   }
   const page = await render()
 
-  assert.ok(page.text().includes('All Bots, with exceptions'))
+  assert.ok(page.text().includes('All Agents, with exceptions'))
   await page.open()
-  assert.ok(page.text().includes('These Bots do not follow this choice.'))
-  await page.choose('Selected Bots')
+  assert.ok(page.text().includes('These Agents do not follow this choice.'))
+  await page.choose('Selected Agents')
   assert.deepEqual(writes, [
     ['team', 'c1', { mode: 'selected', botIds: ['ana'], confirmAllActions: true }, 1],
   ])
@@ -278,7 +278,7 @@ test('a failed read offers to try again and changes nothing', async () => {
   for (let tries = 0; tries < 40 && !page.text().includes('Try again'); tries++) await act(wait)
   failing = false
   await page.press('Try again')
-  assert.ok(page.text().includes('All Bots'))
+  assert.ok(page.text().includes('All Agents'))
   assert.deepEqual(writes, [])
   await page.unmount()
 })

@@ -45,6 +45,6 @@ test('terms newer than this app: no button to accept them, the app asks for an u
   queryClient.setQueryData(geminiTermsKey(USER), { version: 2, accepted: false })
   const html = show()
 
-  assert.ok(html.includes('Update the app to call your Bot.'), html)
+  assert.ok(html.includes('Update the app to call your Agent.'), html)
   assert.ok(!html.includes('>Accept<'), html)
 })

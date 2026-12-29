@@ -617,7 +617,7 @@ test('a new specialist is created only after an explicit confirmation', async ()
     calls.some((op) => op.kind === 'answer'),
     false,
   )
-  await view.click('Create Bot')
+  await view.click('Create Agent')
   await settle()
   assert.deepEqual(
     calls.filter((op) => op.kind === 'answer'),
@@ -769,7 +769,7 @@ test('a read names the lookup and a stale dismissal refreshes without retrying',
   const view = await render()
 
   await view.click('Review')
-  assert.match(dialog(), /List Bots available for handoffs/)
+  assert.match(dialog(), /List Agents available for handoffs/)
   assert.match(dialog(), /without parameters/)
   assert.doesNotMatch(dialog(), /berga_directory|Financeiro/)
   await view.click('Cancel')
@@ -853,7 +853,7 @@ test('the per-Bot view explains each state, and looking at it decides nothing', 
 
   for (const copy of [
     /You allowed it/,
-    /settings, connections or access of one of the Bots changed/,
+    /settings, connections or access of one of the Agents changed/,
     /The deadline passed/,
     /It reached 10 uses/,
     /You turned it off or declined/,
@@ -863,7 +863,7 @@ test('the per-Bot view explains each state, and looking at it decides nothing', 
     /No history yet.*30 days.*Arquivo/,
   ])
     assert.match(text, copy)
-  assert.doesNotMatch(text, /Bot de outra pessoa|Example: a Bot asks/)
+  assert.doesNotMatch(text, /Bot de outra pessoa|Example: an Agent asks/)
   assert.equal(panel?.querySelectorAll('section[aria-label="Recepção"]').length, 1)
   assert.deepEqual(decisions(), [])
   await act(() => view.root.unmount())
@@ -2127,7 +2127,7 @@ test('a step outcome shows its label, plain-text details and a held reply notice
   assert.ok(view.container.querySelector('p.whitespace-pre-wrap'))
   assert.match(view.text(), /Ready for review/)
   assert.match(view.text(), /It finished without evidence\./)
-  assert.match(view.text(), /Incomplete · Bot Inbox/)
+  assert.match(view.text(), /Incomplete · Agent Inbox/)
 
   const icon = (label: string) => {
     const node = view.container.querySelector(`svg[aria-label="${label}"]`)

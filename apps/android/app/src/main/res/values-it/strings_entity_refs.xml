@@ -3,7 +3,7 @@
     <string name="entity_todo">Tutto da fare</string>
     <string name="entity_schedule">Programma</string>
     <string name="entity_inbox">Posta in arrivo</string>
-    <string name="entity_bot">Bot</string>
+    <string name="entity_bot">Agente</string>
     <string name="entity_task">Lavoro</string>
     <string name="entity_done">Fatto</string>
     <string name="entity_overdue">In ritardo</string>

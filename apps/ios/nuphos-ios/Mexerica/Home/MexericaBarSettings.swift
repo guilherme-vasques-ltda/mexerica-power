@@ -1,9 +1,9 @@
 import SwiftUI
 
 enum MexericaBarTab: String, CaseIterable {
-    case berga, bots, areas, tasks, inbox, projects, automations
+    case berga, bots, areas, you, tasks, inbox, projects, automations
 
-    static let base: [Self] = [.berga, .bots, .areas]
+    static let base: [Self] = [.berga, .bots, .areas, .you]
     static let limit = 2
     var optional: Bool { !Self.base.contains(self) }
 
@@ -11,11 +11,12 @@ enum MexericaBarTab: String, CaseIterable {
         let ids = saved.components(separatedBy: ",")
         // Migrate the old five-button bar without changing the order of its remaining buttons.
         if ids.count == 5, Set(ids) == ["bots", "areas", "tasks", "inbox", "search"] {
-            return [.berga] + ids.compactMap(Self.init(rawValue:))
+            return [.berga] + ids.compactMap(Self.init(rawValue:)) + [.you]
         }
-        let tabs = ids.compactMap(Self.init(rawValue:))
-        guard tabs.count == ids.count, tabs.count == Set(tabs).count,
-              tabs.count <= base.count + limit, Set(base).isSubset(of: tabs) else { return base }
+        var tabs = ids.compactMap(Self.init(rawValue:))
+        guard tabs.count == ids.count, tabs.count == Set(tabs).count else { return base }
+        if !tabs.contains(.you) { tabs.append(.you) }
+        guard tabs.count <= base.count + limit, Set(base).isSubset(of: tabs) else { return base }
         return tabs
     }
 
@@ -24,6 +25,7 @@ enum MexericaBarTab: String, CaseIterable {
         case .berga: .berga
         case .bots: .chats
         case .areas: .areas
+        case .you: .you
         case .tasks: .agent
         case .inbox: .inbox
         case .projects, .automations: nil
@@ -42,7 +44,8 @@ enum MexericaBarTab: String, CaseIterable {
     var title: Text {
         switch self {
         case .berga: Text(verbatim: bergaName)
-        case .bots: Text("Bots")
+        case .bots: Text("Conversations")
+        case .you: Text("You")
         case .areas: Text("Areas")
         case .tasks: Text("Tasks")
         case .inbox: Text("Inbox")

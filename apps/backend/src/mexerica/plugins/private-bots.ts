@@ -174,11 +174,11 @@ export async function teamWideMarkedRooms(teamId: string) {
 const NOTICE = {
   'pt-BR': {
     subject: 'Uma pessoa não conseguiu entrar na sua equipe',
-    text: 'Alguém tentou aceitar o convite para a sua equipe, mas a entrada foi travada: há salas abertas para toda a equipe com um Bot que já leu dados dos Mexerica Plugins, e a pessoa nova passaria a ler essas conversas. Para liberar, feche essas salas para a equipe (acesso só para convidados) ou tire delas o Bot, e peça para a pessoa aceitar o convite de novo.',
+    text: 'Alguém tentou aceitar o convite para a sua equipe, mas a entrada foi travada: há salas abertas para toda a equipe com um Agente que já leu dados dos Mexerica Plugins, e a pessoa nova passaria a ler essas conversas. Para liberar, feche essas salas para a equipe (acesso só para convidados) ou tire delas o Agente, e peça para a pessoa aceitar o convite de novo.',
   },
   en: {
     subject: 'Someone could not join your team',
-    text: 'Someone tried to accept the invitation to your team, but joining was held back: rooms open to the whole team hold a Bot that already read Mexerica Plugins data, and the new person would read those conversations. To allow it, limit those rooms to invited people or remove the Bot from them, then ask the person to accept the invitation again.',
+    text: 'Someone tried to accept the invitation to your team, but joining was held back: rooms open to the whole team hold an Agent that already read Mexerica Plugins data, and the new person would read those conversations. To allow it, limit those rooms to invited people or remove the Agent from them, then ask the person to accept the invitation again.',
   },
 }
 

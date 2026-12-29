@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_bot_name">Bot</string>
-    <string name="widget_bots_name">Bots</string>
-    <string name="widget_bot_description">Bot estado. Ohechauka Bot oikotevẽva nderehe térã eiporavo peteĩ.</string>
-    <string name="widget_bots_description">Ne Bots estado, raẽ umi oikotevẽva nderehe.</string>
-    <string name="widget_bot_pick_hint">Eheja nandi ehechauka hag̃ua Bot oikotevẽva.</string>
-    <string name="widget_bots_pick_hint">Eheja nandi ehechauka hag̃ua Bots tuichavéva.</string>
+    <string name="widget_bot_name">Agente</string>
+    <string name="widget_bots_name">Agente-kuéra</string>
+    <string name="widget_bot_description">Agente estado. Ohechauka Agente oikotevẽva nderehe térã eiporavo peteĩ.</string>
+    <string name="widget_bots_description">Ne Agente-kuéra estado, raẽ umi oikotevẽva nderehe.</string>
+    <string name="widget_bot_pick_hint">Eheja nandi ehechauka hag̃ua Agente oikotevẽva.</string>
+    <string name="widget_bots_pick_hint">Eheja nandi ehechauka hag̃ua Agente-kuéra tuichavéva.</string>
     <string name="widget_caught_up">Opáma ojehecha</string>
-    <string name="widget_bot_not_found">Ndojejuhúi Bot</string>
-    <string name="widget_pick_another">Ejoko reiporavo hag̃ua ambue Bot.</string>
-    <string name="widget_no_bots">Ndaipóri Bots gueteri</string>
-    <string name="widget_create_bot">Ejapo Bot Mexerica-pe ehecha hag̃ua ijehai ápe.</string>
+    <string name="widget_bot_not_found">Ndojejuhúi Agente</string>
+    <string name="widget_pick_another">Ejoko reiporavo hag̃ua ambue Agente.</string>
+    <string name="widget_no_bots">Ndaipóri Agente-kuéra gueteri</string>
+    <string name="widget_create_bot">Ejapo Agente Mexerica-pe ehecha hag̃ua ijehai ápe.</string>
     <string name="widget_sign_in">Eike Mexerica-pe</string>
-    <string name="widget_signed_out_message">Ne Bots ha ijestado ojechaukáta ápe.</string>
+    <string name="widget_signed_out_message">Ne Agente-kuéra ha ijestado ojechaukáta ápe.</string>
     <string name="widget_working">Omba\'apóva...</string>
     <string name="widget_new_post">Jehai pyahu</string>
     <string name="widget_no_new_posts">Ndaipóri jehai pyahu</string>

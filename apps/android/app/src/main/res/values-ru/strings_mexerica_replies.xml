@@ -2,8 +2,8 @@
 <resources>
     <string name="mexerica_replies_title">Предложенные ответы</string>
     <string name="mexerica_replies_own_ai">Эти подсказки используют ваш собственный ИИ.</string>
-    <string name="mexerica_replies_toggle">Предлагать ответы в моих чатах с Bot</string>
-    <string name="mexerica_replies_setting">Предлагать до трёх ответов, когда Bot вам пишет.</string>
+    <string name="mexerica_replies_toggle">Предлагать ответы в моих чатах с Агентом</string>
+    <string name="mexerica_replies_setting">Предлагать до трёх ответов, когда Агент вам пишет.</string>
     <string name="mexerica_replies_off">Предложенные ответы выключены. Их можно снова включить в настройках.</string>
     <string name="mexerica_replies_failed">Не удалось изменить предложенные ответы. Попробуйте ещё раз.</string>
     <string name="mexerica_replies_hidden">Варианты скрыты на этом устройстве настройкой выше.</string>
@@ -14,7 +14,7 @@
     <string name="mexerica_replies_space_hint">Чтобы принять подсказку, нажмите пробел в пустом поле сообщения.</string>
     <string name="mexerica_replies_default">Оставьте поле пустым, чтобы использовать стандартные инструкции.</string>
     <string name="mexerica_replies_style">Использовать мой стиль письма</string>
-    <string name="mexerica_replies_style_hint">Учитывать, как я пишу в других личных чатах с Bot в этой команде, не передавая текст этих чатов.</string>
+    <string name="mexerica_replies_style_hint">Учитывать, как я пишу в других личных чатах с Агентом в этой команде, не передавая текст этих чатов.</string>
     <string name="mexerica_replies_model_missing">Выбранная модель недоступна</string>
     <string name="mexerica_replies_text_model">Модель для текста</string>
     <string name="mexerica_replies_same_chat">Как в чате</string>

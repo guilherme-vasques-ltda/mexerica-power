@@ -549,7 +549,7 @@ test('a connector’s own page lists every connection, its Skill, and starts not
   await view.click(view.cards('Sentry')[0])
   assert.deepEqual(calls, [])
   assert.equal(view.dom.document.querySelector('[role="dialog"]'), null)
-  for (const text of ['loja-a', 'loja-b', 'Your Bots already have the “sentry” Skill'])
+  for (const text of ['loja-a', 'loja-b', 'Your Agents already have the “sentry” Skill'])
     assert.ok(view.text().includes(text), text)
   await view.click(view.dom.document.querySelector('[aria-label="Manage loja-b"]'))
   assert.deepEqual(calls, ['open'])

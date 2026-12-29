@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Account options and less common tools behind the gear in Areas.
+/// Account, skills and preferences on You.
 struct MexericaAccountSheet: View {
     enum Destination: Identifiable, Hashable {
         case automations, agenda, runtimes, plugins, mcp, mail, drive, notes, people, tower, vault, switchTeam, settings, signOut
@@ -11,16 +11,19 @@ struct MexericaAccountSheet: View {
     let user: NuphosUser
     let go: (Destination) -> Void
     @Environment(AgentStore.self) private var store
-    @Environment(MexericaHome.self) private var home
 
     var body: some View {
         List {
             Section {
-                HStack(spacing: 12) {
-                    AvatarView(user: user, size: 32).accessibilityHidden(true)
-                    Text(user.displayName)
-                        .font(Theme.Text.body.weight(.semibold))
-                        .foregroundStyle(Theme.heading)
+                Button { go(.settings) } label: {
+                    HStack(spacing: 12) {
+                        AvatarView(user: user, size: 32).accessibilityHidden(true)
+                        Text(user.displayName)
+                            .font(Theme.Text.body.weight(.semibold))
+                            .foregroundStyle(Theme.heading)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
                 .frame(minHeight: 44)
                 .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
@@ -31,15 +34,9 @@ struct MexericaAccountSheet: View {
             }
             .listRowBackground(Theme.surface)
 
-            if store.selectedTeam != nil {
-                Section {
-                    if home.showsMail { row("mail", Text("mail.title"), .mail) }
-                    if home.showsDrive { row("drive", Text("Drive"), .drive) }
-                    row("people", Text("People"), .people)
-                    row("tower", Text("Control Tower"), .tower)
-                }
+            SkillPacksEntry(team: store.selectedTeam)
+                .listRowInsets(EdgeInsets())
                 .listRowBackground(Theme.surface)
-            }
 
             Section {
                 row("computer", Text("Computers & runtimes"), .runtimes)
@@ -59,6 +56,7 @@ struct MexericaAccountSheet: View {
         .listStyle(.insetGrouped)
         .listSectionSpacing(.compact)
         #endif
+        .contentMargins(.bottom, MexericaHomeBar.room, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .background(Theme.surface)
     }
@@ -66,7 +64,7 @@ struct MexericaAccountSheet: View {
     private func row(_ icon: String, _ title: Text, _ destination: Destination, value: Text? = nil) -> some View {
         Button { go(destination) } label: {
             HStack(spacing: 12) {
-                MexericaIcon(icon, size: 18)
+                MexericaIcon(icon, size: 18).foregroundStyle(destination == .signOut ? Theme.danger : Theme.brandAccent)
                 AccountRowText(title: title, value: value)
                 if destination != .signOut {
                     Image(systemName: "chevron.forward")

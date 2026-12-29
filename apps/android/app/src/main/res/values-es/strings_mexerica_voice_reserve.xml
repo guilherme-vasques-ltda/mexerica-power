@@ -14,7 +14,7 @@
     <string name="mexerica_voice_reserve_destination">Proveedor de respaldo</string>
     <string name="mexerica_voice_reserve_activate">Activar respaldo</string>
     <string name="mexerica_voice_reserve_save_first">Guarda la voz principal antes de configurar el respaldo.</string>
-    <string name="mexerica_voice_reserve_all_help">Solo se aplica a los Bots cuya voz principal guardada es %1$s; los demás fallan por separado y quedan como están.</string>
+    <string name="mexerica_voice_reserve_all_help">Solo se aplica a los Agentes cuya voz principal guardada es %1$s; los demás fallan por separado y quedan como están.</string>
     <string name="mexerica_voice_reserve_undo_note">El respaldo anterior no vuelve solo: configúralo y vuelve a autorizarlo si lo quieres.</string>
     <string name="mexerica_voice_reserve_notice_title">¿Activar el respaldo?</string>
     <string name="mexerica_voice_reserve_notice_primary">Proveedor principal: %1$s</string>
@@ -23,7 +23,7 @@
     <string name="mexerica_voice_reserve_notice_dictation_data">Qué se envía: la grabación del micrófono y, si se usan, las sugerencias de términos del dictado.</string>
     <string name="mexerica_voice_reserve_notice_cost">El uso puede cobrarse en tu clave de %1$s.</string>
     <string name="mexerica_voice_reserve_notice_when">El cambio solo ocurre cuando se puede confirmar que el primer intento no envió ningún dato. Cada proveedor guarda los datos según sus propias reglas.</string>
-    <string name="mexerica_voice_reserve_notice_bots">Bots: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_bots">Agentes: %1$s</string>
     <string name="mexerica_voice_reserve_accept">Autorizar y activar</string>
     <string name="mexerica_voice_reserve_problem_invalid">Este respaldo no coincide con la voz principal. Elige de nuevo.</string>
     <string name="mexerica_voice_reserve_problem_notice">Hay que volver a autorizar el aviso.</string>

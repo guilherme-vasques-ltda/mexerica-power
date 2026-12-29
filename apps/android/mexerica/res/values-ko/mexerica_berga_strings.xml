@@ -2,20 +2,20 @@
 <!-- Berga on the Bots list (MEP-657). Same words as Desktop. -->
 <resources>
     <string name="mexerica_berga_needs_computer">채팅하려면 컴퓨터가 필요합니다</string>
-    <string name="mexerica_berga_delegates">작업을 Bot에게 위임합니다</string>
+    <string name="mexerica_berga_delegates">작업을 에이전트에게 위임합니다</string>
     <string name="mexerica_berga_chat">Berga와 채팅</string>
     <string name="mexerica_berga_handoff_approved">인계를 승인했습니다</string>
-    <string name="mexerica_berga_bot_created">Bot를 만들었습니다</string>
+    <string name="mexerica_berga_bot_created">에이전트를 만들었습니다</string>
     <string name="mexerica_berga_create_title">%1$s을(를) 만들까요?</string>
-    <string name="mexerica_berga_create_body">Bot는 연결 없이 만들어집니다. 접근할 수 있는 항목은 나중에 설정에서 선택합니다.</string>
+    <string name="mexerica_berga_create_body">에이전트는 연결 없이 만들어집니다. 접근할 수 있는 항목은 나중에 설정에서 선택합니다.</string>
     <string name="mexerica_berga_cancel">취소</string>
-    <string name="mexerica_berga_create_bot">Bot 만들기</string>
+    <string name="mexerica_berga_create_bot">에이전트 만들기</string>
     <string name="mexerica_berga_needs_computer_title">Berga에는 컴퓨터가 필요합니다</string>
     <string name="mexerica_berga_open_failed">Berga를 열 수 없습니다</string>
     <string name="mexerica_berga_answer_failed">제안에 답할 수 없습니다</string>
     <string name="mexerica_berga_ok">확인</string>
     <string name="mexerica_berga_proposals">제안</string>
-    <string name="mexerica_berga_handoff_kind">Bot 간 인계</string>
+    <string name="mexerica_berga_handoff_kind">에이전트 간 인계</string>
     <string name="mexerica_berga_specialist_kind">새 전문가</string>
     <string name="mexerica_berga_pass_to">%1$s에게 넘기기</string>
     <string name="mexerica_berga_approve_handoff">인계 승인</string>
@@ -30,7 +30,7 @@
     </plurals>
     <string name="mexerica_berga_orders">요청</string>
     <string name="mexerica_berga_delegated">위임한 요청</string>
-    <string name="mexerica_berga_permissions">다음 단계는 각 Bot의 현재 권한을 사용합니다. 재개해도 어떠한 작업도 승인되지 않습니다.</string>
+    <string name="mexerica_berga_permissions">다음 단계는 각 에이전트의 현재 권한을 사용합니다. 재개해도 어떠한 작업도 승인되지 않습니다.</string>
     <string name="mexerica_berga_final">취소는 되돌릴 수 없습니다. 완료된 작업은 유지됩니다.</string>
     <string name="mexerica_berga_progress">진행 중</string>
     <string name="mexerica_berga_pausing">일시 정지 중</string>

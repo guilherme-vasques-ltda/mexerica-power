@@ -268,7 +268,7 @@ test('a key swapped after the code was shown asks again with the new code, never
   await settle()
 
   // No name: a plain one, never the device id.
-  assert.match(container.textContent ?? '', /Bot computer/)
+  assert.match(container.textContent ?? '', /Agent computer/)
   assert.doesNotMatch(container.textContent ?? '', /mac-2/)
 
   // Between showing AB12 and the click, main finds another key.

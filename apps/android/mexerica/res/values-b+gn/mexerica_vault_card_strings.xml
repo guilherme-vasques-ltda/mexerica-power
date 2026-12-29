@@ -3,13 +3,13 @@
     <string name="mexerica_vault_card_title">Eñongatu peteĩ secreto pe Bóveda-pe</string>
     <string name="mexerica_vault_card_requested_in">Ojejerure %1$s-pe.</string>
     <string name="mexerica_vault_card_saves">Oñeñongatu Bóveda-pe, cifrado ko teléfono-pe.</string>
-    <string name="mexerica_vault_card_who_new">Máva oiporukuaa: nde ha Bots %1$s-pe.</string>
+    <string name="mexerica_vault_card_who_new">Máva oiporukuaa: nde ha Agente-kuéra %1$s-pe.</string>
     <string name="mexerica_vault_card_who_existing">Máva oiporukuaa: tembiporu oñekompartíva.</string>
     <string name="mexerica_vault_card_placeholder">Pega pe valor</string>
     <string name="mexerica_vault_card_reveal">Oikuaauka umi valor</string>
     <string name="mexerica_vault_card_hide">Oñomi umi valor</string>
     <string name="mexerica_vault_card_exists">Oĩma peteĩ ñemigua ko téra reheve; saving omyengovia ivalór opaite idispositivokuérape.</string>
-    <string name="mexerica_vault_card_no_target">Emyendy Bóveda Bot computadora-pe Desktop Configuración › Bóveda.</string>
+    <string name="mexerica_vault_card_no_target">Emyendy Bóveda Agente computadora-pe Desktop Configuración › Bóveda.</string>
     <string name="mexerica_vault_card_footer">Araka’eve ndojehechaukái pe chat-pe ni AI-pe.</string>
     <string name="mexerica_vault_card_cancel">Ombogue</string>
     <string name="mexerica_vault_card_save">Oñongatu</string>

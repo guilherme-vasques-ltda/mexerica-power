@@ -24,7 +24,7 @@ final class MexericaHomeBarUITests: XCTestCase {
     private func tab(_ id: String) -> XCUIElement { app.buttons["home.dock.\(id)"] }
 
     private func order() -> [String] {
-        let ids = ["berga", "bots", "areas", "tasks", "inbox", "projects", "automations"]
+        let ids = ["berga", "bots", "areas", "you", "tasks", "inbox", "projects", "automations"]
         return ids.filter { tab($0).exists }.map { ($0, tab($0).frame.midX) }.sorted { $0.1 < $1.1 }.map { $0.0 }
     }
 
@@ -51,7 +51,7 @@ final class MexericaHomeBarUITests: XCTestCase {
 
     func testPinTwoShortcutsAndRemoveThem() {
         launch()
-        XCTAssertEqual(order(), ["berga", "bots", "areas"])
+        XCTAssertEqual(order(), ["berga", "bots", "areas", "you"])
         XCTAssertFalse(tab("search").exists)
         edit()
         tap("pin.tasks")
@@ -59,26 +59,29 @@ final class MexericaHomeBarUITests: XCTestCase {
         XCTAssertTrue(tab("pin.automations").waitForExistence(timeout: 5))
         XCTAssertFalse(tab("pin.automations").isEnabled)
         tap("done")
-        app.buttons["areas.settings.close"].tap()
-        XCTAssertEqual(order(), ["berga", "bots", "tasks", "inbox", "areas"])
+        XCTAssertEqual(order(), ["berga", "bots", "tasks", "inbox", "areas", "you"])
         tap("inbox")
         XCTAssertTrue(tab("inbox").wait(for: \.isSelected, toEqual: true, timeout: 5))
         edit()
         tap("unpin.tasks")
         tap("unpin.inbox")
         tap("done")
-        app.buttons["areas.settings.close"].tap()
-        XCTAssertEqual(order(), ["berga", "bots", "areas"])
+        XCTAssertEqual(order(), ["berga", "bots", "areas", "you"])
     }
 
     func testNoBergaAndMalformedPreferenceLeaveTheBaseTabs() {
         launch(fixture: "channel-responses", order: "bots,bots,areas")
-        XCTAssertEqual(order(), ["bots", "areas"])
+        XCTAssertEqual(order(), ["bots", "areas", "you"])
+    }
+
+    func testPreviousOrderAddsYouAfterExistingPins() {
+        launch(order: "inbox,bots,berga,areas,tasks")
+        XCTAssertEqual(order(), ["inbox", "bots", "berga", "areas", "tasks", "you"])
     }
 
     func testThePreviousOrderKeepsItsOptionalButtonsAndDropsSearch() {
         launch(order: "inbox,bots,search,areas,tasks")
-        XCTAssertEqual(order(), ["berga", "inbox", "bots", "areas", "tasks"])
+        XCTAssertEqual(order(), ["berga", "inbox", "bots", "areas", "tasks", "you"])
         XCTAssertFalse(tab("search").exists)
     }
 
@@ -88,8 +91,7 @@ final class MexericaHomeBarUITests: XCTestCase {
     }
 
     private func edit() {
-        tap("areas")
-        app.buttons["home.settings"].tap()
+        tap("you")
         tap("settings")
     }
 }

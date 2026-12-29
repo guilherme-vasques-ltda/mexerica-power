@@ -163,7 +163,7 @@ struct MexericaSearchPage: View {
     private func label(_ filter: HomeSearch.Filter) -> Text {
         switch filter {
         case .all: Text("All")
-        case .bots: Text("Bots")
+        case .bots: Text("Conversations")
         case .tasks: Text("Tasks")
         case .projects: Text("Projects")
         case .inbox: Text("home.bar.inbox")
@@ -245,7 +245,7 @@ struct MexericaSearchPage: View {
         let projects = filter.shows(.projects) ? projects : []
         let areas = filter.shows(.areas) ? areas : []
         if !bots.isEmpty {
-            groupTitle(Text("Bots"), count: bots.count)
+            groupTitle(Text("Conversations"), count: bots.count)
             ForEach(bots, id: \.sessionId) { row in botRow(row) }
         }
         if tasksFailed, filter.shows(.tasks) {

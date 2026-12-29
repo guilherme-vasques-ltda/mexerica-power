@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The dot reflects other conversations. Opening the picker never marks them as read.
+/// The filled leaf reflects other conversations. Opening the picker never marks them as read.
 struct BotSwitcherButton: View {
     let current: String
     let open: () -> Void
@@ -9,7 +9,7 @@ struct BotSwitcherButton: View {
     private var unread: Bool {
         guard let team = store.selectedTeam?.id else { return false }
         return store.botsList.contains {
-            ($0.isBot || $0.botId != nil) && $0.sessionId != current
+            ($0.teamId == nil || $0.teamId == team) && $0.sessionId != current
                 && store.unread.contains(team: team, session: $0.sessionId)
         }
     }
@@ -17,10 +17,12 @@ struct BotSwitcherButton: View {
     var body: some View {
         let marked = unread
         Button(action: open) {
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 3) {
-                    Capsule().frame(width: marked ? 10 : 14, height: 2)
-                    if marked { Circle().fill(Theme.brandAccent).frame(width: 6, height: 6) }
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 2) {
+                    Capsule().frame(width: 10, height: 2)
+                    Image(systemName: marked ? "leaf.fill" : "leaf")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(marked ? Theme.brandAccent : Theme.success)
                 }
                 Capsule().frame(width: 19, height: 2)
             }
@@ -28,13 +30,13 @@ struct BotSwitcherButton: View {
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
         }
-        .accessibilityLabel("Bots")
+        .accessibilityLabel("Conversations")
         .accessibilityValue(marked ? Text("Unread") : Text(""))
         .accessibilityIdentifier("bot.switch")
     }
 }
 
-/// Direct chats only. Reuse the same sections, favorites and job states as the Bots list.
+/// Reuse the sections, favorites, filters and job states of Conversations.
 struct BotSwitcher: View {
     let user: NuphosUser
     let current: String
@@ -51,8 +53,7 @@ struct BotSwitcher: View {
     @Environment(AgentStore.self) private var store
     @Environment(MexericaHome.self) private var home
     @State private var query = ""
-    @State private var searching = false
-    @FocusState private var focused: Bool
+    @State private var filter = BotListFilter.all
     @State private var scope = MexericaBarTab.bots
 
     private var projectsEnabled: Bool {
@@ -65,16 +66,20 @@ struct BotSwitcher: View {
         QuickPanel(edge: .leading, close: close) {
             VStack(spacing: 0) {
                 scopes
-                if searching { search }
+                if scope == .bots {
+                    BotListFilters(selection: $filter, includeUnread: false).padding(.horizontal, 12)
+                }
+                BotListSearch(query: $query, scope: scope, id: "bot.switch.search")
+                    .padding(.horizontal, 12).padding(.bottom, 6)
                 switch scope {
                 case .bots:
-                    if home.berga.enabled, matches(bergaName) { bergaRow }
+                    if showsBerga { bergaRow }
                     list
                 case .projects: projects
                 default: tasks
                 }
-                if current == home.berga.chatId, !searching {
-                    MexericaHomeBar(page: .berga, inboxCount: inboxCount, select: selectPage, automations: automations)
+                if current == home.berga.chatId {
+                    MexericaHomeBar(page: .berga, inboxCount: inboxCount, select: selectPage, automations: automations, embedded: true)
                         .padding(.top, 4)
                 }
                 Divider()
@@ -90,16 +95,6 @@ struct BotSwitcher: View {
 
     private var scopes: some View {
         HStack(spacing: 2) {
-            Button {
-                searching.toggle()
-                if !searching { query = "" }
-            } label: {
-                MexericaIcon("search", size: 17)
-                    .frame(width: 44, height: 44).contentShape(Rectangle())
-            }
-            .accessibilityLabel("Search")
-            .accessibilityIdentifier("bot.switch.find")
-            Spacer(minLength: 4)
             tab(.bots)
             if projectsEnabled { tab(.projects) }
             tab(.tasks)
@@ -193,31 +188,8 @@ struct BotSwitcher: View {
         }
     }
 
-    private var search: some View {
-        HStack(spacing: 4) {
-            HStack(spacing: 8) {
-                MexericaIcon("search", size: 15).foregroundStyle(Theme.muted)
-                TextField("Search", text: $query)
-                    .font(.subheadline)
-                    .autocorrectionDisabled()
-                    .submitLabel(.search)
-                    .focused($focused)
-                    .onAppear { focused = true }
-                    .accessibilityIdentifier("bot.switch.search")
-            }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 36)
-            .background(Theme.hairline, in: Capsule())
-            Button { query = ""; searching = false } label: {
-                Image(systemName: "xmark").font(.subheadline)
-                    .frame(width: 44, height: 44).contentShape(Rectangle())
-            }
-            .accessibilityLabel("Close")
-            .accessibilityIdentifier("bot.switch.close")
-        }
-        .padding(.leading, 14)
-        .padding(.trailing, 4)
-        .padding(.vertical, 6)
+    private var showsBerga: Bool {
+        home.berga.enabled && filter != .groups && matches(bergaName)
     }
 
     private func matches(_ name: String) -> Bool {
@@ -250,8 +222,8 @@ struct BotSwitcher: View {
 
     private var list: some View {
         let rows = store.botsList.filter { row in
-            (row.isBot || row.botId != nil) && row.sessionId != home.berga.chatId
-                && (row.teamId == nil || row.teamId == store.selectedTeam?.id) && matches(store.title(of: row))
+            filter.includes(row) && row.sessionId != home.berga.chatId
+                && (row.teamId == nil || row.teamId == store.selectedTeam?.id) && store.matchesBot(row, query: query, home: home)
         }
         let pins = rows.filter { store.isPinned($0) }
         let others = rows.filter { !store.isPinned($0) }
@@ -264,9 +236,9 @@ struct BotSwitcher: View {
                     let group = groups.sections[index]
                     section("section." + group.section.id, group.section.name, group.rows)
                 }
-                section("other", String(localized: "My Bots"), groups.loose)
-                if rows.isEmpty, !query.isEmpty, !home.berga.enabled || !matches(bergaName) {
-                    ContentUnavailableView.search(text: query)
+                section("other", String(localized: "Conversations"), groups.loose)
+                if rows.isEmpty, !showsBerga {
+                    ContentUnavailableView.search()
                 }
             }
             .padding(.horizontal, 8)

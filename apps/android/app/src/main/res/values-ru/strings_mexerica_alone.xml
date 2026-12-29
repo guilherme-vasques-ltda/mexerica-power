@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_alone_switch">Делать без вопросов то, что можно отменить</string>
-    <string name="mexerica_alone_on_help">Когда вы просите об этом в личном чате, Berga и Bots с автоматическим одобрением делают это сразу. Вы видите, что изменилось, и можете отменить это в течение 30 дней.</string>
-    <string name="mexerica_alone_off_help">Выключено: Berga и ваши Bots спрашивают перед каждым таким изменением.</string>
+    <string name="mexerica_alone_on_help">Когда вы просите об этом в личном чате, Berga и Агенты с автоматическим одобрением делают это сразу. Вы видите, что изменилось, и можете отменить это в течение 30 дней.</string>
+    <string name="mexerica_alone_off_help">Выключено: Berga и ваши Агенты спрашивают перед каждым таким изменением.</string>
     <string name="mexerica_alone_always_ask">Всегда сначала спрашивать</string>
     <string name="mexerica_alone_always_ask_kind">Всегда сначала спрашивать: %1$s</string>
     <string name="mexerica_alone_will_ask">Теперь вас сначала спросят</string>
@@ -10,7 +10,7 @@
     <string name="mexerica_alone_save_failed">Не удалось сохранить. Попробуйте еще раз.</string>
     <string name="mexerica_alone_notes">Примечания</string>
     <string name="mexerica_alone_people">Люди</string>
-    <string name="mexerica_alone_bot_faces">Лица Bots</string>
+    <string name="mexerica_alone_bot_faces">Лица Агенты</string>
     <string name="mexerica_alone_conversation_names">Названия бесед</string>
     <string name="mexerica_alone_undo">Отменить</string>
     <string name="mexerica_alone_undone">Отменено</string>
@@ -33,7 +33,7 @@
     <string name="mexerica_alone_changes_failed">Не удалось загрузить историю</string>
     <string name="mexerica_alone_changes_kept">Срок хранения изменений, которые можно отменить, в днях: %1$d.</string>
     <string name="mexerica_alone_load_more">Загрузить больше</string>
-    <string name="mexerica_alone_bot">Bot</string>
+    <string name="mexerica_alone_bot">Агент</string>
     <string name="mexerica_alone_today">Сегодня</string>
     <string name="mexerica_alone_my_tasks">Мои задачи</string>
     <string name="mexerica_alone_field_priority">Приоритет</string>

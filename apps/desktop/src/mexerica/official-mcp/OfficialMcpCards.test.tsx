@@ -266,7 +266,7 @@ test('a service where Bots also write leaves out that nothing is changed', async
     const page = await render([provider({ id, name, connections: [account], botAccess: true })])
 
     await page.click(page.card(`Open ${name}`))
-    assert.ok(page.text().includes('You choose which Bots use each account.'))
+    assert.ok(page.text().includes('You choose which Agents use each account.'))
     assert.equal(page.text().includes('nothing is changed in your account'), id === 'clerk')
     await page.unmount()
   }
@@ -287,8 +287,8 @@ test('each provider shows as a card, with its state', async () => {
   for (const name of ['Titanos', 'Otto Doti', 'Visor Finance'])
     assert.ok(view.text().includes(name), name)
   assert.ok(!view.text().includes('Higgsfield'), 'not offered here, so not in the list')
-  assert.ok(view.text().includes('Connected · no Bot allowed'))
-  assert.ok(view.text().includes('Connected · Bots allowed: 2'))
+  assert.ok(view.text().includes('Connected · no Agent allowed'))
+  assert.ok(view.text().includes('Connected · Agents allowed: 2'))
   assert.ok(!view.text().includes('Not available on this server yet'))
   await view.unmount()
 })
@@ -364,7 +364,7 @@ test('Neon says what to choose on its page, before Connect and with an account',
   assert.ok(
     view
       .text()
-      .includes('Branches, databases and SQL in one Neon project. Bots can also make changes.'),
+      .includes('Branches, databases and SQL in one Neon project. Agents can also make changes.'),
   )
   assert.ok(view.text().includes(step))
   await view.unmount()
@@ -380,7 +380,7 @@ test('Neon says what to choose on its page, before Connect and with an account',
 
   await other.click(other.card('Open Neon'))
   assert.ok(other.text().includes(step))
-  assert.ok(!other.text().includes('Bots only read'))
+  assert.ok(!other.text().includes('Agents only read'))
   await other.unmount()
 })
 
@@ -426,7 +426,7 @@ test('a disconnect the provider did not confirm tells the person to revoke it th
     ])
 
     await view.click(view.card('Open Otto Doti'))
-    assert.ok(view.text().includes('It works in your own conversations. Bots cannot use it yet.'))
+    assert.ok(view.text().includes('It works in your own conversations. Agents cannot use it yet.'))
     assert.equal(view.buttons('Connect another account').length, 0)
     await view.click(view.buttons('Disconnect')[0])
     assert.ok(view.dom.document.querySelector('[data-confirm="Disconnect Otto Doti?"]'))
@@ -458,7 +458,7 @@ test('a connected provider opens a page with every account, its name and its Bot
     provider({ id: 'titanos', name: 'Titanos', connection: accounts[0], connections: accounts }),
   ])
 
-  assert.ok(view.text().includes('2 accounts · Bots allowed: 1'))
+  assert.ok(view.text().includes('2 accounts · Agents allowed: 1'))
   await view.click(view.card('Open Titanos'))
   assert.equal(view.dom.document.querySelector('[role="dialog"]'), null)
   assert.ok(view.text().includes('Loja Sul'))

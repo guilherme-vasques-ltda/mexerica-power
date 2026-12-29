@@ -54,7 +54,7 @@ test('the screen says the voice is for the next call, and whose voice it changes
   const own = choices('cedar', true)
 
   assert.ok(own.includes('Cedar'), own)
-  assert.ok(own.includes('From the next call with this Bot.'), own)
+  assert.ok(own.includes('From the next call with this Agent.'), own)
   assert.ok(choices('cedar', false).includes('This is your usual voice'))
 })
 

@@ -18,7 +18,7 @@ struct QuickPanel<Content: View>: View {
     var body: some View {
         GeometryReader { space in
             let width = space.size.width
-            let partial = min(352, max(width * 0.76, min(262, width - 44)))
+            let partial = min(352, max(width * 0.76, min(276, width - 44)))
             ZStack(alignment: edge == .leading ? .leading : .trailing) {
                 Color.black.opacity(0.24).ignoresSafeArea()
                     .onTapGesture(perform: close)

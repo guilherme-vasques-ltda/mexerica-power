@@ -10,7 +10,7 @@
     <string name="mexerica_team_member_count">Members who can use it: %1$d</string>
     <string name="mexerica_team_members">Members</string>
     <string name="mexerica_team_members_title">Who can use %1$s</string>
-    <string name="mexerica_team_members_body">Only the members chosen here use this connection, through the Bots they allow.</string>
+    <string name="mexerica_team_members_body">Only the members chosen here use this connection, through the Agents they allow.</string>
     <string name="mexerica_team_make_private">Make private</string>
     <string name="mexerica_team_make_private_title">Make this connection private?</string>
     <string name="mexerica_team_make_private_body">%1$s goes back to the member who shared it. Other members stop using it right away.</string>
@@ -18,7 +18,7 @@
     <string name="mexerica_team_remove_body">Every member loses access to %1$s right away, and the account is disconnected at the service.</string>
     <string name="mexerica_team_share">Share with the team</string>
     <string name="mexerica_team_share_title">Ask to share with the team?</string>
-    <string name="mexerica_team_share_body">An administrator reviews %1$s. Once approved, it becomes a team connection, and the Bots you allowed keep it.</string>
+    <string name="mexerica_team_share_body">An administrator reviews %1$s. Once approved, it becomes a team connection, and the Agents you allowed keep it.</string>
     <string name="mexerica_team_share_confirm">Ask to share</string>
     <string name="mexerica_team_share_sent">Request sent. An administrator of the team reviews it.</string>
     <string name="mexerica_team_requests">Requests to share</string>

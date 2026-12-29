@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 final class BotDirectCallUITests: XCTestCase {
@@ -5,7 +6,7 @@ final class BotDirectCallUITests: XCTestCase {
     private let ownerID = "507f1f77bcf86cd799439011"
     private let botName = "Bot de exemplo"
     private let groupName = "Canal de exemplo"
-    private let callLabel = "Ligar para o Bot"
+    private let callLabel = "Ligar para o Agente"
 
     func testVoiceEntryInLightAppearance() throws { try checkVoiceEntry(dark: false) }
     func testVoiceEntryInDarkAppearance() throws { try checkVoiceEntry(dark: true) }

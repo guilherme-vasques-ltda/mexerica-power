@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fixed_use_passkey">改用通行密钥</string>
-    <string name="fixed_bot_make_failed">无法将其设为 Bot，请重试。</string>
+    <string name="fixed_bot_make_failed">无法将其设为智能体，请重试。</string>
     <string name="fixed_bot_turn_task_failed">无法将其转为工作，请重试。</string>
-    <string name="fixed_bot_open_failed">无法打开此 Bot，请重试。</string>
+    <string name="fixed_bot_open_failed">无法打开此智能体，请重试。</string>
     <string name="fixed_agent_rename_owner_only">只有所有者可以重命名此任务。</string>
     <string name="fixed_agent_archive_participant_only">只有此工作的参与者才能归档。</string>
     <string name="fixed_title_length">标题须为 1–120 个字符。</string>
@@ -68,13 +68,13 @@
     <string name="fixed_desktop_connect_failed">无法连接到此桌面。请检查电脑后重试。</string>
     <string name="fixed_desktop_unsupported">不支持的桌面画面流。</string>
     <string name="fixed_model_unconfirmed">模型未确认</string>
-    <string name="fixed_bot_archive_search_failed">无法检查你与这个 Bot 的对话，因此没有归档任何内容。请重试。</string>
+    <string name="fixed_bot_archive_search_failed">无法检查你与这个智能体的对话，因此没有归档任何内容。请重试。</string>
     <string name="fixed_bot_archive_search_incomplete">无法读取你的全部对话，因此没有归档任何内容。请稍后重试。</string>
-    <string name="fixed_bot_archive_failed">无法归档这个 Bot。没有更改任何内容。请重试。</string>
+    <string name="fixed_bot_archive_failed">无法归档这个智能体。没有更改任何内容。请重试。</string>
     <string name="fixed_bot_archive_stopped">由于你的访问权限或团队已变更，归档已停止。没有再发送任何内容。</string>
     <string name="fixed_bot_archive_no_access">Mexerica 拒绝了此账号的更改，因此没有再发送任何内容。</string>
     <string name="fixed_bot_archive_not_restored">归档失败，且已归档的内容未能全部恢复。</string>
-    <string name="fixed_bot_archive_restored">你与这个 Bot 的对话已恢复。</string>
+    <string name="fixed_bot_archive_restored">你与这个智能体的对话已恢复。</string>
     <string name="fixed_queue_refresh_failed">无法刷新队列中的消息。请重试以查看它们的当前状态。</string>
     <string name="fixed_queue_message_gone">这条消息已不在等待，可能已经开始运行。</string>
     <string name="fixed_queue_take_back_unconfirmed">无法确认是否已撤回。请先刷新队列，然后再重试。</string>

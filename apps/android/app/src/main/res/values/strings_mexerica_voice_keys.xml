@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_keys_title">Your voice keys</string>
-    <string name="mexerica_voice_keys_help">Live calls and provider voices use your own key, billed by the provider to you. The key is checked, then stored encrypted on the server; it is never shown again, and never reaches your Bots or the chat.</string>
+    <string name="mexerica_voice_keys_help">Live calls and provider voices use your own key, billed by the provider to you. The key is checked, then stored encrypted on the server; it is never shown again, and never reaches your Agents or the chat.</string>
     <string name="mexerica_voice_key_none">No key</string>
     <string name="mexerica_voice_key_ending">Key ending in %1$s</string>
     <string name="mexerica_voice_key_broken">Key ending in %1$s stopped working</string>

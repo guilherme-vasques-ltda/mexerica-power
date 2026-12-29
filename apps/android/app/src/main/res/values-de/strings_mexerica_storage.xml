@@ -24,8 +24,8 @@
     <string name="mexerica_storage_move_retrying">versucht es erneut</string>
     <string name="mexerica_storage_move_running">Ein Verschieben läuft bereits. Warte, bis es fertig ist.</string>
     <string name="mexerica_storage_backup_title">Backup und Export</string>
-    <string name="mexerica_storage_backup_note">Speichert eine Kopie des Bots oder seiner Gespräche in seinem eigenen Speicher.</string>
-    <string name="mexerica_storage_backup_make">Bot sichern</string>
+    <string name="mexerica_storage_backup_note">Speichert eine Kopie des Agenten oder seiner Gespräche in seinem eigenen Speicher.</string>
+    <string name="mexerica_storage_backup_make">Agent sichern</string>
     <string name="mexerica_storage_export_make">Gespräche exportieren</string>
     <string name="mexerica_storage_backup_done">Backup in Backups gespeichert.</string>
     <string name="mexerica_storage_backup_left">Einige Elemente passten nicht ins Backup: %1$d.</string>

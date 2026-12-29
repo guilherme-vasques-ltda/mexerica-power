@@ -258,9 +258,9 @@ final class BergaRowUITests: XCTestCase {
             app.buttons["home.dock.bots"].tap()
         }
         XCTAssertFalse(app.buttons["berga.toggle"].exists)
-        app.buttons["Unread"].firstMatch.tap()
+        app.buttons["bots.filter.unread"].tap()
         XCTAssertTrue(row.waitForNonExistence(timeout: 5))
-        app.buttons["All"].firstMatch.tap()
+        app.buttons["bots.filter.all"].tap()
         if home.exists {
             XCTAssertFalse(row.exists)
             home.tap()

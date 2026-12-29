@@ -163,7 +163,7 @@ test('Gemini says in plain words that it has a free tier and answers fast', asyn
   assert.match(option('gemini')?.textContent ?? '', /It has a free tier and answers fast\./)
   assert.match(
     SKY_PT_BR[
-      'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.'
+      'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Agents or the chat.'
     ],
     /Google AI Studio\. Tem uso gratuito e responde rápido\./,
   )

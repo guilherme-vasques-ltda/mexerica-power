@@ -13,7 +13,7 @@
     <string name="moderation_message_info">Soporte recibe tu motivo, un fragmento del mensaje y las referencias de la cuenta y la conversación. No recibe archivos adjuntos ni el historial.</string>
     <string name="moderation_member_info">Soporte recibe tu motivo y las referencias del miembro, el equipo y tu cuenta. No recibe mensajes.</string>
     <string name="moderation_page_info">Soporte recibe tu motivo, el enlace público y la referencia de tu cuenta.</string>
-    <string name="moderation_block_info">En este equipo, no podréis intercambiar mensajes directos, enviaros invitaciones de chat directo ni recibir avisos de las @menciones del otro. El historial, los grupos y los roles del equipo no cambian. No podéis añadir personas ni Bots al chat bloqueado.</string>
+    <string name="moderation_block_info">En este equipo, no podréis intercambiar mensajes directos, enviaros invitaciones de chat directo ni recibir avisos de las @menciones del otro. El historial, los grupos y los roles del equipo no cambian. No podéis añadir personas ni Agentes al chat bloqueado.</string>
     <string name="moderation_unblock_info">Quita tu bloqueo. Los mensajes directos, las invitaciones y los avisos de @menciones solo se reanudan si la otra persona no te ha bloqueado.</string>
     <string name="moderation_unavailable">Este elemento ya no está disponible.</string>
     <string name="moderation_rate_limit">Demasiadas denuncias. Inténtalo más tarde.</string>

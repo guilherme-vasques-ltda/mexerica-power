@@ -43,6 +43,10 @@ struct MexericaAreasPage: View {
                 tile("agenda", icon: "calendar", title: Text("Agenda")) { go(.agenda) }
             }
             tile("notes", icon: "notes", title: Text("Notes")) { go(.notes) }
+            if home.showsDrive { tile("drive", icon: "drive", title: Text("Drive")) { go(.drive) } }
+            if home.showsMail { tile("mail", icon: "mail", title: Text("mail.title")) { go(.mail) } }
+            tile("people", icon: "people", title: Text("People")) { go(.people) }
+            tile("tower", icon: "tower", title: Text("Control Tower")) { go(.tower) }
         }
     }
 

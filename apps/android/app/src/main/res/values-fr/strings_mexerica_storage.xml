@@ -24,8 +24,8 @@
     <string name="mexerica_storage_move_retrying">nouvel essai prévu</string>
     <string name="mexerica_storage_move_running">Un déplacement est déjà en cours. Attendez qu\'il se termine.</string>
     <string name="mexerica_storage_backup_title">Sauvegarde et export</string>
-    <string name="mexerica_storage_backup_note">Enregistre une copie du Bot ou de ses conversations dans un fichier de son propre espace.</string>
-    <string name="mexerica_storage_backup_make">Sauvegarder le Bot</string>
+    <string name="mexerica_storage_backup_note">Enregistre une copie de l’Agent ou de ses conversations dans un fichier de son propre espace.</string>
+    <string name="mexerica_storage_backup_make">Sauvegarder l’Agent</string>
     <string name="mexerica_storage_export_make">Exporter les conversations</string>
     <string name="mexerica_storage_backup_done">Sauvegarde enregistrée dans Sauvegardes.</string>
     <string name="mexerica_storage_backup_left">Certains éléments n\'ont pas tenu dans la sauvegarde : %1$d.</string>

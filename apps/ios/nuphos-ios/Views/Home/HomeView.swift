@@ -32,8 +32,6 @@ struct HomeView: View {
     @State private var showTeamPicker = false
     @State private var sideTabBar = false
     @State private var showProfile = false
-    @State private var showAreaSettings = false
-    @State private var afterAreaSettings: MexericaAccountSheet.Destination?
     @State private var resumeTwoFactor = false
     @State private var showNewBot = false
     @State private var showPrivateRoom = false
@@ -164,7 +162,7 @@ struct HomeView: View {
             .navigationTitle(Text(pageTitle))
             .toolbar(removing: canToggleSidebar ? nil : .sidebarToggle)
             .toolbar {
-                if !hidesHomeHeader, usesMexericaBar, page == .berga || page == .areas {
+                if !hidesHomeHeader, usesMexericaBar, page == .berga || page == .areas || page == .you {
                     ToolbarItem(placement: .topBarLeading) { searchButton }
                 } else if !hidesHomeHeader {
                     ToolbarItem(placement: .topBarLeading) {
@@ -353,23 +351,6 @@ struct HomeView: View {
                     .toggleStyle(SwitchColor())
             }
         }
-        .sheet(isPresented: $showAreaSettings, onDismiss: finishAreaSettings) {
-            NavigationStack {
-                MexericaAccountSheet(user: user) { destination in
-                    afterAreaSettings = destination
-                    showAreaSettings = false
-                }
-                .navigationTitle("Settings")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button { showAreaSettings = false } label: { LucideIcon("x") }
-                            .accessibilityIdentifier("areas.settings.close")
-                            .accessibilityLabel("Close")
-                    }
-                }
-            }
-        }
         .sheet(isPresented: $showProfile, onDismiss: { resumeTwoFactor = false }) {
             ProfileSheet(user: user, openTwoFactor: resumeTwoFactor, places: home.capabilities.placeAutomations)
         }
@@ -408,7 +389,7 @@ struct HomeView: View {
         .environment(home)
         // Wide, a conversation shows its desktop beside it, with the list put away meanwhile.
         .environment(\.desktopBeside, desktopBeside)
-        .tint(Theme.heading)
+        .tint(Theme.brandAccent)
     }
 
     private var connectedHome: some View {
@@ -474,7 +455,7 @@ struct HomeView: View {
         }
         // Unfolded or turned wide, the bar goes and its Areas tab with it.
         .onChange(of: usesMexericaBar, initial: true) { _, bar in
-            if !bar, page == .areas || page == .berga { page = .chats }
+            if !bar, page == .areas || page == .berga || page == .you { page = .chats }
         }
         .onChange(of: home.berga.checked, initial: true) { _, checked in
             // Only a cold start may choose the first tab. A slow capability
@@ -620,7 +601,7 @@ struct HomeView: View {
         #if DEBUG
         let args = CommandLine.arguments
         if let i = args.firstIndex(of: "-page"), i + 1 < args.count, let page = HomePage(rawValue: args[i + 1]),
-           page.isHomeList || page == .inbox || page == .areas {
+           page.isHomeList || page == .inbox || page == .areas || page == .you {
             return page
         }
         #endif
@@ -638,9 +619,9 @@ struct HomeView: View {
 
     @ViewBuilder
     private var homeActions: some View {
-        if usesMexericaBar, page == .berga || page == .areas {
+        if usesMexericaBar, page == .berga || page == .areas || page == .you {
             Button {
-                if page == .areas { showAreaSettings = true } else { showProfile = true }
+                if page == .areas { show(.you) } else { showProfile = true }
             } label: {
                 MexericaIcon("settings", size: 18).frame(width: 44, height: 44)
             }
@@ -720,7 +701,7 @@ struct HomeView: View {
     private var inboxCount: Int { (inbox?.waiting.count ?? 0) + home.inboxExtras }
 
     private var bergaLanding: some View {
-        BergaHomePage(berga: home.berga, inboxCount: inboxCount, open: askBerga, select: show,
+        BergaHomePage(berga: home.berga, inboxCount: inboxCount, open: askBerga, select: show, openWork: openFromTower,
                       question: inbox?.waiting.first, openQuestion: { question in
                           guard inbox?.waiting.contains(where: { $0.id == question.id }) == true else { return }
                           show(.inbox)
@@ -740,7 +721,7 @@ struct HomeView: View {
                     bergaLanding.mexericaTab(true)
                 }
             }
-            Tab("Agents", image: "mx-bots", value: HomePage.chats) {
+            Tab("Conversations", image: "mx-bots", value: HomePage.chats) {
                 withCoverHeader(homeList(.chats)).mexericaTab(usesMexericaBar)
             }
             Tab("Tasks", image: "mx-tasks", value: HomePage.agent) {
@@ -755,6 +736,9 @@ struct HomeView: View {
             if usesMexericaBar {
                 Tab("Areas", image: "mx-plugins", value: HomePage.areas) {
                     MexericaAreasPage(go: openAccount, select: show, inboxCount: inboxCount).mexericaTab(true)
+                }
+                Tab("You", image: "mx-you", value: HomePage.you) {
+                    MexericaAccountSheet(user: user, go: openAccount).mexericaTab(true)
                 }
             }
         }
@@ -799,7 +783,7 @@ struct HomeView: View {
     private var switcherChat: String? {
         guard usesMexericaBar, !showBotTask, !desktopOpen, let openChat,
               let team = store?.selectedTeam?.id else { return nil }
-        if let channel = openChat.channel, channel.botId != nil, channel.teamId == team { return channel.channelId }
+        if let channel = openChat.channel, channel.teamId == team { return channel.channelId }
         if let chat = openChat.session, chat.teamId == team, chat.sessionId == home.berga.chatId { return chat.sessionId }
         return nil
     }
@@ -901,13 +885,6 @@ struct HomeView: View {
             }
             show(usesMexericaBar ? .berga : .chats)
             openChat = .init(session: chat, startWriting: writing)
-        }
-    }
-
-    private func finishAreaSettings() {
-        if let destination = afterAreaSettings {
-            afterAreaSettings = nil
-            openAccount(destination)
         }
     }
 

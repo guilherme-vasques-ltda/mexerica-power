@@ -35,7 +35,7 @@ final class MexericaBarraCapturasUITests: XCTestCase {
     }
 
     func testEveryItemOpensItsPage() {
-        let items = [("bots", "Bots"), ("inbox", "Caixa de entrada"), ("tasks", "Trabalhos"), ("areas", "Áreas")]
+        let items = [("bots", "Conversas"), ("inbox", "Caixa de entrada"), ("tasks", "Trabalhos"), ("areas", "Áreas")]
         XCTAssertTrue(item("bots").waitForExistence(timeout: 25), "The bar is not on screen")
         for (id, label) in items {
             let button = item(id)
@@ -62,6 +62,8 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         XCTAssertFalse(app.buttons["home.dock.settings"].exists)
         settings.tap()
         XCTAssertTrue(app.buttons["home.dock.settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(item("you").isSelected)
+        XCTAssertEqual(item("you").label, "Você")
         shot("areas-ajustes-\(style)")
         app.buttons["areas.settings.app"].tap()
         XCTAssertTrue(app.buttons["Fechar conta"].waitForExistence(timeout: 15), "Settings did not open")
@@ -76,7 +78,20 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         XCTAssertTrue(app.buttons["berga.row"].waitForExistence(timeout: 10))
         XCTAssertFalse(item("tasks").exists)
         XCTAssertFalse(item("inbox").exists)
+        let activity = app.buttons["berga.home.activity"]
+        XCTAssertTrue(activity.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["berga.home.inbox"].exists)
         shot("berga-inicio-\(style)")
+        activity.tap()
+        let inbox = app.buttons["berga.home.inbox"]
+        XCTAssertTrue(inbox.waitForExistence(timeout: 5))
+        shot("berga-atividade-\(style)")
+        activity.swipeDown()
+        XCTAssertTrue(inbox.waitForNonExistence(timeout: 5))
+        activity.swipeUp()
+        XCTAssertTrue(inbox.waitForExistence(timeout: 5))
+        activity.tap()
+        XCTAssertTrue(inbox.waitForNonExistence(timeout: 5))
         item("areas").tap()
         XCTAssertTrue(app.buttons["areas.tasks"].waitForExistence(timeout: 8))
         let connectors = app.buttons["areas.connectors"]
@@ -169,7 +184,10 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         shot("trocar-trabalho-\(style)")
 
         tap("bot.switch.scope.bots")
-        tap("bot.switch.find")
+        tap("bot.switch.filter.groups")
+        XCTAssertTrue(berga.waitForNonExistence(timeout: 5))
+        tap("bot.switch.filter.bots")
+        XCTAssertTrue(berga.waitForExistence(timeout: 5))
         let field = app.textFields["bot.switch.search"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
@@ -235,7 +253,7 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         XCTAssertTrue(item("bots").waitForExistence(timeout: 25))
         for _ in 0..<4 where !bot.waitForExistence(timeout: 2) || bot.frame.maxY > item("bots").frame.minY { app.swipeUp(velocity: .slow) }
         bot.tap()
-        let call = app.buttons["Ligar para o Bot"]
+        let call = app.buttons["Ligar para o Agente"]
         XCTAssertTrue(call.waitForExistence(timeout: 15), "No live voice button")
         shot("conversa-\(style)")
         call.tap()

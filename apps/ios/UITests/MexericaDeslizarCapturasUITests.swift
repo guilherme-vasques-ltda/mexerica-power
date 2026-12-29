@@ -36,7 +36,7 @@ final class MexericaDeslizarCapturasUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Deslizar para a esquerda"].exists, "Missing the left swipe row")
         XCTAssertTrue(shows("Fixar"), "The right swipe default is not Pin")
         XCTAssertTrue(shows("Arquivar"), "The left swipe default is not Archive")
-        let help = app.staticTexts["Na lista de Bots, deslize até o fim para fazer a ação sem tocar no botão. Arquivar um Bot ainda pede confirmação."]
+        let help = app.staticTexts["Em Conversas, deslize até o fim para fazer a ação sem tocar no botão. Arquivar um Agente ainda pede confirmação."]
         XCTAssertTrue(help.waitForExistence(timeout: 5), "The full swipe help is missing")
         shot("deslizar-ajustes-\(style)", after: section)
     }
@@ -66,10 +66,10 @@ final class MexericaDeslizarCapturasUITests: XCTestCase {
         let row = text("Bling Pedidos")
         XCTAssertTrue(row.waitForExistence(timeout: 25), "Bling Pedidos is not on the Bots list")
         fullSwipeLeft(row)
-        let alert = app.alerts.matching(NSPredicate(format: "label CONTAINS %@", "Arquivar Bot")).firstMatch
+        let alert = app.alerts.matching(NSPredicate(format: "label CONTAINS %@", "Arquivar Agente")).firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 5), "A full swipe did not ask before archiving the Bot")
         XCTAssertTrue(alert.buttons["Cancelar"].exists, "The archive confirmation has no Cancel")
-        XCTAssertTrue(alert.buttons["Arquivar Bot"].exists, "The archive confirmation has no Archive Bot")
+        XCTAssertTrue(alert.buttons["Arquivar Agente"].exists, "The archive confirmation has no Archive Bot")
         shot("deslizar-completo-confirmacao-\(style)", after: alert)
         alert.buttons["Cancelar"].tap()
         XCTAssertFalse(alert.waitForExistence(timeout: 1), "Cancelling left the archive confirmation open")
@@ -84,7 +84,7 @@ final class MexericaDeslizarCapturasUITests: XCTestCase {
         XCTAssertTrue(archiveButton.waitForExistence(timeout: 5), "With leading=archive, swiping right must reveal Archive")
         XCTAssertFalse(pinButton.exists, "With leading=archive, swiping right must not reveal Pin")
         archiveButton.tap()
-        let alert = app.alerts.matching(NSPredicate(format: "label CONTAINS %@", "Arquivar Bot")).firstMatch
+        let alert = app.alerts.matching(NSPredicate(format: "label CONTAINS %@", "Arquivar Agente")).firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 5), "Archiving a Bot from its swipe must ask first")
         alert.buttons["Cancelar"].tap()
     }
@@ -99,7 +99,7 @@ final class MexericaDeslizarCapturasUITests: XCTestCase {
     }
 
     private var pinButton: XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label IN %@", ["Fixar Bot", "Fixar", "Pin Bot", "Pin"])).firstMatch
+        app.buttons.matching(NSPredicate(format: "label IN %@", ["Fixar Agente", "Fixar", "Pin Agent", "Pin"])).firstMatch
     }
 
     private var archiveButton: XCUIElement {

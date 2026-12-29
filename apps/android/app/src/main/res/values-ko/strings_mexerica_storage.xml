@@ -24,8 +24,8 @@
     <string name="mexerica_storage_move_retrying">다시 시도 예정</string>
     <string name="mexerica_storage_move_running">이미 옮기기가 진행 중입니다. 끝날 때까지 기다리세요.</string>
     <string name="mexerica_storage_backup_title">백업 및 내보내기</string>
-    <string name="mexerica_storage_backup_note">Bot 또는 대화의 사본을 Bot 공간에 파일로 저장합니다.</string>
-    <string name="mexerica_storage_backup_make">Bot 백업</string>
+    <string name="mexerica_storage_backup_note">에이전트 또는 대화의 사본을 에이전트 공간에 파일로 저장합니다.</string>
+    <string name="mexerica_storage_backup_make">에이전트 백업</string>
     <string name="mexerica_storage_export_make">대화 내보내기</string>
     <string name="mexerica_storage_backup_done">백업이 백업 폴더에 저장되었습니다.</string>
     <string name="mexerica_storage_backup_left">백업에 들어가지 못한 항목: %1$d개.</string>

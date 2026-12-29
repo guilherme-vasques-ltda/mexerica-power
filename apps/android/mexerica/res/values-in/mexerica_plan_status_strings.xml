@@ -13,5 +13,5 @@
     <string name="mexerica_plan_status_revoke">Cabut</string>
     <string name="mexerica_plan_status_revoke_failed">Otorisasi tidak dapat dicabut</string>
     <string name="mexerica_plan_status_revoke_title">Cabut otorisasi?</string>
-    <string name="mexerica_plan_status_revoke_body">Bot memerlukan otorisasi Anda untuk melihat rencana ini lagi.</string>
+    <string name="mexerica_plan_status_revoke_body">Agen memerlukan otorisasi Anda untuk melihat rencana ini lagi.</string>
 </resources>

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 final class HomeTabsUITests: XCTestCase {
@@ -18,8 +19,8 @@ final class HomeTabsUITests: XCTestCase {
         app.homeTab("bots").tap()
         XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
         app.buttons["Create"].tap()
-        app.buttons["New Bot"].tap()
-        XCTAssertTrue(app.navigationBars["New Bot"].waitForExistence(timeout: 5))
+        app.buttons["New Agent"].tap()
+        XCTAssertTrue(app.navigationBars["New Agent"].waitForExistence(timeout: 5))
         app.buttons["Cancel"].tap()
         shot("native-tabs-bots")
         app.homeTab("inbox").tap()

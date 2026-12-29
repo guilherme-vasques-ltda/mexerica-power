@@ -121,7 +121,7 @@ describe('the settings', () => {
   })
 
   test('with no key there is no Bot to let in', () => {
-    assert.doesNotMatch(settings({ key: null, bots: [] }), /Which Bots can use it/)
+    assert.doesNotMatch(settings({ key: null, bots: [] }), /Which Agents can use it/)
   })
 })
 
@@ -212,7 +212,7 @@ describe('the card', () => {
     const html = card({ state: 'ready', mayHaveCharged: true, file })
 
     assert.match(html, /data-motion="ready"/)
-    assert.match(html, /Kept in the Bot’s files/)
+    assert.match(html, /Kept in the Agent’s files/)
     assert.doesNotMatch(html, /fal\.media/)
   })
 

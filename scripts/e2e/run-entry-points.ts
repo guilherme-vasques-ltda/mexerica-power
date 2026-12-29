@@ -25,9 +25,9 @@ try {
   await page.getByRole('button', { name: 'Continue with email' }).click()
   await page.getByText('Enter the 6-digit code').waitFor()
   await page.locator('input[placeholder="000000"]').fill(stack.signInCode(stack.email) ?? '')
-  await page.getByText('Start with your first Bot').waitFor()
-  await page.getByRole('button', { name: 'New Bot', exact: true }).click()
-  await page.getByRole('textbox', { name: 'Bot name' }).fill('E2E Entry Bot')
+  await page.getByText('Start with your first Agent').waitFor()
+  await page.getByRole('button', { name: 'New Agent', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Agent name' }).fill('E2E Entry Bot')
   await page.getByRole('button', { name: 'Create', exact: true }).click()
   // The Bot introduces itself unprompted, then gets through getting started: a
   // Bot still on it has no Task of its own to open, on purpose.
@@ -59,7 +59,7 @@ try {
     // Each way in is read from a fresh window: a Computers page one of them
     // opened leaves the sidebar off screen, and the next must not inherit it.
     await page.reload()
-    await page.getByRole('tab', { name: 'Bots' }).click({ timeout: 60_000 })
+    await page.getByRole('tab', { name: 'Conversations' }).click({ timeout: 60_000 })
   }
   if (failures.length > 0) {
     failed = true
