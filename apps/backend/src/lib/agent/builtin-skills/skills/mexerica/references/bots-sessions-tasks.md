@@ -523,7 +523,7 @@ With **2 characters or more**, Search (**⌘K** / **Ctrl+K**) also looks in the 
 
 The little fruit next to the status looks around while the Agent thinks. Its segments turn as the Agent works, light up while content loads and open as a visual takes shape. A moving leaf means the Agent is waiting for another job. When you need to answer, the fruit holds still. The words beside it explain what to do. If you prefer less motion, turn on reduced motion on your computer.
 
-In a chart, choose **Table** to check the numbers, sort rows or copy them. A dash means there is no value for that point. Choose **Chart** to return to the plot.
+In a chart, choose **Table** to check the numbers, sort rows or copy them. A dash means there is no value for that point. Choose **Chart** to return to the plot. In conversation tables with a filter, typing “sao paulo” finds “São Paulo”. The table and its export keep the original spelling.
 
 When an Agent asks to create an image, check the request and maximum cost before you confirm. During creation and after delivery you can reopen **Details** to see the request. A little sunrise holds the place for the finished image. If you use the separate image studio with previews enabled, the latest preview stays visible until the next one is ready. If the studio cannot open the list of images, **Retry** reloads the list without creating another image.
 
