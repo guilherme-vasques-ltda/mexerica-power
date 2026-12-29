@@ -117,11 +117,11 @@ else if (args[0] === 'login' && args[1] === 'status') console.log('Logged in usi
         provider.close()
         if (deviceId)
           await page
-          .evaluate(
-            ({ teamId, deviceId }) => window.api.boxRemoveAgent(deviceId, teamId, 'codex'),
-            { teamId: stack.teamId, deviceId },
-          )
-          .catch(() => {})
+            .evaluate(
+              ({ teamId, deviceId }) => window.api.boxRemoveAgent(deviceId, teamId, 'codex'),
+              { teamId: stack.teamId, deviceId },
+            )
+            .catch(() => {})
         rmSync(codex, { force: true })
         await page.evaluate(() => window.api.localRuntimeRefresh())
       }
@@ -230,11 +230,11 @@ else if (args[0] === 'login' && args[1] === 'status') console.log('Logged in usi
         })
         if (deviceId)
           await page
-          .evaluate(
-            ({ teamId, deviceId }) => window.api.boxRemoveAgent(deviceId, teamId, 'antigravity'),
-            { teamId: stack.teamId, deviceId },
-          )
-          .catch(() => {})
+            .evaluate(
+              ({ teamId, deviceId }) => window.api.boxRemoveAgent(deviceId, teamId, 'antigravity'),
+              { teamId: stack.teamId, deviceId },
+            )
+            .catch(() => {})
         rmSync(agy, { force: true })
         await page.evaluate(() => window.api.localRuntimeRefresh())
       }
