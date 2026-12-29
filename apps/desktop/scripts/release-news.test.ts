@@ -46,13 +46,25 @@ test('a version without news, or with news left out of the app, cannot ship', ()
     assert.deepEqual(problems, []),
   )
   withApp({ files: { '1.9.0': good } }, (problems) =>
-    assert.deepEqual(problems, [`Desktop 1.10.0 has no news: write ${RELEASES}/1.10.0.json`]),
+    assert.deepEqual(problems, [
+      `Desktop 1.10.0 has no news: rename ${RELEASES}/next.json to 1.10.0.json`,
+    ]),
   )
   withApp({ files: { '1.10.0': good }, listed: [] }, ([problem]) =>
     assert.match(problem, /1\.10\.0\.json is not listed/),
   )
   withApp({ version: '1.9.0', files: { '1.9.0': good, '1.10.0': good } }, (problems) =>
     assert.deepEqual(problems, ['1.10.0.json is newer than Desktop 1.9.0']),
+  )
+})
+
+test('the news of the version to come is checked and needs no date yet', () => {
+  withApp(
+    { files: { '1.10.0': good, next: { items: good.items } }, listed: ['1.10.0'] },
+    (problems) => assert.deepEqual(problems, []),
+  )
+  withApp({ files: { '1.10.0': good, next: { items: [] } }, listed: ['1.10.0'] }, (problems) =>
+    assert.deepEqual(problems, ['next.json has no items']),
   )
 })
 
