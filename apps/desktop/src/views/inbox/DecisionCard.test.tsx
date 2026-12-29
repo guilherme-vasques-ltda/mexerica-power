@@ -32,14 +32,17 @@ mock.module('../../components/channels/ChannelFiles', () => ({
 }))
 
 const { DecisionCard } = await import('./DecisionCard')
-const { onlineManager, QueryClientProvider } = await import('@tanstack/react-query')
+const { focusManager, onlineManager, QueryClientProvider } = await import('@tanstack/react-query')
 const { queryClient } = await import('../../lib/query/client')
 const { queryKeys } = await import('../../lib/query/keys')
 
 function setUpDom() {
   const dom = new Window()
+
+  Object.defineProperty(dom.navigator, 'onLine', { configurable: true, value: true })
   const values = {
     window: dom,
+    navigator: dom.navigator,
     document: dom.document,
     HTMLElement: dom.HTMLElement,
     HTMLInputElement: dom.HTMLInputElement,
@@ -264,7 +267,7 @@ async function openPreference(
     await settle()
   }
 
-  return { container, answers, click, close: () => act(() => root.unmount()) }
+  return { dom, container, answers, click, settle, close: () => act(() => root.unmount()) }
 }
 
 test('a suggested answer shows where it comes from and is sent only once confirmed', async () => {
@@ -389,7 +392,7 @@ test('reopening with a stale private suggestion hides it while offline or while 
   }
   const read = async () => new Promise<null>(() => {})
 
-  onlineManager.setOnline(false)
+  await act(async () => onlineManager.setOnline(false))
   try {
     const offline = await openPreference({ agentAnswerSuggestion: read }, {}, cached)
 
@@ -398,11 +401,72 @@ test('reopening with a stale private suggestion hides it while offline or while 
     await offline.close()
   } finally {
     queryClient.clear()
-    onlineManager.setOnline(true)
+    await act(async () => onlineManager.setOnline(true))
   }
   const pending = await openPreference({ agentAnswerSuggestion: read }, {}, cached)
 
   assert.doesNotMatch(pending.container.textContent ?? '', /Compare outubro/)
   assert.doesNotMatch(pending.container.textContent ?? '', /Berga suggests/)
   await pending.close()
+})
+
+test('a slow focus refresh preserves the edit only when the same source is revalidated', async () => {
+  const original = {
+    requestId: 'request-period:version',
+    source: 'request',
+    citation: 'Compare outubro e novembro por região.',
+    answeredAt: '2026-12-21T09:00:00Z',
+    text: 'outubro e novembro',
+  }
+  let response = Promise.resolve(original)
+  const card = await openPreference(
+    { agentAnswerSuggestion: () => response },
+    { question: 'Quais meses devo comparar?', options: undefined },
+  )
+  const field = () =>
+    [...card.container.querySelectorAll('input')].find(
+      (input) => input.getAttribute('aria-label') === 'Edit answer',
+    )
+  const refresh = async (result: typeof original) => {
+    const next = Promise.withResolvers<typeof original>()
+
+    response = next.promise
+    await act(async () => {
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+    })
+    await card.settle()
+    assert.equal(field(), undefined)
+    assert.equal(card.container.querySelector('blockquote'), null)
+    assert.deepEqual(card.answers, [])
+    await act(async () => next.resolve(result))
+    await card.settle()
+  }
+
+  try {
+    await card.click('Edit answer')
+    await act(async () => {
+      const input = field()!
+
+      Object.getOwnPropertyDescriptor(card.dom.HTMLInputElement.prototype, 'value')!.set!.call(
+        input,
+        'dezembro e janeiro',
+      )
+      input.dispatchEvent(new card.dom.Event('input', { bubbles: true }))
+    })
+    assert.equal(field()?.value, 'dezembro e janeiro')
+    await refresh(original)
+    assert.equal(field()?.value, 'dezembro e janeiro')
+
+    await refresh({ ...original, requestId: 'request-period:next', text: 'março e abril' })
+    assert.equal(field(), undefined)
+    await refresh(original)
+    assert.equal(field(), undefined)
+    await card.click('Edit answer')
+    assert.equal(field()?.value, original.text)
+    assert.deepEqual(card.answers, [])
+  } finally {
+    await card.close()
+    focusManager.setFocused(undefined)
+  }
 })

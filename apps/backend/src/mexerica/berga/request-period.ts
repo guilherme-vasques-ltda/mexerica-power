@@ -59,6 +59,8 @@ function unambiguousOptions(
 
     if (matched === normalized && first && second && first !== second)
       return first < second ? `${first}:${second}` : `${second}:${first}`
+
+    return undefined
   })
 
   return keys.every((key) => key !== undefined) && new Set(keys).size === options.length

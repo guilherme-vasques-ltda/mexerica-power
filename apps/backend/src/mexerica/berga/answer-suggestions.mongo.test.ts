@@ -712,7 +712,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Berga suggests an answer already
       { body: 'A comparação será encaminhada ao cliente.' },
       { body: 'Para comparar os resultados de marzo.' },
       { body: 'Compare apenas meses de 2025.' },
-      { options: ['outubro e novembro', 'novembro e outubro'] },
+      {
+        body: 'Para comparar os resultados por região.',
+        options: ['outubro e novembro', 'novembro e outubro'],
+      },
     ]) {
       await agentConversations().updateOne(
         { sessionId: card.sessionId },

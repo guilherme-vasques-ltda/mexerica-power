@@ -17,7 +17,7 @@ import type { DecisionAnswer } from '../../api/agent-chat-types'
 import type { AgentInputRequest } from '../../api/agent-types'
 
 const watchConnection = (changed: () => void) => onlineManager.subscribe(changed)
-const connected = () => onlineManager.isOnline() && navigator.onLine !== false
+const connected = () => onlineManager.isOnline() && navigator.onLine
 const requestDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
 
 const answerText = ({ choices, text }: AnswerSuggestion) => choices?.join(', ') ?? text ?? ''
@@ -39,7 +39,7 @@ export function SuggestedAnswer({
 }) {
   useClockPresentation()
   const [muting, setMuting] = useState(false)
-  const [editing, setEditing] = useState<string>()
+  const [editing, setEditing] = useState<{ sourceId: string; text: string }>()
   const returnFocus = useRef(false)
   const queryKey = queryKeys.answerSuggestion(teamId, sessionId, request.id, request.updatedAt)
   const online = useSyncExternalStore(watchConnection, connected, connected)
@@ -58,14 +58,19 @@ export function SuggestedAnswer({
     refetchOnMount: 'always',
   })
 
-  if (!online || !isFetchedAfterMount || fetchStatus !== 'idle' || isError || !suggestion)
-    return null
-  const answer = answerText(suggestion)
-  const fromRequest = 'source' in suggestion
+  if (!online || !isFetchedAfterMount || fetchStatus !== 'idle' || isError) return null
+  const fromRequest = suggestion && 'source' in suggestion
+  const sourceId =
+    fromRequest && Number.isFinite(Date.parse(suggestion.answeredAt))
+      ? suggestion.requestId
+      : undefined
 
-  if (fromRequest && !Number.isFinite(Date.parse(suggestion.answeredAt))) return null
+  // Revalidation hides the editor while reading, then keeps the draft only for this exact offer.
+  if (editing && editing.sourceId !== sourceId) setEditing(undefined)
+  if (!suggestion || (fromRequest && !sourceId)) return null
+  const answer = answerText(suggestion)
   const cardRevision = fromRequest ? { revision: request.revision ?? 0 } : {}
-  const edit = fromRequest && editing === suggestion.requestId
+  const edit = editing?.sourceId === sourceId ? editing : undefined
   const send = (value: DecisionAnswer) =>
     onAnswer({ ...value, ...cardRevision, suggestedFrom: suggestion.requestId })
   const mute = async (muted: boolean) => {
@@ -125,8 +130,8 @@ export function SuggestedAnswer({
       )}
       {edit ? (
         <RequestPeriodEditor
-          key={suggestion.requestId}
-          initial={answer}
+          draft={edit.text}
+          onChange={(text) => setEditing({ ...edit, text })}
           onCancel={() => {
             returnFocus.current = true
             setEditing(undefined)
@@ -156,7 +161,7 @@ export function SuggestedAnswer({
                   node.focus()
                 }
               }}
-              onClick={() => setEditing(suggestion.requestId)}
+              onClick={() => setEditing({ sourceId: suggestion.requestId, text: answer })}
             >
               {t('Edit answer')}
             </Button>

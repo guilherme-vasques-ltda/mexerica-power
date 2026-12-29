@@ -1,20 +1,21 @@
 import { Input } from '@base-ui/react/input'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
 import { t } from '../../i18n'
 
 export function RequestPeriodEditor({
-  initial,
+  draft,
+  onChange,
   onCancel,
   onConfirm,
 }: {
-  initial: string
+  draft: string
+  onChange: (text: string) => void
   onCancel: () => void
   onConfirm: (text: string) => void
 }) {
-  const [draft, setDraft] = useState(initial)
   const field = useRef<HTMLInputElement>(null)
 
   useEffect(() => field.current?.focus(), [])
@@ -39,7 +40,7 @@ export function RequestPeriodEditor({
         dir="auto"
         value={draft}
         maxLength={280}
-        onChange={(event) => setDraft(event.currentTarget.value)}
+        onChange={(event) => onChange(event.currentTarget.value)}
       />
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="secondary" size="sm" type="submit" disabled={!draft.trim()}>

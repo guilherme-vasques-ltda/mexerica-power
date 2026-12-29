@@ -91,6 +91,7 @@ test('rejects invalid wire dates, origins, citations and answers', async () => {
     text: 'March and April',
     answeredAt: '2026-12-10T12:00:00.000Z',
   }
+
   for (const invalid of [
     null,
     4,
