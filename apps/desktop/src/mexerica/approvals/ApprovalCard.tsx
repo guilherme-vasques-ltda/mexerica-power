@@ -83,9 +83,7 @@ export const ApprovalCard = forwardRef<HTMLDivElement, ApprovalCardProps>(functi
         (action ?? reason) && (
           <>
             {action && (
-              <span className="block text-main">
-                <bdi>{t('“{action}”|approval', { action })}</bdi>
-              </span>
+              <span className="block text-main">{t('“{action}”|approval', { action })}</span>
             )}
             {reason && <span className="block">{reason}</span>}
           </>
