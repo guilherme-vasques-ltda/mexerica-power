@@ -1,5 +1,5 @@
-// What an approval asks, in the words its card shows. A request that says nothing about itself is
-// one nobody can decide, so its card offers no Approve.
+// What an approval asks, in the words its card shows. A request that names neither a tool nor a
+// command is one nobody can decide, whatever the Bot says about it, so its card offers no Approve.
 import { t } from '../../i18n/index.ts'
 import { approvalAction, approvalTitle } from '../chat/approval-copy.ts'
 
@@ -27,12 +27,13 @@ const BARE =
 /** Where the server cuts a long input (`SHOWN_INPUT_CHARS`). */
 const CUT_AT = 8000
 
-/** A title that alone does not tell what would be done. */
 export const isNameless = (title: string | null | undefined) => {
   const text = title?.trim() ?? ''
 
-  return NAMELESS.test(text) || BARE.test(text)
+  return text === '' || NAMELESS.test(text)
 }
+
+const isBare = (title: string) => BARE.test(title.trim())
 
 const isCut = (input: unknown) =>
   typeof input === 'string' && input.length > CUT_AT && input.endsWith('…')
@@ -44,16 +45,18 @@ const hasInput = (input: unknown) =>
   !(typeof input === 'object' && Object.keys(input).length === 0)
 
 /** What a Bot writes about a call, which is no proof of what the call does. */
-const WORDS = new Set(['description', 'label'])
-const onlyWords = (input: unknown) =>
-  typeof input === 'object' && Object.keys(input ?? {}).every((key) => WORDS.has(key))
+const WORDS = new Set(['description', 'label', 'title'])
+/** Whether the input holds anything beside those words. */
+const hasData = (input: unknown) =>
+  hasInput(input) &&
+  (typeof input !== 'object' || Object.keys(input ?? {}).some((key) => !WORDS.has(key)))
 
 /** The command apart from the rest of its input, such as where it runs. */
 function split(input: unknown): { command?: string; details?: unknown } {
   const command = (input as { command?: unknown } | null | undefined)?.command
 
   if (typeof command !== 'string' || !command.trim())
-    return hasInput(input) && !onlyWords(input) ? { details: input } : {}
+    return hasInput(input) ? { details: input } : {}
   const { command: _command, description: _said, ...rest } = input as Record<string, unknown>
 
   return { command: command.trim(), ...(hasInput(rest) && { details: rest }) }
@@ -66,8 +69,8 @@ export function whatItAsks({ title = '', description, input }: AskedRequest): Wh
   const given = title.trim()
   // An agent often titles a command with the command itself, which is shown whole below.
   const echo = command !== undefined && given.replaceAll('`', '').trim() === command
-  const generic = NAMELESS.test(given) || echo || (command !== undefined && BARE.test(given))
-  const named = given && !generic ? whole(approvalTitle(given, input)) : undefined
+  const generic = isNameless(given) || echo || (command !== undefined && isBare(given))
+  const named = !generic ? whole(approvalTitle(given, input)) : undefined
   const said = whole(description)
   const action = named ?? (command ? (said ?? t('Run a command')) : null)
 
@@ -82,53 +85,71 @@ export function whatItAsks({ title = '', description, input }: AskedRequest): Wh
 
 /** Whether a person can tell what they would be allowing. */
 export const saysWhatItAsks = ({ action, command, details, cut }: WhatItAsks) =>
-  !cut &&
-  ((action !== null && !isNameless(action)) || command !== undefined || details !== undefined)
+  !cut && (command !== undefined || (action !== null && (!isBare(action) || hasData(details))))
 
-type Step = { toolName: string; input?: unknown; approval?: { title?: string } }
+type Step = {
+  toolCallId: string
+  toolName: string
+  input?: unknown
+  approval?: { id?: string; title?: string }
+}
 
 const squash = (text: string) => text.replaceAll('`', '').replace(/\s+/gu, ' ').trim()
 /** Whether `text` is `whole` or its cut beginning. */
 const starts = (whole: string, text: string) =>
   squash(whole).startsWith(squash(text).replace(/(?:…|\.{3})$/u, ''))
 
+/** Whether a title that is the whole input is the server's own line, not one a Bot wrote. */
+function isServerLine({ toolCallId, approval }: Step, title: string) {
+  if (approval?.title !== undefined) return approval.title.trim() === title
+
+  // An older server sends no title, and its own cards are the ones whose wait is the call itself.
+  return approval?.id?.replace(/^openab:/u, '') === toolCallId
+}
+
 /**
  * What the card of a step in a conversation says beside its one-line label, which may be the Bot's
- * own words: the name of the tool or a title too long for the label, and the exact command. `known`
- * is false when none of it says what would be done.
+ * own words: the name of the tool or a title too long for the label, the exact command, and the
+ * input where the name alone says little. `known` is false when none of it says what would be done.
  */
 export function stepAsks(
-  { toolName, input, approval }: Step,
+  step: Step,
   label: string,
-): { line?: string; command?: string; action: string; known: boolean } {
+): { line?: string; command?: string; input?: unknown; action: string; known: boolean } {
+  const { toolName, input, approval } = step
   const fields = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
   const { command } = split(input)
-  const said = ['description', 'label', 'title']
-    .map((key) => fields[key])
-    .filter((value) => typeof value === 'string')
-  const given = approval?.title ?? toolName
-  const echo = command !== undefined && starts(command, given)
-  // An older server sends no title, and its name for the step may be what the Bot said.
-  const words = approval?.title === undefined && said.some((text) => starts(text, given))
-  const named = isNameless(given) || echo || words ? undefined : whole(approvalTitle(given, input))
-  const soleTitle =
+  const title =
     typeof fields.title === 'string' && Object.keys(fields).length === 1
       ? fields.title.trim()
       : undefined
+
+  if (title && isServerLine(step, title) && !isNameless(title))
+    return { ...(title !== label && { line: title }), action: label, known: true }
+  const given = approval?.title ?? toolName
+  const echo = command !== undefined && starts(command, given)
+  const old = approval !== undefined && approval.title === undefined
+  // An older server sends no title, and its name for the step may be what the Bot said.
+  const words =
+    approval?.title === undefined &&
+    ['description', 'label', 'title']
+      .map((key) => fields[key])
+      .some((text) => typeof text === 'string' && starts(text, given))
+  const bare = isBare(given)
+  const generic = isNameless(given) || echo || words || (bare && command !== undefined)
+  const named = generic ? undefined : whole(approvalTitle(given, input))
   const isTool = named !== undefined && (named !== given || /^[\w.-]+$/u.test(given))
-  // A title that is all there is came from the server, unless a tool of its own is named.
-  const line = named === undefined ? soleTitle : isTool ? `${t('Tool')}: ${named}` : named
-  const { title: _title, ...others } = fields
+  const data = hasData(input)
+  const vague = !command && data && (named === undefined || bare)
 
   return {
-    ...(line && line !== label && named !== label && { line }),
+    ...(named !== undefined &&
+      named !== label && { line: isTool ? `${t('Tool')}: ${named}` : named }),
     ...(command && { command }),
+    ...(vague && { input }),
     action: command && starts(command, label) ? t('Run a command') : label,
     known:
       !isCut(input) &&
-      (line !== undefined ||
-        command !== undefined ||
-        (typeof input === 'string' && input !== '') ||
-        (hasInput(others) && !onlyWords(others))),
+      (command !== undefined || (named === undefined ? old && data : !bare || data)),
   }
 }
