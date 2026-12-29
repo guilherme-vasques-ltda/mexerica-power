@@ -1,6 +1,11 @@
 name: Desktop update channel rehearsal
 
+# Pull requests exercise the update channel against loopback, with no credential.
+# A manual run rehearses only the approval: refuse it, use "Re-run failed jobs", then approve.
+# Its environment has the same rules as the release one and holds no release key or storage access.
+
 on:
+  workflow_dispatch:
   pull_request:
     branches: [main]
     paths:
@@ -17,12 +22,13 @@ on:
 permissions: {}
 
 concurrency:
-  group: desktop-feed-proof-${{ github.event.pull_request.number }}
+  group: desktop-feed-proof-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
   protocol:
     name: Update channel (${{ matrix.os }})
+    if: github.event_name == 'pull_request'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     permissions:
@@ -53,3 +59,57 @@ jobs:
         env:
           TEST_UPDATER_ARCH: x64
         run: node --test scripts/mexerica/desktop-feed-publication.test.mjs scripts/mexerica/desktop-feed-approval.test.mjs scripts/mexerica/envio-desktop-workflow.test.mjs ../../deploy/mexerica/desktop-downloads/worker.test.mjs
+
+  lacrar:
+    name: Seal a disposable file for approval
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      artifact: ${{ steps.artifact.outputs.artifact-id }}
+      sha256: ${{ steps.lacre.outputs.sha256 }}
+      attempt: ${{ github.run_attempt }}
+    steps:
+      - id: lacre
+        run: |
+          set -euo pipefail
+          head -c 1024 /dev/urandom | base64 -w 0 > "$RUNNER_TEMP/lacre.txt"
+          sha=$(sha256sum "$RUNNER_TEMP/lacre.txt" | cut -d' ' -f1)
+          echo "sha256=$sha" >> "$GITHUB_OUTPUT"
+          echo "Rehearsal only. Sealed file SHA-256: \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
+      - id: artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: desktop-approval-rehearsal-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/lacre.txt
+          if-no-files-found: error
+          retention-days: 1
+
+  aprovar:
+    name: Use the sealed file after approval
+    needs: lacrar
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: desktop-feed-ensaio
+    permissions:
+      actions: read
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          artifact-ids: ${{ needs.lacrar.outputs.artifact }}
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+          digest-mismatch: error
+          path: ${{ runner.temp }}/aprovado
+      - env:
+          EXPECTED: ${{ needs.lacrar.outputs.sha256 }}
+          SEALED_ATTEMPT: ${{ needs.lacrar.outputs.attempt }}
+          PROTECTED: ${{ secrets.DESKTOP_REHEARSAL_VALUE }}
+        run: |
+          set -euo pipefail
+          [ "$SEALED_ATTEMPT" = 1 ] || { echo '::error::The sealed file is not from the first attempt'; exit 1; }
+          [ -n "$PROTECTED" ] || { echo '::error::The environment secret is missing'; exit 1; }
+          echo "$EXPECTED  $RUNNER_TEMP/aprovado/lacre.txt" | sha256sum --check --strict
+          echo "Attempt $GITHUB_RUN_ATTEMPT used the file sealed in attempt $SEALED_ATTEMPT after approval." >> "$GITHUB_STEP_SUMMARY"

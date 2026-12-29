@@ -81,9 +81,7 @@ const queryMcpSlugs = new Set([
   'posthog_mcp',
 ])
 
-/** Every slug the grid shows as a read-only card of its own. */
-export const queryCatalogSlugs = [...queryMcpSlugs, ...queryCatalogCards.map(({ id }) => id)]
-
+/** Whether the grid shows the service as a read-only card of its own. */
 export const isQueryCatalogCard = (slug: string) =>
   queryMcpSlugs.has(slug) || queryCatalogCards.some(({ id }) => id === slug)
 
