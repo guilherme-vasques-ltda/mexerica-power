@@ -105,7 +105,7 @@ export const PEOPLE_RUN = {
 
     if (!person)
       throw new AppError(404, 'not_found', 'No contact with this id. Find it again first.')
-    const { id, rev, ...before } = person
+    const { id, rev, createdRev: _creation, ...before } = person
     const log = data.addNote
       ? [...(before.log ?? []), logLine(data.addNote as string, from)].slice(-MAX_LOG)
       : before.log

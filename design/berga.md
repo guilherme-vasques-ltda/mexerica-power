@@ -43,3 +43,9 @@ As linhas ficam sobre a mesma superfície. Use o laranja do Mexerica para chamar
 Selecione o horário para conferir a data completa, o fuso escolhido e os horários das conferências disponíveis, sem buscar a mensagem. O prazo e o menu funcionam com o teclado. A expansão e o retorno das ações respeitam a preferência por movimento reduzido. Durante uma ação, os outros comandos daquela linha aguardam o resultado.
 
 Antes de confirmar, o formulário mostra o horário da próxima conferência com o fuso escolhido. Ao mudar a condição ou o horário, a pessoa precisa conferir os dados e autorizar de novo. Na versão anterior, a Torre ou a conversa privada precisa ficar aberta. Com acompanhamento em segundo plano, o Berga confere a conversa mesmo com o aplicativo fechado e volta a conferir a cada 15 minutos, aproximadamente, enquanto estiver pendente. Silêncio, foco e Não perturbe pausam a leitura. Uma resposta que não comprova a condição pede revisão. Edição e rascunho ficam no computador. A Torre do iPhone e do Android consulta o mesmo compromisso e abre a mensagem em texto simples. O piloto só aparece quando o servidor anuncia o recurso.
+
+## Decisões do projeto
+
+O cartão da decisão no chat privado do Berga usa a mesma folha e tipografia dos compromissos. Mostra projeto, audiência, assunto e condições. A folha de prévia reúne **Antes** e **Depois** em cada linha. **Manter** é a escolha inicial de uma condição omitida. O botão laranja confirma a revisão. **Histórico** mantém as versões anteriores recolhidas até a pessoa abrir. Um cartão substituído oferece **Ver decisão atual**. O gomo cítrico marca a decisão.
+
+Nos compromissos, **Conferir prazo** aparece no controle que abre os horários. O prazo acertado no e-mail continua como referência até a pessoa alterá-lo. O link para a Wiki abre a decisão em separado.

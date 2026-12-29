@@ -51,6 +51,7 @@ export function initialTriggerDraft(trigger: AgentTrigger) {
     customSeconds: seconds == null ? '' : String(seconds),
     stopPoints: (trigger.stopPoints ?? []).join('\n'),
     itemJobs: trigger.itemJobs ?? false,
+    requireQuote: trigger.requireQuote ?? false,
     newsOnly: trigger.notifyMode === 'news',
   }
 }
@@ -126,6 +127,13 @@ export function triggerEditPatch(
   }
   if (canEditItemJobs(trigger) && draft.itemJobs !== before.itemJobs)
     patch.itemJobs = draft.itemJobs
+  if (
+    canEditItemJobs(trigger) &&
+    draft.itemJobs &&
+    draft.requireQuote !== before.requireQuote &&
+    (trigger.quoteEditable || (before.requireQuote && !draft.requireQuote))
+  )
+    patch.requireQuote = draft.requireQuote
   if (canEditNotifyMode(trigger) && draft.newsOnly !== before.newsOnly)
     patch.notifyMode = draft.newsOnly ? 'news' : 'always'
 

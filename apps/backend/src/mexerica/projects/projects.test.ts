@@ -515,6 +515,8 @@ describe('contract', () => {
       projectCategories: 1,
       projectNotes: 1,
       sealedProjectNotes: 1,
+      projectDecisions: 1,
+      projectDecisionWrites: 1,
     })
     expect((await off.call('GET', '/notes/key')).status).toBe(404)
     expect((await off.call('GET', '/notes/sealed')).status).toBe(404)

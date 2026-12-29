@@ -541,14 +541,18 @@ test('the schedule explains background checks and binds consent to the reviewed 
     truncated: false,
     replyTo: [],
   }
-  const show = async (managed: boolean, accountId = source.accountId) => {
+  const show = async (
+    managed: boolean,
+    accountId = source.accountId,
+    linkedDecision?: FollowUpCard['linkedDecision'],
+  ) => {
     await act(async () =>
       root.render(
         createElement(Schedule, {
           scope,
           address: held.address,
           message: { ...message, accountId },
-          current: held,
+          current: { ...held, linkedDecision },
           mine: false,
           peer: source.to[0]!.address,
           managed,
@@ -590,7 +594,15 @@ test('the schedule explains background checks and binds consent to the reviewed 
     await act(async () => button('Waiting for a response').click())
     assert.equal(button('Confirm').disabled, true)
     await agree()
-    await show(true, 'other')
+    const link = { projectId: 'research', decisionId: 'release', version: 1 }
+
+    await show(true, source.accountId, link)
+    assert.equal(button('Confirm').disabled, true)
+    await agree()
+    await show(true, source.accountId, { ...link, version: 2 })
+    assert.equal(button('Confirm').disabled, true)
+    await agree()
+    await show(true, 'other', { ...link, version: 2 })
     assert.equal(button('Confirm').disabled, true)
     assert.equal(asks.length, 0)
     await agree()

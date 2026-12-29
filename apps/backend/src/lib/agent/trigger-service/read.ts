@@ -3,6 +3,7 @@
 import { nextCronRuns } from '@/lib/cron'
 import { logError, logEvent } from '@/lib/observability'
 import { BERGA_SOURCE } from '@/mexerica/berga/marker'
+import { quoteCapability } from '@/mexerica/item-jobs/quote-target'
 import { noteFollowUpEnded } from '@/mexerica/follow-up-end'
 
 import { getConversationBySessionId } from '../db'
@@ -74,7 +75,14 @@ export async function listTriggers(
 export async function getTrigger(
   triggerId: string,
   actor: TriggerActor,
-): Promise<SerializedTrigger & { canManage: boolean; canRunNow?: true; timeoutEditable?: false }> {
+): Promise<
+  SerializedTrigger & {
+    canManage: boolean
+    canRunNow?: true
+    timeoutEditable?: false
+    quoteEditable?: true
+  }
+> {
   const trigger = await findManagedTrigger(parseTriggerId(triggerId))
 
   await assertTriggerAccess(trigger, actor, 'read')
@@ -91,6 +99,7 @@ export async function getTrigger(
     }),
     // As in the list, so a card shows its switch only to whoever may flip it.
     canManage,
+    ...(await quoteCapability(trigger, actor)),
     // Mexerica (MEP-1780): tells the apps this server runs one press once, paused or not.
     ...(canManage ? { canRunNow: true as const } : {}),
     ...(!target || target.kind === 'channel' ? { timeoutEditable: false as const } : {}),
