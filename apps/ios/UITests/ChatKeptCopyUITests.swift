@@ -60,7 +60,7 @@ final class ChatKeptCopyUITests: XCTestCase {
     func testASecretWaitsForTheLatestTranscript() throws {
         var responses = try keepCopy(askingForASecret: true)
         var entry = try XCTUnwrap(responses[detail] as? [String: Any])
-        entry["delayMs"] = 12000
+        entry["delayMs"] = 25000
         responses[detail] = entry
         responses["POST /agent/conversations/push-a/secrets"] = ["status": 200, "body": ["ok": true, "path": "/tmp/nuphos-secret-preview/VALUE"]]
         try reopen(responses)
@@ -73,7 +73,7 @@ final class ChatKeptCopyUITests: XCTestCase {
         attach("secret-kept-copy")
         XCTAssertFalse(send.isEnabled, "The secret can be sent on the kept copy")
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: send)
-        XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: 20), .completed, "The secret stayed unsendable after the read")
+        XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: 50), .completed, "The secret stayed unsendable after the read")
         send.tap()
         XCTAssertTrue(app.staticTexts["PREVIEW_TOKEN · Saved on the Agent’s computer."].waitForExistence(timeout: 10), "The secret was not saved")
         attach("secret-sent")

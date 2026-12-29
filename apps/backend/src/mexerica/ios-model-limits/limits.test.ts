@@ -11,6 +11,7 @@ import {
   iosModelLimitCapabilities,
   limitedLogin,
   limitedOptions,
+  modelOf,
 } from './guard'
 import { modelVerdict, openRouterList, parseOpenRouterList } from './models'
 
@@ -238,6 +239,31 @@ describe('only the iPhone and iPad, and only when turned on', () => {
 
     expect(await from(IOS, running('X1 Uncensored'))).toBe('model_not_on_ios')
     expect(await from(IOS, running('X1'))).toBeUndefined()
+  })
+
+  test('where nobody picked a model, the computer’s default is checked, by id and by name', async () => {
+    const starting = (id: string, name: string) => (c: Context) =>
+      assertConversationModel(
+        c,
+        { teamId: 't', runtimeId: 'r' },
+        'u',
+        (conversation, viewer) =>
+          modelOf(conversation, viewer, () =>
+            Promise.resolve({
+              models: [
+                { id: 'maker/other', name: 'Other' },
+                { id, name },
+              ],
+              controls: { modelId: id, effort: [], fast: [] },
+            }),
+          ),
+        known,
+      )
+
+    expect(await from(IOS, starting('maker/x-uncensored', 'X'))).toBe('model_not_on_ios')
+    expect(await from(IOS, starting('maker/x1', 'X1 Uncensored'))).toBe('model_not_on_ios')
+    expect(await from(IOS, starting('maker/x1', 'X1'))).toBeUndefined()
+    expect(await from('nuphos-desktop/1', starting('maker/x-uncensored', 'X'))).toBeUndefined()
   })
 
   test('“Other compatible AI” is neither offered nor taken there', async () => {

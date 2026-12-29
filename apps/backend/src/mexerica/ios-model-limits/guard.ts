@@ -1,6 +1,7 @@
 import { config } from '@/config'
 import { getConversationBySessionId } from '@/lib/agent/db'
-import { runtimeCatalog, sessionConfigView } from '@/lib/claude-code-preview/session-config'
+import { runtimeCatalog } from '@/lib/claude-code-preview/session-config'
+import { catalogState } from '@/lib/claude-code-preview/session-config-catalog'
 import { displayedPick } from '@/lib/claude-code-preview/session-config-options'
 import { AppError } from '@/lib/errors'
 import { requestClient } from '@/lib/request-origin'
@@ -16,6 +17,11 @@ import type { SessionConfigOption } from '@/lib/claude-code-preview/session-conf
 import type { Context } from 'hono'
 
 type Header = Pick<Context, 'req'>
+/** A saved conversation, or the one a first message is about to open. */
+type ModelSource = Pick<
+  AgentConversation,
+  'agentRuntime' | 'claudeCodePreview' | 'initialSessionConfig' | 'runtimeId' | 'teamId'
+>
 
 const NAME_READ_MS = 3_000
 
@@ -76,7 +82,11 @@ const nameIn = (options: SessionConfigOption[] | undefined, id: string | undefin
   modelIn(options)?.options.find(({ value }) => value === id)?.name
 
 /** The model the next turn would run on, by id and by the name the lists show: the pick, else the default. */
-async function modelOf(conversation: AgentConversation, viewerUserId: string) {
+export async function modelOf(
+  conversation: ModelSource,
+  viewerUserId: string,
+  catalogFor = runtimeCatalog(conversation, viewerUserId),
+) {
   const attachment = conversation.claudeCodePreview
   const picked = attachment
     ? displayedPick(attachment, conversation.agentRuntime).model
@@ -84,7 +94,7 @@ async function modelOf(conversation: AgentConversation, viewerUserId: string) {
   const reported = nameIn(attachment?.sessionConfig, picked)
 
   if (picked && reported) return { id: picked, name: reported }
-  const view = sessionConfigView({}, runtimeCatalog(conversation, viewerUserId))
+  const view = catalogState({}, catalogFor)
   // Asking the computer can take half a minute; a pick already has its id to go by.
   const { options } = picked
     ? await withTimeout(view, NAME_READ_MS).catch(() => ({ options: [] }))
@@ -97,10 +107,11 @@ async function modelOf(conversation: AgentConversation, viewerUserId: string) {
 /** Before a message sent from the iPhone wakes an agent that runs on a model that stays out. */
 export async function assertConversationModel(
   c: Header,
-  conversation: AgentConversation | null | undefined,
+  conversation: ModelSource | null | undefined,
   viewerUserId: string,
   read: (
-    ...args: Parameters<typeof modelOf>
+    conversation: ModelSource,
+    viewerUserId: string,
   ) => Promise<{ id: string; name?: string } | undefined> = modelOf,
   list = currentList,
 ) {
