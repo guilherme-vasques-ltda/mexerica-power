@@ -53,7 +53,7 @@ jobs:
           done
           tail -60 "$RUNNER_TEMP/servidor/saida.log"
   apps:
-    name: App (${{ matrix.os }})
+    name: App (${{ matrix.os }}, ${{ matrix.vez }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 100
     permissions:
@@ -65,6 +65,10 @@ jobs:
         include:
           - os: macos-26
             chave: prova-mac-2
+            vez: 1
+          - os: macos-26
+            chave: prova-mac-2
+            vez: 2
     defaults:
       run:
         shell: bash
@@ -118,10 +122,6 @@ jobs:
           path: ${{ runner.temp }}/prova
           key: ${{ matrix.chave }}
       - run: npm install --prefix ensaio --no-save --no-package-lock playwright-core@1.65.0
-      - name: Chaveiro com o app publicado
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: mkdir -p registros && bash ensaio/chaveiro.sh 2>&1 | tee registros/chaveiro.txt
       - name: Chaveiro padrao de teste
         run: |
           security create-keychain -p ensaio conta.keychain
@@ -140,7 +140,7 @@ jobs:
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         if: always()
         with:
-          name: ensaio-${{ matrix.os }}-${{ github.run_attempt }}
+          name: ensaio-${{ matrix.os }}-${{ matrix.vez }}-${{ github.run_attempt }}
           path: registros
           if-no-files-found: warn
           retention-days: 7
