@@ -6,6 +6,7 @@ import { computerUseChannels } from './computer-use-channels'
 import { outsideCheckChannels } from './outside-check'
 import { imageChannels } from './images'
 import { reservedBotChannels } from './reserved-bots'
+import { specialistChannels } from './specialists'
 import { planStatusChannels } from './plan-status'
 import { researchChannels } from './research'
 import { skillApprovalChannels } from './skill-approval'
@@ -28,6 +29,7 @@ export const mexericaChannels = {
   ...whatsappChannels,
   ...botToolsChannels,
   ...reservedBotChannels,
+  ...specialistChannels,
   ...botPacksChannels,
   ...botPackageChannels,
   ...planStatusChannels,

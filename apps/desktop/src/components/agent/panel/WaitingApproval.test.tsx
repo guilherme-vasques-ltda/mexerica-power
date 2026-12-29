@@ -271,7 +271,7 @@ test('the buttons leave when it was answered elsewhere or its time ran out', asy
   assert.equal(box.textContent, '')
   await show([w1])
   await show([waiting('w1', { status: 'timed_out' })])
-  assert.match(box.textContent ?? '', /stopped waiting/)
+  assert.match(box.textContent ?? '', /1 request expired. Nothing was done./)
   assert.equal(approve(), undefined)
 })
 
@@ -286,13 +286,84 @@ test('without what it asks there is nothing to approve, and only the next read a
   assert.ok(approve())
   await show([waiting('w1')])
   assert.deepEqual(reads, ['w1', 'w1'])
-  // A long input comes cut, as text; a server without the call says only the summary.
+  // A long input comes cut, as text; a server without the call says only the summary. The card
+  // still shows, since it waits, and it can only be refused.
   for (const cut of [{ call: { title: 'otto_publish_now', input: '{"items":["…' } }, {}]) {
     await act(() => root.render(null))
     read = () => Promise.resolve(cut)
     await show([waiting('w1')])
-    assert.equal(box.textContent, '')
+    assert.match(box.textContent ?? '', /cannot be shown in full here/)
+    assert.equal(approve(), undefined)
+    await enter({ mod: true })
+    assert.deepEqual(sent, [])
   }
+})
+
+const late = (id: string, more: Partial<AgentApprovalCard> = {}) =>
+  waiting(id, { status: 'timed_out', toolName: 'OpenAB tool', askAgain: true, ...more })
+const rows = () => [...box.querySelectorAll<HTMLElement>('[data-expired-approval]')]
+const press = (row: HTMLElement | undefined, name: string) =>
+  click(
+    [...(row?.querySelectorAll('button') ?? [])].find((button) => button.textContent === name) as
+      HTMLButtonElement | undefined,
+  )
+
+test('requests that expired in a row are one group, each says what it was, and none can be approved', async () => {
+  await show([
+    late('e1', {
+      action: { description: 'Delete 3 folders in Projects', command: 'rm -rf a b c' },
+    }),
+    late('e2', { action: { title: 'mcp__drive__share', input: '{"file":"plan.pdf"}' } }),
+    late('e3'),
+  ])
+  assert.match(box.textContent ?? '', /3 requests expired. Nothing was done./)
+  assert.match(rows()[0]?.textContent ?? '', /Delete 3 folders in Projects/)
+  assert.match(rows()[0]?.textContent ?? '', /rm -rf a b c/)
+  assert.match(rows()[1]?.textContent ?? '', /plan\.pdf/)
+  assert.match(rows()[2]?.textContent ?? '', /no way to tell what this request was/)
+  assert.doesNotMatch(box.textContent ?? '', /OpenAB|Approve|Send approval|Needs your OK: /)
+
+  await press(rows()[0], 'Ask again')
+  assert.deepEqual(sent.at(-1)?.slice(1, 4), ['e1', 'team', 'again'])
+  settle()
+  await press(rows().at(-1), 'Dismiss')
+  assert.deepEqual(sent.at(-1)?.slice(1, 4), ['e3', 'team', 'dismiss'])
+  assert.equal(sent.length, 2)
+})
+
+test('an older server takes neither answer: the expired request can only be refused', async () => {
+  await show([late('e1', { askAgain: undefined })])
+  assert.match(box.textContent ?? '', /ask the Agent in the chat/)
+  await press(rows()[0], 'Ask again')
+  assert.deepEqual(sent, [])
+  await press(rows()[0], 'Dismiss')
+  assert.equal(sent[0]?.[3], 'reject')
+})
+
+test('a waiting request that says nothing has no approve button and no shortcut for it', async () => {
+  read = () => Promise.resolve({ call: { title: 'OpenAB tool request' } })
+  await show([waiting('w1', { toolName: 'OpenAB tool', askAgain: true })])
+  assert.match(box.textContent ?? '', /does not say what it would do/)
+  assert.equal(approve(), undefined)
+  await enter({ mod: true })
+  assert.deepEqual(sent, [])
+})
+
+test('the ones behind the first are named, so what waits is all in sight', async () => {
+  await show([w1, w2, late('e1')], {
+    runtimeState: {
+      state: 'active',
+      requests: ['w1', 'w2'].map((id, at) => ({
+        waitId: id,
+        kind: 'agent-permission',
+        ref: id,
+        createdAt: at,
+        toolCall: { title: 'Bash', input: { command: `rm ${id}`, description: `Delete ${id}` } },
+      })),
+    } as Tab['runtimeState'],
+  })
+  assert.match(box.textContent ?? '', /Next, one at a time.*Delete w\d/)
+  assert.equal(box.querySelectorAll('[data-decision-card]').length, 1)
 })
 
 test('a refused answer says so and can be sent again', async () => {

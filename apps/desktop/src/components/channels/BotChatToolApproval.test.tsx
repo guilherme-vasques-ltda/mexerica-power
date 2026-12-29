@@ -7,7 +7,6 @@ import { act, createElement } from 'react'
 
 const decided: unknown[][] = []
 let refuse = false
-let delivery: 'pending' | 'failed' = 'pending'
 
 mock.module('../../api', () => ({
   isNetworkError: () => false,
@@ -19,7 +18,7 @@ mock.module('../../api', () => ({
 
       if (refuse) return Promise.reject(new Error('request_expired'))
 
-      return Promise.resolve(args[4] ? { ok: true, late: true, delivery } : { ok: true })
+      return Promise.resolve({ ok: true })
     },
   },
 }))
@@ -53,7 +52,10 @@ test('the owner allows or denies a waiting tool call from the Bot chat', async (
   let acceptTimedDecision = false
   const render = (
     waitId: string,
-    { late = false, offer }: { late?: boolean; offer?: unknown } = {},
+    {
+      offer,
+      ...more
+    }: { offer?: unknown; title?: string; description?: string; input?: unknown } = {},
   ) =>
     act(() =>
       root.render(
@@ -80,7 +82,7 @@ test('the owner allows or denies a waiting tool call from the Bot chat', async (
             description: 'Remove the web pod',
             input: { command: 'kubectl delete pod web' },
             at: 1,
-            ...(late && { persistent: true as const, timedOut: true as const }),
+            ...more,
           },
         }),
       ),
@@ -89,7 +91,6 @@ test('the owner allows or denies a waiting tool call from the Bot chat', async (
 
   try {
     await render('w1')
-    assert.match(container.textContent ?? '', /Bash/)
     assert.match(container.textContent ?? '', /Remove the web pod/)
     assert.match(container.textContent ?? '', /kubectl delete pod web/)
     await act(async () => buttons()[0]!.click())
@@ -105,26 +106,12 @@ test('the owner allows or denies a waiting tool call from the Bot chat', async (
     assert.equal(buttons().length, 2)
 
     refuse = false
-    await render('w3', { late: true })
-    assert.match(container.textContent ?? '', /The tool stopped waiting. Nothing was run./)
-    const approve = buttons()[0]!
-    const before = decided.length
-
-    await act(async () => {
-      approve.click()
-      approve.click()
-    })
-    assert.equal(decided.length, before + 1)
-    assert.deepEqual(decided.at(-1)?.slice(0, 4), ['bot', 'call-1', 'team', 'allow'])
-    assert.equal((decided.at(-1)?.[4] as { waitId: string }).waitId, 'w3')
-    assert.match(container.textContent ?? '', /Answered after the timeout/)
-    assert.equal(buttons().length, 0)
-
-    delivery = 'failed'
-    await render('w4', { late: true })
-    await act(async () => buttons()[0]!.click())
-    assert.match(container.textContent ?? '', /Could not send your answer/)
-    assert.equal(buttons().length, 0)
+    await render('w3', { title: 'OpenAB tool', description: '', input: {} })
+    assert.match(container.textContent ?? '', /does not say what it would do/)
+    assert.deepEqual(
+      buttons().map((button) => button.textContent),
+      ['Deny'],
+    )
 
     await render('w5', {
       offer: {

@@ -1,9 +1,9 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 
 import { locateChatTarget } from '../../components/agent/panel/chatTarget'
 import { isOwnMessage } from '../../components/agent/panel/conversationFollow'
 import { isShownMessage } from '../../components/agent/panel/turnBoundaries'
-import { pendingToolApprovals } from '../../components/channels/toolApprovals'
+import { waitingToolApprovals } from '../../components/channels/toolApprovals'
 import { runtimeIsExecuting } from '../../lib/runtimeExecution'
 import { jumpToMessage } from '../chat-quote/jumpToMessage'
 
@@ -51,8 +51,9 @@ export function useTaskWhereYouLeftOff({
   const asked = tab?.readOnly ? [] : (questions ?? [])
   const approvals =
     tab && !tab.readOnly && !foreign
-      ? pendingToolApprovals(tab.runtimeState, tab.approvalCards)
+      ? waitingToolApprovals(tab.runtimeState, tab.approvalCards)
       : []
+  const shown = useRef(0)
   const running = Boolean(tab && (tab.streaming || runtimeIsExecuting(tab.runtimeState)))
   const back = useWhereYouLeftOff({
     userId,
@@ -69,8 +70,6 @@ export function useTaskWhereYouLeftOff({
   if (!back || !tab || !teamId) return null
   const { brief, since, dismiss } = back
   const first = brief.fresh[0]
-  const [question] = asked
-  const [approval] = approvals
 
   return (
     <TaskCard
@@ -89,11 +88,15 @@ export function useTaskWhereYouLeftOff({
           jumpToMessage(first, { scrollRoot: message.closest('[data-quote-scroll-root]') })
       }}
       onAsk={() => {
-        const target = question
-          ? { toolCallId: question.id, question: question.question, options: question.options }
-          : { toolCallId: approval?.toolCallId }
+        const targets = [
+          ...asked.map(({ id, question, options }) => ({ toolCallId: id, question, options })),
+          ...approvals.map(({ toolCallId }) => ({ toolCallId })),
+        ]
+        const target = targets[shown.current % targets.length]
 
-        if (box?.parentElement) locateChatTarget(box.parentElement, target)
+        // Each press goes to the next one, and back to the first after the last.
+        shown.current += 1
+        if (box?.parentElement && target) locateChatTarget(box.parentElement, target)
       }}
     />
   )
