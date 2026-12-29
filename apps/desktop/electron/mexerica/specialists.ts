@@ -1,0 +1,17 @@
+import {
+  analyzeSpace,
+  readMaintenance,
+  readMaintenanceOffer,
+  setMaintenance,
+} from '../../shared/mexerica/specialists.ts'
+import { request } from './json-request.ts'
+
+/** The Maintenance Bot's IPC channels, spread into the app's (main-channels.ts). */
+export const specialistChannels = {
+  'mexerica:maintenanceOffer': () => readMaintenanceOffer(request),
+  'mexerica:maintenance': (_e: unknown, teamId: string) => readMaintenance(request, teamId),
+  'mexerica:maintenanceSet': (_e: unknown, teamId: string, on: boolean) =>
+    setMaintenance(request, teamId, on),
+  'mexerica:maintenanceAnalyze': (_e: unknown, teamId: string, deviceId: string, scan?: number) =>
+    analyzeSpace(request, teamId, deviceId, scan),
+}
