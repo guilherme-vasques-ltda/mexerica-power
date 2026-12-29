@@ -244,10 +244,8 @@ export function mountRelayRoutes(
     return {
       onOpen: (_event: Event, ws: WSContext) => {
         call = new RelayCall({
-          socket: appSocket(ws, () => {
-            slots.release(ticket.id)
-            operator?.close()
-          }),
+          socket: appSocket(ws),
+          stop: () => operator?.close(),
           transcripts: ticket.transcripts,
           destination: ticket.destination,
           maxCallSeconds: settings.maxCallSeconds,
@@ -257,6 +255,7 @@ export function mountRelayRoutes(
             over = true
             releaseSignIn()
             releaseLive()
+            slots.release(ticket.id)
             relay.log({
               ...summary,
               ...audio,

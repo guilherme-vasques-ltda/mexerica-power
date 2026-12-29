@@ -1,8 +1,7 @@
 import { AppError } from '@/lib/errors'
-import { readTeamIdCandidate } from '@/routes/agent/team-scope'
 
 import { readVoiceRequests, removeVoiceRequests } from './call-requests'
-import { defaultRelayDeps } from './relay-deps'
+import { voiceReceiptScope } from './relay-deps'
 
 import type { AuthContext } from './relay-deps'
 import type { VoiceApp } from '../routes'
@@ -12,19 +11,8 @@ async function authorized(c: AuthContext) {
 
   if (!sessionId || sessionId.length > 200)
     throw new AppError(404, 'not_found', 'Conversation not found')
-  const { teamId, projectId } = await defaultRelayDeps
-    .conversation(c, sessionId)
-    .catch((error: unknown) => {
-      if (error instanceof AppError && error.status === 403)
-        throw new AppError(404, 'not_found', 'Conversation not found')
-      throw error
-    })
-  const expectedTeam = readTeamIdCandidate(c)
 
-  if (expectedTeam && teamId !== expectedTeam)
-    throw new AppError(404, 'not_found', 'Conversation not found')
-
-  return { sessionId, teamId, projectId, userId: c.get('userId') }
+  return voiceReceiptScope(c, sessionId)
 }
 
 /** Only the signer who owns this conversation may read or remove the receipts. */

@@ -3,10 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { AppError } from '@/lib/errors'
 
 import { voiceOnly } from '../loudness'
-import {
-  providerFailed,
-  providerSocketError,
-} from '../../provider-socket'
+import { providerFailed, providerSocketError } from '../../provider-socket'
 
 import {
   commandOf,

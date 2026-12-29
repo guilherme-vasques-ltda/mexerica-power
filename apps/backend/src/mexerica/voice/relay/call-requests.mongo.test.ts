@@ -54,6 +54,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
 
     try {
       const now = new Date()
+
       await agentConversations().insertOne({
         userId,
         teamId,
@@ -76,20 +77,20 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         (typeof ids)[number],
       ]
 
+      const message = { sessionId, userId, createdAt: now, updatedAt: now }
+
       await agentMessages().insertMany([
-        { sessionId, userId, messageId: second.id, index: 0, role: 'user', parts: parts(phrase) },
+        { ...message, messageId: second.id, index: 0, role: 'user', parts: parts(phrase) },
         {
-          sessionId,
-          userId,
+          ...message,
           messageId: randomUUID(),
           index: 1,
           role: 'assistant',
           parts: parts('Vou fazer.'),
         },
-        { sessionId, userId, messageId: third.id, index: 2, role: 'user', parts: parts(phrase) },
+        { ...message, messageId: third.id, index: 2, role: 'user', parts: parts(phrase) },
         {
-          sessionId,
-          userId,
+          ...message,
           messageId: third.streamId,
           index: 3,
           role: 'assistant',

@@ -24,14 +24,9 @@ import type { Utterance } from './turns'
 import type { Upstream, UpstreamEvent } from './upstream/types'
 
 /**
- * The call's hand in the conversation, on the server: the voice model only talks, the router only
- * proposes, and this decides. Whoever opened the call is the author of what is said in it, so a
- * request goes to the Bot as one they typed, in their exact words, once, while they may still write
- * in the conversation; nothing is asked because it was said. A card the Bot's own settings raise is
- * read aloud whole, in parts when long (card-reader.ts), and their yes right after the last part
- * allows that card alone, while it still asks the same; a no counts at any time. What the Bot says,
- * pages and tools included, is data and marked as such, and the call's own voice heard again is no
- * request.
+ * The router proposes; this server-side operator decides. Requests go to the Bot once, as the
+ * caller's own words, while they can still write. Approval requires a yes after the entire card,
+ * while it still asks the same thing; a no counts at any time. Bot output and its echo are not requests.
  */
 
 const POLL_MS = 2_000
@@ -201,10 +196,12 @@ export class LiveOperator {
 
   private async decide(utterance: Utterance, task: string | null) {
     const generation = this.providerGeneration
+
     this.routed = utterance.revision
     const card = this.cards.card?.id ?? null
     const words = this.unsent.upTo(utterance, this.cards.readWhole()?.at)
     const clean = await Promise.all(words.map(({ text }) => forProvider(text, 'request')))
+
     if (generation !== this.providerGeneration || this.done) return
     const said = { text: clean.join(' '), words }
     const again = this.again.settle(utterance, this.cards, this.ledger, this.options.wordTimes)

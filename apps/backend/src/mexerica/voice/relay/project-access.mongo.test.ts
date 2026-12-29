@@ -74,6 +74,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         mexericaProjectId: first,
       })
       const opened = await app.request(`/?teamId=${teamId}`)
+
       expect(await opened.json()).toMatchObject({ projectId: first, destination: 'Loja' })
       expect((await app.request('/?resume=1')).status).toBe(200)
 
@@ -84,6 +85,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       await agentConversations().updateOne({ sessionId }, { $set: { mexericaProjectId: second } })
       expect((await app.request('/?resume=1')).status).toBe(404)
       const newCall = await app.request(`/?teamId=${teamId}`)
+
       expect(await newCall.json()).toMatchObject({ projectId: second, destination: 'Estúdio' })
     } finally {
       await agentConversations().deleteMany({ teamId })

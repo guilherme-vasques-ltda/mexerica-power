@@ -132,6 +132,23 @@ export const defaultRelayDeps: RelayDeps = {
   meter: (ticket, summary) => meterVoiceCall(ticket, summary, new Date()),
 }
 
+/** A receipt read or deletion may not fall back to personal scope or reveal another owner's chat. */
+export async function voiceReceiptScope(c: AuthContext, sessionId: string) {
+  const { teamId, projectId } = await defaultRelayDeps
+    .conversation(c, sessionId)
+    .catch((error: unknown) => {
+      if (error instanceof AppError && error.status === 403)
+        throw new AppError(404, 'not_found', 'Conversation not found')
+      throw error
+    })
+  const expectedTeam = readTeamIdCandidate(c)
+
+  if (expectedTeam && teamId !== expectedTeam)
+    throw new AppError(404, 'not_found', 'Conversation not found')
+
+  return { sessionId, teamId, projectId, userId: c.get('userId') }
+}
+
 /**
  * Watches the sign-in a call was opened with, as a runtime tunnel does: a revocation ends the call
  * at once as 'consent', and a sign-in not confirmed for too long ends it as 'server', to call again.

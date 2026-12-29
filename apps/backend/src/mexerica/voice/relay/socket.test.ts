@@ -812,6 +812,27 @@ describe('relay routes', () => {
     expect((await h.openCall()).res.status).toBe(200)
   })
 
+  test('hangup only acknowledges a replacement once the previous provider has closed', async () => {
+    const h = harness(on, undefined, (event) =>
+      event.type === 'session.close' ? [] : gptLiveEcho(event),
+    )
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+    const { socket, got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    socket.send('{"type":"hangup"}')
+    await until(() => h.provider.opened.sent.some((event) => event.type === 'session.close'))
+    expect((await h.openCall()).res.status).toBe(409)
+    expect(got.texts.some((text) => text.type === 'ended')).toBe(false)
+
+    h.provider.connections[0]?.say({ type: 'session.closed', reason: 'close_requested' })
+    await got.closed
+    expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'hangup' })
+    expect((await h.openCall()).res.status).toBe(200)
+  })
+
   test('a ticket connects once', async () => {
     const h = harness()
 

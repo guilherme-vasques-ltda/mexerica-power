@@ -16,6 +16,7 @@ export type RelayCallOptions = {
   connect: (onEvent: UpstreamListener, signal: AbortSignal) => Promise<Upstream>
   /** How a failure to open ends the call: `key`, `busy` or `provider`. */
   failed: (error: unknown) => Promise<EndReason>
+  stop?: () => void
   /** Once, when the call is over on both sides. */
   onEnd: (summary: CallSummary, audio: CallAudio['evidence']) => void
   shuttingDown: () => boolean

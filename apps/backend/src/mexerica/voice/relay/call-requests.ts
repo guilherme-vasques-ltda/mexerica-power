@@ -2,7 +2,10 @@ import { randomUUID } from 'node:crypto'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
+import { logEvent } from '@/lib/observability'
 import { wasDeletedWithBot } from '@/mexerica/bot-deletion/store'
+
+import { voiceOriginOf } from './voice-mark'
 
 import type { Sent, VoiceCall } from './chat'
 
@@ -179,6 +182,20 @@ const visibleText = (parts: unknown[]) =>
 
 export const eraseVoiceRequestPreviews = (userId: string, sessionId: string, ids: string[]) =>
   voiceRequests().deleteMany({ userId, sessionId, _id: { $in: ids } })
+
+export async function eraseCancelledVoiceRequest(
+  userId: string,
+  sessionId: string,
+  id: string,
+  metadata: unknown,
+) {
+  if (!voiceOriginOf(metadata)) return
+  try {
+    await eraseVoiceRequestPreviews(userId, sessionId, [id])
+  } catch {
+    logEvent('warn', 'mexerica.voice.cancelled_receipt_cleanup_failed')
+  }
+}
 
 export const queueVoiceRequestsAgain = (userId: string, sessionId: string, ids: string[]) =>
   voiceRequests().updateMany(

@@ -127,6 +127,7 @@ export async function openLiveSession(options: OpenAILiveOptions) {
     throw providerFailed()
   }
   const expiresAt = await ready
+
   try {
     await options.authorize?.()
   } catch (error) {

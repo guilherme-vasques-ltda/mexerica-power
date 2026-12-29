@@ -148,6 +148,7 @@ export function fakeLiveSocket(
       url.includes('generativelanguage')
         ? new TextEncoder().encode(JSON.stringify(answer)).buffer
         : JSON.stringify(answer)
+
     connections.push({
       say: (answer) => emit('message', frame(answer)),
       drop: () => emit('close'),
