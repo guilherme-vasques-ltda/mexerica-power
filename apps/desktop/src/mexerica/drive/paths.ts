@@ -35,14 +35,10 @@ function spacePath(
   return `${prefix}/mexerica-storage/${rest}${search}`
 }
 
-/** Only main maps renderer operations to authenticated routes. */
-export function driveRequest(teamId: string, op: DriveOperation): Request {
-  if (op.kind === 'capabilities')
-    return { method: 'GET', path: '/agent/mexerica-storage/capabilities' }
-  const team = safeId(teamId)
-  const base = `/agent/teams/${team}/drive`
-  const docs = `${base}/documents`
-
+function wikiSuggestionRequest(
+  base: string,
+  op: Extract<DriveOperation, { kind: 'wikiSuggestions' | 'suggestWiki' | 'decideWikiSuggestion' }>,
+): Request {
   switch (op.kind) {
     case 'wikiSuggestions':
       return { method: 'GET', path: `${base}/wiki-suggestions` }
@@ -54,6 +50,24 @@ export function driveRequest(teamId: string, op: DriveOperation): Request {
         path: `${base}/wiki-suggestions/${safeId(op.id)}`,
         body: op.change,
       }
+  }
+}
+
+/** Only main maps renderer operations to authenticated routes. */
+export function driveRequest(teamId: string, op: DriveOperation): Request {
+  if (op.kind === 'capabilities')
+    return { method: 'GET', path: '/agent/mexerica-storage/capabilities' }
+  const team = safeId(teamId)
+  const base = `/agent/teams/${team}/drive`
+  const docs = `${base}/documents`
+
+  if (
+    op.kind === 'wikiSuggestions' ||
+    op.kind === 'suggestWiki' ||
+    op.kind === 'decideWikiSuggestion'
+  )
+    return wikiSuggestionRequest(base, op)
+  switch (op.kind) {
     case 'reviewRequests':
       return { method: 'GET', path: `${base}/reviews` }
     case 'review':

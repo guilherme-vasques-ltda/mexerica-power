@@ -75,6 +75,7 @@ test('a suggestion starts empty and needs an explicit send, and review sends onl
       const field = body.querySelector(selector)!
       const prototype =
         selector === 'input' ? dom.HTMLInputElement.prototype : dom.HTMLTextAreaElement.prototype
+
       Object.getOwnPropertyDescriptor(prototype, 'value')!.set!.call(field, value)
       field.dispatchEvent(new dom.Event('input', { bubbles: true }))
     })
