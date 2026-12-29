@@ -47,7 +47,8 @@ export function FollowUps({
 }) {
   const [open, setOpen] = useState<FollowUpIntent>()
   const state = useMailState(scope)
-  const enabled = !state.isError && Boolean(state.data?.active) && state.data.mail.followUps === true
+  const enabled =
+    !state.isError && state.data?.active === true && state.data.mail.followUps === true
   const managed = state.data?.mail.managedFollowUps === true
   const reminders = useFollowUps(scope, enabled)
 

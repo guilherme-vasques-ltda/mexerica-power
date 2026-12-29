@@ -105,7 +105,8 @@ export function Schedule({
   const [openedAt] = useState(() => Date.now())
   const instants = localInstants(date, timeZone)
   const at = instants.length === 1 ? instants[0] : instants.find((instant) => instant === ambiguity)
-  const valid = Boolean(at) && Date.parse(at) > openedAt
+  const due = at === undefined ? Number.NaN : Date.parse(at)
+  const valid = due > openedAt
   const zones = [...new Set([timeZone, clock, 'UTC', ...Intl.supportedValuesOf('timeZone')])]
   const available = managed ?? true
   const enabled = valid && agree && !busy && (mode !== 'approval' || numbers.includes(reference))
@@ -234,9 +235,11 @@ export function Schedule({
         {valid && (
           <p className="text-xs">
             {t('Reminder')} ·{' '}
-            {new Date(
-              mine ? Math.max(openedAt, Date.parse(at) - 3600000) : Date.parse(at),
-            ).toLocaleString(undefined, { timeZone, dateStyle: 'medium', timeStyle: 'long' })}
+            {new Date(mine ? Math.max(openedAt, due - 3600000) : due).toLocaleString(undefined, {
+              timeZone,
+              dateStyle: 'medium',
+              timeStyle: 'long',
+            })}
           </p>
         )}
         <label className="flex items-start gap-2">

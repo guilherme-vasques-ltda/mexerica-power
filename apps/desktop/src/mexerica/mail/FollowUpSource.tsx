@@ -33,14 +33,14 @@ export function FollowUpSource({
   const [direction, setDirection] = useState(
     intent.mode === 'mine' ? 'mine' : intent.mode ? 'sent' : '',
   )
-  const usable = accounts.data?.filter(
+  const usable = (accounts.data ?? []).filter(
     (item) =>
       item.provider === 'gmail' &&
       item.direct?.includes('read') &&
       item.status === 'connected' &&
       !item.off,
   )
-  const selected = usable?.find((account) => account.id === accountId)
+  const selected = usable.find((account) => account.id === accountId)
   const [messageId, setMessage] = useState('')
 
   if (selected && messageId)
@@ -65,10 +65,10 @@ export function FollowUpSource({
             {t('Retry')}
           </Button>
         )}
-        {accounts.isSuccess && !usable?.length && (
+        {accounts.isSuccess && !usable.length && (
           <p>{t('Connect Gmail with read access to use follow-ups.')}</p>
         )}
-        {Boolean(usable?.length) && (
+        {usable.length > 0 && (
           <>
             <AppSelect
               ariaLabel={t('Account')}

@@ -126,10 +126,9 @@ function freshText(message: GmailMessage) {
     const value = line.trim()
 
     if (
+      value.startsWith('>') ||
       /^(?:-+\s*(?:forwarded|original|mensagem)|on .*wrote:|em .*escreveu:|from:|de:)/iu.test(value)
-    )
-      break
-    if (value.startsWith('>')) {
+    ) {
       quoted = true
       continue
     }
@@ -158,20 +157,22 @@ function approved(text: string, reference?: string) {
       text,
     )
 
-  return Boolean(proof) && proof[1] === reference
+  return proof !== null && proof[1] === reference
 }
 
 const cancellation =
   /^(?:cancelado|cancelada|pode desconsiderar|desconsidere|cancelled|canceled|please disregard)[.!]?$/iu
 const deadlineWords = /(?:prazo|entrega|data|deadline|due date|delivery)/iu
 const changedPortuguese =
-  /(?:mud(?:ei|ou|ar)|pass(?:ou|ar|amos)|adiad[oa]|alter(?:ei|ado)|nov[oa])/iu
+  /(?:mud(?:ei|ou|ar)|pass(?:ou|ar|amos)|adia(?:r|d[oa]|mos)|alter(?:ei|ado)|nov[oa])/iu
 const changedEnglish = /(?:change|mov(?:e|ed|ing)|postpon|reschedul|new)/iu
 const dateWord =
   /(?:amanhã|hoje|segunda|terça|quarta|quinta|sexta|sábado|domingo|tomorrow|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d)/iu
 const timeRequest = /(?:até|para|by|until|\bto)\s+\S/iu
 const partial =
   /\b(?:parcial|partial|depois|falta|later|vou|ainda|pending|aguarde|i will|working on)\b/iu
+const incompleteDelivery =
+  /\b(?:primeira parte|first (?:part|installment)|envio o restante|enviarei o restante|mando o resto|send the remainder)\b/iu
 const deliveryPortuguese =
   /(?:^|[.,:]\s+)(?:seguem? (?:a |o |as |os |em anexo)|(?:já )?(?:enviei|encaminhei|respondi) )/iu
 const deliveryEnglish =
@@ -260,6 +261,7 @@ export function inspectThread(watch: FollowUp, owner: string, messages: GmailMes
       !text ||
       (watch.mode === 'mine' &&
         (partial.test(text) ||
+          incompleteDelivery.test(text) ||
           futureDelivery.test(text) ||
           !(deliveryPortuguese.test(text) || deliveryEnglish.test(text))))
     ) {

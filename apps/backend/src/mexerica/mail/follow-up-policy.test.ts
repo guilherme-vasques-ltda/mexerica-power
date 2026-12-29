@@ -162,3 +162,27 @@ test('a confirmed deadline marker does not hide a later change', () => {
     deadlineEvidence: ['c'],
   })
 })
+
+test('quoted history after a reply header cannot hide a correction or supply approval', () => {
+  const header = 'Em 2/3, Ana escreveu:'
+
+  expect(
+    result(
+      'approval',
+      letter(false, true, `Aprovo a 42.\n${header}\n> Histórico\nRetifico, não aprovo.`),
+    ),
+  ).toBe('review')
+  expect(result('approval', letter(false, true, `Aprovo a 42.\n${header}\n> Histórico`))).toBe(
+    'closed',
+  )
+  expect(result('approval', letter(false, true, `${header}\n> Aprovo a 42.`))).toBe('review')
+})
+
+test('partial deliveries and requests to postpone a deadline stay open for review', () => {
+  expect(
+    result('mine', letter(true, true, 'Segue a primeira parte, envio o restante na sexta.')),
+  ).toBe('review')
+  expect(result('mine', letter(true, true, 'Segue o restante do material.'))).toBe('closed')
+  for (const mode of ['reply', 'mine'] as const)
+    expect(result(mode, letter(false, true, 'Podemos adiar para segunda?'))).toBe('review')
+})

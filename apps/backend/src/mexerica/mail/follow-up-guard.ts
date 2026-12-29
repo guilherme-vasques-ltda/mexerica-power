@@ -40,7 +40,9 @@ export async function allowed(ctx: WatchContext, row: GmailRow, revision: number
   if (!preferences.email || revision !== revisions.email) return false
   if (!(await getTeamMembership(ctx.scope.userId, ctx.scope.teamId))) return false
 
-  return Boolean(await mailAccounts().findOne(watchAccount(ctx.scope, row), { projection: { _id: 1 } }))
+  return Boolean(
+    await mailAccounts().findOne(watchAccount(ctx.scope, row), { projection: { _id: 1 } }),
+  )
 }
 
 export function currentWatch(
