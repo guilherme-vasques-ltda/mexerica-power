@@ -176,6 +176,7 @@ export const config = {
   mexericaTurnUndo: mexericaTurnUndoEnabled(),
   mexericaTurnPause: mexericaTurnPauseConfig(),
   mexericaModelCatalog: mexericaModelCatalogEnabled(),
+  mexericaIosModelLimits: bool('MEXERICA_IOS_MODEL_LIMITS', false),
   mexericaRewind: mexericaRewindEnabled(),
   mexericaDeliverableApprovals: mexericaDeliverableApprovalsEnabled(),
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
