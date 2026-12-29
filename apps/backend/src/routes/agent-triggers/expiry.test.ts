@@ -284,6 +284,33 @@ test('a Trigger read or changed names itself, so a post can show it live (#6602)
 })
 
 describe('PATCH persists precheck', () => {
+  test('opts in to two readings of a public JSON field and can return to immediate checking', async () => {
+    const url = 'https://status.example.com/health.json'
+    const confirmJsonField = 'due'
+
+    expect(
+      (await patch({ precheck: { kind: 'http', url, confirmJsonField: 'report.due' } })).status,
+    ).toBe(400)
+    const saved = await patch({ precheck: { kind: 'http', url, confirmJsonField } })
+
+    expect(saved.status).toBe(200)
+    expect(await saved.json()).toMatchObject({ precheck: { kind: 'http', url, confirmJsonField } })
+    row.precheckState = {
+      lastHash: 'internal',
+      lastCheckedAt: new Date(),
+      lastStatus: 'pending',
+      confirmation: { revision: 0, slot: 0, sourceMillis: 0, candidate: 'internal-candidate' },
+    }
+    const reading = await readBack()
+
+    expect(reading.precheckState).toMatchObject({ lastStatus: 'pending' })
+    expect(JSON.stringify(reading)).not.toContain('internal')
+    const immediate = await patch({ precheck: { kind: 'http', url } })
+
+    expect(immediate.status).toBe(200)
+    expect(await readBack()).not.toHaveProperty('precheckState')
+  })
+
   test('saves public https precheck, rejects unsafe URLs, clears stale state on URL change, and removes on null', async () => {
     const saved = await patch({
       precheck: { kind: 'http', url: 'https://status.example.com/health' },

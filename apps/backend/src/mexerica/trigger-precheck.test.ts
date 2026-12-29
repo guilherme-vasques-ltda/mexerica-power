@@ -56,6 +56,9 @@ function cloneTrigger(trigger: AgentTrigger): AgentTrigger {
       ? {
           precheckState: {
             ...trigger.precheckState,
+            ...(trigger.precheckState.confirmation
+              ? { confirmation: { ...trigger.precheckState.confirmation } }
+              : {}),
             ...(trigger.precheckState.inFlight
               ? { inFlight: { ...trigger.precheckState.inFlight } }
               : {}),
@@ -1166,5 +1169,154 @@ describe('runCronTriggerPrecheck orchestration, authorization and concurrency', 
       kind: 'http',
       url: 'https://status.example.com/secret-path?api_key=leak-me',
     })
+  })
+})
+
+describe('confirmed changes in a public JSON field', () => {
+  function confirmationFixture() {
+    const trigger = makeCronTrigger()
+
+    trigger.precheck!.confirmJsonField = 'due'
+    const store = createInMemoryTriggerStore(trigger)
+    const start = new Date('2026-12-16T12:00:00Z').getTime()
+    const interval = 300_000
+    const deliveries: string[] = []
+    let requests = 0
+    const read = (
+      job: number,
+      body: string,
+      options?: {
+        scheduled?: number
+        onRead?: () => void
+        authorize?: () => Promise<unknown>
+        status?: number
+        failDispatch?: boolean
+      },
+    ) =>
+      runCronTriggerPrecheck(
+        cloneTrigger(store.doc),
+        async (onAccepted, key) => {
+          deliveries.push(key)
+          if (options?.failDispatch) throw new Error('Dispatch failed')
+          await onAccepted()
+        },
+        {
+          authorize: options?.authorize ?? allowAuthorized,
+          lookup: publicLookup,
+          request: () => {
+            requests++
+            options?.onRead?.()
+
+            return Promise.resolve(new Response(body, { status: options?.status ?? 200 }))
+          },
+          scheduledFor: new Date(start + (options?.scheduled ?? job) * interval),
+          sourceMillis: start + job * interval,
+          now: () => new Date(start + (options?.scheduled ?? job) * interval + 1000),
+          triggers: store.collection,
+        },
+      )
+
+    return { store, read, deliveries, requests: () => requests }
+  }
+
+  test('10 → 15 → 10 ignores appearance and never dispatches', async () => {
+    const { read, deliveries, requests, store } = confirmationFixture()
+
+    expect((await read(0, '{"due":10,"footer":"one"}')).status).toBe('unchanged')
+    expect((await read(1, '{"footer":"two","due":10}')).status).toBe('unchanged')
+    expect((await read(2, '{"due":15}')).status).toBe('pending')
+    expect((await read(3, '{"due":10}')).status).toBe('unchanged')
+    expect(store.doc.precheckState?.confirmation?.candidate).toBeUndefined()
+    expect(requests()).toBe(4)
+    expect(deliveries).toEqual([])
+  })
+
+  test('10 → 15 → 15 dispatches once at a distinct time even with concurrent or replayed jobs', async () => {
+    const { read, deliveries, requests, store } = confirmationFixture()
+
+    expect((await read(0, '{"due":10}')).status).toBe('unchanged')
+    expect((await read(1, '{"due":15}')).status).toBe('pending')
+    expect((await read(1, '{"due":15}', { scheduled: 2 })).status).toBe('skipped')
+    expect(requests()).toBe(2)
+    const outcomes = await Promise.all([
+      read(2, '{"due":15}'),
+      read(2, '{"due":15,"footer":"new"}'),
+    ])
+
+    expect(outcomes.map(({ status }) => status).sort()).toEqual(['changed', 'skipped'])
+    expect((await read(3, '{"due":15}')).status).toBe('unchanged')
+    expect(deliveries).toHaveLength(1)
+
+    const serialized = serializeTrigger(store.doc, { exposePrecheckUrl: true })
+
+    expect(serialized).toMatchObject({ precheck: { confirmJsonField: 'due' } })
+    expect(serialized.precheckState).not.toHaveProperty('lastHash')
+    expect(serialized.precheckState).not.toHaveProperty('confirmation')
+  })
+
+  test.each([
+    ['field missing', '{"footer":"private text"}', 200],
+    ['malformed JSON', '{"due":15,"footer":private text}', 200],
+    ['empty', '', 200],
+    ['complex value', '{"due":{"private":"text"}}', 200],
+    ['partial response', '{"due":15}', 206],
+    ['HTTP error', '{"due":15}', 503],
+  ] as const)(
+    '%s invalidates a candidate without retaining body text',
+    async (_name, body, status) => {
+      const { read, deliveries, store } = confirmationFixture()
+
+      await read(0, '{"due":10}')
+      await read(1, '{"due":15}')
+      expect((await read(2, body, { status })).status).toBe('error')
+      expect(store.doc.precheckState?.lastError).toBe(
+        'Could not read the selected field from the public JSON source',
+      )
+      expect((await read(3, '{"due":15}')).status).toBe('pending')
+      expect(deliveries).toEqual([])
+    },
+  )
+
+  test('an expired reserved delivery retries with the same key but never creates another delivery', async () => {
+    const { read, deliveries } = confirmationFixture()
+
+    await read(0, '{"due":10}')
+    await read(1, '{"due":15}')
+    await expect(read(2, '{"due":15}', { failDispatch: true })).rejects.toThrow('Dispatch failed')
+    expect((await read(2, '{"due":15}', { scheduled: 3 })).status).toBe('changed')
+    expect((await read(2, '{"due":15}', { scheduled: 4 })).status).toBe('skipped')
+    expect(deliveries).toHaveLength(2)
+    expect(deliveries[0]).toEqual(deliveries[1])
+  })
+
+  test('a source revision or revoked permission during the read prevents dispatch', async () => {
+    const { read, deliveries, store } = confirmationFixture()
+
+    await read(0, '{"due":10}')
+    await read(1, '{"due":15}')
+    expect(
+      (
+        await read(2, '{"due":15}', {
+          onRead: () => {
+            store.doc.configRevision = 3
+            store.doc.precheckRevision = 1
+          },
+        })
+      ).status,
+    ).toBe('skipped')
+    expect((await read(3, '{"due":15}')).status).toBe('pending')
+    let allowed = true
+
+    await expect(
+      read(4, '{"due":15}', {
+        onRead: () => {
+          allowed = false
+        },
+        authorize: () =>
+          allowed ? allowAuthorized() : Promise.reject(new Error('Permission revoked')),
+      }),
+    ).rejects.toThrow('Permission revoked')
+    expect((await read(5, '{"due":15}')).status).toBe('pending')
+    expect(deliveries).toEqual([])
   })
 })
