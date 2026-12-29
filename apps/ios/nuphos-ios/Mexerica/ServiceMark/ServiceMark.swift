@@ -29,7 +29,8 @@ struct ServiceMark: View {
 
     init(kind: ServiceMarks.Kind, name: String, size: CGFloat = 16) {
         self.kind = kind
-        self.initial = ServiceMarks.initial(name)
+        // The AI that comes with the app goes by its translated name.
+        self.initial = name == "logo-opencode" ? RuntimeInstance.Provider.builtInName.prefix(1).uppercased() : ServiceMarks.initial(name)
         self.tint = ServiceMarks.tint(name, of: Self.tints.count)
         self.size = size
     }

@@ -74,7 +74,7 @@ final class MexericaMarcasCapturasUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-previewUserName", "Ana Souza",
                                "-preview-no-push", "-no-animations", "-mexerica.home.bar.order", "berga,bots,areas",
-                               "-AppleInterfaceStyle", style == "escuro" ? "Dark" : "Light"] + arguments
+                               "-mexerica.appearance", style == "escuro" ? "dark" : "light"] + arguments
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
         return app

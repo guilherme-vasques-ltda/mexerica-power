@@ -34,7 +34,7 @@ enum ServiceMarks {
         .tasks: ["linear", "jira", "trello", "asana", "basecamp", "monday"],
         .code: ["github", "gitlab", "bitbucket", "sonarqube"],
         .notes: ["notion", "confluence", "tally", "googlesheets", "plaud"],
-        .files: ["google-drive"],
+        .files: ["google-drive", "googledrive", "dropbox", "one_drive", "box"],
         .design: ["figma", "canva"],
         .cloud: ["aws", "gcp", "azure", "cloudflare", "linode", "hetzner", "tencent", "aliyun", "volcengine", "huawei", "zeabur",
                  "supabase", "vercel", "kubernetes", "upstash", "clerk", "neon", "r2", "b2", "bunny", "mamute"],

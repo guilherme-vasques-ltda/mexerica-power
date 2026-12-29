@@ -189,7 +189,7 @@ struct MexericaCatalogLogo: View {
         if let native = MexericaCatalogGrid.nativeKey(slug).flatMap(Connector.named) {
             BrandLogo(name: native.logo, size: size)
         } else {
-            ServiceMark(kind: (place ?? MexericaCatalogGrid.place(slug) ?? .more).mark, name: name, size: size)
+            ServiceMark(kind: ServiceMarks.known(slug) ?? (place ?? MexericaCatalogGrid.place(slug) ?? .more).mark, name: name, size: size)
         }
     }
 }
