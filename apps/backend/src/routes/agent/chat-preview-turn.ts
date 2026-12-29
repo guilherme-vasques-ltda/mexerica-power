@@ -43,6 +43,7 @@ import {
 } from '@/mexerica/computer-wait/transitions'
 import { CUT_STOP_REASON } from '@/mexerica/cut-reply/cut'
 import { pauseWhenShown } from '@/mexerica/decision-cards/pause-when-shown'
+import { pushedRequests } from '@/mexerica/decision-cards/pushed-requests'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { agentHostAway } from '@/lib/claude-code-preview/openab-acp-connect'
@@ -249,9 +250,12 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     if (state.onResume(decision)) args.onRunHandoff?.(state.current())
   }
 
+  const pushed = pushedRequests()
+
   void watchPreviewTurnPauses({
     userId,
     sessionId,
+    pushed,
     signal: pauses.signal,
     onPause: (wait) => {
       repeats.stopFailures()
@@ -402,6 +406,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
           return
         }
         if (update.kind === 'runtime-state') {
+          pushed.heard(update.snapshot.requests)
           if (update.snapshot.requests?.length) repeats.stopFailures()
           pausing.requests(update.snapshot.requests?.length ?? 0)
           diagnostic.observe()

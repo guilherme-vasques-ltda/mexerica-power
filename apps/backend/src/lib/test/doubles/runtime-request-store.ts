@@ -16,6 +16,7 @@ export function useFakeRuntimeRequests() {
   const records = new Map<string, { wait: PreviewWait; decision: PreviewDecision | null }>()
   const holds = new Map<string, { taken: () => void; released: Promise<void> }>()
   let available = true
+  let lists = 0
   const answer = async <T>(operation: string, reply: T): Promise<T> => {
     const hold = holds.get(operation)
 
@@ -28,6 +29,7 @@ export function useFakeRuntimeRequests() {
 
   useRuntimeRequestStore({
     runtimeRequestStore: async (sessionId, params) => {
+      if (params.operation === 'list') lists++
       if (!available) throw new Error('Runtime unavailable')
       const key = `${sessionId}:${String(params.waitId)}`
       const record = records.get(key)
@@ -71,10 +73,13 @@ export function useFakeRuntimeRequests() {
     records.clear()
     holds.clear()
     available = true
+    lists = 0
   })
 
   return {
     records,
+    /** How many times the open requests were asked for. */
+    lists: () => lists,
     /** Keeps the next reply in flight: what it says is fixed once `taken`, and it lands on `release`. */
     hold: (operation: 'list' | 'read') => {
       const taken = Promise.withResolvers<void>()
@@ -86,6 +91,9 @@ export function useFakeRuntimeRequests() {
     },
     disconnect: () => {
       available = false
+    },
+    reconnect: () => {
+      available = true
     },
     restart: () => {
       records.clear()
