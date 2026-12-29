@@ -7,6 +7,7 @@ import { act, createElement } from 'react'
 
 import type { ProjectOperation, ProjectResponse } from '../../projects/contract'
 import type { Workflow, WorkflowRepairStep, WorkflowRun, WorkflowsOperation } from './contract'
+import type { WorkflowList } from './model'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -386,7 +387,7 @@ mock.module('../../../app/workspace/openInApp', () => ({
 
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../../lib/query/client')
-const { workflowKeys } = await import('./queries')
+const { workflowKeys, workflowsListQuery } = await import('./queries')
 const { WorkflowsPage } = await import('./WorkflowsPage')
 
 queryClient.setQueryDefaults(workflowKeys.list(team, owner, projectId), { retryDelay: 0 })
@@ -1519,7 +1520,10 @@ test('a response without a workflow list shows the generic retry and can recover
 
 for (const status of [403, 404, 500])
   test(`a ${status} on retry takes precedence over the cached partial list`, async () => {
-    workflowResponse = () => ({ workflows: [workflows[0], unreadable], runs: [] })
+    workflowResponse = () => ({
+      workflows: [workflows[0], unreadable],
+      runs: [makeRun(runActive, w1)],
+    })
     const view = await mount()
 
     try {
@@ -1527,6 +1531,11 @@ for (const status of [403, 404, 500])
         () => view.container.textContent?.includes(incompleteList) === true,
         'partial list',
       )
+      const { queryKey, refetchInterval } = workflowsListQuery(team, owner, projectId)
+      const query = queryClient.getQueryCache().find<WorkflowList>({ queryKey })
+
+      assert.ok(query && typeof refetchInterval === 'function')
+      assert.equal(refetchInterval(query), 10_000)
       failures = {
         workflows: {
           status,
@@ -1548,6 +1557,8 @@ for (const status of [403, 404, 500])
       assert.equal(view.container.querySelector('[role="status"]'), null)
       assert.equal(button(view.container, 'Novo fluxo de trabalho'), undefined)
       assert.equal(button(view.container, 'Tentar de novo') !== undefined, status === 500)
+      assert.equal(query.state.data?.runs[0]?.status, 'queued')
+      assert.equal(refetchInterval(query), status === 500 ? 10_000 : false)
       assert.deepEqual(
         ops.map(({ kind }) => kind),
         ['workflows', 'workflows'],

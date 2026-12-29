@@ -33,6 +33,7 @@ export const workflowsListQuery = (teamId: string, userId: string, projectId: st
     queryFn: () => listWorkflows(teamId, projectId),
     retry: (failures, error) => !isWorkflowAccessDenied(error) && retryRead(failures, error),
     refetchInterval: (query) =>
+      !isWorkflowAccessDenied(query.state.error) &&
       query.state.data?.runs.some(
         (run) => isOpenRun(run.status) || run.cancelledStage === 'may_finish',
       )
