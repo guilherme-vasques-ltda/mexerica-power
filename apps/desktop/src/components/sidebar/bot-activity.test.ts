@@ -59,7 +59,10 @@ test('a sub-agent at work is the Bot at work, through its run', () => {
 test('a question from the Bot or a sub-agent outranks work', () => {
   const activity = activityOf(run('bot', turn()), [run('kid', idle, asking)])
 
-  assert.deepEqual(activity, { kind: 'asking' })
+  assert.deepEqual(activity, {
+    kind: 'asking',
+    inputRequestedAt: Date.parse(asking.inputRequests[0].askedAt),
+  })
 })
 
 test('a failed run shows as an error, without its raw label', () => {

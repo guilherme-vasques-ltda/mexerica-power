@@ -29,6 +29,8 @@ export const queryKeys = {
   /** Whether the server can summarize a conversation. */
   chatSummaryAvailable: (userId: string | undefined) =>
     ['user', userId, 'chat-summary-available'] as const,
+  excerptQuestionAvailable: (userId: string | undefined) =>
+    ['user', userId, 'excerpt-question-available'] as const,
   replySwitch: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'reply-switch', userId] as const,
   replySuggestions: (

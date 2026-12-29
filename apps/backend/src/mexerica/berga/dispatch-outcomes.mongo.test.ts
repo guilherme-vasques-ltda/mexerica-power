@@ -270,6 +270,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA step outcomes', () => {
     expect(doc.steps[0]).toMatchObject({ status: 'ready', reasonCode: 'missing_outcome', reportId })
     expect(doc.steps[0]!.finishedAt).toBeUndefined()
     expect(doc.steps[1]!.status).toBe('pending')
+    const [listed] = await listBergaRequests(scope)
+
+    expect(listed?.steps[1]?.blockedBy).toEqual([0])
     expect(started).toHaveLength(1)
     expect(turns).toHaveLength(0)
 

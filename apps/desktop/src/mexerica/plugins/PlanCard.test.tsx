@@ -495,3 +495,61 @@ test('the project view is a separate checkbox per Bot, shown only when offered',
     await hidden.close()
   }
 })
+
+test('separates a finished review from the follow-up waiting in T3 Code', async () => {
+  const review = 'https://github.com/example/calendar/pull/42'
+  const sent: Plan = {
+    ...plan,
+    state: 'active',
+    steps: [
+      {
+        ...plan.steps[0]!,
+        label: 'T3 Code',
+        result: true,
+        status: 'completed',
+        remote: { id: 'same-thread', runId: 'run-1', status: 'completed', pr: review },
+      },
+      {
+        ...plan.steps[0]!,
+        prompt: 'Check the calendar on mobile',
+        label: 'T3 Code',
+        status: 'running',
+        remote: {
+          id: 'same-thread',
+          runId: 'run-2',
+          status: 'running',
+          remoteQueued: true,
+        },
+      },
+      {
+        ...plan.steps[0]!,
+        prompt: 'Older server step',
+        status: 'running',
+        remote: { id: 'legacy-thread', status: 'running' },
+      },
+    ],
+  }
+  const view = await render(
+    createElement(PluginPlanCard, {
+      plan: sent,
+      destinations,
+      busy: false,
+      onOperation: async () => {},
+    }),
+  )
+
+  const [completed, queued, legacy] = Array.from(
+    view.container.querySelectorAll('[role="status"]'),
+    (status) => status.textContent?.trim(),
+  )
+
+  assert.equal(completed, 'Completed')
+  assert.equal(queued, 'Queued')
+  assert.equal(legacy, 'Running')
+  const links = Array.from(view.container.querySelectorAll('a[href]'))
+
+  assert.equal(links.length, 1)
+  assert.equal(links[0]?.getAttribute('href'), review)
+  assert.match(links[0]?.textContent ?? '', /Review changes/)
+  await view.close()
+})

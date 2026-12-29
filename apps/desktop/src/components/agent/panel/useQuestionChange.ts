@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useLayoutEffect, useRef, useState } from 'react'
 
 import { useStableCallback } from '../../../hooks/useStableCallback'
@@ -14,11 +15,11 @@ export const questionChangedText = () =>
 
 /**
  * What a card does each time the Bot changes its question, the `times` it did: the caret leaves
- * `box`, so the rest of what was being typed for the old question goes nowhere. When that, or
- * something the person had picked or typed (`lost`), went, the card says why (`changed`) and a
+ * `box`, so the rest of what was being typed for the old question goes nowhere. If they were typing or
+ * the person already picked or typed something (`started`), the card warns them (`changed`) and a
  * screen reader hears it, until the person answers again (`onAnswering`).
  */
-export function useChangeNotice<Box extends HTMLElement>(times: number, lost: boolean) {
+export function useChangeNotice<Box extends HTMLElement>(times: number, started: boolean) {
   const box = useRef<Box>(null)
   const told = useRef(0)
   const [changed, setChanged] = useState(false)
@@ -30,7 +31,7 @@ export function useChangeNotice<Box extends HTMLElement>(times: number, lost: bo
     const typing = active instanceof HTMLElement && box.current?.contains(active)
 
     if (typing) active.blur()
-    if (!typing && !lost) return
+    if (!typing && !started) return
     setChanged(true)
     announce(questionChangedText())
   })

@@ -4,16 +4,19 @@ import { setStep } from './dispatch-claims'
 import { deliverResult, finalStatus } from './dispatch-deliver'
 import { stepField, stopTask } from './dispatch-deps'
 import { parkPaused } from './dispatch-slots'
-import { checkProgress, dependenciesOf, startStep } from './dispatch-step'
+import { checkProgress, startStep } from './dispatch-step'
 import {
   activeDispatch,
   bergaRequests,
+  dependenciesOf,
   isAwaitingOutcome,
+  isCrashed,
   isLive,
   isSatisfied,
+  isSettled,
   LIMITS,
 } from './dispatch-store'
-import { isCrashed, isSettled, settleCrashedStep } from './run-crash'
+import { settleCrashedStep } from './run-crash'
 import { endIfOverdue, endRepeat } from './until/state'
 
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'

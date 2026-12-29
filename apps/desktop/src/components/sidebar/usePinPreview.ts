@@ -74,5 +74,5 @@ export function usePinPreview(pins: Item[], place: (item: Item, before: Item | n
     place(item, pins.find((pin) => pin.key === before) ?? null)
   }
 
-  return { zone: setZone, columns, cellWidth, preview, move, commit, reset }
+  return { zone: setZone, element: zone, columns, cellWidth, preview, move, commit, reset }
 }

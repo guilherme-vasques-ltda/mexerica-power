@@ -17,6 +17,7 @@ import { CreateDocument } from './CreateDocument'
 import { WikiList } from './WikiList'
 import { DriveView } from './DriveView'
 import { useDriveEnabled } from './useDriveEnabled'
+import { WikiSuggestions } from './WikiSuggestions'
 
 import type { AtlasTeam } from '../../types'
 
@@ -151,6 +152,11 @@ export function TeamWiki({ team, userId, onSelect, onOpenConversation }: Props) 
             <p className="pt-4 text-secondary">
               {t('Published pages your team can use as a reference.')}
             </p>
+            <WikiSuggestions
+              key={`${team.id}:${userId}:${team.role}`}
+              teamId={team.id}
+              userId={userId}
+            />
             <WikiList wiki teamId={team.id} userId={userId} open={setDoc} />
           </Tabs.Panel>
           <Tabs.Panel value="documents">

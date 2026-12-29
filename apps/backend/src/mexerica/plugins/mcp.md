@@ -60,11 +60,13 @@ Endpoints localhost, HTTP, Tailscale e domínios próprios não são aceitos por
 adaptador, mesmo quando suportados pelo T3, para manter uma lista de hosts confiável.
 
 `verify` lê o projeto via `t3_project_read`. `launch` cria um worktree e uma thread
-com `t3_thread_launch`. `followUp` usa `t3_thread_send` em modo `auto`; o T3 decide
-iniciar, direcionar ou enfileirar. Ambos recebem `clientRequestId`. `status` usa
-`t3_thread_read`, até 20 itens, e só inclui mensagens do assistente quando solicitado.
-`stop` usa `t3_thread_interrupt` para a execução conhecida, sem force-stop ou
-cancelamento de descendentes. Uma solicitação de interrupção ainda não concluída
+com `t3_thread_launch`. `followUp` usa `t3_thread_send` em modo `queue` para uma nova
+execução. Ambos recebem `clientRequestId`. Sem o novo número, o envio fica incerto.
+`status` usa `t3_thread_read` para ver até 20 execuções e 20 itens. A fila remota continua
+sendo acompanhada sem novo envio. O resultado autorizado só inclui mensagens da mesma execução.
+O link de revisão é validado para o projeto e precisa corresponder à execução concluída.
+`stop` usa `t3_thread_interrupt` para a execução conhecida, sem parar a conversa inteira
+ou cancelar descendentes. Uma solicitação de interrupção ainda não concluída
 retorna `unknown` até nova consulta. Não usa ferramentas restritas a agentes internos
 como `delegate_task` ou `create_threads`.
 

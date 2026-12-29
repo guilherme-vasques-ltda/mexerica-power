@@ -166,7 +166,20 @@ export type ReviewDraft = ReviewRecord & {
   content: string
 }
 
+export type WikiSuggestionDraft = { title: string; text: string }
+export type WikiSuggestion = WikiSuggestionDraft & {
+  id: string
+  expiresAt: string
+  mine: boolean
+  canReview: boolean
+}
+export type WikiSuggestionDecision =
+  ({ action: 'publish' } & WikiSuggestionDraft) | { action: 'decline' | 'withdraw' }
+
 export type DriveOperation =
+  | { kind: 'wikiSuggestions' }
+  | { kind: 'suggestWiki'; draft: WikiSuggestionDraft & { id: string } }
+  | { kind: 'decideWikiSuggestion'; id: string; change: WikiSuggestionDecision }
   | { kind: 'review'; id: string }
   | { kind: 'reviewRequests' }
   | { kind: 'reviewAction'; id: string; change: ReviewAction }
