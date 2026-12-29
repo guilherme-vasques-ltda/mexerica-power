@@ -13,7 +13,7 @@ import { stepAsks } from '../../../mexerica/approvals/what-it-asks'
 import { detailsInput, isWithheldInput } from '../../../mexerica/chat/approval-copy'
 import { readCreatedItem } from '../../../mexerica/chat/created-item'
 import { CreatedItemLine } from '../../../mexerica/chat/CreatedItemLine'
-import { ottoApprovalShowsPost } from '../../../mexerica/otto/tool-labels'
+import { ottoApprovalShowsPost, ottoPostSaysAll } from '../../../mexerica/otto/tool-labels'
 import { serverApprovalQuestion } from '../../../mexerica/todoist/tool-labels'
 import { nativeToolLabel, shortToolName } from '../../../mexerica/tool-labels'
 import { OttoApprovalPost } from '../../../mexerica/otto/OttoApprovalPost'
@@ -75,12 +75,13 @@ export function ToolPartView({
   const question = serverApprovalQuestion(part.toolName, part.input)
   const commandTool = isCommandTool(part)
   const post = ottoApprovalShowsPost(part.toolName)
+  const postSaysAll = post && ottoPostSaysAll(part.input)
   const asking = part.state === 'approval-requested' && approvalOpen
   // While its card asks, all there is to read is on the card.
   const onCard = asksHere(useContext(AuthorizationActionContext), part.toolCallId) && asking
   const asks = stepAsks(part, label, question)
   // What the card says another way: the post drawn as it goes out, or a computer action in words.
-  const told = post || (!question && part.approval?.hasNativeCuaSummary)
+  const told = postSaysAll || (!question && part.approval?.hasNativeCuaSummary)
   const folded = input === undefined ? undefined : told ? (asks.input ?? asks.rest) : asks.rest
   // Nothing to read, nothing to approve.
   const known = Boolean(question ?? part.approval?.hasNativeCuaSummary) || asks.known
@@ -265,7 +266,7 @@ export function ToolPartView({
               {post && <OttoApprovalPost input={part.input} />}
               {asks.changes && <FileChanges changes={asks.changes} />}
               {asks.command && <PocketCode label={t('Command|noun')} value={asks.command} />}
-              {asks.input !== undefined && !post && (
+              {asks.input !== undefined && !postSaysAll && (
                 <PocketCode label={t('Input')} value={asks.input} />
               )}
             </>

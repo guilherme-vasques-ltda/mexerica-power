@@ -147,7 +147,11 @@ export function ChoiceCard({
       ref={cardRef}
       data-decision-card={live ? '' : undefined}
       {...about}
-      title={<DecisionTitle source={ctx?.source}>{question}</DecisionTitle>}
+      title={
+        <DecisionTitle wrap source={ctx?.source}>
+          {question}
+        </DecisionTitle>
+      }
       why={said && <DecisionBody text={said} full={ctx?.fullBody} />}
     >
       {answers && <CardExplain card={card} />}

@@ -91,7 +91,7 @@ export function ComputerCard({
     <PocketCard
       data-tool-call-id={toolCallId}
       data-decision-question={question}
-      title={<DecisionTitle>{question}</DecisionTitle>}
+      title={<DecisionTitle wrap>{question}</DecisionTitle>}
       why={body && <DecisionBody text={body} full={ctx?.fullBody} />}
       note={
         !chosen &&
