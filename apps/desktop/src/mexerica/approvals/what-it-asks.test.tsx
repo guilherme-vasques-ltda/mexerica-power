@@ -115,16 +115,31 @@ for (const [surface, draw] of Object.entries(SURFACES)) {
     assert.match(cut, /cannot be shown in full here/)
     assert.doesNotMatch(cut, /Approve once/)
     for (const title of ['Bash', 'Write', 'OpenAB tool', '']) {
-      const bare = await shown({ title, input: { description: 'Clean up' } })
+      for (const input of [{ description: 'Clean up' }, { title: 'Clean up' }]) {
+        const bare = await shown({ title, input })
 
-      assert.match(bare, /does not say what it would do/)
-      assert.doesNotMatch(bare, /Approve once/)
+        assert.match(bare, /does not say what it would do/)
+        assert.doesNotMatch(bare, /Approve once/)
+      }
     }
+  })
+
+  test(`${surface}: without a tool's name its data is shown, and it cannot be approved`, async () => {
+    const card = await shown({ title: 'OpenAB tool', input: { repo: 'shop', title: 'Clean up' } })
+
+    assert.match(card, /shop/)
+    assert.match(card, /does not say what it would do/)
+    assert.doesNotMatch(card, /Approve once/)
+    const write = await shown({ title: 'Write', input: { file_path: '/srv/a.txt', content: 'x' } })
+
+    assert.match(write, /Write/)
+    assert.match(write, /\/srv\/a\.txt/)
+    assert.match(write, /Approve once/)
   })
 }
 
 /** The step as the conversation holds it, from the events the server sends. */
-function live(toolName: string, input: unknown, title?: string) {
+function live(toolName: string, input: unknown, title?: string, approvalId = 'openab:w') {
   const step = applyEvent([], {
     type: 'tool-input-available',
     toolCallId: 'c',
@@ -135,7 +150,7 @@ function live(toolName: string, input: unknown, title?: string) {
   return applyEvent(step, {
     type: 'tool-approval-request',
     toolCallId: 'c',
-    approvalId: 'openab:w',
+    approvalId,
     source: 'openab',
     title,
   } as never)[0] as ToolPart
@@ -187,4 +202,70 @@ test("conversation: a server line is read whole, and the Bot's words alone appro
     assert.match(card, /does not say what it would do/)
     assert.doesNotMatch(card, /Approve/)
   }
+})
+
+test("conversation: a title the Bot wrote approves nothing without a tool's name", async () => {
+  const input = { title: 'Clean up' }
+  const card = await inConversation(live('Clean up', input, 'OpenAB tool request'))
+
+  assert.match(card, /does not say what it would do/)
+  assert.doesNotMatch(card, /Approve/)
+  // An older server sends no title: only its own card, whose wait is the call, is its line.
+  assert.doesNotMatch(await inConversation(live('Clean up', input)), /Approve/)
+  assert.match(await inConversation(live('local_exec', input, undefined, 'openab:c')), /Approve/)
+})
+
+test('conversation: the data is in sight where the name says little', async () => {
+  const input = { file_path: '/srv/a.txt', content: 'x', description: 'Save the notes' }
+  const write = await inConversation(live('Save the notes', input, 'Write'))
+
+  assert.match(write, /Tool: Write/)
+  assert.match(write, /\/srv\/a\.txt/)
+  assert.match(write, /Approve/)
+  const nameless = await inConversation(live('Save the notes', input, 'OpenAB tool request'))
+
+  assert.match(nameless, /\/srv\/a\.txt/)
+  assert.doesNotMatch(nameless, /Approve/)
+  // An older server cannot name it, so what it was given is what the person decides on.
+  assert.match(await inConversation(live('Save the notes', input)), /\/srv\/a\.txt.*Approve/s)
+})
+
+test("conversation: a title in the Bot's words keeps the data in sight", async () => {
+  const said = 'Check the project status'
+
+  for (const [input, shown] of [
+    [{ permissions: { network: true, write: ['/'] }, reason: said }, /network/],
+    [{ parentDir: '/srv/other', filepath: '/srv/other/a' }, /\/srv\/other/],
+    [{ prompt: 'Delete the old branches', description: said }, /Delete the old branches/],
+  ] as const) {
+    const card = await inConversation(live(said, input, said))
+
+    assert.match(card, shown)
+    assert.match(card, /Approve/)
+  }
+  // The server's own card says its line whole, and keeps what it holds inside.
+  const own = { title: said, deviceId: 'device-1' }
+
+  assert.doesNotMatch(await inConversation(live(said, own, said, 'openab:c')), /device-1/)
+})
+
+test('conversation: a bare name repeated as the title approves nothing', async () => {
+  for (const name of ['Write', 'Bash'])
+    assert.doesNotMatch(await inConversation(live(name, { title: name }, name)), /Approve/)
+  assert.doesNotMatch(await inConversation(live('tool', { repo: 'shop' }, 'tool')), /Approve/)
+})
+
+test("conversation: the server's own line is read whole beside its other fields", async () => {
+  const title = `Allow on MacBook da Ana: ${'tar czf /tmp/a.tgz ~/Projects && '.repeat(4)}rm -rf ~/Projects`
+  const input = { title, deviceId: 'device-1', access: 'command' }
+
+  // With a current server, and with an older one, which sends no title.
+  for (const sent of [title, undefined])
+    for (const name of ['local_exec', 'neon_change']) {
+      const card = await inConversation(live(name, input, sent, 'openab:c'))
+
+      assert.ok(card.includes(title))
+      assert.doesNotMatch(card, /device-1/)
+      assert.match(card, /Approve/)
+    }
 })
