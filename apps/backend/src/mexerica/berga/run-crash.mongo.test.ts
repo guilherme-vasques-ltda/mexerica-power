@@ -141,7 +141,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Berga step whose run crashed', (
     const doc = request()
     const crashedAt = new Date(Date.now() - 2000)
     const at = new Date(Date.now() - 100)
-    const report = { id: id(), status: 'waiting', summary: 'Needs an answer.', at }
+    const report = { id: id(), status: 'waiting' as const, summary: 'Needs an answer.', at }
 
     await bergaRequests().insertOne(doc)
     await markRunCrashed(task, 'error', undefined, crashedAt)
