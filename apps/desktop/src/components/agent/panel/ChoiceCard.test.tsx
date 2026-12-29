@@ -109,7 +109,7 @@ test('the card leads with its question, answers with its buttons, and is snoozed
     // Who asked, then the question as the heading: no category label over it.
     assert.equal(container.querySelector('h3')?.textContent, 'Merge the release branch?')
     // The question is one line, cut with an ellipsis, never wrapped across several.
-    assert.match(container.querySelector('h3')?.className ?? '', /\btruncate\b/)
+    assert.match(container.querySelector('h3')?.className ?? '', /\bline-clamp-2\b/)
     assert.doesNotMatch(container.querySelector('h3')?.className ?? '', /whitespace-pre-wrap/)
     assert.match(container.textContent ?? '', /^Release notes · 5:52 PMMerge the release branch\?/)
     assert.doesNotMatch(container.textContent ?? '', /Approval needed|Agent:/)
@@ -225,7 +225,7 @@ test('the card leads with its question, answers with its buttons, and is snoozed
     assert.match(container.textContent ?? '', /Dismissed\. It carries on without an answer\./)
     assert.equal(button('Dismiss'), undefined)
     assert.equal(button('Other…'), undefined)
-    assert.equal(button('Merge')?.disabled, true)
+    assert.equal(button('Merge'), undefined)
 
     // A card that cannot be answered here offers neither, and one from this chat names no source.
     await render({ ...ctx, source: undefined }, 'offline')

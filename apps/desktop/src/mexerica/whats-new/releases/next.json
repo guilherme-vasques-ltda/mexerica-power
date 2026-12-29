@@ -27,6 +27,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "When a cloud computer you manage is almost full, the warning in the conversation offers Free space again, also when you can move to another computer.",
+        "pt-BR": "Quando um computador na nuvem que você gerencia está quase cheio, o aviso na conversa volta a oferecer Liberar espaço, mesmo quando dá para mover para outro computador.",
+        "pt-PT": "Quando um computador na nuvem que gere está quase cheio, o aviso na conversa volta a oferecer Liberar espaço, mesmo quando pode mover para outro computador.",
+        "es": "Cuando un ordenador en la nube que gestionas está casi lleno, el aviso de la conversación vuelve a ofrecer Liberar espacio, también si puedes mover la conversación a otro ordenador.",
+        "es-AR": "Cuando una computadora en la nube que administrás está casi llena, el aviso de la conversación vuelve a ofrecer Liberar espacio, también si podés mover la conversación a otra computadora.",
+        "fr": "Quand un ordinateur cloud que vous gérez est presque plein, l’avertissement dans la conversation propose à nouveau Libérer de l’espace, même si vous pouvez passer à un autre ordinateur.",
+        "it": "Quando un computer cloud che gestisci è quasi pieno, l’avviso nella conversazione offre di nuovo Spazio libero, anche se puoi spostarla su un altro computer.",
+        "de": "Wenn ein Cloud-Computer, den du verwaltest, fast voll ist, bietet der Hinweis in der Unterhaltung wieder „Freiraum“ an, auch wenn du zu einem anderen Computer wechseln kannst.",
+        "pl": "Gdy komputer w chmurze, którym zarządzasz, jest prawie pełny, ostrzeżenie w rozmowie znów pokazuje przycisk „Wolna przestrzeń”, także wtedy, gdy możesz przenieść ją na inny komputer.",
+        "ru": "Когда облачный компьютер, которым вы управляете, почти заполнен, предупреждение в разговоре снова предлагает «Свободное место», даже если разговор можно перенести на другой компьютер.",
+        "uk": "Коли хмарний комп’ютер, яким ви керуєте, майже заповнений, попередження в розмові знову пропонує «Вільне місце», навіть якщо розмову можна перенести на інший комп’ютер.",
+        "id": "Saat komputer cloud yang Anda kelola hampir penuh, peringatan di percakapan kembali menawarkan Kosongkan ruang, juga ketika Anda bisa pindah ke komputer lain.",
+        "ja": "管理しているクラウドコンピューターの空きが少ないとき、別のコンピューターに移動できる場合でも、会話の警告に「空き容量を増やす」が再び表示されます。",
+        "ko": "관리 중인 클라우드 컴퓨터가 거의 가득 차면, 다른 컴퓨터로 이동할 수 있을 때도 대화의 경고에 ‘공간 확보’가 다시 표시됩니다.",
+        "zh-CN": "当您管理的云电脑空间快满时，即使可以移到另一台电脑，对话中的提醒也会重新提供“释放空间”。",
+        "zh-TW": "當您管理的雲端電腦空間快滿時，即使可以移到另一台電腦，對話中的提醒也會重新提供「釋放空間」。",
+        "th": "เมื่อคอมพิวเตอร์บนคลาวด์ที่คุณดูแลใกล้เต็ม คำเตือนในบทสนทนาจะมีปุ่ม “เพิ่มพื้นที่ว่าง” ให้อีกครั้ง แม้คุณจะย้ายไปคอมพิวเตอร์เครื่องอื่นได้ก็ตาม",
+        "hi": "जब आपके प्रबंधन वाला क्लाउड कंप्यूटर लगभग भर जाता है, तो बातचीत की चेतावनी में “खाली जगह” फिर से मिलता है, तब भी जब आप दूसरे कंप्यूटर पर जा सकते हैं।",
+        "bn": "আপনার পরিচালিত ক্লাউড কম্পিউটার প্রায় ভরে গেলে কথোপকথনের সতর্কবার্তায় আবার “খালি জায়গা” পাওয়া যায়, অন্য কম্পিউটারে সরানো গেলেও।",
+        "ur": "جب آپ کے زیرِ انتظام کلاؤڈ کمپیوٹر تقریباً بھر جائے تو گفتگو کی تنبیہ میں ”خالی جگہ“ دوبارہ ملتا ہے، چاہے آپ دوسرے کمپیوٹر پر منتقل ہو سکتے ہوں۔",
+        "gn": "Peteĩ computadora nube-pegua reñangarekóva henyhẽmbotávo, pe marandu ñemongetápe ohechauka jey Espacio libre, ikatúramo jepe reñemongu'e ambue computadora-pe."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On your own Mac, **See space** opens the **Maintenance Agent**. It shows what takes space and removes only the idle caches and builds you approve there. You can also ask Berga what fills it.",
@@ -128,6 +154,32 @@
         "bn": "কোনো এজেন্ট ফাইল বদলাতে চাইলে, আপনি অনুমোদন দেওয়ার আগে অনুরোধটি প্রতিটি ফাইল দেখায়, কী বাদ যাবে ও কী যোগ হবে তা সহ।",
         "ur": "جب کوئی ایجنٹ فائلیں بدلنے کی اجازت مانگتا ہے تو منظوری سے پہلے درخواست ہر فائل دکھاتی ہے، ساتھ ہی یہ کہ کیا نکلے گا اور کیا شامل ہوگا۔",
         "gn": "Peteĩ Agente ojerurérõ omoambue haguã archivo, mba'ejerure ohechauka opaite archivo, mba'épa osẽta ha mba'épa oikéta, eaprobá mboyve."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "What an Agent asks you in a conversation now comes in the same Mexerica box: who is asking, what it wants and one step to take. Once you answer, most of them shrink to one line.",
+        "pt-BR": "O que um Agente pede na conversa agora vem na mesma caixa do Mexerica: quem pede, o que quer e um passo só. Depois da resposta, a maioria vira uma linha.",
+        "pt-PT": "O que um Agente pede na conversa vem agora na mesma caixa do Mexerica: quem pede, o que quer e um só passo. Depois da resposta, a maioria passa a uma linha.",
+        "es": "Lo que un Agente te pide en una conversación ahora llega en la misma caja de Mexerica: quién lo pide, qué quiere y un solo paso. Cuando respondes, la mayoría se reduce a una línea.",
+        "es-AR": "Lo que un Agente te pide en una conversación ahora llega en la misma caja de Mexerica: quién lo pide, qué quiere y un solo paso. Cuando respondés, la mayoría se reduce a una línea.",
+        "fr": "Ce qu’un Agent vous demande dans une conversation arrive désormais dans la même boîte Mexerica : qui demande, ce qu’il veut et une seule étape. Après votre réponse, la plupart se réduisent à une ligne.",
+        "it": "Quello che un Agente ti chiede in una conversazione ora arriva nello stesso riquadro di Mexerica: chi chiede, che cosa vuole e un solo passo. Dopo la risposta, quasi tutti si riducono a una riga.",
+        "de": "Was ein Agent dich in einer Unterhaltung fragt, kommt jetzt immer im selben Mexerica-Feld: wer fragt, was er möchte und ein einziger Schritt. Nach deiner Antwort schrumpfen die meisten auf eine Zeile.",
+        "pl": "To, o co Agent prosi w rozmowie, pojawia się teraz w tym samym polu Mexerica: kto prosi, czego chce i jeden krok. Po odpowiedzi większość zmienia się w jedną linię.",
+        "ru": "То, о чём Агент просит в разговоре, теперь приходит в одном и том же блоке Mexerica: кто просит, что ему нужно и один шаг. После ответа большинство сворачивается в одну строку.",
+        "uk": "Те, про що Агент просить у розмові, тепер з’являється в однаковому блоці Mexerica: хто просить, чого хоче й один крок. Після відповіді більшість згортається в один рядок.",
+        "id": "Hal yang diminta Agen dalam percakapan kini tampil dalam kotak Mexerica yang sama: siapa yang meminta, apa yang diinginkan, dan satu langkah. Setelah Anda menjawab, sebagian besar menjadi satu baris.",
+        "ja": "会話でエージェントが求めることは、同じ Mexerica のボックスに表示されるようになりました。誰が何を求めているかと、行うことが 1 つだけ示されます。回答すると、ほとんどは 1 行になります。",
+        "ko": "대화에서 에이전트가 요청하는 내용이 이제 같은 Mexerica 상자에 표시됩니다. 누가 무엇을 원하는지와 할 일 하나를 보여 줍니다. 답하면 대부분 한 줄로 줄어듭니다.",
+        "zh-CN": "智能体在对话中的请求现在都显示在同样的 Mexerica 方框里：谁在请求、想要什么，以及唯一的一步操作。回答后，大多数会收成一行。",
+        "zh-TW": "智慧體在對話中的請求現在都顯示在同樣的 Mexerica 方框裡：誰在請求、想要什麼，以及唯一的一步操作。回答後，大多數會收成一行。",
+        "th": "สิ่งที่เอเจนต์ขอในการสนทนาตอนนี้แสดงในกล่อง Mexerica แบบเดียวกัน: ใครขอ ต้องการอะไร และมีเพียงขั้นตอนเดียว เมื่อคุณตอบแล้ว ส่วนใหญ่จะเหลือเพียงบรรทัดเดียว",
+        "hi": "बातचीत में एजेंट जो भी माँगता है, वह अब Mexerica के एक जैसे बॉक्स में आता है: कौन माँग रहा है, क्या चाहता है और सिर्फ़ एक कदम। जवाब देने के बाद ज़्यादातर एक पंक्ति में सिमट जाते हैं।",
+        "bn": "কথোপকথনে এজেন্ট যা চায় তা এখন একই Mexerica বাক্সে আসে: কে চাইছে, কী চায় এবং মাত্র একটি ধাপ। উত্তর দেওয়ার পরে বেশিরভাগই এক লাইনে ছোট হয়ে যায়।",
+        "ur": "گفتگو میں ایجنٹ جو کچھ مانگتا ہے وہ اب Mexerica کے ایک ہی طرز کے خانے میں آتا ہے: کون مانگ رہا ہے، کیا چاہتا ہے اور صرف ایک قدم۔ جواب دینے کے بعد زیادہ تر ایک سطر میں سمٹ جاتے ہیں۔",
+        "gn": "Umi mba’e Agente ojeruréva ñomongetápe oúma peteĩchagua Mexerica karameguãme: máva ojerure, mba’épa oipota ha peteĩ tembiaporã añoite. Rembohovái rire, hetavéva opyta peteĩ líneape."
       }
     },
     {
@@ -258,6 +310,32 @@
         "bn": "নিষ্ক্রিয় কথোপকথনে প্রথম উত্তর আগে আসে, কারণ আপনি লেখা শুরু করলেই তার AI চালু হয়। এজেন্ট কাজ করছে কি না তাও আগে দেখা যায়, আর ফাইলের বড় পরিবর্তন অনেক দ্রুত খোলে।",
         "ur": "فارغ پڑی بات چیت میں پہلا جواب جلد آتا ہے، کیونکہ آپ کے لکھنا شروع کرتے ہی اس کا AI چل پڑتا ہے۔ ایجنٹ کا کام کرنا بھی جلد نظر آتا ہے، اور فائلوں کی بڑی تبدیلیاں بہت تیزی سے کھلتی ہیں۔",
         "gn": "Ñemongeta opytáva oke ñembohovái peteĩha og̃uahẽ pya'eve, IA oñepyrũgui rehai ñepyrũvo. Avei rehecha pya'eve peteĩ Agente omba'apoha, ha marandurenda ñemoambue tuicháva ojepe'a pya'eterei."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "If you change the model, effort or fast mode just as a reply begins, your choice is now kept and applied when the reply ends. Before, it could be lost.",
+        "pt-BR": "Se você troca o modelo, o esforço ou o modo rápido bem quando uma resposta começa, a escolha agora fica guardada e vale quando a resposta termina. Antes, ela podia se perder.",
+        "pt-PT": "Se mudar o modelo, o esforço ou o modo rápido mesmo quando uma resposta começa, a escolha fica agora guardada e aplica-se quando a resposta termina. Antes, podia perder-se.",
+        "es": "Si cambias el modelo, el esfuerzo o el modo rápido justo cuando empieza una respuesta, tu elección ahora se guarda y se aplica al terminar la respuesta. Antes podía perderse.",
+        "es-AR": "Si cambiás el modelo, el esfuerzo o el modo rápido justo cuando empieza una respuesta, tu elección ahora se guarda y se aplica al terminar la respuesta. Antes podía perderse.",
+        "fr": "Si vous changez le modèle, l’effort ou le mode rapide juste au moment où une réponse commence, votre choix est maintenant conservé et appliqué à la fin de la réponse. Avant, il pouvait être perdu.",
+        "it": "Se cambi il modello, lo sforzo o la modalità veloce proprio mentre inizia una risposta, ora la scelta viene conservata e applicata al termine della risposta. Prima poteva andare persa.",
+        "de": "Wenn du Modell, Aufwand oder Schnellmodus genau beim Start einer Antwort änderst, bleibt deine Auswahl jetzt erhalten und gilt, sobald die Antwort fertig ist. Vorher konnte sie verloren gehen.",
+        "pl": "Jeśli zmienisz model, wysiłek lub tryb szybki akurat wtedy, gdy zaczyna się odpowiedź, wybór zostanie teraz zachowany i zastosowany po jej zakończeniu. Wcześniej mógł przepaść.",
+        "ru": "Если сменить модель, усилие или быстрый режим в момент начала ответа, выбор теперь сохраняется и применяется, когда ответ закончится. Раньше он мог потеряться.",
+        "uk": "Якщо змінити модель, зусилля або швидкий режим саме тоді, коли починається відповідь, вибір тепер зберігається й застосовується після її завершення. Раніше він міг загубитися.",
+        "id": "Jika Anda mengganti model, upaya, atau mode cepat tepat saat balasan dimulai, pilihan Anda kini disimpan dan diterapkan setelah balasan selesai. Sebelumnya, pilihan itu bisa hilang.",
+        "ja": "返信が始まる瞬間にモデル、思考レベル、高速モードを変更しても、その選択は保存され、返信が終わると適用されるようになりました。以前は失われることがありました。",
+        "ko": "답변이 시작되는 순간에 모델, 노력 수준 또는 빠른 모드를 바꿔도 이제 선택이 보관되었다가 답변이 끝나면 적용됩니다. 이전에는 선택이 사라질 수 있었습니다.",
+        "zh-CN": "如果在回复刚开始时更改模型、投入程度或快速模式，您的选择现在会保留，并在回复结束后生效。以前它可能会丢失。",
+        "zh-TW": "如果在回覆剛開始時變更模型、投入程度或快速模式，您的選擇現在會保留，並在回覆結束後生效。以前它可能會遺失。",
+        "th": "หากคุณเปลี่ยนโมเดล ระดับความพยายาม หรือโหมดเร็วในจังหวะที่คำตอบเริ่มพอดี ตอนนี้ตัวเลือกจะถูกเก็บไว้และนำไปใช้เมื่อคำตอบจบ ก่อนหน้านี้ตัวเลือกอาจหายไป",
+        "hi": "अगर आप जवाब शुरू होते ही मॉडल, प्रयास या तेज़ मोड बदलते हैं, तो अब आपका चुनाव सुरक्षित रहता है और जवाब पूरा होने पर लागू होता है। पहले वह खो सकता था।",
+        "bn": "উত্তর শুরু হওয়ার ঠিক মুহূর্তে মডেল, প্রচেষ্টা বা দ্রুত মোড বদলালে এখন আপনার পছন্দ রাখা থাকে এবং উত্তর শেষ হলে প্রয়োগ হয়। আগে সেটি হারিয়ে যেতে পারত।",
+        "ur": "اگر آپ جواب شروع ہوتے ہی ماڈل، کوشش یا تیز موڈ بدلیں، تو اب آپ کا انتخاب محفوظ رہتا ہے اور جواب ختم ہونے پر لاگو ہوتا ہے۔ پہلے یہ ضائع ہو سکتا تھا۔",
+        "gn": "Remoambuérõ modelo, esfuerzo térã modo pya'e oñepyrũ jave peteĩ mbohovái, ko'ág̃a ne rembiporavo oñeñongatu ha ojeporu opa vove pe mbohovái. Yma ikatu okañy."
       }
     }
   ]

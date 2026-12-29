@@ -1,7 +1,7 @@
 import { t } from '../../i18n'
 import { FileChanges } from '../../mexerica/approvals/FileChanges'
 import { ToolRiskNotice } from '../../mexerica/outside-signals/ToolRiskNotice'
-import { CodeSection } from '../agent/panel/CommandTerminalView'
+import { PocketCode } from '../../mexerica/pocket/PocketCode'
 
 import type { AskedChange } from '../../../../../packages/file-changes/src/title.ts'
 import type { ToolRisk } from '../../mexerica/outside-signals/tool-risk'
@@ -25,12 +25,12 @@ export function ToolApprovalDetails({
   if (!description && command === undefined && !changes && input === undefined && !risk) return null
 
   return (
-    <div className="mt-2 flex flex-col gap-2">
+    <div className="flex flex-col gap-2">
       {description && <p className="break-words text-[13px] text-secondary">{description}</p>}
       <ToolRiskNotice risk={risk} />
-      {command !== undefined && <CodeSection label={t('Command|noun')} value={command} />}
+      {command !== undefined && <PocketCode command label={t('Command|noun')} value={command} />}
       {changes && <FileChanges changes={changes} />}
-      {input !== undefined && <CodeSection label={t('Input')} value={input} />}
+      {input !== undefined && <PocketCode label={t('Data')} value={input} />}
     </div>
   )
 }

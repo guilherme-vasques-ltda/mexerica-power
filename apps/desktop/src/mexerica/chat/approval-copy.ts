@@ -1,5 +1,5 @@
 // What the chat says about a tool call and its approval, in plain words (MEP-983): one line
-// with what the Bot wants to do, a card that says it in one sentence and a button that names it.
+// with what the Bot wants to do, and a card that quotes it.
 import { t } from '../../i18n/index.ts'
 import { isProgressLabel, mexericaToolLabel, plain, toolDisplayName } from '../tool-labels.ts'
 
@@ -18,19 +18,6 @@ export function approvalAction(label: string | null | undefined, max = MAX_ACTIO
   if (!text || isProgressLabel(text)) return null
 
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text
-}
-
-export function approvalSentence(action: string | null, name?: string): string {
-  if (action && name)
-    return t('{name} needs your OK: “{action}”. Nothing runs before that.', { name, action })
-
-  return action
-    ? t('Needs your OK: “{action}”. Nothing runs before that.', { action })
-    : t('Needs your OK before it continues. Nothing runs before that.')
-}
-
-export function approveButtonText(action: string | null): string {
-  return action ? t('Approve: {action}', { action }) : t('Approve once')
 }
 
 /** What a computer action does, in plain words: its tool's name never shows. */

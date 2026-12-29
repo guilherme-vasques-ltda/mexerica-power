@@ -57,6 +57,26 @@ test.each([
   })
 })
 
+// As claude-agent-acp sends them: the tool's own name, and kind `other` for those it has no view of.
+test.each([
+  ['Bash', 'Remove a file', 'execute', { command: 'rm a', description: 'Remove a file' }],
+  ['PowerShell', 'PowerShell', 'other', { command: 'Remove-Item a' }],
+  ['Read', 'Read a.ts', 'read', { file_path: '/w/a.ts' }],
+  ['Edit', 'Edit a.ts', 'edit', { file_path: '/w/a.ts', old_string: 'a', new_string: 'b' }],
+  ['MultiEdit', 'MultiEdit', 'other', { file_path: '/w/a.ts', edits: [] }],
+  ['NotebookEdit', 'NotebookEdit', 'other', { notebook_path: '/w/a.ipynb', new_source: 'x' }],
+])('a new message closes what Claude asks by name: %s', (name, title, kind, rawInput) => {
+  const tool = { toolCallId: 'named', name, title, kind, rawInput, status: 'pending' }
+
+  expect(approvalCardOf(tool, undefined, false)).toEqual({ toolName: name, chatClosable: true })
+})
+
+test('a new message leaves the other tools Claude names open', () => {
+  const tool = { toolCallId: 'named', name: 'Skill', title: 'Skill', kind: 'other' }
+
+  expect(approvalCardOf(tool, undefined, false).chatClosable).toBe(false)
+})
+
 test('a connector call that edits keeps its own approval policy', () => {
   const tool = { toolCallId: 'connector', title: 'OpenAB tool request', kind: 'edit' }
 

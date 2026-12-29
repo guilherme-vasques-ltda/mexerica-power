@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
+import { Pocket, PocketActions } from '../pocket/Pocket'
 
 import { heldText } from './auto-rule'
 import { stopsForGood } from './model'
@@ -42,73 +44,76 @@ export function PlanApproval({
         : t('Start in Mexerica')
 
   return (
-    <>
-      {!plan.action && (
-        <div className="flex flex-wrap gap-3 text-sm text-secondary">
-          {steps.length < 6 && (
-            <button
-              disabled={busy}
-              onClick={() =>
-                setSteps([...steps, { destination: 'local', prompt: '', result: false }])
-              }
-            >
-              + {steps.length === 1 ? t('Split into steps') : t('Add step')}
-            </button>
-          )}
-          {steps.length > 1 && (
-            <button disabled={busy} onClick={() => setSteps(steps.slice(0, -1))}>
-              {t('Remove last step')}
-            </button>
-          )}
-        </div>
-      )}
-      {external && (
-        <p className="plugin-notice">
-          {t(
-            'Each service receives only the instructions shown for its step. People with access there may see them. External work may consume paid credits. Local changes are not automatically available remotely.',
-          )}
-        </p>
-      )}
-      {plan.action === 'stop' && (
-        <p className="plugin-notice">
-          {permanent
-            ? t('This permanently terminates the Devin session. It cannot be resumed.')
-            : t('Only the current work is interrupted; the service keeps its history.')}
-        </p>
-      )}
-      {!valid && (
-        <p role="alert" id={`${plan.id}-why`}>
-          {t('Review the instructions and choose an authorized destination before confirming.')}
-        </p>
-      )}
-      <footer className="flex flex-wrap justify-end gap-3">
-        <button
-          className="plugin-button"
-          disabled={busy}
-          onClick={() => run({ kind: 'cancel', id: plan.id, revision: plan.revision })}
-        >
-          {t('Cancel plan')}
-        </button>
+    <Pocket>
+      <div className="flex flex-col gap-3">
+        {!plan.action && (
+          <div className="flex flex-wrap gap-3 text-sm text-secondary">
+            {steps.length < 6 && (
+              <button
+                disabled={busy}
+                onClick={() =>
+                  setSteps([...steps, { destination: 'local', prompt: '', result: false }])
+                }
+              >
+                + {steps.length === 1 ? t('Split into steps') : t('Add step')}
+              </button>
+            )}
+            {steps.length > 1 && (
+              <button disabled={busy} onClick={() => setSteps(steps.slice(0, -1))}>
+                {t('Remove last step')}
+              </button>
+            )}
+          </div>
+        )}
+        {external && (
+          <p className="text-[13px] text-secondary">
+            {t(
+              'Each service receives only the instructions shown for its step. People with access there may see them. External work may consume paid credits. Local changes are not automatically available remotely.',
+            )}
+          </p>
+        )}
+        {plan.action === 'stop' && (
+          <p className="text-[13px] text-secondary">
+            {permanent
+              ? t('This permanently terminates the Devin session. It cannot be resumed.')
+              : t('Only the current work is interrupted; the service keeps its history.')}
+          </p>
+        )}
+        {!valid && (
+          <p role="alert" id={`${plan.id}-why`}>
+            {t('Review the instructions and choose an authorized destination before confirming.')}
+          </p>
+        )}
+      </div>
+      <PocketActions>
         {dirty ? (
-          <button
-            className="plugin-button primary"
+          <Button
+            size="sm"
             disabled={busy || stale || !valid}
             onClick={() => run({ kind: 'revise', id: plan.id, revision: plan.revision, steps })}
           >
             {t('Save changes to review')}
-          </button>
+          </Button>
         ) : (
-          <button
-            className="plugin-button primary"
+          <Button
+            size="sm"
             disabled={busy || stale || !valid}
             aria-describedby={valid ? undefined : `${plan.id}-why`}
             onClick={() => run({ kind: 'confirm', id: plan.id, revision: plan.revision })}
           >
             {confirmLabel}
-          </button>
+          </Button>
         )}
-      </footer>
-    </>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={busy}
+          onClick={() => run({ kind: 'cancel', id: plan.id, revision: plan.revision })}
+        >
+          {t('Cancel plan')}
+        </Button>
+      </PocketActions>
+    </Pocket>
   )
 }
 
