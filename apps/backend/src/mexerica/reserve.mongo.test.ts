@@ -2,12 +2,14 @@ import { Queue } from 'bullmq'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { spreadWithinMinute } from '@/lib/cron'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { resumeReservedFire, scheduledWithReserve } from './reserve'
 import { recoverReservedFires } from './reserve-recovery'
 import { reserveView } from './reserve-policy'
+import { cronScheduleId } from './trigger-start-schedules'
 
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
 import type { TriggerFireOptions } from '@/lib/agent/trigger-executor'
@@ -33,10 +35,31 @@ describe.skipIf(!process.env.TEST_MONGODB_URI || !url)('flexible scheduled reads
     configRevision: 1,
     reserve: { percent: 20, hours: 3 },
   } as const
+  const cronJob = (now: number) => ({
+    id: 'run',
+    name: 'run-trigger',
+    repeatJobKey: cronScheduleId(id.toHexString()),
+    opts: {
+      prevMillis: now,
+      repeat: {
+        pattern: spreadWithinMinute(id.toHexString(), trigger.cronExpression),
+        tz: trigger.timeZone,
+      },
+    },
+  })
   const hold = {
     ...trigger,
     reserveSlot: slot,
-    reserveWait: { slot, until, deadline, account: 'a', runtime: 'r', revision: 1, fireId: 'run' },
+    reserveWait: {
+      slot,
+      until,
+      deadline,
+      account: 'a',
+      runtime: 'r',
+      revision: 1,
+      fireId: 'run',
+      cronJob: true,
+    },
   } satisfies AgentTrigger
 
   let queue: Queue
@@ -62,7 +85,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI || !url)('flexible scheduled reads
   test('duplicate scheduled arrivals create one durable wait and one job', async () => {
     const now = Date.now()
     const reset = new Date(now + 120000)
-    const job = { id: 'run', opts: { prevMillis: now }, data: {} }
+    const job = cronJob(now)
 
     await agentTriggers().insertOne(trigger)
     const schedule = () =>
@@ -78,6 +101,92 @@ describe.skipIf(!process.env.TEST_MONGODB_URI || !url)('flexible scheduled reads
     })
     expect((await load()).reserveWait?.fireId).toBe('run')
     expect((await load()).lastFiredAt).toBeUndefined()
+  })
+
+  test('a private cron retains provenance and never looks at the local Agent balance', async () => {
+    const privateTrigger = { ...trigger, personalReads: true as const }
+    const now = Date.now()
+    const job = cronJob(now)
+    let reads = 0
+    const read = async () => {
+      reads++
+
+      return { ...reading, reset: new Date(now + 120_000) }
+    }
+
+    await agentTriggers().insertOne(privateTrigger)
+    expect(await scheduledWithReserve(privateTrigger, job, queue, read)).toMatchObject({
+      runKind: 'scheduled',
+      cronJob: true,
+      fireId: job.id,
+    })
+    expect(
+      await scheduledWithReserve(trigger, { ...job, repeatJobKey: 'other' }, queue, read),
+    ).toEqual(expect.not.objectContaining({ cronJob: true }))
+    expect(reads).toBe(0)
+    expect((await load()).reserveWait).toBeUndefined()
+    expect(await queue.getDelayedCount()).toBe(0)
+    expect(reserveView(privateTrigger, true)).toEqual({})
+  })
+
+  test('a private mode change during balance lookup cancels the waiting normal fire', async () => {
+    await agentTriggers().insertOne(hold)
+    let deliveries = 0
+    const deliver = async () => {
+      deliveries++
+
+      return accepted
+    }
+    const read = async () => {
+      await agentTriggers().updateOne(
+        { _id: id },
+        { $set: { personalReads: true }, $inc: { configRevision: 1 } },
+      )
+
+      return reading
+    }
+
+    await resumeReservedFire(hold, slot.getTime(), deliver, read, () => until)
+    expect(deliveries).toBe(0)
+    expect((await load()).reserveOutcome).toEqual({ status: 'cancelled', slot })
+    expect((await load()).lastFiredAt).toBeUndefined()
+  })
+
+  test('a skipped delivery is never marked accepted after a mode or revision change', async () => {
+    await agentTriggers().insertOne(hold)
+
+    await resumeReservedFire(
+      hold,
+      slot.getTime(),
+      async () => ({
+        ...accepted,
+        skipped: true,
+      }),
+      balance,
+      () => until,
+    )
+    expect((await load()).reserveOutcome).toEqual({ status: 'cancelled', slot })
+    expect((await load()).lastFiredAt).toBeUndefined()
+  })
+
+  test('an older wait without the original provenance cannot wake an Agent', async () => {
+    const legacy = { ...hold, reserveWait: { ...hold.reserveWait, cronJob: undefined } }
+
+    await agentTriggers().insertOne(legacy)
+    let deliveries = 0
+    await resumeReservedFire(
+      legacy,
+      slot.getTime(),
+      async () => {
+        deliveries++
+
+        return accepted
+      },
+      balance,
+      () => until,
+    )
+    expect(deliveries).toBe(0)
+    expect((await load()).reserveOutcome).toEqual({ status: 'cancelled', slot })
   })
 
   test('an elapsed wait with no job is enqueued again, once per recovery interval', async () => {
@@ -102,7 +211,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI || !url)('flexible scheduled reads
       options: TriggerFireOptions,
     ) => {
       deliveries++
-      expect(options).toMatchObject({ fireId: 'run', scheduledFor: slot })
+      expect(options).toMatchObject({ fireId: 'run', scheduledFor: slot, cronJob: true })
       expect((await load()).reserveWait?.fireId).toBe('run')
 
       return accepted

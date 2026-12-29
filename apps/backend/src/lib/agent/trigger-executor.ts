@@ -48,7 +48,7 @@ export async function fireTrigger(
   trigger: AgentTrigger,
   webhookPayload: unknown,
   options: TriggerFireOptions,
-): Promise<{ sessionId: string; run: Promise<unknown> }> {
+): Promise<{ sessionId: string; run: Promise<unknown>; skipped?: true }> {
   if (!trigger._id) throw new Error('Cannot execute a trigger without an id')
   if (isRetiredTriggerShape(trigger)) {
     throw new Error(`Trigger ${trigger._id.toHexString()} is a retired database alert`)
@@ -121,7 +121,11 @@ export async function fireTrigger(
   return { sessionId: target.sessionId, run }
 }
 
-const skippedFire = (sessionId: string) => ({ sessionId, run: Promise.resolve() })
+const skippedFire = (sessionId: string) => ({
+  sessionId,
+  run: Promise.resolve(),
+  skipped: true as const,
+})
 
 /** A worker holding an ordinary fire may not deliver it across the change to private execution. */
 async function scheduledModeStands(trigger: AgentTrigger, options: TriggerFireOptions) {

@@ -13,6 +13,7 @@ export type Waiting = {
   runtime: string
   revision: number
   fireId: string
+  cronJob?: true
   claim?: string
   retryAt?: Date
 }
@@ -31,7 +32,8 @@ export function readReserve(input: unknown, actor: TriggerActor) {
 }
 
 export function reserveView(trigger: AgentTrigger, owner: boolean) {
-  if (!owner || trigger.triggerType !== 'cron' || !trigger.targetSessionId) return {}
+  if (!owner || trigger.triggerType !== 'cron' || !trigger.targetSessionId || trigger.personalReads)
+    return {}
   const held = trigger.reserveWait
 
   return {

@@ -228,6 +228,8 @@ export async function updateTrigger(
       (typeof actor !== 'string' && actor.agentCaller))
   )
     throw new AppError(403, 'forbidden', 'Only the owner may defer a schedule')
+  if (reserveChanged && patch.reserve && trigger.personalReads)
+    throw new AppError(409, 'invalid_request', 'This private schedule uses a different balance')
   const notifyModeChanged =
     patch.notifyMode !== undefined && patch.notifyMode !== (trigger.notifyMode ?? 'always')
   const substantiveChanged =

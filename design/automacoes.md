@@ -72,7 +72,7 @@ No piloto voluntário, comparar por grupo as dispensas e prévias por convite e 
 
 ### Reserva em consultas flexíveis
 
-No editor de uma agenda própria do Desktop, escolher o saldo a preservar e o tempo máximo de espera. O valor inicial é desligado. A consulta adiada mostra o horário de renovação. Para cancelar, desligar a reserva e salvar. Uma edição da agenda também invalida a espera anterior. A linha da última execução informa a data e se a consulta adiada falhou ou foi cancelada.
+No editor de uma agenda própria do Desktop, escolher o saldo a preservar e o tempo máximo de espera. O valor inicial é desligado. A escolha fica oculta nas automações de relatório privado, que usam o saldo do modelo selecionado. A consulta adiada mostra o horário de renovação. Para cancelar, desligar a reserva e salvar. Uma edição da agenda também invalida a espera anterior. A linha da última execução informa a data e se a consulta adiada falhou ou foi cancelada.
 
 ### Metas
 

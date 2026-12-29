@@ -17,7 +17,7 @@ import type { Queue } from 'bullmq'
 
 const leaseMs = 120_000
 
-type Fire = { runKind: 'scheduled'; fireId?: string; scheduledFor?: Date }
+type Fire = ReturnType<typeof newestFireOf>
 
 async function reading(
   trigger: AgentTrigger,
@@ -37,6 +37,7 @@ async function reading(
 
   if (
     active?.state !== 'ready' ||
+    active.trigger.personalReads ||
     !active.trigger.enabled ||
     active.trigger.configRevision !== trigger.configRevision
   )
@@ -72,11 +73,16 @@ export async function scheduledWithReserve(
   const fire = newestFireOf(job, trigger)
   const { reserve, cronExpression, _id } = trigger
 
-  if (!reserve || !cronExpression || !_id) return fire
+  if (!reserve || !cronExpression || !_id || trigger.personalReads || !fire.cronJob) return fire
   const triggerId = _id.toHexString()
   const now = new Date()
   const revision = trigger.configRevision ?? 0
-  const match = { _id, enabled: true, ...triggerConfigRevisionFilter(revision) }
+  const match = {
+    _id,
+    enabled: true,
+    personalReads: { $ne: true },
+    ...triggerConfigRevisionFilter(revision),
+  }
 
   const { scheduledFor: slot, fireId } = fire
 
@@ -102,6 +108,7 @@ export async function scheduledWithReserve(
     runtime: current.runtime,
     revision,
     fireId,
+    cronJob: fire.cronJob,
   }
   const delay = until.getTime() - Date.now()
 
@@ -170,11 +177,14 @@ export async function resumeReservedFire(
   const ready = {
     ...claimed,
     enabled: true,
+    personalReads: { $ne: true },
     ...triggerConfigRevisionFilter(held.revision),
   }
 
   if (
     !trigger.enabled ||
+    trigger.personalReads ||
+    !held.cronJob ||
     held.revision !== (trigger.configRevision ?? 0) ||
     (trigger.expiresAt && trigger.expiresAt <= now)
   ) {
@@ -209,6 +219,7 @@ export async function resumeReservedFire(
       if (beforeDeadline()) {
         const delivery = await deliver(latest, undefined, {
           runKind: 'scheduled',
+          cronJob: held.cronJob,
           scheduledFor: held.slot,
           fireId: held.fireId,
         })
@@ -217,7 +228,7 @@ export async function resumeReservedFire(
         // The existing turn handler deduplicates this id in the pending list and conversation.
         // The scheduler continues waiting for the turn below, while the reservation records acceptance.
         void run.catch(() => undefined)
-        await finish('accepted')
+        await finish(delivery.skipped ? 'cancelled' : 'accepted')
       }
     }
   } catch (error) {
