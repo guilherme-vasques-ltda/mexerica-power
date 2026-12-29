@@ -338,6 +338,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI || !url)('flexible scheduled reads
 
     expect(await evaluate()).toBe(true)
     expect(await evaluate(balance, () => deadline)).toBe(false)
+    expect(
+      await reservedFireStands(
+        id.toHexString(),
+        trigger.targetSessionId,
+        { ...stamp, deadline: 'invalid' },
+        balance,
+        () => until,
+      ),
+    ).toBe(false)
     expect(await evaluate(async () => ({ ...reading, account: 'other' }))).toBe(false)
     expect(
       await reservedFireStands(

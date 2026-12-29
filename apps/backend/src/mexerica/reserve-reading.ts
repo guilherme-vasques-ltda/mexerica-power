@@ -52,7 +52,7 @@ export async function reservedFireStands(
   const deadline = Date.parse(fire.deadline)
   const now = clock()
 
-  if (!(deadline > now.getTime())) return false
+  if (!Number.isFinite(deadline) || deadline <= now.getTime()) return false
   const filter = {
     _id: new ObjectId(triggerId),
     targetSessionId: sessionId,
