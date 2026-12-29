@@ -25,6 +25,32 @@
         "ur": "اپڈیٹ کے بعد ایک ونڈو دکھاتی ہے کہ ہر ورژن میں کیا بدلا۔ اسے دوبارہ کھولنے کے لیے **ترتیبات** ← **مدد** ← **نئی کیا ہے** پر جائیں۔",
         "gn": "Oñembopyahu rire, peteĩ ovetã ohechauka mba'épa iñambue káda versión-pe. Eipe'a jey hag̃ua, eho **Ñemboheko** → **Pytyvõ** → **Mba'e pyahu**-pe."
       }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "On your own Mac, **See space** opens the **Maintenance Agent**. It shows what takes space and what could be lost, and removes nothing. You can also ask Berga.",
+        "pt-BR": "No seu próprio Mac, **Ver espaço** abre o **Agente Manutenção**. Ele mostra o que ocupa espaço e o que poderia se perder, e não apaga nada. Você também pode pedir ao Berga.",
+        "pt-PT": "No teu próprio Mac, **Ver espaço** abre o **Agente Manutenção**. Mostra o que ocupa espaço e o que se poderia perder, e não apaga nada. Também podes pedir ao Berga.",
+        "es": "En tu propio Mac, **Ver espacio** abre el **Agente Mantenimiento**. Muestra qué ocupa espacio y qué podría perderse, y no borra nada. También puedes pedírselo a Berga.",
+        "es-AR": "En tu propia Mac, **Ver espacio** abre el **Agente Mantenimiento**. Muestra qué ocupa espacio y qué podría perderse, y no borra nada. También podés pedírselo a Berga.",
+        "fr": "Sur votre propre Mac, **Voir l’espace** ouvre l’**Agent Maintenance**. Il montre ce qui prend de la place et ce qui pourrait être perdu, et ne supprime rien. Vous pouvez aussi demander à Berga.",
+        "it": "Sul tuo Mac, **Vedi spazio** apre l’**Agente Manutenzione**. Mostra cosa occupa spazio e cosa potrebbe andare perso, e non elimina nulla. Puoi anche chiedere a Berga.",
+        "de": "Auf deinem eigenen Mac öffnet **Speicher ansehen** den **Wartungs-Agent**. Er zeigt, was Platz belegt und was verloren gehen könnte, und löscht nichts. Du kannst auch Berga fragen.",
+        "pl": "Na Twoim własnym Macu **Zobacz miejsce** otwiera okno **Agent Konserwacja**. Pokazuje, co zajmuje miejsce i co można by utracić, i niczego nie usuwa. Możesz też poprosić Bergę.",
+        "ru": "На вашем собственном Mac кнопка **Посмотреть место** открывает **Агент Обслуживание**. Он показывает, что занимает место и что можно потерять, и ничего не удаляет. Можно также попросить Berga.",
+        "uk": "На вашому власному Mac кнопка **Переглянути місце** відкриває **Агент Обслуговування**. Він показує, що займає місце і що можна втратити, і нічого не видаляє. Можна також попросити Berga.",
+        "id": "Di Mac milik Anda, **Lihat ruang** membuka **Agen Perawatan**. Agen ini menunjukkan apa yang memakan ruang dan apa yang bisa hilang, dan tidak menghapus apa pun. Anda juga bisa meminta Berga.",
+        "ja": "ご自分の Mac で **容量を見る** を押すと、**メンテナンスエージェント** が開きます。容量を使っているものと、失われるおそれのあるものを表示し、何も削除しません。Berga に頼むこともできます。",
+        "ko": "내 Mac에서 **공간 보기**를 누르면 **유지 관리 에이전트**가 열립니다. 무엇이 공간을 차지하는지, 무엇을 잃을 수 있는지 보여 주며 아무것도 삭제하지 않습니다. Berga에게 물어봐도 됩니다.",
+        "zh-CN": "在您自己的 Mac 上，**查看空间** 会打开 **维护智能体**。它显示什么占用了空间、什么可能会丢失，并且不会删除任何内容。您也可以让 Berga 来查看。",
+        "zh-TW": "在您自己的 Mac 上，**查看空間** 會開啟 **維護智慧體**。它顯示什麼佔用了空間、什麼可能會遺失，並且不會刪除任何內容。您也可以請 Berga 查看。",
+        "th": "บน Mac ของคุณเอง **ดูพื้นที่** จะเปิด **เอเจนต์ ดูแลเครื่อง** ซึ่งแสดงว่าอะไรใช้พื้นที่และอะไรอาจสูญหาย โดยไม่ลบอะไรเลย คุณถาม Berga ได้เช่นกัน",
+        "hi": "आपके अपने Mac पर **जगह देखें** से **रखरखाव एजेंट** खुलता है। यह दिखाता है कि क्या जगह ले रहा है और क्या खो सकता है, और कुछ नहीं हटाता। आप Berga से भी पूछ सकते हैं।",
+        "bn": "আপনার নিজের Mac-এ **জায়গা দেখুন** চাপলে **রক্ষণাবেক্ষণ এজেন্ট** খোলে। এটি দেখায় কী জায়গা নিচ্ছে ও কী হারিয়ে যেতে পারে, এবং কিছুই মুছে না। আপনি Berga-কেও জিজ্ঞাসা করতে পারেন।",
+        "ur": "آپ کے اپنے Mac پر **جگہ دیکھیں** سے **دیکھ بھال ایجنٹ** کھلتا ہے۔ یہ دکھاتا ہے کہ کیا جگہ لے رہا ہے اور کیا ضائع ہو سکتا ہے، اور کچھ نہیں ہٹاتا۔ آپ Berga سے بھی پوچھ سکتے ہیں۔",
+        "gn": "Nde Mac teépe, **Ehecha pa’ũ** oipe’a **Agente Ñangareko**. Ohechauka mba’épa ojagarra pa’ũ ha mba’épa ikatu oñehundi, ha nomboguéi mba’eve. Ikatu avei reporandu Berga-pe."
+      }
     }
   ]
 }
