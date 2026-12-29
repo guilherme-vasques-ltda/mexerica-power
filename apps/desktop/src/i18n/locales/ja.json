@@ -9773,6 +9773,7 @@
   "Sending access": "送信アクセス",
   "Sending code…": "コードを送信中…",
   "Sending is taking longer than expected. Open the task to check before trying again.": "送信に通常より時間がかかっています。再試行する前にジョブを開いて確認してください。",
+  "Sending stopped. Check saved versions of {files} for confidential information.": "送信を停止しました。保存済みの {files} に機密情報が含まれていないか確認してください。",
   "Sending the email": "メールの送信",
   "Sending to {service}…": "{service} に送信中…",
   "Sending your answer…": "回答を送信中…",

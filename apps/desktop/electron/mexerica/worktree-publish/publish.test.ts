@@ -438,12 +438,21 @@ test('creates a pull request and reuses the open one, persisting its link', asyn
   const { store, record, directory } = await fixture(t)
   const calls: { url: string; method: string }[] = []
   let open = false
+  let remoteHead = ''
+  const repo = { full_name: 'acme/app' }
   let posts = 0
   const fetchImpl: typeof fetch = async (input, init) => {
     const url = String(input)
     const method = init?.method ?? 'GET'
 
     calls.push({ url, method })
+    const target = {
+      head: { ref: record.branch, sha: remoteHead, repo },
+      base: { ref: 'main', repo },
+      state: 'open',
+    }
+
+    if (url.includes('/git/ref/heads/')) return Response.json({ object: { sha: remoteHead } })
     if (method === 'GET') {
       return new Response(
         JSON.stringify(
@@ -452,7 +461,7 @@ test('creates a pull request and reuses the open one, persisting its link', asyn
                 {
                   html_url: 'https://github.com/acme/app/pull/7',
                   number: 7,
-                  head: { ref: record.branch },
+                  ...target,
                 },
               ]
             : [],
@@ -476,7 +485,7 @@ test('creates a pull request and reuses the open one, persisting its link', asyn
     open = true
 
     return new Response(
-      JSON.stringify({ html_url: 'https://github.com/acme/app/pull/7', number: 7 }),
+      JSON.stringify({ html_url: 'https://github.com/acme/app/pull/7', number: 7, ...target }),
       { status: 201 },
     )
   }
@@ -484,6 +493,7 @@ test('creates a pull request and reuses the open one, persisting its link', asyn
 
   await writeFile(path.join(record.workspacePath, 'feature.txt'), 'feature\n')
   await confirmCommit(ctx, { id: record.id, step: 'commit', message: 'Add review flow' })
+  remoteHead = git(record.worktreeRoot, 'rev-parse', 'HEAD')
   const first = await publishStep(ctx, {
     id: record.id,
     step: 'review',
@@ -504,6 +514,13 @@ test('creates a pull request and reuses the open one, persisting its link', asyn
   })
 
   assert.deepEqual(second, first)
+  const expectedHead = remoteHead
+
+  remoteHead = 'a'.repeat(40)
+  await assert.rejects(
+    publishStep(ctx, { id: record.id, step: 'review', expectedHead }),
+    (error: unknown) => error instanceof GithubGitError && error.kind === 'rejected',
+  )
   assert.equal(posts, 1)
   assert.equal(calls.filter((call) => call.method === 'POST').length, 1)
   assert.match(calls[0].url, /\/repos\/acme\/app\/pulls\?head=acme%3A/)

@@ -9773,6 +9773,7 @@
   "Sending access": "발송 권한",
   "Sending code…": "코드 전송 중…",
   "Sending is taking longer than expected. Open the task to check before trying again.": "전송이 예상보다 오래 걸리고 있습니다. 다시 시도하기 전에 작업을 열어 확인하세요.",
+  "Sending stopped. Check saved versions of {files} for confidential information.": "전송을 중단했습니다. 저장된 {files} 버전에 기밀 정보가 있는지 확인하세요.",
   "Sending the email": "이메일 보내기",
   "Sending to {service}…": "{service}(으)로 보내는 중…",
   "Sending your answer…": "답변을 보내는 중…",

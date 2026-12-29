@@ -173,6 +173,25 @@ test('translates blocked files and authentication errors by kind', async () => {
       await flush()
       assert.match(
         body.textContent ?? '',
+        /Sending stopped. Check saved versions of \.env, deploy\/id_rsa/,
+      )
+      assert.doesNotMatch(body.textContent ?? '', /not saved|gitignore/)
+    },
+    (channel, _team, input) => {
+      if (channel === previewChannel) return Promise.resolve(PREVIEW)
+      if ((input as { step: string }).step === 'commit') return Promise.resolve({ sha: 'saved' })
+
+      return Promise.reject(secret)
+    },
+  )
+
+  await renderUi(
+    <PublishDialog record={record} teamId="team" suggestedMessage="Fix login" onClose={() => {}} />,
+    async ({ body, click }) => {
+      await click('Save and send')
+      await flush()
+      assert.match(
+        body.textContent ?? '',
         /Your GitHub account can't send to this repository\. Check the connection in GitHub settings\./,
       )
     },

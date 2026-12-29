@@ -9773,6 +9773,7 @@
   "Sending access": "Надсилання доступу",
   "Sending code…": "Надсилання коду…",
   "Sending is taking longer than expected. Open the task to check before trying again.": "Надсилання триває довше, ніж очікувалося. Відкрийте доручення, щоб перевірити його перед повторною спробою.",
+  "Sending stopped. Check saved versions of {files} for confidential information.": "Надсилання зупинено. Перевірте, чи немає конфіденційних даних у збережених версіях файлів {files}.",
   "Sending the email": "Надіслати лист",
   "Sending to {service}…": "Надсилання в {service}…",
   "Sending your answer…": "Надсилання вашої відповіді…",

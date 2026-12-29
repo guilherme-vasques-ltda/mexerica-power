@@ -9773,6 +9773,7 @@
   "Sending access": "发送权限",
   "Sending code…": "正在发送验证码…",
   "Sending is taking longer than expected. Open the task to check before trying again.": "发送时间比预期更长。重试前请先打开工作确认。",
+  "Sending stopped. Check saved versions of {files} for confidential information.": "已停止发送。请检查 {files} 已保存的版本中是否含有机密信息。",
   "Sending the email": "发送邮件",
   "Sending to {service}…": "正在发送到 {service}…",
   "Sending your answer…": "正在发送你的回答…",

@@ -9773,6 +9773,7 @@
   "Sending access": "สิทธิ์การส่ง",
   "Sending code…": "กำลังส่งรหัส…",
   "Sending is taking longer than expected. Open the task to check before trying again.": "การส่งใช้เวลานานกว่าที่คาดไว้ เปิดภารกิจเพื่อตรวจสอบก่อนลองอีกครั้ง",
+  "Sending stopped. Check saved versions of {files} for confidential information.": "หยุดส่งแล้ว ตรวจสอบว่า {files} เวอร์ชันที่บันทึกไว้มีข้อมูลลับหรือไม่",
   "Sending the email": "ส่งอีเมล",
   "Sending to {service}…": "กำลังส่งไปยัง {service}…",
   "Sending your answer…": "กำลังส่งคำตอบของคุณ…",

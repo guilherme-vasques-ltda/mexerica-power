@@ -9773,6 +9773,7 @@
   "Sending access": "رسائی بھیج رہا ہے",
   "Sending code…": "کوڈ بھیج رہا ہے…",
   "Sending is taking longer than expected. Open the task to check before trying again.": "بھیجنے میں توقع سے زیادہ وقت لگ رہا ہے۔ دوبارہ کوشش کرنے سے پہلے چیک کرنے کے لیے ٹاسک کھولیں۔",
+  "Sending stopped. Check saved versions of {files} for confidential information.": "بھیجنا روک دیا گیا ہے۔ دیکھیں کہ {files} کے محفوظ شدہ نسخوں میں خفیہ معلومات تو نہیں ہیں۔",
   "Sending the email": "ای میل بھیجنا",
   "Sending to {service}…": "{service} کو بھیجا جا رہا ہے…",
   "Sending your answer…": "آپ کا جواب بھیج رہا ہے…",

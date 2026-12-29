@@ -9773,6 +9773,7 @@
   "Sending access": "Akses pengiriman",
   "Sending code…": "Mengirim kode…",
   "Sending is taking longer than expected. Open the task to check before trying again.": "Pengiriman memakan waktu lebih lama dari biasanya. Buka pekerjaan untuk memeriksa sebelum mencoba lagi.",
+  "Sending stopped. Check saved versions of {files} for confidential information.": "Pengiriman dihentikan. Periksa apakah versi tersimpan dari {files} berisi informasi rahasia.",
   "Sending the email": "Mengirim email",
   "Sending to {service}…": "Mengirim ke {service}…",
   "Sending your answer…": "Mengirim jawaban Anda…",

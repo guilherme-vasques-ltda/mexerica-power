@@ -9773,6 +9773,7 @@
   "Sending access": "Acceso de envío",
   "Sending code…": "Enviando código…",
   "Sending is taking longer than expected. Open the task to check before trying again.": "El envío está tardando más de lo esperado. Abre el trabajo para comprobarlo antes de volver a intentarlo.",
+  "Sending stopped. Check saved versions of {files} for confidential information.": "Se detuvo el envío. Revisa si hay datos confidenciales en las versiones guardadas de {files}.",
   "Sending the email": "Enviar el correo",
   "Sending to {service}…": "Enviando a {service}…",
   "Sending your answer…": "Enviando tu respuesta…",

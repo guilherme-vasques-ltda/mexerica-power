@@ -58,6 +58,10 @@ export function readError(error: unknown): { kind: ErrorKind; files?: string[] }
 }
 
 export function errorText(error: PublishError) {
+  if (error.kind === 'secret-files' && error.step === 'push')
+    return t('Sending stopped. Check saved versions of {files} for confidential information.', {
+      files: (error.files ?? []).join(', '),
+    })
   if (error.kind === 'secret-files')
     return t(
       'Some files look like secrets and were not saved: {files}. Add them to .gitignore and try again.',

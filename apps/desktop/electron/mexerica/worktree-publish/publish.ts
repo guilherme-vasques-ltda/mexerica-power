@@ -217,6 +217,7 @@ async function push(
 async function review(
   ctx: PublishContext,
   record: StoredWorktree,
+  expectedHead: string,
   message: string | undefined,
   signal?: AbortSignal,
 ): Promise<PublishResult> {
@@ -230,8 +231,9 @@ async function review(
     token: auth.token,
     signal,
     fetchImpl: ctx.fetch,
+    expectedHead,
   }
-  const open = await findOpenPull({ ...input, branch: record.branch })
+  const open = await findOpenPull({ ...input, branch: record.branch, base: record.baseBranch })
 
   if (open) {
     ctx.store.patch(record.id, { pullUrl: open.url, pullNumber: open.number })
@@ -271,7 +273,7 @@ export async function publishStep(
     if (step === 'commit') return await commit(ctx, record, input, signal)
     if (!head || (input.expectedHead && input.expectedHead !== head)) throw selectionChanged()
     if (step === 'push') return await push(ctx, record, head, signal)
-    if (step === 'review') return await review(ctx, record, input.message, signal)
+    if (step === 'review') return await review(ctx, record, head, input.message, signal)
 
     throw new GithubGitError('unknown', 'Unknown publish step')
   })
