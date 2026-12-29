@@ -93,6 +93,7 @@ const quit = async (app) => {
 const IDLE = { NUPHOS_AUTO_UPDATE_IDLE_SECONDS: '30' }
 const results = []
 const step = async (name, f) => {
+  if (process.env.CASOS && !process.env.CASOS.includes(name[0])) return
   say('INÍCIO', name)
   try { await f(); results.push(['PASSOU', name]); say('PASSOU', name) } catch (e) { results.push(['FALHOU', name + ': ' + e.message]); say('FALHOU', name, e.message); shot('falha-' + results.length) }
 }
@@ -162,6 +163,7 @@ if (mac) {
     site.revoked = false; site.epoch = 0; site.novo = '0.185.1'
     await install('0.185.0')
     const app = await open(IDLE)
+    await app.evaluate('window.api.updaterSetAutoInstall(true)')
     await app.check(); await ready(app, '0.185.1')
     await until('Squirrel começar', staging, 300_000)
     await app.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Shift', code: 'ShiftLeft', windowsVirtualKeyCode: 16 })
