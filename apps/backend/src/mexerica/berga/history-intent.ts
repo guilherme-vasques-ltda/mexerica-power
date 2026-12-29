@@ -21,7 +21,7 @@ function isOwnerMessage(message: UIMessage, ownerId: string): boolean {
   if (message.metadata == null) return true
   const metadata = parseMessageMetadata(message.metadata)
 
-  return Boolean(
+  return (
     metadata?.source === 'nuphos' &&
     metadata.sender.type === 'user' &&
     metadata.sender.id === ownerId &&
@@ -29,7 +29,7 @@ function isOwnerMessage(message: UIMessage, ownerId: string): boolean {
     !metadata.unattested &&
     !metadata.cliTokenId &&
     !metadata.guest &&
-    !metadata.decisionId,
+    !metadata.decisionId
   )
 }
 
