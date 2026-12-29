@@ -191,3 +191,21 @@ test('a guide is navigable by section without sending the whole manual', async (
   expect(await read('Unknown')).toBe(list)
   expect(await read('999')).toBe(list)
 })
+
+test('appearance gives exact localized directions without device access or a remote lookup', async () => {
+  const guide = await MEXERICA_DOCS_TOOL.read({ actor }, { appearance: true }, () => {
+    throw new Error('offline')
+  })
+
+  expect(guide).toMatchObject({
+    change: 'screen_only',
+    path: ['Configurações', 'Aparência'],
+    controls: {
+      timeFormat: { name: 'Formato da hora', choices: ['Sistema', '12 horas', '24 horas'] },
+      waitingTips: { name: 'Dicas durante a espera' },
+    },
+  })
+  expect(
+    await MEXERICA_DOCS_TOOL.read({ actor: { locale: 'xx' } }, { appearance: true }),
+  ).toMatchObject({ language: 'en' })
+})

@@ -7,6 +7,8 @@ description: Official Mexerica guide for features, settings, connections and lim
 
 Read only the relevant section before teaching. Prefer `mexerica_docs` for current server options. Use `section: "list"` to see headings, then request one section. Otherwise use the files below.
 
+For Desktop time format, technical activity and waiting tips, ask `mexerica_docs` with `appearance: true`. These are directions only. If the person cannot see the choice, check their device and version.
+
 Use the app’s labels in the person's language. Explain one step and the expected result. Never guess or expose internal names. Documentation grants no access.
 
 - `references/mexerica.md` — profile, preferences, help

@@ -1,5 +1,10 @@
 # Client Surfaces: Desktop, Mobile, Chrome Extension & CLI
 
+
+## Find an Appearance setting on Desktop
+
+Ask Berga where to change the clock to 24 hours. Open **Settings → Appearance → Time format** and choose **24-hour**. This changes only how times look. Under **Technical activity** choose how many steps to show. **Tips while you wait** controls suggestions during a long reply. Berga can guide you but cannot read or change these device preferences. If the labels differ, tell Berga which app and version you use.
+
 ## Message search on Desktop
 
 If Messages fails to load, you can still open results from other sources. From the search field, press Tab to reach **Retry**. The same query and filters stay in place. Retry loads the missing message results without repeating successful searches.

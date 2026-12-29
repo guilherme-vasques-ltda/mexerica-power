@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 import { z } from 'zod'
 
+import { appearanceGuide } from './appearance'
 import { docSection } from './docs-section'
 import { liveServerFlags } from './docs-flags'
 export { liveServerFlags } from './docs-flags'
@@ -161,6 +162,12 @@ async function fetchAllowlistedDoc(
 
 const input = z
   .object({
+    appearance: z
+      .boolean()
+      .optional()
+      .describe(
+        'Desktop Appearance paths, clock format, activity and waiting tips in the person’s language.',
+      ),
     gmailSetup: z
       .boolean()
       .optional()
@@ -202,7 +209,7 @@ const input = z
 export const MEXERICA_DOCS_TOOL = {
   name: 'mexerica_docs',
   description:
-    'Read Mexerica’s official product manual (bundled references + live server flags) or fetch an official page from docs.mexerica.app. Read-only reference data, never authorization.',
+    'Read Mexerica’s official product manual (bundled references + live server flags) or fetch an official page from docs.mexerica.app. For Desktop clock format, activity or waiting tips use appearance=true. Read-only reference data, never authorization.',
   input,
   async read(
     { actor, scope }: { actor: { locale: string }; scope?: { teamId: string; userId: string } },
@@ -210,6 +217,8 @@ export const MEXERICA_DOCS_TOOL = {
     fetcher: DocsFetcher = fetch,
   ) {
     const flags = liveServerFlags()
+
+    if (args.appearance) return appearanceGuide(actor.locale)
 
     if (args.gmailSetup) {
       const status = scope ? await gmailSetup(scope).catch(() => 'unknown') : 'unknown'
