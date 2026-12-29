@@ -48,21 +48,27 @@ function app(userId = owner.userId, agent = false) {
   return server
 }
 
-const start = () => app().request(trialPath, {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ taskId, consent: true }),
-})
-const discard = (trial: string) => app().request(trialPath, {
-  method: 'DELETE',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ id: trial }),
-})
+const start = () =>
+  app().request(trialPath, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ taskId, consent: true }),
+  })
+const discard = (trial: string) =>
+  app().request(trialPath, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: trial }),
+  })
 
-const newTask = () => services().tasks.apply(scope, {
-  kind: 'item.create', id: taskId, opId: opId(),
-  fields: { title: 'Fixture title', due: null, listId: 'inbox', priority: 'none' },
-})
+const newTask = () =>
+  services().tasks.apply(scope, {
+    kind: 'item.create',
+    id: taskId,
+    opId: opId(),
+    fields: { title: 'Fixture title', due: null, listId: 'inbox', priority: 'none' },
+  })
+
 async function scheduledFire(
   messageId: string,
   at: Date,
@@ -72,33 +78,66 @@ async function scheduledFire(
   const trigger = await row()
 
   await openNewsRun(trigger, { id: messageId, at, kind: 'scheduled' }, at)
-  const message = { id: messageId, metadata: { ...triggerMetadata(trigger), source: 'agent.resource' } }
+  const message = {
+    id: messageId,
+    metadata: { ...triggerMetadata(trigger), source: 'agent.resource' },
+  }
 
-  await settleNewsRuns(sessionId, concurrentMessage ? [message, { id: 'user' }] : [message], outcome)
+  await settleNewsRuns(
+    sessionId,
+    concurrentMessage ? [message, { id: 'user' }] : [message],
+    outcome,
+  )
 }
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('automation savings trial', () => {
   let previousSecret: string | undefined
+
   beforeAll(async () => {
     await connectDb()
     previousSecret = config.auth.jwtSecret
     config.auth.jwtSecret = 'local-fixture'
     const at = new Date()
 
-    await users().insertOne({ _id: member, email: `${owner.userId}@example.invalid`, name: 'Fixture' } as never)
+    await users().insertOne({
+      _id: member,
+      email: `${owner.userId}@example.invalid`,
+      name: 'Fixture',
+    } as never)
     await teams().insertOne({
-      _id: team, name: 'Team', avatarUrl: '', ownerID: member, contactEmails: [],
+      _id: team,
+      name: 'Team',
+      avatarUrl: '',
+      ownerID: member,
+      contactEmails: [],
       members: [member, stranger].map((userId) => ({ userId, role: 'MEMBER', joinedAt: at })),
-      createdAt: at, updatedAt: at,
+      createdAt: at,
+      updatedAt: at,
     } as never)
     await agentConversations().insertOne({
-      ...owner, sessionId, title: 'Private', firstMessage: '', messageCount: 0,
-      metadata: { source: 'app' }, generalAccess: 'none', createdAt: at, lastActiveAt: at,
+      ...owner,
+      sessionId,
+      title: 'Private',
+      firstMessage: '',
+      messageCount: 0,
+      metadata: { source: 'app' },
+      generalAccess: 'none',
+      createdAt: at,
+      lastActiveAt: at,
     } as never)
     await agentTriggers().insertOne({
-      ...owner, _id: id, name: 'Daily', triggerType: 'cron', cronExpression: '0 9 * * *',
-      messageTemplate: 'Check the order', enabled: true, targetSessionId: sessionId,
-      configRevision: 1, notifyMode: 'news', createdAt: at, updatedAt: at,
+      ...owner,
+      _id: id,
+      name: 'Daily',
+      triggerType: 'cron',
+      cronExpression: '0 9 * * *',
+      messageTemplate: 'Check the order',
+      enabled: true,
+      targetSessionId: sessionId,
+      configRevision: 1,
+      notifyMode: 'news',
+      createdAt: at,
+      updatedAt: at,
     })
     expect((await newTask()).snapshot.items).toHaveLength(1)
   })
@@ -116,7 +155,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation savings trial', () =>
   test('previews actual news outcomes without ever activating the check', async () => {
     const began = await Promise.all([start(), start()])
 
-    expect(began.map(({ status }) => status).toSorted()).toEqual([201, 409])
+    expect(began.map(({ status }) => status).toSorted((a, b) => a - b)).toEqual([201, 409])
     expect((await app(owner.userId, true).request(trialPath)).status).toBe(403)
     expect((await app(stranger.toHexString()).request(trialPath)).status).toBe(404)
     const startedAt = (await row()).savingsTrial!.startedAt.getTime()
@@ -129,14 +168,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation savings trial', () =>
     await scheduledFire('duplicate', slot(2), news)
     const before = (await services().tasks.snapshot(scope)).items[0]!
 
-    await services().tasks.apply(scope, { kind: 'item.complete', id: taskId, baseRev: before.rev, opId: opId() })
+    await services().tasks.apply(scope, {
+      kind: 'item.complete',
+      id: taskId,
+      baseRev: before.rev,
+      opId: opId(),
+    })
     await scheduledFire('new', slot(3), news)
     await scheduledFire('failed', slot(4), { failed: true })
     await scheduledFire('merged', slot(5), news, true)
     await scheduledFire('older', slot(4), news)
 
     const view = await (await app().request(trialPath)).json()
-    expect(view.trial).toMatchObject({ comparable: 2, avoidable: 1, excluded: 3, matchedNews: 1, readyToReview: true })
+
+    expect(view.trial).toMatchObject({
+      comparable: 2,
+      avoidable: 1,
+      excluded: 3,
+      matchedNews: 1,
+      readyToReview: true,
+    })
     expect(JSON.stringify(view)).not.toContain('Private reason')
     expect(JSON.stringify(await getTrigger(id.toHexString(), owner))).not.toContain(taskId)
     expect((await row()).scheduledGate).toBeUndefined()

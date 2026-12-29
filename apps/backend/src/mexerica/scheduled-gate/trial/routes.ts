@@ -44,9 +44,8 @@ export function createSavingsTrialRoutes() {
 
     if (!trial) return c.json({ eligible, trial: null })
     const visible = eligible && trial.revision === (trigger.configRevision ?? 0)
-    const state = visible && !trial.paused
-      ? trialFinished(trial, now) ? 'finished' : 'running'
-      : 'stopped'
+    const state =
+      visible && !trial.paused ? (trialFinished(trial, now) ? 'finished' : 'running') : 'stopped'
 
     return c.json({
       eligible,
@@ -55,11 +54,17 @@ export function createSavingsTrialRoutes() {
         state,
         maxRuns: MAX_TRIAL_RUNS,
         startedAt: trial.startedAt.toISOString(),
-        ...(visible && !trial.paused ? {
-          taskId: trial.taskId,
-          ...trialReport(trial),
-          runs: trial.runs.map(({ at, check, outcome }) => ({ at: at.toISOString(), check, outcome })),
-        } : {}),
+        ...(visible && !trial.paused
+          ? {
+              taskId: trial.taskId,
+              ...trialReport(trial),
+              runs: trial.runs.map(({ at, check, outcome }) => ({
+                at: at.toISOString(),
+                check,
+                outcome,
+              })),
+            }
+          : {}),
       },
     })
   })
@@ -73,17 +78,30 @@ export function createSavingsTrialRoutes() {
     const now = new Date()
 
     if (!trialEligible(trigger, now) || !(await mayReadTrialTask(trigger)))
-      throw new AppError(409, 'trigger_changed', 'Use a private scheduled automation that only reports news.')
+      throw new AppError(
+        409,
+        'trigger_changed',
+        'Use a private scheduled automation that only reports news.',
+      )
     const revision = trigger.configRevision ?? 0
     const result = await agentTriggers().updateOne(
       {
         _id: trigger._id,
         enabled: true,
-        personalReads: { $ne: true },
         ...triggerConfigRevisionFilter(revision),
         savingsTrial: { $exists: false },
       },
-      { $set: { savingsTrial: { id: randomUUID(), revision, taskId: input.data.taskId, startedAt: now, runs: [] } } },
+      {
+        $set: {
+          savingsTrial: {
+            id: randomUUID(),
+            revision,
+            taskId: input.data.taskId,
+            startedAt: now,
+            runs: [],
+          },
+        },
+      },
     )
 
     if (!result.matchedCount) throw changed()
@@ -100,6 +118,7 @@ export function createSavingsTrialRoutes() {
       { _id: trigger._id, 'savingsTrial.id': input.data.id },
       { $unset: { savingsTrial: true } },
     )
+
     if (!result.matchedCount) throw changed()
 
     return c.json({ removed: true })

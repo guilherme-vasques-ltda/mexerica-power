@@ -14,7 +14,21 @@ import { MAX_NEWS_RUNS } from './mode'
 
 import type { NewsFire } from './fires'
 import type { NewsRun, NewsRunResult } from './mode'
+import type { ConversationTriggerRunKind } from '@/lib/agent/conversation-trigger-run'
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
+
+export function openDeliveryNewsRun(
+  trigger: AgentTrigger,
+  id: string,
+  kind?: ConversationTriggerRunKind,
+  scheduledFor?: Date,
+): Promise<void> {
+  return openNewsRun(
+    trigger,
+    { id, at: scheduledFor ?? new Date(), ...(kind ? { kind } : {}) },
+    kind === 'scheduled' ? scheduledFor : undefined,
+  )
+}
 
 /** One entry per fire, however often it is delivered. Never throws: the run matters more. */
 export async function openNewsRun(
@@ -33,8 +47,7 @@ export async function openNewsRun(
         trigger_id: trigger._id?.toHexString(),
       })
     })
-  if (trigger.savingsTrial && observationAt)
-    await recordTrialCheck(trigger, run.id, observationAt)
+  if (trigger.savingsTrial && observationAt) await recordTrialCheck(trigger, run.id, observationAt)
 }
 
 async function closeRun(fire: NewsFire, result: NewsRunResult, reason?: string) {
@@ -92,7 +105,9 @@ export async function settleNewsRuns(
       if (fire.trial) {
         const outcome =
           messages.length === 1 && !fire.channelId && end.ranToEnd && !end.failed
-            ? quiet ? 'quiet' : 'news'
+            ? quiet
+              ? 'quiet'
+              : 'news'
             : 'inconclusive'
 
         await recordTrialOutcome(fire.triggerId, fire.messageId, outcome)

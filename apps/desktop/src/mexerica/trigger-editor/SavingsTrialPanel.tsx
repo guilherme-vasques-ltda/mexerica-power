@@ -39,9 +39,12 @@ export function SavingsTrialPanel({
   const tasks = useQuery(trialTasksQuery(teamId, userId, Boolean(view?.eligible && !view.trial)))
   const write = useMutation({
     mutationFn: (action: TrialAction) =>
-      askHome(teamId, action.kind === 'start'
-        ? { kind: 'startSavingsTrial', triggerId, taskId: action.taskId, consent: true }
-        : { kind: 'discardSavingsTrial', triggerId, id: action.id }),
+      askHome(
+        teamId,
+        action.kind === 'start'
+          ? { kind: 'startSavingsTrial', triggerId, taskId: action.taskId, consent: true }
+          : { kind: 'discardSavingsTrial', triggerId, id: action.id },
+      ),
     onSuccess: async () => {
       setConsent(false)
       setTaskId('')
@@ -79,20 +82,36 @@ export function SavingsTrialPanel({
           ) : (
             <TrialReport report={view.trial} disabled={disabled} onReview={onReview} />
           )}
-          <Button type="button" size="xs" variant="ghost" onClick={() => setDiscardId(view.trial?.id)}>
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            onClick={() => setDiscardId(view.trial?.id)}
+          >
             {t('Discard')}
           </Button>
         </>
       ) : (
         <>
-          {tasks.isPending && <p role="status" className="text-xs">{t('Loading…')}</p>}
+          {tasks.isPending && (
+            <p role="status" className="text-xs">
+              {t('Loading…')}
+            </p>
+          )}
           {tasks.isError && (
-            <Button type="button" size="xs" variant="secondary" onClick={() => void tasks.refetch()}>
+            <Button
+              type="button"
+              size="xs"
+              variant="secondary"
+              onClick={() => void tasks.refetch()}
+            >
               {t('Try again')}
             </Button>
           )}
           {tasks.data?.length === 0 && (
-            <p role="status" className="text-xs text-secondary">{t('No tasks to show.')}</p>
+            <p role="status" className="text-xs text-secondary">
+              {t('No tasks to show.')}
+            </p>
           )}
           {tasks.data && tasks.data.length > 0 && !tasks.isError && (
             <>
@@ -108,7 +127,11 @@ export function SavingsTrialPanel({
                 }}
               />
               <label className="flex items-start gap-2 text-xs text-secondary">
-                <Checkbox checked={consent} disabled={!taskId || disabled} onCheckedChange={setConsent} />
+                <Checkbox
+                  checked={consent}
+                  disabled={!taskId || disabled}
+                  onCheckedChange={setConsent}
+                />
                 <span>{t('Read only whether this task is done, to test the check.')}</span>
               </label>
               <Button
@@ -128,7 +151,9 @@ export function SavingsTrialPanel({
         open={Boolean(discardId)}
         destructive
         title={t('Discard')}
-        description={t('The trial history will be removed. The automation will keep its current settings.')}
+        description={t(
+          'The trial history will be removed. The automation will keep its current settings.',
+        )}
         confirmLabel={t('Discard')}
         onClose={() => setDiscardId(undefined)}
         onConfirm={() => {
@@ -156,9 +181,12 @@ function TrialReport({
           ? t('Completed')
           : `${t('In progress')} · ${report.runs.length}/${report.maxRuns}`}
       </p>
-      <p>{t('{avoidable} of {count} comparable runs could leave the Agent asleep.', {
-        avoidable: report.avoidable, count: report.comparable,
-      })}</p>
+      <p>
+        {t('{avoidable} of {count} comparable runs could leave the Agent asleep.', {
+          avoidable: report.avoidable,
+          count: report.comparable,
+        })}
+      </p>
       {report.missed > 0 && (
         <p className="text-status-warning">
           {t('Keep your current settings. The check would have missed a run with news.')}
@@ -169,19 +197,31 @@ function TrialReport({
       )}
       {report.runs.length > 0 && (
         <details className="space-y-1">
-          <summary>{t('History')} · {t('{count} excluded', { count: report.excluded })}</summary>
+          <summary>
+            {t('History')} · {t('{count} excluded', { count: report.excluded })}
+          </summary>
           <ol className="space-y-2">
             {report.runs.toReversed().map((run) => (
               <li key={run.at} className="flex flex-wrap gap-x-2">
-                <time dateTime={run.at}>{clockLabel(run.at, { dateStyle: 'medium', timeStyle: 'short' })}</time>
-                <span>{checkLabel(run.check)} · {outcomeLabel(run.outcome)}</span>
+                <time dateTime={run.at}>
+                  {clockLabel(run.at, { dateStyle: 'medium', timeStyle: 'short' })}
+                </time>
+                <span>
+                  {checkLabel(run.check)} · {outcomeLabel(run.outcome)}
+                </span>
               </li>
             ))}
           </ol>
         </details>
       )}
       {report.readyToReview && (
-        <Button type="button" size="xs" variant="secondary" disabled={disabled} onClick={() => onReview(report.taskId)}>
+        <Button
+          type="button"
+          size="xs"
+          variant="secondary"
+          disabled={disabled}
+          onClick={() => onReview(report.taskId)}
+        >
           {t('Fill in check for review')}
         </Button>
       )}

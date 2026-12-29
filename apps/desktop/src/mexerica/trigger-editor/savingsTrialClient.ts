@@ -46,12 +46,14 @@ export const savingsTrialQuery = (teamId: string, triggerId: string) =>
   })
 
 const taskChoices = z.object({
-  items: z.array(z.object({
-    id: z.guid(),
-    title: z.string(),
-    listId: z.string(),
-    archivedAt: z.string().nullable().optional(),
-  })),
+  items: z.array(
+    z.object({
+      id: z.guid(),
+      title: z.string(),
+      listId: z.string(),
+      archivedAt: z.string().nullable().optional(),
+    }),
+  ),
   lists: z.array(z.object({ id: z.string(), name: z.string() })),
 })
 
@@ -65,10 +67,12 @@ export const trialTasksQuery = (teamId: string, userId: string, enabled: boolean
       const { items, lists } = taskChoices.parse(answer.value)
       const names = new Map(lists.map(({ id, name }) => [id, name]))
 
-      return items.filter((item) => !item.archivedAt).map(({ id, title, listId }) => ({
-        value: id,
-        label: names.has(listId) ? `${title} · ${names.get(listId)}` : title,
-      }))
+      return items
+        .filter((item) => !item.archivedAt)
+        .map(({ id, title, listId }) => ({
+          value: id,
+          label: names.has(listId) ? `${title} · ${names.get(listId)}` : title,
+        }))
     },
     enabled,
   })

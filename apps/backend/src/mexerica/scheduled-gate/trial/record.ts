@@ -52,15 +52,21 @@ export async function recordTrialCheck(
     const last = typeof completed === 'boolean' ? { at, completed } : { at }
     const check = typeof completed === 'boolean' ? trialCheck(trial, completed) : 'unavailable'
 
-    await agentTriggers().updateOne(current, {
-      $set: {
-        'savingsTrial.last': last,
-        ...(completed === 'access-lost' ? { 'savingsTrial.paused': true } : {}),
+    await agentTriggers().updateOne(
+      current,
+      {
+        $set: {
+          'savingsTrial.last': last,
+          ...(completed === 'access-lost' ? { 'savingsTrial.paused': true } : {}),
+        },
+        $push: { 'savingsTrial.runs': { messageId, at, check } },
       },
-      $push: { 'savingsTrial.runs': { messageId, at, check } },
-    }, { timeoutMS: TRIAL_TIMEOUT_MS })
+      { timeoutMS: TRIAL_TIMEOUT_MS },
+    )
   } catch (error) {
-    logError('mexerica.savings_trial.check_failed', error, { trigger_id: trigger._id.toHexString() })
+    logError('mexerica.savings_trial.check_failed', error, {
+      trigger_id: trigger._id.toHexString(),
+    })
   }
 }
 
@@ -97,14 +103,16 @@ export async function recordTrialOutcome(
   messageId: string,
   outcome: TrialOutcome,
 ): Promise<void> {
-  await agentTriggers().updateOne(
-    {
-      _id: new ObjectId(triggerId),
-      'savingsTrial.runs': { $elemMatch: { messageId, outcome: { $exists: false } } },
-    },
-    { $set: { 'savingsTrial.runs.$.outcome': outcome } },
-    { timeoutMS: TRIAL_TIMEOUT_MS },
-  ).catch((error: unknown) => {
-    logError('mexerica.savings_trial.outcome_failed', error, { trigger_id: triggerId })
-  })
+  await agentTriggers()
+    .updateOne(
+      {
+        _id: new ObjectId(triggerId),
+        'savingsTrial.runs': { $elemMatch: { messageId, outcome: { $exists: false } } },
+      },
+      { $set: { 'savingsTrial.runs.$.outcome': outcome } },
+      { timeoutMS: TRIAL_TIMEOUT_MS },
+    )
+    .catch((error: unknown) => {
+      logError('mexerica.savings_trial.outcome_failed', error, { trigger_id: triggerId })
+    })
 }

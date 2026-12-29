@@ -62,6 +62,7 @@ export async function newsFires(messages: readonly Delivered[]): Promise<NewsFir
 
   return fires.flatMap((fire) => {
     const row = news.get(fire.triggerId)
+
     if (!row) return []
     if (!row.savingsTrial) return [fire]
 

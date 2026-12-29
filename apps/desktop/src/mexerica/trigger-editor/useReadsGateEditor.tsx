@@ -4,7 +4,13 @@ import { useState } from 'react'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
-import { emptyStep, hasOtherGate, readsGateChanged, readsGateDraft, readsGatePatch } from './readsGate'
+import {
+  emptyStep,
+  hasOtherGate,
+  readsGateChanged,
+  readsGateDraft,
+  readsGatePatch,
+} from './readsGate'
 import { gateReadsSupportedQuery, peopleDatesQuery } from './readsGateClient'
 import { TriggerReadsGateFields } from './TriggerReadsGateFields'
 

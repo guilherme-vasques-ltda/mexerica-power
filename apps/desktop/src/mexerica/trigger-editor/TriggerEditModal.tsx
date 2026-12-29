@@ -354,7 +354,7 @@ function TriggerEditForm({
                 userId={trigger.userId}
                 triggerId={trigger.id}
                 disabled={changed}
-                onReview={gate.reviewTrial}
+                onReview={(taskId) => gate.reviewTrial(taskId)}
               />
             )}
             {gate.fields}

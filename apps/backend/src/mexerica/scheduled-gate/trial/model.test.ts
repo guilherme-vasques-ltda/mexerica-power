@@ -12,10 +12,12 @@ const example = (runs: TrialRun[] = []): SavingsTrial => ({
   startedAt: at,
   runs,
 })
-const sample = (
-  check: TrialRun['check'],
-  outcome?: TrialRun['outcome'],
-): TrialRun => ({ at, check, messageId: check, outcome })
+const sample = (check: TrialRun['check'], outcome?: TrialRun['outcome']): TrialRun => ({
+  at,
+  check,
+  messageId: check,
+  outcome,
+})
 
 test('the starting point does not count and only a change to done would wake the Agent', () => {
   expect(trialCheck(example(), true)).toBe('baseline')
@@ -26,15 +28,17 @@ test('the starting point does not count and only a change to done would wake the
 })
 
 test('counts only a quiet skip as avoidable and leaves incomplete evidence out', () => {
-  const report = trialReport(example([
-    sample('baseline', 'quiet'),
-    sample('skip', 'quiet'),
-    sample('wake', 'quiet'),
-    sample('skip', 'inconclusive'),
-    sample('skip'),
-    sample('unavailable', 'news'),
-    sample('wake', 'news'),
-  ]))
+  const report = trialReport(
+    example([
+      sample('baseline', 'quiet'),
+      sample('skip', 'quiet'),
+      sample('wake', 'quiet'),
+      sample('skip', 'inconclusive'),
+      sample('skip'),
+      sample('unavailable', 'news'),
+      sample('wake', 'news'),
+    ]),
+  )
 
   expect(report).toEqual({
     avoidable: 1,
@@ -49,13 +53,15 @@ test('counts only a quiet skip as avoidable and leaves incomplete evidence out',
 
 test('a missed or unproven notification prevents review', () => {
   expect(trialReport(example([sample('skip', 'quiet')])).readyToReview).toBe(false)
-  expect(trialReport(example([
-    sample('skip', 'quiet'), sample('wake', 'news'), sample('skip', 'news'),
-  ]))).toMatchObject({ missed: 1, readyToReview: false })
+  expect(
+    trialReport(example([sample('skip', 'quiet'), sample('wake', 'news'), sample('skip', 'news')])),
+  ).toMatchObject({ missed: 1, readyToReview: false })
 })
 
 test('the trial stops sampling after twenty runs or thirty days', () => {
   expect(trialFinished(example(), at)).toBe(false)
-  expect(trialFinished(example(Array.from({ length: MAX_TRIAL_RUNS }, () => sample('skip'))), at)).toBe(true)
+  expect(
+    trialFinished(example(Array.from({ length: MAX_TRIAL_RUNS }, () => sample('skip'))), at),
+  ).toBe(true)
   expect(trialFinished(example(), new Date('2026-12-31T00:00:00.000Z'))).toBe(true)
 })
