@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 
 const LOCALES = join(import.meta.dirname, '..', '..', 'i18n', 'locales')
-const SENTENCE = 'Needs your OK: “{action}”. Nothing runs before that.'
+const SENTENCE = '“{action}”|approval'
 const ACTIONS = [
   'Open a web page',
   'See the open tabs',

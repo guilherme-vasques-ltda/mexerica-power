@@ -7,6 +7,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { toGraphemes } from '../../lib/graphemes'
 import { currentVoiceToTextAccount } from '../../mexerica/voice/voice-to-text'
+import { useAgentChanges } from '../channels/agentChanges'
 
 import { agentSessionsQuery } from './agentSessions'
 import { freshBotPosts, seenActivity } from './botPostNotice'
@@ -22,6 +23,9 @@ const BODY_CHARS = 180
 /** Tells the viewer, through a system notification, when a Bot posts in a chat they watch. */
 export function useBotPostNotifications(teamId: string) {
   const owner = currentVoiceToTextAccount(useCurrentUser()?.id)
+
+  // What the server pushes is read at once; the poll is for the rest.
+  useAgentChanges(teamId)
   const { data: rows } = useQuery({
     ...agentSessionsQuery(teamId),
     refetchInterval: () => (document.hidden ? POLL_MS : AGENT_SESSIONS_POLL_MS),

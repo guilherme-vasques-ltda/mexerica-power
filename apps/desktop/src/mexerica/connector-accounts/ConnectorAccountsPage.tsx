@@ -141,6 +141,8 @@ export function AccountCard({
 }
 
 type SectionProps = {
+  /** Names the section where a page has more than one. */
+  title?: string
   smallLogo: ReactNode
   accounts: AccountView[]
   bots: OwnBot[]
@@ -154,6 +156,7 @@ type SectionProps = {
 
 /** The person's accounts of one service, each a card, with connecting another on top. */
 export function AccountsSection({
+  title,
   smallLogo,
   accounts,
   bots,
@@ -176,7 +179,7 @@ export function AccountsSection({
             tabIndex={-1}
             className="text-[13px] font-medium text-main outline-none"
           >
-            {t('Connected accounts')}
+            {title ?? t('Connected accounts')}
           </h3>
           {accounts.length > 0 && footnote && (
             <p className="text-[12px] text-tertiary">{footnote}</p>

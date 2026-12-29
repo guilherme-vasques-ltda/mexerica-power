@@ -1,9 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect } from 'react'
 
 import {
   focusSessionDesktop,
   forgetSessionDesktops,
-  publishSessionDesktops,
+  keepSessionDesktops,
 } from '../../../lib/sessionDesktops.ts'
 
 import { desktopsFromRuntimeState, sessionDesktopsOf } from './shells.ts'
@@ -48,7 +49,7 @@ export function useSessionDesktops(tab: Tab, teamId: string | undefined): void {
   // The workspace turns these into dock tabs; a chat that leaves the screen is forgotten, not closed.
   useEffect(() => {
     if (teamId)
-      publishSessionDesktops(sessionId, sessionDesktopsOf(teamId, { runtimeState, foreign }))
+      return keepSessionDesktops(sessionId, sessionDesktopsOf(teamId, { runtimeState, foreign }))
   }, [sessionId, teamId, runtimeState, foreign])
   useEffect(() => () => forgetSessionDesktops(sessionId), [sessionId])
   useEffect(() => {

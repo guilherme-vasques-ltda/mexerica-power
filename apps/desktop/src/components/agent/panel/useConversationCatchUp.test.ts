@@ -75,6 +75,7 @@ mock.module('react', {
       cleanupLayout = effect()
     },
     useSyncExternalStore: () => undefined,
+    createContext: () => ({}),
   },
 })
 mock.module('../../../api.ts', {

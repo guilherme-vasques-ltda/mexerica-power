@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { withoutImageData } from '@/mexerica/tool-images'
+
 import type { ToolResult } from '@/lib/mcp/protocol'
 
 /** The model receives the reply. Stored UI frames omit screenshots and private replies. */
@@ -25,10 +28,6 @@ export function deviceOutputFrame(
   return {
     type: 'tool-output-available',
     toolCallId,
-    output: privateOutput
-      ? { ok: true }
-      : result.content.map((part) =>
-          part.type === 'image' ? { type: 'image', mimeType: part.mimeType } : part,
-        ),
+    output: privateOutput ? { ok: true } : withoutImageData(result.content),
   }
 }

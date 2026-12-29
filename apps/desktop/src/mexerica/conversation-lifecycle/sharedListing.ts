@@ -21,7 +21,7 @@ export function sharedListing(
   whole: AgentConversation[] | undefined,
   filter: ConversationLifecycleFilter,
 ): SharedListing | undefined {
-  if (!whole?.length || !whole.every((row) => row.listedLifecycle)) return undefined
+  if (!whole?.every((row) => row.listedLifecycle)) return undefined
   const rows = whole
     .filter((row) => matchesLifecycle(row.listedLifecycle, filter))
     // The two differ only by automatic completion; any other row stays the same object.

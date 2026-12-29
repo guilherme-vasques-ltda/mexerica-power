@@ -93,7 +93,7 @@ function ClickRow({
   const hasSecondary = typeable || (q.options.length === 0 && Boolean(hint)) || Boolean(children)
 
   return (
-    <div ref={box} className="flex flex-col gap-3 pt-3">
+    <div ref={box} className="flex flex-col gap-3 pt-3 first:pt-0">
       {changed && <QuestionChanged />}
       <fieldset className="flex flex-col gap-2">
         {q.options.length > 0 && (
@@ -170,7 +170,7 @@ function Form(props: FormProps) {
   }
 
   return (
-    <div ref={box} className="flex flex-col gap-3.5 pt-3">
+    <div ref={box} className="flex flex-col gap-3.5 pt-3 first:pt-0">
       {changed && <QuestionChanged />}
       {questions.map((q, index) => {
         const state = states[index] ?? { picked: [], other: false, words: '' }

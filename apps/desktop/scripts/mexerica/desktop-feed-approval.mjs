@@ -8,6 +8,8 @@ export const PUBLICATION_JOB = 'Sign and publish the approved Desktop update'
 const SHA = /^[a-f0-9]{40}$/u
 const ID = /^[1-9]\d{0,19}$/u
 const PAGE_SIZE = 100
+/** Desktop 0.183.0, the last version sent before these approvals. Comparing from it only shows more. */
+const FIRST_SOURCE = 'abd5cbe2f0132ba83b02309ebf96a888aec5ee61'
 const exact = (value, pattern) => typeof value === 'string' && pattern.exec(value)?.[0] === value
 
 export function desktopReceiptAttempt(command, currentAttempt, originalAttempt) {
@@ -47,7 +49,10 @@ async function lastApproved(runId, get) {
       )
         throw new Error('Previous Desktop approval has unexpected provenance')
 
-      return { sha: run.head_sha, run: String(run.id) }
+      // The title is the workflow's run-name, which holds the commit of the app that was approved.
+      const source = /^Desktop ([a-f0-9]{40})$/u.exec(run.display_title)?.[1]
+
+      return { sha: run.head_sha, run: String(run.id), source }
     }
   }
 
@@ -95,7 +100,12 @@ export async function desktopToolsApproval({
   if (!prior && !bootstrap) throw new Error('The first publication needs an approved tools SHA')
   const sha = prior?.sha ?? bootstrap
 
-  return { sha, run: prior?.run ?? 'bootstrap', ...diffTools(sha, head, git) }
+  return {
+    sha,
+    run: prior?.run ?? 'bootstrap',
+    source: prior?.source ?? FIRST_SOURCE,
+    ...diffTools(sha, head, git),
+  }
 }
 
 export function githubApprovalApi(env, send = fetch) {

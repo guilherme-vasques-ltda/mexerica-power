@@ -33,7 +33,7 @@ useDb({
           toArray: async () => [],
         }
 
-        return { find: () => cursor, findOne: async () => null }
+        return { find: () => cursor, aggregate: () => cursor, findOne: async () => null }
       },
     }) as never,
 })

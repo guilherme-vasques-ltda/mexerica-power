@@ -267,19 +267,22 @@ export async function requireBoxDeletion(
 
 const REVOKE_ACK_MS = 3_000
 
-/** Sends one revocation to the computer's holder; rejects unless it confirms none remain. */
-async function revokeAndConfirm(
+export const revocationUnconfirmed = () =>
+  new AppError(
+    503,
+    'revocation_unconfirmed',
+    'Could not confirm the revocation was delivered; try again',
+  )
+
+/**
+ * Sends one revocation to the computer's holder; rejects unless it confirms none remain.
+ * False when it was published and no holder was listening, as with a computer that is off.
+ */
+async function askHolder(
   device: AgentDevice,
   message: (ackId: string) => HolderMessage,
   bus: ReturnType<typeof tunnelBus>,
-): Promise<void> {
-  const unconfirmed = () =>
-    new AppError(
-      503,
-      'revocation_unconfirmed',
-      'Could not confirm the revocation was delivered; try again',
-    )
-
+): Promise<boolean> {
   const ackId = randomUUID()
   const channel = holderChannel(device.userId, device.deviceId)
   // Subscribe before publishing, so the holder's ack cannot beat the listener.
@@ -298,26 +301,44 @@ async function revokeAndConfirm(
   })
 
   try {
-    const delivered = await bus.publish(channel, JSON.stringify(message(ackId))).catch(() => 0)
+    const delivered = await bus.publish(channel, JSON.stringify(message(ackId))).catch(() => {
+      throw revocationUnconfirmed()
+    })
 
-    if (delivered === 0) throw unconfirmed()
+    if (delivered === 0) return false
     let timer: ReturnType<typeof setTimeout> | undefined
 
     try {
       await Promise.race([
         heard,
         new Promise<never>((_, reject) => {
-          timer = setTimeout(() => reject(unconfirmed()), REVOKE_ACK_MS)
+          timer = setTimeout(() => reject(revocationUnconfirmed()), REVOKE_ACK_MS)
         }),
       ]).finally(() => clearTimeout(timer))
     } catch {
-      throw unconfirmed()
+      throw revocationUnconfirmed()
     }
-    if (!ack || ack.remaining > 0) throw unconfirmed()
+    if (!ack || ack.remaining > 0) throw revocationUnconfirmed()
+
+    return true
   } finally {
     off()
   }
 }
+
+/** The same, where nobody listening is not a confirmation either. */
+async function revokeAndConfirm(...ask: Parameters<typeof askHolder>): Promise<void> {
+  if (!(await askHolder(...ask))) throw revocationUnconfirmed()
+}
+
+/** Closes what one person has open on this computer in this team; false when no holder listened. */
+export const closeActorStreams = (
+  device: AgentDevice,
+  actorId: string,
+  teamId: string,
+  bus: ReturnType<typeof tunnelBus> = tunnelBus(),
+): Promise<boolean> =>
+  askHolder(device, (ackId) => ({ t: 'revoke-actor', actorId, teamId, ackId }), bus)
 
 /**
  * Closes what these people have open on these Boxes (terminal, CUA, chat streams)

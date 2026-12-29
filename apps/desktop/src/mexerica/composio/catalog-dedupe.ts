@@ -1,5 +1,6 @@
 import type {
   GOOGLE_PROVIDERS,
+  MICROSOFT_PROVIDERS,
   PersonalCredentialProvider,
 } from '../../types/personal-credentials.ts'
 import type { OfficialMcpId } from '../../../shared/mexerica/official-mcp.ts'
@@ -14,8 +15,15 @@ export const GOOGLE_SLUGS: Record<GoogleProvider, string> = {
   'google-drive': 'googledrive',
 }
 
+type MicrosoftProvider = (typeof MICROSOFT_PROVIDERS)[number]
 type NativeKey =
-  AddIntegrationKey | GoogleProvider | OfficialMcpId | 'calendly' | 'confluence' | 'todoist'
+  | AddIntegrationKey
+  | GoogleProvider
+  | MicrosoftProvider
+  | OfficialMcpId
+  | 'calendly'
+  | 'confluence'
+  | 'todoist'
 
 /**
  * Catalog services whose native card is not on every server: the catalog one gives way only while
@@ -23,7 +31,10 @@ type NativeKey =
  */
 const WHEN_OFFERED: Record<string, NativeKey> = {
   canva: 'canva',
+  basecamp: 'basecamp',
   better_stack: 'betterstack',
+  bitbucket: 'bitbucket',
+  cal: 'cal',
   calendly: 'calendly',
   confluence: 'confluence',
   googlesheets: 'googlesheets',
@@ -31,6 +42,8 @@ const WHEN_OFFERED: Record<string, NativeKey> = {
   higgsfield: 'higgsfield',
   junglescout: 'junglescout',
   linode: 'linode',
+  mailchimp: 'mailchimp',
+  monday: 'monday',
   tailscale: 'tailscale',
   todoist: 'todoist',
 }
@@ -58,12 +71,34 @@ const ALWAYS: Record<string, AddIntegrationKey | GoogleProvider> = {
   googledrive: 'google-drive',
 }
 
+/** Catalog services that also connect as the member's personal Microsoft account. */
+const MICROSOFT: Record<string, MicrosoftProvider> = {
+  outlook: 'outlook',
+  one_drive: 'onedrive',
+  microsoft_teams: 'microsoft-teams',
+}
+
 /**
  * Catalog services the Connectors grid already has a card for. Each one is listed once, as the
  * native card; the catalog section covers the rest. A pair goes here only when both reach the same
  * product, never for a similar name.
  */
-const NATIVE: Record<string, NativeKey> = { ...ALWAYS, ...WHEN_OFFERED }
+const NATIVE: Record<string, NativeKey> = { ...ALWAYS, ...WHEN_OFFERED, ...MICROSOFT }
+
+/**
+ * Services whose official connector and Mexerica Plugins each do something the other does not: the
+ * one card's page offers both. On the other official pages Plugins only keeps its own accounts.
+ */
+const BOTH_WAYS: ReadonlySet<string> = new Set([
+  'basecamp',
+  'bitbucket',
+  'cal',
+  'googlesheets',
+  'mailchimp',
+  'monday',
+])
+
+export const offersBothWays = (slug: string) => BOTH_WAYS.has(slug)
 
 /**
  * Native cards whose sign-in runs through Mexerica Plugins and that an official connector of the
@@ -96,6 +131,11 @@ export const nativeSlugs = (notReady: ReadonlySet<string> = new Set()) =>
 export const nativesNotOffered = (offered: ReadonlySet<string>) =>
   Object.values(WHEN_OFFERED).filter((key) => !offered.has(key))
 
-export function googleSlugOf(provider: PersonalCredentialProvider): string | null {
-  return Object.hasOwn(GOOGLE_SLUGS, provider) ? GOOGLE_SLUGS[provider as GoogleProvider] : null
-}
+const PERSONAL_SLUGS = new Map<string, string>([
+  ...Object.entries(GOOGLE_SLUGS),
+  ...Object.entries(MICROSOFT).map(([slug, provider]) => [provider, slug] as const),
+])
+
+/** The catalog slug of a personal account's service; null when the catalog does not reach it. */
+export const personalSlugOf = (provider: PersonalCredentialProvider) =>
+  PERSONAL_SLUGS.get(provider) ?? null

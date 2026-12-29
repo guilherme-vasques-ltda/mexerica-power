@@ -10,19 +10,23 @@ import { agentConversations } from './shared'
 import type { ChannelFields } from './channels'
 import type { AgentConversation } from './shared'
 
-/** The channel's agents as their sessions. A deleted session drops out. */
-export async function listChannelAgents(channel: ChannelFields & { teamId?: string }) {
-  const ids = channel.agentSessionIds ?? []
+type AgentSession = Pick<
+  AgentConversation,
+  'sessionId' | 'userId' | 'title' | 'avatar' | 'avatarBackground' | 'agentRuntime' | 'public'
+>
+
+/** The sessions of the agents in these channels, all of one team, in one read. */
+export async function channelAgentSessions(
+  channels: ChannelFields[],
+  teamId: string | undefined,
+): Promise<AgentSession[]> {
+  const ids = [...new Set(channels.flatMap((channel) => channel.agentSessionIds ?? []))]
 
   if (ids.length === 0) return []
-  const sessions = await agentConversations()
-    .find({ sessionId: { $in: ids }, teamId: channel.teamId })
-    .project<
-      Pick<
-        AgentConversation,
-        'sessionId' | 'userId' | 'title' | 'avatar' | 'avatarBackground' | 'agentRuntime' | 'public'
-      >
-    >({
+
+  return agentConversations()
+    .find({ sessionId: { $in: ids }, teamId })
+    .project<AgentSession>({
       _id: 0,
       sessionId: 1,
       userId: 1,
@@ -33,13 +37,27 @@ export async function listChannelAgents(channel: ChannelFields & { teamId?: stri
       public: 1,
     })
     .toArray()
-  const byId = new Map(sessions.map((session) => [session.sessionId, session]))
+}
 
+/** The channel's agents as their sessions. A deleted session drops out. */
+export async function listChannelAgents(channel: ChannelFields & { teamId?: string }) {
+  const sessions = await channelAgentSessions([channel], channel.teamId)
   const owners = await fetchDirectoryUsers(
     channel.group ? sessions.map((session) => session.userId) : [],
   )
 
-  return ids.flatMap((id) => {
+  return channelAgents(channel, sessions, owners)
+}
+
+/** The channel's agents among `sessions`, in its order, each with its owner's name when known. */
+export function channelAgents(
+  channel: ChannelFields,
+  sessions: AgentSession[],
+  owners: Awaited<ReturnType<typeof fetchDirectoryUsers>> = {},
+) {
+  const byId = new Map(sessions.map((session) => [session.sessionId, session]))
+
+  return (channel.agentSessionIds ?? []).flatMap((id) => {
     const session = byId.get(id)
     const owner = session && owners[session.userId]
     const ownerName = owner?.name || owner?.username

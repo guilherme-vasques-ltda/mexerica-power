@@ -1,6 +1,7 @@
 import { nuphosBoxDesktopMcpServers } from './box-desktop-mcp.mjs'
 import { nuphosAuthorizeComputerUse } from './computer-use-permission.mjs'
 import { nuphosDesktopClaudeEnv } from './claude-session-env.mjs'
+import { mexericaKeptFetch } from './mexerica/kept-fetch.mjs'
 import { nuphosReloadSkillPlugins } from './skills-reload.mjs'
 import { nuphosLocalSyncSkills } from './skills-sync.mjs'
 import { withCodexNoAi, withTerminalKeyTurn } from './terminal-key-turn.mjs'
@@ -31,6 +32,8 @@ export function patchDesktopBridge(source) {
   )
 }
 
+const SKILLS_SYNC = `${nuphosLocalSyncSkills.toString()}\n${mexericaKeptFetch.toString()}\n`
+
 /** The import nuphosLocalSyncSkills needs, in place of the image's own sync. */
 const importTeamSkills = (source) =>
   replaceOnce(source, 'nuphosSyncRuntimeSkills } from ', 'nuphosOpenTeamSkills } from ')
@@ -47,7 +50,7 @@ export function patchDesktopShim(source) {
   )
 
   // Appended: a declaration hoists, and the shim's #! line has to stay first.
-  return withTerminalKeyTurn(`${patched}\n${nuphosLocalSyncSkills.toString()}\n`)
+  return withTerminalKeyTurn(`${patched}\n${SKILLS_SYNC}`)
 }
 
 export function patchDesktopAdapter(source, provider) {
@@ -115,7 +118,7 @@ export function patchDesktopAdapter(source, provider) {
       ? `${nuphosAuthorizeComputerUse.toString()}\n${nuphosBoxDesktopMcpServers.toString()}\n`
       : ''
 
-  const out = `${shebang}${computerUse}${claudeEnv}${nuphosLocalSyncSkills.toString()}\n${patched.slice(shebang.length)}`
+  const out = `${shebang}${computerUse}${claudeEnv}${SKILLS_SYNC}${patched.slice(shebang.length)}`
 
   return provider === 'claude-code' || provider === 'codex' ? withTerminalKeyTurn(out) : out
 }

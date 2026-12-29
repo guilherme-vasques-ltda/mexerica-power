@@ -1,6 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
-import { nameOf } from '../settings/personalCredentials'
+import { PERSONAL_CONNECTORS, nameOf } from '../settings/personalCredentials'
 import { TEAM_SETTINGS_DEFAULT_SECTION } from '../settings/settingsNav'
 
 import type { AtlasTeam, PersonalCredentialProvider } from '../../types'
@@ -45,9 +46,12 @@ export function ConnectorServiceDetail({
 
   return (
     <div className="flex-1 overflow-y-auto px-6 pb-8 pt-2 selectable">
-      <h1 className="mb-6 text-[24px] font-medium tracking-[-0.025em] text-main">
+      <h1 className="text-[24px] font-medium tracking-[-0.025em] text-main">
         {nameOf(personalProvider)}
       </h1>
+      <p className="mb-6 mt-1 text-[13px] text-secondary">
+        {PERSONAL_CONNECTORS.find(({ provider }) => provider === personalProvider)?.summary}
+      </p>
       <h2 className="mb-3 text-[13px] font-medium text-main">{t('My connections')}</h2>
       <p className="mb-3 text-[12px] text-secondary">{t('Only me')}</p>
       {team && (

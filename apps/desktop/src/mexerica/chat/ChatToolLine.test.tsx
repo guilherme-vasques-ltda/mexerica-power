@@ -81,16 +81,16 @@ test('a single call is one line, its approval says what it does, and no raw inpu
     const [line = '', card = ''] = text.split('Needs your OK')
 
     assert.equal(line.split(label).length - 1, 1, 'the title shows once')
-    assert.equal(card.split(label).length - 1, 2, 'then only in the sentence and the button')
+    assert.equal(card.split(label).length - 1, 1, 'then only in what the card quotes')
     assert.doesNotMatch(text, /Input|"label"/u)
     assert.doesNotMatch(text, /Authorization required/u)
-    assert.match(text, /Needs your OK: “Conferir Bots para criar lembrete pessoal”\./u)
+    assert.match(text, /Needs your OK“Conferir Bots para criar lembrete pessoal”/u)
     const buttons = [...view.container.querySelectorAll('button')].map((b) => b.textContent)
 
-    assert.ok(buttons.includes('Approve: Conferir Bots para criar lembrete pessoal'))
-    assert.ok(buttons.includes('Not now'))
+    assert.ok(buttons.includes('Approve once'))
+    assert.ok(buttons.includes('Deny'))
     const approve = [...view.container.querySelectorAll('button')].find((b) =>
-      b.textContent?.startsWith('Approve:'),
+      b.textContent?.startsWith('Approve'),
     )
 
     await act(async () => approve?.click())
@@ -119,7 +119,8 @@ test('the card to delete a Todoist task shows its whole name and a short button'
     assert.ok([...view.container.querySelectorAll('p')].some((p) => p.textContent === title))
     const buttons = [...view.container.querySelectorAll('button')].map((b) => b.textContent ?? '')
 
-    assert.ok(buttons.includes('Approve: Delete a Todoist task'), buttons.join(' | '))
+    assert.ok(buttons.includes('Approve once'), buttons.join(' | '))
+    assert.match(view.container.textContent ?? '', /“Delete a Todoist task”/u)
   } finally {
     await view.close()
   }
@@ -144,7 +145,8 @@ test('the card of a Confluence confirmation shows the whole question and a short
     assert.ok([...view.container.querySelectorAll('p')].some((p) => p.textContent === title))
     const buttons = [...view.container.querySelectorAll('button')].map((b) => b.textContent ?? '')
 
-    assert.ok(buttons.includes('Approve: Confirm an action in Confluence'), buttons.join(' | '))
+    assert.ok(buttons.includes('Approve once'), buttons.join(' | '))
+    assert.match(view.container.textContent ?? '', /“Confirm an action in Confluence”/u)
   } finally {
     await view.close()
   }
@@ -169,7 +171,8 @@ test('the card of a Google Sheets confirmation shows the whole question and a sh
     assert.ok([...view.container.querySelectorAll('p')].some((p) => p.textContent === title))
     const buttons = [...view.container.querySelectorAll('button')].map((b) => b.textContent ?? '')
 
-    assert.ok(buttons.includes('Approve: Confirm an action in Google Sheets'), buttons.join(' | '))
+    assert.ok(buttons.includes('Approve once'), buttons.join(' | '))
+    assert.match(view.container.textContent ?? '', /“Confirm an action in Google Sheets”/u)
   } finally {
     await view.close()
   }
@@ -194,7 +197,8 @@ test('the card of a paid Treg use shows the price, the limit and the data whole'
     assert.ok([...view.container.querySelectorAll('p')].some((p) => p.textContent === title))
     const buttons = [...view.container.querySelectorAll('button')].map((b) => b.textContent ?? '')
 
-    assert.ok(buttons.includes('Approve: Use a paid Treg tool'), buttons.join(' | '))
+    assert.ok(buttons.includes('Approve once'), buttons.join(' | '))
+    assert.match(view.container.textContent ?? '', /“Use a paid Treg tool”/u)
   } finally {
     await view.close()
   }

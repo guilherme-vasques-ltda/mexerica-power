@@ -4,7 +4,7 @@ import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
 
-import type { DiskReport } from './report'
+import type { DiskCleanup, DiskReport } from './report'
 
 export type SpecialistId = 'maintenance'
 export type SpecialistScope = { userId: string; teamId: string }
@@ -18,12 +18,21 @@ export type SpecialistRun = SpecialistScope & {
   at: Date
 }
 
+export type SpecialistCleanup = SpecialistScope & {
+  _id: ObjectId
+  specialist: SpecialistId
+  device: { id: string; label: string }
+  cleanup: DiskCleanup
+  at: Date
+}
+
 type SpecialistSetting = { userId: string; specialist: SpecialistId; off: boolean }
 
 const KEPT_SECONDS = 90 * 24 * 60 * 60
 const SHOWN = 20
 
 const runs = () => db().collection<SpecialistRun>('mexerica_specialist_runs')
+const cleanups = () => db().collection<SpecialistCleanup>('mexerica_specialist_runs')
 const settings = () => db().collection<SpecialistSetting>('mexerica_specialist_settings')
 
 let indexed: Promise<unknown> | null = null
@@ -58,7 +67,21 @@ export const specialistStore = {
     )
   },
   list: ({ userId, teamId }: SpecialistScope, specialist: SpecialistId) =>
-    runs().find({ userId, teamId, specialist }).sort({ at: -1 }).limit(SHOWN).toArray(),
+    runs()
+      .find({ userId, teamId, specialist, report: { $exists: true } })
+      .sort({ at: -1 })
+      .limit(SHOWN)
+      .toArray(),
+  addCleanup: async (cleanup: SpecialistCleanup): Promise<void> => {
+    await ensureIndexes()
+    await cleanups().insertOne(cleanup)
+  },
+  listCleanups: ({ userId, teamId }: SpecialistScope, specialist: SpecialistId) =>
+    cleanups()
+      .find({ userId, teamId, specialist, cleanup: { $exists: true } })
+      .sort({ at: -1 })
+      .limit(SHOWN)
+      .toArray(),
 }
 
 export type SpecialistStore = typeof specialistStore

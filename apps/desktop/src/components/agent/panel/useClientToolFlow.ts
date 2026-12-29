@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback } from 'react'
 
 import { t } from '../../../i18n/index.ts'
@@ -186,10 +187,12 @@ export function useClientToolFlow(acc: Acc) {
       } finally {
         if (clientToolRunsRef.current.get(payload.tabId) === runToken) {
           clientToolRunsRef.current.delete(payload.tabId)
+          // A request that came during this run was held back; look again now that it ended.
+          setTabs((prev) => [...prev])
         }
       }
     },
-    [continueTurnAfterClientTools],
+    [clientToolRunsRef, continueTurnAfterClientTools, setTabs],
   )
 
   return { executeClientToolsAndContinue }

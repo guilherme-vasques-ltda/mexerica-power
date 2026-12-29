@@ -11,5 +11,9 @@ export function specialistsPreloadApi() {
       ipcRenderer.invoke('mexerica:maintenanceAnalyze', teamId, deviceId, scan),
     mexericaMaintenanceFolders: (deviceId: string, scan: number) =>
       ipcRenderer.invoke('mexerica:maintenanceFolders', deviceId, scan),
+    mexericaMaintenanceReady: (deviceId: string, scan: number) =>
+      ipcRenderer.invoke('mexerica:maintenanceReady', deviceId, scan),
+    mexericaMaintenanceClean: (teamId: string, deviceId: string, scan: number, ids: string[]) =>
+      ipcRenderer.invoke('mexerica:maintenanceClean', teamId, deviceId, scan, ids),
   }
 }

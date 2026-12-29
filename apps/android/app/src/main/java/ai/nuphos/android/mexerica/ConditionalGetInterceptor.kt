@@ -98,7 +98,7 @@ class ConditionalGetInterceptor : Interceptor {
         private fun keyOf(request: Request): Key? {
             val bearer = request.header("Authorization")
             if (request.method != "GET" || bearer == null || request.header("If-None-Match") != null ||
-                request.header("Range") != null) return null
+                request.header("Range") != null || request.cacheControl.noStore) return null
             return Key(request.url, bearer)
         }
 

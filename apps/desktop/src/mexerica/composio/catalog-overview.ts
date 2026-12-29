@@ -9,19 +9,37 @@ import { popularCards } from './catalog-popular'
 import type { BrowseCard, CardSort } from './browse-card'
 import type { CatalogBlock } from './CatalogRows'
 
-/** The first look of All: the connected apps, the popular ones and the rest, each card once. */
+/** A blank place in the row of connected apps: it says nothing, not even whose place it is. */
+const blank = (key: string) =>
+  createElement('div', {
+    key,
+    'aria-hidden': true,
+    'data-skeleton': true,
+    className: 'catalog-card animate-pulse rounded-xl border bg-line-control/25',
+  })
+
+/**
+ * The first look of All: the connected apps, the popular ones and the rest, each card once. While
+ * accounts are on their way, `places` are the cards that were connected the last time: each keeps
+ * a blank place until its account confirms it, so nothing moves when they arrive.
+ */
 export function catalogOverview(
   cards: readonly BrowseCard[],
   connected: number,
   showConnected: () => void,
   sort: CardSort,
+  places: readonly string[] = [],
 ) {
   const remaining = new Map<string, BrowseCard>()
 
   for (const card of cards) if (!remaining.has(card.key)) remaining.set(card.key, card)
-  const apps = [...remaining.values()].filter((card) => card.connected).slice(0, 6)
+  const found = [...remaining.values()].filter((card) => card.connected)
+  const apps: Pick<BrowseCard, 'key' | 'node'>[] = [
+    ...places.map((key) => found.find((card) => card.key === key) ?? { key, node: blank(key) }),
+    ...found.filter(({ key }) => !places.includes(key)),
+  ].slice(0, 6)
 
-  for (const card of apps) remaining.delete(card.key)
+  for (const { key } of apps) remaining.delete(key)
   const popular =
     sort === 'default'
       ? popularCards(

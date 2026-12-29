@@ -50,6 +50,7 @@ export function useComposerActions(
     hasNextPending = false,
     clearStoredDraft,
     streaming,
+    onWrite,
     onSend,
     onLocalCommand,
     onSendFirstQueued,
@@ -68,6 +69,8 @@ export function useComposerActions(
     hasNextPending?: boolean
     clearStoredDraft: () => void
     streaming: boolean
+    /** The person edited the draft, which holds text. */
+    onWrite?: () => void
     onSend: ComposerSend
     onLocalCommand?: (text: string, attachments: number) => boolean | null
     onSendFirstQueued?: () => void
@@ -356,7 +359,10 @@ export function useComposerActions(
 
   return {
     pastes,
-    onEdit: pastes.edited,
+    onEdit: () => {
+      pastes.edited()
+      if (state.readText().trim()) onWrite?.()
+    },
     takeBack: recalls.takeBack,
     submit,
     submitNow: () => submit('steer'),

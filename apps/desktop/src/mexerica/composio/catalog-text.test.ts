@@ -47,7 +47,7 @@ test('a service we have no words for says what its category is for, in every lan
     }
   assert.equal(lines.size, categories.length)
   assert.equal(
-    catalogServiceText({ slug: 'miro', authState: 'composio_managed' }),
+    catalogServiceText({ slug: 'someservice', authState: 'composio_managed', category: 'design' }),
     'Designs and images.',
   )
   const pending = catalogServiceText({ slug: 'someservice', authState: 'needs_setup' })
@@ -71,8 +71,22 @@ test('the catalog description shows only in English; other languages keep their 
   assert.equal(catalogServiceText({ ...chirp, category: 'social', description: ' ' }, 'en'), social)
   assert.equal(
     catalogServiceText({ ...chirp, slug: 'hubspot', description: 'HubSpot is a CRM.' }, 'en'),
-    'Contacts, deals and marketing.',
+    'Find and update contacts, companies and deals.',
   )
+})
+
+test('a service says what a Bot does in it, never the same line as its whole category', () => {
+  for (const slug of [
+    ...['miro', 'mural', 'zoom', 'dropbox', 'clickup', 'wrike', 'gong', 'harvest', 'zeplin'],
+    ...['outlook', 'one_drive', 'microsoft_teams', 'basecamp', 'bitbucket', 'cal', 'mailchimp'],
+    ...['monday', 'yandex', 'zoho_survey', 'stack_exchange', 'highlevel_location'],
+  ]) {
+    const text = catalogServiceText({ slug, authState: 'composio_managed' }, 'pt-BR')
+
+    assert.ok(translated.has(text), `${slug}: "${text}" is missing a translation`)
+    assert.notEqual(text, englishText('One more service your Bots can use.'), slug)
+    assert.ok(text.split(' ').length >= 4 && text.length <= 64, `${slug}: "${text}"`)
+  }
 })
 
 test('the most used catalog services get our own words, translated in every language', () => {

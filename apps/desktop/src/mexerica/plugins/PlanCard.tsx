@@ -63,7 +63,11 @@ export function PluginPlanCard({
   }
 
   return (
-    <article className="plugin-plan" aria-label={t('Development plan')} data-plugin-plan={plan.id}>
+    <article
+      className="plugin-plan surface-raised"
+      aria-label={t('Development plan')}
+      data-plugin-plan={plan.id}
+    >
       <PlanHeader plan={plan} busy={busy} run={run} titled={!inRow} />
       {draft && plan.readOverview && <ReadOverviewNotice steps={steps} />}
       <ol className="space-y-4">

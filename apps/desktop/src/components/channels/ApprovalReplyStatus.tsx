@@ -1,4 +1,6 @@
 import { t } from '../../i18n'
+import { PocketError } from '../../mexerica/pocket/PocketFacts'
+import { PocketLine } from '../../mexerica/pocket/PocketLine'
 
 import type { ToolApprovalResult } from '../../api/agent-chat-types'
 
@@ -14,33 +16,25 @@ export function ApprovalReplyStatus({
   failed?: boolean
 }) {
   if (failed || result?.delivery === 'failed')
-    return (
-      <p role="alert" className="mt-1.5 text-[12px] text-status-danger">
-        {t('Could not send your answer')}
-      </p>
-    )
+    return <PocketError>{t('Could not send your answer')}</PocketError>
 
   if (sending)
     return (
-      <p role="status" className="mt-1.5 text-[12px] text-secondary">
+      <p role="status" className="mt-2 text-[12.5px] text-secondary">
         {t('Sending your answer…')}
       </p>
     )
 
   if (result?.late)
     return (
-      <p role="status" className="mt-1.5 text-[12px] text-secondary">
+      <PocketLine end="done" role="status">
         {t('Answered after the timeout')}
         {result.delivery === 'pending' && <> · {t('Your answer is queued for delivery.')}</>}
-      </p>
+      </PocketLine>
     )
 
   if (timedOut)
-    return (
-      <p className="mt-1.5 text-[12px] text-secondary">
-        {t('The tool stopped waiting. Nothing was run.')}
-      </p>
-    )
+    return <PocketLine end="over">{t('The tool stopped waiting. Nothing was run.')}</PocketLine>
 
   return null
 }

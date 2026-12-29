@@ -226,7 +226,7 @@ export function ChannelPane({
     [stored, pending],
   )
 
-  useBotChatReconcile(teamId, bot, channelId, messages)
+  useBotChatReconcile(teamId, bot, channelId, stored)
   const latest = messages.at(-1)
   const stickToBottom = useStickToBottom(scrollRef, composer)
   const questions = useBotChatQuestions(

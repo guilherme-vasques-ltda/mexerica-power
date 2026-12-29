@@ -77,7 +77,12 @@ export type WindowAgentApi = AgentDecisionApi & {
     agentRuntime: AgentProvider
     withChildren?: boolean
   }): Promise<LocalSessionImportResult>
-  agentGetSessionConfig(sessionId: string, teamId: string): Promise<SessionConfigState>
+  /** `writing`: the person started to write, so the chat's sleeping agent starts now. */
+  agentGetSessionConfig(
+    sessionId: string,
+    teamId: string,
+    writing?: boolean,
+  ): Promise<SessionConfigState>
   agentSetSessionConfig(
     sessionId: string,
     teamId: string,
