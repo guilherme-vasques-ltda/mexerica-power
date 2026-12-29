@@ -1,7 +1,6 @@
 import { getConversation } from '@/lib/agent/db'
 import { generalAccessOf } from '@/lib/agent/db/access'
-import { playbookScope } from '@/lib/agent/memory-native/store/availability'
-import { playbookRows } from '@/lib/agent/memory-native/store/reads'
+import { resolveTurnProvider } from '@/lib/agent/memory-slots/runtime'
 import { getTeamMembership } from '@/lib/identity/teams'
 import { externalLinks } from '@/mexerica/internal-audience'
 import { entries, terms } from '@/mexerica/notebooks/store'
@@ -15,7 +14,6 @@ import { mongoProjectStore } from './store'
 
 import type { ProjectDoc } from './schema'
 import type { AgentConversation } from '@/lib/agent/db'
-import type { AgentTeamMemory } from '@/lib/agent/memory-native/types'
 
 async function authorized(project: ProjectDoc, sessionId: string, userId: string) {
   const live = await getConversation(sessionId, userId, project.teamId)
@@ -57,7 +55,7 @@ async function authorized(project: ProjectDoc, sessionId: string, userId: string
 export async function confirmedDecisionLines(
   project: ProjectDoc,
   conversation: Pick<AgentConversation, 'userId'> &
-    Partial<Pick<AgentConversation, 'sessionId' | 'avatar'>>,
+    Partial<Pick<AgentConversation, 'sessionId' | 'avatar' | 'memoryProvider'>>,
   trusted: (writers: string[]) => Promise<Set<string>>,
 ) {
   const { sessionId, userId } = conversation
@@ -96,28 +94,25 @@ export async function confirmedDecisionLines(
     )
 
   if (!lines.length) return []
-  const viewer = await playbookScope(project.teamId, { userId, conversationId: sessionId })
-  const rules = await playbookRows({ ...viewer, status: 'active' })
-    .project<Pick<AgentTeamMemory, '_id' | 'gene' | 'revision'>>({ gene: 1, revision: 1 })
-    .sort({ updatedAt: -1 })
-    .limit(80)
-    .toArray()
+  const resolution = await resolveTurnProvider(conversation, { teamId: project.teamId })
+  const rules =
+    resolution.kind === 'active'
+      ? ((await resolution.provider.records?.publishedGuidance?.({
+          teamId: project.teamId,
+          userId,
+          conversationId: sessionId,
+          limit: 80,
+        })) ?? [])
+      : []
 
   if (!(await authorized(project, sessionId, userId))) return []
   const vocabulary = new Set(rows.flatMap((row) => terms(row.text)))
+  const score = (text: string) => terms(text).filter((word) => vocabulary.has(word)).length
   const guidance = rules
     .map((rule) => {
-      const full = [
-        rule.gene.title,
-        ...rule.gene.triggerSignals,
-        ...rule.gene.investigationPath.flatMap(({ action, check }) => [action, check]),
-        ...rule.gene.traps,
-        ...rule.gene.doNotUseWhen,
-      ]
-      const score = (text: string) => terms(text).filter((word) => vocabulary.has(word)).length
-      const clauses = full.toSorted((a, b) => score(b) - score(a)).slice(0, 5)
+      const clauses = rule.clauses.toSorted((a, b) => score(b) - score(a)).slice(0, 5)
 
-      return { rule, score: Math.max(...full.map(score)), clauses }
+      return { rule, score: Math.max(...rule.clauses.map(score)), clauses }
     })
     .sort((a, b) => b.score - a.score)
     .slice(0, 4)
@@ -129,7 +124,7 @@ export async function confirmedDecisionLines(
     ...lines.slice(0, 2),
     ...guidance.map(
       ({ rule, clauses }) =>
-        `Published company source ${rule._id} r${rule.revision}: ${JSON.stringify(clauses.map((text) => text.slice(0, 200))).replaceAll('<', '\\u003c')}`,
+        `Published company source ${rule.id} r${rule.revision}: ${JSON.stringify(clauses.map((text) => text.slice(0, 200))).replaceAll('<', '\\u003c')}`,
     ),
     ...lines.slice(2),
   ]
