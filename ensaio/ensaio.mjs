@@ -108,9 +108,8 @@ async function install(v) {
   await kill()
   rmSync(join(data, 'mexerica-update-feed.json'), { force: true })
   rmSync(join(data, 'update-restart.json'), { force: true })
-  if (mac) sh('launchctl', ['remove', 'computer.mexerica.desktop.ShipIt'])
   rmSync(appDir, { recursive: true, force: true })
-  if (mac) { rmSync(join(homedir(), 'Library/Caches/computer.mexerica.desktop.ShipIt'), { recursive: true, force: true }); mkdirSync(join(homedir(), 'Applications'), { recursive: true }); execFileSync('ditto', ['-x', '-k', join(out, v, `Mexerica-${v}-arm64.zip`), join(homedir(), 'Applications')]) }
+  if (mac) { if (process.env.LIMPAR === 'pasta') rmSync(join(homedir(), 'Library/Caches/computer.mexerica.desktop.ShipIt'), { recursive: true, force: true }); mkdirSync(join(homedir(), 'Applications'), { recursive: true }); execFileSync('ditto', ['-x', '-k', join(out, v, `Mexerica-${v}-arm64.zip`), join(homedir(), 'Applications')]) }
   else execFileSync(join(out, v, `Mexerica-${v}-x64.exe`), ['/S'])
   only(v)
 }
@@ -187,7 +186,7 @@ if (mac) {
   }
   await step('5. Mac: pessoa volta depois do preparo; entra na próxima saída', async () => {
     const app = await prepared()
-    await quit(app); await became('0.185.1', 60_000)
+    await quit(app); await became('0.185.1', 60_000).finally(() => shipitNow('caso 5'))
   })
   await step('6. Mac: versão mais nova toma o lugar da preparada', async () => {
     const app = await prepared()
