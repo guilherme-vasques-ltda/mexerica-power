@@ -61,7 +61,7 @@ With a direct OpenAI API key in Desktop, the server records the usage OpenAI rep
 
 When direct Google Gemini or Grok requests are available, usage is recorded separately for each request, including requests that continue a reply after using a tool. Grok can report what the request cost, including tools that ran on its side. If the provider does not report a cost, Mexerica only estimates it when the request has enough usage details and a known rate, using the rate at the time of the request. A missing cost does not mean the request was free. These records do not change who pays or recalculate earlier requests. If Mexerica recognizes the connection key or a distinctive part of it in a provider reply, it stops the reply instead of showing that text in the conversation.
 
-**OpenCode permissions**. The shell is off by default. When the runtime enables approval requests, blocked commands stay blocked. Local restrictions also apply to edits, web requests and tools on connected MCP servers. If the runtime cannot read its permission settings, correct the configuration before trying again.
+**OpenCode permissions**. The shell is off by default. When the computer enables approval requests, blocked commands stay blocked. Local restrictions also apply to edits, web requests and tools on connected MCP servers. If the computer cannot read its permission settings, correct the configuration before trying again.
 
 **When OpenCode does not open:** the reply says so in one sentence instead of showing the program's own error. Send the message again; if it keeps failing, update OpenCode on that computer or choose another AI for the Agent. Desktop and the Mexerica CLI show it in the app's or terminal's language; iPhone and Android show the sentence in English for now.
 
