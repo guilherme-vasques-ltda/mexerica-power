@@ -15,6 +15,7 @@ import type {
 import type { PrivateMedia } from '../../shared/mexerica/official-mcp'
 import type { BotAccessChoice } from '../../shared/mexerica/bot-access'
 import type {
+  TodoistDraftAccess,
   TodoistEffect,
   TodoistProjectChoice,
   TodoistPurpose,
@@ -176,6 +177,8 @@ export const catalogPreloadApi = {
     ipcRenderer.invoke('mexerica:todoistDisconnect', teamId, purpose),
   mexericaTodoistProjects: (teamId: string, purpose: TodoistPurpose) =>
     ipcRenderer.invoke('mexerica:todoistProjects', teamId, purpose),
+  mexericaTodoistSaveDraftAccess: (teamId: string, choice: TodoistDraftAccess) =>
+    ipcRenderer.invoke('mexerica:todoistSaveDraftAccess', teamId, choice),
   mexericaTodoistSetProjects: (teamId: string, choice: TodoistProjectChoice) =>
     ipcRenderer.invoke('mexerica:todoistSetProjects', teamId, choice),
   mexericaTodoistSetBot: (teamId: string, botId: string, effects: TodoistEffect[]) =>

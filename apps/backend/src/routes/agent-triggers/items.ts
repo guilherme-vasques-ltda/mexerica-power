@@ -11,6 +11,8 @@ import { getTriggerUsage } from '@/lib/agent/trigger-usage'
 import { CRON_TIME_ZONE, nextCronRuns } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
 import { registerTriggerItemJobRoutes } from '@/mexerica/item-jobs/routes'
+import { parseRequireQuote } from '@/mexerica/item-jobs/quote-target'
+import { assertAgentModel, limitsModels } from '@/mexerica/ios-model-limits/guard'
 import { parseItemJobs } from '@/mexerica/item-jobs/target'
 import { parseNotifyMode } from '@/mexerica/news-only/mode'
 import { parseRunRequestId } from '@/mexerica/trigger-run-now'
@@ -66,6 +68,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
     const timeoutSeconds = parseTriggerTimeout(body.timeoutSeconds)
     const stopPoints = parseStopPoints(body.stopPoints)
     const itemJobs = parseItemJobs(body.itemJobs)
+    const requireQuote = parseRequireQuote(body.requireQuote)
     const notifyMode = parseNotifyMode(body.notifyMode)
     const created = await createTrigger(
       {
@@ -81,6 +84,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
         ...(timeoutSeconds !== undefined ? { timeoutSeconds } : {}),
         ...(stopPoints ? { stopPoints } : {}),
         ...(itemJobs === undefined ? {} : { itemJobs }),
+        ...(requireQuote === undefined ? {} : { requireQuote }),
         ...(notifyMode ? { notifyMode } : {}),
         ...(typeof body.dedupeKey === 'string' ? { dedupeKey: body.dedupeKey } : {}),
         ...(typeof body.minIntervalSeconds === 'number'
@@ -139,6 +143,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
     const timeoutSeconds = parseTriggerTimeout(body.timeoutSeconds, true)
     const stopPoints = parseStopPoints(body.stopPoints)
     const itemJobs = parseItemJobs(body.itemJobs)
+    const requireQuote = parseRequireQuote(body.requireQuote)
     const notifyMode = parseNotifyMode(body.notifyMode)
 
     if (expiresAt !== undefined && expiresAt !== null && typeof expiresAt !== 'string') {
@@ -162,6 +167,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
       ...(timeoutSeconds !== undefined ? { timeoutSeconds } : {}),
       ...(stopPoints ? { stopPoints } : {}),
       ...(itemJobs === undefined ? {} : { itemJobs }),
+      ...(requireQuote === undefined ? {} : { requireQuote }),
       ...(notifyMode ? { notifyMode } : {}),
       ...(body.payloadFilters !== undefined ? { payloadFilters: body.payloadFilters } : {}),
       ...(body.webhookAuthMode !== undefined
@@ -229,6 +235,11 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
       body = parsed as Record<string, unknown>
     }
 
+    if (limitsModels(c)) {
+      const { targetSessionId } = await getTrigger(triggerId, actor)
+
+      if (targetSessionId) await assertAgentModel(c, targetSessionId, c.get('userId'))
+    }
     const result = await testFireTrigger(
       triggerId,
       actor,

@@ -17,6 +17,7 @@ import {
   calendarQuery,
   eventName,
   eventSessionId,
+  isAutomationEvent,
   isGoogleEvent,
   isTaskEvent,
 } from './calendarData'
@@ -247,6 +248,7 @@ export function AutomationCalendarView({
           {...{ day, days, now, events, selectDay, openOccurrence }}
           botName={(row) => {
             if (isGoogleEvent(row)) return row.google.calendarName
+            if (isAutomationEvent(row)) return botFor(row)?.name || target(row)?.title
 
             return isTaskEvent(row) ? t('My tasks') : target(row)?.title
           }}

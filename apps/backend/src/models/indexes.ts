@@ -58,6 +58,7 @@ import { setupWebhookIndexes } from '@/lib/webhooks/store'
 import { setupTelegramIndexes } from '@/lib/telegram/store'
 import { setupWhatsAppIndexes } from '@/lib/whatsapp/store'
 import { setupBergaIndexes } from '@/mexerica/berga/setup'
+import { setUpVoiceRequestIndexes } from '@/mexerica/voice/relay/call-requests'
 import { setupSkybergaChatIndex } from '@/mexerica/skyberga/chat'
 import { setupBotDispatchIndexes } from '@/mexerica/bot-dispatch/idempotency'
 import { setupComputerWaitIndexes } from '@/mexerica/computer-wait/store'
@@ -136,6 +137,7 @@ export async function setupIndexes(): Promise<void> {
     ['vault generations', setupVaultGenerationIndexes],
     ['berga', setupBergaIndexes],
     ['skyberga-chat', setupSkybergaChatIndex],
+    ['voice-requests', setUpVoiceRequestIndexes],
     ['bot-dispatch', setupBotDispatchIndexes],
     ['mexerica-idle-compactions', setupIdleCompactionIndexes],
     ['mexerica-turn-pauses', setupTurnPauseIndexes],

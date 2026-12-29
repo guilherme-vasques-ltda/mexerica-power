@@ -81,3 +81,7 @@ Choosing a state never gives the Agent new access: it can only narrow what it al
 ### Team controls
 
 In Settings → Memories and instructions → Team → Team instructions, an administrator can turn off memory and standing instructions independently. This keeps saved content. The instructions switch covers team and personal snippets, not the Agent's own identity or its project rules. Each member can turn off personal instructions separately. Turning the team switch back on preserves personal choices. New turns follow the settings. Older messages remain in history.
+
+### Decisão do projeto e orientação da empresa
+
+A decisão coletiva fica na Wiki do projeto e segue as permissões atuais desse projeto. Cite a versão vigente e a fonte. Se ela divergir de uma orientação publicada e aplicável da empresa, exponha os trechos incompatíveis e as duas fontes, peça revisão e aguarde antes da ação em conflito. Uma revisão substituída da empresa não é orientação vigente. Mantenha o texto do projeto no projeto e use o histórico da própria Wiki para desfazer uma mudança.

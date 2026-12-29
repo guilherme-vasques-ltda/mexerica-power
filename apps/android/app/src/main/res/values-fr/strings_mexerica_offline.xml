@@ -5,4 +5,6 @@
     <string name="mexerica_offline_unconfirmed">Envoi non confirmé</string>
     <string name="mexerica_offline_not_sent">Message non envoyé</string>
     <string name="mexerica_offline_try_now">Réessayer maintenant</string>
+    <string name="mexerica_offline_read">Voir le message</string>
+    <string name="mexerica_offline_read_first">Voir le premier message en attente</string>
 </resources>

@@ -30,6 +30,15 @@ async function mount() {
                   next: { everyone: true, userIds: [], managerIds: [] },
                   changedAt: '2026-11-10T00:00:00Z',
                 },
+                {
+                  id: 'c',
+                  actorUserId: 'gone',
+                  actorRemoved: true,
+                  via: 'share',
+                  previous: null,
+                  next: { everyone: true, userIds: [], managerIds: [] },
+                  changedAt: '2026-11-09T00:00:00Z',
+                },
               ],
               nextCursor: null,
             }
@@ -100,6 +109,7 @@ test('opening the history lists who changed access, how, and loads older on requ
     await settle()
     assert.deepEqual(asked, [undefined, 'older'])
     assert.match(container.textContent ?? '', /Shared with everyone in the team/)
+    assert.match(container.textContent ?? '', /Removed person · /)
     assert.equal(
       [...(container.querySelectorAll('button') as Iterable<HTMLElement>)].some(
         (one) => one.textContent === 'Show older',

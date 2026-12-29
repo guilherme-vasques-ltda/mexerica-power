@@ -5,4 +5,6 @@
     <string name="mexerica_offline_unconfirmed">Entrega noñemoañeteiva\'ekue</string>
     <string name="mexerica_offline_not_sent">Marandu noñemondóiva</string>
     <string name="mexerica_offline_try_now">Eñeha’ã ko’áĝa</string>
+    <string name="mexerica_offline_read">Marandu jehecha</string>
+    <string name="mexerica_offline_read_first">Ehecha marandu peteĩha oha’arõva</string>
 </resources>

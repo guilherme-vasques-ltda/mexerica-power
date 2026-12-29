@@ -119,7 +119,7 @@ export async function findCancelableWait(
         { status: 'waiting', expiresAt: { $gt: new Date() } },
       ],
     },
-    { projection: { _id: 1, promoted: 1, promotionPending: 1 } },
+    { projection: { _id: 1, promoted: 1, promotionPending: 1, 'item.metadata': 1 } },
   )
 }
 

@@ -7,6 +7,8 @@ export type AccessGrant = { everyone: boolean; userIds: string[]; managerIds: st
 export type AccessChange = {
   id: string | null
   actorUserId: string
+  /** Their account was deleted. Absent from an older server. */
+  actorRemoved?: true
   via:
     | 'share'
     | 'box_access'

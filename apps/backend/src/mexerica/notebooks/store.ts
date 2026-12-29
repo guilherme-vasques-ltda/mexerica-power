@@ -14,6 +14,7 @@ import { singularPortuguese } from '@/mexerica/portuguese-terms'
 
 import { audienceOffer, confirmed, unavailable, visible } from './access'
 
+import type { Decision, DecisionSnapshot } from '@/mexerica/projects/decision'
 import type { HybridVector } from '@/mexerica/memory-hybrid/rank'
 import type { Grant, Resolve } from './access'
 import type { ClientSession, Filter, UpdateFilter } from 'mongodb'
@@ -52,6 +53,11 @@ export type NotebookEntry = Pick<
   audience?: 'project' | 'me'
   projectId?: string
   sealed?: true
+  decision?: Decision
+  decisionSubject?: string
+  decisionReason?: string
+  decisionHistory?: DecisionSnapshot[]
+  restoredFrom?: number
   /** Someone else's channel post the owner copied in: data, never the owner's words. */
   quote?: { sessionId: string; messageId: string }
 } & Partial<Record<'ciphertext' | 'nonce' | 'keyId' | 'alg', string>>
@@ -66,6 +72,16 @@ export function indexes() {
     .createIndexes([
       { key: { hashes: 1 }, unique: true },
       { key: { teamId: 1, target: 1, updatedAt: -1 } },
+      {
+        key: { teamId: 1, projectId: 1, decisionSubject: 1 },
+        unique: true,
+        partialFilterExpression: {
+          kind: 'decision',
+          audience: 'project',
+          forgottenAt: null,
+          decisionSubject: { $type: 'string' },
+        },
+      },
     ])
     .catch((error: unknown) => {
       ready = undefined

@@ -223,3 +223,6 @@ export function isOutsideOutputBlock(part: unknown): boolean {
     Object.keys(part).length === 2
   )
 }
+
+/** Forgets the ranges of a message whose text was removed: they point into words no longer there. */
+export const UNSET_OUTSIDE_SPANS = { 'metadata.outsideSpans': '' } as const

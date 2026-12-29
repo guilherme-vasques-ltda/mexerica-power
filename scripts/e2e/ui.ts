@@ -49,12 +49,15 @@ export const waitForDecisionClickHold = (page: Page) => page.waitForTimeout(1_00
 
 /** Moves the open conversation to `label`'s Claude Code runtime. */
 export async function pickAgent(page: Page, label: string, provider = 'Claude Code') {
-  await page.getByRole('button', { name: /^AI:/ }).click()
-  await pickInRow(page, label, new RegExp(`^${provider}`))
+  const opener = page.getByRole('button', { name: /^AI:/ })
+
+  await opener.click()
+  await pickInRow(page, label, new RegExp(`^${provider}`), opener)
 }
 
-/** Hovers a computer's row, then takes the runtime by key without pressing its action chips. */
-export async function pickInRow(page: Page, row: string, item: RegExp) {
+/** Hovers a computer's row, then takes the runtime by key without pressing its action chips.
+ *  With `opener`, a menu that closed before the key was pressed is opened again. */
+export async function pickInRow(page: Page, row: string, item: RegExp, opener?: Locator) {
   // Offline rows have no submenu until their computer comes back.
   const trigger = page
     .getByRole('menu')
@@ -71,16 +74,27 @@ export async function pickInRow(page: Page, row: string, item: RegExp) {
 
   // The menu opens upward, so a computer that joins while it is open slides another row under
   // the pointer and opens that row's submenu instead: hover again until the menu takes the key.
+  const menu = page.getByRole('menu').first()
+  let pressed = false
+
   await until(`${row}'s runtime to take the key`, async () => {
+    // On a slow computer the menu can take longer than the wait below to close.
+    if (!(await menu.isVisible())) {
+      if (pressed) return true
+      await opener?.click()
+    }
     // A submenu the pointer opened shields the rest of the menu from the pointer, and hover()
     // waits for the row rather than moving the pointer. Moving onto the row anyway closes that
     // submenu and lifts the shield, while the pointer stays on the menu (#5902).
     await trigger.hover({ force: true })
     await trigger.hover()
-    await runtime.press('Enter', { timeout: 2_000 })
-    await page.getByRole('menu').first().waitFor({ state: 'hidden', timeout: 2_000 })
+    // Focused first, so a key that lands while the page is slow to answer still counts as pressed.
+    await runtime.focus({ timeout: 2_000 })
+    pressed = true
+    await page.keyboard.press('Enter')
+    await menu.waitFor({ state: 'hidden', timeout: 2_000 })
 
-    return true
+    return !(await menu.isVisible())
   })
 }
 
@@ -116,20 +130,8 @@ export async function setBotDetails(page: Page, open: boolean) {
   })
 }
 
-/** Opens the composer's model chip. The menu opens a frame after the press, and a press while
- *  the last one still animates out is lost, so wait for it and press again if it stays shut (#6656). */
-export async function openModelChip(page: Page) {
-  const chip = page.locator('[data-model-chip]:visible').last()
-
-  await until('the model menu to open', async () => {
-    if ((await chip.getAttribute('aria-expanded')) !== 'true') await chip.click()
-    await page
-      .locator('[data-model-chip][aria-expanded="true"]:visible')
-      .waitFor({ timeout: 2_000 })
-
-    return true
-  })
-}
+/** What a turn its agent refused for usage says, in the app's own words. */
+export const USAGE_LIMIT = 'The usage limit was reached. Try again later.'
 
 export async function openEditBot(page: Page, tab: 'General' | 'Instructions' | 'Automations') {
   const tabs = page.getByRole('tablist', { name: 'Edit Agent', exact: true })

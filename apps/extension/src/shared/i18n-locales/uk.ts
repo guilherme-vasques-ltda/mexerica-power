@@ -194,6 +194,7 @@ export const UK: Record<MessageKey, string> = {
   aboutOpensInBrowser: 'Відкриється в браузері',
   aboutLinkDocumentation: 'Документація',
   aboutLinkWebsite: 'Веб-сайт',
+  aboutLinkSupport: 'Звернутися до підтримки',
   aboutLinkTerms: 'Умови використання',
   aboutLinkPrivacy: 'Політика конфіденційності',
   aboutLinkSecurity: 'Безпека',

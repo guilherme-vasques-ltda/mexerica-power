@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="berga_email_commitments">ইমেলের প্রতিশ্রুতি</string>
+    <string name="berga_no_email_follow_ups">নজরে রাখার মতো কোনো ইমেল নেই</string>
+    <string name="berga_your_reply">আপনার উত্তর</string>
+    <string name="berga_waiting_for_approval">অনুমোদনের অপেক্ষায়</string>
+    <string name="berga_waiting_for_response">একটি প্রতিক্রিয়া জন্য অপেক্ষা</string>
+    <string name="berga_follow_up_paused">ইমেল নজরদারি বিরতিতে</string>
+    <string name="berga_follow_up_unavailable">এই কথোপকথন যাচাই করা যায়নি।</string>
+    <string name="berga_follow_up_review">পর্যালোচনা</string>
+    <string name="berga_follow_up_scheduled">নির্ধারিত</string>
+    <string name="berga_enable_email_notices">প্রথমে Berga-এর বিজ্ঞপ্তিতে ইমেল চালু করুন।</string>
+    <string name="berga_follow_up_busy">ইমেল এখন ব্যস্ত। একটু পরে আবার চেষ্টা করুন।</string>
+    <string name="berga_next_check">পরবর্তী চেক</string>
+    <string name="berga_last_check">চেক করা হয়েছে</string>
+    <string name="berga_check_deadline">সময়সীমা যাচাই করুন</string>
+</resources>

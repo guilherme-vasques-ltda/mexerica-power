@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="berga_email_commitments">郵件承諾</string>
+    <string name="berga_no_email_follow_ups">沒有需要追蹤的郵件</string>
+    <string name="berga_your_reply">你的回覆</string>
+    <string name="berga_waiting_for_approval">正在等候核准</string>
+    <string name="berga_waiting_for_response">等待回覆</string>
+    <string name="berga_follow_up_paused">追蹤已暫停</string>
+    <string name="berga_follow_up_unavailable">無法確認這段對話。</string>
+    <string name="berga_follow_up_review">審閱</string>
+    <string name="berga_follow_up_scheduled">已排程</string>
+    <string name="berga_enable_email_notices">請先在 Berga 的通知中開啟電子郵件。</string>
+    <string name="berga_follow_up_busy">郵件功能忙碌中，請稍後再試。</string>
+    <string name="berga_next_check">下次檢查</string>
+    <string name="berga_last_check">已檢查</string>
+    <string name="berga_check_deadline">確認期限</string>
+</resources>

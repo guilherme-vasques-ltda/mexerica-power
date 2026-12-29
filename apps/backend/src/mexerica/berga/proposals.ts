@@ -25,6 +25,7 @@ import {
 } from './proposal-store'
 
 import type { Action, LoopControlOperation, Proposal, Receipt, Scope } from './proposal-store'
+import type { RequestSource } from './request-source'
 import type { ThreadActor } from '@/lib/agent/thread-bridge'
 
 export { MAX_BOT_PROPOSALS_PER_TURN } from './proposal-store'
@@ -65,7 +66,11 @@ async function target(scope: Scope & { sessionId: string }, sessionId: string) {
 }
 
 export async function proposeBerga(
-  actor: ThreadActor & { originChannelId?: string; ownerRequestId?: string },
+  actor: ThreadActor & {
+    originChannelId?: string
+    ownerRequestId?: string
+    requestSource?: RequestSource
+  },
   turnKey: string,
   rawAction: Action,
 ) {
@@ -97,6 +102,7 @@ export async function proposeBerga(
           ...filter,
           turnKey,
           ...(ownerEvent ? { ownerEvent } : {}),
+          ...(actor.requestSource ? { requestSource: actor.requestSource } : {}),
           ...(actor.originChannelId ? { originChannelId: actor.originChannelId } : {}),
           locale,
           action,
@@ -169,13 +175,21 @@ async function fulfill({
   teamId,
   originSessionId,
   originChannelId,
+  requestSource,
   locale,
   _id,
   newBotId,
   name,
   stopPoints = [],
 }: Proposal): Promise<Receipt> {
-  const actor = { userId, teamId, sessionId: originSessionId, locale, originChannelId }
+  const actor = {
+    userId,
+    teamId,
+    sessionId: originSessionId,
+    locale,
+    originChannelId,
+    requestSource,
+  }
 
   if (action.kind === 'loop_control') {
     await fulfillLoopControl({ userId, teamId }, action)

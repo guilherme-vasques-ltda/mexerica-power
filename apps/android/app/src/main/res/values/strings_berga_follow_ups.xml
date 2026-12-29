@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="berga_email_commitments">Email commitments</string>
+    <string name="berga_no_email_follow_ups">No email follow-ups</string>
+    <string name="berga_your_reply">Your reply</string>
+    <string name="berga_waiting_for_approval">Waiting for approval</string>
+    <string name="berga_waiting_for_response">Waiting for a response</string>
+    <string name="berga_follow_up_paused">Follow-up paused</string>
+    <string name="berga_follow_up_unavailable">Could not verify this conversation.</string>
+    <string name="berga_follow_up_review">Review</string>
+    <string name="berga_follow_up_scheduled">Scheduled</string>
+    <string name="berga_enable_email_notices">Turn on Email in Berga\'s notices first.</string>
+    <string name="berga_follow_up_busy">Email is busy right now. Try again in a moment.</string>
+    <string name="berga_next_check">Next check</string>
+    <string name="berga_last_check">Checked</string>
+    <string name="berga_check_deadline">Check deadline</string>
+</resources>

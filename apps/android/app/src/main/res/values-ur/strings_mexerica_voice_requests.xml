@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_requests_title">کال کی درخواستیں</string>
+    <string name="voice_requests_loading">لوڈ ہو رہا ہے…</string>
+    <string name="voice_requests_empty">ابھی تک یہاں کچھ نہیں ہے</string>
+    <string name="voice_requests_queued">قطار میں لگ گیا</string>
+    <string name="voice_requests_delivered">پہنچایا</string>
+    <string name="voice_requests_response">جواب</string>
+    <string name="voice_requests_result">نتیجہ دیکھیں</string>
+    <string name="voice_requests_clear">سرگزشت صاف کریں</string>
+</resources>

@@ -15,6 +15,7 @@ import { orderRuns } from './labels'
 import { refreshWorkflows, rereadWorkflows } from './queries'
 import { repairsAutomation } from './repair'
 import { RunCard } from './RunCard'
+import { StartConfirmationModal } from './StartConfirmationModal'
 import { StartRepairModal } from './StartRepairModal'
 
 import type { Workflow, WorkflowRun } from './contract'
@@ -49,19 +50,27 @@ export function WorkflowCard({
   )
   const start = useMutation(
     {
-      mutationFn: (automationId?: string) =>
-        startWorkflowRun(teamId, projectId, workflow.id, automationId ? { automationId } : {}),
+      mutationFn: (options: { automationId?: string; confirmationRequest?: string }) =>
+        startWorkflowRun(teamId, projectId, workflow.id, options),
       onSuccess: async () => {
         setChoosing(false)
         await refresh()
       },
       // The run may have started with its answer lost: the button waits for the list that shows it.
-      onError: async (error: unknown) => {
-        notifyWorkflowError(error, t('Could not start a run'))
+      onError: async (error: unknown, { confirmationRequest }) => {
+        notifyWorkflowError(error, t('Could not start a run'), confirmationRequest !== undefined)
         const list = await rereadWorkflows(teamId, userId, projectId)
         const known = new Set(runs.map((run) => run.id))
 
-        if (list?.runs.some((run) => run.workflowId === workflow.id && !known.has(run.id)))
+        if (
+          list?.runs.some(
+            (run) =>
+              run.workflowId === workflow.id &&
+              !known.has(run.id) &&
+              (confirmationRequest === undefined ||
+                run.confirmationRequest === confirmationRequest),
+          )
+        )
           setChoosing(false)
       },
     },
@@ -76,6 +85,7 @@ export function WorkflowCard({
     queryClient,
   )
   const repairs = repairsAutomation(workflow.stages)
+  const waitsForConfirmation = workflow.stages.some((stage) => stage.kind === 'confirmation_wait')
   const someoneElses = repairs && workflow.createdBy !== userId
   const ordered = orderRuns(runs)
   const toggleBusy = toggle.isPending || start.isPending || remove.isPending
@@ -120,7 +130,9 @@ export function WorkflowCard({
               size="sm"
               variant="secondary"
               disabled={!workflow.enabled || start.isPending || someoneElses}
-              onClick={() => (repairs ? setChoosing(true) : start.mutate(undefined))}
+              onClick={() =>
+                repairs || waitsForConfirmation ? setChoosing(true) : start.mutate({})
+              }
             >
               {start.isPending ? (
                 <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden />
@@ -167,13 +179,20 @@ export function WorkflowCard({
           </div>
         )}
       </article>
-      {choosing && (
+      {choosing && repairs && (
         <StartRepairModal
           teamId={teamId}
           userId={userId}
           projectId={projectId}
           starting={start.isPending}
-          onStart={(automationId) => start.mutate(automationId)}
+          onStart={(automationId) => start.mutate({ automationId })}
+          onClose={() => setChoosing(false)}
+        />
+      )}
+      {choosing && !repairs && waitsForConfirmation && (
+        <StartConfirmationModal
+          starting={start.isPending}
+          onStart={(confirmationRequest) => start.mutate({ confirmationRequest })}
           onClose={() => setChoosing(false)}
         />
       )}

@@ -191,6 +191,7 @@ export const BN: Record<MessageKey, string> = {
   aboutOpensInBrowser: 'আপনার ব্রাউজারে খোলে',
   aboutLinkDocumentation: 'ডকুমেন্টেশন',
   aboutLinkWebsite: 'ওয়েবসাইট',
+  aboutLinkSupport: 'সাপোর্টে যোগাযোগ করুন',
   aboutLinkTerms: 'পরিষেবার শর্তাবলি',
   aboutLinkPrivacy: 'গোপনীয়তা নীতি',
   aboutLinkSecurity: 'নিরাপত্তা',

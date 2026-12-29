@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { agentEvents } from './agent-log.ts'
 import { backendLines, backendLog } from './backend-log.ts'
 import { forgetComputer } from './computer-scenarios.ts'
+import { instaboxMachines } from './instabox-stub.ts'
 import { LAPTOP, laptopOnline } from './laptop-fixture.ts'
 import { artifacts, until } from './processes.ts'
 import { fixtureBundle, startSecondComputer } from './second-computer.ts'
@@ -29,9 +30,8 @@ async function settingsSwitch(page: Page, label: string) {
   await page.getByRole('dialog', { name: 'Computer settings', exact: true }).waitFor()
 }
 
-// Where Update stops on this stack: starting the install on the Box (resumeBox) needs a URL
-// for the Box to dial back on, which this stack does not have (box-scenarios.ts).
-const NO_PUBLIC_URL = 'no public URL for a computer from Nuphos to reach'
+// What only the install of a Box's update runs (BOX_UPDATE_COMMAND), as its machine is sent it.
+const INSTALL = '$MEXERICA_CLI_INSTALL_URL'
 
 export const computerUpdateScenarios: Scenario[] = [
   {
@@ -120,18 +120,13 @@ export const computerUpdateScenarios: Scenario[] = [
   {
     // A Box on an older CLI: Update on its card, once confirmed, starts the install on the Box.
     name: 'Update on a Box with an older CLI starts the install on it once confirmed',
-    expected: new RegExp(
-      `${NO_PUBLIC_URL}|"path":"/teams/[^"]+/agent-runtimes/[^"]+/update","status":503`,
-    ),
     run: async (page, stack) => {
-      const from = backendLines()
-      // The Update request's own error, raised in resumeBox under requestBoxUpdate.
+      const before = new Set(instaboxMachines.keys())
+      // The Box's own machine: the one this scenario adds.
       const started = () =>
-        backendLog(from).some(
-          (line) =>
-            line.includes(NO_PUBLIC_URL) &&
-            line.includes('at resumeBox') &&
-            line.includes('requestBoxUpdate'),
+        [...instaboxMachines].some(
+          ([id, machine]) =>
+            !before.has(id) && machine.commands?.some((command) => command.includes(INSTALL)),
         )
       const goOffline = await laptopOnline(stack, { box: OLD_BOX, cliVersion: '0.0.1' })
 

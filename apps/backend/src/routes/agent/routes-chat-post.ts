@@ -13,9 +13,10 @@ import { assertNotHeldChat } from './chat-held-message'
 import { openedByAgent } from '@/mexerica/bot-from-maker'
 import { sendOnce } from '@/mexerica/chat-receipts/send-once'
 import { normalizeClientChartTypes } from '@/mexerica/chat-ui/chart-capabilities'
-import { normalizeClientUiCatalog } from '@/mexerica/chat-ui/ui-catalog-capabilities'
+import { normalizeDirectChatUiCatalog } from '@/mexerica/chat-ui/ui-catalog-capabilities'
 import { refuseAgentAcrossReserved } from './reserved-guard'
 import { closeCardsForAcceptedSend, hasComposerText } from '@/mexerica/decision-cards/chat-reply'
+import { assertConversationModel, assertModel } from '@/mexerica/ios-model-limits/guard'
 import { catalogSignIn } from '@/mexerica/mcp-discovery/client-capability'
 import { reservedObserver } from '@/mexerica/reserved-bots/caller'
 import { resolveChatConversation } from './chat-conversation'
@@ -70,6 +71,10 @@ agent.post('/chat', async (c) => {
   if (conversationForResume?.botTopicOf && isAgentCaller(c))
     throw new AppError(404, 'not_found', 'Conversation not found')
   if (conversationForResume?.botTopicModel) body.initialSessionConfig = undefined
+  if (!body.resume) {
+    await assertModel(c, conversationForResume ? undefined : body.initialSessionConfig?.model)
+    await assertConversationModel(c, conversationForResume, userId)
+  }
   const runOwnerUserId = conversationForResume?.userId ?? userId
 
   if (runOwnerUserId === userId && shouldInitializePermissionMode(body, conversationForResume)) {
@@ -253,7 +258,7 @@ agent.post('/chat', async (c) => {
       actionUndo: body.clientCapabilities?.actionUndo === true,
       taskUndo: body.clientCapabilities?.taskUndo === true,
       chartTypes: normalizeClientChartTypes(body.clientCapabilities?.chartTypes),
-      uiCatalog: normalizeClientUiCatalog(body.clientCapabilities?.uiCatalog),
+      uiCatalog: normalizeDirectChatUiCatalog(body.clientCapabilities?.uiCatalog),
       turnPauseClient: body.clientCapabilities?.turnPause === true,
       kubeContext,
       canvasContext: c.req.header('X-Atlas-Canvas'),

@@ -184,6 +184,7 @@ export type MailState = {
     providers: MailProvider[]
     features: MailFeature[]
     followUps?: true
+    managedFollowUps?: true
     signIn: SignInProvider[]
   }
   active: boolean

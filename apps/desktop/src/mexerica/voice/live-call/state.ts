@@ -12,6 +12,8 @@ export type CallPace = { current: Pace; asked?: Pace; refused?: true }
 
 export type CallState = {
   sessionId: string
+  teamId?: string
+  destination?: string
   provider: RelayCallRequest['provider']
   phase: CallPhase
   muted: boolean

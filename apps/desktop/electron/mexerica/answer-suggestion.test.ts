@@ -41,7 +41,7 @@ test('the suggestion is read and silenced on its own route', async () => {
   reply = () => ({ ok: true, muted: true })
   await muteAnswerSuggestion('s/1', 'r/1', 'team', true)
   assert.deepEqual(calls, [
-    ['GET', route],
+    ['GET', route + '&suggestionVersion=2'],
     ['POST', route, { muted: true }],
   ])
 })
@@ -59,4 +59,54 @@ test('a server from before suggestions, or with a later contract, suggests nothi
     throw new AtlasHttpError(500)
   }
   await assert.rejects(read)
+})
+
+test('negotiates the new source and sends its token when muting', async () => {
+  const suggestion = {
+    requestId: `request-period:${'a'.repeat(64)}`,
+    source: 'request',
+    citation: 'Compare March and April.',
+    text: 'March and April',
+    answeredAt: '2026-12-10T12:00:00Z',
+  }
+
+  reply = () => ({ version: 2, suggestion })
+  assert.deepEqual(await read(), suggestion)
+  reply = () => ({ version: 1, suggestion })
+  assert.equal(await read(), null)
+  reply = () => ({ ok: true, muted: true })
+  await muteAnswerSuggestion('s/1', 'r/1', 'team', true, suggestion.requestId)
+  assert.deepEqual(calls.at(-1), [
+    'POST',
+    route,
+    { muted: true, requestSource: suggestion.requestId },
+  ])
+})
+
+test('rejects invalid wire dates, origins, citations and answers', async () => {
+  const good = {
+    requestId: `request-period:${'a'.repeat(64)}`,
+    source: 'request',
+    citation: 'Compare March and April.',
+    text: 'March and April',
+    answeredAt: '2026-12-10T12:00:00.000Z',
+  }
+
+  for (const invalid of [
+    null,
+    4,
+    'request',
+    { ...good, source: 'unknown' },
+    { ...good, requestId: 'r0' },
+    { ...good, answeredAt: undefined },
+    { ...good, answeredAt: 'not a date' },
+    { ...good, answeredAt: '2026-02-30T12:00:00.000Z' },
+    { ...good, citation: ' ' },
+    { ...good, text: undefined },
+    { ...good, text: undefined, choices: ['March', 4] },
+    { ...good, choices: ['March', 'April'] },
+  ]) {
+    reply = () => ({ version: 2, suggestion: invalid })
+    assert.equal(await read(), null)
+  }
 })

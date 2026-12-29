@@ -40,7 +40,10 @@ export function recoverRun(
   const { choice, by, guidance, sessionId } = answer
   const stage = rules.stages[run.stageIndex]
 
-  if (run.status !== 'paused' || !run.failure || stage?.kind !== 'agent_step')
+  if (run.status !== 'paused') return fail('illegal_transition')
+  const confirmationSkip = stage?.kind === 'confirmation_wait' && choice === 'skip'
+
+  if (!confirmationSkip && (!run.failure || stage?.kind !== 'agent_step'))
     return fail('illegal_transition')
   if (choice === 'retry' || choice === 'handoff') {
     const again = resumeRun(run, rules, now, by, choice)

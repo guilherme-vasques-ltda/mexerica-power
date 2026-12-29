@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="berga_email_commitments">Zobowiązania w e-mailach</string>
+    <string name="berga_no_email_follow_ups">Brak e-maili do śledzenia</string>
+    <string name="berga_your_reply">Twoja odpowiedź</string>
+    <string name="berga_waiting_for_approval">Oczekiwanie na zatwierdzenie</string>
+    <string name="berga_waiting_for_response">Czekam na odpowiedź</string>
+    <string name="berga_follow_up_paused">Śledzenie wstrzymane</string>
+    <string name="berga_follow_up_unavailable">Nie udało się sprawdzić tej rozmowy.</string>
+    <string name="berga_follow_up_review">Recenzja</string>
+    <string name="berga_follow_up_scheduled">Zaplanowane</string>
+    <string name="berga_enable_email_notices">Najpierw włącz e-mail w powiadomieniach Berga.</string>
+    <string name="berga_follow_up_busy">Poczta jest teraz zajęta. Spróbuj za chwilę.</string>
+    <string name="berga_next_check">Następna kontrola</string>
+    <string name="berga_last_check">Sprawdzone</string>
+    <string name="berga_check_deadline">Sprawdź termin</string>
+</resources>
