@@ -250,3 +250,41 @@ test('bundled verifier never reads checksum paths outside the declared inventory
     await rm(outsidePath, { force: true })
   }
 })
+
+test('bundled verifier accepts a chain past its retention period and links of erased events', async () => {
+  const exportBundle = bundle()
+  const session = exportBundle.sessions[0]!
+  const { entryHash: _entryHash, payload, ...header } = session.events[0]!
+  const moved = { ...header, seq: 7, prevHash: 'b'.repeat(64) }
+  const entryHash = sha256(canonical(moved))
+
+  session.events = [{ ...moved, payload, entryHash }]
+  session.integrity.headHash = entryHash
+  session.integrity.startsAfter = { seq: 5, entryHash: 'a'.repeat(64) }
+  session.integrity.erased = [
+    { seq: 6, prevHash: 'a'.repeat(64), entryHash: 'b'.repeat(64), erased: true },
+  ]
+  const run = async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), 'mexerica-compliance-retention-'))
+
+    try {
+      for (const file of buildComplianceExportFiles(exportBundle)) {
+        const destination = path.join(directory, file.name)
+
+        await mkdir(path.dirname(destination), { recursive: true })
+        await writeFile(destination, file.content, 'utf8')
+      }
+
+      return await execFileAsync(process.execPath, ['verify.mjs'], { cwd: directory })
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  }
+  const { stdout } = await run()
+
+  assert.match(stdout, /up to seq 5 were past the retention period/)
+  assert.match(stdout, /1 event\(s\) erased with their account/)
+
+  delete session.integrity.erased
+  await assert.rejects(run(), /expected seq 6, got 7/)
+})

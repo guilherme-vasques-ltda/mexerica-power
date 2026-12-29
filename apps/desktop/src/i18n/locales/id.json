@@ -10081,6 +10081,7 @@
   "Shows only a working indicator, then the final answer.": "Hanya menampilkan indikator sedang bekerja, lalu jawaban akhir.",
   "Shows only your requests, final answers and interactive cards.": "Hanya menampilkan permintaan Anda, jawaban akhir, dan kartu interaktif.",
   "Shows the button to ask the Bot to fix conflicts in isolated copies.": "Menampilkan tombol untuk meminta Agen memperbaiki konflik di salinan terisolasi.",
+  "Shows what Agents did in the last {n} days. Older records are deleted automatically.": "Menampilkan apa yang dilakukan Agen dalam {n} hari terakhir. Catatan yang lebih lama dihapus otomatis.",
   "Shows what the Bot changed in each task.": "Menampilkan apa yang diubah Agen di setiap pekerjaan.",
   "Shows when it happens": "Muncul saat terjadi",
   "Side by side": "Berdampingan",

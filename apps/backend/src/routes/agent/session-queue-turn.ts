@@ -273,7 +273,14 @@ export async function launchQueuedChatTurn(
   const chatSpan = startTraceSpan({
     name: 'turn',
     type: 'task',
-    metadata: { route: '/agent/chat', method: 'QUEUED', requestId, sessionId, teamId },
+    metadata: {
+      route: '/agent/chat',
+      method: 'QUEUED',
+      requestId,
+      userId: actorUserId,
+      sessionId,
+      teamId,
+    },
   })
   const chatCtx: InternalChatCtx = {
     requestId,

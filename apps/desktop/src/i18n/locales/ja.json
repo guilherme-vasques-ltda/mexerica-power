@@ -10081,6 +10081,7 @@
   "Shows only a working indicator, then the final answer.": "作業中は簡単な表示だけを出し、完了後に最終的な回答を表示します。",
   "Shows only your requests, final answers and interactive cards.": "あなたの依頼、最終的な回答、操作できるカードだけを表示します。",
   "Shows the button to ask the Bot to fix conflicts in isolated copies.": "分離コピーで競合をエージェントに修正してもらうボタンを表示します。",
+  "Shows what Agents did in the last {n} days. Older records are deleted automatically.": "過去{n}日間にエージェントが行ったことを表示します。それより古い記録は自動的に削除されます。",
   "Shows what the Bot changed in each task.": "各ジョブでエージェントが変更した内容を表示します。",
   "Shows when it happens": "その場で表示",
   "Side by side": "横並び",

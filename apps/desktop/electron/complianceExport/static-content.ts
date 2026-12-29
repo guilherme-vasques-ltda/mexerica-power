@@ -13,6 +13,11 @@ selected Session. Each event's payloadHash covers its payload. entryHash covers
 the event header and prevHash links it to the previous event. Any edit, deletion,
 insertion, or reordering invalidates verification from that point onward.
 
+A server may delete events after a set number of days. The chain then starts after
+integrity.startsAfter, and the verifier says so; it cannot tell what came before.
+integrity.erased lists events removed with the person's account: only their
+position and hashes remain, to keep the links of the other events verifiable.
+
 Integrity levels:
 - live: chain verified against the queryable journal.
 - sealed: the complete chain is covered by immutable sealed storage.
@@ -157,12 +162,21 @@ for (const summary of manifest.sessions) {
   const session = JSON.parse(await readFile(name, 'utf8'));
   if (session.sessionId !== summary.sessionId) fail(name + ': sessionId does not match manifest');
   if (session.integrity?.headHash !== summary.integrity?.headHash) fail(name + ': head hash does not match manifest');
-  let previous = '0'.repeat(64);
-  let expectedSeq = 1;
+  const start = session.integrity?.startsAfter;
+  const erased = (session.integrity?.erased ?? []).map((link) => ({ ...link, erased: true }));
+  if (start) console.log('NOTE ' + name + ': events up to seq ' + start.seq + ' were past the retention period');
+  if (erased.length) console.log('NOTE ' + name + ': ' + erased.length + ' event(s) erased with their account');
+  let previous = start?.entryHash ?? '0'.repeat(64);
+  let expectedSeq = (start?.seq ?? 0) + 1;
   const eventIds = new Set();
-  for (const event of session.events) {
+  for (const event of [...session.events, ...erased].sort((a, b) => a.seq - b.seq)) {
     if (event.seq !== expectedSeq) fail(name + ': expected seq ' + expectedSeq + ', got ' + event.seq);
     if (event.prevHash !== previous) fail(name + ': broken previous hash at seq ' + event.seq);
+    if (event.erased) {
+      previous = event.entryHash;
+      expectedSeq += 1;
+      continue;
+    }
     if (eventIds.has(event.eventId)) fail(name + ': duplicate eventId at seq ' + event.seq);
     eventIds.add(event.eventId);
     if (sha256(canonical(event.payload)) !== event.payloadHash) fail(name + ': payload hash mismatch at seq ' + event.seq);

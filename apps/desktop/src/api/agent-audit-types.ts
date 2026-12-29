@@ -116,13 +116,16 @@ export type AgentAuditConversationRow = {
   integrityLevel: 'live' | 'sealed' | 'anchored'
 }
 
-export type AgentAuditConversationsPage = {
+/** Days the server keeps a journal row; absent while it keeps all, or on an older server. */
+type AuditRetention = { retentionDays?: number }
+
+export type AgentAuditConversationsPage = AuditRetention & {
   conversations: AgentAuditConversationRow[]
   users: Record<string, AgentAuditUser>
   nextCursor: string | null
 }
 
-export type AgentAuditEventsPage = {
+export type AgentAuditEventsPage = AuditRetention & {
   events: AgentAuditEvent[]
   conversations: Record<string, { title: string; ownerUserId?: string | null }>
   users: Record<string, AgentAuditUser>

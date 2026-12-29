@@ -1,12 +1,15 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getReadableConversation } from '@/lib/agent/db'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { JOURNAL_COLLECTION, verifyConversationChain } from '@/lib/journal'
+import { eventFromDoc } from '@/lib/journal/append'
 import { SEAL_STATE_COLLECTION } from '@/lib/journal/sealer'
+import { chainOf } from '@/mexerica/agent-journal/chain'
 import { resolveVerifiedTeamId } from '@/routes/agent'
 import { MAX_EVENTS, contentMatches } from '@/routes/agent-journal/shared'
 
-import type { AuditEvent, JournalDoc } from '@/lib/journal'
+import type { JournalDoc } from '@/lib/journal'
 import type { SealStateDoc } from '@/lib/journal/sealer'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Hono } from 'hono'
@@ -26,27 +29,29 @@ export function registerAgentJournalSessionRoute(agentJournal: Hono<{ Variables:
     const journal = db().collection<JournalDoc>(JOURNAL_COLLECTION)
     const docs = await journal.find({ sessionId }).sort({ seq: 1 }).limit(MAX_EVENTS).toArray()
 
+    const chain = chainOf(docs)
+    let erasedCount = chain.erased.length
     let contentDivergenceCount = 0
-    const events = docs.map((doc) => {
-      const {
-        sessionId: _sessionId,
-        _id,
-        contentHot,
-        ...event
-      } = doc as JournalDoc & { _id?: unknown }
+    const events = chain.docs.map((doc) => {
+      const { contentHot } = doc
+      const event = eventFromDoc(doc)
 
-      if (contentHot === undefined) return event as AuditEvent
+      if (contentHot === undefined) return event
       const contentVerified = contentMatches(contentHot, event.payload)
 
       if (contentVerified === false) contentDivergenceCount += 1
 
-      return { ...(event as AuditEvent), contentHot, contentVerified }
+      return { ...event, contentHot, contentVerified }
     })
 
     // One eventId registry across the page AND every tail batch, so duplicate
     // eventIds split across batches are still caught.
     const knownEventIds = new Set<string>()
-    const verification = verifyConversationChain(events, { knownEventIds })
+    const verification = verifyConversationChain(events, {
+      resumeFrom: chain.startsAfter,
+      erased: chain.erased,
+      knownEventIds,
+    })
 
     const state = db().collection<SealStateDoc>(SEAL_STATE_COLLECTION)
     // The sealed/anchored verdict must cover the TRUE tail of the conversation,
@@ -74,13 +79,13 @@ export function registerAgentJournalSessionRoute(agentJournal: Hono<{ Variables:
     // returned to the client.
     const violations = [...verification.violations]
     let chainOk = verification.ok
-    let verifiedThroughSeq = events.at(-1)?.seq ?? 0
+    let verifiedThroughSeq = docs.at(-1)?.seq ?? 0
 
-    if (totalCount > docs.length && events.length > 0) {
+    if (totalCount > docs.length && docs.length > 0) {
       const TAIL_BATCH = 1000
       let resumeFrom = {
-        seq: events.at(-1)!.seq,
-        entryHash: events.at(-1)!.entryHash,
+        seq: docs.at(-1)!.seq,
+        entryHash: docs.at(-1)!.entryHash,
       }
 
       for (;;) {
@@ -92,28 +97,24 @@ export function registerAgentJournalSessionRoute(agentJournal: Hono<{ Variables:
           .toArray()
 
         if (batch.length === 0) break
-        const batchEvents = batch.map((doc) => {
-          const {
-            sessionId: _sessionId,
-            _id,
-            contentHot,
-            ...event
-          } = doc as JournalDoc & { _id?: unknown }
+        const { docs: batchDocs, erased } = chainOf(batch)
 
-          if (contentHot !== undefined && contentMatches(contentHot, event.payload) === false) {
+        erasedCount += erased.length
+        for (const { contentHot, payload } of batchDocs)
+          if (contentHot !== undefined && contentMatches(contentHot, payload) === false)
             contentDivergenceCount += 1
-          }
-
-          return event as AuditEvent
+        const tailVerification = verifyConversationChain(batchDocs.map(eventFromDoc), {
+          resumeFrom,
+          erased,
+          knownEventIds,
         })
-        const tailVerification = verifyConversationChain(batchEvents, { resumeFrom, knownEventIds })
 
         if (!tailVerification.ok) {
           chainOk = false
           violations.push(...tailVerification.violations)
           break
         }
-        const last = batchEvents.at(-1)!
+        const last = batch.at(-1)!
 
         resumeFrom = { seq: last.seq, entryHash: last.entryHash }
         verifiedThroughSeq = last.seq
@@ -133,8 +134,8 @@ export function registerAgentJournalSessionRoute(agentJournal: Hono<{ Variables:
         chainOk,
         violationCount: violations.length,
         violations: violations.slice(0, 20),
-        eventCount: totalCount,
-        /** Full verification (payload + linkage + content) covered 1..verifiedThroughSeq; < maxSeq only when a violation stopped the walk. */
+        eventCount: totalCount - erasedCount,
+        /** Full verification (payload + linkage + content) covered every kept event through verifiedThroughSeq; < maxSeq only when a violation stopped the walk. */
         verifiedThroughSeq,
         truncated: totalCount > docs.length,
         /** entryHash of the conversation's TRUE tail (not the page tail). */

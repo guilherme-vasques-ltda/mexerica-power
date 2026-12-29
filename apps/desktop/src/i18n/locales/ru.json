@@ -10081,6 +10081,7 @@
   "Shows only a working indicator, then the final answer.": "Показывает только индикатор работы, а после завершения — итоговый ответ.",
   "Shows only your requests, final answers and interactive cards.": "Показывает только ваши запросы, итоговые ответы и интерактивные карточки.",
   "Shows the button to ask the Bot to fix conflicts in isolated copies.": "Показывает кнопку, чтобы попросить Агент исправить конфликты в изолированных копиях.",
+  "Shows what Agents did in the last {n} days. Older records are deleted automatically.": "Показано, что делали Агенты за последние {n} дн. Более старые записи удаляются автоматически.",
   "Shows what the Bot changed in each task.": "Показывает, что изменил Агент в каждой работе.",
   "Shows when it happens": "Появляется сразу",
   "Side by side": "Рядом",

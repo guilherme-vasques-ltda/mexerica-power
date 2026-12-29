@@ -571,6 +571,32 @@
         "ur": "جب کسی ویب سائٹ کے فارم کو آپ کی ذاتی معلومات درکار ہوں تو ایجنٹ اب صفحہ آپ کے حوالے کر دیتا ہے تاکہ آپ وہیں لکھیں۔ پہلے وہ کارڈ میں معلومات مانگ کر بعد میں فارم پُر نہیں کر پاتا تھا۔",
         "gn": "Peteĩ formulario web oikotevẽramo ne datokuéra, Agente ombohasa ko’ág̃a ndéve pe kuatiarogue rehai hag̃ua upépe. Upe mboyve, ikatu ojerure ndéve umíva peteĩ tarjeta-pe ha upéi ndaikatúi omyenyhẽ pe formulario."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "The **Audit log** now says how many days of Agent activity the server keeps, when older records are deleted.",
+        "pt-BR": "O **Registro de auditoria** agora diz quantos dias de atividade dos Agentes o servidor guarda, quando os registros mais antigos são apagados.",
+        "pt-PT": "O **Log de auditoria** indica agora quantos dias de atividade dos Agentes o servidor guarda, quando os registos mais antigos são apagados.",
+        "es": "El **Registro de auditoría** ahora indica cuántos días de actividad de los Agentes guarda el servidor, cuando se eliminan los registros más antiguos.",
+        "es-AR": "El **Registro de auditoría** ahora indica cuántos días de actividad de los Agentes guarda el servidor, cuando se eliminan los registros más antiguos.",
+        "fr": "Le **Journal d’audit** indique maintenant combien de jours d’activité des Agents le serveur conserve, quand les entrées plus anciennes sont supprimées.",
+        "it": "Il **Registro di controllo** ora indica quanti giorni di attività degli Agenti conserva il server, quando le registrazioni più vecchie vengono eliminate.",
+        "de": "Das **Audit-Protokoll** zeigt jetzt, wie viele Tage Agentenaktivität der Server aufbewahrt, wenn ältere Einträge gelöscht werden.",
+        "pl": "**Dziennik audytu** pokazuje teraz, z ilu dni serwer przechowuje aktywność Agentów, gdy starsze wpisy są usuwane.",
+        "ru": "**Журнал аудита** теперь показывает, за сколько дней сервер хранит действия Агентов, если старые записи удаляются.",
+        "uk": "**Ревізійний журнал** тепер показує, за скільки днів сервер зберігає дії Агентів, якщо старіші записи видаляються.",
+        "id": "**Log audit** kini menunjukkan berapa hari aktivitas Agen disimpan server, jika catatan lama dihapus.",
+        "ja": "古い記録が削除される場合、**監査ログ**に、サーバーがエージェントの活動を何日分保存するかが表示されるようになりました。",
+        "ko": "오래된 기록이 삭제되는 경우, 이제 **감사 로그**에 서버가 에이전트 활동을 며칠 동안 보관하는지 표시됩니다.",
+        "zh-CN": "如果旧记录会被删除，**审计日志**现在会显示服务器保留多少天的智能体活动。",
+        "zh-TW": "如果舊記錄會被刪除，**稽核記錄**現在會顯示伺服器保留多少天的智慧體活動。",
+        "th": "**บันทึกการตรวจสอบ** จะบอกว่าเซิร์ฟเวอร์เก็บกิจกรรมของเอเจนต์ไว้กี่วัน เมื่อมีการลบบันทึกเก่า",
+        "hi": "पुराने रिकॉर्ड हटाए जाने पर, **ऑडिट लॉग** अब बताता है कि सर्वर एजेंट की गतिविधि कितने दिन रखता है।",
+        "bn": "পুরোনো রেকর্ড মুছে ফেলা হলে, **অডিট লগ** এখন জানায় সার্ভার কত দিনের এজেন্ট কার্যকলাপ রাখে।",
+        "ur": "پرانے ریکارڈ حذف ہونے کی صورت میں، **آڈٹ لاگ** اب بتاتا ہے کہ سرور ایجنٹوں کی سرگرمی کتنے دن رکھتا ہے۔",
+        "gn": "**Registro auditoría rehegua** ohechauka ko’ág̃a mboy ára Agente-kuéra rembiapo oñongatu pe servidor, oñemboguekuévo umi registro itujavéva."
+      }
     }
   ]
 }
