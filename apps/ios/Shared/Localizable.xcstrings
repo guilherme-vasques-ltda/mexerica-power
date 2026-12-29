@@ -396319,13 +396319,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "与 智能体 对话，在工作中处理事务"
+            "value" : "与智能体对话，在工作中处理事务"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "與 智慧體 對話，在工作中處理事務"
+            "value" : "與智慧體對話，在工作中處理事務"
           }
         }
       }
@@ -399059,13 +399059,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可以查看团队的内容、与 智能体 对话，并对数据库执行只读查询，但不能编辑共享内容，也不能使用云、Kubernetes 或 Git 凭据。"
+            "value" : "可以查看团队的内容、与智能体对话，并对数据库执行只读查询，但不能编辑共享内容，也不能使用云、Kubernetes 或 Git 凭据。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可以查看團隊的內容、與 智慧體 對話，並對資料庫執行唯讀查詢，但不能編輯共用內容，也不能使用雲端、Kubernetes 或 Git 憑證。"
+            "value" : "可以查看團隊的內容、與智慧體對話，並對資料庫執行唯讀查詢，但不能編輯共用內容，也不能使用雲端、Kubernetes 或 Git 憑證。"
           }
         }
       }
