@@ -63,6 +63,7 @@ import { mexericaScheduledGateConfig } from './config/mexerica-scheduled-gate'
 import { mexericaOfflineSendEnabled } from './config/mexerica-offline-send'
 import { mexericaMessageQueueConfig } from './config/mexerica-message-queue'
 import { mexericaMeteringConfig } from './config/mexerica-metering'
+import { mexericaAccountChatsConfig } from './config/mexerica-account-chats'
 import { mexericaOriginErasureConfig } from './config/mexerica-origin-erasure'
 import { mexericaPersonalTasksConfig } from './config/mexerica-personal-tasks'
 import { mexericaPersonalNotesConfig } from './config/mexerica-personal-notes'
@@ -184,6 +185,7 @@ export const config = {
   mexericaPlaceAutomations: mexericaPlaceAutomationsEnabled(),
   mexericaScheduledChecks: mexericaScheduledChecksEnabled(),
   mexericaOriginErasure: mexericaOriginErasureConfig(),
+  mexericaAccountChats: mexericaAccountChatsConfig(),
   mexericaPersonalTasks: mexericaPersonalTasksConfig(),
   mexericaPersonalNotes: mexericaPersonalNotesConfig(),
   mexericaPersonalPeople: mexericaPersonalPeopleConfig(),
