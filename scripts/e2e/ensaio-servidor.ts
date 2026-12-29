@@ -1,5 +1,6 @@
 // Ensaio descartável: servidor de teste com contas falsas, para os apps de outras máquinas do mesmo run.
 import { createServer, request } from 'node:http'
+import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 
 import { backendEnv } from './backend-env.ts'
@@ -20,8 +21,10 @@ const api = `http://127.0.0.1:${String(port)}`
 
 spawn('backend', ['bun', 'run', 'src/index.ts'], { cwd: BACKEND, env: { ...backendEnv(port, api, mongoUri), ...fakes } })
 await until('backend', async () => (await fetch(`${api}/health/ready`)).ok, 120_000)
-const { MongoClient } = (await import(resolve(BACKEND, 'node_modules/mongodb'))) as typeof import('mongodb')
-const { default: Redis } = (await import(resolve(BACKEND, 'node_modules/ioredis'))) as any
+const exige = createRequire(resolve(BACKEND, 'package.json'))
+const { MongoClient } = exige('mongodb') as typeof import('mongodb')
+const ioredis = exige('ioredis') as any
+const Redis = ioredis.Redis ?? ioredis.default ?? ioredis
 const db = (await new MongoClient(mongoUri).connect()).db('nuphos_e2e')
 const [host, sentinel] = redis.ATLAS_REDIS_SENTINELS.split(':')
 const cache = new Redis({ sentinels: [{ host, port: Number(sentinel) }], name: 'mymaster' })
