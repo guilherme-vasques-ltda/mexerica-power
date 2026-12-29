@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_pages_title">Le mie pagine</string>
-    <string name="mexerica_pages_description">Pagine create dai tuoi Bot e pubblicate da te sul web.</string>
+    <string name="mexerica_pages_description">Pagine create dai tuoi Agenti e pubblicate da te sul web.</string>
     <string name="mexerica_pages_load_failed">Impossibile caricare le tue pagine.</string>
-    <string name="mexerica_pages_empty">Ancora niente di pubblicato. In Mexerica sul tuo computer, chiedi una pagina a un Bot e scegli Pubblica sulla sua scheda.</string>
+    <string name="mexerica_pages_empty">Ancora niente di pubblicato. In Mexerica sul tuo computer, chiedi una pagina a un Agente e scegli Pubblica sulla sua scheda.</string>
     <string name="mexerica_pages_search">Cerca pagine</string>
     <string name="mexerica_pages_no_match">Niente corrisponde.</string>
     <string name="mexerica_pages_usage">%1$s di %2$s pagine nuove questo mese</string>
@@ -22,7 +22,7 @@
     <string name="mexerica_pages_delete">Elimina pagina</string>
     <string name="mexerica_pages_delete_title">Eliminare questa pagina dal web?</string>
     <string name="mexerica_pages_delete_body">L’indirizzo smette di funzionare per tutti e non può essere riutilizzato.</string>
-    <string name="mexerica_pages_delete_keeps_file">Il file resta nel Drive del Bot.</string>
+    <string name="mexerica_pages_delete_keeps_file">Il file resta nel Drive dell’Agente.</string>
     <string name="mexerica_pages_changed">Nel frattempo questa pagina è cambiata. Controllala e riprova.</string>
     <string name="mexerica_pages_monthly_limit">Hai usato tutte le tue pagine di questo mese.</string>
     <string name="mexerica_pages_size">Questa pagina è troppo grande per essere pubblicata</string>
@@ -46,11 +46,11 @@
     <string name="mexerica_pages_missing_imports">%1$s (importa più moduli dal web)</string>
     <string name="mexerica_pages_published">Pubblicata sul web</string>
     <string name="mexerica_pages_publish_failed">Impossibile pubblicare la pagina</string>
-    <string name="mexerica_pages_empty_card">Ancora niente di pubblicato. Chiedi una pagina a un Bot e scegli Pubblica sulla sua scheda.</string>
+    <string name="mexerica_pages_empty_card">Ancora niente di pubblicato. Chiedi una pagina a un Agente e scegli Pubblica sulla sua scheda.</string>
     <string name="mexerica_pages_outdated_card">Nel Drive c’è una versione più recente. Aggiornala dalla scheda nella chat.</string>
     <string name="mexerica_pages_renew">Rinnova pagina</string>
     <string name="mexerica_pages_deletion_incomplete">Eliminazione non completata</string>
-    <string name="mexerica_pages_delete_all">La pagina e tutte le sue versioni nel Drive del Bot vengono eliminate definitivamente.</string>
+    <string name="mexerica_pages_delete_all">La pagina e tutte le sue versioni nel Drive dell’Agente vengono eliminate definitivamente.</string>
     <string name="mexerica_pages_expires">Scade: %1$s</string>
     <string name="mexerica_pages_expired">Scaduto</string>
 </resources>

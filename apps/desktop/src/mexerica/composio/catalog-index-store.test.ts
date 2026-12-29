@@ -2,8 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
+  readConnectedPlaces,
   readStoredCapabilities,
   readStoredIndex,
+  saveConnectedPlaces,
   saveStoredCapabilities,
   saveStoredIndex,
 } from './catalog-index-store.ts'
@@ -87,4 +89,16 @@ test('what the server offered comes back for its team, and anything else counts 
     storage.setItem('mexerica.catalog-caps.v1:team', bad)
     assert.equal(readStoredCapabilities('team', storage), null, bad)
   }
+})
+
+test('the places of connected cards come back for their team only, and bad ones are dropped', () => {
+  const storage = memory()
+
+  saveConnectedPlaces('team-a', ['gmail', 'plugins-hubspot'], storage)
+  assert.deepEqual(readConnectedPlaces('team-a', storage), ['gmail', 'plugins-hubspot'])
+  assert.deepEqual(readConnectedPlaces('team-b', storage), [])
+  storage.setItem('mexerica.catalog-places.v1:team-a', '{not json')
+  assert.deepEqual(readConnectedPlaces('team-a', storage), [])
+  storage.setItem('mexerica.catalog-places.v1:team-a', JSON.stringify(['gmail', 7, null]))
+  assert.deepEqual(readConnectedPlaces('team-a', storage), ['gmail'])
 })

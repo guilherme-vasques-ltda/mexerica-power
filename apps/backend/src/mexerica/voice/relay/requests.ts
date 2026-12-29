@@ -151,6 +151,7 @@ export function callRequest(
     silenceSeconds: silenceOf(fields.silenceSeconds, silence),
     ...(fields.cards === true ? { cards: true as const } : {}),
     ...(fields.opens === true ? { opens: true as const } : {}),
+    ...(fields.transcripts === true ? { transcripts: true as const } : {}),
     // Only the car's screen opens a call with `cards`: an app before `car` is known by it.
     ...(fields.car === true || fields.cards === true ? { car: true as const } : {}),
   }
@@ -169,6 +170,7 @@ export const openedCall = (ticket: CallTicket, maxCallSeconds: number) => ({
   ...(ticket.cards && reachesChat(ticket) ? { cards: 1 } : {}),
   ...(ticket.opens && reachesChat(ticket) ? { opens: 1 } : {}),
   ...(ticket.places && reachesChat(ticket) ? { places: 1 } : {}),
+  ...(ticket.transcripts ? { transcripts: 1 } : {}),
 })
 
 /** How a provider that would not open ends the call, after settling a key left in doubt. */

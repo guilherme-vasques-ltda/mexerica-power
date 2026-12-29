@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// An empty Bots or Tasks page reads like the empty Inbox: the tab's icon, a title and a line on
@@ -31,7 +32,7 @@ final class EmptyPagesUITests: XCTestCase {
         app.launch()
 
         // Each page is captured before it is checked, so a failing run still shows what it drew.
-        XCTAssertTrue(app.tabBars.buttons["Bots"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.tabBars.buttons["Conversations"].waitForExistence(timeout: 10))
         let bots = app.otherElements["bots.empty"]
         _ = bots.waitForExistence(timeout: 10)
         shot("bots-empty")
@@ -45,10 +46,10 @@ final class EmptyPagesUITests: XCTestCase {
         _ = app.otherElements["inbox.empty"].waitForExistence(timeout: 10)
         shot("inbox-empty")
 
-        app.tabBars.buttons["Bots"].tap()
+        app.tabBars.buttons["Conversations"].tap()
         XCTAssertTrue(bots.waitForExistence(timeout: 5), "An empty Bots page has no empty state")
-        XCTAssertTrue(bots.staticTexts["No Bots yet"].exists)
-        XCTAssertTrue(bots.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "A Bot is a teammate")).firstMatch.exists,
+        XCTAssertTrue(bots.staticTexts["No Agents yet"].exists)
+        XCTAssertTrue(bots.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "An Agent is a teammate")).firstMatch.exists,
                       "The empty Bots page does not say what a Bot is")
         app.tabBars.buttons["Jobs"].tap()
         XCTAssertTrue(tasks.waitForExistence(timeout: 5), "An empty Tasks page has no empty state")

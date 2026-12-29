@@ -170,7 +170,7 @@ fun MexericaSearchPage(home: MexericaHome, bots: List<AgentConversation>, inbox:
             var shown = 0
             if (filter == SearchFilter.All || filter == SearchFilter.Bots) {
                 shown += botHits.size
-                group(this, R.string.shell_page_bots, botHits, { "bot:${it.sessionId}" }) { row ->
+                group(this, R.string.chats_bots, botHits, { "bot:${it.sessionId}" }) { row ->
                     val section = sections.firstOrNull { s -> BotSections.ids(row).any { it in s.sessionIds } }
                     ResultRow(
                         leading = { RowFace(row) },
@@ -296,7 +296,7 @@ private fun <T> group(scope: LazyListScope, title: Int, rows: List<T>, key: (T) 
 @Composable
 private fun filterLabel(filter: SearchFilter): String = stringResource(when (filter) {
     SearchFilter.All -> R.string.mexerica_home_filter_all
-    SearchFilter.Bots -> R.string.shell_page_bots
+    SearchFilter.Bots -> R.string.chats_bots
     SearchFilter.Tasks -> R.string.page_agent
     SearchFilter.Projects -> R.string.mexerica_projects_title
     SearchFilter.Inbox -> R.string.shell_page_inbox

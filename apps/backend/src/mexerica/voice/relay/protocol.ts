@@ -102,6 +102,8 @@ export type ServerMessage =
   | { type: 'phase'; name: 'connecting' | 'live' }
   | { type: 'audio'; seq: number }
   | { type: 'flush'; seq: number }
+  /** The complete current line, replacing its partial text. Only on calls opened with transcripts. */
+  | { type: 'transcript'; role: 'user' | 'assistant'; text: string; final: boolean }
   | { type: 'notice'; code: string }
   /** A card waits in the conversation; the app shows it, never its text here. */
   | { type: 'card'; id: string; canAllowByVoice: boolean }

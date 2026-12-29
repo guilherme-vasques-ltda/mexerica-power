@@ -10,15 +10,15 @@
     <string name="mexerica_vault_entries_unavailable">このデバイスでは利用できません</string>
     <string name="mexerica_vault_entries_unavailable_body">このデバイスと共有されていないか、新しいアプリで保存されています。</string>
     <string name="mexerica_vault_entries_failed">保管庫の項目を読み込めませんでした。</string>
-    <string name="mexerica_vault_entries_alias_shown">Bot 用の名前: %1$s</string>
+    <string name="mexerica_vault_entries_alias_shown">エージェント用の名前: %1$s</string>
     <string name="mexerica_vault_entries_hidden_value">非表示の値</string>
     <string name="mexerica_vault_entries_save_copy">コピーを保存…</string>
     <string name="mexerica_vault_entries_delete_title">%1$s を削除しますか?</string>
     <string name="mexerica_vault_entries_delete_body">すべてのデバイスから消えます。元に戻せません。</string>
     <string name="mexerica_vault_entries_new_type">新しい項目: %1$s</string>
     <string name="mexerica_vault_entries_title_hint">あなたのデバイスにだけ表示されます。</string>
-    <string name="mexerica_vault_entries_alias_hint">任意。この名前は Bot に表示されます。個人情報は入れないでください。</string>
-    <string name="mexerica_vault_entries_bot_hint">この項目を共有すると Bot に表示されます。</string>
+    <string name="mexerica_vault_entries_alias_hint">任意。この名前はエージェントに表示されます。個人情報は入れないでください。</string>
+    <string name="mexerica_vault_entries_bot_hint">この項目を共有するとエージェントに表示されます。</string>
     <string name="mexerica_vault_entries_masked_hint">非表示。AI には送られません。</string>
     <string name="mexerica_vault_entries_keep">保存済みの値を残すには空欄のままにしてください</string>
     <string name="mexerica_vault_entries_choose_file">ファイルを選択…</string>
@@ -51,7 +51,7 @@
     <string name="mexerica_vault_entries_field_main_phone">主な電話番号</string>
     <string name="mexerica_vault_entries_field_text">テキスト</string>
     <string name="mexerica_vault_entries_field_file">ファイル</string>
-    <string name="mexerica_vault_entries_field_alias">Bot 用の名前</string>
+    <string name="mexerica_vault_entries_field_alias">エージェント用の名前</string>
     <string name="mexerica_vault_entries_field_title">タイトル</string>
     <string name="mexerica_vault_entries_error_required">必須です。</string>
     <string name="mexerica_vault_entries_error_too_long">長すぎます。</string>

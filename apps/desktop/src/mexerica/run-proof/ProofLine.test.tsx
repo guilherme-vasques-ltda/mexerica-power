@@ -83,7 +83,10 @@ test('closed at first: one line, what went wrong before what was done', async ()
   const button = host.querySelector('button')!
 
   assert.equal(button.getAttribute('aria-expanded'), 'false')
-  assert.equal(button.textContent, 'What the Bot did: Failures: 1 · Files saved: 1 · Pages read: 4')
+  assert.equal(
+    button.textContent,
+    'What the Agent did: Failures: 1 · Files saved: 1 · Pages read: 4',
+  )
   assert.doesNotMatch(host.textContent, /precos\.md/u)
 })
 
@@ -105,8 +108,8 @@ test('opened by its button: the names, how many more, and where it comes from', 
   assert.match(host.textContent, /a\.md · b\.md · \+1 more/u)
   assert.match(host.textContent, /Not confirmed: 1Message/u)
   assert.match(host.textContent, /no result came back/u)
-  assert.match(host.textContent, /Create a Bot/u)
-  assert.match(host.textContent, /not from what the Bot wrote/u)
+  assert.match(host.textContent, /Create an Agent/u)
+  assert.match(host.textContent, /not from what the Agent wrote/u)
 })
 
 test('files the changes card already shows are not told twice', async () => {

@@ -10,15 +10,15 @@
     <string name="mexerica_vault_entries_unavailable">Ndojeguerekói ko tembipuru’ípe</string>
     <string name="mexerica_vault_entries_unavailable_body">Noñembohasái ko tembipuru ndive, térã noñongatúi peteĩ app pyahuvéva rupive.</string>
     <string name="mexerica_vault_entries_failed">Ndaikatúi ojepe’a Bóveda.</string>
-    <string name="mexerica_vault_entries_alias_shown">Téra Bots-pe g̃uarã: %1$s</string>
+    <string name="mexerica_vault_entries_alias_shown">Téra Agente-kuéra-pe g̃uarã: %1$s</string>
     <string name="mexerica_vault_entries_hidden_value">Valor ñemi</string>
     <string name="mexerica_vault_entries_save_copy">Eñongatu peteĩ copia...</string>
     <string name="mexerica_vault_entries_delete_title">¿Ombogue %1$s?</string>
     <string name="mexerica_vault_entries_delete_body">Opaite tembipuru operde upéva. Péva ndaikatúi ojedesatina.</string>
     <string name="mexerica_vault_entries_new_type">Ipyahu %1$s.</string>
     <string name="mexerica_vault_entries_title_hint">Ojehechauka ne tembipurukuérape añoite.</string>
-    <string name="mexerica_vault_entries_alias_hint">Poravokuaa. Ko téra ojehechauka Bot-pe; oheja umi dato personal.</string>
-    <string name="mexerica_vault_entries_bot_hint">Ojehechauka Bot-pe rekomparti jave ko mba’e.</string>
+    <string name="mexerica_vault_entries_alias_hint">Poravokuaa. Ko téra ojehechauka Agente-pe; oheja umi dato personal.</string>
+    <string name="mexerica_vault_entries_bot_hint">Ojehechauka Agente-pe rekomparti jave ko mba’e.</string>
     <string name="mexerica_vault_entries_masked_hint">Oñomi. Araka’eve noñemondoiva’ekue AI-pe.</string>
     <string name="mexerica_vault_entries_keep">Eheja nandi eñongatu hag̃ua pe valor oñeñongatúva</string>
     <string name="mexerica_vault_entries_choose_file">Eiporavo peteĩ archivo...</string>
@@ -51,7 +51,7 @@
     <string name="mexerica_vault_entries_field_main_phone">Teléfono principal</string>
     <string name="mexerica_vault_entries_field_text">Texto</string>
     <string name="mexerica_vault_entries_field_file">Archivo rehegua</string>
-    <string name="mexerica_vault_entries_field_alias">Téra Bots-pe guarã.</string>
+    <string name="mexerica_vault_entries_field_alias">Téra Agente-kuéra-pe guarã.</string>
     <string name="mexerica_vault_entries_field_title">Título</string>
     <string name="mexerica_vault_entries_error_required">Apopeteĩrã.</string>
     <string name="mexerica_vault_entries_error_too_long">Ipukueterei.</string>

@@ -5,8 +5,8 @@
     <string name="mexerica_files_takes_up">%1$s を使用</string>
     <string name="mexerica_files_usage">%1$d%% 使用中 · %3$s 中 %2$s · 空き %4$s</string>
     <string name="mexerica_files_usage_near">空き容量がほとんどありません。ファイルを削除するか、ゴミ箱を空にしてください。</string>
-    <string name="mexerica_files_usage_full">空き容量がありません。容量を空けるまで、Bot は新しいファイルを保存できません。</string>
-    <string name="mexerica_files_usage_zero">このアカウントにはファイル用の容量がありません。Bot は新しいファイルを保存できません。</string>
+    <string name="mexerica_files_usage_full">空き容量がありません。容量を空けるまで、エージェントは新しいファイルを保存できません。</string>
+    <string name="mexerica_files_usage_zero">このアカウントにはファイル用の容量がありません。エージェントは新しいファイルを保存できません。</string>
     <string name="mexerica_files_biggest">容量を多く使っているもの</string>
     <string name="mexerica_files_folder_received">受信</string>
     <string name="mexerica_files_folder_generated">生成</string>
@@ -27,7 +27,7 @@
     <string name="mexerica_files_move_to_trash">ゴミ箱に移動</string>
     <string name="mexerica_files_restore">復元</string>
     <string name="mexerica_files_download">ダウンロード</string>
-    <string name="mexerica_files_deletion_title">Bot がファイルの完全削除を求めています</string>
+    <string name="mexerica_files_deletion_title">エージェントがファイルの完全削除を求めています</string>
     <string name="mexerica_files_deletion_lost">失われるもの: %1$s、%2$s。元に戻せません。</string>
     <string name="mexerica_files_and_more">ほか %1$d 件</string>
     <string name="mexerica_files_already_confirmed">すでに確認済みです。削除は完了前に止まりました。</string>

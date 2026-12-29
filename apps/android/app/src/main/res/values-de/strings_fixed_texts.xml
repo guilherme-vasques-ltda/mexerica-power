@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fixed_use_passkey">Verwende einen Passkey</string>
-    <string name="fixed_bot_make_failed">Konnte nicht zu einem Bot gemacht werden. Versuche es erneut.</string>
+    <string name="fixed_bot_make_failed">Konnte nicht zu einem Agenten gemacht werden. Versuche es erneut.</string>
     <string name="fixed_bot_turn_task_failed">Konnte nicht in einen Auftrag umgewandelt werden. Versuche es erneut.</string>
-    <string name="fixed_bot_open_failed">Dieser Bot konnte nicht geöffnet werden. Versuche es erneut.</string>
+    <string name="fixed_bot_open_failed">Dieser Agent konnte nicht geöffnet werden. Versuche es erneut.</string>
     <string name="fixed_agent_rename_owner_only">Nur der Eigentümer kann diese Aufgabe umbenennen.</string>
     <string name="fixed_agent_archive_participant_only">Nur jemand in diesem Auftrag kann ihn archivieren.</string>
     <string name="fixed_title_length">Titel muss 1–120 Zeichen enthalten.</string>
@@ -68,13 +68,13 @@
     <string name="fixed_desktop_connect_failed">Keine Verbindung zu diesem Desktop. Prüfe den Computer und versuche es erneut.</string>
     <string name="fixed_desktop_unsupported">Nicht unterstützter Desktop-Stream.</string>
     <string name="fixed_model_unconfirmed">Modell nicht bestätigt</string>
-    <string name="fixed_bot_archive_search_failed">Deine Chats mit diesem Bot konnten nicht geprüft werden, daher wurde nichts archiviert. Versuche es erneut.</string>
+    <string name="fixed_bot_archive_search_failed">Deine Chats mit diesem Agenten konnten nicht geprüft werden, daher wurde nichts archiviert. Versuche es erneut.</string>
     <string name="fixed_bot_archive_search_incomplete">Es konnten nicht alle deine Chats gelesen werden, daher wurde nichts archiviert. Versuche es später erneut.</string>
-    <string name="fixed_bot_archive_failed">Dieser Bot konnte nicht archiviert werden. Es wurde nichts geändert. Versuche es erneut.</string>
+    <string name="fixed_bot_archive_failed">Dieser Agent konnte nicht archiviert werden. Es wurde nichts geändert. Versuche es erneut.</string>
     <string name="fixed_bot_archive_stopped">Die Archivierung wurde angehalten, weil sich dein Zugriff oder dein Team geändert hat. Es wurde nichts weiter gesendet.</string>
     <string name="fixed_bot_archive_no_access">Mexerica hat die Änderung für dieses Konto abgelehnt, daher wurde nichts weiter gesendet.</string>
     <string name="fixed_bot_archive_not_restored">Die Archivierung ist fehlgeschlagen, und nicht alles bereits Archivierte konnte wiederhergestellt werden.</string>
-    <string name="fixed_bot_archive_restored">Deine Chats mit diesem Bot sind wieder da.</string>
+    <string name="fixed_bot_archive_restored">Deine Chats mit diesem Agenten sind wieder da.</string>
     <string name="fixed_queue_refresh_failed">Die eingereihten Nachrichten konnten nicht aktualisiert werden. Versuche es erneut, um ihren aktuellen Stand zu sehen.</string>
     <string name="fixed_queue_message_gone">Diese Nachricht wartet nicht mehr. Möglicherweise wird sie bereits verarbeitet.</string>
     <string name="fixed_queue_take_back_unconfirmed">Das Zurücknehmen konnte nicht bestätigt werden. Aktualisiere die Warteschlange, bevor du es erneut versuchst.</string>

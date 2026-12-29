@@ -209,7 +209,7 @@ async function show(
 const tick = () => act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
 
 const select = (node: HTMLElement) =>
-  node.querySelector<HTMLSelectElement>('select[aria-label="Default model for new Bots"]')
+  node.querySelector<HTMLSelectElement>('select[aria-label="Default model for new Agents"]')
 
 test('subscription inventory distinguishes pending, failed, retry and a confirmed empty result', async () => {
   const pending = Promise.withResolvers<unknown[]>()

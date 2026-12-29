@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pins_pin_bot">Fijar Bot</string>
-    <string name="pins_unpin_bot">Desfijar Bot</string>
+    <string name="pins_pin_bot">Fijar Agente</string>
+    <string name="pins_unpin_bot">Desfijar Agente</string>
     <string name="pins_pin">Fijar</string>
     <string name="pins_unpin">Desfijar</string>
     <string name="pins_no_messages">Aún no hay mensajes</string>

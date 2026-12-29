@@ -8,7 +8,7 @@
     <string name="mexerica_reactions_someone" tools:ignore="MissingTranslation">Someone</string>
     <string name="mexerica_reactions_too_many" tools:ignore="MissingTranslation">This message has too many reactions.</string>
     <string name="mexerica_reactions_failed" tools:ignore="MissingTranslation">Couldn\'t save your reaction.</string>
-    <string name="mexerica_reactions_bot_setting" tools:ignore="MissingTranslation">Bot reactions and emoji</string>
-    <string name="mexerica_reactions_bot_setting_help" tools:ignore="MissingTranslation">Bots react to your messages with emoji, use emoji in their replies and see how you reacted to their messages. Turn off for text-only replies, with no reactions from Bots. You can still react to messages.</string>
+    <string name="mexerica_reactions_bot_setting" tools:ignore="MissingTranslation">Agent reactions and emoji</string>
+    <string name="mexerica_reactions_bot_setting_help" tools:ignore="MissingTranslation">Agents react to your messages with emoji, use emoji in their replies and see how you reacted to their messages. Turn off for text-only replies, with no reactions from Agents. You can still react to messages.</string>
     <string name="mexerica_reactions_setting_failed" tools:ignore="MissingTranslation">Couldn\'t save this setting.</string>
 </resources>

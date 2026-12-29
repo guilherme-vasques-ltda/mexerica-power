@@ -3,8 +3,8 @@
     <string name="mx_tool_rename_conversation">Renombrar conversación</string>
     <string name="mx_tool_list_recent_conversations">Listar conversaciones recientes</string>
     <string name="mx_tool_read_conversation">Leer conversación</string>
-    <string name="mx_tool_update_self">Actualizar este Bot</string>
-    <string name="mx_tool_create_bot">Crear un Bot</string>
+    <string name="mx_tool_update_self">Actualizar este Agente</string>
+    <string name="mx_tool_create_bot">Crear un Agente</string>
     <string name="mx_tool_transcribe_media">Transcribir audio o video</string>
     <string name="mx_tool_translate_text">Traducir texto</string>
     <string name="mx_tool_render_ui">Mostrar un bloque visual</string>

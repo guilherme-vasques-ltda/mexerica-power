@@ -9,8 +9,13 @@ export function showBotQuestion(
   teamId: string,
   id: string,
   openLink?: (href: string) => boolean,
+  /** Which one, counted from the oldest; past the last it starts over. */
+  nth = 0,
 ) {
-  const card = chat?.querySelector('[data-open-question]')
+  const cards = nth > 0 ? chat?.querySelectorAll('[data-open-question]') : undefined
+  const card = cards?.length
+    ? cards[nth % cards.length]
+    : chat?.querySelector('[data-open-question]')
 
   if (card) {
     card.scrollIntoView({ behavior: 'smooth', block: 'center' })

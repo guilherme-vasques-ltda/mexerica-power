@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 final class HomeTabsUITests: XCTestCase {
@@ -7,6 +8,7 @@ final class HomeTabsUITests: XCTestCase {
             .appending(path: "tests/fixtures/channel-responses.json")
         app.launchArguments = ["-preview-home", "-preview-no-push", "-page", "agent"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
+        app.launchArguments += ["-mexerica.home.bar.order", "berga,bots,tasks,inbox,areas"]
         app.launch()
 
         XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 10), "The home pages have no bar")
@@ -17,8 +19,8 @@ final class HomeTabsUITests: XCTestCase {
         app.homeTab("bots").tap()
         XCTAssertTrue(app.buttons["Create"].waitForExistence(timeout: 5))
         app.buttons["Create"].tap()
-        app.buttons["New Bot"].tap()
-        XCTAssertTrue(app.navigationBars["New Bot"].waitForExistence(timeout: 5))
+        app.buttons["New Agent"].tap()
+        XCTAssertTrue(app.navigationBars["New Agent"].waitForExistence(timeout: 5))
         app.buttons["Cancel"].tap()
         shot("native-tabs-bots")
         app.homeTab("inbox").tap()
@@ -63,6 +65,7 @@ final class HomeTabsUITests: XCTestCase {
         let responseFile = FileManager.default.temporaryDirectory.appending(path: "focus-\(UUID().uuidString).json")
         try JSONSerialization.data(withJSONObject: responses).write(to: responseFile)
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": responseFile.path]
+        app.launchArguments += ["-mexerica.home.bar.order", "berga,bots,tasks,inbox,areas"]
         app.launch()
         XCTAssertTrue(app.staticTexts["design-review"].firstMatch.waitForExistence(timeout: 10))
         XCTAssertFalse(app.keyboards.firstMatch.exists)
@@ -76,6 +79,7 @@ final class HomeTabsUITests: XCTestCase {
         // from carrying over to the Task.
         app.terminate()
         app.launchArguments = ["-preview-home", "-preview-no-push", "-page", "agent"]
+        app.launchArguments += ["-mexerica.home.bar.order", "berga,bots,tasks,inbox,areas"]
         app.launch()
         let task = app.staticTexts["Release ops"].firstMatch
         XCTAssertTrue(task.waitForExistence(timeout: 5))
@@ -95,6 +99,7 @@ final class HomeTabsUITests: XCTestCase {
             .appending(path: "tests/fixtures/channel-responses.json")
         app.launchArguments = ["-preview-home", "-preview-no-push", "-page", "agent", "-AppleInterfaceStyle", "Light"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
+        app.launchArguments += ["-mexerica.home.bar.order", "berga,bots,tasks,inbox,areas"]
         app.launch()
         XCTAssertTrue(app.staticTexts["Release ops"].firstMatch.waitForExistence(timeout: 15))
         shot("review-tasks")
@@ -147,6 +152,7 @@ final class HomeTabsUITests: XCTestCase {
             .appending(path: "tests/fixtures/channel-responses.json")
         app.launchArguments = ["-preview-home", "-preview-no-push", "-page", "agent"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
+        app.launchArguments += ["-mexerica.home.bar.order", "berga,bots,tasks,inbox,areas"]
         app.launch()
         XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 10))
         XCTAssertFalse(app.textFields.firstMatch.exists, "The task list must not have a persistent composer")
@@ -172,6 +178,7 @@ final class HomeTabsUITests: XCTestCase {
             .appending(path: "tests/fixtures/channel-responses.json")
         app.launchArguments = ["-preview-home", "-preview-no-push", "-page", "agent"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
+        app.launchArguments += ["-mexerica.home.bar.order", "berga,bots,tasks,inbox,areas"]
         app.launch()
         XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 10))
         app.buttons["New Job"].tap()
@@ -196,6 +203,7 @@ final class HomeTabsUITests: XCTestCase {
             .appending(path: "tests/fixtures/channel-responses.json")
         app.launchArguments = ["-preview-home", "-preview-no-push", "-page", "agent", "-AppleInterfaceStyle", "Light"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
+        app.launchArguments += ["-mexerica.home.bar.order", "berga,bots,tasks,inbox,areas"]
         app.launch()
 
         XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 10))

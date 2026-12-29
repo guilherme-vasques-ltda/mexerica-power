@@ -5,11 +5,11 @@
     <string name="team_role_viewer">閲覧者</string>
     <string name="team_role_summary_administrator">編集者ができることすべてに加え、メンバー、連携、チーム設定を管理できます。</string>
     <string name="team_role_summary_editor">チームの共有コンテンツを編集し、認証情報を使用できますが、連携の接続やメンバーの管理はできません。</string>
-    <string name="team_role_summary_viewer">チームのコンテンツを閲覧し、ボットとチャットし、データベースに読み取り専用のクエリを実行できますが、共有コンテンツの編集やクラウド、Kubernetes、Git の認証情報の使用はできません。</string>
+    <string name="team_role_summary_viewer">チームのコンテンツを閲覧し、エージェントとチャットし、データベースに読み取り専用のクエリを実行できますが、共有コンテンツの編集やクラウド、Kubernetes、Git の認証情報の使用はできません。</string>
     <string name="team_role_can">できること</string>
     <string name="team_role_cannot">できないこと</string>
     <string name="team_capability_view_team">チームのメンバー、ボード、ダッシュボード、接続済みアカウントを閲覧</string>
-    <string name="team_capability_chat">ボットとチャットし、ジョブで作業</string>
+    <string name="team_capability_chat">エージェントとチャットし、ジョブで作業</string>
     <string name="team_capability_query_databases">チームのデータベースに読み取り専用のクエリを実行</string>
     <string name="team_capability_use_credentials">チームのクラウド、Kubernetes、Git の認証情報を使用</string>
     <string name="team_capability_edit_shared_work">ボード、デザイン、アーキテクチャ図、チームダッシュボードを作成・編集</string>

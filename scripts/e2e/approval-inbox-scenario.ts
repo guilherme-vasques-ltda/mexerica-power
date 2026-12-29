@@ -38,7 +38,7 @@ export const approvalInboxScenario: Scenario = {
     const asking = await api('PUT', '/agent/auto-mode/bypass', { sessionId, bypass: false })
 
     must(asking.status === 200, `Full Access off, got ${asking.status} ${asking.text}`)
-    await page.getByRole('tab', { name: /^Bots/ }).click()
+    await page.getByRole('tab', { name: /^Conversations/ }).click()
     await page.locator('[data-sidebar-row]').filter({ hasText: NAME }).first().click()
     await page.locator(`[aria-placeholder="Message ${NAME}"]`).waitFor()
     await send(page, `Run a command. E2E_PERMISSION_TITLED ${marker}`)
@@ -74,7 +74,7 @@ export const approvalInboxScenario: Scenario = {
     await page.getByRole('button', { name: 'Approve once', exact: true }).click()
     await until('the fixture to run the call', async () => ran(stack, marker, 'permission-allow'))
     await row.waitFor({ state: 'detached' })
-    await page.getByRole('tab', { name: /^Bots/ }).click()
+    await page.getByRole('tab', { name: /^Conversations/ }).click()
     await page.locator('[data-sidebar-row]').filter({ hasText: NAME }).first().click()
     await page.locator(`[aria-placeholder="Message ${NAME}"]`).waitFor()
     await send(page, `Run it again. E2E_PERMISSION_TITLED ${denied}`)

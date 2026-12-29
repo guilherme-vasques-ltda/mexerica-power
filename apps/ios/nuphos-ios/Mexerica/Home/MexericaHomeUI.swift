@@ -32,7 +32,7 @@ struct MexericaBotFace: View {
         let group = (row.faces?.count ?? 0) >= 2
         Group {
             if row.isChannel {
-                ChatIcon(faces: row.faces ?? [], title: title, size: size)
+                ChatIcon(faces: row.faces ?? [], title: title, size: size, groupPhoto: row.groupPhoto)
             } else {
                 AgentAvatar(agentId: row.sessionId, runtime: row.agentRuntime, size: size)
             }

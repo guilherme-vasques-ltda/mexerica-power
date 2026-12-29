@@ -93,7 +93,7 @@ function NativeChoice({
           grid.detail?.native?.()
         }}
       >
-        {t('Set up {name}', { name })}
+        {grid.detail?.nativeLabel ?? t('Set up {name}', { name })}
       </Button>
       {read && <p className="text-[12px] text-secondary">{queryCardDetail(read.id)}</p>}
     </>
@@ -122,9 +122,10 @@ export function CatalogServiceDetail({ grid }: { grid: CatalogGridState }) {
           </div>
         )
       }
-      {...(detail.native && {
-        addLabel: t('Connect with {name}', { name: t('Mexerica Plugins') }),
-      })}
+      {...(detail.native &&
+        !detail.nativeLabel && {
+          addLabel: t('Connect with {name}', { name: t('Mexerica Plugins') }),
+        })}
       onAdd={(bots, onStarted) =>
         grid.connect(detail.slug, detail.key ? 'personal_key' : 'composio_managed', bots, onStarted)
       }

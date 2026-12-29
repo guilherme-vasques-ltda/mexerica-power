@@ -371,7 +371,7 @@ test('Memory asks again what there is after Public changes', async () => {
   assert.deepEqual(calls, [['public', 'bot-1', 'team-1', true]])
   assert.ok(asked() > before)
   await editor.tab('Instructions')
-  assert.match(editor.container.textContent, /This Bot has no notebook you can open here/)
+  assert.match(editor.container.textContent, /This Agent has no notebook you can open here/)
   targets.push(own)
   await editor.unmount()
 })
@@ -392,7 +392,7 @@ test('Commands and Memory open and close like the other sections', async () => {
 test('a Bot whose notebook the server does not list shows none, never another one', async () => {
   const editor = await render({ bot: 'bot-3', initialTab: 'instructions' })
 
-  assert.match(editor.container.textContent, /This Bot has no notebook you can open here/)
+  assert.match(editor.container.textContent, /This Agent has no notebook you can open here/)
   assert.equal(
     reads.some(({ op }) => op === 'entries'),
     false,
@@ -470,8 +470,8 @@ test('copy shows only my other Bots in this team and edits the destination draft
     ],
   })
   const preview = async () => {
-    await editor.press('Copy from another Bot')
-    const list = editor.container.querySelector('[aria-label="Choose a Bot"]')
+    await editor.press('Copy from another Agent')
+    const list = editor.container.querySelector('[aria-label="Choose an Agent"]')
 
     assert.ok(list)
     assert.equal(list.querySelectorAll('button').length, 1)
@@ -506,9 +506,9 @@ test('copy shows only my other Bots in this team and edits the destination draft
 test('copy into blank instructions can be cancelled, and append never truncates long drafts', async () => {
   const editor = await render({ initialTab: 'instructions', rows: [copySource], instructions: '' })
   const pick = async () => {
-    await editor.press('Copy from another Bot')
+    await editor.press('Copy from another Agent')
     await act(async () =>
-      editor.container.querySelector('[aria-label="Choose a Bot"] button')?.click(),
+      editor.container.querySelector('[aria-label="Choose an Agent"] button')?.click(),
     )
   }
 
@@ -525,7 +525,7 @@ test('copy into blank instructions can be cancelled, and append never truncates 
     await editor.show({ rows: [] })
     assert.equal(editor.button('Replace'), undefined)
     assert.ok(
-      editor.container.textContent.includes('No other Bot of yours has saved instructions.'),
+      editor.container.textContent.includes('No other Agent of yours has saved instructions.'),
     )
     assert.deepEqual(calls, [])
   } finally {
@@ -546,7 +546,7 @@ test('Skills lists the installed package, its dependencies and the limitation of
 
     for (const label of [
       'The built-in AI does not load these skills.',
-      'Bot package',
+      'Agent package',
       'writing',
       'Proofread drafts',
       'Gmail · Unavailable',
@@ -582,7 +582,7 @@ test('the editor switch restores the earlier tabs without changing the Bot', asy
     assert.equal(editor.button('Skills'), undefined)
     assert.equal(editor.button('Connections')?.getAttribute('aria-selected'), 'true')
     await editor.tab('Instructions')
-    assert.equal(editor.button('Copy from another Bot'), undefined)
+    assert.equal(editor.button('Copy from another Agent'), undefined)
     assert.deepEqual(calls, [])
   } finally {
     await editor.unmount()

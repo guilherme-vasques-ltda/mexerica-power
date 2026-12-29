@@ -2,9 +2,9 @@
 <!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="fixed_use_passkey">Usar llave de acceso</string>
-    <string name="fixed_bot_make_failed">No se pudo convertir en Bot. Inténtalo de nuevo.</string>
+    <string name="fixed_bot_make_failed">No se pudo convertir en Agente. Inténtalo de nuevo.</string>
     <string name="fixed_bot_turn_task_failed">No se pudo convertir en Trabajo. Inténtalo de nuevo.</string>
-    <string name="fixed_bot_open_failed">No se pudo abrir este Bot. Inténtalo de nuevo.</string>
+    <string name="fixed_bot_open_failed">No se pudo abrir este Agente. Inténtalo de nuevo.</string>
     <string name="fixed_agent_rename_owner_only">Solo quien lo creó puede cambiarle el nombre.</string>
     <string name="fixed_agent_archive_participant_only">Solo quien participa en este trabajo puede archivarlo.</string>
     <string name="fixed_title_length">El título debe tener de 1 a 120 caracteres.</string>
@@ -47,7 +47,7 @@
     <string name="fixed_wake_computer_failed">No se pudo activar el equipo.</string>
     <string name="fixed_team_name_length">El nombre del equipo debe tener de 1 a 80 caracteres.</string>
     <string name="fixed_signin_in_progress_none">No hay un inicio de sesión en curso para esta cuenta.</string>
-    <string name="fixed_runtime_rejected">La IA del Bot rechazó la solicitud. Inténtalo de nuevo. (error %1$d)</string>
+    <string name="fixed_runtime_rejected">La IA del Agente rechazó la solicitud. Inténtalo de nuevo. (error %1$d)</string>
     <string name="fixed_voice_choose_team">Elige un equipo e inicia sesión para usar la voz.</string>
     <string name="fixed_voice_expired">Tu sesión caducó. Inicia sesión de nuevo para usar la voz.</string>
     <string name="fixed_voice_subscription">La entrada de voz está incluida en una suscripción de Mexerica. Elige un equipo con suscripción para continuar.</string>
@@ -69,13 +69,13 @@
     <string name="fixed_desktop_connect_failed">No se pudo conectar con este escritorio. Comprueba el equipo e inténtalo de nuevo.</string>
     <string name="fixed_desktop_unsupported">Flujo de escritorio no compatible.</string>
     <string name="fixed_model_unconfirmed">Modelo sin confirmar</string>
-    <string name="fixed_bot_archive_search_failed">No se pudieron comprobar tus chats con este bot, así que no se archivó nada. Inténtalo de nuevo.</string>
+    <string name="fixed_bot_archive_search_failed">No se pudieron comprobar tus chats con este Agente, así que no se archivó nada. Inténtalo de nuevo.</string>
     <string name="fixed_bot_archive_search_incomplete">No se pudieron leer todos tus chats, así que no se archivó nada. Inténtalo de nuevo más tarde.</string>
-    <string name="fixed_bot_archive_failed">No se pudo archivar este bot. No se cambió nada. Inténtalo de nuevo.</string>
+    <string name="fixed_bot_archive_failed">No se pudo archivar este Agente. No se cambió nada. Inténtalo de nuevo.</string>
     <string name="fixed_bot_archive_stopped">El archivado se detuvo porque cambió tu acceso o tu equipo. No se envió nada más.</string>
     <string name="fixed_bot_archive_no_access">Mexerica rechazó el cambio para esta cuenta, así que no se envió nada más.</string>
     <string name="fixed_bot_archive_not_restored">El archivado falló y no se pudo restaurar todo lo que ya se había archivado.</string>
-    <string name="fixed_bot_archive_restored">Tus chats con este bot están de vuelta.</string>
+    <string name="fixed_bot_archive_restored">Tus chats con este Agente están de vuelta.</string>
     <string name="fixed_queue_refresh_failed">No se pudieron actualizar los mensajes en cola. Inténtalo de nuevo para ver su estado actual.</string>
     <string name="fixed_queue_message_gone">Este mensaje ya no está esperando. Puede que ya esté en curso.</string>
     <string name="fixed_queue_take_back_unconfirmed">No se pudo confirmar que el mensaje se retiró. Actualiza la cola antes de volver a intentarlo.</string>

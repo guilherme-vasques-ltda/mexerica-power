@@ -177,7 +177,7 @@ test('click selects, shift-click extends and submitting adds a diff citation', a
       assert.equal(citations[0].comment, 'Use o preço com Pix')
       assert.equal(body.querySelector('[data-diff-comment-box]'), null)
       assert.match(body.textContent ?? '', /1 comment in the message/)
-      assert.match(body.textContent ?? '', /They go to the Bot when you send the message\./)
+      assert.match(body.textContent ?? '', /They go to the Agent when you send the message\./)
       assert.equal(body.querySelectorAll('[aria-label="Has a comment"]').length, 2)
 
       const serialized = composeMessageWithCitations(getCitations(draftKey), 'Revise')

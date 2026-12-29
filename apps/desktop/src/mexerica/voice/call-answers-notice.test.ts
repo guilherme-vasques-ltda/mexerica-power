@@ -3,6 +3,8 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
 
+import { englishText } from '../../i18n/languages.ts'
+
 const NOTICE =
   "In a call, the Bot's spoken answers go to the voice provider of your key. They may quote the conversation, files and tool results."
 const apps = join(import.meta.dirname, '../../../..')
@@ -29,7 +31,8 @@ test('the Voice screen of every app says what the spoken answers may carry, in e
 
   assert.equal(desktop.length, 20)
   assert.equal(android.length, 22)
-  assert.equal(ios.length, 20)
+  assert.equal(ios.length, 21)
+  assert.equal(catalog.strings[NOTICE]?.localizations?.en?.stringUnit.value, englishText(NOTICE))
   for (const text of [...desktop, ...android, ...ios]) assert.ok(text && text.length > 40)
   assert.ok(read('desktop/src/mexerica/voice/VoiceSettingsSection.tsx').includes(NOTICE))
   assert.ok(read('ios/nuphos-ios/Mexerica/Voice/VoiceSettingsView.swift').includes(NOTICE))

@@ -5,7 +5,7 @@
     <string name="shell_save">儲存</string>
     <string name="shell_retry">重試</string>
     <string name="shell_profile">個人檔案</string>
-    <string name="shell_page_bots">Bot</string>
+    <string name="shell_page_bots">對話</string>
     <string name="shell_page_inbox">收件匣</string>
     <string name="shell_page_connectors">連接器</string>
     <string name="shell_page_unavailable">頁面無法使用</string>
@@ -104,13 +104,13 @@
     <string name="shell_workspace_rejected">團隊請求遭拒。請檢查名稱或重新整理清單。</string>
     <string name="shell_workspace_conflict">團隊請求與已儲存的狀態衝突。請重新整理你的團隊。</string>
     <string name="shell_workspace_unconfirmed">無法確認結果。請重新整理已儲存的團隊。</string>
-    <string name="shell_bot_no_runtime">此團隊還沒有執行環境。請先在「執行環境」頁面新增一個，再建立你的 Bot。</string>
-    <string name="shell_bot_chat_failed">Bot 已建立，但無法開啟它的聊天。請再試一次。</string>
-    <string name="shell_bot_create_failed">無法建立這個 Bot。請再試一次。</string>
+    <string name="shell_bot_no_runtime">此團隊還沒有執行環境。請先在「執行環境」頁面新增一個，再建立你的智慧體。</string>
+    <string name="shell_bot_chat_failed">智慧體已建立，但無法開啟它的聊天。請再試一次。</string>
+    <string name="shell_bot_create_failed">無法建立這個智慧體。請再試一次。</string>
     <string name="shell_chat_fallback_title">聊天</string>
     <string name="shell_rename_failed">無法重新命名此 Agent。請再試一次。</string>
     <string name="shell_action_failed">操作失敗。請重新整理清單後再試一次。</string>
-    <string name="shell_bot_now_chat_failed">它現在是 Bot 了，但無法開啟它的聊天。請從 Bot 頁面開啟後再試一次。</string>
+    <string name="shell_bot_now_chat_failed">它現在是智慧體了，但無法開啟它的聊天。請從「對話」頁面開啟後再試一次。</string>
     <string name="shell_watch_refresh_failed">無法重新整理監看狀態。請再試一次。</string>
     <string name="shell_watch_saved_refresh_failed">監看變更已儲存，但無法重新整理狀態。請重新整理後再試一次。</string>
     <string name="shell_watch_update_failed">無法更新監看狀態。請重新整理後再試一次。</string>
@@ -119,7 +119,7 @@
     <string name="shell_unlink_failed">無法取消連結 Agent。請再試一次。</string>
     <string name="shell_task_list_interrupted">工作清單重新整理中斷。請再試一次。</string>
     <string name="shell_inbox_empty_title">你都處理完了</string>
-    <string name="shell_inbox_empty_body">當 Bot 或工作需要你做決定時，會顯示在這裡。回答後就會離開收件匣。</string>
+    <string name="shell_inbox_empty_body">當智慧體或工作需要你做決定時，會顯示在這裡。回答後就會離開收件匣。</string>
     <string name="shell_inbox_no_team_body">加入團隊後，收件匣就會顯示團隊的請求。</string>
     <string name="shell_inbox_no_team_title">尚無團隊</string>
     <string name="shell_clear">清除</string>

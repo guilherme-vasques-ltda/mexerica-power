@@ -42,7 +42,7 @@
     <string name="chat_trigger_edit">Modifica</string>
     <string name="chat_trigger_edit_draft">“Modifica il tuo trigger “%1$s”: ”</string>
     <string name="chat_trigger_ask_to_change">Chiedi qui per modificare questo trigger.</string>
-    <string name="chat_trigger_event_only_hint">Questa automazione utilizza solo il testo in arrivo. Affinché Bot agisca, scrivi cosa dovrebbe fare, ad esempio: Fai ciò che chiede il testo qui sotto.</string>
+    <string name="chat_trigger_event_only_hint">Questa automazione utilizza solo il testo in arrivo. Affinché Agente agisca, scrivi cosa dovrebbe fare, ad esempio: Fai ciò che chiede il testo qui sotto.</string>
     <string name="chat_trigger_event_only_short">Solo il testo in arrivo</string>
     <string name="chat_image_preparing">Preparazione immagine…</string>
     <string name="chat_image_share">Condividi immagine</string>
@@ -92,7 +92,7 @@
     <string name="chat_share_copied">Copiato</string>
     <string name="chat_share_copy_link">Copia collegamento</string>
     <string name="chat_menu_copy_task_id">Copia ID lavoro</string>
-    <string name="chat_menu_copy_bot_id">Copia l\'ID Bot</string>
+    <string name="chat_menu_copy_bot_id">Copia l\'ID Agente</string>
     <string name="chat_share_link">Condividi link</string>
     <string name="chat_share_retry">Riprova condivisione</string>
     <string name="chat_share_general_access">Accesso generale</string>
@@ -210,7 +210,7 @@
     <string name="chat_summary_triggers">Trigger</string>
     <string name="chat_summary_no_triggers">Chiedi qui per programmare il lavoro ricorrente.</string>
     <string name="chat_summary_idle">Inattivo</string>
-    <string name="chat_bot_details_title">Dettagli Bot</string>
+    <string name="chat_bot_details_title">Dettagli dell’Agente</string>
     <string name="chat_summary_idle_since">Inattivo · %1$s</string>
     <string name="chat_bot_details_no_triggers">Chiedi qui per programmare il lavoro ricorrente.</string>
     <string name="chat_summary_paused">In pausa</string>
@@ -218,7 +218,7 @@
     <string name="chat_dock_open_address">Apri %1$s</string>
     <string name="chat_dock_untitled_tab">Senza titolo</string>
     <string name="chat_dock_close_tab">Chiudi scheda</string>
-    <string name="chat_bot_edit">Modifica Bot</string>
+    <string name="chat_bot_edit">Modifica Agente</string>
     <string name="chat_bot_access">Accesso</string>
     <string name="chat_bot_access_all">Tutto</string>
     <string name="chat_bot_read_only">Sola lettura</string>
@@ -226,13 +226,13 @@
     <string name="chat_bot_edit_character">Carattere</string>
     <string name="chat_bot_edit_background">Sfondo</string>
     <string name="chat_bot_edit_instructions">Istruzioni</string>
-    <string name="chat_bot_edit_instructions_placeholder">Dì a questo Bot come lavorare...</string>
-    <string name="chat_bot_edit_save_failed">Impossibile salvare Bot</string>
+    <string name="chat_bot_edit_instructions_placeholder">Dì a questo Agente come lavorare...</string>
+    <string name="chat_bot_edit_save_failed">Impossibile salvare l’Agente</string>
     <string name="chat_trigger_run">Esegui ora</string>
     <string name="chat_trigger_run_title">Eseguire “%1$s” ora?</string>
     <string name="chat_trigger_run_body">Viene eseguita davvero, con le autorizzazioni di questa automazione. Il prossimo orario non cambia.</string>
     <string name="chat_trigger_run_body_event">Viene eseguita davvero, con le autorizzazioni di questa automazione, usando un evento di prova al posto di uno reale.</string>
     <string name="chat_trigger_run_paused">È in pausa e resta in pausa dopo questa esecuzione.</string>
-    <string name="chat_trigger_run_started">L’automazione è partita. Se il Bot è occupato, viene eseguita appena si libera.</string>
+    <string name="chat_trigger_run_started">L’automazione è partita. Se l’Agente è occupato, viene eseguita appena si libera.</string>
     <string name="chat_trigger_run_failed">Impossibile eseguire l’automazione</string>
 </resources>

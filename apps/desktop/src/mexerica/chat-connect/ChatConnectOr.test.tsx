@@ -315,7 +315,7 @@ test('the card enables the chosen Bot, then the server answers it: the app sends
     calls.map(({ name }) => name),
     ['policies', 'write', 'answer'],
   )
-  assert.match(container.textContent ?? '', /Connected\. Enabled for this Bot\./)
+  assert.match(container.textContent ?? '', /Connected\. Enabled for this Agent\./)
   assert.deepEqual(calls[1]!.args, [
     'team',
     {
@@ -346,7 +346,7 @@ test('a chosen Bot that cannot use the connection stops it before anything is en
     calls.map(({ name }) => name),
     ['policies', 'policies', 'toast'],
   )
-  assert.equal(calls[2]!.args[1], 'This Bot cannot use what you chose.')
+  assert.equal(calls[2]!.args[1], 'This Agent cannot use what you chose.')
 })
 
 test('a card never stands for another open request: two alike, or its own already answered', async () => {
@@ -405,7 +405,7 @@ for (const step of ['write', 'answer'] as const) {
     assert.ok(toast)
     assert.equal(
       toast.args[1],
-      `It was enabled for ${step === 'write' ? 1 : 2} of the Bots before it failed. Check them in Bot details.`,
+      `It was enabled for ${step === 'write' ? 1 : 2} of the Agents before it failed. Check them in Agent details.`,
     )
     assert.equal(calls.filter(({ name }) => name === 'apiError').length, 0)
     assert.doesNotMatch(container.textContent ?? '', /Connected/)
@@ -572,7 +572,10 @@ test('without a Bot to read the permissions, a server is not offered: its key is
   await click('Save server')
   noBots = false
   capabilities = { catalog: true, connections: true, chatConnect: 2 }
-  assert.match(container.textContent ?? '', /This server cannot be enabled for Bots from the chat/)
+  assert.match(
+    container.textContent ?? '',
+    /This server cannot be enabled for Agents from the chat/,
+  )
   assert.equal(
     [...container.querySelectorAll('button')].some((b) => b.textContent === 'Done'),
     false,

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_silence_title">Do not disturb</string>
-    <string name="mexerica_silence_help">You still hear when a Bot needs your answer and about your account security. Nothing is erased.</string>
+    <string name="mexerica_silence_help">You still hear when an Agent needs your answer and about your account security. Nothing is erased.</string>
     <string name="mexerica_silence_pause">Pause alerts</string>
     <string name="mexerica_silence_one_hour">1 hour</string>
     <string name="mexerica_silence_two_hours">2 hours</string>

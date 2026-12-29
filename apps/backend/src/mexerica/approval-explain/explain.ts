@@ -2,6 +2,7 @@ import { AppError } from '@/lib/errors'
 import { redactSecrets } from '@/lib/secrets/scan'
 
 import { completeViaMexericaAi } from '../berga/autopilot-gateway'
+import { withoutSecrets } from '../secret-values'
 import { toollessAnswer, toollessDeps } from '../toolless-answer'
 import { cutNotice } from './cut-copy'
 
@@ -35,21 +36,6 @@ const live: ToollessDeps = {
       strict: true,
       maxTokens: EXPLAIN_MAX_TOKENS,
     }),
-}
-
-/** A key in the action stays out of the question. */
-async function withoutSecrets(value: unknown): Promise<unknown> {
-  if (typeof value === 'string') return (await redactSecrets(value)).redacted
-  if (Array.isArray(value)) return Promise.all(value.map(withoutSecrets))
-  if (!value || typeof value !== 'object') return value
-
-  return Object.fromEntries(
-    await Promise.all(
-      Object.entries(value).map(
-        async ([key, child]) => [key, await withoutSecrets(child)] as const,
-      ),
-    ),
-  )
 }
 
 /** The action as one text. Read again whole: a field's name is what tells some keys. */

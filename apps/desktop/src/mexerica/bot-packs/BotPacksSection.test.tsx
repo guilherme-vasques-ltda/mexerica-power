@@ -135,7 +135,7 @@ test('the owner sees the explanation, a search box and each pack with its state'
     const text = view.container.textContent ?? ''
 
     assert.ok(text.includes('Connections and skills'))
-    assert.ok(text.includes('This never gives the Bot new access.'))
+    assert.ok(text.includes('This never gives the Agent new access.'))
     assert.ok(text.includes('deploy') && text.includes('crm'))
     assert.ok(text.includes('On request') && text.includes('Off'))
     assert.ok(view.container.querySelector('input'))
@@ -235,7 +235,7 @@ test('a missing offer or old server, an error and an empty team list are differe
       const text = view.container.textContent
       const expected =
         state === 'empty'
-          ? 'No team skills available for this Bot.'
+          ? 'No team skills available for this Agent.'
           : state === 'failed'
             ? 'Could not load skills.'
             : 'Not available'

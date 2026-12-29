@@ -37,6 +37,8 @@ export type AgentInputRequest = {
   toolCallId?: string
   approvalWaitId?: string
   approvalTimedOut?: boolean
+  approvalTitle?: string
+  approvalAskAgain?: boolean
   approvalExplainable?: boolean
   /** What that call was given, shown as in the Task panel. */
   input?: unknown
@@ -71,6 +73,10 @@ export type AgentApprovalCard = {
   /** Mexerica (MEP-1830): the server can say the waiting action in plain words. */
   explainable?: boolean
   late?: boolean
+  /** What it asks, keys masked; only for the person it waits for, and absent from an older server. */
+  action?: { title?: string; description?: string; command?: string; input?: string }
+  /** The server takes `again` and `dismiss`, which allow nothing. */
+  askAgain?: boolean
   delivery?: 'pending' | 'delivered' | 'failed'
 }
 

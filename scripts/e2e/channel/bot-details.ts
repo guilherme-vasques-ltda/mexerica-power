@@ -25,7 +25,7 @@ const RENAMED = 'Scout Bot'
 const GROUP = 'Details group'
 
 function details(page: Page) {
-  return page.getByRole('complementary', { name: 'Bot details' })
+  return page.getByRole('complementary', { name: 'Agent details' })
 }
 
 /** A light capture of the window as it is now. */
@@ -51,7 +51,7 @@ async function replyAndScroll(page: Page) {
 }
 
 async function openChat(page: Page, name: string) {
-  await page.getByRole('tab', { name: /^Bots/ }).click()
+  await page.getByRole('tab', { name: /^Conversations/ }).click()
   await page.locator('[data-sidebar-row]').filter({ hasText: name }).first().click()
   await page.locator(`[aria-placeholder="Message ${name}"]`).waitFor()
 }
@@ -144,7 +144,7 @@ const scenario: Scenario = {
     const card = details(page).getByRole('region', { name: 'E2E Bot' })
 
     await card.waitFor()
-    for (const moved of ['Bot instructions', 'Triggers'])
+    for (const moved of ['Agent instructions', 'Triggers'])
       await details(page).getByText(moved, { exact: true }).waitFor({ state: 'detached' })
     await shoot(page, 'owner-wide-open')
     // Replying: the transcript runs under the reply bar, beside the details.
@@ -155,13 +155,13 @@ const scenario: Scenario = {
     const general = await openEditBot(page, 'General')
     const name = general.getByRole('textbox', { name: 'Name', exact: true })
 
-    if ((await name.inputValue()) !== 'E2E Bot') throw new Error('Edit Bot has no name to change')
+    if ((await name.inputValue()) !== 'E2E Bot') throw new Error('Edit Agent has no name to change')
     await shoot(page, 'owner-edit-bot')
     await closeEditBot(page)
 
     // Closing Edit Bot hands focus back to its pencil without opening the pencil's tooltip
     // (#3961), so one Esc inside the panel closes it and hands focus back to the name.
-    const edit = card.getByRole('button', { name: 'Edit Bot' })
+    const edit = card.getByRole('button', { name: 'Edit Agent' })
 
     if (!(await edit.evaluate((button) => button === document.activeElement)))
       throw new Error('Closing Edit Bot did not hand focus back to its button')
@@ -204,7 +204,8 @@ const scenario: Scenario = {
 
     // A group chat keeps its header: no Bot details, its members on the right.
     await openChat(page, GROUP)
-    if ((await botDetailsToggle(page).count()) > 0) throw new Error('A group chat has Bot details')
+    if ((await botDetailsToggle(page).count()) > 0)
+      throw new Error('A group chat has Agent details')
     await shoot(page, 'group-wide')
 
     // A Bot someone else owns: no Edit Bot, and the rest as before.
@@ -212,7 +213,7 @@ const scenario: Scenario = {
     await page.reload()
     await openChat(page, RENAMED)
     await details(page).getByRole('region', { name: RENAMED }).waitFor()
-    if ((await details(page).getByRole('button', { name: 'Edit Bot' }).count()) > 0)
+    if ((await details(page).getByRole('button', { name: 'Edit Agent' }).count()) > 0)
       throw new Error("A teammate's Bot offers Edit Bot")
     // The Task's empty note is not the Bot's: its card already fills the panel.
     if ((await details(page).getByText('Nothing here yet').count()) > 0)

@@ -75,7 +75,7 @@ test('each object says its state in the tone the design gives it', () => {
   assert.equal(entityState(ref({ kind: 'decision', status: 'pending' })).tone, 'attention')
   assert.equal(entityState(ref({ kind: 'decision', status: 'withdrawn' })).struck, true)
   assert.deepEqual(entityState(ref({ kind: 'thread', status: 'running', bot: true })), {
-    kind: 'Bot',
+    kind: 'Agent',
     state: 'Running',
     tone: 'success',
   })

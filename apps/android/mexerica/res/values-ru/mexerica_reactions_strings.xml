@@ -8,7 +8,7 @@
     <string name="mexerica_reactions_someone">Кто-то</string>
     <string name="mexerica_reactions_too_many">У этого сообщения слишком много реакций.</string>
     <string name="mexerica_reactions_failed">Не удалось сохранить реакцию.</string>
-    <string name="mexerica_reactions_bot_setting">Bot реакции и смайлы</string>
-    <string name="mexerica_reactions_bot_setting_help">Bot реагируют эмодзи на ваши сообщения. Выключите для ответов только текстом без реакций.</string>
+    <string name="mexerica_reactions_bot_setting">Агент реакции и смайлы</string>
+    <string name="mexerica_reactions_bot_setting_help">Агент реагируют эмодзи на ваши сообщения. Выключите для ответов только текстом без реакций.</string>
     <string name="mexerica_reactions_setting_failed">Не удалось сохранить настройку.</string>
 </resources>

@@ -13,7 +13,7 @@
     <string name="moderation_message_info">支持团队会收到举报原因、消息片段以及账号和会话标识，不会收到附件或聊天记录。</string>
     <string name="moderation_member_info">支持团队会收到举报原因以及成员、团队和账号标识，不会收到消息。</string>
     <string name="moderation_page_info">支持团队会收到举报原因、公开链接和你的账号标识。</string>
-    <string name="moderation_block_info">在此团队中，你们无法互发私信或私聊邀请，也不会收到对方的 @提及通知。历史记录、群组和团队角色不变。 被屏蔽的私聊不能添加人员或 Bot。</string>
+    <string name="moderation_block_info">在此团队中，你们无法互发私信或私聊邀请，也不会收到对方的 @提及通知。历史记录、群组和团队角色不变。 被屏蔽的私聊不能添加人员或智能体。</string>
     <string name="moderation_unblock_info">解除你的屏蔽。只有对方没有屏蔽你，才能恢复私信、邀请和 @提及通知。</string>
     <string name="moderation_unavailable">此内容已不可用。</string>
     <string name="moderation_rate_limit">举报过多，请稍后重试。</string>

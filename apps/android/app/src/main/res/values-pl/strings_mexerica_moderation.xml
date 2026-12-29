@@ -13,7 +13,7 @@
     <string name="moderation_message_info">Pomoc techniczna otrzyma powód, fragment wiadomości i identyfikatory konta i rozmowy. Nie otrzyma załączników ani historii rozmowy.</string>
     <string name="moderation_member_info">Pomoc techniczna otrzyma powód i identyfikatory członka, zespołu i Twojego konta. Nie otrzyma wiadomości.</string>
     <string name="moderation_page_info">Pomoc techniczna otrzyma powód, publiczny link i identyfikator Twojego konta.</string>
-    <string name="moderation_block_info">W tym zespole nie możecie wysyłać sobie wiadomości bezpośrednich ani zaproszeń do prywatnej rozmowy. Nie otrzymacie też powiadomień o wzajemnych @wzmiankach. Historia, grupy i role się nie zmienią. Do zablokowanej rozmowy bezpośredniej nie można dodać osób ani Botów.</string>
+    <string name="moderation_block_info">W tym zespole nie możecie wysyłać sobie wiadomości bezpośrednich ani zaproszeń do prywatnej rozmowy. Nie otrzymacie też powiadomień o wzajemnych @wzmiankach. Historia, grupy i role się nie zmienią. Do zablokowanej rozmowy bezpośredniej nie można dodać osób ani Agentów.</string>
     <string name="moderation_unblock_info">Usuwa Twoją blokadę. Wiadomości bezpośrednie, zaproszenia i powiadomienia o @wzmiankach wrócą tylko wtedy, gdy druga osoba Cię nie zablokowała.</string>
     <string name="moderation_unavailable">Ten element nie jest już dostępny.</string>
     <string name="moderation_rate_limit">Zbyt wiele zgłoszeń. Spróbuj później.</string>

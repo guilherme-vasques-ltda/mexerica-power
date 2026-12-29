@@ -13,5 +13,5 @@
     <string name="mexerica_plan_status_revoke">取り消す</string>
     <string name="mexerica_plan_status_revoke_failed">承認を取り消せませんでした</string>
     <string name="mexerica_plan_status_revoke_title">承認を取り消しますか？</string>
-    <string name="mexerica_plan_status_revoke_body">ボットがこの計画を再び確認するには、あなたの承認が必要です。</string>
+    <string name="mexerica_plan_status_revoke_body">エージェントがこの計画を再び確認するには、あなたの承認が必要です。</string>
 </resources>

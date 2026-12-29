@@ -392,6 +392,7 @@ describe('OpenAB permission bridge', () => {
         type: 'tool-approval-request',
         toolCallId: 'tool-dangerous',
         approvalId: 'openab:permission-wait-1',
+        title: 'Patch MongoDBCommunity',
         source: 'openab',
         explainable: true,
         options: request.options,

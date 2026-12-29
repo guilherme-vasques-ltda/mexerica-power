@@ -21,18 +21,21 @@ final class MexericaBarraCapturasUITests: XCTestCase {
             .appending(path: "tests/fixtures/mexerica-home-responses.json")
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR", "-previewUserName", "Ana Souza",
-                               "-preview-home", "-preview-no-push", "-no-animations", "-preview-saved-account", "-page", "chats", "-preview-live-call",
+                               "-preview-home", "-preview-no-push", "-no-animations", "-preview-saved-account", "-page", "chats", "-preview-live-call", "-preview-live-words",
                                // No order or pins left by another run.
                                "-mexerica.projects.order", ""]
         let live = URL.temporaryDirectory.appending(path: "barra-\(UUID()).json")
         try team(from: fixture).write(to: live)
         addTeardownBlock { try? FileManager.default.removeItem(at: live) }
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
+        let baseBar = name.contains("testTheBotsPageGroupsPinsAndKeepsBergaSeparate")
+            || name.contains("testSwitchBotsProjectsAndTasks") || name.contains("testBergaTowerPanel")
+        app.launchArguments += ["-mexerica.home.bar.order", baseBar ? "berga,bots,areas" : "berga,bots,tasks,inbox,areas"]
         app.launch()
     }
 
     func testEveryItemOpensItsPage() {
-        let items = [("bots", "Bots"), ("inbox", "Caixa de entrada"), ("tasks", "Trabalhos"), ("search", "Pesquisar"), ("areas", "Áreas")]
+        let items = [("bots", "Conversas"), ("inbox", "Caixa de entrada"), ("tasks", "Trabalhos"), ("areas", "Áreas")]
         XCTAssertTrue(item("bots").waitForExistence(timeout: 25), "The bar is not on screen")
         for (id, label) in items {
             let button = item(id)
@@ -41,27 +44,73 @@ final class MexericaBarraCapturasUITests: XCTestCase {
             XCTAssertGreaterThanOrEqual(button.frame.width, 44)
             if id != "bots" { button.tap() }
             XCTAssertTrue(button.wait(for: \.isSelected, toEqual: true, timeout: 5), "\(id) is not selected after a tap")
-            // Search covers the page it was called from, title included.
-            if id != "bots" { XCTAssertTrue(app.navigationBars[label].waitForExistence(timeout: 5), "The title is not \(label)") }
+            if id != "bots" {
+                XCTAssertTrue(app.navigationBars[label].waitForExistence(timeout: 5), "The title is not \(label)")
+            }
             shot("\(id)-\(style)")
         }
-        // Search closes when another item opens, and Areas reaches Settings.
-        item("search").tap()
-        item("areas").tap()
-        XCTAssertFalse(item("search").isSelected)
-        let settings = app.buttons["Ajustes"].firstMatch
+        app.buttons["home.search"].tap()
+        XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 5))
+        let close = app.buttons["search.close"]
+        XCTAssertTrue(close.exists)
+        shot("search-\(style)")
+        close.tap()
+        XCTAssertTrue(item("areas").wait(for: \.isSelected, toEqual: true, timeout: 5))
+        let settings = app.buttons["home.settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 5), "Settings is not in Areas")
         XCTAssertLessThanOrEqual(settings.frame.maxY, item("areas").frame.minY, "The bar covers Settings")
+        XCTAssertFalse(app.buttons["home.dock.settings"].exists)
         settings.tap()
+        XCTAssertTrue(app.buttons["home.dock.settings"].waitForExistence(timeout: 5))
+        XCTAssertTrue(item("you").isSelected)
+        XCTAssertEqual(item("you").label, "Você")
+        shot("areas-ajustes-\(style)")
+        app.buttons["areas.settings.app"].tap()
         XCTAssertTrue(app.buttons["Fechar conta"].waitForExistence(timeout: 15), "Settings did not open")
         shot("ajustes-\(style)")
     }
 
-    func testTheBotsPageGroupsPinsAndShowsBergaInTheList() {
-        let berga = app.buttons["berga.row"]
-        XCTAssertTrue(berga.waitForExistence(timeout: 25), "Berga is not on the Bots page")
-        XCTAssertTrue(berga.isHittable)
-        XCTAssertFalse(app.buttons["berga.toggle"].exists)
+    func testTheBotsPageGroupsPinsAndKeepsBergaSeparate() {
+        let berga = item("berga")
+        XCTAssertTrue(berga.waitForExistence(timeout: 25))
+        XCTAssertFalse(app.buttons["berga.row"].exists, "Berga is duplicated in the Bots list")
+        berga.tap()
+        XCTAssertTrue(app.buttons["berga.row"].waitForExistence(timeout: 10))
+        XCTAssertFalse(item("tasks").exists)
+        XCTAssertFalse(item("inbox").exists)
+        let activity = app.buttons["berga.home.activity"]
+        XCTAssertTrue(activity.waitForExistence(timeout: 10))
+        XCTAssertGreaterThanOrEqual(activity.frame.height, 44)
+        // Resolve the handle again after each transition: expanding moves it above the details.
+        func pullActivity(by distance: CGFloat) {
+            XCTAssertTrue(activity.wait(for: \.isHittable, toEqual: true, timeout: 5))
+            let start = activity.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 0.08, thenDragTo: start.withOffset(CGVector(dx: 0, dy: distance)))
+        }
+        XCTAssertFalse(app.buttons["berga.home.inbox"].exists)
+        shot("berga-inicio-\(style)")
+        activity.tap()
+        let inbox = app.buttons["berga.home.inbox"]
+        XCTAssertTrue(inbox.waitForExistence(timeout: 5))
+        shot("berga-atividade-\(style)")
+        pullActivity(by: 64)
+        XCTAssertTrue(inbox.waitForNonExistence(timeout: 5))
+        pullActivity(by: -64)
+        XCTAssertTrue(inbox.waitForExistence(timeout: 5))
+        activity.tap()
+        XCTAssertTrue(inbox.waitForNonExistence(timeout: 5))
+        item("areas").tap()
+        XCTAssertTrue(app.buttons["areas.tasks"].waitForExistence(timeout: 8))
+        let connectors = app.buttons["areas.connectors"]
+        XCTAssertTrue(connectors.waitForExistence(timeout: 8))
+        XCTAssertTrue(connectors.isHittable)
+        let settings = app.buttons["home.settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        XCTAssertLessThan(connectors.frame.minY - settings.frame.maxY, 54, "Unexpected extra navigation bar")
+        XCTAssertLessThanOrEqual(connectors.frame.maxY, app.buttons["areas.tasks"].frame.minY)
+        shot("areas-inicio-\(style)")
+        item("bots").tap()
+        XCTAssertTrue(app.buttons["bots.grouping"].waitForExistence(timeout: 10))
         shot("bots-lista-\(style)")
         group("bots.grouping", by: "Por status")
         for state in ["Trabalhando agora", "Prontos para ver", "Sem novidade"] {
@@ -71,6 +120,107 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         shot("bots-status-\(style)")
         group("bots.grouping", by: "Por seção")
         XCTAssertTrue(app.staticTexts["Loja"].firstMatch.waitForExistence(timeout: 5), "The sections did not come back")
+    }
+
+    func testBergaTowerPanel() {
+        continueAfterFailure = false
+        let tab = item("berga")
+        XCTAssertTrue(tab.waitForExistence(timeout: 25))
+        tab.tap()
+        let avatar = app.buttons["berga.row"]
+        XCTAssertTrue(avatar.waitForExistence(timeout: 10))
+        let expand = app.buttons["tower.expand"]
+        let close = app.buttons["tower.close"]
+        app.swipeLeft()
+        XCTAssertTrue(expand.waitForExistence(timeout: 8))
+        XCTAssertGreaterThan(close.frame.minX, app.frame.width * 0.15)
+        app.swipeRight()
+        XCTAssertTrue(expand.waitForNonExistence(timeout: 5))
+        avatar.tap()
+        let chat = app.collectionViews["chat.transcript"]
+        let title = app.buttons["berga.options.entry"]
+        func pullTower() {
+            // The collection exists even while the detail column is still sliding on screen.
+            XCTAssertTrue(title.wait(for: \.isHittable, toEqual: true, timeout: 15))
+            XCTAssertTrue(chat.cells.firstMatch.waitForExistence(timeout: 10))
+            let start = chat.coordinate(withNormalizedOffset: CGVector(dx: 0.86, dy: 0.47))
+            let finish = chat.coordinate(withNormalizedOffset: CGVector(dx: 0.32, dy: 0.47))
+            start.press(forDuration: 0.05, thenDragTo: finish, withVelocity: .fast, thenHoldForDuration: 0)
+            XCTAssertTrue(expand.waitForExistence(timeout: 8))
+        }
+        pullTower()
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Estoque'")).firstMatch.waitForExistence(timeout: 10))
+        shot("torre-parcial-\(style)")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap()
+        XCTAssertTrue(expand.waitForNonExistence(timeout: 5))
+        pullTower()
+        expand.tap()
+        XCTAssertTrue(app.buttons["tower.refresh"].waitForExistence(timeout: 8))
+        XCTAssertLessThan(close.frame.minX, app.frame.width * 0.15)
+        XCTAssertFalse(expand.exists)
+        shot("torre-completa-\(style)")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(title.wait(for: \.isHittable, toEqual: true, timeout: 8))
+        // The full-height composer host can obscure the collection's accessibility hit point.
+        // Confirm the user can actually interact with the transcript again.
+        chat.swipeRight()
+        XCTAssertTrue(app.buttons["bot.switch.berga"].wait(for: \.isHittable, toEqual: true, timeout: 8))
+    }
+
+    func testSwitchBotsProjectsAndTasks() {
+        continueAfterFailure = false
+        func tap(_ id: String) {
+            let button = app.buttons[id]
+            XCTAssertTrue(button.waitForExistence(timeout: 10), "Missing button \(id)")
+            XCTAssertTrue(button.wait(for: \.isHittable, toEqual: true, timeout: 5), "Cannot tap \(id)")
+            button.tap()
+        }
+
+        XCTAssertTrue(item("berga").waitForExistence(timeout: 25))
+        item("berga").tap()
+        tap("berga.row")
+        let transcript = app.collectionViews["chat.transcript"]
+        XCTAssertTrue(transcript.waitForExistence(timeout: 15))
+        XCTAssertFalse(item("areas").exists && item("areas").isHittable)
+        transcript.swipeRight()
+        XCTAssertTrue(item("areas").waitForExistence(timeout: 8))
+        XCTAssertTrue(item("areas").isHittable)
+        let berga = app.buttons["bot.switch.berga"]
+        XCTAssertTrue(berga.waitForExistence(timeout: 10))
+        XCTAssertTrue(berga.isSelected)
+        XCTAssertTrue(app.buttons["bot.switch.profile"].isHittable)
+        let connectors = app.buttons["bot.switch.connectors"]
+        XCTAssertTrue(connectors.waitForExistence(timeout: 5))
+        XCTAssertTrue(connectors.isHittable)
+        XCTAssertEqual(connectors.label, "Conectores")
+        shot("trocar-bot-\(style)")
+
+        tap("bot.switch.scope.projects")
+        XCTAssertTrue(app.buttons["bot.switch.project.loja"].waitForExistence(timeout: 10))
+        shot("trocar-projeto-\(style)")
+        tap("bot.switch.scope.tasks")
+        XCTAssertTrue(app.buttons["bot.switch.job.t3"].waitForExistence(timeout: 10))
+        shot("trocar-trabalho-\(style)")
+
+        tap("bot.switch.scope.bots")
+        tap("bot.switch.filter.groups")
+        XCTAssertTrue(berga.waitForNonExistence(timeout: 5))
+        tap("bot.switch.filter.bots")
+        XCTAssertTrue(berga.waitForExistence(timeout: 5))
+        let field = app.textFields["bot.switch.search"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("Finan")
+        XCTAssertTrue(berga.waitForNonExistence(timeout: 5))
+        tap("bot.switch.chat.chat-financeiro")
+        let details = app.buttons["bot-details-entry"]
+        XCTAssertTrue(details.waitForExistence(timeout: 15))
+        XCTAssertTrue(details.label.contains("Financeiro"), details.label)
+        tap("bot.switch")
+        tap("bot.switch.berga")
+        XCTAssertTrue(app.buttons["berga.options.entry"].waitForExistence(timeout: 15))
+        XCTAssertFalse(details.exists)
     }
 
     func testTasksGroupByProjectAndAProjectIsPinned() {
@@ -108,7 +258,7 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         item("inbox").tap()
         XCTAssertTrue(app.staticTexts["Do Berga"].waitForExistence(timeout: 10), "Berga's proposals are not in the inbox")
         shot("caixa-\(style)")
-        item("search").tap()
+        app.buttons["home.search"].tap()
         let field = app.textFields["search.field"].exists ? app.textFields["search.field"] : app.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10), "Search has no field")
         field.tap()
@@ -117,13 +267,51 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         shot("buscar-\(style)")
     }
 
+    func testTopicsAndQuickBerga() {
+        continueAfterFailure = false
+        func tap(_ id: String) {
+            let button = app.buttons[id]
+            XCTAssertTrue(button.wait(for: \.isHittable, toEqual: true, timeout: 15), "Cannot tap \(id)")
+            button.tap()
+        }
+
+        let agent = app.staticTexts["Financeiro"].firstMatch
+        XCTAssertTrue(item("bots").waitForExistence(timeout: 25))
+        for _ in 0..<4 where !agent.waitForExistence(timeout: 2) || agent.frame.maxY > item("bots").frame.minY {
+            app.swipeUp(velocity: .slow)
+        }
+        agent.tap()
+        tap("agent.topics")
+        let field = app.textFields["agent.topics.search"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["agent.topic.assunto-pedidos"].waitForExistence(timeout: 5))
+        shot("assuntos-\(style)")
+        field.tap()
+        field.typeText("notas")
+        XCTAssertTrue(app.buttons["agent.topic.assunto-pedidos"].waitForNonExistence(timeout: 5))
+        tap("agent.topic.assunto-notas")
+        let details = app.buttons["bot-details-entry"]
+        XCTAssertTrue(details.waitForNonExistence(timeout: 6))
+        tap("agent.topics")
+        XCTAssertTrue(app.buttons["agent.topic.assunto-notas"].wait(for: \.isSelected, toEqual: true, timeout: 6))
+        tap("agent.topic.main")
+        XCTAssertTrue(details.waitForExistence(timeout: 10))
+        tap("bot.switch")
+        tap("bot.switch.quickBerga")
+        XCTAssertTrue(app.buttons["berga.options.entry"].waitForExistence(timeout: 15))
+        shot("berga-rapido-\(style)")
+        tap("berga.quick.close")
+        XCTAssertTrue(details.wait(for: \.isHittable, toEqual: true, timeout: 8))
+        XCTAssertTrue(details.label.contains("Financeiro"), details.label)
+    }
+
     /// The call stays in the chat: its strip shows while the composer still takes text.
     func testALiveCallStaysInTheChat() {
         let bot = app.staticTexts["Financeiro"].firstMatch
         XCTAssertTrue(item("bots").waitForExistence(timeout: 25))
         for _ in 0..<4 where !bot.waitForExistence(timeout: 2) || bot.frame.maxY > item("bots").frame.minY { app.swipeUp(velocity: .slow) }
         bot.tap()
-        let call = app.buttons["Ligar para o Bot"]
+        let call = app.buttons["Ligar para o Agente"]
         XCTAssertTrue(call.waitForExistence(timeout: 15), "No live voice button")
         shot("conversa-\(style)")
         call.tap()
@@ -132,6 +320,42 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         let composer = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
         XCTAssertTrue(composer.isHittable, "The call covers the composer")
         shot("voz-\(style)")
+        let expand = app.buttons["call.expand"]
+        XCTAssertTrue(expand.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        expand.tap()
+        let collapse = app.buttons["call.collapse"]
+        XCTAssertTrue(collapse.waitForExistence(timeout: 8))
+        let expected = [
+            ("call.transcript.user.0", "Você", "Como estão os pedidos?"),
+            ("call.transcript.assistant.1", "Financeiro", "Falta conferir um pedido da loja.")
+        ]
+        let elements = app.descendants(matching: .any)
+        func transcriptReport() -> String {
+            // Report only the offline fixture and known states, never arbitrary chat labels.
+            let ids = expected.map { $0.0 } + ["call.transcript.waiting", "call.transcript.unavailable"]
+            let present = ids.filter { elements.matching(identifier: $0).firstMatch.exists }
+            let phrases = expected.map { $0.2 }.filter { phrase in
+                elements.matching(NSPredicate(format: "label CONTAINS %@", phrase)).firstMatch.exists
+            }
+            return "Live IDs \(present), fixture phrases \(phrases)"
+        }
+        for (id, speaker, phrase) in expected {
+            let line = elements.matching(identifier: id).firstMatch
+            guard line.waitForExistence(timeout: 5) else {
+                XCTFail("Missing \(id). \(transcriptReport())")
+                continue
+            }
+            XCTAssertTrue(line.label == "\(speaker), \(phrase)", "Wrong speaker or words in \(id). \(transcriptReport())")
+            XCTAssertTrue(line.frame.intersects(app.frame), "Offscreen Live line: \(id)")
+        }
+        shot("voz-conversa-\(style)")
+        let mute = app.buttons["call.mute"].firstMatch
+        let label = mute.label
+        mute.tap()
+        XCTAssertNotEqual(mute.label, label)
+        collapse.tap()
+        XCTAssertTrue(expand.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        XCTAssertTrue(composer.isHittable)
         end.tap()
         XCTAssertTrue(end.waitForNonExistence(timeout: 5), "Ending the call leaves its strip")
         XCTAssertTrue(call.waitForExistence(timeout: 5), "The live voice button did not come back")
@@ -234,6 +458,16 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         bot["sessionId"] = "financeiro"; bot["title"] = "Financeiro"; bot["avatar"] = "tesourango"; bot["messages"] = [Any]()
         own["body"] = bot
         all["GET /agent/conversations/financeiro"] = own
+        all["GET /agent/conversations/financeiro/topics"] = ["status": 200, "body": ["topics": [
+            ["sessionId": "assunto-notas", "title": "Revisar notas"],
+            ["sessionId": "assunto-pedidos", "title": "Pedidos"]
+        ]]]
+        var parallel = bot
+        parallel.removeValue(forKey: "avatar")
+        parallel["botTopicOf"] = "financeiro"
+        parallel["sessionId"] = "assunto-notas"
+        parallel["title"] = "Revisar notas"
+        all["GET /agent/conversations/assunto-notas"] = ["status": 200, "body": parallel]
         all["GET \(path)/connectors"] = ["status": 200, "body": ["github": [["id": "gh-1", "installationId": 101, "accountLogin": "loja-da-ana", "accountType": "Organization"]]]]
         let key = "KfEKSDv4ory6uq1oyRHiabWkgKrj856gju07QfOcJEo="
         all["GET /vault/devices"] = ["status": 200, "body": ["devices": [

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 final class BotDirectCallUITests: XCTestCase {
@@ -5,7 +6,7 @@ final class BotDirectCallUITests: XCTestCase {
     private let ownerID = "507f1f77bcf86cd799439011"
     private let botName = "Bot de exemplo"
     private let groupName = "Canal de exemplo"
-    private let callLabel = "Ligar para o Bot"
+    private let callLabel = "Ligar para o Agente"
 
     func testVoiceEntryInLightAppearance() throws { try checkVoiceEntry(dark: false) }
     func testVoiceEntryInDarkAppearance() throws { try checkVoiceEntry(dark: true) }
@@ -31,11 +32,28 @@ final class BotDirectCallUITests: XCTestCase {
         XCTAssertTrue(message("Conversa direta fictícia", in: app).waitForExistence(timeout: 10))
         XCTAssertTrue(call.waitForExistence(timeout: 10), "The owned Bot's direct chat must have a live-call entry")
         XCTAssertTrue(call.isHittable)
+        let mic = app.buttons["Entrada por voz"]
+        let editor = app.textViews["Mensagem para \(botName)"].firstMatch
+        XCTAssertTrue(mic.waitForExistence(timeout: 5))
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["composer.attach"].isHittable)
+        XCTAssertGreaterThanOrEqual(call.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(call.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(call.frame.minX - mic.frame.maxX, 8)
+        XCTAssertEqual(call.frame.midY, mic.frame.midY, accuracy: 2)
         try shot(app, "bot-direto-\(appearance)")
+        editor.tap()
+        let draft = "Verificar agenda"
+        editor.typeText(draft)
+        let send = app.buttons["Enviar"].firstMatch
+        XCTAssertTrue(send.waitForExistence(timeout: 5))
+        XCTAssertTrue(send.isEnabled && mic.isHittable && call.isHittable)
+        XCTAssertGreaterThanOrEqual(call.frame.minX - send.frame.maxX, 8)
         call.tap()
         let noKey = app.alerts["Para falar ao vivo, salve uma chave OpenAI ou Google em Ajustes > Voz."]
         XCTAssertTrue(noKey.waitForExistence(timeout: 5), "The button must use the normal live-call host")
         noKey.buttons.firstMatch.tap()
+        XCTAssertEqual(editor.value as? String, draft)
         app.navigationBars.buttons["BackButton"].tap()
 
         open(groupName, in: app)
@@ -45,6 +63,7 @@ final class BotDirectCallUITests: XCTestCase {
         try shot(app, "canal-\(appearance)")
         app.navigationBars.buttons["BackButton"].tap()
 
+        if app.buttons["home.dock.berga"].exists { app.buttons["home.dock.berga"].tap() }
         let berga = app.buttons["berga.row"]
         XCTAssertTrue(berga.waitForExistence(timeout: 10))
         berga.tap()
