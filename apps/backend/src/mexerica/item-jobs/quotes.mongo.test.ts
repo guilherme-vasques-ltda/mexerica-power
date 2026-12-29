@@ -27,7 +27,15 @@ import { quotePrompt } from './quote-attempt'
 import { noteQuoteEnd } from './quote-origin'
 import { assertQuoteTarget, quoteCapability } from './quote-target'
 import { askAgain, itemQuote, listItems } from './routes'
-import { claimItem, planItems, markSeen, noteItemJobFailed, settleOpened, triggerItems, undoClaim } from './store'
+import {
+  claimItem,
+  planItems,
+  markSeen,
+  noteItemJobFailed,
+  settleOpened,
+  triggerItems,
+  undoClaim,
+} from './store'
 
 import type { TriggerItem } from './item'
 import type { ItemRun } from './run'
@@ -477,7 +485,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('MEP-2320 quote per order', () =>
     await work.finish()
     const findRows = Reflect.get(Collection.prototype, 'find') as typeof Collection.prototype.find
 
-    Collection.prototype.find = function (...args) {
+    Collection.prototype.find = function (this: Collection, ...args: Parameters<typeof findRows>) {
       if (this.collectionName === 'mexerica_deliverable_versions')
         throw new Error('Transient read failure')
 
