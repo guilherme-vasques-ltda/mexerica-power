@@ -198,7 +198,7 @@ export function TrialReport({
             ? t(
                 'The trial ended without enough comparable results. Keep your settings or discard the trial to start over.',
               )
-            : t('Wait for a matching run with news and a matching quiet run before reviewing.')}
+            : t('Review requires both a matching run with news and a matching quiet run.')}
         </p>
       )}
       {report.runs.length > 0 && (
