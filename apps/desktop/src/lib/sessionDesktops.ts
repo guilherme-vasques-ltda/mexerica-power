@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The desktops each conversation on screen holds, read off its runtime snapshot
 // by the chat. A desktop's dock tab opens only when the user asks for it (New
 // Tab → Desktop or the Box switcher) and goes when the desktop is torn down.
@@ -44,6 +45,18 @@ export function publishSessionDesktops(sessionId: string, desktops: SessionDeskt
   if (desktops) bySession.set(sessionId, desktops)
   else bySession.delete(sessionId)
   for (const notify of listeners) notify()
+}
+
+/**
+ * Publishes for a view until the returned call. When another view of the same session closes and
+ * takes the entry with it, this one puts its own back.
+ */
+export function keepSessionDesktops(sessionId: string, desktops: SessionDesktops): () => void {
+  publishSessionDesktops(sessionId, desktops)
+
+  return subscribeSessionDesktops(() => {
+    if (!bySession.has(sessionId)) publishSessionDesktops(sessionId, desktops)
+  })
 }
 
 /** Forgets what `dock` published, leaving another view's publication of the same session alone. */

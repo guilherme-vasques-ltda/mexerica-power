@@ -803,6 +803,10 @@
     -webkit-background-clip: text;
     animation: codex-shimmer 1.45s linear infinite;
   }
+  /* A closed line stays mounted: unseen, its shimmer would redraw the window on every frame. */
+  [data-open='false'] > .t-collapse-inner .codex-shimmer-text {
+    animation-play-state: paused;
+  }
 
   .t-text-swap {
     display: inline-block;
