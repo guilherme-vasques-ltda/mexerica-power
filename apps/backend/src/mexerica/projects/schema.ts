@@ -78,6 +78,7 @@ export type ProjectDoc = {
   memberIds: string[]
   createdBy: string
   revision: number
+  decisionWriteSerial?: number
   createdAt: Date
   updatedAt: Date
 }

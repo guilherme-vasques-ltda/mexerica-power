@@ -57,7 +57,10 @@ mock.module('../../components/ui/select', () => ({
 }))
 let manageOn = false
 
+const projectQueries = { ...(await import('../projects/queries')) }
+
 mock.module('../projects/queries', () => ({
+  ...projectQueries,
   useCapability: () => false,
   useProjectsAreaEnabled: () => enabled,
   useProjectManagementEnabled: () => manageOn,
@@ -77,6 +80,13 @@ mock.module('../plugins/queries', () => ({
       features: chatOffered ? ['overview', 'projectLink', 'captainChat'] : ['overview'],
     },
   }),
+}))
+mock.module('../projects/DecisionExplorer', () => ({
+  DecisionExplorer: (props: { initialProject: string; initialDecision: string }) =>
+    createElement('div', {
+      'data-project': props.initialProject,
+      'data-decision': props.initialDecision,
+    }),
 }))
 mock.module('./home/ProjectHome', () => ({ ProjectHome: () => null }))
 mock.module('./CaptainChat', () => ({
@@ -123,7 +133,10 @@ mock.module('./useAreaData', () => ({
     refetch: () => Promise.resolve(),
   }),
 }))
+const projectClient = { ...(await import('../projects/client')) }
+
 mock.module('../projects/client', () => ({
+  ...projectClient,
   loadArea: async () => ({ groups: [{ id: G, name: 'Front end', order: 1 }], placements: [] }),
   createGroup: async (...args: unknown[]) => calls.push(['createGroup', ...args]),
   renameGroup: async (...args: unknown[]) => calls.push(['renameGroup', ...args]),
@@ -136,7 +149,9 @@ mock.module('../../lib/taskProjects', () => ({
 }))
 const { ProjectsPage } = await import('./ProjectsPage')
 
-async function render(filter: string) {
+const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
+
+async function render(filter: string, userId?: string) {
   const container = dom.document.createElement('div')
   const opened: unknown[][] = []
 
@@ -145,14 +160,18 @@ async function render(filter: string) {
 
   await act(() =>
     root.render(
-      createElement(ProjectsPage, {
-        teamId: 'team',
-        filter,
-        onFilterChange: (next: string) => opened.push(['filter', next]),
-        onOpenConversation: (id: string) => opened.push(['open', id]),
-        onOpenAgentChat: (prompt: string, options?: { send?: boolean }) =>
-          opened.push(['ask', prompt, options]),
-      }),
+      createElement(
+        CurrentUserContext.Provider,
+        { value: userId ? ({ id: userId } as never) : null },
+        createElement(ProjectsPage, {
+          teamId: 'team',
+          filter,
+          onFilterChange: (next: string) => opened.push(['filter', next]),
+          onOpenConversation: (id: string) => opened.push(['open', id]),
+          onOpenAgentChat: (prompt: string, options?: { send?: boolean }) =>
+            opened.push(['ask', prompt, options]),
+        }),
+      ),
     ),
   )
 
@@ -174,6 +193,21 @@ test('an older server keeps the page closed', async () => {
 
   try {
     assert.match(view.container.textContent ?? '', /not available on this server/)
+  } finally {
+    await view.close()
+    enabled = true
+  }
+})
+
+test('a Wiki address opens its exact decision even without the Projects area', async () => {
+  enabled = false
+  const view = await render(`${P}/wiki/${G}`, 'ana')
+
+  try {
+    const decision = view.container.querySelector('[data-decision]')
+
+    assert.equal(decision?.getAttribute('data-project'), P)
+    assert.equal(decision?.getAttribute('data-decision'), G)
   } finally {
     await view.close()
     enabled = true

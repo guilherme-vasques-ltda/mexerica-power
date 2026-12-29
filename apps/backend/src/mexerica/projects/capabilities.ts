@@ -21,9 +21,11 @@ export const projectCapabilities = (
   workflows = false,
   driveFolder = false,
   deliverableApprovals = false,
+  decisionWrites = false,
 ) => ({
   ...MEXERICA_PROJECTS_CAPABILITIES,
-  ...(notes ? { projectNotes: 1, sealedProjectNotes: 1 } : {}),
+  ...(notes ? { projectNotes: 1, sealedProjectNotes: 1, projectDecisions: 1 } : {}),
+  ...(notes && decisionWrites ? { projectDecisionWrites: 1 } : {}),
   ...(area
     ? {
         projectsArea: 1,

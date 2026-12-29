@@ -158,15 +158,17 @@ export function ProjectNotes({
           <span className="min-w-0 flex-1 whitespace-pre-wrap text-[12px]">{note.text}</span>
           {note.canManage && state === 'active' && (
             <>
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label={t('Edit')}
-                disabled={busy}
-                onClick={() => askEdit({ audience: 'project', note })}
-              >
-                <Pencil className="size-3.5" />
-              </Button>
+              {!note.structured && (
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label={t('Edit')}
+                  disabled={busy}
+                  onClick={() => askEdit({ audience: 'project', note })}
+                >
+                  <Pencil className="size-3.5" />
+                </Button>
+              )}
               <Button
                 size="icon-sm"
                 variant="ghost"

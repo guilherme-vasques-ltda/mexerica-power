@@ -24,6 +24,7 @@ import { personalMemoryOnly, personalMemoryTools } from '@/mexerica/berga/memory
 import {
   leaderTools,
   offeredEmailFollowUp,
+  offeredProjectDecisions,
   onlyTool,
   specialistTools,
 } from '@/mexerica/berga/tools'
@@ -298,6 +299,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
           [
             ...leaderTools(),
             ...(await offeredEmailFollowUp(ctx)),
+            ...(await offeredProjectDecisions(ctx)),
             onlyTool(threadToolModule(), 'list_agent_runtimes'),
             onlyTool(decisionToolModule(), 'request_user_decision'),
             followUpToolModule(),
@@ -343,6 +345,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
             // Mexerica: Berga with full access also keeps its coordination tools (MEP-983).
             ...(ctx.bergaRole === 'leader' ? leaderTools() : []),
             ...(await offeredEmailFollowUp(ctx)),
+            ...(await offeredProjectDecisions(ctx)),
           ],
           ctx,
         ),

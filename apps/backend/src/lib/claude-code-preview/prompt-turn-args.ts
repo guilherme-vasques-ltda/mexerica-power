@@ -20,6 +20,7 @@ export type PromptTurnArgs = {
   /** Immutable turn key and origin for this turn; carried into handoffs. */
   turnKey?: string
   turnOrigin?: AgentSessionOrigin
+  turnHuman?: boolean
   /** Mexerica: the server's key of the round this turn starts on a person's computer (MEP-1488). */
   undoKey?: string
   /** Mexerica: the owner, when this turn is their own request (own-request.ts). */

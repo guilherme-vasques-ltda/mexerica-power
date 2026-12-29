@@ -7,8 +7,10 @@ import { t } from '../../i18n'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { usePlugins } from '../plugins/queries'
 import { placeTask } from '../projects/client'
+import { decisionSourceOf } from '../projects/decision-navigation'
 import { openProjectList } from '../projects/project-page'
 import {
+  useCapability,
   useProjectBotEnabled,
   useProjectCatalog,
   useProjectManagementEnabled,
@@ -24,6 +26,7 @@ import { ProjectHome } from './home/ProjectHome'
 import { useWorkListMemory } from './home/work-list-memory'
 import { groupTasks, sinceLabel } from './model'
 import { NativeTaskDialog } from './NativeTaskDialog'
+import { ProjectDecisionSource } from './ProjectDecisionSource'
 import { ProjectListView } from './ProjectListView'
 import { linkedConnections, useExternalTasks, useNativeTasks, useProjectArea } from './useAreaData'
 import { useAreaView } from './view-state'
@@ -51,6 +54,12 @@ type Props = {
 /** The Projects area, only where the server offers it; an older one keeps Tasks as it was. */
 export function ProjectsPage(props: Props) {
   const enabled = useProjectsAreaEnabled(props.teamId)
+
+  const userId = useCurrentUser()?.id
+  const decision = decisionSourceOf(props.filter)
+
+  if (decision && userId)
+    return <ProjectDecisionSource teamId={props.teamId} userId={userId} {...decision} />
 
   if (!enabled)
     return (
@@ -87,6 +96,7 @@ function ProjectsArea({
         ),
       )
   }, [complete, hasBot, projects, teamId, userId, workLists])
+  const decisions = useCapability(teamId, 'decisions')
   const manage = useProjectManagementEnabled(teamId)
   const native = useNativeTasks(teamId)
   const external = useExternalTasks(teamId)
@@ -239,7 +249,20 @@ function ProjectsArea({
           onMove={move}
           onChanged={refetch}
           onNavigate={onFilterChange}
-          actions={captain}
+          actions={
+            <>
+              {decisions && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => onFilterChange(`${project.id}/wiki`)}
+                >
+                  {t('Wiki')}
+                </Button>
+              )}
+              {captain}
+            </>
+          }
         />
         {detail}
         {sideChat}

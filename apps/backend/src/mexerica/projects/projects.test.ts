@@ -262,6 +262,17 @@ describe('project rules', () => {
     { id: randomUUID(), text: 'Regra em rascunho.', active: false },
   ]
 
+  test('a private project can advertise decision review and rule validity and receipts together', async () => {
+    const { call } = harness(true, false, false, false, false, false, true)
+
+    expect(await (await call('GET', '/capabilities')).json()).toMatchObject({
+      projectDecisions: 1,
+      projectDecisionWrites: 1,
+      projectRuleExpiry: 1,
+      projectRuleReceipt: 1,
+    })
+  })
+
   test('the private rule preview route hides rules from other people and old configurations', async () => {
     const { call, as } = harness(false, false, false, false, false, false, true)
     const { id } = await categoryProject(call('POST', '/', { ...power, visibility: 'private' }))
@@ -577,6 +588,8 @@ describe('contract', () => {
       projectCategories: 1,
       projectNotes: 1,
       sealedProjectNotes: 1,
+      projectDecisions: 1,
+      projectDecisionWrites: 1,
     })
     expect((await off.call('GET', '/notes/key')).status).toBe(404)
     expect((await off.call('GET', '/notes/sealed')).status).toBe(404)
