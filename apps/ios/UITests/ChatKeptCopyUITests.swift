@@ -60,7 +60,7 @@ final class ChatKeptCopyUITests: XCTestCase {
     func testASecretWaitsForTheLatestTranscript() throws {
         var responses = try keepCopy(askingForASecret: true)
         var entry = try XCTUnwrap(responses[detail] as? [String: Any])
-        entry["delayMs"] = 40000
+        entry["delayMs"] = 25000
         responses[detail] = entry
         responses["POST /agent/conversations/push-a/secrets"] = ["status": 200, "body": ["ok": true, "path": "/tmp/nuphos-secret-preview/VALUE"]]
         try reopen(responses)
