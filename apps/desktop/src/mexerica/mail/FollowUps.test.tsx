@@ -525,3 +525,87 @@ test('the overflow menu snoozes once and keeps the new row and its trigger in pl
     await view.close()
   }
 })
+
+test('the schedule explains background checks and binds consent to the reviewed terms', async () => {
+  const { Schedule } = await import('./FollowUpButton')
+  const node = document.createElement('div')
+  const root = createRoot(node)
+  const message = {
+    ...source,
+    read: true,
+    answered: false,
+    date,
+    starred: false,
+    hasAttachments: false,
+    attachments: [],
+    truncated: false,
+    replyTo: [],
+  }
+  const show = async (managed: boolean, accountId = source.accountId) => {
+    await act(async () =>
+      root.render(
+        createElement(Schedule, {
+          scope,
+          address: held.address,
+          message: { ...message, accountId },
+          current: held,
+          mine: false,
+          peer: source.to[0]!.address,
+          managed,
+          close: () => {},
+        }),
+      ),
+    )
+    await settle()
+  }
+  const button = (label: string) => {
+    const match = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button'),
+    ).find((item) => item.textContent === label)
+
+    assert.ok(match, label)
+
+    return match
+  }
+  const agree = async () => {
+    const box = document.querySelector<HTMLElement>('input[type="checkbox"]')
+
+    assert.ok(box)
+    await act(async () => box.click())
+    assert.equal(button('Confirm').disabled, false)
+  }
+
+  document.body.append(node)
+  asks.length = 0
+  try {
+    await show(false)
+    assert.match(document.body.textContent ?? '', /Keep the Control tower/)
+    assert.doesNotMatch(document.body.textContent ?? '', /app closed/)
+    await agree()
+    await show(true)
+    assert.equal(button('Confirm').disabled, true)
+    assert.match(document.body.textContent ?? '', /Next check/)
+    assert.match(document.body.textContent ?? '', /app closed.*15 minutes.*Do not disturb/)
+    await agree()
+    await act(async () => button('Waiting for a response').click())
+    assert.equal(button('Confirm').disabled, true)
+    await agree()
+    await show(true, 'other')
+    assert.equal(button('Confirm').disabled, true)
+    assert.equal(asks.length, 0)
+    await agree()
+    await act(async () => button('Confirm').click())
+    assert.equal(asks.length, 1)
+    assert.equal(asks[0]?.kind, 'followUps')
+    assert.ok(
+      asks[0]?.kind === 'followUps' &&
+        asks[0].body.action === 'save' &&
+        asks[0].body.mode === 'reply' &&
+        asks[0].body.localTime &&
+        asks[0].body.accountId === 'other',
+    )
+  } finally {
+    await act(async () => root.unmount())
+    node.remove()
+  }
+})
