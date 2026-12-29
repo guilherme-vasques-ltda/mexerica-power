@@ -9,6 +9,10 @@ const { createQueryClient } = await import('../../lib/query/client.ts')
 const { queryKeys } = await import('../../lib/query/keys.ts')
 const { applyChange } = await import('../../components/channels/agentChanges.ts')
 
+const window = { hidden: false }
+
+Object.defineProperty(globalThis, 'document', { value: window })
+
 const queryKey = queryKeys.agentSessions('t')
 const settle = () => new Promise((resolve) => setImmediate(resolve))
 const news = { teamId: 't', sessionId: 'a', listedRow: 'activity' } as const
@@ -93,4 +97,25 @@ test('a team no screen shows, or left meanwhile, is not read', async (t) => {
   list.leave()
   await list.tick(5_000)
   assert.equal(list.reads.length, 1)
+})
+
+test('a hidden window reads less often, but hears lone news as soon', async (t) => {
+  const list = await shown(t)
+
+  window.hidden = true
+  t.after(() => {
+    window.hidden = false
+  })
+  list.hear()
+  await list.tick(300)
+  assert.equal(list.reads.length, 2)
+  await list.land()
+  list.hear()
+  await list.tick(5_900)
+  assert.equal(list.reads.length, 2)
+  await list.tick(100)
+  await list.tick(300)
+  assert.equal(list.reads.length, 3)
+  await list.land()
+  list.leave()
 })
