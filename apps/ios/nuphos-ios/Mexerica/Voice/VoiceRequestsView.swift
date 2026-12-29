@@ -116,7 +116,7 @@ private struct VoiceRequestsView: View {
     }
 
     private var path: String {
-        "mexerica-voice/relay/requests/\(sessionId.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")"
+        "mexerica-voice/relay/requests/\(sessionId)"
     }
     private var query: [URLQueryItem] { [URLQueryItem(name: "teamId", value: teamId)] }
 
