@@ -110,3 +110,7 @@ Na aba de instruções da equipe, os interruptores de memória e de instruções
 ## Suporte
 
 - **Suporte (só Desktop, `mexerica/support-chat/`):** em Configurações → Ajuda, só quando o servidor anuncia `supportChat`; perder a conexão não a esconde. O ponto laranja (`StatusDot` `unread`) com "Resposta nova" aparece ao lado do nome e na lista até a pessoa abrir a resposta. "Abrir" (`secondary`) leva a uma subpágina da própria Ajuda com `PageCrumbs` (Ajuda › Suporte › assunto): a lista traz só as conversas da pessoa, com situação (Recebida, Em andamento, Resolvida) e data; "Nova conversa" é a ação primária da lista e "Enviar mensagem" (também Cmd/Ctrl+Enter), a da conversa. Os balões e a hora são os do resto do app: pessoa em `.user-message-bubble`, equipe em `state.selected`. Embaixo do campo, uma linha diz que o Mexerica oculta o que reconhece e pede para não enviar senhas de propósito. O texto não enviado fica guardado enquanto o app está aberto, também ao sair da página; falha ao enviar vira toast mesmo depois de sair. O foco entra no campo ao abrir uma conversa e volta à ação principal ao retornar. Vazio, carregando e erro com "Tentar de novo" previstos.
+
+## Apps conectados
+
+Em **Privacidade e segurança → Apps conectados**, cada cartão de cliente OAuth de `/mcp` mostra o aplicativo, o destino quando conhecido, as decisões que pode tomar e o último uso. Ao revogar, o diálogo avisa que encerra todas as sessões desse cadastro. A lista de leitura mantém equipe, Agentes e prazo separados.
