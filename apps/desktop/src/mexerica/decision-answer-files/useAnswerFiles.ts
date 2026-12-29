@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useRef, useState } from 'react'
 
+import { sentDrafts, touchDraft } from './drafts.ts'
+
 import { api } from '../../api'
 import { accountScoped } from '../../app/accountStorage'
 import { clipboardFiles, saveClipboardFiles } from '../../components/agent/panel/composerClipboard'
@@ -23,7 +25,7 @@ export type AnswerFilesPlace = {
   requestId: string
   revision: number
 }
-type AnswerFile = {
+export type AnswerFile = {
   index: number
   id: string
   name: string
@@ -35,23 +37,6 @@ type AnswerFile = {
 type Draft = { key: string; files: AnswerFile[] }
 
 const MAX_FILES = 20
-// Only a form that has been sent and refused needs to recover files after it unmounts.
-const sentDrafts = new Map<string, { place: AnswerFilesPlace; files: AnswerFile[] }>()
-
-function touchDraft(key: string, place: AnswerFilesPlace, files: AnswerFile[]) {
-  sentDrafts.delete(key)
-  sentDrafts.set(key, { place, files })
-  if (sentDrafts.size > 20) sentDrafts.delete(sentDrafts.keys().next().value!)
-}
-
-export function clearAnswerFiles(place: { teamId?: string; sessionId: string; requestId: string }) {
-  for (const [key, entry] of sentDrafts) {
-    const { teamId, sessionId, requestId } = entry.place
-
-    if (place.teamId === teamId && place.sessionId === sessionId && place.requestId === requestId)
-      sentDrafts.delete(key)
-  }
-}
 
 const expires = (file: AnswerFile) => Date.parse(file.reference?.expiresAt ?? '')
 const ready = (file: AnswerFile, now: number) => file.state === 'ready' && expires(file) > now

@@ -16,7 +16,7 @@ import { answeredIn, inboxCount } from './inboxItems.ts'
 import { inboxListingQuery } from './inboxListing.ts'
 import { answerFailed, dropUnsent } from './unsentAnswers.ts'
 
-import { clearAnswerFiles } from '../../mexerica/decision-answer-files/useAnswerFiles'
+import { clearAnswerFiles } from '../../mexerica/decision-answer-files/drafts.ts'
 
 import type { DecisionAnswer } from '../../api/agent-chat-types'
 import type { AgentConversation } from '../../api/agent-types'
