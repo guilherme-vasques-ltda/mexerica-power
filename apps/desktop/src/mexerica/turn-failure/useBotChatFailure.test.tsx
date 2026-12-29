@@ -94,7 +94,7 @@ test('a message the Bot could not answer says why in the chat, in the language o
     state: failed('Internal error: Could not validate the effective OpenCode configuration.'),
     messages: [asked],
   })
-  assert.match(chat.container.textContent, /O aplicativo no computador do bot está antigo/)
+  assert.match(chat.container.textContent, /O aplicativo no computador do Agente está antigo/)
   assert.doesNotMatch(chat.container.textContent, /Request failed|JSON-RPC|OpenCode configuration/)
 
   await chat.render({
@@ -107,7 +107,7 @@ test('a message the Bot could not answer says why in the chat, in the language o
   )
 
   await chat.render({ state: { state: 'disconnected' }, messages: [asked] })
-  assert.match(chat.container.textContent, /O computador do bot está desligado/)
+  assert.match(chat.container.textContent, /O computador do Agente está desligado/)
 })
 
 test('Try again sends the same message once more', async () => {
@@ -192,7 +192,7 @@ test('a new Bot whose introduction failed says why in its empty chat, with no Tr
   await chat.render({ state: failed(NO_MODEL), messages: [] })
   assert.match(
     chat.container.textContent,
-    /Nenhum modelo escolhido\. Conecte uma IA ou escolha um modelo para este Bot/,
+    /Nenhum modelo escolhido\. Conecte uma IA ou escolha um modelo para este Agente/,
   )
   assert.doesNotMatch(chat.container.textContent, /No model chosen|JSON-RPC|Request failed/)
   assert.equal(chat.retry(), undefined, 'nobody wrote a message to send again')

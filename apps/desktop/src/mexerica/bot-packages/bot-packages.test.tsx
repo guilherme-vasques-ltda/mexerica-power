@@ -211,7 +211,7 @@ test('the sheet shows everything the Bot brings and needs before it is added', a
     'Connected',
   ])
     assert.ok(page().includes(text), text)
-  assert.ok(button('Add Bot') && button('Download'))
+  assert.ok(button('Add Agent') && button('Download'))
   assert.deepEqual(started, [])
   await press('Connect Gmail')
   assert.deepEqual(started, ['gmail'])

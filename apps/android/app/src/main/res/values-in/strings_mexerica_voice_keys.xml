@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_keys_title">Kunci suara Anda</string>
-    <string name="mexerica_voice_keys_help">Panggilan langsung dan suara penyedia memakai kunci Anda sendiri, ditagih oleh penyedia kepada Anda. Kunci diperiksa lalu disimpan terenkripsi di server; tidak pernah ditampilkan lagi dan tidak pernah sampai ke Bot atau chat Anda.</string>
+    <string name="mexerica_voice_keys_help">Panggilan langsung dan suara penyedia memakai kunci Anda sendiri, ditagih oleh penyedia kepada Anda. Kunci diperiksa lalu disimpan terenkripsi di server; tidak pernah ditampilkan lagi dan tidak pernah sampai ke Agen atau chat Anda.</string>
     <string name="mexerica_voice_key_none">Tidak ada kunci</string>
     <string name="mexerica_voice_key_ending">Kunci berakhiran %1$s</string>
     <string name="mexerica_voice_key_broken">Kunci berakhiran %1$s tidak berfungsi lagi</string>

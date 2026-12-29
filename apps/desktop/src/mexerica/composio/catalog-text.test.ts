@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { englishText } from '../../i18n/languages.ts'
 import { loadAllLocalesForTest } from '../../i18n/loadAllLocalesForTest.ts'
 
 import { categoryOf, categoryOrder, serverCategory } from './catalog-categories.ts'
@@ -10,14 +11,18 @@ import { catalogServiceText } from './catalog-text.ts'
 import type { CatalogAuthState } from './contract.ts'
 
 const MESSAGES = loadAllLocalesForTest()
-const translated = (text: string) =>
-  Object.entries(MESSAGES).every(([, messages]) => Object.hasOwn(messages, text))
+// The English label can differ from the stable key used by every other locale.
+const translated = new Set(
+  Object.keys(MESSAGES['pt-BR'])
+    .filter((key) => Object.values(MESSAGES).every((messages) => Object.hasOwn(messages, key)))
+    .map(englishText),
+)
 
 test('the common services get our own words, translated in every language', () => {
   for (const slug of ['googlesheets', 'outlook', 'hubspot', 'zoom', 'gmail', 'notion']) {
     const text = catalogServiceText({ slug, authState: 'composio_managed' })
 
-    assert.ok(translated(text), `${slug}: "${text}" is missing a translation`)
+    assert.ok(translated.has(text), `${slug}: "${text}" is missing a translation`)
   }
 })
 
@@ -34,7 +39,10 @@ test('a service we have no words for says what its category is for, in every lan
     for (const category of categories) {
       const text = catalogServiceText({ slug: 'someservice', authState, category }, 'pt-BR')
 
-      assert.ok(text && translated(text), `${String(category)}: "${text}" is missing a translation`)
+      assert.ok(
+        text && translated.has(text),
+        `${String(category)}: "${text}" is missing a translation`,
+      )
       lines.add(text)
     }
   assert.equal(lines.size, categories.length)
@@ -44,7 +52,7 @@ test('a service we have no words for says what its category is for, in every lan
   )
   const pending = catalogServiceText({ slug: 'someservice', authState: 'needs_setup' })
 
-  assert.ok(translated(pending), `"${pending}" is missing a translation`)
+  assert.ok(translated.has(pending), `"${pending}" is missing a translation`)
   assert.notEqual(pending, '')
 })
 
@@ -75,8 +83,8 @@ test('a service says what a Bot does in it, never the same line as its whole cat
   ]) {
     const text = catalogServiceText({ slug, authState: 'composio_managed' }, 'pt-BR')
 
-    assert.ok(translated(text), `${slug}: "${text}" is missing a translation`)
-    assert.notEqual(text, 'One more service your Bots can use.', slug)
+    assert.ok(translated.has(text), `${slug}: "${text}" is missing a translation`)
+    assert.notEqual(text, englishText('One more service your Bots can use.'), slug)
     assert.ok(text.split(' ').length >= 4 && text.length <= 64, `${slug}: "${text}"`)
   }
 })
@@ -123,7 +131,7 @@ test('the most used catalog services get our own words, translated in every lang
     })
 
     assert.ok(
-      text !== 'English.' && translated(text),
+      text !== 'English.' && translated.has(text),
       `${slug}: "${text}" is missing a translation`,
     )
   }
@@ -144,7 +152,7 @@ test('the big social networks file under social and get our own words, in every 
     assert.equal(categoryOf(slug), 'social', slug)
     const text = catalogServiceText({ slug, authState: 'composio_managed' })
 
-    assert.ok(text && translated(text), `${slug}: "${text}" is missing a translation`)
+    assert.ok(text && translated.has(text), `${slug}: "${text}" is missing a translation`)
   }
 })
 
@@ -174,7 +182,7 @@ test('every category title is translated', () => {
   for (const { title } of titles.filter(
     ({ id }) => !['project-management', 'document', 'design'].includes(id),
   )) {
-    assert.ok(translated(title), title)
+    assert.ok(translated.has(title), title)
   }
 })
 

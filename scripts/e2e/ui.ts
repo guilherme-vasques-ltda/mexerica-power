@@ -98,7 +98,7 @@ export async function pickInSubmenu(page: Page, item: Locator) {
 
 /** The Bot chat's name button, which opens and closes the Bot's details. */
 export function botDetailsToggle(page: Page) {
-  return page.getByRole('button', { name: 'Bot details', exact: true })
+  return page.getByRole('button', { name: 'Agent details', exact: true })
 }
 
 /** Opens or closes the Bot chat's details. They can change between the look and the press: a
@@ -106,7 +106,7 @@ export function botDetailsToggle(page: Page) {
 export async function setBotDetails(page: Page, open: boolean) {
   const toggle = botDetailsToggle(page)
 
-  await until(`Bot details to be ${open ? 'open' : 'closed'}`, async () => {
+  await until(`Agent details to be ${open ? 'open' : 'closed'}`, async () => {
     if ((await toggle.getAttribute('aria-expanded')) !== String(open)) await toggle.click()
     await page
       .locator(`[data-summary-toggle][aria-expanded="${String(open)}"]:visible`)
@@ -132,13 +132,13 @@ export async function openModelChip(page: Page) {
 }
 
 export async function openEditBot(page: Page, tab: 'General' | 'Instructions' | 'Automations') {
-  const tabs = page.getByRole('tablist', { name: 'Edit Bot', exact: true })
+  const tabs = page.getByRole('tablist', { name: 'Edit Agent', exact: true })
 
   if (!(await tabs.isVisible())) {
     await setBotDetails(page, true)
     await page
-      .getByRole('complementary', { name: 'Bot details' })
-      .getByRole('button', { name: 'Edit Bot' })
+      .getByRole('complementary', { name: 'Agent details' })
+      .getByRole('button', { name: 'Edit Agent' })
       .click()
   }
   await tabs.getByRole('tab', { name: tab, exact: true }).click()
@@ -151,7 +151,7 @@ export async function botRuntimeField(page: Page, name: RegExp) {
 }
 
 export async function closeEditBot(page: Page) {
-  const tabs = page.getByRole('tablist', { name: 'Edit Bot', exact: true })
+  const tabs = page.getByRole('tablist', { name: 'Edit Agent', exact: true })
 
   if (!(await tabs.isVisible())) return
   await page.getByRole('button', { name: 'Back to app', exact: true }).click()
@@ -163,7 +163,7 @@ export async function settingButton(page: Page, name: RegExp) {
   if (!(await botDetailsToggle(page).isVisible())) return page.getByRole('button', { name })
   await setBotDetails(page, true)
 
-  return page.getByRole('complementary', { name: 'Bot details' }).getByRole('button', { name })
+  return page.getByRole('complementary', { name: 'Agent details' }).getByRole('button', { name })
 }
 
 /** In a narrow pane the panel floats under the name, start-aligned with it, as the Task summary floats. */
@@ -171,7 +171,7 @@ export async function checkBotDetailsFloating(page: Page) {
   // It scales in from the name; measure where it lands.
   await page.waitForTimeout(500)
   const toggle = await botDetailsToggle(page).boundingBox()
-  const panel = await page.getByRole('complementary', { name: 'Bot details' }).boundingBox()
+  const panel = await page.getByRole('complementary', { name: 'Agent details' }).boundingBox()
 
   if (!toggle || !panel) throw new Error('The name or the floating details are not on screen')
   if (Math.abs(panel.x - toggle.x) > 1 || panel.y < toggle.y + toggle.height)
@@ -184,16 +184,16 @@ export async function checkBotDetailsFloating(page: Page) {
 export async function openBotTask(page: Page) {
   await setBotDetails(page, true)
   await page
-    .getByRole('complementary', { name: 'Bot details' })
+    .getByRole('complementary', { name: 'Agent details' })
     .getByRole('button', { name: 'Job', exact: true })
     .click()
 }
 
 export async function openBots(page: Page) {
-  const tab = page.getByRole('tab', { name: /^Bots(?: · \d+)?$/ })
+  const tab = page.getByRole('tab', { name: /^Conversations(?: · \d+)?$/ })
 
   if (await tab.isVisible()) await tab.click()
-  else await page.getByRole('button', { name: 'Bots', exact: true }).click()
+  else await page.getByRole('button', { name: 'Conversations', exact: true }).click()
   const show = page.getByRole('button', { name: 'Show sidebar', exact: true }).first()
 
   if (!(await tab.isVisible()) && (await show.isVisible())) await show.click()
@@ -211,7 +211,7 @@ export async function newTask(page: Page) {
   await openJobs(page)
   await page.getByRole('button', { name: 'New job', exact: true }).click()
   // Until the Bot chat left behind is gone, its details' controls show beside the new Task's.
-  await page.getByRole('complementary', { name: 'Bot details' }).waitFor({ state: 'hidden' })
+  await page.getByRole('complementary', { name: 'Agent details' }).waitFor({ state: 'hidden' })
 }
 
 /** Opens a sidebar row by its title: a long title's text box runs on under the row's menu. */
@@ -226,9 +226,9 @@ export async function openFromSearch(page: Page, name: string) {
     .click()
   // fill waits for the field: the dialog opens a frame after the click, and keys typed before
   // that are lost (#4394).
-  const search = page.getByRole('dialog', { name: 'Search Bots, jobs and people' })
+  const search = page.getByRole('dialog', { name: 'Search Agents, jobs and people' })
 
-  await search.getByRole('combobox', { name: 'Search Bots and jobs' }).fill(name)
+  await search.getByRole('combobox', { name: 'Search Agents and jobs' }).fill(name)
   await search
     .getByRole('listbox', { name: 'Pages and actions' })
     .getByRole('option')

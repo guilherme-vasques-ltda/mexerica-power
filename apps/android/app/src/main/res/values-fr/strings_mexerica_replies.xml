@@ -2,8 +2,8 @@
 <resources>
     <string name="mexerica_replies_title">Réponses suggérées</string>
     <string name="mexerica_replies_own_ai">Ces suggestions utilisent votre propre IA.</string>
-    <string name="mexerica_replies_toggle">Suggérer des réponses dans mes discussions avec les Bots</string>
-    <string name="mexerica_replies_setting">Suggérer jusqu’à trois réponses après le message d’un Bot.</string>
+    <string name="mexerica_replies_toggle">Suggérer des réponses dans mes discussions avec les Agents</string>
+    <string name="mexerica_replies_setting">Suggérer jusqu’à trois réponses après le message d’un Agent.</string>
     <string name="mexerica_replies_off">Les réponses suggérées sont désactivées. Vous pouvez les réactiver dans les Réglages.</string>
     <string name="mexerica_replies_failed">Impossible de modifier les réponses suggérées. Réessayez.</string>
     <string name="mexerica_replies_hidden">Les suggestions sont masquées sur cet appareil par l’option ci-dessus.</string>
@@ -14,7 +14,7 @@
     <string name="mexerica_replies_space_hint">Quand le champ de message est vide, appuyez sur la barre d’espace pour accepter la suggestion.</string>
     <string name="mexerica_replies_default">Laissez ce champ vide pour utiliser les instructions par défaut.</string>
     <string name="mexerica_replies_style">Adopter mon style d’écriture</string>
-    <string name="mexerica_replies_style_hint">Reprendre mes habitudes d’écriture dans les autres conversations privées avec les Bots de cette équipe, sans en partager le texte.</string>
+    <string name="mexerica_replies_style_hint">Reprendre mes habitudes d’écriture dans les autres conversations privées avec les Agents de cette équipe, sans en partager le texte.</string>
     <string name="mexerica_replies_model_missing">Modèle sélectionné indisponible</string>
     <string name="mexerica_replies_text_model">Modèle de texte</string>
     <string name="mexerica_replies_same_chat">Comme dans la discussion</string>

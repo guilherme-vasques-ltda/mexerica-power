@@ -13,5 +13,5 @@
     <string name="mexerica_plan_status_revoke">Ojerevoka haguã</string>
     <string name="mexerica_plan_status_revoke_failed">Ndikatúi orrevoka autorización</string>
     <string name="mexerica_plan_status_revoke_title">¿Orrevoka autorización?</string>
-    <string name="mexerica_plan_status_revoke_body">Pe bot oikotevẽta ne autorización omoñe’ẽ jey hag̃ua ko plan.</string>
+    <string name="mexerica_plan_status_revoke_body">Pe Agente oikotevẽta ne autorización omoñe’ẽ jey hag̃ua ko plan.</string>
 </resources>

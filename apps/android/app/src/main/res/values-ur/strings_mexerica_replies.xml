@@ -2,8 +2,8 @@
 <resources>
     <string name="mexerica_replies_title">تجویز کردہ جوابات</string>
     <string name="mexerica_replies_own_ai">یہ تجاویز آپ کا اپنا AI استعمال کرتی ہیں۔</string>
-    <string name="mexerica_replies_toggle">میری Bot چیٹس میں جوابات تجویز کریں</string>
-    <string name="mexerica_replies_setting">جب کوئی Bot آپ کو لکھے تو تین تک جوابات تجویز کریں۔</string>
+    <string name="mexerica_replies_toggle">میری ایجنٹ چیٹس میں جوابات تجویز کریں</string>
+    <string name="mexerica_replies_setting">جب کوئی ایجنٹ آپ کو لکھے تو تین تک جوابات تجویز کریں۔</string>
     <string name="mexerica_replies_off">تجویز کردہ جوابات بند ہیں۔ آپ انہیں ترتیبات میں دوبارہ آن کر سکتے ہیں۔</string>
     <string name="mexerica_replies_failed">تجویز کردہ جوابات تبدیل نہیں ہو سکے۔ دوبارہ کوشش کریں۔</string>
     <string name="mexerica_replies_hidden">اوپر کے اختیار کی وجہ سے اس آلے پر تجاویز چھپی ہوئی ہیں۔</string>
@@ -14,7 +14,7 @@
     <string name="mexerica_replies_space_hint">پیغام کا خانہ خالی ہو تو تجویز قبول کرنے کے لیے اسپیس دبائیں۔</string>
     <string name="mexerica_replies_default">طے شدہ ہدایات کے لیے یہ خانہ خالی چھوڑ دیں۔</string>
     <string name="mexerica_replies_style">میرا اندازِ تحریر اپنائیں</string>
-    <string name="mexerica_replies_style_hint">اس ٹیم میں Bot کے ساتھ میری دوسری نجی گفتگو کا متن شیئر کیے بغیر اس میں میرے لکھنے کا انداز استعمال کریں۔</string>
+    <string name="mexerica_replies_style_hint">اس ٹیم میں ایجنٹ کے ساتھ میری دوسری نجی گفتگو کا متن شیئر کیے بغیر اس میں میرے لکھنے کا انداز استعمال کریں۔</string>
     <string name="mexerica_replies_model_missing">منتخب ماڈل دستیاب نہیں ہے</string>
     <string name="mexerica_replies_text_model">متن کا ماڈل</string>
     <string name="mexerica_replies_same_chat">چیٹ والا ماڈل</string>

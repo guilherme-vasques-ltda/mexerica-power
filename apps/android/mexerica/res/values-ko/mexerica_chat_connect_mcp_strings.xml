@@ -3,7 +3,7 @@
     <string name="mexerica_chat_connect_mcp_title">내 MCP 서버</string>
     <string name="mexerica_chat_connect_mcp_admin_only">MCP 서버는 팀 관리자가 설정에서 추가합니다.</string>
     <string name="mexerica_chat_connect_mcp_add">MCP 서버 추가</string>
-    <string name="mexerica_chat_connect_mcp_blocked">이 서버는 채팅에서 봇에 사용 설정할 수 없습니다.</string>
+    <string name="mexerica_chat_connect_mcp_blocked">이 서버는 채팅에서 에이전트에 사용 설정할 수 없습니다.</string>
     <string name="mexerica_chat_connect_mcp_all_actions">이 서버의 모든 작업(새 작업 포함)</string>
     <string name="mexerica_chat_connect_mcp_new">새 MCP 서버</string>
     <string name="mexerica_chat_connect_mcp_name">이름</string>

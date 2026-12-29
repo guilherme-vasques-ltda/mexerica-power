@@ -46,8 +46,8 @@ final class MexericaTurnPauseUITests: XCTestCase {
 
     func testPortuguese() throws {
         open("chat-hike", .light, ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"])
-        XCTAssertTrue(app.staticTexts["O bot repetiu a mesma ação 12 vezes e parou."].waitForExistence(timeout: 15), app.debugDescription)
-        XCTAssertTrue(app.staticTexts["Quem cuida deste Bot decide. Uma nova mensagem sua também faz ele continuar."].exists)
+        XCTAssertTrue(app.staticTexts["O Agente repetiu a mesma ação 12 vezes e parou."].waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["Quem cuida deste Agente decide. Uma nova mensagem sua também faz ele continuar."].exists)
         keep("group-pt-BR")
     }
 
@@ -62,7 +62,7 @@ final class MexericaTurnPauseUITests: XCTestCase {
         open("chat-hike", appearance, ["-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"])
         let line = element("turnPause.away")
         XCTAssertTrue(line.waitForExistence(timeout: 15), app.debugDescription)
-        XCTAssertEqual(line.label, "Nina · Este Bot está em pausa. Ele responde quando voltar.")
+        XCTAssertEqual(line.label, "Nina · Este Agente está em pausa. Ele responde quando voltar.")
         XCTAssertFalse(element("turnPause.card").exists, "A Bot paused in another chat shows a card")
         XCTAssertFalse(element("turnPause.continue").exists, "A Bot paused in another chat has buttons")
         let composer = try XCTUnwrap([app.textViews.firstMatch, app.textFields.firstMatch].first { $0.exists }, "No composer")
@@ -72,7 +72,7 @@ final class MexericaTurnPauseUITests: XCTestCase {
 
     private func directChat(_ appearance: XCUIDevice.Appearance, _ name: String) throws {
         open("chat-bot-trip", appearance)
-        XCTAssertTrue(app.staticTexts["The bot repeated the same action 12 times and stopped."].waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["The Agent repeated the same action 12 times and stopped."].waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertFalse(element("turnPause.bot").exists, "A Bot's own chat names it on the card")
         XCTAssertFalse(element("turnPause.reassign").exists, "Reassign shows with nobody to take the task")
         try aboveTheComposer()
@@ -93,10 +93,10 @@ final class MexericaTurnPauseUITests: XCTestCase {
 
     private func group(_ appearance: XCUIDevice.Appearance, _ name: String) throws {
         open("chat-hike", appearance)
-        XCTAssertTrue(app.staticTexts["The bot went back and forth between the same steps 4 times and stopped."].waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["The Agent went back and forth between the same steps 4 times and stopped."].waitForExistence(timeout: 15), app.debugDescription)
         let bots = app.staticTexts.matching(identifier: "turnPause.bot").allElementsBoundByIndex.map(\.label)
         XCTAssertEqual(bots, ["Trip planner", "Nina"], "The cards do not say which Bot stopped")
-        XCTAssertTrue(app.staticTexts["Whoever takes care of this Bot decides. A new message from you also gets it going."].exists)
+        XCTAssertTrue(app.staticTexts["Whoever takes care of this Agent decides. A new message from you also gets it going."].exists)
         XCTAssertEqual(app.buttons.matching(identifier: "turnPause.continue").count, 1, "A Bot of someone else has buttons")
         try aboveTheComposer()
         keep("group-\(name)")
@@ -104,13 +104,13 @@ final class MexericaTurnPauseUITests: XCTestCase {
 
     private func task(_ appearance: XCUIDevice.Appearance, _ name: String) throws {
         open("task-cards", appearance)
-        XCTAssertTrue(app.staticTexts["The bot ran into the same problem 5 times and stopped."].waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["The Agent ran into the same problem 5 times and stopped."].waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertFalse(app.debugDescription.contains("mcp__secret_tool"), "The tool's name is on screen")
         try aboveTheComposer()
         keep("task-\(name)")
 
         element("turnPause.reassign").tap()
-        XCTAssertTrue(app.staticTexts["Pick the Bot that takes this job"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Pick the Agent that takes this job"].waitForExistence(timeout: 5))
         keep("task-reassign-\(name)")
         element("turnPause.back").tap()
         XCTAssertTrue(element("turnPause.continue").waitForExistence(timeout: 5), "Back does not bring the answers back")

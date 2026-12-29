@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fixed_use_passkey">改用密碼金鑰</string>
-    <string name="fixed_bot_make_failed">無法設為 Bot，請再試一次。</string>
+    <string name="fixed_bot_make_failed">無法設為智慧體，請再試一次。</string>
     <string name="fixed_bot_turn_task_failed">無法轉為工作，請再試一次。</string>
-    <string name="fixed_bot_open_failed">無法開啟此 Bot，請再試一次。</string>
+    <string name="fixed_bot_open_failed">無法開啟此智慧體，請再試一次。</string>
     <string name="fixed_agent_rename_owner_only">只有擁有者可以重新命名此任務。</string>
     <string name="fixed_agent_archive_participant_only">只有此工作的參與者才能封存。</string>
     <string name="fixed_title_length">標題須為 1–120 個字元。</string>
@@ -68,13 +68,13 @@
     <string name="fixed_desktop_connect_failed">無法連線到此桌面。請檢查電腦後再試一次。</string>
     <string name="fixed_desktop_unsupported">不支援的桌面畫面串流。</string>
     <string name="fixed_model_unconfirmed">模型未確認</string>
-    <string name="fixed_bot_archive_search_failed">無法檢查你與這個 Bot 的對話，因此沒有封存任何內容。請再試一次。</string>
+    <string name="fixed_bot_archive_search_failed">無法檢查你與這個智慧體的對話，因此沒有封存任何內容。請再試一次。</string>
     <string name="fixed_bot_archive_search_incomplete">無法讀取你的所有對話，因此沒有封存任何內容。請稍後再試。</string>
-    <string name="fixed_bot_archive_failed">無法封存這個 Bot。沒有變更任何內容。請再試一次。</string>
+    <string name="fixed_bot_archive_failed">無法封存這個智慧體。沒有變更任何內容。請再試一次。</string>
     <string name="fixed_bot_archive_stopped">由於你的存取權限或團隊已變更，封存已停止。沒有再傳送任何內容。</string>
     <string name="fixed_bot_archive_no_access">Mexerica 拒絕了此帳號的變更，因此沒有再傳送任何內容。</string>
     <string name="fixed_bot_archive_not_restored">封存失敗，且已封存的內容未能全部還原。</string>
-    <string name="fixed_bot_archive_restored">你與這個 Bot 的對話已還原。</string>
+    <string name="fixed_bot_archive_restored">你與這個智慧體的對話已還原。</string>
     <string name="fixed_queue_refresh_failed">無法重新整理佇列中的訊息。請再試一次以查看它們目前的狀態。</string>
     <string name="fixed_queue_message_gone">這則訊息已不在等待，可能已經開始執行。</string>
     <string name="fixed_queue_take_back_unconfirmed">無法確認是否已收回。請先重新整理佇列，再試一次。</string>

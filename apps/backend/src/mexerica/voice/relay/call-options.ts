@@ -5,6 +5,7 @@ import type { CallWatch, Upstream, UpstreamListener } from './upstream/types'
 
 export type RelayCallOptions = {
   socket: AppSocket
+  transcripts?: true
   maxCallSeconds: number
   /** Silence before the call ends, told to the app in \`ready\`. */
   silenceSeconds?: number
@@ -27,6 +28,13 @@ export type RelayCallOptions = {
   allowed?: () => Promise<boolean>
   watch?: CallWatch
   now?: () => number
+}
+
+/** Leave a minute before the provider's own expiry for the call to end cleanly. */
+export function callSeconds(maximum: number, now: number, expiresAt?: Date) {
+  const remaining = expiresAt ? (expiresAt.getTime() - now) / 1000 - 60 : Infinity
+
+  return Math.max(0, Math.floor(Math.min(maximum, remaining)))
 }
 
 /** What only some calls may send, handed to whoever takes it; false where this call has nobody. */

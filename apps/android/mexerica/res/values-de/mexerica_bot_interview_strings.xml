@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_bot_interview_open">Interviewen</string>
-    <string name="mexerica_bot_interview_card">Bot interviewen</string>
+    <string name="mexerica_bot_interview_card">Agent interviewen</string>
     <string name="mexerica_bot_interview_title">%1$s interviewen</string>
     <string name="mexerica_bot_interview_intro">Sieh dir an, wie er antwortet, bevor er richtig arbeitet. Hier hat er keine Werkzeuge: Er sendet, liest und ändert nichts.</string>
-    <string name="mexerica_bot_interview_cost">Jeder Test nutzt die eigene KI dieses Bots.</string>
+    <string name="mexerica_bot_interview_cost">Jeder Test nutzt die eigene KI dieses Agenten.</string>
     <string name="mexerica_bot_interview_suggest">3 Fälle vorschlagen</string>
     <string name="mexerica_bot_interview_suggesting">Fälle werden geschrieben…</string>
     <string name="mexerica_bot_interview_write">Fall schreiben</string>
@@ -18,7 +18,7 @@
     <string name="mexerica_bot_interview_start">Fall testen</string>
     <string name="mexerica_bot_interview_again">Erneut testen</string>
     <string name="mexerica_bot_interview_stop">Stopp</string>
-    <string name="mexerica_bot_interview_answering">Der Bot antwortet…</string>
+    <string name="mexerica_bot_interview_answering">Der Agent antwortet…</string>
     <string name="mexerica_bot_interview_you_stopped">Du hast diesen Fall gestoppt.</string>
     <string name="mexerica_bot_interview_answer">Seine Antwort</string>
     <string name="mexerica_bot_interview_changed">Die Anweisungen wurden nach dieser Antwort geändert. Teste erneut, um zu sehen, wie er jetzt antwortet.</string>
@@ -27,7 +27,7 @@
     <string name="mexerica_bot_interview_note">Was sollte anders sein?</string>
     <string name="mexerica_bot_interview_note_hint">Beispiel: vor der Antwort nach der Bestellnummer fragen.</string>
     <string name="mexerica_bot_interview_proposal">Neue Anweisungen</string>
-    <string name="mexerica_bot_interview_writes">Die eigene KI des Bots schreibt den neuen Text. Nichts ändert sich, bis du speicherst.</string>
+    <string name="mexerica_bot_interview_writes">Die eigene KI des Agenten schreibt den neuen Text. Nichts ändert sich, bis du speicherst.</string>
     <string name="mexerica_bot_interview_accept">Speichern und erneut testen</string>
     <string name="mexerica_bot_interview_writing">Schreibt…</string>
     <string name="mexerica_bot_interview_rewrite">Andere Version schreiben</string>
@@ -38,11 +38,11 @@
     <string name="mexerica_bot_interview_status_waiting">Wartet auf dein Urteil</string>
     <string name="mexerica_bot_interview_status_improve">Muss angepasst werden</string>
     <string name="mexerica_bot_interview_status_old">Bestanden, bevor die Anweisungen geändert wurden</string>
-    <string name="mexerica_bot_interview_unsupported_title">Die KI dieses Bots kann noch nicht interviewt werden</string>
-    <string name="mexerica_bot_interview_unsupported">Vorerst funktioniert das Interview mit Bots, die Claude Code oder eine per Schlüssel in Mexerica verbundene KI nutzen.</string>
-    <string name="mexerica_bot_interview_failure_unsupported">Der Computer dieses Bots braucht vor dem Interview ein Update.</string>
-    <string name="mexerica_bot_interview_failure_offline">Der Computer, auf dem dieser Bot läuft, ist offline. Schalte ihn ein und versuche es erneut.</string>
-    <string name="mexerica_bot_interview_failure_sign_in">Die KI dieses Bots bittet dich, dich erneut anzumelden.</string>
+    <string name="mexerica_bot_interview_unsupported_title">Die KI dieses Agenten kann noch nicht interviewt werden</string>
+    <string name="mexerica_bot_interview_unsupported">Vorerst funktioniert das Interview mit Agenten, die Claude Code oder eine per Schlüssel in Mexerica verbundene KI nutzen.</string>
+    <string name="mexerica_bot_interview_failure_unsupported">Der Computer dieses Agenten braucht vor dem Interview ein Update.</string>
+    <string name="mexerica_bot_interview_failure_offline">Der Computer, auf dem dieser Agent läuft, ist offline. Schalte ihn ein und versuche es erneut.</string>
+    <string name="mexerica_bot_interview_failure_sign_in">Die KI dieses Agenten bittet dich, dich erneut anzumelden.</string>
     <string name="mexerica_bot_interview_failure_timeout">Die KI hat zu lange für die Antwort gebraucht.</string>
     <string name="mexerica_bot_interview_failure_no_answer">Die KI hat nicht geantwortet. Versuche es erneut.</string>
     <string name="mexerica_bot_interview_busy">Ein anderer Fall läuft noch. Warte oder stoppe ihn.</string>
@@ -53,5 +53,5 @@
     <string name="mexerica_bot_interview_cancel_failed">Fall konnte nicht gestoppt werden</string>
     <string name="mexerica_bot_interview_review_failed">Dein Urteil konnte nicht gespeichert werden</string>
     <string name="mexerica_bot_interview_adjust_failed">Die neuen Anweisungen konnten nicht geschrieben werden</string>
-    <string name="mexerica_bot_interview_save_failed">Bot konnte nicht gespeichert werden</string>
+    <string name="mexerica_bot_interview_save_failed">Agent konnte nicht gespeichert werden</string>
 </resources>

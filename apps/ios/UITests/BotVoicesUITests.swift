@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// Settings -> Voice with Bot voices (MEP-1450): where the team's voice offer carries `botVoiceAreas` version 1, the
@@ -12,7 +13,7 @@ final class BotVoicesUITests: XCTestCase {
         XCTAssertFalse(app.buttons["botVoices.addConnection"].exists, "No Bot voices without the offer")
         XCTAssertFalse(app.segmentedControls["botVoices.area"].exists)
         shot("bot-voices-before")
-        XCTAssertTrue(scrollTo(app, text(app, "Audio tools for Bots")), "The blocks as before")
+        XCTAssertTrue(scrollTo(app, text(app, "Audio tools for Agents")), "The blocks as before")
     }
 
     func testTheEarlierScreenWithAnUnknownVersion() throws {

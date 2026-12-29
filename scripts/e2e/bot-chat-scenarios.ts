@@ -26,11 +26,11 @@ export const createBotScenario: Scenario = {
     await newTask(page)
     await pickAgent(page, 'E2E fixture agent')
     await openBots(page)
-    await page.getByRole('button', { name: 'New Bot', exact: true }).click()
+    await page.getByRole('button', { name: 'New Agent', exact: true }).click()
     await page.getByRole('button', { name: /^Create from scratch/ }).click()
-    const form = page.getByRole('dialog', { name: 'New Bot' })
+    const form = page.getByRole('dialog', { name: 'New Agent' })
 
-    await form.getByRole('textbox', { name: 'Bot name' }).fill('E2E Bot')
+    await form.getByRole('textbox', { name: 'Agent name' }).fill('E2E Bot')
     await form.getByRole('button', { name: 'Create', exact: true }).click()
     // No user prompt precedes this reply: creating/opening the Bot starts its introduction.
     // The fixture's missing marker proves the turn did not originate from a delivery prompt.

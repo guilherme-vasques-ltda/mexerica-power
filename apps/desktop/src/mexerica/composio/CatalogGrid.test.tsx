@@ -435,7 +435,7 @@ test('Mintlify shows for everyone where the server announces it, and opens its g
   rows = [added('https://www.mintlify.com/docs/mcp', 'header')]
   const refused = await render()
 
-  assert.ok(!card(refused).includes('Connected'), 'a header keeps Bots out')
+  assert.ok(!card(refused).includes('Connected'), 'a header keeps Agents out')
   await refused.click('Mintlify')
   assert.ok(refused.container.textContent?.includes('This address was added with a header'))
   await refused.unmount()
@@ -444,7 +444,7 @@ test('Mintlify shows for everyone where the server announces it, and opens its g
 
   await ready.click('Mintlify')
   assert.equal(ready.container.querySelector('code'), null, 'nothing left to paste')
-  assert.ok(ready.container.textContent?.includes('grant read access in Bot details'))
+  assert.ok(ready.container.textContent?.includes('grant read access in Agent details'))
   await ready.unmount()
   rows = []
 })

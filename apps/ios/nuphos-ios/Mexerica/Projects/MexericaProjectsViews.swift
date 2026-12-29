@@ -30,7 +30,7 @@ struct MexericaProjectsEntry: View {
 
 /// What the projects sheet asks the home to do once it is gone.
 enum MexericaProjectsExit {
-    case conversation(String)
+    case bot(String)
     case newTask(AgentPage.OpenChat)
 }
 
@@ -61,6 +61,7 @@ struct MexericaProjectsSheet: View {
     private var arranged: [MexericaProject] { order.arrange(projects.projects, team: projects.teamId, id: \.id) }
 
     var body: some View {
+        let counts = ProjectWork(store.conversations, state: store.jobState).counts
         NavigationStack(path: $path) {
             List {
                 if projects.projects.isEmpty {
@@ -77,7 +78,7 @@ struct MexericaProjectsSheet: View {
                     ForEach(arranged) { project in
                         NavigationLink(value: project.id) {
                             HStack(spacing: 8) {
-                                MexericaProjectRow(project: project)
+                                MexericaProjectRow(project: project, counts: counts[project.id])
                                 pin(project)
                             }
                         }
@@ -94,7 +95,10 @@ struct MexericaProjectsSheet: View {
             .background(Theme.canvas)
             .navigationTitle("Projects")
             .navigationBarTitleDisplayMode(.inline)
-            .refreshable { await projects.reload() }
+            .refreshable {
+                await projects.reload()
+                await store.reload()
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: { LucideIcon("x") }.accessibilityLabel("Close")
@@ -152,6 +156,7 @@ struct MexericaProjectsSheet: View {
 
 struct MexericaProjectRow: View {
     let project: MexericaProject
+    let counts: [BotJobState: Int]?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -160,7 +165,11 @@ struct MexericaProjectRow: View {
                 .background(Theme.sunken, in: Circle())
             VStack(alignment: .leading, spacing: 2) {
                 Text(project.name).font(.headline).foregroundStyle(Theme.heading).lineLimit(1)
-                Text(summary).font(.subheadline).foregroundStyle(Theme.muted).lineLimit(1)
+                if let counts {
+                    ProjectWorkCounts(counts: counts)
+                } else {
+                    Text(summary).font(.subheadline).foregroundStyle(Theme.muted).lineLimit(1)
+                }
             }
             Spacer(minLength: 0)
             MexericaVisibilityIcon(visibility: project.visibility)
@@ -204,6 +213,7 @@ struct MexericaProjectDetail: View {
     @Environment(AgentStore.self) private var store
     @State private var editing = false
     @State private var members: [TeamMember] = []
+    @State private var selectedJob: ChatSession?
 
     var body: some View {
         if let project = home.projects.project(projectId) {
@@ -216,10 +226,7 @@ struct MexericaProjectDetail: View {
     }
 
     private func content(_ project: MexericaProject) -> some View {
-        let rows = MexericaProjectRows.rows(
-            in: project.id, from: [store.conversations, store.bots],
-            id: \.sessionId, project: { $0.isChannel ? nil : $0.mexericaProjectId }, date: \.lastActiveAt)
-        return List {
+        List {
             Section {
                 NavigationLink {
                     MexericaProjectNewTask(project: project, exit: exit)
@@ -230,6 +237,9 @@ struct MexericaProjectDetail: View {
                 }
                 .accessibilityIdentifier("projects.newTask")
             }
+            ProjectWorkSection(project: project.id, openBot: { exit(.bot($0)) }, openJob: { row in
+                selectedJob = store.session(for: row)
+            })
             Section {
                 if project.repos.isEmpty {
                     Text("No repositories").foregroundStyle(Theme.muted)
@@ -258,25 +268,17 @@ struct MexericaProjectDetail: View {
                     }
                 }
             }
-            Section("Tasks and Bots") {
-                if rows.isEmpty {
-                    Text("Nothing in this project yet.").foregroundStyle(Theme.muted)
-                }
-                ForEach(rows) { row in
-                    Button { exit(.conversation(row.sessionId)) } label: {
-                        HStack(spacing: 10) {
-                            LucideIcon(row.isBot ? "user-round" : "message-circle", size: 16).foregroundStyle(Theme.muted)
-                            Text(store.title(of: row)).foregroundStyle(Theme.heading).lineLimit(1)
-                            Spacer(minLength: 0)
-                            Text(row.isBot ? String(localized: "Bot") : String(localized: "Task"))
-                                .font(Theme.Text.caption).foregroundStyle(Theme.muted)
-                        }
-                    }
-                }
-            }
         }
         .navigationTitle(project.name)
         .navigationBarTitleDisplayMode(.inline)
+        // Finished subtasks may be absent from the home list. Push here so Back returns to the project.
+        .navigationDestination(isPresented: Binding(get: { selectedJob != nil }, set: { if !$0 { selectedJob = nil } })) {
+            if let selectedJob {
+                ConversationView(session: selectedJob, sourcePage: "project")
+                    .readWhileShown(selectedJob)
+            }
+        }
+        .refreshable { await store.reload() }
         .toolbar {
             if project.canEdit {
                 ToolbarItem(placement: .primaryAction) {

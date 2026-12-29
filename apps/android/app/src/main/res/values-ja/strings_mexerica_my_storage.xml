@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_my_storage_title">自分のストレージを接続</string>
-    <string name="mexerica_my_storage_intro">Bot の新しいファイルを、あなた自身のバケットに保存します。Mexerica は保存前にバケットをテストし、シークレットキーがアプリに戻ることはありません。</string>
+    <string name="mexerica_my_storage_intro">エージェントの新しいファイルを、あなた自身のバケットに保存します。Mexerica は保存前にバケットをテストし、シークレットキーがアプリに戻ることはありません。</string>
     <string name="mexerica_my_storage_choose">サービスを選択</string>
     <string name="mexerica_my_storage_testing">テスト中</string>
     <string name="mexerica_my_storage_bucket">バケット名</string>

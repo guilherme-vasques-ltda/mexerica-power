@@ -79,7 +79,7 @@ test('the rail has the three tabs, Catalog and the profile', async () => {
 
   try {
     assert.deepEqual(view.tabs(), [
-      { id: 'sidebar-bots-tab', name: 'Bots · 2' },
+      { id: 'sidebar-bots-tab', name: 'Conversations · 2' },
       { id: 'sidebar-tasks-tab', name: 'Jobs' },
       { id: 'sidebar-inbox-tab', name: 'Inbox' },
     ])
@@ -244,11 +244,11 @@ test('Bot resource use is in the profile menu above Stats, not on the rail', asy
     value: { authListAccounts: () => Promise.resolve([]) },
   })
   try {
-    assert.equal(view.button('Bot resource use'), undefined)
+    assert.equal(view.button('Agent resource use'), undefined)
     await act(() => view.button('Example Person')?.click())
     const items = [...dom.document.querySelectorAll('[role="menuitem"]')]
     const names = items.map((item) => item.textContent?.trim())
-    const at = names.indexOf('Bot resource use')
+    const at = names.indexOf('Agent resource use')
 
     assert.ok(at >= 0, names.join(' | '))
     assert.equal(names[at + 1], 'Stats')

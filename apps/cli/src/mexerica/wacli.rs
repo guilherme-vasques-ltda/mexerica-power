@@ -19,7 +19,7 @@ const MAX_ARCHIVE_BYTES: usize = 64 * 1024 * 1024;
 
 pub const INSTALLED: &str = "wacli {version} is installed at {path}";
 pub const HOW_TO_USE: &str = "To link your phone, run this in a terminal: {command}";
-pub const NOT_GRANTED: &str = "Mexerica does not connect it to any Bot. Once you link your phone, though, a Bot that runs on this computer can read your messages and send in your name.";
+pub const NOT_GRANTED: &str = "Mexerica does not connect it to any Agent. Once you link your phone, though, an Agent that runs on this computer can read your messages and send in your name.";
 pub const UPDATE_AVAILABLE: &str = "Version {version} is available. To update, run: mexerica wacli install";
 pub const NOT_INSTALLED: &str = "wacli is not installed. To install it, run: mexerica wacli install";
 pub const REMOVED: &str = "wacli was removed. Its session and messages stay.";

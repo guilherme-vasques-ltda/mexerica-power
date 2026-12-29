@@ -150,7 +150,7 @@ test('with no Session the Bots list as before, and a New Session button', async 
 
   assert.deepEqual(rows(view.container), ['agent-session:a', 'agent-session:b', 'agent-session:c'])
   assert.equal(view.container.textContent?.includes('New group'), false)
-  assert.equal(view.container.textContent?.includes('My Bots'), false)
+  assert.equal(view.container.textContent?.includes('My Agents'), false)
   await view.unmount()
 })
 
@@ -208,9 +208,9 @@ test('Bots appear under their Session in its order, the rest under My Bots', asy
   assert.deepEqual(rows(drops[0]), ['agent-session:c', 'agent-session:a'])
   assert.equal(drops[1].children.length, 1)
   assert.equal(drops[1].textContent, 'Vazia0')
-  assert.equal(named(drops[1], 'Vazia, 0 Bots')?.getAttribute('aria-expanded'), 'true')
+  assert.equal(named(drops[1], 'Vazia, 0 Agents')?.getAttribute('aria-expanded'), 'true')
   assert.deepEqual(rows(drops[2]), ['agent-session:b'])
-  assert.ok(drops[2].textContent?.includes('My Bots'))
+  assert.ok(drops[2].textContent?.includes('My Agents'))
   await view.unmount()
 })
 

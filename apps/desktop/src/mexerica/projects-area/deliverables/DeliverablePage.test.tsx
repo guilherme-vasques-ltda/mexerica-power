@@ -589,7 +589,7 @@ test('a read-only deliverable has no edit, delete or status controls', async () 
       'the item',
     )
     assert.match(view.container.textContent ?? '', /Somente leitura/)
-    assert.match(view.container.textContent ?? '', /Bot/)
+    assert.match(view.container.textContent ?? '', /Agente/)
     assert.match(view.container.textContent ?? '', /Pronto/)
     assert.equal(view.container.querySelectorAll('select').length, 0)
     assert.equal(
@@ -673,14 +673,14 @@ test('the header asks the Bot for the delivery summary when the conversation has
       'the summary action in the header',
     )
     await act(async () => button(view, 'Pedir guia do que mudou').click())
-    await settle(() => started.length === 1, 'the request to the Bot')
+    await settle(() => started.length === 1, 'the request to the Agent')
     assert.equal(started[0]?.sessionId, 's-1')
     assert.equal(started[0]?.teamId, team)
     assert.equal(
       started[0]?.messages[0]?.parts?.[0]?.text,
       'Crie o guia do que mudou nesta entrega, na área de Entregáveis do projeto.',
     )
-    assert.deepEqual(messages, ['Guia do que mudou pedido ao Bot.'])
+    assert.deepEqual(messages, ['Guia do que mudou pedido ao Agente.'])
   } finally {
     await view.close()
   }

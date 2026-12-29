@@ -142,8 +142,8 @@ test('the owner sees both switches off and who pays; a change sends both', async
   try {
     const text = view.container.textContent ?? ''
 
-    assert.ok(text.includes('Bot tools'))
-    assert.ok(text.includes('Anyone who talks to the bot can use these, and you pay for them.'))
+    assert.ok(text.includes('Agent tools'))
+    assert.ok(text.includes('Anyone who talks to the Agent can use these, and you pay for them.'))
     assert.equal(view.switches().length, 2)
     assert.deepEqual(view.switches().map(checked), [false, false])
     await view.toggle(1)

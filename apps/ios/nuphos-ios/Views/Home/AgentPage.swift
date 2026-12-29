@@ -11,6 +11,7 @@ struct AgentPage: View {
     @Binding var openChat: OpenChat?
     @Binding var showNewBot: Bool
     var insetSelection = false
+    var separateBerga = false
 
     /// Whether the keyboard on screen is this page's composer's.
     @State private var ownsKeyboard = false
@@ -45,6 +46,8 @@ struct AgentPage: View {
         var session: ChatSession?
         var prompt: ComposerSubmission?
         var channel: ChannelSession?
+        var startWriting = false
+        var topic: TopicRoute?
         var id: String { channel?.channelId ?? session?.sessionId ?? "" }
     }
 
@@ -62,6 +65,14 @@ struct AgentPage: View {
                         }
                         if !invitations.isEmpty { TeamInvitationsBanner(invitations: invitations) { showInvitations = true } }
                         TeamNoticeBanner()
+                        if !separateBerga, berga.enabled, !filteringBots {
+                            MexericaBergaRow(berga: berga,
+                                            responding: openChat?.id == berga.chatId && openChat?.session?.isStreaming == true) {
+                                openBerga()
+                            }
+                            .background(selectionBackground(for: berga.chatId))
+                            .background(Theme.chatCanvas)
+                        }
                     }
                 }
             }
@@ -95,11 +106,6 @@ struct AgentPage: View {
                     guard let bot = try await store.createBot(title: title, avatar: avatar) else { return }
                     await openBotChat(bot)
                 }
-            }
-            .mexericaBerga(berga) { openChat = OpenChat(session: store.session(sessionId: $0, title: bergaName)) }
-            .task(id: page == .chats && scenePhase == .active ? store.selectedTeam?.id : nil) {
-                guard page == .chats, scenePhase == .active else { return }
-                await berga.poll(token: store.token, teamId: store.selectedTeam?.id)
             }
             .alert(
                 LocalizedStringKey(store.rowActionFailure?.title ?? ""),
@@ -551,25 +557,18 @@ struct AgentPage: View {
     }
 
     private var list: some View {
-        List(selection: selection) {
-            // Mexerica (MEP-1743): "All | Unread" over the rows.
-            if let home, store.search.isEmpty, unreadOnly || page != .chats || !store.botsList.isEmpty {
-                Section { UnreadFilterRow(bots: page == .chats, unread: Binding { unreadOnly } set: { on in
-                    if page == .chats { home.unreadBots = on } else { home.unreadTasks = on }
-                }) }
+        let rows = page == .chats ? store.visibleBots(in: home, keeping: openChat?.id) : []
+        let pins = visiblePins(in: rows)
+        let empty = page == .chats && rows.isEmpty && (filteringBots || separateBerga || !berga.enabled)
+        return List(selection: selection) {
+            if let home, page != .chats, store.search.isEmpty {
+                Section { UnreadFilterRow(bots: false, home: home) }
             }
-            if page == .chats, berga.enabled, store.search.isEmpty, !unreadOnly {
-                Section {
-                    MexericaBergaRow(berga: berga) { openBerga() }
-                        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 16))
-                        .listRowBackground(selectionBackground(for: berga.chatId))
-                        .listRowSeparator(.hidden)
-                }
-            }
-            if page == .chats, !store.pins.isEmpty, store.search.isEmpty, !unreadOnly {
+            if !pins.isEmpty {
                 Section {
                 } header: {
-                    PinShelf(pins: store.pins) { row in
+                    PinShelf(pins: pins) { row in
+                        endEditing()
                         if row.isChannel { openChat = OpenChat(channel: store.channel(for: row)) }
                         else { Task { await openBotChat(row.sessionId) } }
                     }
@@ -579,12 +578,13 @@ struct AgentPage: View {
                 .listRowInsets(EdgeInsets())
             }
             if page == .chats {
-                BotSectionsList(rows: unreadOnly ? unreadRows : store.nestedBots, title: { store.title(of: $0) }, searching: !store.search.isEmpty || unreadOnly) { item in
+                BotSectionsList(rows: rows, title: { store.title(of: $0) },
+                                searching: searchingBots || unreadOnly, filtered: filteringBots) { item in
                     agentRow(item)
                 }
             } else {
                 if unreadOnly || !store.search.isEmpty {
-                    Section { ForEach(unreadOnly ? unreadRows : ConversationNesting.nest(store.listedConversations)) { item in agentRow(item) } }
+                    Section { ForEach(unreadOnly ? store.unreadTasks(keeping: openChat?.id) : ConversationNesting.nest(store.listedConversations)) { item in agentRow(item) } }
                 } else {
                     WorkList { item in agentRow(item) }
                 }
@@ -613,29 +613,57 @@ struct AgentPage: View {
         .listRowSeparator(.hidden)
         .scrollContentBackground(.hidden)
         // Bots always lists, so its "+" can make the first one: an empty one says so, as the Inbox does.
-        .overlay { if unreadOnly { if unreadRows.isEmpty { nothingUnread } } else if botsEmpty { botsEmptyState } }
-        .background(botsEmpty ? Theme.canvas : Theme.surface)
+        .overlay {
+            if empty {
+                if unreadOnly && !searchingBots { nothingUnread }
+                else if filteringBots {
+                    Text("No matches").foregroundStyle(Theme.muted).allowsHitTesting(false)
+                        .accessibilityIdentifier("bots.empty")
+                } else { botsEmptyState }
+            } else if page != .chats, unreadOnly, store.unreadTasks(keeping: openChat?.id).isEmpty {
+                nothingUnread
+            }
+        }
+        .background(empty ? Theme.canvas : Theme.surface)
         .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if page == .chats, let home {
+                VStack(spacing: 4) {
+                    UnreadFilterRow(bots: true, home: home)
+                    BotListSearch(query: Bindable(home).botQuery, scope: .bots, id: "bots.search")
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
+                .background(Theme.surface)
+            }
+        }
     }
 
-    /// Mexerica (MEP-1743): the list shows only what is unread.
+    /// Keep favorites in the same order and apply exactly the list's visibility rules.
+    private func visiblePins(in rows: [NestedConversation]) -> [AgentConversation] {
+        guard page == .chats, !store.pins.isEmpty else { return [] }
+        guard filteringBots else { return store.pins }
+        let visible = Set(rows.map(\.id))
+        return store.pins.filter { visible.contains($0.sessionId) }
+    }
+
+    private var searchingBots: Bool {
+        !HomeSearch.normalized(home?.botQuery ?? "").isEmpty
+    }
+
+    private var filteringBots: Bool {
+        searchingBots || (home?.botFilter ?? .all) != .all
+    }
+
     private var unreadOnly: Bool {
-        guard let home, store.search.isEmpty else { return false }
-        return page == .chats ? home.unreadBots : home.unreadTasks
-    }
-
-    private var unreadRows: [NestedConversation] {
-        page == .chats ? store.unreadBots(keeping: openChat?.id) : store.unreadTasks(keeping: openChat?.id)
+        guard let home else { return false }
+        return page == .chats ? home.botFilter == .unread : home.unreadTasks && store.search.isEmpty
     }
 
     private var nothingUnread: some View {
         PageEmptyState(image: page == .chats ? "home-tab-bots" : "home-tab-tasks", title: "Nothing unread",
                        message: "Conversations with something new show up here.", identifier: "unread.empty")
             .allowsHitTesting(false)
-    }
-
-    private var botsEmpty: Bool {
-        page == .chats && store.nestedBots.isEmpty && (store.pins.isEmpty || !store.search.isEmpty) && !(berga.enabled && store.search.isEmpty)
     }
 
     /// A slow reply must not replace a conversation selected in the meantime.
@@ -652,10 +680,8 @@ struct AgentPage: View {
 
     private var botsEmptyState: some View {
         PageEmptyState(image: "home-tab-bots",
-                       title: store.search.isEmpty ? "No Bots yet" : "No matches",
-                       message: store.search.isEmpty
-                           ? "A Bot is a teammate you chat with and hand work to. Tap + to make your first one."
-                           : "No Bots match your search.",
+                       title: "No Bots yet",
+                       message: "A Bot is a teammate you chat with and hand work to. Tap + to make your first one.",
                        identifier: "bots.empty")
             // The list under it still takes the pull to refresh.
             .allowsHitTesting(false)
@@ -677,9 +703,11 @@ struct ChannelRow: View {
     var body: some View {
         let team = channel.teamId ?? store.selectedTeam?.id ?? ""
         let title = store.title(of: channel)
-        let typing = channel.botTyping(in: store.observations, team: team)
+        let bot = store.bot(of: channel)
+        let typing = !store.jobStatusUnavailable && channel.botTyping(in: store.observations, team: team)
+        let work = BotWorkSnapshot(botId: bot?.sessionId, store: store)
         let activity = store.activity(of: channel)
-        ListRow(title: title, tag: BotRole.title(of: store.bot(of: channel)), time: channel.lastActiveAt, busy: busy) {
+        ListRow(title: title, tag: BotRole.title(of: bot), time: channel.lastActiveAt, busy: busy) {
             EmptyView()
         } avatar: {
             // Every Bot sits on a disc, its tint or white; a group's faces keep their cluster.
@@ -699,24 +727,30 @@ struct ChannelRow: View {
                 }
             }
         } detail: {
-            Text(channel.previewLine ?? "")
-                .foregroundStyle(Theme.preview)
-                .lineLimit(1, reservesSpace: true)
-                .opacity(typing ? 0 : 1)
-                .overlay(alignment: .topLeading) {
-                    if typing {
-                        // As iMessage does: the dots stand in for the newest post until the reply lands.
-                        TypingDots(size: 5, color: Theme.link)
-                            .frame(height: 20)
-                            .accessibilityLabel("\(title) is thinking")
-                    }
+            Group {
+                if let activityText = work.activity {
+                    Text(activityText).foregroundStyle(work.waiting > 0 ? Theme.attention : Theme.link)
+                } else if activity == .waiting {
+                    Text("Waiting for you").foregroundStyle(Theme.attention)
+                } else if activity == .working {
+                    Text(typing ? LocalizedStringKey("Answering…") : "Working…").foregroundStyle(Theme.link)
+                } else if bot != nil && store.jobStatusUnavailable {
+                    Text("Status to confirm").foregroundStyle(Theme.muted)
+                } else if let presence = bot?.presence, presence.state == "offline" {
+                    Text(presence.tag.word).foregroundStyle(Theme.muted)
+                } else {
+                    Text(channel.previewLine ?? "").foregroundStyle(Theme.preview)
                 }
+            }
+            .lineLimit(1, reservesSpace: true)
         } accessory: {
             HStack(spacing: 8) {
-                MexericaProjectTag(projectId: store.bot(of: channel)?.mexericaProjectId)
+                MexericaProjectTag(projectId: bot?.mexericaProjectId)
                 switch activity {
+                case .waiting:
+                    Image(systemName: "questionmark.circle").foregroundStyle(Theme.attention)
                 case .working:
-                    if !typing { TypingDots(size: 5, color: Theme.link).accessibilityLabel("Running") }
+                    BotJobMark(state: .running)
                 case .ready:
                     MexericaIcon("check", size: 18).foregroundStyle(Theme.success).accessibilityLabel("Unread posts")
                 case .quiet:

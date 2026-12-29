@@ -3,7 +3,7 @@
     <string name="entity_todo">ToDo</string>
     <string name="entity_schedule">スケジュール</string>
     <string name="entity_inbox">受信トレイ</string>
-    <string name="entity_bot">ボット</string>
+    <string name="entity_bot">エージェント</string>
     <string name="entity_task">ジョブ</string>
     <string name="entity_done">完了</string>
     <string name="entity_overdue">期限切れ</string>

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Archive, ArchiveRestore, Loader2 } from 'lucide-react'
 import { Fragment, useEffect, useState } from 'react'
 
@@ -63,7 +64,7 @@ export function ArchivedChatsView({
     isBotRow(conversation) && conversation.owner?.id === userId
   const refused = !canDelete && rows.some(({ conversation }) => deletable(conversation))
   const groups = [
-    [t('Bots'), rows.filter(({ conversation }) => onBotsPage(conversation))],
+    [t('Conversations'), rows.filter(({ conversation }) => onBotsPage(conversation))],
     [t('Tasks'), rows.filter(({ conversation }) => !onBotsPage(conversation))],
   ] as const
 

@@ -42,7 +42,7 @@
     <string name="chat_trigger_edit">Редактировать</string>
     <string name="chat_trigger_edit_draft">«Измени триггер «%1$s»: »</string>
     <string name="chat_trigger_ask_to_change">Попросите здесь изменить этот триггер.</string>
-    <string name="chat_trigger_event_only_hint">Эта автоматизация использует только входящий текст. Чтобы Bot действовал, напишите, что он должен делать, например: Делать то, что просит текст ниже.</string>
+    <string name="chat_trigger_event_only_hint">Эта автоматизация использует только входящий текст. Чтобы Агент действовал, напишите, что он должен делать, например: Делать то, что просит текст ниже.</string>
     <string name="chat_trigger_event_only_short">Только входящий текст</string>
     <string name="chat_image_preparing">Подготовка изображения…</string>
     <string name="chat_image_share">Поделиться изображением</string>
@@ -92,7 +92,7 @@
     <string name="chat_share_copied">Скопировано</string>
     <string name="chat_share_copy_link">Копировать ссылку</string>
     <string name="chat_menu_copy_task_id">Копировать идентификатор работы</string>
-    <string name="chat_menu_copy_bot_id">Скопировать идентификатор Bot</string>
+    <string name="chat_menu_copy_bot_id">Скопировать идентификатор Агент</string>
     <string name="chat_share_link">Поделиться ссылкой</string>
     <string name="chat_share_retry">Повторить доступ</string>
     <string name="chat_share_general_access">Общий доступ</string>
@@ -216,7 +216,7 @@
     <string name="chat_summary_triggers">Триггеры</string>
     <string name="chat_summary_no_triggers">Попросите здесь запланировать повторяющуюся работу.</string>
     <string name="chat_summary_idle">Простой</string>
-    <string name="chat_bot_details_title">Bot подробности</string>
+    <string name="chat_bot_details_title">Сведения об Агенте</string>
     <string name="chat_summary_idle_since">Неактивна · %1$s</string>
     <string name="chat_bot_details_no_triggers">Попросите здесь запланировать повторяющуюся работу.</string>
     <string name="chat_summary_paused">Приостановлено</string>
@@ -224,7 +224,7 @@
     <string name="chat_dock_open_address">Открыть %1$s</string>
     <string name="chat_dock_untitled_tab">Без названия</string>
     <string name="chat_dock_close_tab">Закрыть вкладку</string>
-    <string name="chat_bot_edit">Редактировать Bot</string>
+    <string name="chat_bot_edit">Редактировать Агента</string>
     <string name="chat_bot_access">Доступ</string>
     <string name="chat_bot_access_all">Все</string>
     <string name="chat_bot_read_only">Только чтение</string>
@@ -232,13 +232,13 @@
     <string name="chat_bot_edit_character">Персонаж</string>
     <string name="chat_bot_edit_background">Фон</string>
     <string name="chat_bot_edit_instructions">Инструкции</string>
-    <string name="chat_bot_edit_instructions_placeholder">Расскажите этому Bot, как работать…</string>
-    <string name="chat_bot_edit_save_failed">Не удалось сохранить Bot</string>
+    <string name="chat_bot_edit_instructions_placeholder">Расскажите этому Агенту, как работать…</string>
+    <string name="chat_bot_edit_save_failed">Не удалось сохранить Агента</string>
     <string name="chat_trigger_run">Запустить сейчас</string>
     <string name="chat_trigger_run_title">Запустить «%1$s» сейчас?</string>
     <string name="chat_trigger_run_body">Это настоящий запуск с разрешениями этой автоматизации. Следующее запланированное время не изменится.</string>
     <string name="chat_trigger_run_body_event">Это настоящий запуск с разрешениями этой автоматизации, но с тестовым событием вместо реального.</string>
     <string name="chat_trigger_run_paused">Она приостановлена и останется приостановленной после этого запуска.</string>
-    <string name="chat_trigger_run_started">Автоматизация запущена. Если Bot занят, она выполнится, как только он освободится.</string>
+    <string name="chat_trigger_run_started">Автоматизация запущена. Если Агент занят, она выполнится, как только он освободится.</string>
     <string name="chat_trigger_run_failed">Не удалось запустить автоматизацию</string>
 </resources>

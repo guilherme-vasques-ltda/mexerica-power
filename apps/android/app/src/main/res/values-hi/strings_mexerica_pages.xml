@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_pages_title">मेरे पेज</string>
-    <string name="mexerica_pages_description">आपके Bots के बनाए पेज, जिन्हें आपने वेब पर प्रकाशित किया।</string>
+    <string name="mexerica_pages_description">आपके एजेंट के बनाए पेज, जिन्हें आपने वेब पर प्रकाशित किया।</string>
     <string name="mexerica_pages_load_failed">आपके पेज लोड नहीं हो सके।</string>
-    <string name="mexerica_pages_empty">अभी कुछ प्रकाशित नहीं है। अपने कंप्यूटर पर Mexerica में किसी Bot से पेज बनवाएँ और उसके कार्ड पर “प्रकाशित करें” चुनें।</string>
+    <string name="mexerica_pages_empty">अभी कुछ प्रकाशित नहीं है। अपने कंप्यूटर पर Mexerica में किसी एजेंट से पेज बनवाएँ और उसके कार्ड पर “प्रकाशित करें” चुनें।</string>
     <string name="mexerica_pages_search">पेज खोजें</string>
     <string name="mexerica_pages_no_match">कुछ भी मेल नहीं खाता.</string>
     <string name="mexerica_pages_usage">इस महीने %2$s में से %1$s नए पेज</string>
@@ -22,7 +22,7 @@
     <string name="mexerica_pages_delete">पृष्ठ हटाएँ</string>
     <string name="mexerica_pages_delete_title">इस पेज को वेब से हटाएँ?</string>
     <string name="mexerica_pages_delete_body">यह पता सभी के लिए काम करना बंद कर देगा और दोबारा इस्तेमाल नहीं हो सकेगा।</string>
-    <string name="mexerica_pages_delete_keeps_file">फ़ाइल Bot के Drive में रहेगी।</string>
+    <string name="mexerica_pages_delete_keeps_file">फ़ाइल एजेंट के Drive में रहेगी।</string>
     <string name="mexerica_pages_changed">इस बीच यह पेज बदल गया। इसे जाँचें और फिर कोशिश करें।</string>
     <string name="mexerica_pages_monthly_limit">आपने इस महीने के सभी पेज इस्तेमाल कर लिए हैं।</string>
     <string name="mexerica_pages_size">यह पेज प्रकाशित करने के लिए बहुत बड़ा है</string>
@@ -46,11 +46,11 @@
     <string name="mexerica_pages_missing_imports">%1$s (वेब से अधिक मॉड्यूल आयात करता है)</string>
     <string name="mexerica_pages_published">वेब पर प्रकाशित</string>
     <string name="mexerica_pages_publish_failed">पेज प्रकाशित नहीं हो सका</string>
-    <string name="mexerica_pages_empty_card">अभी कुछ प्रकाशित नहीं है। किसी Bot से पेज बनवाएँ और उसके कार्ड पर “प्रकाशित करें” चुनें।</string>
+    <string name="mexerica_pages_empty_card">अभी कुछ प्रकाशित नहीं है। किसी एजेंट से पेज बनवाएँ और उसके कार्ड पर “प्रकाशित करें” चुनें।</string>
     <string name="mexerica_pages_outdated_card">Drive में नया वर्शन है। चैट के कार्ड से इसे अपडेट करें।</string>
     <string name="mexerica_pages_renew">पेज की मियाद बढ़ाएँ</string>
     <string name="mexerica_pages_deletion_incomplete">हटाना पूरा नहीं हुआ</string>
-    <string name="mexerica_pages_delete_all">पेज और Bot के Drive में मौजूद उसके सभी संस्करण हमेशा के लिए मिटा दिए जाते हैं।</string>
+    <string name="mexerica_pages_delete_all">पेज और एजेंट के Drive में मौजूद उसके सभी संस्करण हमेशा के लिए मिटा दिए जाते हैं।</string>
     <string name="mexerica_pages_expires">समाप्त हो रहा है: %1$s</string>
     <string name="mexerica_pages_expired">समाप्त हो गया</string>
 </resources>

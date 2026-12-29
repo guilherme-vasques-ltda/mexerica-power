@@ -36,6 +36,23 @@ final class BotHeaderUITests: XCTestCase {
         return item
     }
 
+    func testBotOptionsOpenByButtonAndSwipe() {
+        open("Trip planner")
+        let menu = app.buttons["bot.options"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        XCTAssertGreaterThanOrEqual(menu.frame.height, 44)
+        menu.tap()
+        let task = app.buttons["bot.option.task"]
+        XCTAssertTrue(task.waitForExistence(timeout: 5))
+        shot("bot-options")
+        app.buttons["bot.options.close"].tap()
+        XCTAssertTrue(task.waitForNonExistence(timeout: 5))
+        app.collectionViews["chat.transcript"].swipeLeft()
+        XCTAssertTrue(task.waitForExistence(timeout: 5))
+        task.tap()
+        XCTAssertTrue(app.buttons["agent-summary-button"].waitForExistence(timeout: 10))
+    }
+
     func testTheTitleOpensBotDetails() {
         open("Trip planner")
         let title = app.buttons["bot-details-entry"]
@@ -46,7 +63,11 @@ final class BotHeaderUITests: XCTestCase {
         XCTAssertEqual(back.frame.height, 44, accuracy: 1, "Back is not a 44pt circle")
         XCTAssertEqual(app.buttons["chat.more"].frame.midY, back.frame.midY, accuracy: 1, "More and Back are not on one line")
         shot("bot-header-1on1")
+        XCTAssertGreaterThanOrEqual(title.frame.height, 44)
         title.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["bot-details-model"].firstMatch.waitForExistence(timeout: 5))
+        shot("bot-settings")
         XCTAssertTrue(app.buttons["bot-task-entry"].waitForExistence(timeout: 10), "The title did not open Bot details")
     }
 

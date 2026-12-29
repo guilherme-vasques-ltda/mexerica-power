@@ -24,8 +24,8 @@
     <string name="mexerica_storage_move_retrying">will try again</string>
     <string name="mexerica_storage_move_running">A move is already running. Wait for it to finish.</string>
     <string name="mexerica_storage_backup_title">Backup and export</string>
-    <string name="mexerica_storage_backup_note">Saves a copy of the Bot or its conversations as a file in its own space.</string>
-    <string name="mexerica_storage_backup_make">Back up the Bot</string>
+    <string name="mexerica_storage_backup_note">Saves a copy of the Agent or its conversations as a file in its own space.</string>
+    <string name="mexerica_storage_backup_make">Back up the Agent</string>
     <string name="mexerica_storage_export_make">Export conversations</string>
     <string name="mexerica_storage_backup_done">Backup saved in Backups.</string>
     <string name="mexerica_storage_backup_left">Some items did not fit in the backup: %1$d.</string>

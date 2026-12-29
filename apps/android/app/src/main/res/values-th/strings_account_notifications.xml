@@ -10,16 +10,16 @@
     <string name="account_notifications">การแจ้งเตือน</string>
     <string name="computer_notifications_load_failed">โหลดคอมพิวเตอร์ไม่ได้</string>
     <string name="computer_access_title">การเข้าถึงคอมพิวเตอร์</string>
-    <string name="computer_access_intro_title">สิ่งที่บอททำได้โดยไม่ต้องถาม</string>
-    <string name="computer_access_intro">เปิดไว้เป็นค่าเริ่มต้นในคอมพิวเตอร์ของคุณเอง และปิดในคอมพิวเตอร์ของทีม สิ่งที่คุณเปิดที่นี่ บอทจะทำเองขณะคุณไม่อยู่ ส่วนที่ปิดไว้จะถามในแชตก่อน และจะไม่มีอะไรทำงานหากไม่มีคำตอบจากคุณ</string>
+    <string name="computer_access_intro_title">สิ่งที่เอเจนต์ทำได้โดยไม่ต้องถาม</string>
+    <string name="computer_access_intro">เปิดไว้เป็นค่าเริ่มต้นในคอมพิวเตอร์ของคุณเอง และปิดในคอมพิวเตอร์ของทีม สิ่งที่คุณเปิดที่นี่ เอเจนต์จะทำเองขณะคุณไม่อยู่ ส่วนที่ปิดไว้จะถามในแชตก่อน และจะไม่มีอะไรทำงานหากไม่มีคำตอบจากคุณ</string>
     <string name="computer_access_empty">ไม่มีคอมพิวเตอร์ที่คุณจัดการในทีมนี้</string>
-    <string name="computer_access_help">ขณะที่คุณคุมหน้าจอคอมพิวเตอร์จากมือถือ บอทจะหยุดชั่วคราว การหยุดเทิร์นจะตัดการเข้าถึงคอมพิวเตอร์เครื่องนี้ทันที</string>
+    <string name="computer_access_help">ขณะที่คุณคุมหน้าจอคอมพิวเตอร์จากมือถือ เอเจนต์จะหยุดชั่วคราว การหยุดเทิร์นจะตัดการเข้าถึงคอมพิวเตอร์เครื่องนี้ทันที</string>
     <string name="computer_access_screen">ดูหน้าจอ</string>
-    <string name="computer_access_screen_body">บอทดูสิ่งที่อยู่บนหน้าจอนี้และอ่านหน้าต่างได้ ภาพหน้าจออาจส่งสิ่งที่แสดงบนหน้าจอกลับไปที่แชต</string>
+    <string name="computer_access_screen_body">เอเจนต์ดูสิ่งที่อยู่บนหน้าจอนี้และอ่านหน้าต่างได้ ภาพหน้าจออาจส่งสิ่งที่แสดงบนหน้าจอกลับไปที่แชต</string>
     <string name="computer_access_apps">เปิดและใช้แอป</string>
-    <string name="computer_access_apps_body">บอทคลิกและพิมพ์ในแอปบนคอมพิวเตอร์เครื่องนี้ได้ และทำแทนคุณในสิ่งที่เปิดอยู่ได้</string>
+    <string name="computer_access_apps_body">เอเจนต์คลิกและพิมพ์ในแอปบนคอมพิวเตอร์เครื่องนี้ได้ และทำแทนคุณในสิ่งที่เปิดอยู่ได้</string>
     <string name="computer_access_terminal">ใช้เทอร์มินัล</string>
-    <string name="computer_access_terminal_body">บอทรันคำสั่งในเทอร์มินัลบนคอมพิวเตอร์เครื่องนี้ได้ คำสั่งอาจอ่าน แก้ไข หรือลบไฟล์ได้</string>
+    <string name="computer_access_terminal_body">เอเจนต์รันคำสั่งในเทอร์มินัลบนคอมพิวเตอร์เครื่องนี้ได้ คำสั่งอาจอ่าน แก้ไข หรือลบไฟล์ได้</string>
     <string name="computer_access_load_failed">โหลดคอมพิวเตอร์ไม่สำเร็จ</string>
     <string name="account_computer_access">การเข้าถึงคอมพิวเตอร์</string>
 </resources>

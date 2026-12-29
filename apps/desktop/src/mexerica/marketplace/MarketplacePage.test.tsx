@@ -134,7 +134,7 @@ test('a ready-made Bot opens its details first and lands in its chat once added'
   reset()
   const view = await render()
 
-  assert.match(view.text(), /Ready-made Bots.*Ana Notes.*Writing.*Beto Sales.*Sales/s)
+  assert.match(view.text(), /Ready-made Agents.*Ana Notes.*Writing.*Beto Sales.*Sales/s)
   await view.click('Beto Sales')
   assert.ok(dom.document.querySelector('[data-template="b"]'))
   assert.deepEqual(view.opened, [])
@@ -153,7 +153,7 @@ test('a catalog that fails says so and can be read again', async () => {
   templates = () => Promise.reject(new Error('offline'))
   const view = await render()
 
-  assert.match(view.text(), /Could not load Bot templates/)
+  assert.match(view.text(), /Could not load Agent templates/)
   templates = answer
   await view.click('Retry')
   assert.match(view.text(), /Ana Notes/)

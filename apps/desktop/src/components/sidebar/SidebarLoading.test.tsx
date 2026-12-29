@@ -86,7 +86,7 @@ async function render(page: 0 | 1, chats: Item[] | undefined) {
 test('Bots shows the skeleton, not "No Bots yet", before the first listing arrives', async () => {
   const text = await render(0, undefined)
 
-  assert.ok(!text.includes('No Bots yet'), text)
+  assert.ok(!text.includes('No Agents yet'), text)
   assert.ok(text.includes('skeleton'), text)
 })
 
@@ -98,13 +98,13 @@ test('Tasks shows the skeleton, not "No tasks yet", before the first listing arr
 })
 
 test('a listing that arrived empty says so on both pages', async () => {
-  assert.ok((await render(0, [])).includes('No Bots yet'))
+  assert.ok((await render(0, [])).includes('No Agents yet'))
   assert.ok((await render(1, [])).includes('No jobs yet'))
 })
 
 test('a listing with a Bot shows its rows', async () => {
   const text = await render(0, [bot])
 
-  assert.ok(!text.includes('No Bots yet'), text)
+  assert.ok(!text.includes('No Agents yet'), text)
   assert.ok(text.includes('rows'), text)
 })
