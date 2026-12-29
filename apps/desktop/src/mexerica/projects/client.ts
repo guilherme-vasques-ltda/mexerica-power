@@ -61,6 +61,7 @@ export type ProjectCapabilities = {
   /** A project keeps rules, in force or as drafts (MEP-1974). */
   rules: boolean
   ruleExpiry?: boolean
+  ruleReceipt?: boolean
   /** Project deliverables (MEP-1296); the three below need this one too. */
   deliverables: boolean
   /** A cited deliverable is read with the citer's access (MEP-1308). */
@@ -95,6 +96,7 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
       bot: value?.projectBot === 1,
       rules: value?.projectRules === 1,
       ...(value?.projectRuleExpiry === 1 ? { ruleExpiry: true } : {}),
+      ...(value?.projectRuleReceipt === 1 ? { ruleReceipt: true } : {}),
       deliverables,
       deliverableMentions: deliverables && value.deliverableMentions === 1,
       deliverableComments: deliverables && value.deliverableComments === 1,

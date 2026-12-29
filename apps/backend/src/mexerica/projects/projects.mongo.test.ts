@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, setSystemTime, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import { agentConversations } from '@/lib/agent/db'
+import { agentConversations, agentMessages } from '@/lib/agent/db'
 import { closeDb, connectDb } from '@/lib/db'
 import { instructionsUpdate, loadInstructionsBlock } from '@/lib/instructions/prompt'
 
@@ -11,6 +11,7 @@ import { PROJECTS_TEAM_DATA } from '../team-data/projects-data'
 
 import { moveBot, placeNewTask } from './conversation'
 import { projectBlock } from './prompt'
+import { firstRuleReceipt, projectRulePreview } from './rule-receipt'
 import { mongoProjectStore as store, projects } from './store'
 
 import type { ProjectDoc } from './schema'
@@ -67,6 +68,7 @@ describe.skipIf(!mongoEnabled)('projects in Mongo', () => {
   afterAll(async () => {
     await projects().deleteMany({ teamId: team })
     await agentConversations().deleteMany({ teamId: team })
+    await agentMessages().deleteMany({ userId: ana })
     await closeDb()
   })
 
@@ -249,6 +251,92 @@ describe.skipIf(!mongoEnabled)('projects in Mongo', () => {
     } finally {
       setSystemTime()
     }
+  })
+
+  test('a first request records the revisions sent, once, after the runtime accepts', async () => {
+    const rule = { id: randomUUID(), text: 'The rule at preview time.', active: true, revision: 1 }
+    const privateProject = project({ visibility: 'private', rules: [rule] })
+    const author = { teamId: team, userId: ana, role: 'EDITOR' as const }
+    const outsider = { ...author, userId: bia, role: 'ADMINISTRATOR' as const }
+
+    await store.insert(privateProject)
+    const task = await conversation({ generalAccess: 'none' })
+    const body = { ...opening, mexericaProjectId: privateProject._id }
+    const { id: messageId } = body.messages[0]!
+
+    await placeNewTask(body, { sessionId: task, teamId: team, userId: ana, actor: ana })
+    await agentMessages().insertOne({
+      sessionId: task,
+      userId: ana,
+      messageId,
+      role: 'user',
+      index: 0,
+      parts: [],
+      createdAt: at,
+      updatedAt: at,
+    })
+    expect(await projectRulePreview(store, author, privateProject._id)).toEqual({
+      rules: [{ text: rule.text }],
+    })
+    expect(await firstRuleReceipt(store, author, privateProject._id, task)).toEqual({
+      available: false,
+    })
+    await expect(projectRulePreview(store, outsider, privateProject._id)).rejects.toThrow(
+      'Project not found',
+    )
+
+    const current = { ...rule, text: 'The rule at delivery time.', revision: 2 }
+    const draft = { id: randomUUID(), text: 'Draft rule.', active: false, revision: 2 }
+    const expired = {
+      id: randomUUID(),
+      text: 'Expired rule.',
+      active: true,
+      revision: 2,
+      expiry: { date: '2020-01-01', timeZone: 'UTC' },
+    }
+    await store.update(team, privateProject._id, 1, { rules: [current, draft, expired] }, at)
+    const startup = await loadInstructionsBlock(team, ana, task, undefined, false, true)
+
+    expect(startup).not.toContain(current.text)
+    const accepted = await instructionsUpdate(team, ana, task, true, false, messageId)
+
+    expect(accepted.text).toContain(current.text)
+    expect(accepted.text).not.toContain(rule.text)
+    expect(accepted.text).not.toContain(draft.text)
+    expect(accepted.text).not.toContain(expired.text)
+    expect(await firstRuleReceipt(store, author, privateProject._id, task)).toEqual({
+      available: false,
+    })
+
+    await accepted.given()
+    expect(await firstRuleReceipt(store, author, privateProject._id, task)).toEqual({
+      available: true,
+      rules: [{ text: current.text }],
+    })
+    expect((await agentConversations().findOne({ sessionId: task }))?.openingProjectRules).toEqual({
+      messageId,
+      included: [{ id: rule.id, revision: 2 }],
+    })
+    const latest = { ...current, text: 'Latest wording.', revision: 3 }
+
+    await store.update(team, privateProject._id, 2, { rules: [latest] }, at)
+    await (await instructionsUpdate(team, ana, task, false, false, messageId)).given()
+    expect(await firstRuleReceipt(store, author, privateProject._id, task)).toEqual({
+      available: true,
+      rules: [{ changed: true }],
+    })
+    await expect(firstRuleReceipt(store, outsider, privateProject._id, task)).rejects.toThrow(
+      'Project not found',
+    )
+    await agentConversations().updateOne({ sessionId: task }, { $set: { generalAccess: 'view' } })
+    await expect(firstRuleReceipt(store, author, privateProject._id, task)).rejects.toThrow(
+      'Project not found',
+    )
+    await agentConversations().updateOne({ sessionId: task }, { $set: { generalAccess: 'none' } })
+    await store.update(team, privateProject._id, 3, { visibility: 'team' }, at)
+    await expect(firstRuleReceipt(store, author, privateProject._id, task)).rejects.toThrow(
+      'Project not found',
+    )
   })
 
   test('a block disappears once its owner can no longer see the project', async () => {

@@ -87,6 +87,7 @@ function harness(
   comments = false,
   workflows = false,
   drive = false,
+  area = false,
 ) {
   const store = memoryStore()
   const moves: unknown[] = []
@@ -111,7 +112,7 @@ function harness(
       memberIds: async () => [ANA, BIA, CAIO],
       now: () => NOW,
       notes: () => notes,
-      area: () => false,
+      area: () => area,
       management: () => management,
       deliverables: () => deliverables,
       deliverableComments: () => comments,
@@ -261,11 +262,24 @@ describe('project rules', () => {
     { id: randomUUID(), text: 'Regra em rascunho.', active: false },
   ]
 
+  test('the private rule preview route hides rules from other people and old configurations', async () => {
+    const { call, as } = harness(false, false, false, false, false, false, true)
+    const { id } = await categoryProject(call('POST', '/', { ...power, visibility: 'private' }))
+    const path = `/${id}/rule-receipt/preview`
+
+    expect((await call('PATCH', `/${id}`, { expectedRevision: 1, rules })).status).toBe(200)
+    expect(await (await call('GET', path)).json()).toEqual({ rules: [{ text: rules[0]?.text }] })
+    as(BIA, 'ADMINISTRATOR')
+    expect((await call('GET', path)).status).toBe(404)
+    expect((await harness().call('GET', path)).status).toBe(404)
+  })
+
   test('keeps a dated rule across an old-client edit and rejects stale changes', async () => {
     const { call, store } = harness()
     const { id } = await categoryProject(call('POST', '/', { ...power, visibility: 'private' }))
     const path = `/${id}`
     const [first] = rules
+
     if (!first) throw new Error('missing rule')
     const expiry = { date: '2026-12-31', timeZone: 'America/Sao_Paulo' }
     const initial = await call('PATCH', path, {
@@ -278,6 +292,7 @@ describe('project rules', () => {
       call('PATCH', path, { expectedRevision: 2, rules: [{ ...first, text: 'New wording.' }] }),
       call('PATCH', path, { expectedRevision: 1, rules: [{ ...first, expiry: null }] }),
     ])
+
     expect(edit.status).toBe(200)
     expect(stale.status).toBe(409)
     expect(store.docs[0]?.rules?.[0]).toMatchObject({ expiry, revision: 3 })

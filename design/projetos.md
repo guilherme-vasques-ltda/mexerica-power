@@ -6,6 +6,10 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 Em **Contexto → Regras**, **Validade** oferece **Sem prazo** e **Até uma data**. Use o campo de data do aplicativo e mostre o fuso salvo no editor e junto à data da lista. A regra vale até o fim daquele dia. **Encerradas** ficam separadas de **Em uso** e **Rascunhos**. Para renovar uma regra encerrada, abra-a e salve outra data ou escolha **Sem prazo**.
 
+## Orientações do primeiro pedido
+
+Um novo Trabalho próprio em projeto privado oferece **O que pode acompanhar** perto do compositor. A lista consulta as regras em vigor. No Trabalho aberto, **Incluído no primeiro pedido** mostra o que a montagem do pedido entregou ao Agente. Se o registro estiver ausente, aparece **Indisponível**. Se o texto de uma regra mudou ou foi apagado, a linha indica que o texto está indisponível.
+
 ## No chat
 
 - **Vigia da revisão do PR** (`mexerica/pr-watch/`): no cartão que abre ao passar o mouse na etiqueta de um PR aberto, a linha de estado ganha o vigia em texto ("Vigiando a revisão…", "Corrigindo falha (1/3)", "Tudo verde · pronto para aprovar", "Vigia pausado · precisa de você", "Vigia da revisão desligado") e, só para o dono da conversa, o `Switch` "Vigiar revisão até ficar verde". Na janela do Trabalho (Projetos) a mesma linha aparece na seção "Revisão", com uma frase de explicação. Servidor sem vigia: nada aparece. Falha ao mudar: toast "Não foi possível mudar o vigia da revisão. Tente de novo." e o estado fica como estava.

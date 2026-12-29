@@ -15,7 +15,7 @@ import { refreshProjects, useCapability } from '../../projects/queries'
 import { projectSaveFailed } from '../../projects/save-error'
 import { PageCrumbs } from '../../shell/PageCrumbs'
 
-import { RuleValidity, validityText } from './RuleValidity'
+import { RuleValidity, RuleValidityText } from './RuleValidity'
 
 import type { ProjectRule, RuleExpiry } from '../../../../shared/mexerica/project-home'
 import type { ServerProject } from '../../projects/contract'
@@ -124,9 +124,7 @@ function RuleList({ rules, onOpen }: { rules: ProjectRule[]; onOpen: (id: string
           <button type="button" onClick={() => onOpen(rule.id)}>
             <span className="min-w-0">
               <span className="block truncate">{rule.text}</span>
-              {rule.expiry && (
-                <span className="block text-xs text-secondary">{validityText(rule.expiry)}</span>
-              )}
+              {rule.expiry && <RuleValidityText expiry={rule.expiry} />}
             </span>
             <ChevronRight aria-hidden className="size-4 shrink-0 text-tertiary rtl:rotate-180" />
           </button>

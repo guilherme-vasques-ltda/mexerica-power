@@ -72,3 +72,17 @@ test('what the server sends is read, and an older one keeps no rules', () => {
   assert.equal('rules' in parseProject(old)!, false)
   assert.deepEqual(parseProject({ ...old, rules: [] })?.rules, [])
 })
+
+test('the preview and first-request receipt use only validated project and conversation paths', () => {
+  assert.deepEqual(homeRequest('team', { kind: 'rulePreview', projectId: P }), {
+    method: 'GET',
+    path: `/teams/team/mexerica-projects/${P}/rule-receipt/preview`,
+  })
+  assert.deepEqual(homeRequest('team', { kind: 'ruleReceipt', projectId: P, sessionId: 'job:1' }), {
+    method: 'GET',
+    path: `/teams/team/mexerica-projects/${P}/rule-receipt/included/job%3A1`,
+  })
+  assert.throws(() =>
+    homeRequest('team', { kind: 'ruleReceipt', projectId: P, sessionId: '../private' }),
+  )
+})

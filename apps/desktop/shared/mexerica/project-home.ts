@@ -22,6 +22,8 @@ export type ProjectBot = {
 
 export type HomeOperation =
   | { kind: 'openBot'; projectId: string; locale?: string }
+  | { kind: 'rulePreview'; projectId: string }
+  | { kind: 'ruleReceipt'; projectId: string; sessionId: string }
   | { kind: 'saveRules'; projectId: string; expectedRevision: number; rules: ProjectRule[] }
 
 export const RULE_LIMITS = { count: 30, text: 400 } as const
@@ -65,12 +67,25 @@ function rule(value: unknown): ProjectRule {
 }
 
 export const isHomeOperation = (op: { kind?: unknown } | null | undefined): op is HomeOperation =>
-  op?.kind === 'openBot' || op?.kind === 'saveRules'
+  op?.kind === 'openBot' ||
+  op?.kind === 'saveRules' ||
+  op?.kind === 'rulePreview' ||
+  op?.kind === 'ruleReceipt'
 
 export function homeRequest(teamId: string, op: HomeOperation): ProjectHttpRequest {
   if (typeof teamId !== 'string' || !SEGMENT.test(teamId)) throw new Error('Invalid id')
   const project = `/teams/${encodeURIComponent(teamId)}/mexerica-projects/${uuid(op.projectId)}`
 
+  if (op.kind === 'rulePreview') return { method: 'GET', path: `${project}/rule-receipt/preview` }
+  if (op.kind === 'ruleReceipt') {
+    if (typeof op.sessionId !== 'string' || !SEGMENT.test(op.sessionId))
+      throw new Error('Invalid id')
+
+    return {
+      method: 'GET',
+      path: `${project}/rule-receipt/included/${encodeURIComponent(op.sessionId)}`,
+    }
+  }
   if (op.kind === 'openBot') {
     if (op.locale !== undefined && (typeof op.locale !== 'string' || !LOCALE.test(op.locale)))
       throw new Error('Invalid locale')

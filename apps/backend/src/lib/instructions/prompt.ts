@@ -18,6 +18,7 @@ import { movedFilesBlock } from '@/mexerica/conversation-move/prompt'
 import { languageBlockFor } from '@/mexerica/language-prompt'
 import { brandForModel } from '@/mexerica/model-brand'
 import { projectPrompt } from '@/mexerica/projects/prompt'
+import { openingRulesGiven } from '@/mexerica/projects/rule-receipt'
 import { demoteEmbeddedH1 } from '@/mexerica/prompt-hygiene'
 import { renderResponseStyle } from '@/mexerica/response-style/prompt'
 import { readResponseStyle } from '@/mexerica/response-style/store'
@@ -80,7 +81,7 @@ async function renderFor(
   userId: string | null | undefined,
   conversation: Conversation,
   engine: boolean,
-  startup: boolean,
+  mode: 'turn' | 'startup' | 'receipt-startup',
 ) {
   const topicRoot =
     conversation?.botTopicOf !== undefined
@@ -119,7 +120,7 @@ async function renderFor(
 
   const language = await languageBlockFor(userId)
   const languageSection = language ? `\n\n${language}` : ''
-  const project = await projectPrompt(conversation, undefined, startup)
+  const project = await projectPrompt(conversation, undefined, mode)
   const extra =
     worker +
     (topicRoot || engine ? '' : mexericaRole(conversation, teamOid.toHexString(), userId)) +
@@ -154,6 +155,7 @@ export async function loadInstructionsBlock(
   sessionId?: string,
   knownConversation?: Conversation,
   engine = false,
+  captureOpeningRules = false,
 ): Promise<string | null> {
   if (!ObjectId.isValid(teamId)) return null
   const conversation =
@@ -162,7 +164,15 @@ export async function loadInstructionsBlock(
       : (knownConversation ?? null)
 
   try {
-    return (await renderFor(new ObjectId(teamId), userId, conversation, engine, true)).block
+    return (
+      await renderFor(
+        new ObjectId(teamId),
+        userId,
+        conversation,
+        engine,
+        captureOpeningRules ? 'receipt-startup' : 'startup',
+      )
+    ).block
   } catch (error) {
     if (conversation?.botTopicOf !== undefined) throw new BotTopicPromptUnavailable()
     logEvent('warn', 'agent.instructions.load_failed', {
@@ -194,6 +204,7 @@ export async function instructionsUpdate(
   sessionId: string,
   fresh: boolean,
   engine = false,
+  openingProjectRequest?: string,
 ): Promise<InstructionsUpdate> {
   if (!ObjectId.isValid(teamId)) return UNCHANGED
   let conversation: Conversation = null
@@ -206,29 +217,47 @@ export async function instructionsUpdate(
       userId,
       conversation,
       engine,
-      false,
+      'turn',
     )
     const startsWithTemporaryRules = fresh && project?.rules.some((rule) => rule.expiry)
     const digest = createHash('sha256')
       .update(block ?? '')
       .digest('hex')
+    const capture = Boolean(
+      openingProjectRequest &&
+      project &&
+      conversation?.openingProjectRules?.messageId === openingProjectRequest,
+    )
     const known = conversation?.instructionsDigest
     // BERGA hears its role on every turn, not only when its instructions change.
     const reminder = isBerga(conversation) ? bergaTurnReminder() : ''
 
-    if (known === digest && !(topic && fresh) && !startsWithTemporaryRules)
+    if (known === digest && !(topic && fresh) && !startsWithTemporaryRules && !capture)
       return reminder ? { ...UNCHANGED, text: reminder } : UNCHANGED
-    const changed = !topic && fresh && !startsWithTemporaryRules ? '' : brandForModel(render(block))
+    const changed =
+      !topic && fresh && !startsWithTemporaryRules && !capture ? '' : brandForModel(render(block))
 
     return {
       text: [changed, reminder].filter(Boolean).join('\n\n'),
-      given: () =>
-        setConversationInstructionsDigest(sessionId, teamId, digest).catch((error: unknown) => {
+      given: async () => {
+        await Promise.all([
+          setConversationInstructionsDigest(sessionId, teamId, digest),
+          capture && project && openingProjectRequest
+            ? openingRulesGiven(
+                conversation,
+                userId,
+                openingProjectRequest,
+                project.project,
+                project.rules,
+              )
+            : undefined,
+        ]).catch((error: unknown) => {
           logEvent('warn', 'agent.instructions.record_failed', {
             teamId,
             message: error instanceof Error ? error.message : String(error),
           })
-        }),
+        })
+      },
     }
   } catch (error) {
     if (conversation?.botTopicOf !== undefined) throw new BotTopicPromptUnavailable()

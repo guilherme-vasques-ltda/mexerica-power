@@ -36,7 +36,7 @@ Os números de seção valem nos dois lugares: 2 a 4 em `tokens.md`, 5 e 6 no ar
 
 ## Desktop
 
-Em [Contexto → Regras](design/projetos.md), a data de término de uma regra vem com o fuso em que ela vale.
+Em [Contexto → Regras](design/projetos.md), a data de término de uma regra vem com o fuso em que ela vale. O primeiro pedido de um Trabalho privado tem uma prévia das regras e um registro consultável após o envio.
 
 No Desktop, a [atividade do Berga](design/berga.md) explica um bloqueio repetido na linha do trabalho. Os [fluxos](design/projetos.md) mostram o tempo total e permitem abrir resultados por etapa. No [editor de automações](design/automacoes.md), a prévia de instruções usa exemplos fictícios e fica separada das ações que executam a rotina.
 

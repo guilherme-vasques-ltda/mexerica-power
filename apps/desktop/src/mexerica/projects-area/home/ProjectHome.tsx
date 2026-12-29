@@ -17,6 +17,7 @@ import { projectBotQuery } from '../../projects/queries'
 import { placeAbove, placeWithin, projectGroupsFilter, projectPlaceFilter } from './address'
 import { Chat } from './Chat'
 import { ContextPanel } from './ContextPanel'
+import { ProjectRuleReceipt } from './RequestRules'
 import { WorkPanel } from './WorkPanel'
 import './project-home.css'
 
@@ -217,7 +218,19 @@ function ProjectChat({
             <BotPending error={error} retry={retry} host={host} />
           )}
         </div>
-        {workId && <div className="project-home-one">{chat(workId, onBack)}</div>}
+        {workId && (
+          <div className="project-home-one">
+            {project.visibility === 'private' && (
+              <ProjectRuleReceipt
+                key={workId}
+                teamId={teamId}
+                projectId={project.id}
+                sessionId={workId}
+              />
+            )}
+            {chat(workId, onBack)}
+          </div>
+        )}
       </div>
     </>
   )

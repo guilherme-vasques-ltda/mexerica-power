@@ -181,7 +181,7 @@ async function readNotes(conversation: Placed, project: ProjectDoc): Promise<Pro
 export async function projectPrompt(
   conversation: Placed | null | undefined,
   store: ProjectStore = mongoProjectStore,
-  startup = false,
+  mode: 'turn' | 'startup' | 'receipt-startup' = 'turn',
   clock = () => new Date(),
 ) {
   const id = conversation?.mexericaProjectId
@@ -196,10 +196,14 @@ export async function projectPrompt(
 
     const notes = await readNotes(conversation, project).catch(() => [])
 
-    const rules = eligibleRules(project, clock()).filter((rule) => !startup || !rule.expiry)
+    const rules =
+      mode === 'receipt-startup'
+        ? []
+        : eligibleRules(project, clock()).filter((rule) => mode === 'turn' || !rule.expiry)
 
     return {
       text: `\n\n${renderProjectBlock(project, conversation.workspace?.path, notes, rules)}`,
+      project,
       rules,
     }
   } catch (error) {

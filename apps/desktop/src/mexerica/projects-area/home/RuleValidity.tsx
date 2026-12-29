@@ -5,11 +5,12 @@ import { dateText } from '../../personal-tasks/localDate'
 
 import type { RuleExpiry } from '../../../../shared/mexerica/project-home'
 
-export function validityText(expiry: RuleExpiry) {
-  return t('Through {date} · {zone}', {
-    date: dateText(expiry.date, locale),
-    zone: expiry.timeZone,
-  })
+export function RuleValidityText({ expiry }: { expiry: RuleExpiry }) {
+  return (
+    <span className="block text-xs text-secondary">
+      {t('Through {date} · {zone}', { date: dateText(expiry.date, locale), zone: expiry.timeZone })}
+    </span>
+  )
 }
 
 export function RuleValidity({

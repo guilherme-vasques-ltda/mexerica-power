@@ -23,6 +23,7 @@ export async function promptLead(
     args.conversationId,
     fresh,
     session.endpoint.provider === 'mexerica-engine',
+    args.openingProjectRequest,
   )
   // The lead ends with the current message's header, nearest its words.
   const lead = [

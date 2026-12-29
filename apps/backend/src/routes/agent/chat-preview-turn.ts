@@ -320,6 +320,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       turnOrigin: args.origin,
       undoKey: runTurnKey(run),
       ownRequest: prepared.ownRequest,
+      openingProjectRequest: prepared.openingProjectRequest,
       engineTopicRelay,
       triggerTimeoutMs: args.triggerTimeoutMs,
       locale: args.locale,
