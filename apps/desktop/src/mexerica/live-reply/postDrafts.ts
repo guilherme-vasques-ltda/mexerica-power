@@ -10,18 +10,22 @@ export type Draft = {
   startedAt: number
   /** The chat's last post when it began: the post it becomes comes after it. */
   after: string | undefined
-  posted?: true
+  /** From when a chat read that lacks its post says there is none: it went out, or lost its turn. */
+  settledAt?: number
+  whole?: true
 }
 
 const PREFIX = 'post-draft:'
-// The posted message is read right after the draft ends; this is for one that never shows.
-const POSTED_MS = 10_000
 // Long enough for the connection, or another wait on the same turn, to send the draft again.
 const LOST_MS = 4_000
 const NONE: Draft[] = []
+// The row each post took over from its draft, by post id.
+const rows = new Map<string, string>()
 
 export const draftId = (draft: Pick<Draft, 'id'>) => PREFIX + draft.id
-export const isPostDraft = (messageId: string) => messageId.startsWith(PREFIX)
+export const isPostDraft = (messageId: string | undefined) => messageId?.startsWith(PREFIX) === true
+/** A post keeps the row its draft was drawn in, so it takes the draft's place without a jump. */
+export const postRow = (messageId: string) => rows.get(messageId) ?? messageId
 
 /** The drafts of every chat, and what each event does to them. */
 export function createPostDrafts() {
@@ -46,13 +50,8 @@ export function createPostDrafts() {
     keep(id)
     if (drafts.some((draft) => draft.id === id)) set(drafts.filter((draft) => draft.id !== id))
   }
-  const removeIn = (id: string, ms: number) => {
-    keep(id)
-    timers.set(
-      id,
-      setTimeout(() => remove(id), ms),
-    )
-  }
+  const change = (draft: Draft, to: Partial<Draft>) =>
+    set(drafts.map((other) => (other === draft ? { ...draft, ...to } : other)))
 
   return {
     subscribe(listener: () => void) {
@@ -63,17 +62,28 @@ export function createPostDrafts() {
       }
     },
     of: (channelId: string) => byChat.get(channelId) ?? NONE,
-    /** The chat's last stored post, so a draft knows which posts came before it. */
-    heard(channelId: string, last: string | undefined) {
-      lastPosts.set(channelId, last)
+    /**
+     * The chat as a read that began at `startedAt` found it: a draft that begins later knows which
+     * posts came before it, and one that is over and has no post here never will.
+     */
+    read(channelId: string, startedAt: number, posts: readonly AgentPersistedMessage[], bot = '') {
+      lastPosts.set(channelId, posts.at(-1)?.id)
+      const here = byChat.get(channelId) ?? NONE
+      const found = postsOf(here, posts, bot)
+
+      for (const { id, settledAt = Infinity } of here)
+        if (settledAt <= startedAt && !found.has(id)) remove(id)
     },
     remove,
     apply(event: PostDraftEvent) {
       if (event.type === 'stream-over') {
         for (const draft of drafts) {
-          if (draft.streamId !== event.streamId || draft.posted) continue
+          if (draft.streamId !== event.streamId || draft.settledAt) continue
+          keep(draft.id)
           if (event.ended) remove(draft.id)
-          else removeIn(draft.id, LOST_MS)
+          // Its post may still be on its way out: the chat tells.
+          else if (draft.whole) change(draft, { settledAt: Date.now() + LOST_MS })
+          else timers.set(draft.id, setTimeout(remove, LOST_MS, draft.id))
         }
 
         return
@@ -83,9 +93,8 @@ export function createPostDrafts() {
 
       if ('end' in event) {
         if (event.end === 'dropped') return remove(id)
-        if (!draft) return
-        set(drafts.map((other) => (other === draft ? { ...draft, posted: true } : other)))
-        removeIn(id, POSTED_MS)
+        keep(id)
+        if (draft) change(draft, { settledAt: Date.now() })
 
         return
       }
@@ -94,15 +103,19 @@ export function createPostDrafts() {
       keep(id)
       const text = (draft?.text ?? '').slice(0, event.from) + event.text
 
-      if (draft) set(drafts.map((other) => (other === draft ? { ...draft, text } : other)))
+      const { whole } = event
+
+      if (draft) change(draft, { text, whole, streamId, settledAt: undefined })
       else {
         const after = lastPosts.get(channelId)
 
-        set([...drafts, { id, streamId, channelId, text, startedAt: Date.now(), after }])
+        set([...drafts, { id, streamId, channelId, text, whole, startedAt: Date.now(), after }])
       }
     },
   }
 }
+
+export const postDrafts = createPostDrafts()
 
 /** What a reader sees of a draft: a block the app draws from its whole source waits for its end. */
 export function shownDraft(text: string): string {
@@ -144,6 +157,7 @@ export function postsOf(
     if (!post) continue
     taken.add(post.id)
     found.set(draft.id, post.id)
+    rows.set(post.id, draftId(draft))
   }
 
   return found

@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { nuphosPostDraft } from '../image/claude-agent-acp/post-draft.mjs'
+import {
+  nuphosAskForPieces,
+  nuphosPostDraft,
+  patchClaudePostDraft,
+} from '../image/claude-agent-acp/post-draft.mjs'
 
 const NAME = 'mcp__nuphos-tools__channel_post'
 
@@ -57,4 +61,44 @@ test('another tool, or a post whose chat is not known before its words, sends no
   assert.deepEqual(drafts(JSON.stringify({ channelId: 'c', text: 'a' }), 1, 'Bash'), [])
   assert.deepEqual(drafts(JSON.stringify({ text: 'a', channelId: 'c' }), 1), [])
   assert.deepEqual(drafts(JSON.stringify({ channelId: 'c', files: ['a'], text: 'a' }), 1), [])
+})
+
+const PIECES = 'CLAUDE_CODE_ENABLE_FINE_GRAINED_TOOL_STREAMING'
+const asked = (env, ...settings) => {
+  const own = { ...env }
+
+  nuphosAskForPieces(own, ...settings)
+
+  return own[PIECES]
+}
+
+test('pieces are asked of the API of Anthropic itself, by key or by subscription', () => {
+  assert.equal(asked({}), '1')
+  assert.equal(asked({ CLAUDE_CODE_OAUTH_TOKEN: 't' }, {}, undefined), '1')
+  assert.equal(asked({ ANTHROPIC_BASE_URL: 'https://api.anthropic.com/' }), '1')
+  assert.equal(asked({ CLAUDE_CODE_USE_BEDROCK: '0' }), '1')
+})
+
+test('anywhere else, and where the person chose, nothing changes', () => {
+  const other = { ANTHROPIC_BASE_URL: 'http://127.0.0.1:9/claude' }
+
+  assert.equal(asked(other), undefined)
+  assert.equal(asked({}, { env: other }), undefined)
+  assert.equal(asked({}, {}, { env: other }), undefined)
+  assert.equal(asked({ ANTHROPIC_BASE_URL: 'https://api.anthropic.com.example.org' }), undefined)
+  assert.equal(asked({ ANTHROPIC_BASE_URL: 'not an address' }), undefined)
+  for (const cloud of ['BEDROCK', 'VERTEX', 'FOUNDRY', 'MANTLE'])
+    assert.equal(asked({}, { env: { [`CLAUDE_CODE_USE_${cloud}`]: '1' } }), undefined)
+  assert.equal(asked({}, {}, 'settings.json'), undefined)
+  assert.equal(asked({ [PIECES]: '0' }), '0')
+})
+
+test('an adapter that changed fails the build', () => {
+  const reader = 'export function streamEventToAcpNotifications('
+  const env = '        const providerCacheKey = providerCacheKeyFor(env);\n'
+
+  assert.ok(patchClaudePostDraft(reader + env))
+  assert.throws(() => patchClaudePostDraft(env), /stream event reader/)
+  assert.throws(() => patchClaudePostDraft(reader), /query environment/)
+  assert.throws(() => patchClaudePostDraft(reader + reader + env), /stream event reader/)
 })

@@ -228,7 +228,8 @@ export function ChannelPane({
   )
 
   useBotChatReconcile(teamId, bot, channelId, stored)
-  const drafts = usePostDrafts(channelId, botOwned ? bot : undefined, stored, messages, agents)
+  const ownBot = botOwned ? bot : undefined
+  const withDrafts = usePostDrafts(channelId, ownBot, stored, messages, agents, refresh)
   const latest = messages.at(-1)
   const stickToBottom = useStickToBottom(scrollRef, composer)
   const questions = useBotChatQuestions(
@@ -649,8 +650,7 @@ export function ChannelPane({
                         <GameChat.Provider value={games.context}>
                           <MotionChat.Provider value={motion.context}>
                             <ChannelMessages
-                              messages={drafts.messages}
-                              rowKey={drafts.rowKey}
+                              messages={withDrafts}
                               events={events}
                               agents={agents}
                               viewerId={user.id}

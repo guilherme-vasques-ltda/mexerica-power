@@ -7,19 +7,18 @@ import { agentAccount } from './http.ts'
 import { broadcast } from './notify.ts'
 import { abortableSleep } from './stream-errors.ts'
 
+type RunEndArgs = { sessionId: string; teamId: string; streamId: string; postDrafts?: boolean }
+
 const waits = new Map<string, AbortController>()
 
 /**
  * Resolves once the turn streaming as `streamId` ends. It attaches read-only past the frames
  * already sent, so it reads nothing but what is still to come, and detaching never stops the
- * turn. It also resolves when nothing runs there, or the backend can't be reached. The post the
- * Bot is writing arrives on the same stream and goes to every window as `agent:postDraft`.
+ * turn. It also resolves when nothing runs there, or the backend can't be reached. With
+ * `postDrafts`, the post the Bot is writing arrives on the same stream and goes to every window
+ * as `agent:postDraft`.
  */
-export async function waitForRunEnd(args: {
-  sessionId: string
-  teamId: string
-  streamId: string
-}): Promise<void> {
+export async function waitForRunEnd(args: RunEndArgs): Promise<void> {
   waits.get(args.streamId)?.abort()
   const ac = new AbortController()
 
@@ -47,10 +46,7 @@ export async function waitForRunEnd(args: {
   }
 }
 
-async function attach(
-  args: { sessionId: string; teamId: string; streamId: string },
-  ac: AbortController,
-): Promise<Response> {
+async function attach(args: RunEndArgs, ac: AbortController): Promise<Response> {
   const account = await agentAccount()
 
   account.signal.addEventListener('abort', () => ac.abort(), { once: true, signal: ac.signal })
@@ -73,7 +69,7 @@ async function attach(
       messages: [],
       resume: true,
       resumeFrom: Number.MAX_SAFE_INTEGER,
-      postDrafts: true,
+      ...(args.postDrafts ? { postDrafts: true } : {}),
     }),
   })
 }

@@ -153,8 +153,8 @@ export type AgentRun = {
   /** Every message the turn started with was a channel's wake-up notice. */
   channelWoken?: boolean
   frames: string[]
-  /** Mexerica: the post its Bot is writing now. Never a frame: not kept, replayed or mirrored. */
-  postDraft?: PostDraft
+  /** Mexerica: the posts its Bot is writing, once a reader asks. Never frames: not kept or mirrored. */
+  postDrafts?: Map<string, PostDraft>
   idleReplay?: IdleReplay
   /** The last runtime snapshot this run carried, to drop an unchanged repeat. */
   lastRuntimeSnapshot?: string

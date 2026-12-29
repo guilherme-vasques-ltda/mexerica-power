@@ -80,6 +80,7 @@ const CLAUDE_MODELS = [
   'ANTHROPIC_DEFAULT_SONNET_MODEL',
   'ANTHROPIC_DEFAULT_HAIKU_MODEL',
 ]
+const CLAUDE_PIECES = 'CLAUDE_CODE_ENABLE_FINE_GRAINED_TOOL_STREAMING'
 const CLAUDE_CLOUDS = [
   'CLAUDE_CODE_USE_BEDROCK',
   'CLAUDE_CODE_USE_VERTEX',
@@ -104,6 +105,10 @@ function claudeLogin(env: Env): TerminalLogin | undefined {
       line.slice(line.indexOf(':') + 1).trim(),
     ])
 
+  // The relay hides from Claude Code that this is Anthropic's own API, which sends a reply piece
+  // by piece when asked; any other address keeps Claude Code's default.
+  const direct = URL.parse(base)?.host === 'api.anthropic.com'
+
   return {
     upstreams: {
       claude: {
@@ -115,9 +120,14 @@ function claudeLogin(env: Env): TerminalLogin | undefined {
         },
       },
     },
-    env: Object.fromEntries(
-      CLAUDE_MODELS.flatMap((name) => (text(set[name]) ? [[name, text(set[name])]] : [])),
-    ),
+    env: {
+      ...(direct ? { [CLAUDE_PIECES]: '1' } : {}),
+      ...Object.fromEntries(
+        [...CLAUDE_MODELS, CLAUDE_PIECES].flatMap((name) =>
+          text(set[name]) ? [[name, text(set[name])]] : [],
+        ),
+      ),
+    },
   }
 }
 

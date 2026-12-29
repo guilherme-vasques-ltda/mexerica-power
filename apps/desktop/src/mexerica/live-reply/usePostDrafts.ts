@@ -1,21 +1,21 @@
-import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useSyncExternalStore } from 'react'
 
-import { createPostDrafts, draftId, postsOf, shownDraft } from './postDrafts'
+import { draftId, postDrafts, postsOf, shownDraft } from './postDrafts'
+import { useLiveReplyEnabled } from './preference'
 
 import type { AgentPersistedMessage, ChannelAgent } from '../../api'
 
-const drafts = createPostDrafts()
-// The row each post took over from its draft, by post id.
-const rows = new Map<string, string>()
+// The post is read as it goes out; a draft still here this long after it ended has the chat read.
+const LOOK_MS = 1_500
 let listening = false
 
 function subscribe(listener: () => void) {
   if (!listening) {
     listening = true
-    window.api.onAgentPostDraft((event) => drafts.apply(event))
+    window.api.onAgentPostDraft((event) => postDrafts.apply(event))
   }
 
-  return drafts.subscribe(listener)
+  return postDrafts.subscribe(listener)
 }
 
 /**
@@ -28,22 +28,27 @@ export function usePostDrafts(
   stored: AgentPersistedMessage[],
   messages: AgentPersistedMessage[],
   agents: ChannelAgent[] | null,
-) {
-  const live = useSyncExternalStore(subscribe, () => drafts.of(channelId))
-  const last = stored.at(-1)?.id
+  refresh: () => void,
+): AgentPersistedMessage[] {
+  const enabled = useLiveReplyEnabled()
+  const live = useSyncExternalStore(subscribe, () => postDrafts.of(channelId))
   const agent = agents?.find((other) => other.sessionId === bot)
   const posts = useMemo(() => postsOf(live, stored, bot ?? ''), [live, stored, bot])
 
   useEffect(() => {
-    drafts.heard(channelId, last)
-    for (const [draft, post] of posts) {
-      rows.set(post, draft)
-      drafts.remove(draft)
-    }
-  }, [channelId, last, posts])
+    for (const draft of posts.keys()) postDrafts.remove(draft)
+    const ended = live.flatMap(({ id, settledAt }) =>
+      settledAt && !posts.has(id) ? settledAt : [],
+    )
 
-  const shown = useMemo(() => {
-    const writing = bot ? live.filter((draft) => !posts.has(draft.id)) : []
+    if (!ended.length) return
+    const timer = setTimeout(refresh, Math.max(...ended) + LOOK_MS - Date.now())
+
+    return () => clearTimeout(timer)
+  }, [live, posts, refresh])
+
+  return useMemo(() => {
+    const writing = bot && enabled ? live.filter((draft) => !posts.has(draft.id)) : []
 
     if (!writing.length) return messages
 
@@ -55,18 +60,7 @@ export function usePostDrafts(
         return text.trim() ? [draftMessage(draftId(draft), text, draft.startedAt, bot!, agent)] : []
       }),
     ]
-  }, [messages, live, posts, bot, agent])
-
-  const rowKey = useCallback(
-    (messageId: string) => {
-      const draft = rows.get(messageId) ?? [...posts].find(([, post]) => post === messageId)?.[0]
-
-      return draft ? draftId({ id: draft }) : messageId
-    },
-    [posts],
-  )
-
-  return { messages: shown, rowKey }
+  }, [messages, live, posts, bot, enabled, agent])
 }
 
 const draftMessage = (

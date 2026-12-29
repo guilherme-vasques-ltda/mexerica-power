@@ -31,6 +31,7 @@ import {
 import { mexericaExternalMcpConfig } from './config/mexerica-external-mcp'
 import { mexericaConnectorUsageConfig } from './config/mexerica-connector-usage'
 import { mexericaMcpCallAuditConfig } from './config/mexerica-mcp-call-audit'
+import { mexericaLiveReplyEnabled } from './config/mexerica-live-reply'
 import { mexericaRewindEnabled } from './config/mexerica-rewind'
 import { mexericaTurnUndoEnabled } from './config/mexerica-turn-undo'
 import { mexericaTurnPauseConfig } from './config/mexerica-turn-pause'
@@ -175,6 +176,7 @@ export const config = {
   mexericaTurnPause: mexericaTurnPauseConfig(),
   mexericaModelCatalog: mexericaModelCatalogEnabled(),
   mexericaRewind: mexericaRewindEnabled(),
+  mexericaLiveReply: mexericaLiveReplyEnabled(),
   mexericaDeliverableApprovals: mexericaDeliverableApprovalsEnabled(),
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
   mexericaScheduledGate: mexericaScheduledGateConfig(),

@@ -11,7 +11,9 @@ export function streamAgentRunResponse(
   resumeFrom?: number,
   postDrafts = false,
 ): Response {
-  const nextPostDraft = postDrafts ? postDraftReader() : undefined
+  const nextPostDrafts = postDrafts ? postDraftReader() : undefined
+
+  if (postDrafts) run.postDrafts ??= new Map()
 
   run.lastAccessAt = Date.now()
   const encoder = new TextEncoder()
@@ -84,11 +86,11 @@ export function streamAgentRunResponse(
             emittedFrames += 1
             emittedBytes += frame.length
           }
-          const draft = nextPostDraft?.(run.postDraft)
+          const drafts = nextPostDrafts?.(run.postDrafts)
 
-          if (draft) {
-            controller.enqueue(encoder.encode(draft))
-            emittedBytes += draft.length
+          if (drafts) {
+            controller.enqueue(encoder.encode(drafts))
+            emittedBytes += drafts.length
           }
           if (run.done) close('run_done')
         } catch (err) {

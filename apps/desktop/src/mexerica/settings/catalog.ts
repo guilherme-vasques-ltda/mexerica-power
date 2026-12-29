@@ -164,6 +164,8 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('What the Bot changed'),
     t('Shows what the Bot changed in each task.'),
     t('Technical activity'),
+    t('Replies as they are written'),
+    t("Shows the Bot's reply in your chat with it while it is still being written."),
     t('Tips while you wait'),
     t('Shows a short tip about the app when a reply takes a while.'),
   ],

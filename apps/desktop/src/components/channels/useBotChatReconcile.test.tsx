@@ -158,7 +158,12 @@ test('a live turn the server still names is awaited and then read as idle', asyn
   await mounted(async () => {
     await until(() => waits.length === 1)
     assert.equal(waits.length, 1)
-    assert.deepEqual(waits[0], { sessionId: 'bot', teamId: 'team', streamId: 's1' })
+    assert.deepEqual(waits[0], {
+      sessionId: 'bot',
+      teamId: 'team',
+      streamId: 's1',
+      postDrafts: true,
+    })
     assert.equal(runtimeTypingIn(runtimeStateOf('bot'), 'chat'), true, 'stays while live')
 
     await act(async () => {
@@ -196,13 +201,23 @@ test('a wait that ends while the server still names the turn waits again for it'
 
   await mounted(async () => {
     await until(() => waits.length === 1)
-    assert.deepEqual(waits[0], { sessionId: 'bot', teamId: 'team', streamId: 's3' })
+    assert.deepEqual(waits[0], {
+      sessionId: 'bot',
+      teamId: 'team',
+      streamId: 's3',
+      postDrafts: true,
+    })
 
     await act(async () => {
       releaseEnd()
     })
     await until(() => waits.length === 2)
-    assert.deepEqual(waits[1], { sessionId: 'bot', teamId: 'team', streamId: 's3' })
+    assert.deepEqual(waits[1], {
+      sessionId: 'bot',
+      teamId: 'team',
+      streamId: 's3',
+      postDrafts: true,
+    })
     assert.equal(
       runtimeTypingIn(runtimeStateOf('bot'), 'chat'),
       true,
@@ -274,6 +289,40 @@ test('a Bot that starts no turn is looked at four times, then left to the list',
     assert.equal(waits.length, 0)
   }, postBy('p1'))
 }, 10_000)
+
+test('the turn a queued post waits for is taken up as soon as it starts', async () => {
+  let turn: string | undefined = 's6'
+
+  publishRuntimeStates([['bot', active()]])
+  probe = async () =>
+    turn
+      ? { runtimeState: active(), activeRun: { streamId: turn } }
+      : { runtimeState: { state: 'idle' }, activeRun: null }
+  const waited = () => (waits.at(-1) as { streamId: string } | undefined)?.streamId
+
+  await mounted(async (_dom, _unmount, show) => {
+    await until(() => waited() === 's6')
+    // The reply to the first post arrives while the second one waits.
+    await show([...postBy('p2'), ...reply])
+    await until(() => waits.length === 2)
+    turn = undefined
+    await act(async () => releaseEnd())
+    await act(async () => releaseEnd())
+    await until(() => runtimeStateOf('bot')?.state === 'idle')
+    turn = 's7'
+    const ended = Date.now()
+
+    await until(() => waited() === 's7')
+    assert.ok(Date.now() - ended < 1_000)
+    turn = undefined
+    const looks = probes.length
+
+    await act(async () => ends.splice(0).forEach((end) => end()))
+    await until(() => runtimeStateOf('bot')?.state === 'idle')
+    await pause(700)
+    assert.equal(probes.length, looks + 1, 'nothing looks again after its turn')
+  }, postBy('p2'))
+})
 
 test("someone else's Bot, whose session this viewer cannot read, is never asked for", async () => {
   await mounted(async (_dom, _unmount, show) => {

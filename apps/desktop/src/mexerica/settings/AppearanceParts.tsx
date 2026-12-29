@@ -19,6 +19,7 @@ import { BotFixPreference } from './BotFixPreference'
 import { APPEARANCE_PARTS, NOTICES_SECTION } from './catalog'
 import { ContentMinimapPreference } from './ContentMinimapPreference'
 import { ConversationLifecyclePreference } from './ConversationLifecyclePreference'
+import { LiveReplyPreference } from './LiveReplyPreference'
 import { PromptLinkPreference } from './PromptLinkPreference'
 import { TimeFormatPreference } from './TimeFormatPreference'
 import { WaitingTipsPreference } from './WaitingTipsPreference'
@@ -80,6 +81,7 @@ export function AppearanceWithParts({
         <ConversationLifecyclePreference />
         <TurnChangesPreference />
         <ActivityDetailPreference />
+        <LiveReplyPreference />
         <WaitingTipsPreference />
         <NextPromptPreference />
         <ReplySuggestionsPreference teamId={teamId} teamName={teamName} />

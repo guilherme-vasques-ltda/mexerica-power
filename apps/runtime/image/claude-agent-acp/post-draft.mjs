@@ -54,11 +54,35 @@ export function nuphosPostDraft(stream, now = Date.now()) {
   }
 }
 
+/**
+ * Anthropic's API holds a tool's input back until it has whole arguments, unless Claude Code asks
+ * for the pieces. Asked only where the API is Anthropic's own, which documents it for every model:
+ * a cloud or another address may refuse the request, so there Claude Code's own default stands.
+ * What the person set themselves always wins.
+ */
+export function nuphosAskForPieces(env, ...settings) {
+  const set = Object.assign({}, env, ...settings.map((tier) => tier?.env))
+  const base = set.ANTHROPIC_BASE_URL
+  const elsewhere =
+    (base && URL.parse(base)?.host !== 'api.anthropic.com') ||
+    settings.some((tier) => typeof tier === 'string') ||
+    Object.keys(set).some(
+      (name) =>
+        name.startsWith('CLAUDE_CODE_USE_') && !['', '0', 'false'].includes(set[name] ?? ''),
+    )
+
+  if (!elsewhere) env.CLAUDE_CODE_ENABLE_FINE_GRAINED_TOOL_STREAMING ??= '1'
+}
+
 export function patchClaudePostDraft(source) {
   const anchor = 'export function streamEventToAcpNotifications('
   if (source.split(anchor).length !== 2) throw new Error('Expected one Claude stream event reader.')
+  const envReady = '        const providerCacheKey = providerCacheKeyFor(env);\n'
+  if (source.split(envReady).length !== 2) throw new Error('Expected one Claude query environment.')
+  const asking = `        nuphosAskForPieces(env, settingsManager.getSettings(), settings);\n${envReady}`
 
   return `${nuphosPostDraft.toString()}
+${nuphosAskForPieces.toString()}
 export function streamEventToAcpNotifications(message, sessionId, ...rest) {
     const { event } = message;
     const stream = event.type === "content_block_delta" && !message.parent_tool_use_id
@@ -68,5 +92,5 @@ export function streamEventToAcpNotifications(message, sessionId, ...rest) {
     const update = stream && nuphosPostDraft(stream);
     return update ? [...notifications, { sessionId, update }] : notifications;
 }
-${source.replace(anchor, () => 'function nuphosStreamEventToAcpNotifications(')}`
+${source.replace(anchor, () => 'function nuphosStreamEventToAcpNotifications(').replace(envReady, () => asking)}`
 }

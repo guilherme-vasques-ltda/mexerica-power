@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQueries, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { api } from '../../api'
 import {
@@ -11,6 +11,7 @@ import {
 import { entityRefQuery } from '../../lib/query/entityRefs'
 import { runtimeTurnActive } from '../../lib/runtimeExecution'
 import { relistChat } from '../../mexerica/chat-relist/relistChat'
+import { liveReplyEnabled } from '../../mexerica/live-reply/preference'
 import { useAgentSessions } from '../sidebar/agentSessions'
 
 import { botChatFallbackWorking, botDescendantIds, botWorkOf, workSince } from './botWork'
@@ -122,6 +123,9 @@ export function useBotChatFallback(
 // plus the way to its computer. A Bot not at work by the last look is left to the list's poll.
 const START_LOOKS_MS = [250, 350, 600, 1_000]
 
+const waitForRunEnd = (sessionId: string, teamId: string, streamId: string) =>
+  window.api.agentWaitForRunEnd({ sessionId, teamId, streamId, postDrafts: liveReplyEnabled() })
+
 /**
  * Keeps a Bot's runtime state in step with the server when a post arrives.
  * A person's post is about to start a turn, which no push tells of: the Bot is looked at until
@@ -132,6 +136,9 @@ const START_LOOKS_MS = [250, 350, 600, 1_000]
  * the first page, leaving its last active snapshot in the client store after
  * the turn ended; the server's own detail marks that turn idle (or names the
  * live run to wait for), so a finished reply never leaves "Thinking…" behind.
+ *
+ * A post sent while a turn runs may wait for one of its own, which starts as soon as that one
+ * ends: it is looked for then, whichever reply came in between.
  */
 export function useBotChatReconcile(
   teamId: string,
@@ -142,6 +149,8 @@ export function useBotChatReconcile(
   const latest = messages.at(-1)
   const senderId = latest?.metadata?.sender?.id
   const latestId = latest?.id
+  // Set while a person's post may wait for the next turn; `during` is the turn it was sent in.
+  const queued = useRef<{ botId: string; during?: string }>(undefined)
 
   useEffect(() => {
     if (!botId || !latestId || !senderId) return
@@ -149,8 +158,10 @@ export function useBotChatReconcile(
 
     // Someone else's Bot, whose session this viewer may not read: the chat's listing tells of it.
     if (!replied && !runtimeStateOf(botId)) return
+    if (!replied && runtimeTurnActive(runtimeStateOf(botId))) queued.current = { botId }
+    else if (queued.current?.botId !== botId) queued.current = undefined
     // At a turn's start useRelistWhenTurnEnds takes the wait over (one per run), so it is left to it.
-    const maxWaits = replied ? 3 : 1
+    const maxWaits = replied || queued.current ? 3 : 1
     let cancelled = false
     let waited: string | undefined
     const attempts = new Map<string, number>()
@@ -169,16 +180,20 @@ export function useBotChatReconcile(
       const tries = streamId ? (attempts.get(streamId) ?? 0) : 0
 
       if (!streamId || detail.runtimeState?.state !== 'active') return false
+      if (queued.current) {
+        queued.current.during ??= streamId
+        if (queued.current.during !== streamId) queued.current = undefined
+      }
       if (tries < maxWaits) {
         attempts.set(streamId, tries + 1)
         waited = streamId
         try {
-          await window.api.agentWaitForRunEnd({ sessionId: botId, teamId, streamId })
+          await waitForRunEnd(botId, teamId, streamId)
         } catch {
           return true
         }
         waited = undefined
-        if (!cancelled) await probe()
+        if (!cancelled && !(await probe())) await nextTurn()
       }
 
       return true
@@ -190,7 +205,17 @@ export function useBotChatReconcile(
       }
     }
 
-    void (replied ? probe() : probeUntilStarted()).catch(() => {})
+    const nextTurn = async () => {
+      if (!queued.current) return
+      queued.current = undefined
+      await probeUntilStarted()
+    }
+    const look = async () => {
+      if (!replied) await probeUntilStarted()
+      else if (!(await probe())) await nextTurn()
+    }
+
+    void look().catch(() => {})
 
     return () => {
       cancelled = true
@@ -208,7 +233,7 @@ function useRelistWhenTurnEnds(teamId: string, botId: string | undefined, stream
     if (!botId || !streamId) return
     let open = true
 
-    void window.api.agentWaitForRunEnd({ sessionId: botId, teamId, streamId }).then(() => {
+    void waitForRunEnd(botId, teamId, streamId).then(() => {
       if (open) void relistChat(client, teamId, botId)
     })
 

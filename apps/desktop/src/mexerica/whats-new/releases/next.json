@@ -337,6 +337,32 @@
         "ur": "اگر آپ جواب شروع ہوتے ہی ماڈل، کوشش یا تیز موڈ بدلیں، تو اب آپ کا انتخاب محفوظ رہتا ہے اور جواب ختم ہونے پر لاگو ہوتا ہے۔ پہلے یہ ضائع ہو سکتا تھا۔",
         "gn": "Remoambuérõ modelo, esfuerzo térã modo pya'e oñepyrũ jave peteĩ mbohovái, ko'ág̃a ne rembiporavo oñeñongatu ha ojeporu opa vove pe mbohovái. Yma ikatu okañy."
       }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "On the computer, an Agent's reply in your chat with it now appears while it is being written, instead of only when it is ready. It works with Agents on Claude. You can turn it off in Settings, under Appearance.",
+        "pt-BR": "No computador, a resposta de um Agente no seu chat com ele agora aparece enquanto é escrita, e não só quando fica pronta. Vale para Agentes no Claude. Você pode desligar em Configurações, em Aparência.",
+        "pt-PT": "No computador, a resposta de um Agente no seu chat com ele aparece agora enquanto é escrita, e não só quando fica pronta. Funciona com Agentes no Claude. Pode desligar nas Definições, em Aparência.",
+        "es": "En el ordenador, la respuesta de un Agente en tu chat con él aparece ahora mientras se escribe, y no solo cuando está lista. Funciona con Agentes en Claude. Puedes desactivarlo en Configuración, en Apariencia.",
+        "es-AR": "En la computadora, la respuesta de un Agente en tu chat con él ahora aparece mientras se escribe, y no solo cuando está lista. Funciona con Agentes en Claude. Podés desactivarlo en Configuración, en Apariencia.",
+        "fr": "Sur l’ordinateur, la réponse d’un Agent dans votre chat avec lui apparaît maintenant pendant qu’elle s’écrit, et plus seulement une fois prête. Cela marche avec les Agents sur Claude. Vous pouvez désactiver l’option dans les Paramètres, sous Apparence.",
+        "it": "Sul computer, la risposta di un Agente nella tua chat con lui ora appare mentre viene scritta, e non solo quando è pronta. Funziona con gli Agenti su Claude. Puoi disattivarla nelle Impostazioni, in Aspetto.",
+        "de": "Am Computer erscheint die Antwort eines Agenten in deinem Chat mit ihm jetzt schon, während sie geschrieben wird, und nicht erst, wenn sie fertig ist. Das gilt für Agenten mit Claude. In den Einstellungen unter Aussehen kannst du es ausschalten.",
+        "pl": "Na komputerze odpowiedź Agenta w Twoim czacie z nim pojawia się teraz w trakcie pisania, a nie dopiero, gdy jest gotowa. Działa z Agentami na Claude. Możesz to wyłączyć w Ustawieniach, w sekcji Wygląd.",
+        "ru": "На компьютере ответ Агента в вашем чате с ним теперь появляется по мере написания, а не только когда он готов. Это работает с Агентами на Claude. Отключить можно в настройках, в разделе «Внешний вид».",
+        "uk": "На комп’ютері відповідь Агента у вашому чаті з ним тепер з’являється під час написання, а не лише коли вона готова. Це працює з Агентами на Claude. Вимкнути можна в налаштуваннях, у розділі «Зовнішній вигляд».",
+        "id": "Di komputer, balasan Agen di chat Anda dengannya kini muncul selagi ditulis, bukan hanya setelah selesai. Ini berlaku untuk Agen di Claude. Anda bisa mematikannya di Pengaturan, di Tampilan.",
+        "ja": "パソコンでは、エージェントとのチャットの返信が、書き終わってからではなく、書いている途中から表示されるようになりました。Claude のエージェントで使えます。設定の「外観」でオフにできます。",
+        "ko": "컴퓨터에서 에이전트와의 채팅 답변이 이제 완성된 뒤가 아니라 작성되는 동안 바로 나타납니다. Claude를 쓰는 에이전트에서 작동합니다. 설정의 화면 스타일에서 끌 수 있습니다.",
+        "th": "บนคอมพิวเตอร์ คำตอบของเอเจนต์ในแชทของคุณจะปรากฏขณะที่กำลังเขียน ไม่ใช่แค่เมื่อเขียนเสร็จแล้ว ใช้ได้กับเอเจนต์บน Claude ปิดได้ในการตั้งค่า ที่ลักษณะที่ปรากฏ",
+        "zh-CN": "在电脑上，智能体在你与它的聊天中的回复现在会边写边显示，而不是写完才出现。适用于使用 Claude 的智能体。你可以在设置的“外观”中关闭。",
+        "zh-TW": "在電腦上，智慧體在你與它的聊天中的回覆現在會邊寫邊顯示，而不是寫完才出現。適用於使用 Claude 的智慧體。你可以在設定的「外觀」中關閉。",
+        "hi": "कंप्यूटर पर, एजेंट के साथ आपकी चैट में उसका जवाब अब लिखे जाने के दौरान ही दिखता है, सिर्फ़ पूरा होने पर नहीं। यह Claude वाले एजेंटों के साथ काम करता है। इसे सेटिंग्स में, दिखावट के तहत बंद कर सकते हैं।",
+        "bn": "কম্পিউটারে, এজেন্টের সঙ্গে আপনার চ্যাটে তার উত্তর এখন লেখা চলাকালীনই দেখা যায়, শুধু তৈরি হওয়ার পরে নয়। এটি Claude-এর এজেন্টদের সঙ্গে কাজ করে। সেটিংসে, চেহারা অংশে এটি বন্ধ করতে পারেন।",
+        "ur": "کمپیوٹر پر، ایجنٹ کے ساتھ آپ کی چیٹ میں اس کا جواب اب لکھے جانے کے دوران ہی نظر آتا ہے، صرف مکمل ہونے پر نہیں۔ یہ Claude والے ایجنٹوں کے ساتھ کام کرتا ہے۔ آپ اسے ترتیبات میں، ظاہری شکل کے تحت بند کر سکتے ہیں۔",
+        "gn": "Computadora-pe, Agente ñembohovái pende chat-pe ko'ág̃a ojehechauka ojehai aja, ndaha'éi oĩ porã rire añónte. Omba'apo umi Agente Claude-pegua ndive. Ikatu emboty Ñemboheko-pe, Apariencia rehegua-pe."
+      }
     }
   ]
 }

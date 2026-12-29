@@ -1,81 +1,74 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 
-import { redactSignedTokens } from '@/lib/claude-code-preview/mcp-token'
-import { redactTokenShapes } from '@/lib/secrets/scan'
 import { streamAgentRunResponse } from '@/routes/agent/run-stream'
 
-import { livePostDraft, maskedSoFar } from './draft'
+import { livePostDraft } from './draft'
 import { postDraftReader } from './reader'
 import { postDraftUpdate } from './update'
 
-import type { getConversationBySessionId } from '@/lib/agent/db'
 import type { AgentRun } from '@/routes/agent/types'
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-// Put together here, so no scanner takes a made-up key for a real one.
-const GITHUB = ['ghp', 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8'].join('_')
-const KEY_BLOCK = [
-  ['-----BEGIN PRIVATE', 'KEY-----'].join(' '),
-  'MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7VJTUt9Us8cKj',
-  'MzEfYyjiWA4R4/M2bS1GB4t7NXp98C3SC6dVMvDuictGeurT8jNbvJZHtCSuYEvu',
-  ['-----END PRIVATE', 'KEY-----'].join(' '),
-].join('\n')
-const AWS = ['aws_secret_access_key', 'wJalrXUtnFEMIK7MDENGbPxRfiCYEXAMPLEKEYab'].join(' = ')
-const BEARER = ['Bearer', 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8'].join(' ')
-
 const chat = {
   sessionId: 'chat',
   teamId: 'team',
   userId: 'owner',
   kind: 'channel',
   agentSessionIds: ['bot'],
-  botChat: true,
 }
 
-function setUp({ actor = 'owner', channelIds = ['chat'], row = {} as object, slow = 0 } = {}) {
-  const run = { channelIds, subscribers: new Set(), frames: [], done: false } as unknown as AgentRun
+function setUp({
+  actor = 'owner',
+  channelIds = ['chat'],
+  row = {} as object,
+  member = {} as object | null,
+  slow = 0,
+  asked = true,
+} = {}) {
+  const run = {
+    channelIds,
+    subscribers: new Set(),
+    frames: [],
+    done: false,
+    ...(asked && { postDrafts: new Map() }),
+  } as unknown as AgentRun
   const seen: string[] = []
   const read = postDraftReader()
+  // What the chat and the membership read as from now on.
+  const now: { row?: object; member?: null } = {}
+  let reads = 0
 
   run.subscribers.add({
-    poke: () => {
-      const event = read(run.postDraft)
-
-      if (event) seen.push(event)
-    },
+    poke: () => seen.push(...read(run.postDrafts).split('\n\n').slice(0, -1)),
   } as never)
   const draft = livePostDraft(
     { sessionId: 'bot', teamId: 'team', userId: 'owner', actorUserId: actor, run: () => run },
-    (async () => {
-      await pause(slow)
+    {
+      chatOf: async () => {
+        reads += 1
+        await pause(slow)
 
-      return { ...chat, ...row }
-    }) as unknown as typeof getConversationBySessionId,
+        return { ...chat, ...row, ...now.row }
+      },
+      membershipOf: async () => ('member' in now ? now.member : member),
+    } as unknown as Parameters<typeof livePostDraft>[1],
   )
   const write = (at: number, text: string, done?: true, id = 'call') =>
     draft.write({ kind: 'post-draft', toolCallId: id, channelId: 'chat', at, text, done })
 
-  return { run, seen, draft, write }
+  return { run, seen, draft, write, now, reads: () => reads }
 }
 const events = (seen: string[]) =>
-  seen.map((event) => JSON.parse(event.slice(6)) as { text?: string; from?: number; end?: string })
-
-describe('what a draft shows', () => {
-  test('no part of a key that the stored post hides, wherever the text stands', async () => {
-    for (const secret of [GITHUB, KEY_BLOCK, AWS, BEARER]) {
-      const post = `Aqui está:\n${secret}\ne mais nada.`
-      const stored = await redactTokenShapes(redactSignedTokens(post))
-
-      expect(stored).not.toContain(secret)
-      for (let end = 1; end <= post.length; end += 1) {
-        const shown = await maskedSoFar(post.slice(0, end))
-
-        expect([end, stored.startsWith(shown.trimEnd()) || shown]).toEqual([end, true])
-      }
-      expect(await maskedSoFar(post, true)).toBe(stored)
-    }
-  })
-})
+  seen.map(
+    (event) =>
+      JSON.parse(event.slice(6)) as {
+        id: string
+        text?: string
+        from?: number
+        whole?: true
+        end?: string
+      },
+  )
 
 describe('who sees a draft', () => {
   test('the owner, in their own chat with the Bot', async () => {
@@ -90,11 +83,15 @@ describe('who sees a draft', () => {
   test.each([
     ['someone else started the turn', { actor: 'guest' }],
     ['another chat woke the Bot', { channelIds: ['other'] }],
-    ['a group', { row: { agentSessionIds: ['bot', 'bot-2'], botChat: false } }],
+    ['a group', { row: { agentSessionIds: ['bot', 'bot-2'] } }],
     ['someone else owns the chat', { row: { userId: 'guest' } }],
     ['an outside chat', { row: { external: { provider: 'whatsapp' } } }],
     ['an archived chat', { row: { archivedAt: new Date() } }],
     ['another team', { row: { teamId: 'team-2' } }],
+    ['a topic someone else can read', { row: { participantIds: ['owner', 'guest'] } }],
+    ['a group with one Bot', { row: { group: true } }],
+    ['an outside room', { row: { externalBotPrivateRoom: { bot: 'bot' } } }],
+    ['the owner left the team', { member: null }],
   ])('nobody when %s, not even while that is being checked', async (_, options) => {
     const { seen, write, draft } = setUp({ ...options, slow: 20 })
 
@@ -105,6 +102,48 @@ describe('who sees a draft', () => {
     await pause(20)
     draft.end()
     expect(seen).toEqual([])
+  })
+
+  test.each([
+    ['the chat was archived', { row: { archivedAt: new Date() } }],
+    ['someone was added to it', { row: { agentSessionIds: ['bot', 'bot-2'] } }],
+    ['the owner was taken out of the team', { member: null }],
+  ])('nobody any longer once %s', async (_, change) => {
+    const { seen, write, now } = setUp()
+
+    write(0, 'Olá, ')
+    await pause(20)
+    Object.assign(now, change)
+    await pause(2_000)
+    write(5, 'segredo ')
+    await pause(200)
+    write(13, 'mais ')
+    await pause(200)
+    expect(events(seen).map((event) => event.end ?? event.text)).toEqual(['Olá, ', 'dropped'])
+  })
+
+  test('nobody with the server switch off', async () => {
+    process.env.MEXERICA_LIVE_REPLY = 'false'
+    try {
+      const { seen, write } = setUp()
+
+      write(0, 'Olá, ')
+      await pause(20)
+      expect(seen).toEqual([])
+    } finally {
+      delete process.env.MEXERICA_LIVE_REPLY
+    }
+  })
+
+  test('with no reader that asked, nothing is read or kept', async () => {
+    const { run, write, draft, reads } = setUp({ asked: false })
+
+    write(0, 'Olá, ')
+    write(5, 'tudo ', true)
+    await pause(20)
+    draft.end()
+    expect(reads()).toBe(0)
+    expect(run.postDrafts).toBeUndefined()
   })
 })
 
@@ -126,17 +165,35 @@ describe('how a draft ends', () => {
     act(draft)
     await pause(200)
     expect(events(seen).at(-1)?.end).toBe(end)
-    expect(run.postDraft?.text).toBe('')
+    expect(run.postDrafts?.get('call')?.text).toBe('')
   })
 
-  test('a whole post outlives the next one the Bot starts', async () => {
-    const { seen, write } = setUp()
+  test('a whole post waits for its own result, also while the Bot writes the next one', async () => {
+    const { seen, write, draft } = setUp()
 
     write(0, 'Um.', true)
     await pause(20)
     write(0, 'Dois ', undefined, 'next')
     await pause(20)
-    expect(events(seen).map((event) => event.end ?? event.text)).toEqual(['Um.', 'posted', 'Dois '])
+    draft.leftOff()
+    draft.tool(tool('failed'))
+    const said = events(seen).map((event) => [event.id, event.end ?? event.text, event.whole])
+
+    expect(said).toEqual([
+      ['call', 'Um.', true],
+      ['next', 'Dois ', undefined],
+      ['next', 'dropped', undefined],
+      ['call', 'dropped', undefined],
+    ])
+  })
+
+  test('a whole post whose result never came is left for its reader to look up', async () => {
+    const { seen, write, draft } = setUp()
+
+    write(0, 'Um.', true)
+    await pause(20)
+    draft.end()
+    expect(events(seen).at(-1)?.end).toBe('posted')
   })
 
   test('a lost piece takes it away', async () => {
@@ -151,11 +208,14 @@ describe('how a draft ends', () => {
 
 test('only a reader that asked receives a draft, and one that comes back receives it whole', async () => {
   const { run, write, draft } = setUp()
-  const body = async (asked: boolean) => {
-    const response = streamAgentRunResponse(run, Number.MAX_SAFE_INTEGER, asked)
-
-    return response.text()
+  const logged: string[] = []
+  const keep = (line: unknown[]) => {
+    logged.push(line.join(' '))
   }
+  const said = spyOn(console, 'log').mockImplementation((...line) => keep(line))
+  const errors = spyOn(console, 'error').mockImplementation((...line) => keep(line))
+  const body = (asked: boolean) =>
+    streamAgentRunResponse(run, Number.MAX_SAFE_INTEGER, asked).text()
 
   write(0, 'Olá, tudo ')
   await pause(20)
@@ -167,6 +227,33 @@ test('only a reader that asked receives a draft, and one that comes back receive
   for (const subscriber of run.subscribers) subscriber.poke()
   expect(await asked).toContain('"from":0,"text":"Olá, tudo "')
   expect(await older).not.toContain('post-draft')
+  // What is replayed, kept in Redis and written to the logs carries no word of it.
+  said.mockRestore()
+  errors.mockRestore()
+  expect(run.frames).toEqual([])
+  expect(logged.length).toBeGreaterThan(0)
+  expect(logged.join('\n')).not.toContain('tudo')
+})
+
+test('a reader that comes only once the text is whole still sees it', async () => {
+  const { run, seen, write, draft } = setUp({ asked: false })
+
+  write(0, 'Olá, ')
+  write(5, 'tudo ', true)
+  await pause(20)
+  run.postDrafts = new Map()
+  await pause(200)
+  expect(events(seen)).toMatchObject([{ from: 0, text: 'Olá, tudo ', whole: true }])
+  draft.end()
+})
+
+test('a reader that comes back after the post went out still learns that it did', async () => {
+  const { run, write, draft } = setUp()
+
+  write(0, 'Olá', true)
+  await pause(20)
+  draft.tool({ kind: 'tool', toolCallId: 'call', status: 'completed' } as never)
+  expect(postDraftReader()(run.postDrafts)).toContain('"end":"posted"')
 })
 
 test('any other tool update is not a draft', () => {

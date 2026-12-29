@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { t } from '../../i18n'
 import { useAgentRuntimeStates } from '../../lib/agentRuntimeStates'
 import { runtimeTypingIn } from '../../lib/runtimeExecution'
+import { isPostDraft } from '../../mexerica/live-reply/postDrafts'
 import { ChatWaitingNotices } from '../../mexerica/slow-start/ChatWaitingNotices'
 import { LoadingText } from '../agent/panel/partChrome'
 
@@ -94,7 +95,9 @@ export function Typing({
   })
   const fallback = working.length === 0 && fallbackBot !== undefined
   const shown = fallback ? [fallbackBot] : working
-  const open = shown.length > 0
+  const atWork = shown.length > 0
+  // The words growing in the chat say it better; the line comes back if work goes on after them.
+  const open = atWork && !isPostDraft(messages?.at(-1)?.id)
   // Kept across renders, so a step that describes nothing leaves the last words
   // standing, and the faces stay put while the line closes.
   const [held, setHeld] = useState({ crew: '', words: '', faces: [] as ChannelFace[] })
@@ -104,7 +107,7 @@ export function Typing({
   // another speaker, and its sentence is not theirs to go on saying.
   const previous = crew === held.crew ? held.words : ''
   const words = typingWords(working, fallback, previous, states)
-  const faces = open ? shown.map(faceOf) : held.faces
+  const faces = atWork ? shown.map(faceOf) : held.faces
 
   if (crew !== held.crew || words !== held.words) setHeld({ crew, words, faces })
   // Opens after a beat for live channel turns, so an agent that reads the post
@@ -119,7 +122,7 @@ export function Typing({
       className="t-collapse -mt-3"
       data-open={String(open)}
       style={{ transitionDelay }}
-      aria-hidden={!open}
+      aria-hidden={!atWork}
     >
       <div className="t-collapse-inner">
         <div
