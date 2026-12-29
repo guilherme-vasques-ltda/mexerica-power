@@ -12,6 +12,7 @@ import { inDelegatedTask } from '@/mexerica/command-guard/delegated'
 import * as commandGuard from '@/mexerica/command-guard/guard'
 import { nativeCuaApprovalSummary, shownCuaInput } from '@/mexerica/computer-use/native-cua'
 import { answeredOption, permissionCall } from '@/mexerica/dispatched-tool/permission-name'
+import { withFileChanges } from '@/mexerica/file-approval/request'
 import { permissionToolRisk } from '@/mexerica/outside-signals/permission-risk'
 import {
   NOT_IN_SKYBERGA,
@@ -159,7 +160,7 @@ export async function handleOpenAbPermissionRequest(
   },
   deps: PermissionBridgeDeps = defaultDeps,
 ): Promise<OpenAbPermissionOutcome> {
-  const { request } = args
+  const request = withFileChanges(args.request, args.knownTool)
   const unattended = unattendedTurn(args.run)
 
   await args.beforeAsk?.()
@@ -232,7 +233,8 @@ export async function handleOpenAbPermissionRequest(
   const effectiveBypass = bypass && !mustAsk
   const asked: AskedCall = {
     name: revealedTool,
-    id: args.knownTool?.mcpToolId ?? request.toolCall.title,
+    // As the agent sent it: a file's name in the title is no tool.
+    id: args.knownTool?.mcpToolId ?? args.request.toolCall.title,
     server: elicitedBy(request.toolCall),
     input: call.input,
   }
@@ -252,7 +254,8 @@ export async function handleOpenAbPermissionRequest(
   const skyberga = runsThere ? 'allow' : answered
 
   if (skyberga === 'use_skyberga') return settleDenied(USE_SKYBERGA, 'reject')
-  const shownInput = shownCuaInput(revealedTool, guard.input)
+  const { changes } = request.toolCall
+  const shownInput = changes ? { changes } : shownCuaInput(revealedTool, guard.input)
   const summary = revealedTool === 'local_cua' ? nativeCuaApprovalSummary(guard.input) : undefined
   const shownOptions = approvalOptionsForTool(request.options, mustAsk || call.dispatched)
 
@@ -268,7 +271,7 @@ export async function handleOpenAbPermissionRequest(
     title: request.toolCall.title,
     status: 'pending',
     ...(effectiveBypass || skyberga === 'allow' ? {} : { revealed: true }),
-    ...(request.toolCall.rawInput === undefined ? {} : { rawInput: shownInput }),
+    ...(request.toolCall.rawInput === undefined && !changes ? {} : { rawInput: shownInput }),
   })
 
   const allow = (layer: string, reason: string): OpenAbPermissionOutcome => {

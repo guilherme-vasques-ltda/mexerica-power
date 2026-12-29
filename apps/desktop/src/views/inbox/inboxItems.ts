@@ -3,6 +3,7 @@ import { pendingToolApprovals } from '../../components/channels/toolApprovals.ts
 import { t } from '../../i18n/index.ts'
 import { attentionInputRequests, isSnoozed } from '../../lib/agentInputRequests.ts'
 import { nearestBot } from '../../lib/nearestBot.ts'
+import { askedFiles, filesAction } from '../../mexerica/approvals/file-changes.ts'
 import { toolRiskField } from '../../mexerica/outside-signals/tool-risk.ts'
 
 import type { AgentConversation, AgentInputRequest } from '../../api/agent-types'
@@ -30,6 +31,13 @@ export type ToolApprovals = {
   states: ReadonlyMap<string, RuntimeExecution>
 }
 
+/** The request's title, in the person's language when it is about files. */
+function titleOf({ title, input }: { title: string; input?: unknown }) {
+  const files = askedFiles(title, input)
+
+  return files ? filesAction(files) : title
+}
+
 /** The rows of the tool calls the viewer's conversations wait on, each answered with the call's id. */
 function toolApprovalRows(
   { conversations, states }: ToolApprovals,
@@ -51,10 +59,10 @@ function toolApprovalRows(
           category: TOOL_APPROVAL,
           question: approval.timedOut
             ? t('Expired: {action}', {
-                action: approval.title || t('There is no way to tell what this request was.'),
+                action: titleOf(approval) || t('There is no way to tell what this request was.'),
               })
             : approval.title
-              ? t('Authorization required — {reason}', { reason: approval.title })
+              ? t('Authorization required — {reason}', { reason: titleOf(approval) })
               : t('Authorization required'),
           body: approval.description || undefined,
           toolCallId: approval.toolCallId,

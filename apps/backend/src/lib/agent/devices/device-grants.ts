@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { revokingAfter } from '@/mexerica/computer-access/revoking'
 
 import { buildDeviceAccessAuditEntry, teamGrant } from './access-audit'
 import { recordAccessChange } from './agent-sign-ins'
@@ -65,6 +67,8 @@ export async function setTeamUse(
   by: DeviceAccessChanger,
   /** The new managers, and when they follow from the ones read, those, which must still hold. */
   managers?: { ids: string[]; read?: string[] },
+  /** The team's members, to note in the same write who among them loses use. */
+  members?: string[],
 ): Promise<boolean> {
   const { ids: managerIds, read: readManagers } = managers ?? {}
   const others = {
@@ -102,6 +106,7 @@ export async function setTeamUse(
             ],
           },
           ...legacyUse(teamId, use),
+          ...(members ? { revoking: revokingAfter(teamId, use, managerIds, members) } : {}),
           updatedAt: '$$NOW',
         },
       },

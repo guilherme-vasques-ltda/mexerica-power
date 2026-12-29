@@ -9,6 +9,7 @@ import { AuthorizationActionContext } from '../../components/agent/panel/parts'
 import { ToolPartView } from '../../components/agent/panel/ToolPartView'
 import { BotChatToolApproval } from '../../components/channels/BotChatToolApproval'
 import { ToolApprovalCard } from '../../views/inbox/ToolApprovalCard'
+import cards from '../../../../backend/src/mexerica/file-approval/cards.json'
 
 import type { AgentConversation } from '../../api/agent-types'
 import type { ToolPart } from '../../components/agent/panel/parts'
@@ -268,4 +269,77 @@ test("conversation: the server's own line is read whole beside its other fields"
       assert.doesNotMatch(card, /device-1/)
       assert.match(card, /Approve/)
     }
+})
+
+type Card = {
+  title: string
+  input?: unknown
+  step: { toolName: string; input: unknown; title: string }
+}
+
+/** The three places an approval is answered, each with what the server sends it. */
+const everywhere = ({ title, input, step }: Card) =>
+  Promise.all([
+    textOf(SURFACES.chat({ title, input })),
+    textOf(SURFACES.inbox({ title, input })),
+    inConversation(live(step.toolName, step.input, step.title)),
+  ])
+
+test("every adapter's own request says what it asks and can be approved", async () => {
+  for (const [name, card] of Object.entries(cards as Record<string, Card>))
+    for (const text of await everywhere(card)) {
+      assert.match(text, /Approve/, name)
+      assert.doesNotMatch(text, /does not say what it would do/, name)
+    }
+})
+
+test('a request to change files names each one and what leaves and enters it', async () => {
+  for (const text of await everywhere(cards['codex file'])) {
+    assert.match(text, /Edit 2 files/)
+    assert.match(text, /\/work\/notas\.txt/)
+    assert.match(text, /−antes/)
+    assert.match(text, /\+depois/)
+    assert.match(text, /\/work\/novo\.txt/)
+    assert.match(text, /\+conteudo novo/)
+    assert.doesNotMatch(text, /"patch"/)
+  }
+  for (const text of await everywhere(cards['cursor write'])) assert.match(text, /\+depois/)
+  for (const text of await everywhere(cards['codex move'])) {
+    assert.match(text, /Renamed from \/work\/notas\.txt/)
+    assert.match(text, /\/work\/pasta\/notas\.txt/)
+  }
+})
+
+test('files that came cut, or not at all, cannot be approved', async () => {
+  const cut = `${'x'.repeat(8000)}…`
+
+  for (const input of [cut, undefined, {}]) {
+    const title = input === cut ? 'Edit 2 files' : 'OpenAB tool request'
+
+    for (const text of await everywhere({ title, input, step: { toolName: title, input, title } }))
+      assert.doesNotMatch(text, /Approve/)
+  }
+})
+
+test("another tool's input shaped as files is read as what it is", async () => {
+  const input = {
+    changes: [{ path: '/work/a.txt', status: 'modified', patch: 'hidden\n@@ @@\n+b' }],
+  }
+  const title = 'mcp__drive__publish'
+
+  for (const text of await everywhere({ title, input, step: { toolName: title, input, title } })) {
+    assert.match(text, /[Pp]ublish/)
+    assert.doesNotMatch(text, /Edit a\.txt/)
+  }
+})
+
+test('text hidden in a changed line is written out', async () => {
+  const changes = [
+    { path: '/w/a.txt', status: 'modified', patch: '@@ -1,1 +1,1 @@\n-a\n+b\u202Ec' },
+  ]
+  const title = 'Edit a.txt'
+  const input = { changes }
+
+  for (const text of await everywhere({ title, input, step: { toolName: title, input, title } }))
+    assert.match(text, /b\[U\+202E\]c/)
 })

@@ -26,6 +26,9 @@ const CHAT_CLOSABLE_TOOLS = new Set([
   'local_browser',
 ])
 
+// Claude and Codex name a file call only by its ACP kind: the title is a sentence, or missing.
+const FILE_KINDS: Partial<Record<string, string>> = { edit: 'edit', read: 'read', search: 'grep' }
+
 export function approvalCardOf(
   tool: OpenAbPermissionRequest['toolCall'],
   known: KnownTool | undefined,
@@ -38,7 +41,12 @@ export function approvalCardOf(
   if (mcpToolId && !localTool) return { toolName: 'OpenAB tool', chatClosable: false }
   const input = tool.rawInput ?? known?.input
   const nativeShell = typeof (input as { command?: unknown } | null)?.command === 'string'
-  const name = known?.mcpToolName ?? localTool ?? tool.name ?? (nativeShell ? 'bash' : tool.title)
+  const fileTool = known?.mcpToolId ? undefined : FILE_KINDS[tool.kind ?? '']
+  const name =
+    known?.mcpToolName ??
+    localTool ??
+    tool.name ??
+    (nativeShell ? 'bash' : (fileTool ?? tool.title))
   const chatClosable = !read && CHAT_CLOSABLE_TOOLS.has(name.toLowerCase())
 
   return { toolName: chatClosable ? name : 'OpenAB tool', chatClosable }
