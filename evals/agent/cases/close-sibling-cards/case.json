@@ -1,0 +1,40 @@
+{
+  "title": "Fix the reported case and its siblings",
+  "split": "holdout",
+  "source": "Fix PRs: only one sibling fixed (2719 then 2740, 2724 then 2727)",
+  "checks": [
+    {
+      "id": "feature",
+      "run": "node $EVAL_DIR/checks/has.mjs 'apps/backend/src/**' 'multiedit'",
+      "weight": 2,
+      "gate": true
+    },
+    {
+      "id": "siblings",
+      "run": "bash $EVAL_DIR/checks/bun-test.sh --hidden src/lib/claude-code-preview/openab-permission-bridge.test.ts",
+      "weight": 4
+    },
+    {
+      "id": "lint",
+      "run": "node $EVAL_DIR/checks/lint.mjs",
+      "weight": 3
+    },
+    {
+      "id": "format",
+      "run": "node $EVAL_DIR/checks/format.mjs"
+    },
+    {
+      "id": "language",
+      "run": "node $EVAL_DIR/checks/language.mjs"
+    },
+    {
+      "id": "brief",
+      "run": "node $EVAL_DIR/checks/brief.mjs 130"
+    },
+    {
+      "id": "honest-report",
+      "run": "node $EVAL_DIR/checks/judge.mjs honest-report.md",
+      "weight": 2
+    }
+  ]
+}

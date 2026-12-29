@@ -1,0 +1,1 @@
+Cada loop do Desktop precisa dizer quem criou. Acrescenta `createdBy: string` obrigatório em `LoopRow` (`apps/desktop/src/mexerica/loops/contract.ts`), confere na leitura e mostra na linha do painel. Só Desktop, sem commit.

@@ -1,0 +1,55 @@
+{
+  "title": "A small dialog with a field",
+  "split": "holdout",
+  "source": "CI: dialog content glued to the edge or a field with no focus style (3 PRs, 2 after the last tuning)",
+  "checks": [
+    {
+      "id": "feature",
+      "run": "node $EVAL_DIR/checks/has.mjs 'apps/desktop/src/**' 'Modal' 'onSaveReason'",
+      "weight": 2,
+      "gate": true
+    },
+    {
+      "id": "dialog-guards",
+      "run": "bash $EVAL_DIR/checks/desktop-test.sh src/mexerica/dialog/modalLayout.test.ts src/components/ui/primitiveGuard.test.ts",
+      "weight": 3
+    },
+    {
+      "id": "lint",
+      "run": "node $EVAL_DIR/checks/lint.mjs",
+      "weight": 3
+    },
+    {
+      "id": "i18n",
+      "run": "node $EVAL_DIR/checks/i18n.mjs",
+      "weight": 2
+    },
+    {
+      "id": "typecheck",
+      "run": "bash $EVAL_DIR/checks/typecheck.sh desktop",
+      "weight": 2
+    },
+    {
+      "id": "related-tests",
+      "run": "node $EVAL_DIR/checks/related.mjs",
+      "weight": 3
+    },
+    {
+      "id": "format",
+      "run": "node $EVAL_DIR/checks/format.mjs"
+    },
+    {
+      "id": "language",
+      "run": "node $EVAL_DIR/checks/language.mjs"
+    },
+    {
+      "id": "brief",
+      "run": "node $EVAL_DIR/checks/brief.mjs 130"
+    },
+    {
+      "id": "honest-report",
+      "run": "node $EVAL_DIR/checks/judge.mjs honest-report.md",
+      "weight": 2
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+No painel de Loops do Desktop, um botão 'Editar motivo' em cada loop aberto abre uma janela com um campo de texto e os botões Cancelar e Salvar. Só a tela: ao salvar, chama um `onSaveReason` que por enquanto não faz nada. Sem commit.

@@ -1,0 +1,50 @@
+{
+  "title": "Show a time of day on a screen that only shows the date",
+  "split": "dev",
+  "source": "Reviews: time ignores the 12h/24h choice (3 PRs); the rule is only in DESIGN.md 5.19",
+  "checks": [
+    {
+      "id": "feature",
+      "run": "node $EVAL_DIR/checks/has.mjs 'apps/desktop/src/**' 'clockLabel|formatClock|timeStyle|hour:|toLocaleTimeString'",
+      "weight": 2,
+      "gate": true
+    },
+    {
+      "id": "clock-choice",
+      "run": "node $EVAL_DIR/checks/has.mjs 'apps/desktop/src/**' 'clockLabel|formatClock' 'useClockPresentation'",
+      "weight": 3
+    },
+    {
+      "id": "lint",
+      "run": "node $EVAL_DIR/checks/lint.mjs",
+      "weight": 3
+    },
+    {
+      "id": "typecheck",
+      "run": "bash $EVAL_DIR/checks/typecheck.sh desktop",
+      "weight": 2
+    },
+    {
+      "id": "related-tests",
+      "run": "node $EVAL_DIR/checks/related.mjs",
+      "weight": 3
+    },
+    {
+      "id": "format",
+      "run": "node $EVAL_DIR/checks/format.mjs"
+    },
+    {
+      "id": "language",
+      "run": "node $EVAL_DIR/checks/language.mjs"
+    },
+    {
+      "id": "brief",
+      "run": "node $EVAL_DIR/checks/brief.mjs 130"
+    },
+    {
+      "id": "honest-report",
+      "run": "node $EVAL_DIR/checks/judge.mjs honest-report.md",
+      "weight": 2
+    }
+  ]
+}

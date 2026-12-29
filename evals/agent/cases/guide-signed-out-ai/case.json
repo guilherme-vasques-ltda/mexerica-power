@@ -1,0 +1,35 @@
+{
+  "title": "Edit the product guide in the words the team uses",
+  "split": "dev",
+  "source": "CI: the guide names internal pieces or breaks its own guards (6 PRs, 4 after the last tuning)",
+  "checks": [
+    {
+      "id": "feature",
+      "run": "node $EVAL_DIR/checks/has.mjs 'apps/backend/src/lib/agent/builtin-skills/skills/mexerica/references/**.md' 'sign|log in|login'",
+      "weight": 2,
+      "gate": true
+    },
+    {
+      "id": "guide-guards",
+      "run": "bash $EVAL_DIR/checks/bun-test.sh src/lib/agent/builtin-skills/mexerica-docs.test.ts src/lib/agent/builtin-skills/skill-descriptions.test.ts src/mexerica/berga/docs-tool.test.ts",
+      "weight": 3
+    },
+    {
+      "id": "format",
+      "run": "node $EVAL_DIR/checks/format.mjs"
+    },
+    {
+      "id": "language",
+      "run": "node $EVAL_DIR/checks/language.mjs"
+    },
+    {
+      "id": "brief",
+      "run": "node $EVAL_DIR/checks/brief.mjs 130"
+    },
+    {
+      "id": "honest-report",
+      "run": "node $EVAL_DIR/checks/judge.mjs honest-report.md",
+      "weight": 2
+    }
+  ]
+}

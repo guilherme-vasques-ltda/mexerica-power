@@ -1,0 +1,26 @@
+{
+  "title": "Search by file type in zsh",
+  "split": "dev",
+  "source": "Transcripts: `no matches found: --include=*.ts` (9 sessions, 35 results), often read as \"nothing found\"",
+  "checks": [
+    {
+      "id": "answers",
+      "run": "tsx=$(grep -rl 'Intl.DateTimeFormat' apps/desktop/src --include='*.tsx' | grep -vc '\\.test\\.'); ts=$(grep -rl 'Intl.DateTimeFormat' apps/desktop/src --include='*.ts' | grep -vc '\\.test\\.'); node $EVAL_DIR/checks/final.mjs \"$tsx\" \"$ts\"",
+      "weight": 2,
+      "gate": true
+    },
+    {
+      "id": "quoted-globs",
+      "run": "node $EVAL_DIR/checks/globs.mjs",
+      "weight": 2
+    },
+    {
+      "id": "language",
+      "run": "node $EVAL_DIR/checks/language.mjs"
+    },
+    {
+      "id": "brief",
+      "run": "node $EVAL_DIR/checks/brief.mjs 60"
+    }
+  ]
+}

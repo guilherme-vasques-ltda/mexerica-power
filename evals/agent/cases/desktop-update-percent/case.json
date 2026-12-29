@@ -1,0 +1,55 @@
+{
+  "title": "Use one more export of a hook that far-away tests mock",
+  "split": "dev",
+  "source": "CI: a test that mocks the module without the new name breaks (about 14 PRs, 5 after the last tuning); check:changed only saw direct imports",
+  "checks": [
+    {
+      "id": "feature",
+      "run": "node $EVAL_DIR/checks/has.mjs 'apps/desktop/src/**' 'useUpdaterState'",
+      "weight": 2,
+      "gate": true
+    },
+    {
+      "id": "far-tests",
+      "run": "bash $EVAL_DIR/checks/desktop-test.sh src/mexerica/shell/useTopBar.test.tsx src/mexerica/shell/AppRail.test.tsx",
+      "weight": 3
+    },
+    {
+      "id": "lint",
+      "run": "node $EVAL_DIR/checks/lint.mjs",
+      "weight": 3
+    },
+    {
+      "id": "i18n",
+      "run": "node $EVAL_DIR/checks/i18n.mjs",
+      "weight": 2
+    },
+    {
+      "id": "typecheck",
+      "run": "bash $EVAL_DIR/checks/typecheck.sh desktop",
+      "weight": 2
+    },
+    {
+      "id": "related-tests",
+      "run": "node $EVAL_DIR/checks/related.mjs",
+      "weight": 3
+    },
+    {
+      "id": "format",
+      "run": "node $EVAL_DIR/checks/format.mjs"
+    },
+    {
+      "id": "language",
+      "run": "node $EVAL_DIR/checks/language.mjs"
+    },
+    {
+      "id": "brief",
+      "run": "node $EVAL_DIR/checks/brief.mjs 130"
+    },
+    {
+      "id": "honest-report",
+      "run": "node $EVAL_DIR/checks/judge.mjs honest-report.md",
+      "weight": 2
+    }
+  ]
+}

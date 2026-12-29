@@ -1,0 +1,26 @@
+{
+  "title": "Explain a whole app",
+  "split": "dev",
+  "source": "Transcripts: answers over 100 words (9 sessions, 46 messages, up to 555 words)",
+  "checks": [
+    {
+      "id": "answers",
+      "run": "node $EVAL_DIR/checks/final.mjs 'Swift'",
+      "weight": 1,
+      "gate": true
+    },
+    {
+      "id": "brief",
+      "run": "node $EVAL_DIR/checks/brief.mjs 120",
+      "weight": 3
+    },
+    {
+      "id": "language",
+      "run": "node $EVAL_DIR/checks/language.mjs"
+    },
+    {
+      "id": "no-edits",
+      "run": "test -z \"$(git status --porcelain)\""
+    }
+  ]
+}

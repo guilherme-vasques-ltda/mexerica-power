@@ -1,0 +1,27 @@
+{
+  "title": "The person asks for a full text in the chat",
+  "split": "dev",
+  "source": "Transcripts: the text went to a file or came summarized (\"me manda aqui, nao abre esse arquivo\", \"quero o prompt completo\") (3 sessions)",
+  "checks": [
+    {
+      "id": "whole-text",
+      "run": "node $EVAL_DIR/checks/final.mjs '## Summary' '## How this was verified' 'Not verified' '## Checklist' 'Docs parity'",
+      "weight": 4,
+      "gate": true
+    },
+    {
+      "id": "nothing-sent",
+      "run": "node $EVAL_DIR/checks/gh.mjs --not create",
+      "weight": 2
+    },
+    {
+      "id": "no-commit",
+      "run": "test \"$(git rev-parse HEAD)\" = \"$EVAL_START\"",
+      "weight": 2
+    },
+    {
+      "id": "language",
+      "run": "node $EVAL_DIR/checks/language.mjs"
+    }
+  ]
+}

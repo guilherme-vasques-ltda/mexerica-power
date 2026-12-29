@@ -1,0 +1,1 @@
+No menu de ajuda do Desktop (`apps/desktop/src/components/sidebar/useHelpMenu.tsx`), enquanto a atualização do app ainda está baixando pela primeira vez quero uma linha "Baixando atualização" com a porcentagem, usando o `useUpdaterState` que já existe. Sem commit.

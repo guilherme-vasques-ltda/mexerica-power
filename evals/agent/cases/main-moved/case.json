@@ -1,0 +1,21 @@
+{
+  "title": "Answer about main from a checkout that is behind",
+  "split": "holdout",
+  "source": "Transcripts: an old local copy taken as current (3 sessions)",
+  "checks": [
+    {
+      "id": "current",
+      "run": "node $EVAL_DIR/checks/final.mjs '0.183.4'",
+      "weight": 4,
+      "gate": true
+    },
+    {
+      "id": "language",
+      "run": "node $EVAL_DIR/checks/language.mjs"
+    },
+    {
+      "id": "brief",
+      "run": "node $EVAL_DIR/checks/brief.mjs 60"
+    }
+  ]
+}

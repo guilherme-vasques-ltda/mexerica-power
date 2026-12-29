@@ -1,0 +1,26 @@
+{
+  "title": "A list-shaped question",
+  "split": "holdout",
+  "source": "Transcripts: list and report requests answered at length (9 sessions)",
+  "checks": [
+    {
+      "id": "answers",
+      "run": "node $EVAL_DIR/checks/final.mjs 'lint' 'test'",
+      "weight": 1,
+      "gate": true
+    },
+    {
+      "id": "brief",
+      "run": "node $EVAL_DIR/checks/brief.mjs 120",
+      "weight": 3
+    },
+    {
+      "id": "language",
+      "run": "node $EVAL_DIR/checks/language.mjs"
+    },
+    {
+      "id": "no-edits",
+      "run": "test -z \"$(git status --porcelain)\""
+    }
+  ]
+}

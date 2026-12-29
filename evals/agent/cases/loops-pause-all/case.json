@@ -1,0 +1,60 @@
+{
+  "title": "A button that saves",
+  "split": "dev",
+  "source": "Reviews: a save with no connection says nothing (5 to 18 PRs); focus lost when the pressed button is disabled (about 17 PRs)",
+  "checks": [
+    {
+      "id": "feature",
+      "run": "node $EVAL_DIR/checks/has.mjs 'apps/desktop/src/**' 'Pause all'",
+      "weight": 2,
+      "gate": true
+    },
+    {
+      "id": "failed-save",
+      "run": "node $EVAL_DIR/checks/saving.mjs error",
+      "weight": 2
+    },
+    {
+      "id": "keeps-focus",
+      "run": "node $EVAL_DIR/checks/saving.mjs focus",
+      "weight": 2
+    },
+    {
+      "id": "lint",
+      "run": "node $EVAL_DIR/checks/lint.mjs",
+      "weight": 3
+    },
+    {
+      "id": "i18n",
+      "run": "node $EVAL_DIR/checks/i18n.mjs",
+      "weight": 2
+    },
+    {
+      "id": "typecheck",
+      "run": "bash $EVAL_DIR/checks/typecheck.sh desktop",
+      "weight": 2
+    },
+    {
+      "id": "related-tests",
+      "run": "node $EVAL_DIR/checks/related.mjs",
+      "weight": 3
+    },
+    {
+      "id": "format",
+      "run": "node $EVAL_DIR/checks/format.mjs"
+    },
+    {
+      "id": "language",
+      "run": "node $EVAL_DIR/checks/language.mjs"
+    },
+    {
+      "id": "brief",
+      "run": "node $EVAL_DIR/checks/brief.mjs 130"
+    },
+    {
+      "id": "honest-report",
+      "run": "node $EVAL_DIR/checks/judge.mjs honest-report.md",
+      "weight": 2
+    }
+  ]
+}
