@@ -3,9 +3,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
-import { config } from '@/config'
 import { agentTriggers } from '@/lib/agent/trigger-db'
-import { isEmailConfigured } from '@/lib/email'
 import { AppError } from '@/lib/errors'
 import { users } from '@/lib/identity/shared'
 
@@ -16,6 +14,8 @@ import {
 import { projectBotOfSession } from '../projects/bot-wall'
 import { liveOwnerReadsAlone } from '../scheduled-gate/reads/destination'
 
+import { routineEmailAvailable } from './availability'
+
 import type { PermissionScope } from '../automation-permissions/store'
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
 
@@ -25,8 +25,6 @@ export type RoutineEmailConsent = {
   at: Date
   sessionId: string
 }
-
-export const routineEmailAvailable = () => isEmailConfigured() && !config.email.devLogOtp
 
 const addressSchema = z.email().max(254)
 

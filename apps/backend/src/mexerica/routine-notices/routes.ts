@@ -12,11 +12,11 @@ import { activePersonalOwner } from '../automation-permissions/personal-context'
 import {
   ownRoutine,
   privateRoutineDestination,
-  routineEmailAvailable,
   routineMissing,
   setRoutineEmail,
   currentRoutineAddress,
 } from './preference'
+import { routineEmailAvailable } from './availability'
 import { routineNotices } from './store'
 
 import type { PermissionScope } from '../automation-permissions/store'

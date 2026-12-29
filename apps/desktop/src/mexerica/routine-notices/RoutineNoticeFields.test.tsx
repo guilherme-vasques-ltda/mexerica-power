@@ -34,17 +34,19 @@ async function fixture(
   opt = { active: false, failure: false, unsaved: false },
 ) {
   const node = dom.document.createElement('div')
-  dom.document.body.append(node)
   const root = createRoot(node as unknown as HTMLElement)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const requests: RoutineNoticeOperation[] = []
   let active = opt.active
+
+  dom.document.body.append(node)
 
   Object.assign(dom, {
     api: {
       mexericaHome: async (_team: string, op: RoutineNoticeOperation) => {
         requests.push(op)
         if (op.action === 'set') active = op.destinationKey !== null
+
         return {
           ok: true,
           value: {

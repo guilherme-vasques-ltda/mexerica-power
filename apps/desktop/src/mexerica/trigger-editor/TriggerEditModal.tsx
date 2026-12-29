@@ -358,7 +358,7 @@ function TriggerEditForm({
               />
             )}
             {gate.fields}
-            {trigger.triggerType === 'cron' && (
+            {trigger.completionNoticeOffered && (
               <RoutineNoticeFields teamId={teamId} triggerId={trigger.id} unsaved={changed} />
             )}
             {trigger.triggerType === 'cron' && (

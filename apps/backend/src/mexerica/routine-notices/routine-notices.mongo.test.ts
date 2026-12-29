@@ -6,6 +6,7 @@ import { useEmail } from '@/lib/test/doubles/email'
 
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
+import { serializeTrigger } from '@/lib/agent/trigger-service/shared'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { setupEmailOtpIndexes, verifyEmailOtp } from '@/lib/email-otp'
@@ -198,6 +199,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private routine notices', () => 
     expect((await app().request(path, json('PUT', fields))).status).toBe(400)
   })
 
+  test('the ordinary trigger response omits private notice consent and destination data', async () => {
+    await enable()
+    const stored = (await agentTriggers().findOne({ _id: trigger }))!
+
+    expect(stored.completionEmail).toBeDefined()
+    expect(serializeTrigger(stored)).not.toHaveProperty('completionEmail')
+    expect(serializeTrigger(stored)).not.toHaveProperty('completionEmailEpoch')
+  })
+
   test('deduplicates a finished slot at queue entry and while two workers claim it', async () => {
     await enable()
     const slot = await enqueue()
@@ -225,6 +235,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private routine notices', () => 
       latest: 'cancelled',
     })
     expect((await app().request(path, json('PUT', { destinationKey: null }))).status).toBe(200)
+    expect(await agentTriggers().findOne({ _id: trigger })).not.toHaveProperty('completionEmail')
+  })
+
+  test('turning off notices invalidates an earlier verification code', async () => {
+    const fields = await prepare()
+
+    expect((await app().request(path, json('PUT', { destinationKey: null }))).status).toBe(200)
+    expect((await app().request(path, json('PUT', fields))).status).toBe(400)
+    expect(await agentTriggers().findOne({ _id: trigger })).not.toHaveProperty('completionEmail')
+  })
+
+  test('changing the account email after requesting the code requires a new code', async () => {
+    const fields = await prepare()
+
+    await users().updateOne({ _id: user }, { $set: { email: 'another-address@example.com' } })
+    expect((await app().request(path, json('PUT', fields))).status).toBe(404)
     expect(await agentTriggers().findOne({ _id: trigger })).not.toHaveProperty('completionEmail')
   })
 

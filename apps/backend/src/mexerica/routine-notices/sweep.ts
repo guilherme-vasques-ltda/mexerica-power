@@ -1,7 +1,7 @@
 import { logEvent } from '@/lib/observability'
 
 import { drainRoutineNotices } from './delivery'
-import { routineEmailAvailable } from './preference'
+import { routineEmailAvailable } from './availability'
 import { setupRoutineNotices } from './store'
 
 export function startRoutineNoticeSweep() {

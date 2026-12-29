@@ -8,11 +8,8 @@ import { appLink } from '../app-link'
 import { pushTemplate } from '../push-copy'
 import { silencedUntilOf } from '../silence/store'
 
-import {
-  privateRoutineDestination,
-  routineEmailAvailable,
-  currentRoutineAddress,
-} from './preference'
+import { privateRoutineDestination, currentRoutineAddress } from './preference'
+import { routineEmailAvailable } from './availability'
 import { routineNotices } from './store'
 
 import type { RoutineNotice } from './store'
