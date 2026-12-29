@@ -51,6 +51,58 @@
         "ur": "آپ کے اپنے Mac پر **جگہ دیکھیں** سے **دیکھ بھال ایجنٹ** کھلتا ہے۔ یہ دکھاتا ہے کہ کیا جگہ لے رہا ہے اور کیا ضائع ہو سکتا ہے، اور کچھ نہیں ہٹاتا۔ آپ Berga سے بھی پوچھ سکتے ہیں۔",
         "gn": "Nde Mac teépe, **Ehecha pa’ũ** oipe’a **Agente Ñangareko**. Ohechauka mba’épa ojagarra pa’ũ ha mba’épa ikatu oñehundi, ha nomboguéi mba’eve. Ikatu avei reporandu Berga-pe."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "In **Connectors**, each service now has a single card, with a sentence that says what your Agents can do in it. The ways to connect are on the service’s page.",
+        "pt-BR": "Em **Conectores**, cada serviço agora tem um cartão só, com uma frase que diz o que seus Agentes podem fazer nele. Os jeitos de conectar ficam na página do serviço.",
+        "pt-PT": "Em **Conectores**, cada serviço tem agora um só cartão, com uma frase que diz o que os seus Agentes podem fazer nele. As formas de ligar estão na página do serviço.",
+        "es": "En **Conectores**, cada servicio tiene ahora una sola tarjeta, con una frase que dice qué pueden hacer tus Agentes en él. Las formas de conectar están en la página del servicio.",
+        "es-AR": "En **Conectores**, cada servicio ahora tiene una sola tarjeta, con una frase que dice qué pueden hacer tus Agentes ahí. Las formas de conectar están en la página del servicio.",
+        "fr": "Dans **Connecteurs**, chaque service a désormais une seule carte, avec une phrase qui dit ce que vos Agents peuvent y faire. Les façons de le connecter sont sur la page du service.",
+        "it": "In **Connettori**, ogni servizio ha ora una sola scheda, con una frase che dice cosa possono fare lì i tuoi Agenti. I modi per collegarlo sono nella pagina del servizio.",
+        "de": "Unter **Konnektoren** hat jeder Dienst jetzt eine einzige Karte mit einem Satz, der sagt, was deine Agenten dort tun können. Die Wege zum Verbinden stehen auf der Seite des Dienstes.",
+        "pl": "W sekcji **Konektory** każda usługa ma teraz jedną kartę ze zdaniem, które mówi, co mogą w niej robić Twoi Agenci. Sposoby połączenia są na stronie usługi.",
+        "ru": "В разделе **Коннекторы** у каждого сервиса теперь одна карточка с фразой о том, что в нём могут делать ваши Агенты. Способы подключения находятся на странице сервиса.",
+        "uk": "У розділі **Конектори** кожен сервіс тепер має одну картку з реченням про те, що в ньому можуть робити ваші Агенти. Способи підключення є на сторінці сервісу.",
+        "id": "Di **Konektor**, setiap layanan kini hanya punya satu kartu, dengan kalimat yang menjelaskan apa yang bisa dilakukan Agen Anda di sana. Cara menghubungkannya ada di halaman layanan.",
+        "ja": "**コネクタ**では、サービスごとのカードが1枚になり、エージェントがそこでできることを短い文で示します。接続方法はサービスのページにまとまっています。",
+        "ko": "**커넥터**에서 이제 서비스마다 카드가 하나이고, 에이전트가 그 서비스에서 할 수 있는 일을 한 문장으로 알려 줍니다. 연결 방법은 서비스 페이지에 있습니다.",
+        "zh-CN": "在**连接器**中，每个服务现在只有一张卡片，并用一句话说明你的智能体能在其中做什么。各种连接方式都在该服务的页面里。",
+        "zh-TW": "在**連接器**中，每項服務現在只有一張卡片，並用一句話說明你的智慧體能在其中做什麼。各種連接方式都在該服務的頁面裡。",
+        "th": "ใน **ตัวเชื่อมต่อ** ตอนนี้แต่ละบริการมีการ์ดเดียว พร้อมประโยคที่บอกว่าเอเจนต์ของคุณทำอะไรในบริการนั้นได้บ้าง วิธีเชื่อมต่ออยู่ในหน้าของบริการ",
+        "hi": "**कनेक्टर्स** में अब हर सेवा का एक ही कार्ड है, जिस पर एक वाक्य बताता है कि आपके एजेंट उसमें क्या कर सकते हैं। कनेक्ट करने के तरीके सेवा के पेज पर हैं।",
+        "bn": "**সংযোগকারী**-তে এখন প্রতিটি সেবার একটিই কার্ড, আর একটি বাক্য জানায় আপনার এজেন্ট সেখানে কী করতে পারে। যুক্ত করার উপায়গুলো সেবার পেজে আছে।",
+        "ur": "**کنیکٹرز** میں اب ہر سروس کا ایک ہی کارڈ ہے، جس پر ایک جملہ بتاتا ہے کہ آپ کے ایجنٹ اس میں کیا کر سکتے ہیں۔ جوڑنے کے طریقے سروس کے صفحے پر ہیں۔",
+        "gn": "**Conectores**-pe, peteĩteĩ servicio oguereko ko’ág̃a peteĩ tarjeta añónte, peteĩ ñe’ẽjoaju ndive he’íva mba’épa ikatu ojapo ne Agente-kuéra upépe. Umi tape embojuaju hag̃ua oĩ servicio páginape."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "In a conversation, each approval says which Agent is asking and what it wants to do. An expired request says nothing was done, and you can ask for it again.",
+        "pt-BR": "Na conversa, cada autorização diz qual Agente pede e o que ele quer fazer. Pedido vencido avisa que nada foi feito e pode ser pedido de novo.",
+        "pt-PT": "Na conversa, cada autorização diz que Agente pede e o que quer fazer. Um pedido expirado avisa que nada foi feito e pode ser pedido de novo.",
+        "es": "En la conversación, cada autorización dice qué Agente la pide y qué quiere hacer. Una solicitud vencida avisa que no se hizo nada y se puede volver a pedir.",
+        "es-AR": "En la conversación, cada autorización dice qué Agente la pide y qué quiere hacer. Un pedido vencido avisa que no se hizo nada y se puede volver a pedir.",
+        "fr": "Dans la conversation, chaque autorisation indique quel Agent la demande et ce qu’il veut faire. Une demande expirée précise que rien n’a été fait, et vous pouvez la redemander.",
+        "it": "Nella conversazione, ogni autorizzazione dice quale Agente la chiede e che cosa vuole fare. Una richiesta scaduta avvisa che non è stato fatto nulla e si può chiedere di nuovo.",
+        "de": "In der Unterhaltung sagt jede Freigabe, welcher Agent fragt und was er tun will. Eine abgelaufene Anfrage zeigt, dass nichts getan wurde, und lässt sich neu stellen.",
+        "pl": "W rozmowie każda prośba o zgodę mówi, który Agent prosi i co chce zrobić. Wygasła prośba informuje, że nic nie zrobiono, i można o nią poprosić ponownie.",
+        "ru": "В разговоре каждый запрос разрешения говорит, какой Агент просит и что он хочет сделать. Истёкший запрос сообщает, что ничего не сделано, и его можно запросить снова.",
+        "uk": "У розмові кожен запит на дозвіл каже, який Агент просить і що він хоче зробити. Прострочений запит повідомляє, що нічого не зроблено, і його можна запитати знову.",
+        "id": "Di percakapan, setiap persetujuan menyebutkan Agen mana yang meminta dan apa yang ingin dilakukannya. Permintaan yang kedaluwarsa memberi tahu bahwa tidak ada yang dilakukan, dan bisa diminta lagi.",
+        "ja": "会話の中で、各承認リクエストに、どのエージェントが何をしたいのかが表示されます。期限切れのリクエストには何も実行されていないことが示され、もう一度依頼できます。",
+        "ko": "대화에서 각 승인 요청은 어떤 에이전트가 무엇을 하려는지 알려 줍니다. 만료된 요청은 아무 작업도 하지 않았음을 알려 주며, 다시 요청할 수 있습니다.",
+        "zh-CN": "在对话中，每个授权请求都会说明是哪个智能体在请求、想做什么。过期的请求会说明没有执行任何操作，并且可以再次请求。",
+        "zh-TW": "在對話中，每個授權請求都會說明是哪個智慧體在請求、想做什麼。過期的請求會說明沒有執行任何操作，並且可以再次請求。",
+        "th": "ในการสนทนา คำขออนุมัติแต่ละรายการบอกว่าเอเจนต์ใดเป็นผู้ขอและต้องการทำอะไร คำขอที่หมดอายุจะแจ้งว่าไม่ได้ทำอะไรไป และขอใหม่ได้",
+        "hi": "बातचीत में हर मंज़ूरी बताती है कि कौन सा एजेंट पूछ रहा है और क्या करना चाहता है। समय बीत चुका अनुरोध बताता है कि कुछ नहीं किया गया, और उसे फिर से माँगा जा सकता है।",
+        "bn": "কথোপকথনে প্রতিটি অনুমোদনের অনুরোধ জানায় কোন এজেন্ট চাইছে এবং কী করতে চায়। মেয়াদ শেষ হওয়া অনুরোধ জানায় যে কিছুই করা হয়নি, এবং তা আবার চাওয়া যায়।",
+        "ur": "گفتگو میں ہر منظوری بتاتی ہے کہ کون سا ایجنٹ پوچھ رہا ہے اور کیا کرنا چاہتا ہے۔ میعاد ختم ہونے والی درخواست بتاتی ہے کہ کچھ نہیں کیا گیا، اور اسے دوبارہ مانگا جا سکتا ہے۔",
+        "gn": "Ñemongetápe, opa autorización he'i mba'e Agente-pa ojerure ha mba'épa ojapose. Mba'ejerure opámava omombe'u ndojejapoiha mba'eve, ha ikatu ojejerure jey."
+      }
     }
   ]
 }
