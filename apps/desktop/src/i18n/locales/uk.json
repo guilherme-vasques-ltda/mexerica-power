@@ -828,6 +828,7 @@
   "Another runtime on this computer already has this name.": "Інший інструмент ШІ на цьому комп’ютері вже має таку назву.",
   "Another undo is in progress. Wait for it to finish.": "Уже триває інше скасування. Зачекайте, доки воно закінчиться.",
   "Another way to connect. Its accounts and actions are kept apart.": "Інший спосіб підключення. Акаунти й дії зберігаються окремо.",
+  "Answer draft restored": "Чернетку відповіді відновлено",
   "Answer each request in the conversation. If the Bot is busy, it starts when it is free.": "Відповідайте на кожен запит у розмові. Якщо Агент зайнятий, репетиція почнеться, коли він звільниться.",
   "Answer in Inbox": "Відповідь у Вхідні",
   "Answer in the secure card below. Never paste a secret in a message.": "Відповідь на безпечній картці нижче. Ніколи не вставляйте секрет у повідомлення.",

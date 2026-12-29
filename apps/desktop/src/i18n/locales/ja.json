@@ -828,6 +828,7 @@
   "Another runtime on this computer already has this name.": "このコンピュータの別のエンジンがすでにこの名前を使用しています。",
   "Another undo is in progress. Wait for it to finish.": "別の元に戻す処理が進行中です。終わるまでお待ちください。",
   "Another way to connect. Its accounts and actions are kept apart.": "もう 1 つの接続方法です。アカウントと操作は別に管理されます。",
+  "Answer draft restored": "回答の下書きを復元しました",
   "Answer each request in the conversation. If the Bot is busy, it starts when it is free.": "会話で各リクエストに回答してください。エージェントが作業中の場合は、空き次第開始します。",
   "Answer in Inbox": "受信トレイで回答",
   "Answer in the secure card below. Never paste a secret in a message.": "下の安全なカードで回答してください。シークレットをメッセージに貼り付けないでください。",

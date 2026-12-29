@@ -828,6 +828,7 @@
   "Another runtime on this computer already has this name.": "এই কম্পিউটারে অন্য AI এর ইতিমধ্যেই এই নাম রয়েছে৷",
   "Another undo is in progress. Wait for it to finish.": "আরেকটি ফিরিয়ে নেওয়া চলছে। শেষ হওয়া পর্যন্ত অপেক্ষা করুন।",
   "Another way to connect. Its accounts and actions are kept apart.": "সংযোগের আরেকটি উপায়। এর অ্যাকাউন্ট ও কাজগুলো আলাদা থাকে।",
+  "Answer draft restored": "উত্তরের খসড়া পুনরুদ্ধার হয়েছে",
   "Answer each request in the conversation. If the Bot is busy, it starts when it is free.": "কথোপকথনে প্রতিটি অনুরোধের উত্তর দিন। এজেন্ট ব্যস্ত থাকলে, ফাঁকা হলে শুরু হবে।",
   "Answer in Inbox": "ইনবক্সে উত্তর দিন",
   "Answer in the secure card below. Never paste a secret in a message.": "নিচের সুরক্ষিত কার্ডে উত্তর দিন। একটি বার্তা একটি গোপন আটকান.",

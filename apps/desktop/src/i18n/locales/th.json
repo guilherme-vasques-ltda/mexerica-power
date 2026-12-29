@@ -828,6 +828,7 @@
   "Another runtime on this computer already has this name.": "มีเอนจินอื่นบนคอมพิวเตอร์นี้ใช้ชื่อนี้แล้ว",
   "Another undo is in progress. Wait for it to finish.": "มีการเลิกทำอื่นกำลังดำเนินอยู่ รอให้เสร็จก่อน",
   "Another way to connect. Its accounts and actions are kept apart.": "อีกวิธีในการเชื่อมต่อ บัญชีและการทำงานแยกจากกัน",
+  "Answer draft restored": "กู้คืนฉบับร่างคำตอบแล้ว",
   "Answer each request in the conversation. If the Bot is busy, it starts when it is free.": "ตอบแต่ละคำขอในการสนทนา หาก เอเจนต์ ไม่ว่าง จะเริ่มเมื่อว่าง",
   "Answer in Inbox": "ตอบในกล่องข้อความ",
   "Answer in the secure card below. Never paste a secret in a message.": "ตอบในการ์ดที่ปลอดภัยด้านล่าง อย่าวางข้อมูลลับลงในข้อความ",

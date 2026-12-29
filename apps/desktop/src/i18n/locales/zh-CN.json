@@ -828,6 +828,7 @@
   "Another runtime on this computer already has this name.": "此电脑上已有同名引擎。",
   "Another undo is in progress. Wait for it to finish.": "另一个撤销正在进行。请等它完成。",
   "Another way to connect. Its accounts and actions are kept apart.": "另一种连接方式。账户和操作各自独立。",
+  "Answer draft restored": "已恢复回答草稿",
   "Answer each request in the conversation. If the Bot is busy, it starts when it is free.": "请在对话中回答每个请求。如果智能体正忙，会在空闲时开始。",
   "Answer in Inbox": "在收件箱中回答",
   "Answer in the secure card below. Never paste a secret in a message.": "请在下方的安全卡片中回答，切勿把密钥粘贴到消息里。",

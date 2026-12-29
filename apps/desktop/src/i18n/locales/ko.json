@@ -828,6 +828,7 @@
   "Another runtime on this computer already has this name.": "이 컴퓨터의 다른 엔진에서 이미 이 이름을 사용하고 있습니다.",
   "Another undo is in progress. Wait for it to finish.": "다른 되돌리기가 진행 중입니다. 끝날 때까지 기다리세요.",
   "Another way to connect. Its accounts and actions are kept apart.": "다른 연결 방법입니다. 계정과 작업은 따로 관리됩니다.",
+  "Answer draft restored": "답변 초안을 복원했습니다",
   "Answer each request in the conversation. If the Bot is busy, it starts when it is free.": "대화에서 각 요청에 답하세요. 에이전트가 바쁘면 여유가 생길 때 시작합니다.",
   "Answer in Inbox": "받은편지함에서 답하기",
   "Answer in the secure card below. Never paste a secret in a message.": "아래 보안 카드에서 답하세요. 비밀 값을 메시지에 붙여 넣지 마세요.",

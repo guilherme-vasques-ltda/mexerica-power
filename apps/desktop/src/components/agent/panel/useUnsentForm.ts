@@ -1,6 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useState } from 'react'
 
 import { useStableCallback } from '../../../hooks/useStableCallback'
+import {
+  forgetDraft,
+  forgetOutdatedDraft,
+  readDraft,
+  rememberDraft,
+} from '../../../mexerica/question-drafts/drafts'
 import { holdAnswer, unsentStates } from '../../../views/inbox/unsentAnswers'
 
 import { blankStates, clickOptions, dropsAnswer, keepWords } from './decisionFormModel'
@@ -39,11 +46,14 @@ export function useUnsentForm({
   // `first` is what it last opened with, by itself; `kept` while that is an answer that failed.
   const [form, setForm] = useState(() => {
     const kept = unsentStates(unsent)
-    const first = kept ?? blankStates(questions, typeable)
+    const draft = kept ? undefined : readDraft(unsent)
+    const first = kept ?? draft ?? blankStates(questions, typeable)
 
     return {
       questions,
       revision,
+      place: unsent?.of,
+      restored: Boolean(draft),
       kept: kept && unsent?.of,
       first,
       states: first,
@@ -51,17 +61,21 @@ export function useUnsentForm({
       lost: false,
     }
   })
-  const dropped = form.kept !== undefined && unsent !== undefined && form.kept !== unsent.of
 
-  if (dropped || (revision !== undefined && revision !== form.revision)) {
+  const changedPlace = unsent?.of !== form.place
+  const switched = changedPlace && revision === form.revision
+
+  if (changedPlace || (revision !== undefined && revision !== form.revision)) {
     const first =
-      form.kept === undefined
+      !switched && form.kept === undefined && !form.restored
         ? keepWords(form.states, form.questions, questions, typeable, dictating)
         : blankStates(questions, typeable)
 
     setForm({
       questions,
-      revision: revision ?? form.revision,
+      revision,
+      place: unsent?.of,
+      restored: false,
       kept: undefined,
       first,
       states: first,
@@ -70,7 +84,7 @@ export function useUnsentForm({
     })
   }
   const { box, changed, onAnswering } = useChangeNotice<HTMLDivElement>(form.opened, form.lost)
-  const reopened = form.opened > 0 || form.kept !== undefined
+  const reopened = form.opened > 0 || form.kept !== undefined || form.restored
   const settle = useStableCallback(() => {
     // The card's option keys rest while the words are in their field, as while they are typed.
     onTyping?.(clickOptions(questions) !== undefined && form.first[0]?.other && !closesWords)
@@ -80,7 +94,19 @@ export function useUnsentForm({
     if (reopened) settle()
   }, [reopened, form.opened, settle])
 
+  const draftPlace = useStableCallback(() => forgetOutdatedDraft(unsent))
+
+  useEffect(() => draftPlace(), [form.place, draftPlace])
+
   return {
+    restored: form.restored,
+    discard: () => {
+      forgetDraft(unsent)
+      onTyping?.(false)
+      const first = blankStates(questions, typeable)
+
+      setForm((now) => ({ ...now, states: first, first, restored: false }))
+    },
     box,
     changed,
     setDictating,
@@ -89,9 +115,11 @@ export function useUnsentForm({
     states: form.states,
     setStates: (states: QuestionState[]) => {
       onAnswering()
-      setForm((now) => ({ ...now, states }))
+      rememberDraft(unsent, states)
+      setForm((now) => ({ ...now, states, restored: false }))
     },
     onSubmit: (answer: DecisionAnswer, states?: QuestionState[]) => {
+      forgetDraft(unsent)
       holdAnswer(unsent, states)
       onSubmit(answer)
     },

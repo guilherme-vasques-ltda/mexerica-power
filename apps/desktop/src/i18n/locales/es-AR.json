@@ -828,6 +828,7 @@
   "Another runtime on this computer already has this name.": "Otra IA de esta computadora ya tiene este nombre.",
   "Another undo is in progress. Wait for it to finish.": "Ya hay otro deshacer en curso. Esperá a que termine.",
   "Another way to connect. Its accounts and actions are kept apart.": "Otra forma de conectar. Sus cuentas y acciones quedan aparte.",
+  "Answer draft restored": "Borrador de respuesta recuperado",
   "Answer each request in the conversation. If the Bot is busy, it starts when it is free.": "Respondé a cada solicitud en la conversación. Si el Agente está ocupado, empieza cuando quede libre.",
   "Answer in Inbox": "Responder en la Bandeja de entrada",
   "Answer in the secure card below. Never paste a secret in a message.": "Respondé en la tarjeta segura de abajo. Nunca pegues un secreto en un mensaje.",

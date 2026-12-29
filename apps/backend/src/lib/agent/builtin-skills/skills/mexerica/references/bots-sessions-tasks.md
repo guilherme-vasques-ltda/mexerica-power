@@ -617,3 +617,7 @@ Choose the number on an indicator to quote it in an editable conversation. The d
 Open the work summary and choose **View initial request** to read the full visible text of the first request in your own work. This works while the transcript shows only its recent messages. If the first message or its author cannot be verified, the app says that the request is unavailable. **Where you left off** shows the latest request instead. Under **Outputs**, choose **View** for an image preview or choose the file name to download it. Escape returns to the summary. An unavailable or expired image leaves the summary open.
 
 In the Desktop Work summary, **Image album** gathers confirmed, unexpired image deliveries from your own Work and its direct sub-tasks. It groups by source, marks new, unseen images on that computer, and loads additional pages on request. **Open conversation** links to the source. Images an Agent only read stay outside the album. This requires Work image albums to be enabled on the server.
+
+### Retomar uma resposta no computador
+
+Ao sair de uma pergunta comum e voltar enquanto a mesma janela estiver aberta, procure “Rascunho de resposta recuperado”. Confira as opções e o texto antes de enviar. Você pode descartar o preenchimento e começar de novo. Uma nova versão da pergunta não recupera a cópia anterior. A recuperação não inclui senhas ou aprovações e não funciona depois de fechar a janela.
