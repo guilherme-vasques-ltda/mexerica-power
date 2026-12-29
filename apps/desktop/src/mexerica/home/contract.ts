@@ -1,9 +1,11 @@
+import { routineNoticeRequest } from '../trigger-editor/routineNoticeContract.ts'
 import { personalReadRequest } from '../trigger-editor/personalReadContract.ts'
 import { PERMISSION_KINDS } from '../trigger-editor/automationAction.ts'
 import { MAX_SECTIONS, MAX_SECTION_NAME, MAX_SESSION_ID } from './sections.ts'
 
 import type { HeldDecision } from '../held-messages/contract.ts'
 import type { PersonalReadOperation } from '../trigger-editor/personalReadContract.ts'
+import type { RoutineNoticeOperation } from '../trigger-editor/routineNoticeContract.ts'
 import type { AutomationAction } from '../trigger-editor/automationAction.ts'
 import type { NewCheck } from '../one-time-checks/contract.ts'
 import type { BotSection } from './sections.ts'
@@ -27,6 +29,7 @@ export type HomeOperation =
   | { kind: 'approveCheck' | 'cancelCheck'; checkId: string }
   | { kind: 'gateReadsStatus'; triggerId: string }
   | { kind: 'automationPermissions'; triggerId: string }
+  | RoutineNoticeOperation
   | {
       kind: 'allowAutomationAction'
       triggerId: string
@@ -258,6 +261,8 @@ export function homeRequest(teamId: string, op: HomeOperation): HomeHttpRequest 
       return { method: 'GET', path: gatePath(base, unchecked.triggerId) }
     case 'personalRoutineReads':
       return personalReadRequest(base, unchecked.request)
+    case 'routineNotice':
+      return routineNoticeRequest(base, unchecked)
     case 'automationPermissions':
       return { method: 'GET', path: permissionsPath(base, unchecked.triggerId) }
     case 'allowAutomationAction':

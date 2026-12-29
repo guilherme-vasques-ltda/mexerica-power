@@ -242,7 +242,11 @@
       "usageSpikeEstimate": "This is an estimate, not a charge. If you use a subscription, you don’t pay this amount.",
       "usageSpikeVolume": "Compared by the amount of text the AI read and wrote, not by money.",
       "replyCutNotice": "The reply was cut off because it reached the size limit.",
-      "replyCutContinue": "Continue your last reply from where it was cut off. Do not repeat what you already wrote or redo any action you already did."
+      "replyCutContinue": "Continue your last reply from where it was cut off. Do not repeat what you already wrote or redo any action you already did.",
+      "routineReadyTitle": "Your routine is complete",
+      "routineReadyLink": "Open in Mexerica",
+      "routineCodeTitle": "Routine notice code",
+      "routineCodeBody": "Use {code} to confirm your routine notice."
     },
     "pt-BR": {
       "presenceOnlineTitle": "{device} voltou a ficar online",
@@ -295,7 +299,11 @@
       "usageSpikeEstimate": "É uma estimativa, não uma cobrança. Se você usa assinatura, não paga esse valor.",
       "usageSpikeVolume": "Comparado pela quantidade de texto que a IA leu e escreveu, não por dinheiro.",
       "replyCutNotice": "A resposta foi cortada porque chegou ao limite de tamanho.",
-      "replyCutContinue": "Continue a sua última resposta de onde ela foi cortada. Não repita o que já escreveu nem refaça nenhuma ação que já fez."
+      "replyCutContinue": "Continue a sua última resposta de onde ela foi cortada. Não repita o que já escreveu nem refaça nenhuma ação que já fez.",
+      "routineReadyTitle": "Sua rotina foi concluída",
+      "routineReadyLink": "Abrir no Mexerica",
+      "routineCodeTitle": "Código do aviso da rotina",
+      "routineCodeBody": "Use {code} para confirmar o aviso da rotina."
     },
     "es": {
       "presenceOnlineTitle": "{device} volvió a conectarse",
@@ -348,7 +356,11 @@
       "usageSpikeEstimate": "Es una estimación, no un cobro. Si usas una suscripción, no pagas este importe.",
       "usageSpikeVolume": "Se compara por la cantidad de texto que la IA leyó y escribió, no por dinero.",
       "replyCutNotice": "La respuesta se cortó porque llegó al límite de tamaño.",
-      "replyCutContinue": "Continúa tu última respuesta desde donde se cortó. No repitas lo que ya escribiste ni rehagas ninguna acción que ya hiciste."
+      "replyCutContinue": "Continúa tu última respuesta desde donde se cortó. No repitas lo que ya escribiste ni rehagas ninguna acción que ya hiciste.",
+      "routineReadyTitle": "Tu rutina ha terminado",
+      "routineReadyLink": "Abrir en Mexerica",
+      "routineCodeTitle": "Código del aviso de rutina",
+      "routineCodeBody": "Usa {code} para confirmar el aviso de rutina."
     },
     "fr": {
       "presenceOnlineTitle": "{device} est de nouveau en ligne",
@@ -401,7 +413,11 @@
       "usageSpikeEstimate": "C’est une estimation, pas une facturation. Avec un abonnement, vous ne payez pas ce montant.",
       "usageSpikeVolume": "Comparé selon la quantité de texte lue et écrite par l’IA, pas selon l’argent.",
       "replyCutNotice": "La réponse a été coupée, car elle a atteint la limite de taille.",
-      "replyCutContinue": "Continue ta dernière réponse là où elle a été coupée. Ne répète pas ce que tu as déjà écrit et ne refais aucune action déjà effectuée."
+      "replyCutContinue": "Continue ta dernière réponse là où elle a été coupée. Ne répète pas ce que tu as déjà écrit et ne refais aucune action déjà effectuée.",
+      "routineReadyTitle": "Votre routine est terminée",
+      "routineReadyLink": "Ouvrir dans Mexerica",
+      "routineCodeTitle": "Code de notification de routine",
+      "routineCodeBody": "Utilisez {code} pour confirmer la notification de routine."
     },
     "id": {
       "presenceOnlineTitle": "{device} kembali online",
@@ -454,7 +470,11 @@
       "usageSpikeEstimate": "Ini perkiraan, bukan tagihan. Jika Anda memakai langganan, Anda tidak membayar jumlah ini.",
       "usageSpikeVolume": "Dibandingkan dari banyaknya teks yang dibaca dan ditulis AI, bukan dari uang.",
       "replyCutNotice": "Jawaban terpotong karena mencapai batas panjang.",
-      "replyCutContinue": "Lanjutkan jawaban terakhirmu dari bagian yang terpotong. Jangan ulangi yang sudah kamu tulis atau tindakan yang sudah kamu lakukan."
+      "replyCutContinue": "Lanjutkan jawaban terakhirmu dari bagian yang terpotong. Jangan ulangi yang sudah kamu tulis atau tindakan yang sudah kamu lakukan.",
+      "routineReadyTitle": "Rutinitas Anda selesai",
+      "routineReadyLink": "Buka di Mexerica",
+      "routineCodeTitle": "Kode pemberitahuan rutinitas",
+      "routineCodeBody": "Gunakan {code} untuk mengonfirmasi pemberitahuan rutinitas."
     },
     "ja": {
       "presenceOnlineTitle": "{device} が再びオンラインになりました",
@@ -507,7 +527,11 @@
       "usageSpikeEstimate": "これは目安であり、請求ではありません。サブスクリプションをご利用の場合、この金額を支払うことはありません。",
       "usageSpikeVolume": "金額ではなく、AI が読み書きした文章の量で比べています。",
       "replyCutNotice": "回答が長さの上限に達したため、途中で切れました。",
-      "replyCutContinue": "前回の回答を、途中で切れたところから続けてください。すでに書いた内容を繰り返したり、すでに実行した操作をやり直したりしないでください。"
+      "replyCutContinue": "前回の回答を、途中で切れたところから続けてください。すでに書いた内容を繰り返したり、すでに実行した操作をやり直したりしないでください。",
+      "routineReadyTitle": "ルーチンが完了しました",
+      "routineReadyLink": "Mexericaで開く",
+      "routineCodeTitle": "ルーチン通知の確認コード",
+      "routineCodeBody": "コード {code} を入力して通知を確認してください。"
     },
     "ko": {
       "presenceOnlineTitle": "{device}이(가) 다시 온라인 상태가 되었습니다",
@@ -560,7 +584,11 @@
       "usageSpikeEstimate": "예상 금액이며 청구가 아닙니다. 구독을 사용 중이라면 이 금액을 내지 않습니다.",
       "usageSpikeVolume": "금액이 아니라 AI가 읽고 쓴 글의 양으로 비교했습니다.",
       "replyCutNotice": "답변이 길이 제한에 도달해 중간에 잘렸습니다.",
-      "replyCutContinue": "마지막 답변을 잘린 부분부터 이어서 써 주세요. 이미 쓴 내용을 반복하거나 이미 한 작업을 다시 하지 마세요."
+      "replyCutContinue": "마지막 답변을 잘린 부분부터 이어서 써 주세요. 이미 쓴 내용을 반복하거나 이미 한 작업을 다시 하지 마세요.",
+      "routineReadyTitle": "루틴이 완료되었습니다",
+      "routineReadyLink": "Mexerica에서 열기",
+      "routineCodeTitle": "루틴 알림 인증 코드",
+      "routineCodeBody": "루틴 알림을 확인하려면 {code}를 입력하세요."
     },
     "th": {
       "presenceOnlineTitle": "{device} กลับมาออนไลน์อีกครั้ง",
@@ -613,7 +641,11 @@
       "usageSpikeEstimate": "นี่เป็นค่าประมาณ ไม่ใช่การเรียกเก็บเงิน หากคุณใช้แบบสมัครสมาชิก คุณไม่ต้องจ่ายจำนวนนี้",
       "usageSpikeVolume": "เทียบจากปริมาณข้อความที่ AI อ่านและเขียน ไม่ใช่จากจำนวนเงิน",
       "replyCutNotice": "คำตอบถูกตัดเพราะยาวถึงขีดจำกัด",
-      "replyCutContinue": "เขียนคำตอบล่าสุดต่อจากจุดที่ถูกตัด อย่าเขียนซ้ำสิ่งที่เขียนไปแล้ว และอย่าทำการกระทำที่ทำไปแล้วซ้ำอีก"
+      "replyCutContinue": "เขียนคำตอบล่าสุดต่อจากจุดที่ถูกตัด อย่าเขียนซ้ำสิ่งที่เขียนไปแล้ว และอย่าทำการกระทำที่ทำไปแล้วซ้ำอีก",
+      "routineReadyTitle": "กิจวัตรของคุณเสร็จแล้ว",
+      "routineReadyLink": "เปิดใน Mexerica",
+      "routineCodeTitle": "รหัสยืนยันการแจ้งเตือน",
+      "routineCodeBody": "ใช้รหัส {code} เพื่อยืนยันการแจ้งเตือนกิจวัตร"
     },
     "zh-Hans": {
       "presenceOnlineTitle": "{device} 已重新上线",
@@ -666,7 +698,11 @@
       "usageSpikeEstimate": "这是估算，不是收费。如果你使用订阅，则无需支付这笔金额。",
       "usageSpikeVolume": "按 AI 读写的文字量比较，而不是按金额。",
       "replyCutNotice": "回答达到长度上限，被截断了。",
-      "replyCutContinue": "请从被截断的地方继续你的上一条回答。不要重复已经写过的内容，也不要重做已经完成的操作。"
+      "replyCutContinue": "请从被截断的地方继续你的上一条回答。不要重复已经写过的内容，也不要重做已经完成的操作。",
+      "routineReadyTitle": "你的自动化例程已完成",
+      "routineReadyLink": "在 Mexerica 中打开",
+      "routineCodeTitle": "例程通知验证码",
+      "routineCodeBody": "使用 {code} 确认例程通知。"
     },
     "zh-Hant": {
       "presenceOnlineTitle": "{device} 已重新上線",
@@ -719,7 +755,11 @@
       "usageSpikeEstimate": "這是估算，不是收費。如果你使用訂閱，則不需支付這筆金額。",
       "usageSpikeVolume": "依 AI 讀寫的文字量比較，而不是依金額。",
       "replyCutNotice": "回答達到長度上限，被截斷了。",
-      "replyCutContinue": "請從被截斷的地方繼續你的上一則回答。不要重複已經寫過的內容，也不要重做已經完成的操作。"
+      "replyCutContinue": "請從被截斷的地方繼續你的上一則回答。不要重複已經寫過的內容，也不要重做已經完成的操作。",
+      "routineReadyTitle": "你的自動化例程已完成",
+      "routineReadyLink": "在 Mexerica 中開啟",
+      "routineCodeTitle": "例程通知驗證碼",
+      "routineCodeBody": "使用 {code} 確認例程通知。"
     },
     "pt-PT": {
       "presenceOnlineTitle": "{device} voltou a ficar online",
@@ -772,7 +812,11 @@
       "usageSpikeEstimate": "É uma estimativa, não uma cobrança. Se usa uma subscrição, não paga este valor.",
       "usageSpikeVolume": "Comparado pela quantidade de texto que a IA leu e escreveu, não por dinheiro.",
       "replyCutNotice": "A resposta foi cortada porque atingiu o limite de tamanho.",
-      "replyCutContinue": "Continua a tua última resposta a partir do ponto em que foi cortada. Não repitas o que já escreveste nem refaças nenhuma ação que já fizeste."
+      "replyCutContinue": "Continua a tua última resposta a partir do ponto em que foi cortada. Não repitas o que já escreveste nem refaças nenhuma ação que já fizeste.",
+      "routineReadyTitle": "A sua rotina foi concluída",
+      "routineReadyLink": "Abrir no Mexerica",
+      "routineCodeTitle": "Código do aviso da rotina",
+      "routineCodeBody": "Use {code} para confirmar o aviso da rotina."
     },
     "es-AR": {
       "presenceOnlineTitle": "{device} volvió a estar en línea",
@@ -825,7 +869,11 @@
       "usageSpikeEstimate": "Es una estimación, no un cobro. Si usás una suscripción, no pagás este monto.",
       "usageSpikeVolume": "Se compara por la cantidad de texto que la IA leyó y escribió, no por plata.",
       "replyCutNotice": "La respuesta se cortó porque llegó al límite de tamaño.",
-      "replyCutContinue": "Continuá tu última respuesta desde donde se cortó. No repitas lo que ya escribiste ni rehagas ninguna acción que ya hiciste."
+      "replyCutContinue": "Continuá tu última respuesta desde donde se cortó. No repitas lo que ya escribiste ni rehagas ninguna acción que ya hiciste.",
+      "routineReadyTitle": "Tu rutina terminó",
+      "routineReadyLink": "Abrir en Mexerica",
+      "routineCodeTitle": "Código del aviso de rutina",
+      "routineCodeBody": "Usá {code} para confirmar el aviso de rutina."
     },
     "it": {
       "presenceOnlineTitle": "{device} è tornato online",
@@ -878,7 +926,11 @@
       "usageSpikeEstimate": "È una stima, non un addebito. Se usi un abbonamento, non paghi questo importo.",
       "usageSpikeVolume": "Confronto basato sulla quantità di testo letta e scritta dall’IA, non sul denaro.",
       "replyCutNotice": "La risposta è stata tagliata perché ha raggiunto il limite di lunghezza.",
-      "replyCutContinue": "Continua la tua ultima risposta dal punto in cui è stata tagliata. Non ripetere ciò che hai già scritto e non rifare azioni già eseguite."
+      "replyCutContinue": "Continua la tua ultima risposta dal punto in cui è stata tagliata. Non ripetere ciò che hai già scritto e non rifare azioni già eseguite.",
+      "routineReadyTitle": "La tua routine è terminata",
+      "routineReadyLink": "Apri in Mexerica",
+      "routineCodeTitle": "Codice di notifica della routine",
+      "routineCodeBody": "Usa {code} per confermare la notifica della routine."
     },
     "de": {
       "presenceOnlineTitle": "{device} ist wieder online",
@@ -931,7 +983,11 @@
       "usageSpikeEstimate": "Das ist eine Schätzung, keine Abbuchung. Mit einem Abo zahlst du diesen Betrag nicht.",
       "usageSpikeVolume": "Verglichen wird die Textmenge, die die KI gelesen und geschrieben hat, nicht der Geldbetrag.",
       "replyCutNotice": "Die Antwort wurde abgeschnitten, weil sie die Längengrenze erreicht hat.",
-      "replyCutContinue": "Setze deine letzte Antwort dort fort, wo sie abgeschnitten wurde. Wiederhole nicht, was du schon geschrieben hast, und führe keine bereits erledigte Aktion noch einmal aus."
+      "replyCutContinue": "Setze deine letzte Antwort dort fort, wo sie abgeschnitten wurde. Wiederhole nicht, was du schon geschrieben hast, und führe keine bereits erledigte Aktion noch einmal aus.",
+      "routineReadyTitle": "Deine Routine ist abgeschlossen",
+      "routineReadyLink": "In Mexerica öffnen",
+      "routineCodeTitle": "Code für Routinebenachrichtigungen",
+      "routineCodeBody": "Bestätige die Routinebenachrichtigung mit {code}."
     },
     "pl": {
       "presenceOnlineTitle": "{device} znów jest online",
@@ -984,7 +1040,11 @@
       "usageSpikeEstimate": "To szacunek, a nie opłata. Jeśli korzystasz z subskrypcji, nie płacisz tej kwoty.",
       "usageSpikeVolume": "Porównanie według ilości tekstu przeczytanego i napisanego przez AI, a nie według pieniędzy.",
       "replyCutNotice": "Odpowiedź została ucięta, bo osiągnęła limit długości.",
-      "replyCutContinue": "Kontynuuj ostatnią odpowiedź od miejsca, w którym została ucięta. Nie powtarzaj tego, co już zostało napisane, ani nie wykonuj ponownie żadnych wykonanych działań."
+      "replyCutContinue": "Kontynuuj ostatnią odpowiedź od miejsca, w którym została ucięta. Nie powtarzaj tego, co już zostało napisane, ani nie wykonuj ponownie żadnych wykonanych działań.",
+      "routineReadyTitle": "Twoja rutyna została zakończona",
+      "routineReadyLink": "Otwórz w Mexerica",
+      "routineCodeTitle": "Kod powiadomienia o rutynie",
+      "routineCodeBody": "Użyj kodu {code}, aby potwierdzić powiadomienie."
     },
     "ru": {
       "presenceOnlineTitle": "{device} снова в сети",
@@ -1037,7 +1097,11 @@
       "usageSpikeEstimate": "Это оценка, а не списание. Если у вас подписка, вы не платите эту сумму.",
       "usageSpikeVolume": "Сравнение по объёму текста, который ИИ прочитал и написал, а не по деньгам.",
       "replyCutNotice": "Ответ обрезан, потому что достиг предела длины.",
-      "replyCutContinue": "Продолжи свой последний ответ с того места, где он оборвался. Не повторяй уже написанное и не выполняй заново уже сделанные действия."
+      "replyCutContinue": "Продолжи свой последний ответ с того места, где он оборвался. Не повторяй уже написанное и не выполняй заново уже сделанные действия.",
+      "routineReadyTitle": "Ваша процедура завершена",
+      "routineReadyLink": "Открыть в Mexerica",
+      "routineCodeTitle": "Код уведомления о процедуре",
+      "routineCodeBody": "Введите код {code}, чтобы подтвердить уведомление."
     },
     "uk": {
       "presenceOnlineTitle": "{device} знову в мережі",
@@ -1090,7 +1154,11 @@
       "usageSpikeEstimate": "Це оцінка, а не списання. Якщо у вас підписка, ви не платите цю суму.",
       "usageSpikeVolume": "Порівняння за обсягом тексту, який ШІ прочитав і написав, а не за грошима.",
       "replyCutNotice": "Відповідь обрізано, бо вона досягла межі довжини.",
-      "replyCutContinue": "Продовж свою останню відповідь із місця, де вона обірвалася. Не повторюй уже написане й не виконуй знову вже зроблені дії."
+      "replyCutContinue": "Продовж свою останню відповідь із місця, де вона обірвалася. Не повторюй уже написане й не виконуй знову вже зроблені дії.",
+      "routineReadyTitle": "Вашу процедуру завершено",
+      "routineReadyLink": "Відкрити в Mexerica",
+      "routineCodeTitle": "Код сповіщення про процедуру",
+      "routineCodeBody": "Введіть код {code}, щоб підтвердити сповіщення."
     },
     "hi": {
       "presenceOnlineTitle": "{device} फिर से ऑनलाइन है",
@@ -1143,7 +1211,11 @@
       "usageSpikeEstimate": "यह अनुमान है, कोई शुल्क नहीं। अगर आप सब्सक्रिप्शन इस्तेमाल करते हैं, तो आप यह रकम नहीं देते।",
       "usageSpikeVolume": "तुलना AI के पढ़े और लिखे टेक्स्ट की मात्रा से है, पैसे से नहीं।",
       "replyCutNotice": "जवाब लंबाई की सीमा तक पहुँच गया, इसलिए बीच में कट गया।",
-      "replyCutContinue": "अपना पिछला जवाब वहीं से जारी रखें जहाँ वह कटा था। जो लिख चुके हैं उसे न दोहराएँ और जो काम कर चुके हैं उसे फिर से न करें।"
+      "replyCutContinue": "अपना पिछला जवाब वहीं से जारी रखें जहाँ वह कटा था। जो लिख चुके हैं उसे न दोहराएँ और जो काम कर चुके हैं उसे फिर से न करें।",
+      "routineReadyTitle": "आपकी रूटीन पूरी हो गई है",
+      "routineReadyLink": "Mexerica में खोलें",
+      "routineCodeTitle": "रूटीन सूचना का कोड",
+      "routineCodeBody": "रूटीन सूचना की पुष्टि के लिए {code} डालें।"
     },
     "bn": {
       "presenceOnlineTitle": "{device} আবার অনলাইনে আছে",
@@ -1196,7 +1268,11 @@
       "usageSpikeEstimate": "এটি একটি অনুমান, কোনো চার্জ নয়। আপনি সাবস্ক্রিপশন ব্যবহার করলে এই টাকা দিতে হয় না।",
       "usageSpikeVolume": "তুলনা করা হয়েছে AI কতটা লেখা পড়েছে ও লিখেছে তা দিয়ে, টাকা দিয়ে নয়।",
       "replyCutNotice": "উত্তরটি দৈর্ঘ্যের সীমায় পৌঁছে মাঝপথে কেটে গেছে।",
-      "replyCutContinue": "আপনার শেষ উত্তরটি যেখানে কেটে গেছে সেখান থেকে চালিয়ে যান। যা লিখেছেন তা আবার লিখবেন না এবং যে কাজ করা হয়ে গেছে তা আবার করবেন না।"
+      "replyCutContinue": "আপনার শেষ উত্তরটি যেখানে কেটে গেছে সেখান থেকে চালিয়ে যান। যা লিখেছেন তা আবার লিখবেন না এবং যে কাজ করা হয়ে গেছে তা আবার করবেন না।",
+      "routineReadyTitle": "আপনার রুটিন শেষ হয়েছে",
+      "routineReadyLink": "Mexerica-তে খুলুন",
+      "routineCodeTitle": "রুটিন বিজ্ঞপ্তির কোড",
+      "routineCodeBody": "রুটিন বিজ্ঞপ্তি নিশ্চিত করতে {code} ব্যবহার করুন।"
     },
     "ur": {
       "presenceOnlineTitle": "{device} دوبارہ آن لائن ہے",
@@ -1249,7 +1325,11 @@
       "usageSpikeEstimate": "یہ اندازہ ہے، کوئی چارج نہیں۔ اگر آپ سبسکرپشن استعمال کرتے ہیں تو آپ یہ رقم ادا نہیں کرتے۔",
       "usageSpikeVolume": "موازنہ اس متن کی مقدار سے ہے جو AI نے پڑھا اور لکھا، پیسوں سے نہیں۔",
       "replyCutNotice": "جواب لمبائی کی حد تک پہنچنے کی وجہ سے بیچ میں کٹ گیا۔",
-      "replyCutContinue": "اپنا پچھلا جواب وہیں سے جاری رکھیں جہاں وہ کٹا تھا۔ جو لکھ چکے ہیں اسے نہ دہرائیں اور جو کام کر چکے ہیں اسے دوبارہ نہ کریں۔"
+      "replyCutContinue": "اپنا پچھلا جواب وہیں سے جاری رکھیں جہاں وہ کٹا تھا۔ جو لکھ چکے ہیں اسے نہ دہرائیں اور جو کام کر چکے ہیں اسے دوبارہ نہ کریں۔",
+      "routineReadyTitle": "آپ کا معمول مکمل ہو گیا",
+      "routineReadyLink": "Mexerica میں کھولیں",
+      "routineCodeTitle": "معمول کی اطلاع کا کوڈ",
+      "routineCodeBody": "معمول کی اطلاع کی تصدیق کے لیے {code} درج کریں۔"
     },
     "gn": {
       "presenceOnlineTitle": "{device} oĩ jey online",
@@ -1302,7 +1382,11 @@
       "usageSpikeEstimate": "Kóva peteĩ ñemoha’ãnga, ndaha’éi cobro. Reipurúramo suscripción, nderehepyme’ẽi ko monto.",
       "usageSpikeVolume": "Oñembojoja mboy jehaipy IA omoñe’ẽ ha ohaíva rupive, ndaha’éi pirapire rupive.",
       "replyCutNotice": "Pe ñembohovái oñekytĩ ohupytýgui tuichakue rekopyahu.",
-      "replyCutContinue": "Emboguata ne ñembohovái paha oñekytĩ haguégui. Ani erejevy rehai pe rehaíma va’ekue ha ani rejapo jey pe rejapóma va’ekue."
+      "replyCutContinue": "Emboguata ne ñembohovái paha oñekytĩ haguégui. Ani erejevy rehai pe rehaíma va’ekue ha ani rejapo jey pe rejapóma va’ekue.",
+      "routineReadyTitle": "Opa ne tembiapo",
+      "routineReadyLink": "Eipe’a Mexerica-pe",
+      "routineCodeTitle": "Código marandurã",
+      "routineCodeBody": "Eiporu {code} emoneĩ hag̃ua marandu."
     }
   }
 }

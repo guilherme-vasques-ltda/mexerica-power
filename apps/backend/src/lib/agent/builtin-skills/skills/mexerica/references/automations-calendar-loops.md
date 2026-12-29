@@ -191,6 +191,12 @@ In **Edit**, choose **Insert field** to insert the automation name or start time
 - **If the Agent is busy,** the rehearsal starts when it is free.
 - **Only the owner** can start it, on **Desktop**, for Agents that ask before acting. It is hidden when the server is too old or the Agent has full access.
 
+### Email when a private routine finishes
+
+On Desktop, open **Edit** on a private scheduled routine and find **Email when done**. **Enable** sends a one-time code to the address on your Mexerica account. Enter the code and **Confirm**. Use **Turn off** at any time. If the address changes, confirm it again. This choice is available on servers with email delivery configured.
+
+The email only says the result is ready and opens the conversation in Mexerica. Customer names, routine titles and the result itself stay in the app. A **Do not disturb** period postpones delivery, for up to one day. The routine's editor shows whether the most recent notice is waiting, sent or failed. A failed email leaves the result available in the app.
+
 ### Notify only when there is news
 
 **Edit** has a switch, **Notify only when there is news**, one per automation and off by default. With it on, a run that finds nothing new since the earlier runs sends no notification and does not mark the conversation unread. It still ran: it counts as a good run and uses tokens as usual.

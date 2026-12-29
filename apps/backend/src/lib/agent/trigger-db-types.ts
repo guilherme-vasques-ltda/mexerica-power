@@ -2,6 +2,7 @@
 import type { AgentCredentialAccess } from './db'
 import type { ComposioTriggerConfig, ComposioTriggerEvent } from '@/lib/composio-triggers'
 import type { NewsRun, NotifyMode } from '@/mexerica/news-only/mode'
+import type { RoutineEmailConsent } from '@/mexerica/routine-notices/preference'
 import type { PlaceStart } from '@/mexerica/place-automations/place'
 import type { LastWebhookDelivery } from '@/mexerica/webhook-delivery-status'
 import type { EncryptedSecret } from '@/lib/byos/secrets'
@@ -125,6 +126,10 @@ export type AgentTrigger = {
   requireQuote?: boolean
   /** Mexerica (MEP-1768): `news` tells the owner only when a run found something; absent is `always`. */
   notifyMode?: NotifyMode
+  /** The owner opted in to generic completion notices for this private routine. */
+  completionEmail?: RoutineEmailConsent
+  /** Revoking consent also invalidates any code that was already issued. */
+  completionEmailEpoch?: string
   /** Mexerica (MEP-1768): how the latest runs in `news` mode ended, oldest first. */
   newsRuns?: NewsRun[]
   /** Idempotency key for automation callers: create with the same key returns the existing trigger. */

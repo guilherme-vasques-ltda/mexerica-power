@@ -360,6 +360,7 @@ let stopIdleReplaySweep: (() => void) | undefined
 let stopIdleBoxSweep: (() => void) | undefined
 let stopImageSweep: (() => void) | undefined
 let stopUnfinishedUploadSweep: (() => void) | undefined
+let stopCompletionNoticeSweep: (() => Promise<void>) | undefined
 let stopModelCatalogRefresh: (() => void) | undefined
 
 export async function startMexericaJobs(): Promise<void> {
@@ -371,6 +372,9 @@ export async function startMexericaJobs(): Promise<void> {
   startMexericaDataErasure()
   startPluginWorker()
   startPublicBotsSweep()
+  const { startRoutineNoticeSweep } = await import('@/mexerica/routine-notices/sweep')
+
+  stopCompletionNoticeSweep ??= startRoutineNoticeSweep()
   startGmailReviewSweep()
   startGoogleRevocationSweep()
   startAutopilotScheduler()
@@ -416,5 +420,6 @@ export async function stopMexericaJobs(): Promise<void> {
     stopPdfReading(),
     stopSlackDecisionReconcileSweep?.(),
     stopAutopilotScheduler(),
+    stopCompletionNoticeSweep?.(),
   ])
 }
