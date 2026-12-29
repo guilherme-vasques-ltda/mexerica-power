@@ -102,6 +102,10 @@ On **Desktop**, open the **Automation calendar** in **Week** or **Day** view and
 - **Limit:** each team has a maximum number of active automations. When it is reached, pause or delete one first.
 - On **iPhone**, use **Areas → Automations** (below). On **Android**, ask an Agent in chat to create the automation. This form is only for schedules; webhooks and account events are also set up in chat.
 
+### Copy a scheduled automation on Desktop
+
+Open **Edit** on a scheduled automation you own and choose **Duplicate** when offered. Review the instructions for the new destination, choose a private conversation, and **Save draft**. The copy keeps the schedule, time zone, any future end date, and limits. It starts paused with its own history and permissions. Review which connections its destination uses before you rehearse or turn it on. Routines with separate account restrictions, a check before waking, or private reads cannot be copied with this form.
+
 ### Automations on iPhone
 
 Open **Areas → Automations** to see every automation of the team you can see, grouped **By place**, **By time** and **By a notice from another service**. Each row has its switch; tap one for its instructions, **Run now**, its last runs, **Edit** and **Delete automation**. **See the agenda** opens the calendar.
