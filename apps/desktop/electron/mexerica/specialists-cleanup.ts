@@ -95,12 +95,13 @@ export const cleanupChannels = {
     const marked = Object.fromEntries(
       Object.entries(ready).filter(([id]) => ids.includes(id as DiskAreaId)),
     )
+    const confirmed = Object.keys(marked) as DiskAreaId[]
 
-    if (Object.keys(marked).length === 0) return null
+    if (confirmed.length === 0) return null
     const page = new AbortController()
     const detach = onPageGone(contents, () => page.abort())
     const yes = await approved(window, page.signal, marked).finally(detach)
-    const cleanup = yes ? await duringRestartActivity(() => cleanDisk.clean(scan, ids)) : null
+    const cleanup = yes ? await duringRestartActivity(() => cleanDisk.clean(scan, confirmed)) : null
 
     // The person has the receipt on screen even when the server could not keep it.
     if (cleanup) await reportCleanup(request, teamId, deviceId, cleanup).catch(() => undefined)
