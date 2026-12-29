@@ -85,6 +85,20 @@ async function framesOver(view: { img: () => string }, ms: number) {
   return [...seen].map((src) => /\/([a-z0-9-]+)\.webp$/.exec(src)?.[1])
 }
 
+/** When the frame changes while the clock runs `ms`, and to which, to 10 ms. */
+async function swapTimes(view: { img: () => string }, ms: number) {
+  const swaps: [number, string][] = []
+
+  for (let at = 0, was = view.img(); at < ms; at += 10) {
+    await advance(10)
+    if (view.img() === was) continue
+    was = view.img()
+    swaps.push([at, was])
+  }
+
+  return swaps
+}
+
 test('draws the first frame of its state, from the file sized for its box', async () => {
   const view = await mount({ state: 'livre', size: 28 })
 
@@ -231,6 +245,36 @@ test('a hidden window stops the cycle, and showing it again resumes', async () =
   })
   assert.deepEqual((await framesOver(view, 1500)).sort(), ['trabalhando-1', 'trabalhando-2'])
   await view.unmount()
+})
+
+test('out of sight it stops, and seen again it is where it would have been', async () => {
+  let see: (isIntersecting: boolean) => void = assert.fail
+
+  class Observer {
+    constructor(report: (entries: { isIntersecting: boolean }[]) => void) {
+      see = (isIntersecting) => report([{ isIntersecting }])
+    }
+    observe() {}
+    disconnect() {}
+  }
+  Object.defineProperty(globalThis, 'IntersectionObserver', { configurable: true, value: Observer })
+
+  try {
+    const view = await mount({ state: 'trabalhando', animate: true })
+    const before = await swapTimes(view, 1800)
+
+    await act(() => see(false))
+    assert.equal(jest.getTimerCount(), 0)
+    assert.equal((await framesOver(view, 9000)).length, 1)
+
+    await act(() => see(true))
+    // The same moments of the cycle as before it left: 12 whole cycles have passed.
+    assert.deepEqual(await swapTimes(view, 1800), before)
+    await view.unmount()
+    assert.equal(jest.getTimerCount(), 0)
+  } finally {
+    Reflect.deleteProperty(globalThis, 'IntersectionObserver')
+  }
 })
 
 test('pointing at a still free face blinks it once', async () => {
