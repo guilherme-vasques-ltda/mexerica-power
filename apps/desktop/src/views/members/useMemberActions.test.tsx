@@ -161,9 +161,9 @@ test('the Invite window offers Editor, Viewer and Administrator, with what the c
 
   // The chosen Viewer role, with a line from each side of the capability table.
   for (const text of [
-    'Sees the team’s work, chats with Bots and runs read-only database queries, but can’t edit shared work or use cloud, Kubernetes or Git credentials.',
+    'Sees the team’s work, chats with Agents and runs read-only database queries, but can’t edit shared work or use cloud, Kubernetes or Git credentials.',
     '>Can<',
-    'Chat with Bots and work in jobs',
+    'Chat with Agents and work in jobs',
     '>Can’t<',
     'Use the team’s cloud, Kubernetes and Git credentials',
     'Invite people, change roles and remove members',
@@ -183,7 +183,7 @@ test('changing a member’s role says what the new role can and can’t do', () 
 
   assert.equal(
     confirm('VIEWER'),
-    'Change Leo to Viewer? Sees the team’s work, chats with Bots and runs read-only database queries, but can’t edit shared work or use cloud, Kubernetes or Git credentials.',
+    'Change Leo to Viewer? Sees the team’s work, chats with Agents and runs read-only database queries, but can’t edit shared work or use cloud, Kubernetes or Git credentials.',
   )
   assert.equal(
     confirm('ADMINISTRATOR'),

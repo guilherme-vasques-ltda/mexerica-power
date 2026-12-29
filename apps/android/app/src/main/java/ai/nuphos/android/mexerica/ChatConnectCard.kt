@@ -355,7 +355,7 @@ internal fun ChatConnectAccess(
     if (bots.isEmpty()) Text(stringResource(R.string.mexerica_chat_connect_no_bots),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     bots.forEach { bot ->
-        val title = bot.title.ifBlank { "Bot" }
+        val title = bot.title.ifBlank { stringResource(R.string.chats_bot) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(bot.id in botIds, { on -> progress.chosen = if (on) botIds + bot.id else botIds - bot.id },
                 enabled = bot.id in botIds || botIds.size < ChatConnectContract.MAX_BOTS,

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import Observation
 
@@ -19,7 +20,7 @@ final class ConnectorsStore {
     var connectError: String?
 
     private let token: String
-    private var loadedTeamId: String?
+    private var inventoryTeamId: String?
     private var loadedAt: Date?
     /// How long a reading counts as current when the page reappears.
     /// Pull-to-refresh, "Try again" and the connect flows always force.
@@ -29,18 +30,30 @@ final class ConnectorsStore {
         self.token = token
     }
 
+    /// A team change redraws the shortcuts before their new load task starts.
+    func inventory(for teamId: String) -> ConnectorInventory? {
+        inventoryTeamId == teamId ? inventory : nil
+    }
+
     func load(teamId: String, force: Bool = false) async {
+        guard !Task.isCancelled else { return }
+        if inventoryTeamId != teamId {
+            inventoryTeamId = teamId
+            inventory = nil
+            loadedAt = nil
+        }
         let fresh = loadedAt.map { Date.now.timeIntervalSince($0) < Self.freshFor } ?? false
-        guard force || loadedTeamId != teamId || inventory == nil || !fresh else { return }
-        if inventory == nil || loadedTeamId != teamId { phase = .loading }
+        guard force || inventory == nil || !fresh else { return }
+        if inventory == nil { phase = .loading }
         do {
-            inventory = try await ConnectorsAPI.inventory(token: token, teamId: teamId)
-            loadedTeamId = teamId
+            let result = try await ConnectorsAPI.inventory(token: token, teamId: teamId)
+            guard !Task.isCancelled, inventoryTeamId == teamId else { return }
+            inventory = result
             loadedAt = .now
             phase = .loaded
         } catch {
             // Cancelled: the page's next appearance loads it again (#3620).
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, inventoryTeamId == teamId else { return }
             phase = .failed(error.localizedDescription)
         }
     }
@@ -71,7 +84,9 @@ final class ConnectorsStore {
             return false
         }
 
-        await load(teamId: teamId, force: true)
+        if inventoryTeamId == nil || inventoryTeamId == teamId {
+            await load(teamId: teamId, force: true)
+        }
         return true
     }
 

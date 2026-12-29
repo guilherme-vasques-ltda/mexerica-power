@@ -13,5 +13,5 @@
     <string name="mexerica_plan_status_revoke">Odwołaj</string>
     <string name="mexerica_plan_status_revoke_failed">Nie można cofnąć autoryzacji</string>
     <string name="mexerica_plan_status_revoke_title">Cofnąć autoryzację?</string>
-    <string name="mexerica_plan_status_revoke_body">Bot będzie potrzebował Twojej autoryzacji, aby ponownie przeczytać ten plan.</string>
+    <string name="mexerica_plan_status_revoke_body">Agent będzie potrzebował Twojej autoryzacji, aby ponownie przeczytać ten plan.</string>
 </resources>

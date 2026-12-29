@@ -60,11 +60,11 @@ export const botTriggerRowScenarios: Scenario[] = [
         messageTemplate: 'Check the deploy {{payload.id}}',
       })
 
-      await page.getByRole('tab', { name: /^Bots/ }).click()
+      await page.getByRole('tab', { name: /^Conversations/ }).click()
       await page.locator('[data-sidebar-row]').filter({ hasText: 'Digest Bot' }).first().click()
       await page.locator('[aria-placeholder="Message Digest Bot"]').waitFor()
       await setBotDetails(page, true)
-      const details = page.getByRole('complementary', { name: 'Bot details' })
+      const details = page.getByRole('complementary', { name: 'Agent details' })
 
       // Bot details no longer lists Triggers: its owner finds them in Edit Bot > Automations.
       if ((await details.getByText('Daily digest').count()) > 0)

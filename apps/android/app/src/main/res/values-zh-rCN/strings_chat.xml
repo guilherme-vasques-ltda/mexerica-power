@@ -41,7 +41,7 @@
     <string name="chat_trigger_edit">编辑</string>
     <string name="chat_trigger_edit_draft">"修改触发器“%1$s”："</string>
     <string name="chat_trigger_ask_to_change">请在这里要求修改此触发器。</string>
-    <string name="chat_trigger_event_only_hint">此自动化只使用收到的文本。要让 Bot 行动，请写下它该做什么，例如：按下面文本的要求去做。</string>
+    <string name="chat_trigger_event_only_hint">此自动化只使用收到的文本。要让智能体行动，请写下它该做什么，例如：按下面文本的要求去做。</string>
     <string name="chat_trigger_event_only_short">仅使用收到的文本</string>
     <string name="chat_image_preparing">正在准备图片…</string>
     <string name="chat_image_share">分享图片</string>
@@ -91,7 +91,7 @@
     <string name="chat_share_copied">已复制</string>
     <string name="chat_share_copy_link">复制链接</string>
     <string name="chat_menu_copy_task_id">复制工作 ID</string>
-    <string name="chat_menu_copy_bot_id">复制 Bot ID</string>
+    <string name="chat_menu_copy_bot_id">复制BotID</string>
     <string name="chat_share_link">分享链接</string>
     <string name="chat_share_retry">重试共享</string>
     <string name="chat_share_general_access">常规访问权限</string>
@@ -206,7 +206,7 @@
     <string name="chat_summary_triggers">触发器</string>
     <string name="chat_summary_no_triggers">请在这里要求安排定期执行的工作。</string>
     <string name="chat_summary_idle">空闲</string>
-    <string name="chat_bot_details_title">Bot 详情</string>
+    <string name="chat_bot_details_title">智能体详情</string>
     <string name="chat_summary_idle_since">空闲 · %1$s</string>
     <string name="chat_bot_details_no_triggers">请在这里要求安排定期执行的工作。</string>
     <string name="chat_summary_paused">已暂停</string>
@@ -214,7 +214,7 @@
     <string name="chat_dock_open_address">打开 %1$s</string>
     <string name="chat_dock_untitled_tab">无标题</string>
     <string name="chat_dock_close_tab">关闭标签页</string>
-    <string name="chat_bot_edit">编辑 Bot</string>
+    <string name="chat_bot_edit">编辑智能体</string>
     <string name="chat_bot_access">访问权限</string>
     <string name="chat_bot_access_all">全部</string>
     <string name="chat_bot_read_only">只读</string>
@@ -222,13 +222,13 @@
     <string name="chat_bot_edit_character">角色</string>
     <string name="chat_bot_edit_background">背景</string>
     <string name="chat_bot_edit_instructions">指令</string>
-    <string name="chat_bot_edit_instructions_placeholder">告诉这个 Bot 该如何工作…</string>
-    <string name="chat_bot_edit_save_failed">无法保存 Bot</string>
+    <string name="chat_bot_edit_instructions_placeholder">告诉这个智能体该如何工作…</string>
+    <string name="chat_bot_edit_save_failed">无法保存智能体</string>
     <string name="chat_trigger_run">立即运行</string>
     <string name="chat_trigger_run_title">立即运行“%1$s”？</string>
     <string name="chat_trigger_run_body">将以此自动化的权限真实运行。下次计划时间不变。</string>
     <string name="chat_trigger_run_body_event">将以此自动化的权限真实运行，并使用测试事件代替真实事件。</string>
     <string name="chat_trigger_run_paused">它已暂停，本次运行后仍保持暂停。</string>
-    <string name="chat_trigger_run_started">自动化已开始。如果 Bot 正忙，会在空闲后立即运行。</string>
+    <string name="chat_trigger_run_started">自动化已开始。如果智能体正忙，会在空闲后立即运行。</string>
     <string name="chat_trigger_run_failed">无法运行自动化</string>
 </resources>

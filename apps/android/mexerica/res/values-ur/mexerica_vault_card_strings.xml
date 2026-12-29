@@ -3,13 +3,13 @@
     <string name="mexerica_vault_card_title">والٹ میں ایک راز محفوظ کریں</string>
     <string name="mexerica_vault_card_requested_in">%1$s میں درخواست کی گئی</string>
     <string name="mexerica_vault_card_saves">اس فون پر انکرپٹ ہو کر والٹ میں محفوظ ہوتا ہے۔</string>
-    <string name="mexerica_vault_card_who_new">کون استعمال کر سکتا ہے: آپ اور %1$s پر Bots۔</string>
+    <string name="mexerica_vault_card_who_new">کون استعمال کر سکتا ہے: آپ اور %1$s پر ایجنٹ۔</string>
     <string name="mexerica_vault_card_who_existing">کون استعمال کر سکتا ہے: پہلے سے شیئر ڈیوائسز۔</string>
     <string name="mexerica_vault_card_placeholder">قدر چسپاں کریں</string>
     <string name="mexerica_vault_card_reveal">اقدار کو ظاہر کریں</string>
     <string name="mexerica_vault_card_hide">اقدار کو چھپائیں</string>
     <string name="mexerica_vault_card_exists">اس نام کا ایک راز پہلے سے موجود ہے۔ بچت اس کی قیمت کو اس کے تمام آلات پر بدل دیتی ہے۔</string>
-    <string name="mexerica_vault_card_no_target">اس Bot کے کمپیوٹر پر ڈیسک ٹاپ سیٹنگز › والٹ آن کریں۔</string>
+    <string name="mexerica_vault_card_no_target">اس ایجنٹ کے کمپیوٹر پر ڈیسک ٹاپ سیٹنگز › والٹ آن کریں۔</string>
     <string name="mexerica_vault_card_footer">چیٹ میں یا AI کو کبھی نہیں دکھایا گیا۔</string>
     <string name="mexerica_vault_card_cancel">منسوخ کریں</string>
     <string name="mexerica_vault_card_save">محفوظ کریں</string>

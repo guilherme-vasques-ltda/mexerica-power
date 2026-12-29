@@ -18,6 +18,7 @@ function harness(
     hold?: boolean
     allowed?: () => Promise<boolean>
     watch?: CallWatch
+    transcripts?: true
   } = {},
 ) {
   const opening: { signal?: AbortSignal; settle?: (error?: Error) => void } = {}
@@ -65,6 +66,7 @@ function harness(
       bufferedAmount: () => app.buffered,
     },
     maxCallSeconds: options.maxCallSeconds ?? 1800,
+    transcripts: options.transcripts,
     connect: (onEvent, signal) => {
       listener = onEvent
       opening.signal = signal
@@ -168,6 +170,51 @@ describe('a relay call', () => {
     expect(h.audio).toEqual([
       { inputFrames: 0, outputFrames: 0, playedAcks: 0, hasPersonTranscript: false },
     ])
+  })
+
+  test('live transcripts stay on their own socket, finish on breaks and stop with consent', async () => {
+    const h = harness({ transcripts: true })
+    const other = harness({ transcripts: true })
+
+    await h.call.open()
+    await other.call.open()
+    h.emit({ type: 'transcript', speaker: 'person', text: 'Bom dia' })
+    h.advance(3)
+    expect(h.app.texts.at(-1)).toMatchObject({ role: 'user', text: 'Bom dia', final: true })
+    h.emit({ type: 'transcript', speaker: 'operator', text: 'Bom' })
+    h.emit({ type: 'interrupted' })
+    expect(h.app.texts.at(-2)).toMatchObject({ role: 'assistant', text: 'Bom', final: true })
+    h.emit({ type: 'transcript', speaker: 'person', text: 'Pedido' })
+    h.emit({ type: 'reopening' })
+    expect(h.app.texts.at(-1)).toMatchObject({ role: 'user', text: 'Pedido', final: true })
+    h.emit({ type: 'resumed' })
+    h.emit({ type: 'transcript', speaker: 'person', text: 'Outro' })
+    expect(h.app.texts.at(-1)).toMatchObject({ role: 'user', text: 'Outro', final: false })
+    const count = h.app.texts.length
+
+    h.call.end('consent')
+    h.emit({ type: 'transcript', speaker: 'person', text: 'late' })
+    expect(h.app.texts.slice(count)).toEqual([{ type: 'ended', reason: 'consent' }])
+    expect(other.types()).not.toContain('transcript')
+    other.call.end('hangup')
+  })
+
+  test('live transcripts redact across deltas and yield to audio on a slow connection', async () => {
+    const h = harness({ transcripts: true })
+    const secret = ['ghp', 'Zx9Yw8Vu7Ts6Rq5Po4Nm3Lk2Jh1Gf0EdCbA'].join('_')
+
+    await h.call.open()
+    h.emit({ type: 'transcript', speaker: 'operator', text: ' ' })
+    h.emit({ type: 'transcript', speaker: 'person', text: 'a'.repeat(100_000) })
+    h.app.buffered = OUT_QUEUE_BYTES
+    h.emit({ type: 'transcript', speaker: 'person', text: secret.slice(0, 8) })
+    expect(h.types()).not.toContain('transcript')
+    h.app.buffered = 0
+    h.emit({ type: 'transcript', speaker: 'person', text: secret.slice(8) })
+    expect(h.app.texts.at(-1)?.text).toContain('[REDACTED:')
+    expect(JSON.stringify(h.app.texts)).not.toContain(secret)
+    h.call.receive('{"type":"transcript","role":"user","text":"yes","final":true}')
+    expect(h.ended()).toBe('protocol')
   })
 
   test('anything outside the allowlist ends the call with protocol and closes the provider', async () => {

@@ -42,7 +42,7 @@
     <string name="chat_trigger_edit">সম্পাদনা করুন</string>
     <string name="chat_trigger_edit_draft">“আপনার ট্রিগার “%1$s” সম্পাদনা করুন: ”</string>
     <string name="chat_trigger_ask_to_change">এই ট্রিগার পরিবর্তন করতে এখানে জিজ্ঞাসা করুন.</string>
-    <string name="chat_trigger_event_only_hint">এই অটোমেশন শুধুমাত্র আগত পাঠ্য ব্যবহার করে। Bot কাজ করার জন্য, এটির কী করা উচিত তা লিখুন, উদাহরণস্বরূপ: নীচের পাঠ্যটি যা বলে তা করুন৷</string>
+    <string name="chat_trigger_event_only_hint">এই অটোমেশন শুধুমাত্র আগত পাঠ্য ব্যবহার করে। এজেন্ট কাজ করার জন্য, এটির কী করা উচিত তা লিখুন, উদাহরণস্বরূপ: নীচের পাঠ্যটি যা বলে তা করুন৷</string>
     <string name="chat_trigger_event_only_short">শুধু ইনকামিং টেক্সট</string>
     <string name="chat_image_preparing">ছবি প্রস্তুত হচ্ছে…</string>
     <string name="chat_image_share">ছবি শেয়ার করুন</string>
@@ -92,7 +92,7 @@
     <string name="chat_share_copied">কপি করা হয়েছে</string>
     <string name="chat_share_copy_link">লিঙ্ক কপি করুন</string>
     <string name="chat_menu_copy_task_id">জব কোড কপি করুন</string>
-    <string name="chat_menu_copy_bot_id">Bot কোড কপি করুন</string>
+    <string name="chat_menu_copy_bot_id">এজেন্ট কোড কপি করুন</string>
     <string name="chat_share_link">লিংক শেয়ার করুন</string>
     <string name="chat_share_retry">শেয়ার আবার চেষ্টা করুন</string>
     <string name="chat_share_general_access">সাধারণ অ্যাক্সেস</string>
@@ -210,7 +210,7 @@
     <string name="chat_summary_triggers">ট্রিগার</string>
     <string name="chat_summary_no_triggers">পুনরাবৃত্ত কাজ শিডিউল করতে এখানে জিজ্ঞাসা করুন.</string>
     <string name="chat_summary_idle">নিষ্ক্রিয়</string>
-    <string name="chat_bot_details_title">Bot বিবরণ</string>
+    <string name="chat_bot_details_title">এজেন্টের বিবরণ</string>
     <string name="chat_summary_idle_since">নিষ্ক্রিয় · %1$s</string>
     <string name="chat_bot_details_no_triggers">পুনরাবৃত্ত কাজ শিডিউল করতে এখানে জিজ্ঞাসা করুন.</string>
     <string name="chat_summary_paused">বিরতি দেওয়া হয়েছে</string>
@@ -218,7 +218,7 @@
     <string name="chat_dock_open_address">%1$s খুলুন</string>
     <string name="chat_dock_untitled_tab">শিরোনামহীন</string>
     <string name="chat_dock_close_tab">ট্যাব বন্ধ করুন</string>
-    <string name="chat_bot_edit">Bot সম্পাদনা করুন</string>
+    <string name="chat_bot_edit">এজেন্ট সম্পাদনা করুন</string>
     <string name="chat_bot_access">অ্যাক্সেস</string>
     <string name="chat_bot_access_all">সব</string>
     <string name="chat_bot_read_only">শুধুমাত্র পঠনযোগ্য</string>
@@ -226,13 +226,13 @@
     <string name="chat_bot_edit_character">চরিত্র</string>
     <string name="chat_bot_edit_background">পটভূমি</string>
     <string name="chat_bot_edit_instructions">নির্দেশনা</string>
-    <string name="chat_bot_edit_instructions_placeholder">এই Bot কে কীভাবে কাজ করবেন তা বলুন...</string>
-    <string name="chat_bot_edit_save_failed">Bot সংরক্ষণ করা যায়নি</string>
+    <string name="chat_bot_edit_instructions_placeholder">এই এজেন্ট কে কীভাবে কাজ করবেন তা বলুন...</string>
+    <string name="chat_bot_edit_save_failed">এজেন্ট সংরক্ষণ করা যায়নি</string>
     <string name="chat_trigger_run">এখনই চালান</string>
     <string name="chat_trigger_run_title">“%1$s” এখনই চালাবেন?</string>
     <string name="chat_trigger_run_body">এটি এই অটোমেশনের অনুমতি নিয়ে সত্যিই চলবে। পরের নির্ধারিত সময় বদলাবে না।</string>
     <string name="chat_trigger_run_body_event">এটি এই অটোমেশনের অনুমতি নিয়ে সত্যিই চলবে এবং আসল ইভেন্টের বদলে একটি পরীক্ষামূলক ইভেন্ট ব্যবহার করবে।</string>
     <string name="chat_trigger_run_paused">এটি বিরতিতে আছে এবং এবার চলার পরেও বিরতিতেই থাকবে।</string>
-    <string name="chat_trigger_run_started">অটোমেশন শুরু হয়েছে। Bot ব্যস্ত থাকলে সে ফাঁকা হলেই এটি চলবে।</string>
+    <string name="chat_trigger_run_started">অটোমেশন শুরু হয়েছে। এজেন্ট ব্যস্ত থাকলে সে ফাঁকা হলেই এটি চলবে।</string>
     <string name="chat_trigger_run_failed">অটোমেশন চালানো যায়নি</string>
 </resources>

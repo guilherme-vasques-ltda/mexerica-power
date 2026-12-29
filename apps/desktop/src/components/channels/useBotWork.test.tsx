@@ -109,7 +109,7 @@ test("the end of the Bot's turn lists again at once, and nothing polls faster me
   state = 'active'
   await listingsWhile(async () => {
     await wait(2_500)
-    assert.equal(listings, 1, 'no fast listing while the Bot works')
+    assert.equal(listings, 1, 'no fast listing while the Agent works')
     state = 'idle'
     laterPages = 0
     await act(async () => endTurn())

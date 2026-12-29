@@ -152,7 +152,7 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
   nuphos-ios/Mexerica/InstructionVersions/InstructionVersions.swift tests/InstructionVersionsTests.swift -o "$test_dir/instruction-versions-tests"
 "$test_dir/instruction-versions-tests"
 # Berga on the Bots list: the count, the routes and the answers, with and without the server's Berga (MEP-657).
-swiftc -parse-as-library nuphos-ios/Mexerica/Berga/MexericaBerga.swift tests/MexericaBergaTests.swift -o "$test_dir/mexerica-berga-tests"
+swiftc -parse-as-library nuphos-ios/Mexerica/Berga/MexericaBerga.swift nuphos-ios/Mexerica/Berga/BergaWaiting.swift tests/MexericaBergaTests.swift -o "$test_dir/mexerica-berga-tests"
 "$test_dir/mexerica-berga-tests"
 # Berga's notices in the Tower: the answers, what the summary told and an older server (MEP-322).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/Berga/Notices/BergaNotices.swift \
@@ -424,7 +424,7 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
   -I "$macos_sdk/System/iOSSupport/usr/lib/swift" -L "$macos_sdk/System/iOSSupport/usr/lib/swift" -parse-as-library -default-isolation MainActor \
   "${chat_sources[@]}" \
   BotAvatars/BotWidgetSnapshot.swift BotAvatars/SingleTilde.swift \
-  nuphos-ios/Services/AgentStore.swift \
+  nuphos-ios/Services/AgentStore.swift nuphos-ios/Mexerica/Home/BotJobState.swift \
   nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefault.swift nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefaultModel.swift \
   nuphos-ios/Services/UIEventLog.swift nuphos-ios/Mexerica/TurnLatency.swift \
   nuphos-ios/Services/Chat/ChatSession.swift nuphos-ios/Mexerica/OfflineSend/ChatSession+OfflineSend.swift \

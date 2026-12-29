@@ -152,13 +152,13 @@ const ES = {
   'Jev source': 'Quién ayuda a decidir',
   'Included in your plan, with a spending limit per person.':
     'Incluido en tu plan, con límite de gasto por persona.',
-  'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
+  'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Agents or the chat.':
     'Tu clave de TypeSafe. Se queda solo en el Llavero de este Mac, y TypeSafe te cobra a ti.',
-  'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
+  'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Agents or the chat.':
     'Tu clave de OpenRouter. Se queda solo en el Llavero de este Mac, y OpenRouter te cobra a ti.',
-  'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.':
+  'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Agents or the chat.':
     'Tu clave de Google AI Studio. Tiene uso gratuito y responde rápido.',
-  'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.':
+  'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Agents or the chat.':
     'Tu clave de OpenAI. OpenAI te cobra a ti.',
   'Chosen, not in use': 'Elegida, sin usar',
   'the provider': 'el proveedor',
@@ -396,13 +396,13 @@ export const SETTINGS_LOCALES: Record<
     'Jev source': 'Qui aide à décider',
     'Included in your plan, with a spending limit per person.':
       'Inclus dans votre offre, avec un plafond de dépense par personne.',
-    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
+    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Agents or the chat.':
       'Votre clé TypeSafe. Elle reste uniquement dans le trousseau de ce Mac, et TypeSafe vous la facture.',
-    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Agents or the chat.':
       'Votre clé OpenRouter. Elle reste uniquement dans le trousseau de ce Mac, et OpenRouter vous la facture.',
-    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.':
+    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Agents or the chat.':
       'Votre clé Google AI Studio. Usage gratuit possible et réponse rapide.',
-    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Agents or the chat.':
       'Votre clé OpenAI. OpenAI vous la facture.',
     'Chosen, not in use': 'Choisie, non utilisée',
     'the provider': 'le fournisseur',
@@ -635,13 +635,13 @@ export const SETTINGS_LOCALES: Record<
     'Jev source': 'Siapa yang membantu memutuskan',
     'Included in your plan, with a spending limit per person.':
       'Termasuk dalam paket Anda, dengan batas pengeluaran per orang.',
-    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
+    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Agents or the chat.':
       'Kunci TypeSafe Anda. Hanya disimpan di Keychain Mac ini, dan TypeSafe menagih Anda.',
-    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Agents or the chat.':
       'Kunci OpenRouter Anda. Hanya disimpan di Keychain Mac ini, dan OpenRouter menagih Anda.',
-    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.':
+    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Agents or the chat.':
       'Kunci Google AI Studio Anda. Ada penggunaan gratis dan menjawab cepat.',
-    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Agents or the chat.':
       'Kunci OpenAI Anda. OpenAI menagih Anda.',
     'Chosen, not in use': 'Dipilih, tidak dipakai',
     'the provider': 'penyedia',
@@ -867,13 +867,13 @@ export const SETTINGS_LOCALES: Record<
     'Jev source': '判断を手伝う相手',
     'Included in your plan, with a spending limit per person.':
       'プランに含まれ、1 人あたりの利用上限があります。',
-    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
+    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Agents or the chat.':
       '自分の TypeSafe のキー。この Mac のキーチェーンにだけ保存され、料金は TypeSafe から請求されます。',
-    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Agents or the chat.':
       '自分の OpenRouter のキー。この Mac のキーチェーンにだけ保存され、料金は OpenRouter から請求されます。',
-    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.':
+    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Agents or the chat.':
       '自分の Google AI Studio のキー。無料で使える枠があり、応答が速いです。',
-    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Agents or the chat.':
       '自分の OpenAI のキー。料金は OpenAI から請求されます。',
     'Chosen, not in use': '選択済み・未使用',
     'the provider': 'プロバイダ',
@@ -1098,13 +1098,13 @@ export const SETTINGS_LOCALES: Record<
     'Jev source': '판단을 돕는 곳',
     'Included in your plan, with a spending limit per person.':
       '요금제에 포함되며, 사람마다 사용 한도가 있습니다.',
-    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
+    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Agents or the chat.':
       '내 TypeSafe 키. 이 Mac의 키체인에만 저장되며, 요금은 TypeSafe가 청구합니다.',
-    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Agents or the chat.':
       '내 OpenRouter 키. 이 Mac의 키체인에만 저장되며, 요금은 OpenRouter가 청구합니다.',
-    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.':
+    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Agents or the chat.':
       '내 Google AI Studio 키. 무료로 쓸 수 있는 범위가 있고 응답이 빠릅니다.',
-    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Agents or the chat.':
       '내 OpenAI 키. 요금은 OpenAI가 청구합니다.',
     'Chosen, not in use': '선택됨, 사용 안 함',
     'the provider': '제공자',
@@ -1332,13 +1332,13 @@ export const SETTINGS_LOCALES: Record<
     'Jev source': 'ใครช่วยตัดสินใจ',
     'Included in your plan, with a spending limit per person.':
       'รวมอยู่ในแผนของคุณ มีขีดจำกัดค่าใช้จ่ายต่อคน',
-    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
+    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Agents or the chat.':
       'คีย์ TypeSafe ของคุณ เก็บไว้ในพวงกุญแจของ Mac เครื่องนี้เท่านั้น และ TypeSafe เรียกเก็บเงินจากคุณ',
-    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Agents or the chat.':
       'คีย์ OpenRouter ของคุณ เก็บไว้ในพวงกุญแจของ Mac เครื่องนี้เท่านั้น และ OpenRouter เรียกเก็บเงินจากคุณ',
-    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.':
+    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Agents or the chat.':
       'คีย์ Google AI Studio ของคุณ ใช้ฟรีได้บางส่วนและตอบเร็ว',
-    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Agents or the chat.':
       'คีย์ OpenAI ของคุณ OpenAI เรียกเก็บเงินจากคุณ',
     'Chosen, not in use': 'เลือกแล้ว ไม่ได้ใช้',
     'the provider': 'ผู้ให้บริการ',
@@ -1557,13 +1557,13 @@ export const SETTINGS_LOCALES: Record<
     'Jev source': '由谁帮助决策',
     'Included in your plan, with a spending limit per person.':
       '包含在你的方案中，每人有花费上限。',
-    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
+    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Agents or the chat.':
       '你的 TypeSafe 密钥。只保存在这台 Mac 的钥匙串中，由 TypeSafe 向你收费。',
-    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Agents or the chat.':
       '你的 OpenRouter 密钥。只保存在这台 Mac 的钥匙串中，由 OpenRouter 向你收费。',
-    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.':
+    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Agents or the chat.':
       '你的 Google AI Studio 密钥。有免费额度，响应快。',
-    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Agents or the chat.':
       '你的 OpenAI 密钥。由 OpenAI 向你收费。',
     'Chosen, not in use': '已选择，未使用',
     'the provider': '服务商',
@@ -1781,13 +1781,13 @@ export const SETTINGS_LOCALES: Record<
     'Jev source': '由誰幫助決策',
     'Included in your plan, with a spending limit per person.':
       '包含在你的方案中，每人有花費上限。',
-    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
+    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Agents or the chat.':
       '你的 TypeSafe 金鑰。只儲存在這台 Mac 的鑰匙串中，由 TypeSafe 向你收費。',
-    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Agents or the chat.':
       '你的 OpenRouter 金鑰。只儲存在這台 Mac 的鑰匙串中，由 OpenRouter 向你收費。',
-    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.':
+    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Agents or the chat.':
       '你的 Google AI Studio 金鑰。有免費額度，響應快。',
-    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Agents or the chat.':
       '你的 OpenAI 金鑰。由 OpenAI 向你收費。',
     'Chosen, not in use': '已選擇，未使用',
     'the provider': '供應商',
@@ -2013,13 +2013,13 @@ export const SETTINGS_LOCALES: Record<
     'Jev source': 'Quién ayuda a decidir',
     'Included in your plan, with a spending limit per person.':
       'Incluido en tu plan, con límite de gasto por persona.',
-    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
+    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Agents or the chat.':
       'Tu clave de TypeSafe. Se queda solo en el Llavero de este Mac, y TypeSafe te cobra a vos.',
-    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Agents or the chat.':
       'Tu clave de OpenRouter. Se queda solo en el Llavero de este Mac, y OpenRouter te cobra a vos.',
-    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.':
+    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Agents or the chat.':
       'Tu clave de Google AI Studio. Tiene uso gratuito y responde rápido.',
-    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Agents or the chat.':
       'Tu clave de OpenAI. OpenAI te cobra a vos.',
     'Chosen, not in use': 'Elegida, sin usar',
     'the provider': 'el proveedor',
@@ -2249,13 +2249,13 @@ export const SETTINGS_LOCALES: Record<
     'Jev source': 'Quem ajuda a decidir',
     'Included in your plan, with a spending limit per person.':
       'Incluído no seu plano, com limite de gasto por pessoa.',
-    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
+    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Agents or the chat.':
       'A sua chave TypeSafe, guardada nas Chaves do macOS. A TypeSafe cobra-lhe diretamente.',
-    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Agents or the chat.':
       'A sua chave OpenRouter, guardada nas Chaves do macOS. O OpenRouter cobra-lhe diretamente.',
-    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.':
+    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Agents or the chat.':
       'A sua chave Google AI Studio. Tem nível gratuito e responde depressa.',
-    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Agents or the chat.':
       'A sua chave OpenAI Platform. A OpenAI cobra-lhe diretamente.',
     'Chosen, not in use': 'Escolhida, sem uso',
     'the provider': 'o fornecedor',
@@ -2483,13 +2483,13 @@ export const SETTINGS_LOCALES: Record<
     'Jev source': 'निर्णय स्रोत',
     'Included in your plan, with a spending limit per person.':
       'आपके प्लान में शामिल, प्रति व्यक्ति खर्च सीमा के साथ।',
-    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
+    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Agents or the chat.':
       'आपकी TypeSafe कुंजी macOS कीचेन में। बिल TypeSafe से आता है।',
-    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Agents or the chat.':
       'आपकी OpenRouter कुंजी macOS कीचेन में। बिल OpenRouter से आता है।',
-    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.':
+    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Agents or the chat.':
       'आपकी Google AI Studio कुंजी। मुफ़्त स्तर है और तेज़ जवाब देती है।',
-    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Agents or the chat.':
       'आपकी OpenAI Platform कुंजी। बिल OpenAI से आता है।',
     'Chosen, not in use': 'चुना गया, इस्तेमाल में नहीं',
     'the provider': 'प्रदाता',
@@ -2720,13 +2720,13 @@ export const SETTINGS_LOCALES: Record<
     'Jev source': 'Chi aiuta a decidere',
     'Included in your plan, with a spending limit per person.':
       'Incluso nel piano, con limite di spesa per persona.',
-    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
+    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Agents or the chat.':
       'La tua chiave TypeSafe nel Portachiavi di macOS. TypeSafe ti fattura direttamente.',
-    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Agents or the chat.':
       'La tua chiave OpenRouter nel Portachiavi di macOS. OpenRouter ti fattura direttamente.',
-    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.':
+    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Agents or the chat.':
       'La tua chiave Google AI Studio. Ha un livello gratuito e risponde velocemente.',
-    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Agents or the chat.':
       'La tua chiave OpenAI Platform. OpenAI ti fattura direttamente.',
     'Chosen, not in use': 'Scelta, non in uso',
     'the provider': 'il provider',
@@ -2954,13 +2954,13 @@ export const SETTINGS_LOCALES: Record<
     'Jev source': 'সিদ্ধান্তের উৎস',
     'Included in your plan, with a spending limit per person.':
       'আপনার প্ল্যানে অন্তর্ভুক্ত, জনপ্রতি খরচের সীমাসহ।',
-    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
+    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Agents or the chat.':
       'macOS কীচেইনে রাখা আপনার TypeSafe কী। বিল TypeSafe করে।',
-    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Agents or the chat.':
       'macOS কীচেইনে রাখা আপনার OpenRouter কী। বিল OpenRouter করে।',
-    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.':
+    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Agents or the chat.':
       'আপনার Google AI Studio কী। ফ্রি টিয়ার আছে এবং দ্রুত উত্তর দেয়।',
-    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Agents or the chat.':
       'আপনার OpenAI Platform কী। বিল OpenAI করে।',
     'Chosen, not in use': 'নির্বাচিত, ব্যবহৃত নয়',
     'the provider': 'প্রদানকারী',
@@ -3187,13 +3187,13 @@ export const SETTINGS_LOCALES: Record<
     'Jev source': 'Источник решений',
     'Included in your plan, with a spending limit per person.':
       'Включено в ваш план, с лимитом расходов на человека.',
-    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
+    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Agents or the chat.':
       'Ваш ключ TypeSafe в Связке ключей macOS. Счёт выставляет TypeSafe.',
-    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Agents or the chat.':
       'Ваш ключ OpenRouter в Связке ключей macOS. Счёт выставляет OpenRouter.',
-    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.':
+    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Agents or the chat.':
       'Ваш ключ Google AI Studio. Есть бесплатный тариф и быстрый ответ.',
-    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Agents or the chat.':
       'Ваш ключ OpenAI Platform. Счёт выставляет OpenAI.',
     'Chosen, not in use': 'Выбран, не используется',
     'the provider': 'провайдер',
@@ -3420,13 +3420,13 @@ export const SETTINGS_LOCALES: Record<
     'Jev source': 'فیصلہ ذریعہ',
     'Included in your plan, with a spending limit per person.':
       'آپ کے پلان میں شامل، فی فرد خرچ کی حد کے ساتھ۔',
-    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
+    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Agents or the chat.':
       'macOS کی چین میں آپ کی TypeSafe کلید۔ بل TypeSafe سے آتا ہے۔',
-    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Agents or the chat.':
       'macOS کی چین میں آپ کی OpenRouter کلید۔ بل OpenRouter سے آتا ہے۔',
-    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.':
+    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Agents or the chat.':
       'آپ کی Google AI Studio کلید۔ مفت درجہ ہے اور تیز جواب دیتی ہے۔',
-    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Agents or the chat.':
       'آپ کی OpenAI Platform کلید۔ بل OpenAI سے آتا ہے۔',
     'Chosen, not in use': 'منتخب کردہ، استعمال میں نہیں',
     'the provider': 'فراہم کنندہ',
@@ -3650,13 +3650,13 @@ export const SETTINGS_LOCALES: Record<
       'Oipytyvõ botón ojoguávape añoite. Ñemoneĩ’ỹre ko Mac añoite.',
     'Jev source': 'Mba’épa oipytyvõ',
     'Included in your plan, with a spending limit per person.': 'Oĩ ne plánpe, gásto límite ndive.',
-    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
+    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Agents or the chat.':
       'Ne TypeSafe llave macOS Keychain-pe. TypeSafe okovra ndéve.',
-    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Agents or the chat.':
       'Ne OpenRouter llave macOS Keychain-pe. OpenRouter okovra ndéve.',
-    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.':
+    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Agents or the chat.':
       'Ne Google AI Studio llave. Ikatu reipuru gratis ha pya’e.',
-    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Agents or the chat.':
       'Ne OpenAI Platform llave. OpenAI okovra ndéve.',
     'Chosen, not in use': 'Eiporavo, ndojeipurúi',
     'the provider': 'ome’ẽva',
@@ -3886,13 +3886,13 @@ export const SETTINGS_LOCALES: Record<
     'Jev source': 'Entscheidungshilfe',
     'Included in your plan, with a spending limit per person.':
       'In deinem Tarif enthalten, mit Ausgabenlimit pro Person.',
-    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
+    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Agents or the chat.':
       'Dein TypeSafe-Schlüssel im macOS-Schlüsselbund. TypeSafe rechnet direkt mit dir ab.',
-    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Agents or the chat.':
       'Dein OpenRouter-Schlüssel im macOS-Schlüsselbund. OpenRouter rechnet direkt mit dir ab.',
-    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.':
+    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Agents or the chat.':
       'Dein Google AI Studio-Schlüssel. Hat ein kostenloses Kontingent und antwortet schnell.',
-    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Agents or the chat.':
       'Dein OpenAI Platform-Schlüssel. OpenAI rechnet direkt mit dir ab.',
     'Chosen, not in use': 'Gewählt, nicht genutzt',
     'the provider': 'der Anbieter',
@@ -4120,13 +4120,13 @@ export const SETTINGS_LOCALES: Record<
     'Jev source': 'Źródło decyzji',
     'Included in your plan, with a spending limit per person.':
       'Wliczone w twój plan, z limitem wydatków na osobę.',
-    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
+    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Agents or the chat.':
       'Twój klucz TypeSafe w pęku kluczy macOS. TypeSafe rozlicza się bezpośrednio z tobą.',
-    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Agents or the chat.':
       'Twój klucz OpenRouter w pęku kluczy macOS. OpenRouter rozlicza się bezpośrednio z tobą.',
-    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.':
+    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Agents or the chat.':
       'Twój klucz Google AI Studio. Ma darmowy plan i odpowiada szybko.',
-    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Agents or the chat.':
       'Twój klucz OpenAI Platform. OpenAI rozlicza się bezpośrednio z tobą.',
     'Chosen, not in use': 'Wybrany, nieużywany',
     'the provider': 'dostawca',
@@ -4353,13 +4353,13 @@ export const SETTINGS_LOCALES: Record<
     'Jev source': 'Джерело рішень',
     'Included in your plan, with a spending limit per person.':
       'Включено у ваш план, з лімітом витрат на людину.',
-    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
+    'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Agents or the chat.':
       'Ваш ключ TypeSafe у В’язці ключів macOS. Рахунок виставляє TypeSafe.',
-    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Agents or the chat.':
       'Ваш ключ OpenRouter у В’язці ключів macOS. Рахунок виставляє OpenRouter.',
-    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Bots or the chat.':
+    'Your Google AI Studio key. It has a free tier and answers fast. The key never reaches the Agents or the chat.':
       'Ваш ключ Google AI Studio. Має безкоштовний тариф і відповідає швидко.',
-    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Bots or the chat.':
+    'Your OpenAI Platform key. OpenAI bills you, and the key never reaches the Agents or the chat.':
       'Ваш ключ OpenAI Platform. Рахунок виставляє OpenAI.',
     'Chosen, not in use': 'Вибрано, не використовується',
     'the provider': 'постачальник',

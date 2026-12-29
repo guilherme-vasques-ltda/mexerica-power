@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_turn_pause_repeat">机器人重复了同一操作 %1$s 次，然后停了下来。</string>
-    <string name="mexerica_turn_pause_cycle">机器人在相同的步骤之间来回了 %1$s 次，然后停了下来。</string>
-    <string name="mexerica_turn_pause_error">机器人遇到同一个问题 %1$s 次，然后停了下来。</string>
-    <string name="mexerica_turn_pause_label">机器人已停下，需要你</string>
+    <string name="mexerica_turn_pause_repeat">智能体重复了同一操作 %1$s 次，然后停了下来。</string>
+    <string name="mexerica_turn_pause_cycle">智能体在相同的步骤之间来回了 %1$s 次，然后停了下来。</string>
+    <string name="mexerica_turn_pause_error">智能体遇到同一个问题 %1$s 次，然后停了下来。</string>
+    <string name="mexerica_turn_pause_label">智能体已停下，需要你</string>
     <string name="mexerica_turn_pause_nothing_lost">没有任何内容丢失。请选择接下来怎么做。</string>
-    <string name="mexerica_turn_pause_others_decide">由负责此 Bot 的人决定。你发送新消息也会让它继续。</string>
-    <string name="mexerica_turn_pause_away">此 Bot 已暂停，恢复后会回复。</string>
-    <string name="mexerica_turn_pause_pick">选择接手此工作的 Bot</string>
+    <string name="mexerica_turn_pause_others_decide">由负责此智能体的人决定。你发送新消息也会让它继续。</string>
+    <string name="mexerica_turn_pause_away">此智能体已暂停，恢复后会回复。</string>
+    <string name="mexerica_turn_pause_pick">选择接手此工作的智能体</string>
     <string name="mexerica_turn_pause_back">后退</string>
     <string name="mexerica_turn_pause_continue">继续</string>
     <string name="mexerica_turn_pause_reassign">重新分配</string>

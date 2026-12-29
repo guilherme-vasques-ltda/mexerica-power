@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_keys_title">آپ کی وائس کیز</string>
-    <string name="mexerica_voice_keys_help">لائیو کالز اور فراہم کنندہ کی آوازیں آپ کی اپنی کلید استعمال کرتی ہیں، جس کا بل فراہم کنندہ کے ذریعہ آپ کو دیا جاتا ہے۔ کلید کی جانچ پڑتال کی جاتی ہے، پھر سرور پر خفیہ کردہ ذخیرہ کیا جاتا ہے؛ یہ دوبارہ کبھی نہیں دکھایا جاتا ہے، اور کبھی بھی آپ کے Bots یا چیٹ تک نہیں پہنچتا ہے۔</string>
+    <string name="mexerica_voice_keys_help">لائیو کالز اور فراہم کنندہ کی آوازیں آپ کی اپنی کلید استعمال کرتی ہیں، جس کا بل فراہم کنندہ کے ذریعہ آپ کو دیا جاتا ہے۔ کلید کی جانچ پڑتال کی جاتی ہے، پھر سرور پر خفیہ کردہ ذخیرہ کیا جاتا ہے؛ یہ دوبارہ کبھی نہیں دکھایا جاتا ہے، اور کبھی بھی آپ کے ایجنٹ یا چیٹ تک نہیں پہنچتا ہے۔</string>
     <string name="mexerica_voice_key_none">کوئی چابی نہیں</string>
     <string name="mexerica_voice_key_ending">%1$s میں کلیدی اختتام</string>
     <string name="mexerica_voice_key_broken">%1$s میں کلید کے اختتام نے کام کرنا چھوڑ دیا</string>

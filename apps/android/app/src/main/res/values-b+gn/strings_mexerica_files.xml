@@ -5,8 +5,8 @@
     <string name="mexerica_files_takes_up">Ogueraha %1$s.</string>
     <string name="mexerica_files_usage">Ojeporu %1$d%% · %2$s %3$s-gui · hemby %4$s</string>
     <string name="mexerica_files_usage_near">Haimete osẽ espacio-gui. Embogue umi archivo térã emombo pe basura emosãso hag̃ua algúno.</string>
-    <string name="mexerica_files_usage_full">Ndaipóri espacio opytáva. Pe Bot ndaikatúi oñongatu vore pyahu remosãso peve michĩmi.</string>
-    <string name="mexerica_files_usage_zero">Ndaipóri espacio archivo-kuérape g̃uarã ko cuenta-pe. Pe Bot ndaikatúi oñongatu vore pyahu.</string>
+    <string name="mexerica_files_usage_full">Ndaipóri espacio opytáva. Pe Agente ndaikatúi oñongatu vore pyahu remosãso peve michĩmi.</string>
+    <string name="mexerica_files_usage_zero">Ndaipóri espacio archivo-kuérape g̃uarã ko cuenta-pe. Pe Agente ndaikatúi oñongatu vore pyahu.</string>
     <string name="mexerica_files_biggest">Oiporuvéva espacio</string>
     <string name="mexerica_files_folder_received">Ojehupytyva’ekue</string>
     <string name="mexerica_files_folder_generated">Ojejapo</string>
@@ -27,7 +27,7 @@
     <string name="mexerica_files_move_to_trash">Egueraha ytyryrúpe</string>
     <string name="mexerica_files_restore">Oñemoĩjey</string>
     <string name="mexerica_files_download">Emboguejy</string>
-    <string name="mexerica_files_deletion_title">Pe Bot ojerure oñembogue hag̃ua vorekuéra opa ára g̃uarã</string>
+    <string name="mexerica_files_deletion_title">Pe Agente ojerure oñembogue hag̃ua vorekuéra opa ára g̃uarã</string>
     <string name="mexerica_files_deletion_lost">Mba’épa okañýta: %1$s, %2$s. Péva ndaikatúi ojedesatina.</string>
     <string name="mexerica_files_and_more">ha %1$d hetave</string>
     <string name="mexerica_files_already_confirmed">Nde remoañetema. Pe ñembogue ojejoko opa mboyve.</string>

@@ -153,7 +153,7 @@ async function macSeen(stack: Stack) {
 
 async function createBot(page: Page) {
   await fromScratch(page)
-  await page.getByRole('textbox', { name: 'Nome do Bot' }).fill('Bot fictício')
+  await page.getByRole('textbox', { name: 'Nome do Agente' }).fill('Bot fictício')
   await page.getByRole('button', { name: 'Criar', exact: true }).click()
   await page.locator('[contenteditable=true]:visible').first().waitFor()
 }

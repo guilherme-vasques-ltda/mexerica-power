@@ -74,7 +74,7 @@ function ofBot(state: object, owned = true) {
 }
 
 const switchOf = (html: string, name: string) =>
-  new RegExp(`aria-checked="(true|false)" aria-label="${name} for this Bot"( disabled="")?`).exec(
+  new RegExp(`aria-checked="(true|false)" aria-label="${name} for this Agent"( disabled="")?`).exec(
     html,
   )
 
@@ -99,7 +99,7 @@ describe('the settings', () => {
     const html = settings({ active: null, keys: [], bots: { exa: [], firecrawl: [] } })
 
     assert.match(html, /Save a key below to pick a service/)
-    assert.doesNotMatch(html, /Which Bots can use it/)
+    assert.doesNotMatch(html, /Which Agents can use it/)
   })
 
   test('a key that stopped working is said, and the service is not shown as in use', () => {

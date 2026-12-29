@@ -3,7 +3,7 @@
     <string name="entity_todo">สิ่งที่ต้องทำ</string>
     <string name="entity_schedule">กำหนดเวลา</string>
     <string name="entity_inbox">กล่องข้อความ</string>
-    <string name="entity_bot">บอท</string>
+    <string name="entity_bot">เอเจนต์</string>
     <string name="entity_task">ภารกิจ</string>
     <string name="entity_done">เสร็จสิ้น</string>
     <string name="entity_overdue">เลยกำหนด</string>

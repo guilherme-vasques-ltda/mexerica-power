@@ -5,7 +5,7 @@
     <string name="shell_save">保存</string>
     <string name="shell_retry">重试</string>
     <string name="shell_profile">个人资料</string>
-    <string name="shell_page_bots">Bot</string>
+    <string name="shell_page_bots">对话</string>
     <string name="shell_page_inbox">收件箱</string>
     <string name="shell_page_connectors">连接器</string>
     <string name="shell_page_unavailable">页面不可用</string>
@@ -104,13 +104,13 @@
     <string name="shell_workspace_rejected">团队请求被拒绝。请检查名称或刷新列表。</string>
     <string name="shell_workspace_conflict">团队请求与已保存的状态冲突。请刷新你的团队。</string>
     <string name="shell_workspace_unconfirmed">无法确认结果。请刷新已保存的团队。</string>
-    <string name="shell_bot_no_runtime">此团队还没有运行环境。请先在「运行环境」页面添加一个，再创建你的 Bot。</string>
-    <string name="shell_bot_chat_failed">Bot 已创建，但无法打开它的聊天。请重试。</string>
-    <string name="shell_bot_create_failed">无法创建这个 Bot。请重试。</string>
+    <string name="shell_bot_no_runtime">此团队还没有运行环境。请先在「运行环境」页面添加一个，再创建你的智能体。</string>
+    <string name="shell_bot_chat_failed">智能体已创建，但无法打开它的聊天。请重试。</string>
+    <string name="shell_bot_create_failed">无法创建这个智能体。请重试。</string>
     <string name="shell_chat_fallback_title">聊天</string>
     <string name="shell_rename_failed">无法重命名此 Agent。请重试。</string>
     <string name="shell_action_failed">操作失败。请刷新列表后重试。</string>
-    <string name="shell_bot_now_chat_failed">它现在是 Bot 了，但无法打开它的聊天。请从 Bot 页面打开后重试。</string>
+    <string name="shell_bot_now_chat_failed">它现在是智能体了，但无法打开它的聊天。请从“对话”页面打开后重试。</string>
     <string name="shell_watch_refresh_failed">无法刷新监控状态。请重试。</string>
     <string name="shell_watch_saved_refresh_failed">监控变更已保存，但无法刷新状态。请刷新后重试。</string>
     <string name="shell_watch_update_failed">无法更新监控状态。请刷新后重试。</string>
@@ -119,7 +119,7 @@
     <string name="shell_unlink_failed">无法取消关联 Agent。请重试。</string>
     <string name="shell_task_list_interrupted">工作列表刷新中断。请重试。</string>
     <string name="shell_inbox_empty_title">你已处理完所有事项</string>
-    <string name="shell_inbox_empty_body">当 Bot 或工作需要你做决定时，会显示在这里。回答后就会离开收件箱。</string>
+    <string name="shell_inbox_empty_body">当智能体或工作需要你做决定时，会显示在这里。回答后就会离开收件箱。</string>
     <string name="shell_inbox_no_team_body">加入团队后，收件箱就会显示团队的请求。</string>
     <string name="shell_inbox_no_team_title">暂无团队</string>
     <string name="shell_clear">清除</string>

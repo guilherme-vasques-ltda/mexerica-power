@@ -20,7 +20,7 @@
     <string name="mexerica_projects_repos">GitHub репозиторії</string>
     <string name="mexerica_projects_no_repos">Репозиторіїв поки немає.</string>
     <string name="mexerica_projects_instructions">Інструкції до проекту</string>
-    <string name="mexerica_projects_inside">Доручення та Bot усередині</string>
+    <string name="mexerica_projects_inside">Доручення та Агент усередині</string>
     <string name="mexerica_projects_inside_empty">У цьому проєкті ще нічого не відкрито.</string>
     <string name="mexerica_projects_new_task">Нове доручення в цьому проєкті</string>
     <string name="mexerica_projects_name">Назва проекту</string>
@@ -30,12 +30,12 @@
     <string name="mexerica_projects_no_more_repos">Більше немає сховищ. Підключіть GitHub у налаштуваннях, щоб побачити більше.</string>
     <string name="mexerica_projects_add_repo">Посилання на репозиторій GitHub</string>
     <string name="mexerica_projects_who">Хто це бачить</string>
-    <string name="mexerica_projects_shared_bots">Боти, з якими спілкуються інші люди, можуть приєднуватися лише до проєктів, які бачить уся команда.</string>
+    <string name="mexerica_projects_shared_bots">Агенти, з якими спілкуються інші люди, можуть приєднуватися лише до проєктів, які бачить уся команда.</string>
     <string name="mexerica_projects_delete">Видалити проект</string>
     <string name="mexerica_projects_create">Створити проект</string>
     <string name="mexerica_projects_save">зберегти</string>
     <string name="mexerica_projects_delete_title">Видалити %1$s?</string>
-    <string name="mexerica_projects_delete_body">Якщо проєкт має власного Бота, він і відкриті ним доручення потрапляють до архіву, навіть якщо ще виконуються. Інші доручення та Bots залишаються, без проєкту. Клони, які вже є на комп’ютерах, не видаляються. Незавершені запуски робочих процесів скасовуються.</string>
+    <string name="mexerica_projects_delete_body">Якщо проєкт має власного Агента, він і відкриті ним доручення потрапляють до архіву, навіть якщо ще виконуються. Інші доручення та Агенти залишаються, без проєкту. Клони, які вже є на комп’ютерах, не видаляються. Незавершені запуски робочих процесів скасовуються.</string>
     <string name="mexerica_projects_bot_menu">Проект</string>
     <string name="mexerica_projects_bot_title">Проєкт для %1$s</string>
     <string name="mexerica_projects_none">Жодного проекту</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_keys_title">你的語音金鑰</string>
-    <string name="mexerica_voice_keys_help">即時通話和服務商語音使用你自己的金鑰，費用由服務商向你收取。金鑰經過驗證後加密儲存在伺服器上，不會再次顯示，也不會傳給你的 Bot 或聊天。</string>
+    <string name="mexerica_voice_keys_help">即時通話和服務商語音使用你自己的金鑰，費用由服務商向你收取。金鑰經過驗證後加密儲存在伺服器上，不會再次顯示，也不會傳給你的智慧體或聊天。</string>
     <string name="mexerica_voice_key_none">無金鑰</string>
     <string name="mexerica_voice_key_ending">結尾為 %1$s 的金鑰</string>
     <string name="mexerica_voice_key_broken">結尾為 %1$s 的金鑰已失效</string>

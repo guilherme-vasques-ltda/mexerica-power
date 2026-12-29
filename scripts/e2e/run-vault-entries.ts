@@ -120,7 +120,7 @@ try {
     { Website: 'https://banco.example/entrar', Login: 'maria.souza', Password: PASSWORD },
     'Banco X',
   )
-  await page.getByLabel(/^Name for Bots/).fill('Banco X')
+  await page.getByLabel(/^Name for Agents/).fill('Banco X')
   await shot('01-novo-login-de-site')
   await save(page, 'Banco X')
   await create(page, 'API key', { Key: API_KEY }, 'Pagamentos · testes')

@@ -195,7 +195,7 @@ test('without the server support the text stays in the composer and nothing is s
   const { root } = await mount()
 
   assert.equal(await (await send('/sidechat faça X')).result, false)
-  assert.deepEqual(toasts, ['Side chats are not available for this Bot.'])
+  assert.deepEqual(toasts, ['Side chats are not available for this Agent.'])
   assert.deepEqual(calls, [])
   await act(() => root.unmount())
 })
@@ -386,9 +386,9 @@ for (const [name, event, title, reason] of [
     'the AI needs a new sign-in',
     { type: 'agent-setup-required', message: 'Your runtime sign-in is no longer valid.' },
     UNSURE,
-    `${CHECK} Sign in again on its computer, or switch this Bot to another AI.`,
+    `${CHECK} Sign in again on its computer, or switch this Agent to another AI.`,
   ],
-  ['the Bot is busy', { type: 'runtime-not-ready' }, UNSURE, `${CHECK} The AI isn't ready yet`],
+  ['the Agent is busy', { type: 'runtime-not-ready' }, UNSURE, `${CHECK} The AI isn't ready yet`],
   ['the connection never says what happened', { type: 'chat-unconfirmed' }, UNSURE, CHECK],
   ['the send is cut short', { type: 'aborted' }, UNSURE, CHECK],
   ['the stream ends without saying', { type: 'end' }, UNSURE, CHECK],

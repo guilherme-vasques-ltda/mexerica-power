@@ -52,7 +52,7 @@ test("BERGA's details show a Bot's sections, with Runtime live for its owner", (
   offers = { botStorage: true, tools: true }
   const html = render()
 
-  for (const title of ['Berga', 'Job', 'Desktop', 'Files', 'Bot tools'])
+  for (const title of ['Berga', 'Job', 'Desktop', 'Files', 'Agent tools'])
     assert.ok(html.includes(title), `${title} is shown`)
   assert.match(html, /data-runtime="berga-1" data-owned="true"/)
 })
@@ -81,7 +81,8 @@ test('a section the server does not offer Bots stays out for BERGA too', () => {
   offers = { botStorage: false, tools: false }
   const html = render()
 
-  for (const title of ['Files', 'Bot tools']) assert.ok(!html.includes(title), `${title} is hidden`)
+  for (const title of ['Files', 'Agent tools'])
+    assert.ok(!html.includes(title), `${title} is hidden`)
   assert.ok(html.includes('Runtime'))
 })
 

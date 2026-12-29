@@ -128,7 +128,7 @@ export const botImportModeScenarios: Scenario[] = [
       must(await mode(imported), 'the imported Bot to start in Full Access')
 
       // Its first turn posts with channel_post, which Auto Mode would ask about.
-      await page.getByRole('tab', { name: /^Bots/ }).click()
+      await page.getByRole('tab', { name: /^Conversations/ }).click()
       await page.locator('[data-sidebar-row]').filter({ hasText: NAME }).first().click()
       await page.locator(`[aria-placeholder="Message ${NAME}"]`).waitFor()
       await send(page, `Say hello ${MARKER}`)

@@ -3,13 +3,13 @@
     <string name="mexerica_vault_card_title">Zachowaj sekret w skarbcu</string>
     <string name="mexerica_vault_card_requested_in">Zażądano w %1$s</string>
     <string name="mexerica_vault_card_saves">Zapisuje w Sejfie, zaszyfrowane na tym telefonie.</string>
-    <string name="mexerica_vault_card_who_new">Kto może użyć: Ty i Boty na %1$s.</string>
+    <string name="mexerica_vault_card_who_new">Kto może użyć: Ty i Agenci na %1$s.</string>
     <string name="mexerica_vault_card_who_existing">Kto może użyć: urządzenia już udostępnione.</string>
     <string name="mexerica_vault_card_placeholder">Wklej wartość</string>
     <string name="mexerica_vault_card_reveal">Ujawniaj wartości</string>
     <string name="mexerica_vault_card_hide">Ukryj wartości</string>
     <string name="mexerica_vault_card_exists">Sekret o tej nazwie już istnieje; zapisanie zastępuje jego wartość na wszystkich swoich urządzeniach.</string>
-    <string name="mexerica_vault_card_no_target">Włącz Sejf na komputerze Bota w Ustawienia › Sejf na Desktopie.</string>
+    <string name="mexerica_vault_card_no_target">Włącz Sejf na komputerze Agenta w Ustawienia › Sejf na Desktopie.</string>
     <string name="mexerica_vault_card_footer">Nigdy nie pokazywane na czacie ani AI.</string>
     <string name="mexerica_vault_card_cancel">Anuluj</string>
     <string name="mexerica_vault_card_save">Zapisz</string>

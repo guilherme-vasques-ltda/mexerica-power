@@ -175,7 +175,7 @@ test('only the owner edits, and only once what is saved has arrived', async () =
     owned = false
     await render()
     expect(editor()).toBeNull()
-    expect(container.textContent).toContain('Only the owner can edit this Bot.')
+    expect(container.textContent).toContain('Only the owner can edit this Agent.')
     expect(container.textContent).not.toContain('Be brief.')
     const sections = container.querySelector('[data-owned]')
 
@@ -185,7 +185,7 @@ test('only the owner edits, and only once what is saved has arrived', async () =
     owned = true
     await render('gone')
     expect(editor()).toBeNull()
-    expect(container.textContent).toContain('This Bot is no longer available in this team.')
+    expect(container.textContent).toContain('This Agent is no longer available in this team.')
     const button = [...container.querySelectorAll('button')].find((el) => el.textContent === 'Back')
 
     await act(async () => button?.click())

@@ -50,7 +50,7 @@ final class MobileOnboardingReleaseUITests: XCTestCase {
         // Skipping the free computer ("I'll use my own computer") finishes the onboarding.
         try skipTour(app)
         XCTAssertTrue(home(app).waitForExistence(timeout: 20), "skipping the tour did not lead Home")
-        XCTAssertTrue(app.tabBars.buttons["Bots"].isSelected)
+        XCTAssertTrue(app.tabBars.buttons["Conversations"].isSelected)
         capture("Bots after onboarding")
 
         app.terminate()
@@ -114,7 +114,7 @@ final class MobileOnboardingReleaseUITests: XCTestCase {
                       "a new second account on the same device was not shown the onboarding tour")
         try skipTour(app)
         XCTAssertTrue(home(app).waitForExistence(timeout: 20))
-        XCTAssertTrue(app.tabBars.buttons["Bots"].isSelected)
+        XCTAssertTrue(app.tabBars.buttons["Conversations"].isSelected)
         capture("Bots after adding a second account")
     }
 

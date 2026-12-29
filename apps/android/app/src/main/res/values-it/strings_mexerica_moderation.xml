@@ -13,7 +13,7 @@
     <string name="moderation_message_info">L’assistenza riceve il motivo, un estratto del testo e i riferimenti dell’account e della chat. Gli allegati e la cronologia non vengono inviati.</string>
     <string name="moderation_member_info">L’assistenza riceve il motivo e i riferimenti del membro, del team e del tuo account. Non riceve messaggi.</string>
     <string name="moderation_page_info">L’assistenza riceve il motivo, il link pubblico e il riferimento del tuo account.</string>
-    <string name="moderation_block_info">In questo team non potrete scambiarvi messaggi diretti o inviti a chat dirette né ricevere avvisi per le vostre @menzioni. La cronologia, i gruppi e i ruoli del team non cambiano. Non potete aggiungere persone o Bot a una chat diretta bloccata.</string>
+    <string name="moderation_block_info">In questo team non potrete scambiarvi messaggi diretti o inviti a chat dirette né ricevere avvisi per le vostre @menzioni. La cronologia, i gruppi e i ruoli del team non cambiano. Non potete aggiungere persone o Agenti a una chat diretta bloccata.</string>
     <string name="moderation_unblock_info">Rimuove il tuo blocco. I messaggi diretti, gli inviti e gli avvisi delle @menzioni riprendono solo se l’altra persona non ti ha bloccato.</string>
     <string name="moderation_unavailable">Questo elemento non è più disponibile.</string>
     <string name="moderation_rate_limit">Troppe segnalazioni. Riprova più tardi.</string>

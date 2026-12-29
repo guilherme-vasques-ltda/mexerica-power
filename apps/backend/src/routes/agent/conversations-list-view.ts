@@ -177,7 +177,7 @@ export async function serializeConversationList<T extends ListedConversation>(
     taskCompletion || listedLifecycle
       ? Promise.all(
           conversations.map((row) =>
-            viewerLifecycle(row as unknown as AgentConversation, viewer.id, true),
+            viewerLifecycle(row as unknown as AgentConversation, viewer.id, true, true),
           ),
         )
       : undefined
