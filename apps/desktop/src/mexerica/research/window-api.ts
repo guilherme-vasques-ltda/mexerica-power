@@ -1,5 +1,8 @@
+import type { CorrectionRequest } from './correction-contract'
+
 /** What the app may ask of research (MEP-1598): the same shape main accepts in `electron/mexerica/research.ts`. */
 export type ResearchOp =
+  | { kind: 'correction'; request: CorrectionRequest }
   | { kind: 'offer' }
   | { kind: 'state' }
   | { kind: 'active'; service: string | null }

@@ -6,6 +6,7 @@ import { deleteAllPersonalCredentials } from '@/lib/personal-credentials'
 
 import { RESEARCH_TEAM_DATA } from '../team-data/research-data'
 
+import { correctionAttempts, correctionStore } from './correction-store'
 import {
   eraseAccountResearch,
   mongoResearchChoiceStore,
@@ -118,6 +119,46 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('research with MongoDB', () => {
     expect(await mongoResearchKeyStore().list(asking)).toEqual([])
     expect(await choices.read(asking)).toEqual(NO_RESEARCH)
     expect(await mongoResearchKeyStore().list(maker)).toHaveLength(1)
+  })
+
+  test('only one replica can reserve each correction reading', async () => {
+    const agent = bot(leaving)
+    const store = correctionStore()
+    const first = { startedAt: new Date() }
+    const row = {
+      _id: `check-${crypto.randomUUID()}`,
+      userId: leaving,
+      teamId: agent.teamId,
+      botId: agent.sessionId,
+      document: { id: id(), version: 1, sequence: 1 },
+      claimDigest: 'fixture-digest',
+      pin: {
+        url: 'https://example.test/source',
+        bot: agent,
+        access: { service: 'exa' as const, revision: 'r', keyRevision: 'k' },
+      },
+      first,
+      expiresAt: new Date(Date.now() + 60_000),
+    }
+
+    const starts = await Promise.all([store.create(row), store.create(row), store.create(row)])
+
+    expect(starts.filter(Boolean)).toHaveLength(1)
+    expect(await store.takeSecond(row._id, 'early', new Date())).toBe(false)
+    await store.finish(row._id, 'first', {
+      status: 'contradiction',
+      excerpt: 'The deadline for returns is 15 days.',
+      calls: 1,
+      checkedAt: new Date().toISOString(),
+    })
+    const options = await Promise.all(
+      ['one', 'two', 'three'].map((claim) => store.takeSecond(row._id, claim, new Date())),
+    )
+
+    expect(options.filter(Boolean)).toHaveLength(1)
+    expect((await store.get(row._id))?.second).toBeDefined()
+    await eraseAccountResearch(leaving)
+    expect(await correctionAttempts().countDocuments({ userId: leaving })).toBe(0)
   })
 
   test('a deleted account keeps nothing, not even a choice saved during the request', async () => {

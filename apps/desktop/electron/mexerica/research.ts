@@ -2,6 +2,7 @@ import { readOffer, voiceRequest } from './voice-request.ts'
 
 /** What the app may ask of research (MEP-1598): read, or change one thing at a time. */
 export type ResearchOp =
+  | { kind: 'correction'; request: unknown }
   | { kind: 'offer' }
   | { kind: 'state' }
   | { kind: 'active'; service: string | null }
@@ -38,6 +39,8 @@ function ask(op: Exclude<ResearchOp, { kind: 'offer' }>): Promise<unknown> {
         { services: op.services },
         200,
       )
+    case 'correction':
+      return voiceRequest('POST', `${ROOT}/corrections`, op.request, 200)
     case 'state':
       return voiceRequest('GET', ROOT, undefined, 200)
   }

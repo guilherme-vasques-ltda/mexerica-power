@@ -10,8 +10,10 @@ import { AppError } from '@/lib/errors'
 import { requireKeyOwner } from '@/mexerica/voice/key-owner'
 import { canSeal, voiceKeyText, voiceKeyView } from '@/mexerica/voice/keys'
 
+import { correctionRequest } from './correction-route'
 import { RESEARCH_ADAPTERS, RESEARCH_SERVICES, researchService } from './services'
 
+import type { CorrectionDeps } from './correction'
 import type { ResearchHttp } from './run'
 import type { ResearchService } from './services'
 import type { ResearchChoiceStore } from './store'
@@ -33,6 +35,7 @@ export type ResearchRouteDeps = {
   deletionPending: (userId: string) => Promise<boolean>
   removeAll: (userId: string) => Promise<void>
   now: () => Date
+  correction?: { available: () => boolean; deps: CorrectionDeps }
 }
 
 export const RESEARCH_KEY_CHECKS_PER_HOUR = 30
@@ -116,7 +119,14 @@ export function createResearchRoutes(
 
     return c.json(
       enabled && canSeal(deps.sealer)
-        ? { research: { services: RESEARCH_SERVICES, callsPerTurn, callsPerDay } }
+        ? {
+            research: {
+              services: RESEARCH_SERVICES,
+              callsPerTurn,
+              callsPerDay,
+              ...(deps.correction?.available() && { correctionCheck: true }),
+            },
+          }
         : {},
     )
   })
@@ -141,6 +151,7 @@ export function createResearchRoutes(
     }),
   )
 
+  app.post('/corrections', (c) => correctionRequest(c, deps))
   app.get('/', async (c) => c.json(await view(c.get('userId'))))
   app.put('/active', async (c) => {
     const userId = c.get('userId')

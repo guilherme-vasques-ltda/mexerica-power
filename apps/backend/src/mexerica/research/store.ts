@@ -9,6 +9,7 @@ import { AppError } from '@/lib/errors'
 import { countedUpsert } from '@/mexerica/counted-upsert'
 import { accountDeletionRequested, mongoVoiceKeyStore } from '@/mexerica/voice/key-store'
 
+import { correctionAttempts } from './correction-store'
 import { researchService } from './services'
 
 import type { ResearchService } from './services'
@@ -106,6 +107,7 @@ export async function eraseAccountResearch(userId: string): Promise<void> {
   await researchChoiceCollection().deleteOne({ _id: userId })
   await researchTurnCollection().deleteMany({ payerUserId: userId })
   await researchUsageCollection().deleteMany({ payerUserId: userId })
+  await correctionAttempts().deleteMany({ userId })
 }
 
 export const NO_RESEARCH: ResearchChoice = {
