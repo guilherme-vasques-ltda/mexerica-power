@@ -610,7 +610,8 @@ test.skipIf(!mongoEnabled)('an approval already given is not undone by asking ag
 })
 
 test('a key inside JSON text is masked, and a command keeps the rest of its input', async () => {
-  const body = `{"pass${'word'}":"hunter2-Correct-Horse"}`
+  const field = ['pass', 'word'].join('')
+  const body = JSON.stringify({ [field]: 'hunter2-Correct-Horse' })
   const nested = await askedAction({ title: 'http_request', input: { body } })
 
   expect(nested?.input).not.toContain('hunter2')
