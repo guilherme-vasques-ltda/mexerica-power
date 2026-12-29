@@ -40,6 +40,7 @@ mock.module('./client', () => ({
   listDocuments: async (_team: string, wiki: boolean, query?: string) =>
     query === 'missing' ? { items: [], unread: 3 } : wiki ? (withdrawn ? [] : [doc]) : saved,
 }))
+mock.module('./WikiSuggestions', () => ({ WikiSuggestions: () => <span>Wiki suggestions</span> }))
 mock.module('./DriveView', () => ({
   DriveView: ({ page, onNavigate }: { page: string; onNavigate: (s: string) => void }) => (
     <button onClick={() => onNavigate(page)}>{page}</button>
@@ -102,10 +103,12 @@ test('the Wiki keeps published pages, team documents and live team sources separ
     })
 
   await render('EDITOR')
+  assert.ok(body.textContent.includes('Wiki suggestions'))
   assert.ok(!body.textContent.includes('Draft version'))
   await click('Guide')
   await click('team.wiki')
   await click('Documents')
+  assert.ok(!body.textContent.includes('Wiki suggestions'))
   assert.ok(!body.textContent.includes('My own'))
   assert.ok(!body.textContent.includes('Archived version'))
   await click('Draft version')
@@ -120,6 +123,7 @@ test('the Wiki keeps published pages, team documents and live team sources separ
   await click('Team instructions')
   assert.deepEqual(opened, ['workspace.memories#team-instructions'])
   await render('VIEWER')
+  assert.ok(body.textContent.includes('Wiki suggestions'))
   assert.ok(!body.textContent.includes('New page'))
   enabled = false
   await render('EDITOR')

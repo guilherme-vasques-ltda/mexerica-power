@@ -1,10 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
-import { mock, test } from 'bun:test'
+import { jest, mock, test } from 'bun:test'
 import { HTMLElement as DomElement, Window } from 'happy-dom'
 import { act, createElement, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+
+import { BOT_PIN_DRAG_TYPE } from './bot-pin-drag'
 
 import type { Item, ItemMenuRequest } from './types'
 import type { ContextMenuItem } from '../ContextMenu'
@@ -76,9 +78,12 @@ async function withDom(
   check: (
     container: ReturnType<Window['document']['createElement']>,
     dom: Window,
+    render: (next: ReturnType<typeof createElement>) => Promise<void>,
   ) => Promise<void> | void,
 ) {
   const dom = new Window()
+
+  dom.document.hasFocus = () => true
   const values = {
     window: dom,
     document: dom.document,
@@ -105,7 +110,7 @@ async function withDom(
 
   try {
     await act(() => root.render(element))
-    await check(container, dom)
+    await check(container, dom, async (next) => act(() => root.render(next)))
   } finally {
     await act(() => root.unmount())
     await dom.happyDOM.close()
@@ -159,6 +164,149 @@ function pins(item: Item) {
     children: null,
   })
 }
+
+function shelf(bots: Item[], options: Partial<Parameters<typeof SidebarBotPins>[0]> = {}) {
+  return createElement(SidebarBotPins, {
+    bots,
+    pinned: () => true,
+    toggle: ignore,
+    onSelect: ignore,
+    onItemMenu: ignore,
+    teamId: 'team',
+    children: null,
+    ...options,
+  })
+}
+
+const asking = (item: Item): Item => ({ ...item, dot: 'waiting' })
+
+test('only newly waiting pins light up in a narrow shelf, each on its own timer', async () => {
+  const old = asking({ ...bot, key: 'old' })
+  const next = { ...bot, key: 'next' }
+  const last: Item = { ...bot, key: 'last', bot: false, botChannelOf: 'lia' }
+  const select = mock(ignore)
+  const view = (items: Item[]) => shelf(items, { onSelect: select })
+  const width = Object.getOwnPropertyDescriptor(DomElement.prototype, 'clientWidth')
+
+  Object.defineProperty(DomElement.prototype, 'clientWidth', { configurable: true, get: () => 136 })
+  try {
+    await withDom(view([old, next, last]), async (container, dom, render) => {
+      const cells = () => [
+        ...container.querySelectorAll<InstanceType<typeof dom.HTMLElement>>('[data-bot-pin-key]'),
+      ]
+      const highlighted = () => cells().filter((cell) => cell.hasAttribute('data-input-highlight'))
+      const before = cells()
+
+      assert.equal(before.length, 3)
+      assert.equal(highlighted().length, 0)
+      await act(() => before[0]!.focus())
+      assert.equal(dom.document.activeElement, before[0])
+
+      jest.useFakeTimers()
+      try {
+        await render(view([old, asking(next), { ...last, dot: 'unread' }]))
+        assert.deepEqual(highlighted(), [before[1]])
+        assert.equal(before[1]?.getAttribute('aria-description'), 'Needs your input')
+        assert.match(before[1]?.className ?? '', /motion-safe:transition-colors/)
+        assert.equal(dom.document.activeElement, before[0])
+
+        await act(() => void jest.advanceTimersByTime(500))
+        await render(view([old, asking(next), asking(last)]))
+        assert.deepEqual(highlighted(), [before[1], before[2]])
+        assert.deepEqual(cells(), before)
+        assert.equal(select.mock.calls.length, 0)
+
+        await act(() => void jest.advanceTimersByTime(1_100))
+        assert.deepEqual(highlighted(), [before[2]])
+        await act(() => void jest.advanceTimersByTime(500))
+        assert.deepEqual(highlighted(), [])
+
+        await render(view([old, asking(next), asking(last)]))
+        assert.deepEqual(highlighted(), [])
+      } finally {
+        jest.useRealTimers()
+      }
+    })
+  } finally {
+    if (width) Object.defineProperty(DomElement.prototype, 'clientWidth', width)
+    else Reflect.deleteProperty(DomElement.prototype, 'clientWidth')
+  }
+})
+
+test('changing teams, hiding the shelf, or losing window focus resets the baseline', async () => {
+  await withDom(shelf([bot]), async (container, dom, render) => {
+    const current = () => container.querySelector('[data-input-highlight]')
+    const focus = async (focused: boolean) => {
+      dom.document.hasFocus = () => focused
+      await act(() => void dom.dispatchEvent(new dom.Event(focused ? 'focus' : 'blur')))
+    }
+
+    await render(shelf([asking(bot)], { teamId: 'other' }))
+    assert.equal(current(), null)
+    await render(shelf([asking(bot)]))
+    assert.equal(current(), null)
+    await render(shelf([bot]))
+    await render(shelf([asking(bot)], { visible: false }))
+    await render(shelf([asking(bot)]))
+    assert.equal(current(), null)
+
+    await render(shelf([bot]))
+    await focus(false)
+    await render(shelf([asking(bot)]))
+    await focus(true)
+    assert.equal(current(), null)
+
+    await render(shelf([bot]))
+    let visibility = 'hidden'
+
+    Object.defineProperty(dom.document, 'visibilityState', { get: () => visibility })
+    await act(() => void dom.document.dispatchEvent(new dom.Event('visibilitychange')))
+    await render(shelf([asking(bot)]))
+    visibility = 'visible'
+    await act(() => void dom.document.dispatchEvent(new dom.Event('visibilitychange')))
+    assert.equal(current(), null)
+
+    await render(shelf([bot]))
+    await focus(false)
+    const oldRequest = { ...asking(bot), inputRequestedAt: Date.now() - 10_000 }
+
+    await focus(true)
+    await render(shelf([oldRequest]))
+    assert.equal(current(), null, 'a late listing is still the old request')
+
+    await render(shelf([bot]))
+    await render(shelf([asking(bot)]))
+    assert.ok(current())
+    await focus(false)
+    assert.equal(current(), null)
+    await focus(true)
+    assert.equal(current(), null)
+  })
+})
+
+test('a drag preview and an already waiting Agent that gets pinned are both quiet', async () => {
+  const notPinned = { pinned: () => false }
+
+  await withDom(shelf([bot], notPinned), async (container, dom, render) => {
+    const transfer = new dom.DataTransfer()
+    const event = new dom.DragEvent('dragstart')
+
+    transfer.setData(BOT_PIN_DRAG_TYPE, bot.key)
+    Object.defineProperty(event, 'dataTransfer', { value: transfer })
+    await act(() => void dom.dispatchEvent(event))
+    assert.ok(container.querySelector('[data-bot-pin-key]'))
+
+    await render(shelf([asking(bot)], notPinned))
+    assert.ok(container.querySelector('[aria-description="Needs your input"]'))
+    assert.equal(container.querySelector('[data-input-highlight]'), null)
+
+    await act(() => void dom.dispatchEvent(new dom.DragEvent('dragend')))
+    assert.equal(container.querySelector('[data-bot-pin-key]'), null)
+    await render(shelf([asking(bot)]))
+    assert.ok(container.querySelector('[data-bot-pin-key]'))
+    assert.equal(container.querySelector('[data-input-highlight]'), null)
+  })
+})
 
 for (const dot of ['unread', 'waiting'] as const) {
   test(`a pinned Bot with a ${dot} dot wears no dot on its face but still says its state`, async () => {
