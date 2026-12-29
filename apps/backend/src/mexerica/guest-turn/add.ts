@@ -5,6 +5,7 @@ import { teamDirectory } from '@/lib/agent/team-directory'
 import { AppError } from '@/lib/errors'
 
 import { isAgentCaller } from '../berga/guard'
+import { ERROR_COPY } from '../error-copy'
 
 import type { AgentCaller } from '../berga/guard'
 
@@ -30,9 +31,5 @@ export async function assertGuestNoticed(
 ) {
   if (await ownsChannelAgent(agentSessionId, c.get('userId'), teamId)) return
   if (noticed === true && !isAgentCaller(c)) return
-  throw new AppError(
-    409,
-    'guest_notice_required',
-    'To add a teammate’s Bot, update the Mexerica app on your computer and add it there.',
-  )
+  throw new AppError(409, 'guest_notice_required', ERROR_COPY.guest_notice_required!.en)
 }

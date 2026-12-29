@@ -5,8 +5,8 @@
     <string name="mexerica_files_takes_up">Занимает %1$s</string>
     <string name="mexerica_files_usage">Использовано %1$d%% · %2$s из %3$s · свободно %4$s</string>
     <string name="mexerica_files_usage_near">Почти вне космоса. Удалите файлы или очистите корзину, чтобы освободить часть.</string>
-    <string name="mexerica_files_usage_full">Не осталось места. Bot не может хранить новые файлы, пока вы не освободите некоторые из них.</string>
-    <string name="mexerica_files_usage_zero">В этом аккаунте нет места для файлов. Bot не может хранить новые файлы.</string>
+    <string name="mexerica_files_usage_full">Не осталось места. Агент не может хранить новые файлы, пока вы не освободите некоторые из них.</string>
+    <string name="mexerica_files_usage_zero">В этом аккаунте нет места для файлов. Агент не может хранить новые файлы.</string>
     <string name="mexerica_files_biggest">Занимает больше всего места</string>
     <string name="mexerica_files_folder_received">Получено</string>
     <string name="mexerica_files_folder_generated">Сгенерировано</string>
@@ -27,7 +27,7 @@
     <string name="mexerica_files_move_to_trash">Переместить в корзину</string>
     <string name="mexerica_files_restore">Восстановить</string>
     <string name="mexerica_files_download">Скачать</string>
-    <string name="mexerica_files_deletion_title">Bot просит удалить файлы навсегда</string>
+    <string name="mexerica_files_deletion_title">Агент просит удалить файлы навсегда</string>
     <string name="mexerica_files_deletion_lost">Что будет потеряно: %1$s, %2$s. Это невозможно отменить.</string>
     <string name="mexerica_files_and_more">и %1$d ещё</string>
     <string name="mexerica_files_already_confirmed">Вы уже подтвердили. Удаление остановилось, не успев завершиться.</string>

@@ -116,7 +116,7 @@ test('shows the rules as plain text and remembers exactly the revision on screen
 })
 
 test('the rules are open, and a rule added later opens them again with a warning', async () => {
-  const warning = 'The Bot changed this suggestion. Check the rules before you answer.'
+  const warning = 'The Agent changed this suggestion. Check the rules before you answer.'
   const details = () => host.querySelector('details')
 
   served = { proposal }

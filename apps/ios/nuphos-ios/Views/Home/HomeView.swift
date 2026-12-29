@@ -28,6 +28,7 @@ struct HomeView: View {
     var firstBotChat: PushTarget? = nil
 
     @State private var page: HomePage = Self.initialPage
+    @State private var chooseStart = true
     @State private var showTeamPicker = false
     @State private var sideTabBar = false
     @State private var showProfile = false
@@ -38,6 +39,7 @@ struct HomeView: View {
     @State private var showNewTask = false
     @State private var showNewGroupChat = false
     @State private var openAfterSheet: AgentPage.OpenChat?
+    @State private var projectExit: MexericaProjectsExit?
     @State private var workspacePage: HomePage? = Self.initialWorkspacePage
     @State private var mexericaSheet: MexericaAccountSheet.Destination?
     @State private var store: AgentStore?
@@ -46,16 +48,27 @@ struct HomeView: View {
     /// The selected team's open questions: the Inbox page and its badge.
     @State private var inbox: OpenQuestions?
     @State private var openChat: AgentPage.OpenChat?
+    private enum Panel { case bots, tower }
+    @State private var panel: Panel?
+    @State private var quickBerga = QuickBerga()
     /// Sessions, Search, the Agenda and the floating bar (MEP-413).
     /// Keep the system's vertical side tab rail active on iPhone Duo's folded Cover Display.
     @State private var home = MexericaHome()
     private var usesMexericaBar: Bool { sizeClass != .regular && !hasVerticalBar && !coverHeader }
+    /// Search has a full-width field and its own close button in place of the tab header.
+    private var hidesHomeHeader: Bool { coverHeader || (usesMexericaBar && home.searchOpen) }
 
     init(user: NuphosUser, firstBotChat: PushTarget? = nil) {
         self.user = user
         self.firstBotChat = firstBotChat
+        #if DEBUG
+        if CommandLine.arguments.contains("-page") {
+            _chooseStart = State(initialValue: false)
+        }
+        #endif
         if firstBotChat != nil {
             _page = State(initialValue: .chats)
+            _chooseStart = State(initialValue: false)
         }
     }
     @State private var botTask: ChatSession?
@@ -104,7 +117,17 @@ struct HomeView: View {
     @State private var chatReader = UUID()
     @State private var conversationReader = UUID()
 
-    var body: some View {
+    private struct BergaWatch: Equatable {
+        let team: String?
+        let responding: Bool
+    }
+
+    private var bergaWatch: BergaWatch {
+        BergaWatch(team: scenePhase == .active ? store?.selectedTeam?.id : nil,
+                   responding: openChat?.id == home.berga.chatId && openChat?.session?.isStreaming == true)
+    }
+
+    private var split: some View {
         // Collapses to a single stack when compact; side by side when wide,
         // such as iPhone Duo's inner display and iPad.
         NavigationSplitView(columnVisibility: columns, preferredCompactColumn: compactColumn) {
@@ -140,7 +163,18 @@ struct HomeView: View {
             .navigationTitle(Text(pageTitle))
             .toolbar(removing: canToggleSidebar ? nil : .sidebarToggle)
             .toolbar {
-                if !coverHeader {
+                if !hidesHomeHeader, usesMexericaBar, page == .areas, !home.searchOpen {
+                    ToolbarItem(placement: .principal) {
+                        Text(pageTitle)
+                            .modifier(MexericaType(24, relativeTo: .title2, weight: 880, spacing: -0.045))
+                            .lineLimit(1)
+                            .foregroundStyle(Theme.heading)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                }
+                if !hidesHomeHeader, usesMexericaBar, page == .berga || page == .areas || page == .you {
+                    ToolbarItem(placement: .topBarLeading) { searchButton }
+                } else if !hidesHomeHeader {
                     ToolbarItem(placement: .topBarLeading) {
                         Button {
                             if reduceMotion { home.railOpen = true }
@@ -155,7 +189,7 @@ struct HomeView: View {
                         .accessibilityIdentifier("home.shortcuts.button")
                     }
                 }
-                if !coverHeader, sizeClass != .regular || openChat != nil || usesCompactWorkspaceSwitcher {
+                if !hidesHomeHeader, sizeClass != .regular || openChat != nil || usesCompactWorkspaceSwitcher {
                     if usesCompactWorkspaceSwitcher || usesConversationDrawer {
                         ToolbarItem(placement: .topBarTrailing) {
                             HStack(spacing: 0) { homeActions }.buttonStyle(.plain)
@@ -169,7 +203,8 @@ struct HomeView: View {
                     }
                 }
             }
-            .toolbar(coverHeader ? .hidden : .automatic, for: .navigationBar)
+            .toolbar(hidesHomeHeader ? .hidden : .automatic, for: .navigationBar)
+            .toolbarBackground(page == .areas && usesMexericaBar && !home.searchOpen ? .hidden : .automatic, for: .navigationBar)
             #if DEBUG
             .onAppear { if ProcessInfo.processInfo.arguments.contains("-show-app-icons") { showProfile = true } }
             #endif
@@ -223,9 +258,6 @@ struct HomeView: View {
                     .environment(store)
             }
             .onAppear { if TwoFactorView.takeResume() { resumeTwoFactor = true; showProfile = true } }
-            .sheet(isPresented: $showProfile, onDismiss: { resumeTwoFactor = false }) {
-                ProfileSheet(user: user, openTwoFactor: resumeTwoFactor, places: home.capabilities.placeAutomations)
-            }
             // Asked for from Areas and from the shortcuts drawer.
             .sheet(isPresented: $showTeamPicker) {
                 if let store {
@@ -235,30 +267,7 @@ struct HomeView: View {
                         .presentationBackground(.ultraThinMaterial)
                 }
             }
-            .sheet(item: $mexericaSheet) { destination in
-                if let store {
-                    mexericaDestinationView(destination, store: store)
-                        .environment(home)
-                        .toggleStyle(SwitchColor())
-                }
-            }
             .mexericaApprovalNotice(store?.approvalDefault) { showProfile = true }
-            .sheet(item: workspaceSheet) { destination in
-                NavigationStack {
-                    workspaceContent(destination)
-                        .navigationTitle(destination == .runtimes ? Text("Computers & runtimes") : Text("Connectors"))
-                        .navigationBarTitleDisplayMode(.inline)
-                        .toolbar {
-                            ToolbarItem(placement: .cancellationAction) {
-                                Button { workspacePage = nil } label: { LucideIcon("x") }
-                                    .accessibilityLabel("Close")
-                            }
-                        }
-                }
-                .environment(store)
-                .environment(connectors)
-                .toggleStyle(SwitchColor())
-            }
             #if DEBUG
             .overlay {
                 if CommandLine.arguments.contains("-preview-logos") { LogoPreviewGrid() }
@@ -269,54 +278,77 @@ struct HomeView: View {
             // these views made a reopened chat appear and vanish at once: its
             // tasks were cancelled while it stayed on screen, never loading.
             NavigationStack {
-            ZStack {
-                if let channel = openChat?.channel {
-                    ChannelView(
-                        channel: channel,
-                        onboardingTarget: firstBotChat.flatMap {
-                            $0.sessionId == channel.channelId && $0.teamId == channel.teamId ? $0 : nil
-                        },
-                        openTask: { task, title in
-                            guard let store else { return }
-                            botTask = store.session(sessionId: task, title: title, teamId: channel.teamId)
-                            showBotTask = true
-                        },
-                        onLeft: {
-                            openChat = nil
-                            Task { await store?.reload(afterChange: true) }
-                        }
-                    )
-                        .id(channel.channelId)
-                        .toolbar { newAgentItem }
-                } else if let openChat, let chatSession = openChat.session {
-                    ConversationView(session: chatSession, initialPrompt: openChat.prompt, onArchived: { self.openChat = nil })
-                        .id(openChat.id)
-                        // Wide layouts expose the same task-creation sheet.
-                        .toolbar { newAgentItem }
-                } else if page == .inbox, let inbox, let question = inbox.list.first(where: { $0.id == inbox.selected }) {
-                    InboxQuestionView(inbox: inbox, question: question)
-                        .id(question.id)
-                } else {
-                    Theme.canvas.ignoresSafeArea()
-                }
-            }
-            .toolbar {
-                if sizeClass == .regular, openChat == nil, !usesCompactWorkspaceSwitcher {
-                    ToolbarItemGroup(placement: .topBarTrailing) { homeActions }
-                }
-            }
-            .navigationDestination(isPresented: $showBotTask) {
-                if let botTask {
-                    ConversationView(session: botTask, onArchived: { showBotTask = false; self.botTask = nil; openChat = nil })
-                        .onAppear { store?.follow(botTask) }
-                        .onDisappear { store?.follow(nil) }
-                }
-            }
+                conversationColumn
             }
         }
         // Wide, the list stays beside the detail. The automatic style overlays
         // it on a portrait-shaped window, where picking a chat put it away.
         .navigationSplitViewStyle(.automatic)
+    }
+
+    private var conversationColumn: some View {
+        ZStack {
+            if let channel = openChat?.channel {
+                ChannelView(
+                    channel: channel,
+                    topicPicker: topicPicker,
+                    onboardingTarget: firstBotChat.flatMap {
+                        $0.sessionId == channel.channelId && $0.teamId == channel.teamId ? $0 : nil
+                    },
+                    openTask: { task, title in
+                        guard let store else { return }
+                        botTask = store.session(sessionId: task, title: title, teamId: channel.teamId)
+                        showBotTask = true
+                    },
+                    onLeft: {
+                        openChat = nil
+                        Task { await store?.reload(afterChange: true) }
+                    }
+                )
+                    .id(channel.channelId)
+                    .toolbar { newAgentItem }
+            } else if let openChat, let chatSession = openChat.session {
+                ConversationView(session: chatSession, initialPrompt: openChat.prompt, onArchived: { self.openChat = nil },
+                                 sourcePage: page.rawValue, startWriting: openChat.startWriting,
+                                 openTower: { showPanel(.tower) }, openSwitcher: openSwitcher,
+                                 topic: openChat.topic, topicPicker: topicPicker)
+                    .id(openChat.id)
+                    // Wide layouts expose the same task-creation sheet.
+                    .toolbar { newAgentItem }
+            } else if page == .inbox, let inbox, let question = inbox.list.first(where: { $0.id == inbox.selected }) {
+                InboxQuestionView(inbox: inbox, question: question)
+                    .id(question.id)
+            } else {
+                Theme.canvas.ignoresSafeArea()
+            }
+        }
+        .toolbar {
+            if let current = switcherChat {
+                ToolbarItem(placement: .topBarLeading) {
+                    BotSwitcherButton(current: current) { showPanel(.bots) }
+                }
+            }
+            if sizeClass == .regular, openChat == nil, !usesCompactWorkspaceSwitcher {
+                ToolbarItemGroup(placement: .topBarTrailing) { homeActions }
+            }
+        }
+        .navigationDestination(isPresented: $showBotTask) {
+            if let botTask {
+                ConversationView(session: botTask, onArchived: { showBotTask = false; self.botTask = nil; openChat = nil })
+                    .onAppear { store?.follow(botTask) }
+                    .onDisappear { store?.follow(scenePhase == .active ? openChat?.session : nil) }
+            }
+        }
+    }
+
+    private var panels: some View {
+        split
+        .accessibilityHidden(panel != nil)
+        .overlay { quickPanel }
+        .quickBerga(quickBerga, current: switcherChat)
+        .onChange(of: switcherChat) { _, current in
+            if current == nil, panel == .bots { panel = nil }
+        }
         .onGeometryChange(for: Bool.self) { proxy in
             proxy.size.height > proxy.size.width
         } action: { isPortrait in
@@ -326,13 +358,56 @@ struct HomeView: View {
         .onChange(of: desktopOpen) { _, _ in resetSidebarVisibility() }
         // On the split view itself, so the detail column and pushed
         // destinations see the store too — not only pageContent.
+        .sheet(item: $mexericaSheet) { destination in
+            if let store {
+                mexericaDestinationView(destination, store: store)
+                    .environment(home)
+                    .toggleStyle(SwitchColor())
+            }
+        }
+        .sheet(isPresented: $showProfile, onDismiss: { resumeTwoFactor = false }) {
+            ProfileSheet(user: user, openTwoFactor: resumeTwoFactor, places: home.capabilities.placeAutomations)
+        }
+        .sheet(item: workspaceSheet) { destination in
+            NavigationStack {
+                workspaceContent(destination)
+                    .navigationTitle(destination == .runtimes ? Text("Computers & runtimes") : Text("Connectors"))
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button { workspacePage = nil } label: { LucideIcon("x") }
+                                .accessibilityLabel("Close")
+                        }
+                    }
+            }
+            .environment(store)
+            .environment(connectors)
+            .toggleStyle(SwitchColor())
+        }
+        .sheet(item: Bindable(home).projectsRoute, onDismiss: leaveProjects) { route in
+            if let store {
+                MexericaProjectsSheet(route: route) { projectExit = $0 }
+                    .environment(home)
+                    .environment(store)
+                    .toggleStyle(SwitchColor())
+            }
+        }
+        .mexericaBerga(home.berga, openSession: openFromTower)
+        .task(id: bergaWatch) {
+            guard let team = bergaWatch.team, let store else { return }
+            await home.berga.poll(token: store.token, teamId: team, responding: bergaWatch.responding)
+        }
         .environment(store)
         .environment(plans)
         .environment(connectors)
         .environment(home)
         // Wide, a conversation shows its desktop beside it, with the list put away meanwhile.
         .environment(\.desktopBeside, desktopBeside)
-        .tint(Theme.heading)
+        .tint(Theme.brandAccent)
+    }
+
+    private var connectedHome: some View {
+        panels
         .onAppear {
             var token = session.token
             #if DEBUG
@@ -387,18 +462,32 @@ struct HomeView: View {
             page = .chats
         }
         .onChange(of: openChat?.id) { _, _ in
+            panel = nil
             if usesConversationDrawer || openChat == nil { resetSidebarVisibility() }
             showBotTask = false
             botTask = nil
         }
         // Unfolded or turned wide, the bar goes and its Areas tab with it.
         .onChange(of: usesMexericaBar, initial: true) { _, bar in
-            if !bar, page == .areas { page = .chats }
+            if !bar, page == .areas || page == .berga || page == .you { page = .chats }
+        }
+        .onChange(of: home.berga.checked, initial: true) { _, checked in
+            // Only a cold start may choose the first tab. A slow capability
+            // response must never displace an opened link, draft or selection.
+            guard checked, chooseStart else { return }
+            chooseStart = false
+            if usesMexericaBar, home.berga.enabled, page == .chats, openChat == nil,
+               !home.searchOpen, !home.railOpen, !showNewBot, !showNewTask, !showProfile {
+                page = .berga
+            }
+        }
+        .onChange(of: home.berga.enabled) { _, offered in
+            if !offered, page == .berga { page = .chats }
         }
         .onChange(of: page) { oldPage, newPage in
             showBotTask = false
             botTask = nil
-            inbox?.selected = nil
+            if newPage != .inbox { inbox?.selected = nil }
             UIEventLog.pageTransition(from: oldPage.rawValue, to: newPage.rawValue)
             Analytics.shared.screen(newPage.rawValue, teamID: store?.selectedTeam?.id)
         }
@@ -413,6 +502,10 @@ struct HomeView: View {
                 try? await Task.sleep(for: .seconds(15))
             }
         }
+    }
+
+    var body: some View {
+        connectedHome
         // This capability belongs to the account. Read it once instead of on each tab.
         .task(id: store != nil) {
             guard let store else { return }
@@ -420,16 +513,10 @@ struct HomeView: View {
             if !Task.isCancelled { privateRoomEnabled = enabled }
         }
         // The workspace loads with the shell, not with one tab: a page opened first needs it too (#4040).
-        .task(id: store != nil) {
-            guard let store else { return }
-            await store.loadTeams()
-            guard !Task.isCancelled, let firstBotChat,
-                  let team = store.teams.first(where: { $0.id == firstBotChat.teamId }) else { return }
-            store.select(team: team)
-        }
+        .task(id: store != nil) { await loadWorkspace() }
         .onChange(of: store?.selectedTeam?.id) { _, teamID in
+            panel = nil
             // Another team, or none left: the old team's questions leave the badge and the detail.
-            if inbox?.teamId != teamID { inbox = nil }
             Analytics.shared.screen(page.rawValue, teamID: teamID)
             // The polling above replaces the Inbox only when there is a team: with none left, the
             // last one's questions would stay on its badge and an open question.
@@ -449,6 +536,14 @@ struct HomeView: View {
             page = .agent
             openChat = nil
         }
+    }
+
+    private func loadWorkspace() async {
+        guard let store else { return }
+        await store.loadTeams()
+        guard !Task.isCancelled, let firstBotChat,
+              let team = store.teams.first(where: { $0.id == firstBotChat.teamId }) else { return }
+        store.select(team: team)
     }
 
     private func resetSidebarVisibility() {
@@ -510,6 +605,7 @@ struct HomeView: View {
     }
 
     private var pageTitle: LocalizedStringKey {
+        if usesMexericaBar, page == .berga { return "" }
         if usesMexericaBar, home.searchOpen { return "Search" }
         return page.title
     }
@@ -519,7 +615,7 @@ struct HomeView: View {
         #if DEBUG
         let args = CommandLine.arguments
         if let i = args.firstIndex(of: "-page"), i + 1 < args.count, let page = HomePage(rawValue: args[i + 1]),
-           page.isHomeList || page == .inbox || page == .areas {
+           page.isHomeList || page == .inbox || page == .areas || page == .you {
             return page
         }
         #endif
@@ -527,7 +623,26 @@ struct HomeView: View {
     }
 
     @ViewBuilder
+    private var searchButton: some View {
+        Button { chooseStart = false; home.searchOpen = true } label: {
+            MexericaIcon("search", size: 18).frame(width: 44, height: 44)
+        }
+        .accessibilityLabel("Search")
+        .accessibilityIdentifier("home.search")
+    }
+
+    @ViewBuilder
     private var homeActions: some View {
+        if usesMexericaBar, page == .berga || page == .areas || page == .you {
+            Button {
+                if page == .areas { show(.you) } else { showProfile = true }
+            } label: {
+                MexericaIcon("settings", size: 18).frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Settings")
+            .accessibilityIdentifier("home.settings")
+        } else {
+            if usesMexericaBar { searchButton }
             // "+" makes what its tab lists: on Tasks a Task at once, on Bots a Bot or a group
             // chat, and on Inbox, which lists neither, any of them.
             if page == .agent {
@@ -573,8 +688,9 @@ struct HomeView: View {
                 .accessibilityLabel("Create")
                 .disabled(store?.canStartTask != true && !(page == .chats && privateRoomEnabled))
             }
-            // On an iPhone both live in the account, in the floating bar.
-            if !usesMexericaBar {
+        }
+        // Wide layouts expose account and computer controls directly.
+        if !usesMexericaBar {
             Button { workspacePage = .runtimes } label: {
                 LucideIcon("monitor", size: 16).frame(width: 44, height: 44)
             }
@@ -584,19 +700,44 @@ struct HomeView: View {
                 AvatarView(user: user, size: 24).frame(width: 44, height: 44)
             }
             .accessibilityLabel("Account")
-            }
+        }
     }
 
     /// The viewer moving to another page closes the open chat, but a Bot's stays on Bots. A link
     /// that moves the page sets it directly: it keeps the chat it opened, whichever lands first (#5389).
     private func show(_ newPage: HomePage) {
+        chooseStart = false
+        home.searchOpen = false
         if newPage != page, newPage != .chats || openChat?.channel == nil { openChat = nil }
         page = newPage
     }
 
+    private var inboxCount: Int { (inbox?.waiting.count ?? 0) + home.inboxExtras }
+
+    private var bergaLanding: some View {
+        BergaHomePage(berga: home.berga, inboxCount: inboxCount, open: askBerga, select: show, openWork: openFromTower,
+                      question: inbox?.waiting.first, openQuestion: { question in
+                          guard inbox?.waiting.contains(where: { $0.id == question.id }) == true else { return }
+                          show(.inbox)
+                          inbox?.selected = question.id
+                      }, compose: { openBergaChat("", writing: true) }, inboxLoaded: inbox?.loaded == true)
+            .simultaneousGesture(DragGesture(minimumDistance: 20).onEnded { swipe in
+                let left = -swipe.translation.width
+                if left > 60 && left > abs(swipe.translation.height) * 1.5 { showPanel(.tower) }
+            })
+            .accessibilityAction(named: Text("Control Tower")) { showPanel(.tower) }
+    }
+
     private var pageContent: some View {
-        TabView(selection: Binding(get: { page }, set: show)) {
-            Tab("Agents", image: "mx-bots", value: HomePage.chats) {
+        // UIKit puts a sixth tab behind a second navigation bar, even when the
+        // system tab strip is hidden. Areas and You share one native slot.
+        TabView(selection: Binding(get: { page == .you ? HomePage.areas : page }, set: show)) {
+            if usesMexericaBar, home.berga.enabled {
+                Tab("Berga", image: "mexeriquinha-berga", value: HomePage.berga) {
+                    bergaLanding.mexericaTab(true)
+                }
+            }
+            Tab("Conversations", image: "mx-bots", value: HomePage.chats) {
                 withCoverHeader(homeList(.chats)).mexericaTab(usesMexericaBar)
             }
             Tab("Tasks", image: "mx-tasks", value: HomePage.agent) {
@@ -610,29 +751,143 @@ struct HomeView: View {
             // The iPhone's bar only: wider, the account and computers sit in the toolbar.
             if usesMexericaBar {
                 Tab("Areas", image: "mx-plugins", value: HomePage.areas) {
-                    MexericaAreasPage(user: user, go: openAccount).mexericaTab(true)
+                    if page == .you {
+                        MexericaAccountSheet(user: user, go: openAccount).mexericaTab(true)
+                    } else {
+                        MexericaAreasPage(go: openAccount, select: show, inboxCount: inboxCount).mexericaTab(true)
+                    }
                 }
             }
         }
-        .modifier(MexericaHomeShell(enabled: usesMexericaBar, page: page, user: user, inbox: inbox,
+        .modifier(MexericaHomeShell(enabled: usesMexericaBar, showBar: openChat == nil, page: page, user: user, inbox: inbox,
                                     select: show, openConversation: openListed, openMessage: openFound, account: openAccount, askBerga: askBerga))
     }
 
     /// Opens a conversation the lists already hold, as picking its row does; nothing else (MEP-413).
     private func openListed(_ id: String) -> Bool {
         guard let store else { return false }
-        if let channel = store.channels.first(where: { $0.sessionId == id }) {
+        if let channel = store.channels.first(where: { $0.sessionId == id || $0.botId == id }) {
             show(.chats)
             openChat = .init(channel: store.channel(for: channel))
-        } else if let row = store.conversations.first(where: { $0.sessionId == id }) {
-            openChat = .init(session: store.session(for: row))
-        } else if store.botsList.contains(where: { $0.sessionId == id }) {
+        } else if store.botsById[id] != nil || store.historyById[id]?.isBot == true {
             show(.chats)
-            Task { if let channel = try? await store.botChannel(botId: id) { openChat = .init(channel: channel) } }
+            openBot(id, in: store)
+        } else if let row = store.historyById[id] {
+            openChat = .init(session: store.session(for: row))
         } else {
             return false
         }
         return true
+    }
+
+    private func openBot(_ id: String, in store: AgentStore) {
+        let before = openChat?.id
+        let team = store.selectedTeam?.id
+        Task {
+            do {
+                guard let channel = try await store.botChannel(botId: id), team == store.selectedTeam?.id,
+                      before == openChat?.id, page == .chats else { return }
+                openChat = .init(channel: channel)
+            } catch {
+                guard team == store.selectedTeam?.id, before == openChat?.id else { return }
+                store.rowActionFailure = .init(title: String(localized: "Couldn't open chat"), message: error.localizedDescription) {
+                    openBot(id, in: store)
+                }
+            }
+        }
+    }
+
+    private var topicPicker: AgentTopicButton? {
+        guard let store, let chat = openChat, let channel = chat.channel ?? chat.topic?.main,
+              let bot = channel.botId, store.selectedTeam?.id == channel.teamId else { return nil }
+        let source = chat.id
+        return AgentTopicButton(main: channel, current: source, token: store.token) { next, number in
+            guard openChat?.id == source, store.selectedTeam?.id == channel.teamId,
+                  channel.botId == bot, !channel.readOnly else { return }
+            guard let next else {
+                openChat = .init(channel: channel)
+                return
+            }
+            let title = next.label(number: number)
+            let origin = TopicRoute(main: channel, botId: bot,
+                                    name: channel.agents.first { $0.sessionId == bot }?.title ?? channel.title,
+                                    title: title)
+            let session = store.session(sessionId: next.sessionId, title: title, teamId: channel.teamId)
+            openChat = .init(session: session, topic: origin)
+        }
+    }
+
+    private var switcherChat: String? {
+        guard usesMexericaBar, !showBotTask, !desktopOpen, let openChat,
+              let team = store?.selectedTeam?.id else { return nil }
+        if let channel = openChat.channel ?? openChat.topic?.main, channel.teamId == team { return channel.channelId }
+        if let chat = openChat.session, chat.teamId == team, chat.sessionId == home.berga.chatId { return chat.sessionId }
+        return nil
+    }
+
+    private var openSwitcher: (() -> Void)? {
+        guard switcherChat != nil else { return nil }
+        return { showPanel(.bots) }
+    }
+
+    private func showPanel(_ next: Panel?) {
+        #if !NUPHOS_SHARE_EXTENSION
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        #endif
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.22)) { panel = next }
+    }
+
+    @ViewBuilder private var quickPanel: some View {
+        if panel == .tower, let store, let team = store.selectedTeam {
+            BergaTowerPanel(token: store.token, teamId: team.id, openSession: openFromTower,
+                            close: { showPanel(nil) })
+                .id(team.id)
+                .transition(reduceMotion ? .opacity : .move(edge: .trailing))
+        } else if panel == .bots, let current = switcherChat, let store {
+            BotSwitcher(user: user, current: current, close: { showPanel(nil) },
+                        select: { id in _ = openListed(id) },
+                        berga: { openBergaChat("", writing: false) },
+                        quickBerga: { quickBerga.present(from: current, in: store) },
+                        openTask: { row in
+                            guard row.teamId == nil || row.teamId == store.selectedTeam?.id else { return }
+                            botTask = store.session(for: row)
+                            showBotTask = true
+                        },
+                        profile: { showProfile = true },
+                        connectors: { workspacePage = .connectors },
+                        inboxCount: inboxCount,
+                        selectPage: { target in
+                            showPanel(nil)
+                            openChat = nil
+                            show(target)
+                        },
+                        automations: { showPanel(nil); openAccount(.automations) })
+                .onChange(of: home.projectsRoute) { _, route in
+                    if route != nil { showPanel(nil) }
+                }
+                .transition(reduceMotion ? .opacity : .move(edge: .leading))
+        }
+    }
+
+    private func leaveProjects() {
+        guard let exit = projectExit else {
+            if scenePhase == .active, let session = openChat?.session { store?.follow(session) }
+            return
+        }
+        projectExit = nil
+        switch exit {
+        case .bot(let id):
+            _ = openListed(id)
+        case .newTask(let chat):
+            show(.agent)
+            openChat = chat
+        }
+    }
+
+    private func openFromTower(_ id: String) {
+        guard let store, id != openChat?.id, !openListed(id) else { return }
+        let title = id == home.berga.chatId ? bergaName : String(localized: "Conversation")
+        openChat = .init(session: store.session(sessionId: id, title: title))
     }
 
     /// Opens a message the search found (MEP-1743): the conversation it is in, listed or not, at the message.
@@ -650,15 +905,24 @@ struct HomeView: View {
         }
     }
 
-    /// Opens Berga with `text` in the composer, for the person to send. A failure is said on the Bots page.
-    private func askBerga(_ text: String) {
-        guard let store else { return }
-        show(.chats)
+    /// Opening the home tab only reads activity. Only an explicit tap opens the private conversation.
+    private func askBerga(_ text: String) { openBergaChat(text, writing: !text.isEmpty) }
+
+    private func openBergaChat(_ text: String, writing: Bool) {
+        guard let store, home.berga.enabled, !home.berga.opening else { return }
+        let origin = page
+        let previous = openChat?.id
         Task {
-            guard let sessionId = await home.berga.open(locale: Locale.current.identifier(.bcp47)) else { return }
-            let chat = store.session(sessionId: sessionId, title: bergaName)
-            ComposerDrafts.set(text, team: chat.teamId, session: sessionId, identity: store.token)
-            openChat = .init(session: chat)
+            guard let sessionId = await home.berga.open(locale: Locale.current.identifier(.bcp47)),
+                  origin == page, previous == openChat?.id, !home.searchOpen else { return }
+            let chat = quickBerga.session(for: sessionId, in: store)
+            if !text.isEmpty {
+                let draft = ComposerDrafts.text(team: chat.teamId, session: sessionId, identity: store.token)
+                let next = [draft, text].filter { !$0.isEmpty }.joined(separator: "\n\n")
+                ComposerDrafts.set(next, team: chat.teamId, session: sessionId, identity: store.token)
+            }
+            show(usesMexericaBar ? .berga : .chats)
+            openChat = .init(session: chat, startWriting: writing)
         }
     }
 
@@ -730,12 +994,9 @@ struct HomeView: View {
             MexericaTowerView(
                 token: store.token,
                 teamId: teamId,
-                openSession: { sessionId in
-                    if !openListed(sessionId) {
-                        openChat = .init(session: store.session(sessionId: sessionId, title: bergaName))
-                    }
-                }
-            ) { mexericaSheet = nil }
+                openSession: openFromTower,
+                onClose: { mexericaSheet = nil }
+            )
         case .vault:
             NavigationStack {
                 VaultView(token: store.token, userId: user.id)
@@ -755,9 +1016,9 @@ struct HomeView: View {
     private func homeList(_ tab: HomePage) -> some View {
         let list = AgentPage(page: .constant(tab),
                   openChat: $openChat, showNewBot: tab == .chats ? $showNewBot : .constant(false),
-                  insetSelection: usesCompactWorkspaceSwitcher)
+                  insetSelection: usesCompactWorkspaceSwitcher, separateBerga: usesMexericaBar)
         if tab == .agent {
-            MexericaTasksPage(openConversation: openListed, openChat: { openChat = $0 }) { list }
+            MexericaTasksPage(openConversation: openListed) { list }
         } else {
             list
         }

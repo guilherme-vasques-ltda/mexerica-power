@@ -13,7 +13,7 @@
     <string name="moderation_message_info">O apoio recebe o motivo, um excerto da mensagem e as referências da conta e da conversa. Não recebe anexos nem o histórico.</string>
     <string name="moderation_member_info">O apoio recebe o motivo e as referências do membro, da equipa e da tua conta. Não recebe mensagens.</string>
     <string name="moderation_page_info">O apoio recebe o motivo, a ligação pública e a referência da tua conta.</string>
-    <string name="moderation_block_info">Nesta equipa, não podem trocar mensagens diretas, enviar convites para conversas diretas nem receber alertas das @menções um do outro. O histórico, os grupos e as funções na equipa mantêm-se. Não podem adicionar pessoas ou Bots à conversa bloqueada.</string>
+    <string name="moderation_block_info">Nesta equipa, não podem trocar mensagens diretas, enviar convites para conversas diretas nem receber alertas das @menções um do outro. O histórico, os grupos e as funções na equipa mantêm-se. Não podem adicionar pessoas ou Agentes à conversa bloqueada.</string>
     <string name="moderation_unblock_info">Remove o teu bloqueio. As mensagens diretas, os convites e os alertas de @menção só voltam se a outra pessoa não te tiver bloqueado.</string>
     <string name="moderation_unavailable">Este item já não está disponível.</string>
     <string name="moderation_rate_limit">Demasiadas denúncias. Tenta mais tarde.</string>

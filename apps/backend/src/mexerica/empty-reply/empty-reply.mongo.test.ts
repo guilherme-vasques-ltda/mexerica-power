@@ -211,7 +211,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Task that ends without an answ
       displayName: 'Mexerica',
     })
     expect(notes[0]!.renderedText.split('\n')[0]).toBe(
-      'O Bot fez o trabalho, mas não escreveu a resposta. Pedimos que ele responda agora.',
+      'O Agente fez o trabalho, mas não escreveu a resposta. Pedimos que ele responda agora.',
     )
     expect(notes[0]!.renderedText).toContain('Do not run, repeat or undo any action')
 
@@ -228,7 +228,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Task that ends without an answ
     const notice = (await stored()).at(-1)!.parts.at(-1) as Record<string, unknown>
 
     expect(notice).toMatchObject({ type: 'turn-interrupted', reason: 'error', code: 'no_reply' })
-    expect(notice.message).toStartWith('O Bot fez o trabalho, mas não escreveu a resposta, mesmo')
+    expect(notice.message).toStartWith(
+      'O Agente fez o trabalho, mas não escreveu a resposta, mesmo',
+    )
     expect(await waiting()).toEqual([])
 
     const outcome = classifyTurn({
@@ -239,7 +241,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Task that ends without an answ
     })
 
     expect(outcome?.kind).toBe('failed')
-    expect(outcomeBody(outcome!, null, 'pt-BR')).toBe('O bot terminou sem responder com texto.')
+    expect(outcomeBody(outcome!, null, 'pt-BR')).toBe('O Agente terminou sem responder com texto.')
   })
 
   test('the same end seen twice, as after a restart, asks once', async () => {

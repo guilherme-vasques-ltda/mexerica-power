@@ -21,7 +21,7 @@ export default {
     let disconnect = await computerWithUsage(stack, computer, deviceId)
 
     try {
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
       await pickRuntime(page, computer, /^Claude Code/)
       await is('online', { state: 'online' })

@@ -3,8 +3,8 @@
     <string name="mx_tool_rename_conversation">会話の名前を変更</string>
     <string name="mx_tool_list_recent_conversations">最近の会話を一覧表示</string>
     <string name="mx_tool_read_conversation">会話を読む</string>
-    <string name="mx_tool_update_self">このBotを更新</string>
-    <string name="mx_tool_create_bot">Botを作成</string>
+    <string name="mx_tool_update_self">このエージェントを更新</string>
+    <string name="mx_tool_create_bot">エージェントを作成</string>
     <string name="mx_tool_transcribe_media">音声または動画を文字起こし</string>
     <string name="mx_tool_translate_text">テキストを翻訳</string>
     <string name="mx_tool_render_ui">ビジュアルブロックを表示</string>

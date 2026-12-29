@@ -140,7 +140,7 @@ test('the row is one line with BERGA’s name and its quiet state', async () => 
   assert.ok(row)
   assert.match(row.textContent ?? '', /Berga/)
   assert.ok(row.hasAttribute('data-sidebar-row'))
-  assert.equal(rail.button('Chat with Berga')?.title, 'Delegates work to your Bots')
+  assert.equal(rail.button('Chat with Berga')?.title, 'Delegates work to your Agents')
   assert.equal(row.querySelector('[aria-current]'), null)
   await rail.unmount()
 })

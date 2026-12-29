@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// The desktop's Inbox ("Needs your input"): every open question across the
@@ -30,7 +31,6 @@ struct InboxPage: View {
             .sheet(isPresented: $showWorkspaceSetup) { WorkspaceSetupSheet() }
             .task(id: store.selectedTeam?.id) {
                 await home.refreshVault(token: store.token, userId: userId)
-                await home.berga.poll(token: store.token, teamId: store.selectedTeam?.id)
             }
             .alert(confirming.map { String(localized: "Create \($0.name)?") } ?? "", isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }), presenting: confirming) { proposal in
                 Button("Cancel", role: .cancel) {}

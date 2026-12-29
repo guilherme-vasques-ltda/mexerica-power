@@ -10,7 +10,7 @@ import type { Locator, Page } from 'playwright-core'
 const CREDENTIALS = 'Use the team’s cloud, Kubernetes and Git credentials'
 const MEMBERS = 'Invite people, change roles and remove members'
 const EDITOR = 'Edits the team’s shared work and uses its credentials'
-const VIEWER = 'Sees the team’s work, chats with Bots and runs read-only database queries'
+const VIEWER = 'Sees the team’s work, chats with Agents and runs read-only database queries'
 const QUERIES = 'Run read-only queries on the team’s databases'
 
 /** Team settings › Members, through ⌘K. */
@@ -19,7 +19,7 @@ async function openMembers(page: Page) {
     .getByRole('button', { name: /^Search/ })
     .first()
     .click()
-  await page.getByRole('combobox', { name: 'Search Bots and jobs' }).fill('Team settings')
+  await page.getByRole('combobox', { name: 'Search Agents and jobs' }).fill('Team settings')
   await page.getByRole('option', { name: 'Team settings' }).first().click()
   await page.getByRole('searchbox', { name: 'Search settings' }).fill('Members')
   await page.keyboard.press('Enter')
@@ -73,7 +73,7 @@ export const teamRoleScenarios: Scenario[] = [
 
         await confirm
           .getByText(
-            /to Viewer\? Sees the team’s work, chats with Bots and runs read-only database queries/,
+            /to Viewer\? Sees the team’s work, chats with Agents and runs read-only database queries/,
           )
           .waitFor()
         await shootBothThemes(page, 'team-role-change-to-viewer')

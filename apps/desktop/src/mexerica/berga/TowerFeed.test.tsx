@@ -190,7 +190,7 @@ test('the state chips, the search and a Bot filter the list', async () => {
   const chip = view.q('button[aria-pressed]').find((b) => b.textContent === 'Needs you1')
 
   await click(chip)
-  await click(view.q('ul[aria-label="Bots"] button')[0])
+  await click(view.q('ul[aria-label="Agents"] button')[0])
   assert.deepEqual(changes, [{ tab: 'needs' }, { botId: 'inbox' }])
   await view.unmount()
 })

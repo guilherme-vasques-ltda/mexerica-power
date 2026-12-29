@@ -37,7 +37,7 @@ const MAX_TEXT: usize = 32 * 1024;
 const POLL: Duration = Duration::from_secs(2);
 
 pub const NOT_AVAILABLE: &str = "Private conversations are not available on this server.";
-pub const NO_RECOVERY: &str = "Before your first message: this conversation opens only on your devices and on the Bot's computer. If you lose all your devices and the Bot's computer, the history does not come back. Nobody, not even support, can read or recover it.";
+pub const NO_RECOVERY: &str = "Before your first message: this conversation opens only on your devices and on the Agent's computer. If you lose all your devices and the Agent's computer, the history does not come back. Nobody, not even support, can read or recover it.";
 pub const REDIRECT: &str = "The messages show only on this screen. If you send the output to a file or another program (with > or |), the text is saved there without encryption.";
 
 #[derive(clap::Args)]
@@ -172,14 +172,14 @@ fn host_decision(
             Ok(fingerprint.to_string())
         } else {
             bail!(lang::tr(
-                "The Bot computer {id}'s fingerprint changed since you confirmed it; nothing was sealed. Check that device in your vault before trying again.",
+                "The Agent computer {id}'s fingerprint changed since you confirmed it; nothing was sealed. Check that device in your vault before trying again.",
                 &[("id", &clean(device_id))]
             ));
         };
     }
     if let Some(other) = pinned_hosts.keys().next() {
         bail!(lang::tr(
-            "A Bot computer is already pinned as {other}, and {id} is another device; nothing was sealed and the pin was not changed. Check your vault devices before trying again.",
+            "An Agent computer is already pinned as {other}, and {id} is another device; nothing was sealed and the pin was not changed. Check your vault devices before trying again.",
             &[("other", &clean(other)), ("id", &clean(device_id))]
         ));
     }
@@ -187,7 +187,7 @@ fn host_decision(
         Some("y" | "Y" | "yes" | "s" | "S" | "sim") => Ok(fingerprint.to_string()),
         Some(_) => bail!(lang::tr("Not confirmed; nothing was sealed.", &[])),
         None => bail!(lang::tr(
-            "Confirm this Bot computer's fingerprint in a terminal first; --yes does not replace that confirmation, and nothing was pinned or sealed.",
+            "Confirm this Agent computer's fingerprint in a terminal first; --yes does not replace that confirmation, and nothing was pinned or sealed.",
             &[]
         )),
     }
@@ -222,8 +222,8 @@ fn bot_device<'a>(devices: &'a [Value], mine: &str, wanted: Option<&str>) -> Res
     }
     match others.as_slice() {
         [one] => Ok(one),
-        [] => bail!(lang::tr("Your vault has no approved device for the Bot's computer. Add that computer to your vault from Desktop, then try again.", &[])),
-        _ => bail!(lang::tr("Your vault has more than one other device: pass --device with the one of the Bot's computer (`mexerica vault devices` lists them).", &[])),
+        [] => bail!(lang::tr("Your vault has no approved device for the Agent's computer. Add that computer to your vault from Desktop, then try again.", &[])),
+        _ => bail!(lang::tr("Your vault has more than one other device: pass --device with the one of the Agent's computer (`mexerica vault devices` lists them).", &[])),
     }
 }
 
@@ -456,12 +456,12 @@ pub async fn command(ctx: &Ctx, args: PrivateArgs) -> Result<i32> {
         (Some(bot), _) => {
             let (bots, _) = ctx.api.bots(&ctx.team_id()).await?;
             let found = crate::bots::find_bot(&bots, bot)?;
-            let session = found["sessionId"].as_str().ok_or_else(|| anyhow!(lang::tr("This Bot has no id.", &[])))?;
+            let session = found["sessionId"].as_str().ok_or_else(|| anyhow!(lang::tr("This Agent has no id.", &[])))?;
             let device = bot_device(&devices, &me.id, args.device.as_deref())?;
             eprintln!(
                 "{}",
                 lang::tr(
-                    "Sealing for the Bot's computer {name} ({id}), fingerprint {print}: it must match the one Desktop showed when you added it.",
+                    "Sealing for the Agent's computer {name} ({id}), fingerprint {print}: it must match the one Desktop showed when you added it.",
                     &[
                         ("name", &clean(device["name"].as_str().unwrap_or_default())),
                         ("id", &clean(device["id"].as_str().unwrap_or_default())),

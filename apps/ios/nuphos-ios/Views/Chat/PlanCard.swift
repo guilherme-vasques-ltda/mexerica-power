@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// A plan the agent proposed: title, status, overview, steps, cost/risk,
@@ -7,6 +8,8 @@ struct PlanCard: View {
     let planId: String
     let session: ChatSession
 
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var plan: Plan?
     @State private var error: String?
     @State private var busy = false
@@ -32,7 +35,9 @@ struct PlanCard: View {
         }
         .padding(14)
         .raisedCard()
-        .task(id: planId) { await poll() }
+        .task(id: scenePhase == .active ? planId : nil) {
+            if scenePhase == .active { await poll() }
+        }
         .alert("Request changes", isPresented: $showRevise) {
             TextField("What should change?", text: $reviseReason)
             Button("Send") { session.requestPlanChanges(reviseReason); reviseReason = "" }
@@ -54,8 +59,23 @@ struct PlanCard: View {
     }
 
     private func steps(_ plan: Plan) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        // Like the full plan, only the last running step can still be active.
+        let statuses = plan.steps.map(\.rollupStatus)
+        let active = plan.isActive ? statuses.lastIndex(of: "running") : nil
+        let progress = plan.progress
+        return VStack(alignment: .leading, spacing: 4) {
+            if plan.totalCommands > 0 {
+                HStack(spacing: 12) {
+                    ProgressView(value: progress.fraction)
+                        .tint(progress.failed > 0 ? Theme.danger : progress.done == progress.total ? Theme.success : Theme.link)
+                        .accessibilityHidden(true)
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: progress.done)
+                    Text(String(localized: "\(progress.done) of \(progress.total)"))
+                        .font(Theme.Text.label.monospacedDigit()).foregroundStyle(Theme.muted).fixedSize()
+                }
+            }
             ForEach(Array(plan.steps.enumerated()), id: \.offset) { index, step in
+                let status = statuses[index] == "running" && index != active ? "partial" : statuses[index]
                 DisclosureGroup {
                     VStack(alignment: .leading, spacing: 8) {
                         if let d = step.description, !d.isEmpty {
@@ -66,7 +86,7 @@ struct PlanCard: View {
                                 Text(job.title).font(Theme.Text.label.weight(.medium)).foregroundStyle(Theme.heading)
                                 ForEach(Array(job.commands.enumerated()), id: \.offset) { _, cmd in
                                     HStack(alignment: .top, spacing: 6) {
-                                        commandStatus(cmd.status)
+                                        commandStatus(cmd.status == "running" && index != active ? "partial" : cmd.status)
                                         Text(cmd.command).font(Theme.Text.mono(.caption)).foregroundStyle(Theme.body).textSelection(.enabled)
                                     }
                                 }
@@ -76,9 +96,14 @@ struct PlanCard: View {
                     .padding(.top, 4)
                 } label: {
                     HStack(spacing: 8) {
-                        Text("\(index + 1)").font(.system(.caption2, design: .rounded).weight(.bold))
-                            .padding(4).frame(minWidth: 20, minHeight: 20).background(Theme.bubble, in: Circle()).foregroundStyle(Theme.heading)
-                        Text(step.title).font(Theme.Text.secondary.weight(.medium)).foregroundStyle(Theme.heading)
+                        if let status, status != "pending" {
+                            commandStatus(status).frame(width: 20)
+                        } else {
+                            Text("\(index + 1)").font(.caption.monospacedDigit()).foregroundStyle(Theme.muted)
+                                .frame(minWidth: 20)
+                        }
+                        Text(step.title).font(Theme.Text.secondary.weight(index == active ? .semibold : .medium))
+                            .foregroundStyle(Theme.heading).multilineTextAlignment(.leading)
                     }
                 }
                 .disclosureGroupStyle(PlanStepDisclosureStyle())
@@ -89,10 +114,11 @@ struct PlanCard: View {
     @ViewBuilder
     private func commandStatus(_ status: String?) -> some View {
         switch status {
-        case "running": ProgressView().controlSize(.mini)
-        case "done": LucideIcon("circle-check").font(Theme.Text.caption).foregroundStyle(Theme.success)
-        case "failed": LucideIcon("circle-x").font(Theme.Text.caption).foregroundStyle(.red)
-        default: LucideIcon("circle").font(Theme.Text.caption).foregroundStyle(Theme.muted)
+        case "running": BotJobMark(state: .running)
+        case "done": LucideIcon("circle-check", size: 16).foregroundStyle(Theme.success).accessibilityLabel("Done")
+        case "failed": LucideIcon("circle-x", size: 16).foregroundStyle(Theme.danger).accessibilityLabel("Failed")
+        case "partial": Image(systemName: "circle.lefthalf.filled").foregroundStyle(Theme.warning).accessibilityLabel("Partial")
+        default: LucideIcon("circle", size: 16).foregroundStyle(Theme.muted).accessibilityLabel("Pending")
         }
     }
 
@@ -144,11 +170,14 @@ struct PlanCard: View {
         while !Task.isCancelled {
             do {
                 let p = try await session.plan(planId)
-                plan = p
+                guard !Task.isCancelled else { return }
+                if plan != p { plan = p }
                 error = nil
                 guard p.isActive else { return }
             } catch {
-                if plan == nil, !Task.isCancelled { self.error = error.localizedDescription }
+                guard !Task.isCancelled else { return }
+                plan = nil
+                self.error = error.localizedDescription
             }
             try? await Task.sleep(for: .milliseconds(1500))
         }
@@ -170,6 +199,7 @@ struct PlanStepDisclosureStyle: DisclosureGroupStyle {
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(Theme.muted)
                 }
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

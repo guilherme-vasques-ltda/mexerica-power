@@ -2,7 +2,7 @@
 <resources>
     <string name="phone_runtime_channel">Ko teléfono motor IA</string>
     <string name="phone_runtime_notification_title">Nuphos omba’apo ko teléfono-pe</string>
-    <string name="phone_runtime_notification_text">Bots ikatu omba’apo Nuphos oĩ aja tapykuépe.</string>
+    <string name="phone_runtime_notification_text">Agente-kuéra ikatu omba’apo Nuphos oĩ aja tapykuépe.</string>
     <string name="phone_runtime_this_phone">Ko teléfono</string>
     <string name="phone_runtime_off">Off</string>
     <string name="phone_runtime_starting">Oñepyrũvo</string>
@@ -15,6 +15,6 @@
     <string name="phone_runtime_failed">Ndaikatúi oñepyrũ</string>
     <string name="phone_runtime_failed_body">Teléfono motor IA opyta. Eha’ã jey.</string>
     <string name="phone_runtime_use">Eiporu ko teléfono</string>
-    <string name="phone_runtime_use_body">Emongu’e Bots ko teléfono-pe. Opyta ojoajúpe ejoko peve.</string>
+    <string name="phone_runtime_use_body">Emongu’e Agente-kuéra ko teléfono-pe. Opyta ojoajúpe ejoko peve.</string>
     <string name="phone_runtime_stop">Epyta</string>
 </resources>

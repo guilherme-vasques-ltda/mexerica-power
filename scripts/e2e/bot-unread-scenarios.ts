@@ -27,7 +27,7 @@ export const botUnreadScenarios: Scenario[] = [
     // #3329: a reply in a Bot's sub-Task put a second dot on the Bot's row.
     name: "a Bot row's only dot is the Bot's own unread message, never its sub-Task's",
     run: async (page, stack) => {
-      const bots = page.getByRole('tabpanel', { name: 'Bots' })
+      const bots = page.getByRole('tabpanel', { name: 'Conversations' })
       // The Bot's chat row and its sub-Task rows; a teammate's group chat may be unread too.
       const dots = bots
         .locator('[data-sidebar-row]')
@@ -59,7 +59,7 @@ export const botUnreadScenarios: Scenario[] = [
       const badgeBefore = await badge()
       const othersBefore = await others()
 
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       await bots.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
       // Read in place: the Bot's own post here is read, its sub-Task's reply is not.
       // On the same agent: the runtime scenarios expect the second one unused.
@@ -70,7 +70,7 @@ export const botUnreadScenarios: Scenario[] = [
         agentEvents(stack).includes('finish E2E_DELIVERY:bot-kid'),
       )
       await newTask(page)
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       // Long enough for the list to bring the sub-Task's reply.
       await page.waitForTimeout(5_000)
       await shot(page, 'bot-unread-subtask-light')
@@ -107,19 +107,19 @@ export const botUnreadScenarios: Scenario[] = [
     // #5681: a pinned Bot says its unread post in a bubble over its face; reading clears it.
     name: 'a pinned Bot says its unread reply in a bubble, gone once its chat is read',
     run: async (page, stack) => {
-      const bots = page.getByRole('tabpanel', { name: 'Bots' })
+      const bots = page.getByRole('tabpanel', { name: 'Conversations' })
       const pins = page.locator('[data-bot-pin-zone]')
       const face = pins.getByRole('button', { name: 'E2E Bot', exact: true })
       const post = poster(stack)
       const bubble = pins.getByText('POSTED E2E_DELIVERY:pin-bubble')
 
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       await bots
         .locator('[data-sidebar-row]')
         .filter({ hasText: 'E2E Bot' })
         .first()
         .click({ button: 'right' })
-      await page.getByRole('menuitem', { name: 'Pin Bot' }).click()
+      await page.getByRole('menuitem', { name: 'Pin Agent' }).click()
       await face.waitFor()
       // Away from the Bot's chat, so its reply stays unread.
       await bots.getByText('E2E side chat').first().click()
@@ -132,7 +132,7 @@ export const botUnreadScenarios: Scenario[] = [
       await shot(page, 'pin-bubble-read-light')
       // Unpinned again, in the Bot's chat, for the scenarios after this one.
       await face.click({ button: 'right' })
-      await page.getByRole('menuitem', { name: 'Unpin Bot' }).click()
+      await page.getByRole('menuitem', { name: 'Unpin Agent' }).click()
       await face.waitFor({ state: 'detached' })
     },
   },
@@ -141,7 +141,7 @@ export const botUnreadScenarios: Scenario[] = [
     // The question is the Inbox's: once its chat is read, the face says nothing though it still waits.
     name: "a waiting pinned Bot says only its unread reply, never the person's own message",
     run: async (page, stack) => {
-      const bots = page.getByRole('tabpanel', { name: 'Bots' })
+      const bots = page.getByRole('tabpanel', { name: 'Conversations' })
       const pins = page.locator('[data-bot-pin-zone]')
       const face = pins.getByRole('button', { name: 'E2E Bot', exact: true })
       const own = 'My own words E2E_DELIVERY:hold-pin-own'
@@ -155,7 +155,7 @@ export const botUnreadScenarios: Scenario[] = [
         .filter({ hasText: 'E2E Bot' })
         .first()
         .click({ button: 'right' })
-      await page.getByRole('menuitem', { name: 'Pin Bot' }).click()
+      await page.getByRole('menuitem', { name: 'Pin Agent' }).click()
       await face.click()
       // The Bot asks and leaves its question open.
       await send(page, 'Which one? E2E_ASK_CREDENTIAL E2E_DELIVERY:pin-asked')
@@ -200,7 +200,7 @@ export const botUnreadScenarios: Scenario[] = [
         async () => count('finish E2E_DELIVERY:answered') > answered,
       )
       await face.click({ button: 'right' })
-      await page.getByRole('menuitem', { name: 'Unpin Bot' }).click()
+      await page.getByRole('menuitem', { name: 'Unpin Agent' }).click()
       await face.waitFor({ state: 'detached' })
     },
   },
@@ -218,7 +218,7 @@ export const botUnreadScenarios: Scenario[] = [
 
       // A turn it ran on its own, by a Trigger say: no route makes one without an agent.
       updateBot(stack, bot.sessionId, { $set: { activitySeq: 1 } })
-      const bots = page.getByRole('tabpanel', { name: 'Bots' })
+      const bots = page.getByRole('tabpanel', { name: 'Conversations' })
       const row = bots.locator('[data-sidebar-row]').filter({ hasText: 'Quiet Bot' })
       const dot = row.locator('[aria-label="Unread reply"]')
       const serverUnread = async () =>
@@ -229,7 +229,7 @@ export const botUnreadScenarios: Scenario[] = [
           )
         ).unread
 
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       await until('the Bot to list unread', async () => (await dot.count()) > 0)
       await shot(page, 'unchatted-bot-unread-light')
       await row.first().click()

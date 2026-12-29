@@ -20,7 +20,7 @@
     <string name="mexerica_projects_repos">GitHub репозитории</string>
     <string name="mexerica_projects_no_repos">Репозиториев пока нет.</string>
     <string name="mexerica_projects_instructions">Инструкции по проекту</string>
-    <string name="mexerica_projects_inside">Работы и Bot внутри</string>
+    <string name="mexerica_projects_inside">Работы и Агент внутри</string>
     <string name="mexerica_projects_inside_empty">В этом проекте пока ничего не открыто.</string>
     <string name="mexerica_projects_new_task">Новая работа в этом проекте</string>
     <string name="mexerica_projects_name">Название проекта</string>
@@ -30,12 +30,12 @@
     <string name="mexerica_projects_no_more_repos">Больше никаких репозиториев. Подключите GitHub в настройках, чтобы увидеть больше.</string>
     <string name="mexerica_projects_add_repo">Свяжите репозиторий GitHub</string>
     <string name="mexerica_projects_who">Кто это видит</string>
-    <string name="mexerica_projects_shared_bots">Боты, с которыми общаются другие люди, могут присоединяться только к проектам, которые видит вся команда.</string>
+    <string name="mexerica_projects_shared_bots">Агенты, с которыми общаются другие люди, могут присоединяться только к проектам, которые видит вся команда.</string>
     <string name="mexerica_projects_delete">Удалить проект</string>
     <string name="mexerica_projects_create">Создать проект</string>
     <string name="mexerica_projects_save">Сохранить</string>
     <string name="mexerica_projects_delete_title">Удалить %1$s?</string>
-    <string name="mexerica_projects_delete_body">Если у проекта есть свой Бот, он и открытые им работы отправляются в архив, даже если ещё выполняются. Остальные работы и Bots остаются, без проекта. Клоны, уже находящиеся на компьютерах, не удаляются. Незавершённые запуски рабочих процессов отменяются.</string>
+    <string name="mexerica_projects_delete_body">Если у проекта есть свой Агент, он и открытые им работы отправляются в архив, даже если ещё выполняются. Остальные работы и Агенты остаются, без проекта. Клоны, уже находящиеся на компьютерах, не удаляются. Незавершённые запуски рабочих процессов отменяются.</string>
     <string name="mexerica_projects_bot_menu">Проект</string>
     <string name="mexerica_projects_bot_title">Проект для %1$s</string>
     <string name="mexerica_projects_none">Нет проекта</string>

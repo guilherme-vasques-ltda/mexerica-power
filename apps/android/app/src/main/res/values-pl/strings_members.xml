@@ -43,7 +43,7 @@
     <string name="members_err_forbidden">Tylko administratorzy zespołu mogą to zrobić.</string>
     <string name="mex_team_joined">Dołączono</string>
     <string name="mex_team_missing">Brakujący członkowie</string>
-    <string name="mex_team_reserved">Zarezerwowany Bot nie może należeć do grupy z innymi Botami.</string>
+    <string name="mex_team_reserved">Zarezerwowany Agent nie może należeć do grupy z innymi Agentami.</string>
     <string name="mex_team_transfer">Przenieś własność</string>
     <string name="mex_team_transfer_confirm">%1$s przejmie własność i zarządzanie zespołem. Zachowasz uprawnienia administratora i możesz odejść później.</string>
     <string name="mex_team_member">Już należy do zespołu</string>

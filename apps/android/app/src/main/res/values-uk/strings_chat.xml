@@ -42,7 +42,7 @@
     <string name="chat_trigger_edit">Редагувати</string>
     <string name="chat_trigger_edit_draft">«Зміни тригер «%1$s»: »</string>
     <string name="chat_trigger_ask_to_change">Попросіть тут змінити цей тригер.</string>
-    <string name="chat_trigger_event_only_hint">Ця автоматизація використовує лише вхідний текст. Щоб Bot діяв, напишіть, що він повинен робити, наприклад: Робіть те, про що просить текст нижче.</string>
+    <string name="chat_trigger_event_only_hint">Ця автоматизація використовує лише вхідний текст. Щоб Агент діяв, напишіть, що він повинен робити, наприклад: Робіть те, про що просить текст нижче.</string>
     <string name="chat_trigger_event_only_short">Тільки вхідний текст</string>
     <string name="chat_image_preparing">Підготовка зображення…</string>
     <string name="chat_image_share">Поділитися зображенням</string>
@@ -92,7 +92,7 @@
     <string name="chat_share_copied">Скопійовано</string>
     <string name="chat_share_copy_link">Копіювати посилання</string>
     <string name="chat_menu_copy_task_id">Копіювати ідентифікатор доручення</string>
-    <string name="chat_menu_copy_bot_id">Скопіюйте ідентифікатор Bot</string>
+    <string name="chat_menu_copy_bot_id">Скопіюйте ідентифікатор Агент</string>
     <string name="chat_share_link">Поділитися посиланням</string>
     <string name="chat_share_retry">Повторити доступ</string>
     <string name="chat_share_general_access">Загальний доступ</string>
@@ -216,7 +216,7 @@
     <string name="chat_summary_triggers">Тригери</string>
     <string name="chat_summary_no_triggers">Попросіть тут запланувати повторювану роботу.</string>
     <string name="chat_summary_idle">Бездіяльність</string>
-    <string name="chat_bot_details_title">Bot деталі</string>
+    <string name="chat_bot_details_title">Відомості про Агента</string>
     <string name="chat_summary_idle_since">Неактивне · %1$s</string>
     <string name="chat_bot_details_no_triggers">Попросіть тут запланувати повторювану роботу.</string>
     <string name="chat_summary_paused">Призупинено</string>
@@ -224,7 +224,7 @@
     <string name="chat_dock_open_address">Відкрити %1$s</string>
     <string name="chat_dock_untitled_tab">Без назви</string>
     <string name="chat_dock_close_tab">Закрити вкладку</string>
-    <string name="chat_bot_edit">Редагувати Bot</string>
+    <string name="chat_bot_edit">Редагувати Агента</string>
     <string name="chat_bot_access">Доступ</string>
     <string name="chat_bot_access_all">все</string>
     <string name="chat_bot_read_only">Тільки для читання</string>
@@ -232,13 +232,13 @@
     <string name="chat_bot_edit_character">характер</string>
     <string name="chat_bot_edit_background">Фон</string>
     <string name="chat_bot_edit_instructions">Інструкції</string>
-    <string name="chat_bot_edit_instructions_placeholder">Скажи цьому Bot, як працювати…</string>
-    <string name="chat_bot_edit_save_failed">Не вдалося зберегти Bot</string>
+    <string name="chat_bot_edit_instructions_placeholder">Скажи цьому Агенту, як працювати…</string>
+    <string name="chat_bot_edit_save_failed">Не вдалося зберегти Агента</string>
     <string name="chat_trigger_run">Запустити зараз</string>
     <string name="chat_trigger_run_title">Запустити «%1$s» зараз?</string>
     <string name="chat_trigger_run_body">Це справжній запуск із дозволами цієї автоматизації. Наступний запланований час не зміниться.</string>
     <string name="chat_trigger_run_body_event">Це справжній запуск із дозволами цієї автоматизації, але з тестовою подією замість реальної.</string>
     <string name="chat_trigger_run_paused">Її призупинено, і вона залишиться призупиненою після цього запуску.</string>
-    <string name="chat_trigger_run_started">Автоматизацію запущено. Якщо Bot зайнятий, вона виконається, щойно він звільниться.</string>
+    <string name="chat_trigger_run_started">Автоматизацію запущено. Якщо Агент зайнятий, вона виконається, щойно він звільниться.</string>
     <string name="chat_trigger_run_failed">Не вдалося запустити автоматизацію</string>
 </resources>

@@ -2,8 +2,8 @@
 <resources>
     <string name="mexerica_look_areas">專區</string>
     <string name="mexerica_look_inbox">收件匣</string>
-    <string name="mexerica_look_your_bots">你的 Bot</string>
-    <string name="mexerica_look_group_bots">分組 Bot</string>
+    <string name="mexerica_look_your_bots">你的智慧體</string>
+    <string name="mexerica_look_group_bots">分組智慧體</string>
     <string name="mexerica_look_by_status">依狀態</string>
     <string name="mexerica_look_by_section">依分區</string>
     <string name="mexerica_look_by_project">按專案</string>

@@ -64,9 +64,9 @@ final class NewGroupChatUITests: XCTestCase {
         shot("plus-tasks")
         app.navigationBars["New Job"].buttons["Cancel"].tap()
 
-        app.tabBars.buttons["Bots"].tap()
+        app.tabBars.buttons["Conversations"].tap()
         try openCreate()
-        XCTAssertTrue(app.buttons["New Bot"].exists)
+        XCTAssertTrue(app.buttons["New Agent"].exists)
         XCTAssertTrue(app.buttons["New Group Chat"].exists)
         XCTAssertFalse(app.buttons["New Job"].exists, "Bots offers New Task")
         shot("plus-bots")
@@ -76,7 +76,7 @@ final class NewGroupChatUITests: XCTestCase {
 
         app.tabBars.buttons["Inbox"].tap()
         try openCreate()
-        for item in ["New Bot", "New Group Chat", "New Job"] {
+        for item in ["New Agent", "New Group Chat", "New Job"] {
             XCTAssertTrue(app.buttons[item].exists, "Inbox offers no \(item)")
         }
         shot("plus-inbox")
@@ -216,7 +216,7 @@ final class NewGroupChatUITests: XCTestCase {
         XCTAssertTrue(create.waitForExistence(timeout: 15), "No Create")
         XCTAssertTrue(create.wait(for: \.isEnabled, toEqual: true, timeout: 10))
         create.tap()
-        XCTAssertTrue(app.buttons["New Bot"].waitForExistence(timeout: 5), "Create did not open")
+        XCTAssertTrue(app.buttons["New Agent"].waitForExistence(timeout: 5), "Create did not open")
     }
 
     private func openSheet() throws {

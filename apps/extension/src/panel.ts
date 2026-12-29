@@ -1992,8 +1992,7 @@ async function consumePendingXMention(expectedId?: string): Promise<void> {
         resolvedTarget = Boolean(probe)
       }
       if (!resolvedTarget) {
-        errorBanner =
-          'O bot configurado para menções no X não está disponível neste workspace. Ajuste em Configurações.'
+        errorBanner = t('xMentionsBotUnavailable')
         updateErrorBanner()
 
         return

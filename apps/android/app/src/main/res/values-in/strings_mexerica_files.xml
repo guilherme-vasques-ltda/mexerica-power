@@ -5,8 +5,8 @@
     <string name="mexerica_files_takes_up">Memakai %1$s</string>
     <string name="mexerica_files_usage">%1$d%% terpakai · %2$s dari %3$s · %4$s tersisa</string>
     <string name="mexerica_files_usage_near">Ruang hampir habis. Hapus file atau kosongkan sampah untuk mengosongkan ruang.</string>
-    <string name="mexerica_files_usage_full">Ruang habis. Bot tidak bisa menyimpan file baru sampai Anda mengosongkan ruang.</string>
-    <string name="mexerica_files_usage_zero">Akun ini tidak punya ruang untuk file. Bot tidak bisa menyimpan file baru.</string>
+    <string name="mexerica_files_usage_full">Ruang habis. Agen tidak bisa menyimpan file baru sampai Anda mengosongkan ruang.</string>
+    <string name="mexerica_files_usage_zero">Akun ini tidak punya ruang untuk file. Agen tidak bisa menyimpan file baru.</string>
     <string name="mexerica_files_biggest">Yang paling banyak memakai ruang</string>
     <string name="mexerica_files_folder_received">Diterima</string>
     <string name="mexerica_files_folder_generated">Dibuat</string>
@@ -27,7 +27,7 @@
     <string name="mexerica_files_move_to_trash">Pindahkan ke sampah</string>
     <string name="mexerica_files_restore">Pulihkan</string>
     <string name="mexerica_files_download">Unduh</string>
-    <string name="mexerica_files_deletion_title">Bot meminta menghapus file secara permanen</string>
+    <string name="mexerica_files_deletion_title">Agen meminta menghapus file secara permanen</string>
     <string name="mexerica_files_deletion_lost">Yang akan hilang: %1$s, %2$s. Tidak dapat dibatalkan.</string>
     <string name="mexerica_files_and_more">dan %1$d lainnya</string>
     <string name="mexerica_files_already_confirmed">Anda sudah mengonfirmasi. Penghapusan berhenti sebelum selesai.</string>

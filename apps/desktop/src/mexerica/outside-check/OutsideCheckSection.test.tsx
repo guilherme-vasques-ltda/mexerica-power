@@ -70,7 +70,7 @@ describe('the screen', () => {
     assert.match(html, /\$0\.20 to \$0\.60 a month/)
     assert.match(html, /Without it, Google decides alone/)
     assert.match(html, /Optional/)
-    assert.match(html, /The choice and the keys of the Bot&#x27;s owner count/)
+    assert.match(html, /The choice and the keys of the Agent&#x27;s owner count/)
   })
 
   test('an OpenAI key alone is not enough', () => {

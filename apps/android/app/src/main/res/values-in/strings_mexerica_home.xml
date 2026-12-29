@@ -3,8 +3,8 @@
     <string name="mexerica_home_tab_search">Cari</string>
     <string name="mexerica_home_tabs">Tab utama</string>
     <string name="mexerica_home_new_section">Sesi baru</string>
-    <string name="mexerica_home_no_section">Bot saya</string>
-    <string name="mexerica_home_hint">Tahan bot lalu seret ke sesi. Ketuk nama sesi untuk membuka atau menutupnya</string>
+    <string name="mexerica_home_no_section">Agen saya</string>
+    <string name="mexerica_home_hint">Tahan Agen lalu seret ke sesi. Ketuk nama sesi untuk membuka atau menutupnya</string>
     <string name="mexerica_home_hint_dismiss">Sembunyikan tips</string>
     <string name="mexerica_home_section_open">Buka</string>
     <string name="mexerica_home_section_close">Tutup</string>
@@ -13,7 +13,7 @@
     <string name="mexerica_home_rename_title">Ganti nama sesi</string>
     <string name="mexerica_home_delete">Hapus</string>
     <string name="mexerica_home_delete_title">Hapus sesi %1$s?</string>
-    <string name="mexerica_home_delete_body">Bot-botnya kembali ke Bot saya. Tidak ada bot yang dihapus</string>
+    <string name="mexerica_home_delete_body">Agen-botnya kembali ke Agen saya. Tidak ada Agen yang dihapus</string>
     <string name="mexerica_home_section_name">Nama</string>
     <string name="mexerica_home_section_placeholder">Mis.: Toko, Klien, Pribadi</string>
     <string name="mexerica_home_create">Buat</string>
@@ -24,7 +24,7 @@
     <string name="mexerica_home_name_many">Anda dapat memiliki hingga 50 sesi</string>
     <string name="mexerica_home_move_to">Pindahkan ke</string>
     <string name="mexerica_home_move_title">Pindahkan %1$s ke</string>
-    <string name="mexerica_home_move_new">Sesi baru dengan bot ini</string>
+    <string name="mexerica_home_move_new">Sesi baru dengan Agen ini</string>
     <string name="mexerica_home_current">Saat ini</string>
     <string name="mexerica_home_moved">%1$s dipindahkan ke %2$s</string>
     <string name="mexerica_home_deleted">Sesi %1$s dihapus</string>
@@ -37,13 +37,13 @@
     <string name="mexerica_home_settings">Pengaturan</string>
     <string name="mexerica_home_sign_out_confirm">Keluar dari akun ini?</string>
     <string name="mexerica_home_search_label">Cari</string>
-    <string name="mexerica_home_search_placeholder">Cari bot, pekerjaan, dan kotak masuk</string>
+    <string name="mexerica_home_search_placeholder">Cari Agen, pekerjaan, dan kotak masuk</string>
     <string name="mexerica_home_search_clear">Hapus pencarian</string>
     <string name="mexerica_home_filter_all">Semua</string>
     <string name="mexerica_home_recent">Pencarian terbaru</string>
     <string name="mexerica_home_searching">mencari</string>
     <string name="mexerica_home_nothing">Tidak ditemukan</string>
-    <string name="mexerica_home_nothing_body">Tidak ada bot, pekerjaan, atau pertanyaan dengan “%1$s”</string>
+    <string name="mexerica_home_nothing_body">Tidak ada Agen, pekerjaan, atau pertanyaan dengan “%1$s”</string>
     <string name="mexerica_home_search_failed">Gagal mencari pekerjaan</string>
     <string name="mexerica_home_list">Daftar</string>
     <string name="mexerica_home_agenda">Jadwal</string>
@@ -68,8 +68,8 @@
     <string name="mexerica_home_open_chat">Buka percakapan</string>
     <string name="mexerica_home_toggle_failed">Gagal mengubah otomatisasi</string>
     <string name="mexerica_home_automation_of">Otomatisasi %1$s</string>
-    <string name="mexerica_home_drop_here">Seret bot ke sini</string>
-    <string name="mexerica_home_all_in_sections">Semua bot ada dalam sesi</string>
+    <string name="mexerica_home_drop_here">Seret Agen ke sini</string>
+    <string name="mexerica_home_all_in_sections">Semua Agen ada dalam sesi</string>
     <string name="mexerica_home_rule_daily">Setiap hari pukul %1$s</string>
     <string name="mexerica_home_rule_weekdays">Hari kerja pukul %1$s</string>
     <string name="mexerica_home_rule_on_days">%1$s pukul %2$s</string>

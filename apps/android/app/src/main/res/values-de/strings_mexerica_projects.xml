@@ -18,7 +18,7 @@
     <string name="mexerica_projects_repos">GitHub-Repositorys</string>
     <string name="mexerica_projects_no_repos">Noch keine Repositories.</string>
     <string name="mexerica_projects_instructions">Projektanweisungen</string>
-    <string name="mexerica_projects_inside">Aufträge und Bots darin</string>
+    <string name="mexerica_projects_inside">Aufträge und Agenten darin</string>
     <string name="mexerica_projects_inside_empty">In diesem Projekt wurde noch nichts geöffnet.</string>
     <string name="mexerica_projects_new_task">Neuer Auftrag in diesem Projekt</string>
     <string name="mexerica_projects_name">Projektname</string>
@@ -28,12 +28,12 @@
     <string name="mexerica_projects_no_more_repos">Keine Repositorys mehr. Verbinde GitHub in den Einstellungen, um mehr zu sehen.</string>
     <string name="mexerica_projects_add_repo">Verknüpfe ein GitHub-Repository</string>
     <string name="mexerica_projects_who">Wer sieht es</string>
-    <string name="mexerica_projects_shared_bots">Bots, mit denen andere Personen sprechen, können nur Projekten beitreten, die das ganze Team sieht.</string>
+    <string name="mexerica_projects_shared_bots">Agenten, mit denen andere Personen sprechen, können nur Projekten beitreten, die das ganze Team sieht.</string>
     <string name="mexerica_projects_delete">Projekt löschen</string>
     <string name="mexerica_projects_create">Projekt erstellen</string>
     <string name="mexerica_projects_save">Speichern</string>
     <string name="mexerica_projects_delete_title">%1$s löschen?</string>
-    <string name="mexerica_projects_delete_body">Hat das Projekt einen eigenen Bot, werden dieser Bot und die von ihm geöffneten Aufträge archiviert, auch wenn sie noch laufen. Andere Aufträge und Bots bleiben, ohne das Projekt. Klone, die sich bereits auf Computern befinden, werden nicht gelöscht. Noch offene Ausführungen von Arbeitsabläufen werden abgebrochen.</string>
+    <string name="mexerica_projects_delete_body">Hat das Projekt einen eigenen Agenten, werden dieser Agent und die von ihm geöffneten Aufträge archiviert, auch wenn sie noch laufen. Andere Aufträge und Agenten bleiben, ohne das Projekt. Klone, die sich bereits auf Computern befinden, werden nicht gelöscht. Noch offene Ausführungen von Arbeitsabläufen werden abgebrochen.</string>
     <string name="mexerica_projects_bot_menu">Projekt</string>
     <string name="mexerica_projects_bot_title">Projekt für %1$s</string>
     <string name="mexerica_projects_none">Kein Projekt</string>

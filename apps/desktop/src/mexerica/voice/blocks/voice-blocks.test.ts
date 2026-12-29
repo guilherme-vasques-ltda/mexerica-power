@@ -34,7 +34,7 @@ const ok = (provider: VoiceKey['provider']): VoiceKey => ({
 
 test('a key serves every block its provider does on this server', () => {
   assert.deepEqual(keyUses(offer, 'openai'), ['Dictation'])
-  assert.deepEqual(keyUses(offer, 'google'), ['Bot voice'])
+  assert.deepEqual(keyUses(offer, 'google'), ['Agent voice'])
   const relay = { protocol: 1, providers: ['openai' as const], audio: [], maxCallSeconds: 1800 }
 
   assert.deepEqual(keyUses({ ...offer, relay }, 'openai'), ['Dictation', 'Live conversation'])
@@ -45,7 +45,7 @@ test('a key serves every block its provider does on this server', () => {
     dailyLimit: 20,
   }
 
-  assert.deepEqual(keyUses({ ...offer, audioTools }, 'elevenlabs'), ['Audio tools for Bots'])
+  assert.deepEqual(keyUses({ ...offer, audioTools }, 'elevenlabs'), ['Audio tools for Agents'])
 })
 
 test('the call provider keeps the choice saved before: the call one, then the earlier engine', () => {

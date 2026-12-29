@@ -3,7 +3,7 @@
     <string name="entity_todo">Tugas</string>
     <string name="entity_schedule">Jadwal</string>
     <string name="entity_inbox">Kotak Masuk</string>
-    <string name="entity_bot">Bot</string>
+    <string name="entity_bot">Agen</string>
     <string name="entity_task">Pekerjaan</string>
     <string name="entity_done">Selesai</string>
     <string name="entity_overdue">Terlambat</string>

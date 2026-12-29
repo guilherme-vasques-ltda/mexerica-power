@@ -57,7 +57,7 @@
     <string name="mexerica_catalog_grid_line_maps">نقشے، مقامات اور موسم۔</string>
     <string name="mexerica_catalog_grid_finance">فنانس</string>
     <string name="mexerica_catalog_grid_line_finance">ادائیگیاں اور اکاؤنٹنگ۔</string>
-    <string name="mexerica_catalog_grid_ai">AI اور Bots</string>
+    <string name="mexerica_catalog_grid_ai">AI اور ایجنٹ</string>
     <string name="mexerica_catalog_grid_line_ai">AI ماڈلز اور ٹولز۔</string>
-    <string name="mexerica_catalog_grid_line_other">ایک اور سروس جسے آپ کے Bot استعمال کر سکتے ہیں۔</string>
+    <string name="mexerica_catalog_grid_line_other">ایک اور سروس جسے آپ کے ایجنٹ استعمال کر سکتے ہیں۔</string>
 </resources>

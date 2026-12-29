@@ -129,7 +129,7 @@ test('a member writes, saves and drops their own guide, and only reads the teamâ
     const text = page.container.textContent
 
     assert.match(text, /Guide for choosing an AI/)
-    assert.match(text, /never turns on a Bot or a model that is off/)
+    assert.match(text, /never turns on an Agent or a model that is off/)
     assert.match(text, /Only Bia can change this\./)
     assert.match(
       text,

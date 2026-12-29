@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_alone_switch">元に戻せることは確認なしで行う</string>
-    <string name="mexerica_alone_on_help">プライベートチャットで頼むと、Berga と自動で承認する Bot がすぐに実行します。変更内容を確認でき、30 日間は元に戻せます。</string>
-    <string name="mexerica_alone_off_help">オフ：Berga とあなたの Bot は、これらの変更のたびに先に確認します。</string>
+    <string name="mexerica_alone_on_help">プライベートチャットで頼むと、Berga と自動で承認するエージェントがすぐに実行します。変更内容を確認でき、30 日間は元に戻せます。</string>
+    <string name="mexerica_alone_off_help">オフ：Berga とあなたのエージェントは、これらの変更のたびに先に確認します。</string>
     <string name="mexerica_alone_always_ask">常に先に確認する</string>
     <string name="mexerica_alone_always_ask_kind">常に先に確認する：%1$s</string>
     <string name="mexerica_alone_will_ask">今後は先に確認します</string>
@@ -10,7 +10,7 @@
     <string name="mexerica_alone_save_failed">保存できませんでした。もう一度お試しください。</string>
     <string name="mexerica_alone_notes">メモ</string>
     <string name="mexerica_alone_people">ユーザー</string>
-    <string name="mexerica_alone_bot_faces">Bot の顔</string>
+    <string name="mexerica_alone_bot_faces">エージェントの顔</string>
     <string name="mexerica_alone_conversation_names">会話の名前</string>
     <string name="mexerica_alone_undo">元に戻す</string>
     <string name="mexerica_alone_undone">元に戻しました</string>
@@ -33,7 +33,7 @@
     <string name="mexerica_alone_changes_failed">履歴を読み込めませんでした</string>
     <string name="mexerica_alone_changes_kept">元に戻せる変更は %1$d 日間保存されます。</string>
     <string name="mexerica_alone_load_more">さらに読み込む</string>
-    <string name="mexerica_alone_bot">Bot</string>
+    <string name="mexerica_alone_bot">エージェント</string>
     <string name="mexerica_alone_today">今日</string>
     <string name="mexerica_alone_my_tasks">マイタスク</string>
     <string name="mexerica_alone_field_priority">優先度</string>

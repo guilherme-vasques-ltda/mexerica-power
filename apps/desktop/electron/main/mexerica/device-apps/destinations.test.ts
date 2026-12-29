@@ -208,7 +208,7 @@ test('not released answers unsupported with its code and the text in the app lan
         ok: false,
         error: {
           code: 'unsupported',
-          message: 'calendar_not_released: Este calendário não está liberado para os Bots',
+          message: 'calendar_not_released: Este calendário não está liberado para os Agentes',
         },
       },
     )
@@ -218,7 +218,7 @@ test('not released answers unsupported with its code and the text in the app lan
         ok: false,
         error: {
           code: 'unsupported',
-          message: 'list_not_released: Esta lista não está liberada para os Bots',
+          message: 'list_not_released: Esta lista não está liberada para os Agentes',
         },
       },
     )
@@ -232,7 +232,7 @@ test('not released answers unsupported with its code and the text in the app lan
         ok: false,
         error: {
           code: 'unsupported',
-          message: 'folder_not_released: Esta pasta do Notas não está liberada para os Bots',
+          message: 'folder_not_released: Esta pasta do Notas não está liberada para os Agentes',
         },
       },
     )

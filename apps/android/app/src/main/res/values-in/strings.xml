@@ -33,12 +33,12 @@
     <string name="bypass_permissions">Akses Penuh</string>
     <string name="shell_desktop_trackpad">Seret untuk menggerakkan penunjuk. Ketuk untuk mengeklik, geser dengan dua jari untuk menggulir.</string>
     <string name="reply_failed_tools">Model ini tidak menerima alat. Pilih model lain.</string>
-    <string name="reply_failed_offline">Komputer bot mati atau tidak terhubung.</string>
-    <string name="reply_failed_auth">Kunci atau penyedia bot ditolak.</string>
+    <string name="reply_failed_offline">Komputer Agen mati atau tidak terhubung.</string>
+    <string name="reply_failed_auth">Kunci atau penyedia Agen ditolak.</string>
     <string name="reply_failed_usage">Batas penggunaan tercapai.</string>
-    <string name="reply_failed_timeout">Bot terlalu lama membalas.</string>
-    <string name="reply_failed_opencode_config">Mexerica di komputer ini sudah usang untuk bot ini. Perbarui aplikasi.</string>
-    <string name="reply_failed_no_model">Belum ada model yang dipilih. Hubungkan AI atau pilih model untuk bot ini, lalu kirim pesan lagi.</string>
-    <string name="reply_failed_unknown">Bot tidak dapat membalas.</string>
+    <string name="reply_failed_timeout">Agen terlalu lama membalas.</string>
+    <string name="reply_failed_opencode_config">Mexerica di komputer ini sudah usang untuk Agen ini. Perbarui aplikasi.</string>
+    <string name="reply_failed_no_model">Belum ada model yang dipilih. Hubungkan AI atau pilih model untuk Agen ini, lalu kirim pesan lagi.</string>
+    <string name="reply_failed_unknown">Agen tidak dapat membalas.</string>
     <string name="reply_failed_chat_model_incompatible">Model ini tidak mendukung percakapan. Pilih model lain.</string>
 </resources>

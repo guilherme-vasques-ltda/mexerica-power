@@ -179,7 +179,7 @@ test('a reserved Bot says what stays and what does not', async () => {
   try {
     const text = view.container.textContent ?? ''
 
-    assert.match(text, /Reserved from other Bots|Reservado para os outros Bots/u)
+    assert.match(text, /Reserved from other Agents|Reservado para os outros Agentes/u)
     assert.match(text, /not a lock on the computer|Não é uma tranca no computador/u)
     assert.match(text, /asks you first|pergunta a você antes/u)
   } finally {
@@ -192,12 +192,12 @@ test('releasing asks first, sends nothing when cancelled, and releases only afte
   const view = await render(<ReservedSection teamId="team" bot="bot" owned />)
 
   try {
-    await view.click('Reserved from other Bots')
+    await view.click('Reserved from other Agents')
     assert.ok(!calls.includes('release'))
     assert.match(dom.document.body.textContent ?? '', /Nothing is deleted|Nada é apagado/u)
     await view.click('Cancel')
     assert.ok(!calls.includes('release'))
-    await view.click('Reserved from other Bots')
+    await view.click('Reserved from other Agents')
     await view.click('Release')
     assert.deepEqual(
       calls.filter((call) => call === 'release'),

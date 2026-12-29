@@ -46,7 +46,7 @@ export const avatarBackgroundScenarios: Scenario[] = [
         text: 'Sketch, please E2E_DELIVERY:avatar-background',
       })
 
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       const row = page
         .locator('aside [data-sidebar-row]')
         .filter({ has: page.getByText('Painter', { exact: true }) })

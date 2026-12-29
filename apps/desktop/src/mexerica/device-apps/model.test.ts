@@ -77,7 +77,7 @@ test('each app names the Bots with access on that computer only, and by level', 
 
   assert.equal(holdersText(calendar!.holders), 'View and create: Ana · Only view: Bia')
   assert.equal(calendar!.block, null)
-  assert.equal(holdersText(notes!.holders), 'No Bot has access.')
+  assert.equal(holdersText(notes!.holders), 'No Agent has access.')
   assert.equal(holdersText(rowsOn('mac-2', ready('authorized'))[1]!.holders), 'Only view: Bia')
 })
 

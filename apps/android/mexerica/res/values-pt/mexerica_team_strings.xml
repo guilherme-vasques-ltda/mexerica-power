@@ -9,7 +9,7 @@
     <string name="mexerica_team_member_count">Membros que podem usar: %1$d</string>
     <string name="mexerica_team_members">Membros</string>
     <string name="mexerica_team_members_title">Quem pode usar %1$s</string>
-    <string name="mexerica_team_members_body">Só os membros escolhidos aqui usam esta conexão, pelos Bots que eles liberarem.</string>
+    <string name="mexerica_team_members_body">Só os membros escolhidos aqui usam esta conexão, pelos Agentes que eles liberarem.</string>
     <string name="mexerica_team_make_private">Tornar privada</string>
     <string name="mexerica_team_make_private_title">Tornar esta conexão privada?</string>
     <string name="mexerica_team_make_private_body">%1$s volta para o membro que a compartilhou. Os outros membros param de usá-la na hora.</string>
@@ -17,7 +17,7 @@
     <string name="mexerica_team_remove_body">Todos os membros perdem o acesso a %1$s na hora, e a conta é desconectada no serviço.</string>
     <string name="mexerica_team_share">Compartilhar com a equipe</string>
     <string name="mexerica_team_share_title">Pedir para compartilhar com a equipe?</string>
-    <string name="mexerica_team_share_body">Um administrador analisa %1$s. Depois de aprovada, ela vira uma conexão da equipe, e os Bots que você liberou continuam com ela.</string>
+    <string name="mexerica_team_share_body">Um administrador analisa %1$s. Depois de aprovada, ela vira uma conexão da equipe, e os Agentes que você liberou continuam com ela.</string>
     <string name="mexerica_team_share_confirm">Pedir para compartilhar</string>
     <string name="mexerica_team_share_sent">Pedido enviado. Um administrador da equipe vai analisar.</string>
     <string name="mexerica_team_requests">Pedidos de compartilhamento</string>

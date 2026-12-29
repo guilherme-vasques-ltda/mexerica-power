@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_alone_switch">Ejapo eporandu’ỹre ikatúramo ojejapo jey</string>
-    <string name="mexerica_alone_on_help">Rejerurérõ ne ñomongeta ñemíme, Berga ha umi Bot omoneĩva ijeheguiete ojapo upepete. Rehecha mba’épa iñambue ha ikatu rembojevy 30 ára pukukue.</string>
-    <string name="mexerica_alone_off_help">Mbogue: Berga ha nde Bots oporandu peteĩteĩ ko’ã ñemoambue mboyve.</string>
+    <string name="mexerica_alone_on_help">Rejerurérõ ne ñomongeta ñemíme, Berga ha umi Agente omoneĩva ijeheguiete ojapo upepete. Rehecha mba’épa iñambue ha ikatu rembojevy 30 ára pukukue.</string>
+    <string name="mexerica_alone_off_help">Mbogue: Berga ha nde Agente-kuéra oporandu peteĩteĩ ko’ã ñemoambue mboyve.</string>
     <string name="mexerica_alone_always_ask">Porandu raẽ akóinte</string>
     <string name="mexerica_alone_always_ask_kind">Porandu raẽ akóinte: %1$s</string>
     <string name="mexerica_alone_will_ask">Ko’ág̃a guive reñeporandúta raẽ</string>
@@ -10,7 +10,7 @@
     <string name="mexerica_alone_save_failed">Ndaikatúi osalva. Eñeha’ã jey.</string>
     <string name="mexerica_alone_notes">Notas rehegua</string>
     <string name="mexerica_alone_people">Tapichakuéra</string>
-    <string name="mexerica_alone_bot_faces">Bot rova</string>
+    <string name="mexerica_alone_bot_faces">Agente rova</string>
     <string name="mexerica_alone_conversation_names">Ñomongeta réra</string>
     <string name="mexerica_alone_undo">Deshacer</string>
     <string name="mexerica_alone_undone">Ojejapo jey</string>
@@ -33,7 +33,7 @@
     <string name="mexerica_alone_changes_failed">Ndaikatúi ojekarga tembiasakue</string>
     <string name="mexerica_alone_changes_kept">Umi ñemoambue ikatúva rembojevy oñeñongatu %1$d ára.</string>
     <string name="mexerica_alone_load_more">Ekarga hetave mba’e</string>
-    <string name="mexerica_alone_bot">Bot</string>
+    <string name="mexerica_alone_bot">Agente</string>
     <string name="mexerica_alone_today">Ko árape</string>
     <string name="mexerica_alone_my_tasks">Che rembiaporã</string>
     <string name="mexerica_alone_field_priority">Tenondegua</string>

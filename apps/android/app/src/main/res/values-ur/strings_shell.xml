@@ -5,7 +5,7 @@
     <string name="shell_save">محفوظ کریں</string>
     <string name="shell_retry">دوبارہ کوشش کریں</string>
     <string name="shell_profile">پروفائل</string>
-    <string name="shell_page_bots">Bots</string>
+    <string name="shell_page_bots">بات چیت</string>
     <string name="shell_page_inbox">انباکس</string>
     <string name="shell_page_connectors">کنیکٹرز</string>
     <string name="shell_page_unavailable">صفحہ دستیاب نہیں</string>
@@ -102,12 +102,12 @@
     <string name="shell_workspace_conflict">ٹیم درخواست میں تضاد ہے۔ تازہ کریں۔</string>
     <string name="shell_workspace_unconfirmed">نتیجہ مصدقہ نہیں ہوا۔</string>
     <string name="shell_bot_no_runtime">اس ٹیم میں ابھی AI انجن نہیں۔ پہلے ایک شامل کریں۔</string>
-    <string name="shell_bot_chat_failed">Bot بن گیا مگر چیٹ نہیں کھلی۔</string>
-    <string name="shell_bot_create_failed">یہ Bot نہیں بن سکا۔ دوبارہ کوشش کریں۔</string>
+    <string name="shell_bot_chat_failed">ایجنٹ بن گیا مگر چیٹ نہیں کھلی۔</string>
+    <string name="shell_bot_create_failed">یہ ایجنٹ نہیں بن سکا۔ دوبارہ کوشش کریں۔</string>
     <string name="shell_chat_fallback_title">گپ شپ</string>
     <string name="shell_rename_failed">اس کام کا نام نہیں بدلا جا سکا۔</string>
     <string name="shell_action_failed">کارروائی ناکام ہو گئی۔ تازہ کر کے دوبارہ کوشش کریں۔</string>
-    <string name="shell_bot_now_chat_failed">اب یہ Bot ہے مگر چیٹ نہیں کھلی۔</string>
+    <string name="shell_bot_now_chat_failed">اب یہ ایجنٹ ہے مگر چیٹ نہیں کھلی۔</string>
     <string name="shell_watch_refresh_failed">حالت تازہ نہیں ہوئی۔</string>
     <string name="shell_watch_saved_refresh_failed">تبدیلی محفوظ مگر حالت تازہ نہیں ہوئی۔</string>
     <string name="shell_watch_update_failed">حالت اپ ڈیٹ نہیں ہوئی۔</string>
@@ -116,7 +116,7 @@
     <string name="shell_unlink_failed">کام الگ نہیں کیا جا سکا۔</string>
     <string name="shell_task_list_interrupted">ٹاسکس کی فہرست تازہ ہونا رکا۔</string>
     <string name="shell_inbox_empty_title">آپ سب کچھ دیکھ چکے ہیں</string>
-    <string name="shell_inbox_empty_body">جب کسی Bot یا ٹاسک کو فیصلہ چاہیے تو وہ یہاں نظر آتا ہے۔</string>
+    <string name="shell_inbox_empty_body">جب کسی ایجنٹ یا ٹاسک کو فیصلہ چاہیے تو وہ یہاں نظر آتا ہے۔</string>
     <string name="shell_inbox_no_team_body">ٹیم میں شامل ہونے پر درخواستیں یہاں نظر آئیں گی۔</string>
     <string name="shell_inbox_no_team_title">ابھی کوئی ٹیم نہیں</string>
     <string name="shell_clear">صاف کریں</string>
