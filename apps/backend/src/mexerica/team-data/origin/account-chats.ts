@@ -8,6 +8,7 @@ import { fallbackTitle } from '@/lib/agent/title-fallback'
 import { revokeSessionTokens } from '@/lib/internal-token/revocation'
 
 import { BY_SESSION, eraseTriggers } from '../../bot-deletion/rows'
+import { UNSET_OUTSIDE_SPANS } from '../../outside-content'
 import { REWOUND_MESSAGES_COLLECTION } from '../../rewind/store'
 import { deleteIndexedMessages } from '../../search/forget-texts'
 
@@ -159,7 +160,7 @@ async function removeTexts(sessionId: string, ownerId: string, messageIds: strin
           'metadata.device': '',
           'metadata.answeredCard': '',
           'metadata.resourceUrl': '',
-          'metadata.outsideSpans': '',
+          ...UNSET_OUTSIDE_SPANS,
           feedback: '',
         },
       })
