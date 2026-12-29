@@ -16,6 +16,7 @@ import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
 import type {
   TodoistDraftAccess,
   TodoistEffect,
+  TodoistError,
   TodoistProjectChoice,
   TodoistPurpose,
   TodoistReturn,
@@ -209,13 +210,24 @@ export function useTodoistSync(teamId: string) {
 }
 
 /** Listens for the browser coming back; main already finished the sign-in. */
-export function useTodoistReturn(teamId: string, notify = true) {
+export function useTodoistReturn(
+  teamId: string,
+  notify = true,
+  onDraftReturn?: (error?: TodoistError) => void,
+) {
   useEffect(
     () =>
       window.api.onTodoistDeepLink?.((result: TodoistReturn) => {
         if (!notify) {
-          if (result.teamId === teamId && 'purpose' in result && result.purpose === 'bots')
-            void refresh(teamId, false)
+          if (result.teamId !== teamId) return
+          if ('purpose' in result) {
+            if (result.purpose === 'bots') {
+              void refresh(teamId, false)
+              onDraftReturn?.()
+            }
+          } else if (result.sourcePurpose === 'bots') {
+            onDraftReturn?.(todoistError(result.error))
+          }
 
           return
         }
@@ -226,6 +238,6 @@ export function useTodoistReturn(teamId: string, notify = true) {
           toast.error(t('Could not connect Todoist'), todoistErrorText(todoistError(result.error)))
         }
       }),
-    [teamId, notify],
+    [teamId, notify, onDraftReturn],
   )
 }

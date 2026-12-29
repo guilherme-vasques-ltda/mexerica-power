@@ -11759,7 +11759,7 @@
   "Todoist inbox": "Todoist 수신함",
   "Todoist is not answering. Mexerica keeps trying.": "Todoist가 응답하지 않습니다. Mexerica가 계속 시도합니다.",
   "Todoist project": "Todoist 프로젝트",
-  "Todoist project {project} [{projectId}]": "Todoist 프로젝트 {project} [{projectId}]",
+  "Todoist project [{projectId}]": "Todoist 프로젝트 [{projectId}]",
   "Together, the files can be up to {size}.": "파일 전체 크기는 {size}까지 가능합니다.",
   "Toggle Broadcast Mode": "브로드캐스트 모드 전환",
   "Toggle Developer Tools": "개발자 도구 전환",

@@ -4,7 +4,6 @@ import { useState } from 'react'
 
 import { supportReady } from '../../../../shared/mexerica/support'
 import { api } from '../../../api'
-import { t } from '../../../i18n'
 import { participantsQuery, teamMembersQuery } from '../../../lib/query/team'
 import { MODEL_HINT_ATTR, mentionedModelHint } from '../../../mexerica/mention/modelHint'
 import { MentionReadErrors } from '../../../mexerica/groups/ChatReadError'

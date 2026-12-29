@@ -11759,7 +11759,7 @@
   "Todoist inbox": "Todoist इनबॉक्स",
   "Todoist is not answering. Mexerica keeps trying.": "Todoist जवाब नहीं दे रहा। Mexerica कोशिश जारी रखता है।",
   "Todoist project": "Todoist प्रोजेक्ट",
-  "Todoist project {project} [{projectId}]": "Todoist का प्रोजेक्ट {project} [{projectId}]",
+  "Todoist project [{projectId}]": "Todoist का प्रोजेक्ट [{projectId}]",
   "Together, the files can be up to {size}.": "सभी फ़ाइलें मिलाकर {size} तक हो सकती हैं।",
   "Toggle Broadcast Mode": "प्रसारण मोड टॉगल करें",
   "Toggle Developer Tools": "डेवलपर टूल टॉगल करें",

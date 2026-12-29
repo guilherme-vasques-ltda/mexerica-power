@@ -11759,7 +11759,7 @@
   "Todoist inbox": "Входящие Todoist",
   "Todoist is not answering. Mexerica keeps trying.": "Todoist не отвечает. Mexerica продолжает попытки.",
   "Todoist project": "Проект Todoist",
-  "Todoist project {project} [{projectId}]": "проект {project} в Todoist [{projectId}]",
+  "Todoist project [{projectId}]": "проект в Todoist [{projectId}]",
   "Together, the files can be up to {size}.": "Вместе файлы могут занимать не больше {size}.",
   "Toggle Broadcast Mode": "Переключить режим трансляции",
   "Toggle Developer Tools": "Переключить инструменты разработчика",

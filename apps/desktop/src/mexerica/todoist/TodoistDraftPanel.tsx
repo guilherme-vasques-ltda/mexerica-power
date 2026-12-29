@@ -1,6 +1,7 @@
 import { CircleCheck } from 'lucide-react'
 import { useRef, useState } from 'react'
 
+import { useStableCallback } from '../../hooks/useStableCallback'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
@@ -8,8 +9,8 @@ import { t } from '../../i18n'
 
 import { pickedBots } from '../../../shared/mexerica/bot-access'
 import { canReadProject, todoistAccountLabel, todoistOffered } from './access'
+import { todoistErrorText } from './copy'
 import { checkDraftDestination } from './draft-destination'
-import { projectChoices } from './names'
 import { TodoistDraftSetup } from './TodoistDraftSetup'
 import {
   currentAccess,
@@ -20,6 +21,7 @@ import {
   useTodoistReturn,
 } from './use-todoist'
 
+import type { TodoistError } from '../../../shared/mexerica/todoist'
 import type { TodoistDraftDestination } from './draft-destination'
 
 type Props = {
@@ -40,6 +42,7 @@ export function TodoistDraftPanel({
   const { teamId, botId, botName } = scope
   const panel = useRef<HTMLDivElement>(null)
   const pending = useRef(false)
+  const awaitingConsent = useRef(false)
   const [checking, setChecking] = useState(false)
   const [waiting, setWaiting] = useState(false)
   const [accountKey, setAccountKey] = useState(initialAccountKey)
@@ -54,7 +57,14 @@ export function TodoistDraftPanel({
     ready && !changed && account?.status === 'active',
   )
 
-  useTodoistReturn(teamId, false)
+  const signInReturned = useStableCallback((error?: TodoistError) => {
+    if (!awaitingConsent.current) return
+    awaitingConsent.current = false
+    setWaiting(false)
+    if (error) toast.error(t('Could not connect Todoist'), todoistErrorText(error))
+  })
+
+  useTodoistReturn(teamId, false, signInReturned)
   if (!accountKey && account?.accountKey) setAccountKey(account.accountKey)
 
   function unavailable() {
@@ -62,7 +72,7 @@ export function TodoistDraftPanel({
   }
 
   async function useProject(projectId: string) {
-    if (!account || !accountKey || pending.current) return
+    if (!account || !accountKey || pending.current || !/^[A-Za-z0-9_-]{1,64}$/u.test(projectId)) return
     pending.current = true
     setChecking(true)
     const node = panel.current
@@ -73,13 +83,12 @@ export function TodoistDraftPanel({
         latest?.accountKey === accountKey &&
         latest.email === account.email &&
         canReadProject(latest, botId, projectId)
-      const label =
-        current && projectChoices(current.projects, false).find((row) => row.value === projectId)
+      const exists = current?.projects.some((row) => row.id === projectId)
 
       if (!node?.isConnected) return
       if (
         !current ||
-        !label ||
+        !exists ||
         !granted(current.account) ||
         !(await checkDraftDestination(scope))
       ) {
@@ -94,12 +103,7 @@ export function TodoistDraftPanel({
       if (!granted(latest)) unavailable()
       else if (
         !draftCurrent() ||
-        !onApply(
-          t('Todoist project {project} [{projectId}]', {
-            project: label.label,
-            projectId,
-          }),
-        )
+        !onApply(t('Todoist project [{projectId}]', { projectId }))
       ) {
         toast.error(t('Your draft or access changed. Choose Todoist again.'))
         onClose()
@@ -140,12 +144,11 @@ export function TodoistDraftPanel({
 
         return
       }
+      awaitingConsent.current = true
+      setWaiting(true)
       start.mutate(
-        {
-          purpose: 'bots',
-          ...(!account && { bots: pickedBots([]) }),
-        },
-        { onSuccess: () => setWaiting(true) },
+        { purpose: 'bots', ...(!account && { bots: pickedBots([]) }) },
+        { onError: () => signInReturned() },
       )
     } catch (error) {
       if (node?.isConnected)
@@ -174,7 +177,13 @@ export function TodoistDraftPanel({
           </p>
           {account && (
             <p className="flex items-center gap-2 break-words text-secondary">
-              {account.status === 'active' && <CircleCheck size={14} className="shrink-0 text-primary" aria-label={t('Connected')} />}
+              {account.status === 'active' && (
+                <CircleCheck
+                  size={14}
+                  className="shrink-0 text-primary"
+                  aria-label={t('Connected')}
+                />
+              )}
               <bdi>{todoistAccountLabel(account)}</bdi>
             </p>
           )}

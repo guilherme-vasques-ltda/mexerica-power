@@ -142,7 +142,7 @@ export type TodoistPreview = {
 
 /** What came back from Todoist's page in the browser. */
 export type TodoistReturn =
-  { teamId: string; purpose: TodoistPurpose } | { teamId?: string; error: string }
+  { teamId: string; purpose: TodoistPurpose } | { teamId?: string; error: string; sourcePurpose?: TodoistPurpose }
 
 /** Todoist's own consent page; nothing else is opened in the browser. */
 export function isTodoistAuthorizeUrl(value: unknown): value is string {

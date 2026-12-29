@@ -116,7 +116,7 @@ export async function completeTodoistUrl(rawUrl: string): Promise<TodoistReturn 
   if (error || !state || !code) {
     pending = null
 
-    return { teamId, error: error ?? 'todoist_not_found' }
+    return { teamId, error: error ?? 'todoist_not_found', sourcePurpose: purpose }
   }
   entry.busy = true
   try {
@@ -129,7 +129,7 @@ export async function completeTodoistUrl(rawUrl: string): Promise<TodoistReturn 
 
     return { teamId, purpose }
   } catch (err) {
-    return { teamId, error: atlasErrorInfo(err).code ?? 'complete_failed' }
+    return { teamId, error: atlasErrorInfo(err).code ?? 'complete_failed', sourcePurpose: purpose }
   } finally {
     if (pending === entry) pending = null
   }

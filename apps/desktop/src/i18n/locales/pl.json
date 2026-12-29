@@ -11759,7 +11759,7 @@
   "Todoist inbox": "Skrzynka spraw Todoist",
   "Todoist is not answering. Mexerica keeps trying.": "Todoist nie odpowiada. Mexerica próbuje dalej.",
   "Todoist project": "Projekt Todoist",
-  "Todoist project {project} [{projectId}]": "projekt {project} w Todoist [{projectId}]",
+  "Todoist project [{projectId}]": "projekt w Todoist [{projectId}]",
   "Together, the files can be up to {size}.": "Razem pliki mogą mieć do {size}.",
   "Toggle Broadcast Mode": "Przełącz tryb transmisji",
   "Toggle Developer Tools": "Przełącz Narzędzia programistyczne",

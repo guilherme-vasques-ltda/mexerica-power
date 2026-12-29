@@ -602,3 +602,39 @@ test('the draft offer separates connection, configuration, and already sufficien
   assert.equal(canReadProject(readable, 'b1', 'another-project-with-the-same-name'), false)
   assert.equal(canReadProject({ ...readable, bots: [] }, 'b1', 'p1'), false)
 })
+
+test('the draft panel hears refusals of its own account sign-in', async () => {
+  const { useTodoistReturn } = await import('./use-todoist')
+  const { createRoot } = await import('react-dom/client')
+  const dom = setUpDom()
+  const root = createRoot(dom.document.body as unknown as HTMLElement)
+  const refused: unknown[] = []
+  const { window } = globalThis
+  type Return = import('../../../shared/mexerica/todoist').TodoistReturn
+  let deliver: ((result: Return) => void) | undefined
+  const api = Object.assign(window.api, {
+    onTodoistDeepLink: (listen: typeof deliver) => {
+      deliver = listen
+
+      return () => { deliver = undefined }
+    },
+  })
+  const Probe = () => {
+    useTodoistReturn('team', false, (error) => refused.push(error))
+
+    return null
+  }
+
+  try {
+    await act(() => root.render(createElement(Probe)))
+    assert.ok(deliver)
+    deliver({ teamId: 'elsewhere', error: 'access_denied', sourcePurpose: 'bots' })
+    deliver({ teamId: 'team', error: 'access_denied', sourcePurpose: 'sync' })
+    assert.deepEqual(refused, [])
+    deliver({ teamId: 'team', error: 'access_denied', sourcePurpose: 'bots' })
+    assert.deepEqual(refused, ['canceled'])
+  } finally {
+    await act(() => root.unmount())
+    Reflect.deleteProperty(api, 'onTodoistDeepLink')
+  }
+})

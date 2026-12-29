@@ -11759,7 +11759,7 @@
   "Todoist inbox": "Todoist のインボックス",
   "Todoist is not answering. Mexerica keeps trying.": "Todoist が応答していません。Mexerica は再試行を続けます。",
   "Todoist project": "Todoist のプロジェクト",
-  "Todoist project {project} [{projectId}]": "Todoist のプロジェクト {project} [{projectId}]",
+  "Todoist project [{projectId}]": "Todoist のプロジェクト [{projectId}]",
   "Together, the files can be up to {size}.": "ファイルの合計は{size}までです。",
   "Toggle Broadcast Mode": "ブロードキャストモードを切り替え",
   "Toggle Developer Tools": "デベロッパーツールを切り替え",

@@ -12,7 +12,7 @@ export const projectName = (project: TodoistProject) =>
   project.inbox ? t('Todoist inbox') : project.name
 
 // Keep the same labels in the grant list and the picker, even when just one namesake is allowed.
-export function projectChoices(projects: TodoistProject[], disambiguate = true) {
+export function projectChoices(projects: TodoistProject[]) {
   const names = new Map(projects.map((row) => [row.id, projectName(row)]))
   const seen = new Set<string>()
   const duplicates = new Set<string>()
@@ -25,7 +25,7 @@ export function projectChoices(projects: TodoistProject[], disambiguate = true) 
   return projects.map((row) => {
     const name = projectName(row)
     const parent = row.parentId && names.get(row.parentId)
-    const label = disambiguate && duplicates.has(name) ? `${name} · ${row.id}` : name
+    const label = duplicates.has(name) ? `${name} · ${row.id}` : name
 
     return { value: row.id, label: parent ? `${parent} / ${label}` : label }
   })

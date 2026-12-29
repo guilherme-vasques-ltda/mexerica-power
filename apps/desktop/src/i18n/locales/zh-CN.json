@@ -11759,7 +11759,7 @@
   "Todoist inbox": "Todoist 收件箱",
   "Todoist is not answering. Mexerica keeps trying.": "Todoist 没有响应。Mexerica 会继续尝试。",
   "Todoist project": "Todoist 项目",
-  "Todoist project {project} [{projectId}]": "Todoist 项目 {project} [{projectId}]",
+  "Todoist project [{projectId}]": "Todoist 项目 [{projectId}]",
   "Together, the files can be up to {size}.": "文件总计最大 {size}。",
   "Toggle Broadcast Mode": "切换演示模式",
   "Toggle Developer Tools": "切换开发者工具",

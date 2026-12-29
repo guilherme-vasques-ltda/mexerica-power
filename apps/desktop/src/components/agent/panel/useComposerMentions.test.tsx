@@ -27,7 +27,7 @@ mock.module('../../../mexerica/todoist/TodoistDraftPanel', () => ({
     createElement(
       'aside',
       null,
-      createElement('button', { onClick: () => onApply('Todoist project Casa [proj-2]') }, 'Apply'),
+      createElement('button', { onClick: () => onApply('Todoist project [proj-2]') }, 'Apply'),
       createElement('button', { onClick: onClose }, 'Cancel'),
     ),
 }))
@@ -640,7 +640,7 @@ test('Todoist requires an explicit prefix and replaces only the original mention
         assert.match(await type(draft, 10), /Todoist connect/u)
         await keys('Enter')
         await click('Apply')
-        assert.equal(editor.textContent, 'Liste Todoist project Casa [proj-2] para hoje')
+        assert.equal(editor.textContent, 'Liste Todoist project [proj-2] para hoje')
         assert.equal(todoistReads, reads)
       },
     )

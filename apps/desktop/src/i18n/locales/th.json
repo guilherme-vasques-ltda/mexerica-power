@@ -11759,7 +11759,7 @@
   "Todoist inbox": "กล่องขาเข้าของ Todoist",
   "Todoist is not answering. Mexerica keeps trying.": "Todoist ไม่ตอบสนอง Mexerica จะลองต่อไป",
   "Todoist project": "โปรเจกต์ Todoist",
-  "Todoist project {project} [{projectId}]": "โปรเจกต์ {project} ใน Todoist [{projectId}]",
+  "Todoist project [{projectId}]": "โปรเจกต์ ใน Todoist [{projectId}]",
   "Together, the files can be up to {size}.": "ไฟล์รวมกันมีขนาดได้สูงสุด {size}",
   "Toggle Broadcast Mode": "สลับโหมดนำเสนอ",
   "Toggle Developer Tools": "แสดง/ซ่อนเครื่องมือนักพัฒนา",
