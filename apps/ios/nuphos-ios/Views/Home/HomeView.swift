@@ -126,7 +126,7 @@ struct HomeView: View {
                    responding: openChat?.id == home.berga.chatId && openChat?.session?.isStreaming == true)
     }
 
-    var body: some View {
+    private var split: some View {
         // Collapses to a single stack when compact; side by side when wide,
         // such as iPhone Duo's inner display and iPad.
         NavigationSplitView(columnVisibility: columns, preferredCompactColumn: compactColumn) {
@@ -274,65 +274,71 @@ struct HomeView: View {
             // these views made a reopened chat appear and vanish at once: its
             // tasks were cancelled while it stayed on screen, never loading.
             NavigationStack {
-            ZStack {
-                if let channel = openChat?.channel {
-                    ChannelView(
-                        channel: channel,
-                        onboardingTarget: firstBotChat.flatMap {
-                            $0.sessionId == channel.channelId && $0.teamId == channel.teamId ? $0 : nil
-                        },
-                        openTask: { task, title in
-                            guard let store else { return }
-                            botTask = store.session(sessionId: task, title: title, teamId: channel.teamId)
-                            showBotTask = true
-                        },
-                        onLeft: {
-                            openChat = nil
-                            Task { await store?.reload(afterChange: true) }
-                        }
-                    )
-                        .id(channel.channelId)
-                        .toolbar { newAgentItem }
-                } else if let openChat, let chatSession = openChat.session {
-                    ConversationView(session: chatSession, initialPrompt: openChat.prompt, onArchived: { self.openChat = nil },
-                                     sourcePage: page.rawValue, startWriting: openChat.startWriting,
-                                     openTower: { showPanel(.tower) })
-                        .id(openChat.id)
-                        // Wide layouts expose the same task-creation sheet.
-                        .toolbar { newAgentItem }
-                } else if page == .inbox, let inbox, let question = inbox.list.first(where: { $0.id == inbox.selected }) {
-                    InboxQuestionView(inbox: inbox, question: question)
-                        .id(question.id)
-                } else {
-                    Theme.canvas.ignoresSafeArea()
-                }
-            }
-            .toolbar {
-                if let current = switcherChat {
-                    ToolbarItem(placement: .topBarLeading) {
-                        BotSwitcherButton(current: current) { showPanel(.bots) }
-                    }
-                }
-                if sizeClass == .regular, openChat == nil, !usesCompactWorkspaceSwitcher {
-                    ToolbarItemGroup(placement: .topBarTrailing) { homeActions }
-                }
-            }
-            .navigationDestination(isPresented: $showBotTask) {
-                if let botTask {
-                    ConversationView(session: botTask, onArchived: { showBotTask = false; self.botTask = nil; openChat = nil })
-                        .onAppear { store?.follow(botTask) }
-                        .onDisappear { store?.follow(scenePhase == .active ? openChat?.session : nil) }
-                }
-            }
+                conversationColumn
             }
         }
         // Wide, the list stays beside the detail. The automatic style overlays
         // it on a portrait-shaped window, where picking a chat put it away.
         .navigationSplitViewStyle(.automatic)
+    }
+
+    private var conversationColumn: some View {
+        ZStack {
+            if let channel = openChat?.channel {
+                ChannelView(
+                    channel: channel,
+                    onboardingTarget: firstBotChat.flatMap {
+                        $0.sessionId == channel.channelId && $0.teamId == channel.teamId ? $0 : nil
+                    },
+                    openTask: { task, title in
+                        guard let store else { return }
+                        botTask = store.session(sessionId: task, title: title, teamId: channel.teamId)
+                        showBotTask = true
+                    },
+                    onLeft: {
+                        openChat = nil
+                        Task { await store?.reload(afterChange: true) }
+                    }
+                )
+                    .id(channel.channelId)
+                    .toolbar { newAgentItem }
+            } else if let openChat, let chatSession = openChat.session {
+                ConversationView(session: chatSession, initialPrompt: openChat.prompt, onArchived: { self.openChat = nil },
+                                 sourcePage: page.rawValue, startWriting: openChat.startWriting,
+                                 openTower: { showPanel(.tower) })
+                    .id(openChat.id)
+                    // Wide layouts expose the same task-creation sheet.
+                    .toolbar { newAgentItem }
+            } else if page == .inbox, let inbox, let question = inbox.list.first(where: { $0.id == inbox.selected }) {
+                InboxQuestionView(inbox: inbox, question: question)
+                    .id(question.id)
+            } else {
+                Theme.canvas.ignoresSafeArea()
+            }
+        }
+        .toolbar {
+            if let current = switcherChat {
+                ToolbarItem(placement: .topBarLeading) {
+                    BotSwitcherButton(current: current) { showPanel(.bots) }
+                }
+            }
+            if sizeClass == .regular, openChat == nil, !usesCompactWorkspaceSwitcher {
+                ToolbarItemGroup(placement: .topBarTrailing) { homeActions }
+            }
+        }
+        .navigationDestination(isPresented: $showBotTask) {
+            if let botTask {
+                ConversationView(session: botTask, onArchived: { showBotTask = false; self.botTask = nil; openChat = nil })
+                    .onAppear { store?.follow(botTask) }
+                    .onDisappear { store?.follow(scenePhase == .active ? openChat?.session : nil) }
+            }
+        }
+    }
+
+    private var panels: some View {
+        split
         .accessibilityHidden(panel != nil)
         .overlay { quickPanel }
-        .onChange(of: openChat?.id) { _, _ in panel = nil }
-        .onChange(of: store?.selectedTeam?.id) { _, _ in panel = nil }
         .onChange(of: switcherChat) { _, current in
             if current == nil, panel == .bots { panel = nil }
         }
@@ -384,6 +390,10 @@ struct HomeView: View {
         // Wide, a conversation shows its desktop beside it, with the list put away meanwhile.
         .environment(\.desktopBeside, desktopBeside)
         .tint(Theme.heading)
+    }
+
+    private var connectedHome: some View {
+        panels
         .onAppear {
             var token = session.token
             #if DEBUG
@@ -438,6 +448,7 @@ struct HomeView: View {
             page = .chats
         }
         .onChange(of: openChat?.id) { _, _ in
+            panel = nil
             if usesConversationDrawer || openChat == nil { resetSidebarVisibility() }
             showBotTask = false
             botTask = nil
@@ -477,6 +488,10 @@ struct HomeView: View {
                 try? await Task.sleep(for: .seconds(15))
             }
         }
+    }
+
+    var body: some View {
+        connectedHome
         // This capability belongs to the account. Read it once instead of on each tab.
         .task(id: store != nil) {
             guard let store else { return }
@@ -484,14 +499,9 @@ struct HomeView: View {
             if !Task.isCancelled { privateRoomEnabled = enabled }
         }
         // The workspace loads with the shell, not with one tab: a page opened first needs it too (#4040).
-        .task(id: store != nil) {
-            guard let store else { return }
-            await store.loadTeams()
-            guard !Task.isCancelled, let firstBotChat,
-                  let team = store.teams.first(where: { $0.id == firstBotChat.teamId }) else { return }
-            store.select(team: team)
-        }
+        .task(id: store != nil) { await loadWorkspace() }
         .onChange(of: store?.selectedTeam?.id) { _, teamID in
+            panel = nil
             // Another team, or none left: the old team's questions leave the badge and the detail.
             Analytics.shared.screen(page.rawValue, teamID: teamID)
             // The polling above replaces the Inbox only when there is a team: with none left, the
@@ -512,6 +522,14 @@ struct HomeView: View {
             page = .agent
             openChat = nil
         }
+    }
+
+    private func loadWorkspace() async {
+        guard let store else { return }
+        await store.loadTeams()
+        guard !Task.isCancelled, let firstBotChat,
+              let team = store.teams.first(where: { $0.id == firstBotChat.teamId }) else { return }
+        store.select(team: team)
     }
 
     private func resetSidebarVisibility() {
