@@ -105,7 +105,7 @@ export async function finishPreviewTurn(args: {
     },
   ]
   const transcript = uiMessagesToTranscript([...args.messages, ...tail])
-  const transcriptMessages = await withRunTurnKey(run, { sessionId, userId }, transcript)
+  const transcriptMessages = await withRunTurnKey(run, { sessionId, userId, replyId }, transcript)
 
   try {
     const stored = await storeTurn(args, transcriptMessages)
