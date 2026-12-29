@@ -26,6 +26,7 @@ import {
   stopBerga,
 } from './dispatch'
 import { claimStep } from './dispatch-claims'
+import { recheckMethod, requiredMethodRead } from './dispatch-method'
 import { pauseBerga, resumePausedBerga, readBergaPause } from './dispatch-pause'
 import { checkProgress, startStep } from './dispatch-step'
 import { bergaRequests, LIMITS } from './dispatch-store'
@@ -205,6 +206,102 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
 
         return Promise.resolve()
       },
+    })
+  })
+
+  test('an unavailable required connection holds one step across recovery and concurrent rechecks', async () => {
+    const method = { packageId: 'billing', skill: 'prepare-invoices' }
+    const pin = { revision: 1, packageVersion: '1.0.0', skillVersion: '1.0.0' }
+    let granting = false
+    const checked: string[] = []
+
+    bergaDispatchDeps.checkMethod = async (target) => {
+      checked.push(target.botId)
+
+      return granting
+        ? { pin }
+        : { pin, problem: { kind: 'connection_missing', missing: ['gmail'] } }
+    }
+    const request = await dispatchBerga(actor, 'methods', [
+      { ...steps[0]!, method },
+      { ...steps[1]!, dependsOn: [] },
+    ])
+    const receipt = request.steps[0]?.methodWait?.receipt
+
+    expect(receipt).toBeDefined()
+    expect(request.steps[0]).toMatchObject({
+      status: 'waiting',
+      reason: expect.stringContaining('gmail'),
+    })
+    expect(request.steps[0]?.sessionId).toBeUndefined()
+    expect(started.map(({ botId }) => botId)).toEqual([AGENDA])
+    expect(routes.map(({ botId }) => botId)).toEqual([AGENDA])
+    expect(checked).toEqual([INBOX])
+    await recoverBergaDispatch()
+    await expect(
+      recheckMethod(
+        { ...actor, userId: OTHER },
+        { requestId: request.id, receipt: receipt!, step: 0 },
+      ),
+    ).rejects.toMatchObject({ status: 404 })
+    granting = true
+    const recheck = { requestId: request.id, receipt: receipt!, step: 0 }
+
+    await Promise.all([recheckMethod(actor, recheck), recheckMethod(actor, recheck)])
+    await recheckMethod(actor, recheck)
+    expect(started.map(({ botId }) => botId)).toEqual([AGENDA, INBOX])
+    expect(started.at(-1)?.prompt).toContain('prepare-invoices')
+    expect((await requestOf()).steps[0]).toMatchObject({ status: 'running', methodPin: pin })
+  })
+
+  test('the Task cannot read a removed method and resumes in the same conversation after explicit revision confirmation', async () => {
+    const method = { packageId: 'billing', skill: 'prepare-invoices' }
+    const pin = { revision: 1, packageVersion: '1.0.0', skillVersion: '1.0.0' }
+    const replacement = { revision: 2, packageVersion: '2.0.0', skillVersion: '2.0.0' }
+    let present = true
+    let changed = false
+
+    bergaDispatchDeps.checkMethod = async (_target, _method, expected) => {
+      if (!present) return { problem: { kind: 'package_missing' } }
+      if (!changed) return { pin }
+      if (expected?.revision === 2) return { pin: replacement }
+
+      return { problem: { kind: 'method_changed', current: replacement } }
+    }
+    const request = await dispatchBerga(actor, 'revoked-method', [{ ...steps[0]!, method }])
+    const step = (await requestOf()).steps[0]!
+    const task = { ...scope, sessionId: step.sessionId, botId: INBOX, key: step.key }
+
+    present = false
+    expect(await requiredMethodRead(task, pin)).toContain('unavailable')
+    expect(stopped).toEqual([step.sessionId])
+    expect((await requestOf()).steps[0]?.status).toBe('waiting')
+    await deliverTaskReport(await report(step.sessionId, INBOX, 'done', 'Old report'))
+    expect((await requestOf()).steps[0]?.status).toBe('waiting')
+    present = true
+    changed = true
+    const first = (await requestOf()).steps[0]!.methodWait!.receipt
+    const updated = await recheckMethod(actor, { requestId: request.id, receipt: first, step: 0 })
+    const second = updated.steps[0]!.methodWait!.receipt
+
+    expect(updated.steps[0]?.reason).toContain('2.0.0')
+    await recheckMethod(actor, {
+      requestId: request.id,
+      receipt: first,
+      step: 0,
+      acceptRevision: 2,
+    })
+    expect(started).toHaveLength(1)
+    await recheckMethod(actor, {
+      requestId: request.id,
+      receipt: second,
+      step: 0,
+      acceptRevision: 2,
+    })
+    expect(started.map(({ taskId }) => taskId)).toEqual([step.sessionId, step.sessionId])
+    expect((await requestOf()).steps[0]).toMatchObject({
+      status: 'running',
+      methodPin: replacement,
     })
   })
 

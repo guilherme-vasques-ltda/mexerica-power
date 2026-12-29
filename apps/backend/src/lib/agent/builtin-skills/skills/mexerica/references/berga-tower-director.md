@@ -111,3 +111,11 @@ Configured in **Settings → Appearance → Notices and focus** or **Notice sett
 ### A delegated job is waiting for usage
 
 On Desktop, **Usage limit reached** on a delegated step in the Control tower means the queue of that specific job is waiting for usage to become available. Open the request to identify the step. A question for you takes priority. The notice clears on refresh after work resumes. Do not infer a reset time, change services or ask the person to send the job again.
+
+### A step needs a specific method
+
+When you ask Berga to follow a particular Skill from an Agent's package, Berga checks that the chosen Agent has the Skill and access to the required connections. If you named an account, that account must be available to the Agent. Steps that can work independently still start. Berga explains what the waiting step needs in your conversation.
+
+After you restore the Skill or allow the right connection for the Agent, ask Berga in the same conversation to recheck the step. If the package version changed, Berga asks you to confirm the change first. The step continues in its original request. Checking a Skill leaves connections and approvals as they were. A successful check tells you the Skill is available for the step.
+
+A server administrator can switch required-method checks off.

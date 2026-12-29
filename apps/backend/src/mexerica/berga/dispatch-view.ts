@@ -1,3 +1,4 @@
+import type { MethodWait } from './dispatch-method'
 import type {
   BergaReasonCode,
   BergaRequestStatus,
@@ -31,6 +32,7 @@ export type BergaRequestView = {
     sessionId?: string
     canOpenInterruptedTask?: true
     reason?: string
+    methodWait?: MethodWait
     reasonCode?: BergaReasonCode
     outcome?: BergaStepOutcomeView
     /** The condition a repeating step waits for, its limits and its attempts; absent for any other step. */

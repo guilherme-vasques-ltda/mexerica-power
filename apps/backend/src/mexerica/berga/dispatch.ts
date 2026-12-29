@@ -8,9 +8,12 @@ import { logError } from '@/lib/observability'
 import { redisEnabled } from '@/lib/redis'
 import { stopPointsForJob } from '@/mexerica/stop-points/job'
 
+import { requiredMethodShape } from '../bot-packages/required-method'
+
 import { assertDelegatedModels } from './delegation-model'
 import { deliverLate, deliverResult } from './dispatch-deliver'
 import { eligibleBot, isBergaOrigin } from './dispatch-deps'
+import { logMethodWait, methodWait, prepareMethodChecks } from './dispatch-method'
 import { assertMember } from './dispatch-reads'
 import { advance, ADVANCING } from './dispatch-run'
 import { ingestReport } from './dispatch-step'
@@ -51,6 +54,7 @@ const stepsShape = z
         effort: option,
         dependsOn: z.array(z.number().int().min(0)).max(LIMITS.steps).optional(),
         until: untilShape.optional(),
+        method: requiredMethodShape.optional(),
       })
       .strict(),
   )
@@ -162,20 +166,27 @@ export async function dispatchBerga(
   for (const botId of new Set(parsed.map((step) => step.botId)))
     bots.set(botId, await eligibleBot(scope, botId, origin.sessionId))
   await assertDelegatedModels(scope, actor.locale, parsed, (botId) => bots.get(botId)?.title)
-  const repeats = await openRepeats(parsed, bots)
+  const [repeats, methods] = await Promise.all([
+    openRepeats(parsed, bots),
+    prepareMethodChecks(scope, parsed),
+  ])
   const { delegationThreadId } = await import('@/lib/agent/delegation-thread-id')
   const nonce = randomBytes(12).toString('hex')
   const now = new Date()
   const stored: StoredStep[] = parsed.map((step, index) => {
     const key = `${BERGA_STEP_KEY_PREFIX}${id.slice(0, 16)}:${nonce}:${String(index)}`
 
+    const check = methods[index]
+
     return {
       ...step,
+      ...(check?.pin ? { methodPin: check.pin } : {}),
+      ...(check?.problem ? { methodWait: methodWait(check.problem) } : {}),
       ...(repeats[index] ? { repeat: repeats[index] } : {}),
       index,
       key,
       sessionId: delegationThreadId({ ...actor, sessionId: step.botId }, key),
-      status: 'pending',
+      status: check?.problem ? 'waiting' : 'pending',
     }
   })
   const first = parsed[0]?.title ?? ''
@@ -200,6 +211,7 @@ export async function dispatchBerga(
   })
 
   if (raced) return resume(raced, origin, stepsHash)
+  for (const step of stored) if (step.methodWait) logMethodWait(step.methodWait, 'preparation')
   await advance(id, { inline: isBerga(origin) })
 
   return view(id, 'model')

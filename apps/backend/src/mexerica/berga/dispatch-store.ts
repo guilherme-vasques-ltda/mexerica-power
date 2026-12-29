@@ -1,8 +1,12 @@
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import { methodExplanation } from '../bot-packages/required-method'
+
 import { untilView } from './until/view'
 
+import type { MethodPin, RequiredMethod } from '../bot-packages/required-method'
+import type { MethodWait } from './dispatch-method'
 import type { BergaRequestView } from './dispatch-view'
 import type { RequestSource } from './request-source'
 import type { BergaOutcomeKind } from './step-outcome'
@@ -21,6 +25,7 @@ export type BergaStep = {
   model?: string
   effort?: string
   dependsOn?: number[]
+  method?: RequiredMethod
   /** Repeats the step until this is met or a limit is reached (MEP-1577). */
   until?: BergaUntil
 }
@@ -65,7 +70,10 @@ export type StoredHeldReport = {
 }
 
 export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' | 'dependsOn'>> &
-  Pick<BergaStep, 'runtimeId' | 'model' | 'effort' | 'until'> & {
+  Pick<BergaStep, 'runtimeId' | 'model' | 'effort' | 'until' | 'method'> & {
+    methodPin?: MethodPin
+    methodWait?: MethodWait
+    methodResumeAt?: Date
     index: number
     /** The native delegation request id: unguessable, so no agent can claim the Task first. */
     key: string
@@ -250,7 +258,14 @@ export function requestView(
       ...(open && step.prepared && step.status === 'failed' && step.reasonCode === RUN_CRASHED
         ? { canOpenInterruptedTask: true as const }
         : {}),
-      ...(step.reason ? { reason: step.reason } : {}),
+      ...(model && step.method && step.methodWait && step.status === 'waiting'
+        ? {
+            reason: methodExplanation(step.method, step.methodWait.problem),
+            methodWait: step.methodWait,
+          }
+        : step.reason
+          ? { reason: step.reason }
+          : {}),
       ...(step.reasonCode ? { reasonCode: step.reasonCode } : {}),
       ...(step.outcome
         ? {

@@ -26,6 +26,7 @@ export async function officialConversationAccounts(input: {
   teamId: string
   userId: string
   conversationId: string
+  activeOnly?: boolean
 }): Promise<OfficialAccount[]> {
   if (!config.mexericaOfficialMcp.enabled) return []
   await ready()
@@ -49,7 +50,7 @@ export async function officialConversationAccounts(input: {
     const provider = officialMcpProvider(connection.provider)
 
     if (!provider || !providerAvailable(provider)) return []
-    if (connection.status !== 'active' && !provider.signInLapses) return []
+    if (connection.status !== 'active' && (input.activeOnly || !provider.signInLapses)) return []
     if (!open(connection)) return []
     const position = (seen.get(provider.id) ?? 0) + 1
 

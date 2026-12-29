@@ -17,6 +17,9 @@ type RouteAsk = Pick<StoredStep, 'title' | 'prompt' | 'runtimeId' | 'model' | 'e
 
 /** The native calls a request makes, as one seam the tests replace. Lazy: the turn graph imports this module. */
 export const bergaDispatchDeps = {
+  checkMethod: async (
+    ...args: Parameters<typeof import('../bot-packages/required-method').checkRequiredMethod>
+  ) => (await import('../bot-packages/required-method')).checkRequiredMethod(...args),
   prepareThread: async (...args: Parameters<typeof prepareThread>) =>
     (await import('@/lib/agent/thread-delegation')).prepareThread(...args),
   startTurn: async (data: ThreadTurn) => {
@@ -77,7 +80,7 @@ export async function eligibleBot(scope: BergaScope, botId: string, originSessio
   return bot
 }
 
-export const scopeOf = (doc: BergaRequestDoc): BergaScope => ({
+export const scopeOf = (doc: Pick<BergaRequestDoc, 'teamId' | 'userId'>): BergaScope => ({
   teamId: doc.teamId,
   userId: doc.userId,
 })

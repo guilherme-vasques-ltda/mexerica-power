@@ -44,6 +44,7 @@ async function ingestReportLegacy(doc: BergaRequestDoc, step: StoredStep, report
     {
       _id: doc._id,
       [field('sessionId')]: step.sessionId,
+      [field('methodWait')]: { $exists: false },
       ...(report.status === 'waiting' ? { parkedSlot: { $exists: false } } : {}),
       [field('status')]: { $nin: ['pending', 'stopped', 'skipped'] },
       [field('reportId')]: { $ne: report.id },
@@ -70,6 +71,7 @@ async function ingestReportLegacy(doc: BergaRequestDoc, step: StoredStep, report
 
 /** A report changes its step once, and an older one never replaces a newer one; after an outcome, a different report is held for review. */
 export async function ingestReport(doc: BergaRequestDoc, step: StoredStep, report: Report) {
+  if (step.methodWait || (step.methodResumeAt && report.at < step.methodResumeAt)) return false
   if (step.repeat) return ingestRepeat(doc, step, report, mappedReport(report))
   if (!config.mexericaBergaOutcomes) return ingestReportLegacy(doc, step, report)
   const field = (name: string) => stepField(step.index, name)
@@ -106,6 +108,7 @@ export async function ingestReport(doc: BergaRequestDoc, step: StoredStep, repor
     {
       _id: doc._id,
       [field('sessionId')]: step.sessionId,
+      [field('methodWait')]: { $exists: false },
       ...(report.status === 'waiting' ? { parkedSlot: { $exists: false } } : {}),
       [field('status')]: { $nin: refused },
       [field('reportId')]: { $ne: report.id },
@@ -128,6 +131,7 @@ export async function ingestReport(doc: BergaRequestDoc, step: StoredStep, repor
     {
       _id: doc._id,
       [field('sessionId')]: step.sessionId,
+      [field('methodWait')]: { $exists: false },
       [field('status')]: { $nin: ['pending', 'stopped', 'skipped'] },
       [field('reportId')]: { $ne: report.id },
       [field('outcome')]: { $exists: true },

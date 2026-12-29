@@ -3,6 +3,7 @@ import { logError } from '@/lib/observability'
 import { liveSource } from '../bot-packs/call-guard'
 import { livePackItems } from '../bot-packs/items'
 
+import { methodAccounts } from './method-accounts'
 import { commandIn, commandPrompt, renderPackage } from './model'
 import { mongoPackageStore } from './store'
 
@@ -17,6 +18,7 @@ export type PackageDeps = {
   store: PackageStore
   /** The services the Bot may use now, or null when they could not be read. */
   ready: (source: PackSource) => Promise<ReadonlySet<string> | null>
+  methodAccounts?: typeof methodAccounts
   now: () => Date
 }
 
@@ -53,6 +55,7 @@ export const livePackageDeps: PackageDeps = {
   source: liveSource,
   store: mongoPackageStore,
   ready: readyProviders,
+  methodAccounts,
   now: () => new Date(),
 }
 

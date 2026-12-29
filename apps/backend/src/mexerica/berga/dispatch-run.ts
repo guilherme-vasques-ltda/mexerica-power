@@ -3,6 +3,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { setStep } from './dispatch-claims'
 import { deliverResult, finalStatus } from './dispatch-deliver'
 import { stopTask } from './dispatch-deps'
+import { checkStepMethod, holdMethod, stopHeldMethod } from './dispatch-method'
 import { parkPaused } from './dispatch-slots'
 import { checkProgress, dependenciesOf, startStep } from './dispatch-step'
 import {
@@ -43,11 +44,15 @@ async function moveStep(doc: BergaRequestDoc, step: StoredStep) {
   const after = dependenciesOf(doc, step)
   const waiting = step.status === 'pending' || step.status === 'starting'
 
-  if (step.status === 'pending' && after.some((dep) => !isSatisfied(dep.status) && isSettled(dep)))
-    return setStep(doc, step, ['pending'], {
+  if (
+    (step.status === 'pending' || step.methodWait) &&
+    after.some((dep) => !isSatisfied(dep.status) && isSettled(dep))
+  )
+    return setStep(doc, step, [step.status], {
       status: 'skipped',
       reason: 'A step it depends on did not finish.',
     })
+  if (step.methodWait) return stopHeldMethod(doc, step)
   if (waiting && after.every((dep) => isSatisfied(dep.status))) return startStep(doc, step)
   if (step.status === 'running' || step.status === 'waiting' || isCrashed(step))
     return checkProgress(doc, step)
@@ -59,9 +64,14 @@ async function moveStep(doc: BergaRequestDoc, step: StoredStep) {
 async function moveRepeats(doc: BergaRequestDoc) {
   let changed = false
 
-  for (const step of doc.steps)
-    if (step.repeat && step.status !== 'pending' && step.status !== 'starting')
+  for (const step of doc.steps) {
+    if (step.repeat && step.status !== 'pending' && step.status !== 'starting') {
       changed = (await moveStep(doc, step)) || changed
+    } else if (step.method && (step.status === 'running' || step.status === 'waiting')) {
+      if (step.methodWait) changed = (await stopHeldMethod(doc, step)) || changed
+      else changed = (await holdMethod(doc, step, await checkStepMethod(doc, step))) || changed
+    }
+  }
 
   return changed
 }

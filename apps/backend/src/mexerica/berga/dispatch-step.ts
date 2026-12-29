@@ -17,6 +17,7 @@ import {
   stopTask,
 } from './dispatch-deps'
 import { hasStopped } from './dispatch-idle'
+import { checkStepMethod, holdMethod } from './dispatch-method'
 import { ingestReport } from './dispatch-report'
 import { activeDispatch, bergaRequests } from './dispatch-store'
 import { crashedStepNext, isCrashed, resumeCrashedStep } from './run-crash'
@@ -38,6 +39,13 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
   if (!(await getTeamMembership(doc.userId, doc.teamId)))
     throw refuseStep('You no longer belong to this team.')
   const bot = await eligibleBot(scope, step.botId, doc.originSessionId)
+  const check = await checkStepMethod(doc, step)
+
+  if (check.problem) {
+    await holdMethod(doc, { ...step, status: 'starting' }, check)
+
+    return false
+  }
   const route = await bergaDispatchDeps.pickRoute(scope, bot, step, {
     key: step.key,
     locale: doc.locale,
@@ -54,7 +62,14 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
     )
   const brief = step.brief ?? stepBrief(bot, step, dependenciesOf(doc, step))
 
-  if (!(await setStep(doc, step, ['starting'], { route, brief, ...firstAttempt(step) })))
+  if (
+    !(await setStep(doc, step, ['starting'], {
+      route,
+      brief,
+      ...(check.pin ? { methodPin: check.pin } : {}),
+      ...firstAttempt(step),
+    }))
+  )
     throw refuseStep('The request ended before preparation.')
   const actor = botActor(doc, bot.sessionId)
   // Under the specialist, so its Bot is the Task's credential source and permission mode.
@@ -76,13 +91,25 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
   prepared.done = true
   if (!(await setStep(doc, step, ['starting'], { prepared: true })))
     throw refuseStep('The request ended before launch.')
+  const marks = await requestMarks(doc)
+  const latest = await checkStepMethod(doc, { ...step, methodPin: check.pin ?? step.methodPin })
+
+  if (latest.problem) {
+    await holdMethod(doc, { ...step, status: 'starting' }, latest)
+
+    return false
+  }
   await bergaDispatchDeps.startTurn({
     ...actor,
     targetSessionId: threadId,
-    messageId,
-    prompt: brief,
-    ...(await requestMarks(doc)),
+    messageId: step.methodResumeAt
+      ? `${messageId}-method-${step.methodResumeAt.getTime()}`
+      : messageId,
+    prompt: step.methodResumeAt ? retryBrief(step) : brief,
+    ...marks,
   })
+
+  return true
 }
 
 async function reconcileStart(doc: BergaRequestDoc, step: StoredStep) {
@@ -114,7 +141,7 @@ export async function startStep(doc: BergaRequestDoc, candidate: StoredStep) {
   const prepared = { done: Boolean(step.prepared) }
 
   try {
-    await launchStep(doc, step, prepared)
+    if (!(await launchStep(doc, step, prepared))) return true
     const started = await setStep(doc, step, ['starting'], {
       status: 'running',
       startedAt: new Date(),
@@ -204,6 +231,11 @@ async function followCrash(doc: BergaRequestDoc, step: StoredStep, task: AgentCo
 /** A step whose report never came through the queue: read it, retry it once if it stalled, or fail it with the reason. */
 export async function checkProgress(doc: BergaRequestDoc, step: StoredStep) {
   if (doc.pausedAt && !step.repeat) return false
+  if (step.method) {
+    const check = await checkStepMethod(doc, step)
+
+    if (check.problem) return holdMethod(doc, step, check)
+  }
   const task = await getConversationBySessionId(step.sessionId)
 
   if (!task || task.archivedAt || task.parentSessionId !== step.botId)
@@ -218,7 +250,11 @@ export async function checkProgress(doc: BergaRequestDoc, step: StoredStep) {
 
     return checkRepeat(doc, step, task)
   }
-  if (report && report.id !== step.reportId)
+  if (
+    report &&
+    report.id !== step.reportId &&
+    (!step.methodResumeAt || report.at >= step.methodResumeAt)
+  )
     return ingestReport(doc, step, { ...report, status: report.status })
   const crashed = await followCrash(doc, step, task)
 
