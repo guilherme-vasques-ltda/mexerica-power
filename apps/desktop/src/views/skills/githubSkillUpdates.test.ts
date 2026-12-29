@@ -7,6 +7,7 @@ import {
   MAX_UPDATE_NAMES,
   originUrl,
   reviewedCommits,
+  reviewedSnapshots,
 } from './githubSkillUpdates.ts'
 
 import type { GithubSkillUpdate } from '../../../shared/types/plan-types.ts'
@@ -65,4 +66,12 @@ test('links the installed folder at its commit', () => {
     originUrl({ repo: 'o/r', path: 'skills/c#-helper', commitSha }),
     `https://github.com/o/r/tree/${commitSha}/skills/c%23-helper`,
   )
+})
+
+test('edited skills with a comparison available need individual review', () => {
+  const pdf = update('pdf', { edited: true, reviewKey: 'review-pdf' })
+  const docx = update('docx', { reviewKey: 'review-docx' })
+
+  assert.deepEqual(reviewedCommits([pdf, docx], ['pdf', 'docx']), { docx: 'b'.repeat(40) })
+  assert.deepEqual(reviewedSnapshots([pdf, docx], ['docx']), { docx: 'review-docx' })
 })

@@ -1,0 +1,114 @@
+import { sameSkillEtags } from '@/mexerica/skill-validation/store-snapshot'
+
+import { discoverSkills } from './discover'
+import { assess } from './install'
+import { skillContentHash, skillFileHashes } from './origin'
+
+import type { DiscoveredSkill } from './discover'
+import type { GithubSkillCandidate } from './install'
+import type { SkillOrigin } from './origin'
+import type { InstructionComparison } from './update-review'
+
+export type GithubSkillUpdate = {
+  name: string
+  repo: string
+  ref: string | null
+  path: string
+  installedCommit: string
+  latestCommit: string | null
+  status: 'up_to_date' | 'update_available' | 'source_missing'
+  /** Changed in Nuphos since install; updating replaces those edits. */
+  edited: boolean
+  /** Upstream changes since install, by path inside the skill folder. */
+  changes: { added: string[]; changed: string[]; removed: string[] }
+  /** Why the upstream version cannot be installed, if it cannot. */
+  problem: GithubSkillCandidate['problem']
+  reviewKey?: string
+  instructions?: InstructionComparison | null
+  pendingApproval?: boolean
+}
+
+export type Inspected = {
+  report: GithubSkillUpdate
+  origin: SkillOrigin
+  upstream: DiscoveredSkill | null
+  /** Package ETags when inspected, to catch edits made while the update runs. */
+  current: Record<string, string>
+}
+
+export type Tracked = { origin: SkillOrigin; current: Record<string, string> }
+
+const NO_CHANGES = { added: [], changed: [], removed: [] }
+
+function changesSince(origin: SkillOrigin, hashes: Record<string, string>) {
+  const before = origin.fileHashes
+
+  // Without a per-file baseline, every upstream file may have changed.
+  if (!before) return { added: [], changed: Object.keys(hashes), removed: [] }
+
+  return {
+    added: Object.keys(hashes).filter((path) => !(path in before)),
+    changed: Object.keys(hashes).filter((path) => path in before && before[path] !== hashes[path]),
+    removed: Object.keys(before).filter((path) => !(path in hashes)),
+  }
+}
+
+export async function inspect(
+  origin: SkillOrigin,
+  archive: { commitSha: string; files: Map<string, Uint8Array> },
+  current: Record<string, string>,
+): Promise<Inspected> {
+  const found = discoverSkills(archive.files, origin.path || null).find(
+    (skill) => skill.path === origin.path,
+  )
+  const base = {
+    name: origin.name,
+    repo: origin.repo,
+    ref: origin.ref,
+    path: origin.path,
+    installedCommit: origin.commitSha,
+    latestCommit: archive.commitSha,
+    edited: !sameSkillEtags(current, origin.installedEtags),
+  }
+
+  if (!found) {
+    const report = {
+      ...base,
+      status: 'source_missing' as const,
+      changes: NO_CHANGES,
+      problem: null,
+    }
+
+    return { report, origin, upstream: null, current }
+  }
+  const upstream = { ...found, name: origin.name }
+  const unchanged = skillContentHash(found.files) === origin.contentHash
+  const empty = { builtin: new Set<string>(), existing: new Set<string>() }
+  const problem = unchanged ? null : await assess(upstream, empty)
+  const report: GithubSkillUpdate = {
+    ...base,
+    path: problem ? '' : base.path,
+    status: unchanged ? 'up_to_date' : 'update_available',
+    changes: problem ? NO_CHANGES : changesSince(origin, skillFileHashes(found.files)),
+    problem,
+  }
+
+  return { report, origin, upstream, current }
+}
+
+export function sourceGone({ origin, current }: Tracked): Inspected {
+  const report: GithubSkillUpdate = {
+    name: origin.name,
+    repo: origin.repo,
+    ref: origin.ref,
+    path: origin.path,
+    installedCommit: origin.commitSha,
+    latestCommit: null,
+    status: 'source_missing',
+    edited: !sameSkillEtags(current, origin.installedEtags),
+    changes: NO_CHANGES,
+    problem: null,
+  }
+
+  return { report, origin, upstream: null, current }
+}

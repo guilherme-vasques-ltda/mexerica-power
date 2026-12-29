@@ -27,6 +27,7 @@ export type SkillLink = {
   fromPack: boolean
   mode: LinkMode
   update: SkillLinkUpdate | null
+  skippedCommit?: string
   missing: boolean
   checkedAt: string | null
 }
@@ -95,6 +96,7 @@ export function parseSkillLinks(value: unknown): SkillLink[] {
         fromPack: entry.fromPack === true,
         mode: LINK_MODES.includes(entry.mode as LinkMode) ? (entry.mode as LinkMode) : 'notify',
         update: parseUpdate(entry.update),
+        ...(typeof entry.skippedCommit === 'string' ? { skippedCommit: entry.skippedCommit } : {}),
         missing: entry.missing === true,
         checkedAt: typeof entry.checkedAt === 'string' ? entry.checkedAt : null,
       },

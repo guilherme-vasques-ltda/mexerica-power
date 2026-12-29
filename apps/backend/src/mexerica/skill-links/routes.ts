@@ -48,6 +48,7 @@ export type SkillLinkDTO = {
     changes: { added: string[]; changed: string[]; removed: string[] }
     executables: string[]
   } | null
+  skippedCommit: string | null
   missing: boolean
   checkedAt: string | null
 }
@@ -73,6 +74,12 @@ export async function listSkillLinks(scope: string): Promise<SkillLinkDTO[]> {
         fromPack: Boolean(origin.packId),
         mode: modeOf(link),
         update: origin.packId ? null : pendingUpdate(current),
+        skippedCommit:
+          !origin.packId &&
+          link?.skippedCommit !== origin.commitSha &&
+          (!current?.update || current.update.latestCommit === link?.skippedCommit)
+            ? (link?.skippedCommit ?? null)
+            : null,
         missing: Boolean(current?.missing),
         checkedAt: link?.checkedAt?.toISOString() ?? null,
       }

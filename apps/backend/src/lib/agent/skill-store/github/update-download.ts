@@ -3,7 +3,7 @@ import { AppError } from '@/lib/errors'
 import { parseGithubSource } from './source'
 
 import type { fetchRepoArchive } from './install'
-import type { Tracked } from './updates'
+import type { Tracked } from './update-inspect'
 
 /** The commit to download for one source: its ref, or the commit the member reviewed. */
 function pinnedRef(tracked: Tracked[], pins: Record<string, string> | null): string | null {
@@ -27,6 +27,7 @@ export async function downloadFor(
   tracked: Tracked[],
   pins: Record<string, string> | null,
   download: typeof fetchRepoArchive,
+  fresh = false,
 ) {
   const [first] = tracked
 
@@ -34,7 +35,10 @@ export async function downloadFor(
   const ref = pinnedRef(tracked, pins)
 
   try {
-    const archive = await download(parseGithubSource(first.origin.repo), ref)
+    const archive = await download(
+      parseGithubSource(first.origin.repo),
+      fresh ? first.origin.ref : ref,
+    )
 
     if (pins && archive.commitSha !== ref)
       throw new AppError(

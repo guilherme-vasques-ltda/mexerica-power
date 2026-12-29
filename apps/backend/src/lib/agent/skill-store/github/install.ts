@@ -85,7 +85,7 @@ function sourceUnavailable(): never {
   throw new AppError(502, 'source_unavailable', 'The skill source is unavailable')
 }
 
-async function safePreviewLabels(labels: string[]): Promise<boolean> {
+export async function safePreviewLabels(labels: string[]): Promise<boolean> {
   if (labels.length === 0) return true
   const text = labels.join('\n')
 
