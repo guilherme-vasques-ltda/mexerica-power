@@ -301,6 +301,8 @@ function buildResolveFilter(
           public: { $ne: true },
           botTopicOf: { $exists: false },
           external: { $exists: false },
+          webhookId: { $exists: false },
+          'guestAgentIds.0': { $exists: false },
           participantIds: { $not: { $elemMatch: { $ne: userId } } },
           'originChannelIds.0': { $exists: false },
         }

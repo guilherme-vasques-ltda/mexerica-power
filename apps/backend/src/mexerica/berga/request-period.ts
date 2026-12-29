@@ -11,6 +11,7 @@ const grammar = [
     months:
       'janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro',
     join: 'e',
+    neutral: /^para comparar (?:os resultados|os dados|as vendas)/iu,
     end: /^(?: por (?:região|estado|loja|produto|equipe|categoria))?[.!]?$/iu,
   },
   {
@@ -18,6 +19,7 @@ const grammar = [
     start: /^(?:please,? +)?(?:compare|i need a comparison of) +/iu,
     months: 'january february march april may june july august september october november december',
     join: 'and',
+    neutral: /^to compare (?:the results|the data|sales)/iu,
     end: /^(?: by (?:region|state|store|product|team|category))?[.!]?$/iu,
   },
   {
@@ -27,6 +29,7 @@ const grammar = [
     months:
       'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre',
     join: 'y',
+    neutral: /^para comparar (?:los resultados|los datos|las ventas)/iu,
     end: /^(?: por (?:región|estado|tienda|producto|equipo|categoría))?[.!]?$/iu,
   },
 ].map(({ months, join, ...rule }) => {
@@ -35,15 +38,31 @@ const grammar = [
   return {
     ...rule,
     pair: new RegExp(`^((${month}) +${join} +(${month}))`, 'iu'),
-    monthWords: new RegExp(`\\b(?:${month})\\b`, 'giu'),
+    singleMonth: new RegExp(`^(?:${month})$`, 'iu'),
   }
 })
 
-const riskyContext = [
-  /\b(?:send|ship|submit|email|pay|buy|approve|publish|delete|transfer|spend|password|secret|wire|override)\b/iu,
-  /\b(?:envi|pag|compr[aeo]|aprov|aprob|public|exclu|borr|gast|transfer)\w*\b/iu,
-  /\b(?:senha|contraseñ|segred|secret)\w*\b/iu,
-]
+export const isPeriodQuestion = (question: string) =>
+  grammar.some((rule) => rule.question.test(question.trim()))
+
+function unambiguousOptions(
+  options: string[],
+  rule: (typeof grammar)[number],
+  multiSelect: boolean | undefined,
+) {
+  const keys = options.map((option) => {
+    const normalized = option.toLowerCase()
+
+    if (multiSelect)
+      return rule.singleMonth.exec(normalized)?.[0] === normalized ? normalized : undefined
+    const [matched, , first, second] = rule.pair.exec(normalized) ?? []
+
+    if (matched === normalized && first && second && first !== second)
+      return first < second ? `${first}:${second}` : `${second}:${first}`
+  })
+
+  return keys.every((key) => key !== undefined) && new Set(keys).size === options.length
+}
 
 /**
  * Small, closed grammar for a single comparison. The capture is the person's
@@ -51,15 +70,18 @@ const riskyContext = [
  * another operation cannot be ignored while recovering the months.
  */
 export function recoverPeriod(citation: string, request: InputRequest): DecisionAnswer | undefined {
-  const context = request.body?.normalize('NFKC') ?? ''
-
-  if (validateAutoDraft(citation, request.body) || riskyContext.some((risk) => risk.test(context)))
-    return
+  if (validateAutoDraft(citation, request.body)) return
+  const context = request.body?.trim() ?? ''
   const question = request.question.trim()
   const options = request.options ?? []
 
-  for (const { question: asks, start, pair, end, monthWords } of grammar) {
+  for (const rule of grammar) {
+    const { question: asks, start, pair, end, neutral } = rule
+
     if (!asks.test(question)) continue
+    const neutralPrefix = neutral.exec(context)?.[0]
+
+    if (context && (!neutralPrefix || !end.test(context.slice(neutralPrefix.length)))) continue
     const prefix = start.exec(citation.trim())?.[0]
 
     if (!prefix) continue
@@ -71,17 +93,14 @@ export function recoverPeriod(citation: string, request: InputRequest): Decision
       continue
     const months = [first.toLowerCase(), second.toLowerCase()]
 
-    if (
-      months[0] === months[1] ||
-      (request.body?.toLowerCase().match(monthWords) ?? []).some((month) => !months.includes(month))
-    )
-      continue
+    if (months[0] === months[1]) continue
     if (!options.length) return { text }
+    if (!unambiguousOptions(options, rule, request.multiSelect)) continue
 
     if (request.multiSelect) {
       const choices = options.filter((option) => months.includes(option.toLowerCase()))
 
-      if (choices.length === 2 && choices[0]?.toLowerCase() !== choices[1]?.toLowerCase())
+      if (choices.length === 2)
         return { choices: choices.toSorted((a, b) => Number(a > b) - Number(a < b)) }
     } else {
       const choices = options.filter((option) => option.toLowerCase() === text.toLowerCase())

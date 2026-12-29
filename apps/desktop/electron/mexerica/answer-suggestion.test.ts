@@ -63,7 +63,7 @@ test('a server from before suggestions, or with a later contract, suggests nothi
 
 test('negotiates the new source and sends its token when muting', async () => {
   const suggestion = {
-    requestId: 'request-period:example',
+    requestId: `request-period:${'a'.repeat(64)}`,
     source: 'request',
     citation: 'Compare March and April.',
     text: 'March and April',
@@ -81,4 +81,31 @@ test('negotiates the new source and sends its token when muting', async () => {
     route,
     { muted: true, requestSource: suggestion.requestId },
   ])
+})
+
+test('rejects invalid wire dates, origins, citations and answers', async () => {
+  const good = {
+    requestId: `request-period:${'a'.repeat(64)}`,
+    source: 'request',
+    citation: 'Compare March and April.',
+    text: 'March and April',
+    answeredAt: '2026-12-10T12:00:00.000Z',
+  }
+  for (const invalid of [
+    null,
+    4,
+    'request',
+    { ...good, source: 'unknown' },
+    { ...good, requestId: 'r0' },
+    { ...good, answeredAt: undefined },
+    { ...good, answeredAt: 'not a date' },
+    { ...good, answeredAt: '2026-02-30T12:00:00.000Z' },
+    { ...good, citation: ' ' },
+    { ...good, text: undefined },
+    { ...good, text: undefined, choices: ['March', 4] },
+    { ...good, choices: ['March', 'April'] },
+  ]) {
+    reply = () => ({ version: 2, suggestion: invalid })
+    assert.equal(await read(), null)
+  }
 })

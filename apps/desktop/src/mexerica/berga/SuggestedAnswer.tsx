@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
+import { onlineManager, useQuery } from '@tanstack/react-query'
 import { History } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
@@ -16,6 +16,8 @@ import type { AnswerSuggestion } from '../../../shared/mexerica/answer-suggestio
 import type { DecisionAnswer } from '../../api/agent-chat-types'
 import type { AgentInputRequest } from '../../api/agent-types'
 
+const watchConnection = (changed: () => void) => onlineManager.subscribe(changed)
+const connected = () => onlineManager.isOnline() && navigator.onLine !== false
 const requestDate = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' })
 
 const answerText = ({ choices, text }: AnswerSuggestion) => choices?.join(', ') ?? text ?? ''
@@ -40,17 +42,28 @@ export function SuggestedAnswer({
   const [editing, setEditing] = useState<string>()
   const returnFocus = useRef(false)
   const queryKey = queryKeys.answerSuggestion(teamId, sessionId, request.id, request.updatedAt)
-  const { data: suggestion, isError } = useQuery({
+  const online = useSyncExternalStore(watchConnection, connected, connected)
+  const {
+    data: suggestion,
+    isError,
+    fetchStatus,
+    isFetchedAfterMount,
+  } = useQuery({
     queryKey,
     queryFn: () => window.api.agentAnswerSuggestion(sessionId, request.id, teamId),
     // Only an offer: the question reads and answers the same without it.
     retry: false,
     staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: 'always',
   })
 
-  if (!suggestion || isError) return null
+  if (!online || !isFetchedAfterMount || fetchStatus !== 'idle' || isError || !suggestion)
+    return null
   const answer = answerText(suggestion)
   const fromRequest = 'source' in suggestion
+
+  if (fromRequest && !Number.isFinite(Date.parse(suggestion.answeredAt))) return null
   const cardRevision = fromRequest ? { revision: request.revision ?? 0 } : {}
   const edit = fromRequest && editing === suggestion.requestId
   const send = (value: DecisionAnswer) =>
@@ -66,9 +79,13 @@ export function SuggestedAnswer({
         ...(fromRequest ? [suggestion.requestId] : []),
       )
       if (muted)
-        toast.success(t('Berga won’t suggest an answer to this question.'), undefined, {
-          action: { label: t('Undo'), onClick: () => void mute(false) },
-        })
+        toast.success(
+          fromRequest ? t('Hidden') : t('Berga won’t suggest an answer to this question.'),
+          undefined,
+          {
+            action: { label: t('Undo'), onClick: () => void mute(false) },
+          },
+        )
       await queryClient.invalidateQueries({ queryKey })
     } catch (error) {
       toast.apiError(t('Could not change this suggestion'), error)
@@ -145,7 +162,7 @@ export function SuggestedAnswer({
             </Button>
           )}
           <Button variant="ghost" size="sm" disabled={muting} onClick={() => void mute(true)}>
-            {t('Don’t suggest again')}
+            {fromRequest ? t('Hide') : t('Don’t suggest again')}
           </Button>
         </div>
       )}

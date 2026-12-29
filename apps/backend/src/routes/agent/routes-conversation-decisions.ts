@@ -13,7 +13,12 @@ import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { confirmedSuggestion, rememberAnswer } from '@/mexerica/berga/answer-suggestions'
-import { confirmRequestPeriod, isRequestPeriod } from '@/mexerica/berga/request-period-suggestions'
+import {
+  confirmHistoryV2,
+  confirmRequestPeriod,
+  isHistoryV2,
+  isRequestPeriod,
+} from '@/mexerica/berga/request-period-suggestions'
 import { fromSignedInApp, isAgentCaller } from '@/mexerica/berga/guard'
 import { answerableTopicDecision, openTopicDecisionFilter } from '@/mexerica/bot-topics/decisions'
 import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
@@ -200,7 +205,12 @@ agent.post('/conversations/:sessionId/decisions/:requestId/answer', async (c) =>
             answer,
             !!editedSuggestion,
           )
-        : await confirmedSuggestion(conversation, requestId, suggestedFrom, answer)
+        : await (isHistoryV2(suggestedFrom) ? confirmHistoryV2 : confirmedSuggestion)(
+            conversation,
+            requestId,
+            suggestedFrom,
+            answer,
+          )
       : null
 
   if (suggestedFrom !== undefined && !suggestion)

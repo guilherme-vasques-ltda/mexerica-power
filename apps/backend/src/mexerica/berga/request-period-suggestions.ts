@@ -2,12 +2,13 @@ import { requestPeriodEnabled } from '@/config/mexerica-berga-autopilot'
 import { isBot } from '@/lib/agent/db/access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { externalLinks, internal } from '@/mexerica/internal-audience'
+import { sameBoundary } from '@/mexerica/reserved-bots/boundary'
 
 import { plainAnswer, sameAnswer, suggestionHistory } from './answer-suggestions'
 import { validateAutoDraft } from './autopilot-auto-policy'
 import { digest } from './autonomy-store'
 import { bergaRequests } from './dispatch-store'
-import { recoverPeriod } from './request-period'
+import { isPeriodQuestion, recoverPeriod } from './request-period'
 import { privateForOwner, reloadRequestSource } from './request-source'
 import { isBergaStep } from './step-key'
 
@@ -17,6 +18,9 @@ import type { InputRequest } from '@/lib/agent/db/pending-decision'
 import type { DecisionAnswer } from '@/lib/agent/decision-channel-reply'
 
 const PREFIX = 'request-period:'
+const HISTORY_PREFIX = 'answer-history-v2:'
+
+export const isHistoryV2 = (confirmation: string) => confirmation.startsWith(HISTORY_PREFIX)
 
 export const isRequestPeriod = (confirmation: string) => confirmation.startsWith(PREFIX)
 
@@ -84,19 +88,23 @@ async function requestPeriod(task: AgentConversation, request: InputRequest, key
     !job.requestSource ||
     job.status !== 'running' ||
     job.stopRequestedAt ||
+    job.pausedAt ||
     job.deadlineAt <= new Date() ||
     (step.status !== 'running' && step.status !== 'waiting') ||
     step.repeat ||
-    !(await destination(task, step.botId, scope.teamId))
+    !(await destination(task, step.botId, scope.teamId)) ||
+    !(await sameBoundary(job.originSessionId, step.botId))
   )
     return
   if (step.mutedPeriodQuestions?.includes(request.id)) return null
   const source = await reloadRequestSource(job, job.requestSource)
 
-  if (!source || source.saidAt > request.askedAt) return
+  if (!source) return
+  if (!Number.isFinite(source.saidAt.getTime())) return null
+  if (source.saidAt > request.askedAt) return
   const answer = recoverPeriod(source.citation, request)
 
-  if (!answer) return
+  if (!answer) return isPeriodQuestion(request.question) ? null : undefined
 
   return {
     ...answer,
@@ -115,13 +123,19 @@ export async function suggestAnswerV2(
   const history = await suggestionHistory(task, requestId)
 
   if (!history || history.blocked) return null
-  const period = await requestPeriod(task, history.request, history.key).catch(() => undefined)
+  const period = await requestPeriod(task, history.request, history.key).catch(() => null)
 
   if (period === null) return null
-  if (!period) return history.suggestion
-  if (history.suggestion && !sameAnswer(history.suggestion, period)) return null
+  const previous = history.suggestion
 
-  return period
+  if (period) return !previous || sameAnswer(previous, period) ? period : null
+  if (!previous) return null
+
+  return {
+    ...previous,
+    requestId:
+      HISTORY_PREFIX + digest([task._id, requestId, history.request.revision ?? 0, previous]),
+  }
 }
 
 export async function confirmRequestPeriod(
@@ -145,6 +159,21 @@ export async function confirmRequestPeriod(
       (edited && !!said.text && !validateAutoDraft(said.text, undefined)))
     ? suggestion
     : null
+}
+
+export async function confirmHistoryV2(
+  task: AgentConversation,
+  requestId: string,
+  confirmation: string,
+  answer: DecisionAnswer,
+) {
+  const request = task.inputRequests?.find((entry) => entry.id === requestId)
+  const said = request && plainAnswer(request, answer)
+
+  if (!said) return null
+  const suggestion = await suggestAnswerV2(task, requestId)
+
+  return suggestion?.requestId === confirmation && sameAnswer(suggestion, said) ? suggestion : null
 }
 
 /** Hide the recovered period on this card, including if only the current request provided it. */

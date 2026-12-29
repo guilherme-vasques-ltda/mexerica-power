@@ -48,3 +48,34 @@ test('a period pair does not stand in for approving, sharing or deciding alterna
   ])
     expect(recoverPeriod(text, card)).toBeUndefined()
 })
+
+test('considers only explicit neutral comparison context and distinct month options', () => {
+  const source = 'Compare outubro e novembro.'
+
+  expect(
+    recoverPeriod(source, { ...card, body: 'Para comparar os resultados por região.' }),
+  ).toEqual({ text: 'outubro e novembro' })
+  for (const body of [
+    'Não compare outubro e novembro.',
+    'É necessário autorizar a cobrança no cartão.',
+    'A comparação será encaminhada ao cliente.',
+    'Para comparar os resultados de marzo.',
+    'Compare apenas meses de 2025.',
+    'Para comparar os resultados. Envie ao cliente.',
+  ])
+    expect(recoverPeriod(source, { ...card, body })).toBeUndefined()
+  for (const options of [
+    ['outubro e novembro', 'novembro e outubro'],
+    ['outubro e novembro', 'outubro e novembro de 2025'],
+    ['outubro e novembro', 'Desconsidere a comparação'],
+    ['outubro e novembro', 'junho e junho'],
+  ])
+    expect(recoverPeriod(source, { ...card, options })).toBeUndefined()
+  expect(
+    recoverPeriod(source, {
+      ...card,
+      multiSelect: true,
+      options: ['outubro', 'novembro', 'Novembro'],
+    }),
+  ).toBeUndefined()
+})

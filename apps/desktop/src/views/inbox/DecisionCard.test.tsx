@@ -32,8 +32,9 @@ mock.module('../../components/channels/ChannelFiles', () => ({
 }))
 
 const { DecisionCard } = await import('./DecisionCard')
-const { QueryClientProvider } = await import('@tanstack/react-query')
+const { onlineManager, QueryClientProvider } = await import('@tanstack/react-query')
 const { queryClient } = await import('../../lib/query/client')
+const { queryKeys } = await import('../../lib/query/keys')
 
 function setUpDom() {
   const dom = new Window()
@@ -203,11 +204,17 @@ const suggestion = {
 async function openPreference(
   api: Record<string, unknown> | undefined,
   fields: Partial<AgentInputRequest> = {},
+  cached?: typeof suggestion,
 ) {
   const dom = setUpDom()
 
   Object.assign(dom, { api })
   queryClient.clear()
+  if (cached)
+    queryClient.setQueryData(
+      queryKeys.answerSuggestion('team', conversation.sessionId, 'call-3', fields.updatedAt),
+      cached,
+    )
   const { createRoot } = await import('react-dom/client')
   const container = dom.document.createElement('div')
 
@@ -372,4 +379,30 @@ test('a recovered period shows the original words and editing needs a separate c
     },
   ])
   await card.close()
+})
+
+test('reopening with a stale private suggestion hides it while offline or while a new read is pending', async () => {
+  const cached = {
+    ...suggestion,
+    source: 'request',
+    citation: 'Compare outubro e novembro.',
+  }
+  const read = async () => new Promise<null>(() => {})
+
+  onlineManager.setOnline(false)
+  try {
+    const offline = await openPreference({ agentAnswerSuggestion: read }, {}, cached)
+
+    assert.doesNotMatch(offline.container.textContent ?? '', /Compare outubro/)
+    assert.doesNotMatch(offline.container.textContent ?? '', /Berga suggests/)
+    await offline.close()
+  } finally {
+    queryClient.clear()
+    onlineManager.setOnline(true)
+  }
+  const pending = await openPreference({ agentAnswerSuggestion: read }, {}, cached)
+
+  assert.doesNotMatch(pending.container.textContent ?? '', /Compare outubro/)
+  assert.doesNotMatch(pending.container.textContent ?? '', /Berga suggests/)
+  await pending.close()
 })

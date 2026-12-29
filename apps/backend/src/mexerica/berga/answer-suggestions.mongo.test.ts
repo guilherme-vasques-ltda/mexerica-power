@@ -1,10 +1,11 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
-import { ObjectId } from 'mongodb'
+import { Collection, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { postChannelMessage } from '@/lib/agent/channel-chat'
 import { withChannelPosts } from '@/lib/agent/channel-wake'
+import { resolveInputRequestRecord } from '@/lib/agent/db/pending-decision'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { agentRuns } from '@/lib/agent/run-admission'
 import { decisionToolModule } from '@/lib/claude-code-preview/preview-tools/decisions'
@@ -699,5 +700,94 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Berga suggests an answer already
       if (previous === undefined) delete process.env.MEXERICA_BERGA_REQUEST_PERIOD
       else process.env.MEXERICA_BERGA_REQUEST_PERIOD = previous
     }
+  })
+  test('restricts the recoverable question context and choices on the persisted card', async () => {
+    await answered({ text: 'outubro e novembro' }, months)
+    const card = await handoff()
+    const answer = await offered(card)
+
+    for (const context of [
+      { body: 'Não compare outubro e novembro.' },
+      { body: 'É necessário autorizar a cobrança no cartão.' },
+      { body: 'A comparação será encaminhada ao cliente.' },
+      { body: 'Para comparar os resultados de marzo.' },
+      { body: 'Compare apenas meses de 2025.' },
+      { options: ['outubro e novembro', 'novembro e outubro'] },
+    ]) {
+      await agentConversations().updateOne(
+        { sessionId: card.sessionId },
+        {
+          $set: Object.fromEntries(
+            Object.entries(context).map(([key, value]) => [`inputRequests.0.${key}`, value]),
+          ),
+        },
+      )
+      expect(await v2(card)).toBeNull()
+      expect((await call(card, 'answer', answer)).status).toBe(409)
+    }
+    expect(told).toEqual([])
+  })
+
+  test('v2 cannot reveal or confirm conflicting history when a routing read fails', async () => {
+    const earlier = await answered({ text: 'março e abril' }, months)
+    const card = await handoff()
+    const source = { sessionId: card.sourceId, messageId: card.post.id }
+    const message = await agentMessages().findOneAndDelete(source)
+    const history = await v2(card)
+
+    expect(history?.requestId).toStartWith('answer-history-v2:')
+    expect(history?.text).toBe('março e abril')
+    expect((await suggested(card))?.requestId).toBe(earlier.requestId)
+    await agentMessages().insertOne(message!)
+    expect(await v2(card)).toBeNull()
+
+    const fail = spyOn(Collection.prototype, 'distinct')
+    const unavailable = () => Promise.reject(new Error('Routing read unavailable'))
+
+    try {
+      fail.mockImplementationOnce(unavailable)
+      expect(await v2(card)).toBeNull()
+      fail.mockImplementationOnce(unavailable)
+      expect(
+        (await call(card, 'answer', { suggestedFrom: history?.requestId, text: history?.text }))
+          .status,
+      ).toBe(409)
+      expect((await suggested(card))?.requestId).toBe(earlier.requestId)
+    } finally {
+      fail.mockRestore()
+    }
+    expect(told).toEqual([])
+  })
+
+  test('v2 still confirms ordinary historical answers without a linked period', async () => {
+    await answered()
+    const card = await ask()
+    const history = await v2(card)
+
+    expect(history?.requestId).toStartWith('answer-history-v2:')
+    expect(
+      (await call(card, 'answer', { choices: ['Warm'], suggestedFrom: history?.requestId })).status,
+    ).toBe(200)
+    expect((await closedRecord(card))?.stated).toBeUndefined()
+  })
+
+  test('a webhook or guest added to the task prevents the atomic close', async () => {
+    const card = await handoff()
+
+    await offered(card)
+    for (const change of [{ webhookId: 'new-hook' }, { guestAgentIds: ['new-guest'] }]) {
+      await agentConversations().updateOne({ sessionId: card.sessionId }, { $set: change })
+      expect(
+        await resolveInputRequestRecord(card.sessionId, ana, card.requestId, {
+          privateTeamId: teamId,
+          expectedRevision: 0,
+        }),
+      ).toBeNull()
+      await agentConversations().updateOne(
+        { sessionId: card.sessionId },
+        { $unset: Object.fromEntries(Object.keys(change).map((key) => [key, ''])) },
+      )
+    }
+    expect(await v2(card)).not.toBeNull()
   })
 })
