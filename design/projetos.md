@@ -4,11 +4,11 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## No chat
 
-- **Vigia da revisão do PR** (`mexerica/pr-watch/`): no cartão que abre ao passar o mouse na etiqueta de um PR aberto, a linha de estado ganha o vigia em texto ("Vigiando a revisão…", "Corrigindo falha (1/3)", "Tudo verde · pronto para aprovar", "Vigia pausado · precisa de você", "Vigia da revisão desligado") e, só para o dono da conversa, o `Switch` "Vigiar revisão até ficar verde". Na janela do Trabalho (Projetos) a mesma linha aparece na seção "Revisão", com uma frase de explicação. Servidor sem vigia: nada aparece. Falha ao mudar: toast "Não foi possível mudar o vigia da revisão. Tente de novo." e o estado fica como estava.
-
-## Revisão de pull requests no Desktop
+### Revisão de pull requests no Desktop
 
 Na página de pull request do Desktop, a linha de verificações mostra resultados ausentes ou indisponíveis no lugar de sucesso. A contagem mostra resultados carregados e esperados quando o GitHub informa ambos. Uma falha já encontrada mantém o ícone e o texto de falha, com a indicação de cobertura abaixo. As linhas de revisão, verificações e conflito ficam visíveis juntas quando há impedimentos simultâneos. Quando faltam resultados, **Tentar de novo** recarrega o detalhe. As fases e os resultados com tradução disponível aparecem no idioma do aplicativo.
+
+- **Vigia da revisão do PR** (`mexerica/pr-watch/`): no cartão que abre ao passar o mouse na etiqueta de um PR aberto, a linha de estado ganha o vigia em texto ("Vigiando a revisão…", "Corrigindo falha (1/3)", "Tudo verde · pronto para aprovar", "Vigia pausado · precisa de você", "Vigia da revisão desligado") e, só para o dono da conversa, o `Switch` "Vigiar revisão até ficar verde". Na janela do Trabalho (Projetos) a mesma linha aparece na seção "Revisão", com uma frase de explicação. Servidor sem vigia: nada aparece. Falha ao mudar: toast "Não foi possível mudar o vigia da revisão. Tente de novo." e o estado fica como estava.
 
 ## 5.16 Painel "O que o Agente mudou"
 
