@@ -72,7 +72,15 @@ agent.post('/chat', async (c) => {
     throw new AppError(404, 'not_found', 'Conversation not found')
   if (conversationForResume?.botTopicModel) body.initialSessionConfig = undefined
   if (!body.resume)
-    await assertConversationModel(c, conversationForResume ?? { ...body, teamId }, userId)
+    await assertConversationModel(
+      c,
+      conversationForResume ?? {
+        teamId,
+        runtimeId: body.runtimeId,
+        initialSessionConfig: body.initialSessionConfig,
+      },
+      userId,
+    )
   const runOwnerUserId = conversationForResume?.userId ?? userId
 
   if (runOwnerUserId === userId && shouldInitializePermissionMode(body, conversationForResume)) {
