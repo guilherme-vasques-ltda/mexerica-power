@@ -47,6 +47,10 @@ struct RootView: View {
                 #endif
             }
         }
+        #if os(iOS) && !NUPHOS_SHARE_EXTENSION
+        // Off for now (Mexerica/AgeCheck).
+        .mexericaAgeCheck()
+        #endif
         .background(Theme.canvas.ignoresSafeArea())
         .mexericaVoiceOffer()
         .animation(.easeInOut(duration: 0.25), value: isSignedIn)
