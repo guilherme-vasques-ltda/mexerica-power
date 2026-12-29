@@ -8,6 +8,7 @@ import { t } from '../../../i18n'
 import { emptyNavigation, pageLocationForNavigation } from '../../../lib/appRoutes'
 import { useChatSwitchShown } from '../../../lib/chatSwitchTiming'
 import { BergaInlineProposals } from '../../../mexerica/berga/BergaInlineProposals'
+import { CouncilConversation } from '../../../mexerica/berga/council/CouncilConversation'
 import { BergaVisualGuide } from '../../../mexerica/berga/BergaVisualGuide'
 import { ConversationQuoteScope } from '../../../mexerica/chat-quote/ConversationQuoteScope'
 import { BergaWelcome } from '../../../mexerica/berga/Welcome'
@@ -227,6 +228,7 @@ export function Conversation({
                       : undefined
                   }
                 />
+                <CouncilConversation {...berga} sessionId={tab.sessionId} />
                 <BergaVisualGuide {...berga} visible={visible} onAskBerga={onSendPrompt} />
               </>
             )}

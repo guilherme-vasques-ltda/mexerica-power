@@ -7,6 +7,7 @@ import { queryClient } from '../../lib/query/client'
 import { selectInboxQuestion } from '../../views/inbox/inboxSelection'
 import { useInboxQuestions } from '../../views/inbox/useInboxQuestions'
 
+import { selectedCouncilQuestion } from './council/model'
 import { bergaCapabilitiesQuery, towerQuery } from './queries'
 import {
   EMPTY_FILTER,
@@ -101,5 +102,14 @@ export function useTower(teamId: string, userId: string, onOpenInbox: () => void
     setFilter,
     change: (next: Partial<TowerFilter>) => setFilter({ ...filter, ...next }),
     answerInInbox,
+    councilQuestion: (row: TowerRow) =>
+      row.owned && row.inbox
+        ? selectedCouncilQuestion(
+            (questions ?? [])
+              .filter((entry) => entry.conversation.sessionId === row.sessionId)
+              .map((entry) => entry.request),
+            row.questionId,
+          )
+        : undefined,
   }
 }

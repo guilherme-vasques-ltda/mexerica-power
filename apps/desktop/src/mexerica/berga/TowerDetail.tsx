@@ -122,8 +122,9 @@ function ItemFacts({ row, executor }: { row: TowerRow; executor?: string }) {
 export function ItemDetail({
   row,
   onOpenInbox,
+  council,
   ...common
-}: Common & { row: TowerRow; onOpenInbox: () => void }) {
+}: Common & { row: TowerRow; onOpenInbox: () => void; council?: ReactNode }) {
   const executor = row.botName ?? (row.botId ? common.botName(row.botId) : undefined)
 
   return (
@@ -143,6 +144,7 @@ export function ItemDetail({
         }
         onClose={common.onClose}
       />
+      {council}
       {row.summary && <ReportCard row={row} />}
       <ItemFacts row={row} executor={executor} />
     </article>

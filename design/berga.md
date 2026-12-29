@@ -43,3 +43,10 @@ As linhas ficam sobre a mesma superfície. Use o laranja do Mexerica para chamar
 Selecione o horário para conferir a data completa, o fuso escolhido e os horários das conferências disponíveis, sem buscar a mensagem. O prazo e o menu funcionam com o teclado. A expansão e o retorno das ações respeitam a preferência por movimento reduzido. Durante uma ação, os outros comandos daquela linha aguardam o resultado.
 
 O Berga confere a conversa mesmo com o aplicativo fechado. Silêncio, foco e Não perturbe pausam a leitura. Uma resposta que não comprova a condição pede revisão. Edição e rascunho ficam no computador. A Torre do iPhone e do Android consulta o mesmo compromisso e abre a mensagem em texto simples. O piloto só aparece quando o servidor anuncia o recurso.
+
+## Conselho no Desktop
+
+- Na conversa privada, **Pedir conselho** abre um resumo editável com a pergunta, alternativas, fatos e restrições. A prévia identifica os dois Agentes, a quantidade máxima de análises, o prazo e a disponibilidade do custo. A rodada começa após a confirmação.
+- A conversa privada e a Torre mostram o mesmo pedido. O cartão traz estado, prazo e consumo no topo, com a recomendação em destaque. **Ver evidências** abre os pareceres, a objeção, as etapas que faltaram e a origem informada, em texto puro. **Preparar plano** preenche o campo de mensagem da conversa privada para revisão.
+- No detalhe de uma escolha pendente, o convite do Diretor fica abaixo das ações da pergunta. Explica o motivo e pode ser dispensado. Abrir a prévia mantém a pergunta e seu rascunho; **Ver andamento** abre o pedido existente.
+- **O que mudaria a escolha?** pede confirmação do critério, da fonte e de um novo limite antes do registro do resultado. O cartão identifica valores relatados, margem calculada e fonte indisponível.
