@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Plus, Workflow } from 'lucide-react'
+import { Plus, TriangleAlert, Workflow } from 'lucide-react'
 import { useState } from 'react'
 
 import { EmptyState } from '../../../components/EmptyState'
@@ -14,7 +14,7 @@ import { openProjectPage } from '../../projects/project-page'
 import { useServerProject } from '../../projects/queries'
 import { useTeamConversations } from '../useTeamConversations'
 
-import { isWorkflowMissing } from './client'
+import { isWorkflowAccessDenied } from './client'
 import { NewWorkflowModal } from './NewWorkflowModal'
 import { useWorkflowsEnabled, workflowsListQuery } from './queries'
 import { WorkflowCard } from './WorkflowCard'
@@ -37,10 +37,11 @@ export function WorkflowsPage({ teamId, projectId }: { teamId: string; projectId
     },
     queryClient,
   )
-  const workflows = list.data?.workflows ?? []
-  const sessions = useTeamConversations(teamId, enabled && workflows.length > 0)
-  const denied = isWorkflowMissing(list.error)
-  const empty = list.isSuccess && workflows.length === 0
+  const denied = isWorkflowAccessDenied(list.error)
+  const data = list.isSuccess && !denied ? list.data : undefined
+  const hasWorkflows = (data?.workflows.length ?? 0) > 0
+  const empty = data !== undefined && !hasWorkflows && data.unreadableWorkflows === 0
+  const sessions = useTeamConversations(teamId, enabled && hasWorkflows)
   const trail = [
     ...(project ? [{ label: project.name, go: () => openProjectPage(teamId, projectId) }] : []),
     { label: t('Workflows') },
@@ -59,7 +60,7 @@ export function WorkflowsPage({ teamId, projectId }: { teamId: string; projectId
 
   return (
     <ProjectPageFrame area={area} onClose={onClose} trail={trail}>
-      <WorkflowsHeader canCreate={!empty && !denied} onCreate={openCreate} />
+      <WorkflowsHeader canCreate={hasWorkflows} onCreate={openCreate} />
       <WorkflowsBody
         teamId={teamId}
         userId={userId}
@@ -70,7 +71,7 @@ export function WorkflowsPage({ teamId, projectId }: { teamId: string; projectId
         empty={empty}
         onCreate={openCreate}
       />
-      {creating && (
+      {creating && (empty || hasWorkflows) && (
         <NewWorkflowModal
           teamId={teamId}
           userId={userId}
@@ -120,10 +121,6 @@ function WorkflowsBody({
   empty: boolean
   onCreate: () => void
 }) {
-  const workflows = list.data?.workflows ?? []
-  const runs = list.data?.runs ?? []
-
-  if (list.isLoading) return <WorkflowsSkeleton />
   if (denied)
     return (
       <p role="alert" className="text-[13px] text-secondary">
@@ -137,6 +134,8 @@ function WorkflowsBody({
         onRetry={() => void list.refetch()}
       />
     )
+  if (list.isLoading) return <WorkflowsSkeleton />
+  if (!list.isSuccess) return null
   if (empty)
     return (
       <div className="flex min-h-[320px] flex-col">
@@ -153,8 +152,30 @@ function WorkflowsBody({
       </div>
     )
 
+  const { workflows, runs, unreadableWorkflows } = list.data
+
   return (
     <div className="space-y-4">
+      {unreadableWorkflows > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 items-start gap-2">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0 text-status-warning" aria-hidden />
+            <p role="status" className="text-[13px] text-secondary">
+              {unreadableWorkflows === 1
+                ? t('Could not load 1 workflow.')
+                : t('Could not load {count} workflows.', { count: unreadableWorkflows })}
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={list.isFetching}
+            onClick={() => void list.refetch({ cancelRefetch: false })}
+          >
+            {t('Try again')}
+          </Button>
+        </div>
+      )}
       {workflows.map((workflow) => (
         <WorkflowCard
           key={workflow.id}

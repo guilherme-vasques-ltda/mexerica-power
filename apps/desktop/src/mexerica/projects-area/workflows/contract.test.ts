@@ -295,19 +295,38 @@ test('a workflow and its runs read back and unknown fields are ignored', () => {
   assert.equal(parseWorkflowRun({ ...run, stageIndex: -1 }), null)
   assert.equal(parseWorkflowRun({ ...run, status: 'paused|run' }), null)
   assert.equal(parseWorkflowRun({ ...run, lastVerdict: { parse: 'bad' } }), null)
+  assert.equal(isOpenRun('waiting_approval'), true)
+  assert.equal(isOpenRun('completed'), false)
+})
+
+test('only invalid workflows count toward an incomplete list', () => {
   assert.deepEqual(parseWorkflowList({ workflows: [workflow], runs: [run], extra: 1 }), {
     workflows: [workflow],
     runs: [run],
+    unreadableWorkflows: 0,
   })
+  const unreadable = { ...workflow, id: 'bad', name: 'Discarded workflow' }
   const mixed = parseWorkflowList({
-    workflows: [workflow, { ...workflow, id: 'bad' }],
+    workflows: [workflow, unreadable],
     runs: [run, { ...run, workflowId: 'bad' }],
   })
 
-  assert.deepEqual(mixed, { workflows: [workflow], runs: [run] })
-  assert.deepEqual(parseWorkflowList(null), { workflows: [], runs: [] })
-  assert.equal(isOpenRun('waiting_approval'), true)
-  assert.equal(isOpenRun('completed'), false)
+  assert.deepEqual(mixed, { workflows: [workflow], runs: [run], unreadableWorkflows: 1 })
+  assert.deepEqual(parseWorkflowList({ workflows: [unreadable, null], runs: [] }), {
+    workflows: [],
+    runs: [],
+    unreadableWorkflows: 2,
+  })
+  assert.deepEqual(parseWorkflowList({ workflows: [], runs: [false] }), {
+    workflows: [],
+    runs: [],
+    unreadableWorkflows: 0,
+  })
+})
+
+test('a response without a workflow array cannot establish that the project is empty', () => {
+  for (const value of [null, { runs: [] }, { workflows: {}, runs: [] }])
+    assert.equal(parseWorkflowList(value), null)
 })
 
 test('a repair reads back, and what only a newer server knows never breaks the page', () => {

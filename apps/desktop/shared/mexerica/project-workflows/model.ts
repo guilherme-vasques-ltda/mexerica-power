@@ -212,7 +212,11 @@ export type WorkflowTemplate = {
   stages: WorkflowTemplateStage[]
 }
 
-export type WorkflowList = { workflows: Workflow[]; runs: WorkflowRun[] }
+export type WorkflowList = {
+  workflows: Workflow[]
+  runs: WorkflowRun[]
+  unreadableWorkflows: number
+}
 
 export type WorkflowDraft = {
   name: string

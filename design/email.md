@@ -48,8 +48,8 @@ A mensagem mostra sempre o endereço do remetente, não só o nome. O HTML fica 
 
 **Enviar** abre uma confirmação com De, Para, Cc, Cco, assunto e anexos da versão salva; qualquer mudança depois dela impede o envio. A senha de app fica só no campo e some assim que o pedido volta. Nome mostrado e cor da conta se mudam no Desktop.
 
-## Lembrete privado do Berga no computador
+## Compromisso privado por e-mail
 
-Piloto desligado por padrão. No Gmail conectado diretamente, a mensagem entre duas pessoas oferece **Lembrete**. A pessoa confirma conta, destinatário, prazo, fuso e permissão para conferir aquela conversa nos enviados. O modo de resposta própria antecipa a conferência em uma hora. Para pedidos enviados, a pessoa escolhe entre receber uma resposta ou esperar a aprovação de um número que aparece no assunto. Uma resposta incerta pede revisão.
+Prévia desligada por padrão. A mensagem de duas pessoas em um Gmail conectado diretamente, com permissão de leitura, oferece **Lembrete** no Desktop. A conversa privada da Berga também pode abrir a seleção de conta, pasta e mensagem original. A pessoa confere remetente ou destinatário, condição, prazo local, fuso e permissão para ler aquela conversa, inclusive Enviados. Um horário que se repete na mudança de fuso exige escolher o instante. **Confirmar** é a ação que salva.
 
-Na Torre, **Abrir** mostra a mensagem com imagens externas bloqueadas. **Editar** substitui o prazo e pede autorização novamente. **Adiar** muda só a próxima consulta. **Dispensar** encerra o acompanhamento. O rascunho pode ser editado e copiado. Não há botão de envio.
+O prazo prometido permanece visível depois de adiar uma conferência. Uma resposta própria é conferida até uma hora antes. Pedidos enviados podem esperar qualquer resposta clara ou uma aprovação explícita pelo número do assunto. **Abrir** confere a ficha antes de mostrar a mensagem com imagens externas bloqueadas. **Editar** substitui a condição ou o prazo com nova autorização. O rascunho é editável e copiável depois de abrir. Acompanhar não envia e-mail.

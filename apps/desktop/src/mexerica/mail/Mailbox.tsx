@@ -46,7 +46,6 @@ export function Mailbox({ scope, onAccounts }: { scope: MailScope; onAccounts?: 
   const [screen, setScreen] = useState<'mail' | 'accounts' | 'connect'>(
     onAccounts ? 'accounts' : 'mail',
   )
-  // Allowing more from Email accounts keeps the person there.
   const onSignedIn = useCallback(() => setScreen((now) => (now === 'connect' ? 'mail' : now)), [])
 
   useSignInReturn(scope, onSignedIn)
@@ -279,6 +278,7 @@ function Reading({
             scope={scope}
             open={shown}
             followUps={state.data?.mail.followUps}
+            managedFollowUps={state.data?.mail.managedFollowUps}
             accounts={accounts}
             busy={actions.busy}
             onBack={() => setOpen(null)}
