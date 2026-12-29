@@ -88,6 +88,8 @@ A blocked automation that never started creates no work to check. A missing quot
 
 When you ask for the same automation agenda twice, Desktop may offer a weekly summary. **Try once** lets you confirm a preview that reads your Power automation schedule for the next seven days. The preview uses no Agent balance. It shows the next time each enabled scheduled automation runs.
 
+In the optional Desktop trial, only matching requests answered on different local days within a week count. Dismissing the offer hides it for that Agent, account and team on this device for 14 days. You can still schedule it yourself.
+
 After the preview, **Choose a schedule** opens the editor. Check the Agent, instructions, time zone and next run. **Create automation** saves the schedule. If the same routine already exists, Desktop opens it. Future runs may use the Agent’s balance. An Agent running this routine can read names and times in its owner's private internal conversation while access continues. No connector contents are part of the agenda. Turning off chat suggestions hides the offer.
 
 ### Create an automation in the calendar
@@ -101,6 +103,10 @@ On **Desktop**, open the **Automation calendar** in **Week** or **Day** view and
 - In **Month** view, clicking a day opens that day.
 - **Limit:** each team has a maximum number of active automations. When it is reached, pause or delete one first.
 - On **iPhone**, use **Areas → Automations** (below). On **Android**, ask an Agent in chat to create the automation. This form is only for schedules; webhooks and account events are also set up in chat.
+
+### Copy a scheduled automation on Desktop
+
+Open **Edit** on a scheduled automation you own and choose **Duplicate** when offered. Review the instructions for the new destination, choose a private conversation, and **Save draft**. The copy keeps the schedule, time zone, any future end date, and limits. It starts paused with its own history and permissions. Review which connections its destination uses before you rehearse or turn it on. Routines with separate account restrictions, a check before waking, or private reads cannot be copied with this form.
 
 ### Automations on iPhone
 
@@ -236,6 +242,16 @@ Loops let an Agent schedule a future check on itself when waiting for something 
 - **Change summaries (optional):** a Loop progress report or final note can end with a `## Verdict` (or `## Veredito`) section listing `- ITEM: STATE - short reason` lines; the server stores the previous snapshot (one level deep) and exposes what was added, removed, or changed to Agents and the API. Malformed sections are flagged as a contract violation instead of guessing.
 - **Safety:** waking a loop never approves new actions; normal permission cards still apply. Proposals to pause, resume, or cancel a Loop require explicit confirmation and are refused if the Loop changed after the proposal card was created.
 
+## Goals
+
+On Desktop, open **Goals** in your Agent's details or in **Automation calendar → Loops**. Choose a number to reach, whether to be at or above it or at or below it, and a deadline. For example, choose “at most 5” and Friday evening to track how many orders are late. For the pilot, use your own list in **My tasks** or choose **Manual** and enter each measured value yourself.
+
+- For a task list, the goal counts incomplete, unarchived tasks that have passed their due day or exact due time. You select the list before saving. With a deadline but no due time, a task is late after its due day in your selected time zone. Appointments are left out.
+- The goal checks the list when you save it, at the frequency you chose, when you pick **Check now** and near its deadline. A manual goal waits for the value you enter. Its history keeps the target as it was for each check. You can immediately correct a manual reading to a different value. A missed check keeps the previous dated count without claiming success.
+- **Pause** stops checks. If the list can no longer be read, its last confirmed count stays and the goal pauses. When the schedule was missed and the deadline passed, the final result is **Not verified**.
+- In the **Control tower** overview, see goals that reached their target, stalled across three checks, lost their source or need a closer look after the deadline. Choose **Done** to close a reached goal. You can open **My tasks** to verify the source.
+- Reading a goal wakes no Agent, consumes no AI and sends no messages. Other people in the team do not see the goal. The server switch for Loops also turns off Goals. Editing actions outside the goal still use their normal permissions and approvals.
+
 ## Workflows
 
 A workflow is a short sequence of steps that runs inside one project, with an Agent doing the work and a person approving when needed. On the project page, open **Workflows** to create one from a template with **New workflow**, turn it on or off, start a run with **Start run**, approve a waiting step with **Approve** or **Ask for changes**, pause, resume or cancel runs, and remove a workflow.
@@ -272,6 +288,10 @@ A workflow is a short sequence of steps that runs inside one project, with an Ag
 - The history shows when a notice arrived and when it was used. A notice can arrive before the step starts if it names the run and the exact upcoming attempt. It must still be valid when the wait starts. The Agent stays at rest during the wait. A separate human approval still needs a person.
 - Use **Resume** to begin a new wait, **Skip this step** after pausing to continue by decision, or **Cancel run** to end it. If a source changes or loses access, confirm its configuration before trying again. An accepted notice never starts a second continuation on retry. For an effect with an uncertain result in a later step, check what happened before repeating it.
 
+- **Create once and reuse (Desktop):** In the project’s **Workflows** list, search by name or choose **New draft**. Add Agent or approval steps and use the arrows to order them. **Review changes** shows the sequence and a place to try an example without running anything. Saving leaves the workflow off. Review it, turn it on and choose **Start run**. Type the period or customer as input so the same sequence can run later with another value.
+- **Ask in the conversation:** In your own conversation in a private project, ask the Agent to find a workflow before saving a new one. Then explicitly ask it to save a draft using only the steps and facts you want to reuse. Keep sensitive material out of the instructions. The draft is off when created and appears in the project’s **Workflows** list.
+- **Edit and copy:** The creator can edit Agent and approval sequences in the project. Review both the previous and the new instructions, even when the step titles match. When starting a workflow, use the revision from the list. If someone changed it, show the current steps and ask the person to review them again. Do not automatically retry a different version. Existing runs keep their original steps. To copy a sequence choose **Duplicate**, then choose a conversation you own. The copy does not inherit the original conversation or its connections. Turn off a workflow to stop new runs. Cancel open runs individually.
+
 ## One-time checks
 
 A one-time check looks at one web address once, at the time you choose, and writes the result in the conversation. It does not wake the Agent and uses no AI.
@@ -286,3 +306,11 @@ A one-time check looks at one web address once, at the time you choose, and writ
 - **Limits:** from 30 seconds to 90 days ahead, up to **10 open per conversation** and **30 per person** in each team. Records are kept for 30 days after the set time.
 - **Phones:** the result appears in the conversation on iPhone and Android; scheduling and cancelling are on Desktop.
 - The server administrator can turn one-time checks off.
+
+### Keep balance for urgent work
+
+On Desktop, edit your own scheduled automation. For a flexible read, choose the balance to keep and maximum wait, then save. This is off by default. The editor shows the expected renewal time during a wait. Turn it off and save to cancel. Editing or disabling the schedule cancels a pending wait. Run now and requests you send yourself keep their regular timing.
+
+The pilot covers local agents that ask before acting, with no automatic action grants. Automations that run private reports use the balance of their selected model, so the local reserve is unavailable there. It needs a fresh usage reading for the same account and a renewal before both your deadline and the next occurrence. Without that information the usual schedule applies. If the balance reading is unavailable or still low, the server checks again until the deadline. A change of account or settings cancels the wait. The editor shows a failed or cancelled result next to the original scheduled time. Review that result before retrying.
+
+The server checks the deadline and permissions when it hands the read to the conversation and again before the Agent starts. If another turn holds the conversation past the deadline, the reserved read is skipped. Other messages keep their place.

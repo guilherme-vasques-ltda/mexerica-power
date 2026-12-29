@@ -6188,7 +6188,8 @@
                           "model",
                           "instructions",
                           "repick_model",
-                          "native_model"
+                          "native_model",
+                          "quote_results"
                         ]
                       }
                     },
@@ -6507,6 +6508,118 @@
                     "runtimeId",
                     "runtimeLabel",
                     "agentRuntime"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/agent/conversations/{sessionId}/topics/results": {
+      "post": {
+        "operationId": "agent.botTopics.readResults",
+        "tags": [
+          "Agent conversations"
+        ],
+        "summary": "Read selected topic results for a private draft",
+        "description": "Returns current quotes for verified result posts in the owner’s main chat. Has no effect on the draft or the chat.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The Bot’s main session id."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "teamId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "channelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "messageIds": {
+                    "minItems": 1,
+                    "maxItems": 200,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^topic-note-[a-f0-9]{64}$"
+                    }
+                  }
+                },
+                "required": [
+                  "teamId",
+                  "channelId",
+                  "messageIds"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "messageId": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "messageId",
+                          "title",
+                          "text"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "results"
                   ],
                   "additionalProperties": false
                 }
@@ -18579,6 +18692,9 @@
                               "itemJobs": {
                                 "type": "boolean"
                               },
+                              "requireQuote": {
+                                "type": "boolean"
+                              },
                               "notifyMode": {
                                 "type": "string",
                                 "enum": [
@@ -18671,6 +18787,9 @@
                                 }
                               },
                               "itemJobs": {
+                                "type": "boolean"
+                              },
+                              "requireQuote": {
                                 "type": "boolean"
                               },
                               "notifyMode": {

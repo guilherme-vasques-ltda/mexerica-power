@@ -1,7 +1,7 @@
 import { t } from '../../i18n/index.ts'
 
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { Destination, Plan, Snapshot, StepInput } from './contract.ts'
+import type { Destination, Plan, Snapshot, Step, StepInput } from './contract.ts'
 
 export const providerNames = {
   capy: 'Capy',
@@ -142,6 +142,11 @@ export function visiblePlans(plans: Plan[], history: boolean) {
   })
 }
 
+const stepViewStatus = (step: Step) =>
+  step.status === 'running' && step.remote?.remoteQueued ? 'queued' : step.status
+
+export const stepStatusText = (step: Step) => statusText[stepViewStatus(step)]
+
 /** Only a plan waiting for the person stays above the composer; the rest belong to the chat. */
 export const pinnedPlan = (plan: Plan) => plan.state === 'draft' || asksPerson(plan)
 
@@ -162,11 +167,11 @@ const statusOrder: Plan['steps'][number]['status'][] = [
 export function planStatus(plan: Plan): Plan['steps'][number]['status'] {
   if (plan.state === 'cancelled') return 'cancelled'
 
-  return plan.steps.reduce<Plan['steps'][number]['status']>(
-    (worst, step) =>
-      statusOrder.indexOf(step.status) < statusOrder.indexOf(worst) ? step.status : worst,
-    'cancelled',
-  )
+  return plan.steps.reduce<Plan['steps'][number]['status']>((worst, step) => {
+    const status = stepViewStatus(step)
+
+    return statusOrder.indexOf(status) < statusOrder.indexOf(worst) ? status : worst
+  }, 'cancelled')
 }
 
 /** Service names only: a step label carries project and account IDs for the details. */

@@ -16,7 +16,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Berga e Torre de controle: [design/berga.md](design/berga.md)
 - Agentes: criar, editar, copiar instruções e configurar skills: [design/bots.md](design/bots.md)
 - IA, modelos, conexões de IA, uso: [design/ia.md](design/ia.md)
-- Conectores, contas Microsoft, consulta do Todoist e Mexerica Plugins: [design/conectores.md](design/conectores.md)
+- Conectores, verificação de servidores MCP, contas Microsoft, consulta do Todoist e Mexerica Plugins: [design/conectores.md](design/conectores.md)
 - Capy, Devin, Grok, Muse, Dots e apps conectados: [design/agentes-externos.md](design/agentes-externos.md)
 - Projetos, código, fluxos, entregáveis: [design/projetos.md](design/projetos.md)
 - Automações: [design/automacoes.md](design/automacoes.md)
@@ -119,7 +119,7 @@ Na Caixa de entrada, [a sugestão de um período](design/aprovacao.md) cita o pe
 
 Vazio, carregando, erro, desabilitado e sucesso são estados diferentes, previstos em toda tela. Leitura que falhou diz que não carregou e oferece **Tentar de novo**; nunca vira lista vazia.
 
-Em [Fluxos de trabalho](design/projetos.md), uma lista incompleta informa quantos fluxos não carregaram, mantém os cartões disponíveis e oferece **Tentar de novo**.
+Em [Fluxos de trabalho](design/projetos.md), uma lista incompleta informa quantos fluxos não carregaram, mantém os cartões disponíveis e oferece **Tentar de novo**. Ao editar, compare as instruções de cada etapa antes e depois da mudança. Ao iniciar, vale a versão que a pessoa viu ao abrir a janela.
 
 O [Suporte](design/configuracoes.md) do Desktop aparece em Configurações → Ajuda somente quando o servidor oferece o chat. O contato por e-mail continua disponível.
 

@@ -40,6 +40,10 @@ export function indexes() {
           decisionSubject: { $type: 'string' },
         },
       },
+      {
+        key: { teamId: 1, 'deadlineCheck.approvedBy': 1, 'deadlineCheck.approvedAt': -1, _id: 1 },
+        partialFilterExpression: { 'deadlineCheck.approvedBy': { $exists: true } },
+      },
     ])
     .catch((error: unknown) => {
       ready = undefined

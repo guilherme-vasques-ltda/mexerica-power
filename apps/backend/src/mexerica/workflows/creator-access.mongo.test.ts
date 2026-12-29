@@ -89,6 +89,14 @@ const LOSES_ACCESS: [string, () => Promise<unknown>][] = [
       ),
   ],
   [
+    'whose conversation was archived',
+    () => agentConversations().updateOne({ sessionId: biaBot }, { $set: { archivedAt: T0 } }),
+  ],
+  [
+    'whose target is no longer an Agent conversation',
+    () => agentConversations().updateOne({ sessionId: biaBot }, { $set: { kind: 'channel' } }),
+  ],
+  [
     'whose Bot left the project',
     () =>
       agentConversations().updateOne({ sessionId: biaBot }, { $unset: { mexericaProjectId: '' } }),
