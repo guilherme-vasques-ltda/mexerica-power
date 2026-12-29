@@ -25,7 +25,7 @@ const day = (date: string) =>
 const withBold = (text: string) =>
   text.split('**').map((part, i) =>
     i % 2 ? (
-      <strong key={i} className="font-semibold">
+      <strong key={i} className="font-semibold text-main">
         {part}
       </strong>
     ) : (
@@ -104,10 +104,10 @@ export function WhatsNewDialog({
           <h3 className="text-[14px] font-semibold text-main">
             <span className="tabular-nums">{page.version}</span> · {day(page.date)}
           </h3>
-          <ul className="mt-3 list-disc space-y-2.5 ps-4 leading-5 marker:text-tertiary">
+          <ul className="mt-3 list-disc space-y-2.5 ps-4 leading-5 text-secondary marker:text-tertiary">
             {page.items.map(({ kind, text }) => (
               <li key={text.en}>
-                <strong className="font-semibold">{LABELS[kind]}:</strong> {withBold(text[locale])}
+                <strong className="font-semibold text-main">{LABELS[kind]}:</strong> {withBold(text[locale])}
               </li>
             ))}
           </ul>
