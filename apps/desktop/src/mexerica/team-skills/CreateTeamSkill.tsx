@@ -44,7 +44,13 @@ export function CreateTeamSkill({
   }
 
   return (
-    <Button variant="primary" size="xs" disabled={access.isPending} onClick={open}>
+    <Button
+      variant="primary"
+      size="xs"
+      className="shrink-0 whitespace-nowrap"
+      disabled={access.isPending}
+      onClick={open}
+    >
       <Plus className="size-3.5" aria-hidden />
       {t('Create for team')}
     </Button>

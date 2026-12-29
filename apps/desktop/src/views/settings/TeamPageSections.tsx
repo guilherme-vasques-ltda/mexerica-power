@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { Plus as PlusIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
@@ -42,6 +43,7 @@ export function SettingsPageFrame({
   searchLabel,
   searchPlaceholder,
   navigation,
+  wrapControls = false,
   children,
 }: {
   title: string
@@ -56,6 +58,7 @@ export function SettingsPageFrame({
   searchLabel?: string
   searchPlaceholder?: string
   navigation?: ReactNode
+  wrapControls?: boolean
   children: ReactNode
 }) {
   const [left, setLeft] = useState<HTMLElement | null>(null)
@@ -64,11 +67,20 @@ export function SettingsPageFrame({
   const slots = useMemo(() => ({ left, right, setOccupied: noop }), [left, right])
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col bg-main">
+    <div
+      className={clsx('flex h-full min-h-0 flex-1 flex-col bg-main', wrapControls && '@container')}
+    >
       <PageHeader title={title} subtitle={subtitle} />
       {navigation}
       {/* Shown only while something is in it: a form has no search and no controls. */}
-      <div className="hidden h-[42px] flex-shrink-0 items-center gap-2 border-b border-line-control/60 px-6 has-[>:not(:empty)]:flex">
+      <div
+        className={clsx(
+          'hidden flex-shrink-0 items-center gap-2 border-b border-line-control/60 px-6 has-[>:not(:empty)]:flex',
+          wrapControls
+            ? 'min-h-[42px] flex-wrap py-1 @[850px]:h-[42px] @[850px]:flex-nowrap @[850px]:py-0'
+            : 'h-[42px]',
+        )}
+      >
         {searchable && (
           <SearchBox
             filter={filter}
@@ -80,7 +92,13 @@ export function SettingsPageFrame({
         )}
         <div ref={setLeft} className="flex min-w-0 items-center gap-1 empty:hidden" />
         <div className="flex-1" />
-        <div ref={setRight} className="flex items-center gap-2 empty:hidden" />
+        <div
+          ref={setRight}
+          className={clsx(
+            'flex items-center gap-2 empty:hidden',
+            wrapControls && 'min-w-0 flex-wrap @[850px]:min-w-[auto] @[850px]:flex-nowrap',
+          )}
+        />
         {primaryAction && (
           <Button
             size="sm"
@@ -127,6 +145,7 @@ export function SkillsSection({
   return (
     <SettingsPageFrame
       title={t('Skills')}
+      wrapControls
       searchable={!approvalOpen}
       filter={filter}
       onFilterChange={setFilter}
