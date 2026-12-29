@@ -305,6 +305,53 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
     })
   })
 
+  test('a paused request still checks running methods and retries an unconfirmed stop', async () => {
+    const method = { packageId: 'billing', skill: 'prepare-invoices' }
+    const pin = { revision: 1, packageVersion: '1.0.0', skillVersion: '1.0.0' }
+    let allowed = true
+
+    bergaDispatchDeps.checkMethod = async () =>
+      allowed ? { pin } : { pin, problem: { kind: 'connection_missing', missing: ['gmail'] } }
+    bergaDispatchDeps.stopThread = async (_actor, taskId) => {
+      stopped.push(taskId)
+      if (stopped.length === 1) throw new Error('Could not reach the running task')
+    }
+    const request = await dispatchBerga(actor, 'paused-method', [
+      { ...steps[0]!, method },
+      { ...steps[1]!, dependsOn: [] },
+      { ...steps[1]!, title: 'Review the meeting', dependsOn: [1] },
+    ])
+    const taskId = request.steps[0]!.sessionId
+
+    expect(await pauseBerga(scope, request.id, 0)).toMatchObject({
+      state: 'pausing',
+      pendingCount: 1,
+    })
+    allowed = false
+    await recoverBergaDispatch()
+    let current = await requestOf()
+
+    expect(current.pausedAt).toBeInstanceOf(Date)
+    expect(current.steps.map(({ status }) => status)).toEqual(['waiting', 'running', 'pending'])
+    expect(current.steps[0]?.methodWait).toMatchObject({ stopPending: true })
+    expect(stopped).toEqual([taskId])
+    await bergaRequests().updateOne(
+      { _id: request.id },
+      {
+        $set: {
+          'steps.0.methodWait.stopClaimedAt': new Date(Date.now() - LIMITS.startLeaseMs - 1_000),
+        },
+      },
+    )
+    await recoverBergaDispatch()
+    current = await requestOf()
+
+    expect(current.steps[0]?.methodWait?.stopPending).toBeUndefined()
+    expect(current.steps.map(({ status }) => status)).toEqual(['waiting', 'running', 'pending'])
+    expect(stopped).toEqual([taskId, taskId])
+    expect(started.map(({ botId }) => botId)).toEqual([INBOX, AGENDA])
+  })
+
   test('pause wins before a stale worker claims a step; concurrent resumes advance once', async () => {
     const { id: requestId } = await dispatchBerga(actor, 'pause', steps)
     const doc = await requestOf()

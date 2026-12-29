@@ -60,8 +60,8 @@ async function moveStep(doc: BergaRequestDoc, step: StoredStep) {
   return false
 }
 
-/** While paused, a step already repeating is still checked and limited; no attempt starts. */
-async function moveRepeats(doc: BergaRequestDoc) {
+/** While paused, check limits and credentials for work already underway. */
+async function checkPausedSteps(doc: BergaRequestDoc) {
   let changed = false
 
   for (const step of doc.steps) {
@@ -131,7 +131,22 @@ async function claimExpiry(doc: BergaRequestDoc) {
 /** What the recovery pass moves. A pause holds the next attempt, never the checks or the limits of the one under way. */
 export const ADVANCING = {
   status: 'running' as const,
-  $or: [{ pausedAt: { $exists: false } }, { 'steps.repeat.phase': { $exists: true } }],
+  $or: [
+    { pausedAt: { $exists: false } },
+    { 'steps.repeat.phase': { $exists: true } },
+    {
+      steps: {
+        $elemMatch: {
+          method: { $exists: true },
+          $or: [
+            { status: 'running' },
+            { status: 'waiting', prepared: true, methodWait: { $exists: false } },
+            { status: 'waiting', 'methodWait.stopPending': true },
+          ],
+        },
+      },
+    },
+  ],
 }
 
 /**
@@ -145,7 +160,7 @@ export async function advance(id: string, opts: { inline?: boolean } = {}) {
     if (!doc) return
     if (doc.status !== 'running') return deliverResult(doc, opts)
     if (doc.pausedAt) {
-      if (await moveRepeats(doc)) continue
+      if (await checkPausedSteps(doc)) continue
 
       return parkPaused(doc)
     }
