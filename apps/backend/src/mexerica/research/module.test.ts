@@ -271,7 +271,7 @@ describe('continuing a page read', () => {
     const page = await first()
 
     expect(page.text).not.toContain('Except')
-    expect(page.text.length).toBe(8000)
+    expect(page.text).toHaveLength(8000)
     expect(JSON.parse(world.calls[0]!.body!)).toEqual({
       urls: [url],
       text: { maxCharacters: 48_000 },
@@ -305,8 +305,11 @@ describe('continuing a page read', () => {
     const sensitive = await first(`${'a'.repeat(7994)} ${key} End.`)
     const more = await use('research_read_page', sensitive.next)
 
-    expect(sensitive.text + JSON.parse(more.text).text).not.toContain(key)
-    expect(sensitive.text + JSON.parse(more.text).text).toContain('[redacted]')
+    const rest = JSON.parse(more.text) as { text: string }
+    const combined = sensitive.text + rest.text
+
+    expect(combined).not.toContain(key)
+    expect(combined).toContain('[redacted]')
   })
 
   test('reports the service limit even after the last part', async () => {
@@ -391,6 +394,7 @@ describe('continuing a page read', () => {
 
     world.deps.http = async (request) => {
       const body = await previous(request)
+
       await allow('exa', false)
 
       return body
