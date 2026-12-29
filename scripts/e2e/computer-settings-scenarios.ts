@@ -28,7 +28,7 @@ async function openSettings(page: Page) {
 /** This computer's Updates page, through ⌘K's Settings. */
 async function openUpdates(page: Page) {
   await openFromSearch(page, 'Settings')
-  await page.getByRole('navigation').getByText('Updates', { exact: true }).click()
+  await page.getByRole('navigation').getByRole('button', { name: 'Updates', exact: true }).click()
 }
 
 async function close(page: Page) {

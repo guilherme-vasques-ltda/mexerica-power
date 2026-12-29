@@ -88,8 +88,10 @@ export async function pickInRow(page: Page, row: string, item: RegExp, opener?: 
     // submenu and lifts the shield, while the pointer stays on the menu (#5902).
     await trigger.hover({ force: true })
     await trigger.hover()
-    await runtime.press('Enter', { timeout: 2_000 })
+    // Focused first, so a key that lands while the page is slow to answer still counts as pressed.
+    await runtime.focus({ timeout: 2_000 })
     pressed = true
+    await page.keyboard.press('Enter')
     await menu.waitFor({ state: 'hidden', timeout: 2_000 })
 
     return !(await menu.isVisible())

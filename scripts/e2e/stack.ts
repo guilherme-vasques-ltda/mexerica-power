@@ -29,7 +29,6 @@ import {
 import { startSlackStub } from './slack-stub.ts'
 import { startStorage } from './storage.ts'
 import { startWebhookReceiver } from './webhook-receiver.ts'
-import { startWhatsAppStub } from './whatsapp-stub.ts'
 
 const BACKEND_DIR = resolve(import.meta.dirname, '../../apps/backend')
 const MONGO_IMAGE = 'mongo:8.0.32'
@@ -148,7 +147,6 @@ export async function startStack(
     ...(await startInstaboxStub()),
     ...(await startSlackStub()),
     ...(await startDiscordStub()),
-    ...(await startWhatsAppStub()),
     ...(await startWebhookReceiver()),
   }
 
