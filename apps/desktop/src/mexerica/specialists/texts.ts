@@ -71,11 +71,15 @@ const VERDICTS: Record<DiskVerdict, { title: () => string; why: () => string }> 
   },
 }
 
+const MB = 1024 ** 2
 const GB = 1024 ** 3
 const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
 const moment = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
 
-const gigabytes = (bytes: number) => t('{size} GB', { size: number.format(bytes / GB) })
+const sizeOf = (bytes: number) =>
+  bytes < GB / 10
+    ? t('{size} MB', { size: number.format(Math.round(bytes / MB)) })
+    : t('{size} GB', { size: number.format(bytes / GB) })
 
 function age(days: number) {
   if (days === 0) return t('Changed today')
@@ -124,10 +128,10 @@ export const maintenanceText = {
   spaceOn: (name: string) => t('Space on {name}', { name }),
   gain: (item: DiskItem) =>
     item.partial
-      ? t('{size} or more', { size: gigabytes(item.bytes) })
-      : t('up to {size}', { size: gigabytes(item.bytes) }),
+      ? t('{size} or more', { size: sizeOf(item.bytes) })
+      : t('up to {size}', { size: sizeOf(item.bytes) }),
   free: (free: number, total: number) =>
-    t('{free} free of {total}', { free: gigabytes(free), total: gigabytes(total) }),
+    t('{free} free of {total}', { free: sizeOf(free), total: sizeOf(total) }),
   measuring: (name: string) =>
     t('Looking at the space on {name}. It can take a few minutes.', { name }),
   progress: ({ measured, places }: DiskReport) =>
