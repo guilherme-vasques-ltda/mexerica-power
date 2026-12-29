@@ -80,6 +80,7 @@ export async function finishPreviewTurn(args: {
   memory: PreviewTurnMemory | null
   emit: (frame: Record<string, unknown>) => void
   onRuntimeComplete?: () => void
+  bergaCorrectionReceipt?: UIMessage['parts'][number]
   compaction?: Pick<CompletedCompactionTurn, 'turnId' | 'lastTurnText' | 'synthetic' | 'snapshot'>
 }): Promise<void> {
   const { run, sessionId, teamId, userId } = args
@@ -100,7 +101,7 @@ export async function finishPreviewTurn(args: {
       role: 'assistant' as const,
       parts: await withTurnSticker(
         { sessionId, ownerUserId: userId, turnKey: args.requestId, channelIds: run.channelIds },
-        parts,
+        args.bergaCorrectionReceipt ? [...parts, args.bergaCorrectionReceipt] : parts,
       ).catch(() => parts),
     },
   ]

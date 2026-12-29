@@ -185,6 +185,15 @@ export type BergaAttentionItem = {
 
 export type BergaOperation =
   | { kind: 'capabilities' }
+  | { kind: 'correctionDestination'; sessionId: string }
+  | {
+      kind: 'confirmCorrection'
+      sessionId: string
+      originSessionId: string
+      messageId: string
+      excerpt: string
+      replaces?: string
+    }
   | { kind: 'chat'; locale?: string }
   | { kind: 'tower'; cursor?: string }
   | { kind: 'attention' }

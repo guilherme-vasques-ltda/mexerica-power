@@ -78,6 +78,12 @@ O servidor junta os registros que já existem (`GET /berga/history`), sem gravar
 - As tarefas coordenadas não herdam o acesso total do especialista. O servidor restringe as ferramentas de coordenação e recusa outros pedidos de execução que passam pela ponte de permissões. O provedor ainda controla o que seu processo pode acessar sem perguntar. Use uma máquina e uma conta adequadas ao trabalho.
 - A troca de provedor mantém a conversa no Mexerica. O novo modelo recebe um resumo e as mensagens recentes. Arquivos locais podem não estar disponíveis em outra máquina. A importação de históricos externos aceita sessões compatíveis do Claude Code e do Codex.
 
+## Corrigir um pedido delegado
+
+No Desktop, use **Avisar o Berga** nas ações da sua mensagem em um trabalho privado delegado por ele. Revise o trecho e o destino antes de confirmar. Para atualizar só um ponto, escolha a correção anterior a substituir.
+
+O Berga considera a correção no próximo resumo daquele pedido ou na próxima conversa privada com você. Se o pedido já terminou, abra a conversa para pedir revisão. A confirmação fica associada ao pedido e exige uma decisão separada para alterar os Combinados ou voltar a trabalhar. A opção depende do servidor e pode ser desligada com `MEXERICA_BERGA_CORRECTIONS=false`.
+
 ## Modo Diretor
 
 O **Modo Diretor** amplia as Tarefas paradas. Ele já vem ligado, em **Aprendizado**, e acorda a cada 60 minutos. Você pode trocar o intervalo (de 5 minutos a 1 dia) ou desligar o modo na janela **Modo Diretor**. O servidor ativa o Diretor na primeira vez que você abre a Torre ou os avisos. Ele continua funcionando com o app fechado.

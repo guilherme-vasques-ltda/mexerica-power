@@ -119,3 +119,8 @@ Na conversa privada com a pessoa, use o cartão de decisão para conferir o comb
 Exemplo: ao mudar o público de Brasil para Sul, a prévia mostra também a verba e o prazo vigentes. A pessoa pode manter ou remover cada condição omitida. O histórico mostra motivo, autoria e versão, e restaurar uma versão cria uma nova revisão. Se uma regra publicada da empresa entrar em conflito, apresente as duas fontes e peça revisão antes da ação.
 
 Em Compromissos por e-mail, um pedido de resposta pode ser vinculado a uma decisão. Se o prazo divergir ou for retirado, mostre **Conferir prazo** apenas para quem acompanha o e-mail. A pessoa continua decidindo o prazo do compromisso. Use **Nenhum** para desvincular. Em instalações com a edição de decisões desativada, ainda é possível consultar a decisão vigente e o histórico.
+
+
+### Share a correction with Berga
+
+On Desktop, open the actions on your own message in a private delegated job and choose **Notify Berga**. Review the exact excerpt and private destination. You can choose to replace one earlier correction. Berga considers the correction in the next summary of that request or in your next private conversation. On a closed request, open Berga to ask for a review. Changing the project's agreements or starting work again requires a separate decision. The option depends on server support.

@@ -3,6 +3,7 @@ import { AppError } from '@/lib/errors'
 
 import { untilView } from './until/view'
 
+import type { Correction } from './dispatch-corrections'
 import type { BergaRequestView } from './dispatch-view'
 import type { RequestSource } from './request-source'
 import type { BergaOutcomeKind } from './step-outcome'
@@ -123,6 +124,7 @@ export type BergaRequestDoc = {
   pauseRevision?: number
   expiringAt?: Date
   stopRequestedAt?: Date
+  corrections?: Correction[]
   delivery?: {
     claimedAt?: Date
     deliveredAt?: Date

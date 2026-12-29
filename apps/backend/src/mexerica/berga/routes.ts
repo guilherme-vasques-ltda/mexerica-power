@@ -23,6 +23,7 @@ import {
   updateAutopilotSettings,
 } from './autopilot-settings'
 import { bergaBrief, briefView, updateBergaBrief } from './brief'
+import { createBergaCorrectionRoutes } from './dispatch-correction-routes'
 import { createDirectorRoutes, directorCapabilities } from './director-routes'
 import {
   deliverBergaReport,
@@ -109,11 +110,9 @@ export function createBergaRoutes(options?: {
 }) {
   registerBerga()
   const app = new Hono<Env>()
-
   const canPause = options?.requestPause === true
   const canResume = canPause || options?.requestPause === 'resume-only'
   const pauseCapability = canResume ? { requestPause: 1 } : {}
-
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store')
     if (
@@ -131,6 +130,7 @@ export function createBergaRoutes(options?: {
   app.get('/capabilities', (c) =>
     c.json({
       berga: 1,
+      ...(config.mexericaBergaCorrections ? { corrections: 1 } : {}),
       ...pauseCapability,
       autopilot: 1,
       autopilotAssisted: 1,
@@ -143,7 +143,7 @@ export function createBergaRoutes(options?: {
       ...delegationGuide.delegationGuideCapabilities(),
     }),
   )
-  app.route('/', createDirectorRoutes())
+  app.route('/corrections', createBergaCorrectionRoutes()).route('/', createDirectorRoutes())
   app.route('/', createActionHistoryRoutes())
   app.route('/delegation-guide', delegationGuide.createDelegationGuideRoutes())
   app.post('/chat', zv('json', chat), async (c) =>
