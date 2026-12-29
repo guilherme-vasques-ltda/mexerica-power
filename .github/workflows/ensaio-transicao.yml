@@ -70,9 +70,8 @@ jobs:
     defaults:
       run:
         shell: bash
-    env:
-      PROVA: ${{ runner.temp }}/prova
     steps:
+      - run: node -e "require('fs').appendFileSync(process.env.GITHUB_ENV,'PROVA='+require('path').join(process.env.RUNNER_TEMP,'prova')+'\n')"
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
