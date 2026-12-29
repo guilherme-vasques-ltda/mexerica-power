@@ -1,6 +1,14 @@
 // One short tick batches the deltas that arrive together into a single render.
 // It is a render budget, not an animation, so reduced motion does not change it.
-export const FRAME_MS = 16
+const FRAME_MS = 16
+
+// Each redraw costs the whole answer again, so a growing answer redraws at most 20 times a second, as on iOS.
+const REDRAW_MS = 50
+
+/** How long new text waits: one tick after a pause, the rest of the step while text keeps coming. */
+export function redrawDelay(sinceLastDraw: number): number {
+  return Math.max(FRAME_MS, REDRAW_MS - sinceLastDraw)
+}
 
 const TRAILING_LINK = /!?\[[^\]\n]{0,200}(?:\](?:\([^)\n]*)?)?$/
 const TRAILING_JOINER = /(?:[\uD800-\uDBFF]|\u200D)$/

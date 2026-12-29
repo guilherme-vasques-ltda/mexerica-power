@@ -1,8 +1,9 @@
-import { useCallback } from 'react'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useCallback, useRef } from 'react'
 
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { reportFrontendError } from '../../../lib/frontendErrorReporter'
-import { FRAME_MS, isWindowHidden, readyText } from '../../../mexerica/chat/streamPacing'
+import { isWindowHidden, readyText, redrawDelay } from '../../../mexerica/chat/streamPacing'
 import { currentVoiceToTextAccount } from '../../../mexerica/voice/voice-to-text'
 
 import { registerTextDrainCompletion } from './streamBuffer'
@@ -22,9 +23,11 @@ type Acc = Pick<
 export function useTextStreaming(acc: Acc) {
   const { queueTranscriptSync, setTabs, tabsRef, teamIdRef, textBuffersRef } = acc
   const userId = useCurrentUser()?.id
+  const drawnAtRef = useRef(-Infinity)
 
   const appendTextToStream = useCallback(
     (streamId: string, delta: string) => {
+      if (delta) drawnAtRef.current = performance.now()
       setTabs((prev) => {
         let changed = false
         const next = prev.map((t) => {
@@ -76,7 +79,7 @@ export function useTextStreaming(acc: Acc) {
         appendTextToStream(id, chunk)
 
         if (entry.text) {
-          entry.timer = window.setTimeout(() => drain(id), FRAME_MS)
+          entry.timer = window.setTimeout(() => drain(id), redrawDelay(0))
         } else {
           textBuffersRef.current.delete(id)
           entry.onDrained?.()
@@ -119,7 +122,10 @@ export function useTextStreaming(acc: Acc) {
         appendTextToStream(streamId, entry.text)
         entry.text = ''
       }
-      entry.timer ??= window.setTimeout(() => drainTextBuffer(streamId), FRAME_MS)
+      entry.timer ??= window.setTimeout(
+        () => drainTextBuffer(streamId),
+        redrawDelay(performance.now() - drawnAtRef.current),
+      )
     },
     [drainTextBuffer, appendTextToStream, flushTextBuffer],
   )
@@ -139,9 +145,8 @@ export function useTextStreaming(acc: Acc) {
       // Completed runs can replay every SSE frame in one event-loop turn. Keep
       // the terminal event parked behind the existing typewriter drain so its
       // final frame cannot collapse a buffered response into one giant append.
-      if (entry.timer === null) {
-        entry.timer ??= window.setTimeout(() => drainTextBuffer(streamId), FRAME_MS)
-      }
+      if (entry.timer !== null) window.clearTimeout(entry.timer)
+      entry.timer = window.setTimeout(() => drainTextBuffer(streamId), 0)
 
       return true
     },

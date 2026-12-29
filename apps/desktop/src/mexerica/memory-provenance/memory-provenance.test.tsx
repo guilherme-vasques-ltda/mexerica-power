@@ -86,6 +86,7 @@ function received(sse: Record<string, unknown>) {
         tabs = update(tabs)
       },
       queueTranscriptSync: () => {},
+      flushTextBuffer: () => {},
     } as never,
     'stream',
     sse,

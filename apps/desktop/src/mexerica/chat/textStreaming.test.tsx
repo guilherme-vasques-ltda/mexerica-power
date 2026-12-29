@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-import { beforeEach, mock, test } from 'bun:test'
+import { afterAll, beforeEach, mock, test } from 'bun:test'
 import * as React from 'react'
 
 import type { Tab } from '../../components/agent/panel/model'
@@ -12,12 +12,17 @@ let signedIn: { id: string } | null = null
 mock.module('react', () => ({
   ...React,
   useCallback: <T,>(fn: T) => fn,
+  useRef: <T,>(value: T) => ({ current: value }),
   useContext: () => signedIn,
 }))
-mock.module('../../lib/frontendErrorReporter', () => ({ reportFrontendError: () => {} }))
+mock.module('../../lib/frontendErrorReporter', () => ({
+  reportFrontendError: () => {},
+  setFrontendErrorReporter: () => {},
+}))
 
 const { useTextStreaming: createTextStreaming } =
   await import('../../components/agent/panel/useTextStreaming')
+const { handleSseControlFrame } = await import('../../components/agent/panel/agentEventsSse')
 
 const TICK = 16
 
@@ -59,10 +64,17 @@ let clock: Clock
 let visibility: 'visible' | 'hidden'
 let reducedMotion: boolean
 
+const realNow = performance.now
+
+afterAll(() => {
+  performance.now = realNow
+})
+
 beforeEach(() => {
   clock = new Clock()
   visibility = 'visible'
   reducedMotion = false
+  performance.now = () => clock.now
   Object.assign(globalThis, {
     window: {
       setTimeout: clock.setTimeout,
@@ -89,12 +101,14 @@ function harness(streamIds = ['s1']) {
   }
   const textBuffersRef = { current: new Map<string, TextStreamBuffer>() }
   const updates: Update[] = []
+  const asked = { count: 0 }
   const textOf = (tab: Tab) =>
     tab.messages
       .flatMap((m) => m.parts)
       .map((p) => (p.type === 'text' ? p.text : `<${p.type}>`))
       .join('')
   const setTabs = (updater: Tab[] | ((prev: Tab[]) => Tab[])) => {
+    asked.count += 1
     const prev = tabsRef.current
     const next = typeof updater === 'function' ? updater(prev) : updater
 
@@ -113,6 +127,19 @@ function harness(streamIds = ['s1']) {
     teamIdRef: { current: 'team' } as never,
     textBuffersRef: textBuffersRef as never,
   })
+  const frame = (sse: Record<string, unknown>, streamId = 's1') =>
+    handleSseControlFrame(
+      {
+        ...streaming,
+        queueTranscriptSync: () => {},
+        setTabs: setTabs as never,
+        tabsRef: tabsRef as never,
+        turnCompleteRef: { current: new Set() } as never,
+        turnPausedRef: { current: new Map() } as never,
+      },
+      streamId,
+      sse,
+    )
   const ends = new Map<string, number[]>()
   const end = (streamId: string) => {
     const run = () => {
@@ -133,7 +160,7 @@ function harness(streamIds = ['s1']) {
     return tab ? textOf(tab) : ''
   }
 
-  return { streaming, tabsRef, textBuffersRef, updates, ends, end, shown }
+  return { streaming, tabsRef, textBuffersRef, updates, asked, frame, ends, end, shown }
 }
 
 const WORDS = 'O agente leu o arquivo, achou o erro e corrigiu. '
@@ -181,7 +208,56 @@ test('a 1,000 character block reaches the screen in one update, within one tick'
   assert.ok(h.updates[0].at <= TICK)
 })
 
-test('the end of the turn waits at most one tick for buffered text', () => {
+test('a steady answer redraws at most 20 times a second, and a lone delta still shows in one tick', () => {
+  const h = harness()
+
+  // 80 one-token events a second, for one second.
+  for (let i = 0; i < 80; i += 1) {
+    h.frame({ type: 'text-delta', delta: 'abcd' })
+    clock.advance(12.5)
+  }
+  const drawn = h.updates.filter((u) => u.text)
+
+  assert.ok(drawn.length <= 21, String(drawn.length))
+  assert.equal(h.asked.count, drawn.length)
+
+  clock.advance(500)
+  assert.equal(h.shown(), 'abcd'.repeat(80))
+  h.frame({ type: 'text-delta', delta: '!' })
+  clock.advance(TICK)
+  assert.equal(h.shown(), `${'abcd'.repeat(80)}!`)
+})
+
+test('the end does not wait for the rest of the step', () => {
+  const h = harness()
+
+  h.streaming.enqueueTextDelta('s1', 'Pronto')
+  clock.advance(TICK)
+  h.streaming.enqueueTextDelta('s1', '.')
+  h.end('s1')
+  clock.advance(60_000)
+
+  assert.deepEqual(h.ends.get('s1'), [TICK])
+  assert.equal(h.shown(), 'Pronto.')
+})
+
+test('a phase change shows the waiting text first, and text after it ends the phase', () => {
+  const h = harness()
+  const phase = () => h.tabsRef.current[0].phase
+
+  h.frame({ type: 'text-delta', delta: 'Um. ' })
+  h.frame({ type: 'phase', phase: 'thinking' })
+  assert.equal(h.shown(), 'Um. ')
+  assert.equal(phase(), 'thinking')
+
+  h.frame({ type: 'text-delta', delta: 'Dois.' })
+  clock.advance(60_000)
+  assert.equal(phase(), null)
+  h.frame({ type: 'atlas-turn-complete' })
+  assert.equal(h.shown(), 'Um. Dois.')
+})
+
+test('the end of the turn does not wait for buffered text', () => {
   const h = harness()
   const text = sample(1_000)
 
@@ -189,7 +265,7 @@ test('the end of the turn waits at most one tick for buffered text', () => {
   h.end('s1')
   clock.advance(60_000)
 
-  assert.deepEqual(h.ends.get('s1'), [TICK])
+  assert.deepEqual(h.ends.get('s1'), [0])
   assert.equal(h.shown(), text)
   assert.equal(clock.timers.size, 0)
 })
@@ -337,7 +413,7 @@ test('an end before the first tick still shows everything, once', () => {
   clock.advance(60_000)
 
   assert.equal(h.shown(), 'Rápido.')
-  assert.deepEqual(h.ends.get('s1'), [TICK])
+  assert.deepEqual(h.ends.get('s1'), [0])
 })
 
 test('stop or pause flushes pending text at once and clears the tick', () => {

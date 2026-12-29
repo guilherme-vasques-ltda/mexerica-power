@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { textDeltaInsertionIndex } from '../../../lib/agentMessagePartOrder.ts'
 import { clockLabel } from '../../../mexerica/clock-format/preference.ts'
 
@@ -49,7 +50,10 @@ export function foldTextDeltaIntoTab(tab: Tab, delta: string): Tab {
   if (nextParts === assistant.parts) return tab
   msgs[msgs.length - 1] = { ...assistant, parts: nextParts }
 
-  return { ...tab, connected: true, messages: msgs }
+  // Text on screen ends the phase before it, in the same render.
+  const phase = tab.phase === 'stopping' ? tab.phase : null
+
+  return { ...tab, connected: true, phase, messages: msgs }
 }
 
 export function lastVisiblePartIndex(parts: Part[]): number {

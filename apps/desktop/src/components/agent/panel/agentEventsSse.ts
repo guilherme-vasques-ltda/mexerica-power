@@ -52,6 +52,8 @@ export function handleSseControlFrame(
 ): boolean {
   const { setTabs, turnCompleteRef, turnPausedRef, enqueueTextDelta, queueTranscriptSync } = ctx
 
+  // Text waiting for its redraw goes in first, so nothing overtakes it.
+  if (sse.type !== 'text-delta') ctx.flushTextBuffer(streamId)
   if (handleRuntimeStateFrame(ctx, streamId, sse)) return true
   if (handleTurnGuardFrame(streamId, sse) || handleMcpElicitationFrame(sse)) return true
   if (
@@ -59,7 +61,6 @@ export function handleSseControlFrame(
     Array.isArray(sse.messages) &&
     typeof sse.messagesFirstIndex === 'number'
   ) {
-    ctx.flushTextBuffer(streamId)
     const tail = fromPersistedMessages(sse.messages)
     const firstIndex = sse.messagesFirstIndex
 
@@ -68,7 +69,6 @@ export function handleSseControlFrame(
     return true
   }
   if (sse.type === AGENT_TURN_START_EVENT && Array.isArray(sse.messages)) {
-    ctx.flushTextBuffer(streamId)
     const input = fromPersistedMessages(sse.messages)
 
     setTabs((prev) => prev.map((tab) => startUserTurn(tab, streamId, input)))
@@ -76,7 +76,6 @@ export function handleSseControlFrame(
     return true
   }
   if (sse.type === 'atlas-autonomous-turn-start') {
-    ctx.flushTextBuffer(streamId)
     const messageId =
       typeof sse.messageId === 'string' && sse.messageId.length > 0
         ? sse.messageId
@@ -92,13 +91,6 @@ export function handleSseControlFrame(
         (value): value is string => typeof value === 'string' && value.length > 0,
       ) ?? ''
 
-    setTabs((prev) => {
-      const tab = prev.find((t) => t.streamId === streamId)
-
-      if (!tab || tab.phase === 'stopping' || (tab.connected && tab.phase === null)) return prev
-
-      return prev.map((t) => (t.streamId === streamId ? { ...t, connected: true, phase: null } : t))
-    })
     enqueueTextDelta(streamId, delta)
 
     return true
@@ -174,7 +166,6 @@ export function handleSseControlFrame(
     const part = parseSteeringPart(sse)
 
     if (!part) return true
-    ctx.flushTextBuffer(streamId)
     setTabs((tabs) =>
       tabs.map((tab) => (tab.streamId === streamId ? appendSteering(tab, part) : tab)),
     )
