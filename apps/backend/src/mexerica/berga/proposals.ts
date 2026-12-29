@@ -138,6 +138,7 @@ async function resolveProposal(proposal: Proposal, ownerEvent: string | null | u
   const { userId, teamId, _id } = proposal
 
   if (
+    !proposal.decision &&
     ownerEvent &&
     ownerEvent === proposal.ownerEvent &&
     (await authorizeHandoff(proposal).catch(() => false))
@@ -234,7 +235,37 @@ async function fulfill({
   return { sessionId: newBotId }
 }
 
-export function answerBergaProposal(scope: Scope, id: string, accept: boolean) {
+// Switching editors is neither approval nor rejection of an automated consultation.
+// Grant the local composer to just one window. No draft text enters this request.
+async function claimDraft(scope: Scope, id: string): Promise<Receipt> {
+  const key = {
+    ...scope,
+    _id: id,
+    'action.kind': 'handoff',
+    decision: { $exists: false },
+    result: { $exists: false },
+  }
+  const row = await proposals().findOne({ ...key, expiresAt: { $gt: new Date() } })
+  if (
+    !row ||
+    row.action.kind !== 'handoff' ||
+    (await target({ ...scope, sessionId: row.originSessionId }, row.action.botId)) !== row.name
+  )
+    throw new AppError(409, 'berga_bot_changed', 'The bot changed. Ask for a new proposal.')
+
+  const claimed = await proposals().updateOne(
+    { ...key, expiresAt: { $gt: new Date() }, createdAt: row.createdAt },
+    { $set: { decision: 'draft', result: {} } },
+  )
+  if (!claimed.modifiedCount)
+    throw new AppError(409, 'berga_proposal_answered', 'This proposal already has an answer.')
+
+  return {}
+}
+
+export function answerBergaProposal(scope: Scope, id: string, accept: boolean | 'draft') {
+  if (accept === 'draft') return claimDraft(scope, id)
+
   return answer(scope, id, accept, false)
 }
 

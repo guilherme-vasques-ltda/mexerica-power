@@ -132,7 +132,11 @@ function Review({
 
         return
       }
-      await answerProposal(teamId, proposal.id, choice === 'consult')
+      await answerProposal(
+        teamId,
+        proposal.id,
+        choice === 'switch' ? 'draft' : choice === 'consult',
+      )
       void refresh()
       if (!stillHere()) return
       if (choice === 'switch') {

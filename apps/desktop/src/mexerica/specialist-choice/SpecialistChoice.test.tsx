@@ -127,7 +127,7 @@ test('continuing with another Agent only opens the reviewed draft after a fresh 
     assert.deepEqual(opened, [])
     await click('Open with draft')
     assert.deepEqual(opened, [['sales', 'team', 'Pergunta revisada']])
-    assert.deepEqual(decisions, [['team', 'offer', false]])
+    assert.deepEqual(decisions, [['team', 'offer', 'draft']])
     await render()
     assert.doesNotMatch(container.textContent ?? '', /Continue with Vendas/)
 
@@ -147,7 +147,7 @@ test('continuing with another Agent only opens the reviewed draft after a fresh 
     owned = false
     await click('Open with draft')
     assert.equal(opened.length, 1)
-    assert.deepEqual(decisions, [['team', 'offer', false]])
+    assert.deepEqual(decisions, [['team', 'offer', 'draft']])
     // A switch during revalidation may not open a draft or answer a proposal on the next account.
     owned = true
     proposal.id = 'account-switch'
@@ -167,7 +167,7 @@ test('continuing with another Agent only opens the reviewed draft after a fresh 
     })
     assert.equal(enrolledSpecialistPilot(teamId, userId), undefined)
     assert.equal(opened.length, 1)
-    assert.deepEqual(decisions, [['team', 'offer', false]])
+    assert.deepEqual(decisions, [['team', 'offer', 'draft']])
     await render()
     assert.doesNotMatch(container.textContent ?? '', /Continue with Vendas/)
 

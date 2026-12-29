@@ -51,7 +51,7 @@ export type Proposal = Scope & {
   newBotId: string
   createdAt: Date
   expiresAt: Date
-  decision?: 'accept' | 'decline'
+  decision?: 'accept' | 'decline' | 'draft'
   leaseUntil?: Date
   result?: Receipt
 }

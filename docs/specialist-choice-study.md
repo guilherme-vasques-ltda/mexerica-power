@@ -14,6 +14,8 @@ Nas configurações, abra **Este computador → Aparência** e ligue **Testar su
 
 O piloto parte de uma conversa de trabalho ou de um chat privado do próprio Agente no Desktop. A Torre carrega os especialistas e as propostas de consulta. A confirmação refaz essa leitura. O rascunho usa a mesma abertura de conversa já usada pela busca. A origem continua acessível pela lista de conversas.
 
+Continuar com outro especialista encerra a sugestão sem contar como aprovação ou recusa de uma consulta. Uma regra já autorizada continua igual. Se duas janelas confirmarem a mesma sugestão, só a primeira abre o rascunho. O texto revisado fica no computador e a confirmação não inicia trabalho para o especialista.
+
 ## Avaliação antes de ampliar
 
 Repetir os mesmos dez pedidos fictícios com a consulta atual e com a troca de conversa. Medir quantos fatos a pessoa teve de repetir e quantas sugestões resolveu aceitar. Verificar que não houve envio antes da ação da pessoa, nova execução em clique duplo ou acesso a uma conta sem autorização. Repetir com dois especialistas aptos, proposta antiga, especialista indisponível, clique fora da revisão e falta de conexão.
