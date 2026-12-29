@@ -168,6 +168,59 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         XCTAssertTrue(app.buttons["bot.switch.berga"].wait(for: \.isHittable, toEqual: true, timeout: 8))
     }
 
+    func testEnsaioTorreRepetida() {
+        continueAfterFailure = false
+        let tab = item("berga")
+        XCTAssertTrue(tab.waitForExistence(timeout: 25))
+        tab.tap()
+        let avatar = app.buttons["berga.row"]
+        XCTAssertTrue(avatar.waitForExistence(timeout: 10))
+        let expand = app.buttons["tower.expand"]
+        let close = app.buttons["tower.close"]
+        app.swipeLeft()
+        XCTAssertTrue(expand.waitForExistence(timeout: 8))
+        XCTAssertGreaterThan(close.frame.minX, app.frame.width * 0.15)
+        app.swipeRight()
+        XCTAssertTrue(expand.waitForNonExistence(timeout: 5))
+        avatar.tap()
+        let chat = app.collectionViews["chat.transcript"]
+        let title = app.buttons["berga.options.entry"]
+        func pullTower() {
+            // The collection exists even while the detail column is still sliding on screen.
+            XCTAssertTrue(title.wait(for: \.isHittable, toEqual: true, timeout: 15))
+            XCTAssertTrue(chat.cells.firstMatch.waitForExistence(timeout: 10))
+            let start = chat.coordinate(withNormalizedOffset: CGVector(dx: 0.86, dy: 0.47))
+            let finish = chat.coordinate(withNormalizedOffset: CGVector(dx: 0.32, dy: 0.47))
+            start.press(forDuration: 0.05, thenDragTo: finish, withVelocity: .fast, thenHoldForDuration: 0)
+            XCTAssertTrue(expand.waitForExistence(timeout: 8))
+        }
+        let entry = app.buttons["bot.switch.berga"]
+        func openSwitcher(_ tag: String) {
+            var tries = 0
+            repeat {
+                tries += 1
+                chat.swipeRight()
+            } while !entry.wait(for: \.isHittable, toEqual: true, timeout: 5) && tries < 4
+            let opened = entry.exists && entry.isHittable
+            XCTContext.runActivity(named: "ENSAIO \(tag) tentativas=\(tries) abriu=\(opened)") { _ in }
+            guard opened else { return }
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.5)).tap()
+            XCTAssertTrue(entry.waitForNonExistence(timeout: 5))
+        }
+        XCTAssertTrue(title.wait(for: \.isHittable, toEqual: true, timeout: 15))
+        XCTAssertTrue(chat.cells.firstMatch.waitForExistence(timeout: 10))
+        for n in 1...8 { openSwitcher("sem-torre-\(n)") }
+        for n in 1...8 {
+            pullTower()
+            expand.tap()
+            XCTAssertTrue(app.buttons["tower.refresh"].waitForExistence(timeout: 8))
+            close.tap()
+            XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+            XCTAssertTrue(title.wait(for: \.isHittable, toEqual: true, timeout: 8))
+            openSwitcher("com-torre-\(n)")
+        }
+    }
+
     func testSwitchBotsProjectsAndTasks() {
         continueAfterFailure = false
         func tap(_ id: String) {
