@@ -117,6 +117,8 @@ Na Caixa de entrada, [a sugestão de um período](design/aprovacao.md) cita o pe
 
 Vazio, carregando, erro, desabilitado e sucesso são estados diferentes, previstos em toda tela. Leitura que falhou diz que não carregou e oferece **Tentar de novo**; nunca vira lista vazia.
 
+Em [Fluxos de trabalho](design/projetos.md), uma lista incompleta informa quantos fluxos não carregaram, mantém os cartões disponíveis e oferece **Tentar de novo**.
+
 O [Suporte](design/configuracoes.md) do Desktop aparece em Configurações → Ajuda somente quando o servidor oferece o chat. O contato por e-mail continua disponível.
 
 Uma conexão aberta pela menção do Todoist mantém a [caixa de mensagem](design/chat-compositor.md) no lugar e pede a [confirmação de acesso](design/conectores.md) antes de voltar ao rascunho.
