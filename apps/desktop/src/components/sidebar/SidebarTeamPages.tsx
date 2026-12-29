@@ -26,6 +26,7 @@ export function SidebarTeamPages({
   onScroll,
   archive,
   lifecycle,
+  sidebarVisible,
 }: {
   page: SidebarPage
   onPage: (page: SidebarPage) => void
@@ -37,6 +38,7 @@ export function SidebarTeamPages({
   /** The archived list, opened from the Settings menu over the bottom of the pages. */
   archive?: SidebarArchive
   lifecycle?: SidebarLifecycle
+  sidebarVisible: boolean
 }) {
   const row = useRef<HTMLDivElement>(null)
   const content = (index: 0 | 1) => (
@@ -44,6 +46,7 @@ export function SidebarTeamPages({
       key={`${listProps.scope.teamId}:${String(index)}`}
       page={index}
       activePage={page === index}
+      sidebarVisible={sidebarVisible}
       sections={sections}
       partial={partial}
       listProps={listProps}

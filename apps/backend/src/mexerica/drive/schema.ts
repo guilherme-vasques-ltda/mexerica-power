@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { captureSchema } from '../wiki-source'
 import { sharedFolder } from '../bot-storage/names'
 
 const id = z.string().regex(/^[\w-]{1,128}$/u)
@@ -30,11 +31,13 @@ export const createSchema = z
       })
       .strict()
       .optional(),
+    capture: captureSchema.optional(),
     scope: z.enum(['personal', 'team', 'bot', 'group']),
     ref: id.optional(),
     host: id.optional(),
   })
   .strict()
+  .refine(({ approvedSource, capture }) => !(approvedSource && capture))
   .refine(({ scope, ref }) => Boolean(ref) === (scope === 'bot' || scope === 'group'))
   .refine(({ scope, host }) => !host || scope !== 'bot')
 
@@ -51,12 +54,22 @@ const expectedSequence = z.number().int().positive().safe()
 
 export const moveSchema = z.object({ expectedSequence }).strict()
 
+const references = z
+  .array(z.object({ id, revision: z.string().regex(/^[0-9a-f]{64}$/u) }).strict())
+  .max(24)
+
 export const changeSchema = z
   .object({
     version: z.number().int().positive(),
     change: z.discriminatedUnion('action', [
+      z.object({ action: z.literal('review'), expectedSequence, references }).strict(),
       z
-        .object({ action: z.literal('edit'), automatic: z.boolean().optional(), ...fields })
+        .object({
+          action: z.literal('edit'),
+          references: references.optional(),
+          automatic: z.boolean().optional(),
+          ...fields,
+        })
         .strict(),
       z
         .object({

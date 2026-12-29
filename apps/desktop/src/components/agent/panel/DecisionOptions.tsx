@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Check } from 'lucide-react'
 
 import { t } from '../../../i18n'
+import { RestoredDraft } from '../../../mexerica/question-drafts/RestoredDraft'
 import { Button } from '../../ui/button'
 
 import { AnswerField } from './AnswerField'
@@ -30,7 +32,6 @@ type Props = {
   typeable: boolean
   /** The revision its question is at: once the Bot changes it, what was picked is no answer to it. */
   revision?: number
-  /** Where an answer that could not be sent waits, for the form to open with; none for an approval. */
   unsent?: UnsentPlace
   /** Said in place of "Other…" when there is nothing to click. */
   hint?: ReactNode
@@ -67,6 +68,8 @@ function ClickRow({
   disabled,
   typeable,
   box,
+  restored,
+  discard,
   changed,
   setDictating,
   asked,
@@ -95,6 +98,7 @@ function ClickRow({
   return (
     <div ref={box} className="flex flex-col gap-3 pt-3 first:pt-0">
       {changed && <QuestionChanged />}
+      {restored && <RestoredDraft discard={discard} />}
       <fieldset className="flex flex-col gap-2">
         {q.options.length > 0 && (
           <div role="group" className="flex flex-col gap-1.5">
@@ -160,7 +164,7 @@ function ClickRow({
 /** A multi-select, or several questions: picked, then sent with the footer's one Send. */
 function Form(props: FormProps) {
   const { questions, disabled, typeable, hint, onSubmit, voiceTeamId, children } = props
-  const { box, changed, setDictating, asked, first, states, setStates } = props
+  const { box, changed, restored, discard, setDictating, asked, first, states, setStates } = props
   const update = (index: number, state: QuestionState) => setStates(replaceAt(states, index, state))
   const left = unanswered(states)
   const several = questions.length > 1
@@ -172,6 +176,7 @@ function Form(props: FormProps) {
   return (
     <div ref={box} className="flex flex-col gap-3.5 pt-3 first:pt-0">
       {changed && <QuestionChanged />}
+      {restored && <RestoredDraft discard={discard} />}
       {questions.map((q, index) => {
         const state = states[index] ?? { picked: [], other: false, words: '' }
         const reply = q.options.length === 0

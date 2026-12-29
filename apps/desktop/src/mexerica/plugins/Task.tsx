@@ -3,7 +3,7 @@ import { openInApp } from '../../app/workspace/openInApp'
 import { t } from '../../i18n'
 import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
 
-import { statusText, safePluginLink, stepLabel } from './model'
+import { stepStatusText, safePluginLink, stepLabel } from './model'
 
 import type { Plan } from './contract'
 
@@ -24,7 +24,7 @@ function PluginTask({ plan, onOpen }: { plan: Plan; onOpen: () => void }) {
           return (
             <li key={index} className="flex flex-wrap justify-between gap-2 text-sm">
               <span>
-                {stepLabel(step.label)} · {statusText[step.status]}
+                {stepLabel(step.label)} · {stepStatusText(step)}
               </span>
               {link && (
                 <a className="underline" href={link} target="_blank" rel="noreferrer">

@@ -12,12 +12,12 @@ import { clockLabel, useClockPresentation } from '../clock-format/preference'
 
 import { connectedAppsQuery } from './query'
 
-import type { ConnectedApp } from '../../../shared/mexerica/connected-apps'
+import type { ConnectedApp, LegacyTool } from '../../../shared/mexerica/connected-apps'
 
 const CARD = 'rounded-lg border border-line-control/70 bg-surface px-4 py-3'
 const DATE = { dateStyle: 'medium', timeStyle: 'short' } as const
 
-const appName = (connection: ConnectedApp) => connection.app ?? t('An app')
+const appName = (connection: ConnectedApp | LegacyTool) => connection.app ?? t('An app')
 
 function Address({ address }: { address: string | null }) {
   if (!address)
@@ -55,13 +55,23 @@ function Address({ address }: { address: string | null }) {
   )
 }
 
-function Connection({ connection, onRevoke }: { connection: ConnectedApp; onRevoke: () => void }) {
-  const place = connection.destination
-    ? `${connection.destination} · ${connection.team}`
-    : connection.team
-  const read = connection.lastReadAt
-    ? t('Last read: {date}', { date: clockLabel(connection.lastReadAt, DATE) })
-    : t('Not read yet')
+function Connection({
+  connection,
+  onRevoke,
+}: {
+  connection: ConnectedApp | LegacyTool
+  onRevoke: () => void
+}) {
+  const place = connection.legacy
+    ? connection.destination
+    : connection.destination
+      ? `${connection.destination} · ${connection.team}`
+      : connection.team
+  const read = connection.legacy
+    ? null
+    : connection.lastReadAt
+      ? t('Last read: {date}', { date: clockLabel(connection.lastReadAt, DATE) })
+      : t('Not read yet')
 
   return (
     <li className={`${CARD} flex items-center gap-4`}>
@@ -73,10 +83,25 @@ function Connection({ connection, onRevoke }: { connection: ConnectedApp; onRevo
           <bdi>{place}</bdi>
         </p>
         <p className="mt-0.5 break-words text-secondary">
-          <bdi>{connection.bots.join(', ')}</bdi>
+          {connection.legacy ? (
+            <>
+              <bdi>/mcp</bdi> ·{' '}
+              {t('Can answer questions, approve actions and start Jobs on your behalf.')}
+            </>
+          ) : (
+            <bdi>{connection.bots.join(', ')}</bdi>
+          )}
         </p>
         <p className="mt-0.5">
-          {t('Access until {date}', { date: clockLabel(connection.expiresAt, DATE) })} · {read}
+          {connection.legacy ? (
+            <>
+              {t('Last used')} · {clockLabel(connection.lastUsedAt, DATE)}
+            </>
+          ) : (
+            <>
+              {t('Access until {date}', { date: clockLabel(connection.expiresAt, DATE) })} · {read}
+            </>
+          )}
         </p>
       </div>
       <Button
@@ -96,7 +121,7 @@ function Connection({ connection, onRevoke }: { connection: ConnectedApp; onRevo
 export function ConnectedAppsSection({ userId }: { userId: string }) {
   useClockPresentation()
   const listed = useQuery(connectedAppsQuery(userId), queryClient)
-  const [confirming, setConfirming] = useState<ConnectedApp | null>(null)
+  const [confirming, setConfirming] = useState<ConnectedApp | LegacyTool | null>(null)
   const revoke = useMutation(
     {
       mutationFn: (id: string) => window.api.mexericaRevokeConnectedApp(id),
@@ -106,13 +131,17 @@ export function ConnectedAppsSection({ userId }: { userId: string }) {
     },
     queryClient,
   )
-  const connections = listed.data?.connections ?? []
+  const connections = [...(listed.data?.tools ?? []), ...(listed.data?.connections ?? [])]
 
   return (
     <div>
       <SectionHeader
         title={t('Connected apps')}
-        description={t('See which apps can read your Bots and end their access.')}
+        description={
+          listed.data?.tools?.length
+            ? 'MCP · OAuth'
+            : t('See which apps can read your Bots and end their access.')
+        }
       />
       {listed.isError ? (
         <LoadFailed
@@ -143,9 +172,11 @@ export function ConnectedAppsSection({ userId }: { userId: string }) {
       <ConfirmDialog
         open={confirming !== null}
         title={t('Revoke access for {app}?', { app: confirming ? appName(confirming) : '' })}
-        description={t(
-          'It stops reading your Bots right away. What it already received may stay with it.',
-        )}
+        description={
+          confirming?.legacy
+            ? t('This ends all sessions for this MCP client.')
+            : t('It stops reading your Bots right away. What it already received may stay with it.')
+        }
         confirmLabel={t('Revoke access')}
         destructive
         onConfirm={async () => {

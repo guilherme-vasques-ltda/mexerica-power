@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Mexerica: OpenCode's own shell is off for a bot unless the runtime turns it on.
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { test } from 'node:test'
 
@@ -172,4 +175,85 @@ test('the shim agents keep the way to the credential counter in their environmen
       ),
       counter,
     )
+})
+
+const sessionPolicy = (config, servers = []) =>
+  JSON.parse(
+    agentEnv(
+      'opencode',
+      undefined,
+      {
+        HOME: tmpdir(),
+        MEXERICA_OPENCODE_SHELL: 'ask',
+        OPENCODE_CONFIG_CONTENT: JSON.stringify(config),
+      },
+      servers,
+    ).OPENCODE_CONFIG_CONTENT,
+  )
+
+test('asking never opens denied shell commands, edits or fetches', () => {
+  const config = sessionPolicy({
+    permission: {
+      bash: { 'deploy *': 'deny', 'git *': 'allow' },
+      'ed?t': 'deny',
+      webfetch: 'deny',
+    },
+    agent: { review: { permission: { shell: 'allow', edit: 'allow', '*': 'allow' } } },
+  })
+  for (const rules of [config.permission, config.agent.review.permission]) {
+    assert.deepEqual(rules.bash, { '*': 'ask', 'deploy *': 'deny' })
+    assert.deepEqual(rules.shell, rules.bash)
+    assert.equal(rules.edit, 'deny')
+    assert.equal(rules.webfetch, 'deny')
+  }
+})
+
+test('session MCP tools ask, keeping local denials even with an agent wildcard', () => {
+  const config = sessionPolicy(
+    {
+      permission: { my_server_delete: 'deny', my_server_read: 'allow' },
+      agent: { review: { permission: { '*': 'allow' } } },
+    },
+    ['my.server'],
+  )
+  for (const rules of [config.permission, config.agent.review.permission]) {
+    const keys = Object.keys(rules)
+    assert.equal(rules['my_server_*'], 'ask')
+    assert.ok(keys.indexOf('my_server_delete') > keys.indexOf('my_server_*'))
+    assert.equal(rules.my_server_delete, 'deny')
+    assert.ok(keys.indexOf('my_server_read') < keys.indexOf('my_server_*'))
+  }
+})
+
+test('relinks stale shared paths and leaves private directories intact', (t) => {
+  const home = fs.mkdtempSync(join(tmpdir(), 'mexerica-move-'))
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }))
+  const prepare = () => agentEnv('opencode', { env: { NUPHOS_SESSION_ID: 'move' } }, { HOME: home })
+  const link = join(prepare().XDG_DATA_HOME, 'opencode')
+  const current = fs.realpathSync(link)
+  fs.unlinkSync(link)
+  const old = join(home, 'old')
+  fs.mkdirSync(old)
+  fs.symlinkSync(old, link, 'junction')
+  prepare()
+  assert.equal(fs.realpathSync(link), current)
+  fs.unlinkSync(link)
+  fs.mkdirSync(link)
+  fs.writeFileSync(join(link, 'notes'), 'mine')
+  prepare()
+  assert.equal(fs.readFileSync(join(link, 'notes'), 'utf8'), 'mine')
+})
+
+test('overlapping MCP resource rules do not turn an earlier denial into an approval', () => {
+  const config = sessionPolicy(
+    {
+      permission: { crm_delete: 'deny', 'crm_d*': { private: 'deny' } },
+    },
+    ['crm'],
+  )
+  const decisions = Object.entries(config.permission)
+    .filter(([key]) => ['crm_*', 'crm_delete', 'crm_d*'].includes(key))
+    .map(([, rule]) => (typeof rule === 'string' ? rule : (rule.public ?? rule['*'])))
+    .filter(Boolean)
+  assert.equal(decisions.at(-1), 'deny')
 })

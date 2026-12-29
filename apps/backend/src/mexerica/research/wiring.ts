@@ -1,5 +1,7 @@
 // Research with the server's own stores, keys and network.
 import { config } from '@/config'
+import { getTeamMembership } from '@/lib/identity/teams'
+import { getConversationBySessionId } from '@/lib/agent/db'
 import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
 import { ownedBot } from '@/mexerica/bot-storage/access'
 import { botOfConversation } from '@/mexerica/bot-storage/bots'
@@ -7,7 +9,10 @@ import { meterWebSearch } from '@/mexerica/metering/sources'
 import { accountDeletionRequested } from '@/mexerica/voice/key-store'
 import { safeWebFetch } from '@/mexerica/websearch/policy'
 
+import { mongoManagedSources } from './sources/store'
+
 import { researchToolModuleWith } from './module'
+import { recentPages } from './page-reading'
 import {
   eraseAccountResearch,
   mongoResearchChoiceStore,
@@ -15,6 +20,7 @@ import {
   mongoResearchUsageStore,
 } from './store'
 
+import type { ManagedSourceDeps } from './sources/refresh'
 import type { ResearchModuleDeps } from './module'
 import type { ResearchRouteDeps } from './routes'
 import type { ResearchHttp } from './run'
@@ -36,6 +42,34 @@ const http: ResearchHttp = ({ url, ...init }) =>
 
 const sealer = { seal: encryptLinearSecret, open: decryptLinearSecret }
 
+const policy = () => ({
+  blockedDomains: config.mexericaWebsearch.blockedDomains,
+  allowedDomains: config.mexericaWebsearch.allowedDomains,
+})
+
+const sources: ManagedSourceDeps = {
+  store: mongoManagedSources,
+  now: () => new Date(),
+  policy,
+  authorize: async ({ teamId, botId, userId }) =>
+    config.mexericaResearch.enabled &&
+    !!(await getTeamMembership(userId, teamId)) &&
+    !(await getConversationBySessionId(botId))?.archivedAt &&
+    (await botOfConversation(botId, teamId))?.userId === userId &&
+    !(await accountDeletionRequested(userId)),
+  fetch: (url) =>
+    safeWebFetch(url, {
+      timeoutMs: config.mexericaWebsearch.timeoutMs,
+      maxResponseBytes: config.mexericaWebsearch.maxResponseBytes,
+      maxRedirects: 0,
+      policy: policy(),
+      enforceAllowlist: true,
+      overflowBehavior: 'abort',
+    }),
+}
+
+const pages = recentPages()
+
 const moduleDeps = (): ResearchModuleDeps => ({
   settings: () => config.mexericaResearch,
   bot: botOfConversation,
@@ -44,13 +78,12 @@ const moduleDeps = (): ResearchModuleDeps => ({
   deletionPending: accountDeletionRequested,
   sealer,
   usage: mongoResearchUsageStore(),
+  pages,
   http,
-  policy: () => ({
-    blockedDomains: config.mexericaWebsearch.blockedDomains,
-    allowedDomains: config.mexericaWebsearch.allowedDomains,
-  }),
+  policy,
   meter: meterWebSearch,
   now: () => new Date(),
+  sources,
 })
 
 export const researchRouteDeps = (): ResearchRouteDeps => ({
@@ -63,6 +96,7 @@ export const researchRouteDeps = (): ResearchRouteDeps => ({
   deletionPending: accountDeletionRequested,
   removeAll: eraseAccountResearch,
   now: () => new Date(),
+  sources,
 })
 
 export function researchToolModule(ctx: PreviewToolContext): Promise<PreviewToolModule> {

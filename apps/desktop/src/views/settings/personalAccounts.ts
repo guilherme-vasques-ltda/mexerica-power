@@ -1,9 +1,14 @@
-import { isGoogle, isTeamScoped } from '../../types/personal-credentials.ts'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { isGoogle, isTeamScoped, MICROSOFT_PROVIDERS } from '../../types/personal-credentials.ts'
 
 import type { PersonalCredential, PersonalCredentialProvider } from '../../types'
 
-/** Only these keep several accounts side by side; a Google grant is one per team. */
-export const MULTI_ACCOUNT_PROVIDERS: readonly PersonalCredentialProvider[] = ['github', 'linear']
+/** Microsoft connections are distinct within each team. */
+export const MULTI_ACCOUNT_PROVIDERS: readonly PersonalCredentialProvider[] = [
+  'github',
+  'linear',
+  ...MICROSOFT_PROVIDERS,
+]
 
 /** Every account that applies in this team: Google grants are per team. */
 export function credentialsFor(
@@ -11,8 +16,17 @@ export function credentialsFor(
   provider: PersonalCredentialProvider,
   teamId: string | undefined,
 ): PersonalCredential[] {
-  return (credentials ?? []).filter(
+  if (isTeamScoped(provider) && !teamId) return []
+  const accounts = (credentials ?? []).filter(
     (c) => c.provider === provider && (!isTeamScoped(provider) || c.teamId === teamId),
+  )
+
+  if (!(MICROSOFT_PROVIDERS as readonly string[]).includes(provider)) return accounts
+
+  return accounts.map((account) =>
+    account.login === 'Microsoft account'
+      ? { ...account, login: `${account.login} · ${account.id.slice(-8)}` }
+      : account,
   )
 }
 

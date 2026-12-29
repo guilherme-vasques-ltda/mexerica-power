@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -28,7 +29,7 @@ useDb({
     }),
   }),
 })
-useIdentity({ getTeamMembership: async () => ({ role: 'member' }) as never })
+useIdentity({ getTeamMembership: async () => ({ role: 'ADMINISTRATOR' }) as never })
 config.admin.teamId = new ObjectId().toHexString()
 
 const app = new Hono()

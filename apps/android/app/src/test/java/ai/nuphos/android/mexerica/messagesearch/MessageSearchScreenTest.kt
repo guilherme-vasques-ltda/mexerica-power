@@ -1,6 +1,8 @@
 package ai.nuphos.android.mexerica.messagesearch
 
+import ai.nuphos.android.R
 import ai.nuphos.android.data.Http
+import ai.nuphos.android.mexerica.home.BergaSearchDraft
 import ai.nuphos.android.mexerica.home.LocalMexericaHome
 import ai.nuphos.android.mexerica.home.MexericaHome
 import ai.nuphos.android.mexerica.home.MexericaSearchPage
@@ -28,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -39,6 +42,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
@@ -73,6 +78,8 @@ class MessageSearchScreenTest {
         val client = OkHttpClient.Builder().addInterceptor { chain ->
             val url = chain.request().url
             val body = when {
+                url.encodedPath.endsWith("/berga/capabilities") -> """{"berga":1}"""
+                url.encodedPath.endsWith("/berga/tower") -> """{"items":[],"proposals":[]}"""
                 url.encodedPath.endsWith("/agent-runtimes") -> """{"runtimes":[{"id":"r1","provider":"codex","label":"Computador","status":"active","kind":"managed"}]}"""
                 url.encodedPath.endsWith("/favorites") -> """{"entries":[],"revision":0}"""
                 url.encodedPath == "/agent/conversations" && url.queryParameter("kind") == "channel" && url.queryParameter("scope") == "mine" ->
@@ -134,6 +141,53 @@ class MessageSearchScreenTest {
 
     @Test fun resultsLight() = results(false)
     @Test fun resultsDark() = results(true)
+
+    @Test fun askBergaAppearsWithResultsAndWaitsForConfirmation() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val message = hit("s1", "Financeiro", "Marina", "o contrato vence em março", "contrato", 90)
+        val home = MexericaHome("token", "t1", null, messages = MessageSearchState(
+            MessageSearchApi("t1") { _, _ -> """{"hits":[$message],"nextCursor":null,"indexingPending":false}""" },
+        ))
+        home.searchOpen = true
+        runBlocking { home.berga.refresh() }
+        val allowOpen = CompletableDeferred<Unit>()
+        var prepares = 0
+        var saves = 0
+        var opens = 0
+        show(false) {
+            MexericaSearchPage(home, emptyList(), null, null, SearchActions({}, {}, {}, {}, askBerga = { query, _ ->
+                assertEquals("contrato", query)
+                prepares++
+                allowOpen.await()
+                BergaSearchDraft(needsConfirmation = true, save = { saves++; true }, open = { opens++ })
+            }))
+        }
+
+        val ask = compose.onNodeWithTag("search-berga")
+        compose.onNode(hasSetTextAction()).performTextInput("c")
+        ask.assertDoesNotExist()
+        compose.onNode(hasSetTextAction()).performTextInput("ontrato")
+        waitText("Financeiro")
+        ask.assertIsDisplayed()
+
+        ask.performClick()
+        ask.assertIsNotEnabled()
+        allowOpen.complete(Unit)
+        waitText(context.getString(R.string.mexerica_search_add_draft_title))
+        compose.onNodeWithText(context.getString(R.string.cancel)).performClick()
+        assertEquals(0, saves)
+        assertEquals(0, opens)
+        assertEquals(1, prepares)
+        ask.assertIsDisplayed()
+
+        ask.performClick()
+        waitText(context.getString(R.string.composer_add_to_draft))
+        compose.onNodeWithText(context.getString(R.string.composer_add_to_draft)).performClick()
+        compose.waitForIdle()
+        assertEquals(2, prepares)
+        assertEquals(1, saves)
+        assertEquals(1, opens)
+    }
 
     @Test fun nothingFound() {
         search(false) { """{"hits":[],"nextCursor":null,"indexingPending":false}""" }

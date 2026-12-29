@@ -5,7 +5,7 @@ import { mexericaPersonalPeopleConfig } from './mexerica-personal-people'
 import { mexericaPersonalTasksConfig } from './mexerica-personal-tasks'
 
 test.each([
-  ['TASKS', mexericaPersonalTasksConfig, { blocks: true }],
+  ['TASKS', mexericaPersonalTasksConfig, { blocks: true, completionNotices: true }],
   ['PEOPLE', mexericaPersonalPeopleConfig, {}],
   ['NOTES', mexericaPersonalNotesConfig, {}],
 ] as const)(
@@ -42,6 +42,21 @@ test('setting time aside for a task is on by default and has its own switch', ()
     expect(mexericaPersonalTasksConfig().blocks).toBe(true)
     process.env[name] = 'false'
     expect(mexericaPersonalTasksConfig()).toMatchObject({ enabled: true, blocks: false })
+  } finally {
+    if (original === undefined) delete process.env[name]
+    else process.env[name] = original
+  }
+})
+
+test('completion notices have their own switch', () => {
+  const name = 'MEXERICA_TASK_COMPLETION_NOTICES'
+  const original = process.env[name]
+
+  try {
+    delete process.env[name]
+    expect(mexericaPersonalTasksConfig().completionNotices).toBe(true)
+    process.env[name] = 'false'
+    expect(mexericaPersonalTasksConfig()).toMatchObject({ enabled: true, completionNotices: false })
   } finally {
     if (original === undefined) delete process.env[name]
     else process.env[name] = original

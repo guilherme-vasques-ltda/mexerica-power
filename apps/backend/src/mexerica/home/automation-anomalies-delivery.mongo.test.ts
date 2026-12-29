@@ -1,7 +1,7 @@
 // MEP-781 review fixes, against a real database: a fire keeps the slot its scheduler timed it
 // for however late it arrives, a late success of that slot clears only the sweep's suspicion of
 // it, one loss is one row, and the marker never stands without its history entry.
-import { afterAll, beforeAll, describe, expect, mock, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, mock, setSystemTime, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
@@ -16,6 +16,7 @@ import {
   sweepMissedTriggerRuns,
 } from '@/lib/agent/trigger-missed-runs'
 import { MAX_RUN_ANOMALIES, droppedFireOf } from '@/lib/agent/trigger-run-anomalies'
+import { updateTrigger } from '@/lib/agent/trigger-service/update'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError, errorHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
@@ -27,6 +28,7 @@ import { createMexericaHomeRoutes } from './routes'
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
 import type { Delivered, MissedRunSweepDeps, TriggerRunDeps } from '@/lib/agent/trigger-missed-runs'
 import type { TeamAuthVariables } from '@/middleware/auth'
+import type { Filter } from 'mongodb'
 
 const TEAM = new ObjectId()
 const OWNER = new ObjectId()
@@ -142,6 +144,43 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('MEP-781: a fire, its slot and it
     await agentTriggers().deleteMany({ teamId })
     await triggerHistory().deleteMany({ teamId })
     await closeDb()
+  })
+
+  test('a rename keeps the missed slot in the calendar and alerts once with the new name', async () => {
+    const id = await routine({ cronExpression: '0 9 * * *' })
+    const real = agentTriggers()
+    const target = {
+      notify,
+      triggers: {
+        find: ((filter: Filter<AgentTrigger>) =>
+          real.find({
+            ...filter,
+            _id: new ObjectId(id),
+          })) as MissedRunSweepDeps['triggers']['find'],
+        findOneAndUpdate: real.findOneAndUpdate.bind(real),
+      },
+    } satisfies MissedRunSweepDeps
+
+    try {
+      setSystemTime(T('09:05:00'))
+      await updateTrigger(id, owner, { name: 'Resumo da manhã' })
+    } finally {
+      setSystemTime()
+    }
+    notify.mockClear()
+    expect(await sweepMissedTriggerRuns(CREATED, T('09:14:59'), target)).toBe(0)
+    expect(await sweepMissedTriggerRuns(CREATED, T('09:15:00'), target)).toBe(1)
+    expect(await sweepMissedTriggerRuns(CREATED, T('09:20:00'), target)).toBe(0)
+    expect(notify).toHaveBeenCalledTimes(1)
+    expect(notify).toHaveBeenCalledWith(
+      [owner],
+      expect.objectContaining({
+        body: 'Resumo da manhã was due at 2026-12-14 09:00 (UTC) and did not run.',
+      }),
+    )
+    expect(await missedOnAgenda(id, T('08:30:00'), T('09:30:00'), T('09:20:00'))).toEqual([
+      ['09:00', 'did-not-run'],
+    ])
   })
 
   test('time limits count once per fire and pause at five without declaring an outage', async () => {

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // fetch.ts — patches the global fetch with an OTel CLIENT span around every
 // outbound HTTP call AND injects W3C tracecontext headers so downstream
 // services join the same trace.
@@ -6,6 +7,7 @@
 // google-cloud-*, AI SDK all use fetch underneath via their respective HTTP
 // drivers); patching it once covers everything.
 
+import { traceUrl } from '@/mexerica/secrets/trace-url'
 import { context, propagation, SpanKind, SpanStatusCode, trace } from '@opentelemetry/api'
 import {
   ATTR_HTTP_REQUEST_METHOD,
@@ -94,7 +96,7 @@ export function instrumentGlobalFetch(): void {
       kind: SpanKind.CLIENT,
       attributes: {
         [ATTR_HTTP_REQUEST_METHOD]: method,
-        [ATTR_URL_FULL]: redactUrl(parsed),
+        [ATTR_URL_FULL]: traceUrl(parsed),
         [ATTR_SERVER_ADDRESS]: parsed.hostname,
         [ATTR_SERVER_PORT]: parsed.port
           ? Number(parsed.port)
@@ -154,56 +156,23 @@ export function instrumentGlobalFetch(): void {
     } catch (err) {
       const durationMs = performance.now() - start
 
-      if (err instanceof Error) span.recordException(err)
+      if (err instanceof Error) span.recordException(new Error('Fetch failed'))
       span.setStatus({
         code: SpanStatusCode.ERROR,
-        message: err instanceof Error ? err.message : String(err),
+        message: 'Fetch failed',
       })
       m.httpClientRequestDuration.record(durationMs / 1_000, {
         [ATTR_HTTP_REQUEST_METHOD]: method,
         [ATTR_SERVER_ADDRESS]: parsed.hostname,
-        'error.type': err instanceof Error ? err.name : 'fetch_error',
+        'error.type': 'fetch_error',
       })
       m.httpClientErrors.add(1, {
         [ATTR_SERVER_ADDRESS]: parsed.hostname,
-        'error.type': err instanceof Error ? err.name : 'fetch_error',
+        'error.type': 'fetch_error',
       })
       throw err
     } finally {
       span.end()
     }
   }) as typeof fetch
-}
-
-// Strip userinfo and obvious query secret keys before recording url.full.
-const SECRET_QUERY_KEYS = new Set([
-  'token',
-  'access_token',
-  'api_key',
-  'apikey',
-  'key',
-  'secret',
-  'password',
-])
-
-function redactUrl(url: URL): string {
-  const clone = new URL(url.toString())
-
-  clone.username = ''
-  clone.password = ''
-  // URLSearchParams keys are case-sensitive per the WHATWG URL spec, so
-  // `apiKey` / `TOKEN` / `Access_Token` would slip past a static list. Iterate
-  // actual keys and match case-insensitively. We replace via .set(originalKey)
-  // so the URL preserves its original casing (only the value is masked).
-  // Snapshot the key list before mutating: the loop writes back into the same
-  // URLSearchParams, and a live iterator over a collection being edited is not
-  // a contract worth leaning on in a leak-prevention path.
-  // eslint-disable-next-line unicorn/no-useless-spread -- the spread is the snapshot, not decoration
-  for (const k of [...clone.searchParams.keys()]) {
-    if (SECRET_QUERY_KEYS.has(k.toLowerCase())) {
-      clone.searchParams.set(k, '[redacted]')
-    }
-  }
-
-  return clone.toString()
 }

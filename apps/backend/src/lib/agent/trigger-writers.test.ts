@@ -11,6 +11,7 @@ import { TRIGGER_CONFIG } from './trigger-history'
 const CONFIG = new Set<string>([
   ...TRIGGER_CONFIG,
   'configRevision',
+  'scheduleEffectiveAt',
   'webhookSecret',
   'webhookSigningSecret',
   'userId',
