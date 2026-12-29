@@ -249,7 +249,7 @@ export async function assembleConversationMcpServers(
     if (discovery) {
       try {
         const protectedValues = headers.map(({ value }) => value)
-        const declared = await (load ?? listDeclaration)({
+        const declared: Declaration = await (load ?? listDeclaration)({
           url: server.url,
           headers,
           maxBytes: DECLARATION_SCAN_BYTES,
