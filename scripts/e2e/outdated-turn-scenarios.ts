@@ -10,12 +10,12 @@ import { newTask, pickAgent, pickInRow, send } from './ui.ts'
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
 
-// What the conversation shows for a failed turn there, after "Turn failed.".
+// The failed turn's own line. The banner above the message box repeats all but "Turn failed.".
 export const OUTDATED_LINE =
-  'Mexerica on E2E laptop is out of date. Agents and jobs on it may fail. Quit Mexerica fully on it (⌘Q on a Mac) and reopen it. If it doesn’t close, quit it again.'
+  'Turn failed. Mexerica on E2E laptop is out of date. Agents and jobs on it may fail. Quit Mexerica fully on it (⌘Q on a Mac) and reopen it. If it doesn’t close, quit it again.'
 
 export const NOT_READY_LINE =
-  'Mexerica on E2E laptop is out of date. Agents and jobs on it may fail. Open Mexerica on it and let the update download, then quit it fully (⌘Q on a Mac) and reopen it.'
+  'Turn failed. Mexerica on E2E laptop is out of date. Agents and jobs on it may fail. Open Mexerica on it and let the update download, then quit it fully (⌘Q on a Mac) and reopen it.'
 
 // A new task starts on the runtime the last message went to, so send one on the fixture agent,
 // after Desktop stops retrying the laptop's failed turn (#4394). Only this chat's Stop counts:
