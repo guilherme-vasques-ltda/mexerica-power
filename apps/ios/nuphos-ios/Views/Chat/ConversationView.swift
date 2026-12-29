@@ -17,15 +17,26 @@ struct ConversationView: View {
     var topicPicker: AgentTopicButton? = nil
     @State private var composerFocus = 0
 
-    @State private var editedDraft: String?
+    @State private var editedDraft: (scope: DraftPhotos.Scope, text: String)?
+    private var draftScope: DraftPhotos.Scope {
+        DraftPhotos.shared.scope(identity: store.token, team: session.teamId, conversation: session.sessionId)
+    }
     // The iOS editor lives in its own hosting controller. Read the saved text
     // on its first render and persist edits before Back can remove the page.
     private var draft: String {
-        get { editedDraft ?? ComposerDrafts.text(team: session.teamId, session: session.sessionId, identity: store.token) }
-        nonmutating set {
-            editedDraft = newValue
-            ComposerDrafts.set(newValue, team: session.teamId, session: session.sessionId, identity: store.token)
-        }
+        get { draftBinding(draftScope).wrappedValue }
+        nonmutating set { draftBinding(draftScope).wrappedValue = newValue }
+    }
+
+    private func draftBinding(_ scope: DraftPhotos.Scope) -> Binding<String> {
+        Binding(get: {
+            if editedDraft?.scope == scope { return editedDraft?.text ?? "" }
+            return ComposerDrafts.text(team: scope.team, session: scope.conversation, identity: scope.identity)
+        }, set: { value in
+            guard DraftPhotos.shared.isCurrent(scope) else { return }
+            editedDraft = (scope, value)
+            ComposerDrafts.set(value, team: scope.team, session: scope.conversation, identity: scope.identity)
+        })
     }
     @State private var moderation = ModerationState()
     @State private var reactingTo: ReactionTarget?
@@ -539,7 +550,8 @@ struct ConversationView: View {
 
     /// The composer, with what waits on the owner of a shared computer and any queued messages above it.
     private var composer: some View {
-        let text = Binding(get: { draft }, set: { draft = $0 })
+        let scope = draftScope
+        let text = draftBinding(scope)
         return VStack(spacing: 0) {
             #if os(iOS)
             if bergaChat != nil { BotOptionsButton(open: openOptions).frame(maxWidth: .infinity) }
@@ -555,7 +567,8 @@ struct ConversationView: View {
                     onEdit: { id in
                         Task {
                             guard let text = await takeBack(id) else { return }
-                            draft = [draft, text].filter { !$0.isEmpty }.joined(separator: "\n\n")
+                            let original = draftBinding(scope)
+                            original.wrappedValue = [original.wrappedValue, text].filter { !$0.isEmpty }.joined(separator: "\n\n")
                         }
                     },
                     onSteer: { id in Task { await session.steerQueued(id) } },
@@ -573,6 +586,8 @@ struct ConversationView: View {
                 sendsDuringTurn: session.isNativeRuntime && !session.sendQueues && !session.mexericaQueue.queueFirst,
                 canSteer: session.steersOnSend,
                 allowsAttachments: !session.steersOnSend,
+                photoDraftScope: scope,
+                maySendPreparedDraft: { session.canSubmit && (!session.steersOnSend || $0.attachments.isEmpty) },
                 editRequest: $session.editingSubmission,
                 nextPromptScope: "\(session.teamId):\(session.sessionId)",
                 nextPrompt: { session.nextPromptOffer },
@@ -611,6 +626,7 @@ struct ConversationView: View {
                     switchRuntime: { showRuntimes = true }
                 ) }
             }
+            .id(scope)
             .mexericaLiveCall(session)
         }
         .mexericaVoiceSuspension(session)

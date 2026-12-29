@@ -481,7 +481,7 @@ final class ChannelSession {
 
     /// A post sent again unchanged keeps its id, so the server takes it once.
     private func postID(text: String, reply: ChannelReply?, attachments: [ComposerAttachment]) -> String {
-        let key = ([reply?.id ?? "", text] + attachments.map(\.name)).joined(separator: "\n")
+        let key = ([reply?.id ?? "", text] + attachments.map { $0.id.uuidString }).joined(separator: "\n")
         let id = retry?.key == key ? retry!.id : UUID().uuidString.lowercased()
         retry = (key, id)
         return id

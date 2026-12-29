@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// Unsent composer text per conversation, kept while the app runs and dropped on sign-out.
+@MainActor
 enum ComposerDrafts {
     private struct Key: Hashable { let identity: String; let team: String; let session: String }
     private static var drafts: [Key: String] = [:]
@@ -32,5 +34,6 @@ enum ComposerDrafts {
 
     static func clear() {
         drafts = [:]
+        DraftPhotos.shared.clear()
     }
 }

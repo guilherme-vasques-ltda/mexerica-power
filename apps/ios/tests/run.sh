@@ -12,6 +12,10 @@ bash tests/analytics.sh
 bash tests/social-login.sh
 bash tests/auth-session.sh
 
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/ComposerDrafts.swift \
+  nuphos-ios/Mexerica/ComposerDrafts/DraftPhotos.swift tests/DraftPhotosTests.swift -o "$test_dir/draft-photo-tests"
+"$test_dir/draft-photo-tests"
+
 swiftc nuphos-ios/Models/Connector.swift nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Models/OnboardingConnectors.swift tests/OnboardingConnectorsTests.swift -o "$test_dir/onboarding-connectors-tests"
 "$test_dir/onboarding-connectors-tests" Shared/Localizable.xcstrings
 # The Vault card: which card saves to the Vault, the reply, and the devices it is wrapped for (MEP-529).
