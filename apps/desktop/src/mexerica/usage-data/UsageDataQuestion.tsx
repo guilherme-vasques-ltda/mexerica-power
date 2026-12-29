@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { Pocket, PocketActions } from '../pocket/Pocket'
 
 import { UsageDataList } from './UsageDataList'
 
@@ -68,6 +69,16 @@ export function UsageDataQuestion({ active }: { active: boolean }) {
             'Send usage numbers: which screens you open, how many jobs your Bots finish, how long they take and which kinds of error appear. Never what you write, names, files or your account.',
           )}
         </p>
+        <Pocket className="mt-3">
+          <PocketActions>
+            <Button size="sm" disabled={saving} onClick={turnOn}>
+              {t('Turn on')}
+            </Button>
+            <Button variant="ghost" size="sm" disabled={saving} onClick={() => setAsking(false)}>
+              {t('Not now')}
+            </Button>
+          </PocketActions>
+        </Pocket>
         <Button
           variant="ghost"
           size="sm"
@@ -76,14 +87,6 @@ export function UsageDataQuestion({ active }: { active: boolean }) {
         >
           {t('See everything that is sent')}
         </Button>
-        <div className="mt-2 flex justify-end gap-2">
-          <Button variant="ghost" size="sm" disabled={saving} onClick={() => setAsking(false)}>
-            {t('Not now')}
-          </Button>
-          <Button size="sm" disabled={saving} onClick={turnOn}>
-            {t('Turn on')}
-          </Button>
-        </div>
       </section>
       <UsageDataList open={listing} onClose={() => setListing(false)} />
     </>

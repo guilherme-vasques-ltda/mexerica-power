@@ -17,7 +17,7 @@ Em **Dispositivo → Atualizações**, **Instalar atualizações automaticamente
 
 `mexerica/usage-data/*` (Desktop). Só existe quando a montagem do app tem para onde enviar.
 
-- **Pergunta:** um cartão no canto inferior (`surface.raised`, 340 px, raio 12), uma vez por conta em cada computador, depois de três dias de uso, nunca por cima de um diálogo nem numa janela sem foco. **Ativar** é o botão primário e **Agora não**, o `ghost`, com o mesmo tamanho. Fechar o app sem responder vale como não. A resposta de uma conta nunca vale para outra no mesmo computador.
+- **Pergunta:** um cartão no canto inferior (`surface.raised`, 340 px, raio 12), uma vez por conta em cada computador, depois de três dias de uso, nunca por cima de um diálogo nem numa janela sem foco. Os botões ficam no bolso (`mexerica/pocket/Pocket.tsx`): **Ativar** é o primário e **Agora não**, o `ghost`, com o mesmo tamanho. "Ver tudo o que é enviado" fica logo abaixo do bolso. Fechar o app sem responder vale como não. A resposta de uma conta nunca vale para outra no mesmo computador.
 - **Ajuste:** um `Switch` próprio, separado do de relatórios de falha. Aceitar um nunca liga o outro.
 - **Lista completa:** um `Modal` de 560 px, aberto pela pergunta e pelo ajuste, desenhado da mesma lista que o envio obedece (`shared/mexerica/usage-data.ts`). Diz também o que vai junto, o que nunca vai, quem recebe e que o endereço IP é visto por quem recebe. Cada código sai em palavras de leigo (`usage-data/words.ts`), e os códigos exatos só com "Ver nomes técnicos". Não use a palavra "anônimo" nem prometa que ninguém descobre quem é a pessoa.
 
