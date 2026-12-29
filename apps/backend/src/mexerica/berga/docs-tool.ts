@@ -109,7 +109,7 @@ async function readBoundedText(response: Response): Promise<{ text: string; trun
   return { text: decoder.decode(combined, { stream: truncated }), truncated }
 }
 
-export type DocsFetcher = typeof fetch
+export type DocsFetcher = (...args: Parameters<typeof fetch>) => ReturnType<typeof fetch>
 
 async function fetchAllowlistedDoc(
   url: string,
