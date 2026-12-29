@@ -43,6 +43,11 @@ let laterFails = false
 mock.module('../../api', () => ({
   api: {
     mexericaTaskCompletion: async () => ({ supported: true, enabled: true }),
+    agentSetConversationLifecycle: async (sessionId: string) => {
+      rows = rows.map((row) => (row.sessionId === sessionId ? { ...row, lifecycle: DONE } : row))
+
+      return { lifecycle: DONE }
+    },
     agentListConversations: async (_team: string, options: Options) => {
       listed.push(options)
       const own = options.scope === 'mine' && !options.kind ? rows : []
@@ -77,6 +82,7 @@ const { queryKeys } = await import('../../lib/query/keys')
 const { useAgentSessions } = await import('../../components/sidebar/agentSessions')
 const { taskCompletionPreferenceKey } = await import('./taskCompletion')
 const { useSidebarLifecycleListing } = await import('./useSidebarLifecycleListing')
+const { useConversationLifecycleActions } = await import('./queries')
 const { createRoot } = await import('react-dom/client')
 
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 20)))
@@ -89,8 +95,10 @@ const shown: (string[] | undefined)[] = []
 // What the Inbox badge counts, and whether the sidebar says more rows may come.
 const counted: { badge: number | undefined; partial: boolean }[] = []
 let team = 'team'
+const actions: ReturnType<typeof useConversationLifecycleActions>[] = []
 
 function Sidebar() {
+  actions.push(useConversationLifecycleActions(team))
   // The Inbox badge reads the whole list next to the sidebar's own.
   const badge = useAgentSessions(team).data?.length
   const listing = useSidebarLifecycleListing(team)
@@ -190,6 +198,29 @@ test('a later page that fails keeps the newest rows, and the next poll reads the
     await settle()
     assert.equal(shown.at(-1)?.length, 249)
     assert.deepEqual(counted.at(-1), { badge: 250, partial: false })
+  } finally {
+    await close()
+  }
+})
+
+test('a Task marked done while the later pages arrive does not come back with them', async () => {
+  const pages = Promise.withResolvers<void>()
+
+  laterPages = pages.promise
+  rows = many(250)
+  const close = await open(true)
+
+  try {
+    assert.ok(shown.at(-1)?.includes('t3'))
+    await act(() => actions.at(-1)?.setState('t3', { state: 'settled' }))
+    await settle()
+    const since = shown.length
+
+    pages.resolve()
+    await settle()
+    await settle()
+    assert.equal(shown.at(-1)?.length, 248)
+    assert.ok(shown.slice(since).every((ids) => !ids?.includes('t3')))
   } finally {
     await close()
   }
