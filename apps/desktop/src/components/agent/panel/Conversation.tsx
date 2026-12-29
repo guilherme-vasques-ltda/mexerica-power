@@ -166,6 +166,7 @@ export function Conversation({
       <div
         ref={ref}
         data-quote-scroll-root=""
+        tabIndex={-1}
         onScroll={handleScroll}
         onWheel={handleWheel}
         onPointerDown={handleUserScrollIntent}
@@ -180,7 +181,7 @@ export function Conversation({
         <ConversationQuoteScope
           root={ref}
           onBeforeJump={lockScrollToHistory}
-          {...{ tab, visible, hasEarlier, onLoadEarlier, onQuote }}
+          {...{ tab, visible, hasEarlier, onLoadEarlier, onQuote, teamId, composer }}
         >
           <ChatColumn>
             {tab.berga && !tab.messages.length && !tab.streaming && <BergaWelcome />}

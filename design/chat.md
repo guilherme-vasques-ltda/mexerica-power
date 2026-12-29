@@ -107,3 +107,7 @@ Em **Entregas**, **Ver** abre uma imagem no visualizador já usado pela conversa
 ### Meus pedidos no Desktop
 
 O botão de lista ao lado da conversa abre **Meus pedidos**. A pessoa pode buscar no texto, abrir a mensagem, reabrir a lista na mesma posição ou copiar o pedido por inteiro. Os números seguem a ordem dos pedidos carregados. Uma linha avisa quando há mensagens anteriores fora da lista. Pedidos só com arquivo aparecem como **Anexo**. A lista exclui mensagens de outras pessoas, respostas do Agente e respostas a cartões. Esc devolve o foco ao botão.
+
+### Tirar dúvida sobre um trecho no Desktop
+
+A seleção de texto em uma conversa de trabalho oferece **Tirar dúvida sobre o trecho** quando o servidor oferece a consulta. A janela mostra o trecho escolhido e explica que a consulta pode consumir saldo. A pessoa pode cancelar enquanto espera ou fechar com Esc. **Juntar ao rascunho** acrescenta a resposta no fim do texto que já estava sendo escrito. A conversa só recebe a resposta se a pessoa enviar o rascunho.

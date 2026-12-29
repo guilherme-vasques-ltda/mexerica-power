@@ -473,6 +473,7 @@
   "PUT /mexerica-areas": "user",
   "GET /mexerica-chat-summary": "user",
   "POST /mexerica-chat-summary": "user",
+  "POST /mexerica-chat-summary/excerpt-question": "user",
   "POST /mexerica-chat-summary/sources": "user",
   "GET /mexerica-reply-suggestions": "user",
   "POST /mexerica-reply-suggestions": "user",

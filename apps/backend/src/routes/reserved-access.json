@@ -377,6 +377,7 @@
     "POST /mexerica-calendly/notices/seen",
     "GET /mexerica-chat-summary",
     "POST /mexerica-chat-summary",
+    "POST /mexerica-chat-summary/excerpt-question",
     "POST /mexerica-chat-summary/sources",
     "GET /mexerica-images",
     "PUT /mexerica-images/bots/:botId",
