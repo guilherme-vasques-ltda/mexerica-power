@@ -210,6 +210,7 @@ test('with nothing written, a note opens to be edited at once', async () => {
 
 test('forgetting checks the version and refreshes the same project in the decision explorer', async () => {
   const key = [...decisionKey({ teamId: team, projectId, userId: 'owner' }), 'list']
+
   queryClient.setQueryData(key, [{ id: noteId }])
   await render()
   await press('Forget')

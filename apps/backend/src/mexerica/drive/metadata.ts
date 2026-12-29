@@ -47,7 +47,13 @@ export async function metadata(
     ...(!limited && view === undefined ? { sequence: row.sequence } : {}),
     ...(wiki && live.teamAdmin && !actor.botId ? { withdrawKey: row.publicationId } : {}),
     grants: !limited && rights.canManage ? row.grants : [],
-    comments: limited ? [] : await readComments(ctx, actor.teamId, row.comments.filter((comment) => !comment.external)),
+    comments: limited
+      ? []
+      : await readComments(
+          ctx,
+          actor.teamId,
+          row.comments.filter((comment) => !comment.external),
+        ),
     versions: limited
       ? []
       : [...row.history, row.head].map(({ title, version, createdAt, author }) => ({

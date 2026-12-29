@@ -206,6 +206,7 @@ test('an older server keeps the page closed', async () => {
 test('shared projects offer a single Wiki entry for decisions and notes', async () => {
   wikiFeatures = ['decisions', 'projectWiki']
   const view = await render(P, 'ana')
+
   try {
     assert.equal(
       [...view.container.querySelectorAll('button')].filter((item) => item.textContent === 'Wiki')
@@ -215,6 +216,7 @@ test('shared projects offer a single Wiki entry for decisions and notes', async 
     await act(() => button(view.container, 'Wiki').click())
     assert.deepEqual(view.opened, [['filter', `${P}/wiki`]])
     const wiki = await render(`${P}/wiki`, 'ana')
+
     try {
       assert.ok(wiki.container.querySelector('[data-wiki-notes]'))
       assert.ok(wiki.container.querySelector('[data-decision]'))
