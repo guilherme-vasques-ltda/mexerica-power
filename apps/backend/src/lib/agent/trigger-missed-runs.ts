@@ -1,9 +1,15 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import { logError } from '@/lib/observability'
 import { notifyNudge } from '@/lib/push/notify-entry'
 
-import { agentTriggers, liveTriggerShapeFilter, triggerConfigRevisionFilter } from './trigger-db'
+import {
+  agentTriggers,
+  liveTriggerShapeFilter,
+  triggerConfigRevisionFilter,
+  triggerScheduleSince,
+} from './trigger-db'
 import { alertMissedRun } from './trigger-missed-alert'
 import {
   anomalyOutcome,
@@ -30,11 +36,8 @@ const SWEEP_INTERVAL_MS = 5 * 60 * 1000
 
 /**
  * The scheduled time of a fire that was due and never happened, else null.
- *
- * `legacyFloor` covers rows that predate `lastFiredAt`: their `lastRunAt` is
- * written only when a turn succeeds, so a failed or still-running last turn
- * looks like a miss. Until such a row fires once under the new code, only
- * fires due after `legacyFloor` (when this process started) can be reported.
+ * Rows without `lastFiredAt` can only report fires due since this process started
+ * (`legacyFloor`), since `lastRunAt` misses failed or still-running turns.
  */
 export function findMissedRun(
   trigger: Pick<
@@ -46,6 +49,7 @@ export function findMissedRun(
     | 'expiresAt'
     | 'createdAt'
     | 'updatedAt'
+    | 'scheduleEffectiveAt'
     | 'lastFiredAt'
     | 'lastRunAt'
   >,
@@ -60,11 +64,7 @@ export function findMissedRun(
     new Date(now.getTime() - MISSED_RUN_GRACE_MS),
   )
 
-  if (!expected) return null
-  // A new or just-edited schedule never reports a fire it was not yet running for.
-  const scheduleSince = Math.max(trigger.createdAt.getTime(), trigger.updatedAt.getTime())
-
-  if (expected.getTime() < scheduleSince) return null
+  if (!expected || expected < triggerScheduleSince(trigger)) return null
   if (!trigger.lastFiredAt && expected.getTime() < legacyFloor.getTime()) return null
   const lastFire = trigger.lastFiredAt ?? trigger.lastRunAt
 
