@@ -726,6 +726,38 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     }
   })
 
+  test('drafts saved by an older server retain the last explicit links, including a removal', async () => {
+    const guide = await create(editor, { title: 'Guide' })
+    const target = await create(editor, { title: 'Policy' })
+    const wiki = guide.id + '?version=wiki'
+
+    await change(editor, target.id, 1, { action: 'publish' })
+    const page = await read(viewer, target.id + '?version=wiki')
+    const refs = [{ id: target.id, revision: page.edition! }]
+
+    await change(editor, guide.id, 1, { action: 'publish' })
+    await change(editor, guide.id, 1, { action: 'edit', ...fields, references: refs })
+    await change(editor, guide.id, 2, edit('Older server'))
+    // The previous server stores revisions with no references field.
+    const omit = () =>
+      documents().updateOne({ _id: guide.id }, { $unset: { 'head.references': '' } })
+
+    await omit()
+    expect((await read(editor, guide.id)).references).toEqual(refs)
+    expect((await read(viewer, wiki)).references).toEqual([])
+    await rejects(call(viewer, docs + '/' + guide.id), 404, 'not_found')
+    await change(editor, guide.id, 3, { action: 'publish' })
+    expect((await read(viewer, wiki)).references).toEqual(refs)
+    await change(editor, guide.id, 3, { action: 'edit', ...fields, references: [] })
+    expect((await read(editor, guide.id)).references).toEqual([])
+    await change(editor, guide.id, 4, edit('After removing links'))
+    await omit()
+    expect((await read(editor, guide.id)).references).toEqual([])
+    expect((await read(viewer, wiki)).references).toEqual(refs)
+    await change(editor, guide.id, 5, { action: 'publish' })
+    expect((await read(viewer, wiki)).references).toEqual([])
+  })
+
   test('a draft link is private, reviews are fenced, withdrawn targets do not block publication', async () => {
     const a = await create(editor, { title: 'Rules' })
     const b = await create(editor, { title: 'Returns' })

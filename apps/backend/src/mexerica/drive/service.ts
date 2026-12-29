@@ -29,7 +29,16 @@ import type { BotStorageContext } from '../bot-storage/files'
 async function current(actor: Actor, id: string) {
   const row = await documents().findOne({ _id: id, teamId: actor.teamId })
 
-  return row ?? missing()
+  if (!row) return missing()
+  // Older servers omitted citations when saving a new draft. Recover only this original's
+  // last explicit list, including an intentional empty list. Leave published snapshots intact.
+  if (row.head.references === undefined) {
+    const prior = row.history.findLast((rev) => rev.references !== undefined)
+
+    if (prior) row.head = { ...row.head, references: prior.references }
+  }
+
+  return row
 }
 
 async function describe(
