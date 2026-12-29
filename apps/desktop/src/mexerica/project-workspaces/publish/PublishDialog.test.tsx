@@ -261,7 +261,7 @@ test('requires an explicit choice before saving everything and refreshes a stale
   )
 })
 
-test('retries a send from the commit already saved', async () => {
+test('retries sending and opening a review without repeating earlier steps', async () => {
   const seen: { step: string; expectedHead?: string }[] = []
   const request = (channel: string, _team: string, input: unknown) => {
     if (channel === previewChannel) return Promise.resolve(PREVIEW)
@@ -271,6 +271,8 @@ test('retries a send from the commit already saved', async () => {
     if (step.step === 'commit') return Promise.resolve({ sha: 'saved-version' })
     if (step.step === 'push' && seen.length === 2)
       return Promise.reject(new Error('simulated push failure'))
+    if (step.step === 'review' && seen.length === 4)
+      return Promise.reject(new Error('simulated review failure'))
 
     return Promise.resolve({})
   }
@@ -282,12 +284,15 @@ test('retries a send from the commit already saved', async () => {
       await flush()
       await click('Send changes')
       await flush()
+      await click('Send changes')
+      await flush()
       assert.deepEqual(
         seen.map(({ step, expectedHead }) => [step, expectedHead]),
         [
           ['commit', undefined],
           ['push', 'saved-version'],
           ['push', 'saved-version'],
+          ['review', 'saved-version'],
           ['review', 'saved-version'],
         ],
       )
