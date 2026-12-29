@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
 import { locale, t } from '../../i18n'
 
-import { validGoalNumber } from './goal-number'
+import { currentGoalDistance, validGoalNumber } from './goal-number'
 
 import type { GoalCommand, GoalRow } from './contract'
 import type { GoalList } from './queries'
@@ -41,6 +41,7 @@ export function GoalCard({
   const listName =
     row.source.kind === 'overdue' &&
     sources.find(({ id }) => row.source.kind === 'overdue' && id === row.source.listId)?.name
+  const distance = currentGoalDistance(row)
   const last = row.history.at(-1)
   const valueOrDash = (value: number | null | undefined) =>
     value == null ? t('Not verified') : number.format(value)
@@ -73,11 +74,11 @@ export function GoalCard({
         </p>
       )}
       {row.status === 'expired' && !row.deadlineVerified && <p>{t('Not verified')}</p>}
-      {row.remaining !== null && row.status !== 'expired' && (
+      {distance !== null && (
         <p>
-          {row.remaining === 0
+          {distance === 0
             ? t('Goal reached')
-            : t('Difference from goal') + ' ' + number.format(row.remaining)}
+            : t('Difference from goal') + ' ' + number.format(distance)}
         </p>
       )}
       {row.stagnant && <p>{t('No progress in the last three checks.')}</p>}

@@ -176,7 +176,18 @@ async function observe(goal: Goal, reading: GoalReading, expired: boolean) {
     { returnDocument: 'after' },
   )
 
-  return update ?? findGoal(goal, goal._id.toHexString())
+  if (update) return update
+  const saved = await findGoal(goal, goal._id.toHexString())
+
+  if (
+    reading.by &&
+    (saved.revision !== goal.revision + 1 ||
+      saved.history.at(-1)?.value !== reading.value ||
+      saved.history.at(-1)?.by !== reading.by)
+  )
+    throw new AppError(409, 'conflict', 'This goal changed. Reload and try again.')
+
+  return saved
 }
 
 /** One compare-and-swap per observed revision, even when a sweep and a manual check coincide. */
@@ -185,7 +196,13 @@ export async function checkGoal(goal: Goal, now: Date, manual?: number) {
   const expired = now >= goal.deadlineAt
   const last = goal.history.at(-1)
 
-  if (!expired && last && now.getTime() - last.at.getTime() < MIN_CHECK_GAP) return goal
+  if (
+    !expired &&
+    last &&
+    now.getTime() - last.at.getTime() < MIN_CHECK_GAP &&
+    (goal.source.kind !== 'manual' || manual === last.value)
+  )
+    return goal
   if (!(await goalAccess(goal)) || !(await ownRoom(goal, goal.sessionId))) {
     return observe(
       goal,

@@ -112,3 +112,5 @@ A revisão espera meio segundo sem digitação e mantém a anterior enquanto a n
 Conversa direta no Desktop: em **Ajustes dos Agentes**, a pessoa pode usar **Abrir chat privado** para abrir a conversa direta de um Agente próprio com IA incluída quando não há outros participantes nem acesso da equipe. **Abrir conversa** continua abrindo o chat habitual. A conversa direta usa o estado da IA vinculada ao Agente, sem oferecê-la como opção para criar um trabalho.
 
 Em **Pesquisa na web**, a página pública acompanhada pelo Agente fica na mesma área dos controles de pesquisa. O formulário mostra intervalo e validade, última tentativa e leitura, e oferece leitura manual. Consulte [Fontes acompanhadas](chat.md#fontes-acompanhadas) para a apresentação na conversa.
+
+Em **Metas**, a última medição válida continua visível com a data se a lista ficar indisponível. Sem leitura atual, esconda a indicação de sucesso e a distância até a meta. No vencimento, mostre o resultado apenas quando a leitura final foi confirmada. Uma correção manual diferente pode ser salva no mesmo minuto.

@@ -110,6 +110,13 @@ export function createGoalRoutes() {
     const payload = c.req.valid('json')
     const now = new Date()
 
+    if (
+      payload.action === 'check' &&
+      payload.value !== undefined &&
+      (row.status !== 'active' || row.source.kind !== 'manual' || now >= row.deadlineAt)
+    )
+      throw new AppError(409, 'conflict', 'This goal changed. Reload and try again.')
+
     if (payload.action === 'remove') {
       await goals().deleteOne({ ...scope, _id: row._id })
 

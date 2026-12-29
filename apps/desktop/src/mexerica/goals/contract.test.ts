@@ -3,7 +3,7 @@ import { test } from 'node:test'
 
 import { homeRequest } from '../home/contract.ts'
 
-import { validGoalNumber } from './goal-number.ts'
+import { currentGoalDistance, validGoalNumber } from './goal-number.ts'
 
 test('goals use a scoped route and accept a target of zero', () => {
   const team = 'team-1'
@@ -25,5 +25,23 @@ test('goals use a scoped route and accept a target of zero', () => {
   )
   assert.throws(() =>
     homeRequest(team, { kind: 'commandGoal', goalId: '../other', command: { action: 'remove' } }),
+  )
+})
+
+test('an interrupted measurement cannot prove success and a confirmed deadline shows its actual result', () => {
+  const reading = { value: 5, target: 5, at: '2026-12-30T12:00Z' }
+  const row = { remaining: 0, history: [reading], status: 'active' as const }
+
+  assert.equal(currentGoalDistance(row), 0)
+  assert.equal(currentGoalDistance({ ...row, status: 'paused' }), null)
+  assert.equal(
+    currentGoalDistance({ ...row, history: [reading, { ...reading, value: null }] }),
+    null,
+  )
+  assert.equal(currentGoalDistance({ ...row, status: 'expired', deadlineVerified: false }), null)
+  assert.equal(currentGoalDistance({ ...row, status: 'expired', deadlineVerified: true }), 0)
+  assert.equal(
+    currentGoalDistance({ ...row, status: 'expired', deadlineVerified: true, remaining: 2 }),
+    2,
   )
 })

@@ -72,7 +72,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('measurable goals', () => {
     goal = await findGoal(scope, id)
     expect(goal.history).toHaveLength(1)
     expect(goal.lastGood).toMatchObject({ value: 8, by: userId, target: 5 })
-    goal = await checkGoal(goal, at(2), 6)
+    const previous = goal
+    goal = await checkGoal(goal, at(1.1), 6)
+    expect(goal.lastGood).toMatchObject({ value: 6, at: at(1.1), by: userId })
+    await expect(checkGoal(previous, at(1.2), 7)).rejects.toHaveProperty('status', 409)
+    goal = await checkGoal(goal, at(1.3), 6)
+    expect(goal.history).toHaveLength(2)
     expect(goalView(goal).remaining).toBe(1)
     const paused = await changeGoal(goal, goal.revision, { status: 'paused' }, at(3))
 
@@ -149,6 +154,24 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('measurable goals', () => {
       expect(goal).toMatchObject({ status: 'paused', nextCheckAt: null, lastGood: { value: 6 } })
       expect(goal.history.at(-1)?.value).toBeNull()
       expect(goalView(goal).remaining).toBe(1)
+      await tasks().updateOne(
+        { _id: tasksKey },
+        {
+          $set: {
+            lists: [{ id: listId, name: 'Shipments', rev: 2 }],
+            items: items.slice(0, 5),
+          },
+        },
+      )
+      goal = await changeGoal(goal, goal.revision, { status: 'active' }, at(66))
+      await sweepGoals(at(180))
+      const ended = await findGoal(scope, goal._id.toHexString())
+      expect(goalView(ended)).toMatchObject({
+        status: 'expired',
+        deadlineVerified: true,
+        remaining: 0,
+      })
+      expect(ended.history.map((reading) => reading.value)).toEqual([8, 6, null, 5])
     } finally {
       Object.assign(config.auth, { jwtSecret: secret })
       Object.assign(config.mexericaPersonalTasks, { enabled: on })

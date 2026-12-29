@@ -12,6 +12,7 @@ import { askHome } from '../home/client'
 
 import { GoalCard } from './GoalCard'
 import { GoalForm } from './GoalForm'
+import { currentGoalDistance } from './goal-number'
 import { goalKey, goalsQuery } from './queries'
 
 import type { GoalOperation } from './contract'
@@ -47,11 +48,11 @@ export function GoalsPanel({
     },
     queryClient,
   )
-  const result = read.data
+  const result = read.isError ? undefined : read.data
 
   if (result === null) return null
   const visible =
-    read.data?.goals.filter((row) => {
+    result?.goals.filter((row) => {
       if (sessionId && row.sessionId !== sessionId) return false
 
       return (
@@ -59,12 +60,12 @@ export function GoalsPanel({
         (row.status !== 'closed' &&
           (row.stagnant ||
             row.history.at(-1)?.value === null ||
-            (row.status === 'active' && row.remaining === 0) ||
+            (row.status === 'active' && currentGoalDistance(row) === 0) ||
             (row.status === 'expired' && (!row.deadlineVerified || row.remaining !== 0))))
       )
     }) ?? []
 
-  if (attentionOnly && visible.length === 0) return null
+  if (attentionOnly && visible.length === 0 && !read.isError) return null
   const tasksHref = pageLocationForNavigation(
     emptyNavigation({ kind: 'team', teamId }, 'team.personalTasks'),
   ).href
@@ -78,7 +79,7 @@ export function GoalsPanel({
             {t('My tasks')}
           </Button>
         )}
-        {Boolean(!attentionOnly && read.data && sessions.length) && (
+        {Boolean(!attentionOnly && result && sessions.length) && (
           <Button variant="secondary" size="sm" onClick={() => setCreating(true)}>
             {t('Add')}
           </Button>
@@ -95,7 +96,7 @@ export function GoalsPanel({
           <ul className="space-y-2">
             {visible.map((row) => (
               <GoalCard
-                key={row.id}
+                key={JSON.stringify([teamId, userId, row.id])}
                 row={row}
                 sources={result.sources}
                 busy={mutate.isPending}
