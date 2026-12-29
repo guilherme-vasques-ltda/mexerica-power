@@ -60,11 +60,20 @@ export async function openCouncilReview(
     throw actionUnavailable()
   const now = new Date()
   if (!(await readCouncilSettings(scope)).enabled) throw councilDisabled()
-  if (!(await councilRoute(scope, current.routeId))) throw isolationUnavailable()
-  if (!(await participantsStillEligible(scope, doc.originSessionId, current.participants)))
+  const route = await councilRoute(scope, current.routeId)
+  if (!route) throw isolationUnavailable()
+  if (route.stamp !== current.routeStamp) throw councilChanged()
+  if (
+    !(await participantsStillEligible(
+      scope,
+      doc.originSessionId,
+      current.participants,
+      current.draft.locale,
+    ))
+  )
     throw secondOpinionUnavailable()
 
-  const { draft, opinions, critique, participants, routeId } = current
+  const { draft, opinions, critique, participants, routeId, routeStamp } = current
 
   return replaceCouncilRound(doc, {
     ...roundStart(version + 1, now),
@@ -73,6 +82,7 @@ export async function openCouncilReview(
     draft,
     participants,
     routeId,
+    routeStamp,
     opinions,
     critique,
     replies: {},

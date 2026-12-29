@@ -1,15 +1,17 @@
 import { createHash } from 'node:crypto'
 
+import { config } from '@/config'
 import { attentionInputRequests } from '@/lib/agent/db/pending-decision'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
 import { getTeamMembership } from '@/lib/identity'
 
+import { externalLinks, privateAppTask } from '../../internal-audience'
 import { sameBoundary } from '../../reserved-bots/boundary'
-import { inQuietHours } from '../brief-policy'
+import { silencedUntilOf } from '../../silence/store'
+import { mayInterrupt } from '../brief-policy'
 import { readPreferences } from '../brief-store'
 import { inFocus } from '../director-gate'
-import { DEFAULT_DIRECTOR_SETTINGS } from '../director-policy'
 import { readDirector } from '../director-store'
 import { openBerga } from '../identity'
 import { NOT_BERGA } from '../marker'
@@ -33,7 +35,7 @@ export const inviteDecisionId = ({ sessionId, questionId }: Target) =>
     .digest('hex')}`
 
 async function privateTask(scope: CouncilScope, sessionId: string) {
-  return agentConversations().findOne(
+  const task = await agentConversations().findOne(
     {
       ...scope,
       sessionId,
@@ -47,9 +49,34 @@ async function privateTask(scope: CouncilScope, sessionId: string) {
       'participantIds.0': { $exists: false },
     },
     {
-      projection: { sessionId: 1, inputRequests: 1, botOnboarding: 1, mexericaProjectId: 1 },
+      projection: {
+        sessionId: 1,
+        teamId: 1,
+        userId: 1,
+        archivedAt: 1,
+        external: 1,
+        avatar: 1,
+        kind: 1,
+        public: 1,
+        webhookId: 1,
+        guestAgentIds: 1,
+        metadata: 1,
+        generalAccess: 1,
+        participantIds: 1,
+        botTopicOf: 1,
+        parentSessionId: 1,
+        delegation: 1,
+        originChannelIds: 1,
+        inputRequests: 1,
+        botOnboarding: 1,
+        mexericaProjectId: 1,
+      },
     },
   )
+
+  return task && privateAppTask(task, { ...scope, sessionId }, await externalLinks([sessionId]))
+    ? task
+    : null
 }
 
 export async function inviteSourceAccessible(
@@ -108,24 +135,28 @@ const dismissalKey = (scope: CouncilScope, target: Target) =>
   councilKey(scope, target.sessionId, target.questionId)
 
 async function eligibleOffer(scope: CouncilScope, target: Target, now: Date) {
-  if (!(await getTeamMembership(scope.userId, scope.teamId))) return null
-  const [settings, director, brief, source, dismissed, origin] = await Promise.all([
+  if (
+    !config.mexericaBergaAutopilot.directorEnabled ||
+    !(await getTeamMembership(scope.userId, scope.teamId))
+  )
+    return null
+  const [settings, director, brief, source, dismissed, origin, silence] = await Promise.all([
     readCouncilSettings(scope),
     readDirector(scope),
     readPreferences(scope),
     pendingTradeoff(scope, target, now),
     dismissals().findOne({ _id: dismissalKey(scope, target), ...scope }),
     councilOrigin(scope),
+    silencedUntilOf(scope.userId, now),
   ])
-  const mode = director?.settings ?? DEFAULT_DIRECTOR_SETTINGS
   if (
     !source ||
     !settings.enabled ||
     dismissed ||
-    mode.mode === 'off' ||
-    brief.preferences.focus ||
-    inQuietHours(brief.preferences, now) ||
-    !inFocus(source.task, mode.focus) ||
+    !director ||
+    director.settings.mode === 'off' ||
+    !mayInterrupt(brief.preferences, now, silence) ||
+    !inFocus(source.task, director.settings.focus) ||
     !(await sameBoundary(origin?.sessionId ?? '', target.sessionId))
   )
     return null

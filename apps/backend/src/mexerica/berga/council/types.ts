@@ -7,12 +7,13 @@ const text = (max: number) => z.string().trim().min(1).max(max)
 const distinct = (items: string[]) =>
   new Set(items.map((item) => item.normalize('NFKC').toLowerCase())).size === items.length
 
+const participantIds = z.array(councilId).length(2).refine(distinct)
 const briefing = {
   question: text(1200),
   options: z.array(text(350)).min(2).max(5).refine(distinct),
   facts: z.array(text(700)).max(10),
   constraints: z.array(text(500)).max(8),
-  participantIds: z.array(councilId).length(2).refine(distinct).optional(),
+  participantIds: participantIds.optional(),
   locale: z
     .string()
     .regex(/^[a-zA-Z0-9_-]{1,35}$/u)
@@ -32,8 +33,16 @@ export const councilDraft = z
     ...briefing,
   })
   .strict()
-export const councilRevision = z.object({ version: councilVersion, ...briefing }).strict()
+const reviewedPair = {
+  participantIds,
+  previewToken: z.string().regex(/^[A-Za-z0-9_-]{43}$/u),
+}
+export const councilConfirmation = councilDraft.extend(reviewedPair)
+export const councilRevision = z
+  .object({ version: councilVersion, ...briefing, ...reviewedPair })
+  .strict()
 export type CouncilDraft = z.infer<typeof councilDraft>
+export type CouncilConfirmation = z.infer<typeof councilConfirmation>
 
 const marginCriterion = z
   .object({
@@ -125,6 +134,7 @@ export type CouncilRound = {
   draft: Omit<CouncilDraft, 'originSessionId' | 'decisionId' | 'participantIds' | 'invite'>
   participants: CouncilParticipant[]
   routeId: string
+  routeStamp?: string
   createdAt: Date
   statusSince: Date
   deadlineAt: Date
@@ -150,7 +160,7 @@ export type CouncilDocument = CouncilScope & {
   previous: CouncilRound[]
 }
 
-export type CouncilRequest = Pick<CouncilDocument, 'originSessionId' | 'decisionId'> &
+export type CouncilRequest = Pick<CouncilDocument, 'originSessionId' | 'decisionId' | 'invite'> &
   Pick<CouncilDraft, 'question' | 'options' | 'facts' | 'constraints'> &
   Pick<
     CouncilRound,

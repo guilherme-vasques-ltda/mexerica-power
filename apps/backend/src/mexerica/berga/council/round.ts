@@ -90,6 +90,7 @@ export function councilView(doc: CouncilDocument, round = doc.current): CouncilR
     id: doc._id,
     originSessionId: doc.originSessionId,
     decisionId: doc.decisionId,
+    invite: doc.invite ?? undefined,
     version,
     mode,
     status,

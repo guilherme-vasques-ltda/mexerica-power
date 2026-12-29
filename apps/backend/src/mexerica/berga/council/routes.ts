@@ -18,6 +18,7 @@ import {
   updateCouncilSettings,
 } from './service'
 import {
+  councilConfirmation,
   councilCriterion,
   councilDraft,
   councilId,
@@ -45,7 +46,7 @@ export function createCouncilRoutes() {
     zv('query', z.object({ originSessionId: councilId.optional() }).strict()),
     async (c) => c.json(await listCouncils(scope(c), c.req.valid('query').originSessionId)),
   )
-  app.post('/', zv('json', councilDraft), async (c) =>
+  app.post('/', zv('json', councilConfirmation), async (c) =>
     c.json(await confirmCouncil(scope(c), c.req.valid('json'))),
   )
   app.post('/preview', zv('json', councilDraft), async (c) =>

@@ -1,18 +1,9 @@
 import { MongoServerError } from 'mongodb'
 
-import { assertCouncilOffer, inviteDecisionId, inviteSourceAccessible } from './invites'
-import {
-  actionUnavailable,
-  councilChanged,
-  councilDisabled,
-  councilNotFound,
-  councilOrigin,
-  councilRoster,
-  councilRoute,
-  isolationUnavailable,
-  secondOpinionUnavailable,
-} from './policy'
 import { watchState } from '../decision/watch'
+import { inviteDecisionId, inviteSourceAccessible } from './invites'
+import { actionUnavailable, councilChanged, councilNotFound, councilOrigin } from './policy'
+import { admitCouncil } from './preview'
 import { councilView, expiredCouncilRound, stoppedCouncilRound } from './round'
 import {
   councilKey,
@@ -25,6 +16,7 @@ import {
 import { COUNCIL_BUDGET, OPEN_STATUSES } from './types'
 
 import type {
+  CouncilConfirmation,
   CouncilDocument,
   CouncilDraft,
   CouncilParticipant,
@@ -34,6 +26,7 @@ import type {
 
 const HISTORY_LIMIT = 12
 const REQUEST_LIST_LIMIT = 50
+export { previewCouncil } from './preview'
 export { readCouncilSettings }
 
 export async function updateCouncilSettings(
@@ -72,63 +65,6 @@ export async function updateCouncilSettings(
   return settings
 }
 
-async function eligibleDraft(scope: CouncilScope, draft: CouncilDraft) {
-  const validOrigin = await councilOrigin(scope, draft.originSessionId)
-  if (!validOrigin) throw councilNotFound()
-  if (draft.invite) {
-    if (draft.decisionId !== inviteDecisionId(draft.invite)) throw councilChanged()
-    await assertCouncilOffer(scope, draft.invite)
-  }
-  const [settings, route] = await Promise.all([readCouncilSettings(scope), councilRoute(scope)])
-  const participants = await councilRoster(
-    scope,
-    draft.originSessionId,
-    route?.model ?? '',
-    draft.locale,
-  )
-  const selectedParticipantIds =
-    draft.participantIds ?? participants.slice(0, 2).map(({ botId }) => botId)
-  const selected = selectedParticipantIds.flatMap((id) => {
-    const matched = participants.find(({ botId }) => botId === id)
-
-    return matched ? [matched] : []
-  })
-  const reason = !settings.enabled
-    ? 'disabled'
-    : selected.length !== 2
-      ? 'second_opinion_unavailable'
-      : !route
-        ? 'isolation_unavailable'
-        : undefined
-
-  return { route, participants, selectedParticipantIds, selected, reason }
-}
-
-export async function previewCouncil(scope: CouncilScope, draft: CouncilDraft) {
-  const { participants, selectedParticipantIds, reason } = await eligibleDraft(scope, draft)
-
-  return {
-    draft:
-      selectedParticipantIds.length === 2
-        ? { ...draft, participantIds: selectedParticipantIds }
-        : draft,
-    participants,
-    selectedParticipantIds,
-    budget: COUNCIL_BUDGET,
-    canStart: !reason,
-    reason,
-  }
-}
-
-async function admitCouncil(scope: CouncilScope, draft: CouncilDraft) {
-  const { route, selected, reason } = await eligibleDraft(scope, draft)
-  if (reason === 'disabled') throw councilDisabled()
-  if (reason === 'second_opinion_unavailable') throw secondOpinionUnavailable()
-  if (!route) throw isolationUnavailable()
-
-  return { route, selected }
-}
-
 export function roundStart(version: number, now: Date) {
   return {
     version,
@@ -143,7 +79,7 @@ export function roundStart(version: number, now: Date) {
 function standardRound(
   draft: CouncilDraft,
   participants: CouncilParticipant[],
-  routeId: string,
+  route: { id: string; stamp: string },
   version: number,
   now: Date,
 ): CouncilRound {
@@ -155,7 +91,8 @@ function standardRound(
     status: 'queued',
     draft: { question, options, facts, constraints, locale },
     participants,
-    routeId,
+    routeId: route.id,
+    routeStamp: route.stamp,
     opinions: {},
   }
 }
@@ -229,7 +166,7 @@ export async function listCouncils(scope: CouncilScope, originSessionId?: string
   }
 }
 
-export async function confirmCouncil(scope: CouncilScope, draft: CouncilDraft) {
+export async function confirmCouncil(scope: CouncilScope, draft: CouncilConfirmation) {
   if (draft.invite && draft.decisionId !== inviteDecisionId(draft.invite)) throw councilChanged()
   const { originSessionId, decisionId, invite } = draft
   const id = councilKey(scope, originSessionId, decisionId)
@@ -246,7 +183,7 @@ export async function confirmCouncil(scope: CouncilScope, draft: CouncilDraft) {
     decisionId,
     sequence: 0,
     participantBotIds: selected.map(({ botId }) => botId),
-    current: standardRound(draft, selected, route.id, 1, confirmedAt),
+    current: standardRound(draft, selected, route, 1, confirmedAt),
     previous: [],
   }
   try {
@@ -290,7 +227,7 @@ export async function reviseCouncil(
   scope: CouncilScope,
   id: string,
   version: number,
-  briefing: Omit<CouncilDraft, 'originSessionId' | 'decisionId' | 'invite'>,
+  briefing: Omit<CouncilConfirmation, 'originSessionId' | 'decisionId' | 'invite'>,
 ) {
   const doc = await accessCouncilDocument(scope, id)
   if (doc.current.version !== version) throw councilChanged()
@@ -300,8 +237,5 @@ export async function reviseCouncil(
   const confirmedAt = new Date()
   const { route, selected } = await admitCouncil(scope, draft)
 
-  return replaceCouncilRound(
-    doc,
-    standardRound(draft, selected, route.id, version + 1, confirmedAt),
-  )
+  return replaceCouncilRound(doc, standardRound(draft, selected, route, version + 1, confirmedAt))
 }

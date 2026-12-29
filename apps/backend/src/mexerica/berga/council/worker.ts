@@ -48,9 +48,11 @@ async function stillAuthorized(doc: CouncilDocument, deps: WorkerDeps) {
     if (!allowed) return false
   }
 
+  const route = await deps.route(scope, current.routeId)
+
   return (
-    (await deps.participants(scope, originSessionId, current.participants)) &&
-    Boolean(await deps.route(scope, current.routeId))
+    Boolean(route && route.stamp === current.routeStamp) &&
+    (await deps.participants(scope, originSessionId, current.participants, current.draft.locale))
   )
 }
 
