@@ -128,7 +128,8 @@ export function createMailService(
 
   return {
     ...createDraftService(mailbox, sender),
-    followUps: (scope: MailScope, action: FollowUpAction) => followUps(scope, action, connection),
+    followUps: (scope: MailScope, action: FollowUpAction) =>
+      followUps(scope, action, connection, undefined, mailbox.message),
 
     accounts: (scope: MailScope): Promise<MailAccount[]> =>
       runMail(scope, async () => views(scope, await listAccounts(scope))),

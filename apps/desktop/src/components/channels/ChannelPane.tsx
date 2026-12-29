@@ -46,6 +46,7 @@ import {
   refuseVideo,
 } from '../../mexerica/responses-attachments/post-channel-video'
 import { usePostDrafts } from '../../mexerica/live-reply/usePostDrafts'
+import { todoistDraftDestination } from '../../mexerica/todoist/draft-destination'
 import { useBotChatFailure } from '../../mexerica/turn-failure/useBotChatFailure'
 import { ChatTurnPauseSlot } from '../../mexerica/turn-pause/ChatTurnPauseSlot'
 import { BotWhatsappPane } from '../../mexerica/whatsapp/WhatsappPane'
@@ -241,6 +242,10 @@ export function ChannelPane({
     !messages.length,
   )
   const listedBot = useAgentSessions(teamId).data?.find((session) => session.sessionId === bot)
+  const todoist =
+    visible && !externalDirect && !bridgeBots.length
+      ? todoistDraftDestination(teamId, user.id, detail, listedBot, agents)
+      : undefined
   const approvals = toolApprovalRows(
     teamId,
     bot,
@@ -732,6 +737,7 @@ export function ChannelPane({
                     teamId,
                     sessionId: channelId,
                     only: { agents: [...agents, ...virtualAgents], selfId: user.id },
+                    todoist,
                   }}
                   placeholder={t('Message {name}', { name: title })}
                   runtimeControl={controls.runtimeControl}

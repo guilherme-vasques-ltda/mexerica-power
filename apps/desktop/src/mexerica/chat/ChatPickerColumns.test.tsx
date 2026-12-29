@@ -256,6 +256,20 @@ test('the models carry ⌘ numbers and stars, and the effort column checks the r
   await view.unmount()
 })
 
+test('picking the model already shown applies it, and nothing picked applies nothing', async () => {
+  const view = await mount()
+  const apply = () =>
+    [...view.body.querySelectorAll('button')].find((button) => button.textContent === 'Apply')
+
+  assert.equal(apply()?.disabled, true)
+  await view.press('[role="option"]', 'Sol')
+  await settle()
+  assert.equal(apply()?.disabled, false)
+  await view.press('button', 'Apply')
+  assert.deepEqual(view.steps, ['model:sol'])
+  await view.unmount()
+})
+
 test('the open list claims ⌘1…⌘9 from the app and picks by position', async () => {
   const view = await mount()
 
