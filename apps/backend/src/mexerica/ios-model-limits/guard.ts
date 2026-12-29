@@ -6,6 +6,7 @@ import { AppError } from '@/lib/errors'
 import { requestClient } from '@/lib/request-origin'
 
 import { botMentions } from '../channel-mentions'
+import { withTimeout } from '../scheduled-gate/reads/failure'
 
 import { OTHER_AI_CARD, modelVerdict, namedUnrestricted, needsList, openRouterList } from './models'
 
@@ -15,6 +16,8 @@ import type { SessionConfigOption } from '@/lib/claude-code-preview/session-conf
 import type { Context } from 'hono'
 
 type Header = Pick<Context, 'req'>
+
+const NAME_READ_MS = 3_000
 
 export const currentList = openRouterList()
 
@@ -67,17 +70,28 @@ export async function limitedOptions<State extends { options: SessionConfigOptio
   }
 }
 
-/** The model the next turn would run on: the pick, else what its runtime uses by default. */
+const modelIn = (options: SessionConfigOption[] = []) =>
+  options.find(({ kind }) => kind === 'model')
+const nameIn = (options: SessionConfigOption[] | undefined, id: string | undefined) =>
+  modelIn(options)?.options.find(({ value }) => value === id)?.name
+
+/** The model the next turn would run on, by id and by the name the lists show: the pick, else the default. */
 async function modelOf(conversation: AgentConversation, viewerUserId: string) {
   const attachment = conversation.claudeCodePreview
   const picked = attachment
     ? displayedPick(attachment, conversation.agentRuntime).model
     : conversation.initialSessionConfig?.model
+  const reported = nameIn(attachment?.sessionConfig, picked)
 
-  if (picked) return picked
-  const { options } = await sessionConfigView({}, runtimeCatalog(conversation, viewerUserId))
+  if (picked && reported) return { id: picked, name: reported }
+  const view = sessionConfigView({}, runtimeCatalog(conversation, viewerUserId))
+  // Asking the computer can take half a minute; a pick already has its id to go by.
+  const { options } = picked
+    ? await withTimeout(view, NAME_READ_MS).catch(() => ({ options: [] }))
+    : await view
+  const id = picked ?? modelIn(options)?.currentValue
 
-  return options.find(({ kind }) => kind === 'model')?.currentValue
+  return id === undefined ? undefined : { id, name: nameIn(options, id) }
 }
 
 /** Before a message sent from the iPhone wakes an agent that runs on a model that stays out. */
@@ -85,11 +99,16 @@ export async function assertConversationModel(
   c: Header,
   conversation: AgentConversation | null | undefined,
   viewerUserId: string,
-  read = modelOf,
+  read: (
+    ...args: Parameters<typeof modelOf>
+  ) => Promise<{ id: string; name?: string } | undefined> = modelOf,
   list = currentList,
 ) {
   if (!conversation || !limitsModels(c)) return
-  await assertModel(c, await read(conversation, viewerUserId), list)
+  const model = await read(conversation, viewerUserId)
+
+  if (namedUnrestricted(model?.name)) throw notHere()
+  await assertModel(c, model?.id, list)
 }
 
 /** The same by the conversation's id: a call that reaches its Bot, an automation run by hand. */
