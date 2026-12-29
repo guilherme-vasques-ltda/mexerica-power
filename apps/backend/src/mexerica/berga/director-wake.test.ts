@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
+import { systemSender } from '@/lib/agent/message-system-sender'
 import { AppError } from '@/lib/errors'
 
 import { defaultGateDeps } from './autopilot-gate'
@@ -258,7 +259,8 @@ describe('Director owner request selection', () => {
           },
         },
       }),
-      human('trigger', { origin: { source: 'trigger' } as AgentMessage['origin'] }),
+      human('trigger', { metadata: systemSender('trigger:prices', 'Price update') }),
+      human('bridge', { origin: { surface: 'slack', workspaceId: 'T1', channelId: 'C1' } }),
       human('other', { userId: 'teammate' }),
       human('plan', { turnKind: 'plan-approval' }),
     ]) {
