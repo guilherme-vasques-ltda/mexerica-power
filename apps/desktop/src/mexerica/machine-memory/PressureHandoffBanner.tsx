@@ -183,6 +183,7 @@ export function PressureHandoffBanner({
     <div
       role="region"
       aria-labelledby={titleId}
+      data-composer-overlay=""
       className="mb-2 flex flex-wrap items-start gap-2 rounded-lg border border-line-control/80 bg-surface-muted px-3 py-2"
     >
       <Icon aria-hidden className={`mt-0.5 h-4 w-4 shrink-0 ${iconTone}`} strokeWidth={2} />
