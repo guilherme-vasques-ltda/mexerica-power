@@ -9,6 +9,7 @@ import { db } from '@/lib/db'
 import { isEmailConfigured, sendEmail } from '@/lib/email'
 import { AppError } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
+import { ERROR_COPY } from '@/mexerica/error-copy'
 
 import { closeArchivedChats, keepsHistory, privateHistory } from './private-history'
 import { guarding, markedBots, otherMembers, teamHasMarks } from './private-marks'
@@ -24,11 +25,7 @@ export const pluginJoinNotices = () =>
   db().collection<{ _id: string; teamId: string; expiresAt: Date }>('mexerica_coding_join_notices')
 
 export const privateBot = () =>
-  new AppError(
-    409,
-    'plugin_private_bot',
-    'This Bot read Mexerica Plugins data and talks only with the person who created it. Use another Bot here.',
-  )
+  new AppError(409, 'plugin_private_bot', ERROR_COPY.plugin_private_bot!.en)
 
 type Room = Pick<
   AgentConversation,
@@ -174,11 +171,11 @@ export async function teamWideMarkedRooms(teamId: string) {
 const NOTICE = {
   'pt-BR': {
     subject: 'Uma pessoa não conseguiu entrar na sua equipe',
-    text: 'Alguém tentou aceitar o convite para a sua equipe, mas a entrada foi travada: há salas abertas para toda a equipe com um Bot que já leu dados dos Mexerica Plugins, e a pessoa nova passaria a ler essas conversas. Para liberar, feche essas salas para a equipe (acesso só para convidados) ou tire delas o Bot, e peça para a pessoa aceitar o convite de novo.',
+    text: 'Alguém tentou aceitar o convite para a sua equipe, mas a entrada foi travada: há salas abertas para toda a equipe com um Agente que já leu dados dos Mexerica Plugins, e a pessoa nova passaria a ler essas conversas. Para liberar, feche essas salas para a equipe (acesso só para convidados) ou tire delas o Agente, e peça para a pessoa aceitar o convite de novo.',
   },
   en: {
     subject: 'Someone could not join your team',
-    text: 'Someone tried to accept the invitation to your team, but joining was held back: rooms open to the whole team hold a Bot that already read Mexerica Plugins data, and the new person would read those conversations. To allow it, limit those rooms to invited people or remove the Bot from them, then ask the person to accept the invitation again.',
+    text: 'Someone tried to accept the invitation to your team, but joining was held back: rooms open to the whole team hold an Agent that already read Mexerica Plugins data, and the new person would read those conversations. To allow it, limit those rooms to invited people or remove the Agent from them, then ask the person to accept the invitation again.',
   },
 }
 
@@ -186,11 +183,7 @@ const NOTICE = {
 export async function guardTeamInvite(teamId: string) {
   if (!(await guarding())) return
   if ((await teamWideMarkedRooms(teamId)).length)
-    throw new AppError(
-      409,
-      'plugin_team_invite_blocked',
-      'Rooms open to the whole team have a Bot that read Mexerica Plugins data, so a new member could not join. Before inviting, limit those rooms to invited people, or remove that Bot from them.',
-    )
+    throw new AppError(409, 'plugin_team_invite_blocked', ERROR_COPY.plugin_team_invite_blocked!.en)
 }
 
 async function firstNoticeToday(teamId: string) {

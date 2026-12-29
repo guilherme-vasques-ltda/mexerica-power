@@ -3,7 +3,7 @@
     <string name="mexerica_chat_connect_mcp_title">Ваш собственный сервер MCP</string>
     <string name="mexerica_chat_connect_mcp_admin_only">Администратор команды добавляет серверы MCP в Настройках.</string>
     <string name="mexerica_chat_connect_mcp_add">Добавьте сервер MCP</string>
-    <string name="mexerica_chat_connect_mcp_blocked">Этот сервер нельзя включить для Bots из чата.</string>
+    <string name="mexerica_chat_connect_mcp_blocked">Этот сервер нельзя включить для Агентов из чата.</string>
     <string name="mexerica_chat_connect_mcp_all_actions">Все действия этого сервера, включая новые</string>
     <string name="mexerica_chat_connect_mcp_new">Новый сервер MCP</string>
     <string name="mexerica_chat_connect_mcp_name">Имя</string>

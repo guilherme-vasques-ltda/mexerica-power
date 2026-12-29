@@ -62,7 +62,7 @@ test('with the check and no pick, it shows Approve automatically and saves Ask f
   await act(() => trigger.click())
   await pick('Ask first')
   assert.equal(dom.localStorage.getItem(PERMISSION_MODE_KEY), 'auto')
-  assert.ok(container.textContent?.includes('Bots ask before actions that change something.'))
+  assert.ok(container.textContent?.includes('Agents ask before actions that change something.'))
   await act(() => root.unmount())
 })
 
@@ -74,7 +74,7 @@ test('on an older server, nothing saved stays on Ask first, and a pick is kept',
   await act(() => trigger.click())
   await pick('Approve automatically')
   assert.equal(dom.localStorage.getItem(PERMISSION_MODE_KEY), 'bypass')
-  assert.ok(container.textContent?.includes('Bots act without asking.'))
+  assert.ok(container.textContent?.includes('Agents act without asking.'))
   assert.ok(!container.textContent?.includes('Dangerous commands'))
   await act(() => root.unmount())
 })

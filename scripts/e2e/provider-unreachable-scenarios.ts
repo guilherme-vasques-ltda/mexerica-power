@@ -54,10 +54,10 @@ export const providerUnreachableScenarios: Scenario[] = [
     run: async (page, stack) => {
       const broken = `${stack.acpLog}.codex-broken-onboarding`
 
-      await page.getByRole('tab', { name: /^Bots/ }).click()
+      await page.getByRole('tab', { name: /^Conversations/ }).click()
       await page.getByRole('button', { name: 'New', exact: true }).click()
-      await page.getByRole('menuitem', { name: 'New Bot', exact: true }).click()
-      await page.getByRole('textbox', { name: 'Bot name' }).fill('Onboarding Codex')
+      await page.getByRole('menuitem', { name: 'New Agent', exact: true }).click()
+      await page.getByRole('textbox', { name: 'Agent name' }).fill('Onboarding Codex')
       writeFileSync(broken, '')
       try {
         await page.getByRole('button', { name: 'Create', exact: true }).click()

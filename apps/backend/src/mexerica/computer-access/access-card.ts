@@ -158,6 +158,7 @@ export async function askChatCardOutcome(
           toolCallId: waitId,
           approvalId: `openab:${waitId}`,
           source: 'openab',
+          title: input.line,
           explainable: true,
           options: COMMAND_OPTIONS,
         }
@@ -165,6 +166,7 @@ export async function askChatCardOutcome(
           type: 'tool-approval-request',
           toolCallId: waitId,
           approvalId: waitId,
+          title: input.line,
           explainable: true,
         },
   )

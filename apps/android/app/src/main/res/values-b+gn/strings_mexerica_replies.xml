@@ -2,8 +2,8 @@
 <resources>
     <string name="mexerica_replies_title">Ñembohovái oñeikuave’ẽva</string>
     <string name="mexerica_replies_own_ai">Ko\'ã ñe\'ẽ oipuru nde IA teete.</string>
-    <string name="mexerica_replies_toggle">Eikuave’ẽ ñembohovái che ñomongeta Bot ndive</string>
-    <string name="mexerica_replies_setting">Eikuave’ẽ mbohapy peve ñembohovái peteĩ Bot ohai rire ndéve.</string>
+    <string name="mexerica_replies_toggle">Eikuave’ẽ ñembohovái che ñomongeta Agente ndive</string>
+    <string name="mexerica_replies_setting">Eikuave’ẽ mbohapy peve ñembohovái peteĩ Agente ohai rire ndéve.</string>
     <string name="mexerica_replies_off">Umi ñembohovái oñeikuave’ẽva oñembogue. Ikatu remyandy jey Ñemboheko-pe.</string>
     <string name="mexerica_replies_failed">Ndaikatúi oñemoambue umi ñembohovái oñeikuave’ẽva. Eha’ã jey.</string>
     <string name="mexerica_replies_hidden">Umi ñeikuave’ẽ oñemokañy ko mba’e’okápe pe opción yvategua rupive.</string>
@@ -14,7 +14,7 @@
     <string name="mexerica_replies_space_hint">Pe ñe’ẽmondo renda inandi jave, eikutu espásio reipuru hag̃ua pe ñe’ẽ oñekuave’ẽva.</string>
     <string name="mexerica_replies_default">Eheja nandi eiporu hag̃ua ñe’ẽmondo ypykue.</string>
     <string name="mexerica_replies_style">Eiporu che ahaícha</string>
-    <string name="mexerica_replies_style_hint">Eiporu che ahaícha ambue che ñomongeta ñemíme Bot-kuéra ndive ko atýpe, emoherakuã’ỹre umi jehaipyre.</string>
+    <string name="mexerica_replies_style_hint">Eiporu che ahaícha ambue che ñomongeta ñemíme Agente-kuéra ndive ko atýpe, emoherakuã’ỹre umi jehaipyre.</string>
     <string name="mexerica_replies_model_missing">Pe modelo ojeporavóva ndojeporukuaái</string>
     <string name="mexerica_replies_text_model">Jehaipyre mbojoja</string>
     <string name="mexerica_replies_same_chat">Ñomongeta peguáicha</string>

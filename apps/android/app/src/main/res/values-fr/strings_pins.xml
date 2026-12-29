@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pins_pin_bot">Épingler le Bot</string>
-    <string name="pins_unpin_bot">Désépingler le Bot</string>
+    <string name="pins_pin_bot">Épingler l’Agent</string>
+    <string name="pins_unpin_bot">Désépingler l’Agent</string>
     <string name="pins_pin">Épingler</string>
     <string name="pins_unpin">Désépingler</string>
     <string name="pins_no_messages">Aucun message pour l’instant</string>

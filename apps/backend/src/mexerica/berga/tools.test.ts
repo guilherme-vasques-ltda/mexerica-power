@@ -42,6 +42,7 @@ test('with full access off, the coordinator MCP offers and handles the coordinat
     'berga_delegate',
     'berga_director_lessons',
     'berga_director_settings',
+    'berga_disk_space',
     'berga_overview',
     'berga_propose_bot',
     'berga_propose_loop_action',

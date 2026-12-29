@@ -2,10 +2,10 @@
 <!-- Texts of a Bot's interview (MEP-1793). -->
 <resources>
     <string name="mexerica_bot_interview_open">Interview</string>
-    <string name="mexerica_bot_interview_card">Interview Bot</string>
+    <string name="mexerica_bot_interview_card">Interview Agent</string>
     <string name="mexerica_bot_interview_title">Interview %1$s</string>
     <string name="mexerica_bot_interview_intro">See how it answers before it works for real. Here it has no tools: it sends, reads and changes nothing.</string>
-    <string name="mexerica_bot_interview_cost">Each test uses this Bot’s own AI.</string>
+    <string name="mexerica_bot_interview_cost">Each test uses this Agent’s own AI.</string>
     <string name="mexerica_bot_interview_suggest">Suggest 3 cases</string>
     <string name="mexerica_bot_interview_suggesting">Writing cases…</string>
     <string name="mexerica_bot_interview_write">Write a case</string>
@@ -19,7 +19,7 @@
     <string name="mexerica_bot_interview_start">Test case</string>
     <string name="mexerica_bot_interview_again">Test again</string>
     <string name="mexerica_bot_interview_stop">Stop</string>
-    <string name="mexerica_bot_interview_answering">The Bot is answering…</string>
+    <string name="mexerica_bot_interview_answering">The Agent is answering…</string>
     <string name="mexerica_bot_interview_you_stopped">You stopped this case.</string>
     <string name="mexerica_bot_interview_answer">Its answer</string>
     <string name="mexerica_bot_interview_changed">The instructions changed after this answer. Test again to see how it answers now.</string>
@@ -28,7 +28,7 @@
     <string name="mexerica_bot_interview_note">What should be different?</string>
     <string name="mexerica_bot_interview_note_hint">Example: ask for the order number before answering.</string>
     <string name="mexerica_bot_interview_proposal">New instructions</string>
-    <string name="mexerica_bot_interview_writes">The Bot’s own AI writes the new text. Nothing changes until you save.</string>
+    <string name="mexerica_bot_interview_writes">The Agent’s own AI writes the new text. Nothing changes until you save.</string>
     <string name="mexerica_bot_interview_accept">Save and test again</string>
     <string name="mexerica_bot_interview_writing">Writing…</string>
     <string name="mexerica_bot_interview_rewrite">Write another version</string>
@@ -39,11 +39,11 @@
     <string name="mexerica_bot_interview_status_waiting">Waiting for your verdict</string>
     <string name="mexerica_bot_interview_status_improve">Needs adjusting</string>
     <string name="mexerica_bot_interview_status_old">Passed before the instructions changed</string>
-    <string name="mexerica_bot_interview_unsupported_title">This Bot’s AI cannot be interviewed yet</string>
-    <string name="mexerica_bot_interview_unsupported">For now, the interview works with Bots that use Claude Code or an AI connected with a key in Mexerica.</string>
-    <string name="mexerica_bot_interview_failure_unsupported">This Bot’s computer needs an update before it can be interviewed.</string>
-    <string name="mexerica_bot_interview_failure_offline">The computer that runs this Bot is offline. Turn it on and try again.</string>
-    <string name="mexerica_bot_interview_failure_sign_in">This Bot’s AI asks you to sign in again.</string>
+    <string name="mexerica_bot_interview_unsupported_title">This Agent’s AI cannot be interviewed yet</string>
+    <string name="mexerica_bot_interview_unsupported">For now, the interview works with Agents that use Claude Code or an AI connected with a key in Mexerica.</string>
+    <string name="mexerica_bot_interview_failure_unsupported">This Agent’s computer needs an update before it can be interviewed.</string>
+    <string name="mexerica_bot_interview_failure_offline">The computer that runs this Agent is offline. Turn it on and try again.</string>
+    <string name="mexerica_bot_interview_failure_sign_in">This Agent’s AI asks you to sign in again.</string>
     <string name="mexerica_bot_interview_failure_timeout">The AI took too long to answer.</string>
     <string name="mexerica_bot_interview_failure_no_answer">The AI did not answer. Try again.</string>
     <string name="mexerica_bot_interview_busy">Another case is still running. Wait for it or stop it.</string>
@@ -54,5 +54,5 @@
     <string name="mexerica_bot_interview_cancel_failed">Could not stop the case</string>
     <string name="mexerica_bot_interview_review_failed">Could not save your verdict</string>
     <string name="mexerica_bot_interview_adjust_failed">Could not write the new instructions</string>
-    <string name="mexerica_bot_interview_save_failed">Could not save Bot</string>
+    <string name="mexerica_bot_interview_save_failed">Could not save Agent</string>
 </resources>

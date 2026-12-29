@@ -3,8 +3,8 @@
     <string name="mexerica_home_tab_search">Pesquisar</string>
     <string name="mexerica_home_tabs">Abas principais</string>
     <string name="mexerica_home_new_section">Novo grupo</string>
-    <string name="mexerica_home_no_section">Meus Bots</string>
-    <string name="mexerica_home_hint">Segure um Bot e arraste para um grupo. Toque no nome do grupo para abrir ou fechar</string>
+    <string name="mexerica_home_no_section">Meus Agentes</string>
+    <string name="mexerica_home_hint">Segure um Agente e arraste para um grupo. Toque no nome do grupo para abrir ou fechar</string>
     <string name="mexerica_home_hint_dismiss">Esconder dica</string>
     <string name="mexerica_home_section_open">Abrir</string>
     <string name="mexerica_home_section_close">Fechar</string>
@@ -13,7 +13,7 @@
     <string name="mexerica_home_rename_title">Renomear grupo</string>
     <string name="mexerica_home_delete">Apagar</string>
     <string name="mexerica_home_delete_title">Apagar o grupo %1$s?</string>
-    <string name="mexerica_home_delete_body">Os Bots voltam para Meus Bots. Nenhum Bot é apagado</string>
+    <string name="mexerica_home_delete_body">Os Agentes voltam para Meus Agentes. Nenhum Agente é apagado</string>
     <string name="mexerica_home_section_name">Nome</string>
     <string name="mexerica_home_section_placeholder">Ex.: Loja, Clientes, Pessoal</string>
     <string name="mexerica_home_create">Criar</string>
@@ -24,7 +24,7 @@
     <string name="mexerica_home_name_many">Você pode ter até 50 grupos</string>
     <string name="mexerica_home_move_to">Mover para</string>
     <string name="mexerica_home_move_title">Mover %1$s para</string>
-    <string name="mexerica_home_move_new">Novo grupo com este Bot</string>
+    <string name="mexerica_home_move_new">Novo grupo com este Agente</string>
     <string name="mexerica_home_current">Atual</string>
     <string name="mexerica_home_moved">%1$s foi para %2$s</string>
     <string name="mexerica_home_deleted">Grupo %1$s apagado</string>
@@ -37,13 +37,13 @@
     <string name="mexerica_home_settings">Ajustes</string>
     <string name="mexerica_home_sign_out_confirm">Sair desta conta?</string>
     <string name="mexerica_home_search_label">Buscar</string>
-    <string name="mexerica_home_search_placeholder">Buscar bots, trabalhos e caixa de entrada</string>
+    <string name="mexerica_home_search_placeholder">Buscar Agentes, trabalhos e caixa de entrada</string>
     <string name="mexerica_home_search_clear">Limpar busca</string>
     <string name="mexerica_home_filter_all">Tudo</string>
     <string name="mexerica_home_recent">Buscas recentes</string>
     <string name="mexerica_home_searching">buscando</string>
     <string name="mexerica_home_nothing">Nada encontrado</string>
-    <string name="mexerica_home_nothing_body">Nenhum bot, trabalho ou pergunta com “%1$s”</string>
+    <string name="mexerica_home_nothing_body">Nenhum Agente, trabalho ou pergunta com “%1$s”</string>
     <string name="mexerica_home_search_failed">Não deu para buscar trabalhos</string>
     <string name="mexerica_home_list">Lista</string>
     <string name="mexerica_home_agenda">Agenda</string>
@@ -68,8 +68,8 @@
     <string name="mexerica_home_open_chat">Abrir conversa</string>
     <string name="mexerica_home_toggle_failed">Não deu para mudar a automação</string>
     <string name="mexerica_home_automation_of">Automação de %1$s</string>
-    <string name="mexerica_home_drop_here">Arraste bots para cá</string>
-    <string name="mexerica_home_all_in_sections">Todos os Bots estão em grupos</string>
+    <string name="mexerica_home_drop_here">Arraste Agentes para cá</string>
+    <string name="mexerica_home_all_in_sections">Todos os Agentes estão em grupos</string>
     <string name="mexerica_home_rule_daily">Todos os dias às %1$s</string>
     <string name="mexerica_home_rule_weekdays">Dias úteis às %1$s</string>
     <string name="mexerica_home_rule_on_days">%1$s às %2$s</string>

@@ -7,7 +7,11 @@ import SwiftUI
 /// the composer; posts are bubbles, yours on the right.
 struct ChannelView: View {
     @Bindable var channel: ChannelSession
+    var topicPicker: AgentTopicButton? = nil
 
+    @State private var options = BotOptionsPresenter()
+    @State private var showingJobs = false
+    @Environment(MexericaHome.self) private var home: MexericaHome?
     @Environment(AgentStore.self) private var store
     #if os(iOS) && !NUPHOS_SHARE_EXTENSION
     @Environment(AuthSession.self) private var auth
@@ -30,7 +34,7 @@ struct ChannelView: View {
     #if os(iOS) && !NUPHOS_SHARE_EXTENSION
     @State private var liveCallControl = BotDirectCallControl()
     #endif
-    @State private var draft = ""
+    @State private var editedDraft: String?
     @State private var moderation = ModerationState()
     /// The agents typing: those in a turn, as of the last read of this chat. See `inTurn`.
     @State private var typing: [ChannelAgent] = []
@@ -103,16 +107,109 @@ struct ChannelView: View {
             && store.observations.value(team: channel.teamId, session: bot)?.canOpenDesktop == true
     }
 
-    /// Under the Bot's name only when it cannot answer yet: its computer is
-    /// starting, paused or offline. Otherwise the name stands alone.
-    private var state: String? {
-        guard let bot = channel.botId else { return nil }
-        if channel.wakingPostId != nil { return String(localized: "Starting computer…") }
-        if pausedBox != nil { return String(localized: "Paused") }
-        if let presence = channel.agents.first(where: { $0.sessionId == bot })?.presence, presence.state == "offline" {
-            return presence.tag.word
+    /// A turn in the Bot's own job can be working without answering this chat.
+    private var answeringHere: Bool {
+        !inTurn.isEmpty || !typing.isEmpty
+    }
+
+    private var botStatus: (text: String, color: Color)? {
+        guard let id = channel.botId else { return nil }
+        if channel.wakingPostId != nil { return (String(localized: "Starting computer…"), Theme.attention) }
+        if pausedBox != nil { return (String(localized: "Paused"), Theme.attention) }
+        if !channel.loaded && channel.loadError == nil { return (String(localized: "Loading…"), Theme.muted) }
+        if channel.loadError != nil || store.jobStatusUnavailable {
+            return (String(localized: "Status to confirm"), Theme.muted)
         }
-        return nil
+        let bot = store.historyById[id] ?? store.botsById[id]
+        let status = bot.map(store.jobState)
+        let presence = channel.agents.first(where: { $0.sessionId == id })?.presence ?? bot?.presence
+        if presence?.state == "offline", let presence { return (presence.tag.word, Theme.attention) }
+        if status == .waiting || !channel.questions.list.isEmpty {
+            return (String(localized: "Waiting for you"), Theme.attention)
+        }
+        if answeringHere { return (String(localized: "Answering…"), Theme.link) }
+        if status == .paused { return (String(localized: "Paused"), Theme.attention) }
+        if presence?.state == "busy" || botWorking || status == .running {
+            return (String(localized: "Working…"), Theme.link)
+        }
+        if let presence { return (presence.tag.word, presence.state == "online" ? Theme.success : Theme.muted) }
+        if status == .finished { return (String(localized: "Idle"), Theme.muted) }
+        return (String(localized: "Status to confirm"), Theme.muted)
+    }
+
+    @ViewBuilder
+    private var progress: some View {
+        if let id = channel.botId, canOpenTask, channel.teamId == store.selectedTeam?.id {
+            VStack(spacing: 0) {
+                BotWorkStrip(botId: id, teamId: channel.teamId, showJobs: $showingJobs) { open($0, title: $1) }
+                if owns(id), channel.loaded, channel.loadError == nil {
+                    ConversationSteps(teamId: channel.teamId, sessionId: channel.channelId,
+                                      isChannel: true, running: answeringHere && !store.jobStatusUnavailable && channel.questions.list.isEmpty,
+                                      lastMessageId: channel.sending.last?.id ?? channel.stored.last?.id)
+                }
+            }
+        }
+    }
+
+    private var hasOptions: Bool {
+        channel.botId != nil && channel.loaded && channel.loadError == nil && channel.teamId == store.selectedTeam?.id
+    }
+
+    private func transcriptRow(_ row: ChatRow) -> AnyView {
+        AnyView(rowView(row)
+            .overlay(MessageRevealMark(reveal: reveal, row: row.id))
+            .padding(.horizontal, 16)
+            .padding(.bottom, channel.botId == nil ? 12 : 16)
+            .readableWidth())
+    }
+
+    private var optionsGesture: (() -> Void)? {
+        guard hasOptions else { return nil }
+        return { openOptions() }
+    }
+
+    private func openOptions() {
+        guard hasOptions else { return }
+        options.open(channel.channelId)
+    }
+
+    private var choices: [BotOption] {
+        guard hasOptions, let bot = channel.botId else { return [] }
+        let section = String(localized: "Open")
+        var items: [BotOption] = []
+        if canOpenTask {
+            let jobs = store.jobs(forBot: bot)
+            if !jobs.isEmpty {
+                items.append(.init(id: "jobs", title: String(localized: "Tasks"), symbol: "checklist",
+                                   count: store.jobStatusUnavailable ? nil : jobs.count, section: section))
+            }
+            if let projects = home?.projects, projects.teamId == channel.teamId, projects.available {
+                items.append(.init(id: "projects", title: String(localized: "Projects"), symbol: "folder",
+                                   count: projects.projects.count, section: section))
+            }
+            items.append(.init(id: "task", title: String(localized: "Task"), symbol: "clipboard", section: section))
+        }
+        if desktopBot != nil {
+            items.append(.init(id: "desktop", title: String(localized: "Desktop"), symbol: "desktopcomputer", section: section))
+        }
+        if botSession != nil {
+            items.append(.init(id: "details", title: String(localized: "Settings"), symbol: "gearshape",
+                               section: String(localized: "Conversation")))
+        }
+        return items
+    }
+
+    private func choose(_ action: String) {
+        guard hasOptions, let bot = channel.botId else { return }
+        switch action {
+        case "jobs" where canOpenTask: showingJobs = true
+        case "projects" where canOpenTask: home?.projectsRoute = .list
+        case "task" where canOpenTask: open(bot, title: channel.title)
+        case "desktop" where desktopBot == bot:
+            desktop = DesktopSession(teamId: channel.teamId, sessionId: bot, token: store.token)
+        case "details": openDetails()
+        default: break
+        }
     }
 
     @State private var membersOpen = false
@@ -135,7 +232,7 @@ struct ChannelView: View {
             ?? store.session(sessionId: id, title: title, teamId: channel.teamId)
     }
 
-    /// The Bot's details: its card, then what its own Task's summary lists.
+    /// Open settings for the selected Bot, with its work and files further down.
     private func details(of bot: ChatSession) -> some View {
         let agent = channel.agents.first { $0.sessionId == bot.sessionId }
         let title = agent?.title ?? channel.title
@@ -157,6 +254,7 @@ struct ChannelView: View {
                         catch { switchError = error.localizedDescription }
                     }
                 }
+                BotAccessCard(bot: bot).padding(.top, Theme.Space.medium)
                 MexericaWhatsappCard(bot: bot)
                 PlanStatusCard(bot: bot)
                 BotToolsCard(bot: bot)
@@ -164,7 +262,7 @@ struct ChannelView: View {
                 BotInitiativeCard(bot: bot)
             }
         }
-        return AgentSummaryPanel(session: bot, close: { shownBot = nil }, archive: {}, lead: AnyView(lead), access: AnyView(BotAccessCard(bot: bot))) { task in
+        return AgentSummaryPanel(session: bot, close: { shownBot = nil }, archive: {}, lead: AnyView(lead)) { task in
             open(task.sessionId, title: task.displayTitle)
         }
         .environment(store)
@@ -199,7 +297,9 @@ struct ChannelView: View {
         let team = channel.teamId
         let botRow = store.botsById[botId] ?? store.historyById[botId]
         let botObs = store.observations.value(team: team, session: botId)
-        let descendants = BotChatFallback.descendants(of: botId, in: store.conversations)
+        guard !store.jobStatusUnavailable else { return nil }
+        // Delegated work has its own navigable status. Only fall back for the Bot's own turn.
+        let descendants = canOpenTask ? [] : store.jobs(forBot: botId)
         let show = BotChatFallback.shouldShow(
             botId: botId,
             channelId: channel.channelId,
@@ -258,6 +358,8 @@ struct ChannelView: View {
         // compact, they come up as a sheet.
         HStack(spacing: 0) {
             transcript
+                .safeAreaInset(edge: .top, spacing: 0) { progress.background(Theme.chatCanvas) }
+                .botOptions(options, source: channel.channelId, title: channel.title, items: choices, perform: choose)
                 #if os(iOS) && !NUPHOS_SHARE_EXTENSION
                 .mexericaLiveCallStrip(liveCallBot)
                 #endif
@@ -359,7 +461,6 @@ struct ChannelView: View {
             }
             .onAppear {
                 Analytics.shared.screen("channel", teamID: channel.teamId)
-                if draft.isEmpty { draft = ComposerDrafts.text(team: channel.teamId, session: channel.channelId, identity: store.token) }
             }
             .onChange(of: inTurn.map(\.id), initial: true) {
                 guard inTurn.map(\.id) != typing.map(\.id) else { return }
@@ -378,7 +479,6 @@ struct ChannelView: View {
                     Task { await botSession.load() }
                 }
             }
-            .onChange(of: draft) { _, text in ComposerDrafts.set(text, team: channel.teamId, session: channel.channelId, identity: store.token) }
             .rewindDialogs(channel.rewinder)
             .onChange(of: botWorking, initial: true) { channel.botWorking = botWorking }
             .alert("Couldn't send the message", isPresented: Binding(
@@ -420,7 +520,7 @@ struct ChannelView: View {
         store.channels.first(where: { $0.sessionId == channel.channelId })?.faces ?? channel.faces
     }
 
-    /// The title opens a Bot's details or a group's members.
+    /// The avatar, name and live status are one target for settings or group members.
     private var header: some View {
         Button(action: openDetails) {
             HStack(spacing: 8) {
@@ -430,11 +530,12 @@ struct ChannelView: View {
                         .font(Theme.Text.body.weight(.semibold))
                         .foregroundStyle(Theme.heading)
                         .lineLimit(1)
-                    if let state {
-                        Text(state)
-                            .font(Theme.Text.micro)
-                            .foregroundStyle(Theme.attention)
+                    if let botStatus {
+                        Text(botStatus.text)
+                            .font(.caption)
+                            .foregroundStyle(botStatus.color)
                             .lineLimit(1)
+                            .accessibilityIdentifier("bot.status")
                     }
                 }
             }
@@ -442,7 +543,8 @@ struct ChannelView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(channel.botId == nil && !channel.loaded)
+        .disabled(channel.botId != nil ? botSession == nil : !channel.loaded)
+        .accessibilityHint(channel.botId != nil ? Text("Settings") : Text(""))
         .accessibilityIdentifier("bot-details-entry")
     }
 
@@ -538,7 +640,12 @@ struct ChannelView: View {
                 ReplyChip(reply: reply) { channel.replying = nil }
             }
             ChatComposerBar(
-                text: $draft,
+                text: Binding(
+                    get: { editedDraft ?? ComposerDrafts.text(team: channel.teamId, session: channel.channelId, identity: store.token) },
+                    set: { text in
+                        editedDraft = text
+                        ComposerDrafts.set(text, team: channel.teamId, session: channel.channelId, identity: store.token)
+                    }),
                 canSend: channel.loaded && !channel.readOnly && channel.wakingPostId == nil && !channel.wakeFailed && moderation.direct?.blocked != true,
                 editRequest: $channel.unsent,
                 replies: replyChat,
@@ -623,13 +730,8 @@ struct ChannelView: View {
         TranscriptList(rows: channel.loaded && channel.loadError == nil ? rows : [], submittedRowID: channel.lastSubmittedRowID,
                        sessionID: channel.channelId,
                        composer: AnyView(onboardingComposer.environment(store).readableWidth()), placeholder: AnyView(placeholder),
-                       animatesArrivals: channel.animatesArrivals, softTopEdge: true, jump: jump, swipeAction: replyAction) { row in
-            AnyView(rowView(row)
-                .overlay(MessageRevealMark(reveal: reveal, row: row.id))
-                .padding(.horizontal, 16)
-                .padding(.bottom, channel.botId == nil ? 12 : 16)
-                .readableWidth())
-        }
+                       animatesArrivals: channel.animatesArrivals, softTopEdge: true, jump: jump, swipeAction: replyAction,
+                       optionsAction: optionsGesture, rowContent: transcriptRow)
         .ignoresSafeArea(.all, edges: .bottom)
         .ignoresSafeArea(.container, edges: .top)
         .mexericaMessageReveal(reveal, sessionId: channel.channelId, ready: channel.loaded && channel.fresh && channel.loadError == nil,
@@ -650,6 +752,13 @@ struct ChannelView: View {
     #if os(iOS)
     private var onboardingComposer: some View {
         VStack(spacing: 0) {
+            if hasOptions {
+                HStack(spacing: 2) {
+                    BotOptionsButton(open: openOptions)
+                    topicPicker
+                }
+                .frame(maxWidth: .infinity)
+            }
             if let target = onboardingTarget, !target.onboardingConnectorKeys.isEmpty, channel.loaded, channel.loadError == nil {
                 OnboardingConnectorActions(target: target, channel: channel)
             }

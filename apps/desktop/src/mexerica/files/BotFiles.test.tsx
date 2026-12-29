@@ -157,7 +157,7 @@ test("the owner sees Files, the Bot's request to delete, and can decline it", as
     const entry = button(view.container, 'Files')
 
     assert.ok(entry, 'the Files entry is in the Bot panel')
-    assert.ok(view.container.textContent?.includes('The Bot asks to delete files for good'))
+    assert.ok(view.container.textContent?.includes('The Agent asks to delete files for good'))
     await act(async () => entry.click())
     await settle()
     const text = view.container.textContent ?? ''

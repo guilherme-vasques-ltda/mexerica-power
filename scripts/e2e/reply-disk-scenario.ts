@@ -37,7 +37,7 @@ export async function replyDiskScenario(page: Page, stack: Stack) {
   })
 
   must(posted.status >= 200 && posted.status < 300, `posting the fixture returned ${posted.status}`)
-  await page.getByRole('tab', { name: 'Bots' }).click()
+  await page.getByRole('tab', { name: 'Conversations' }).click()
   const botRow = page.locator('[data-sidebar-row]').filter({ hasText: 'Reply Preview Bot' }).first()
 
   await botRow.waitFor({ timeout: 30_000 })

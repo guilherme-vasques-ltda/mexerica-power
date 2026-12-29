@@ -3,7 +3,7 @@
     <string name="mexerica_chat_connect_mcp_title">Votre propre serveur MCP</string>
     <string name="mexerica_chat_connect_mcp_admin_only">Un administrateur de l’équipe ajoute les serveurs MCP dans les Réglages.</string>
     <string name="mexerica_chat_connect_mcp_add">Ajouter un serveur MCP</string>
-    <string name="mexerica_chat_connect_mcp_blocked">Ce serveur ne peut pas être activé pour des Bots depuis le chat.</string>
+    <string name="mexerica_chat_connect_mcp_blocked">Ce serveur ne peut pas être activé pour des Agents depuis le chat.</string>
     <string name="mexerica_chat_connect_mcp_all_actions">Toutes les actions de ce serveur, y compris les nouvelles</string>
     <string name="mexerica_chat_connect_mcp_new">Nouveau serveur MCP</string>
     <string name="mexerica_chat_connect_mcp_name">Nom</string>

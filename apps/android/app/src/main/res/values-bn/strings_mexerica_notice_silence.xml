@@ -1,6 +1,6 @@
 <resources>
     <string name="mexerica_silence_title">বিরক্ত করবেন না</string>
-    <string name="mexerica_silence_help">কোনো Bot আপনার উত্তরের অপেক্ষায় থাকলে এবং আপনার অ্যাকাউন্টের নিরাপত্তা নিয়ে আপনি তবু বিজ্ঞপ্তি পাবেন। কিছুই মুছে যায় না।</string>
+    <string name="mexerica_silence_help">কোনো এজেন্ট আপনার উত্তরের অপেক্ষায় থাকলে এবং আপনার অ্যাকাউন্টের নিরাপত্তা নিয়ে আপনি তবু বিজ্ঞপ্তি পাবেন। কিছুই মুছে যায় না।</string>
     <string name="mexerica_silence_pause">বিজ্ঞপ্তি থামান</string>
     <string name="mexerica_silence_one_hour">1 ঘন্টা</string>
     <string name="mexerica_silence_two_hours">2 ঘন্টা</string>

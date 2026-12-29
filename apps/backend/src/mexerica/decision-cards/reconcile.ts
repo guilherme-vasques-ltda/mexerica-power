@@ -52,11 +52,11 @@ export async function reconcileApprovalWaits(now = new Date()) {
         }
         if (current.decision) {
           if (current.decision.resolvedAt > cutoff.getTime()) continue
-          await persistApprovalDecision(address, current.decision)
+          await persistApprovalDecision(address, current.decision, current.wait?.toolCall)
         } else if (current.wait) {
           // On a lost race, leave the winning decision for the active waiter.
           if (!(await settlePreviewDecision({ ...address, payload: {} }, true))) continue
-          await finishApprovalWait(address, 'timed_out', now)
+          await finishApprovalWait(address, 'timed_out', now, current.wait.toolCall)
         } else {
           await finishApprovalWait(address, 'finished', now)
         }

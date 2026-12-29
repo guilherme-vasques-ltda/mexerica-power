@@ -5,16 +5,13 @@ import { before, mock, test } from 'node:test'
 
 import { desktopUpdates } from './desktop-update-channel.ts'
 
-import type * as ChangelogModule from '../main/changelog.ts'
 import type * as UpdaterModule from '../main/updater.ts'
 
 // The switches as they ship, on the default backend: the case the inherited
-// updater and changelog tests cannot reach, since they set the switches themselves.
+// updater tests cannot reach, since they set the switches themselves.
 const updaterCalls: string[] = []
 const feeds: unknown[] = []
-const changelogRequests: string[] = []
 let updater: typeof UpdaterModule
-let changelog: typeof ChangelogModule
 
 before(async () => {
   mock.module('electron', {
@@ -60,13 +57,7 @@ before(async () => {
   mock.module('../main/auto-update-electron.ts', {
     namedExports: { startAutoInstall: mock.fn(), stopAutoInstall: mock.fn() },
   })
-  mock.method(globalThis, 'fetch', (url: string) => {
-    changelogRequests.push(url)
-
-    return Promise.resolve(Response.json({ version: 1, entries: [] }))
-  })
   updater = await import('../main/updater.ts')
-  changelog = await import('../main/changelog.ts')
 })
 
 test('this build checks the download site for an update on the default backend', async () => {
@@ -85,10 +76,4 @@ test('this build checks the download site for an update on the default backend',
   )
   assert.equal(updater.getUpdaterState().kind, 'up-to-date')
   assert.equal(updater.readyUpdate(), null)
-})
-
-test('this build reads What is new from the product site', async () => {
-  await changelog.fetchChangelogOnce()
-  assert.deepEqual(changelogRequests, ['https://www.mexerica.app/changelog/feed.json'])
-  assert.deepEqual(changelog.getChangelogState(), { kind: 'unavailable' })
 })

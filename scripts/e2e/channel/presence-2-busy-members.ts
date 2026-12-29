@@ -44,7 +44,7 @@ export default {
       ).sessionId
 
       await api(stack, 'POST', `/agent/conversations/${chat ?? ''}/agents`, { sessionId: busy })
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       await page.getByText('E2E presence chat').filter({ visible: true }).first().click()
       await page.evaluate(() => {
         document.documentElement.classList.remove('dark')
@@ -68,7 +68,7 @@ export default {
       await until('the held turn to stop', async () =>
         agentEvents(stack).includes('cancelled E2E_DELIVERY:busy-elsewhere'),
       )
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
     }
   },

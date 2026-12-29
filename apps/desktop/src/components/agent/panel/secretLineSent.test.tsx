@@ -248,7 +248,7 @@ for (const { name, Card, button, where } of cards) {
     await show(Card, { revision: 1 })
     assert.equal(offered(), false)
     assert.equal(first().querySelector('input')?.value, '')
-    assert.match(first().textContent ?? '', /The Bot changed this question\./)
+    assert.match(first().textContent ?? '', /The Agent changed this question\./)
     assert.equal(lines.length, 1)
     await saveSecret(button)
     assert.ok(offered(), 'the new line can be sent again too')

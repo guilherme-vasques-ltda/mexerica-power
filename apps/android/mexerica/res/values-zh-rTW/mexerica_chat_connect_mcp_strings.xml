@@ -3,7 +3,7 @@
     <string name="mexerica_chat_connect_mcp_title">你自己的 MCP 伺服器</string>
     <string name="mexerica_chat_connect_mcp_admin_only">團隊管理員可在設定中新增 MCP 伺服器。</string>
     <string name="mexerica_chat_connect_mcp_add">新增 MCP 伺服器</string>
-    <string name="mexerica_chat_connect_mcp_blocked">無法在聊天中為 Bot 啟用此伺服器。</string>
+    <string name="mexerica_chat_connect_mcp_blocked">無法在聊天中為智慧體啟用此伺服器。</string>
     <string name="mexerica_chat_connect_mcp_all_actions">此伺服器的所有操作，包括新增的操作</string>
     <string name="mexerica_chat_connect_mcp_new">新增 MCP server</string>
     <string name="mexerica_chat_connect_mcp_name">名稱</string>

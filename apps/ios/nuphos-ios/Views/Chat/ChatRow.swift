@@ -157,7 +157,7 @@ extension ChatRow {
                     if case .markdown = $0 { return true }
                     return false
                 }
-            case .tool(_, _, let t, _): return t.kind != .plan && t.kind != .question && t.state != .approvalRequested && ThreadReference(t) == nil && ToolCard(t) == nil && t.input?["mexericaDeviceApp"] == nil && UIBlock(tool: t) == nil && ActedItem(t) == nil
+            case .tool(_, _, let t, _): return t.kind != .plan && t.kind != .question && t.state != .approvalRequested && !ThreadReference.isDelegation(t) && ToolCard(t) == nil && t.input?["mexericaDeviceApp"] == nil && UIBlock(tool: t) == nil && ActedItem(t) == nil
             case .toolRun(_, _, let items, _): return !items.contains { $0.tool?.state == .approvalRequested }
             default: return false
             }

@@ -7,6 +7,7 @@ import { useContext, useState } from 'react'
 import { t } from '../../../i18n'
 import { readActed } from '../../../mexerica/act-alone/acted'
 import { ActedLine } from '../../../mexerica/act-alone/ActedLine'
+import { stepAsks } from '../../../mexerica/approvals/what-it-asks'
 import { detailsInput, isWithheldInput } from '../../../mexerica/chat/approval-copy'
 import { readCreatedItem } from '../../../mexerica/chat/created-item'
 import { CreatedItemLine } from '../../../mexerica/chat/CreatedItemLine'
@@ -21,6 +22,9 @@ import {
 } from '../../../mexerica/chat-connect/connector-diagnostic'
 
 import { ApprovalCardsContext } from './decisionAnswers'
+import { useToolApproval } from '../../channels/useToolApproval'
+
+import { CardConversationContext } from './connectCardContext'
 import { StoredApproval } from './StoredApproval'
 import { AuthorizationApprovalActions } from './AuthorizationActions'
 import { CodeSection, CommandTerminalView } from './CommandTerminalView'
@@ -68,6 +72,16 @@ export function ToolPartView({
   // Mexerica: what the server asks is read whole on its card (MEP-1975, MEP-1961).
   const question = serverApprovalQuestion(part.toolName, part.input)
   const commandTool = isCommandTool(part)
+  const asks = stepAsks(part, label)
+  // Nothing to read, nothing to approve.
+  const known = Boolean(question ?? part.approval?.hasNativeCuaSummary) || asks.known
+  const conversation = useContext(CardConversationContext)
+  const reply = useToolApproval(
+    conversation?.sessionId ?? '',
+    part.toolCallId,
+    conversation?.teamId ?? '',
+    card?.waitId,
+  )
   const hasLiveOutput = Boolean(part.liveOutput?.stdout || part.liveOutput?.stderr)
   const catalog = done && commandTool && isCatalogExecution(getCommandFromInput(part.input))
   const payload = catalog
@@ -211,6 +225,23 @@ export function ToolPartView({
       {question && part.state === 'approval-requested' && approvalOpen && (
         <p className="mt-2 whitespace-pre-wrap break-words text-[13px] text-main">{question}</p>
       )}
+      {part.state === 'approval-requested' &&
+        approvalOpen &&
+        !question &&
+        !part.approval?.hasNativeCuaSummary && (
+          <>
+            {asks.line && (
+              <p className="mt-2 whitespace-pre-wrap break-words text-[13px] text-main">
+                {asks.line}
+              </p>
+            )}
+            {asks.command && !commandTool && (
+              <div className="mt-2">
+                <CodeSection label={t('Command|noun')} value={asks.command} />
+              </div>
+            )}
+          </>
+        )}
       {part.state === 'approval-requested' && approvalOpen && (
         <AuthorizationApprovalActions
           toolCallId={part.toolCallId}
@@ -219,7 +250,9 @@ export function ToolPartView({
           reason={part.authorization?.reason}
           risk={part.approval?.risk}
           automation={part.approval?.automation}
-          action={question ? nativeToolLabel(shortToolName(part.toolName)) : label}
+          known={known}
+          onAskAgain={card?.askAgain ? () => void reply.decide('again') : undefined}
+          action={question ? nativeToolLabel(shortToolName(part.toolName)) : asks.action}
         />
       )}
     </div>

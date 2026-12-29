@@ -259,7 +259,7 @@ test('E-mail turned on with no account says so', async () => {
     const dialog = dialogText()
 
     assert.match(dialog, /No account connected yet\./)
-    assert.doesNotMatch(dialog, /Ready to use|Bot/)
+    assert.doesNotMatch(dialog, /Ready to use|Agent/)
     assert.equal(action('Open Email'), undefined)
     assert.ok(action('Set up'))
   } finally {
@@ -281,7 +281,7 @@ test('E-mail turned off offers only to set it up, and unavailable offers nothing
       assert.equal(action('Open Email'), undefined)
       assert.equal(Boolean(action('Set up')), setUp)
       assert.equal(action('Open connectors'), undefined)
-      if (state === 'unavailable') assert.doesNotMatch(dialogText(), /Bot/)
+      if (state === 'unavailable') assert.doesNotMatch(dialogText(), /Agent/)
     } finally {
       await view.close()
     }

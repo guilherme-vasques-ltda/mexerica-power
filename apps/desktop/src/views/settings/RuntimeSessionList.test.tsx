@@ -42,7 +42,7 @@ for (const [key, value] of Object.entries(browser))
 const { RuntimeSessionList } = await import('./RuntimeSessionList')
 const { createRoot } = await import('react-dom/client')
 
-test('lists this runtime’s Bots by face and its Tasks by runtime icon', async () => {
+test('lists this runtime’s Agents by face and its Jobs by runtime icon', async () => {
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container)
@@ -53,5 +53,5 @@ test('lists this runtime’s Bots by face and its Tasks by runtime icon', async 
   const items = [...container.querySelectorAll('li')].map((li) => li.textContent)
 
   await act(() => root.unmount())
-  assert.deepEqual(items, ['faceRelease notes writerBotRunning', 'iconDependency bumpJobIdle'])
+  assert.deepEqual(items, ['faceRelease notes writerAgentRunning', 'iconDependency bumpJobIdle'])
 })

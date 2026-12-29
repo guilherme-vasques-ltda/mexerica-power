@@ -37,8 +37,7 @@ type Props = {
    * cursor on every keystroke.
    */
   fillHeight?: boolean
-  /** Single-row header with tighter padding and a muted title — the
-   *  Linear-changelog-style chrome the What's New reader uses. */
+  /** Single-row header with tighter padding and a muted title. */
   headerCompact?: boolean
   /** Whether the header draws its bottom divider (default true). Turn off when
    *  the body opens with its own surface and the line would double up. */

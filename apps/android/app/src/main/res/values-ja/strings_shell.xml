@@ -5,7 +5,7 @@
     <string name="shell_save">保存</string>
     <string name="shell_retry">再試行</string>
     <string name="shell_profile">プロフィール</string>
-    <string name="shell_page_bots">ボット</string>
+    <string name="shell_page_bots">会話</string>
     <string name="shell_page_inbox">受信トレイ</string>
     <string name="shell_page_connectors">コネクタ</string>
     <string name="shell_page_unavailable">ページを利用できません</string>
@@ -101,13 +101,13 @@
     <string name="shell_workspace_rejected">チームのリクエストが拒否されました。名前を確認するか、一覧を更新してください。</string>
     <string name="shell_workspace_conflict">チームのリクエストが保存済みの状態と競合しています。チームを更新してください。</string>
     <string name="shell_workspace_unconfirmed">結果を確認できませんでした。保存済みのチームを更新してください。</string>
-    <string name="shell_bot_no_runtime">このチームにはまだランタイムがありません。ランタイムページで追加してから、ボットを作成してください。</string>
-    <string name="shell_bot_chat_failed">ボットは作成されましたが、チャットを開けませんでした。もう一度お試しください。</string>
-    <string name="shell_bot_create_failed">このボットを作成できませんでした。もう一度お試しください。</string>
+    <string name="shell_bot_no_runtime">このチームにはまだランタイムがありません。ランタイムページで追加してから、エージェントを作成してください。</string>
+    <string name="shell_bot_chat_failed">エージェントは作成されましたが、チャットを開けませんでした。もう一度お試しください。</string>
+    <string name="shell_bot_create_failed">このエージェントを作成できませんでした。もう一度お試しください。</string>
     <string name="shell_chat_fallback_title">チャット</string>
     <string name="shell_rename_failed">このエージェントの名前を変更できませんでした。もう一度お試しください。</string>
     <string name="shell_action_failed">操作に失敗しました。一覧を更新して、もう一度お試しください。</string>
-    <string name="shell_bot_now_chat_failed">ボットになりましたが、チャットを開けませんでした。ボットから開いて、もう一度お試しください。</string>
+    <string name="shell_bot_now_chat_failed">エージェントになりましたが、チャットを開けませんでした。「会話」から開いて、もう一度お試しください。</string>
     <string name="shell_watch_refresh_failed">監視の状態を更新できませんでした。もう一度お試しください。</string>
     <string name="shell_watch_saved_refresh_failed">監視の変更は保存されましたが、状態を更新できませんでした。更新して、もう一度お試しください。</string>
     <string name="shell_watch_update_failed">監視の状態を変更できませんでした。更新して、もう一度お試しください。</string>
@@ -116,7 +116,7 @@
     <string name="shell_unlink_failed">エージェントのリンクを解除できませんでした。もう一度お試しください。</string>
     <string name="shell_task_list_interrupted">ジョブ一覧の更新が中断されました。もう一度お試しください。</string>
     <string name="shell_inbox_empty_title">すべて完了です</string>
-    <string name="shell_inbox_empty_body">ボットやジョブがあなたの判断を必要とすると、ここに表示されます。回答すると受信トレイから消えます。</string>
+    <string name="shell_inbox_empty_body">エージェントやジョブがあなたの判断を必要とすると、ここに表示されます。回答すると受信トレイから消えます。</string>
     <string name="shell_inbox_no_team_body">チームに参加すると、チームからのリクエストが受信トレイに表示されます。</string>
     <string name="shell_inbox_no_team_title">チームがありません</string>
     <string name="shell_clear">クリア</string>

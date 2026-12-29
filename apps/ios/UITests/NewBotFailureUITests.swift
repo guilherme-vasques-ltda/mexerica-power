@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// A Bot or its first chat that fails to be made is reported where it was
@@ -56,25 +57,25 @@ final class NewBotFailureUITests: XCTestCase {
         let create = app.buttons["Create"].firstMatch
         XCTAssertTrue(create.waitForExistence(timeout: 10))
         create.tap()
-        let plus = app.buttons["New Bot"].firstMatch
+        let plus = app.buttons["New Agent"].firstMatch
         XCTAssertTrue(plus.waitForExistence(timeout: 5))
         XCTAssertTrue(plus.wait(for: \.isEnabled, toEqual: true, timeout: 10))
         plus.tap()
         let name = app.textFields["Name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.typeText("Atlas")
-        app.navigationBars["New Bot"].buttons["Create"].tap()
+        app.navigationBars["New Agent"].buttons["Create"].tap()
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 5), "No alert after creating failed")
         shot("b-failed")
         alert.buttons.firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["New Bot"].waitForExistence(timeout: 3), "The New Bot sheet closed")
+        XCTAssertTrue(app.navigationBars["New Agent"].waitForExistence(timeout: 3), "The New Bot sheet closed")
         XCTAssertEqual(name.value as? String, "Atlas", "The name was lost")
 
         responses["POST /agent/bots"] = ["status": 200, "body": ["sessionId": "bot-atlas"]]
         responses["GET /agent/conversations?bots=true"] = Self.listing([Self.bot("bot-atlas", title: "Atlas")])
         try madeChat()
-        app.navigationBars["New Bot"].buttons["Create"].tap()
+        app.navigationBars["New Agent"].buttons["Create"].tap()
         try expectChat("Atlas")
     }
 

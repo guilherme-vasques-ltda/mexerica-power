@@ -77,6 +77,7 @@ import {
   teamPrefix,
 } from './sign-in-erasure'
 import { SKYBERGA_TEAM_DATA } from './skyberga-data'
+import { SPECIALISTS_TEAM_DATA } from './specialists-data'
 import { ITEM_JOBS_TEAM_DATA } from './item-jobs-data'
 import { TURN_PAUSE_TEAM_DATA } from './turn-pause-data'
 import { VAULT_ENTRIES_TEAM_DATA } from './vault-entries-data'
@@ -133,6 +134,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...PERSONAL_WORK_TEAM_DATA,
   PROTOTYPES_TEAM_DATA,
   ...SKYBERGA_TEAM_DATA,
+  ...SPECIALISTS_TEAM_DATA,
   ...CHAT_RECEIPT_TEAM_DATA,
   ...CODING_PLUGIN_DATA,
   ...PLUGIN_PLATFORM_DATA,

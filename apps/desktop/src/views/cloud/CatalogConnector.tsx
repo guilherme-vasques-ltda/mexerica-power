@@ -7,11 +7,11 @@ import { RouteLabel } from '../../mexerica/composio/catalog-overview'
 import { CategorySlot } from '../../mexerica/catalog-hub/category-slot'
 import { t } from '../../i18n'
 import { cardSource } from '../../mexerica/composio/card-source'
+import { firstSentence } from '../../mexerica/composio/first-sentence'
 import { SourceTag } from '../../mexerica/composio/SourceTag'
 
 import { CatalogLogo } from './catalog-logo'
 import { CONNECTOR_HOVER } from './connector-actions'
-import { OverflowMarquee } from './overflow-marquee'
 
 import type { IntegrationPlatformRow } from './team-home-bind'
 import type { CardSource } from '../../mexerica/composio/card-source'
@@ -94,8 +94,8 @@ export function CatalogConnector({
           )}
         </span>
         <span className="min-w-0 flex-1">
-          <span dir="auto" className="block truncate text-[15px] font-semibold text-main">
-            {item.name}
+          <span className="line-clamp-2 text-[15px] font-semibold text-main [overflow-wrap:anywhere]">
+            <bdi>{item.name}</bdi>
           </span>
           {route && <span className="block text-[12px] font-medium text-secondary">{route}</span>}
           {info && (
@@ -103,10 +103,10 @@ export function CatalogConnector({
               {connectedSummary ? (
                 <>
                   <span className="sr-only">{status} </span>
-                  <OverflowMarquee text={info} />
+                  <span className="line-clamp-3 [overflow-wrap:anywhere]">{info}</span>
                 </>
               ) : (
-                <span className={note ? '' : 'line-clamp-2'}>{info}</span>
+                <span className={note ? '' : 'line-clamp-4'}>{note ?? firstSentence(info)}</span>
               )}
             </span>
           )}

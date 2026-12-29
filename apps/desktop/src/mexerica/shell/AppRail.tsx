@@ -127,7 +127,7 @@ export function AppRail({
       {!berga && tabs && teamNavigation === 'apps' && (
         <RailButton
           icon={<Bot strokeWidth={1.8} aria-hidden />}
-          label={t('Bots')}
+          label={t('Conversations')}
           onClick={() => tabs.onPage(0)}
         />
       )}

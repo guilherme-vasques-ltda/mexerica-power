@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import CryptoKit
 import XCTest
 
@@ -30,25 +31,25 @@ final class RememberedRuntimeUITests: XCTestCase {
     func testAnUnavailableRememberedRuntimeStillLetsABotBeMade() throws {
         let app = try launch(["POST /agent/bots": ["status": 200, "body": ["sessionId": "bot-atlas"]]])
         // New Bot is in Create on Bots; "+" on Tasks starts a Task.
-        XCTAssertTrue(app.tabBars.buttons["Bots"].waitForExistence(timeout: 15))
-        app.tabBars.buttons["Bots"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Conversations"].waitForExistence(timeout: 15))
+        app.tabBars.buttons["Conversations"].tap()
 
         let create = app.buttons["Create"]
         XCTAssertTrue(create.waitForExistence(timeout: 15))
         XCTAssertTrue(create.wait(for: \.isEnabled, toEqual: true, timeout: 10))
         create.tap()
-        let newBot = app.buttons["New Bot"]
+        let newBot = app.buttons["New Agent"]
         XCTAssertTrue(newBot.waitForExistence(timeout: 5))
         XCTAssertTrue(newBot.isEnabled, "New Bot is greyed out")
         newBot.tap()
         let name = app.textFields["Name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.typeText("Atlas")
-        app.navigationBars["New Bot"].buttons["Create"].tap()
+        app.navigationBars["New Agent"].buttons["Create"].tap()
 
         XCTAssertTrue(app.navigationBars["Choose runtime"].waitForExistence(timeout: 5), "Create did not ask for a runtime")
         app.descendants(matching: .any)["agent-\(ready)"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["New Bot"].waitForNonExistence(timeout: 10), "The Bot was not made after picking a runtime")
+        XCTAssertTrue(app.navigationBars["New Agent"].waitForNonExistence(timeout: 10), "The Bot was not made after picking a runtime")
     }
 
     private func launch(_ extra: [String: Any] = [:]) throws -> XCUIApplication {

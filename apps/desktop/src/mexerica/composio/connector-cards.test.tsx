@@ -145,6 +145,8 @@ const settle = () =>
 
 async function render(data: {
   desktop?: boolean
+  /** The cards this computer remembers as connected. */
+  places?: string[]
   filter?: string
   official?: OfficialMcpProvider[]
   connections?: CatalogConnection[]
@@ -167,6 +169,8 @@ async function render(data: {
   const { createRoot } = await import('react-dom/client')
   const container = dom.document.createElement('div')
 
+  if (data.places)
+    dom.localStorage.setItem('mexerica.catalog-places.v1:team', JSON.stringify(data.places))
   const slot = dom.document.createElement('aside')
 
   dom.document.body.append(slot, container)
@@ -326,7 +330,9 @@ test('a Mexerica Plugins account shows on the native card and is managed from it
     assert.equal(view.cards(name).length, 1, 'counted as connected')
     await view.click(view.cards(name)[0])
     assert.ok(view.text().includes('Conta de teste'))
-    assert.ok(view.text().includes(`Set up ${name}`))
+    // The official page has its own way in beside the account; the other natives lead to theirs.
+    if (slug === 'higgsfield') assert.ok(view.button((text) => text === 'Connect'))
+    else assert.ok(view.text().includes(`Set up ${name}`))
     assert.deepEqual(calls, [])
     await view.unmount()
   }
@@ -512,6 +518,140 @@ test('Sheets has one card and preserves the existing Plugins account without sta
   await view.unmount()
 })
 
+const TWICE = [
+  ['basecamp', 'Basecamp', 'project-management'],
+  ['bitbucket', 'Bitbucket Cloud', 'source-control'],
+  ['cal', 'Cal.com', 'meetings'],
+  ['mailchimp', 'Mailchimp', 'sales'],
+  ['monday', 'monday.com', 'project-management'],
+] as const
+
+async function withServices(items: typeof services, run: () => Promise<void>) {
+  const read = known.atlasCatalogServices
+
+  known.atlasCatalogServices = async () => ({ items, nextCursor: null })
+  try {
+    await run()
+  } finally {
+    known.atlasCatalogServices = read
+  }
+}
+
+test('a service with an official connector and a Mexerica Plugins one has one card with both', async () => {
+  for (const [id, name, category] of TWICE)
+    await withServices([service(id, name, category)], async () => {
+      const connector = { ...higgsfield, id, name, connections: [] }
+      const none = await render({ official: [connector] })
+
+      assert.deepEqual(none.marks(name), ['Mexerica Native'], name)
+      await none.click(none.cards(name)[0])
+      assert.ok(none.button((text) => text === 'Connect'))
+      assert.ok(none.button((text) => text === 'Connect with Mexerica Plugins'))
+      assert.deepEqual(calls, [])
+      await none.click(none.button((text) => text === 'Connect with Mexerica Plugins'))
+      assert.ok(calls.includes('plugins'), calls.join())
+      await none.unmount()
+
+      const both = await render({
+        official: [
+          {
+            ...connector,
+            connections: [
+              {
+                id: 'own',
+                name: 'Conta oficial',
+                provider: id,
+                status: 'active',
+                scopes: [],
+                botIds: [],
+                createdAt: '2026-12-01T00:00:00.000Z',
+                updatedAt: '2026-12-01T00:00:00.000Z',
+              },
+            ],
+          },
+        ],
+        connections: [account(id, name)],
+      })
+
+      assert.equal(both.cards(name).length, 1)
+      await both.click(both.cards(name)[0])
+      assert.ok(both.text().includes('Conta oficial'), name)
+      assert.ok(both.text().includes('Conta de teste'), name)
+      await both.unmount()
+
+      const off = await render({ official: [{ ...connector, available: false }] })
+
+      assert.deepEqual(off.marks(name), ['Mexerica Plugins'], `${name} is not offered`)
+      await off.unmount()
+    })
+})
+
+test('the Mexerica Plugins origin keeps an official card that also connects through it', async () => {
+  const view = await render({
+    official: [higgsfield, { ...higgsfield, id: 'googlesheets', name: 'Google Sheets' }],
+  })
+
+  await view.click(view.dom.document.querySelector('button[aria-label^="Filter by origin"]'))
+  await view.click(
+    [...view.dom.document.querySelectorAll('[role="menuitemradio"]')].find(
+      (item) => item.textContent === 'Mexerica Plugins',
+    ),
+  )
+  assert.equal(view.cards('Google Sheets').length, 1)
+  assert.equal(view.cards('GitLab').length, 0)
+  await view.unmount()
+})
+
+const MICROSOFT = [
+  ['outlook', 'outlook', 'Outlook', 'messaging'],
+  ['onedrive', 'one_drive', 'OneDrive', 'document'],
+  ['microsoft-teams', 'microsoft_teams', 'Microsoft Teams', 'messaging'],
+] as const
+
+test('a Microsoft service has one card whose page connects it either way', async () => {
+  for (const [provider, slug, name, category] of MICROSOFT)
+    await withServices([service(slug, name, category)], async () => {
+      const view = await render({})
+
+      assert.equal(view.cards(name).length, 1)
+      await view.click(view.cards(name)[0])
+      assert.ok(view.button((text) => text === 'Connect'))
+      await view.click(view.button((text) => text === 'Connect as a personal account'))
+      assert.deepEqual(calls, [], 'choosing a way starts nothing')
+      assert.ok(view.text().includes('Only me'), `${provider} opens its personal page`)
+      await view.unmount()
+    })
+})
+
+test('a Microsoft service lists its personal and Mexerica Plugins accounts on one page', async () => {
+  const teams = known.atlasListTeams
+
+  known.atlasListTeams = async () => [{ id: 'team', name: 'Pomar' }]
+  try {
+    for (const [provider, slug, name, category] of MICROSOFT)
+      await withServices([service(slug, name, category)], async () => {
+        const view = await render({
+          connections: [account(slug, name)],
+          credentials: [
+            { id: 'm1', provider, login: 'ana@example.com', teamId: 'team', available: true },
+          ] as PersonalCredential[],
+        })
+
+        const card = view.cards(name)[0]?.closest('.group')
+
+        assert.equal(view.cards(name).length, 1)
+        assert.ok(card?.textContent?.includes('2 connections'), card?.textContent)
+        await view.click(view.cards(name)[0])
+        await settle()
+        assert.ok(view.text().includes('ana@example.com'), name)
+        assert.ok(view.text().includes('Conta de teste'), name)
+        await view.unmount()
+      })
+  } finally {
+    known.atlasListTeams = teams
+  }
+})
+
 test('Confluence stays through Mexerica Plugins until the official one is offered', async () => {
   const confluence = (available: boolean) =>
     ({
@@ -549,7 +689,7 @@ test('a connector’s own page lists every connection, its Skill, and starts not
   await view.click(view.cards('Sentry')[0])
   assert.deepEqual(calls, [])
   assert.equal(view.dom.document.querySelector('[role="dialog"]'), null)
-  for (const text of ['loja-a', 'loja-b', 'Your Bots already have the “sentry” Skill'])
+  for (const text of ['loja-a', 'loja-b', 'Your Agents already have the “sentry” Skill'])
     assert.ok(view.text().includes(text), text)
   await view.click(view.dom.document.querySelector('[aria-label="Manage loja-b"]'))
   assert.deepEqual(calls, ['open'])
@@ -652,7 +792,7 @@ test('Desktop account search respects the team of a Google credential', async ()
   await view.unmount()
 })
 
-test('Desktop counts what the list holds and distinguishes Outlook routes', async () => {
+test('Desktop counts what the list holds and keeps Outlook in one card', async () => {
   const read = known.atlasCatalogServices
   const items = [service('outlook', 'Outlook', 'messaging'), service('hubspot', 'HubSpot', 'sales')]
 
@@ -671,15 +811,7 @@ test('Desktop counts what the list holds and distinguishes Outlook routes', asyn
     const tab = doc.querySelectorAll('[role="tab"]')[1]
 
     assert.equal(tab.textContent, 'Connected2')
-    const outlook = [...doc.querySelectorAll('button[aria-label^="Open Outlook ·"]')]
-
-    assert.equal(outlook.length, 2)
-    assert.ok(outlook.some((button) => button.textContent?.includes('Personal account')))
-    assert.ok(
-      outlook.some(
-        (button) => button.getAttribute('aria-label') === 'Open Outlook · Mexerica Plugins',
-      ),
-    )
+    assert.equal(doc.querySelectorAll('button[aria-label^="Open Outlook ·"]').length, 1)
     await view.click(tab)
     assert.equal(doc.querySelectorAll('[data-category] .catalog-card').length, 2)
     assert.ok(doc.querySelector('[aria-label^="Open Calendars"]'))
@@ -689,6 +821,90 @@ test('Desktop counts what the list holds and distinguishes Outlook routes', asyn
   } finally {
     await view.unmount()
     known.atlasCatalogServices = read
+  }
+})
+
+test('connected apps keep their places until the accounts arrive, and say nothing before', async () => {
+  const read = known.atlasCatalogConnections
+  let arrive = () => {}
+
+  known.atlasCatalogConnections = () =>
+    new Promise((resolve) => {
+      arrive = () => resolve([account('hubspot', 'HubSpot'), account('whatsapp', 'WhatsApp')])
+    })
+  const view = await render({
+    desktop: true,
+    places: ['plugins-whatsapp', 'plugins-hubspot'],
+  })
+  const doc = view.dom.document
+  const row = () => doc.querySelector('[data-category="connected"]')
+  const places = () => [...(row()?.querySelectorAll('.catalog-card') ?? [])]
+
+  try {
+    assert.equal(places().length, 2)
+    assert.ok(places().every((place) => place.hasAttribute('data-skeleton')))
+    assert.ok(places().every((place) => place.getAttribute('aria-hidden') === 'true'))
+    assert.equal(row()?.getAttribute('aria-busy'), 'true')
+    assert.ok(!row()?.textContent?.includes('HubSpot'), 'a blank place names no service')
+    assert.equal(doc.querySelectorAll('.catalog-hub-page .text-success').length, 0)
+    assert.equal(doc.querySelector('button[aria-label^="Open HubSpot"]'), null)
+
+    await act(async () => arrive())
+    await settle()
+    assert.deepEqual(
+      places().map((place) => place.getAttribute('aria-label')),
+      ['Open WhatsApp · Mexerica Plugins', 'Open HubSpot · Mexerica Plugins'],
+    )
+    assert.equal(row()?.getAttribute('aria-busy'), 'false')
+  } finally {
+    known.atlasCatalogConnections = read
+    await view.unmount()
+  }
+})
+
+test('a service that is no longer connected loses its place when the accounts arrive', async () => {
+  const view = await render({
+    desktop: true,
+    places: ['plugins-hubspot'],
+    connections: [account('whatsapp', 'WhatsApp')],
+  })
+  const row = view.dom.document.querySelector('[data-category="connected"]')
+
+  assert.equal(row?.querySelectorAll('.catalog-card').length, 1)
+  assert.ok(row?.textContent?.includes('WhatsApp'))
+  assert.ok(view.dom.document.querySelector('button[aria-label^="Open HubSpot"]'))
+  const saved = view.dom.localStorage.getItem('mexerica.catalog-places.v1:team')
+
+  assert.deepEqual(JSON.parse(saved ?? ''), ['plugins-whatsapp'])
+  assert.ok(!saved?.includes('Conta de teste'), 'no account name is kept')
+  await view.unmount()
+})
+
+test('accounts that could not be read leave no blank place and do not change what is kept', async () => {
+  const read = known.atlasCatalogConnections
+
+  known.atlasCatalogConnections = async () => {
+    throw new Error('refused')
+  }
+  const view = await render({ desktop: true, places: ['plugins-hubspot'] })
+
+  try {
+    for (let i = 0; i < 100 && !view.text().includes('could not be checked'); i += 1) await settle()
+    assert.ok(view.text().includes('Your connected accounts could not be checked right now.'))
+    const doc = view.dom.document
+
+    assert.equal(doc.querySelector('[data-category="connected"] [data-skeleton]'), null)
+    assert.ok(
+      doc.querySelector('button[aria-label^="Open HubSpot"]'),
+      'the service is within reach',
+    )
+    assert.equal(
+      view.dom.localStorage.getItem('mexerica.catalog-places.v1:team'),
+      JSON.stringify(['plugins-hubspot']),
+    )
+  } finally {
+    known.atlasCatalogConnections = read
+    await view.unmount()
   }
 })
 

@@ -73,7 +73,7 @@ test('the choose-access banner opens Bot details at the Access section', async (
 
   assert.ok(choose)
   await act(() => choose.click())
-  assert.equal(isBotDetailsOpen('bot'), true, 'Choose opens Bot details')
+  assert.equal(isBotDetailsOpen('bot'), true, 'Choose opens Agent details')
   // The details draw the section after the press: it scrolls into view once.
   const opened = await mount(access())
   const section = opened.container.querySelector('section[aria-label="Access"]')
@@ -114,7 +114,7 @@ test("the banner says only that the Bot has no computer, under an empty chat's i
   assert.ok(intro >= 0)
   assert.equal(
     banner?.textContent,
-    "This Bot can't use any computers yet. Choose what it may use.Choose",
+    "This Agent can't use any computers yet. Choose what it may use.Choose",
   )
   assert.equal([...(column?.children ?? [])].indexOf(banner as Element), intro + 1)
   await view.unmount()

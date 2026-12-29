@@ -245,6 +245,7 @@ export function mountRelayRoutes(
       onOpen: (_event: Event, ws: WSContext) => {
         call = new RelayCall({
           socket: appSocket(ws, () => operator?.close()),
+          transcripts: ticket.transcripts,
           maxCallSeconds: settings.maxCallSeconds,
           connect,
           failed: (error) => endReasonOf(error, check),

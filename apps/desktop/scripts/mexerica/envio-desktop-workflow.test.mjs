@@ -70,6 +70,10 @@ test('the separate publication pins the artifact and exposes release credentials
   const source = fonte.steps.find((step) => step.id === 'fonte').run
 
   assert.match(source, /git rev-list --first-parent "\$WORKFLOW_SHA"/u)
+  assert.match(source, /git log --first-parent --format='%P' "\$WORKFLOW_SHA" \| cut -d' ' -f2 -s/u)
+  assert.equal(workflow['run-name'], 'Desktop ${{ inputs.commit }}')
+  assert.match(source, /"refs\/remotes\/origin\/release\/\$version"/u)
+  assert.match(source, /\[ "\$\(git rev-parse "\$release"\)" != "\$COMMIT" \]/u)
   assert.match(source, /Protected feed publication is not configured/u)
   assert.match(source, /The legacy channel stops at the Desktop bridge/u)
   assert.match(source, /\.can_admins_bypass == false/u)

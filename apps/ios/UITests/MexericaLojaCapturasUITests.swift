@@ -24,8 +24,9 @@ final class MexericaLojaCapturasUITests: XCTestCase {
 
     func test03Berga() {
         launch(["-page", "chats"])
+        if app.buttons["home.dock.berga"].waitForExistence(timeout: 8) { app.buttons["home.dock.berga"].tap() }
         let row = app.buttons["berga.row"]
-        XCTAssertTrue(row.waitForExistence(timeout: 20), "Berga is not on the Bots list")
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "Berga did not open")
         row.tap()
         shot("03-berga", after: text("O resumo de hoje"))
     }

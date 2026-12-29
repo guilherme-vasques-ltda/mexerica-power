@@ -5,8 +5,8 @@
     <string name="mexerica_files_takes_up">%1$s लेता है</string>
     <string name="mexerica_files_usage">%1$d%% उपयोग · %3$s में से %2$s · %4$s खाली</string>
     <string name="mexerica_files_usage_near">लगभग अंतरिक्ष से बाहर. कुछ फ़ाइलें खाली करने के लिए फ़ाइलें हटाएँ या ट्रैश ख़ाली करें।</string>
-    <string name="mexerica_files_usage_full">कोई जगह नहीं बची. जब तक आप कुछ खाली नहीं कर देते Bot नई फ़ाइलें नहीं रख सकता।</string>
-    <string name="mexerica_files_usage_zero">इस खाते पर फ़ाइलों के लिए कोई स्थान नहीं है. Bot नई फ़ाइलें नहीं रख सकता.</string>
+    <string name="mexerica_files_usage_full">कोई जगह नहीं बची. जब तक आप कुछ खाली नहीं कर देते एजेंट नई फ़ाइलें नहीं रख सकता।</string>
+    <string name="mexerica_files_usage_zero">इस खाते पर फ़ाइलों के लिए कोई स्थान नहीं है. एजेंट नई फ़ाइलें नहीं रख सकता.</string>
     <string name="mexerica_files_biggest">सबसे ज़्यादा जगह ले रहा है</string>
     <string name="mexerica_files_folder_received">प्राप्त हुआ</string>
     <string name="mexerica_files_folder_generated">उत्पन्न</string>
@@ -27,7 +27,7 @@
     <string name="mexerica_files_move_to_trash">ट्रैश में भेजें</string>
     <string name="mexerica_files_restore">पुनर्स्थापित करें</string>
     <string name="mexerica_files_download">डाउनलोड करें</string>
-    <string name="mexerica_files_deletion_title">Bot हमेशा के लिए फ़ाइलें हटाने के लिए कहता है</string>
+    <string name="mexerica_files_deletion_title">एजेंट हमेशा के लिए फ़ाइलें हटाने के लिए कहता है</string>
     <string name="mexerica_files_deletion_lost">क्या खो जाएगा: %1$s, %2$s। इसे असंपादित नहीं किया जा सकता है।</string>
     <string name="mexerica_files_and_more">और %1$d अधिक</string>
     <string name="mexerica_files_already_confirmed">आपने पहले ही पुष्टि कर दी है. ख़त्म होने से पहले ही विलोपन रुक गया.</string>

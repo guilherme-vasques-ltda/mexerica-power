@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_catalog_add">从目录添加</string>
-    <string name="mexerica_catalog_empty">用你自己的账号连接其他服务。在 Bot 详情中逐个允许 Bot。</string>
-    <string name="mexerica_catalog_each_starts_empty">每个连接开始时不允许任何 Bot。请在 Bot 详情中按 Bot 允许。</string>
+    <string name="mexerica_catalog_empty">用你自己的账号连接其他服务。在智能体详情中逐个允许智能体。</string>
+    <string name="mexerica_catalog_each_starts_empty">每个连接开始时不允许任何智能体。请在智能体详情中按智能体允许。</string>
     <string name="mexerica_catalog_reconnect_required">需要重新连接</string>
     <string name="mexerica_catalog_reconnect">重新连接</string>
     <string name="mexerica_catalog_rename">重命名</string>
@@ -11,7 +11,7 @@
     <string name="mexerica_catalog_only_me">仅自己</string>
     <string name="mexerica_catalog_project_confirmed">项目已确认</string>
     <string name="mexerica_catalog_remove_title">移除此连接？</string>
-    <string name="mexerica_catalog_remove_body">Bot 会立即失去对 %1$s 的访问，账号也会在服务端断开。</string>
+    <string name="mexerica_catalog_remove_body">智能体会立即失去对 %1$s 的访问，账号也会在服务端断开。</string>
     <string name="mexerica_catalog_remove_failed">无法移除连接</string>
     <string name="mexerica_catalog_remove_changed">连接已更改；列表已重新加载，请重试。</string>
     <string name="mexerica_catalog_stays_private">从 Google 直接连接迁移来的账号：仅归你使用。</string>
@@ -23,7 +23,7 @@
     <string name="mexerica_catalog_connected">已连接 %1$s</string>
     <string name="mexerica_catalog_cancelled">连接已取消。</string>
     <string name="mexerica_catalog_search">搜索服务</string>
-    <string name="mexerica_catalog_sign_in_note">你在服务页面登录；Mexerica 永远看不到你的密码。新连接开始时不允许任何 Bot。</string>
+    <string name="mexerica_catalog_sign_in_note">你在服务页面登录；Mexerica 永远看不到你的密码。新连接开始时不允许任何智能体。</string>
     <string name="mexerica_catalog_connect">连接</string>
     <string name="mexerica_catalog_show_more">显示更多</string>
     <string name="mexerica_catalog_none_found">没有与此搜索匹配的服务。</string>

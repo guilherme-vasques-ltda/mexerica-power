@@ -9,7 +9,7 @@ import type { Stack } from './stack.ts'
 import type { Page } from 'playwright-core'
 
 export async function openBotChat(page: Page) {
-  await page.getByRole('tab', { name: /^Bots/ }).click()
+  await page.getByRole('tab', { name: /^Conversations/ }).click()
   await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
   await page.locator('[aria-placeholder="Message E2E Bot"]').waitFor()
 }

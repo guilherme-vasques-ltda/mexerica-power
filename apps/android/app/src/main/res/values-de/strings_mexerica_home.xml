@@ -3,8 +3,8 @@
     <string name="mexerica_home_tab_search">Suchen</string>
     <string name="mexerica_home_tabs">Haupttabs</string>
     <string name="mexerica_home_new_section">Neue Sitzung</string>
-    <string name="mexerica_home_no_section">Mein Bots</string>
-    <string name="mexerica_home_hint">Halte einen Bot gedrückt und ziehe ihn in eine Sitzung. Tippe auf den Namen, um sie zu öffnen oder zu schließen</string>
+    <string name="mexerica_home_no_section">Meine Agenten</string>
+    <string name="mexerica_home_hint">Halte einen Agenten gedrückt und ziehe ihn in eine Sitzung. Tippe auf den Namen, um sie zu öffnen oder zu schließen</string>
     <string name="mexerica_home_hint_dismiss">Tipp ausblenden</string>
     <string name="mexerica_home_section_open">Offen</string>
     <string name="mexerica_home_section_close">Schließen</string>
@@ -13,7 +13,7 @@
     <string name="mexerica_home_rename_title">Sitzung umbenennen</string>
     <string name="mexerica_home_delete">Löschen</string>
     <string name="mexerica_home_delete_title">Sitzung %1$s löschen?</string>
-    <string name="mexerica_home_delete_body">Seine Bots gehen zurück zu Meine Bots. Kein Bot wird gelöscht</string>
+    <string name="mexerica_home_delete_body">Seine Agenten gehen zurück zu Meine Agenten. Kein Agent wird gelöscht</string>
     <string name="mexerica_home_section_name">Name</string>
     <string name="mexerica_home_section_placeholder">Z. B. Shop, Kunden, Privat</string>
     <string name="mexerica_home_create">Erstellen</string>
@@ -24,7 +24,7 @@
     <string name="mexerica_home_name_many">Du kannst bis zu 50 Sitzungen haben</string>
     <string name="mexerica_home_move_to">Verschieben nach</string>
     <string name="mexerica_home_move_title">%1$s verschieben nach</string>
-    <string name="mexerica_home_move_new">Neue Sitzung mit diesem Bot</string>
+    <string name="mexerica_home_move_new">Neue Sitzung mit diesem Agenten</string>
     <string name="mexerica_home_current">Aktuell</string>
     <string name="mexerica_home_moved">%1$s wurde nach %2$s verschoben</string>
     <string name="mexerica_home_deleted">Sitzung %1$s gelöscht</string>
@@ -37,13 +37,13 @@
     <string name="mexerica_home_settings">Einstellungen</string>
     <string name="mexerica_home_sign_out_confirm">Von diesem Konto abmelden?</string>
     <string name="mexerica_home_search_label">Suchen</string>
-    <string name="mexerica_home_search_placeholder">Bots, Aufträge und Posteingang durchsuchen</string>
+    <string name="mexerica_home_search_placeholder">Agenten, Aufträge und Posteingang durchsuchen</string>
     <string name="mexerica_home_search_clear">Suche löschen</string>
     <string name="mexerica_home_filter_all">Alle</string>
     <string name="mexerica_home_recent">Letzte Suchen</string>
     <string name="mexerica_home_searching">suche</string>
     <string name="mexerica_home_nothing">Nichts gefunden</string>
-    <string name="mexerica_home_nothing_body">Kein Bot, kein Auftrag und keine Frage mit „%1$s“</string>
+    <string name="mexerica_home_nothing_body">Kein Agent, kein Auftrag und keine Frage mit „%1$s“</string>
     <string name="mexerica_home_search_failed">Aufträge konnten nicht gesucht werden</string>
     <string name="mexerica_home_list">Liste</string>
     <string name="mexerica_home_agenda">Zeitplan</string>
@@ -68,8 +68,8 @@
     <string name="mexerica_home_open_chat">Offenes Gespräch</string>
     <string name="mexerica_home_toggle_failed">Automatisierung konnte nicht geändert werden</string>
     <string name="mexerica_home_automation_of">Automatisierung von %1$s</string>
-    <string name="mexerica_home_drop_here">Bots hierher ziehen</string>
-    <string name="mexerica_home_all_in_sections">Alle Bots sind in Sitzungen</string>
+    <string name="mexerica_home_drop_here">Agenten hierher ziehen</string>
+    <string name="mexerica_home_all_in_sections">Alle Agenten sind in Sitzungen</string>
     <string name="mexerica_home_rule_daily">Jeden Tag um %1$s</string>
     <string name="mexerica_home_rule_weekdays">Werktags um %1$s</string>
     <string name="mexerica_home_rule_on_days">%1$s bei %2$s</string>

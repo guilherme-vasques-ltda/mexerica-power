@@ -132,7 +132,7 @@ test('an edit sends a masked field left empty as null, so main keeps it; the ali
     createElement(EntryForm, { type: 'site', editing, onSaved: () => {}, onCancel: () => {} }),
   )
 
-  assert.ok(host.textContent?.includes('This name is shown to the Bot'))
+  assert.ok(host.textContent?.includes('This name is shown to the Agent'))
   assert.ok(host.textContent?.includes('Never sent to the AI'))
   const password = host.querySelector('input[type="password"]') as unknown as HTMLInputElement
 
@@ -246,8 +246,8 @@ const detail = () =>
 /** What the person reads before any save, in the Vault and in the setup window. */
 const NOTICE = [
   'Your authenticator app is still needed: keep using it to get each code.',
-  'The setup key is saved only on this computer, with no backup in the cloud. The app does not sync it or send it to Bots, but any program or terminal running under your account on this computer can read the credentials saved on it.',
-  'In this version, neither the Vault nor Bots generate or enter the code.',
+  'The setup key is saved only on this computer, with no backup in the cloud. The app does not sync it or send it to Agents, but any program or terminal running under your account on this computer can read the credentials saved on it.',
+  'In this version, neither the Vault nor Agents generate or enter the code.',
 ]
 
 test('a saved login without a code says what to know, then sets one up for its revision', async () => {

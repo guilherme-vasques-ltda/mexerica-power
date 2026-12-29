@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_berga_needs_computer">Potrzebuje komputera do rozmowy</string>
-    <string name="mexerica_berga_delegates">Deleguje pracę Twoim Botom</string>
+    <string name="mexerica_berga_delegates">Deleguje pracę Twoim Agentom</string>
     <string name="mexerica_berga_chat">Porozmawiaj z Berga</string>
     <string name="mexerica_berga_handoff_approved">Przekazanie zatwierdzone</string>
-    <string name="mexerica_berga_bot_created">Utworzono Bot</string>
+    <string name="mexerica_berga_bot_created">Utworzono Agent</string>
     <string name="mexerica_berga_create_title">Utworzyć %1$s?</string>
-    <string name="mexerica_berga_create_body">Bot jest tworzony bez połączeń. W ustawieniach wybierasz, co może osiągnąć później.</string>
+    <string name="mexerica_berga_create_body">Agent jest tworzony bez połączeń. W ustawieniach wybierasz, co może osiągnąć później.</string>
     <string name="mexerica_berga_cancel">Anuluj</string>
-    <string name="mexerica_berga_create_bot">Utwórz Bot</string>
+    <string name="mexerica_berga_create_bot">Utwórz Agenta</string>
     <string name="mexerica_berga_needs_computer_title">Berga potrzebuje komputera</string>
     <string name="mexerica_berga_open_failed">Nie można otworzyć Berga</string>
     <string name="mexerica_berga_answer_failed">Nie udało się odpowiedzieć na tę propozycję</string>
     <string name="mexerica_berga_ok">OK</string>
     <string name="mexerica_berga_proposals">Propozycje</string>
-    <string name="mexerica_berga_handoff_kind">Przekazanie pomiędzy Botami</string>
+    <string name="mexerica_berga_handoff_kind">Przekazanie pomiędzy Agentami</string>
     <string name="mexerica_berga_specialist_kind">Nowy specjalista</string>
     <string name="mexerica_berga_pass_to">Przejdź do %1$s</string>
     <string name="mexerica_berga_approve_handoff">Zatwierdź przekazanie</string>
@@ -32,7 +32,7 @@
     </plurals>
     <string name="mexerica_berga_orders">Żądania</string>
     <string name="mexerica_berga_delegated">Delegowane prośby</string>
-    <string name="mexerica_berga_permissions">Kolejne kroki używają obecnych uprawnień każdego Bot. Wznowienie nie zatwierdza żadnych akcji.</string>
+    <string name="mexerica_berga_permissions">Kolejne kroki używają obecnych uprawnień każdego Agent. Wznowienie nie zatwierdza żadnych akcji.</string>
     <string name="mexerica_berga_final">Anulowanie jest ostateczne. Ukończona praca zostaje.</string>
     <string name="mexerica_berga_progress">W toku</string>
     <string name="mexerica_berga_pausing">Wstrzymanie</string>

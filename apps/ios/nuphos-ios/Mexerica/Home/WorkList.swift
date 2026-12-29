@@ -6,27 +6,6 @@ enum WorkGrouping: String {
     static let key = "mexerica.work.grouping"
 }
 
-/// Where a task stands, for its group and for the counts beside a project.
-enum WorkStatus: CaseIterable {
-    case running, waiting, finished
-
-    init(_ indicator: ConversationIndicator) {
-        switch indicator {
-        case .waiting: self = .waiting
-        case .turn, .background: self = .running
-        case .unread, .none: self = .finished
-        }
-    }
-
-    var title: LocalizedStringKey {
-        switch self {
-        case .running: "Working now"
-        case .waiting: "Waiting for you"
-        case .finished: "Finished"
-        }
-    }
-}
-
 extension AgentStore {
     /// A folder on a task also allows grouping, even on a server without projects.
     func canGroupWork(in home: MexericaHome?) -> Bool {
@@ -34,36 +13,29 @@ extension AgentStore {
         return conversations.contains { $0.workspace?.path != nil }
     }
 
-    func workStatus(of row: AgentConversation) -> WorkStatus {
-        WorkStatus(indicator(for: row, team: row.teamId ?? selectedTeam?.id ?? ""))
-    }
-
-    /// The person's tasks and, while they run or wait, the ones a Bot started: those last leave with
-    /// their work and stay on their Bot's page.
+    /// Keep all the person's tasks. A Bot's completed family stays on its Bot and project pages.
     var work: [AgentConversation] {
         let owners = botOwners
-        return conversations
-            .filter { !$0.isBot && !$0.isChannel && (owners[$0.sessionId] == nil || workStatus(of: $0) != .finished) }
-            .sorted { $0.lastActiveAt > $1.lastActiveAt }
+        var visible: Set<String> = []
+        for row in conversations where !row.isBot && !row.isChannel {
+            guard owners[row.sessionId] == nil || jobState(row) != .finished else { continue }
+            var next: AgentConversation? = row
+            // An active subtask still needs its parent for context.
+            while let job = next, !job.isBot, !job.isChannel, visible.insert(job.sessionId).inserted {
+                next = job.parentSessionId.flatMap { historyById[$0] }
+            }
+        }
+        return conversations.filter { visible.contains($0.sessionId) }
     }
 
     /// The Bot a task works for, when a Bot started it.
     func workOwner(of row: AgentConversation) -> AgentConversation? {
-        botOwners[row.sessionId].flatMap { id in bots.first { $0.sessionId == id } }
+        botOwners[row.sessionId].flatMap { historyById[$0] ?? botsById[$0] }
     }
 
     /// By status: each task with the threads it opened, the newest family first.
     var workByStatus: [NestedConversation] {
         ConversationNesting.nest(work, folded: foldedRows, attention: { _ in false })
-    }
-
-    /// By project: a row for each project, in the person's order, with its tasks under it. A project
-    /// lists what runs or waits and its last few finished tasks; its own page has them all.
-    func workByProject(_ projects: [MexericaProject]) -> [NestedConversation] {
-        let rows = ConversationNesting.recent(work, limit: 3, group: \.mexericaProjectId) {
-            self.indicator(for: $0, team: $0.teamId ?? self.selectedTeam?.id ?? "") != .none
-        }
-        return ConversationNesting.nest(ConversationNesting.withProjects(rows, projects: projects.map { ($0.id, $0.name) }), folded: foldedRows)
     }
 }
 
@@ -87,13 +59,13 @@ struct WorkList<Row: View>: View {
     private var byStatus: some View {
         let families = BotSections.families(store.workByStatus, isTopLevel: { $0.depth == 0 })
         let states = families.map { family in
-            WorkStatus(family.flatMap { [$0.conversation] + $0.hidden }
-                .map { store.indicator(for: $0, team: $0.teamId ?? store.selectedTeam?.id ?? "") }
-                .max { $0.urgency < $1.urgency } ?? .none)
+            family.flatMap { [$0.conversation] + $0.hidden }
+                .map(store.jobState)
+                .max { $0.priority < $1.priority } ?? .finished
         }
         // One section: a header of its own per state would add the list's gap over each.
         Section {
-            ForEach(WorkStatus.allCases, id: \.self) { state in
+            ForEach([BotJobState.running, .waiting, .paused, .unavailable, .finished], id: \.self) { state in
                 let members = zip(families, states).filter { $0.1 == state }.flatMap { $0.0 }
                 if !members.isEmpty {
                     Text(state.title)
@@ -105,7 +77,7 @@ struct WorkList<Row: View>: View {
                         .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 0, trailing: 16))
                         .listRowSeparator(.hidden)
                     ForEach(members) { item in row(item) }
-                } else if state == .running {
+                } else if state == .running && !states.contains(.unavailable) && !states.contains(.waiting) {
                     Text("Nothing running now")
                         .font(.subheadline)
                         .foregroundStyle(Theme.muted)
@@ -119,11 +91,18 @@ struct WorkList<Row: View>: View {
     }
 
     private var byProject: some View {
-        let families = BotSections.families(store.workByProject(projects), isTopLevel: { $0.depth == 0 })
+        let work = ProjectWork(store.conversations, state: store.jobState)
+        let sorted = projects
+        let rows = work.preview(projects: Set(sorted.map(\.id)), owners: store.botOwners) {
+            store.unread.contains(team: $0.teamId ?? store.selectedTeam?.id ?? "", session: $0.sessionId)
+        }
+        let grouped = ConversationNesting.withProjects(rows, projects: sorted.map { ($0.id, $0.name) })
+        let nested = ConversationNesting.nest(grouped, folded: store.foldedRows)
+        let families = BotSections.families(nested, isTopLevel: { $0.depth == 0 })
         return Section {
             ForEach(families, id: \.[0].id) { family in
                 if family[0].conversation.isProject {
-                    WorkProjectRow(item: family[0], tasks: family.dropFirst().flatMap { [$0.conversation] + $0.hidden } + family[0].hidden)
+                    WorkProjectRow(item: family[0], counts: work.totals(for: family))
                     ForEach(family.dropFirst()) { item in row(item) }
                 } else {
                     ForEach(family) { item in row(item) }
@@ -147,10 +126,11 @@ struct WorkList<Row: View>: View {
     }
 }
 
-/// A project over its tasks: tap to fold them. Beside its name, how many run and how many wait.
+/// Names open project pages. Folded rows still show the full totals.
 struct WorkProjectRow: View {
     let item: NestedConversation
-    let tasks: [AgentConversation]
+    let counts: [BotJobState: Int]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(MexericaHome.self) private var home: MexericaHome?
     @Environment(AgentStore.self) private var store
 
@@ -159,11 +139,12 @@ struct WorkProjectRow: View {
     }
 
     var body: some View {
-        let states = tasks.map { store.workStatus(of: $0) }
-        let running = states.filter { $0 == .running }.count, waiting = states.filter { $0 == .waiting }.count
         let pinned = project.map { MexericaProjectOrder.shared.isPinned($0.id, team: home?.projects.teamId ?? "") } ?? false
         HStack(spacing: 0) {
-            Button { withAnimation(.snappy) { store.toggleFolded(item.id) } } label: {
+            Button {
+                if let project { home?.projectsRoute = .project(project.id) }
+                else { toggle() }
+            } label: {
                 HStack(spacing: 13) {
                     LucideIcon(item.id == ConversationNesting.noProject ? "circle-dashed" : "folder", size: 18)
                         .foregroundStyle(Theme.heading)
@@ -174,12 +155,14 @@ struct WorkProjectRow: View {
                             Text(item.conversation.title).font(.headline).foregroundStyle(Theme.heading).lineLimit(1)
                             if pinned { LucideIcon("pin", size: 13).foregroundStyle(Theme.muted).accessibilityLabel("Pinned") }
                         }
-                        counts(running: running, waiting: waiting)
+                        if counts.isEmpty {
+                            Text("No tasks yet").font(.footnote).foregroundStyle(Theme.muted)
+                        } else {
+                            ProjectWorkCounts(counts: counts)
+                        }
                     }
                     Spacer(minLength: 4)
-                    if item.hasChildren {
-                        LucideIcon(store.isFolded(item.id) ? "chevron-down" : "chevron-up", size: 16).foregroundStyle(Theme.muted)
-                    }
+                    if project == nil, item.hasChildren { disclosure }
                 }
                 .padding(.leading, ListRowMetrics.gutter)
                 .padding(.vertical, 8)
@@ -187,8 +170,13 @@ struct WorkProjectRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityValue(store.isFolded(item.id) ? Text("Closed") : Text("Open"))
             .accessibilityIdentifier("work.\(item.id)")
+            if project != nil, item.hasChildren {
+                Button(action: toggle) { disclosure }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(store.isFolded(item.id) ? "Show sub-tasks" : "Hide sub-tasks")
+                    .accessibilityIdentifier("work.fold.\(item.id)")
+            }
             if let project {
                 Menu { actions(project, pinned: pinned) } label: {
                     MexericaIcon("more", size: 20).foregroundStyle(Theme.muted).frame(width: 44, height: 44)
@@ -206,26 +194,21 @@ struct WorkProjectRow: View {
         .listRowSeparator(.hidden)
     }
 
-    @ViewBuilder
-    private func counts(running: Int, waiting: Int) -> some View {
-        HStack(spacing: 10) {
-            if running > 0 {
-                Text("\(running) working")
-            }
-            if waiting > 0 {
-                Text("\(waiting) waiting").foregroundStyle(Theme.attention)
-            }
-            if running == 0, waiting == 0 { Text("Nothing running now") }
-        }
-        .font(.footnote)
-        .foregroundStyle(Theme.muted)
-        .lineLimit(1)
+    private var disclosure: some View {
+        LucideIcon(store.isFolded(item.id) ? "chevron-down" : "chevron-up", size: 16)
+            .foregroundStyle(Theme.muted)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+    }
+
+    private func toggle() {
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { store.toggleFolded(item.id) }
     }
 
     @ViewBuilder
     private func actions(_ project: MexericaProject, pinned: Bool) -> some View {
         Button { home?.projectsRoute = .project(project.id) } label: { Label("Open project", image: "lucide-folder") }
-        Button { withAnimation(.snappy) { MexericaProjectOrder.shared.togglePin(project.id, team: home?.projects.teamId ?? "") } } label: {
+        Button { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { MexericaProjectOrder.shared.togglePin(project.id, team: home?.projects.teamId ?? "") } } label: {
             Label(pinned ? "Unpin" : "Pin", image: pinned ? "lucide-pin-off" : "lucide-pin")
         }
         Button { home?.projectsRoute = .arrange } label: { Label("Sort and pin projects", image: "lucide-list-ordered") }

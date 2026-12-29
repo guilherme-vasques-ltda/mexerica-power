@@ -259,7 +259,7 @@ test('deleting a project says first that its open workflow runs are cancelled', 
   await click('Delete project')
   assert.match(
     body.querySelector('[role="alertdialog"]')?.textContent ?? '',
-    /that Bot and the jobs it opened are archived.*Other jobs and Bots stay.*Workflow runs still open are cancelled\./,
+    /that Agent and the jobs it opened are archived.*Other jobs and Agents stay.*Workflow runs still open are cancelled\./,
   )
   assert.deepEqual(sent(), [])
 })
@@ -515,12 +515,12 @@ test('the management list has its own address, apart from a project page', () =>
 
 test('a repository is turned off for Bots and stays linked, only where the server keeps the choice', async () => {
   await render(saved)
-  assert.equal(body.querySelector('[aria-label="Use acme/loja with Bots"]'), null)
+  assert.equal(body.querySelector('[aria-label="Use acme/loja with Agents"]'), null)
   await act(async () => root.unmount())
   queryClient.clear()
   capabilities = { projects: 1, reposForBots: 1 }
   await render(saved)
-  const toggle = body.querySelector('[aria-label="Use acme/loja with Bots"]') as HTMLElement
+  const toggle = body.querySelector('[aria-label="Use acme/loja with Agents"]') as HTMLElement
 
   assert.equal(toggle.getAttribute('aria-checked'), 'true')
   await act(async () => toggle.click())
@@ -535,7 +535,7 @@ test('a repository is turned off for Bots and stays linked, only where the serve
 test('someone who reads only sees the choice without changing it', async () => {
   capabilities = { projects: 1, reposForBots: 1 }
   await render({ ...saved, canEdit: false, repos: [{ ...saved.repos[0]!, useWithBots: false }] })
-  const toggle = body.querySelector('[aria-label="Use acme/loja with Bots"]') as HTMLButtonElement
+  const toggle = body.querySelector('[aria-label="Use acme/loja with Agents"]') as HTMLButtonElement
 
   assert.equal(toggle.getAttribute('aria-checked'), 'false')
   assert.equal(toggle.disabled, true)

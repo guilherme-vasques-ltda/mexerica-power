@@ -2,8 +2,8 @@
 <resources>
     <string name="mexerica_look_areas">বিভাগ</string>
     <string name="mexerica_look_inbox">ইনবক্স</string>
-    <string name="mexerica_look_your_bots">আপনার Bots</string>
-    <string name="mexerica_look_group_bots">Bot গ্রুপ করুন</string>
+    <string name="mexerica_look_your_bots">আপনার এজেন্ট</string>
+    <string name="mexerica_look_group_bots">এজেন্ট গ্রুপ করুন</string>
     <string name="mexerica_look_by_status">অবস্থা অনুযায়ী</string>
     <string name="mexerica_look_by_section">বিভাগ অনুযায়ী</string>
     <string name="mexerica_look_by_project">প্রকল্প অনুযায়ী</string>

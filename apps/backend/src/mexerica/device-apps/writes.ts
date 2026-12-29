@@ -12,8 +12,12 @@ import type { DeviceAppId } from './types'
 export const UNCONFIRMED =
   'Whether this change was saved could not be confirmed. Do not repeat it: tell the person and ask them to check the app.'
 
+/** What a Mac is asked for: an app of a bot's, or the Maintenance Bot's read-only analysis. */
+export type MacSubject = DeviceAppId | 'storage'
+
 /** Whether this operation creates, changes, completes or deletes something on the device. */
-export function isWrite(app: DeviceAppId, op: string): boolean {
+export function isWrite(app: MacSubject, op: string): boolean {
+  if (app === 'storage') return false
   const kind = operationKind(app, op)
 
   return kind === 'create' || kind === 'change'
@@ -24,7 +28,7 @@ export function isWrite(app: DeviceAppId, op: string): boolean {
  * `unconfirmed` and must not be repeated, a read is a plain failure.
  */
 export function unknownOutcome(
-  call: Pick<DeviceAppCall, 'app' | 'op'>,
+  call: { app: MacSubject; op: string },
   message: string,
 ): DeviceAppResult {
   return isWrite(call.app, call.op)

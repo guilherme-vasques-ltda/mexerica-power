@@ -99,7 +99,7 @@ const buttonNamed = (root: Element, name: string) =>
 const sectionRows = (panel: Element, title = 'Access') => {
   const section = panel.querySelector(`section[aria-label="${title}"]`)
 
-  assert.ok(section, `Bot details has a ${title} section`)
+  assert.ok(section, `Agent details has a ${title} section`)
 
   return [...section.querySelectorAll('.flex-col.pt-2 > *')].map((node) => ({
     text: node.textContent,
@@ -172,25 +172,25 @@ test('a listed Bot chat opens with its name, runtime and credentials before it l
   )
 
   // The title bar holds the Bot's name and status, and its details open from the name.
-  for (const name of ['Triggers', 'Job', 'Desktop', 'Edit Bot: Ada'])
+  for (const name of ['Triggers', 'Job', 'Desktop', 'Edit Agent: Ada'])
     assert.equal(buttonNamed(container, name), undefined, `the title bar has no ${name}`)
-  const toggle = buttonNamed(container, 'Bot details')
+  const toggle = buttonNamed(container, 'Agent details')
 
   assert.ok(toggle)
   assert.equal(toggle.getAttribute('aria-expanded'), 'false')
   await act(() => toggle.click())
   assert.equal(toggle.getAttribute('aria-expanded'), 'true')
-  const panel = dom.document.body.querySelector<HTMLElement>('aside[aria-label="Bot details"]')
+  const panel = dom.document.body.querySelector<HTMLElement>('aside[aria-label="Agent details"]')
 
   assert.ok(panel, 'the Bot details panel opens beside the chat')
-  assert.ok(buttonNamed(panel, 'Edit Bot'), 'its owner can edit the Bot')
+  assert.ok(buttonNamed(panel, 'Edit Agent'), 'its owner can edit the Agent')
   // Its instructions and Triggers are edited in Edit Bot, so the details list neither.
   assert.equal(triggerQueries.length, 0)
   assert.ok(!panel.textContent.includes('Triggers'))
   assert.equal(
     panel.querySelector('section[aria-label="Changes"]'),
     null,
-    'Bot details have no Changes',
+    'Agent details have no Changes',
   )
   // #3790: what the Bot may use is set here, each row opening its picker or menu.
   assert.deepEqual(sectionRows(panel), [
@@ -223,7 +223,7 @@ test('a listed Bot chat opens with its name, runtime and credentials before it l
   frames.at(-1)?.runtimeControl?.onSettings?.()
   assert.equal(settingsOpened, 1)
   // #3298: Bot details edit the Bot's own permission mode, the composer its model.
-  assert.deepEqual(bypassQueries, ['bot'], "reads the Bot's permission mode, not its chat's")
+  assert.deepEqual(bypassQueries, ['bot'], "reads the Agent's permission mode, not its chat's")
   assert.deepEqual(sectionRows(panel, 'Where it runs'), [
     { text: 'Where it runsClaude Code on a laptop', opens: true },
   ])
@@ -243,7 +243,7 @@ test('a listed Bot chat opens with its name, runtime and credentials before it l
   const taskControl: RuntimeControl = { value: botControl.value }
 
   for (const [name, control] of [
-    ['Bot', botControl],
+    ['Agent', botControl],
     ['Job', taskControl],
   ] as const) {
     const line = dom.document.createElement('div')
@@ -385,13 +385,13 @@ test("a teammate's Bot chat shows its runtime and access read-only", async () =>
     ),
   )
   // The details stay open from the Bot chat before, and a teammate's Bot has no Edit Bot.
-  const panel = dom.document.body.querySelector<HTMLElement>('aside[aria-label="Bot details"]')
+  const panel = dom.document.body.querySelector<HTMLElement>('aside[aria-label="Agent details"]')
 
   assert.ok(panel, 'the details stay open in the next Bot chat')
   assert.match(panel.textContent, /Ada/)
-  assert.equal(buttonNamed(panel, 'Edit Bot'), undefined)
+  assert.equal(buttonNamed(panel, 'Edit Agent'), undefined)
   // #3790: anyone else reads what the Bot may use and its mode, with nothing to open.
-  assert.deepEqual(bypassQueries, ['bot'], "reads the Bot's permission mode, not its chat's")
+  assert.deepEqual(bypassQueries, ['bot'], "reads the Agent's permission mode, not its chat's")
   assert.deepEqual(sectionRows(panel), [
     { text: 'Credentials0', opens: false },
     { text: 'Computers0', opens: false },
@@ -631,17 +631,17 @@ for (const botOnboarding of [undefined, 'active'] as const)
       'a card shown after the post appears too',
     )
     // #5660: its owner can open the Bot's Task while it is getting started too.
-    const toggle = buttonNamed(container, 'Bot details')
+    const toggle = buttonNamed(container, 'Agent details')
 
     assert.ok(toggle)
     if (toggle.getAttribute('aria-expanded') === 'false') await act(() => toggle.click())
-    const panel = dom.document.body.querySelector('aside[aria-label="Bot details"]')
+    const panel = dom.document.body.querySelector('aside[aria-label="Agent details"]')
 
     assert.ok(
       [...(panel?.querySelectorAll('button') ?? [])].some(
         (button) => button.getAttribute('title') === 'Open conversation',
       ),
-      "Bot details offer the Bot's Task",
+      "Agent details offer the Agent's Task",
     )
     await act(() => root.unmount())
     container.remove()
@@ -774,7 +774,7 @@ test("a Bot's name and face in a group chat open its details, and a second Bot's
       ),
     ),
   )
-  const panel = () => dom.document.body.querySelector('aside[aria-label="Bot details"]')
+  const panel = () => dom.document.body.querySelector('aside[aria-label="Agent details"]')
   const nameOf = (bot: string) =>
     [...container.querySelectorAll('button')].find((button) => button.textContent === bot)
 
@@ -783,20 +783,20 @@ test("a Bot's name and face in a group chat open its details, and a second Bot's
   assert.ok(panel(), "Ada's name opens her details beside the group chat")
   assert.ok(panel()?.textContent.includes('Ada'))
   await act(() => nameOf('Bo')?.click())
-  assert.ok(panel()?.textContent.includes('Bo'), "a teammate's Bot opens too, in place of Ada's")
+  assert.ok(panel()?.textContent.includes('Bo'), "a teammate's Agent opens too, in place of Ada's")
   assert.ok(
     ![...(panel()?.querySelectorAll('button') ?? [])].some((b) => b.textContent === 'Job'),
-    "a teammate's Bot has no Task to open",
+    "a teammate's Agent has no Task to open",
   )
   await act(() => nameOf('Ada')?.click())
   assert.ok(
     [...(panel()?.querySelectorAll('button') ?? [])].some((b) => b.textContent === 'Job'),
-    'the owner can open their own Bot from a group chat',
+    'the owner can open their own Agent from a group chat',
   )
   await act(() => setBotDetailsOpen('ada', false))
   assert.equal(isBotDetailsOpen('ada'), false)
   await act(() => nameOf('Ada')?.click())
-  assert.equal(isBotDetailsOpen('ada'), true, 'naming the same Bot again reopens it')
+  assert.equal(isBotDetailsOpen('ada'), true, 'naming the same Agent again reopens it')
 })
 
 test("a Bot's name in its own chat opens its details, whichever Task the post came through", async () => {

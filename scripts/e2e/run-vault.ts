@@ -73,7 +73,7 @@ async function openVault(fresh = false) {
     .getByRole('button', { name: /^Search/ })
     .first()
     .click()
-  await page.getByPlaceholder(/^Search Bots/).fill('User settings')
+  await page.getByPlaceholder(/^Search Agents/).fill('User settings')
   await page.getByRole('option', { name: 'User settings' }).first().click()
   await page.getByRole('button', { name: 'Vault', exact: true }).click()
 }
