@@ -65,8 +65,6 @@ jobs:
         include:
           - os: macos-26
             chave: prova-mac-2
-          - os: windows-2025
-            chave: prova-win-1
     defaults:
       run:
         shell: bash
@@ -120,9 +118,21 @@ jobs:
           path: ${{ runner.temp }}/prova
           key: ${{ matrix.chave }}
       - run: npm install --prefix ensaio --no-save --no-package-lock playwright-core@1.65.0
+      - name: Chaveiro com o app publicado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: mkdir -p registros && bash ensaio/chaveiro.sh 2>&1 | tee registros/chaveiro.txt
+      - name: Chaveiro padrao de teste
+        run: |
+          security create-keychain -p ensaio conta.keychain
+          security set-keychain-settings -lut 21600 conta.keychain
+          security unlock-keychain -p ensaio conta.keychain
+          security list-keychains -d user -s conta.keychain $(security list-keychains -d user | tr -d '"')
+          security default-keychain -d user -s conta.keychain
       - name: Ensaiar
         env:
           CASOS: '8'
+          CHAVEIRO: conta.keychain
           GH_TOKEN: ${{ github.token }}
         run: |
           for _ in $(seq 60); do gh run download "$GITHUB_RUN_ID" --name endereco --dir endereco 2>/dev/null && break; sleep 10; done

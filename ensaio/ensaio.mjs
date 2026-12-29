@@ -278,6 +278,13 @@ if (SERVIDOR) await step('8. com conta: Conectores, Bot trabalhando, rascunho e 
     await page.locator('[contenteditable=true]:visible').last().waitFor(); await foto('8d-conversa')
   })
   await passo('computador registrado e livre', () => until('servidor dizer livre', async () => (await pede('estado', email)).idle === true, 120_000))
+  // Sem equipe da Apple, o Mac trata cada versão de teste como outro app e pede a senha; aqui as duas ficam liberadas.
+  if (mac && process.env.CHAVEIRO) {
+    const tmp = join(out, '..', 'app-novo'); mkdirSync(tmp, { recursive: true }); execFileSync('ditto', ['-x', '-k', join(out, '0.185.1', 'Mexerica-0.185.1-arm64.zip'), tmp])
+    const marca = (a) => 'cdhash:' + /^CDHash=(\w+)$/m.exec(execFileSync('sh', ['-c', 'codesign -dvvv "$1" 2>&1', 'sh', a], { encoding: 'utf8' }))[1]
+    execFileSync('security', ['set-generic-password-partition-list', '-s', 'computer.mexerica.desktop.session', '-S', ['apple-tool:', 'apple:', marca(appDir), marca(join(tmp, 'Mexerica.app'))].join(','), '-k', 'ensaio', process.env.CHAVEIRO], { stdio: ['ignore', 'ignore', 'pipe'] })
+    say('  ok: chaveiro de teste aceita as duas versões')
+  }
   if ((await pede('ocupar', email)).idle !== false) throw new Error('o servidor não viu o trabalho')
   site.novo = '0.185.1'
   await app.check(); await ready(app, '0.185.1')
@@ -300,7 +307,9 @@ if (SERVIDOR) await step('8. com conta: Conectores, Bot trabalhando, rascunho e 
   await nav.close().catch(() => {}); app.close()
   const t0 = Date.now()
   await became('0.185.1', 400_000); say('  instalou sozinho em', Math.round((Date.now() - t0) / 1000), 's')
+  const mudou = statSync(join(data, 'window-session.json')).mtimeMs
   await until('reabrir sozinho', () => running().length); await sleep(30_000); shot('8g-reaberto')
+  say('  tela gravada de novo pelo app novo:', statSync(join(data, 'window-session.json')).mtimeMs > mudou)
   if (sessao() !== antes) throw new Error('voltou em outra tela: ' + antes.slice(0, 300) + ' :: ' + sessao().slice(0, 300))
   say('  ok: mesma conversa', antes.slice(0, 200))
   await kill(); app = await open()
