@@ -110,7 +110,7 @@ const click = (label: string) =>
 async function chooseReviewer() {
   root = createRoot(container as unknown as HTMLElement)
   await act(async () => root.render(<ReviewDraft teamId="team" sessionId="source" text="Draft" />))
-  await click('Ask another Bot to review')
+  await click('Ask another Agent to review')
   for (const other of ['Writer', 'Team', 'Shared', 'Old']) assert.equal(button(other), undefined)
   await click('Reviewer')
 }

@@ -49,7 +49,7 @@ export const leaveChatScenarios: Scenario[] = [
           (id) => id !== chat.sessionId,
         ),
       )
-      await stillGoneAfterReload(page, 'Bots', GROUP)
+      await stillGoneAfterReload(page, 'Conversations', GROUP)
       if (!(await listed(stack, teammate.token, 'mine', 'channel')).includes(chat.sessionId))
         throw new Error('The owner lost the group chat when a member left it')
     },

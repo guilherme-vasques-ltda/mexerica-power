@@ -2,8 +2,8 @@
 <resources>
     <string name="mexerica_replies_title">Risposte suggerite</string>
     <string name="mexerica_replies_own_ai">Questi suggerimenti usano la tua IA.</string>
-    <string name="mexerica_replies_toggle">Suggerisci risposte nelle mie chat con i Bot</string>
-    <string name="mexerica_replies_setting">Suggerisci fino a tre risposte dopo che un Bot ti scrive.</string>
+    <string name="mexerica_replies_toggle">Suggerisci risposte nelle mie chat con gli Agenti</string>
+    <string name="mexerica_replies_setting">Suggerisci fino a tre risposte dopo che un Agente ti scrive.</string>
     <string name="mexerica_replies_off">Le risposte suggerite sono disattivate. Puoi riattivarle nelle Impostazioni.</string>
     <string name="mexerica_replies_failed">Impossibile modificare le risposte suggerite. Riprova.</string>
     <string name="mexerica_replies_hidden">I suggerimenti sono nascosti su questo dispositivo dall’opzione qui sopra.</string>
@@ -14,7 +14,7 @@
     <string name="mexerica_replies_space_hint">Quando il campo del messaggio è vuoto, premi la barra spaziatrice per accettare il suggerimento.</string>
     <string name="mexerica_replies_default">Lascia vuoto per usare le istruzioni predefinite.</string>
     <string name="mexerica_replies_style">Usa il mio stile di scrittura</string>
-    <string name="mexerica_replies_style_hint">Usa le mie abitudini di scrittura nelle altre chat private con i Bot di questo team senza condividerne il testo.</string>
+    <string name="mexerica_replies_style_hint">Usa le mie abitudini di scrittura nelle altre chat private con gli Agenti di questo team senza condividerne il testo.</string>
     <string name="mexerica_replies_model_missing">Modello selezionato non disponibile</string>
     <string name="mexerica_replies_text_model">Modello di testo</string>
     <string name="mexerica_replies_same_chat">Come nella chat</string>

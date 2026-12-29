@@ -24,8 +24,8 @@
     <string name="mexerica_storage_move_retrying">دوبارہ کوشش کرے گا</string>
     <string name="mexerica_storage_move_running">ایک منتقلی پہلے ہی جاری ہے۔ مکمل ہونے دیں۔</string>
     <string name="mexerica_storage_backup_title">بیک اپ اور ایکسپورٹ</string>
-    <string name="mexerica_storage_backup_note">Bot یا اس کی گفتگو کی کاپی اپنی جگہ محفوظ کرتا ہے۔</string>
-    <string name="mexerica_storage_backup_make">Bot کا بیک اپ لیں</string>
+    <string name="mexerica_storage_backup_note">ایجنٹ یا اس کی گفتگو کی کاپی اپنی جگہ محفوظ کرتا ہے۔</string>
+    <string name="mexerica_storage_backup_make">ایجنٹ کا بیک اپ لیں</string>
     <string name="mexerica_storage_export_make">مکالمات برآمد کریں</string>
     <string name="mexerica_storage_backup_done">بیک اپ محفوظ ہو گیا۔</string>
     <string name="mexerica_storage_backup_left">کچھ آئٹمز بیک اپ میں نہیں سمائے: %1$d۔</string>

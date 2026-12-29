@@ -69,7 +69,7 @@ export default {
     let disconnect = await computerWithUsage(stack, computer, deviceId)
 
     try {
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
       await pickRuntime(page, computer, /^Claude Code/)
       disconnect(false)
@@ -119,7 +119,7 @@ export default {
       assert.equal(await page.getByText(`E2E Bot: ${note}`, { exact: true }).count(), 0)
       await shootBothThemes(page, 'presence-offline-group')
       // The Bot's own chat still says so: there, its owner is the one who can bring it back.
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
       await strip.filter({ visible: true }).waitFor({ timeout: 30_000 })
       assert.equal(await shown.filter({ hasText: `${computer} is offline.` }).count(), 1)
@@ -132,7 +132,7 @@ export default {
         deviceId,
       )
     } finally {
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
       await pickRuntime(page, 'E2E fixture agent', /^Claude Code/)
       disconnect()

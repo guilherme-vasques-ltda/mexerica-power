@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_berga_needs_computer">Oikotevẽ peteĩ komputadóra oñemongeta hag̃ua</string>
-    <string name="mexerica_berga_delegates">Umi delegado omba\'apo nde Bots-pe.</string>
+    <string name="mexerica_berga_delegates">Umi delegado omba\'apo nde Agente-kuéra-pe.</string>
     <string name="mexerica_berga_chat">Ñe\'ẽñemi Berga ndive.</string>
     <string name="mexerica_berga_handoff_approved">Oñemonéîva entrega</string>
-    <string name="mexerica_berga_bot_created">Bot omoheñóiva</string>
+    <string name="mexerica_berga_bot_created">Agente omoheñóiva</string>
     <string name="mexerica_berga_create_title">¿Omoheñói %1$s?</string>
-    <string name="mexerica_berga_create_body">Pe Bot ojejapo mba’eveichagua joaju’ỹre. Reiporavo mba’épa ikatu ohupyty upe rire, iñemohendahápe.</string>
+    <string name="mexerica_berga_create_body">Pe Agente ojejapo mba’eveichagua joaju’ỹre. Reiporavo mba’épa ikatu ohupyty upe rire, iñemohendahápe.</string>
     <string name="mexerica_berga_cancel">Ombogue</string>
-    <string name="mexerica_berga_create_bot">Ojapo Bot.</string>
+    <string name="mexerica_berga_create_bot">Ejapo Agente</string>
     <string name="mexerica_berga_needs_computer_title">Berga oikotevẽ peteĩ komputadóra</string>
     <string name="mexerica_berga_open_failed">Ndaikatúi ojeipe\'a Berga.</string>
     <string name="mexerica_berga_answer_failed">Ndikatúi ombohovái propuesta</string>
     <string name="mexerica_berga_ok">OK</string>
     <string name="mexerica_berga_proposals">Propuesta-kuéra rehegua</string>
-    <string name="mexerica_berga_handoff_kind">Ñembohasa Bots apytépe.</string>
+    <string name="mexerica_berga_handoff_kind">Ñembohasa Agente-kuéra apytépe.</string>
     <string name="mexerica_berga_specialist_kind">Especialista pyahu</string>
     <string name="mexerica_berga_pass_to">Ohasávo %1$s peve.</string>
     <string name="mexerica_berga_approve_handoff">Omonéĩ ñeme’ẽ</string>
@@ -30,7 +30,7 @@
     </plurals>
     <string name="mexerica_berga_orders">Mba’ejerure rehegua</string>
     <string name="mexerica_berga_delegated">Jerure oñeme’ẽva</string>
-    <string name="mexerica_berga_permissions">Pasos oúva oiporu Bot permisos ko’ag̃agua. Eku’e nomoneĩri mba’eve.</string>
+    <string name="mexerica_berga_permissions">Pasos oúva oiporu Agente permisos ko’ag̃agua. Eku’e nomoneĩri mba’eve.</string>
     <string name="mexerica_berga_final">Joko ha’e ipaháva. Tembiapo opáva opyta.</string>
     <string name="mexerica_berga_progress">Oñemotenondévo</string>
     <string name="mexerica_berga_pausing">Opytu’u jave</string>

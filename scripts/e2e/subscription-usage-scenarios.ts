@@ -37,7 +37,7 @@ const states: State[] = [
     used: 68,
     resetHoursAgo: 96,
     reading: (h) => (h > 96 ? ramp(70, 115, 72, h - 96) : ramp(0, 68, 96, h)),
-    says: /runs out .*Then its Bots and Jobs switch to the fallback\./u,
+    says: /runs out .*Then its Agents and Jobs switch to the fallback\./u,
   },
   {
     name: 'on-pace',
@@ -51,7 +51,7 @@ const states: State[] = [
     used: 100,
     resetHoursAgo: 120,
     reading: (h) => (h > 120 ? ramp(60, 90, 48, h - 120) : ramp(0, 120, 120, h)),
-    says: /Its Bots and Jobs use the fallback, .+, until the reset\./u,
+    says: /Its Agents and Jobs use the fallback, .+, until the reset\./u,
   },
   {
     name: 'too-few',
@@ -192,7 +192,7 @@ export const subscriptionUsageScenarios: Scenario[] = [
           if (computer.name === 'runs-out')
             await page
               .locator('aside[aria-label]')
-              .getByText('Bots and Jobs on this AI')
+              .getByText('Agents and Jobs on this AI')
               .waitFor({ timeout: 30_000 })
           for (const [width, wide] of [
             [1920, true],

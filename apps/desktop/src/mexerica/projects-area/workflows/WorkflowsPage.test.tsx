@@ -432,7 +432,7 @@ test('lists workflows, conversation names, open runs before ended and run detail
     const [firstArticle, secondArticle] = articles
 
     assert.ok(firstArticle && secondArticle)
-    assert.match(firstArticle.textContent ?? '', /Conversa com Bot: Ana/)
+    assert.match(firstArticle.textContent ?? '', /Conversa com Agente: Ana/)
     assert.equal(button(firstArticle, 'Iniciar execução')?.hasAttribute('disabled'), false)
     assert.equal(button(secondArticle, 'Iniciar execução')?.hasAttribute('disabled'), true)
     const first = firstArticle.textContent ?? ''
@@ -492,7 +492,7 @@ test('approves, asks for changes, pauses, resumes, starts and cancels runs', asy
     assert.match(second.container.textContent ?? '', /Cancelar esta execução\?/)
     assert.match(
       second.container.textContent ?? '',
-      /As próximas etapas não vão começar, mas um Bot que já esteja trabalhando ainda pode terminar a dele\./,
+      /As próximas etapas não vão começar, mas um Agente que já esteja trabalhando ainda pode terminar a dele\./,
     )
     await click(button(second.container, 'Cancelar execução'))
     await settle(() => ops.some((op) => op.kind === 'cancelWorkflowRun'), 'cancel request')
@@ -639,9 +639,9 @@ const write = async (root: ParentNode, value: string) => {
 
 test('each cause of a failed step is told in words, and only a clear one suggests a way on', async () => {
   for (const [cause, words, suggested] of [
-    ['reported', 'O Bot disse que não conseguiu terminar esta etapa.', true],
-    ['attempts_exhausted', 'O Bot tentou esta etapa várias vezes', true],
-    ['no_answer', 'O Bot não respondeu a tempo.', false],
+    ['reported', 'O Agente disse que não conseguiu terminar esta etapa.', true],
+    ['attempts_exhausted', 'O Agente tentou esta etapa várias vezes', true],
+    ['no_answer', 'O Agente não respondeu a tempo.', false],
     ['unknown', 'Esta etapa não terminou.', false],
   ] as const) {
     queryClient.clear()
@@ -750,9 +750,12 @@ test('a failed step goes to another Bot of the person, with the guidance already
   const modal = () => view.container.querySelector('[data-modal]') as unknown as ParentNode
 
   try {
-    await settle(() => button(view.container, 'Passar para outro Bot') !== undefined, 'hand over')
+    await settle(
+      () => button(view.container, 'Passar para outro Agente') !== undefined,
+      'hand over',
+    )
     await write(view.container as unknown as ParentNode, 'Só o resumo')
-    await click(button(view.container, 'Passar para outro Bot'))
+    await click(button(view.container, 'Passar para outro Agente'))
     await settle(() => modal()?.querySelector('select') !== null, 'the conversations')
     assert.match(
       (modal() as Element).textContent ?? '',
@@ -763,7 +766,7 @@ test('a failed step goes to another Bot of the person, with the guidance already
       ['s2'],
     )
     assert.ok(button(modal(), 'Passar')?.hasAttribute('disabled'))
-    await choose(modal(), 'Conversa com Bot', 's2')
+    await choose(modal(), 'Conversa com Agente', 's2')
     failures = { recoverWorkflowRun: { status: 409, code: 'conflict', message: 'changed' } }
     await click(button(modal(), 'Passar'))
     await settle(() => messages.length === 1, 'the notice')
@@ -792,10 +795,13 @@ test('with no other conversation the person is told, and nothing can be sent', a
   const view = await mount()
 
   try {
-    await settle(() => button(view.container, 'Passar para outro Bot') !== undefined, 'hand over')
-    await click(button(view.container, 'Passar para outro Bot'))
     await settle(
-      () => view.container.textContent?.includes('Você não tem outra conversa com Bot') === true,
+      () => button(view.container, 'Passar para outro Agente') !== undefined,
+      'hand over',
+    )
+    await click(button(view.container, 'Passar para outro Agente'))
+    await settle(
+      () => view.container.textContent?.includes('Você não tem outra conversa com Agente') === true,
       'why',
     )
     assert.ok(button(view.container, 'Passar')?.hasAttribute('disabled'))
@@ -814,7 +820,7 @@ test('a Bot that is gone suggests another one; an older server offers none', asy
       'the cause',
     )
     assert.notEqual(
-      button(view.container, 'Passar para outro Bot')?.className,
+      button(view.container, 'Passar para outro Agente')?.className,
       button(view.container, 'Tentar de novo')?.className,
     )
   } finally {
@@ -826,7 +832,7 @@ test('a Bot that is gone suggests another one; an older server offers none', asy
 
   try {
     await settle(() => button(older.container, 'Tentar de novo') !== undefined, 'try again')
-    assert.equal(button(older.container, 'Passar para outro Bot'), undefined)
+    assert.equal(button(older.container, 'Passar para outro Agente'), undefined)
   } finally {
     await older.close()
   }
@@ -835,7 +841,7 @@ test('a Bot that is gone suggests another one; an older server offers none', asy
 test('a step handed over names the Bot to its owner and only says so to others', async () => {
   for (const [sessionId, words] of [
     ['s1', 'Passada para Ana'],
-    [null, 'Passada para outro Bot'],
+    [null, 'Passada para outro Agente'],
   ] as const) {
     queryClient.clear()
     runs = [makeRun(runActive, w1, { stageIndex: 0, stepBots: [{ stageKey: 'work', sessionId }] })]
@@ -946,7 +952,7 @@ test('maps start and toggle errors to hand-written toasts', async () => {
     await settle(
       () =>
         messages.includes(
-          'Este fluxo de trabalho não pode começar: quem o criou perdeu o acesso a este projeto, ou a conversa do Bot saiu do projeto. Crie outro fluxo de trabalho.',
+          'Este fluxo de trabalho não pode começar: quem o criou perdeu o acesso a este projeto, ou a conversa do Agente saiu do projeto. Crie outro fluxo de trabalho.',
         ),
       'creator without access toast',
     )

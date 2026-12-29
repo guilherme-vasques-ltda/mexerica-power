@@ -80,7 +80,7 @@ export const SETTINGS_PT_BR = {
     'Incluído no seu plano, com teto de gasto por pessoa.',
   '{spent} of {cap} this month': '{spent} de {cap} neste mês',
   'Spending this month': 'Gasto neste mês',
-  'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Bots or the chat.':
+  'Your TypeSafe key, kept in the macOS Keychain. TypeSafe bills you, and the key never reaches the Agents or the chat.':
     'A sua chave da TypeSafe. Fica só no Chaveiro deste Mac, e a TypeSafe cobra de você.',
   'Saved in the macOS Keychain. It is never shown again.': 'Salva no Chaveiro deste Mac.',
   'No key saved.': 'Nenhuma chave salva.',

@@ -5,8 +5,8 @@
     <string name="mexerica_files_takes_up">占用 %1$s</string>
     <string name="mexerica_files_usage">已用 %1$d%% · %2$s / %3$s · 剩余 %4$s</string>
     <string name="mexerica_files_usage_near">空间快用完了。删除文件或清空回收站以释放空间。</string>
-    <string name="mexerica_files_usage_full">空间已用完。在你释放空间之前，Bot 无法保存新文件。</string>
-    <string name="mexerica_files_usage_zero">此账户没有文件空间。Bot 无法保存新文件。</string>
+    <string name="mexerica_files_usage_full">空间已用完。在你释放空间之前，智能体无法保存新文件。</string>
+    <string name="mexerica_files_usage_zero">此账户没有文件空间。智能体无法保存新文件。</string>
     <string name="mexerica_files_biggest">占用空间最多的内容</string>
     <string name="mexerica_files_folder_received">已接收</string>
     <string name="mexerica_files_folder_generated">已生成</string>
@@ -27,7 +27,7 @@
     <string name="mexerica_files_move_to_trash">移到回收站</string>
     <string name="mexerica_files_restore">恢复</string>
     <string name="mexerica_files_download">下载</string>
-    <string name="mexerica_files_deletion_title">Bot 请求永久删除文件</string>
+    <string name="mexerica_files_deletion_title">智能体请求永久删除文件</string>
     <string name="mexerica_files_deletion_lost">将丢失：%1$s，%2$s。此操作无法撤销。</string>
     <string name="mexerica_files_and_more">还有 %1$d 个</string>
     <string name="mexerica_files_already_confirmed">你已确认。删除在完成前停止了。</string>

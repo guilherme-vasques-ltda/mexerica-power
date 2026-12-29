@@ -11,7 +11,7 @@ describe('push templates (MEP-402)', () => {
     expect(fillTemplate(pushTemplate('pt-BR', 'signedOutBodySome'), { count: 3 })).toBe(
       '3 conversas nele não rodam até você entrar de novo em Configurações → Computadores.',
     )
-    expect(pushTemplate('pt-BR', 'botSignedOutTitle')).toBe('Bot sem login')
+    expect(pushTemplate('pt-BR', 'botSignedOutTitle')).toBe('Agente sem login')
   })
 
   test('a value is placed once, never read again as a placeholder', () => {
@@ -28,8 +28,8 @@ describe('push templates (MEP-402)', () => {
 
   test('new locales return localized push templates', () => {
     expect(pushTemplate('de-DE', 'triggerPausedTitle')).toBe('Auslöser pausiert')
-    expect(pushTemplate('pt-PT', 'botSignedOutTitle')).toBe('Bot sem sessão iniciada')
-    expect(pushTemplate('es-AR', 'botSignedOutTitle')).toBe('Bot sin sesión iniciada')
+    expect(pushTemplate('pt-PT', 'botSignedOutTitle')).toBe('Agente sem sessão iniciada')
+    expect(pushTemplate('es-AR', 'botSignedOutTitle')).toBe('Agente sin sesión iniciada')
     expect(pushTemplate('it', 'triggerPausedTitle')).toBe('Trigger in pausa')
     expect(pushTemplate('pl', 'triggerPausedTitle')).toBe('Wyzwalacz wstrzymany')
     expect(pushTemplate('ru', 'triggerPausedTitle')).toBe('Триггер на паузе')
@@ -45,7 +45,12 @@ describe('push templates (MEP-402)', () => {
       const said = SUPPORTED_LANGUAGES.map((language) => pushTemplate(language, name))
 
       expect(said.filter((line) => line === said[0])).toHaveLength(1)
-      expect(said.every((line) => line.includes('Bot') && !line.includes('\n'))).toBe(true)
+      for (const line of said) {
+        expect(line).toMatch(
+          /\bAgen(?:te?)?\b|Агент|エージェント|에이전트|智能体|智慧體|เอเจนต์|एजेंट|এজেন্ট|ایجنٹ/u,
+        )
+        expect(line).not.toMatch(/\bBots?\b|\n/u)
+      }
     }
   })
 

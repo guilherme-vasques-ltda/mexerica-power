@@ -57,7 +57,7 @@ Onde o claro é espelhado: `apps/android/.../ui/theme/Color.kt` e `Theme.kt` (`L
 
 **Botão revelado ao deslizar uma linha** (iOS e Android): ícone e texto brancos sobre o `text.tertiary` claro (`#5E6064`, 6,3:1) no tema claro e o `surface.hover` escuro (`#30353B`, 12:1) no escuro (`Theme.swipeAction`, `IosColor.swipeAction`). O destrutivo segue `status.danger`.
 
-Fundos de avatar dos Bots (iguais nos dois temas, porque a arte foi feita para discos claros): `avatar.white #FFFFFF`, `sand #F2E7D3`, `peach #F8DCCB`, `rose #F6D5DE`, `lilac #E5DCF5`, `sky #D6E6F7`, `mint #D3EEDF`, `sage #E1E9D1`, `slate #E1E4EA`.
+Fundos de avatar dos Agentes (iguais nos dois temas, porque a arte foi feita para discos claros): `avatar.white #FFFFFF`, `sand #F2E7D3`, `peach #F8DCCB`, `rose #F6D5DE`, `lilac #E5DCF5`, `sky #D6E6F7`, `mint #D3EEDF`, `sage #E1E9D1`, `slate #E1E4EA`.
 
 Estados de trabalho do Desktop (`apps/desktop/src/mexerica/theme/states.css`): cada estado tem uma cor de **texto** (lida como palavra) e uma de **preenchimento** (barra e ponto). Feito, trabalhando, esperando, parado e falhou. Barra e ponto nunca levam o significado sozinhos: a contagem em palavras fica embaixo.
 
@@ -65,7 +65,7 @@ Estilo Clássico: o Desktop tem um segundo estilo, independente do claro e escur
 
 ## 3.3 Tipografia
 
-- **Família:** Nunito Variable (`@fontsource-variable/nunito`, licença OFL em `apps/desktop/public/licenses/`) no Desktop, com a pilha `-apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif`. iOS e Android usam a fonte do sistema. Código, caminhos e números de terminal usam a mono (`SF Mono, Menlo, Monaco, monospace`); mono não é fantasia de "técnico".
+- **Família:** Nunito Variable (`@fontsource-variable/nunito`, licença OFL em `apps/desktop/public/licenses/`) no Desktop, com a pilha `-apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, system-ui, sans-serif`. iOS e Android usam a fonte do sistema. No iPhone, Áreas e os rótulos da barra inferior usam Nunito variável com Dynamic Type (licença OFL em `apps/ios/nuphos-ios/Mexerica/Fonts/`). Código, caminhos e números de terminal usam a mono (`SF Mono, Menlo, Monaco, monospace`); mono não é fantasia de "técnico".
 - **Corpo do Desktop:** 13 px, altura de linha 1,45, tracking `-0.005em`, suavização em escala de cinza.
 - **Escala do Desktop (px):**
 

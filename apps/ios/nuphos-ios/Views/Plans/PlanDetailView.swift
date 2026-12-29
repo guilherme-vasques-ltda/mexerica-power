@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// A plan on its own page — the desktop `PlanSidePanel`: header, decisions,
@@ -533,7 +534,7 @@ struct PlanConversationView: View {
     }
 }
 
-/// Reads and polls a conversation pushed from a plan while it is shown and
+/// Reads and polls a conversation pushed from a plan or project while it is shown and
 /// the app active.
 private struct ReadWhileShown: ViewModifier {
     let session: ChatSession
@@ -556,7 +557,7 @@ private struct ReadWhileShown: ViewModifier {
     }
 }
 
-private extension View {
+extension View {
     /// Read and followed while on screen and the app active.
     func readWhileShown(_ session: ChatSession) -> some View { modifier(ReadWhileShown(session: session)) }
 }

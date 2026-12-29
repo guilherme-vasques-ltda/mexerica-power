@@ -18,7 +18,7 @@
     <string name="agent_restore">Restore</string>
     <string name="agent_archive">Archive</string>
     <string name="agent_rename_task">Rename job</string>
-    <string name="agent_rename_bot">Rename Bot</string>
+    <string name="agent_rename_bot">Rename Agent</string>
     <string name="agent_title">Title</string>
     <string name="agent_save">Save</string>
     <string name="agent_watch_failed">Watch update failed</string>
@@ -34,8 +34,8 @@
     <string name="agent_unlink">Unlink</string>
     <string name="agent_unlinking">Unlinking…</string>
     <string name="agent_turn_into_task">Turn into a Job</string>
-    <string name="agent_make_bot">Make this a Bot</string>
-    <string name="agent_archive_bot">Archive Bot</string>
+    <string name="agent_make_bot">Make this an Agent</string>
+    <string name="agent_archive_bot">Archive Agent</string>
     <string name="agent_collapsed">Collapsed</string>
     <string name="agent_expanded">Expanded</string>
     <plurals name="agent_show_sub_agents">
@@ -57,15 +57,15 @@
     <string name="agent_show_task_actions">Show job actions</string>
 
     <!-- Archive Bot -->
-    <string name="agent_archive_bot_title">Archive Bot?</string>
+    <string name="agent_archive_bot_title">Archive Agent?</string>
     <string name="agent_archive_bot_body">“%1$s” and your chats with it are archived together.</string>
     <string name="agent_archiving">Archiving…</string>
     <string name="agent_bot_state_archived">archived</string>
     <string name="agent_bot_state_not_archived">not archived</string>
     <string name="agent_bot_state_unknown">unknown, as its request didn\'t get an answer</string>
-    <string name="agent_archive_bot_unfinished">Archive Bot didn\'t finish</string>
+    <string name="agent_archive_bot_unfinished">Archive Agent didn\'t finish</string>
     <string name="agent_chats_restored">Chats restored</string>
-    <string name="agent_bot_not_archived">Bot not archived</string>
+    <string name="agent_bot_not_archived">Agent not archived</string>
     <string name="agent_bot_archive_state">“%1$s”: %2$s.</string>
     <string name="agent_bot_chats_archived_unknown">Your chats with it: %1$d archived, %2$d unknown.</string>
     <string name="agent_bot_chats_archived">Your chats with it: %1$d archived.</string>

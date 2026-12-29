@@ -2,20 +2,20 @@
 <!-- Berga on the Bots list (MEP-657). Same words as Desktop. -->
 <resources>
     <string name="mexerica_berga_needs_computer">チャットにはコンピューターが必要です</string>
-    <string name="mexerica_berga_delegates">作業をBotに任せます</string>
+    <string name="mexerica_berga_delegates">作業をエージェントに任せます</string>
     <string name="mexerica_berga_chat">Berga とチャット</string>
     <string name="mexerica_berga_handoff_approved">引き継ぎを承認しました</string>
-    <string name="mexerica_berga_bot_created">Bot を作成しました</string>
+    <string name="mexerica_berga_bot_created">エージェントを作成しました</string>
     <string name="mexerica_berga_create_title">%1$s を作成しますか?</string>
-    <string name="mexerica_berga_create_body">Bot は接続なしで作成されます。アクセスできるものは後で設定から選べます。</string>
+    <string name="mexerica_berga_create_body">エージェントは接続なしで作成されます。アクセスできるものは後で設定から選べます。</string>
     <string name="mexerica_berga_cancel">キャンセル</string>
-    <string name="mexerica_berga_create_bot">Bot を作成</string>
+    <string name="mexerica_berga_create_bot">エージェントを作成</string>
     <string name="mexerica_berga_needs_computer_title">Berga にはコンピュータが必要です</string>
     <string name="mexerica_berga_open_failed">Berga を開けませんでした</string>
     <string name="mexerica_berga_answer_failed">提案に回答できませんでした</string>
     <string name="mexerica_berga_ok">OK</string>
     <string name="mexerica_berga_proposals">提案</string>
-    <string name="mexerica_berga_handoff_kind">Bot 間の引き継ぎ</string>
+    <string name="mexerica_berga_handoff_kind">エージェント間の引き継ぎ</string>
     <string name="mexerica_berga_specialist_kind">新しいスペシャリスト</string>
     <string name="mexerica_berga_pass_to">%1$s に引き継ぐ</string>
     <string name="mexerica_berga_approve_handoff">引き継ぎを承認</string>
@@ -30,7 +30,7 @@
     </plurals>
     <string name="mexerica_berga_orders">リクエスト</string>
     <string name="mexerica_berga_delegated">委任したリクエスト</string>
-    <string name="mexerica_berga_permissions">次のステップには各 Bot の現在の権限が適用されます。再開しても操作は承認されません。</string>
+    <string name="mexerica_berga_permissions">次のステップには各エージェントの現在の権限が適用されます。再開しても操作は承認されません。</string>
     <string name="mexerica_berga_final">キャンセルは取り消せません。完了した作業は保持されます。</string>
     <string name="mexerica_berga_progress">進行中</string>
     <string name="mexerica_berga_pausing">一時停止中</string>

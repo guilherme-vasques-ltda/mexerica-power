@@ -180,7 +180,7 @@ test('only the person’s own Bot can be deleted, once its name is typed', async
     assert.ok(!dialog.textContent.includes('Will be deleted'))
     await click(buttons('View details')[0])
     assert.ok(dialog.textContent.includes('3 · 2.5 MB'))
-    assert.ok(dialog.textContent.includes('The Bot’s documents2 · 1.5 MB'))
+    assert.ok(dialog.textContent.includes('The Agent’s documents2 · 1.5 MB'))
     assert.ok(dialog.textContent.includes('Personal documents it could open1'))
     assert.ok(dialog.textContent.includes('Files kept on your computer are deleted when it is on.'))
     assert.ok(dialog.querySelector('[aria-label="Will stay"]')!.textContent.includes('Jobs4'))
@@ -207,7 +207,7 @@ test('a refusal is said in the dialog and nothing leaves the list', async () => 
     assert.ok(
       body
         .querySelector('[role="alert"]')!
-        .textContent.includes('This Bot is still working. Try again when it stops.'),
+        .textContent.includes('This Agent is still working. Try again when it stops.'),
     )
     assert.equal(buttons('Unarchive').length, 3)
   })

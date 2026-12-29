@@ -3,7 +3,7 @@
     <string name="home_toolbar_runtimes">Equipos e IA</string>
     <string name="home_toolbar_switch_team">Cambiar de equipo</string>
     <string name="home_toolbar_create">Crear</string>
-    <string name="home_toolbar_new_bot">Nuevo bot</string>
+    <string name="home_toolbar_new_bot">Nuevo Agente</string>
     <string name="home_toolbar_new_task">Nuevo trabajo</string>
     <string name="home_toolbar_account">Cuenta</string>
     <string name="home_toolbar_close_workspace">Cerrar</string>

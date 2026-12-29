@@ -42,7 +42,7 @@ export function SidebarPageTabs({
   inboxLabel?: string
 }) {
   const vertical = orientation === 'vertical'
-  const labels = [t('Bots'), t('Tasks'), inboxLabel ?? t('Inbox')]
+  const labels = [t('Conversations'), t('Tasks'), inboxLabel ?? t('Inbox')]
   const order = useSidebarTabOrder()
   const showHints = useSidebarShortcutHints()
 

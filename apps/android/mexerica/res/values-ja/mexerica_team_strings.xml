@@ -10,7 +10,7 @@
     <string name="mexerica_team_member_count">使用できるメンバー: %1$d</string>
     <string name="mexerica_team_members">メンバー</string>
     <string name="mexerica_team_members_title">%1$s を使用できるユーザー</string>
-    <string name="mexerica_team_members_body">ここで選んだメンバーだけが、許可した Bot を通じてこの接続を使用します。</string>
+    <string name="mexerica_team_members_body">ここで選んだメンバーだけが、許可したエージェントを通じてこの接続を使用します。</string>
     <string name="mexerica_team_make_private">個人用に戻す</string>
     <string name="mexerica_team_make_private_title">この接続を個人用に戻しますか？</string>
     <string name="mexerica_team_make_private_body">%1$s は共有したメンバーに戻ります。ほかのメンバーはすぐに使用できなくなります。</string>
@@ -18,7 +18,7 @@
     <string name="mexerica_team_remove_body">すべてのメンバーがすぐに %1$s を使用できなくなり、サービス側でもアカウントの接続が解除されます。</string>
     <string name="mexerica_team_share">チームと共有</string>
     <string name="mexerica_team_share_title">チームとの共有を依頼しますか？</string>
-    <string name="mexerica_team_share_body">管理者が %1$s を確認します。承認されるとチームの接続になり、許可した Bot は引き続き使用できます。</string>
+    <string name="mexerica_team_share_body">管理者が %1$s を確認します。承認されるとチームの接続になり、許可したエージェントは引き続き使用できます。</string>
     <string name="mexerica_team_share_confirm">共有を依頼</string>
     <string name="mexerica_team_share_sent">依頼を送信しました。チームの管理者が確認します。</string>
     <string name="mexerica_team_requests">共有の依頼</string>

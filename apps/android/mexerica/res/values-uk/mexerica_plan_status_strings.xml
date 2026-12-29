@@ -13,5 +13,5 @@
     <string name="mexerica_plan_status_revoke">Відкликати</string>
     <string name="mexerica_plan_status_revoke_failed">Не вдалося скасувати авторизацію</string>
     <string name="mexerica_plan_status_revoke_title">Відкликати авторизацію?</string>
-    <string name="mexerica_plan_status_revoke_body">Боту знадобиться ваша авторизація, щоб знову прочитати цей план.</string>
+    <string name="mexerica_plan_status_revoke_body">Агенту знадобиться ваша авторизація, щоб знову прочитати цей план.</string>
 </resources>

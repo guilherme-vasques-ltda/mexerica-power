@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_turn_pause_repeat">ボットが同じ操作を %1$s 回繰り返して止まりました。</string>
-    <string name="mexerica_turn_pause_cycle">ボットが同じ手順を %1$s 回行き来して止まりました。</string>
-    <string name="mexerica_turn_pause_error">ボットが同じ問題に %1$s 回ぶつかって止まりました。</string>
-    <string name="mexerica_turn_pause_label">ボットが止まり、あなたの確認を待っています</string>
+    <string name="mexerica_turn_pause_repeat">エージェントが同じ操作を %1$s 回繰り返して止まりました。</string>
+    <string name="mexerica_turn_pause_cycle">エージェントが同じ手順を %1$s 回行き来して止まりました。</string>
+    <string name="mexerica_turn_pause_error">エージェントが同じ問題に %1$s 回ぶつかって止まりました。</string>
+    <string name="mexerica_turn_pause_label">エージェントが止まり、あなたの確認を待っています</string>
     <string name="mexerica_turn_pause_nothing_lost">何も失われていません。次の動きを選んでください。</string>
-    <string name="mexerica_turn_pause_others_decide">この Bot の担当者が決めます。あなたが新しいメッセージを送った場合も、続きが始まります。</string>
-    <string name="mexerica_turn_pause_away">この Bot は一時停止中です。再開したら返信します。</string>
-    <string name="mexerica_turn_pause_pick">このジョブを引き受ける Bot を選んでください</string>
+    <string name="mexerica_turn_pause_others_decide">このエージェントの担当者が決めます。あなたが新しいメッセージを送った場合も、続きが始まります。</string>
+    <string name="mexerica_turn_pause_away">このエージェントは一時停止中です。再開したら返信します。</string>
+    <string name="mexerica_turn_pause_pick">このジョブを引き受けるエージェントを選んでください</string>
     <string name="mexerica_turn_pause_back">戻る</string>
     <string name="mexerica_turn_pause_continue">続行</string>
     <string name="mexerica_turn_pause_reassign">再割り当て</string>

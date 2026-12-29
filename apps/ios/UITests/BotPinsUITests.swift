@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 final class BotPinsUITests: XCTestCase {
@@ -177,7 +178,7 @@ final class BotPinsUITests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "Share").firstMatch.exists)
         // A Bot's Task cannot be shared, but its link and ID still copy, as on Desktop. The test does not
         // read the clipboard back: from the runner process that raises iOS's paste prompt.
-        for item in ["Copy link", "Copy Bot ID"] {
+        for item in ["Copy link", "Copy Agent ID"] {
             let button = app.descendants(matching: .any).matching(identifier: item).firstMatch
             XCTAssertTrue(button.waitForExistence(timeout: 5), item)
             button.tap()
@@ -194,7 +195,7 @@ final class BotPinsUITests: XCTestCase {
         app.buttons["Close summary"].tap()
         app.buttons["Job options"].tap()
         app.descendants(matching: .any).matching(identifier: "Archive").firstMatch.tap()
-        XCTAssertTrue(app.alerts["Archive Bot?"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.alerts["Archive Agent?"].waitForExistence(timeout: 5))
         app.alerts.buttons["Cancel"].tap()
         app.buttons["BackButton"].firstMatch.tap()
         XCTAssertTrue(name.waitForExistence(timeout: 5), "Back must return to the Bot chat, not its list")
@@ -247,7 +248,7 @@ final class BotPinsUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 10)); row.tap()
         let name = app.buttons["bot-details-entry"]
         XCTAssertTrue(name.waitForExistence(timeout: 10)); name.tap()
-        XCTAssertTrue(app.staticTexts["Bot details"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Agent details"].firstMatch.waitForExistence(timeout: 10))
         // Long enough for the Bot's linked pull request to load, so its absence is the panel's choice.
         XCTAssertFalse(app.staticTexts["Release notes for 0.26"].waitForExistence(timeout: 5))
         for _ in 0..<3 where app.scrollViews["agent-summary-list"].exists { app.scrollViews["agent-summary-list"].swipeUp() }

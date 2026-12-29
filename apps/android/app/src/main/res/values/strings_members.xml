@@ -43,7 +43,7 @@
     <string name="members_err_forbidden">Only team administrators can do that.</string>
     <string name="mex_team_joined">Joined</string>
     <string name="mex_team_missing">Missing members</string>
-    <string name="mex_team_reserved">A reserved Bot cannot share a group with other Bots.</string>
+    <string name="mex_team_reserved">A reserved Agent cannot share a group with other Agents.</string>
     <string name="mex_team_transfer">Transfer ownership</string>
     <string name="mex_team_transfer_confirm">%1$s will own and administer the team. You stay an administrator and can leave later.</string>
     <string name="mex_team_member">Already a member</string>

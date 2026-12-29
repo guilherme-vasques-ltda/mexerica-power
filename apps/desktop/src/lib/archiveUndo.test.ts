@@ -71,7 +71,7 @@ test('the receipt says a Bot or a chat was archived when the server said so', ()
   assert.deepEqual(
     shown.map((toast) => [toast.title, toast.description]),
     [
-      ['Bot archived', '"Release helper" is still available in Archived.'],
+      ['Agent archived', '"Release helper" is still available in Archived.'],
       // Archived does not list chats, so nothing promises one is there.
       ['Chat archived', undefined],
     ],

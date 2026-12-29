@@ -8,7 +8,7 @@
     <string name="mexerica_reactions_someone">誰か</string>
     <string name="mexerica_reactions_too_many">このメッセージにはリアクションが多すぎます。</string>
     <string name="mexerica_reactions_failed">リアクションを保存できませんでした。</string>
-    <string name="mexerica_reactions_bot_setting">Botのリアクションと絵文字</string>
-    <string name="mexerica_reactions_bot_setting_help">Botはあなたのメッセージに絵文字でリアクションし、返信で絵文字を使い、Botのメッセージへのあなたのリアクションを確認します。オフにすると、Botのリアクションなしのテキストだけの返信になります。あなたは引き続きメッセージにリアクションできます。</string>
+    <string name="mexerica_reactions_bot_setting">エージェントのリアクションと絵文字</string>
+    <string name="mexerica_reactions_bot_setting_help">エージェントはあなたのメッセージに絵文字でリアクションし、返信で絵文字を使い、エージェントのメッセージへのあなたのリアクションを確認します。オフにすると、エージェントのリアクションなしのテキストだけの返信になります。あなたは引き続きメッセージにリアクションできます。</string>
     <string name="mexerica_reactions_setting_failed">この設定を保存できませんでした。</string>
 </resources>

@@ -10,11 +10,11 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Cor fora da tabela, fonte, espaço, raio, sombra, movimento, ícone: [design/tokens.md](design/tokens.md)
 - Texto e tradução: [design/textos.md](design/textos.md)
 - Acessibilidade, claro e escuro, arte, anti slop completo, exceções: [design/regras.md](design/regras.md)
-- Conversa, resposta do Bot e relatórios em PDF: [design/chat.md](design/chat.md)
+- Conversa, resposta do Agente e relatórios em PDF: [design/chat.md](design/chat.md)
 - Caixa de mensagem, envio, anexos: [design/chat-compositor.md](design/chat-compositor.md)
 - Aprovações, revisão de respostas do WhatsApp (grupo, citação e contexto mais recente) e perguntas: [design/aprovacao.md](design/aprovacao.md)
 - Berga e Torre de controle: [design/berga.md](design/berga.md)
-- Bots: criar, editar, copiar instruções e configurar skills: [design/bots.md](design/bots.md)
+- Agentes: criar, editar, copiar instruções e configurar skills: [design/bots.md](design/bots.md)
 - IA, modelos, conexões de IA, uso: [design/ia.md](design/ia.md)
 - Conectores, consulta do Todoist e Mexerica Plugins: [design/conectores.md](design/conectores.md)
 - Capy, Devin, Grok, Muse, Dots e apps conectados: [design/agentes-externos.md](design/agentes-externos.md)
@@ -26,7 +26,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - E-mail: [design/email.md](design/email.md)
 - Arquivos, Drive, armazenamento: [design/arquivos.md](design/arquivos.md)
 - Computadores, pastas isoladas, navegador e comentários na prévia privada: [design/computadores.md](design/computadores.md)
-- Configurações, instruções dos Bots, conta, equipe, Sobre: [design/configuracoes.md](design/configuracoes.md)
+- Configurações, instruções dos Agentes, conta, equipe, Sobre: [design/configuracoes.md](design/configuracoes.md)
 - Avisos, recados, Não perturbe: [design/avisos.md](design/avisos.md)
 - Voz, ditado, ligação ao vivo: [design/voz.md](design/voz.md)
 - Skyberga, controles por sistema, prévias opt-in no Windows e Linux/X11 e Live: [design/skyberga.md](design/skyberga.md)
@@ -38,13 +38,13 @@ Os números de seção valem nos dois lugares: 2 a 4 em `tokens.md`, 5 e 6 no ar
 
 No Desktop, a [atividade do Berga](design/berga.md) explica um bloqueio repetido na linha do trabalho. Os [fluxos](design/projetos.md) mostram o tempo total e permitem abrir resultados por etapa. No [editor de automações](design/automacoes.md), a prévia de instruções usa exemplos fictícios e fica separada das ações que executam a rotina.
 
-No [chat](design/chat.md) do Mexerica Games, experimente uma proposta no Estúdio de jogos e compare roteiro, mapa e regras antes de aplicar. Envie o resultado de um teste ao Bot só quando quiser. As mídias ficam no dispositivo. Em janelas estreitas o Estúdio ocupa o painel. O botão Fechar volta à conversa.
+No [chat](design/chat.md) do Mexerica Games, experimente uma proposta no Estúdio de jogos e compare roteiro, mapa e regras antes de aplicar. Envie o resultado de um teste ao Agente só quando quiser. As mídias ficam no dispositivo. Em janelas estreitas o Estúdio ocupa o painel. O botão Fechar volta à conversa.
 
-No [chat direto](design/chat.md) do [Bot Mexerica Motion](design/bots.md), o Estúdio de vídeo abre ao lado da conversa ou ocupa o painel em janelas estreitas. A pessoa escolhe quando aplicar cada roteiro. Projetos de várias cenas exibem os tempos e as mídias necessárias antes da exportação. Ao revisar, a pessoa compara cada mudança e pode desfazer a aplicação. Nos filmes do Mexerica e da livraria Vira Página, trocar a proporção preserva o conteúdo e a mixagem. No comercial SAMBA, a pessoa altera cada título no instante em que ele aparece e pode trocar clipes, voz, música e efeitos separadamente. No SAMBA e em projetos gerais sem estilo, a pessoa sincroniza palavras com o áudio local e escolhe uma transição de saída. A comparação de versões visuais mantém o som e a posição da prévia. A aba Plano mostra os três quadros da cena escolhida. As marcações de foco e as sobreposições de inspeção ficam fora do vídeo exportado.
+No [chat direto](design/chat.md) do [Agente Mexerica Motion](design/bots.md), o Estúdio de vídeo abre ao lado da conversa ou ocupa o painel em janelas estreitas. A pessoa escolhe quando aplicar cada roteiro. Projetos de várias cenas exibem os tempos e as mídias necessárias antes da exportação. Ao revisar, a pessoa compara cada mudança e pode desfazer a aplicação. Nos filmes do Mexerica e da livraria Vira Página, trocar a proporção preserva o conteúdo e a mixagem. No comercial SAMBA, a pessoa altera cada título no instante em que ele aparece e pode trocar clipes, voz, música e efeitos separadamente. No SAMBA e em projetos gerais sem estilo, a pessoa sincroniza palavras com o áudio local e escolhe uma transição de saída. A comparação de versões visuais mantém o som e a posição da prévia. A aba Plano mostra os três quadros da cena escolhida. As marcações de foco e as sobreposições de inspeção ficam fora do vídeo exportado.
 
 Em uma instalação nova, o tema inicial é Claro. Uma atualização preserva a preferência anterior, inclusive acompanhar o sistema. Valide também no escuro, com movimento reduzido, com a lista recolhida e com a coluna de apoio aberta.
 
-O centro é para a conversa ou o app em uso. Escolher o [Berga](design/berga.md) na [lista de Bots](design/barra-lateral.md) ou pelo atalho da barra superior abre a conversa na área principal, com um único [campo de mensagem](design/chat-compositor.md).
+O centro é para a conversa ou o app em uso. Escolher o [Berga](design/berga.md) na [lista de Conversas](design/barra-lateral.md) ou pelo atalho da barra superior abre a conversa na área principal, com um único [campo de mensagem](design/chat-compositor.md).
 
 Em [Notas](design/pessoal.md), o mural dá prioridade ao texto e às cores escolhidas pela pessoa. No [Calendário](design/automacoes.md), a semana ocupa a folha. A cor identifica a origem de cada evento e o ícone indica o estado.
 
@@ -128,13 +128,15 @@ O app fala com quem não programa: frase curta, voz ativa, uma frase de explica�
 ### 7.3 Marca e palavras proibidas
 
 - O produto é **Mexerica** e o catálogo é **Mexerica Plugins**. O nome da origem e o do fornecedor por trás nunca aparecem.
-- Peça interna é invisível: nada de "Mexerica Engine", "runtime", "harness", "Agent" solto, id, `mcp__` ou nome de modelo interno. Diga "a IA", o provedor ou o modelo.
-- Conversa, não sessão. Trabalho é o que o Bot faz; tarefa é o que a pessoa faz. A lista inteira está em [textos.md](design/textos.md), 7.2.
+- Peça interna é invisível: nada de "Mexerica Engine", "runtime", "harness", id, `mcp__` ou nome de modelo interno. Diga "a IA", o provedor ou o modelo.
+- **Conversas** é o destino que reúne as conversas individuais e em grupo. **Agente** é o assistente que a pessoa configura e **Agentes** é o filtro da lista. Traduza nos 21 idiomas. Berga mantém o nome próprio. Trabalho é o que o Agente faz. Tarefa é o que a pessoa faz. A lista inteira está em [textos.md](design/textos.md), 7.2.
+
+- Toda tela tem um detalhe da Mexerica em um controle útil. Use gomo, folha ou a cor da fruta. Ícones planos, fundo liso e animação opcional com alternativa estática.
 
 ### 7.4 Idiomas
 
 - Todo texto visível sai nos 21 idiomas no mesmo PR, natural em cada um; confira com `node scripts/i18n-check.mjs`.
-- Não traduza `Skills`, `MCP`, `API`, `CLI`, `prompt`, `token`, `webhook`, `OAuth`, `SDK`, `URL`, `Bot`, `Berga`, `Drive` nem nome de marca. Em `pt-BR`, "token" de acesso é "chave".
+- Não traduza `Skills`, `MCP`, `API`, `CLI`, `prompt`, `token`, `webhook`, `OAuth`, `SDK`, `URL`, `Berga`, `Drive` nem nome de marca. Em `pt-BR`, "token" de acesso é "chave".
 - Preserve variáveis (`{var}`, `%@`, `%1$s`). O layout aguenta texto 30% maior e o Urdu da direita para a esquerda.
 
 ## 13. Checklist de revisão de UI para PR

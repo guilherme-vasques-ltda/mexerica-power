@@ -10,15 +10,15 @@
     <string name="mexerica_vault_entries_unavailable">Niedostępne na tym urządzeniu</string>
     <string name="mexerica_vault_entries_unavailable_body">Nieudostępnione temu urządzeniu ani zapisane w nowszej aplikacji.</string>
     <string name="mexerica_vault_entries_failed">Nie udało się otworzyć wpisów Sejfu.</string>
-    <string name="mexerica_vault_entries_alias_shown">Nazwa dla Botów: %1$s</string>
+    <string name="mexerica_vault_entries_alias_shown">Nazwa dla Agentów: %1$s</string>
     <string name="mexerica_vault_entries_hidden_value">Ukryta wartość</string>
     <string name="mexerica_vault_entries_save_copy">Zapisz kopię…</string>
     <string name="mexerica_vault_entries_delete_title">Usunąć %1$s?</string>
     <string name="mexerica_vault_entries_delete_body">Każde urządzenie to gubi. Tego nie można cofnąć.</string>
     <string name="mexerica_vault_entries_new_type">Nowy %1$s</string>
     <string name="mexerica_vault_entries_title_hint">Wyświetlane tylko na Twoich urządzeniach.</string>
-    <string name="mexerica_vault_entries_alias_hint">Fakultatywny. Ta nazwa jest pokazywana Bot; pomiń dane osobowe.</string>
-    <string name="mexerica_vault_entries_bot_hint">Wyświetlany Bot, gdy udostępniasz ten element.</string>
+    <string name="mexerica_vault_entries_alias_hint">Fakultatywny. Ta nazwa jest pokazywana Agent; pomiń dane osobowe.</string>
+    <string name="mexerica_vault_entries_bot_hint">Wyświetlany Agent, gdy udostępniasz ten element.</string>
     <string name="mexerica_vault_entries_masked_hint">Ukryty. Nigdy nie wysyłane do AI.</string>
     <string name="mexerica_vault_entries_keep">Pozostaw puste, aby zachować zapisaną wartość</string>
     <string name="mexerica_vault_entries_choose_file">Wybierz plik…</string>
@@ -51,7 +51,7 @@
     <string name="mexerica_vault_entries_field_main_phone">Główny telefon</string>
     <string name="mexerica_vault_entries_field_text">Tekst</string>
     <string name="mexerica_vault_entries_field_file">Plik</string>
-    <string name="mexerica_vault_entries_field_alias">Imię dla Botów</string>
+    <string name="mexerica_vault_entries_field_alias">Imię dla Agentów</string>
     <string name="mexerica_vault_entries_field_title">Tytuł</string>
     <string name="mexerica_vault_entries_error_required">Wymagany.</string>
     <string name="mexerica_vault_entries_error_too_long">Za długo.</string>

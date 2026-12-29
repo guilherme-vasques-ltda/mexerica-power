@@ -9,6 +9,7 @@ struct BotSectionsList<Row: View>: View {
     let rows: [NestedConversation]
     let title: (AgentConversation) -> String
     var searching = false
+    var filtered = false
     @ViewBuilder let row: (NestedConversation) -> Row
     @Environment(MexericaHome.self) private var home: MexericaHome?
     @Environment(AgentStore.self) private var store
@@ -56,13 +57,13 @@ struct BotSectionsList<Row: View>: View {
     private func grouped(_ home: MexericaHome) -> some View {
         let split = BotSections.group(rows, in: home.sections, id: \.id, isTopLevel: { $0.depth == 0 })
         let groups = split.sections.map { Group(section: $0.section, rows: $0.rows) }
-        if !home.hintDismissed, !home.sections.isEmpty {
+        if !filtered, !home.hintDismissed, !home.sections.isEmpty {
             Section { hint(home) }
                 .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 .listRowBackground(Color.clear)
                 .listRowSeparator(.hidden)
         }
-        ForEach(groups) { group in
+        ForEach(groups.filter { !filtered || !$0.rows.isEmpty }) { group in
             Section {
                 if !group.section.collapsed {
                     if group.rows.isEmpty {
@@ -82,7 +83,7 @@ struct BotSectionsList<Row: View>: View {
                 ForEach(split.loose) { item in draggable(item, sessionIds: [], into: nil, home) }
             }
         } header: {
-            if !home.sections.isEmpty { looseHeader(split.loose.filter { $0.depth == 0 }.count, home) }
+            if !home.sections.isEmpty, !filtered || !split.loose.isEmpty { looseHeader(split.loose.filter { $0.depth == 0 }.count, home) }
         }
     }
 

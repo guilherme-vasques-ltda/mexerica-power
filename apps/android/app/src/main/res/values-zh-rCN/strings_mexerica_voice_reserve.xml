@@ -14,7 +14,7 @@
     <string name="mexerica_voice_reserve_destination">备用服务商</string>
     <string name="mexerica_voice_reserve_activate">开启备用</string>
     <string name="mexerica_voice_reserve_save_first">设置备用前请先保存主要语音。</string>
-    <string name="mexerica_voice_reserve_all_help">仅适用于已保存主要语音为 %1$s 的 Bot；其他 Bot 会各自失败并保持原样。</string>
+    <string name="mexerica_voice_reserve_all_help">仅适用于已保存主要语音为 %1$s 的智能体；其他智能体会各自失败并保持原样。</string>
     <string name="mexerica_voice_reserve_undo_note">之前的备用不会自动恢复：如需要，请重新设置并授权。</string>
     <string name="mexerica_voice_reserve_notice_title">开启备用？</string>
     <string name="mexerica_voice_reserve_notice_primary">主要服务商：%1$s</string>
@@ -23,7 +23,7 @@
     <string name="mexerica_voice_reserve_notice_dictation_data">发送内容：麦克风录音，以及（如使用）听写的术语提示。</string>
     <string name="mexerica_voice_reserve_notice_cost">使用费用可能计入你的 %1$s 密钥。</string>
     <string name="mexerica_voice_reserve_notice_when">只有在能确认第一次尝试未发送任何数据时才会切换。每个服务商按各自规则保存数据。</string>
-    <string name="mexerica_voice_reserve_notice_bots">Bot：%1$s</string>
+    <string name="mexerica_voice_reserve_notice_bots">智能体：%1$s</string>
     <string name="mexerica_voice_reserve_accept">授权并开启</string>
     <string name="mexerica_voice_reserve_problem_invalid">此备用与主要语音不匹配。请重新选择。</string>
     <string name="mexerica_voice_reserve_problem_notice">需要重新授权通知。</string>

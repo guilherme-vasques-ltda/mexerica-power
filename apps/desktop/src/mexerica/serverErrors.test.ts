@@ -38,14 +38,14 @@ test('only who is out of the team is told so; a member without the right is not'
 test('a Bot that is gone, or cannot join the project, reads in the app language', () => {
   assert.equal(
     localizedServerError('bot_not_found', 'Bot not found'),
-    'This Bot is no longer available in this team.',
+    'This Agent is no longer available in this team.',
   )
   assert.equal(
     localizedServerError(
       'project_bot_shared',
       'A Bot others talk to joins only projects the whole team sees',
     ),
-    'Bots other people talk to can only join projects the whole team sees.',
+    'Agents other people talk to can only join projects the whole team sees.',
   )
 })
 

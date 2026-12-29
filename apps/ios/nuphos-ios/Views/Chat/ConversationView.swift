@@ -10,8 +10,23 @@ struct ConversationView: View {
     var onArchived: (() -> Void)?
     /// Top-level page that presented this chat, used by navigation diagnostics.
     var sourcePage = HomePage.agent.rawValue
+    var startWriting = false
+    var openTower: (() -> Void)? = nil
+    var openSwitcher: (() -> Void)? = nil
+    var topic: TopicRoute? = nil
+    var topicPicker: AgentTopicButton? = nil
+    @State private var composerFocus = 0
 
-    @State private var draft = ""
+    @State private var editedDraft: String?
+    // The iOS editor lives in its own hosting controller. Read the saved text
+    // on its first render and persist edits before Back can remove the page.
+    private var draft: String {
+        get { editedDraft ?? ComposerDrafts.text(team: session.teamId, session: session.sessionId, identity: store.token) }
+        nonmutating set {
+            editedDraft = newValue
+            ComposerDrafts.set(newValue, team: session.teamId, session: session.sessionId, identity: store.token)
+        }
+    }
     @State private var moderation = ModerationState()
     @State private var reactingTo: ReactionTarget?
     @State private var toolDetail: ChatPart.ToolPart?
@@ -23,6 +38,7 @@ struct ConversationView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var didSendInitial = false
     @Environment(AgentStore.self) private var store
+    @Environment(MexericaHome.self) private var home: MexericaHome?
     @State private var archiveError: String?
     @State private var confirmBotArchive = false
     @State private var updating = false
@@ -36,6 +52,7 @@ struct ConversationView: View {
     /// The dock panel: this conversation's dock, mirrored from the Mac.
     @State private var dockOpen = false
     @State private var summaryOpen = false
+    @State private var options = BotOptionsPresenter()
     @State private var summaryTarget: AgentConversation?
     /// A dock page open in the phone's own browser.
     @State private var web: DockWeb?
@@ -157,12 +174,91 @@ struct ConversationView: View {
 
     private var showsTranscript: Bool { session.loaded && !session.awaitingReplay && session.loadError == nil }
 
+    #if os(iOS)
+    private var bergaChat: MexericaBergaStore? {
+        guard let berga = home?.berga, berga.chatId == session.sessionId,
+              session.teamId == store.selectedTeam?.id else { return nil }
+        return berga
+    }
+
+    private func transcriptRow(_ row: ChatRow) -> AnyView {
+        AnyView(rowView(row)
+            .overlay(MessageRevealMark(reveal: reveal, row: row.id))
+            .padding(.horizontal, 16)
+            .padding(.bottom, rowSpacing(row))
+            .readableWidth())
+    }
+
+    private var optionsGesture: (() -> Void)? {
+        guard bergaChat != nil else { return nil }
+        return openTower ?? openOptions
+    }
+
+    private func openOptions() {
+        guard bergaChat != nil else { return }
+        dismissComposerKeyboard()
+        options.open(session.sessionId)
+    }
+
+    private var choices: [BotOption] {
+        guard let berga = bergaChat else { return [] }
+        let section = String(localized: "Open")
+        var items: [BotOption] = [
+            .init(id: "requests", title: String(localized: "Delegated requests"), symbol: "list.bullet",
+                  count: berga.lastReadFailed ? nil : berga.waiting.activity?.work.count, section: section)
+        ]
+        if openTower != nil {
+            items.append(.init(id: "tower", title: String(localized: "Control Tower"), symbol: "antenna.radiowaves.left.and.right", section: section))
+        }
+        if let projects = home?.projects, projects.available, projects.teamId == session.teamId {
+            items.append(.init(id: "projects", title: String(localized: "Projects"), symbol: "folder",
+                               count: projects.projects.count, section: section))
+        }
+        if hasDock {
+            items.append(.init(id: "tools", title: String(localized: "Work tools"), symbol: "desktopcomputer", section: section))
+        }
+        let conversation = String(localized: "Conversation")
+        items.append(.init(id: "summary", title: String(localized: "Task summary"), symbol: "clipboard", section: conversation))
+        items.append(.init(id: "triggers", title: String(localized: "Triggers"), symbol: "clock", section: conversation))
+        return items
+    }
+
+    private func choose(_ action: String) {
+        guard let berga = bergaChat else { return }
+        switch action {
+        case "requests": berga.requestsOpen = true
+        case "tower": openTower?()
+        case "projects": home?.projectsRoute = .list
+        case "summary": summaryOpen = true
+        case "tools" where hasDock: dockOpen = true
+        case "triggers": showTriggers = true
+        default: break
+        }
+    }
+
+    private var activity: some View {
+        VStack(spacing: 0) {
+            if let berga = bergaChat {
+                BergaChatActivity(berga: berga, responding: session.isStreaming)
+            }
+            if showsTranscript, !session.isNew, !session.fromDevice {
+                let canWork = session.runtimeObservation?.paused != true && session.runtimeObservation?.awaitsPerson != true
+                ConversationSteps(teamId: session.teamId, sessionId: session.sessionId, isChannel: false,
+                                  running: session.isStreaming && canWork, lastMessageId: session.shownMessages.last?.id)
+            }
+        }
+    }
+    #endif
+
     var body: some View {
         Group {
             #if os(iOS)
             // The transcript's controller also docks the composer, so it is
             // there while the chat loads too.
-            transcript.mexericaLiveCallStrip(session)
+            transcript
+                .safeAreaInset(edge: .top, spacing: 0) { activity.background(Theme.chatCanvas) }
+                .botOptions(options, source: session.sessionId, title: bergaName, items: choices, perform: choose)
+                .mexericaLiveCallStrip(session)
             #else
             if showsTranscript { transcript } else { placeholder }
             #endif
@@ -224,10 +320,7 @@ struct ConversationView: View {
         .onAppear {
             UIEventLog.pageTransition(from: sourcePage, to: "chat")
             Analytics.shared.screen("chat", teamID: session.teamId)
-            if draft.isEmpty { draft = ComposerDrafts.text(team: session.teamId, session: session.sessionId, identity: store.token) }
-        }
-        .onChange(of: draft) { _, text in
-            ComposerDrafts.set(text, team: session.teamId, session: session.sessionId, identity: store.token)
+            if startWriting, composerFocus == 0 { composerFocus = 1 }
         }
         .onDisappear {
             UIEventLog.pageTransition(from: "chat", to: sourcePage)
@@ -366,8 +459,38 @@ struct ConversationView: View {
         }
     }
 
-    /// The title opens the triggers. Runtime details live in the options menu.
-    private var titleBar: some View {
+    @ViewBuilder private var titleBar: some View {
+        #if os(iOS)
+        if bergaChat != nil {
+            Button(action: openOptions) {
+                HStack(spacing: 8) {
+                    Image("mexeriquinha-berga").resizable().scaledToFit().frame(width: 32, height: 32)
+                    Text(verbatim: bergaName).font(.body.weight(.semibold)).foregroundStyle(Theme.heading)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("berga.options.entry")
+        } else if let topic {
+            HStack(spacing: 7) {
+                AgentAvatar(agentId: topic.botId, runtime: session.agentRuntime, size: 28, showBadge: false)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: topic.name).font(.subheadline.weight(.semibold))
+                    Text(verbatim: topic.title).font(.caption).foregroundStyle(Theme.muted)
+                }
+                .lineLimit(1)
+            }
+            .accessibilityElement(children: .combine)
+        } else {
+            taskTitle
+        }
+        #else
+        taskTitle
+        #endif
+    }
+
+    private var taskTitle: some View {
         Button { showTriggers = true } label: {
             HStack(spacing: 8) {
                 AgentAvatar(agentId: session.sessionId, runtime: session.agentRuntime, size: 32, showBadge: false)
@@ -416,7 +539,12 @@ struct ConversationView: View {
 
     /// The composer, with what waits on the owner of a shared computer and any queued messages above it.
     private var composer: some View {
-        VStack(spacing: 0) {
+        let text = Binding(get: { draft }, set: { draft = $0 })
+        return VStack(spacing: 0) {
+            #if os(iOS)
+            if bergaChat != nil { BotOptionsButton(open: openOptions).frame(maxWidth: .infinity) }
+            if topic != nil { topicPicker.frame(maxWidth: .infinity) }
+            #endif
             TurnPauseSlot(pauses: session.turnPause)
             if !session.queued.isEmpty || !session.serverQueued.isEmpty || session.queueHold != nil {
                 QueuedStrip(
@@ -433,11 +561,11 @@ struct ConversationView: View {
                     onSteer: { id in Task { await session.steerQueued(id) } },
                     onRemove: { id in Task { _ = await takeBack(id) } }
                 )
-                .mexericaQueue(session, draft: $draft, takeBack: takeBack)
+                .mexericaQueue(session, draft: text, takeBack: takeBack)
             }
             MexericaOfflineStrip(teamId: session.teamId, session: session)
             ChatComposerBar(
-                text: $draft,
+                text: text,
                 isStreaming: session.isStreaming,
                 canSend: session.canSubmit,
                 canStop: session.canCancel,
@@ -469,6 +597,7 @@ struct ConversationView: View {
                 ),
                 voiceTeamId: session.teamId,
                 compactChat: session.isNew ? nil : session.sessionId,
+                focusRequest: composerFocus,
                 onSend: { session.send($0) },
                 onStop: { session.stop() }
             ) {
@@ -503,15 +632,9 @@ struct ConversationView: View {
     private var transcript: some View {
         #if os(iOS)
         TranscriptList(rows: showsTranscript ? rows : [], submittedRowID: session.lastSubmittedRowID, sessionID: session.sessionId,
-                       composer: AnyView(composer.environment(store).readableWidth()), placeholder: AnyView(placeholder), jump: jump) { row in
-            AnyView(rowView(row)
-                .overlay(MessageRevealMark(reveal: reveal, row: row.id))
-                .padding(.horizontal, 16)
-                .padding(.bottom, rowSpacing(row))
-                .readableWidth())
-        }
-        // Under the bars too: the collection insets itself by the safe area,
-        // and rows scroll beneath the bar's edge effect rather than being cut.
+                       composer: AnyView(composer.environment(store).readableWidth()), placeholder: AnyView(placeholder), jump: jump,
+                       optionsAction: optionsGesture, switcherAction: openSwitcher,
+                       rowContent: transcriptRow)
         .ignoresSafeArea(.all, edges: .bottom)
         .ignoresSafeArea(.container, edges: .top)
         .onChange(of: [session.baseIndex, session.messages.count]) { session.earlier.follow(session.messages, base: session.baseIndex) }
@@ -666,6 +789,11 @@ struct ConversationView: View {
                 IntegrationActions(part: part, session: session)
             } else if let reference = ThreadReference(part) {
                 AgentThreadBadge(reference: reference, teamId: session.teamId, agents: referencedAgents, onLink: open(link:))
+                    .environment(store)
+            } else if ThreadReference.isDelegation(part), part.state != .approvalRequested, part.state != .outputAvailable {
+                ThreadDeliveryRow(part: part, live: session.isStreaming && session.shownMessages.last?.id == messageId) {
+                    toolDetail = part
+                }
             } else if let card = MexericaDeviceAppCard.card(part) {
                 MexericaDeviceAppCard(part: part, card: card, bot: session.title, token: store.token)
             } else if let acted = ActedItem(part) {

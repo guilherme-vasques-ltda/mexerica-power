@@ -25,7 +25,7 @@ test('an internal tool is shown by a plain label, never its server and tool name
   assert.equal(toolDisplayName('mcp__nuphos-tools__nuphos_do_thing'), 'Do thing')
   assert.equal(
     toolDisplayName('select:mcp__nuphos-tools__read_conversation,mcp__x__create_bot'),
-    'Read conversation, Create a Bot',
+    'Read conversation, Create an Agent',
   )
   assert.equal(
     toolDisplayName('select:mcp__nuphos-tools__transcribe_media,mcp__nuphos-tools__translate_text'),
@@ -215,7 +215,7 @@ test('a label that is a tool name is named as the app names that tool', () => {
     shownToolLabel('select:mcp__nuphos-tools__read_conversation,render_chart', 'ToolSearch'),
     'Read conversation, Using a tool',
   )
-  assert.equal(mexericaToolLabel('mcp__nuphos-tools__create_bot'), 'Create a Bot')
+  assert.equal(mexericaToolLabel('mcp__nuphos-tools__create_bot'), 'Create an Agent')
 })
 
 test("a tool's own error never shows an mcp__ name", () => {

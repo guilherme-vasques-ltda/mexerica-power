@@ -74,7 +74,7 @@ test('picking a teammate’s Bot says, before the add button, that its owner can
 
   assert.match(
     notice?.textContent ?? '',
-    /owner can read what is posted in this chat while the Bot is in it/,
+    /owner can read what is posted in this chat while the Agent is in it/,
   )
   assert.match(notice?.textContent ?? '', /only replies and reacts/)
   assert.ok(

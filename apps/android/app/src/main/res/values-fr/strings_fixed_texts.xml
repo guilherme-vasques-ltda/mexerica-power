@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fixed_use_passkey">Utiliser une clé d’accès</string>
-    <string name="fixed_bot_make_failed">Impossible de transformer ceci en Bot. Réessayez.</string>
+    <string name="fixed_bot_make_failed">Impossible de transformer ceci en Agent. Réessayez.</string>
     <string name="fixed_bot_turn_task_failed">Impossible de transformer ceci en travail. Réessayez.</string>
-    <string name="fixed_bot_open_failed">Impossible d’ouvrir ce Bot. Réessayez.</string>
+    <string name="fixed_bot_open_failed">Impossible d’ouvrir cet Agent. Réessayez.</string>
     <string name="fixed_agent_rename_owner_only">Seul le propriétaire peut renommer cette tâche.</string>
     <string name="fixed_agent_archive_participant_only">Seule une personne participant à ce travail peut l’archiver.</string>
     <string name="fixed_title_length">Le titre doit contenir entre 1 et 120 caractères.</string>
@@ -68,13 +68,13 @@
     <string name="fixed_desktop_connect_failed">Impossible de se connecter à cet ordinateur. Vérifiez-le et réessayez.</string>
     <string name="fixed_desktop_unsupported">Flux d’écran non pris en charge.</string>
     <string name="fixed_model_unconfirmed">Modèle non confirmé</string>
-    <string name="fixed_bot_archive_search_failed">Impossible de vérifier vos chats avec ce Bot : rien n’a été archivé. Réessayez.</string>
+    <string name="fixed_bot_archive_search_failed">Impossible de vérifier vos chats avec cet Agent : rien n’a été archivé. Réessayez.</string>
     <string name="fixed_bot_archive_search_incomplete">Impossible de lire tous vos chats : rien n’a été archivé. Réessayez plus tard.</string>
-    <string name="fixed_bot_archive_failed">Impossible d’archiver ce Bot. Rien n’a été modifié. Réessayez.</string>
+    <string name="fixed_bot_archive_failed">Impossible d’archiver cet Agent. Rien n’a été modifié. Réessayez.</string>
     <string name="fixed_bot_archive_stopped">L’archivage s’est arrêté, car votre accès ou votre équipe a changé. Rien d’autre n’a été envoyé.</string>
     <string name="fixed_bot_archive_no_access">Mexerica a refusé la modification pour ce compte : rien d’autre n’a été envoyé.</string>
     <string name="fixed_bot_archive_not_restored">L’archivage a échoué, et tout ce qui était déjà archivé n’a pas pu être restauré.</string>
-    <string name="fixed_bot_archive_restored">Vos chats avec ce Bot sont de retour.</string>
+    <string name="fixed_bot_archive_restored">Vos chats avec cet Agent sont de retour.</string>
     <string name="fixed_queue_refresh_failed">Impossible d’actualiser les messages en file. Réessayez pour voir leur état actuel.</string>
     <string name="fixed_queue_message_gone">Ce message n’est plus en attente. Il est peut-être déjà en cours de traitement.</string>
     <string name="fixed_queue_take_back_unconfirmed">Impossible de confirmer que le message a été repris. Actualisez la file d’attente avant de réessayer.</string>

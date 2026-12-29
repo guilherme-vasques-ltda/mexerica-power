@@ -31,7 +31,7 @@ test('Dots distinguishes fetch from saved reply and flags a later missed check-i
   assert.equal(dotsStateText({ kind: 'answered', at }, now), 'Reply from Dots saved 2 min. ago')
   for (const kind of ['fetched', 'answered'] as const)
     assert.match(dotsStateText({ kind, at }, now + 1_200_000, now), /^Dots did not check in at /u)
-  assert.equal(dotsStateText({ kind: 'paused' }, now, now), 'External Bot paused')
+  assert.equal(dotsStateText({ kind: 'paused' }, now, now), 'External Agent paused')
 })
 
 test('a late check-in is detected and shown in the configured zone even with a fractional UTC offset', () => {

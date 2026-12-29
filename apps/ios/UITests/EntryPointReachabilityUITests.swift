@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// One test per way into the product (#4205). Each starts on a screen a person
@@ -124,16 +125,16 @@ final class EntryPointReachabilityUITests: XCTestCase {
         let newTask = app.buttons["New Job"].firstMatch
         XCTAssertTrue(newTask.waitForExistence(timeout: 15), "Tasks has no New Task")
         XCTAssertTrue(newTask.isEnabled, "New Task is disabled, so no Task can be started")
-        app.tabBars.buttons["Bots"].tap()
+        app.tabBars.buttons["Conversations"].tap()
         let create = app.buttons["Create"].firstMatch
         XCTAssertTrue(create.waitForExistence(timeout: 15), "Bots has no Create")
         XCTAssertTrue(create.isEnabled, "Create is disabled, so no Bot can be started")
         create.tap()
-        let newBot = app.buttons["New Bot"].firstMatch
+        let newBot = app.buttons["New Agent"].firstMatch
         XCTAssertTrue(newBot.waitForExistence(timeout: 10), "Create offers no New Bot")
         XCTAssertTrue(newBot.isEnabled, "New Bot is there but cannot be tapped")
         newBot.tap()
-        XCTAssertTrue(app.navigationBars["New Bot"].waitForExistence(timeout: 10), "New Bot did not open")
+        XCTAssertTrue(app.navigationBars["New Agent"].waitForExistence(timeout: 10), "New Bot did not open")
         shot("new-bot")
     }
 

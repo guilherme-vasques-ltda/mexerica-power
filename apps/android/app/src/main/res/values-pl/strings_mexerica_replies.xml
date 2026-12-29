@@ -2,8 +2,8 @@
 <resources>
     <string name="mexerica_replies_title">Sugerowane odpowiedzi</string>
     <string name="mexerica_replies_own_ai">Te propozycje korzystają z Twojej własnej AI.</string>
-    <string name="mexerica_replies_toggle">Sugeruj odpowiedzi w moich czatach z Botami</string>
-    <string name="mexerica_replies_setting">Sugeruj do trzech odpowiedzi, gdy Bot do Ciebie napisze.</string>
+    <string name="mexerica_replies_toggle">Sugeruj odpowiedzi w moich czatach z Agentami</string>
+    <string name="mexerica_replies_setting">Sugeruj do trzech odpowiedzi, gdy Agent do Ciebie napisze.</string>
     <string name="mexerica_replies_off">Sugerowane odpowiedzi są wyłączone. Możesz je ponownie włączyć w Ustawieniach.</string>
     <string name="mexerica_replies_failed">Nie udało się zmienić sugerowanych odpowiedzi. Spróbuj ponownie.</string>
     <string name="mexerica_replies_hidden">Sugestie są ukryte na tym urządzeniu przez opcję powyżej.</string>
@@ -14,7 +14,7 @@
     <string name="mexerica_replies_space_hint">Gdy pole wiadomości jest puste, naciśnij spację, aby przyjąć podpowiedź.</string>
     <string name="mexerica_replies_default">Pozostaw puste, aby użyć domyślnych instrukcji.</string>
     <string name="mexerica_replies_style">Dopasuj do mojego stylu pisania</string>
-    <string name="mexerica_replies_style_hint">Uwzględniaj mój sposób pisania z innych prywatnych rozmów z Botami w tym zespole bez udostępniania ich treści.</string>
+    <string name="mexerica_replies_style_hint">Uwzględniaj mój sposób pisania z innych prywatnych rozmów z Agentami w tym zespole bez udostępniania ich treści.</string>
     <string name="mexerica_replies_model_missing">Wybrany model jest niedostępny</string>
     <string name="mexerica_replies_text_model">Model tekstowy</string>
     <string name="mexerica_replies_same_chat">Ten sam co na czacie</string>

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_bot_interview_open">Interviewer</string>
-    <string name="mexerica_bot_interview_card">Interviewer le Bot</string>
+    <string name="mexerica_bot_interview_card">Interviewer l’Agent</string>
     <string name="mexerica_bot_interview_title">Interviewer %1$s</string>
     <string name="mexerica_bot_interview_intro">Voyez comment il répond avant de travailler pour de vrai. Ici, il n’a aucun outil : il n’envoie, ne lit et ne modifie rien.</string>
-    <string name="mexerica_bot_interview_cost">Chaque test utilise l’IA de ce Bot.</string>
+    <string name="mexerica_bot_interview_cost">Chaque test utilise l’IA de cet Agent.</string>
     <string name="mexerica_bot_interview_suggest">Suggérer 3 cas</string>
     <string name="mexerica_bot_interview_suggesting">Rédaction des cas…</string>
     <string name="mexerica_bot_interview_write">Écrire un cas</string>
@@ -18,7 +18,7 @@
     <string name="mexerica_bot_interview_start">Tester le cas</string>
     <string name="mexerica_bot_interview_again">Retester</string>
     <string name="mexerica_bot_interview_stop">Arrêter</string>
-    <string name="mexerica_bot_interview_answering">Le Bot répond…</string>
+    <string name="mexerica_bot_interview_answering">L’Agent répond…</string>
     <string name="mexerica_bot_interview_you_stopped">Vous avez arrêté ce cas.</string>
     <string name="mexerica_bot_interview_answer">Sa réponse</string>
     <string name="mexerica_bot_interview_changed">Les instructions ont changé après cette réponse. Retestez pour voir comment il répond maintenant.</string>
@@ -27,7 +27,7 @@
     <string name="mexerica_bot_interview_note">Qu’est-ce qui devrait être différent ?</string>
     <string name="mexerica_bot_interview_note_hint">Exemple : demander le numéro de commande avant de répondre.</string>
     <string name="mexerica_bot_interview_proposal">Nouvelles instructions</string>
-    <string name="mexerica_bot_interview_writes">L’IA du Bot rédige elle-même le nouveau texte. Rien ne change tant que vous n’enregistrez pas.</string>
+    <string name="mexerica_bot_interview_writes">L’IA de l’Agent rédige elle-même le nouveau texte. Rien ne change tant que vous n’enregistrez pas.</string>
     <string name="mexerica_bot_interview_accept">Enregistrer et retester</string>
     <string name="mexerica_bot_interview_writing">Rédaction…</string>
     <string name="mexerica_bot_interview_rewrite">Rédiger une autre version</string>
@@ -38,11 +38,11 @@
     <string name="mexerica_bot_interview_status_waiting">En attente de votre avis</string>
     <string name="mexerica_bot_interview_status_improve">À ajuster</string>
     <string name="mexerica_bot_interview_status_old">Réussi avant la modification des instructions</string>
-    <string name="mexerica_bot_interview_unsupported_title">L’IA de ce Bot ne peut pas encore passer d’entretien</string>
-    <string name="mexerica_bot_interview_unsupported">Pour l’instant, l’entretien fonctionne avec les Bots qui utilisent Claude Code ou une IA connectée avec une clé dans Mexerica.</string>
-    <string name="mexerica_bot_interview_failure_unsupported">L’ordinateur de ce Bot doit être mis à jour avant l’entretien.</string>
-    <string name="mexerica_bot_interview_failure_offline">L’ordinateur qui exécute ce Bot est hors ligne. Allumez-le et réessayez.</string>
-    <string name="mexerica_bot_interview_failure_sign_in">L’IA de ce Bot vous demande de vous reconnecter.</string>
+    <string name="mexerica_bot_interview_unsupported_title">L’IA de cet Agent ne peut pas encore passer d’entretien</string>
+    <string name="mexerica_bot_interview_unsupported">Pour l’instant, l’entretien fonctionne avec les Agents qui utilisent Claude Code ou une IA connectée avec une clé dans Mexerica.</string>
+    <string name="mexerica_bot_interview_failure_unsupported">L’ordinateur de cet Agent doit être mis à jour avant l’entretien.</string>
+    <string name="mexerica_bot_interview_failure_offline">L’ordinateur qui exécute cet Agent est hors ligne. Allumez-le et réessayez.</string>
+    <string name="mexerica_bot_interview_failure_sign_in">L’IA de cet Agent vous demande de vous reconnecter.</string>
     <string name="mexerica_bot_interview_failure_timeout">L’IA a mis trop de temps à répondre.</string>
     <string name="mexerica_bot_interview_failure_no_answer">L’IA n’a pas répondu. Réessayez.</string>
     <string name="mexerica_bot_interview_busy">Un autre cas est encore en cours. Attendez ou arrêtez-le.</string>
@@ -53,5 +53,5 @@
     <string name="mexerica_bot_interview_cancel_failed">Impossible d’arrêter le cas</string>
     <string name="mexerica_bot_interview_review_failed">Impossible d’enregistrer votre avis</string>
     <string name="mexerica_bot_interview_adjust_failed">Impossible de rédiger les nouvelles instructions</string>
-    <string name="mexerica_bot_interview_save_failed">Impossible d’enregistrer le Bot</string>
+    <string name="mexerica_bot_interview_save_failed">Impossible d’enregistrer l’Agent</string>
 </resources>

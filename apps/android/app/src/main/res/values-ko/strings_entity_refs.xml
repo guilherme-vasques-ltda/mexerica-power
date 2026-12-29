@@ -3,7 +3,7 @@
     <string name="entity_todo">할 일</string>
     <string name="entity_schedule">일정</string>
     <string name="entity_inbox">받은 편지함</string>
-    <string name="entity_bot">봇</string>
+    <string name="entity_bot">에이전트</string>
     <string name="entity_task">작업</string>
     <string name="entity_done">완료</string>
     <string name="entity_overdue">기한 지남</string>

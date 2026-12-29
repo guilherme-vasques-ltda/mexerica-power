@@ -208,6 +208,30 @@ enum LiveCallModelTests {
         check(LiveCallAppMessage.frameBytes == 1920, "a microphone frame is 40 ms of PCM16 at 24 kHz")
 
         // Server to app; a message this app does not know is ignored.
+        let captions = LiveCallModel.callBody(sessionId: "focused", provider: "google", model: nil, voice: nil,
+                                              language: "en", silenceSeconds: nil, transcripts: true)
+        check(captions["sessionId"] as? String == "focused" && captions["transcripts"] as? Bool == true, "captions for the current session")
+        check(LiveCallModel.callBody(sessionId: "s", provider: "google", model: nil, voice: nil, language: "en",
+                                     silenceSeconds: nil, car: true, transcripts: true)["transcripts"] == nil, "no captions for the car")
+        check(LiveCallModel.showsTranscript(Data(#"{"call":{"transcripts":1}}"#.utf8)), "the relay offers words")
+        check(!LiveCallModel.showsTranscript(Data(#"{"call":{}}"#.utf8)), "audio alone on older relays")
+        check(LiveCallServerMessage.parse(#"{"type":"transcript","role":"user","text":"Oi!","final":false}"#)
+              == .transcript(.user, "Oi!", complete: false), "user's interim text")
+        check(LiveCallServerMessage.parse(#"{"type":"transcript","role":"assistant","text":"Tudo bem?","final":true}"#)
+              == .transcript(.assistant, "Tudo bem?", complete: true), "Bot's complete answer")
+        for invalid in [#"{"type":"transcript","role":"system","text":"no","final":true}"#,
+                        #"{"type":"transcript","role":"user","text":" ","final":false}"#,
+                        #"{"type":"transcript","role":"assistant","text":"no","final":1}"#] {
+            check(LiveCallServerMessage.parse(invalid) == nil, "unknown captions are ignored")
+        }
+        var words = LiveCallTranscript()
+        words.update(.user, text: "One", complete: false)
+        words.update(.user, text: "One two", complete: true)
+        words.update(.assistant, text: "Three", complete: true)
+        words.update(.assistant, text: "Four", complete: true)
+        check(words.lines.map(\.text) == ["One two", "Three", "Four"], "partial words are replaced and final turns stay separate")
+        for _ in 0..<260 { words.update(.user, text: "ok", complete: true) }
+        check(words.lines.count == 256 && words.lines.last?.id == 262, "bounded call memory and stable line identifiers")
         check(LiveCallServerMessage.parse(#"{"type":"ready","protocol":1,"audio":"pcm16-24k","limits":{"maxCallSeconds":1740,"silenceSeconds":60}}"#)
               == .ready(maxCallSeconds: 1740, silenceSeconds: 60), "ready")
         check(LiveCallServerMessage.parse(#"{"type":"ending","reason":"silence","inSeconds":10}"#) == .ending(reason: "silence", inSeconds: 10), "ending")
