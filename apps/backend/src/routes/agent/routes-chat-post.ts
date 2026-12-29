@@ -16,6 +16,7 @@ import { normalizeClientChartTypes } from '@/mexerica/chat-ui/chart-capabilities
 import { normalizeDirectChatUiCatalog } from '@/mexerica/chat-ui/ui-catalog-capabilities'
 import { refuseAgentAcrossReserved } from './reserved-guard'
 import { closeCardsForAcceptedSend, hasComposerText } from '@/mexerica/decision-cards/chat-reply'
+import { assertConversationModel, assertModel } from '@/mexerica/ios-model-limits/guard'
 import { catalogSignIn } from '@/mexerica/mcp-discovery/client-capability'
 import { reservedObserver } from '@/mexerica/reserved-bots/caller'
 import { resolveChatConversation } from './chat-conversation'
@@ -70,6 +71,10 @@ agent.post('/chat', async (c) => {
   if (conversationForResume?.botTopicOf && isAgentCaller(c))
     throw new AppError(404, 'not_found', 'Conversation not found')
   if (conversationForResume?.botTopicModel) body.initialSessionConfig = undefined
+  if (!body.resume) {
+    await assertModel(c, conversationForResume ? undefined : body.initialSessionConfig?.model)
+    await assertConversationModel(c, conversationForResume, userId)
+  }
   const runOwnerUserId = conversationForResume?.userId ?? userId
 
   if (runOwnerUserId === userId && shouldInitializePermissionMode(body, conversationForResume)) {

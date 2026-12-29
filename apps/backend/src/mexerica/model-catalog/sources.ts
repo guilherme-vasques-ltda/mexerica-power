@@ -212,7 +212,7 @@ export function parseOpenRouter(raw: unknown): SourceReading {
   return checked('openrouter', onePerModel(rows))
 }
 
-async function readJson(url: string, fetcher: Fetch) {
+export async function readJson(url: string, fetcher: Fetch) {
   const response = await fetcher(url, {
     headers: { accept: 'application/json' },
     redirect: 'error',
