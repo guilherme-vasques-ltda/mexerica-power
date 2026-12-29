@@ -1,3 +1,5 @@
+import { ProjectNotes } from '../projects/ProjectNotes'
+import { useCapability } from '../projects/queries'
 import { t } from '../../i18n'
 import { DecisionExplorer } from '../projects/DecisionExplorer'
 
@@ -12,6 +14,8 @@ export function ProjectDecisionSource({
   projectId: string
   decisionId: string
 }) {
+  const wiki = useCapability(teamId, 'projectWiki')
+
   return (
     <section className="project-home-scroll">
       <div className="project-home-stack">
@@ -25,6 +29,7 @@ export function ProjectDecisionSource({
           fixedProject
           atSource
         />
+        {wiki && !decisionId && <ProjectNotes teamId={teamId} projectId={projectId} />}
       </div>
     </section>
   )

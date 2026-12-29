@@ -24,7 +24,8 @@ import { useSidechat } from '../../mexerica/bot-topics/useSidechat'
 import { BrowserLive } from '../../mexerica/browser-live/BrowserLive'
 import { QuoteJumpContext, jumpToMessage } from '../../mexerica/chat-quote/jumpToMessage'
 import { QuoteBanner } from '../../mexerica/chat-quote/QuoteBanner'
-import { QuotePopover } from '../../mexerica/chat-quote/QuotePopover'
+import { SpecialistChoice } from '../../mexerica/specialist-choice/SpecialistChoice'
+import { WikiQuotePopover } from '../../mexerica/wiki/WikiQuotePopover'
 import { ChatSummaryButton } from '../../mexerica/chat-summary/ChatSummaryButton'
 import { ChatRewindScope } from '../../mexerica/chat/rewind/ChatRewind'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
@@ -673,11 +674,19 @@ export function ChannelPane({
                 {visible && bot && botOwned && detail && !detail.readOnly && (
                   <BrowserLive team={teamId} session={channelId} name={title} />
                 )}
+                {visible && bot && botOwned && detail && !detail.readOnly && (
+                  <SpecialistChoice
+                    teamId={teamId}
+                    userId={user.id}
+                    sessionId={channelId}
+                    agentId={bot}
+                  />
+                )}
                 {pluginPlans.pinned}
               </ChatColumn>
             </div>
-            <QuotePopover
-              rootRef={scrollRef}
+            <WikiQuotePopover
+              {...{ teamId, sessionId: channelId, rootRef: scrollRef, externalDirect }}
               active={visible && Boolean(detail && !detail.readOnly)}
               onQuote={handleQuoteSelection}
             />

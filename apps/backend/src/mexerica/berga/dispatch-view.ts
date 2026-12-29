@@ -29,6 +29,7 @@ export type BergaRequestView = {
     botId: string
     title: string
     status: BergaStepStatus
+    blockedBy?: number[]
     sessionId?: string
     canOpenInterruptedTask?: true
     reason?: string

@@ -194,7 +194,7 @@ export type BergaOperation =
   | { kind: 'stop'; id: string }
   | { kind: 'pause'; id: string; expectedRevision: number }
   | { kind: 'resume'; id: string; expectedRevision: number }
-  | { kind: 'answer'; id: string; accept: boolean }
+  | { kind: 'answer'; id: string; accept: boolean | 'draft' }
   | { kind: 'autonomy'; id: string; revision: number; decision: AutonomyDecision }
   | { kind: 'brief' }
   | { kind: 'dismiss'; id: string; told?: string[] }

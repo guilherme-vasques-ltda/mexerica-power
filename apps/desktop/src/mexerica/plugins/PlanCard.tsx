@@ -11,7 +11,7 @@ import {
   eligibleDestinations,
   safePluginLink,
   validSteps,
-  statusText,
+  stepStatusText,
   stopsForGood,
 } from './model'
 import { stepErrorText } from './auto-rule'
@@ -168,7 +168,7 @@ export function PluginPlanCard({
               {!draft && saved && (
                 <>
                   <p className="text-sm text-secondary" role="status">
-                    {statusText[saved.status]}
+                    {stepStatusText(saved)}
                     {saved.after !== undefined
                       ? ` · ${t('After step {number}', { number: saved.after + 1 })}`
                       : ''}

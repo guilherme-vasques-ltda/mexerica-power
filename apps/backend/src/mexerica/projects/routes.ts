@@ -10,6 +10,7 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembers } from '@/lib/identity/teams'
 import { zv } from '@/lib/validate'
 
+import { registerSelection, wikiCapabilities } from './selection'
 import { ownsProjectThread } from '../plugins/overview'
 import { services } from '../plugins/runtime'
 
@@ -104,6 +105,7 @@ export function createProjectRoutes(
   const managementOn = deps.management ?? (() => config.projectManagement)
   const deliverablesOn = deps.deliverables ?? (() => config.mexericaProjectDeliverables)
   const commentsOn = deps.deliverableComments ?? (() => config.mexericaDeliverableComments)
+  const driveOn = deps.drive ?? (() => config.mexericaBotStorage.shared)
   const workflowsOn = deps.workflows ?? (() => config.mexericaWorkflows)
   const app = new Hono<Env>()
 
@@ -117,6 +119,7 @@ export function createProjectRoutes(
       throw new AppError(403, 'project_people_only', 'Projects are managed by people')
     await next()
   })
+  registerSelection(app)
   app.use(
     '*',
     bodyLimit({
@@ -128,19 +131,20 @@ export function createProjectRoutes(
   )
 
   app.get('/capabilities', (c) =>
-    c.json(
-      projectCapabilities(
+    c.json({
+      ...wikiCapabilities(notesOn(), actor(c).role, driveOn()),
+      ...projectCapabilities(
         notesOn(),
         areaOn(),
         managementOn(),
         deliverablesOn(),
         commentsOn(),
         workflowsOn(),
-        (deps.drive ?? (() => config.mexericaBotStorage.shared))(),
+        driveOn(),
         config.mexericaDeliverableApprovals,
         config.projectDecisionWrites,
       ),
-    ),
+    }),
   )
   app.route('/:projectId/rule-receipt', ruleReceiptRoutes(live.store, actor, areaOn))
   app.put('/bots/:sessionId', bot, zv('json', linkBotSchema), async (c) => {

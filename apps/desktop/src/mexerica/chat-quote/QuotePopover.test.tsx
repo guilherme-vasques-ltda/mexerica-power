@@ -98,6 +98,7 @@ describe('readSelectionQuote', () => {
       messageId: 'm1',
       authorName: 'Assistant',
       text: 'First message',
+      fullText: 'First message',
       rect: { top: 120, bottom: 140, left: 160, width: 120, height: 20 },
     })
 

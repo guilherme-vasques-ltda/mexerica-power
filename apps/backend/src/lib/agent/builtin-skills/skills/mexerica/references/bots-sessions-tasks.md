@@ -509,6 +509,8 @@ On Desktop, **All / Unread** is below **Active / Snoozed / Done** and only appli
 
 Hover over a pinned Agent or focus it with the keyboard to preview its latest message and status without opening or reading the conversation. Press Esc to close the preview. When a collapsed Job or project hides several statuses, a failure takes precedence over a Job that is still working.
 
+On Desktop, if a pinned Agent asks for your input while you are looking at the sidebar, its background briefly changes color. The Agent stays where it is, and the request is in the Inbox. Requests that are already waiting when you open the sidebar or switch teams are in the Inbox too.
+
 ## Search documents, files, memories, skills and notes (Desktop)
 With **2 characters or more**, Search (**⌘K** / **Ctrl+K**) also looks in the places below. Each one that finds something gets its own group and a filter with how many it found. **Show all** or the filter lists up to **20**; a **+** after the number means there are more.
 
@@ -523,7 +525,7 @@ With **2 characters or more**, Search (**⌘K** / **Ctrl+K**) also looks in the 
 
 The little fruit next to the status looks around while the Agent thinks. Its segments turn as the Agent works, light up while content loads and open as a visual takes shape. A moving leaf means the Agent is waiting for another job. When you need to answer, the fruit holds still. The words beside it explain what to do. If you prefer less motion, turn on reduced motion on your computer.
 
-In a chart, choose **Table** to check the numbers, sort rows or copy them. A dash means there is no value for that point. Choose **Chart** to return to the plot.
+In a chart, choose **Table** to check the numbers, sort rows or copy them. A dash means there is no value for that point. Choose **Chart** to return to the plot. In conversation tables with a filter, typing “sao paulo” finds “São Paulo”. The table and its export keep the original spelling.
 
 When an Agent asks to create an image, check the request and maximum cost before you confirm. During creation and after delivery you can reopen **Details** to see the request. A little sunrise holds the place for the finished image. If you use the separate image studio with previews enabled, the latest preview stays visible until the next one is ready. If the studio cannot open the list of images, **Retry** reloads the list without creating another image.
 
@@ -618,3 +620,25 @@ Choose the number on an indicator to quote it in an editable conversation. The d
 Open the work summary and choose **View initial request** to read the full visible text of the first request in your own work. This works while the transcript shows only its recent messages. If the first message or its author cannot be verified, the app says that the request is unavailable. **Where you left off** shows the latest request instead. Under **Outputs**, choose **View** for an image preview or choose the file name to download it. Escape returns to the summary. An unavailable or expired image leaves the summary open.
 
 In the Desktop Work summary, **Image album** gathers confirmed, unexpired image deliveries from your own Work and its direct sub-tasks. It groups by source, marks new, unseen images on that computer, and loads additional pages on request. **Open conversation** links to the source. Images an Agent only read stay outside the album. This requires Work image albums to be enabled on the server.
+
+### Retomar uma resposta no computador
+
+Ao sair de uma pergunta comum e voltar enquanto a mesma janela estiver aberta, procure “Rascunho de resposta recuperado”. Confira as opções e o texto antes de enviar. Você pode descartar o preenchimento e começar de novo. Uma nova versão da pergunta não recupera a cópia anterior. Se a pergunta mudar enquanto você digita, o texto fica no campo para revisão. As escolhas são limpas e o envio exige uma nova ação. A recuperação não inclui senhas ou aprovações e não funciona depois de fechar a janela.
+
+### Reencontrar um pedido no computador
+
+Abra **Meus pedidos** no botão de lista ao lado da conversa. Digite uma palavra, abra a mensagem original ou copie o texto integral. Se o pedido estiver antes do trecho carregado, volte à conversa e carregue as mensagens anteriores.
+
+### Dúvida rápida sobre um trecho no computador
+
+Em uma conversa de trabalho, selecione texto de uma mensagem já salva e escolha **Tirar dúvida sobre o trecho**. Apenas o trecho e a pergunta vão à IA da conversa, em uma consulta isolada sem ferramentas. A consulta pode consumir saldo e está sujeita às regras de retenção da IA conectada. A Mexerica não guarda a consulta no histórico nem na memória do Agente. Feche para voltar ao trabalho ou escolha **Juntar ao rascunho** para editar e enviar depois. O recurso depende de uma IA conectada que aceite consultas isoladas. Se a mensagem mudou ou deixou de estar disponível, selecione um trecho válido de novo.
+
+### Escolher outro Agente no computador
+
+Para participar do ensaio no computador, abra **Configurações → Este computador → Aparência** e ligue **Testar sugestões de especialistas** para a equipe atual. A opção começa desligada. Quando um Agente sugere consultar um especialista seu, você pode ficar onde está, conferir e autorizar a consulta ou abrir a conversa do especialista com um rascunho. No caso da consulta, a resposta retorna à origem. Para continuar no especialista, escreva apenas as informações que ele deve receber, revise o texto e escolha **Abrir com rascunho**. O texto permanece editável e só é enviado quando você clicar em enviar. Abrir o rascunho preserva as regras de consulta que você já autorizou. A sugestão depende do especialista estar disponível e pertencer à sua conta. Se duas sugestões estiverem pendentes para a mesma conversa, confira os trabalhos na Torre.
+
+### Keep one public source current
+
+In an Agent's **Web research** settings, on Desktop and a supported server, save a public HTTPS page address without a query or fragment and choose the minimum time between reads and how long the copy is valid. Ask the Agent to read its monitored source in your private conversation. That read can refresh the copy when the interval has passed. **Check now** in the settings requests a direct read, at most once every five minutes. These reads send no key and do not spend credit on Exa or Firecrawl. They do not start a job or read in the background. The last attempt and the last successful read appear separately.
+
+When reading the saved address, use the recorded timestamp rather than the page's publication date. A temporary failure can keep the previous copy. If so, state that it may be out of date beside any claim supported by it, and cite the recorded date and link. For a recommendation or decision that needs current confirmation, use a read that requires a current copy. Tell the person when it fails and do not invent the missing information. The sources card records the copy used by that reply, even when a later read succeeds. **Remove** deletes the saved reference and its copy from future reads. Losing access, a page becoming private, or a page being removed blocks reuse of its old copy.

@@ -182,3 +182,34 @@ describe('request view with and without outcomes', () => {
     expect(isSatisfied(outcomeStatus('done'))).toBe(true)
   })
 })
+
+test('waiting dependencies follow the same request as each prerequisite completes', () => {
+  const dependency = step({ status: 'running', title: 'Check prices' })
+  const other = step({ index: 1, status: 'waiting', title: 'Check stock' })
+  const pending = step({ index: 2, status: 'pending', dependsOn: [0, 1] })
+  const live = {
+    ...doc(dependency),
+    status: 'running' as const,
+    steps: [dependency, other, pending],
+    deadlineAt: new Date(Date.now() + 60_000),
+  }
+
+  expect(requestView(live).steps[2]?.blockedBy).toEqual([0, 1])
+  expect(requestView(live, 'model').steps[2]?.blockedBy).toBeUndefined()
+  expect(requestView({ ...live, pausedAt: at }).steps[2]?.blockedBy).toBeUndefined()
+  expect(requestView({ ...live, status: 'stopped' }).steps[2]?.blockedBy).toBeUndefined()
+
+  dependency.status = 'done'
+  expect(requestView(live).steps[2]?.blockedBy).toEqual([1])
+  other.status = 'ready'
+  expect(requestView(live).steps[2]?.blockedBy).toEqual([])
+  pending.status = 'starting'
+  expect(requestView(live).steps[2]?.blockedBy).toBeUndefined()
+  pending.status = 'pending'
+  dependency.status = 'failed'
+  other.status = 'waiting'
+  expect(requestView(live).steps[2]?.blockedBy).toEqual([])
+  pending.status = 'skipped'
+  pending.reason = 'A step it depends on did not finish.'
+  expect(requestView(live).steps[2]).toMatchObject({ status: 'skipped', reason: pending.reason })
+})

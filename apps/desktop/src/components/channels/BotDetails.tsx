@@ -13,6 +13,7 @@ import {
 } from '../../lib/botDetailsPanel'
 import { useChatSummaryDocked } from '../../lib/chatSummaryPanel'
 import { BotSettingsSections } from '../../mexerica/bot-settings/BotSettingsSections'
+import { BotGoals } from '../../mexerica/goals/BotGoals'
 import { selectInboxQuestion } from '../../views/inbox/inboxSelection'
 import { EditableConversationTitle } from '../agent/panel/ConversationTitleEditor'
 import { useBypassControl } from '../agent/panel/sessionBypass'
@@ -266,6 +267,9 @@ export function BotDetailsPanel({
               }
               onClose={() => setBotDetailsOpen(bot, false)}
             />
+            {owned && readable && open && (
+              <BotGoals teamId={teamId} bot={bot} title={title} onOpen={onOpenSession} />
+            )}
             <BotSettingsSections
               key={bot}
               teamId={teamId}
