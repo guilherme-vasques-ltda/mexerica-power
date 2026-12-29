@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 
 import { messagePassages } from './conversation-excerpts'
+import { neighborPassages } from './conversation-excerpt-text'
 
 test('nearby matches share one passage and distant matches retain accents and omissions in order', () => {
   const before = 'Cafe\u0301 e outro cafe\u0301.'
@@ -25,4 +26,23 @@ test('frequent early mentions do not hide the last one', () => {
 
   expect(passages.at(-1)?.text).toContain(late)
   expect(passages.at(-1)?.omitted_after).toBe(false)
+})
+
+test('dense results and long adjacent messages report omissions within their excerpt budget', () => {
+  const dense = 'frete '.repeat(10_000)
+  const matches = messagePassages(dense, ['frete'], 55)
+  const neighbors = neighborPassages(
+    'Abertura. ' + '🧑🏽‍💻 '.repeat(1_000) + 'Somente no plano anual.',
+    false,
+  )
+
+  expect(matches.length).toBeLessThanOrEqual(6)
+  expect(matches.every((part) => part.text.length <= 220)).toBe(true)
+  expect(neighbors.map((part) => [part.omitted_before, part.omitted_after])).toEqual([
+    [false, true],
+    [true, false],
+  ])
+  expect(neighbors[0]?.text).toStartWith('Abertura.')
+  expect(neighbors[1]?.text).toEndWith('Somente no plano anual.')
+  expect(neighbors.reduce((count, part) => count + part.text.length, 0)).toBeLessThanOrEqual(600)
 })

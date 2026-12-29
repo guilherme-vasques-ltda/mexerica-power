@@ -3,9 +3,14 @@ import { ObjectId } from 'mongodb'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { createSessionTools } from '@/lib/agent/tools-sessions'
+import { toolModuleFromAiSdkTools } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { closeDb, connectDb } from '@/lib/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { agentRuns, createAgentRun, registerAgentRun } from '@/routes/agent/run-registry'
 
+import { excerptTurnAudience } from './conversation-excerpt-audience'
+
+import type { ConversationAudience } from './conversation-excerpt-audience'
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
 
 const id = () => new ObjectId().toHexString()
@@ -14,6 +19,7 @@ const OWNER = id()
 const VIEWER = id()
 const SOURCE = id()
 const TARGET = id()
+const ROOM = id()
 const NOW = new Date()
 const TEXT =
   'O frete é de R$ 80.\n\n' +
@@ -21,10 +27,12 @@ const TEXT =
   '\n\nCorrigindo o frete, agora ele está incluído.'
 const messages = agentMessages
 let permitted = true
+let audience: () => Promise<ConversationAudience | null> = async () => ({ kind: 'private' })
 
 useIdentity({
   getTeamMembership: (userId: string, teamId: string) =>
     Promise.resolve(permitted && userId === VIEWER && teamId === TEAM ? { role: 'MEMBER' } : null),
+  getTeamMembers: async () => [{ id: VIEWER }, { id: OWNER }] as never,
 })
 
 const conversation = (sessionId: string, extra: Partial<AgentConversation> = {}) => ({
@@ -53,20 +61,34 @@ const message = (index: number, text: string, extra: Partial<AgentMessage> = {})
   ...extra,
 })
 
-const run = (input: Record<string, unknown>, team = TEAM) => {
-  const tool = createSessionTools(VIEWER, SOURCE, team).read_conversation!
+const run = async (input: Record<string, unknown>, team = TEAM) => {
+  const read_conversation = createSessionTools(VIEWER, SOURCE, team, audience).read_conversation!
+  const tool = toolModuleFromAiSdkTools({ read_conversation }, { publish: async () => {} })
+  const execute = tool.handlers({
+    teamId: team,
+    userId: VIEWER,
+    sessionId: SOURCE,
+    locale: 'pt-BR',
+  }).read_conversation!
+  const result = await execute({ label: 'Conferir o frete', session_id: TARGET, ...input })
 
-  return tool.execute!({ session_id: TARGET, ...input }, {} as never) as Promise<{
+  expect(result.isError).toBeUndefined()
+
+  return result.structuredContent as {
     error?: string
     transcript?: string
     hits?: {
       message_index: number
+      created_at: string
       passages: { text: string; omitted_before: boolean; omitted_after: boolean }[]
       passage: { message_id: string; revision: string; query: string }
     }[]
     passages?: { text: string; omitted_before: boolean; omitted_after: boolean }[]
+    before?: { message_index: number; passages: { text: string }[] }[]
+    after?: { message_index: number; passages: { text: string }[] }[]
     next_index?: number | null
-  }>
+    next_cursor?: string | null
+  }
 }
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)(
@@ -76,14 +98,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await connectDb()
     })
     afterAll(async () => {
-      await agentConversations().deleteMany({ sessionId: { $in: [SOURCE, TARGET] } })
-      await messages().deleteMany({ sessionId: TARGET })
+      await agentConversations().deleteMany({ sessionId: { $in: [SOURCE, TARGET, ROOM] } })
+      await messages().deleteMany({ sessionId: { $in: [TARGET, ROOM] } })
       await closeDb()
     })
     beforeEach(async () => {
       permitted = true
-      await agentConversations().deleteMany({ sessionId: { $in: [SOURCE, TARGET] } })
-      await messages().deleteMany({ sessionId: TARGET })
+      audience = async () => ({ kind: 'private' })
+      await agentConversations().deleteMany({ sessionId: { $in: [SOURCE, TARGET, ROOM] } })
+      await messages().deleteMany({ sessionId: { $in: [TARGET, ROOM] } })
       await agentConversations().insertMany([
         conversation(SOURCE, { userId: VIEWER, participantIds: [] }),
         conversation(TARGET),
@@ -133,6 +156,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect((await run({ passage: revised })).error).toContain('changed')
       await messages().insertOne(message(0, TEXT))
       const restored = (await run({ find: 'frete' })).hits![0]!.passage
+      let checks = 0
+
+      audience = async () => (++checks === 1 ? { kind: 'private' } : null)
+      expect((await run({ passage: restored })).error).toContain('not readable')
+      expect(checks).toBe(2)
+      audience = async () => ({ kind: 'private' })
 
       permitted = false
       expect((await run({ passage: restored })).error).toContain('not readable')
@@ -146,7 +175,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await messages().insertMany(
         Array.from({ length: 42 }, (_, index) => message(index + 1, 'Frete.')),
       )
-      const first = await run({ find: 'frete', limit: 1 })
+      const first = await run({ find: 'frete', limit: 1, from_index: 0 })
 
       expect(first.hits?.map(({ message_index }) => message_index)).toEqual([0])
       expect(first.next_index).toBe(1)
@@ -164,6 +193,123 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         await agentConversations().replaceOne({ sessionId: TARGET }, conversation(TARGET, change))
         expect((await run(mark)).error).toContain('not readable')
       }
+    })
+
+    test('pages by message creation time and opens neighboring conditions without the search term', async () => {
+      const date = (time: string) => ({ createdAt: new Date(time) })
+      const start = '2026-12-21T03:00:00Z'
+      const sameTime = '2026-12-26T15:00:00Z'
+      const period = { start: '2026-12-21T00:00:00-03:00', end: '2026-12-28T00:00:00-03:00' }
+      const input = { find: 'frete', period, limit: 1 }
+
+      await messages().deleteMany({ sessionId: TARGET })
+      await messages().insertMany([
+        message(0, 'Frete antigo.', date('2026-12-21T02:59:59Z')),
+        message(1, 'Primeiro frete.', date(start)),
+        message(2, 'Frete com outra estimativa.', date(sameTime)),
+        message(3, 'Frete de acordo com a proposta.', date(sameTime)),
+        message(4, 'Reservado e removido.', { moderationRemovedAt: NOW, ...date(sameTime) }),
+        message(5, 'Somente no plano anual.', date(sameTime)),
+        message(6, 'Frete do período seguinte.', date('2026-12-28T03:00:00Z')),
+        message(7, 'Outra fala escondida.', date(sameTime)),
+      ])
+      await agentConversations().updateOne(
+        { sessionId: TARGET },
+        { $set: { lastActiveAt: NOW, moderatedMessageIds: ['m-7'] } },
+      )
+      const first = await run(input)
+
+      expect(first.hits?.map(({ message_index }) => message_index)).toEqual([3])
+      expect(first.hits?.[0]?.created_at).toBe('2026-12-26T15:00:00.000Z')
+      expect(first.next_cursor).toBeTruthy()
+      const opened = await run({ passage: first.hits?.[0]?.passage })
+
+      expect(opened.before?.map((row) => row.message_index)).toEqual([1, 2])
+      expect(opened.after?.map((row) => row.message_index)).toEqual([5, 6])
+      expect(opened.after?.[0]?.passages[0]?.text).toBe('Somente no plano anual.')
+      expect(JSON.stringify(opened)).not.toContain('escondida')
+      await messages().insertOne(message(8, 'Frete registrado depois.', date(sameTime)))
+      const second = await run({ ...input, cursor: first.next_cursor })
+      const third = await run({ ...input, cursor: second.next_cursor })
+
+      expect(second.hits?.map(({ message_index }) => message_index)).toEqual([2])
+      expect(third.hits?.map(({ message_index }) => message_index)).toEqual([1])
+      expect(third.next_cursor).toBeNull()
+      expect(
+        (await run({ ...input, period: { start: period.end, end: period.start } })).error,
+      ).toContain('valid period')
+    })
+
+    test('uses the live group audience for search, opening a passage and compact reads', async () => {
+      const passage = (await run({ find: 'frete' })).hits![0]!.passage
+      const turnKey = 'group-turn'
+
+      await agentConversations().updateOne(
+        { sessionId: SOURCE },
+        {
+          $set: {
+            avatar: 'fixture',
+            claudeCodePreviewContext: { activeTurnKey: turnKey, activeTurnOrigin: 'trigger' },
+          },
+        },
+      )
+      await agentConversations().insertOne(
+        conversation(ROOM, {
+          userId: VIEWER,
+          kind: 'channel',
+          group: true,
+          agentSessionIds: [SOURCE],
+        }),
+      )
+      await messages().insertOne(
+        message(0, 'Frete discutido no grupo.', { sessionId: ROOM, userId: VIEWER }),
+      )
+      const live = createAgentRun(VIEWER, SOURCE, id(), undefined, { channelIds: [ROOM] })
+
+      registerAgentRun(live)
+      audience = () =>
+        excerptTurnAudience({
+          userId: VIEWER,
+          teamId: TEAM,
+          sessionId: SOURCE,
+          turnKey,
+          locale: 'pt-BR',
+        })
+      try {
+        expect((await run({ find: 'frete' })).error).toContain('not readable')
+        expect((await run({ passage })).error).toContain('not readable')
+        expect((await run({})).error).toContain('not readable')
+        const group = await run({ find: 'frete', session_id: ROOM })
+
+        expect(group.hits?.[0]?.passages[0]?.text).toBe('Frete discutido no grupo.')
+        await agentConversations().updateOne(
+          { sessionId: TARGET },
+          { $set: { generalAccess: 'view' } },
+        )
+        expect((await run({ find: 'frete' })).hits).toHaveLength(1)
+        await agentConversations().updateOne(
+          { sessionId: ROOM },
+          { $push: { participantIds: id() } },
+        )
+        expect((await run({ find: 'frete' })).error).toContain('not readable')
+      } finally {
+        agentRuns.delete(live.key)
+        await live.releaseOwnership()
+      }
+    })
+
+    test('returns a cursor when a scanned page has no matches', async () => {
+      await messages().insertMany(
+        Array.from({ length: 40 }, (_, index) => message(index + 1, 'Anotação do projeto.')),
+      )
+      const first = await run({ find: 'frete' })
+
+      expect(first.hits).toEqual([])
+      expect(first.next_cursor).toBeTruthy()
+      const second = await run({ find: 'frete', cursor: first.next_cursor })
+
+      expect(second.hits?.[0]?.message_index).toBe(0)
+      expect(second.next_cursor).toBeNull()
     })
   },
 )

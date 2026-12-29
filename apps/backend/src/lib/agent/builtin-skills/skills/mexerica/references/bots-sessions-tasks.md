@@ -494,9 +494,11 @@ Search (**⌘K** / **Ctrl+K**) also finds words inside messages, not only Agent 
 
 ## Ask an Agent to find a passage
 
-Name the conversation an Agent can read and tell it which words to look for. The Agent can bring back more than one matching passage from the same long message, in their original order. The result shows where text was left out. Ask for more context around any hit before treating a later mention as a correction.
+Name the conversation and tell the Agent which words to look for. For a date range, give the dates and time zone, for example the previous week in São Paulo. Search uses when each message was written, with the start included and the end excluded. It shows the most recent matches first, even if an older conversation was reopened today.
 
-The Agent checks access and the message version again when it opens a hit. If the message changed or was removed, it can search again. This search covers stored message text in eligible conversations. A server administrator can switch passage search off.
+Ask the Agent to open a match before using it as a decision. It can read nearby messages, including a later condition such as “only on the annual plan” that does not repeat the search words. The excerpts show where text was left out. If two proposals disagree, ask the Agent to cite the conversation and the time of each proposal.
+
+The Agent checks access and the message version again when it opens a match. If the message changed or was removed, it can search again. From a group, the Agent cannot search private conversations. Search covers stored message text in eligible conversations. A server administrator can switch passage search off.
 
 ## Search messages (iPhone and Android)
 
