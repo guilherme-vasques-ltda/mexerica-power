@@ -3,6 +3,7 @@ import { AppError } from '@/lib/errors'
 
 import { untilView } from './until/view'
 
+import type { DeadlineRef } from './deadline-reference'
 import type { BergaRequestView } from './dispatch-view'
 import type { RequestSource } from './request-source'
 import type { BergaOutcomeKind } from './step-outcome'
@@ -21,6 +22,7 @@ export type BergaStep = {
   model?: string
   effort?: string
   dependsOn?: number[]
+  projectDeadline?: DeadlineRef
   /** Repeats the step until this is met or a limit is reached (MEP-1577). */
   until?: BergaUntil
 }
@@ -62,7 +64,8 @@ export type StoredHeldReport = Pick<StoredOutcome, 'summary' | 'reportId' | 'at'
 }
 
 export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' | 'dependsOn'>> &
-  Pick<BergaStep, 'runtimeId' | 'model' | 'effort' | 'until'> & {
+  Pick<BergaStep, 'runtimeId' | 'model' | 'effort' | 'until' | 'projectDeadline'> & {
+    deadlineCheckId?: string
     index: number
     /** The native delegation request id: unguessable, so no agent can claim the Task first. */
     key: string

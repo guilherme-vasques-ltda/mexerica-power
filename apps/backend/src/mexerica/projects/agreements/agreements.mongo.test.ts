@@ -213,6 +213,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('approved draft checks in Mongo',
     expect(check).toMatchObject({
       status: 'divergent',
       approvedBy: userId,
+      approvedRevisions: [1, 1],
       expected: agreedAt,
       expectedTimeZone: 'America/Sao_Paulo',
       items: [
@@ -265,6 +266,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('approved draft checks in Mongo',
     expect(await alerts()).toEqual({ items: [] })
     expect(await (await h.read(checkPath)).json()).toMatchObject({
       status: 'verified',
+      approvedRevisions: [1, 1],
       items: [
         { id: page.id, revision: 2 },
         { id: email.id, revision: 2 },

@@ -308,6 +308,13 @@ test('only a current timed decision can check its two drafts, and lost access re
   assert.doesNotMatch(body.textContent ?? '', /T21:00:00/)
   assert.match(body.textContent ?? '', /6:00 PM America\/Sao_Paulo/)
   assert.match(body.textContent ?? '', /8:00 PM America\/Sao_Paulo/)
+  await click('Choose deliverables')
+  assert.match(
+    body.textContent ?? '',
+    /Add this deadline as a separate paragraph in both deliverables/,
+  )
+  assert.match(body.textContent ?? '', /Deadline: 2027-02-05T21:00:00.000Z/)
+  await click('Cancel')
   allowed = false
   await click('Check again')
   assert.doesNotMatch(body.textContent ?? '', /Draft page/)

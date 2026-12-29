@@ -63,8 +63,9 @@ function Selection({
   projectId,
   check,
   noteId,
+  instant,
   close,
-}: DecisionScope & { check: Check; noteId: string; close: () => void }) {
+}: DecisionScope & { check: Check; noteId: string; instant: string; close: () => void }) {
   const query = deliverablesListQuery(teamId, userId, projectId)
   const deliveries = useQuery({ ...query, refetchOnMount: 'always' }, queryClient)
   const [a, chooseA] = useState<DecisionEvidence | null>(null)
@@ -106,9 +107,9 @@ function Selection({
   return (
     <div className="space-y-3">
       <p>
-        {t('Add the deadline as a separate paragraph in the decision and both deliverables.')}
+        {t('Add this deadline as a separate paragraph in both deliverables.')}
         <code dir="ltr" className="block break-all text-secondary">
-          Deadline: 2027-02-05T18:00:00-03:00
+          Deadline: {instant}
         </code>
       </p>
       {deliveries.isError ? (
@@ -175,6 +176,8 @@ function CheckDialog({ scope, decisionId, revision, onClose }: Props & { onClose
   const query = useQuery(decisionCheckQuery(teamId, userId, projectId, decisionId), queryClient)
   const [editing, edit] = useState<Check>()
   const check = query.isFetchedAfterMount && !query.isError ? query.data : undefined
+  const field = revision.decision?.conditions.find((item) => item.kind === 'deadline')
+  const instant = field?.value.kind === 'instant' ? field.value.instant : undefined
   const result = check && 'items' in check ? check : null
 
   return (
@@ -227,18 +230,19 @@ function CheckDialog({ scope, decisionId, revision, onClose }: Props & { onClose
                 </ul>
               </>
             )}
-            {check.canManage && editing ? (
+            {check.canManage && editing && instant ? (
               <Selection
                 teamId={teamId}
                 userId={userId}
                 projectId={projectId}
+                instant={instant}
                 noteId={decisionId}
                 check={editing}
                 close={() => edit(undefined)}
               />
             ) : (
               <div className="flex flex-wrap gap-2">
-                {check.canManage && (
+                {check.canManage && instant && (
                   <Button size="sm" variant="secondary" onClick={() => edit(check)}>
                     {t('Choose deliverables')}
                   </Button>

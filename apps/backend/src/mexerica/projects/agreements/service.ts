@@ -16,6 +16,7 @@ export type DeadlineCheck = {
   id: string
   decisionVersion: number
   deliverableIds: [string, string]
+  approvedRevisions?: [number, number]
   approvedBy: string
   approvedAt: Date
 }
@@ -74,7 +75,7 @@ async function deliveries(
 const pilotOwner = (actor: ProjectActor, scope: { project: ProjectDoc; canEdit: boolean }) =>
   actor.userId === scope.project.createdBy && scope.canEdit
 
-function approvedDeadline(row: Decision) {
+export function approvedDeadline(row: Decision) {
   const field = row.decision?.conditions.find((item) => item.kind === 'deadline')
 
   if (field?.value.kind !== 'instant') return
@@ -117,6 +118,7 @@ export async function saveDeadlineCheck(
       id: randomUUID(),
       decisionVersion: row.version,
       deliverableIds: [first.id, second.id],
+      approvedRevisions: [first.revision, second.revision],
       approvedBy: actor.userId,
       approvedAt: deps.now(),
     }
@@ -192,6 +194,7 @@ export async function readDeadlineCheck(
     expectedTimeZone: expected.timeZone,
     items,
     checkedAt: deps.now(),
+    approvedRevisions: check.approvedRevisions,
     approvedAt: check.approvedAt,
     approvedBy: check.approvedBy,
     projectName: stillVisible.project.name,
