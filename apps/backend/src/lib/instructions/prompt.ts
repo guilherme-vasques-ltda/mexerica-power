@@ -7,6 +7,7 @@ import { getConversationBySessionId, setConversationInstructionsDigest } from '@
 import { findScopeInstructions } from '@/lib/instructions/service'
 import { logEvent } from '@/lib/observability'
 import { contextPolicy } from '@/mexerica/context-policy'
+import { contentRule } from '@/mexerica/agent-prompt/content-rule'
 import { renderBot } from '@/mexerica/agent-prompt/identity'
 import type { BotSelf } from '@/mexerica/agent-prompt/identity'
 import { isDelegatedTask } from '@/mexerica/agent-prompt/roles'
@@ -120,13 +121,15 @@ async function renderFor(
 
   const language = await languageBlockFor(userId)
   const languageSection = language ? `\n\n${language}` : ''
+  const rule = contentRule()
   const project = await projectPrompt(conversation, undefined, mode)
   const extra =
     worker +
     (topicRoot || engine ? '' : mexericaRole(conversation, teamOid.toHexString(), userId)) +
     (project?.text ?? '') +
     (conversation ? movedFilesBlock(conversation) : '') +
-    languageSection
+    languageSection +
+    (rule ? `\n\n${rule}` : '')
 
   return { block: block || extra ? (block ?? '') + extra : null, project }
 }
@@ -157,7 +160,7 @@ export async function loadInstructionsBlock(
   engine = false,
   captureOpeningRules = false,
 ): Promise<string | null> {
-  if (!ObjectId.isValid(teamId)) return null
+  if (!ObjectId.isValid(teamId)) return contentRule() || null
   const conversation =
     knownConversation === undefined && sessionId
       ? await getConversationBySessionId(sessionId).catch(() => null)
@@ -180,7 +183,8 @@ export async function loadInstructionsBlock(
       message: error instanceof Error ? error.message : String(error),
     })
 
-    return null
+    // Only the standing instructions fail soft: the rule needs no read, so it always arrives.
+    return contentRule() || null
   }
 }
 
@@ -273,7 +277,7 @@ export async function instructionsUpdate(
 function render(block: string | null): string {
   return [
     '<nuphos_instructions_update>',
-    'Your standing Nuphos instructions changed after this session started. This version replaces every earlier <nuphos_instructions>, <nuphos_response_style>, <nuphos_bot_identity>, <nuphos_task_reporting> and <mexerica_project> block and earlier role notes and coordination preferences, including the one in your system prompt. Follow it from now on.',
+    'Your standing Nuphos instructions changed after this session started. This version replaces every earlier <nuphos_instructions>, <nuphos_response_style>, <nuphos_bot_identity>, <nuphos_task_reporting>, <nuphos_content_rule> and <mexerica_project> block and earlier role notes and coordination preferences, including the one in your system prompt. Follow it from now on.',
     block ?? 'There are none now: disregard the earlier ones.',
     '</nuphos_instructions_update>',
   ].join('\n\n')

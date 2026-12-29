@@ -9,6 +9,7 @@ import { isLocalRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { isRuntimeAuthRequired } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 
+import { withContentRule } from '../agent-prompt/content-rule'
 import { restrictedTurnRuntime } from '../berga/autopilot-toolless'
 
 import { WHATSAPP_TOOLS } from './bot-tools'
@@ -236,7 +237,9 @@ export async function runRestrictedTurn(
       { env: { [turn.env]: '1' } },
     ))
     if (lost) return 'lost'
-    await client.prompt(sessionId, await turn.prompt(), () => {}, undefined, turn.permission)
+    const prompt = withContentRule(await turn.prompt())
+
+    await client.prompt(sessionId, prompt, () => {}, undefined, turn.permission)
     turn.log?.(`${turn.event}.turn_done`)
     if (!lost) await turn.note?.(null).catch(() => {})
 

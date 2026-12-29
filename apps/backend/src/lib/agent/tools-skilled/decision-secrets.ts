@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The secure input card's side of `request_user_decision`: one secret, or the
 // details a website's form needs, asked together.
 import { z } from 'zod'
@@ -127,6 +128,7 @@ const SECRET_FIELDS_INSTRUCTION =
   'Their answer, a new message, lists one file per field as `NAME: path`: continue the task then, without waiting to be asked. ' +
   'Enter the values with local_browser `fill`, passing each path with the selector of its input; `fill` reads the files itself, so the values never pass through you, and it refuses a tab that is not on the `site` the card named. ' +
   'Never read, print, echo or copy the files, never put a value in an `eval` script, and do not read the filled inputs back from the page. ' +
+  'If the browser refuses `fill`, never type the values with `act` or ask for them again: say they could not be entered, then call local_browser `handoff` so the user types them on the page. ' +
   'If the answer gives a single path and lists no fields, the user is on an older app that cannot draw several: ask for each field in its own card, with only `secretName`.'
 
 /** What the agent does once a secure input card is asked, and with its answer. */

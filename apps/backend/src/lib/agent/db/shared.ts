@@ -326,6 +326,8 @@ export type AgentMessage = {
   role: 'user' | 'assistant'
   parts: unknown[]
   moderationRemovedAt?: Date
+  /** Mexerica: its author's account was deleted and its text went with it. */
+  textRemovedAt?: Date
   /** Runtime-originated assistant turn with no synthetic user message. */
   turnOrigin?: 'autonomous'
   /** Bound to the exact post on a signed-in owner's private Bot chat. */

@@ -188,13 +188,12 @@ test('OpenCode asks before edits and web fetches and denies the shell, whatever 
     }
 })
 
-test('unreadable OpenCode config still gets the runtime approval defaults', () => {
-  for (const OPENCODE_CONFIG_CONTENT of ['{', 'null', '[]']) {
-    const env = agentEnv('opencode', undefined, { ...runtimeEnv, OPENCODE_CONFIG_CONTENT })
-
-    assert.deepEqual(JSON.parse(env.OPENCODE_CONFIG_CONTENT).permission, {
-      ...RULES,
-    })
+test('unreadable OpenCode config cannot silently discard a local denial', () => {
+  for (const OPENCODE_CONFIG_CONTENT of ['{', 'null', '[]', '{"permission":{"edit":null}}']) {
+    assert.throws(
+      () => agentEnv('opencode', undefined, { ...runtimeEnv, OPENCODE_CONFIG_CONTENT }),
+      /configuration/i,
+    )
   }
 })
 

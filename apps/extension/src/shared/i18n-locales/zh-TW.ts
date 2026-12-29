@@ -187,6 +187,7 @@ export const ZH_TW: Record<MessageKey, string> = {
   aboutOpensInBrowser: '在瀏覽器中開啟',
   aboutLinkDocumentation: '文件',
   aboutLinkWebsite: '網站',
+  aboutLinkSupport: '聯絡支援團隊',
   aboutLinkTerms: '服務條款',
   aboutLinkPrivacy: '隱私權政策',
   aboutLinkSecurity: '安全性',

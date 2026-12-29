@@ -62,7 +62,7 @@ async function authenticateCookieAdmin(
     : { status: 'missing' }
 }
 
-// Admin = member of the admin team (config.admin.teamId). Unconfigured means
+// Admin = administrator of the admin team (config.admin.teamId). Unconfigured means
 // nobody is an admin, which is the safe end of that choice. Read on every
 // request, so removing someone from the team ends their access at once.
 async function isAdminUser(userId: string): Promise<boolean> {
@@ -70,5 +70,5 @@ async function isAdminUser(userId: string): Promise<boolean> {
 
   if (!adminTeamId) return false
 
-  return (await getTeamMembership(userId, adminTeamId)) !== null
+  return (await getTeamMembership(userId, adminTeamId))?.role === 'ADMINISTRATOR'
 }

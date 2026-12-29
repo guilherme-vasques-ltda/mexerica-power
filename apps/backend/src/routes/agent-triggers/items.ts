@@ -12,6 +12,7 @@ import { CRON_TIME_ZONE, nextCronRuns } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
 import { registerTriggerItemJobRoutes } from '@/mexerica/item-jobs/routes'
 import { parseRequireQuote } from '@/mexerica/item-jobs/quote-target'
+import { assertAgentModel, limitsModels } from '@/mexerica/ios-model-limits/guard'
 import { parseItemJobs } from '@/mexerica/item-jobs/target'
 import { readReserve } from '@/mexerica/reserve-policy'
 import { parseNotifyMode } from '@/mexerica/news-only/mode'
@@ -236,6 +237,11 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
       body = parsed as Record<string, unknown>
     }
 
+    if (limitsModels(c)) {
+      const { targetSessionId } = await getTrigger(triggerId, actor)
+
+      if (targetSessionId) await assertAgentModel(c, targetSessionId, c.get('userId'))
+    }
     const result = await testFireTrigger(
       triggerId,
       actor,
