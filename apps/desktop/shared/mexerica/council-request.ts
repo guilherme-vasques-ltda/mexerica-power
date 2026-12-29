@@ -20,6 +20,14 @@ export function councilRequest(base: string, op: CouncilAction): HttpRequest {
   const path = `${base}/council`
 
   switch (op.action) {
+    case 'journal':
+      return { method: 'GET', path: `${base}/decisions/${encodeURIComponent(id(op.id))}` }
+    case 'changeJournal':
+      return {
+        method: 'POST',
+        path: `${base}/decisions/${encodeURIComponent(id(op.id))}`,
+        body: { version: version(op.version), sequence: version(op.sequence), change: op.change },
+      }
     case 'list':
       return {
         method: 'GET',

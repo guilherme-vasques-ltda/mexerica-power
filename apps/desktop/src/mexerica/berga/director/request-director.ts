@@ -213,10 +213,13 @@ export function directorRequest(base: string, op: DirectorOperation): BergaHttpR
     case 'directorEditLesson':
       return {
         method: 'PUT',
-        path: `${root}/lessons/${encodeURIComponent(id(op.id))}`,
+        path: `${root}/lessons/${encodeURIComponent(id(op.id))}${op.expected ? '?expected=' + encodeURIComponent(op.expected) : ''}`,
         body: directorLessonBody(op.lesson, true),
       }
     case 'directorRemoveLesson':
-      return { method: 'DELETE', path: `${root}/lessons/${encodeURIComponent(id(op.id))}` }
+      return {
+        method: 'DELETE',
+        path: `${root}/lessons/${encodeURIComponent(id(op.id))}${op.expected ? '?expected=' + encodeURIComponent(op.expected) : ''}`,
+      }
   }
 }

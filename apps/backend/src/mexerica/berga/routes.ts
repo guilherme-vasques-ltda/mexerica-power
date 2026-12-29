@@ -23,6 +23,7 @@ import {
   updateAutopilotSettings,
 } from './autopilot-settings'
 import { bergaBrief, briefView, updateBergaBrief } from './brief'
+import { decisionRoutes } from './decision/routes'
 import { createCouncilRoutes } from './council/routes'
 import { createDirectorRoutes, directorCapabilities } from './director-routes'
 import {
@@ -143,6 +144,7 @@ export function createBergaRoutes(options?: {
       ...delegationGuide.delegationGuideCapabilities(),
     }),
   )
+  app.route('/decisions', decisionRoutes())
   app.route('/council', createCouncilRoutes())
   app.route('/', createDirectorRoutes())
   app.route('/', createActionHistoryRoutes())

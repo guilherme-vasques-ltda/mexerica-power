@@ -12,6 +12,7 @@ import {
   isolationUnavailable,
   secondOpinionUnavailable,
 } from './policy'
+import { watchState } from '../decision/watch'
 import { councilView, expiredCouncilRound, stoppedCouncilRound } from './round'
 import {
   councilKey,
@@ -179,17 +180,40 @@ export async function getCouncil(scope: CouncilScope, id: string, version?: numb
       : doc.previous.find((prior) => prior.version === version)
   if (!round) throw councilNotFound()
 
-  return councilView(doc, displayRound(round))
+  return journalView(doc, round)
+}
+
+async function journalView(doc: CouncilDocument, round: CouncilRound) {
+  const view = councilView(doc, displayRound(round))
+  if (round.version !== doc.current.version || !doc.journal?.watch?.seenAt) return view
+
+  return { ...view, reviewDue: (await watchState(doc, new Date())) === 'ready' }
 }
 
 export async function listCouncils(scope: CouncilScope, originSessionId?: string) {
   const origin = await councilOrigin(scope, originSessionId)
   if (!origin) return { requests: [] }
-  const docs = await councils()
-    .find({ ...scope, originSessionId: origin.sessionId })
+  const filter = { ...scope, originSessionId: origin.sessionId }
+  const priority = await councils()
+    .find({
+      ...filter,
+      $or: [
+        { 'current.status': { $in: [...OPEN_STATUSES] } },
+        {
+          'journal.watch.seenAt': { $exists: true },
+          'journal.watch.until': { $gt: new Date() },
+          'journal.watch.unavailable': { $ne: true },
+        },
+      ],
+    })
+    .sort({ 'current.createdAt': -1 })
+    .toArray()
+  const recent = await councils()
+    .find(filter)
     .sort({ 'current.createdAt': -1, _id: 1 })
     .limit(REQUEST_LIST_LIMIT)
     .toArray()
+  const docs = [...new Map([...priority, ...recent].map((doc) => [doc._id, doc])).values()]
   const permitted = await Promise.all(
     docs.map(async (doc) =>
       !doc.invite || (await inviteSourceAccessible(scope, doc.invite, doc.originSessionId))
@@ -199,8 +223,8 @@ export async function listCouncils(scope: CouncilScope, originSessionId?: string
   )
 
   return {
-    requests: permitted.flatMap((doc) =>
-      doc ? [councilView(doc, displayRound(doc.current))] : [],
+    requests: await Promise.all(
+      permitted.flatMap((doc) => (doc ? [journalView(doc, doc.current)] : [])),
     ),
   }
 }

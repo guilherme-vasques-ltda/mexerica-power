@@ -107,3 +107,7 @@ Para testar, use uma equipe de teste com dois especialistas próprios. Abra a To
 ### Quando uma etapa espera pelo limite de uso
 
 Na Torre do computador, **Limite de uso atingido** indica que uma etapa delegada está aguardando disponibilidade. Abra o pedido para identificar o especialista. Não precisa repetir o pedido. Uma pergunta que depende de você tem prioridade. O aviso sai na atualização seguinte à retomada. O Power não muda de serviço por causa desse aviso.
+
+## Conselho privado
+
+[Como comparar alternativas e guardar uma decisão](conselho-berga.md).

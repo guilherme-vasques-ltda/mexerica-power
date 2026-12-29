@@ -158,8 +158,8 @@ export type DirectorOperation =
   | { kind: 'directorLog' }
   | { kind: 'directorLessons' }
   | { kind: 'directorAddLesson'; lesson: DirectorLessonInput }
-  | { kind: 'directorEditLesson'; id: string; lesson: DirectorLessonPatch }
-  | { kind: 'directorRemoveLesson'; id: string }
+  | { kind: 'directorEditLesson'; id: string; expected?: string; lesson: DirectorLessonPatch }
+  | { kind: 'directorRemoveLesson'; id: string; expected?: string }
 
 /** The brief's Director summary: up to five Tasks the last wake looked at. */
 export type DirectorBriefLine = {

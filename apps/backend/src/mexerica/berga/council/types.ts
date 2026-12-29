@@ -139,6 +139,7 @@ export type CouncilRound = {
 }
 
 export type CouncilDocument = CouncilScope & {
+  journal?: import('../decision/policy').Journal
   _id: string
   originSessionId: string
   decisionId: string
@@ -173,5 +174,6 @@ export type CouncilRequest = Pick<CouncilDocument, 'originSessionId' | 'decision
     deadlineAt: string
     stage?: CouncilStage
     missing: CouncilStage[]
+    reviewDue?: boolean
     sharedModel: boolean
   }

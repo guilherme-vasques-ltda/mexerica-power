@@ -48,7 +48,9 @@ export function CouncilTowerList({
               onClick={() => onOpen(entry.id)}
             >
               <span className="min-w-0 wrap-anywhere">{entry.question}</span>
-              <span className="text-[12px] text-secondary">{councilStatus(entry.status)}</span>
+              <span className="text-[12px] text-secondary">
+                {entry.reviewDue ? t('Review decision') : councilStatus(entry.status)}
+              </span>
             </Button>
           </li>
         ))}

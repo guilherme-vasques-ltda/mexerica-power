@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Button } from '../../../components/ui/button'
 import { locale, t } from '../../../i18n'
 
+import { CouncilDecision } from '../decision/CouncilDecision'
 import { CouncilDetails } from './CouncilDetails'
 import { CouncilObservationDialog } from './CouncilObservationDialog'
 import { CouncilPreviewDialog } from './CouncilPreviewDialog'
@@ -184,6 +185,9 @@ export function CouncilCard({
               </Button>
             )}
           </div>
+          {settled && (request.result || request.opinions.a || request.opinions.b) && (
+            <CouncilDecision scope={scope} council={request} />
+          )}
           {children}
         </>
       )}

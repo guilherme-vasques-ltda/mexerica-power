@@ -17,7 +17,7 @@ import { canEditProject, canSeeProject } from './access'
 import type { ProjectActor } from './service'
 import type { ProjectStore } from './store'
 import type { NotebookEntry } from '@/mexerica/notebooks/store'
-import type { Filter, UpdateFilter } from 'mongodb'
+import type { ClientSession, Filter, UpdateFilter } from 'mongodb'
 
 /** The limits the Desktop's project memory already had. */
 export const NOTE_LIMITS = { note: 800, decision: 500, perKind: 24 } as const
@@ -146,6 +146,7 @@ export async function createNote(
   actor: ProjectActor,
   projectId: string,
   input: NoteInput,
+  session?: ClientSession,
 ) {
   const project = await seen(store, actor, projectId)
 
@@ -175,7 +176,7 @@ export async function createNote(
   }
 
   try {
-    await entries().insertOne(row)
+    await entries().insertOne(row, { session })
   } catch (error) {
     if (error instanceof MongoServerError && error.code === 11000) conflict()
     throw error
@@ -193,6 +194,7 @@ export async function changeNote(
   id: string,
   version: number,
   action: NoteChange,
+  session?: ClientSession,
 ) {
   const project = await seen(store, actor, projectId)
 
@@ -245,7 +247,7 @@ export async function changeNote(
     row = await entries().findOneAndUpdate(
       cas,
       { ...update, $inc: { version: 1 } },
-      { returnDocument: 'after' },
+      { returnDocument: 'after', session },
     )
   } catch (error) {
     if (error instanceof MongoServerError && error.code === 11000) return conflict()

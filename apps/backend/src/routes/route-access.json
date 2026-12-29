@@ -366,6 +366,8 @@
   "GET /teams/:teamId/berga/autopilot/settings": "member",
   "GET /teams/:teamId/berga/bots/:botId/route": "member",
   "GET /teams/:teamId/berga/brief": "member",
+  "GET /teams/:teamId/berga/decisions/:id": "member",
+  "POST /teams/:teamId/berga/decisions/:id": "member",
   "GET /teams/:teamId/berga/council": "member",
   "GET /teams/:teamId/berga/council/:id": "member",
   "GET /teams/:teamId/berga/council/offer": "member",

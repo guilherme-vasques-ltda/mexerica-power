@@ -39,6 +39,32 @@ function council(userId: string, op: CouncilAction): BergaResponse {
     op.action === 'preview' || op.action === 'start' ? op.draft : undefined
 
   switch (op.action) {
+    case 'journal':
+      return {
+        ok: true,
+        value: {
+          sequence: 0,
+          version: 1,
+          history: [],
+          tasks: [],
+          projects: [],
+          minutes: 60,
+          memoryAllowed: true,
+        },
+      }
+    case 'changeJournal':
+      return {
+        ok: true,
+        value: {
+          sequence: 1,
+          version: 1,
+          history: [],
+          tasks: [],
+          projects: [],
+          minutes: 60,
+          memoryAllowed: true,
+        },
+      }
     case 'settings':
       return { ok: true, value: { enabled: true } }
     case 'list':
@@ -216,3 +242,60 @@ test('a server without Council capability shows no actions and receives no Counc
     await ui.unmount()
   }
 })
+
+test('the owner can review a private choice without publishing or treating it as execution', async () => {
+  stored.set('owner', {
+    id: 'one',
+    originSessionId: 'chat',
+    decisionId: 'original',
+    version: 1,
+    mode: 'standard',
+    status: 'completed',
+    participants,
+    question,
+    options: ['Friday', 'Monday'],
+    facts: [],
+    constraints: [],
+    budget,
+    callsUsed: 4,
+    reviewBudget: budget,
+    createdAt: '2030-01-01T12:00:00Z',
+    statusSince: '2030-01-01T12:00:00Z',
+    deadlineAt: '2030-01-01T12:10:00Z',
+    result: {
+      recommendation: 'Friday',
+      decisiveFact: 'Speed',
+      objection: 'Quality',
+      changeCondition: 'Demand',
+    },
+    opinions: {},
+    missing: [],
+    interruptionUnconfirmed: false,
+    sharedModel: false,
+  })
+  const view = await render()
+  try {
+    await settle()
+    await click('Decision · Only you')
+    await settle()
+    await click('Add decision')
+    await fill('Decision', 'Monday')
+    await fill('Expected result', 'Fewer returns')
+    await click('Review')
+    assert.match(dom.document.body.textContent ?? '', /What was done · —/)
+    assert.ok(!operations.owner.some((op) => op.action === 'changeJournal'))
+    await click('Back')
+    await fill('Decision', 'Next Monday')
+    await click('Review')
+    await click('Confirm')
+    const writes = operations.owner.filter((op) => op.action === 'changeJournal')
+    assert.equal(writes.length, 1)
+    assert.equal(writes[0].sequence, 0)
+    assert.equal(writes[0].change.action, 'record')
+    assert.equal(writes[0].change.choice.decision, 'Next Monday')
+    assert.equal(writes[0].change.choice.execution, undefined)
+    assert.ok(!JSON.stringify(writes).includes('Friday'))
+  } finally {
+    await view.unmount()
+  }
+}, 30000)

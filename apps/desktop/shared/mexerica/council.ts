@@ -75,6 +75,7 @@ export type CouncilEvidence = {
 }
 
 export type CouncilRequest = {
+  reviewDue?: boolean
   id: string
   originSessionId: string
   decisionId: string
@@ -123,6 +124,7 @@ export type CouncilControl = 'pause' | 'resume' | 'stop' | 'finish'
 export type CouncilRevision = Omit<CouncilDraft, 'originSessionId' | 'decisionId' | 'invite'>
 
 export type CouncilAction =
+  | import('./council-decision.ts').JournalAction
   | { action: 'list'; originSessionId?: string }
   | { action: 'get'; id: string }
   | { action: 'settings' }

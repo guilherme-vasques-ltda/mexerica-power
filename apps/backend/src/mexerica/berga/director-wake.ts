@@ -14,6 +14,7 @@ import { nextSkipScanAt } from './autopilot-settings-policy'
 import { inQuietHours, localDay, MINUTE } from './brief-policy'
 import { readPreferences } from './brief-store'
 import { directorCandidates } from './director-gate'
+import { activeLessons } from './decision/learn'
 import { lessonRules } from './director-lessons-policy'
 import {
   buildSummary,
@@ -64,7 +65,7 @@ async function liveDiagnose(
 ): Promise<AutopilotDiagnoseResult> {
   const { settings } = doc
   const chain = classifyWithChain(settings.models, `${wakeText(settings)}\n\n${roleText(settings)}`)
-  const lessons = lessonRules(doc.lessons ?? [], item)
+  const lessons = lessonRules(await activeLessons(scope, doc.lessons ?? []), item)
 
   return runAutopilotDiagnostic(scope, settings.locale, {
     gate: {
