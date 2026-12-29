@@ -17,7 +17,7 @@ export function parseReviewDraft(value: unknown): ReviewDraft | undefined {
   return { model, label, runtimeId }
 }
 
-export function readReviewDraft(editor: HTMLElement) {
+export function readReviewDraft(editor: HTMLElement | null) {
   const hint = mentionedModelHint(editor)
 
   if (!hint?.required) return

@@ -253,7 +253,9 @@ export function useComposerMentions(
 
       setQuery(null)
       void Promise.resolve(accepted)
-        .then((sent) => sent && offerInvites(ids))
+        .then(async (sent) => {
+          if (sent) await offerInvites(ids)
+        })
         .catch(() => {})
 
       return accepted

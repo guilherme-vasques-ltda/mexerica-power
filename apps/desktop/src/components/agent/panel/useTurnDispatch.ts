@@ -468,6 +468,7 @@ export function useTurnDispatch(acc: Acc) {
           ),
         })
       }
+      // eslint-disable-next-line sonarjs/function-return-type -- Only required reviews await admission.
       const send = () => {
         // A send held for an offline computer (MEP-796) or carrying a quote waits its own turn so /chat persists it.
         const route = routeSend(
