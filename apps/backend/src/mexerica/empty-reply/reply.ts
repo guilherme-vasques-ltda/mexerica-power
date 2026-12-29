@@ -48,7 +48,7 @@ const checking = [
 ]
 
 /** Whether the turn wrote an answer. What Codex marks as progress along the way is not one. */
-export function wroteReply(parts: readonly unknown[]): boolean {
+export function wroteReply(parts: readonly unknown[], requireResult = false): boolean {
   let lookupFinished = false
 
   for (let i = parts.length - 1; i >= 0; i--) {
@@ -63,7 +63,11 @@ export function wroteReply(parts: readonly unknown[]): boolean {
       phase !== 'commentary' &&
       !isEmptyTurnText(text)
     ) {
-      if (!lookupFinished || !checking.some((pattern) => pattern.test(text.trim()))) return true
+      if (
+        (!requireResult && !lookupFinished) ||
+        !checking.some((pattern) => pattern.test(text.trim()))
+      )
+        return true
     } else if (state === 'output-available') {
       const name = toolNameOf(part as Record<string, unknown>)
 

@@ -202,7 +202,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Task that ends without an answ
     await open()
     await end([said('Vou conferir.'), read])
     expect((await waiting()).map((note) => note.id)).toEqual([emptyReplyNoteId('m1')])
-    await answerWith([said('Vou conferir.'), read])
+    await answerWith([said('Vou conferir.')])
+    expect((await stored()).at(-1)!.parts.at(-1)).toMatchObject({
+      type: 'turn-interrupted',
+      code: 'no_reply',
+    })
     expect(runs).toHaveLength(1)
     expect(await waiting()).toEqual([])
   })
