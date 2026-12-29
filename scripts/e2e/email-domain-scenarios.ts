@@ -21,6 +21,15 @@ async function viewerDomainPublic(stack: Stack, as: Client) {
   return team.viewerEmailDomainPublic
 }
 
+/** The app asks a new account for both documents before anything else. */
+async function acceptLegalDocuments(as: Client) {
+  const { version } = (await as('GET', '/auth/legal-consent')).body as { version: string }
+  const accepted = { version, accepted: true }
+  const saved = await as('PUT', '/auth/legal-consent', { terms: accepted, privacy: accepted })
+
+  must(saved.status === 200, `both documents to be accepted, got ${String(saved.status)}`)
+}
+
 async function openTeamGeneral(page: Page) {
   await openFromSearch(page, 'Team settings')
   await page.getByText("Manage your team's name and icon.", { exact: true }).waitFor()
@@ -60,6 +69,7 @@ export const emailDomainScenarios: Scenario[] = [
       const gmail = await joinAsAdmin(stack, owner, `e2e-public-${String(Date.now())}@gmail.com`)
 
       must((await viewerDomainPublic(stack, gmail.member)) === true, 'gmail.com to be public')
+      await acceptLegalDocuments(gmail.member)
       const signIn = join(artifacts, 'sign-in-gmail-admin')
 
       mkdirSync(signIn, { recursive: true })
@@ -69,6 +79,8 @@ export const emailDomainScenarios: Scenario[] = [
         { mode: 0o600 },
       )
       const theirs = await startDesktop(stack.apiUrl, { name: 'gmail-admin' })
+
+      theirs.page.setDefaultTimeout(30_000)
 
       try {
         await openTeamGeneral(theirs.page)
