@@ -5,6 +5,7 @@ import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 
 import { ChangesNotice, TasksPlaceholder } from './ChangesNotice'
+import { CompletionNotices } from './CompletionNotices'
 import { INBOX } from './contract'
 import { dayIn, groupTasks, todayProgress } from './groups'
 import { ListActions } from './ListActions'
@@ -24,7 +25,6 @@ import './personal-tasks.css'
 import './task-view.css'
 
 type Modal = { kind: 'editor'; item?: Item } | ListModal
-
 type PageProps = {
   scope: TaskScope
   teamName?: string
@@ -72,7 +72,6 @@ function PersonalTasksContent({
   const [dirty, setDirty] = useState(false)
   /** What the person asked for with changes not saved: done only after they agree to lose them. */
   const [leaving, setLeaving] = useState<{ to?: Modal; command?: Command; proceed?: () => void }>()
-
   useImperativeHandle(
     beforeLeave,
     () => (proceed) => {
@@ -127,6 +126,7 @@ function PersonalTasksContent({
     replace(next, same && dirty)
   }
   const finish = (command: Command) => {
+    if (command.kind === 'item.completion_notice') return
     const typedInField = quick.confirm(command.id)
 
     if (command.kind === 'item.create') {
@@ -170,8 +170,8 @@ function PersonalTasksContent({
     else close()
   }
   const notice = <ChangesNotice tasks={tasks} closeAfterRetry={finish} />
+  const completion = <CompletionNotices tasks={tasks} blocked={blocked} task={editing} />
   const contextName = teamName ?? load.teamName
-
   return (
     <div className="personal-tasks" data-detail={modal?.kind === 'editor' ? '' : undefined}>
       <TaskSidebar
@@ -228,6 +228,7 @@ function PersonalTasksContent({
           </p>
         )}
         {!modal && notice}
+        {!modal && <CompletionNotices tasks={tasks} blocked={blocked} onOpen={openItem} />}
         <ListActions
           selectedList={selectedList}
           lists={lists}
@@ -260,7 +261,12 @@ function PersonalTasksContent({
           blocked={blocked}
           busy={tasks.busy}
           offsets={tasks.error?.offsets}
-          notice={notice}
+          notice={
+            <>
+              {notice}
+              {completion}
+            </>
+          }
           features={features}
           dirty={dirty}
           setDirty={setDirty}
