@@ -279,13 +279,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
       'invalid_request',
     )
     await rejects(
-      call(viewer, suggestions, 'POST', { ...suggestionDraft(), text: 'password=hunter2Passw0rd' }),
+      call(viewer, suggestions, 'POST', {
+        ...suggestionDraft(),
+        text: `password=${crypto.randomUUID()}`,
+      }),
       422,
       'wiki_suggestion_secret',
     )
     await rejects(call(signNuphosToken(owner, 60), suggestions), 403, 'storage_person_only')
 
     const membership = { _id: new ObjectId(team), 'members.userId': new ObjectId(editor) }
+
     await teams().updateOne(membership, { $set: { 'members.$.role': 'VIEWER' } })
     try {
       expect((await queue(editor)).items).toEqual([])
@@ -294,13 +298,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
       await teams().updateOne(membership, { $set: { 'members.$.role': 'EDITOR' } })
     }
 
-    expect(await json(decideTip(viewer, draft.id, { action: 'withdraw' }))).toEqual({ ok: true })
+    const withdrawn = await json<{ ok: boolean }>(
+      decideTip(viewer, draft.id, { action: 'withdraw' }),
+    )
+
+    expect(withdrawn.ok).toBe(true)
     expect((await queue(owner)).items).toEqual([])
     expect(await wikiSuggestions().findOne({ _id: draft.id })).not.toHaveProperty('text')
   })
 
   test('reviewers publish only the edited text once, and decline without publishing', async () => {
     const draft = suggestionDraft()
+
     await suggest(draft)
 
     const final = {
@@ -313,22 +322,27 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
       decideTip(editor, draft.id, final),
     ])
 
-    expect(decisions.map((res) => res.status).sort()).toEqual([200, 409])
+    expect(decisions.map((res) => res.status).sort((a, b) => a - b)).toEqual([200, 409])
     const published = await list(viewer, true)
+
     expect(published).toHaveLength(1)
     const [page] = published
+
     expect(page).toMatchObject({ title: final.title, version: 1, scope: 'team' })
     const publicCopy = await json<DriveDoc>(call(viewer, `${docs}/${page!.id}?version=wiki`))
+
     expect(publicCopy.content).toBe(final.text)
     expect(JSON.stringify(publicCopy)).not.toContain(draft.id)
     expect(publicCopy.ownerId).not.toBe(viewer)
     const receipt = await wikiSuggestions().findOne({ _id: draft.id })
+
     expect(receipt).toMatchObject({ state: 'published', documentId: page!.id })
     expect(receipt).not.toHaveProperty('title')
     expect(receipt).not.toHaveProperty('text')
     await rejects(decideTip(editor, draft.id, final), 409, 'wiki_suggestion_changed')
 
     const declined = suggestionDraft()
+
     await suggest(declined)
     await json(decideTip(editor, declined.id, { action: 'decline' }))
     await rejects(decideTip(owner, declined.id, final), 409, 'wiki_suggestion_changed')

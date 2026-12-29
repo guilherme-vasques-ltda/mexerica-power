@@ -237,8 +237,9 @@ async function publish(
     { bytes: new TextEncoder().encode(asPlainMarkdown(text)), contentType: 'text/markdown' },
     async (file, session) => {
       const live = await actorFor(actor.teamId, actor.userId)
-      await actorFor(actor.teamId, suggestion.authorId)
       const latest = await permissions(live)(row)
+
+      await actorFor(actor.teamId, suggestion.authorId)
 
       if (!latest?.canPublish || latest.payer !== rights.payer) return denied()
       const result = await wikiSuggestions().updateOne(
