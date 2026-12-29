@@ -4,6 +4,9 @@ import { useState } from 'react'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { PocketActions } from '../pocket/Pocket'
+import { PocketCard } from '../pocket/PocketCard'
+import { PocketError } from '../pocket/PocketFacts'
 
 import type {
   PauseAction,
@@ -100,22 +103,27 @@ export function TurnPauseCard({
   }
 
   return (
-    <div
-      role="group"
-      aria-label={t('The bot stopped and needs you')}
-      className="mx-3 mb-2 space-y-2 rounded-xl border border-line-control bg-surface-raised p-3 text-sm shadow-sm"
+    <PocketCard
+      agentId={sessionId}
+      className="mx-3 mb-2"
+      title={
+        <>
+          {botName && (
+            <span className="block truncate text-xs font-medium text-secondary">{botName}</span>
+          )}
+          {headline(pause)}
+        </>
+      }
+      why={canDecide && t('Nothing is lost. Choose what happens next.')}
     >
-      {botName && <p className="truncate text-xs font-medium text-secondary">{botName}</p>}
-      <p className="font-medium text-main">{headline(pause)}</p>
-      <p className="text-xs text-secondary">
-        {canDecide
-          ? t('Nothing is lost. Choose what happens next.')
-          : t('Whoever takes care of this Bot decides. A new message from you also gets it going.')}
-      </p>
-      {!canDecide ? null : choosing ? (
-        <div className="space-y-1.5">
-          <p className="text-xs font-medium text-main">{t('Pick the Bot that takes this task')}</p>
-          <div className="flex flex-wrap gap-2">
+      {!canDecide ? (
+        <p className="text-[13px] text-secondary">
+          {t('Whoever takes care of this Bot decides. A new message from you also gets it going.')}
+        </p>
+      ) : choosing ? (
+        <>
+          <p className="text-[13px] text-main">{t('Pick the Bot that takes this task')}</p>
+          <PocketActions>
             {pause.candidates.map((candidate) => (
               <Button
                 key={candidate.sessionId}
@@ -137,10 +145,10 @@ export function TurnPauseCard({
             >
               {t('Back')}
             </Button>
-          </div>
-        </div>
+          </PocketActions>
+        </>
       ) : (
-        <div className="flex flex-wrap gap-2">
+        <PocketActions>
           <Button
             variant="primary"
             size="sm"
@@ -169,13 +177,9 @@ export function TurnPauseCard({
           >
             {working === 'cancel' ? WORKING.cancel() : t('Cancel')}
           </Button>
-        </div>
+        </PocketActions>
       )}
-      {failure && (
-        <p role="alert" className="text-xs text-status-danger">
-          {failure}
-        </p>
-      )}
-    </div>
+      {failure && <PocketError>{failure}</PocketError>}
+    </PocketCard>
   )
 }

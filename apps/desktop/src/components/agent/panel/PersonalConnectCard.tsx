@@ -5,10 +5,13 @@ import {
   PERSONAL_CREDENTIALS_CHANGED,
 } from '../../../views/settings/personalCredentials'
 
+import { PocketCard } from '../../../mexerica/pocket/PocketCard'
+
 import { WhyNotOpen } from './ChoiceCard'
-import { ConnectCardContext } from './connectCardContext'
+import { CardConversationContext, ConnectCardContext } from './connectCardContext'
 import { personalConnectStatus } from './connectCardModel'
-import { ConnectHeader, ConnectRow } from './ConnectCardRows'
+import { connectTitle } from './connectCardItems'
+import { ConnectRow } from './ConnectCardRows'
 import { setPersonalOnly } from './personalIdentity'
 
 import type { ConnectRowStatus } from './connectCardModel'
@@ -35,6 +38,7 @@ export function PersonalConnectCard({
   /** Whether the viewer may act on this question now, and if not, why. */
   state: CardAnswerState
 }) {
+  const name = useContext(CardConversationContext)?.name
   const credentials = useContext(ConnectCardContext)?.credentials
   const interactive = Boolean(credentials && teamId) && state === 'open'
   const reload = credentials?.onOpen
@@ -52,13 +56,13 @@ export function PersonalConnectCard({
       : 'idle'
 
   return (
-    <div
+    <PocketCard
       data-tool-call-id={toolCallId}
       data-decision-question={reason || undefined}
-      className="overflow-hidden rounded-xl surface-raised bg-surface-raised"
+      title={connectTitle(providers, name)}
+      why={reason && `“${reason}”`}
     >
-      <ConnectHeader providers={providers} reason={reason} />
-      <ul>
+      <ul className="flex flex-col divide-y divide-line-control/60">
         {providers.map((provider) => {
           const status = statusOf(provider)
 
@@ -78,8 +82,8 @@ export function PersonalConnectCard({
       </ul>
       {/* What it connected is its answer, so only a card that connected nothing says why. */}
       {!providers.some((provider) => statusOf(provider) === 'connected') && (
-        <WhyNotOpen state={state} className="px-4 pb-3" />
+        <WhyNotOpen state={state} className="mt-3" />
       )}
-    </div>
+    </PocketCard>
   )
 }
