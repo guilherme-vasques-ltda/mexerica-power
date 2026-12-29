@@ -1,3 +1,4 @@
+import { withContentRule } from '../../agent-prompt/content-rule'
 import { withDelivery } from '../voice-tuning'
 
 import { operatorInstructions } from './requests'
@@ -58,7 +59,7 @@ export const startOpenAICall = ({
         voice: ticket.voice,
         instructions: Promise.resolve(who).then((lines) =>
           withDelivery(
-            operatorInstructions(ticket.language, lines),
+            withContentRule(operatorInstructions(ticket.language, lines)),
             now ? { ...ticket.delivery, pace: now } : ticket.delivery,
           ),
         ),

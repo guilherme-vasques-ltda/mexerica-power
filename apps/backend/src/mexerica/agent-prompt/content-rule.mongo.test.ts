@@ -92,6 +92,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the content rule', () => {
 
     expect(back.text).toContain('Be kind.')
     expect(back.text).not.toContain('sexually explicit')
+    // Named among what this version replaces, or the open conversation would keep the old one.
+    expect(back.text).toContain('<nuphos_content_rule>')
   })
 
   test('leaves health, education, news and safety open', () => {
