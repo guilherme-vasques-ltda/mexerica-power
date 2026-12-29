@@ -14,12 +14,10 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
-import { DecisionCheck } from '../projects-area/deliverables/DecisionCheck'
-
 import { addNote, addPrivateNote, dropNote, editNote, editPrivateNote } from './client'
 import { NOTE_LIMITS } from './contract'
 import { PrivateNotes } from './PrivateNotes'
-import { projectKeys, projectNotesQuery, useCapability, usePrivateNotesEnabled } from './queries'
+import { projectKeys, projectNotesQuery, usePrivateNotesEnabled } from './queries'
 
 import type { NoteDraft, NoteKind, ProjectNote } from './contract'
 import type { PrivateNote } from './private-contract'
@@ -59,7 +57,6 @@ export function ProjectNotes({
   const [editing, setEditing] = useState<Editing>()
   const [next, setNext] = useState<Editing>()
   const field = useRef<HTMLTextAreaElement>(null)
-  const canCheck = useCapability(teamId, 'decisionDeliveryChecks')
   const privateNotes = usePrivateNotesEnabled(teamId)
   const [chosen, setAudience] = useState<Audience>('me')
   const audience: Audience = editing?.audience ?? (privateNotes ? chosen : 'project')
@@ -159,9 +156,6 @@ export function ProjectNotes({
             {note.kind === 'decision' ? t('Decision') : t('Note')}
           </span>
           <span className="min-w-0 flex-1 whitespace-pre-wrap text-[12px]">{note.text}</span>
-          {canCheck && state === 'active' && note.kind === 'decision' && (
-            <DecisionCheck teamId={teamId} projectId={projectId} note={note} />
-          )}
           {note.canManage && state === 'active' && (
             <>
               {!note.structured && (

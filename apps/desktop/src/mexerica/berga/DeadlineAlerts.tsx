@@ -83,7 +83,7 @@ function AlertCard({ item, teamId, userId }: Scope & { item: DeadlineAlert }) {
         </span>
       </p>
       <p className="text-xs text-secondary">
-        {t('Deadline')} · <bdi>{deadlineLabel(item.expected)}</bdi>
+        {t('Deadline')} · <bdi>{deadlineLabel(item.expected, item.expectedTimeZone)}</bdi>
       </p>
       <ul className="space-y-2">
         {item.items.map((row, i) => (
@@ -101,7 +101,7 @@ function AlertCard({ item, teamId, userId }: Scope & { item: DeadlineAlert }) {
                   {row.value && (
                     <>
                       {' '}
-                      · <bdi>{deadlineLabel(row.value)}</bdi>
+                      · <bdi>{deadlineLabel(row.value, item.expectedTimeZone)}</bdi>
                     </>
                   )}
                   {row.line && <> · {t('Line {line}', { line: String(row.line) })}</>}

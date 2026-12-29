@@ -72,7 +72,7 @@ A Wiki abre a decisão exata pelo link do cartão no Berga. Mostra texto, inform
 
 ### Conferir o prazo em dois entregáveis
 
-Em **Memória do projeto**, o ícone de lista com marcas na decisão abre **Conferir entregáveis**. O dono escolhe dois rascunhos salvos no projeto. A conferência mostra o prazo escolhido, as versões das entregas, o trecho declarado e a hora da última leitura. A pessoa abre cada entrega pelo título. O estado aparece em texto. Uma fonte ausente fica sem título e com o estado **Não verificado**. Os controles se acomodam em uma coluna em janelas estreitas. Desativar encerra a conferência e preserva a decisão e os entregáveis.
+Na Wiki ou no cartão do Berga, **Conferir entregáveis** aparece na decisão publicada em vigor com dia, hora e fuso. Uma prévia não muda o prazo. Confirmar uma alteração ou restaurar uma versão exige escolher os entregáveis novamente. O dono escolhe dois rascunhos salvos no projeto. A conferência mostra o prazo escolhido, as versões das entregas, o trecho declarado e a hora da última leitura. A pessoa abre cada entrega pelo título. O estado aparece em texto. Uma fonte ausente fica sem título e com o estado **Não verificado**. Os controles se acomodam em uma coluna em janelas estreitas. Desativar encerra a conferência e preserva a decisão e os entregáveis.
 
 ### Rascunhos de fluxos
 

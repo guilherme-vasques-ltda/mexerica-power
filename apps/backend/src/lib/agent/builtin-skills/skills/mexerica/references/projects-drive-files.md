@@ -195,9 +195,9 @@ Agentes privados vinculados ao projeto podem usar decisões confirmadas em respo
 
 ### Check the same deadline in two deliverables
 
-In Desktop, open the project's memory and choose **Check deliverables** on a shared decision. Only the project owner can choose the pair or turn the check off. People who see the project can read the result. Both notes and deliverables must be enabled on the server.
+On Desktop, open the current published decision in the project Wiki or Berga and choose **Check deliverables**. The decision must have a deadline with a date, time and time zone. A preview does not change the current decision. Publishing an edit or restoring a version requires choosing the pair again. Only the project owner can choose the pair or turn the check off. People who see the project can read the result. Both notes and deliverables must be enabled on the server.
 
-For a request about an agreed deadline, ask which decision applies before writing a draft. Reuse its exact date and time, including the offset. Save a separate plain paragraph in the shared decision and both internal drafts. For example:
+For a request about an agreed deadline, ask which decision applies before writing a draft. Reuse its exact date and time, including the offset. Read the published deadline field. Save a separate plain paragraph in each internal draft. Never infer a time from a date alone. For example:
 
 ```text
 Deadline: 2027-02-05T18:00:00-03:00

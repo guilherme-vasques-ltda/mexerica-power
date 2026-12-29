@@ -26,7 +26,6 @@ const noteId = '00000000-0000-4000-8000-000000000002'
 let capabilities: Record<string, number> = { projects: 1, projectNotes: 1 }
 const calls: ProjectOperation[] = []
 const messages: string[] = []
-let canReadCheck = true
 
 Object.assign(dom, {
   api: {
@@ -42,31 +41,6 @@ Object.assign(dom, {
             items: [{ id: 'mine', kind: 'note', text: 'Só para mim.', version: 1, updatedAt: '' }],
           },
         }
-      if (op.kind === 'readDeliveryCheck')
-        return canReadCheck
-          ? {
-              ok: true,
-              value: {
-                checkId: noteId,
-                canManage: true,
-                version: 2,
-                status: 'divergent',
-                expected: '2027-02-05T18:00:00-03:00',
-                checkedAt: '2027-02-04T00:00:00Z',
-                items: [
-                  {
-                    id: noteId,
-                    title: 'Draft page',
-                    revision: 1,
-                    status: 'divergent',
-                    value: '2027-02-05T20:00:00-03:00',
-                    line: 4,
-                  },
-                  null,
-                ],
-              },
-            }
-          : { ok: false, status: 404, message: 'Not found' }
       if (op.kind === 'notes')
         return {
           ok: true,
@@ -116,7 +90,6 @@ afterEach(async () => {
   capabilities = { projects: 1, projectNotes: 1 }
   calls.length = 0
   messages.length = 0
-  canReadCheck = true
 })
 
 function button(label: string) {
@@ -223,21 +196,4 @@ test('forgetting sends the version it was read at', async () => {
       purge: false,
     },
   )
-})
-
-test('a decision check shows the two outcomes and removes evidence when access is revoked', async () => {
-  capabilities.decisionDeliveryChecks = 1
-  capabilities.deliverables = 1
-  await render()
-  await act(async () => button('Check deliverables').click())
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)))
-  assert.match(body.textContent ?? '', /Different deadline/)
-  assert.match(body.textContent ?? '', /Draft page/)
-  assert.match(body.textContent ?? '', /Not verified/)
-  assert.ok(calls.some(({ kind }) => kind === 'readDeliveryCheck'))
-  canReadCheck = false
-  await act(async () => button('Check again').click())
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)))
-  assert.doesNotMatch(body.textContent ?? '', /Draft page/)
-  assert.match(body.textContent ?? '', /Could not check/)
 })

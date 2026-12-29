@@ -6,7 +6,6 @@ import { Modal } from '../../../components/Modal'
 import { Button } from '../../../components/ui/button'
 import { AppSelect } from '../../../components/ui/select'
 import { toast } from '../../../components/ui/toast'
-import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { locale, t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
 
@@ -15,10 +14,11 @@ import { deadlineAlertsQuery, decisionCheckQuery, saveDecisionCheck } from './de
 import { openDeliverablesPage } from './navigation'
 import { deliverablesListQuery } from './queries'
 
-import type { ProjectNote } from '../../projects/contract'
+import type { DecisionRevision } from '../../../../shared/mexerica/project-decisions'
+import type { DecisionScope } from '../../projects/decision-queries'
 import type { DecisionCheck as Check, DecisionEvidence } from './decisionContract'
 
-type Props = { teamId: string; projectId: string; note: ProjectNote }
+type Props = { scope: DecisionScope; decisionId: string; revision: DecisionRevision }
 const wording = (status: Check['status']) => {
   if (status === 'off') return t('Disabled')
   if (status === 'changed') return t('The decision changed. Choose the deliverables again.')
@@ -30,9 +30,11 @@ const wording = (status: Check['status']) => {
 
 function Evidence({
   result,
+  timeZone,
   open,
 }: {
   result: DecisionEvidence | null
+  timeZone?: string
   open: (id: string) => void
 }) {
   if (!result) return <li>{t('Not verified')}</li>
@@ -47,7 +49,7 @@ function Evidence({
       </p>
       {result.value && (
         <p className="tabular-nums">
-          <bdi>{deadlineLabel(result.value)}</bdi> ·{' '}
+          <bdi>{deadlineLabel(result.value, timeZone)}</bdi> ·{' '}
           {t('Line {line}', { line: String(result.line) })}
         </p>
       )}
@@ -62,7 +64,7 @@ function Selection({
   check,
   noteId,
   close,
-}: Omit<Props, 'note'> & { userId: string; check: Check; noteId: string; close: () => void }) {
+}: DecisionScope & { check: Check; noteId: string; close: () => void }) {
   const query = deliverablesListQuery(teamId, userId, projectId)
   const deliveries = useQuery({ ...query, refetchOnMount: 'always' }, queryClient)
   const [a, chooseA] = useState<DecisionEvidence | null>(null)
@@ -168,9 +170,9 @@ function Selection({
   )
 }
 
-function CheckDialog({ teamId, projectId, note, onClose }: Props & { onClose: () => void }) {
-  const userId = useCurrentUser()?.id ?? ''
-  const query = useQuery(decisionCheckQuery(teamId, userId, projectId, note.id), queryClient)
+function CheckDialog({ scope, decisionId, revision, onClose }: Props & { onClose: () => void }) {
+  const { teamId, userId, projectId } = scope
+  const query = useQuery(decisionCheckQuery(teamId, userId, projectId, decisionId), queryClient)
   const [editing, edit] = useState<Check>()
   const check = query.isFetchedAfterMount && !query.isError ? query.data : undefined
   const result = check && 'items' in check ? check : null
@@ -178,8 +180,8 @@ function CheckDialog({ teamId, projectId, note, onClose }: Props & { onClose: ()
   return (
     <Modal title={t('Check deliverables')} open onClose={onClose}>
       <div className="space-y-4 px-5 pb-5 text-[13px]">
-        {check?.version === note.version && (
-          <p className="whitespace-pre-wrap break-words">{note.text}</p>
+        {check?.version === revision.version && (
+          <p className="whitespace-pre-wrap break-words">{revision.text}</p>
         )}
         {query.isError ? (
           <div className="space-y-2">
@@ -188,6 +190,8 @@ function CheckDialog({ teamId, projectId, note, onClose }: Props & { onClose: ()
               {t('Try again')}
             </Button>
           </div>
+        ) : check && check.version !== revision.version ? (
+          <p role="status">{t('This decision was replaced.')}</p>
         ) : !check ? (
           <p role="status">{t('Checking…')}</p>
         ) : (
@@ -204,13 +208,16 @@ function CheckDialog({ teamId, projectId, note, onClose }: Props & { onClose: ()
               <>
                 <p>
                   {t('Deadline')} ·{' '}
-                  <bdi className="tabular-nums">{deadlineLabel(result.expected)}</bdi>
+                  <bdi className="tabular-nums">
+                    {deadlineLabel(result.expected, result.expectedTimeZone)}
+                  </bdi>
                 </p>
                 <ul className="space-y-3">
                   {result.items.map((item, i) => (
                     <Evidence
                       key={item?.id ?? i}
                       result={item}
+                      timeZone={result.expectedTimeZone}
                       open={(id) => {
                         onClose()
                         openDeliverablesPage(teamId, projectId, id)
@@ -225,7 +232,7 @@ function CheckDialog({ teamId, projectId, note, onClose }: Props & { onClose: ()
                 teamId={teamId}
                 userId={userId}
                 projectId={projectId}
-                noteId={note.id}
+                noteId={decisionId}
                 check={editing}
                 close={() => edit(undefined)}
               />
@@ -262,13 +269,14 @@ export function DecisionCheck(props: Props) {
   return (
     <>
       <Button
-        size="icon-sm"
+        size="sm"
         variant="ghost"
         aria-label={label}
         title={label}
         onClick={() => setOpen(true)}
       >
-        <ListChecks className="size-3.5 text-link" />
+        <ListChecks aria-hidden className="size-3.5 text-link" />
+        {label}
       </Button>
       {open && <CheckDialog {...props} onClose={() => setOpen(false)} />}
     </>

@@ -60,6 +60,7 @@ export type DecisionCheck = CheckBase &
     | {
         status: Compared
         expected: string
+        expectedTimeZone?: string
         items: (DecisionEvidence | null)[]
         checkedAt: string
         approvedAt: string
