@@ -72,11 +72,15 @@ export function useQueueSync({
         .catch(() => {})
 
     read()
+    // A refused turn ends before the server puts its message back, so a queue that looks empty
+    // is read once more.
     const timer = waiting ? setInterval(read, QUEUE_POLL_MS) : undefined
+    const again = waiting ? undefined : setTimeout(read, QUEUE_POLL_MS)
 
     return () => {
       current = false
       clearInterval(timer)
+      clearTimeout(again)
     }
   }, [tabId, sessionId, busy, holding, transcript, waiting, failure, setTabs, teamId])
 }

@@ -4,9 +4,11 @@ import { parseRules } from '../../../shared/mexerica/project-home.ts'
 import { isRepoName } from '../../../shared/mexerica/repo-name.ts'
 
 import { parseCategory } from './category-contract.ts'
+import { decisionRequest, isDecisionRequest } from './decision-request.ts'
 import { driveFolderChange, driveFolderOf } from './drive-folder-contract.ts'
 import { isBranchName, repoEntries, repoEntry } from './repo-entry.ts'
 
+import type { DecisionRequest } from '../../../shared/mexerica/project-decisions.ts'
 import type { ProjectRule } from '../../../shared/mexerica/project-home.ts'
 import type { RoutedElsewhere } from './area-contract.ts'
 import type { ProjectCategory } from './category-contract.ts'
@@ -52,6 +54,7 @@ export type ProjectOperation =
   | { kind: 'dropNote'; projectId: string; noteId: string; version: number; purge: boolean }
   /** Answered by main itself: where the project's folder is on this computer. */
   | { kind: 'localFolder'; folder: string; projectId?: string }
+  | DecisionRequest
   | RoutedElsewhere
 
 export type NoteKind = 'note' | 'decision'
@@ -64,6 +67,7 @@ export type ProjectNote = NoteDraft & {
   updatedAt: string
   forgottenAt: string | null
   canManage: boolean
+  structured?: boolean
 }
 export const NOTE_LIMITS = { note: 800, decision: 500, perKind: 24 } as const
 
@@ -80,6 +84,7 @@ const MEMBER = /^[A-Za-z0-9_-]{1,64}$/u
 export const PROJECT_FOLDER = /^Mexerica\/[a-z0-9]+(?:-[a-z0-9]+)*$/u
 
 export { isBranchName, isRepoName }
+export { parseNotes } from './note-contract.ts'
 export type { ProjectHttpRequest }
 
 function checkedDraft(value: unknown, updating = false): ProjectDraft {
@@ -169,6 +174,7 @@ export function projectRequest(teamId: string, op: ProjectOperation): ProjectHtt
   // The renderer's value crosses IPC: it is checked, not trusted to match the type.
   const unchecked = op as Exclude<ProjectOperation, RoutedElsewhere> | null | undefined
 
+  if (isDecisionRequest(unchecked)) return decisionRequest(base, unchecked)
   switch (unchecked?.kind) {
     case 'capabilities':
       return { method: 'GET', path: `${base}/capabilities` }
@@ -266,35 +272,4 @@ export function parseProject(value: unknown): ServerProject | null {
     revision: p.revision,
     ...(typeof p.updatedAt === 'string' ? { updatedAt: p.updatedAt } : {}),
   }
-}
-
-/** The notes a server sent, keeping only well-formed ones. */
-export function parseNotes(value: unknown): ProjectNote[] {
-  const items = (value as { items?: unknown } | null)?.items
-
-  return (Array.isArray(items) ? items : []).flatMap((item: unknown) => {
-    const n = item as Partial<ProjectNote> | null
-
-    if (
-      !n ||
-      typeof n.id !== 'string' ||
-      (n.kind !== 'note' && n.kind !== 'decision') ||
-      typeof n.text !== 'string' ||
-      typeof n.version !== 'number'
-    )
-      return []
-
-    return [
-      {
-        id: n.id,
-        kind: n.kind,
-        text: n.text,
-        version: n.version,
-        authorId: typeof n.authorId === 'string' ? n.authorId : '',
-        updatedAt: typeof n.updatedAt === 'string' ? n.updatedAt : '',
-        forgottenAt: typeof n.forgottenAt === 'string' ? n.forgottenAt : null,
-        canManage: n.canManage === true,
-      },
-    ]
-  })
 }

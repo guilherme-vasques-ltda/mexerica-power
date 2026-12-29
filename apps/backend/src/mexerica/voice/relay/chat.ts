@@ -85,9 +85,11 @@ export function guarded(
 
 /** The call a bridge serves: whose, in which conversation, and through which provider. */
 export type VoiceCall = {
+  id?: string
   userId: string
   sessionId: string
   teamId?: string
+  projectId?: string
   provider?: string
   /** The provider's model that speaks in the call. */
   model?: string

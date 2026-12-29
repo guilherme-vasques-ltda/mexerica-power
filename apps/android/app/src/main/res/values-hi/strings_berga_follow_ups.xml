@@ -13,4 +13,5 @@
     <string name="berga_follow_up_busy">ईमेल अभी व्यस्त है। थोड़ी देर में फिर कोशिश करें।</string>
     <string name="berga_next_check">अगली जांच</string>
     <string name="berga_last_check">जाँच की गई</string>
+    <string name="berga_check_deadline">समय-सीमा जाँचें</string>
 </resources>

@@ -28,6 +28,7 @@ import type {
   BergaStep,
   StoredStep,
 } from './dispatch-store'
+import type { RequestSource } from './request-source'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { TaskReport } from '@/lib/agent/task-reports'
 import type { ThreadActor } from '@/lib/agent/thread-bridge'
@@ -132,7 +133,7 @@ async function view(id: string, audience: 'person' | 'model' = 'person') {
 
 /** A turn key identifies one request across retries. The server verifies all identities. */
 export async function dispatchBerga(
-  actor: ThreadActor & { originChannelId?: string },
+  actor: ThreadActor & { originChannelId?: string; requestSource?: RequestSource },
   turnKey: string,
   steps: BergaStep[],
   /** Kept with a proposal its owner answers later; without them, those the origin is under now. */
@@ -185,6 +186,7 @@ export async function dispatchBerga(
     teamId: actor.teamId,
     originSessionId: origin.sessionId,
     ...(actor.originChannelId ? { originChannelId: actor.originChannelId } : {}),
+    ...(actor.requestSource ? { requestSource: actor.requestSource } : {}),
     turnKey,
     stepsHash,
     locale: actor.locale,

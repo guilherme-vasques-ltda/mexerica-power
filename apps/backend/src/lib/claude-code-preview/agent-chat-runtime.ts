@@ -254,12 +254,6 @@ async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<Previ
     )
 
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
-    const { lead, given, instructions } = await promptLead(
-      session,
-      args,
-      fresh,
-      attachments.length > 0,
-    )
     const target = credentialPushTarget(session)
     const text = redactedPromptUpdates(args.onTextDelta, args.onAgentUpdate, target)
 
@@ -325,8 +319,17 @@ async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<Previ
       ).catch(() => {})
       if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     }
+    const { lead, given, instructions } = await promptLead(
+      session,
+      args,
+      fresh,
+      attachments.length > 0,
+    )
+
+    if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     if (args.beforePrompt && !(await args.beforePrompt()))
       return { stopReason: 'cancelled', unsent: true }
+    let acceptedRules: Promise<void> | undefined
     const result = await client
       .prompt(
         session.openabSessionId,
@@ -338,7 +341,10 @@ async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<Previ
           args.onPromptAccepted?.()
           if (!activeTurn.cancelled) admitDelta(session, personal)
           Object.assign(session, nextContext)
-          void given?.()
+          const recorded = given?.()
+
+          if (args.openingProjectRequest) acceptedRules = recorded
+          else void recorded
           session.turnKey = args.turnKey
           session.nextPromptExecutionId = args.executionId
           session.turnOrigin = args.turnOrigin
@@ -362,7 +368,10 @@ async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<Previ
         if (isClaudeCut(error)) return { stopReason: CUT_STOP_REASON }
         throw await promptFailure(error, session, nextContext.runtime.defaults)
       })
-      .finally(() => text.flush())
+      .finally(async () => {
+        text.flush()
+        await acceptedRules
+      })
 
     return await finishRuntimePrompt(client, session, result, text.last(), capture)
   } finally {

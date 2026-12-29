@@ -18,13 +18,15 @@ mock.module('react', {
     },
   },
 })
+let held: { until?: string } | undefined = {}
+
 mock.module('../../../api.ts', {
   namedExports: {
     api: {
       agentListQueue: (sessionId: string) => {
         reads.push(sessionId)
 
-        return Promise.resolve({ messages: [], held: {} })
+        return Promise.resolve({ messages: [], held })
       },
     },
   },
@@ -82,6 +84,32 @@ test('a waiting queue is read again while idle, so a message taken back elsewher
     mock.timers.tick(5_000)
     assert.deepEqual(reads, ['w', 'w'])
   } finally {
+    mock.timers.reset()
+  }
+})
+
+test('a queue read before the server put a refused message back is read once more', async () => {
+  mock.timers.enable({ apis: ['setTimeout'] })
+  reads.length = 0
+  deps = undefined
+  held = undefined
+  try {
+    let tabs = [{ id: 'r', sessionId: 'r', streaming: false, messages: [] } as Tab]
+    const setTabs = (update: (tabs: Tab[]) => Tab[]) => {
+      tabs = update(tabs)
+    }
+
+    useQueueSync({ activeTab: tabs[0], setTabs: setTabs as never, teamId: 'team' })
+    await new Promise((resolve) => setImmediate(resolve))
+    assert.equal(tabs[0].queueHeld, undefined)
+    // Nothing on this side changes when the message goes back.
+    held = {}
+    mock.timers.tick(5_000)
+    await new Promise((resolve) => setImmediate(resolve))
+    assert.deepEqual(reads, ['r', 'r'])
+    assert.deepEqual(tabs[0].queueHeld, {})
+  } finally {
+    held = {}
     mock.timers.reset()
   }
 })

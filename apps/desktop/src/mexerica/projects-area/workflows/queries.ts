@@ -1,12 +1,17 @@
 // Workflows (MEP-1389): queries keyed by team and person, polled only while a run is open.
 import { queryOptions } from '@tanstack/react-query'
 
-import { queryClient } from '../../../lib/query/client.ts'
+import { queryClient, retryRead } from '../../../lib/query/client.ts'
 import { queryKeys } from '../../../lib/query/keys.ts'
 import { useCapability } from '../../projects/queries.ts'
 import { conversationProjectId } from '../../projects/sidebar.ts'
 
-import { listStoppedAutomations, listWorkflowTemplates, listWorkflows } from './client.ts'
+import {
+  isWorkflowAccessDenied,
+  listStoppedAutomations,
+  listWorkflowTemplates,
+  listWorkflows,
+} from './client.ts'
 import { isOpenRun } from './contract.ts'
 
 import type { AgentConversation } from '../../../api/agent-types.ts'
@@ -26,7 +31,9 @@ export const workflowsListQuery = (teamId: string, userId: string, projectId: st
   queryOptions({
     queryKey: workflowKeys.list(teamId, userId, projectId),
     queryFn: () => listWorkflows(teamId, projectId),
+    retry: (failures, error) => !isWorkflowAccessDenied(error) && retryRead(failures, error),
     refetchInterval: (query) =>
+      !isWorkflowAccessDenied(query.state.error) &&
       query.state.data?.runs.some(
         (run) => isOpenRun(run.status) || run.cancelledStage === 'may_finish',
       )

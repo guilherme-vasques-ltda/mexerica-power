@@ -1,3 +1,7 @@
+import { DECISION_ID } from './project-decisions.ts'
+
+import type { DecisionLink } from './project-decisions.ts'
+
 // People-only E-mail preview, behind the server capability. No send operation.
 export const FOLLOW_UP_UI = 'berga-email-follow-ups'
 export const FOLLOW_UP_TOOL = 'berga_email_follow_up'
@@ -27,6 +31,7 @@ export type FollowUpAction =
         version?: string
         localTime?: string
         reviewedCheck?: string
+        decisionLink?: DecisionLink | null
       })
 export type FollowUpCard = Current &
   Schedule & {
@@ -36,6 +41,8 @@ export type FollowUpCard = Current &
     excerpt?: string
     nextAt: string
     checkedAt?: string
+    linkedDecision?: DecisionLink
+    decisionNeedsReview?: boolean
   }
 export function followUpRequest(body: FollowUpAction) {
   const safe = (value: string, max: number) => {
@@ -64,9 +71,29 @@ export function followUpRequest(body: FollowUpAction) {
   )
     throw new Error('Invalid mail request')
 
+  const link = body.mode === 'reply' ? body.decisionLink : undefined
+
+  if (
+    link &&
+    (!DECISION_ID.test(link.projectId) ||
+      !DECISION_ID.test(link.decisionId) ||
+      !Number.isSafeInteger(link.version) ||
+      link.version < 1)
+  )
+    throw new Error('Invalid project decision')
+
   return {
     ...target,
     action: body.action,
+    ...(link !== undefined
+      ? {
+          decisionLink: link && {
+            projectId: link.projectId,
+            decisionId: link.decisionId,
+            version: link.version,
+          },
+        }
+      : {}),
     mode: body.mode,
     peer: safe(body.peer, 254),
     dueAt: safe(body.dueAt, 40),

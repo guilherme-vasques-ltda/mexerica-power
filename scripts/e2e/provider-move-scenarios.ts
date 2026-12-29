@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #3709: a Task that moves to another provider and back keeps a named model and effort.
 import { agentLog } from './agent-log.ts'
+import { applyModel, modelPicker } from './model-picker.ts'
 import { artifacts } from './processes.ts'
 import { newTask, pickAgent, send } from './ui.ts'
 
@@ -16,7 +17,7 @@ async function namedSettings(page: Page, shot: string, level: RegExp) {
 
   await page.getByRole('button', { name: label }).waitFor({ timeout: 20_000 })
   await chip(page).click()
-  await page.getByRole('slider').waitFor()
+  await modelPicker(page).getByRole('radio', { name: level, checked: true }).waitFor()
   await page.waitForTimeout(500)
   await page.screenshot({ path: `${artifacts}/${shot}-light.png` })
   await page.keyboard.press('Escape')
@@ -81,7 +82,7 @@ export const providerMoveScenarios: Scenario[] = [
         await namedSettings(page, 'provider-move-codex', /Low/)
         // A model picked there is saved with that effort, not alone.
         await chip(page).click()
-        await page.getByRole('option', { name: /^fixture-small/ }).click()
+        await applyModel(page, /^fixture-small/)
         await namedSettings(page, 'provider-move-codex-picked', /Low/)
         await send(page, 'On Codex E2E_DELIVERY:provider-codex')
         await page.getByText('ACK E2E_DELIVERY:provider-codex').waitFor()

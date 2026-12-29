@@ -23,70 +23,56 @@ const placeholderFits = (input: Locator) =>
     return context.measureText(box.placeholder).width <= room
   })
 
-// Seven made-up agents; with the Box's own Claude Code that is eight, more than the two rows of
-// three its card holds (#5774).
+// Seven made-up agents, beside the Box's own Claude Code (#5774).
 const SEVEN = ['codex', 'grok', 'claude-code', 'opencode', 'hermes', 'cursor', 'pi'].map(
   (provider, i) => ({ provider, label: `E2E runtime ${String(i + 1)}` }),
 )
 
-/** A computer's card on the shelf, once its panel has opened and faded in. */
-async function deskCard(page: Page, label: string) {
-  const card = page.locator('.desk-shelf-row > li').filter({ hasText: label })
+/** Checks the card shows each of its agents whole and within it, then opens the last one. */
+async function cardHoldsAgents(page: Page, label: string, shot: string) {
+  const agents = page.getByRole('list', { name: 'AIs', exact: true })
+  const card = page.locator('li').filter({ hasText: label }).filter({ has: agents })
 
-  await card.locator('.desk-art.is-open .desk-side').waitFor({ timeout: 30_000 })
+  await card.waitFor()
   await card.scrollIntoViewIfNeeded()
+  // The card leaves OpenCode out: the list of every AI below has it.
+  for (const { provider, label: name } of SEVEN) {
+    const tile = card.getByRole('button', { name: new RegExp(`^Open ${name}\\b.* details$`, 'u') })
+
+    if (provider !== 'opencode') await tile.waitFor()
+    else if ((await tile.count()) > 0) throw new Error(`${label} lists OpenCode on its card`)
+  }
   await page.waitForTimeout(1_500)
+  await page.screenshot({ path: join(artifacts, `${shot}.png`) })
+  const outside = await card.evaluate((element) => {
+    const box = element.getBoundingClientRect()
 
-  return card
-}
+    return [...element.querySelectorAll('ul button')]
+      .filter((button) => {
+        const { left, right, top, bottom } = button.getBoundingClientRect()
 
-/** Whether the card's panel stays within the art, and how many cells its agents take. */
-const deskFit = (card: Locator) =>
-  card.evaluate((element) => {
-    const art = element.querySelector('.desk-art')!.getBoundingClientRect()
-    const side = element.querySelector('.desk-side')!.getBoundingClientRect()
-    const cells = [...element.querySelectorAll('.desk-side ul.desk-agents > li')]
-
-    return {
-      height: Math.round(side.height),
-      inside: side.top >= art.top && side.bottom <= art.bottom,
-      cells: cells.filter((cell) => !cell.classList.contains('desk-note')).length,
-      note: cells.find((cell) => cell.classList.contains('desk-note'))?.textContent ?? '',
-    }
+        return left < box.left || right > box.right || top < box.top || bottom > box.bottom
+      })
+      .map((button) => button.textContent)
   })
 
-/** Checks the card holds its eight agents in two rows, then opens the last one from +N. */
-async function overflowOpens(page: Page, label: string, more: string, shot: string) {
-  const card = await deskCard(page, label)
-  const fit = await deskFit(card)
-
-  if (!fit.inside) throw new Error(`${label}'s panel (${String(fit.height)} px) leaves its art`)
-  if (fit.cells > 6) throw new Error(`${label} has ${String(fit.cells)} cells, past two rows`)
-  await page.screenshot({ path: join(artifacts, `${shot}.png`) })
-  await card.getByRole('button', { name: `${more} more` }).click()
-  const menu = page.getByRole('menu')
-  const rows = menu.getByRole('menuitem')
-
-  await until('the hidden runtimes to be listed', async () => (await rows.count()) > 0)
-  if ((await rows.count()) !== Number(more.slice(1)))
-    throw new Error(`The ${more} menu lists ${String(await rows.count())} runtimes`)
-  await page.screenshot({ path: join(artifacts, `${shot}-menu.png`) })
+  if (outside.length > 0) throw new Error(`${label}'s card cuts off ${outside.join(', ')}`)
   const last = SEVEN.at(-1)!.label
 
-  await rows.filter({ hasText: last }).click()
+  await card.getByRole('button', { name: new RegExp(`^Open ${last}\\b.* details$`, 'u') }).click()
   const details = page.getByRole('complementary', { name: new RegExp(last, 'u') })
 
   await details.waitFor()
   await page.screenshot({ path: join(artifacts, `${shot}-details.png`) })
   await details.getByRole('button', { name: 'Close', exact: true }).click()
 
-  return fit
+  return card
 }
 
 export const computersPageScenarios: Scenario[] = [
   {
-    // #5774: past five agents the card's panel rose out of the art and the shelf cut off its readings.
-    name: 'a computer with more agents than its card holds keeps two rows, and +N opens the rest',
+    // #5774: with many agents the card once cut off what it shows.
+    name: 'a computer with many agents shows each on its card, and any of them opens',
     run: async (page, stack) => {
       const owner = client(stack.apiUrl, stack.token)
       const teammate = await joinTeam(stack, owner, 'box-owner')
@@ -107,13 +93,15 @@ export const computersPageScenarios: Scenario[] = [
 
       try {
         await openComputers(page)
-        // Theirs: four agents, +4 and + fill the two rows.
-        await overflowOpens(page, 'E2E Box seven', '+4', 'computers-seven-runtimes')
-        // A teammate's, which this person may only use: five agents and +3, then whom to ask.
-        const shared = await overflowOpens(page, 'E2E Box shared', '+3', 'computers-seven-shared')
+        const own = await cardHoldsAgents(page, 'E2E Box seven', 'computers-seven-runtimes')
 
-        if (!shared.note.startsWith('Ask '))
-          throw new Error(`The shared Box says ${JSON.stringify(shared.note)}, not whom to ask`)
+        await own.getByRole('button', { name: 'New AI on E2E Box seven' }).waitFor()
+        // A teammate's, which this person may only use: whom to ask stands where New AI would be.
+        const shared = await cardHoldsAgents(page, 'E2E Box shared', 'computers-seven-shared')
+
+        await shared.getByRole('listitem').filter({ hasText: /^Ask / }).waitFor()
+        if ((await shared.getByRole('button', { name: 'New AI on E2E Box shared' }).count()) > 0)
+          throw new Error('A computer this person may only use offers to add an AI')
         await page.getByText('Back to app', { exact: true }).click()
       } finally {
         for (const goOffline of offline) goOffline()

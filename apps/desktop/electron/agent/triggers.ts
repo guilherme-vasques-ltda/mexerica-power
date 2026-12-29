@@ -3,6 +3,7 @@ import { callJson, teamQuery } from './http'
 import type {
   AgentTrigger,
   AgentTriggerItems,
+  AgentTriggerQuote,
   CreateAgentTriggerInput as NewTrigger,
   RunAgentTriggerResult,
   UpdateAgentTriggerInput as TriggerPatch,
@@ -68,6 +69,20 @@ export async function agentTriggerItems(
   return callJson<AgentTriggerItems>(
     'GET',
     `/agent/triggers/${encodeURIComponent(triggerId)}/items${teamQuery(teamId)}`,
+  )
+}
+
+export async function agentTriggerQuote(
+  triggerId: string,
+  itemId: string,
+  versionId: string,
+  teamId: string,
+) {
+  const query = new URLSearchParams({ teamId, versionId })
+
+  return callJson<AgentTriggerQuote>(
+    'GET',
+    `/agent/triggers/${encodeURIComponent(triggerId)}/items/${encodeURIComponent(itemId)}/quote?${query}`,
   )
 }
 

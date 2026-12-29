@@ -13,4 +13,5 @@
     <string name="berga_follow_up_busy">El correo está ocupado. Volvé a intentar en un momento.</string>
     <string name="berga_next_check">Próxima verificación</string>
     <string name="berga_last_check">Comprobado</string>
+    <string name="berga_check_deadline">Revisar el plazo</string>
 </resources>

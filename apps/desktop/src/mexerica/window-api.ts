@@ -402,6 +402,7 @@ type MexericaBridge = AiBridge & {
     direction?: { tone?: Tone; pace?: Pace },
   ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
   mexericaStopLiveCallPreview(requestId: string): Promise<void>
+  mexericaVoiceRequests(sessionId: string, teamId?: string, remove?: true): Promise<unknown>
   /** Opens a call through the server; its events come back under `callKey`. */
   mexericaLiveCallStart(callKey: string, request: RelayCallRequest): Promise<void>
   mexericaLiveCallSend(callKey: string, message: RelayAppMessage): Promise<void>
