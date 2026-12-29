@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
 
+import { ChoiceView } from './ChoiceView'
 import { Field, formatTime, fromLocal, Target, toLocal } from './fields'
 
 import type { Change, Choice, Journal } from '../../../../shared/mexerica/council-decision'
@@ -260,42 +261,4 @@ export function Preview({ data, change }: { data: Journal; change: Change }) {
         </p>
       )
   }
-}
-
-export function ChoiceView({ choice }: { choice: Choice }) {
-  return (
-    <>
-      <p>
-        {t('Decision')} · {choice.decision}
-      </p>
-      {choice.reason && (
-        <p>
-          {t('Reason')} · {choice.reason}
-        </p>
-      )}
-      {choice.responsible && (
-        <p>
-          {t('Assignee')} · {choice.responsible}
-        </p>
-      )}
-      {choice.due && (
-        <p>
-          {t('Deadline')} · {formatTime(choice.due)}
-        </p>
-      )}
-      {choice.reconsider && (
-        <p>
-          {t('What would change the choice?')} · {choice.reconsider}
-        </p>
-      )}
-      {choice.expected && (
-        <p>
-          {t('Expected result')} · {choice.expected}
-        </p>
-      )}
-      <p>
-        {t('What was done')} · {choice.execution || '—'}
-      </p>
-    </>
-  )
 }

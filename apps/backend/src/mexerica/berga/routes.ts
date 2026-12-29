@@ -60,10 +60,8 @@ import type { Context } from 'hono'
 type Env = { Variables: TeamAuthVariables }
 const scope = (c: Context<Env>) =>
   normalizeAutopilotScope({ userId: c.get('userId'), teamId: c.get('teamId') })
-const locale = z
-  .string()
-  .regex(/^[a-zA-Z0-9_-]{1,35}$/u)
-  .optional()
+const language = /^[a-zA-Z0-9_-]{1,35}$/u
+const locale = z.string().regex(language).optional()
 const chat = z.object({ locale }).strict()
 const autopilotSendBody = z
   .object({ reply: z.string().max(MAX_REPLY_CHARS).optional(), locale })

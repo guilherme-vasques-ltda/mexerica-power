@@ -11,7 +11,7 @@ export function askBergaInstead(draft: CouncilDraft) {
       [
         [t('Alternatives'), draft.options],
         [t('Facts'), draft.facts],
-        [t('Constraints'), draft.constraints],
+        [t('Decision constraints'), draft.constraints],
       ] as const
     )
       .filter(([, lines]) => lines.length)

@@ -10,14 +10,8 @@ import { request } from '../client'
 import { useCouncilWrite } from '../council/queries'
 import { bergaKeys } from '../queries'
 
-import {
-  ChoiceView,
-  LessonForm,
-  Preview,
-  PublishForm,
-  RecordForm,
-  WatchForm,
-} from './DecisionActions'
+import { ChoiceView } from './ChoiceView'
+import { LessonForm, Preview, PublishForm, RecordForm, WatchForm } from './DecisionActions'
 import { formatTime } from './fields'
 
 import type { CouncilRequest, CouncilScope } from '../../../../shared/mexerica/council'

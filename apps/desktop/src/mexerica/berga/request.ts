@@ -144,9 +144,9 @@ function pauseRequest(base: string, op: Op<'pause' | 'resume'>): BergaHttpReques
 const HANDLERS: {
   [K in BergaOperation['kind']]: (base: string, op: Op<K>) => BergaHttpRequest
 } = {
-  council: (base, op) => councilRequest(base, op.command),
   capabilities: (base) => ({ method: 'GET', path: `${base}/capabilities` }),
   brief: (base) => ({ method: 'GET', path: `${base}/brief` }),
+  council: (base, op) => councilRequest(base, op.command),
   attention: (base) => ({ method: 'GET', path: `${base}/attention` }),
   chat: chatRequest,
   tower: towerRequest,

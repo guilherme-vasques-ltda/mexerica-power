@@ -67,7 +67,7 @@ export function CouncilDraftFields({
       />
       <Lines
         value={draft.constraints}
-        label={t('Constraints')}
+        label={t('Decision constraints')}
         hint={t('Up to 8 constraints, one per line. Optional.')}
         onChange={(value) => set('constraints', value)}
       />
@@ -86,7 +86,7 @@ export function CouncilDraftSummary({ draft }: { draft: DraftFields }) {
         [
           [t('Alternatives'), draft.options],
           [t('Facts'), draft.facts],
-          [t('Constraints'), draft.constraints],
+          [t('Decision constraints'), draft.constraints],
         ] as const
       ).map(([label, entries]) => (
         <div key={label}>

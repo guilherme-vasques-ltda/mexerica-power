@@ -102,7 +102,7 @@ export function CouncilInvitation({
           </div>
           <CouncilDisclosure label={t('Why did this appear?')}>
             <p className="text-secondary">
-              {t('This open choice has alternatives with different risks.')}
+              {t('Each option carries a different risk.')}
             </p>
           </CouncilDisclosure>
         </section>
