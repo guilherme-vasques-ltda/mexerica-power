@@ -156,9 +156,13 @@ describe('GET /repositories/:owner/:repo/pulls/:pullNumber', () => {
   })
 
   test('starts every read before the pull request answers', async () => {
-    const answer = Promise.withResolvers<Response>()
+    const answer = Promise.withResolvers<void>()
     const paths = recordGithub({
-      '/pulls/7': async () => (await answer.promise).clone(),
+      '/pulls/7': async () => {
+        await answer.promise
+
+        return Response.json(pull)
+      },
       [CHECKS_BY_REF]: () =>
         Promise.resolve(Response.json({ total_count: 1, check_runs: [checkRun(1, 'success')] })),
       [CHECKS_BY_SHA]: () =>
@@ -169,7 +173,7 @@ describe('GET /repositories/:owner/:repo/pulls/:pullNumber', () => {
     await Bun.sleep(5)
     const early = [...paths]
 
-    answer.resolve(Response.json(pull))
+    answer.resolve()
 
     expect(await shown).toEqual([{ id: 1, conclusion: 'success' }])
     expect(new Set(early)).toEqual(
