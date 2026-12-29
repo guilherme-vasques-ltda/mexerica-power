@@ -1,4 +1,5 @@
 // Sending through Outlook. A message is handed over once; one with large files is first put together as a draft there.
+import { beginUpload, checkUpload, claimUpload, discardDraft } from './outlook-uploads'
 import { compose } from './compose'
 import { mailErrors } from './errors'
 import { NETWORK_TIMEOUT_MS } from './network'
@@ -59,6 +60,7 @@ export function createOutlookSender(
     draft: string,
     { name, type: contentType }: { name: string; type: string },
     bytes: Buffer,
+    guard: () => Promise<void>,
   ) {
     const path = `/me/messages/${draft}/attachments`
 
@@ -84,6 +86,8 @@ export function createOutlookSender(
     if (url?.protocol !== 'https:' || url.port || !UPLOAD_HOSTS.has(url.hostname))
       throw new Error('Outlook gave no address for the file')
     for (let from = 0; from < bytes.length; from += PART_BYTES) {
+      await guard()
+      await checkUpload(row, draft)
       const part = bytes.subarray(from, from + PART_BYTES)
       const range = `bytes ${from}-${from + part.length - 1}/${bytes.length}`
       const limit = AbortSignal.any([signal, AbortSignal.timeout(2 * NETWORK_TIMEOUT_MS)])
@@ -111,11 +115,7 @@ export function createOutlookSender(
 
       const discard = async () => {
         if (!draft) return
-        const later = { signal: AbortSignal.timeout(NETWORK_TIMEOUT_MS) }
-
-        await request(row, later, { method: 'DELETE', path: `/me/messages/${draft}` }).catch(
-          () => undefined,
-        )
+        await discardDraft(request, row, draft, AbortSignal.timeout(NETWORK_TIMEOUT_MS))
       }
 
       if (whole.length > WHOLE_CHARS) {
@@ -126,12 +126,14 @@ export function createOutlookSender(
           const { id } = await step(row, first, { method: 'POST', path: '/me/messages', text })
 
           draft = outlookId(String(id))
+          await beginUpload(row, draft)
           for (const [index, file] of content.files.entries())
-            await attach(row, first, draft, file, bytes[index]!)
+            await attach(row, first, draft, file, bytes[index]!, guard)
           // The files took a while; E-mail may have been switched off since.
           await guard()
+          if (!(await claimUpload(row, draft))) return { state: 'refused' }
         } catch {
-          await discard()
+          if (draft && (await claimUpload(row, draft).catch(() => false))) await discard()
 
           return { state: 'refused' }
         }
