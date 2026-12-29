@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getInstallationToken } from '@/lib/byos/github'
 import { GITHUB_API, githubFetch } from '@/lib/byos/github-http'
 import { logEvent } from '@/lib/observability'
+import { isGithubRateLimitResponse } from '@/mexerica/bot-dispatch/github-api'
 
 /**
  * Why an open PR is stuck, for its tag's color: checks that failed (red), or a
@@ -48,14 +50,19 @@ export function pullHealth(input: PullHealthInput): PullHealth | null {
   return null
 }
 
-async function getJson<T>(token: string, path: string, signal?: AbortSignal): Promise<T | null> {
+/** `orThrow`: an outage or a spent quota throws, so it is never read as an answer about the PR. */
+type Ask = { signal?: AbortSignal; orThrow?: boolean }
+
+async function getJson<T>(token: string, path: string, ask: Ask = {}): Promise<T | null> {
   const response = await githubFetch(`${GITHUB_API}${path}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
-    ...(signal ? { signal } : {}),
+    ...(ask.signal ? { signal: ask.signal } : {}),
   })
 
   if (!response.ok) {
     logEvent('warn', 'github.resource.health_lookup_failed', { status: response.status })
+    if (ask.orThrow && (response.status >= 500 || (await isGithubRateLimitResponse(response))))
+      throw new Error(`GitHub gave no answer: ${String(response.status)}`)
 
     return null
   }
@@ -66,11 +73,11 @@ async function getJson<T>(token: string, path: string, signal?: AbortSignal): Pr
 const REVIEW_PAGES = 20
 
 /** Every page of a 100-per-page list, in order; null when a page is unreadable. */
-async function getPages<T>(token: string, path: string, signal?: AbortSignal): Promise<T[] | null> {
+async function getPages<T>(token: string, path: string, ask: Ask = {}): Promise<T[] | null> {
   const items: T[] = []
 
   for (let page = 1; page <= REVIEW_PAGES; page++) {
-    const batch = await getJson<T[]>(token, `${path}?per_page=100&page=${String(page)}`, signal)
+    const batch = await getJson<T[]>(token, `${path}?per_page=100&page=${String(page)}`, ask)
 
     if (!batch) return null
     items.push(...batch)
@@ -90,6 +97,7 @@ export async function verifiedMergedPull(
   mergedAt: Date,
   signal?: AbortSignal,
 ): Promise<boolean> {
+  const ask = { signal, orThrow: true }
   const { token } = await getInstallationToken(installationId)
   const path = `/repos/${repository}/pulls/${String(number)}`
   const pull = await getJson<
@@ -101,7 +109,7 @@ export async function verifiedMergedPull(
       requested_reviewers?: unknown[]
       requested_teams?: unknown[]
     }
-  >(token, path, signal)
+  >(token, path, ask)
 
   if (
     pull?.state !== 'closed' ||
@@ -119,10 +127,10 @@ export async function verifiedMergedPull(
     getJson<{ check_runs: CheckRun[]; total_count: number }>(
       token,
       `${commit}/check-runs?filter=latest&per_page=100`,
-      signal,
+      ask,
     ),
-    getJson<{ state: string; total_count: number }>(token, `${commit}/status`, signal),
-    getPages<{ user: { login: string } | null; state: string }>(token, `${path}/reviews`, signal),
+    getJson<{ state: string; total_count: number }>(token, `${commit}/status`, ask),
+    getPages<{ user: { login: string } | null; state: string }>(token, `${path}/reviews`, ask),
   ])
 
   return Boolean(
