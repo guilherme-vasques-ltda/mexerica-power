@@ -44,6 +44,8 @@ export const shareNoticeScenarios: Scenario[] = [
       const look = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
 
       try {
+        // Without focus the app hands the notice to the system instead of saying it itself.
+        await page.bringToFront()
         // Seen before it is shared, so only the share is news.
         await look()
         const shared = await sharer.member('PUT', share, {
