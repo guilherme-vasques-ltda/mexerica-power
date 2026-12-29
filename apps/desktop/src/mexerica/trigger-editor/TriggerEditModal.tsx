@@ -27,6 +27,7 @@ import {
   TIMEOUT_PRESETS,
   triggerEditPatch,
 } from './editorState'
+import { PersonalReadPermissions } from './PersonalReadPermissions'
 import { triggerQuery, useUpdateTrigger } from './queries'
 import { RehearseButton } from './RehearseButton'
 import { RunTriggerButton } from './RunTriggerButton'
@@ -338,6 +339,9 @@ function TriggerEditForm({
               />
             )}
             {gate.fields}
+            {trigger.triggerType === 'cron' && (
+              <PersonalReadPermissions teamId={teamId} triggerId={trigger.id} unsaved={changed} />
+            )}
             {(trigger.triggerType === 'cron' || trigger.triggerType === 'place') && (
               <AutomationPermissions teamId={teamId} triggerId={trigger.id} unsaved={changed} />
             )}

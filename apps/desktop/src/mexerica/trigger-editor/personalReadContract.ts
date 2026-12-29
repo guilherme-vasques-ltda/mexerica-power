@@ -1,0 +1,104 @@
+// The renderer chooses an operation, never an arbitrary route through the desktop bridge.
+import type { HomeHttpRequest } from '../home/contract.ts'
+
+export type PersonalReadArea = 'notes' | 'people' | 'tasks'
+export type PersonalReadScope =
+  | { area: 'notes'; category: string | null }
+  | { area: 'tasks'; listId: string | null }
+  | { area: 'people'; personId: string | null; name: boolean; dateLabel: string | null }
+
+export type PersonalReadReceipt = { receipt: string; version: string | null; until: number }
+
+export type PersonalReadOperation = {
+  kind: 'personalRoutineReads'
+  request:
+    | { action: 'list' | 'revokeAll' }
+    | { action: 'read' | 'revokeRoutine' | 'ordinary'; triggerId: string }
+    | { action: 'revokeArea'; triggerId: string; area: PersonalReadArea }
+    | { action: 'readResult'; triggerId: string; resultId: string }
+    | { action: 'preview'; triggerId: string; scope: PersonalReadScope; basis: string }
+    | ({
+        action: 'confirm'
+        triggerId: string
+        scope: PersonalReadScope
+        basis: string
+      } & PersonalReadReceipt)
+}
+
+const id = /^[a-f\d]{24}$/u
+const areas = ['notes', 'people', 'tasks']
+const boundedText = (value: unknown, max: number) =>
+  value === null || (typeof value === 'string' && value.length <= max)
+
+function checkedScope(scope: PersonalReadScope) {
+  if (scope?.area === 'notes' && boundedText(scope.category, 40))
+    return { area: scope.area, category: scope.category }
+  if (scope?.area === 'tasks' && boundedText(scope.listId, 128))
+    return { area: scope.area, listId: scope.listId }
+  if (
+    scope?.area === 'people' &&
+    boundedText(scope.personId, 128) &&
+    typeof scope.name === 'boolean' &&
+    boundedText(scope.dateLabel, 80)
+  )
+    return {
+      area: scope.area,
+      personId: scope.personId,
+      name: scope.name,
+      dateLabel: scope.dateLabel,
+    }
+  throw new Error('Invalid read scope')
+}
+
+export function personalReadRequest(
+  base: string,
+  request: PersonalReadOperation['request'],
+): HomeHttpRequest {
+  const root = `${base}/personal-reads`
+
+  if (request?.action === 'list') return { method: 'GET', path: root }
+  if (request?.action === 'revokeAll') return { method: 'DELETE', path: root }
+  if (!request || !('triggerId' in request) || !id.test(request.triggerId))
+    throw new Error('Invalid automation')
+  const path = `${root}/${request.triggerId}`
+
+  switch (request.action) {
+    case 'read':
+      return { method: 'GET', path }
+    case 'ordinary':
+      return { method: 'POST', path: `${path}/ordinary` }
+    case 'revokeRoutine':
+      return { method: 'DELETE', path }
+    case 'revokeArea':
+      if (!areas.includes(request.area)) throw new Error('Invalid area')
+
+      return { method: 'DELETE', path: `${path}/area/${request.area}` }
+    case 'readResult':
+      if (!id.test(request.resultId)) throw new Error('Invalid result')
+
+      return { method: 'GET', path: `${path}/result/${request.resultId}` }
+    case 'preview':
+    case 'confirm': {
+      const { basis, scope } = request
+
+      if (typeof basis !== 'string' || !/^[a-f\d]{64}$/u.test(basis))
+        throw new Error('Invalid review')
+      const body = { basis, scope: checkedScope(scope) }
+
+      if (request.action === 'preview') return { method: 'POST', path: `${path}/preview`, body }
+      const { receipt, version, until } = request
+
+      if (
+        typeof receipt !== 'string' ||
+        !/^[a-f\d]{64}$/u.test(receipt) ||
+        !boundedText(version, 36) ||
+        !Number.isSafeInteger(until)
+      )
+        throw new Error('Invalid review')
+
+      return { method: 'POST', path, body: { ...body, receipt, version, until } }
+    }
+    default:
+      throw new Error('Invalid read request')
+  }
+}

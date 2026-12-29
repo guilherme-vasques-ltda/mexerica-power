@@ -146,10 +146,11 @@ export async function initTriggerScheduler(): Promise<boolean> {
         if (trigger.triggerType !== 'cron') return
         const fire = newestFireOf(job, trigger)
 
-        void prepareBoxForFire(_queue!, trigger).catch((error: unknown) => {
-          logError('agent.trigger.box_prewake_failed', error, { trigger_id: triggerId })
-        })
-        if (trigger.precheck) {
+        if (!trigger.personalReads)
+          void prepareBoxForFire(_queue!, trigger).catch((error: unknown) => {
+            logError('agent.trigger.box_prewake_failed', error, { trigger_id: triggerId })
+          })
+        if (trigger.precheck && !trigger.personalReads) {
           await dispatchCronWithPrecheck(trigger, (deliveryKey) =>
             fireTrigger(trigger, undefined, { ...fire, fireId: deliveryKey }),
           )

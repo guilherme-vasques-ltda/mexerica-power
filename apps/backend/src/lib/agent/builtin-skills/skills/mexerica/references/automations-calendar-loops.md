@@ -64,6 +64,16 @@ Open the automation in the conversation's side panel, in **Edit Bot → Automati
 - **Limits:** the Bot chooses the id of each item. If it uses one that changes from run to run, the item can be handled twice. Work the Bot does by itself, without opening a job, is not in the list.
 - **Where it works:** the switch and the list are on **Desktop**, for automations that run in a Bot's own conversation or in a job. It is not available for ones that only post to a channel or that wake Berga, and it is hidden when the server is too old to support it.
 
+### Let a scheduled routine read personal data (Desktop)
+
+This pilot is off by default. On a server that offers it, open **Edit automation → What this routine can read** on an enabled schedule for your own private Task or Bot conversation. Select **Notes**, **People** or **My tasks**, choose the scope, and review what the selected AI model receives. The fields, a fictional example and the usage limits appear before **Allow reading**. Only the signed-in owner can confirm. Save draft changes before reviewing them.
+
+At the scheduled time the selected Mexerica AI model uses your AI balance for a private text report. The pilot reads up to 50 items per area and asks for up to 1,024 output tokens. An input over 100,000 bytes ends the run without sending the report input. Open and review the report in **Private read history** after the run. Its separate text result is encrypted and kept for up to 30 days while the grant is valid. The pilot has no tools for sending, posting, delegating or changing data. Send anything you want to share yourself after review.
+
+Uncheck an area to revoke its access immediately. **Manage read access** lists grants in the current team and revokes by area, routine or together. Changes to the instructions, Bot, destination or model require review. If a grant is stale, the isolated run waits. **Resume ordinary runs** confirms the switch back to the usual conversation and removes the routine's read access and private results. **Check before waking** remains a separate decision.
+
+The pilot supports Desktop and the selected Mexerica AI route, with no model fallback. Abraçaí, shared conversations, projects, groups, bridges, manual runs, rehearsals and event or place starts have no scheduled read access. Schedules with external conditions, stop points or one job per item cannot use this pilot.
+
 ### Try your next automation runs in a private Bot chat (Desktop)
 
 When you ask for the same automation agenda twice, Desktop may offer a weekly summary. **Try once** lets you confirm a preview that reads your Power automation schedule for the next seven days. The preview uses no Bot balance. It shows the next time each enabled scheduled automation runs.

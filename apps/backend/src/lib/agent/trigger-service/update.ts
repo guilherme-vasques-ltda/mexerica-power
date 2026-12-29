@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
+import { randomUUID } from 'node:crypto'
+
 import { parseComposioTriggerConfig } from '@/lib/composio-triggers'
 import { CRON_TIME_ZONE, isValidCronExpression, isValidTimeZone } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
@@ -265,6 +267,9 @@ export async function updateTrigger(
       updatedAt: new Date(),
       ...(nameChanged ? { name: nextName } : {}),
       ...(messageTemplateChanged ? { messageTemplate: nextMessageTemplate } : {}),
+      ...(messageTemplateChanged || cronChanged || timeZoneChanged
+        ? { personalReadRevision: randomUUID() }
+        : {}),
       ...(enabledChanged ? { enabled: nextEnabled } : {}),
       ...(cronChanged && nextCronExpression ? { cronExpression: nextCronExpression } : {}),
       ...(timeZoneChanged ? { timeZone: nextTimeZone } : {}),

@@ -8,9 +8,10 @@ import type { TeamDataEntry } from './registry'
 
 export const AUTOMATION_PERMISSIONS_TEAM_DATA: TeamDataEntry = {
   collection: 'mexerica_automation_permissions',
-  holds: 'The folders and sites the owner lets each automation use alone, and since when',
+  holds:
+    'Native actions and personal read grants, minimal read history and encrypted private results',
   exported: false,
-  why: 'It belongs to a Trigger of this server, which is not migrated, and a permission is given again by its owner',
+  why: 'Local automations and encrypted results stay on this server. Only the owner can grant access again.',
   eraseTeam: (teamId) => automationPermissions().deleteMany({ teamId: sameTeam(teamId) }),
   eraseAccount: (userId) => automationPermissions().deleteMany({ userId }),
 }
