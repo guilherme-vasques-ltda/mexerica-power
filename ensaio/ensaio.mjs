@@ -272,7 +272,8 @@ if (SERVIDOR) await step('8. com conta: Conectores, Bot trabalhando, rascunho e 
     await sleep(8000); await conectores('8c')
   })
   await passo('abrir a conversa com o Berga', async () => {
-    await page.getByRole('button', { name: 'Conversar com o Berga', exact: true }).last().click(); await sleep(3000)
+    await page.getByRole('button', { name: 'Bots', exact: true }).first().click(); await sleep(2000)
+    await page.locator('button:visible', { hasText: 'Conversar com o Berga' }).last().click(); await sleep(3000)
     if (await pular.count()) await pular.click(); await sleep(1500)
     await page.locator('[contenteditable=true]:visible').last().waitFor(); await foto('8d-conversa')
   })
