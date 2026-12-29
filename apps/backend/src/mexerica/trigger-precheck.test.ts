@@ -1243,7 +1243,10 @@ describe('confirmed changes in a public JSON field', () => {
       read(2, '{"due":15,"footer":"new"}'),
     ])
 
-    expect(outcomes.map(({ status }) => status).sort()).toEqual(['changed', 'skipped'])
+    expect(outcomes.map(({ status }) => status).sort((a, b) => a.localeCompare(b))).toEqual([
+      'changed',
+      'skipped',
+    ])
     expect((await read(3, '{"due":15}')).status).toBe('unchanged')
     expect(deliveries).toHaveLength(1)
 

@@ -172,6 +172,7 @@ async function hashResponseBody(
   const hasher = createHash('sha256')
 
   const chunks: Uint8Array[] | null = field === undefined ? null : []
+
   if (!response.body)
     return field === undefined ? hasher.digest('hex') : hashPrecheckField([], field)
 
