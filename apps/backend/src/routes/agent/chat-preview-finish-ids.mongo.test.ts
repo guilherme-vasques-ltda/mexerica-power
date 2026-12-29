@@ -6,7 +6,9 @@ import { ObjectId } from 'mongodb'
 import { upsertConversationShell } from '@/lib/agent/db/conversations'
 import { setupAgentIndexes } from '@/lib/agent/db/events'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { appendTranscriptMessages } from '@/lib/agent/db/transcript'
 import { closeDb, connectDb } from '@/lib/db'
+import { TURN_PART, runTurnKey } from '@/mexerica/turn-undo/reply-key'
 
 import {
   finishPreviewTurn,
@@ -27,7 +29,7 @@ beforeAll(async () => {
   if (!process.env.TEST_MONGODB_URI) return
   await connectDb()
   await setupAgentIndexes()
-  for (const sessionId of ['same', 'stop', 'move', 'two', 'again'])
+  for (const sessionId of ['same', 'stop', 'move', 'two', 'again', 'key', 'key-stored'])
     await upsertConversationShell({
       sessionId: chat(sessionId),
       userId,
@@ -107,6 +109,45 @@ live('a turn named after its message keeps both the message and the reply', asyn
     ['m1-reply', 'assistant', 'resposta'],
   ])
 })
+
+live(
+  'the key that ties a round to its reply goes on the reply, never on the question',
+  async () => {
+    for (const stored of [false, true]) {
+      const name = stored ? 'key-stored' : 'key'
+      const { args } = turn(name, 'm1', [ask('m1', 'pergunta')], 'resposta')
+
+      if (stored)
+        await appendTranscriptMessages({
+          sessionId: chat(name),
+          userId,
+          teamId,
+          title: '',
+          firstMessage: 'pergunta',
+          messages: [{ id: 'm1', role: 'user', parts: text('pergunta') }] as never,
+          preserveTitle: true,
+        })
+      const turnKey = runTurnKey(args.run)
+
+      await finishPreviewTurn(args)
+      const rows = await agentMessages()
+        .find({ sessionId: chat(name), userId })
+        .sort({ index: 1 })
+        .toArray()
+
+      expect(
+        rows.map(({ messageId, parts }) => [
+          messageId,
+          (parts as { type: string; data?: unknown }[]).find(({ type }) => type === TURN_PART)
+            ?.data,
+        ]),
+      ).toEqual([
+        ['m1', undefined],
+        ['m1-reply', { turnKey }],
+      ])
+    }
+  },
+)
 
 live('a stopped turn and one a draining server hands on keep what was said', async () => {
   await persistInterruptedPreviewTurn(turn('stop', 'm1', [ask('m1', 'pergunta')], 'metade').args)
