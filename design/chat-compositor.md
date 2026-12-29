@@ -66,3 +66,5 @@ Todo erro vira uma frase simples e traduzida; nome de peça interna e código cr
 Em uma conversa salva, `/auto-compact` abre esses mesmos controles da equipe sem enviar mensagem nem mudar `/compact`. Separe **Resumos em segundo plano**: os números são da conversa neste computador, não da equipe. Só mostre os campos **Preparar a partir de** e **Aplicar a partir de** quando o modelo compatível já informou um limite utilizável. Mostre o máximo e o estado em texto, informe que a chamada da OpenAI pode cobrar e peça confirmação antes de ativar. Desativar não apaga mensagens nem desliga a proteção própria do modelo.
 
 Na conversa privada da Berga no Desktop, `/compromissos` abre a lista de compromissos por e-mail e `/acompanhar` abre a escolha da mensagem original. O app executa o comando quando está sozinho e a capacidade de e-mail está disponível. Com texto ou anexos, mantém o rascunho e orienta a usar só o comando. Consulte o desenho da lista e das fichas em [Berga](berga.md).
+
+A prévia da resposta automática em canal prioriza as palavras de quem respondeu. Expandir mostra o trecho literal, com rolagem limitada. Recolher preserva a seleção e o rascunho.

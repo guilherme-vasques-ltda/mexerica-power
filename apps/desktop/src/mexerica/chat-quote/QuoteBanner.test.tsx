@@ -58,6 +58,16 @@ describe('QuoteBanner & useConversationQuote', () => {
     expect(mount.textContent).toContain('Check Docs first')
     expect(mount.textContent).not.toContain('https://example.com')
 
+    const toggle = mount.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')
+
+    assert.ok(toggle)
+    await act(async () => toggle.click())
+    expect(mount.textContent).toContain('Check [Docs](https://example.com) first')
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    await act(async () => toggle.click())
+    expect(mount.textContent).not.toContain('https://example.com')
+    expect(cancelled).toBe(0)
+
     const cancelBtn = mount.querySelector<HTMLButtonElement>('button[aria-label="Cancel quote"]')
 
     assert.ok(cancelBtn)

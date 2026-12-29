@@ -54,3 +54,13 @@ test('"Answered in Inbox" goes under the last post of each Inbox answer only', (
     [false, true, true, false, false],
   )
 })
+
+test('the preview names the person who corrected the quoted amount', () => {
+  const post = { id: 'post', metadata, parts: [{ type: 'text', text: '> 100\n\nCorrection: 80' }] }
+
+  assert.deepEqual(replyTo(post as never), {
+    id: 'post',
+    authorName: 'Mei',
+    text: 'Correction: 80',
+  })
+})
