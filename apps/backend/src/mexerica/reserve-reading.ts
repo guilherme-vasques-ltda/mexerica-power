@@ -56,7 +56,7 @@ export async function reservedFireStands(
   const filter = {
     _id: new ObjectId(triggerId),
     targetSessionId: sessionId,
-    triggerType: 'cron',
+    triggerType: 'cron' as const,
     enabled: true,
     personalReads: { $ne: true as const },
     ...triggerConfigRevisionFilter(fire.revision),

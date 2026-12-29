@@ -231,6 +231,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
     const pair = [randomUUID(), randomUUID()]
     const project = { teamId: TEAM, projectId }
     const team = new ObjectId(TEAM)
+
     try {
       await teams().insertOne({
         _id: team,
@@ -322,8 +323,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
       ).rejects.toHaveProperty('status', 409)
       expect(started).toHaveLength(0)
       const first = await dispatchBerga(human, 'two-drafts', request)
+
       expect((await dispatchBerga(human, 'two-drafts', request)).id).toBe(first.id)
-      expect(started.map((item) => item.botId).sort()).toEqual([INBOX, AGENDA].sort())
+      expect(started).toHaveLength(2)
+      expect(new Set(started.map((item) => item.botId))).toEqual(new Set([INBOX, AGENDA]))
       for (const { prompt } of started) {
         expect(prompt).toContain('Deadline: ' + cutoff)
         expect(prompt).not.toMatch(

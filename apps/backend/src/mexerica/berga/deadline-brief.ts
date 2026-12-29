@@ -47,6 +47,7 @@ export async function deadlineBrief(
 
   const { projectId, decisionId, version } = ref
   const access = await decisionAccess(scope, projectId)
+
   if (!access.canEdit || access.project.createdBy !== scope.userId) return refuse()
   const row = await mongoDecisions.read(scope.teamId, projectId, decisionId)
   const check = row?.deadlineCheck

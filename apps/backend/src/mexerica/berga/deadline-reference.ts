@@ -24,7 +24,7 @@ export function invalidDeadlineTurn(ctx: PreviewToolContext, data: unknown) {
   )
     return false
 
-  return (
+  return Boolean(
     ctx.bergaRole !== 'leader' ||
     ctx.turnOrigin !== 'user' ||
     !ctx.turnHuman ||
@@ -33,6 +33,6 @@ export function invalidDeadlineTurn(ctx: PreviewToolContext, data: unknown) {
     (ctx.conversationOwnerUserId && ctx.conversationOwnerUserId !== ctx.userId) ||
     ctx.botTopicAnswerOnly ||
     ctx.slackThread ||
-    ctx.skybergaChat
+    ctx.skybergaChat,
   )
 }

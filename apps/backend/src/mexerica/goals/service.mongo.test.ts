@@ -73,6 +73,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('measurable goals', () => {
     expect(goal.history).toHaveLength(1)
     expect(goal.lastGood).toMatchObject({ value: 8, by: userId, target: 5 })
     const previous = goal
+
     goal = await checkGoal(goal, at(1.1), 6)
     expect(goal.lastGood).toMatchObject({ value: 6, at: at(1.1), by: userId })
     await expect(checkGoal(previous, at(1.2), 7)).rejects.toHaveProperty('status', 409)
@@ -166,6 +167,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('measurable goals', () => {
       goal = await changeGoal(goal, goal.revision, { status: 'active' }, at(66))
       await sweepGoals(at(180))
       const ended = await findGoal(scope, goal._id.toHexString())
+
       expect(goalView(ended)).toMatchObject({
         status: 'expired',
         deadlineVerified: true,

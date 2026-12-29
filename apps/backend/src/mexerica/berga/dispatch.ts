@@ -173,6 +173,7 @@ export async function dispatchBerga(
     if (!isBerga(origin) || actor.originChannelId || !actor.ownerRequestId)
       throw new AppError(403, 'forbidden', 'Ask Berga in a private turn.')
     const { deadlineBrief } = await import('./deadline-brief')
+
     deadlineCheckId = (await deadlineBrief(scope, parsed, [...bots.values()])).checkId
   }
   await assertDelegatedModels(scope, actor.locale, parsed, (botId) => bots.get(botId)?.title)

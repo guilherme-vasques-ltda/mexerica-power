@@ -200,7 +200,7 @@ export async function checkGoal(goal: Goal, now: Date, manual?: number) {
     !expired &&
     last &&
     now.getTime() - last.at.getTime() < MIN_CHECK_GAP &&
-    (goal.source.kind !== 'manual' || manual === last.value)
+    (goal.source.kind !== 'manual' || manual === undefined || Object.is(last.value, manual))
   )
     return goal
   if (!(await goalAccess(goal)) || !(await ownRoom(goal, goal.sessionId))) {
