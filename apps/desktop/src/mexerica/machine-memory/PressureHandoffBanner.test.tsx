@@ -174,6 +174,8 @@ test('shows info-only notice without move button when no healthy target exists',
   })
 
   assert.match(view.container.textContent ?? '', /No other healthy machine/)
+  // Where the open details of an Agent end, so they never cover it in a narrow window.
+  assert.ok(view.container.querySelector('[role=region][data-composer-overlay]'))
   assert.equal(findButton(view.container, 'Move to'), undefined)
   await view.unmount()
 })

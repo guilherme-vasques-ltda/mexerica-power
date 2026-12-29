@@ -38,12 +38,16 @@ struct KeptSend: Codable, Equatable, Identifiable {
 
     var isFirst: Bool { creation != nil }
 
+    /// The turn a message starts: the same on every try, and never the message's own id. The server stores the
+    /// reply under the turn's id, and one id holds one message, so sharing it lost the reply.
+    static func turnId(_ messageId: String) -> String { messageId + "-turn" }
+
     /// What goes to `POST /agent/chat`, the same on every try.
     func body(attachment: JSONValue?) -> JSONValue {
         var body = request.objectValue ?? [:]
         body.merge(creation ?? [:]) { _, new in new }
         body["sendOnce"] = .bool(true)
-        body["streamId"] = .string(id)
+        body["streamId"] = .string(Self.turnId(id))
         if let attachment, var message = body["messages"]?[0]?.objectValue {
             message["parts"] = .array((message["parts"]?.arrayValue ?? []) + [attachment])
             body["messages"] = .array([.object(message)])
