@@ -50,7 +50,8 @@ function app(options: { device?: AgentDevice; userId?: string; stored?: string[]
 
       return true
     },
-    revokeStreams: async (_devices, actorIds) => {
+    waiting: async () => [],
+    revokeStreams: async (_device, actorIds) => {
       calls.push({ revoked: actorIds })
     },
     listTrusts: async () => [
