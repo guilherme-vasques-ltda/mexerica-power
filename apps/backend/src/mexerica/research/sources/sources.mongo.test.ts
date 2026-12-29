@@ -37,6 +37,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('monitored sources in Mongo', () 
   let tick = Date.parse('2027-02-05T10:00:00Z')
   let status = 200
   let calls = 0
+  let largeBody = false
   let text = 'Returns are accepted for 15 days.'
   let duringRead: (() => void) | undefined
   const deps: ManagedSourceDeps = {
@@ -51,6 +52,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('monitored sources in Mongo', () 
     fetch: async () => {
       calls += 1
       duringRead?.()
+
+      if (largeBody)
+        return {
+          ok: false,
+          code: 'websearch_response_too_large',
+          reason: 'Response exceeded the configured size',
+          status,
+          sentNetworkRequest: true,
+        }
 
       return {
         ok: true,
@@ -124,11 +134,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('monitored sources in Mongo', () 
       sources: [{ readAt: new Date(tick).toISOString() }],
     })
     expect(world.calls).toHaveLength(0)
+    // The status still revokes a copy when the response body could not be read.
     status = 403
+    largeBody = true
     tick += 2 * HOUR
     expect((await read({ url })).isError).toBe(true)
     expect((await deps.store.get(owner))?.copy).toBeUndefined()
 
+    largeBody = false
     status = 200
     tick += 2 * HOUR
     duringRead = () => {

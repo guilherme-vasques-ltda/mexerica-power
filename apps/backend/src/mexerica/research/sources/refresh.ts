@@ -32,7 +32,8 @@ async function loadCopy(
 ): Promise<SourceCopy | null | 'revoked'> {
   const response = await deps.fetch(url).catch(() => null)
 
-  if (response?.ok && [401, 403, 404, 410].includes(response.status)) return 'revoked'
+  // The fetcher still reports the status if reading the response body exceeded the limit.
+  if (response?.status && [401, 403, 404, 410].includes(response.status)) return 'revoked'
   if (
     response &&
     !response.ok &&
