@@ -26,6 +26,7 @@ import { t } from '../../i18n'
 import { maySuggestAnswer } from '../../mexerica/berga/answer-suggestion'
 import { SuggestedAnswer } from '../../mexerica/berga/SuggestedAnswer'
 import { unconfirmedText } from '../../mexerica/confirmed-send/confirmedSend'
+import { Pocket } from '../../mexerica/pocket/Pocket'
 import { QuestionExplain } from '../../mexerica/question-explain/QuestionExplain'
 
 import { AnswerFailure } from './AnswerFailure'
@@ -169,7 +170,7 @@ export function DecisionCard({
                 onAnswer={onAnswer}
               />
             )}
-            <div className="mt-2">
+            <Pocket className="mt-3">
               <DecisionOptions
                 key={request.id}
                 questions={page.questions}
@@ -189,7 +190,7 @@ export function DecisionCard({
               >
                 {asides}
               </DecisionOptions>
-            </div>
+            </Pocket>
             {failure && <AnswerFailure message={failure} />}
           </>
         ) : (

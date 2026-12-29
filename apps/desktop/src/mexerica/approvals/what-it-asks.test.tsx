@@ -279,6 +279,14 @@ test("conversation: another tool's title is no question of the server, so the re
   }
 })
 
+test("conversation: a post named as Otto's but with other fields has them in sight", async () => {
+  const tool = 'mcp__x__otto_publish_now'
+  const post = { account: 'Ana', network: 'x', items: ['Hello'] }
+
+  assert.doesNotMatch(await inConversation(live(tool, post, tool)), /network/)
+  assert.match(await inConversation(live(tool, { ...post, budget: 900 }, tool)), /budget.*900/s)
+})
+
 test('conversation: what was explained of one request never stands beside the next', async () => {
   const dom = new Window()
 

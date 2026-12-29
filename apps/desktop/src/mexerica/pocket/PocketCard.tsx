@@ -22,6 +22,8 @@ export type PocketCardProps = Omit<HTMLAttributes<HTMLDivElement>, 'title'> & {
    * drawn only once opened.
    */
   details?: ReactNode | (() => ReactNode)
+  /** Something to look at between the sentence and the pocket, free to fill the window. */
+  above?: ReactNode
   /** The Agent that asks, when it is not the conversation's; null where the screen already shows it. */
   agentId?: string | null
 }
@@ -32,7 +34,7 @@ export type PocketCardProps = Omit<HTMLAttributes<HTMLDivElement>, 'title'> & {
  * about risk, which the words do.
  */
 export const PocketCard = forwardRef<HTMLDivElement, PocketCardProps>(function PocketCard(
-  { title, why, note, details, agentId, className, children, ...props },
+  { title, why, note, details, above, agentId, className, children, ...props },
   ref,
 ) {
   const asking = useContext(CardConversationContext)?.sessionId
@@ -47,7 +49,12 @@ export const PocketCard = forwardRef<HTMLDivElement, PocketCardProps>(function P
       aria-labelledby={`${id}title`}
       aria-describedby={why ? `${id}why` : undefined}
       data-pocket-card=""
-      className={twMerge('@container rounded-xl surface-raised bg-surface-raised p-4', className)}
+      className={twMerge(
+        'rounded-xl surface-raised bg-surface-raised p-4',
+        // A container would hold what fills the window.
+        !above && '@container',
+        className,
+      )}
       {...props}
     >
       <div className="flex items-start gap-3 @sm:items-center">
@@ -69,6 +76,7 @@ export const PocketCard = forwardRef<HTMLDivElement, PocketCardProps>(function P
           )}
         </div>
       </div>
+      {above && <div className="mt-3.5">{above}</div>}
       <Pocket className="mt-3.5">{children}</Pocket>
       {(note ?? details) && (
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-0.5 text-[12px] text-tertiary">

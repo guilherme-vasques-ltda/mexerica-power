@@ -4,6 +4,7 @@ import { useToolApproval } from '../../components/channels/useToolApproval'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { PocketCode } from '../pocket/PocketCode'
+import { PocketMore } from '../pocket/PocketMore'
 
 import { FileChanges } from './FileChanges'
 import { saysWhatItAsks, whatItAsks } from './what-it-asks'
@@ -101,16 +102,13 @@ function ExpiredRow({
         )}
         <p className="text-[12px] text-tertiary">{[botName, when].filter(Boolean).join(' · ')}</p>
         {named && (asks.command ?? asks.changes ?? asks.details) !== undefined && (
-          <details className="text-[12px] text-secondary">
-            <summary className="w-fit cursor-pointer">{t('View details')}</summary>
-            <div className="mt-1.5">
-              {asks.command !== undefined && (
-                <PocketCode label={t('Command|noun')} value={asks.command} />
-              )}
-              {asks.changes && <FileChanges changes={asks.changes} />}
-              {asks.details !== undefined && <PocketCode label={t('Input')} value={asks.details} />}
-            </div>
-          </details>
+          <PocketMore>
+            {asks.command !== undefined && (
+              <PocketCode label={t('Command|noun')} value={asks.command} />
+            )}
+            {asks.changes && <FileChanges changes={asks.changes} />}
+            {asks.details !== undefined && <PocketCode label={t('Input')} value={asks.details} />}
+          </PocketMore>
         )}
       </div>
       {reply.result?.ok ? (

@@ -3,11 +3,15 @@
 // subject and text, shown as plain text. Only the subject and the text can be changed;
 // the sender and the address are fixed. Approving sends it right away, once.
 import clsx from 'clsx'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useContext, useEffect, useId, useRef, useState } from 'react'
 
+import { CardConversationContext } from '../../components/agent/panel/connectCardContext'
 import { Button } from '../../components/ui/button'
 import { fieldClass, InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { locale, t } from '../../i18n'
+import { PocketActions } from '../pocket/Pocket'
+import { PocketCard } from '../pocket/PocketCard'
+import { PocketError } from '../pocket/PocketFacts'
 
 import { fieldText } from './copy'
 
@@ -38,7 +42,7 @@ function ProvenanceFooter({ stamp }: { stamp: string }) {
     <div
       data-testid="gmail-review-provenance"
       aria-label={t('Provenance footer (always appended)')}
-      className="space-y-1 rounded border border-subtle bg-subtle/40 p-2 text-xs text-secondary"
+      className="space-y-1 rounded-lg border border-line-control p-2.5 text-xs text-secondary"
     >
       <p className="font-medium">{t('Provenance footer (always appended)')}</p>
       <pre className="whitespace-pre-wrap break-words font-sans">{stamp}</pre>
@@ -64,6 +68,7 @@ export function GmailReviewCard({
   refusal: Refusal | null
   decide: (choice: ReviewChoice) => void
 }) {
+  const name = useContext(CardConversationContext)?.name
   const [editing, setEditing] = useState(false)
   const [subject, setSubject] = useState(review.subject)
   const [body, setBody] = useState(review.body)
@@ -86,66 +91,67 @@ export function GmailReviewCard({
   }
 
   return (
-    <section
-      role="group"
-      aria-label={t('Gmail review')}
+    <PocketCard
       aria-busy={busy}
-      className="mb-2 space-y-2 rounded-lg border border-warning/40 bg-warning/5 p-3 text-sm"
+      className="mb-2"
+      title={name ? t('{name} needs your OK', { name }) : t('Needs your OK')}
+      why={
+        <span className="text-main">{t('“{action}”|approval', { action: t('Send email') })}</span>
+      }
+      note={
+        <>
+          {t('Approving sends the email right away.')}{' '}
+          {t('Expires at {time}', { time: timeOf(review.expiresAt) })}
+          {more > 0 && <span className="block">{moreText(more, moreAfter)}</span>}
+        </>
+      }
     >
-      <p className="font-medium">{t('Send email')}</p>
-      <dl className="space-y-1">
-        <Line label={t('From')} value={review.from} />
-        <Line label={t('To')} value={review.to} />
-        {!editing && <Line label={t('Subject')} value={review.subject} />}
-      </dl>
-      {editing ? (
-        <div className="space-y-2">
-          <label className="block space-y-1" htmlFor={`${ids}-subject`}>
-            <span className="text-secondary">{t('Subject')}</span>
-            <InputGroup className={clsx(fieldClass, 'flex h-8 items-center')}>
-              <InputGroupInput
-                ref={subjectRef}
-                id={`${ids}-subject`}
-                value={subject}
+      <div className="space-y-2 text-[13px] text-main">
+        <dl className="space-y-1">
+          <Line label={t('From')} value={review.from} />
+          <Line label={t('To')} value={review.to} />
+          {!editing && <Line label={t('Subject')} value={review.subject} />}
+        </dl>
+        {editing ? (
+          <div className="space-y-2">
+            <label className="block space-y-1" htmlFor={`${ids}-subject`}>
+              <span className="text-secondary">{t('Subject')}</span>
+              <InputGroup className={clsx(fieldClass, 'flex h-8 items-center')}>
+                <InputGroupInput
+                  ref={subjectRef}
+                  id={`${ids}-subject`}
+                  value={subject}
+                  disabled={busy}
+                  aria-invalid={refusal?.field === 'subject'}
+                  onChange={(event) => setSubject(event.target.value)}
+                />
+              </InputGroup>
+            </label>
+            <label className="block space-y-1" htmlFor={`${ids}-body`}>
+              <span className="text-secondary">{t('Message')}</span>
+              <textarea
+                id={`${ids}-body`}
+                value={body}
                 disabled={busy}
-                aria-invalid={refusal?.field === 'subject'}
-                onChange={(event) => setSubject(event.target.value)}
+                aria-invalid={refusal?.field === 'body'}
+                className={clsx(fieldClass, 'min-h-32 resize-y py-2')}
+                onChange={(event) => setBody(event.target.value)}
               />
-            </InputGroup>
-          </label>
-          <label className="block space-y-1" htmlFor={`${ids}-body`}>
-            <span className="text-secondary">{t('Message')}</span>
-            <textarea
-              id={`${ids}-body`}
-              value={body}
-              disabled={busy}
-              aria-invalid={refusal?.field === 'body'}
-              className={clsx(fieldClass, 'min-h-32 resize-y py-2')}
-              onChange={(event) => setBody(event.target.value)}
-            />
-          </label>
-        </div>
-      ) : (
-        <pre
-          aria-label={t('Message')}
-          className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded border border-subtle p-2 font-sans text-xs"
-          tabIndex={0}
-        >
-          {review.body}
-        </pre>
-      )}
-      {review.provenanceStamp && <ProvenanceFooter stamp={review.provenanceStamp} />}
-      {refusal && (
-        <p role="alert" className="text-error">
-          {fieldText(refusal)}
-        </p>
-      )}
-      <p className="text-xs text-secondary">
-        {t('Approving sends the email right away.')}{' '}
-        {t('Expires at {time}', { time: timeOf(review.expiresAt) })}
-      </p>
-      {more > 0 && <p className="text-xs text-secondary">{moreText(more, moreAfter)}</p>}
-      <div className="flex flex-wrap gap-2">
+            </label>
+          </div>
+        ) : (
+          <pre
+            aria-label={t('Message')}
+            className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-line-control bg-surface p-2.5 font-sans text-[13px]"
+            tabIndex={0}
+          >
+            {review.body}
+          </pre>
+        )}
+        {review.provenanceStamp && <ProvenanceFooter stamp={review.provenanceStamp} />}
+      </div>
+      {refusal && <PocketError>{fieldText(refusal)}</PocketError>}
+      <PocketActions>
         {editing ? (
           <>
             <Button
@@ -186,12 +192,12 @@ export function GmailReviewCard({
         >
           {t('Reject')}
         </Button>
-      </div>
+      </PocketActions>
       {busy && (
-        <p aria-live="polite" className="text-xs text-secondary">
+        <p aria-live="polite" className="mt-2 text-[12.5px] text-secondary">
           {t('Sending…')}
         </p>
       )}
-    </section>
+    </PocketCard>
   )
 }

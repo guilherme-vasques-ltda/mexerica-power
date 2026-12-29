@@ -23,7 +23,10 @@ export function connectItem(
 }
 
 /** Which Agent wants which app, in one sentence. */
-export function connectTitle(providers: (ConnectProvider | PersonalCredentialProvider)[], name?: string) {
+export function connectTitle(
+  providers: (ConnectProvider | PersonalCredentialProvider)[],
+  name?: string,
+) {
   const app = providers.length === 1 ? connectItem(providers[0])?.name : undefined
 
   if (!name) return app ? t('Connect {name}', { name: app }) : t('Connect apps to continue')
