@@ -38,7 +38,7 @@ export function SidebarPageList({
 }: {
   page: 0 | 1
   sections: Section[]
-  /** More rows may still come, so a page without any is still loading. */
+  /** More rows may still come: the page says it is still loading, below those it has. */
   partial?: boolean
   listProps: Omit<ComponentProps<typeof SidebarSectionList>, 'sections'>
   onScroll: UIEventHandler<HTMLElement>
@@ -143,7 +143,10 @@ export function SidebarPageList({
       skeleton={<SidebarSectionSkeleton />}
     >
       {filled ? (
-        list
+        <>
+          {list}
+          {partial && <SidebarSectionSkeleton />}
+        </>
       ) : (
         <p className="px-3 py-6 text-center text-[12px] text-tertiary group-has-[[data-capy-item]]/page:hidden">
           {message}

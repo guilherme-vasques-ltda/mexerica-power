@@ -2,7 +2,7 @@ import { queryOptions, useMutation, useQuery } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 
 import { api } from '../../api'
-import { removeChat } from '../../components/sidebar/agentSessions'
+import { removeChat, setChatLifecycle } from '../../components/sidebar/agentSessions'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { archiveChat as archiveChatRequest } from '../../lib/archiveChat'
@@ -12,9 +12,7 @@ import { queryKeys } from '../../lib/query/keys'
 
 import { ArchiveLifecycleDialog } from './ArchiveLifecycleDialog'
 import { useConversationLifecycleEnabled } from './preference'
-import { withLifecycle } from './sharedListing'
 
-import type { AgentConversation } from '../../api/agent-types'
 import type { ConversationLifecycle, ConversationLifecycleChange } from './contract'
 import type { ReactNode } from 'react'
 
@@ -64,16 +62,7 @@ export function useSetConversationLifecycle(teamId: string) {
         change: ConversationLifecycleChange
       }) => api.agentSetConversationLifecycle(sessionId, change, teamId),
       onSuccess: (result, { sessionId }) => {
-        queryClient.setQueriesData<AgentConversation[]>(
-          { queryKey: queryKeys.agentSessions(teamId) },
-          (rows) =>
-            Array.isArray(rows)
-              ? rows.map((row) =>
-                  row.sessionId === sessionId ? withLifecycle(row, result.lifecycle) : row,
-                )
-              : undefined,
-        )
-        void queryClient.invalidateQueries({ queryKey: queryKeys.agentSessions(teamId) })
+        void setChatLifecycle(queryClient, teamId, sessionId, result.lifecycle)
         void queryClient.invalidateQueries({
           queryKey: conversationLifecycleKey(teamId, sessionId),
         })

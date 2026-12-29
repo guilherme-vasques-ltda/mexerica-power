@@ -12,6 +12,8 @@ let server: AgentConversation[] = []
 let cursors: (string | undefined)[] = []
 let details: string[] = []
 let down = false
+// Holds back the pages after the first, already read.
+let laterPages: Promise<void> | undefined
 
 mock.module('../../api.ts', {
   namedExports: {
@@ -21,11 +23,14 @@ mock.module('../../api.ts', {
         cursors.push(options.cursor)
         if (options.kind || options.scope !== 'mine') return { conversations: [], nextCursor: null }
         const from = Number(options.cursor ?? 0)
-
-        return {
+        const page = {
           conversations: server.slice(from, from + 100),
           nextCursor: from + 100 < server.length ? String(from + 100) : null,
         }
+
+        if (from) await laterPages
+
+        return page
       },
       agentGetConversation: async (sessionId: string) => {
         if (down) throw new Error('timed out')
@@ -254,5 +259,28 @@ test('a team left while its chat is read keeps its rows and touches no other tea
   assert.equal(list.client.getQueryState(key)?.isInvalidated, true, 'read in full when shown again')
   assert.equal(list.client.getQueryState(other.queryKey)?.dataUpdatedAt, before)
   assert.equal(list.client.getQueryState(other.queryKey)?.isInvalidated, false)
+  list.end()
+})
+
+test('a push while the first listing still pages is not lost: the list is read once more', async () => {
+  const list = await shown()
+  const pages = Promise.withResolvers<void>()
+
+  list.client.clear()
+  laterPages = pages.promise
+  const stop = new QueryObserver(list.client, agentSessionsQuery('t')).subscribe(() => {})
+
+  // The second page is read, and on its way, when its row changes on another device.
+  while (!cursors.includes('100')) await new Promise((resolve) => setTimeout(resolve))
+  list.change('c150', { title: 'Renamed' })
+  applyChange(list.client, { teamId: 't', sessionId: 'c150', listedRow: 'changed' })
+  pages.resolve()
+  laterPages = undefined
+  while (list.client.isFetching() || cursors.length < 6)
+    await new Promise((resolve) => setTimeout(resolve, 5))
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  assert.equal(list.row('c150')?.title, 'Renamed')
+  assert.deepEqual(cursors, [...EVERY_PAGE, ...EVERY_PAGE])
+  stop()
   list.end()
 })

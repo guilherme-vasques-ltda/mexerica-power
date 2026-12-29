@@ -2,20 +2,18 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useCallback } from 'react'
 
 import { api } from '../../api'
+import { setChatLifecycle } from '../../components/sidebar/agentSessions'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
-import { queryKeys } from '../../lib/query/keys'
 import { announce } from '../a11y/announce'
 
 import { conversationLifecycleKey } from './queries'
-import { withLifecycle } from './sharedListing'
 
 import type {
   TaskCompletionAction,
   TaskCompletionPreference,
 } from '../../../shared/mexerica/task-completion.ts'
-import type { AgentConversation } from '../../api/agent-types'
 import type { ConversationLifecycle } from './contract'
 
 export const taskCompletionPreferenceKey = ['mexerica', 'task-completion-preference'] as const
@@ -82,16 +80,7 @@ export function useTaskCompletionAction(teamId: string) {
         return reply.result.lifecycle
       },
       onSuccess: (lifecycle, { sessionId }) => {
-        queryClient.setQueriesData<AgentConversation[]>(
-          { queryKey: queryKeys.agentSessions(teamId) },
-          (rows) =>
-            Array.isArray(rows)
-              ? rows.map((row) =>
-                  row.sessionId === sessionId ? withLifecycle(row, lifecycle) : row,
-                )
-              : undefined,
-        )
-        void queryClient.invalidateQueries({ queryKey: queryKeys.agentSessions(teamId) })
+        void setChatLifecycle(queryClient, teamId, sessionId, lifecycle)
         void queryClient.invalidateQueries({
           queryKey: conversationLifecycleKey(teamId, sessionId),
         })

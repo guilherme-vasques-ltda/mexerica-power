@@ -6,12 +6,16 @@ import { api } from '../../api.ts'
 import { queryKeys } from '../../lib/query/keys.ts'
 import { newestChatsQuery } from '../../mexerica/conversation-lifecycle/newestChats.ts'
 import { readConversationLifecycleEnabled } from '../../mexerica/conversation-lifecycle/preference.ts'
+import { withLifecycle } from '../../mexerica/conversation-lifecycle/sharedListing.ts'
 
 import { loadSidebarChats } from './load-sidebar-chats.ts'
 import { AGENT_SESSIONS_POLL_MS } from './state.ts'
 
 import type { AgentConversation } from '../../api/agent-types.ts'
-import type { ConversationLifecycleFilter } from '../../mexerica/conversation-lifecycle/contract.ts'
+import type {
+  ConversationLifecycle,
+  ConversationLifecycleFilter,
+} from '../../mexerica/conversation-lifecycle/contract.ts'
 import type { SharedListing } from '../../mexerica/conversation-lifecycle/sharedListing.ts'
 import type { QueryClient, QueryKey } from '@tanstack/react-query'
 
@@ -171,6 +175,17 @@ export const retitleChat = (
 ) =>
   relist(client, teamId, (rows) =>
     rows.map((row) => (row.sessionId === sessionId ? { ...row, title } : row)),
+  )
+
+/** Done, snoozed or back in Active: the server's answer shows before the next listing. */
+export const setChatLifecycle = (
+  client: QueryClient,
+  teamId: string,
+  sessionId: string,
+  lifecycle: ConversationLifecycle,
+) =>
+  relist(client, teamId, (rows) =>
+    rows.map((row) => (row.sessionId === sessionId ? withLifecycle(row, lifecycle) : row)),
   )
 
 /** A Bot's instructions its owner just saved show at once, before the next listing. */
