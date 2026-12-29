@@ -62,6 +62,8 @@ When direct Google Gemini or Grok requests are available, usage is recorded sepa
 
 **When OpenCode does not open:** the reply says so in one sentence instead of showing the program's own error. Send the message again; if it keeps failing, update OpenCode on that computer or choose another AI for the Agent. Desktop and the Mexerica CLI show it in the app's or terminal's language; iPhone and Android show the sentence in English for now.
 
+**When a reply fails for something you can fix (Desktop):** next to **Turn failed.**, the conversation says what to do: check the internet, proxy or VPN of that computer, update Mexerica there, choose another model, or start a new conversation when this one is too long for the model.
+
 ### When a model changes or is retired
 
 - If the AI refuses the model or effort you picked, your previous choice stays and the app says so in your language. If it refuses the one already saved for a conversation, the conversation still opens, on the AI's own choice; check the model shown in the conversation and pick again if you want another. OpenCode asks you to choose a model instead of using its own. Check that AI's provider or start a new conversation. If a provider does not serve the model in your country or on your plan, the reply asks you to pick another model.
