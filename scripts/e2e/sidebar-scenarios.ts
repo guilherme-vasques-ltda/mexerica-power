@@ -211,6 +211,12 @@ export const botFoldScenarios: Scenario[] = [
       const before = answered()
 
       await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E thread' }).first().click()
+      // Stopped before its request is on screen, the app would ask for one that is already gone.
+      await page
+        .getByRole('button', { name: 'Approve once' })
+        .filter({ visible: true })
+        .first()
+        .waitFor()
       await page.locator('button[title="Stop"]:visible').click()
       await until('the stopped sub-agent to let go of its command', async () => answered() > before)
       // Back in the Bot chat, where the scenarios after this one found the window before.
