@@ -168,6 +168,40 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         XCTAssertTrue(app.buttons["bot.switch.berga"].wait(for: \.isHittable, toEqual: true, timeout: 8))
     }
 
+    func testEnsaioGestoLento() {
+        continueAfterFailure = true
+        for old in [true, false] {
+            app.terminate()
+            app.launchEnvironment["ENSAIO_LENTO"] = "1"
+            app.launchEnvironment["ENSAIO_ANTIGO"] = old ? "1" : nil
+            app.launch()
+            let tab = item("berga")
+            XCTAssertTrue(tab.waitForExistence(timeout: 40))
+            tab.tap()
+            let avatar = app.buttons["berga.row"]
+            XCTAssertTrue(avatar.waitForExistence(timeout: 15))
+            avatar.tap()
+            let chat = app.collectionViews["chat.transcript"]
+            let entry = app.buttons["bot.switch.berga"]
+            XCTAssertTrue(app.buttons["berga.options.entry"].wait(for: \.isHittable, toEqual: true, timeout: 15))
+            XCTAssertTrue(chat.cells.firstMatch.waitForExistence(timeout: 10))
+            for n in 1...6 {
+                chat.swipeRight()
+                let opened = entry.waitForExistence(timeout: 4)
+                XCTContext.runActivity(named: "ENSAIO \(old ? "antigo" : "novo").\(n) abriu=\(opened) \(chat.value as? String ?? "-")") { _ in }
+                if opened {
+                    app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.5)).tap()
+                    XCTAssertTrue(entry.waitForNonExistence(timeout: 5))
+                }
+            }
+            // A pull that is really short must still open nothing.
+            let from = chat.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.47))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 45, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.1)
+            let short = entry.waitForExistence(timeout: 3)
+            XCTContext.runActivity(named: "ENSAIO curto \(old ? "antigo" : "novo") abriu=\(short) \(chat.value as? String ?? "-")") { _ in }
+        }
+    }
+
     func testSwitchBotsProjectsAndTasks() {
         continueAfterFailure = false
         func tap(_ id: String) {

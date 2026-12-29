@@ -549,6 +549,7 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
             }
             panelDirection = velocity.x > 0 ? 1 : -1
             panelStart = swipe.location(in: view)
+            if ProcessInfo.processInfo.environment["ENSAIO_LENTO"] != nil { Thread.sleep(forTimeInterval: 0.17) }
             swipeFeedback.prepare()
             return true
         }
@@ -570,7 +571,10 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
             switch gesture.state {
             case .ended:
                 let end = gesture.location(in: view)
-                let distance = (end.x - panelStart.x) * panelDirection
+                let old = gesture.translation(in: collection).x * panelDirection
+                let whole = (end.x - panelStart.x) * panelDirection
+                let distance = ProcessInfo.processInfo.environment["ENSAIO_ANTIGO"] != nil ? old : whole
+                collection.accessibilityValue = "antes=\(Int(old)) agora=\(Int(whole))"
                 let action = panelDirection > 0 ? switcherAction : optionsAction
                 panelDirection = 0
                 if distance >= Self.swipePull, distance > abs(end.y - panelStart.y) * 1.5, let action {
