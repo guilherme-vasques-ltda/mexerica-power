@@ -28,8 +28,7 @@ import { teamChats } from './team-chats'
 import { teamContent, teamIdentity, teamPush } from './team-domains'
 import { tracesDomain } from './traces'
 
-import type { Plan } from './executor'
-import type { Domain, Kind, Target } from './types'
+import type { Domain, Kind, Plan, Target } from './types'
 
 const BATCH = 20
 
@@ -211,6 +210,19 @@ export async function countFullAccounts(now = new Date()) {
   return report
 }
 
+/** Only a log: a count that fails never keeps the erasure from running. */
+export async function logFullAccounts(now: Date, count = countFullAccounts) {
+  if (config.mexericaAccountErasure.mode !== 'count') return
+  await count(now).then(
+    (due) => {
+      logEvent('info', 'mexerica.account_full.dry_run', { due })
+    },
+    (error: unknown) => {
+      logError('mexerica.account_full.dry_run_failed', error)
+    },
+  )
+}
+
 /** One pass, as the flags say: nothing, counts only, or the erasure. */
 export async function originErasurePass(now = new Date()) {
   const { enabled, apply } = config.mexericaOriginErasure
@@ -220,10 +232,7 @@ export async function originErasurePass(now = new Date()) {
   })
   if (!enabled) return
   try {
-    if (config.mexericaAccountErasure.mode === 'count')
-      logEvent('info', 'mexerica.account_full.dry_run', {
-        due: await countFullAccounts(now),
-      })
+    await logFullAccounts(now)
     if (!apply) {
       logEvent('info', 'mexerica.origin_erasure.dry_run', { due: await dryRunOriginErasure(now) })
 

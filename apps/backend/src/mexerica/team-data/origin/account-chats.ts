@@ -240,6 +240,11 @@ export const accountChats: Domain = {
     const ids = await privateSessions(target, saved(manifest))
 
     await runSteps(privateSteps(target, ids), session)
+    await collection(chats).updateMany(
+      { leadAgentSessionId: { $in: ids } },
+      { $unset: { leadAgentSessionId: '' } },
+      { session },
+    )
     // A chat of the team's forgets the Bots that went.
     for (const field of ['agentSessionIds', 'guestAgentIds'])
       await collection(chats).updateMany(

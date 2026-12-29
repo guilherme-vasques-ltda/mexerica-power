@@ -100,6 +100,9 @@ async function leaveLists(target: Target, session: ClientSession) {
 
 const files = () => new GridFSBucket(db(), { bucketName: IMPORT_FILES })
 
+const triggerIds = async ({ id }: Target) =>
+  (await idsOf('agent_triggers', { userId: sameId(id) })).map(String)
+
 const importFiles = ({ id }: Target) =>
   idsOf('agent_bot_imports', { userId: sameId(id) }, 'fileId') as Promise<ObjectId[]>
 
@@ -135,6 +138,7 @@ export const accountRows: Domain = {
   discover: async (target) => ({
     counts: await left(target),
     refs: {
+      triggers: (await triggerIds(target)).map((id) => ({ id })),
       files: (await importFiles(target)).map((id) => ({ id: id.toHexString() })),
     },
   }),
@@ -143,7 +147,7 @@ export const accountRows: Domain = {
       key: `triggers:${target.id}`,
       run: async () => {
         for (const { _id, userId } of await agentTriggers()
-          .find({ userId: target.id }, { projection: { _id: 1, userId: 1 } })
+          .find({ userId: sameId(target.id) }, { projection: { _id: 1, userId: 1 } })
           .toArray())
           if (_id) await deleteTrigger(_id.toHexString(), userId)
 
@@ -170,6 +174,9 @@ export const accountRows: Domain = {
   },
   residue: left,
   // A routine that appeared since is removed by the product's own path, not by its row.
-  stale: async (target) =>
-    (await collection('agent_triggers').countDocuments({ userId: sameId(target.id) })) > 0,
+  stale: async (target, manifest) => {
+    const known = new Set((manifest.refs?.triggers ?? []).map((ref) => ref.id))
+
+    return (await triggerIds(target)).some((id) => !known.has(id))
+  },
 }

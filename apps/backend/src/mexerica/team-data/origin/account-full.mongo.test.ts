@@ -5,21 +5,32 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } fr
 import { GridFSBucket, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { fetchDirectoryUsers } from '@/lib/agent/directory'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { seal } from '@/lib/personal-credentials/seal'
 
 import { FULL_ACCOUNT_DOMAINS } from './account-full'
 import { DAY, NOW, ago, col, count, reset, seedTeam, seedUser } from './fixtures'
-import { ORIGIN_DOMAINS, countFullAccounts, eraseOriginData, planFor } from './run'
+import {
+  ORIGIN_DOMAINS,
+  countFullAccounts,
+  eraseOriginData,
+  logFullAccounts,
+  originErasurePass,
+  planFor,
+} from './run'
 import { jobs } from './store'
+
+import type { Domain } from './types'
 
 const realFetch = globalThis.fetch
 const realGithub = { ...config.byos.github }
 const sealKey = process.env.LINEAR_TOKEN_ENCRYPTION_KEY
 const githubKey = process.env.GITHUB_TOKEN_ENCRYPTION_KEY
+const none = () => []
 const later = (days: number) => new Date(NOW.getTime() + days * DAY)
 const erase = (now = NOW) =>
-  eraseOriginData(now, [...ORIGIN_DOMAINS, ...FULL_ACCOUNT_DOMAINS], () => [])
+  eraseOriginData(now, [...ORIGIN_DOMAINS, ...FULL_ACCOUNT_DOMAINS], none)
 const job = (user: ObjectId) => jobs().findOne({ identity: user.toHexString() })
 let calls: string[] = []
 let github = 204
@@ -193,6 +204,21 @@ async function world() {
       requestedAt: NOW,
     },
   ])
+  await col('agent_device_exec_audit').insertOne({
+    ownerUserId: b,
+    deviceId: 'shared',
+    actorUserId: b,
+    conversationOwnerUserId: a,
+    command: 'bia for ana',
+    requestedAt: NOW,
+  })
+  await col('agent_device_access_audit').insertOne({
+    ownerUserId: b,
+    deviceId: 'shared',
+    actorUserId: a,
+    via: 'share',
+    changedAt: NOW,
+  })
   await col('database_connections').insertMany([
     { name: 'both', teamId: team, access: { memberAllowList: [a, b], ownerUserId: b } },
     { name: 'hers', teamId: team, access: { memberAllowList: [a], ownerUserId: a } },
@@ -249,7 +275,6 @@ async function expectAnaGone(w: Awaited<ReturnType<typeof world>>) {
     'ana laptop',
     'ip-ana',
     'echo ana',
-    'ana on shared',
     'ana routine',
     'ana reminder',
     'ana own plan',
@@ -331,7 +356,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('all a deleted account keeps', ()
       userId: w.a,
       box: { createdBy: w.b },
     })
-    expect(await count('agent_device_exec_audit', { command: 'bia on cloud' })).toBe(1)
+    // What anyone did on someone else's computer is that owner's history, and stays.
+    for (const command of ['bia on cloud', 'ana on shared', 'bia for ana'])
+      expect([command, await count('agent_device_exec_audit', { command })]).toEqual([command, 1])
+    expect(await count('agent_device_access_audit', { deviceId: 'shared', via: 'share' })).toBe(1)
+    // The finished deletion leaves no account to name; the history route then says removed.
+    expect(await fetchDirectoryUsers([w.a])).toEqual({})
     const lists = Object.fromEntries(
       (await col('database_connections').find().toArray()).map((row) => [row.name, row.access]),
     )
@@ -372,6 +402,81 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('all a deleted account keeps', ()
     await expectAnaGone(w)
   })
 
+  test('a cloud computer of a team she still owns waits for that team, and no run goes round', async () => {
+    const w = await world()
+    const own = await seedTeam(w.ana)
+
+    // Bia made it and left; it passed to Ana, as it does before she may delete her account.
+    await col('agent_devices').insertOne({
+      userId: w.b,
+      deviceId: 'left-behind',
+      box: { provider: 'instabox', teamId: own.toHexString(), createdBy: w.a, sandboxId: 's' },
+    })
+    await erase()
+    expect(await job(w.ana)).toMatchObject({
+      state: 'children',
+      hold: { reason: 'waiting_children' },
+    })
+  })
+
+  test('her name leaves a computer granted in a team deleted long ago', async () => {
+    const w = await world()
+    const gone = (await seedTeam(w.bia, ago(3))).toHexString()
+
+    await col('agent_devices').updateOne({ deviceId: 'mac-bia' }, {
+      $push: {
+        access: { teamId: gone, everyone: false, userIds: [w.a, 'cleo'], managerIds: [w.a] },
+      },
+    } as never)
+    await erase()
+    expect((await job(w.ana))?.state).toBe('done')
+    const mac = await col('agent_devices').findOne({ deviceId: 'mac-bia' })
+
+    expect((mac?.access as unknown[]).at(-1)).toEqual({
+      teamId: gone,
+      everyone: false,
+      userIds: ['cleo'],
+      managerIds: [],
+    })
+  })
+
+  test('data found again and again waits for a later run instead of holding this one', async () => {
+    const w = await world()
+    let found = 0
+    const restless: Domain = {
+      name: 'restless',
+      kind: 'account',
+      collections: [],
+      discover: () => {
+        found++
+
+        return Promise.resolve({ counts: {} })
+      },
+      erase: () => Promise.resolve(),
+      residue: () => Promise.resolve({}),
+      stale: () => Promise.resolve(true),
+    }
+
+    await eraseOriginData(NOW, [...ORIGIN_DOMAINS, restless], none)
+    expect(await job(w.ana)).toMatchObject({ hold: { reason: 'retry', detail: 'found_again' } })
+    expect(found).toBeLessThan(10)
+  })
+
+  test('a count that fails keeps nothing else from running', async () => {
+    const was = config.mexericaAccountErasure
+
+    config.mexericaAccountErasure = { mode: 'count' }
+    try {
+      await logFullAccounts(NOW, () => Promise.reject(new Error('count down')))
+      const team = await seedTeam(await seedUser('gone@x.test'), ago(40))
+
+      await originErasurePass(NOW)
+      expect(await jobs().countDocuments({ identity: team.toHexString() })).toBe(1)
+    } finally {
+      config.mexericaAccountErasure = was
+    }
+  })
+
   test('counting writes nothing', async () => {
     await world()
     const before = await dump()
@@ -390,11 +495,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('all a deleted account keeps', ()
     const before = planFor('account', ORIGIN_DOMAINS).pending
     const after = planFor('account', [...ORIGIN_DOMAINS, ...FULL_ACCOUNT_DOMAINS]).pending
 
-    for (const name of ['agent_conversations', 'agent_devices', 'personal_credentials']) {
+    for (const name of ['agent_devices', 'personal_credentials']) {
       expect(before).toContain(name)
       expect(after).not.toContain(name)
     }
-    for (const name of ['skill_records', 'file_transfer_groups', 'agent_token_usage'])
+    for (const name of [
+      'agent_conversations',
+      'skill_records',
+      'file_transfer_groups',
+      'agent_token_usage',
+    ])
       expect(after).toContain(name)
   })
 })

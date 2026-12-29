@@ -31,13 +31,20 @@ const livingTeams = async ({ oid }: Target) =>
     })
   ).map(String)
 
-/** What still lets the person into someone else's computer, or someone else into one through them. */
-const reach = ({ id }: Target) => ({
+/** Someone else's computers whose lists name the person, in any team, deleted ones included. */
+const granted = ({ id }: Target) => ({
+  userId: { $not: sameId(id) },
+  $or: [{ 'access.userIds': id }, { 'access.managerIds': id }],
+})
+
+/**
+ * What the effects ended and must not find again. A cloud computer in a team the person owns goes
+ * with that team, 30 days after it was deleted, so it is not counted here.
+ */
+const unfinished = ({ id }: Target, teams: string[]) => ({
   $or: [
-    { 'access.userIds': id },
-    { 'access.managerIds': id },
     { signIns: { $elemMatch: { userId: id, endedAt: { $exists: false } } } },
-    { box: { $exists: true }, 'box.createdBy': id, 'box.provider': { $ne: 'k8s' } },
+    { 'box.createdBy': id, 'box.teamId': { $in: teams }, 'box.provider': { $ne: 'k8s' } },
   ],
   userId: { $not: sameId(id) },
 })
@@ -51,12 +58,10 @@ async function steps(target: Target): Promise<Step[]> {
   const trusts = { $or: [theirs('ownerId'), { actorId: me }] }
 
   return [
-    ...['agent_device_access_audit', 'agent_device_exec_audit'].map((name) => ({
-      collection: name,
-      filter: {
-        $or: [theirs('ownerUserId'), { actorUserId: me }, { conversationOwnerUserId: me }],
-      },
-    })),
+    // Only the records of their own computers. What they did on someone else's is that owner's
+    // history too: it stays its 90 days, under the neutral name the account now has.
+    { collection: 'agent_device_access_audit', filter: theirs('ownerUserId') },
+    { collection: 'agent_device_exec_audit', filter: theirs('ownerUserId') },
     { collection: 'agent_device_runtime_sessions', filter: theirs('ownerUserId') },
     { collection: 'agent_device_join_tokens', filter: theirs('userId') },
     { collection: 'agent_device_share_trusts', filter: trusts },
@@ -78,7 +83,10 @@ async function steps(target: Target): Promise<Step[]> {
 
 const left = async (target: Target) => ({
   ...(await countSteps(await steps(target))),
-  [`${devices}.reach`]: await collection(devices).countDocuments(reach(target)),
+  [`${devices}.granted`]: await collection(devices).countDocuments(granted(target)),
+  [`${devices}.unfinished`]: await collection(devices).countDocuments(
+    unfinished(target, await livingTeams(target)),
+  ),
 })
 
 async function cutOff(userId: string, deviceId: string) {
@@ -137,15 +145,25 @@ export const accountComputers: Domain = {
       },
     })),
   ],
-  erase: async (target, _manifest, session) => runSteps(await steps(target), session),
+  async erase(target, _manifest, session) {
+    await runSteps(await steps(target), session)
+    // Leaving a team ends these with an audit; a team already deleted never did.
+    await collection(devices).updateMany(
+      granted(target),
+      {
+        $pull: {
+          'access.$[].userIds': target.id,
+          'access.$[].managerIds': target.id,
+        } as never,
+      },
+      { session },
+    )
+  },
   residue: left,
-  // Access given again, or a computer that registered, after the effects ran: they run again.
+  // Only a team the manifest does not name, which leaving it settles: found once, never again.
   stale: async (target, manifest) => {
     const known = new Set((manifest.refs?.teams ?? []).map((ref) => ref.id))
 
-    return (
-      (await collection(devices).countDocuments(reach(target))) > 0 ||
-      (await livingTeams(target)).some((id) => !known.has(id))
-    )
+    return (await livingTeams(target)).some((id) => !known.has(id))
   },
 }

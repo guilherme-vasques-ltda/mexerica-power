@@ -15,6 +15,7 @@ export const FULL_ACCOUNT_DOMAINS: Domain[] = [
 
 /** Collections those erasers empty only in part: what is left still holds the receipt. */
 export const PARTLY_ERASED: Record<string, string> = {
+  agent_conversations: 'Conversations of the person’s that other people go on using',
   agent_events: 'Events the person left in conversations other people go on using',
   agent_task_reports: 'Reports in conversations other people go on using',
   agent_todos: 'Todos in conversations other people go on using',
