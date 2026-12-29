@@ -379,3 +379,57 @@ describe('a call titled like a tool lookup', () => {
     })
   })
 })
+
+describe('a result with a picture', () => {
+  const DATA = 'iVBORw0KGgo'.repeat(200)
+  const image = { type: 'image', mimeType: 'image/png' }
+  const run = (rawOutput: unknown, title = 'Read shot.png') => {
+    const frames: Record<string, unknown>[] = []
+    const log = createRealToolLog()
+
+    for (const payload of [
+      { sessionUpdate: 'tool_call', title, rawInput: {} },
+      { sessionUpdate: 'tool_call_update', status: 'completed', rawOutput },
+    ]) {
+      const update = parseToolUpdate('c1', payload)
+
+      if (update.kind === 'tool') handlePreviewToolUpdate((f) => frames.push(f), log, update)
+    }
+
+    return { shown: frames.at(-1)?.output, kept: log.list()[0]?.output }
+  }
+  const text = { type: 'text', text: 'Took a screenshot' }
+
+  test.each([
+    [
+      'Claude',
+      [text, { type: 'image', source: { type: 'base64', media_type: 'image/png', data: DATA } }],
+      [text, image],
+    ],
+    [
+      'Codex and MCP',
+      { result: { content: [text, { ...image, data: DATA }] }, error: null },
+      { result: { content: [text, image] }, error: null },
+    ],
+    [
+      'a picture Codex generated',
+      { status: 'completed', revisedPrompt: 'a cat', result: DATA, savedPath: '/w/cat.png' },
+      { status: 'completed', revisedPrompt: 'a cat', savedPath: '/w/cat.png' },
+    ],
+  ])('%s: streams everything but its base64, and the log keeps it whole', (_name, raw, shown) => {
+    expect(run(raw)).toEqual({ shown, kept: raw })
+  })
+
+  test.each([
+    ['a picture by its address', [{ type: 'image', url: 'https://example.com/a.png', alt: 'a' }]],
+    [
+      'a picture whose source is an address',
+      [{ type: 'image', source: { type: 'url', url: 'u' } }],
+    ],
+    ['other data', { type: 'file', data: DATA, result: 'ok', nothing: null }],
+    ['plain text', DATA],
+    ['no result', null],
+  ])('%s is streamed as it came', (_name, raw) => {
+    expect(run(raw).shown).toEqual(raw)
+  })
+})
