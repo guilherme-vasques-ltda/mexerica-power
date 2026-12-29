@@ -18,12 +18,13 @@ struct ConversationView: View {
     @State private var composerFocus = 0
 
     @State private var editedDraft = MexericaComposerDraft()
+    @State private var antigo: String?
     // The iOS editor lives in its own hosting controller. Read the saved text
     // on its first render and persist edits before Back can remove the page.
     private var draft: String {
-        get { editedDraft.text ?? ComposerDrafts.text(team: session.teamId, session: session.sessionId, identity: store.token) }
+        get { (Ensaio.antigo ? antigo : editedDraft.text) ?? ComposerDrafts.text(team: session.teamId, session: session.sessionId, identity: store.token) }
         nonmutating set {
-            editedDraft.text = newValue
+            if Ensaio.antigo { antigo = newValue } else { editedDraft.text = newValue }
             ComposerDrafts.set(newValue, team: session.teamId, session: session.sessionId, identity: store.token)
         }
     }
@@ -545,6 +546,7 @@ struct ConversationView: View {
             if bergaChat != nil { BotOptionsButton(open: openOptions).frame(maxWidth: .infinity) }
             if topic != nil { topicPicker.frame(maxWidth: .infinity) }
             #endif
+            if Ensaio.puro { Ensaio.Puro() }
             TurnPauseSlot(pauses: session.turnPause)
             if !session.queued.isEmpty || !session.serverQueued.isEmpty || session.queueHold != nil {
                 QueuedStrip(
@@ -1607,4 +1609,13 @@ extension View {
 /// The message a reaction is being picked for.
 private struct ReactionTarget: Identifiable {
     let id: String
+}
+
+enum Ensaio {
+    static let antigo = CommandLine.arguments.contains("-ensaio-antigo")
+    static let puro = CommandLine.arguments.contains("-ensaio-puro")
+    struct Puro: View {
+        @State private var text = ""
+        var body: some View { TextEditor(text: $text).frame(height: 90).accessibilityIdentifier("ensaio.puro") }
+    }
 }

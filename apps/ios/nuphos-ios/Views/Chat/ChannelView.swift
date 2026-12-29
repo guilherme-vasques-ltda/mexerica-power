@@ -35,6 +35,7 @@ struct ChannelView: View {
     @State private var liveCallControl = BotDirectCallControl()
     #endif
     @State private var editedDraft = MexericaComposerDraft()
+    @State private var antigo: String?
     @State private var moderation = ModerationState()
     /// The agents typing: those in a turn, as of the last read of this chat. See `inTurn`.
     @State private var typing: [ChannelAgent] = []
@@ -641,9 +642,9 @@ struct ChannelView: View {
             }
             ChatComposerBar(
                 text: Binding(
-                    get: { editedDraft.text ?? ComposerDrafts.text(team: channel.teamId, session: channel.channelId, identity: store.token) },
+                    get: { (Ensaio.antigo ? antigo : editedDraft.text) ?? ComposerDrafts.text(team: channel.teamId, session: channel.channelId, identity: store.token) },
                     set: { text in
-                        editedDraft.text = text
+                        if Ensaio.antigo { antigo = text } else { editedDraft.text = text }
                         ComposerDrafts.set(text, team: channel.teamId, session: channel.channelId, identity: store.token)
                     }),
                 canSend: channel.loaded && !channel.readOnly && channel.wakingPostId == nil && !channel.wakeFailed && moderation.direct?.blocked != true,

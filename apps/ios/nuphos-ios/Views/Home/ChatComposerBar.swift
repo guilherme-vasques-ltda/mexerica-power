@@ -448,6 +448,7 @@ struct ChatComposerBar<Controls: View>: View {
                 .scrollContentBackground(.hidden)
                 .focused($focused)
                 .accessibilityLabel(Text(prompt))
+                .accessibilityIdentifier("ensaio.conversa")
                 .onKeyPress(keys: [.tab, .rightArrow, .escape], phases: .down) { press in
                     guard press.modifiers.isEmpty, actOnSuggestion(insert: press.key != .escape) else { return .ignored }
                     return .handled
