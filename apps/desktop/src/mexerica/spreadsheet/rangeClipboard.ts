@@ -9,7 +9,7 @@ export type CellSelection = { anchor: CellAddress; focus: CellAddress }
 const MAX_CELLS = 10_000
 const MAX_CHARACTERS = 1_000_000
 const FORMULA_PREFIX = /^[=+\-@＝＋－＠]/
-const NUMBER = /^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:[Ee][+-]?\d+)?$/
+const DECIMAL = /^[+-]?[\d.,]+(?:e[+-]?\d+)?$/i
 
 export function selectionBounds({ anchor, focus }: CellSelection) {
   return {
@@ -24,9 +24,9 @@ function safeCell(value: string): string {
   // Spreadsheet apps can ignore leading whitespace or invisible characters.
   const start = value.replace(/^[\s\p{Cc}\p{Cf}]+/u, '')
 
-  return !NUMBER.test(start) && (FORMULA_PREFIX.test(start) || /^[\t\r\n]/.test(value))
-    ? `'${value}`
-    : value
+  const numeric = DECIMAL.test(start) && Number.isFinite(Number(start.replace(',', '.')))
+
+  return !numeric && (FORMULA_PREFIX.test(start) || /^[\t\r\n]/.test(value)) ? `'${value}` : value
 }
 
 function tsvCell(value: string): string {
@@ -66,7 +66,9 @@ export function spreadsheetRange(
     }
 
     text.push(cells.map(tsvCell).join('\t'))
-    html.push(`<tr>${cells.map((value) => `<td>${escapeHtml(value)}</td>`).join('')}</tr>`)
+    const htmlCells = cells.map((value) => `<td>${escapeHtml(value)}</td>`).join('')
+
+    html.push(`<tr>${htmlCells}</tr>`)
   }
 
   return {

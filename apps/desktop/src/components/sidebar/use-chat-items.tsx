@@ -127,7 +127,6 @@ export function useChatItems({
   )
   const draftKeys = useMemo(
     () => composerTextDraftKeys(userId, teamId),
-    // A local write or a storage event changes the inputs to the index.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [userId, teamId, draftRevision],
   )
@@ -169,7 +168,6 @@ export function useChatItems({
 
   const byId = new Map(agentSessions.map((conversation) => [conversation.sessionId, conversation]))
   const kidsOf = new Map<string, AgentConversation[]>()
-
   // A Bot is never listed as a sub-agent under another Bot's chat; it has a row of its own.
   for (const conversation of agentSessions)
     if (
@@ -186,7 +184,6 @@ export function useChatItems({
   const nextBySession = new Map<string, SessionCacheEntry>()
   const nextItems: Item[] = []
   let changed = agentSessions.length !== cacheState.bySession.size
-
   for (const conversation of agentSessions) {
     const unread = unreadSessions.has(conversation.sessionId)
     const active = chatShown && agentSessionId === conversation.sessionId
