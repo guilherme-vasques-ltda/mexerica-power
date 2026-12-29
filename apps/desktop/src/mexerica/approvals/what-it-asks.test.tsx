@@ -335,11 +335,15 @@ test("another tool's input shaped as files is read as what it is", async () => {
 
 test('text hidden in a changed line is written out', async () => {
   const changes = [
-    { path: '/w/a.txt', status: 'modified', patch: '@@ -1,1 +1,1 @@\n-a\n+b\u202Ec' },
+    {
+      path: '/w/a.txt',
+      status: 'modified',
+      patch: '@@ -1,1 +1,1 @@\n-a\n+b\u202Ec\u200Ed\u061Ce\u00ADf',
+    },
   ]
   const title = 'Edit a.txt'
   const input = { changes }
 
   for (const text of await everywhere({ title, input, step: { toolName: title, input, title } }))
-    assert.match(text, /b\[U\+202E\]c/)
+    assert.match(text, /b\[U\+202E\]c\[U\+200E\]d\[U\+061C\]e\[U\+00AD\]f/)
 })

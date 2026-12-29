@@ -123,7 +123,8 @@ const isServerLine = (step: Step, title: string) =>
 /**
  * What the card of a step in a conversation says beside its one-line label, which may be the Bot's
  * own words: the name of the tool or a title too long for the label, the exact command, and the
- * input where the name alone says little. `known` is false when none of it says what would be done.
+ * input, or what is left of it beside a command. `rest` is the input of a card of the server's own,
+ * whose line already says it, so it stays folded. `known` is false when none of it says what would be done.
  */
 export function stepAsks(
   step: Step,
@@ -133,6 +134,7 @@ export function stepAsks(
   command?: string
   changes?: AskedChange[]
   input?: unknown
+  rest?: unknown
   action: string
   known: boolean
 } {
@@ -141,14 +143,18 @@ export function stepAsks(
 
   if (changes) return { changes, action: filesAction(changes), known: true }
   const fields = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
-  const { command } = split(input)
+  const { command, details } = split(input)
   const title =
     typeof fields.title === 'string' && (isOwnCard(step) || Object.keys(fields).length === 1)
       ? fields.title.trim()
       : undefined
 
   if (title && isServerLine(step, title) && !isNameless(title) && !isBare(title))
-    return { ...(title !== label && { line: title }), action: label, known: true }
+    return {
+      ...(title !== label && { line: title }),
+      action: label,
+      known: true,
+    }
   const given = approval?.title ?? toolName
   const echo = command !== undefined && starts(command, given)
   const old = approval !== undefined && approval.title === undefined
@@ -163,14 +169,12 @@ export function stepAsks(
   const named = generic ? undefined : whole(approvalTitle(given, input))
   const isTool = named !== undefined && (named !== given || /^[\w.-]+$/u.test(given))
   const data = hasData(input)
-  // A title that is a sentence may be the Bot's own words, so its input stands beside it.
-  const vague = !command && data && !isOwnCard(step) && (bare || !isTool)
 
   return {
     ...(named !== undefined &&
       named !== label && { line: isTool ? `${t('Tool')}: ${named}` : named }),
-    ...(command && { command }),
-    ...(vague && { input }),
+    ...(command && { command, ...(hasData(details) && { input: details }) }),
+    ...(!command && data && { [isOwnCard(step) ? 'rest' : 'input']: input }),
     action: command && starts(command, label) ? t('Run a command') : label,
     known:
       !isCut(input) &&

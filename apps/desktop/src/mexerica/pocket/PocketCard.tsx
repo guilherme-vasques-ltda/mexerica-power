@@ -42,6 +42,7 @@ export const PocketCard = forwardRef<HTMLDivElement, PocketCardProps>(function P
       ref={ref}
       role="group"
       aria-labelledby={`${id}title`}
+      aria-describedby={why ? `${id}why` : undefined}
       data-pocket-card=""
       className={twMerge('@container rounded-xl surface-raised bg-surface-raised p-4', className)}
       {...props}
@@ -56,7 +57,10 @@ export const PocketCard = forwardRef<HTMLDivElement, PocketCardProps>(function P
             {title}
           </div>
           {why && (
-            <div className="mt-0.5 break-words text-[13px] leading-[1.45] text-secondary">
+            <div
+              id={`${id}why`}
+              className="mt-0.5 break-words text-[13px] leading-[1.45] text-secondary"
+            >
               {why}
             </div>
           )}

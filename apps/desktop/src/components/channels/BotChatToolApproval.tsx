@@ -1,17 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { ShieldCheck } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { api } from '../../api'
 import { locale, t } from '../../i18n'
-import { ApprovalExplain } from '../../mexerica/approval-explain/ApprovalExplain'
+import { ApprovalCard } from '../../mexerica/approvals/ApprovalCard'
 import { saysWhatItAsks, whatItAsks } from '../../mexerica/approvals/what-it-asks'
-import { UnknownApproval } from '../../mexerica/approvals/UnknownApproval'
-import { approvalSentence } from '../../mexerica/chat/approval-copy'
 import { statusOffer } from '../../mexerica/plan-status-approval/contract'
 import { localExpiration } from '../../mexerica/plan-status-approval/format'
 import { StatusControls } from '../../mexerica/plan-status-approval/StatusControls'
-import { AlwaysInAutomation } from '../../mexerica/trigger-editor/AlwaysInAutomation'
-import { Button } from '../ui/button'
+import { PocketCard } from '../../mexerica/pocket/PocketCard'
 import { toast, toastManager } from '../ui/toast'
 
 import { ApprovalReplyStatus } from './ApprovalReplyStatus'
@@ -48,7 +44,6 @@ export function BotChatToolApproval({
   )
 
   const asks = whatItAsks(approval)
-  const known = saysWhatItAsks(asks)
   const [sent, setSent] = useState(false)
   const [pending, setPending] = useState(false)
   const failedPlanToast = useRef<string | undefined>(undefined)
@@ -72,91 +67,58 @@ export function BotChatToolApproval({
     }
   }
 
-  return (
-    <div
-      data-decision-card=""
-      data-tool-approval={approval.toolCallId}
-      className="rounded-lg border border-warning/40 bg-warning/5 px-3 py-2.5"
-    >
-      <div className="flex items-start gap-1.5 text-[12px] text-main">
-        <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-warning" strokeWidth={2} />
-        <span className="min-w-0 break-words">
-          {offer ? t('Authorization required') : approvalSentence(asks.action, botName)}
-        </span>
-      </div>
-      {offer ? (
-        <>
-          <p className="mt-1 text-xs text-main">
-            {t('View progress for plan {number}', { number: offer.planRef })}
-          </p>
-          <p className="mt-1 text-xs text-secondary">
-            {[
-              offer.botName,
-              durable &&
-                t('This request expires at {date}', { date: localExpiration(offer.waitUntil) }),
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-          <StatusControls
-            decide={decidePlan}
-            pending={pending}
-            sevenDaysUntil={durable ? offer.sevenDaysUntil : undefined}
-          />
-        </>
-      ) : (
-        <>
-          <ToolApprovalDetails
-            description={asks.said}
-            input={asks.details}
-            command={asks.command}
-            changes={asks.changes}
-            risk={approval.risk}
-          />
-          {known && approval.explainable && !reply.result?.ok && (
-            <ApprovalExplain
-              onAsk={() => api.agentExplainToolApproval(botId, approval.waitId, teamId, locale)}
-            />
-          )}
-          <ApprovalReplyStatus {...reply} />
-        </>
-      )}
-      {!offer && !known && !reply.result?.ok && (
-        <UnknownApproval
-          partial={asks.cut}
-          disabled={reply.sending}
-          onAskAgain={approval.askAgain && (() => void reply.decide('again'))}
-          onDeny={() => void reply.decide('reject')}
+  if (offer)
+    return (
+      <PocketCard
+        data-decision-card=""
+        data-tool-approval={approval.toolCallId}
+        agentId={botId}
+        title={t('Authorization required')}
+        why={t('View progress for plan {number}', { number: offer.planRef })}
+        note={[
+          offer.botName,
+          durable &&
+            t('This request expires at {date}', { date: localExpiration(offer.waitUntil) }),
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      >
+        <StatusControls
+          decide={decidePlan}
+          pending={pending}
+          sevenDaysUntil={durable ? offer.sevenDaysUntil : undefined}
         />
-      )}
-      {!offer && known && !reply.result?.ok && (
-        <div className="mt-2.5 flex flex-wrap items-center gap-2">
-          <Button
-            size="sm"
-            type="button"
-            disabled={reply.sending}
-            onClick={() => void reply.decide('allow')}
-          >
-            {t('Approve once')}
-          </Button>
-          {approval.automation && (
-            <AlwaysInAutomation
-              teamId={teamId}
-              offer={approval.automation}
-              disabled={reply.sending}
-              onAllowed={() => void reply.decide('allow')}
-            />
-          )}
-          <button
-            type="button"
-            disabled={reply.sending}
-            onClick={() => void reply.decide('reject')}
-            className="inline-flex h-8 items-center rounded-md px-3 text-[12px] font-medium text-tertiary transition-colors hover:text-status-danger"
-          >
-            {t('Deny')}
-          </button>
-        </div>
-      )}
-    </div>
+      </PocketCard>
+    )
+
+  return (
+    <ApprovalCard
+      data-tool-approval={approval.toolCallId}
+      agentId={botId}
+      name={botName}
+      action={asks.action}
+      known={saysWhatItAsks(asks)}
+      partial={asks.cut}
+      onExplain={
+        approval.explainable
+          ? () => api.agentExplainToolApproval(botId, approval.waitId, teamId, locale)
+          : undefined
+      }
+      automation={approval.automation && { teamId, offer: approval.automation }}
+      status={<ApprovalReplyStatus {...reply} />}
+      disabled={reply.sending}
+      answered={reply.result?.ok}
+      onAllow={() => void reply.decide('allow')}
+      onDeny={() => void reply.decide('reject')}
+      onAskAgain={approval.askAgain ? () => void reply.decide('again') : undefined}
+    >
+      <ToolApprovalDetails
+        description={asks.said}
+        input={asks.details}
+        command={asks.command}
+        changes={asks.changes}
+        risk={approval.risk}
+      />
+    </ApprovalCard>
   )
 }

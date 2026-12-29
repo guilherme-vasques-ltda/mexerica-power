@@ -1,0 +1,133 @@
+import { forwardRef } from 'react'
+
+import { Button } from '../../components/ui/button'
+import { t } from '../../i18n'
+import { ApprovalExplain } from '../approval-explain/ApprovalExplain'
+import { PocketActions } from '../pocket/Pocket'
+import { PocketCard } from '../pocket/PocketCard'
+import { AlwaysInAutomation } from '../trigger-editor/AlwaysInAutomation'
+
+import { UnknownApproval } from './UnknownApproval'
+
+import type { ApprovalExplanation } from '../../api/agent-chat-types'
+import type { PocketCardProps } from '../pocket/PocketCard'
+import type { AutomationOffer } from '../trigger-editor/automationAction'
+import type { ReactNode } from 'react'
+
+type ApprovalCardProps = Omit<PocketCardProps, 'title' | 'why' | 'note'> & {
+  /** The Agent that asks. */
+  name?: string
+  /** What would be done, whole; null when nothing says it. */
+  action: string | null
+  /** Why it asks now, beside the action. */
+  reason?: string
+  /** False when the card cannot say what would be done: it then offers no Approve. */
+  known?: boolean
+  /** It says something, but not all of it reached this screen. */
+  partial?: boolean
+  /** Asks for the request in plain words, where the server offers it (MEP-1830). */
+  onExplain?: () => Promise<ApprovalExplanation>
+  automation?: { teamId: string; offer: AutomationOffer }
+  /** How the answer went, beside the choice. */
+  status?: ReactNode
+  /** An answer is on its way. */
+  disabled?: boolean
+  /** Part of what it asks is still to come, so it can only be refused. */
+  incomplete?: boolean
+  /** It was answered: no choice is left. */
+  answered?: boolean
+  hints?: { allow: string; deny: string }
+  /** Absent where it can only be refused. */
+  onAllow?: () => void
+  onDeny: () => void
+  onAskAgain?: () => void
+}
+
+/**
+ * A request to allow an action, the same wherever it is answered: who asks, the whole action, and
+ * in the pocket exactly what would run with one choice to make. `children` is always in sight.
+ */
+export const ApprovalCard = forwardRef<HTMLDivElement, ApprovalCardProps>(function ApprovalCard(
+  {
+    name,
+    action,
+    reason,
+    known = true,
+    partial,
+    onExplain,
+    automation,
+    status,
+    disabled,
+    incomplete,
+    answered,
+    hints,
+    onAllow,
+    onDeny,
+    onAskAgain,
+    children,
+    ...card
+  },
+  ref,
+) {
+  const asks = name ? t('{name} needs your OK', { name }) : t('Needs your OK')
+  const unexplained = name
+    ? t('{name} sent a request without explaining it', { name })
+    : t('A request that does not say what it would do')
+
+  return (
+    <PocketCard
+      ref={ref}
+      data-decision-card=""
+      title={known || partial ? asks : unexplained}
+      why={
+        (action ?? reason) && (
+          <>
+            {action && (
+              <span className="block text-main">{t('“{action}”|approval', { action })}</span>
+            )}
+            {reason && <span className="block">{reason}</span>}
+          </>
+        )
+      }
+      note={answered ? undefined : t('Nothing runs before your answer.')}
+      {...card}
+    >
+      <div className="[&>:empty+*]:mt-0">
+        <div className="flex flex-col gap-2 empty:hidden">{children}</div>
+        {known && !answered && onExplain && <ApprovalExplain onAsk={onExplain} />}
+        {!known && !answered && <UnknownApproval {...{ partial, disabled, onAskAgain, onDeny }} />}
+        {known && !answered && (
+          <PocketActions>
+            <Button
+              size="sm"
+              type="button"
+              disabled={disabled || incomplete}
+              title={hints?.allow}
+              onClick={onAllow}
+            >
+              {t('Approve once')}
+            </Button>
+            {automation && (
+              <AlwaysInAutomation
+                {...automation}
+                disabled={disabled || incomplete}
+                onAllowed={() => onAllow?.()}
+              />
+            )}
+            <Button
+              size="sm"
+              type="button"
+              variant="secondary"
+              disabled={disabled}
+              title={hints?.deny}
+              onClick={onDeny}
+            >
+              {t('Deny')}
+            </Button>
+          </PocketActions>
+        )}
+        {status}
+      </div>
+    </PocketCard>
+  )
+})
