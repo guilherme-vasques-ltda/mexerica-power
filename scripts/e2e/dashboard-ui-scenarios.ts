@@ -37,7 +37,7 @@ async function expectVisibility(stack: Stack, name: string, visibility: string) 
 
 /** Opens the Dashboards page the way a link in a chat does. */
 async function openDashboardsPage(page: Page, stack: Stack) {
-  const url = `https://nuphos.ai/teams/${stack.teamId}/dashboards`
+  const url = `https://web.mexerica.app/teams/${stack.teamId}/dashboards`
 
   await newTask(page)
   await send(page, `Open ${url} E2E_DELIVERY:dashboards`)
@@ -280,7 +280,7 @@ export const dashboardUiScenarios: Scenario[] = [
       await newTask(page)
       await send(
         page,
-        `Open https://nuphos.ai/teams/${teamId}/dashboards/${dashboardId} E2E_DELIVERY:no-agent-member`,
+        `Open https://web.mexerica.app/teams/${teamId}/dashboards/${dashboardId} E2E_DELIVERY:no-agent-member`,
       )
       await until('the agent to read the link', async () =>
         agentEvents(stack).includes('finish E2E_DELIVERY:no-agent-member'),

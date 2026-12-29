@@ -162,6 +162,7 @@ export const agentProviderScenarios: Scenario[] = [
 
         await page.keyboard.press('Escape')
         await add(page, 'Codex', 'Acme Azure', async () => {
+          await page.getByRole('button', { name: 'Advanced: custom address' }).click()
           await page.getByRole('combobox', { name: 'Provider' }).click()
           await shot(page, '1-codex-providers')
           await page.getByRole('option', { name: 'Azure OpenAI' }).click()
@@ -171,6 +172,7 @@ export const agentProviderScenarios: Scenario[] = [
           await shot(page, '2-codex-azure')
         })
         await add(page, 'Claude Code', 'Acme gateway', async () => {
+          await page.getByRole('button', { name: 'Advanced: custom address' }).click()
           await page.getByRole('combobox', { name: 'Provider' }).click()
           await shot(page, '3-claude-providers')
           await page.getByRole('option', { name: 'Custom address' }).click()
