@@ -9,5 +9,7 @@ export function specialistsPreloadApi() {
       ipcRenderer.invoke('mexerica:maintenanceSet', teamId, on),
     mexericaMaintenanceAnalyze: (teamId: string, deviceId: string, scan?: number) =>
       ipcRenderer.invoke('mexerica:maintenanceAnalyze', teamId, deviceId, scan),
+    mexericaMaintenanceFolders: (deviceId: string, scan: number) =>
+      ipcRenderer.invoke('mexerica:maintenanceFolders', deviceId, scan),
   }
 }

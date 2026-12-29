@@ -38,6 +38,7 @@ export type AppShortcutAction =
   | 'open-team-settings'
   | 'open-computers'
   | 'open-updates'
+  | 'open-whats-new'
   | 'toggle-sidebar'
   | 'toggle-broadcast-mode'
   | 'toggle-dock'

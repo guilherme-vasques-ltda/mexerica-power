@@ -26,16 +26,6 @@ mock.module('../../components/useReadyUpdate', () => ({
   useReadyUpdate: () => null,
   useUpdaterState: () => ({ kind: 'idle' }),
 }))
-mock.module('../../components/useChangelog', () => ({
-  useChangelog: () => ({
-    entries: [],
-    unread: false,
-    markSeen: () => {},
-    readerEntry: null,
-    openEntry: () => {},
-    closeReader: () => {},
-  }),
-}))
 
 const OFF: MailState = { mail: { version: 1, providers: ['imap'], features: [] }, active: false }
 

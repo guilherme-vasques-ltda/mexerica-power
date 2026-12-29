@@ -8,7 +8,9 @@ import type {
 } from '../../../shared/mexerica/disk-space.ts'
 
 const cache = (name: string) => t('{name} cache', { name })
-const data = (name: string) => t('{name} work and history', { name })
+const chats = (name: string) => t('{name} chats', { name })
+const copies = (name: string) => t('{name} project copies', { name })
+const rest = (name: string) => t('Other {name} files', { name })
 const machine = (name: string) => t('{name} virtual machine', { name })
 const models = (name: string) => t('AI models from {name}', { name })
 
@@ -31,9 +33,20 @@ const AREAS: Record<DiskAreaId, () => string> = {
   otherCaches: () => t('Caches of other apps'),
   downloads: () => t('Downloads'),
   xcodeArchives: () => t('Apps archived in Xcode'),
-  capyWork: () => data('Capy'),
-  codex: () => data('Codex'),
-  claude: () => data('Claude Code'),
+  capyWorktrees: () => copies('Capy'),
+  capyWork: () => t('{name} work folders', { name: 'Capy' }),
+  capy: () => rest('Capy'),
+  codexChats: () => chats('Codex'),
+  codexWorktrees: () => copies('Codex'),
+  codex: () => rest('Codex'),
+  claudeChats: () => chats('Claude Code'),
+  claudeWorktrees: () => copies('Claude Code'),
+  claude: () => rest('Claude'),
+  cursorChats: () => chats('Cursor'),
+  cursorWorktrees: () => copies('Cursor'),
+  cursor: () => rest('Cursor'),
+  devinChats: () => chats('Devin'),
+  devin: () => rest('Devin'),
   simulators: () => t('iPhone and iPad simulators'),
   androidEmulators: () => t('Android emulators'),
   podman: () => machine('Podman'),
@@ -58,17 +71,40 @@ const VERDICTS: Record<DiskVerdict, { title: () => string; why: () => string }> 
   },
 }
 
+const MB = 1024 ** 2
 const GB = 1024 ** 3
 const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
 const moment = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
 
-const gigabytes = (bytes: number) => t('{size} GB', { size: number.format(bytes / GB) })
+const sizeOf = (bytes: number) =>
+  bytes < GB / 10
+    ? t('{size} MB', { size: number.format(Math.round(bytes / MB)) })
+    : t('{size} GB', { size: number.format(bytes / GB) })
 
 function age(days: number) {
   if (days === 0) return t('Changed today')
   if (days === 1) return t('Changed yesterday')
 
   return t('Days without changes: {count}', { count: number.format(days) })
+}
+
+const counted = (many: number | undefined, line: (values: { count: string }) => string) =>
+  many ? [line({ count: number.format(many) })] : []
+
+/** How many chats or project folders are inside, and what the person could lose with the folders. */
+function parts({ parts: inside }: DiskItem): string[] {
+  if (!inside) return []
+  const count = { total: number.format(inside.total), idle: number.format(inside.idle) }
+
+  if (inside.unsent === undefined)
+    return [t('Chats: {total}. Unchanged for more than 5 days: {idle}.', count)]
+
+  return [
+    t('Folders: {total}. Unchanged for more than 5 days: {idle}.', count),
+    ...counted(inside.unsent, (many) => t('With work that exists only on this Mac: {count}', many)),
+    ...counted(inside.outside, (many) => t('With no known copy anywhere else: {count}', many)),
+    ...counted(inside.unsure, (many) => t('Could not be checked: {count}', many)),
+  ]
 }
 
 export const maintenanceText = {
@@ -80,12 +116,22 @@ export const maintenanceText = {
   verdict: (verdict: DiskVerdict) => VERDICTS[verdict].title(),
   why: (verdict: DiskVerdict) => VERDICTS[verdict].why(),
   age: (item: DiskItem) => (item.partial ? t('Not measured to the end') : age(item.idleDays)),
+  parts,
+  details: () => t('View details'),
+  gitWords: () =>
+    t(
+      'Only on this Mac: changes, commits or stashes Git has not sent to a remote. No known copy: folders outside Git. Could not be checked: Git gave no answer.',
+    ),
+  unsentHere: () => t('Folders with work only on this Mac. The names stay here:'),
+  unsentThere: (name: string) =>
+    t('To see which folders, open this window on {name} and look again.', { name }),
+  spaceOn: (name: string) => t('Space on {name}', { name }),
   gain: (item: DiskItem) =>
     item.partial
-      ? t('{size} or more', { size: gigabytes(item.bytes) })
-      : t('up to {size}', { size: gigabytes(item.bytes) }),
+      ? t('{size} or more', { size: sizeOf(item.bytes) })
+      : t('up to {size}', { size: sizeOf(item.bytes) }),
   free: (free: number, total: number) =>
-    t('{free} free of {total}', { free: gigabytes(free), total: gigabytes(total) }),
+    t('{free} free of {total}', { free: sizeOf(free), total: sizeOf(total) }),
   measuring: (name: string) =>
     t('Looking at the space on {name}. It can take a few minutes.', { name }),
   progress: ({ measured, places }: DiskReport) =>

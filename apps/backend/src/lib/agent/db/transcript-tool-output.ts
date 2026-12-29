@@ -20,6 +20,8 @@ const STORED_OUTPUT_TOOLS = new Set([
   'render_ui',
   'create_thread',
   'send_message_to_thread',
+  // Mexerica: opens the analysis of the Mac it names.
+  'berga_disk_space',
 ])
 
 export function toolNameOf(part: Record<string, unknown>): string | null {

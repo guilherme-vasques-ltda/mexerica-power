@@ -1,25 +1,32 @@
-// The Maintenance Bot's analysis: it lists folders and reads sizes and dates, and nothing else. The
-// three calls below are all this folder may use of the file system (read-only.test.ts checks it), so
-// no path through it can change or remove a file. Symbolic links and other disks are not followed.
+// The Maintenance Bot's analysis: it lists folders, reads sizes and dates and asks Git what was not
+// sent (unsent.ts). The three calls below are all this folder may use of the file system
+// (read-only.test.ts checks it), so no path through it can change or remove a file. Symbolic links and other disks are not followed.
 import { lstat, readdir, statfs } from 'node:fs/promises'
 import path from 'node:path'
 
 import { DISK_AREAS } from '../../../../shared/mexerica/disk-space.ts'
 
 import { AREA_PATHS } from './areas.ts'
+import { IDLE_DAYS, askGit, idleDaysOf, isBare, partsOf, unitOf } from './units.ts'
 
 import type { Stats } from 'node:fs'
-import type { DiskAreaId, DiskItem, DiskReport } from '../../../../shared/mexerica/disk-space.ts'
+import type {
+  DiskAreaId,
+  DiskItem,
+  DiskReport,
+  UnsentFolders,
+} from '../../../../shared/mexerica/disk-space.ts'
+import type { Unit } from './units.ts'
 
-const DAY_MS = 86_400_000
-
-/** Something that can be made again counts as idle only after this many days without a change. */
-export const IDLE_DAYS = 5
 /** Smaller areas are left out: they do not help a full disk. */
 export const MIN_BYTES = 50 * 1024 * 1024
 /** Node reads files on four threads; one stays free for the rest of the app. */
 const READS_AT_ONCE = 3
 const BLOCK = 512
+/** What the person's work takes shows even when small: what matters there is how much of it is idle. */
+const MIN_WORK_BYTES = 1024 * 1024
+/** Git processes at once, for all areas together. */
+const GIT_AT_ONCE = 2
 
 export type ScanOptions = {
   now?: () => number
@@ -33,6 +40,8 @@ export type Scan = {
   /** What is known so far; the same as the final answer once `finished` resolves. */
   report: () => Promise<DiskReport>
   finished: Promise<void>
+  /** Where the work not sent is, below the home. For this computer's own window, never the server. */
+  unsentFolders: () => UnsentFolders
 }
 
 type Measure = {
@@ -43,6 +52,7 @@ type Measure = {
   found: boolean
   done: boolean
   linked: Map<string, { seen: number; links: number; bytes: number }>
+  units: Unit[]
 }
 
 function limiter(max: number) {
@@ -90,17 +100,27 @@ const emptyMeasure = (): Measure => ({
   found: false,
   done: false,
   linked: new Map(),
+  units: [],
 })
 
-async function measure(
-  total: Measure,
-  roots: string[],
-  except: ReadonlySet<string>,
-  device: number,
-  late: () => boolean,
-  read: ReturnType<typeof limiter>,
-): Promise<void> {
-  const visit = async (target: string, root: boolean): Promise<string | undefined> => {
+const OWNED = new Set(Object.values(AREA_PATHS).flatMap(({ paths }) => paths))
+
+type Reading = {
+  home: string
+  device: number
+  late: () => boolean
+  read: ReturnType<typeof limiter>
+  git: ReturnType<typeof limiter>
+}
+
+type Found = { folder: string; unit?: Unit }
+
+async function measure(total: Measure, id: DiskAreaId, reading: Reading): Promise<void> {
+  const { home, device, late, read } = reading
+  const visit = async (target: string, from?: Found): Promise<Found | undefined> => {
+    const below = path.relative(home, target)
+
+    if (from && OWNED.has(below)) return
     if (late()) {
       total.partial = true
 
@@ -110,22 +130,28 @@ async function measure(
       const stat = await read(() => lstat(target))
 
       if (stat.dev !== device) return
-      if (root && !stat.isDirectory()) return
-      if (root) total.found = true
+      if (!from && !stat.isDirectory() && !stat.isFile()) return
+      if (!from) total.found = true
       count(total, stat)
+      const unit = unitOf(total.units, id, below, stat, from?.unit)
 
-      return stat.isDirectory() ? target : undefined
+      if (unit) unit.newest = Math.max(unit.newest, stat.mtimeMs)
+      if (from && unit && path.basename(target) === '.git')
+        unit.repositories.push({ root: from.folder, linked: !stat.isDirectory() })
+
+      return stat.isDirectory() ? { folder: target, unit } : undefined
     } catch (error) {
       if (codeOf(error) !== 'ENOENT') total.partial = true
     }
   }
-  let folders = (await Promise.all(roots.map((root) => visit(root, true)))).filter(
-    (folder) => folder !== undefined,
+  const roots = AREA_PATHS[id].paths.map((each) => path.join(home, each))
+  let folders = (await Promise.all(roots.map((root) => visit(root)))).filter(
+    (found) => found !== undefined,
   )
   const top = new Set(folders)
 
   while (folders.length > 0) {
-    const folder = folders.pop()!
+    const from = folders.pop()!
 
     if (late()) {
       total.partial = true
@@ -134,17 +160,20 @@ async function measure(
     let names: string[] = []
 
     try {
-      names = await read(() => readdir(folder))
+      names = await read(() => readdir(from.folder))
     } catch (error) {
       if (codeOf(error) === 'ENOENT') continue
       total.partial = true
-      if (top.has(folder)) total.denied = true
+      if (from.unit) from.unit.unsure = true
+      if (top.has(from)) total.denied = true
     }
-    if (top.has(folder)) names = names.filter((name) => !except.has(name))
-    const inside = await Promise.all(names.map((name) => visit(path.join(folder, name), false)))
+    if (from.unit && isBare(from.folder, names)) from.unit.unsure = true
+    const inside = await Promise.all(names.map((name) => visit(path.join(from.folder, name), from)))
 
     folders = folders.concat(inside.filter((next) => next !== undefined))
   }
+  if (AREA_PATHS[id].folders)
+    await Promise.all(total.units.map((unit) => reading.git(() => askGit(unit, late))))
   total.done = !late()
 }
 
@@ -169,33 +198,57 @@ export async function startScan(home: string, options: ScanOptions = {}): Promis
   const started = (options.now ?? Date.now)()
   const minBytes = options.minBytes ?? MIN_BYTES
   const stop = options.stop ?? (() => false)
-  const read = limiter(READS_AT_ONCE)
-  const device = (await lstat(home)).dev
+  const reading: Reading = {
+    home,
+    device: (await lstat(home)).dev,
+    late: stop,
+    read: limiter(READS_AT_ONCE),
+    git: limiter(GIT_AT_ONCE),
+  }
   const areas = (Object.keys(AREA_PATHS) as DiskAreaId[]).map((id) => ({
     id,
     found: emptyMeasure(),
   }))
   const itemOf = ({ id, found }: (typeof areas)[number]): DiskItem[] => {
     const bytes = bytesOf(found)
+    const least = DISK_AREAS[id] === 'work' ? Math.min(minBytes, MIN_WORK_BYTES) : minBytes
 
-    if (!found.found || bytes < minBytes) return []
-    const idleDays = Math.max(0, Math.floor((started - found.newest) / DAY_MS))
+    if (!found.found || bytes < least) return []
+    const idleDays = idleDaysOf(found.newest, started)
     const partial = found.partial || !found.done
 
     // An area not read to the end may hold something newer.
-    return [{ id, verdict: verdictOf(id, partial ? 0 : idleDays), bytes, idleDays, partial }]
+    return [
+      {
+        id,
+        verdict: verdictOf(id, partial ? 0 : idleDays),
+        bytes,
+        idleDays,
+        partial,
+        ...(found.done && found.units.length > 0
+          ? { parts: partsOf(id, found.units, started) }
+          : {}),
+      },
+    ]
   }
 
   return {
     id: started,
-    finished: Promise.all(
-      areas.map(({ id, found }) => {
-        const { paths, except = [] } = AREA_PATHS[id]
-        const roots = paths.map((each) => path.join(home, each))
+    finished: Promise.all(areas.map(({ id, found }) => measure(found, id, reading))).then(
+      () => undefined,
+    ),
+    unsentFolders: () =>
+      Object.fromEntries(
+        areas.flatMap(({ id, found }) => {
+          const folders = found.units.flatMap(({ unsentIn }) =>
+            unsentIn ? [path.relative(home, unsentIn)] : [],
+          )
 
-        return measure(found, roots, new Set(except), device, stop, read)
-      }),
-    ).then(() => undefined),
+          return folders.length > 0
+            ? [[id, folders.sort((left, right) => left.localeCompare(right))]]
+            : []
+        }),
+      ),
     report: async () => {
       const disk = await statfs(home)
       const items = areas.flatMap(itemOf)

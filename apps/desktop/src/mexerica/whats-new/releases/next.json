@@ -1,0 +1,30 @@
+{
+  "items": [
+    {
+      "kind": "new",
+      "text": {
+        "en": "After an update, a window shows what changed in each version. Open it again in **Settings** → **Help** → **What's new**.",
+        "pt-BR": "Depois de atualizar, uma janela mostra o que mudou em cada versão. Para abrir de novo, vá em **Configurações** → **Ajuda** → **Novidades**.",
+        "pt-PT": "Depois de atualizar, uma janela mostra o que mudou em cada versão. Para a abrir de novo, vá a **Definições** → **Ajuda** → **Novidades**.",
+        "es": "Después de actualizar, una ventana muestra qué cambió en cada versión. Para abrirla otra vez, ve a **Configuración** → **Ayuda** → **Novedades**.",
+        "es-AR": "Después de actualizar, una ventana muestra qué cambió en cada versión. Para abrirla otra vez, andá a **Configuración** → **Ayuda** → **Novedades**.",
+        "fr": "Après une mise à jour, une fenêtre montre ce qui a changé dans chaque version. Pour la rouvrir, allez dans **Paramètres** → **Aide** → **Nouveautés**.",
+        "it": "Dopo un aggiornamento, una finestra mostra cosa è cambiato in ogni versione. Per riaprirla, vai in **Impostazioni** → **Aiuto** → **Cosa c'è di nuovo**.",
+        "de": "Nach einem Update zeigt ein Fenster, was sich in jeder Version geändert hat. Du öffnest es erneut unter **Einstellungen** → **Hilfe** → **Was ist neu?**.",
+        "pl": "Po aktualizacji okno pokazuje, co zmieniło się w każdej wersji. Otworzysz je ponownie tutaj: **Ustawienia** → **Pomoc** → **Co nowego**.",
+        "ru": "После обновления окно показывает, что изменилось в каждой версии. Открыть его снова: **Настройки** → **Помощь** → **Что нового**.",
+        "uk": "Після оновлення вікно показує, що змінилося в кожній версії. Відкрити його знову: **Налаштування** → **Довідка** → **Що нового**.",
+        "id": "Setelah pembaruan, sebuah jendela menunjukkan perubahan di setiap versi. Untuk membukanya lagi, buka **Pengaturan** → **Bantuan** → **Yang baru**.",
+        "ja": "アップデートの後、各バージョンの変更点がウィンドウに表示されます。もう一度開くには、**設定** → **ヘルプ** → **新機能**に進みます。",
+        "ko": "업데이트 후 각 버전에서 바뀐 점을 보여 주는 창이 열립니다. 다시 열기: **설정** → **도움말** → **새로운 기능**.",
+        "zh-CN": "更新后，会有一个窗口显示每个版本的变化。要再次打开，请前往**设置** → **帮助** → **新功能**。",
+        "zh-TW": "更新後，會有一個視窗顯示每個版本的變更。若要再次開啟，請前往**設定** → **說明** → **新功能**。",
+        "th": "หลังอัปเดต จะมีหน้าต่างแสดงสิ่งที่เปลี่ยนไปในแต่ละเวอร์ชัน หากต้องการเปิดอีกครั้ง ไปที่ **การตั้งค่า** → **ความช่วยเหลือ** → **มีอะไรใหม่**",
+        "hi": "अपडेट के बाद एक विंडो दिखाती है कि हर संस्करण में क्या बदला। इसे फिर से खोलने के लिए **सेटिंग्स** → **मदद** → **नया क्या है** पर जाएँ।",
+        "bn": "আপডেটের পরে একটি উইন্ডো দেখায় প্রতিটি সংস্করণে কী বদলেছে। আবার খুলতে **সেটিংস** → **সাহায্য** → **নতুন কি**-এ যান।",
+        "ur": "اپڈیٹ کے بعد ایک ونڈو دکھاتی ہے کہ ہر ورژن میں کیا بدلا۔ اسے دوبارہ کھولنے کے لیے **ترتیبات** ← **مدد** ← **نئی کیا ہے** پر جائیں۔",
+        "gn": "Oñembopyahu rire, peteĩ ovetã ohechauka mba'épa iñambue káda versión-pe. Eipe'a jey hag̃ua, eho **Ñemboheko** → **Pytyvõ** → **Mba'e pyahu**-pe."
+      }
+    }
+  ]
+}

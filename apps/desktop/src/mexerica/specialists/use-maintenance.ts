@@ -3,16 +3,12 @@ import { useEffect, useRef, useState } from 'react'
 
 import { isMeasured } from '../../../shared/mexerica/disk-space'
 import { toast } from '../../components/ui/toast'
-import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
-import { useServerOffer } from '../server-offer'
 
-import { MaintenanceDialog } from './MaintenanceDialog'
 import { maintenanceText } from './texts'
 
 import type { Maintenance, MaintenanceRun } from '../../../shared/mexerica/specialists'
-import type { AgentDevice } from '../../api/device-types'
 
 const keyOf = (teamId: string) => [...queryKeys.team(teamId), 'mexerica-maintenance'] as const
 
@@ -38,6 +34,20 @@ export function useMaintenanceSwitch(teamId: string) {
     },
     queryClient,
   )
+}
+
+/** The folders with work not sent, when this window is on the measured Mac itself. */
+export function useUnsentFolders(deviceId: string, scan: number, measured: boolean) {
+  return useQuery(
+    {
+      queryKey: ['mexerica-maintenance-folders', deviceId, scan],
+      queryFn: () => window.api.mexericaMaintenanceFolders(deviceId, scan),
+      enabled: measured,
+      retry: false,
+      gcTime: 0,
+    },
+    queryClient,
+  ).data
 }
 
 /** A Mac that drops for a moment is asked again this many times before the analysis fails. */
@@ -95,28 +105,4 @@ export function useSpaceAnalysis(teamId: string, deviceId: string) {
   )
 
   return { analysis, part }
-}
-
-/**
- * What a full Mac offers: the Maintenance Bot's window, opened where the person is. Only on their
- * own Mac, and only where the server announces the Bot.
- */
-export function useSeeSpace(teamId: string, device: AgentDevice | undefined) {
-  const user = useCurrentUser()
-  const own =
-    device?.platform === 'darwin' && !device.box && Boolean(user) && device.ownerUserId === user?.id
-  const offered = useServerOffer(
-    'mexerica-maintenance-offer',
-    () => window.api.mexericaMaintenanceOffer(),
-    own && Boolean(teamId),
-  )
-  const [open, setOpen] = useState(false)
-  const available = own && offered === true
-
-  return {
-    see: available ? () => setOpen(true) : undefined,
-    dialog: available && open && (
-      <MaintenanceDialog teamId={teamId} device={device} onClose={() => setOpen(false)} />
-    ),
-  }
 }

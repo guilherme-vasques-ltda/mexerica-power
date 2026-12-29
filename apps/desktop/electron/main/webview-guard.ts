@@ -16,7 +16,6 @@ import {
   BROWSER_TAB_MUTED_PREF,
 } from '../../shared/mexerica/browser-audio.ts'
 import { guardBrowserDownloads } from './browser-downloads.ts'
-import { isChangelogPage } from './changelog-feed.ts'
 import { saveAgentDownload } from './local-runtime/agent-downloads.ts'
 import { opensHiddenPopups } from './local-runtime/browser-tabs.ts'
 import { openExternal } from './open-external.ts'
@@ -114,11 +113,8 @@ export function initWebviewGuard(
         : params.partition === 'persist:browser'
           ? legacy
           : undefined
-      const allowed = browserSession
-        ? guarded.has(browserSession) && isHttp(params.src)
-        : !params.partition && isChangelogPage(params.src)
 
-      if (!allowed) {
+      if (!browserSession || !guarded.has(browserSession) || !isHttp(params.src)) {
         event.preventDefault()
 
         return
@@ -130,8 +126,7 @@ export function initWebviewGuard(
       webPreferences.sandbox = true
       webPreferences.webSecurity = true
       Reflect.deleteProperty(webPreferences, BROWSER_TAB_MUTED_PREF)
-      if (browserSession)
-        prepareBrowserGuestAudio(app, contents, browserSession, event, params.webpreferences)
+      prepareBrowserGuestAudio(app, contents, browserSession, event, params.webpreferences)
     })
 
     // Session identity remains stable during redirects and failed navigation.
@@ -154,7 +149,7 @@ export function initWebviewGuard(
     if (contents.getType() !== 'webview' && !browser) return
     const guardNavigation = (event: Electron.Event, url: string) => {
       if (extensionHost && isExtensionPage(url)) return
-      if (browser ? isHttp(url) : isChangelogPage(url)) return
+      if (browser && isHttp(url)) return
       event.preventDefault()
       if (!browser) openExternally(url)
     }
