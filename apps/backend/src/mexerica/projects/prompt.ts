@@ -10,6 +10,7 @@ import { entries } from '@/mexerica/notebooks/store'
 import { canEditProject, canSeeProject } from './access'
 import { othersTalkTo } from './conversation'
 import { noteTarget } from './notes'
+import { eligibleRules } from './rule-validity'
 import { homeFolder, repoFolder, reposForBots } from './schema'
 import { mongoProjectStore } from './store'
 
@@ -47,6 +48,7 @@ export function renderProjectBlock(
   project: ProjectDoc,
   workspacePath?: string,
   notes: ProjectNote[] = [],
+  rules = eligibleRules(project),
 ): string {
   const root = workspacePath ? '.' : `~/${homeFolder(project.folder)}`
   const where = workspacePath ? 'your working directory' : `\`${root}\``
@@ -55,9 +57,6 @@ export function renderProjectBlock(
       `- ${repo.fullName}, branch \`${repo.branch}\` → \`${root}/${repoFolder(repo.fullName)}\``,
   )
   const instructions = project.instructions.trim()
-  // Rules are kept beside the project's Bot (MEP-1974), so they hold only where that page exists.
-  const rules =
-    project.visibility === 'private' ? (project.rules ?? []).filter((rule) => rule.active) : []
 
   return [
     '<mexerica_project>',
@@ -177,30 +176,42 @@ async function readNotes(conversation: Placed, project: ProjectDoc): Promise<Pro
   return notes.flatMap(({ kind, text, writer }) => (trusted.has(writer) ? [{ kind, text }] : []))
 }
 
-/** The project block for a conversation, or '' when it has none or its owner cannot see it. */
-export async function projectBlock(
+/** Resolve the project and its rules together. Setups can outlive temporary rules, so those
+ * rules are assembled only for the turn that is about to run. */
+export async function projectPrompt(
   conversation: Placed | null | undefined,
   store: ProjectStore = mongoProjectStore,
-): Promise<string> {
+  startup = false,
+  clock = () => new Date(),
+) {
   const id = conversation?.mexericaProjectId
 
-  if (!conversation?.teamId || !id) return ''
+  if (!conversation?.teamId || !id) return null
   try {
     const project = await store.get(conversation.teamId, id)
 
-    if (!project || !canSeeProject(project, conversation.userId)) return ''
+    if (!project || !canSeeProject(project, conversation.userId)) return null
     // A project that stopped being the team's no longer reaches a chat others talk in.
-    if (project.visibility !== 'team' && othersTalkTo(conversation)) return ''
+    if (project.visibility !== 'team' && othersTalkTo(conversation)) return null
 
     const notes = await readNotes(conversation, project).catch(() => [])
 
-    return `\n\n${renderProjectBlock(project, conversation.workspace?.path, notes)}`
+    const rules = eligibleRules(project, clock()).filter((rule) => !startup || !rule.expiry)
+
+    return {
+      text: `\n\n${renderProjectBlock(project, conversation.workspace?.path, notes, rules)}`,
+      rules,
+    }
   } catch (error) {
     logEvent('warn', 'mexerica.projects.prompt_failed', {
       team_id: conversation.teamId,
       message: error instanceof Error ? error.message : String(error),
     })
 
-    return ''
+    return null
   }
+}
+
+export async function projectBlock(conversation: Placed | null | undefined, store?: ProjectStore) {
+  return (await projectPrompt(conversation, store))?.text ?? ''
 }

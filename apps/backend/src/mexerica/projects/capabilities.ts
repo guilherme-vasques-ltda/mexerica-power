@@ -24,7 +24,7 @@ export const projectCapabilities = (
 ) => ({
   ...MEXERICA_PROJECTS_CAPABILITIES,
   ...(notes ? { projectNotes: 1, sealedProjectNotes: 1 } : {}),
-  ...(area ? { projectsArea: 1, projectBot: 1, projectRules: 1 } : {}),
+  ...(area ? { projectsArea: 1, projectBot: 1, projectRules: 1, projectRuleExpiry: 1 } : {}),
   ...(management ? { projectManagement: 1, projectFolders: 1 } : {}),
   ...(deliverables ? { deliverables: 1, deliverableMentions: 1, deliverableHistory: 1 } : {}),
   ...(deliverables && deliverableApprovals ? { deliverableApprovals: 1 } : {}),

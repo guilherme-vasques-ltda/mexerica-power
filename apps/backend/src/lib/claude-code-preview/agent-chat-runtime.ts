@@ -254,12 +254,6 @@ async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<Previ
     )
 
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
-    const { lead, given, instructions } = await promptLead(
-      session,
-      args,
-      fresh,
-      attachments.length > 0,
-    )
     const target = credentialPushTarget(session)
     const text = redactedPromptUpdates(args.onTextDelta, args.onAgentUpdate, target)
 
@@ -325,6 +319,13 @@ async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<Previ
       ).catch(() => {})
       if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     }
+    const { lead, given, instructions } = await promptLead(
+      session,
+      args,
+      fresh,
+      attachments.length > 0,
+    )
+    if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     if (args.beforePrompt && !(await args.beforePrompt()))
       return { stopReason: 'cancelled', unsent: true }
     const result = await client

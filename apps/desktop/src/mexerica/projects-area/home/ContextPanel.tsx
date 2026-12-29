@@ -91,7 +91,7 @@ function Overview({
     .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, LATEST)
   const rules = project.rules ?? []
-  const active = rules.filter((rule) => rule.active).length
+  const active = rules.filter((rule) => rule.active && rule.state !== 'expired').length
 
   return (
     <div className="project-home-stack">
@@ -126,7 +126,7 @@ function Overview({
           <button type="button" className="project-home-link" onClick={() => onGo('rules')}>
             {t('{active} in force, {drafts} as drafts', {
               active,
-              drafts: rules.length - active,
+              drafts: rules.filter((rule) => !rule.active).length,
             })}
           </button>
         </section>

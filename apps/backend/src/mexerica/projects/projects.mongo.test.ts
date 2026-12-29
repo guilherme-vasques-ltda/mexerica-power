@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto'
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, setSystemTime, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db'
 import { closeDb, connectDb } from '@/lib/db'
+import { instructionsUpdate, loadInstructionsBlock } from '@/lib/instructions/prompt'
 
 import { PROJECTS_TEAM_DATA } from '../team-data/projects-data'
 
@@ -204,6 +205,50 @@ describe.skipIf(!mongoEnabled)('projects in Mongo', () => {
 
     await moveBot({ sessionId: alone, teamId: team, userId: ana, projectId: mine._id })
     expect(await projectOf(alone)).toBe(mine._id)
+  })
+
+  test('a queued or warm turn uses the rule only through the saved zone’s last instant', async () => {
+    const privateProject = project({
+      visibility: 'private',
+      rules: [
+        { id: randomUUID(), text: 'Always check the tests.', active: true },
+        {
+          id: randomUUID(),
+          text: 'Advertise free shipping.',
+          active: true,
+          expiry: { date: '2026-12-31', timeZone: 'America/Sao_Paulo' },
+        },
+      ],
+    })
+
+    await store.insert(privateProject)
+    const task = await conversation({ mexericaProjectId: privateProject._id })
+
+    try {
+      setSystemTime(new Date('2027-01-01T02:59:59.999Z'))
+      const startup = await loadInstructionsBlock(team, ana, task)
+
+      expect(startup).toContain('Always check the tests.')
+      expect(startup).not.toContain('Advertise free shipping.')
+      const first = await instructionsUpdate(team, ana, task, true)
+
+      expect(first.text).toContain('Advertise free shipping.')
+      expect(first.text).toContain('Always check the tests.')
+      await first.given()
+
+      setSystemTime(new Date('2027-01-01T03:00:00.000Z'))
+      const warm = await instructionsUpdate(team, ana, task, false)
+
+      expect(warm.text).toContain('earlier <nuphos_instructions>')
+      expect(warm.text).toContain('<mexerica_project>')
+      expect(warm.text).toContain('Always check the tests.')
+      expect(warm.text).not.toContain('Advertise free shipping.')
+      await warm.given()
+      expect((await instructionsUpdate(team, ana, task, true)).text).toBe('')
+      expect((await instructionsUpdate(team, ana, task, false)).text).toBe('')
+    } finally {
+      setSystemTime()
+    }
   })
 
   test('a block disappears once its owner can no longer see the project', async () => {

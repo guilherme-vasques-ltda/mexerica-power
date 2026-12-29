@@ -276,7 +276,11 @@ export function createProjectRoutes(
     const who = actor(c)
 
     return c.json(
-      serializeProject(await readProject(live, who, c.req.valid('param').projectId), who),
+      serializeProject(
+        await readProject(live, who, c.req.valid('param').projectId),
+        who,
+        live.now(),
+      ),
     )
   })
   app.patch('/:projectId', project, zv('json', updateProjectSchema), async (c) => {
@@ -288,7 +292,7 @@ export function createProjectRoutes(
       c.req.valid('json'),
     )
 
-    return c.json(serializeProject(saved, who))
+    return c.json(serializeProject(saved, who, live.now()))
   })
   app.delete('/:projectId', project, async (c) => {
     await deleteProject(live, actor(c), c.req.valid('param').projectId)

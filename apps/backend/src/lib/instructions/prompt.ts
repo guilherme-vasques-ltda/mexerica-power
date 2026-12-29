@@ -17,7 +17,7 @@ import { resolveBotTopicRoot } from '@/mexerica/bot-topics/store'
 import { movedFilesBlock } from '@/mexerica/conversation-move/prompt'
 import { languageBlockFor } from '@/mexerica/language-prompt'
 import { brandForModel } from '@/mexerica/model-brand'
-import { projectBlock } from '@/mexerica/projects/prompt'
+import { projectPrompt } from '@/mexerica/projects/prompt'
 import { demoteEmbeddedH1 } from '@/mexerica/prompt-hygiene'
 import { renderResponseStyle } from '@/mexerica/response-style/prompt'
 import { readResponseStyle } from '@/mexerica/response-style/store'
@@ -80,7 +80,8 @@ async function renderFor(
   userId: string | null | undefined,
   conversation: Conversation,
   engine: boolean,
-): Promise<string | null> {
+  startup: boolean,
+) {
   const topicRoot =
     conversation?.botTopicOf !== undefined
       ? await topicBot(conversation, teamOid.toHexString(), userId)
@@ -118,14 +119,15 @@ async function renderFor(
 
   const language = await languageBlockFor(userId)
   const languageSection = language ? `\n\n${language}` : ''
+  const project = await projectPrompt(conversation, undefined, startup)
   const extra =
     worker +
     (topicRoot || engine ? '' : mexericaRole(conversation, teamOid.toHexString(), userId)) +
-    (await projectBlock(conversation)) +
+    (project?.text ?? '') +
     (conversation ? movedFilesBlock(conversation) : '') +
     languageSection
 
-  return block || extra ? (block ?? '') + extra : null
+  return { block: block || extra ? (block ?? '') + extra : null, project }
 }
 
 async function topicBot(
@@ -160,7 +162,7 @@ export async function loadInstructionsBlock(
       : (knownConversation ?? null)
 
   try {
-    return await renderFor(new ObjectId(teamId), userId, conversation, engine)
+    return (await renderFor(new ObjectId(teamId), userId, conversation, engine, true)).block
   } catch (error) {
     if (conversation?.botTopicOf !== undefined) throw new BotTopicPromptUnavailable()
     logEvent('warn', 'agent.instructions.load_failed', {
@@ -199,7 +201,14 @@ export async function instructionsUpdate(
   try {
     conversation = await getConversationBySessionId(sessionId)
     const topic = conversation?.botTopicOf !== undefined
-    const block = await renderFor(new ObjectId(teamId), userId, conversation, engine)
+    const { block, project } = await renderFor(
+      new ObjectId(teamId),
+      userId,
+      conversation,
+      engine,
+      false,
+    )
+    const startsWithTemporaryRules = fresh && project?.rules.some((rule) => rule.expiry)
     const digest = createHash('sha256')
       .update(block ?? '')
       .digest('hex')
@@ -207,9 +216,9 @@ export async function instructionsUpdate(
     // BERGA hears its role on every turn, not only when its instructions change.
     const reminder = isBerga(conversation) ? bergaTurnReminder() : ''
 
-    if (known === digest && !(topic && fresh))
+    if (known === digest && !(topic && fresh) && !startsWithTemporaryRules)
       return reminder ? { ...UNCHANGED, text: reminder } : UNCHANGED
-    const changed = !topic && fresh ? '' : brandForModel(render(block))
+    const changed = !topic && fresh && !startsWithTemporaryRules ? '' : brandForModel(render(block))
 
     return {
       text: [changed, reminder].filter(Boolean).join('\n\n'),
@@ -235,7 +244,7 @@ export async function instructionsUpdate(
 function render(block: string | null): string {
   return [
     '<nuphos_instructions_update>',
-    'Your standing Nuphos instructions changed after this session started. This version replaces every earlier <nuphos_instructions>, <nuphos_response_style>, <nuphos_bot_identity> and <nuphos_task_reporting> block and earlier role notes and coordination preferences, including the one in your system prompt. Follow it from now on.',
+    'Your standing Nuphos instructions changed after this session started. This version replaces every earlier <nuphos_instructions>, <nuphos_response_style>, <nuphos_bot_identity>, <nuphos_task_reporting> and <mexerica_project> block and earlier role notes and coordination preferences, including the one in your system prompt. Follow it from now on.',
     block ?? 'There are none now: disregard the earlier ones.',
     '</nuphos_instructions_update>',
   ].join('\n\n')

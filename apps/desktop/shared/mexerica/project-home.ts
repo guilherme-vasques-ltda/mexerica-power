@@ -3,7 +3,15 @@
 import type { ProjectHttpRequest } from '../../src/mexerica/projects/http-request.ts'
 
 /** One rule of a project. Only a rule in force reaches its Bot and tasks; a draft never does. */
-export type ProjectRule = { id: string; text: string; active: boolean }
+export type RuleExpiry = { date: string; timeZone: string }
+
+export type ProjectRule = {
+  id: string
+  text: string
+  active: boolean
+  expiry?: RuleExpiry | null
+  state?: 'active' | 'expired' | 'draft'
+}
 
 export type ProjectBot = {
   sessionId: string
@@ -35,7 +43,25 @@ function rule(value: unknown): ProjectRule {
   if (!text || text.length > RULE_LIMITS.text || typeof item?.active !== 'boolean')
     throw new Error('Invalid rule')
 
-  return { id: uuid(item.id), text, active: item.active }
+  const expiry = item.expiry
+
+  if (
+    expiry != null &&
+    (typeof expiry.date !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/u.test(expiry.date) ||
+      typeof expiry.timeZone !== 'string' ||
+      !/^[A-Za-z][A-Za-z0-9_+/-]{0,79}$/u.test(expiry.timeZone))
+  )
+    throw new Error('Invalid rule expiry')
+
+  return {
+    id: uuid(item.id),
+    text,
+    active: item.active,
+    ...(expiry !== undefined
+      ? { expiry: expiry && { date: expiry.date, timeZone: expiry.timeZone } }
+      : {}),
+  }
 }
 
 export const isHomeOperation = (op: { kind?: unknown } | null | undefined): op is HomeOperation =>
@@ -81,7 +107,15 @@ export function parseProjectBot(value: unknown): ProjectBot | null {
 export function parseRules(value: unknown): ProjectRule[] {
   return (Array.isArray(value) ? value : []).flatMap((item: unknown) => {
     try {
-      return [rule(item)]
+      const parsed = rule(item)
+      const state = (item as ProjectRule).state
+
+      return [
+        {
+          ...parsed,
+          ...(state === 'active' || state === 'draft' || state === 'expired' ? { state } : {}),
+        },
+      ]
     } catch {
       return []
     }
