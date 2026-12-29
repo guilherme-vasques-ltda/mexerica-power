@@ -14,6 +14,7 @@ import { BergaWelcome } from '../../../mexerica/berga/Welcome'
 import { ChatFollowUps } from '../../../mexerica/mail/ChatFollowUps'
 import { DirectBotPluginPlans } from '../../../mexerica/plugins/ChatPlans'
 import { HistoryExcerpt } from '../../../mexerica/search/HistoryExcerpt'
+import { SpecialistChoice } from '../../../mexerica/specialist-choice/SpecialistChoice'
 import { useSearchHistory } from '../../../mexerica/search/historyPage'
 
 import { ChatColumn } from './ChatColumn'
@@ -228,6 +229,9 @@ export function Conversation({
                 />
                 <BergaVisualGuide {...berga} visible={visible} onAskBerga={onSendPrompt} />
               </>
+            )}
+            {showAddons && teamId && currentUserId && !tab.slackThread && (
+              <SpecialistChoice teamId={teamId} userId={currentUserId} sessionId={tab.sessionId} />
             )}
             {showAddons && teamId && !tab.slackThread && (
               <DirectBotPluginPlans

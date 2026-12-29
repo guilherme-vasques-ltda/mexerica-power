@@ -629,3 +629,7 @@ Abra **Meus pedidos** no botão de lista ao lado da conversa. Digite uma palavra
 ### Dúvida rápida sobre um trecho no computador
 
 Em uma conversa de trabalho, selecione texto de uma mensagem já salva e escolha **Tirar dúvida sobre o trecho**. Apenas o trecho e a pergunta vão à IA da conversa, em uma consulta isolada sem ferramentas. A consulta pode consumir saldo e está sujeita às regras de retenção da IA conectada. A Mexerica não guarda a consulta no histórico nem na memória do Agente. Feche para voltar ao trabalho ou escolha **Juntar ao rascunho** para editar e enviar depois. O recurso depende de uma IA conectada que aceite consultas isoladas. Se a mensagem mudou ou deixou de estar disponível, selecione um trecho válido de novo.
+
+### Escolher outro Agente no computador
+
+Quando um Agente sugere consultar um especialista seu, você pode ficar onde está, conferir e autorizar a consulta ou abrir a conversa do especialista com um rascunho. No caso da consulta, a resposta retorna à origem. Para continuar no especialista, escreva apenas as informações que ele deve receber, revise o texto e escolha **Abrir com rascunho**. O texto permanece editável e só é enviado quando você clicar em enviar. A sugestão depende do especialista estar disponível e pertencer à sua conta. Se duas sugestões estiverem pendentes para a mesma conversa, confira os trabalhos na Torre.
