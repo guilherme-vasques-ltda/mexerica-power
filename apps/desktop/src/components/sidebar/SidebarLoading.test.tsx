@@ -17,7 +17,7 @@ mock.module('./sections-list', () => ({ SidebarSectionList: () => 'rows' }))
 const bot: Item = { key: 'agent-session:b1', label: 'Bot', enabled: true, bot: true }
 
 // `undefined` is a listing that has not arrived yet; `[]` one that arrived empty.
-async function render(page: 0 | 1, chats: Item[] | undefined) {
+async function render(page: 0 | 1, chats: Item[] | undefined, partial = false) {
   const dom = new Window()
   const values = {
     window: dom,
@@ -50,6 +50,7 @@ async function render(page: 0 | 1, chats: Item[] | undefined) {
         createElement(SidebarPageList, {
           page,
           sections: withChatSections(teamSections([], false, chats)),
+          partial,
           onScroll: () => {},
           listProps: {
             scope: { kind: 'team', teamId: 'sidebar-loading' },
@@ -72,7 +73,9 @@ async function render(page: 0 | 1, chats: Item[] | undefined) {
     // What a person sees: the skeleton while it loads, then the rows or the empty message.
     const state = container.querySelector('.t-skel')?.getAttribute('data-state')
 
-    return `${state === 'loading' ? 'skeleton ' : ''}${container.textContent ?? ''}`
+    const tail = state !== 'loading' && container.querySelector('.t-skel-content .animate-pulse')
+
+    return `${state === 'loading' ? 'skeleton ' : ''}${container.textContent ?? ''}${tail ? ' more' : ''}`
   } finally {
     await act(() => root.unmount())
     await dom.happyDOM.close()
@@ -107,4 +110,12 @@ test('a listing with a Bot shows its rows', async () => {
 
   assert.ok(!text.includes('No Agents yet'), text)
   assert.ok(text.includes('rows'), text)
+})
+
+test('the newest rows alone say below them that more are coming, until the list is whole', async () => {
+  const newest = await render(0, [bot], true)
+
+  assert.ok(newest.includes('rows'), newest)
+  assert.ok(newest.endsWith('more'), newest)
+  assert.ok(!(await render(0, [bot])).endsWith('more'))
 })

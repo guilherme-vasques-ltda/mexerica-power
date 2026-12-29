@@ -288,6 +288,7 @@ const Listing = () =>
   createElement(QueryClientProvider, { client: queryClient }, createElement(Hook))
 
 test('the sidebar asks for automatic completion only when the server announced it', async () => {
+  rows = [{ sessionId: 's1', lastActiveAt: MERGED }]
   const on = await render(createElement(Listing))
 
   await on.close()

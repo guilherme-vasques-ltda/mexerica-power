@@ -370,3 +370,78 @@ test('whatever order the pages arrive in, the rows are those of one listing afte
     )
   }
 })
+
+test('the newest rows come before the later pages, which only add rows after them', async () => {
+  let seed = 7
+  const random = (below: number) => {
+    seed = (seed * 48271) % 2147483647
+
+    return seed % below
+  }
+
+  for (let round = 0; round < 200; round++) {
+    const all = new Map(
+      ['mine:', 'shared:', 'mine:channel', 'shared:channel'].map((listing, index) => [
+        listing,
+        Array.from({ length: random(9) }, (_, i) =>
+          at(
+            `${listing}${String(i)}`,
+            new Date(Date.UTC(2026, 10, 1) + random(1e6) * 1000).toISOString(),
+            index > 1 ? { kind: 'channel' } : {},
+          ),
+        ).toSorted((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt)),
+      ]),
+    )
+    let newest: string[] | undefined
+    let later = 0
+    const rows = await loadSidebarChats(
+      async (options) => {
+        const from = Number(options.cursor ?? 0)
+        const listing = all.get(`${options.scope}:${options.kind ?? ''}`)!
+
+        if (from) later++
+
+        return {
+          conversations: listing.slice(from, from + 3),
+          nextCursor: from + 3 < listing.length ? String(from + 3) : null,
+          hasMore: from + 3 < listing.length,
+        }
+      },
+      () => true,
+      undefined,
+      (found) => {
+        assert.equal(newest, undefined, 'told once')
+        newest = found.map((row) => row.sessionId)
+      },
+    )
+
+    // Nothing to say early where one page holds each listing.
+    assert.equal(Boolean(newest), later > 0)
+    for (const kind of ['channel', undefined]) {
+      const whole = rows!.filter((row) => row.kind === kind).map((row) => row.sessionId)
+      const early = newest?.filter((id) => whole.includes(id)) ?? []
+
+      assert.deepEqual(early, whole.slice(0, early.length))
+    }
+  }
+})
+
+test('a poll, a listing no longer current and a first page that fails tell no newest rows', async () => {
+  let told = 0
+  const tell = () => {
+    told++
+  }
+  const more = async () => ({ conversations: [chat(1)], nextCursor: 'next', hasMore: true })
+
+  await loadSidebarChats(more, () => true, [chat(1)], tell)
+  await loadSidebarChats(more, () => false, undefined, tell)
+  await assert.rejects(
+    loadSidebarChats(
+      async (options) => (options.scope === 'shared' ? Promise.reject(new Error('cut')) : more()),
+      () => true,
+      undefined,
+      tell,
+    ),
+  )
+  assert.equal(told, 0)
+})

@@ -8,6 +8,8 @@ export type BrowseCard = {
   name: string
   /** Where its sign-in goes, for the origin filter. */
   source: CardSource
+  /** Its page also connects through Mexerica Plugins, so that origin keeps it too. */
+  plugins?: boolean
   connected: boolean
   shared: boolean
   /** The server still has to turn it on: listed after the ones that work. */
@@ -21,7 +23,12 @@ export type WithAccounts = (
   name: string,
   own: { text: string; attention: boolean } | null,
   native: () => void,
-) => { summary: { text: string; attention: boolean } | null; shared: boolean; open: () => void }
+) => {
+  summary: { text: string; attention: boolean } | null
+  shared: boolean
+  plugins?: boolean
+  open: () => void
+}
 
 /** A card with no catalog counterpart: only what is its own. */
 export const ownAccounts: WithAccounts = (_slug, _name, own, native) => ({

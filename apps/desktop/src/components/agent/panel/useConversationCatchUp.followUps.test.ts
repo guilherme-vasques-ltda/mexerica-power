@@ -43,6 +43,7 @@ mock.module('react', {
       return refs[index]
     },
     useSyncExternalStore: () => undefined,
+    createContext: () => ({}),
   },
 })
 mock.module('../../../api.ts', {

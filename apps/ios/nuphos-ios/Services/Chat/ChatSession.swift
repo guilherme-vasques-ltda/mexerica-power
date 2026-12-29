@@ -613,7 +613,7 @@ final class ChatSession {
         // Mexerica (MEP-725): on disk before it goes, under the id every try uses.
         var message = ChatMessage(role: .user, parts: parts)
         let kept = keepCopy(message, submission)
-        let streamId = kept ? message.id : newId()
+        let streamId = kept ? KeptSend.turnId(message.id) : newId()
         let timing = UIEventLog.turnLatency(sessionId: sessionId, streamId: streamId, action: action)
         sending?.task = Task {
             do {
@@ -925,7 +925,7 @@ final class ChatSession {
     private func dispatch(_ text: String) async {
         let message = ChatMessage.user(text)
         let submission = ComposerSubmission(text: text, attachments: [])
-        let streamId = keepCopy(message, submission) ? message.id : newId()
+        let streamId = keepCopy(message, submission) ? KeptSend.turnId(message.id) : newId()
         let timing = UIEventLog.turnLatency(sessionId: sessionId, streamId: streamId, action: .send)
         await dispatch(message, title: text, submission: submission, streamId: streamId, timing: timing)
     }

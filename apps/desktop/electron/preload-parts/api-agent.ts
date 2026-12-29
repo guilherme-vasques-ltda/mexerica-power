@@ -71,8 +71,8 @@ export const agentApi = {
     ipcRenderer.invoke('agent:recordFork', sessionId, forkSessionId, teamId),
   agentRecordEditFork: (sessionId: string, forkSessionId: string, teamId?: string) =>
     ipcRenderer.invoke('agent:recordEditFork', sessionId, forkSessionId, teamId),
-  agentGetSessionConfig: (sessionId: string, teamId: string) =>
-    ipcRenderer.invoke('agent:getSessionConfig', sessionId, teamId),
+  agentGetSessionConfig: (sessionId: string, teamId: string, writing?: boolean) =>
+    ipcRenderer.invoke('agent:getSessionConfig', sessionId, teamId, writing),
   agentImportLocalSession: (args: {
     source: 'claude-code' | 'codex'
     id: string

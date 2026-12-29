@@ -25,6 +25,7 @@ import { useRestartProbe } from './mexerica/desktop-updates/useRestartProbe'
 import { PanelErrorBoundary } from './mexerica/error-recovery/PanelErrorBoundary'
 import { LegalConsentGate } from './mexerica/legal-consent/LegalConsentGate'
 import { showLocalLanguageNotice } from './mexerica/settings/language'
+import { WhatsNewHost } from './mexerica/whats-new/WhatsNewHost'
 import { TerminalKeyQuestion } from './mexerica/terminal-key/TerminalKeyQuestion'
 import { AgentSetupHost } from './views/onboarding/setup/AgentSetupHost'
 import { BoxPaywallHost } from './views/settings/BoxPaywall'
@@ -196,6 +197,9 @@ function SignedInApp() {
               onLogout={() => logout()}
             />
             <TerminalKeyQuestion active={adding === null} />
+            <PanelErrorBoundary panel="whats-new" variant="silent" resetKey={auth.user.id}>
+              <WhatsNewHost userId={auth.user.id} />
+            </PanelErrorBoundary>
           </LegalConsentGate>
         </PanelErrorBoundary>
         <BoxPaywallHost />

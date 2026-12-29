@@ -11,7 +11,15 @@ export const MAX_LIMIT = 100
 export const MAX_RANGE_DAYS = 92
 export const MAX_TEXT = 4000
 
-export const DEVICE_APPS = ['calendar', 'reminders', 'contacts', 'notes', 'location'] as const
+/** `storage` runs in the app itself, never in the helper: the Maintenance Bot's read-only analysis. */
+export const DEVICE_APPS = [
+  'calendar',
+  'reminders',
+  'contacts',
+  'notes',
+  'location',
+  'storage',
+] as const
 export type DeviceApp = (typeof DEVICE_APPS)[number]
 
 export const ERROR_CODES = [

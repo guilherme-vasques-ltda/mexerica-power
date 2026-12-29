@@ -1,5 +1,5 @@
 // What the chat says about a tool call and its approval, in plain words (MEP-983): one line
-// with what the Bot wants to do, a card that says it in one sentence and a button that names it.
+// with what the Bot wants to do, and a card that quotes it.
 import { t } from '../../i18n/index.ts'
 import { isProgressLabel, mexericaToolLabel, plain, toolDisplayName } from '../tool-labels.ts'
 
@@ -9,7 +9,7 @@ const MAX_ACTION = 60
  * The step title as the card quotes it, kept short; null when it only says a tool is in use, which
  * is no action to approve. Quoted as written, it reads right whatever its language and word form.
  */
-export function approvalAction(label: string | null | undefined): string | null {
+export function approvalAction(label: string | null | undefined, max = MAX_ACTION): string | null {
   const text = label
     ?.replace(/\s+/gu, ' ')
     .trim()
@@ -17,17 +17,7 @@ export function approvalAction(label: string | null | undefined): string | null 
 
   if (!text || isProgressLabel(text)) return null
 
-  return text.length > MAX_ACTION ? `${text.slice(0, MAX_ACTION - 1).trimEnd()}…` : text
-}
-
-export function approvalSentence(action: string | null): string {
-  return action
-    ? t('Needs your OK: “{action}”. Nothing runs before that.', { action })
-    : t('Needs your OK before it continues. Nothing runs before that.')
-}
-
-export function approveButtonText(action: string | null): string {
-  return action ? t('Approve: {action}', { action }) : t('Approve once')
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text
 }
 
 /** What a computer action does, in plain words: its tool's name never shows. */

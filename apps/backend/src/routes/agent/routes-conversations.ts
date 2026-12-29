@@ -128,6 +128,7 @@ agent.get('/conversations', async (c) => {
     // The Bots page lists every Bot, not only those on a loaded history page (#1741).
     ...(c.req.query('bots') === 'true' ? { bots: true } : {}),
     withParents: true,
+    rowsOnly: true,
     // Mexerica (MEP-1574): an agent's token lists nothing inside a reserved Bot's boundary.
     ...(observer === null ? {} : { reservedFrom: observer, hideReservedBots: true as const }),
   })

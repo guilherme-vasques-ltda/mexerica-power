@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { Button } from '../components/ui/button'
 import { t } from '../i18n'
+import { filesDrawnAtOnce } from '../mexerica/turn-changes/useDrawnNearScreen'
 
 import { ChangedFile } from './github-repo/ChangedFile'
 import { ChangedFilesTree } from './github-repo/ChangedFilesTree'
@@ -134,6 +135,7 @@ export function GithubPullRequestView({
   }
 
   const activityCount = status.timeline.length
+  const drawnAtOnce = filesDrawnAtOnce(pull.files)
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -199,8 +201,8 @@ export function GithubPullRequestView({
           </aside>
           <div className="min-h-0 min-w-0 flex-1 overflow-y-auto scrollbar-thin">
             <div className="mx-auto max-w-6xl space-y-3 px-3 py-3 @sm:px-4 @sm:py-4 @xl:space-y-4 @xl:px-5 @xl:py-5">
-              {pull.files.map((file) => (
-                <ChangedFile key={file.filename} file={file} />
+              {pull.files.map((file, index) => (
+                <ChangedFile key={file.filename} file={file} drawAtOnce={index < drawnAtOnce} />
               ))}
             </div>
           </div>

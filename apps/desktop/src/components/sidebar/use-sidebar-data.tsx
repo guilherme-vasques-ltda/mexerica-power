@@ -132,7 +132,7 @@ export function useSidebarChats({
   onBotArchiveSelect?: (key: string) => void
 }) {
   const client = useQueryClient()
-  const { lifecycleEnabled, lifecycleFilter, setLifecycleFilter, listing } =
+  const { lifecycleEnabled, lifecycleFilter, setLifecycleFilter, listing, partial } =
     useSidebarLifecycleListing(teamId)
   const externalBots = useExternalBots(teamId)
   const agentSessions = listing.data ?? NONE
@@ -271,6 +271,7 @@ export function useSidebarChats({
     agentSessions,
     // Nothing until a listing arrives: one still loading, or failed and polled again, is not empty.
     chatItems: listing.data && chatItems,
+    partial,
     newChatActive,
     archiveChat,
     unlinkChat,

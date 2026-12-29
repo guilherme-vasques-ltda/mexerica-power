@@ -169,11 +169,12 @@ export function createGmailConnection(
     row: Row,
     run: Pick<MailRun, 'signal'>,
     what: GmailRequest,
+    timeoutMs?: number,
   ): Promise<Record<string, unknown>> {
     let answer: GmailAnswer
 
     try {
-      answer = await request(row, run, what)
+      answer = await request(row, run, what, 'read', timeoutMs)
     } catch (error) {
       if (error instanceof AppError) throw error
       throw mailErrors.gmailUnreachable()

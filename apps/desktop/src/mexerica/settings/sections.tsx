@@ -1,13 +1,11 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
-import { api } from '../../api'
 import { useHelpMenu } from '../../components/sidebar/useHelpMenu'
 import { Button } from '../../components/ui/button'
 import { Kbd } from '../../components/ui/kbd'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
-import { CHANGELOG_INDEX_URL } from '../../lib/whatsNew'
 import { LoadFailed, SectionHeader } from '../../views/settings/shared'
 import { UpdatesSection } from '../../views/settings/UpdatesSection'
 import { AlonePanel } from '../act-alone/AlonePanel'
@@ -29,6 +27,7 @@ import { SKYBERGA_SECTION } from '../skyberga/desktop-bridge.ts'
 import { DesktopSettings } from '../skyberga/DesktopSettings'
 import { SupportPage } from '../support-chat/SupportPage'
 import { SupportRow } from '../support-chat/SupportRow'
+import { openWhatsNew } from '../whats-new/open'
 
 import { AppearanceWithParts } from './AppearanceParts'
 import {
@@ -122,16 +121,10 @@ function UpdatesWithEngines({ onSelect }: SectionContext) {
 
 function HelpSection({ onOpenShortcutsHelp, userId }: SectionContext) {
   const help = useHelpMenu(onOpenShortcutsHelp)
-  const { changelog, update } = help
-  const { markSeen, unread } = changelog
+  const { update } = help
   const [contactOpen, setContactOpen] = useState(false)
 
   const [support, setSupport] = useState<'closed' | 'open' | 'left'>('closed')
-
-  // Opening Help reads the news, as opening the old Help menu did.
-  useEffect(() => {
-    if (unread) markSeen()
-  }, [unread, markSeen])
 
   if (support === 'open') return <SupportPage userId={userId} onBack={() => setSupport('left')} />
 
@@ -174,29 +167,15 @@ function HelpSection({ onOpenShortcutsHelp, userId }: SectionContext) {
             </Button>
           </div>
         )}
-        {changelog.entries.slice(0, 3).map((entry) => (
-          <div key={entry.slug} className={ROW}>
-            <span className="min-w-0 truncate text-[13px] text-main">
-              {t("What's new")} · {entry.title}
-            </span>
-            <Button size="sm" variant="secondary" onClick={() => changelog.openEntry(entry)}>
-              {t('Open')}
-            </Button>
-          </div>
-        ))}
         <div className={ROW}>
-          <span className="text-[13px] text-main">{t('About Mexerica')}</span>
-          <Button size="sm" variant="secondary" onClick={help.openAbout}>
+          <span className="text-[13px] text-main">{t("What's new")}</span>
+          <Button size="sm" variant="secondary" onClick={openWhatsNew}>
             {t('Open')}
           </Button>
         </div>
         <div className={ROW}>
-          <span className="text-[13px] text-main">{t('Full changelog')}</span>
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => void api.appOpenExternal(CHANGELOG_INDEX_URL)}
-          >
+          <span className="text-[13px] text-main">{t('About Mexerica')}</span>
+          <Button size="sm" variant="secondary" onClick={help.openAbout}>
             {t('Open')}
           </Button>
         </div>

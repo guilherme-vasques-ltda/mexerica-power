@@ -1,10 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { agentConversations } from '@/lib/agent/db/shared'
 
+import { askedAction } from './asked'
+
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { PreviewDecision, PreviewWait } from '@/lib/claude-code-preview/decision-waiter'
 import type { Document } from 'mongodb'
+import type { AskedAction } from './asked'
 
 export const APPROVAL_RETENTION_MS = 7 * 24 * 60 * 60_000
 export const approvalCutoff = (now = new Date()) => new Date(now.getTime() - APPROVAL_RETENTION_MS)
@@ -29,10 +32,13 @@ export type ApprovalCard = {
   resolvedAt?: Date
   resolutionId?: string
   messageId?: string
-  decision?: 'allow' | 'reject'
+  /** `again`: the person allowed nothing and wants the Bot to ask once more. */
+  decision?: 'allow' | 'reject' | 'again'
   delivery?: 'pending' | 'delivered' | 'failed'
   /** How often it was asked for in plain words, and since when one is on its way; never the words. */
   explain?: { asked?: number; pendingAt?: Date }
+  /** What it asked, with keys masked: kept only while it is expired and not yet answered. */
+  action?: AskedAction
 }
 
 export type CardScope = Pick<AgentConversation, 'sessionId' | 'userId' | 'teamId'>
@@ -88,7 +94,11 @@ export async function finishApprovalWait(
   wait: WaitAddress,
   status: 'timed_out' | 'finished',
   now = new Date(),
+  toolCall?: PreviewWait['toolCall'],
 ) {
+  const action =
+    status === 'timed_out' ? await askedAction(toolCall).catch(() => undefined) : undefined
+
   await agentConversations().updateOne(
     { sessionId: wait.sessionId, approvalCards: { $elemMatch: waitingCard(wait) } },
     {
@@ -96,17 +106,28 @@ export async function finishApprovalWait(
         'approvalCards.$.status': status,
         'approvalCards.$.resolvedAt': now,
         ...(status === 'timed_out' && { 'approvalCards.$.timedOutAt': now }),
+        ...(action && { 'approvalCards.$.action': action }),
       },
     },
   )
 }
 
-export async function persistApprovalDecision(wait: WaitAddress, decision: PreviewDecision) {
+export async function persistApprovalDecision(
+  wait: WaitAddress,
+  decision: PreviewDecision,
+  toolCall?: PreviewWait['toolCall'],
+) {
   const { reason, messageId } = decision.payload
 
   if (reason === 'superseded_by_user_message' && typeof messageId === 'string')
     await finishApprovalInChat(wait, messageId)
-  else await finishApprovalWait(wait, decision.timedOut ? 'timed_out' : 'finished')
+  else
+    await finishApprovalWait(
+      wait,
+      decision.timedOut ? 'timed_out' : 'finished',
+      new Date(),
+      toolCall,
+    )
 }
 
 export async function markApprovalRuntimeReleased(wait: WaitAddress) {
@@ -168,6 +189,7 @@ export async function cancelApprovalWaits(scope: CardScope) {
         'approvalCards.$[card].status': 'finished',
         'approvalCards.$[card].resolvedAt': new Date(),
       },
+      $unset: { 'approvalCards.$[card].action': '' },
     },
     { arrayFilters: [{ 'card.status': { $in: ['waiting', 'timed_out'] } }] },
   )
@@ -184,6 +206,7 @@ export async function pruneClosedApprovalCards(now = new Date()) {
         'approvalCards.$[card].status': 'finished',
         'approvalCards.$[card].resolvedAt': now,
       },
+      $unset: { 'approvalCards.$[card].action': '' },
     },
     { arrayFilters: [{ 'card.status': expired.status, 'card.resolvedAt': expired.resolvedAt }] },
   )
@@ -221,6 +244,24 @@ export async function finishApprovalInChat(
         'approvalCards.$.resolvedAt': new Date(),
         'approvalCards.$.messageId': messageId,
       },
+      $unset: { 'approvalCards.$.action': '' },
     },
   )
+}
+
+/** The person sets an expired card aside: nothing runs and the Bot is not told. */
+export async function dismissTimedOutApproval(
+  scope: CardScope,
+  card: Pick<ApprovalCard, 'waitId' | 'actorUserId'>,
+) {
+  const { waitId, actorUserId } = card
+  const result = await agentConversations().updateOne(
+    { ...scope, approvalCards: { $elemMatch: { waitId, actorUserId, status: 'timed_out' } } },
+    {
+      $set: { 'approvalCards.$.status': 'finished', 'approvalCards.$.resolvedAt': new Date() },
+      $unset: { 'approvalCards.$.action': '' },
+    },
+  )
+
+  return result.matchedCount > 0
 }

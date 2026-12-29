@@ -4,6 +4,7 @@ import { t } from '../../i18n'
 import { CatalogConnector } from '../../views/cloud/CatalogConnector'
 import { ownAccounts } from '../composio/browse-card'
 
+import { todoistOffered } from './access'
 import { todoistDescription } from './copy'
 import { TodoistMark } from './TodoistLogo'
 import { useTodoist, useTodoistReturn } from './use-todoist'
@@ -17,15 +18,17 @@ const CATEGORY = 'project-management'
 
 /** The Todoist card of the Connectors grid; hidden on a server that does not offer it. */
 export function useTodoistCard(teamId: string, matches: (words: string) => boolean) {
-  const state = useTodoist(teamId).data ?? null
+  const read = useTodoist(teamId)
+  const state = read.data ?? null
   const [open, setOpen] = useState(false)
-  const offered = state?.available === true
+  const offered = todoistOffered(state)
   const shown = offered && matches(`Todoist ${todoistDescription()}`)
 
   useTodoistReturn(teamId)
 
   return {
     teamId,
+    read,
     state,
     /** Whether this server offers Todoist natively, so Mexerica Plugins' card of it hides. */
     offered,

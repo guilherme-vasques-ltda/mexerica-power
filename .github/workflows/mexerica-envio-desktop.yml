@@ -1,4 +1,6 @@
 name: Mexerica envio Desktop
+# desktop-feed-approval.mjs reads the commit from this title to compare the next release with it.
+run-name: Desktop ${{ inputs.commit }}
 
 # Builds the Mexerica Desktop release for every platform we ship and, only when
 # asked and approved, uploads its files to download.mexerica.app.
@@ -120,12 +122,27 @@ jobs:
               .branch_policies[0].type == "branch" and .branch_policies[0].name == "main"
             ' > /dev/null || { echo '::error::Desktop staging environment must accept main only'; exit 1; }
           fi
+          package=$(git show "$COMMIT:apps/desktop/package.json")
+          version=$(jq -r .version <<< "$package")
+          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo '::error::Expected X.Y.Z'; exit 1; }
+          # A version with its own branch comes only from the head of that branch, never from main.
+          release=$(git for-each-ref --format='%(refname)' "refs/remotes/origin/release/$version")
+          if [ "$ENSAIAR_FEEDS" != true ] && [ -n "$release" ] && [ "$(git rev-parse "$release")" != "$COMMIT" ]; then
+            echo "::error::Desktop $version has its own release branch; use the head of release/$version"; exit 1
+          fi
           if [ "$ENSAIAR_FEEDS" = true ] || [ "$PROMOVER_FEEDS" = true ]; then
             [ "$ENVIAR" != true ] || { echo '::error::The feed rehearsal cannot publish'; exit 1; }
             [ "$(git rev-parse HEAD)" = "$WORKFLOW_SHA" ] || { echo '::error::Wrong workflow revision'; exit 1; }
-            git rev-list --first-parent "$WORKFLOW_SHA" | grep -Fx "$COMMIT" > /dev/null ||
-              { echo '::error::The separate channel requires a first-parent commit of main'; exit 1; }
             on_branch=refs/remotes/origin/main
+            if [ "$PROMOVER_FEEDS" = true ] && [ -n "$release" ]; then
+              on_branch="$release"
+              # The head of a merged pull request is the second parent of its merge on main.
+              git log --first-parent --format='%P' "$WORKFLOW_SHA" | cut -d' ' -f2 -s | grep -Fx "$COMMIT" > /dev/null ||
+                { echo '::error::The head of the release branch was not merged into main by its own pull request'; exit 1; }
+            else
+              git rev-list --first-parent "$WORKFLOW_SHA" | grep -Fx "$COMMIT" > /dev/null ||
+                { echo '::error::The separate channel requires a first-parent commit of main, or the head of the release branch of its version'; exit 1; }
+            fi
           else
             on_branch=""
             while read -r ref; do
@@ -133,10 +150,7 @@ jobs:
             done < <(git for-each-ref --format='%(refname)' refs/remotes/origin/main 'refs/remotes/origin/release/*')
             [ -n "$on_branch" ] || { echo '::error::commit is not a first-parent commit of main or a release/* branch'; exit 1; }
           fi
-          package=$(git show "$COMMIT:apps/desktop/package.json")
-          version=$(jq -r .version <<< "$package")
           feed_url=$(jq -r '.build.publish.url' <<< "$package")
-          [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo '::error::Expected X.Y.Z'; exit 1; }
           case "$feed_url" in
             https://download.mexerica.app/desktop/stable|https://download.mexerica.app/desktop/releases) ;;
             *) echo '::error::Unknown Desktop update channel'; exit 1 ;;

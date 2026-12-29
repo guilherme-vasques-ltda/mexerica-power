@@ -128,10 +128,15 @@ export type AuthorizationActionContextValue = {
   readOnly: boolean
   /** The card has no shortcut and leaves the focus alone: only a press on its own button answers it. */
   ownButtonsOnly?: boolean
+  /** Why the last answer did not go, shown on the card that still waits. */
+  problem?: import('react').ReactNode
 }
 export const AuthorizationActionContext = createContext<AuthorizationActionContextValue | null>(
   null,
 )
+/** Whether the call's own card, with its buttons, is the one on screen. */
+export const asksHere = (ctx: AuthorizationActionContextValue | null, toolCallId: string) =>
+  ctx !== null && !ctx.readOnly && ctx.activeToolCallId === toolCallId
 
 export type ToolPart = {
   type: 'tool'
@@ -165,6 +170,8 @@ export type ToolPart = {
     signature?: string
     approved?: boolean
     hasNativeCuaSummary?: boolean
+    /** The call as the server titles it: `toolName` may be the Bot's own words. */
+    title?: string
     /** Mexerica (MEP-1830): the server can say the action in plain words. */
     explainable?: boolean
     /** Mexerica: why the external tool deserves attention. */

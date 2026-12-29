@@ -38,6 +38,7 @@ export type AppShortcutAction =
   | 'open-team-settings'
   | 'open-computers'
   | 'open-updates'
+  | 'open-whats-new'
   | 'toggle-sidebar'
   | 'toggle-broadcast-mode'
   | 'toggle-dock'
@@ -143,6 +144,7 @@ export type WindowShellApi = {
       sessionId: string | null
       connected?: boolean
       groupPhotoChanged?: boolean
+      listedRow?: 'changed' | 'restored' | 'activity'
     }) => void,
   ): () => void
   onAgentPlanUpdated(cb: (payload: { plan: Plan }) => void): () => void

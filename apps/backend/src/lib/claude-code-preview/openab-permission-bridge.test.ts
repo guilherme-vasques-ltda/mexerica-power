@@ -41,6 +41,77 @@ test('a connector with a command argument keeps its own approval policy', () => 
   expect(approvalCardOf(tool, undefined, false).chatClosable).toBe(false)
 })
 
+test.each([
+  [
+    'Claude edit',
+    { title: 'Edit src/a.ts', kind: 'edit', rawInput: { file_path: '/a.ts' } },
+    'edit',
+  ],
+  ['Codex file change', { title: 'OpenAB tool request', kind: 'edit' }, 'edit'],
+  ['Claude read', { title: 'Read src/a.ts', kind: 'read' }, 'read'],
+  ['Claude search', { title: 'grep "x"', kind: 'search' }, 'grep'],
+])('a new message closes a native file call: %s', (_case, tool, toolName) => {
+  expect(approvalCardOf({ toolCallId: 'file', ...tool }, undefined, false)).toEqual({
+    toolName,
+    chatClosable: true,
+  })
+})
+
+// As claude-agent-acp sends them: the tool's own name, and kind `other` for those it has no view of.
+test.each([
+  ['Bash', 'Remove a file', 'execute', { command: 'rm a', description: 'Remove a file' }],
+  ['PowerShell', 'PowerShell', 'other', { command: 'Remove-Item a' }],
+  ['Read', 'Read a.ts', 'read', { file_path: '/w/a.ts' }],
+  ['Edit', 'Edit a.ts', 'edit', { file_path: '/w/a.ts', old_string: 'a', new_string: 'b' }],
+  ['MultiEdit', 'MultiEdit', 'other', { file_path: '/w/a.ts', edits: [] }],
+  ['NotebookEdit', 'NotebookEdit', 'other', { notebook_path: '/w/a.ipynb', new_source: 'x' }],
+])('a new message closes what Claude asks by name: %s', (name, title, kind, rawInput) => {
+  const tool = { toolCallId: 'named', name, title, kind, rawInput, status: 'pending' }
+
+  expect(approvalCardOf(tool, undefined, false)).toEqual({ toolName: name, chatClosable: true })
+})
+
+test('a new message leaves the other tools Claude names open', () => {
+  const tool = { toolCallId: 'named', name: 'Skill', title: 'Skill', kind: 'other' }
+
+  expect(approvalCardOf(tool, undefined, false).chatClosable).toBe(false)
+})
+
+test('a connector call that edits keeps its own approval policy', () => {
+  const tool = { toolCallId: 'connector', title: 'OpenAB tool request', kind: 'edit' }
+
+  expect(approvalCardOf(tool, { mcpToolId: 'mcp__plugin__edit' }, false).chatClosable).toBe(false)
+  expect(
+    approvalCardOf({ ...tool, title: 'mcp__plugin__edit' }, undefined, false).chatClosable,
+  ).toBe(false)
+})
+
+test('a waiting message supersedes a file edit before its card is shown', async () => {
+  const frames: unknown[] = []
+  const outcome = await handleOpenAbPermissionRequest(
+    {
+      userId: 'user-1',
+      conversationId: 'conversation-1',
+      request: {
+        ...request,
+        toolCall: { toolCallId: 'file', title: 'Edit src/a.ts', kind: 'edit' },
+      },
+      emit: (frame) => frames.push(frame),
+      handleTool: () => undefined,
+    },
+    {
+      getSessionBypass: async () => false,
+      hasPendingMessages: async () => true,
+      supersedePermissions: async () => 1,
+      registerWait: async (args) => ({ ...args, waitId: 'wait-1', createdAt: 1 }),
+      awaitDecision: () => Promise.reject(new Error('must not wait')),
+    },
+  )
+
+  expect(frames).toEqual([])
+  expect(outcome).toEqual({ outcome: { outcome: 'cancelled' } })
+})
+
 describe('OpenAB permission bridge', () => {
   test('a request with no options cancels without emitting frames', async () => {
     const frames: unknown[] = []
@@ -392,6 +463,7 @@ describe('OpenAB permission bridge', () => {
         type: 'tool-approval-request',
         toolCallId: 'tool-dangerous',
         approvalId: 'openab:permission-wait-1',
+        title: 'Patch MongoDBCommunity',
         source: 'openab',
         explainable: true,
         options: request.options,

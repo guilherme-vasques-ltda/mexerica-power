@@ -12,6 +12,9 @@ export type ToolApprovalIdentity = {
   duration?: 'sevenDays'
 }
 
+/** `again` has the Bot ask once more and `dismiss` closes an expired request: neither allows anything. */
+export type ToolApprovalChoice = 'allow' | 'reject' | 'again' | 'dismiss'
+
 export type ToolApprovalResult = {
   ok: boolean
   resolved?: boolean
@@ -109,7 +112,7 @@ export type AgentDecisionApi = {
     sessionId: string,
     toolCallId: string,
     teamId: string | undefined,
-    decision: 'allow' | 'reject',
+    decision: ToolApprovalChoice,
     identity?: ToolApprovalIdentity,
   ): Promise<ToolApprovalResult>
   agentSnoozeDecision(

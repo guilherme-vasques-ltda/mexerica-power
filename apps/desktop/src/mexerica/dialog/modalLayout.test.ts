@@ -12,9 +12,6 @@ import ts from 'typescript'
 
 const SRC = join(import.meta.dirname, '../..')
 
-/** Full-bleed bodies on purpose: a page rendered edge to edge inside the dialog. */
-const FULL_BLEED = new Set(['components/WhatsNewReader.tsx'])
-
 /** Controls that never pad themselves, so they cannot sit straight in the body or footer. */
 const BARE = new Set(['Button', 'AppSelect', 'Checkbox', 'Switch', 'IconButton'])
 
@@ -135,11 +132,9 @@ function problems(): string[] {
             if (!footerPadded(el)) found.push(`${name}:${String(line)} footer <${tagName(el)}>`)
           }
         }
-        if (!FULL_BLEED.has(name)) {
-          if (node.children.some(bareText)) found.push(`${name}:${String(line)} body text`)
-          for (const el of node.children.flatMap(rendered)) {
-            if (!padded(el)) found.push(`${name}:${String(line)} body <${tagName(el)}>`)
-          }
+        if (node.children.some(bareText)) found.push(`${name}:${String(line)} body text`)
+        for (const el of node.children.flatMap(rendered)) {
+          if (!padded(el)) found.push(`${name}:${String(line)} body <${tagName(el)}>`)
         }
       }
       ts.forEachChild(node, visit)

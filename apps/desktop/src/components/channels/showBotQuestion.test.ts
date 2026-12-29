@@ -34,3 +34,15 @@ test('a question the chat draws no card for opens the Inbox with it selected', (
   assert.deepEqual(picked, [['team-a', 'q2']])
   assert.deepEqual(opened, ['/teams/team-a/inbox'])
 })
+
+test('each press shows the next question, and starts over after the last', () => {
+  const seen: number[] = []
+  const cards = [0, 1, 2].map((n) => ({ scrollIntoView: () => seen.push(n), animate: () => {} }))
+  const chat = {
+    querySelector: () => cards[0],
+    querySelectorAll: () => cards,
+  } as unknown as HTMLElement
+
+  for (const nth of [0, 1, 2, 3]) showBotQuestion(chat, 'team', '', undefined, nth)
+  assert.deepEqual(seen, [0, 1, 2, 0])
+})

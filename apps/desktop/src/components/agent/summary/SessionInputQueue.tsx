@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ArrowLeft, ArrowUpRight, MessageCircleQuestion, X } from 'lucide-react'
 import { useState } from 'react'
 
@@ -5,7 +6,9 @@ import { api } from '../../../api'
 import { t } from '../../../i18n'
 import { isSnoozed } from '../../../lib/agentInputRequests'
 import { refreshInputRequests } from '../../../lib/inputRequestRefresh'
+import { useClock } from '../../../mexerica/skyberga/useClock'
 import { dropUnsent } from '../../../views/inbox/unsentAnswers'
+import { INBOX_POLL_MS } from '../../../views/inbox/useInbox'
 import { toast } from '../../ui/toast'
 import { AgentPanel } from '../AgentPanel'
 import { conversationQuestions } from '../panel/replyTarget'
@@ -17,7 +20,7 @@ import type { JournalChatTarget } from '../../../lib/journalEvent'
 import type { SessionInputRequest } from './sessionInputRequests'
 
 // A snoozed question stays open and answerable in its chat, but waits on nobody until its time.
-function waitingRequests(requests: SessionInputRequest[], now = Date.now()) {
+function waitingRequests(requests: SessionInputRequest[], now: number) {
   return requests.filter((request) => !isSnoozed(request.inputRequest, now))
 }
 
@@ -32,7 +35,8 @@ export function SessionInputQueue({
   loaded: boolean
   onSelect: (request: SessionInputRequest) => void
 }) {
-  const waiting = waitingRequests(requests)
+  // A snooze that ends brings its question back here by itself.
+  const waiting = waitingRequests(requests, useClock(Date.now, INBOX_POLL_MS))
   const title = waiting.length
     ? t('Needs your input · {count}', { count: waiting.length })
     : t('Needs your input')

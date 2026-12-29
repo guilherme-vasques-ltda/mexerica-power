@@ -59,7 +59,7 @@ export function IntegrationCatalog({
   const installedKeys = useMemo(() => new Set<string>(rows.map((row) => row.provider)), [rows])
   const catalog = useGridCatalog(installedKeys, teamId)
   const terms = useMemo(() => searchTerms(filter), [filter])
-  const plugins = Plugins.useCatalogGrid({ teamId, filter, catalog, rows })
+  const plugins = Plugins.useCatalogGrid({ teamId, filter, catalog, rows, loading })
 
   const [personalProvider, setPersonalProvider] = useState<PersonalCredentialProvider | null>(null)
   const credentialsQuery = usePersonalCredentialsQuery()
@@ -213,7 +213,9 @@ export function IntegrationCatalog({
             mode={catalogTab}
           />
         )}
-        {loading && <InstalledList loading rows={[]} filter={filter} onOpen={onOpen} />}
+        {loading && catalogTab !== 'browse' && (
+          <InstalledList loading rows={[]} filter={filter} onOpen={onOpen} />
+        )}
 
         {catalogTab === 'browse' && (
           <Plugins.ConnectorBrowse

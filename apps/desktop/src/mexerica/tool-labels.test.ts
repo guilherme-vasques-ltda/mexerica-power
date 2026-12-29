@@ -302,3 +302,30 @@ test('a paid Treg use has its label, and its card shows the whole question', () 
   assert.equal(serverApprovalQuestion('treg_answer', { title }), null)
   assert.equal(serverApprovalQuestion('treg_call', {}), null)
 })
+
+test('common tool names are translated, each to its own words in every language', () => {
+  const labels = {
+    share: 'Share',
+    search: 'Search',
+    send: 'Send',
+    create: 'Create',
+    delete: 'Delete',
+    'send-message': 'Send message',
+    send_email: 'Send email',
+    create_task: 'Create task',
+    delete_task: 'Delete task',
+    update_page: 'Update page',
+    delete_page: 'Delete page',
+    add_comment: 'Add comment',
+  }
+
+  for (const [tool, label] of Object.entries(labels))
+    assert.equal(toolDisplayName(`mcp__drive__${tool}`), label)
+  for (const [code, messages] of Object.entries(MESSAGES)) {
+    const shown = Object.values(labels).map((label) => messages[label])
+
+    assert.ok(shown.every(Boolean), code)
+    assert.equal(new Set(shown).size, shown.length, `${code}: two tools read the same`)
+  }
+  assert.equal(MESSAGES['pt-BR'].Share, 'Compartilhar')
+})

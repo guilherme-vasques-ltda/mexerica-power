@@ -12,7 +12,7 @@ import type { SessionExecutionState } from '@/lib/claude-code-preview/runtime-ex
 import type { SlackAgentThreadSummary } from '@/lib/slack/agent-bot'
 
 import { botPresence, botRuntimes } from '@/lib/agent/bot-presence'
-import { channelFacesField } from '@/lib/agent/channel-faces'
+import { channelFacesFields } from '@/lib/agent/channel-faces'
 import { liveAttachment } from '@/lib/agent/db/shared'
 import { lastMessagesOf } from '@/lib/agent/last-message'
 import { usageHeld } from '@/lib/agent/pending-message-types'
@@ -183,11 +183,7 @@ export async function serializeConversationList<T extends ListedConversation>(
       : undefined
   const [desktops, faces, answering, lastMessages, runtimes, holds] = await Promise.all([
     Promise.all(conversations.map((conversation) => sessionDesktops(conversation))),
-    Promise.all(
-      conversations.map((conversation) =>
-        channelFacesField(conversation as unknown as AgentConversation, viewer.id, ownerById),
-      ),
-    ),
+    channelFacesFields(conversations as unknown as AgentConversation[], viewer.id, ownerById),
     // A question a queued message answers no longer waits on anyone.
     Promise.all(
       conversations.map((conversation) =>

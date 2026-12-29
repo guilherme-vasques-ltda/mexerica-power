@@ -67,7 +67,8 @@ export async function waitForPreviewDecision(
     if (current.decision) {
       // Before the request is deleted: the turn's watcher may not have read it yet.
       if (current.wait) announceDecision(current.wait, current.decision)
-      if (current.wait?.approvalCard) await persistApprovalDecision(args, current.decision)
+      if (current.wait?.approvalCard)
+        await persistApprovalDecision(args, current.decision, current.wait.toolCall)
       await release(current.wait?.approvalCard)
       if (current.decision.timedOut) return { timedOut: true, reason: 'timeout' }
 

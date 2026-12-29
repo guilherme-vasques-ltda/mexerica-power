@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 
 import type { AgentRun } from './types'
 import type { OpenAbPermissionHandler } from '@/lib/claude-code-preview/openab-acp-session'
+import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/preview-agent-update'
 import type { UIMessage } from 'ai'
 
 import { SlackAgentRunSink } from '@/lib/slack/stream-sink'
@@ -34,7 +35,11 @@ const ENDPOINT = { url: 'ws://openab-team-t1.openab-runtimes.svc:8080/acp', auth
 const USER = 'user-handoff'
 const SESSION = 'conv-handoff'
 
-type Prompt = { emit: (delta: string) => void; ask: OpenAbPermissionHandler }
+type Prompt = {
+  emit: (delta: string) => void
+  ask: OpenAbPermissionHandler
+  update: (update: PreviewAgentUpdate) => void
+}
 let onPrompt: (prompt: Prompt) => Promise<void> = (_prompt) => Promise.resolve()
 
 useChatPreviewPrepare({
@@ -52,15 +57,23 @@ useChatPreviewPrepare({
 })
 useClaudeCodePreviewRuntime({
   runClaudeCodePreviewPrompt: async (args) => {
-    await onPrompt({ emit: args.onTextDelta, ask: args.onPermissionRequest! })
+    await onPrompt({
+      emit: args.onTextDelta,
+      ask: args.onPermissionRequest!,
+      update: args.onAgentUpdate!,
+    })
 
     return { stopReason: 'end_turn' }
   },
 })
 useChatPreviewFinish({ finishPreviewTurn: () => Promise.resolve() })
 
-const { listPendingPreviewWaits, resolvePreviewDecision, resetLocalPreviewWaits } =
-  await import('@/lib/claude-code-preview/decision-waiter')
+const {
+  listPendingPreviewWaits,
+  registerPreviewWait,
+  resolvePreviewDecision,
+  resetLocalPreviewWaits,
+} = await import('@/lib/claude-code-preview/decision-waiter')
 const { runClaudeCodePreviewChatTurn } = await import('./chat-preview-turn')
 const { attachAgentRunFrameSink, createAgentRun } = await import('./run-registry')
 
@@ -169,4 +182,42 @@ describe('runClaudeCodePreviewChatTurn frame sink handoff', () => {
   })
 })
 
-useFakeRuntimeRequests()
+test('a turn looks for a card when the runtime pushes one, not all the time', async () => {
+  const run = createAgentRun(USER, SESSION, 'stream-asks')
+  const push = (
+    { update }: Prompt,
+    requests: { waitId: string; kind: string; createdAt: number }[],
+  ) => {
+    update({ kind: 'runtime-state', snapshot: { state: 'active', requests } })
+  }
+
+  onPrompt = async (prompt) => {
+    push(prompt, [])
+    await Bun.sleep(1_200)
+    expect(requests.lists()).toBe(1)
+    const wait = await registerPreviewWait({
+      userId: USER,
+      sessionId: SESSION,
+      kind: 'client-tool',
+    })
+
+    expect(run.done).toBe(false)
+    push(prompt, [wait])
+    await until(() => run.done)
+    expect(requests.lists()).toBe(2)
+  }
+
+  await runClaudeCodePreviewChatTurn({
+    run,
+    sessionId: SESSION,
+    teamId: 'team-1',
+    userId: USER,
+    messages: [{ id: 'm1', role: 'user', parts: [{ type: 'text', text: 'deploy' }] }],
+    origin: 'user' as const,
+    firstMessage: 'deploy',
+    locale: 'en-US',
+    endpoint: ENDPOINT,
+  })
+})
+
+const requests = useFakeRuntimeRequests()

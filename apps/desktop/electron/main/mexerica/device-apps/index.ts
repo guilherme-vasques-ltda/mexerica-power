@@ -3,6 +3,7 @@ import path from 'node:path'
 
 import { isSystemStatus } from '../../../../src/mexerica/device-apps/contract.ts'
 import { runtimeOverridePath } from '../../../mexerica/cli-host-paths.ts'
+import { analyzeDisk } from '../disk-space/index.ts'
 
 import { destinationsOf, destinationStore, runWithReleased } from './destinations.ts'
 import { runHelper } from './helper.ts'
@@ -75,6 +76,8 @@ export function deviceAppsStreams(
   bundleRoot: string,
   platform: () => DeviceAppsPlatform = currentPlatform,
   run: DeviceAppsDeps['run'] = async (request) => {
+    if (request.app === 'storage')
+      return { ok: true, data: await analyzeDisk(request.args.scan as number | undefined) }
     const released = await savedReleased()
 
     return runWithReleased(

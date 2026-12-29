@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
@@ -14,6 +14,7 @@ import {
   releaseTitle,
   renderNotes,
 } from './github-release.mjs'
+import { readNews, renderNews, writeNews } from './release-news.mjs'
 
 const A = 'a'.repeat(40)
 const B = 'b'.repeat(40)
@@ -313,6 +314,60 @@ test('a curated summary in docs/releases wins over the pull request titles', asy
     assert.match(release.changelog, /\*\*Tema\*\*/u)
   } finally {
     rmSync(join(repo, 'docs'), { recursive: true })
+  }
+})
+
+test('without a summary, the news the app shows for the version is the summary', async () => {
+  const folder = join(repo, 'apps/desktop/src/mexerica/whats-new/releases')
+  const text = { en: 'Pages {open}.', 'pt-BR': 'As **Páginas** {abrem}.' }
+
+  mkdirSync(folder, { recursive: true })
+  writeFileSync(
+    join(folder, '0.173.1.json'),
+    JSON.stringify({ date: '2026-12-20', items: [{ kind: 'improved', text }] }),
+  )
+  try {
+    const release = await inRepo(() =>
+      buildRelease({
+        component: 'desktop',
+        version: '0.173.1',
+        sourceSha: source,
+        previousSha: previous,
+        fetcher: onlyArm,
+      }),
+    )
+    const line = '- **Melhorado:** As **Páginas** &#123;abrem&#125;.'
+
+    assert.ok(release.notes.includes(`## O que há de novo\n\n${line}`))
+    assert.ok(release.changelog.includes(line))
+    assert.equal(
+      renderNews(readNews('0.173.1', repo), 'en'),
+      '- **Improved:** Pages &#123;open&#125;.',
+    )
+  } finally {
+    rmSync(folder, { recursive: true })
+  }
+})
+
+test('the news of a version goes into the page of every language the docs have', () => {
+  const docs = mkdtempSync(join(tmpdir(), 'docs-news-'))
+
+  try {
+    for (const folder of ['pt-br', 'gn', 'images']) mkdirSync(join(docs, folder))
+    for (const folder of ['pt-br', 'gn'])
+      writeFileSync(
+        join(docs, folder, 'changelog.mdx'),
+        'Intro\n\n<Update label="0.1.0">\n</Update>\n',
+      )
+    assert.deepEqual(writeNews('0.185.0', docs).sort(), ['gn', 'pt-br'])
+    const page = readFileSync(join(docs, 'pt-br/changelog.mdx'), 'utf8')
+
+    assert.match(page, /Intro\n\n<Update label="0\.185\.0" .*"Linux"\]\}>\n\n- \*\*Novo:\*\* /u)
+    assert.ok(page.indexOf('0.185.0') < page.indexOf('0.1.0'))
+    assert.match(readFileSync(join(docs, 'gn/changelog.mdx'), 'utf8'), /\*\*Pyahu:\*\*/u)
+    assert.throws(() => writeNews('0.1.0', docs), /has no news/u)
+  } finally {
+    rmSync(docs, { recursive: true })
   }
 })
 

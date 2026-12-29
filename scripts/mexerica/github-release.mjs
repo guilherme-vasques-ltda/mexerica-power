@@ -2,10 +2,11 @@
 // Prints {tag, title, notes, changelog, previousSha} for an app version's GitHub release draft:
 //   node scripts/mexerica/github-release.mjs <component> <X.Y.Z> <source-sha> [<previous-sha>] [<summary.md>]
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 import { plainTitle, renderChangelog } from './docs-changelog.mjs'
+import { writtenNotes } from './release-news.mjs'
 
 export const DOWNLOAD_URL = 'https://download.mexerica.app'
 const REPOSITORY_URL = 'https://github.com/guilherme-vasques-ltda/mexerica-power'
@@ -255,8 +256,7 @@ export async function buildRelease({
       )
     : []
 
-  const text =
-    summary ?? (existsSync(summaryFile) ? readFileSync(summaryFile, 'utf8') : autoSummary(prs))
+  const text = summary ?? writtenNotes(component, version, summaryFile) ?? autoSummary(prs)
 
   return {
     tag: releaseTag(component, version),

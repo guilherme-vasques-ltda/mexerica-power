@@ -12,17 +12,13 @@ import { t } from '../../i18n'
 import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
 import { privateDestination } from '../chat/private-bot'
 
+import { canReadProject, permitsProject, readsTodoist } from './access'
+import { TodoistProjectSelect } from './TodoistProjectSelect'
 import { currentAccess, currentReaderAccount } from './use-todoist'
 
 import type { TodoistAccount } from '../../../shared/mexerica/todoist'
 import type { projectChoices } from './names'
 import type { OwnBot } from '../connector-accounts/types'
-
-const reads = (account: TodoistAccount, id: string) =>
-  account.bots.some((grant) => grant.botId === id && grant.effects.includes('read'))
-
-const permitted = (account: TodoistAccount, id: string) =>
-  account.allProjects || account.projectIds.includes(id)
 
 type Props = {
   teamId: string
@@ -39,8 +35,8 @@ export function OpenTasks({ teamId, bots, account, projects, saving }: Props) {
   const [busy, setBusy] = useState(false)
   const preparing = useRef(false)
   const panel = useRef<HTMLDivElement>(null)
-  const readers = bots.filter((row) => reads(account, row.sessionId))
-  const allowed = projects.filter((row) => permitted(account, row.value))
+  const readers = bots.filter((row) => readsTodoist(account, row.sessionId))
+  const allowed = projects.filter((row) => permitsProject(account, row.value))
   const botId =
     readers.length === 1
       ? readers[0]?.sessionId
@@ -60,7 +56,7 @@ export function OpenTasks({ teamId, bots, account, projects, saving }: Props) {
     if (!user || !botId || !projectId || preparing.current || saving) return
     const node = panel.current
     const granted = (current: TodoistAccount | null) =>
-      current?.email === account.email && reads(current, botId) && permitted(current, projectId)
+      current?.email === account.email && canReadProject(current, botId, projectId)
     const unavailable = () =>
       toast.error(t('That Project or Bot is no longer available. Check again and choose another.'))
 
@@ -138,9 +134,7 @@ export function OpenTasks({ teamId, bots, account, projects, saving }: Props) {
               : row.title,
           }))}
         />
-        <AppSelect
-          ariaLabel={t('Todoist project')}
-          placeholder={t('Choose a project')}
+        <TodoistProjectSelect
           value={projectId ?? ''}
           disabled={busy || allowed.length === 1}
           onValueChange={chooseProject}

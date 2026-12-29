@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 
 import { jest, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
@@ -493,4 +494,24 @@ test('a silent Bot brings one notice with a way to keep waiting, and no stop', a
       if (descriptor) Object.defineProperty(globalThis, key, descriptor)
       else Reflect.deleteProperty(globalThis, key)
   }
+})
+
+// The closed line stays mounted, and a shimmer nobody sees redrew the window on every frame.
+test('the shimmer rests while the line is closed and runs while it is open', () => {
+  const css = readFileSync(new URL('../../index.css', import.meta.url), 'utf8')
+  const closed = "[data-open='false'] > .t-collapse-inner .codex-shimmer-text"
+  const paused = () => {
+    const { document } = new Window()
+
+    document.body.innerHTML = render()
+
+    return document.querySelectorAll(closed).length
+  }
+
+  assert.ok(css.includes(`${closed} {\n    animation-play-state: paused;`))
+
+  states.set('bot', running())
+  assert.equal(paused(), 0)
+  states.delete('bot')
+  assert.equal(paused(), 1)
 })

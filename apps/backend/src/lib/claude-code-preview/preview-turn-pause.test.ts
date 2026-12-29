@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
+import { pushedRequests } from '@/mexerica/decision-cards/pushed-requests'
 
 useRedis({ redisEnabled: () => false, withRedis: async () => null })
 
@@ -183,6 +184,164 @@ describe('watchPreviewTurnPauses', () => {
     next.release()
     await watcher.stop()
     expect(events).toEqual(['pause', 'resume:undefined:st-9'])
+  })
+})
+
+describe('watchPreviewTurnPauses with a runtime that pushes its requests', () => {
+  const NEVER = 60_000
+  const some = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms))
+  const turns: { stop: () => Promise<void> }[] = []
+
+  afterEach(async () => {
+    for (const turn of turns.splice(0)) await turn.stop()
+  })
+
+  /** A turn that already heard that nothing is open, and has looked once. */
+  async function quietTurn(safetyMs = NEVER) {
+    const events: string[] = []
+    const pushed = pushedRequests(safetyMs)
+    const controller = new AbortController()
+
+    pushed.heard([])
+    const watching = watchPreviewTurnPauses({
+      ...session,
+      signal: controller.signal,
+      pollMs: 1,
+      pushed,
+      onPause: ({ waitId }) => {
+        events.push(`pause:${waitId}`)
+      },
+      onResume: ({ waitId }, { payload }) => {
+        events.push(`resume:${waitId}:${String(payload.decision ?? payload.reason)}`)
+      },
+    })
+
+    turns.push({
+      stop: () => {
+        controller.abort()
+
+        return watching
+      },
+    })
+    await some()
+
+    return {
+      events,
+      /** What the runtime pushes: every request nobody answered yet, whoever it is for. */
+      push: async () => {
+        pushed.heard(
+          [...requests.records.values()].filter((r) => !r.decision).map(({ wait }) => wait),
+        )
+        await some()
+      },
+    }
+  }
+  const card = (waitId: string, more: Partial<Parameters<typeof registerPreviewWait>[0]> = {}) =>
+    registerPreviewWait({ ...session, kind: 'authorization-rule', waitId, ...more })
+  const answer = (waitId: string, decision = 'approved') =>
+    resolvePreviewDecision({ ...session, waitId, payload: { decision }, streamId: 'st-9' })
+
+  test('does not ask while nothing is open, however often the same list is pushed', async () => {
+    const turn = await quietTurn()
+
+    for (let n = 0; n < 5; n++) await turn.push()
+    expect(requests.lists()).toBe(1)
+  })
+
+  test.each(['client-tool', 'permission-grant', 'authorization-rule'] as const)(
+    'a pushed %s pauses the turn, its answer resumes it, and the turn is quiet again',
+    async (kind) => {
+      const turn = await quietTurn()
+
+      await card('a', { kind })
+      await turn.push()
+      expect(turn.events).toEqual(['pause:a'])
+      await answer('a')
+      await turn.push()
+      expect(turn.events).toEqual(['pause:a', 'resume:a:approved'])
+      const lists = requests.lists()
+
+      await some()
+      expect(requests.lists()).toBe(lists)
+    },
+  )
+
+  test('a card that replaces another is seen, though as many are open', async () => {
+    const turn = await quietTurn()
+
+    await card('a')
+    await turn.push()
+    await answer('a', 'rejected')
+    await card('b')
+    await turn.push()
+    expect(turn.events).toEqual(['pause:a', 'pause:b', 'resume:a:rejected'])
+  })
+
+  test('an answer nobody pushed still resumes a turn that is paused', async () => {
+    const turn = await quietTurn()
+
+    await card('a')
+    await turn.push()
+    await answer('a', 'rejected')
+    await some()
+    expect(turn.events).toEqual(['pause:a', 'resume:a:rejected'])
+  })
+
+  test('a card whose push got lost is seen by the next safety look', async () => {
+    const turn = await quietTurn(20)
+
+    await card('a')
+    await some(80)
+    expect(turn.events).toEqual(['pause:a'])
+    await answer('a')
+    await some()
+    expect(turn.events).toEqual(['pause:a', 'resume:a:approved'])
+  })
+
+  test('a card pushed while a look is on its way is looked for again', async () => {
+    const turn = await quietTurn()
+    const inFlight = requests.hold('list')
+
+    await card('other', { userId: 'u2' })
+    await turn.push()
+    await inFlight.taken
+    await card('a')
+    await turn.push()
+    inFlight.release()
+    await some()
+    expect(turn.events).toEqual(['pause:a'])
+  })
+
+  test('a look that failed is repeated without another push', async () => {
+    const turn = await quietTurn()
+
+    await card('a')
+    requests.disconnect()
+    await turn.push()
+    expect(turn.events).toEqual([])
+    requests.reconnect()
+    await some()
+    expect(turn.events).toEqual(['pause:a'])
+  })
+
+  test('a runtime that pushes no list is asked as before', async () => {
+    const pushed = pushedRequests(NEVER)
+    const asked = pushed.next(1, true, new AbortController().signal).then(() => 'asked')
+
+    pushed.heard()
+    expect(await Promise.race([asked, some(2_000)])).toBe('asked')
+  })
+
+  test('a turn that ends does not wait for the safety look', async () => {
+    const pushed = pushedRequests()
+    const controller = new AbortController()
+
+    pushed.heard([])
+    const ended = pushed.next(1, true, controller.signal).then(() => 'ended')
+
+    expect(await Promise.race([ended, some()])).toBeUndefined()
+    controller.abort()
+    expect(await Promise.race([ended, some(2_000)])).toBe('ended')
   })
 })
 
