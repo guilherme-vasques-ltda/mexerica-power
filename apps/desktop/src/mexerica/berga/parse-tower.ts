@@ -104,7 +104,10 @@ function parseRequest(raw: Raw, enabled: boolean): BergaRequest | null {
 
       return optional(
         {
-          ...parseStepDependencies(step, raw.status === 'running' && (!pause || pause.state === 'running')),
+          ...parseStepDependencies(
+            step,
+            raw.status === 'running' && (!pause || pause.state === 'running'),
+          ),
           botId: text(step.botId) ?? '',
           ...(isRaw(step.route) && text(step.route.reason)
             ? { routingReason: text(step.route.reason) }

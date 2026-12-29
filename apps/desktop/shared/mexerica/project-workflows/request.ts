@@ -54,6 +54,7 @@ export function workflowsRequest(
     return { method: 'POST', path: base, body: draftValue(unchecked.draft) }
   if (unchecked.kind === 'saveWorkflowDraft') {
     const { revision } = unchecked
+
     if (!Number.isSafeInteger(revision) || revision < 1) fail('Invalid revision')
     const { name, stages } = draftValue(unchecked.draft)
 

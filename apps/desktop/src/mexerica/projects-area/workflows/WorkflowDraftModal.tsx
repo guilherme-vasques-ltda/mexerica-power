@@ -12,12 +12,13 @@ import { ModalBody, ModalFooter } from '../../dialog/ModalLayout'
 import { useTeamConversations } from '../useTeamConversations'
 
 import { createWorkflow, isWorkflowConflict, saveWorkflowDraft } from './client'
-import { DraftBoard, newAgentStep, StepSummary, stepText, validDraft } from './DraftBoard'
+import { DraftBoard, StepSummary } from './DraftBoard'
+import { newAgentStep, stepText, validDraft } from './draft-steps'
 import { notifyWorkflowError } from './errors'
 import { WORKFLOW_LIMITS } from './model'
 import { refreshWorkflows, workflowConversations } from './queries'
 
-import type { DraftStep } from './DraftBoard'
+import type { DraftStep } from './draft-steps'
 import type { Workflow } from './model'
 
 type Props = {
@@ -135,6 +136,7 @@ export function WorkflowDraftModal({
             undo.length
               ? () => {
                   const previous = undo.at(-1)
+
                   if (previous) setSteps(previous)
                   setUndo(undo.slice(0, -1))
                 }

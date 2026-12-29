@@ -1,3 +1,7 @@
+import type { LibraryEdit } from './library.ts'
+
+export type { WorkflowList } from './library.ts'
+
 // Project workflows (MEP-1389) as the server sends them: a sequence of stages a Bot runs in the
 // project's conversation, with human approvals, gates and notices. Unknown fields are ignored.
 import type { ConfirmationReceipt, ConfirmationWait } from './confirmation.ts'
@@ -192,13 +196,6 @@ export type WorkflowTemplate = {
   stages: WorkflowTemplateStage[]
 }
 
-export type WorkflowList = {
-  workflows: Workflow[]
-  runs: WorkflowRun[]
-  unreadableWorkflows: number
-  library?: { canEdit: boolean }
-}
-
 export type WorkflowDraft = {
   name: string
   sessionId: string
@@ -216,13 +213,7 @@ export type WorkflowsOperation =
   | { kind: 'workflows'; projectId: string }
   | { kind: 'workflowTemplates'; projectId: string }
   | { kind: 'createWorkflow'; projectId: string; draft: WorkflowDraft }
-  | {
-      kind: 'saveWorkflowDraft'
-      projectId: string
-      workflowId: string
-      revision: number
-      draft: WorkflowDraft
-    }
+  | ({ kind: 'saveWorkflowDraft'; projectId: string; workflowId: string } & LibraryEdit)
   | { kind: 'setWorkflowEnabled'; projectId: string; workflowId: string; enabled: boolean }
   | { kind: 'removeWorkflow'; projectId: string; workflowId: string }
   | { kind: 'stoppedAutomations'; projectId: string }

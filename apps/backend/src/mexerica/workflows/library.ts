@@ -23,9 +23,11 @@ export async function saveWorkflowDraft(
   now: Date,
 ) {
   const previous = await getWorkflow(teamId, projectId, workflowId)
+
   if (previous.createdBy !== userId)
     throw new AppError(403, 'forbidden', 'Only the creator can edit this workflow')
   const modified = validateWorkflowInput({ ...previous, name: edit.name, stages: edit.stages })
+
   if (!modified.ok || !libraryStages(modified.value.stages) || !libraryStages(previous.stages))
     throw new AppError(
       400,
@@ -52,6 +54,7 @@ export async function saveWorkflowDraft(
     },
     { returnDocument: 'after' },
   )
+
   if (!updated)
     throw new AppError(
       409,

@@ -55,12 +55,14 @@ async function currentProject(ctx: PreviewToolContext) {
     { projection: { mexericaProjectId: 1 } },
   )
   const id = room?.mexericaProjectId
+
   if (!id) return null
 
   const [project, member] = await Promise.all([
     mongoProjectStore.get(teamId, id),
     getTeamMembership(userId, teamId),
   ])
+
   return project && member && canDecideOnRun(project, userId, member.role)
     ? { project, role: member.role }
     : null
@@ -86,6 +88,7 @@ export const libraryToolModule = (): PreviewToolModule => ({
   handlers: (ctx) => ({
     [WORKFLOW_LIST]: async () => {
       const access = await currentProject(ctx)
+
       if (!access) return toolError('Workflows require a project conversation you own.')
 
       const list = await workflows()
@@ -112,12 +115,14 @@ export const libraryToolModule = (): PreviewToolModule => ({
     },
     [WORKFLOW_DRAFT]: async (args) => {
       const parsed = drafts.safeParse(args)
+
       if (!parsed.success)
         return toolError('Use an agent or approval step with a title and instructions.')
       if (!ctx.turnHuman || (await askMark(ctx)).askedByOthers)
         return toolError('Ask the owner to request this draft from their conversation.')
 
       const access = await currentProject(ctx)
+
       if (
         !access ||
         access.project.visibility !== 'private' ||
@@ -130,12 +135,13 @@ export const libraryToolModule = (): PreviewToolModule => ({
         const result = await createWorkflow(ctx.teamId, access.project._id, ctx.userId, {
           name: parsed.data.name,
           sessionId: ctx.sessionId,
-          stages: parsed.data.steps.map((step, index) => ({
+          stages: parsed.data.steps.map((step, index: number) => ({
             ...step,
             key: `step-${String(index + 1)}`,
           })),
           enabled: false,
         })
+
         return toolResult({
           id: result._id.toHexString(),
           name: result.name,
