@@ -94,7 +94,7 @@ test('Not now closes the question and turns nothing on', async () => {
   await act(async () => root.render(<UsageDataQuestion active />))
   expect(text()).toBe('')
   await focus()
-  expect(text()).toContain('Want to help improve Mexerica?')
+  expect(text()).toContain('Will you help me make Mexerica better?')
   await click('Not now')
   await focus()
   expect(text()).toBe('')
@@ -104,7 +104,7 @@ test('Not now closes the question and turns nothing on', async () => {
 test('Turn on saves a yes', async () => {
   await act(async () => root.render(<UsageDataQuestion active />))
   await focus()
-  await click('Turn on')
+  await click('I want to help')
   expect(saves).toEqual([true])
   expect(text()).toBe('')
 })
@@ -119,7 +119,7 @@ test('the question waits while a dialog is open', async () => {
   expect(time).toBe(true)
   dialog.remove()
   await focus()
-  expect(text()).toContain('Want to help improve Mexerica?')
+  expect(text()).toContain('Will you help me make Mexerica better?')
 })
 
 test('the list names every event, field and code in words, and the codes on request', async () => {
