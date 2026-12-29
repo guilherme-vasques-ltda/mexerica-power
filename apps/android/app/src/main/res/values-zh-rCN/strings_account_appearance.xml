@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="account_bot_avatars">Bot 头像</string>
-    <string name="account_bot_avatars_help">为 Bot 使用角色头像。关闭后改为显示 AI 图标。</string>
+    <string name="account_bot_avatars">智能体头像</string>
+    <string name="account_bot_avatars_help">为智能体使用角色头像。关闭后改为显示 AI 图标。</string>
     <string name="account_connectors">连接器</string>
     <string name="account_signed_in_accounts">已登录的账号</string>
 </resources>

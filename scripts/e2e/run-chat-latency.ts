@@ -195,7 +195,10 @@ try {
       runtimeId: runtime,
     })
     // The rail's own button opens Bots; its tab is only for a screen reader.
-    await page.getByRole('button', { name: /^Bots/ }).first().click()
+    await page
+      .getByRole('button', { name: /^Conversations/ })
+      .first()
+      .click()
     await openRow(page, BOT)
     await turn(0, '', true)
     results.bot = await many(() => turn(0, '', true))

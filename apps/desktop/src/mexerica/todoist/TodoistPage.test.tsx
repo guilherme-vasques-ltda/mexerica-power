@@ -269,7 +269,7 @@ const called = (name: string) => calls.filter((call) => call.name === name).map(
 test('the Bots and the sync are two sign-ins, each started on its own', async () => {
   const view = await render(state())
 
-  assert.ok(view.text().includes('It uses a separate sign-in and gives your Bots no access.'))
+  assert.ok(view.text().includes('It uses a separate sign-in and gives your Agents no access.'))
   await view.click('Connect for sync')
   assert.deepEqual(called('start'), [['team', 'sync']])
   await view.unmount()
@@ -278,7 +278,7 @@ test('the Bots and the sync are two sign-ins, each started on its own', async ()
 test('a Bot account starts with no Bot and no project; each choice is saved alone', async () => {
   const view = await render(state({ bots: account() }))
 
-  assert.ok(view.text().includes('Choose at least one project, or your Bots will see no tasks.'))
+  assert.ok(view.text().includes('Choose at least one project, or your Agents will see no tasks.'))
   const bot = view.find('[aria-label="Allow Agenda to use Todoist"]')
 
   assert.equal(bot?.getAttribute('aria-checked'), 'false')

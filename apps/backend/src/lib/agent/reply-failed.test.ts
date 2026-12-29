@@ -35,7 +35,7 @@ async function seed(bot: string) {
 }
 
 describe('a channel reply that failed (#4179)', () => {
-  test('because the Bot is signed out tells its owner, once however often it fails', async () => {
+  test('because the Agent is signed out tells its owner, once however often it fails', async () => {
     const told: { userIds: string[]; push: unknown }[] = []
 
     await seed('bot-a')
@@ -50,7 +50,7 @@ describe('a channel reply that failed (#4179)', () => {
         push: expect.objectContaining({
           sessionId: 'bot-a',
           teamId: 'team',
-          title: 'Bot signed out',
+          title: 'Agent signed out',
           body: expect.stringContaining('Scribe could not reply in a channel'),
         }),
       },

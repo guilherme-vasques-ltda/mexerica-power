@@ -1,5 +1,6 @@
 import { CallAudio } from './call-audio'
-import { passOn } from './call-options'
+import { callSeconds, passOn } from './call-options'
+import { CallTranscripts } from './call-transcripts'
 import { CLOSED, FAILURES, warning } from './ending'
 import { HeldAudio } from './held-audio'
 import { MessageRate, MicRate } from './limits'
@@ -22,12 +23,7 @@ const DRAIN_SECONDS = 5
 /** Every this many ticks the server checks consent, the account and the sign-in again. */
 const ALLOWED_TICKS = 5
 
-/**
- * One live call between an app and a provider. The app's messages go through the allowlist and
- * only its audio reaches the provider, as a message the adapter builds; the provider's audio goes
- * to the app numbered. The server ends the call on its own clock: time limit, a draining server,
- * an app that stopped answering or that cannot keep up, whatever the app does.
- */
+/** One app socket and one provider. Only audio crosses upstream. The server owns the clock. */
 export class RelayCall {
   private upstream: Upstream | undefined
   /** Set while the provider session opens; aborting it cancels the opening. */
@@ -38,6 +34,7 @@ export class RelayCall {
   private muted = false
   private seq = 0
   private readonly audio = new CallAudio()
+  private transcripts?: CallTranscripts
   private pingN = 0
   private pongN = 0
   private lastPong: number
@@ -63,10 +60,12 @@ export class RelayCall {
 
   constructor(private readonly options: RelayCallOptions) {
     this.now = options.now ?? Date.now
-    this.pace = new CallPace(options.pace, (message) => this.send(message))
+    this.pace = new CallPace(options.pace, this.send.bind(this))
     this.startedAt = this.now()
     this.lastPong = this.startedAt
     this.mic = new MicRate(this.startedAt)
+    if (options.transcripts)
+      this.transcripts = new CallTranscripts(options.socket, this.send.bind(this))
   }
 
   /** The app is connected: the provider session opens, and the microphone only flows after it. */
@@ -92,10 +91,7 @@ export class RelayCall {
 
       return
     }
-    const expires = upstream.expiresAt
-      ? (upstream.expiresAt.getTime() - this.now()) / 1000 - 60
-      : Infinity
-    const seconds = Math.max(0, Math.floor(Math.min(this.options.maxCallSeconds, expires)))
+    const seconds = callSeconds(this.options.maxCallSeconds, this.now(), upstream.expiresAt)
 
     this.limitAt = this.now() + seconds * 1000
     this.live = true
@@ -156,6 +152,8 @@ export class RelayCall {
 
   end(reason: EndReason, tellApp = true) {
     if (this.ended) return
+    if (tellApp && (reason === 'hangup' || reason === 'goodbye')) this.transcripts?.finish()
+    this.transcripts = undefined
     this.ended = reason
     clearInterval(this.timer)
     if (tellApp) this.send({ type: 'ended', reason })
@@ -194,7 +192,10 @@ export class RelayCall {
   }
 
   private onUpstream(event: UpstreamEvent) {
-    if (this.live && !this.ended) this.audio.observed(event)
+    if (this.live && !this.ended) {
+      this.audio.observed(event)
+      this.transcripts?.observe(event, this.now)
+    }
     if (event.type === 'audio') this.audioOut(event.pcm)
     else if (event.type === 'interrupted') this.send({ type: 'flush', seq: this.seq })
     else if (event.type === 'going')
@@ -249,6 +250,7 @@ export class RelayCall {
         })
       }
       this.pace.tick(now)
+      this.transcripts?.tick(now)
       if (this.live && !this.held.waiting) this.options.watch?.tick?.()
       if (now - this.startedAt >= (this.pingN + 1) * PING_MS) {
         this.pingN++

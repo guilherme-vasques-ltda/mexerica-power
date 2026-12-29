@@ -4,7 +4,7 @@
     <string name="box_title">Mexerica 컴퓨터</string>
     <string name="box_setup">런타임 설정</string>
     <string name="box_connect">컴퓨터 연결</string>
-    <string name="box_guide_body">Bot과 작업에는 런타임이 필요합니다. Mexerica Desktop으로 컴퓨터를 연결하거나 팀 관리자에게 런타임 공유를 요청하세요.</string>
+    <string name="box_guide_body">에이전트와 작업에는 런타임이 필요합니다. Mexerica Desktop으로 컴퓨터를 연결하거나 팀 관리자에게 런타임 공유를 요청하세요.</string>
     <string name="box_description">Mexerica가 대신 운영하는 Linux 컴퓨터로, Claude Code, Codex, Mexerica Engine 등의 에이전트가 포함되어 있습니다. 본인 계정으로 로그인하세요.</string>
     <string name="box_description_opencode">Mexerica가 대신 운영하는 Linux 컴퓨터로, Claude Code, Codex, OpenCode 등의 에이전트가 포함되어 있습니다. 본인 계정으로 로그인하세요.</string>
     <string name="box_step1">1. 컴퓨터에서 Mexerica를 여세요.</string>

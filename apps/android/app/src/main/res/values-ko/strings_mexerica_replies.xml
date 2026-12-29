@@ -2,8 +2,8 @@
 <resources>
     <string name="mexerica_replies_title">추천 답장</string>
     <string name="mexerica_replies_own_ai">이 제안은 회원님의 AI를 사용합니다.</string>
-    <string name="mexerica_replies_toggle">내 Bot 채팅에서 답장 추천</string>
-    <string name="mexerica_replies_setting">Bot이 메시지를 보내면 답장을 최대 세 개까지 추천합니다.</string>
+    <string name="mexerica_replies_toggle">내 에이전트 채팅에서 답장 추천</string>
+    <string name="mexerica_replies_setting">에이전트가 메시지를 보내면 답장을 최대 세 개까지 추천합니다.</string>
     <string name="mexerica_replies_off">추천 답장이 꺼졌습니다. 설정에서 다시 켤 수 있습니다.</string>
     <string name="mexerica_replies_failed">추천 답장 설정을 변경하지 못했습니다. 다시 시도하세요.</string>
     <string name="mexerica_replies_hidden">위 옵션 때문에 이 기기에서 추천이 숨겨져 있습니다.</string>
@@ -14,7 +14,7 @@
     <string name="mexerica_replies_space_hint">메시지 입력란이 비어 있을 때 스페이스바를 누르면 제안이 입력됩니다.</string>
     <string name="mexerica_replies_default">비워 두면 기본 지침을 사용합니다.</string>
     <string name="mexerica_replies_style">내 문체에 맞추기</string>
-    <string name="mexerica_replies_style_hint">이 팀의 Bot과 나눈 다른 비공개 채팅에서 내 글쓰기 패턴을 활용합니다. 대화 내용은 공유하지 않습니다.</string>
+    <string name="mexerica_replies_style_hint">이 팀의 에이전트와 나눈 다른 비공개 채팅에서 내 글쓰기 패턴을 활용합니다. 대화 내용은 공유하지 않습니다.</string>
     <string name="mexerica_replies_model_missing">선택한 모델을 사용할 수 없음</string>
     <string name="mexerica_replies_text_model">텍스트 모델</string>
     <string name="mexerica_replies_same_chat">채팅과 동일</string>

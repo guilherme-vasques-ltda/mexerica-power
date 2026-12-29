@@ -395,7 +395,7 @@ private struct AppDemoPage: View {
 
     private var tabBar: some View {
         HStack {
-            tabButton(.bots, title: "Bots", image: "home-tab-bots")
+            tabButton(.bots, title: "Conversations", image: "home-tab-bots")
             tabButton(.tasks, title: "Tasks", image: "home-tab-tasks")
             tabButton(.inbox, title: "Inbox", image: "home-tab-inbox", count: 2)
         }

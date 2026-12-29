@@ -180,7 +180,7 @@ test('with backup: the copy is saved, the result shown and its folder opened', a
 
   try {
     assert.equal(view.container.querySelector('[data-testid="storage-place"]'), null)
-    await act(async () => button(view.container, 'Back up this Bot')?.click())
+    await act(async () => button(view.container, 'Back up this Agent')?.click())
     await settle()
     assert.deepEqual(places, [{ kind: 'backup', bot: 'bot' }])
     const text = view.container.textContent ?? ''

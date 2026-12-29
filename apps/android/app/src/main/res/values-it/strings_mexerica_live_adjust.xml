@@ -5,10 +5,10 @@
     <string name="mexerica_live_pace_changing">Cambio del ritmo…</string>
     <string name="mexerica_live_pace_refused">Il ritmo non è cambiato. La chiamata continua.</string>
     <string name="mexerica_live_pace_not_kept">Il ritmo è cambiato in questa chiamata, ma non è stato salvato per le prossime.</string>
-    <string name="mexerica_live_pace_kept">Vale anche per le prossime chiamate con questo Bot.</string>
+    <string name="mexerica_live_pace_kept">Vale anche per le prossime chiamate con questo Agente.</string>
     <string name="mexerica_live_pace_once">Solo per questa chiamata.</string>
-    <string name="mexerica_live_voice_next_bot">Dalla prossima chiamata con questo Bot.</string>
-    <string name="mexerica_live_voice_next_usual">Dalla prossima chiamata. È la tua voce abituale: cambia anche nei Bot senza una voce propria.</string>
+    <string name="mexerica_live_voice_next_bot">Dalla prossima chiamata con questo Agente.</string>
+    <string name="mexerica_live_voice_next_usual">Dalla prossima chiamata. È la tua voce abituale: cambia anche negli Agenti senza una voce propria.</string>
     <string name="mexerica_live_voice_not_saved">Impossibile salvare la voce</string>
     <string name="mexerica_live_voices_failed">Impossibile caricare le voci</string>
 </resources>

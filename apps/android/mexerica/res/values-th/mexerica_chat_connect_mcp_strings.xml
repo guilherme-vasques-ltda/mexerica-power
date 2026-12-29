@@ -3,7 +3,7 @@
     <string name="mexerica_chat_connect_mcp_title">เซิร์ฟเวอร์ MCP ของคุณเอง</string>
     <string name="mexerica_chat_connect_mcp_admin_only">ผู้ดูแลทีมเพิ่มเซิร์ฟเวอร์ MCP ได้ในการตั้งค่า</string>
     <string name="mexerica_chat_connect_mcp_add">เพิ่มเซิร์ฟเวอร์ MCP</string>
-    <string name="mexerica_chat_connect_mcp_blocked">เปิดใช้เซิร์ฟเวอร์นี้ให้บอทจากแชทไม่ได้</string>
+    <string name="mexerica_chat_connect_mcp_blocked">เปิดใช้เซิร์ฟเวอร์นี้ให้เอเจนต์จากแชทไม่ได้</string>
     <string name="mexerica_chat_connect_mcp_all_actions">การดำเนินการทั้งหมดของเซิร์ฟเวอร์นี้ รวมถึงรายการใหม่</string>
     <string name="mexerica_chat_connect_mcp_new">เซิร์ฟเวอร์ MCP ใหม่</string>
     <string name="mexerica_chat_connect_mcp_name">ชื่อ</string>

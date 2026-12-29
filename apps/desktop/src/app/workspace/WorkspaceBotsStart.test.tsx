@@ -19,9 +19,9 @@ test('Bots has its own main-pane creation/import state without a Task composer',
     }),
   )
 
-  assert.ok(html.includes('Start with your first Bot'))
-  assert.ok(html.includes('New Bot'))
-  assert.ok(html.includes('Import Bots'))
+  assert.ok(html.includes('Start with your first Agent'))
+  assert.ok(html.includes('New Agent'))
+  assert.ok(html.includes('Import Agents'))
   assert.ok(!html.includes('contenteditable'))
 })
 
@@ -95,9 +95,9 @@ test('a team with Bots sees a creation page rather than first-Bot onboarding', (
     }),
   )
 
-  assert.ok(!html.includes('Start with your first Bot'))
-  assert.ok(html.includes('New Bot'))
-  assert.ok(html.includes('Import Bots'))
+  assert.ok(!html.includes('Start with your first Agent'))
+  assert.ok(html.includes('New Agent'))
+  assert.ok(html.includes('Import Agents'))
 })
 
 test('until the Bots are listed the intro stays hidden, then its lines rise in', async () => {
@@ -134,7 +134,7 @@ test('until the Bots are listed the intro stays hidden, then its lines rise in',
     await render(false)
     await frame()
     assert.ok(container.querySelector('.t-stagger'), 'the intro is a texts reveal')
-    assert.equal(shown(), false, 'no New Bot intro before the Bots are listed')
+    assert.equal(shown(), false, 'no New Agent intro before the Agents are listed')
     await render(true)
     await frame()
     assert.equal(shown(), true)

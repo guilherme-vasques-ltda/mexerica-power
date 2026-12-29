@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fixed_use_passkey">पासकी का प्रयोग करें</string>
-    <string name="fixed_bot_make_failed">इसे Bot नहीं बनाया जा सका। फिर प्रयास करें।</string>
+    <string name="fixed_bot_make_failed">इसे एजेंट नहीं बनाया जा सका। फिर प्रयास करें।</string>
     <string name="fixed_bot_turn_task_failed">इसे काम में नहीं बदला जा सका। फिर प्रयास करें।</string>
-    <string name="fixed_bot_open_failed">यह Bot नहीं खुल सका। फिर प्रयास करें।</string>
+    <string name="fixed_bot_open_failed">यह एजेंट नहीं खुल सका। फिर प्रयास करें।</string>
     <string name="fixed_agent_rename_owner_only">केवल मालिक ही इस कार्य का नाम बदल सकता है।</string>
     <string name="fixed_agent_archive_participant_only">केवल इस काम का सदस्य ही इसे आर्काइव कर सकता है।</string>
     <string name="fixed_title_length">शीर्षक में 1–120 अक्षर होने चाहिए।</string>
@@ -68,13 +68,13 @@
     <string name="fixed_desktop_connect_failed">इस डेस्कटॉप से जुड़ नहीं सके। कंप्यूटर जाँचें और फिर प्रयास करें।</string>
     <string name="fixed_desktop_unsupported">असमर्थित डेस्कटॉप स्ट्रीम।</string>
     <string name="fixed_model_unconfirmed">मॉडल की पुष्टि नहीं हुई</string>
-    <string name="fixed_bot_archive_search_failed">इस Bot के साथ आपकी चैट जाँची नहीं जा सकीं, इसलिए कुछ भी आर्काइव नहीं हुआ। फिर प्रयास करें।</string>
+    <string name="fixed_bot_archive_search_failed">इस एजेंट के साथ आपकी चैट जाँची नहीं जा सकीं, इसलिए कुछ भी आर्काइव नहीं हुआ। फिर प्रयास करें।</string>
     <string name="fixed_bot_archive_search_incomplete">आपकी सभी चैट पढ़ी नहीं जा सकीं, इसलिए कुछ भी आर्काइव नहीं हुआ। बाद में फिर प्रयास करें।</string>
-    <string name="fixed_bot_archive_failed">यह Bot आर्काइव नहीं हो सका। कुछ भी नहीं बदला गया। फिर प्रयास करें।</string>
+    <string name="fixed_bot_archive_failed">यह एजेंट आर्काइव नहीं हो सका। कुछ भी नहीं बदला गया। फिर प्रयास करें।</string>
     <string name="fixed_bot_archive_stopped">आर्काइव करना रुक गया क्योंकि आपका एक्सेस या टीम बदल गई। इसके बाद कुछ नहीं भेजा गया।</string>
     <string name="fixed_bot_archive_no_access">Mexerica ने इस खाते के लिए बदलाव अस्वीकार कर दिया, इसलिए इसके बाद कुछ नहीं भेजा गया।</string>
     <string name="fixed_bot_archive_not_restored">आर्काइव करना विफल रहा, और जो पहले ही आर्काइव हो चुका था वह पूरा वापस नहीं लाया जा सका।</string>
-    <string name="fixed_bot_archive_restored">इस Bot के साथ आपकी चैट वापस आ गई हैं।</string>
+    <string name="fixed_bot_archive_restored">इस एजेंट के साथ आपकी चैट वापस आ गई हैं।</string>
     <string name="fixed_queue_refresh_failed">कतार के संदेश ताज़ा नहीं हो सके। उनकी मौजूदा स्थिति देखने के लिए फिर प्रयास करें।</string>
     <string name="fixed_queue_message_gone">यह संदेश अब इंतज़ार में नहीं है। हो सकता है यह पहले से चल रहा हो।</string>
     <string name="fixed_queue_take_back_unconfirmed">संदेश वापस लेने की पुष्टि नहीं हो सकी। फिर प्रयास करने से पहले कतार ताज़ा करें।</string>

@@ -9,7 +9,7 @@
     <string name="mexerica_team_member_count">सदस्य जो इसका उपयोग कर सकते हैं: %1$d</string>
     <string name="mexerica_team_members">सदस्य</string>
     <string name="mexerica_team_members_title">%1$s का उपयोग कौन कर सकता है?</string>
-    <string name="mexerica_team_members_body">केवल यहां चुने गए सदस्य ही Bots के माध्यम से इस कनेक्शन का उपयोग करते हैं, जिसकी वे अनुमति देते हैं।</string>
+    <string name="mexerica_team_members_body">केवल यहां चुने गए सदस्य ही एजेंट के माध्यम से इस कनेक्शन का उपयोग करते हैं, जिसकी वे अनुमति देते हैं।</string>
     <string name="mexerica_team_make_private">निजी बनाओ</string>
     <string name="mexerica_team_make_private_title">इस कनेक्शन को निजी बनाएं?</string>
     <string name="mexerica_team_make_private_body">%1$s उस सदस्य के पास वापस जाता है जिसने इसे साझा किया था। अन्य सदस्य तुरंत इसका उपयोग बंद कर देते हैं।</string>
@@ -17,7 +17,7 @@
     <string name="mexerica_team_remove_body">प्रत्येक सदस्य तुरंत %1$s तक पहुंच खो देता है, और खाता सेवा से डिस्कनेक्ट हो जाता है।</string>
     <string name="mexerica_team_share">टीम के साथ साझा करें</string>
     <string name="mexerica_team_share_title">टीम के साथ साझा करने के लिए कहें?</string>
-    <string name="mexerica_team_share_body">एक व्यवस्थापक %1$s की समीक्षा करता है. एक बार स्वीकृत हो जाने पर, यह एक टीम कनेक्शन बन जाता है, और आपके द्वारा अनुमत Bots इसे बनाए रखता है।</string>
+    <string name="mexerica_team_share_body">एक व्यवस्थापक %1$s की समीक्षा करता है. एक बार स्वीकृत हो जाने पर, यह एक टीम कनेक्शन बन जाता है, और आपके द्वारा अनुमत एजेंट इसे बनाए रखता है।</string>
     <string name="mexerica_team_share_confirm">साझा करने के लिए कहें</string>
     <string name="mexerica_team_share_sent">अनुरोध भेजा गया. टीम का एक प्रशासक इसकी समीक्षा करता है.</string>
     <string name="mexerica_team_requests">साझा करने का अनुरोध</string>

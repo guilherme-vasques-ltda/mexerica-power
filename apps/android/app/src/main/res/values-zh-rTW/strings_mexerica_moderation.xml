@@ -13,7 +13,7 @@
     <string name="moderation_message_info">支援團隊會收到你的原因、訊息片段，以及帳號和對話的識別資訊，不會收到附件或聊天記錄。</string>
     <string name="moderation_member_info">支援團隊會收到你的原因，以及成員、團隊和帳號的識別資訊，不會收到訊息。</string>
     <string name="moderation_page_info">支援團隊會收到你的原因、公開連結和帳號識別資訊。</string>
-    <string name="moderation_block_info">在此團隊中，你們無法互傳私訊或私聊邀請，也不會收到對方的 @提及通知。歷史記錄、群組和團隊角色不變。 封鎖的私聊無法加入人員或 Bot。</string>
+    <string name="moderation_block_info">在此團隊中，你們無法互傳私訊或私聊邀請，也不會收到對方的 @提及通知。歷史記錄、群組和團隊角色不變。 封鎖的私聊無法加入人員或智慧體。</string>
     <string name="moderation_unblock_info">解除你的封鎖。只有對方沒有封鎖你，私訊、邀請和 @提及通知才會恢復。</string>
     <string name="moderation_unavailable">此項目已無法使用。</string>
     <string name="moderation_rate_limit">檢舉次數太多，請稍後再試。</string>

@@ -191,8 +191,8 @@ export default {
       await settings(stack, 'POST', '/agent/bots', { title: 'Spare Bot', avatar: '02-leonardo' })
       await shootSettings(page, 'slack-settings-admin-channels-light.png', 'E2E Bot')
       // The channel's Bot is one choice: the viewer's Bots, or none.
-      await page.getByLabel('Bot for this channel').first().click()
-      await page.getByRole('option', { name: 'No Bot' }).waitFor()
+      await page.getByLabel('Agent for this channel').first().click()
+      await page.getByRole('option', { name: 'No Agent' }).waitFor()
       await page.screenshot({ path: `${artifacts}/slack-settings-admin-picker-light.png` })
       await page.keyboard.press('Escape')
       await page.getByRole('button', { name: 'Connect a channel' }).click()

@@ -158,7 +158,7 @@ test('the search host publishes one cited response that the chat renders as a li
       viewerId={payer}
       teamId={team}
       links={{ channelId, renderLink: () => null }}
-      onOpenBot={() => assert.fail('rendering the post must not open the Bot')}
+      onOpenBot={() => assert.fail('rendering the post must not open the Agent')}
     />,
   )
 

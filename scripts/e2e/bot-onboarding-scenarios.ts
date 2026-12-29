@@ -28,8 +28,8 @@ export const botOnboardingScenarios: Scenario[] = [
           )
         ).body as { conversations: Row[] }
 
-      await page.getByRole('button', { name: 'New Bot', exact: true }).click()
-      await page.getByRole('textbox', { name: 'Bot name' }).fill('Release Helper')
+      await page.getByRole('button', { name: 'New Agent', exact: true }).click()
+      await page.getByRole('textbox', { name: 'Agent name' }).fill('Release Helper')
       await page.getByRole('button', { name: 'Create', exact: true }).click()
       await page.getByText('Which marker should the fixture use?', { exact: true }).waitFor()
       const bot = (await list()).conversations[0]!
@@ -55,7 +55,7 @@ export const botOnboardingScenarios: Scenario[] = [
         .getByText('Which marker should the fixture use?', { exact: true })
         .waitFor({ state: 'hidden' })
       await page.screenshot({ path: `${artifacts}/onboarding-inbox-empty.png` })
-      await page.getByRole('tab', { name: /^Bots/ }).click()
+      await page.getByRole('tab', { name: /^Conversations/ }).click()
       await page
         .getByText('Release Helper', { exact: true })
         .filter({ visible: true })
@@ -129,7 +129,7 @@ export const botOnboardingScenarios: Scenario[] = [
       })
 
       assert.equal(made.status, 201, made.text)
-      await page.getByRole('tab', { name: /^Bots/ }).click()
+      await page.getByRole('tab', { name: /^Conversations/ }).click()
       const never = page.locator('[data-sidebar-row]').filter({ hasText: 'Never Opened' }).first()
 
       await never.getByText('Getting started', { exact: true }).waitFor()

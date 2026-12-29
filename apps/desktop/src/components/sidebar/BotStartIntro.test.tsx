@@ -26,10 +26,10 @@ test('the four ways to start are cards, the first one creating from scratch', ()
   assert.deepEqual(titles(html), [
     'Create from scratch',
     'Start from a template',
-    'Import Bots',
-    'Connect external Bot',
+    'Import Agents',
+    'Connect external Agent',
   ])
-  assert.ok(html.includes('Create a Bot'))
+  assert.ok(html.includes('Create an Agent'))
   assert.ok(!html.includes('New Bot'), 'the page title is not the same words as the top bar')
 })
 
@@ -38,7 +38,7 @@ test('without external Bots the card to connect one is left out', () => {
     createElement(BotStartIntro, { onCreate: noop, onTemplate: noop, onImport: noop }),
   )
 
-  assert.deepEqual(titles(html), ['Create from scratch', 'Start from a template', 'Import Bots'])
+  assert.deepEqual(titles(html), ['Create from scratch', 'Start from a template', 'Import Agents'])
 })
 
 test('each card runs its own action', async () => {

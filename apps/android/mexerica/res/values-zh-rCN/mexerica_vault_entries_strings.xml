@@ -10,15 +10,15 @@
     <string name="mexerica_vault_entries_unavailable">此设备上不可用</string>
     <string name="mexerica_vault_entries_unavailable_body">未与此设备共享，或由更新版本的应用保存。</string>
     <string name="mexerica_vault_entries_failed">无法加载保险库条目。</string>
-    <string name="mexerica_vault_entries_alias_shown">给 Bot 看的名称：%1$s</string>
+    <string name="mexerica_vault_entries_alias_shown">给智能体看的名称：%1$s</string>
     <string name="mexerica_vault_entries_hidden_value">隐藏的值</string>
     <string name="mexerica_vault_entries_save_copy">保存副本…</string>
     <string name="mexerica_vault_entries_delete_title">删除 %1$s？</string>
     <string name="mexerica_vault_entries_delete_body">所有设备都会失去它。此操作无法撤销。</string>
     <string name="mexerica_vault_entries_new_type">新建条目：%1$s</string>
     <string name="mexerica_vault_entries_title_hint">仅在你的设备上显示。</string>
-    <string name="mexerica_vault_entries_alias_hint">可选。Bot 会看到这个名称；请勿填写个人信息。</string>
-    <string name="mexerica_vault_entries_bot_hint">共享此项目后 Bot 可以看到。</string>
+    <string name="mexerica_vault_entries_alias_hint">可选。智能体会看到这个名称；请勿填写个人信息。</string>
+    <string name="mexerica_vault_entries_bot_hint">共享此项目后智能体可以看到。</string>
     <string name="mexerica_vault_entries_masked_hint">已隐藏。绝不会发送给 AI。</string>
     <string name="mexerica_vault_entries_keep">留空以保留已保存的值</string>
     <string name="mexerica_vault_entries_choose_file">选择文件…</string>
@@ -51,7 +51,7 @@
     <string name="mexerica_vault_entries_field_main_phone">主要电话</string>
     <string name="mexerica_vault_entries_field_text">文本</string>
     <string name="mexerica_vault_entries_field_file">文件</string>
-    <string name="mexerica_vault_entries_field_alias">给 Bot 看的名称</string>
+    <string name="mexerica_vault_entries_field_alias">给智能体看的名称</string>
     <string name="mexerica_vault_entries_field_title">标题</string>
     <string name="mexerica_vault_entries_error_required">必填。</string>
     <string name="mexerica_vault_entries_error_too_long">太长了。</string>

@@ -16,7 +16,7 @@ enum ToolRuns {
     }
 
     static func isPlainTool(_ tool: ChatPart.ToolPart) -> Bool {
-        tool.kind != .plan && tool.kind != .question && tool.kind != .chart && tool.toolName != "render_artifact" && !isHidden(tool) && ThreadReference(tool) == nil
+        tool.kind != .plan && tool.kind != .question && tool.kind != .chart && tool.toolName != "render_artifact" && !isHidden(tool) && !ThreadReference.isDelegation(tool)
             && tool.input?["mexericaDeviceApp"] == nil
             && UIBlock(tool: tool) == nil && ActedItem(tool) == nil
     }

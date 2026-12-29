@@ -13,7 +13,7 @@ export const botSubtaskModelScenarios: Scenario[] = [
     // #3409: a sub-Task on a model its computer's list lacked named no model in its chip.
     name: "a Bot's sub-Task names its model when its computer's list lacks it",
     run: async (page, stack) => {
-      const bots = page.getByRole('tabpanel', { name: 'Bots' })
+      const bots = page.getByRole('tabpanel', { name: 'Conversations' })
       const bot = bots.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first()
       const kid = bots.locator('[data-sidebar-row]').filter({ hasText: 'E2E unlisted kid' }).first()
       const behind = join(artifacts, 'behind')
@@ -26,7 +26,7 @@ export const botSubtaskModelScenarios: Scenario[] = [
           document.documentElement.classList.add('light')
         })
 
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       await bot.click()
       rmSync(release, { force: true })
       try {

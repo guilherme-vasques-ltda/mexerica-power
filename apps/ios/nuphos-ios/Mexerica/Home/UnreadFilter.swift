@@ -3,8 +3,21 @@ import SwiftUI
 /// The "Unread" view of the Bots and Tasks lists (MEP-1743): the rows with something new, and nothing else.
 /// The chat on screen keeps its row until it closes, so reading it does not pull the row away.
 extension AgentStore {
-    func unreadBots(keeping open: String?) -> [NestedConversation] {
-        botsList.filter { hasUnread($0) || $0.sessionId == open }.map(Self.flat)
+    func matchesBot(_ row: AgentConversation, query: String, home: MexericaHome?) -> Bool {
+        HomeSearch.normalized(query).isEmpty || HomeSearch.matches(query, [title(of: row), row.previewLine, home?.section(of: row.sessionId)?.name])
+    }
+
+    func visibleBots(in home: MexericaHome?, keeping open: String?) -> [NestedConversation] {
+        guard let home else { return nestedBots }
+        let filter = home.botFilter
+        let query = HomeSearch.normalized(home.botQuery)
+        if filter == .all && query.isEmpty { return nestedBots }
+        return nestedBots.filter { item in
+            let row = item.conversation
+            guard filter.includes(row) else { return false }
+            if filter == .unread, row.sessionId != open, !hasUnread(row) { return false }
+            return matchesBot(row, query: query, home: home)
+        }
     }
 
     /// What the Tasks badge counts: an open question waits in the Inbox instead.
@@ -25,8 +38,7 @@ extension AgentStore {
 /// Keep the conversations close to the top, even when grouping is available.
 struct UnreadFilterRow: View {
     let bots: Bool
-    @Binding var unread: Bool
-    @Environment(MexericaHome.self) private var home: MexericaHome?
+    @Bindable var home: MexericaHome
     @Environment(AgentStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(BotGrouping.key) private var botGrouping = BotGrouping.section
@@ -35,14 +47,17 @@ struct UnreadFilterRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            option("All", value: false)
-            option("Unread", value: true)
-            Spacer(minLength: 0)
-            if !unread {
-                if bots, home?.showsSections == true {
+            if bots {
+                BotListFilters(selection: $home.botFilter, includeUnread: true)
+                if home.showsSections, home.botFilter != .unread, HomeSearch.normalized(home.botQuery).isEmpty {
                     groupMenu("Group Bots", id: "bots.grouping", selection: $botGrouping,
                               options: [(.status, "By status"), (.section, "By section")])
-                } else if !bots, store.canGroupWork(in: home) {
+                }
+            } else {
+                option("All", value: false)
+                option("Unread", value: true)
+                Spacer(minLength: 0)
+                if !home.unreadTasks, store.canGroupWork(in: home) {
                     groupMenu("Group jobs", id: "work.grouping", selection: $workGrouping,
                               options: [(.status, "By status"), (.project, "By project")])
                 }
@@ -56,8 +71,8 @@ struct UnreadFilterRow: View {
     }
 
     private func option(_ label: LocalizedStringKey, value: Bool) -> some View {
-        let selected = unread == value
-        return Button { unread = value } label: {
+        let selected = home.unreadTasks == value
+        return Button { home.unreadTasks = value } label: {
             Text(label)
                 .font(.subheadline.weight(selected ? .semibold : .medium))
                 .foregroundStyle(selected ? Theme.heading : Theme.muted)
@@ -73,7 +88,7 @@ struct UnreadFilterRow: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: unread)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: home.unreadTasks)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 

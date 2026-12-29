@@ -2,8 +2,8 @@
 <resources>
     <string name="mexerica_look_areas">Area</string>
     <string name="mexerica_look_inbox">Masuk</string>
-    <string name="mexerica_look_your_bots">Bot Anda</string>
-    <string name="mexerica_look_group_bots">Kelompokkan Bot</string>
+    <string name="mexerica_look_your_bots">Agen Anda</string>
+    <string name="mexerica_look_group_bots">Kelompokkan Agen</string>
     <string name="mexerica_look_by_status">Menurut status</string>
     <string name="mexerica_look_by_section">Menurut bagian</string>
     <string name="mexerica_look_by_project">Menurut proyek</string>

@@ -3,7 +3,7 @@
     <string name="mexerica_chat_connect_mcp_title">Server MCP Anda sendiri</string>
     <string name="mexerica_chat_connect_mcp_admin_only">Admin tim menambahkan server MCP di Pengaturan.</string>
     <string name="mexerica_chat_connect_mcp_add">Tambahkan server MCP</string>
-    <string name="mexerica_chat_connect_mcp_blocked">Server ini tidak dapat diaktifkan untuk Bot dari chat.</string>
+    <string name="mexerica_chat_connect_mcp_blocked">Server ini tidak dapat diaktifkan untuk Agen dari chat.</string>
     <string name="mexerica_chat_connect_mcp_all_actions">Semua tindakan server ini, termasuk yang baru</string>
     <string name="mexerica_chat_connect_mcp_new">Server MCP baru</string>
     <string name="mexerica_chat_connect_mcp_name">Nama</string>

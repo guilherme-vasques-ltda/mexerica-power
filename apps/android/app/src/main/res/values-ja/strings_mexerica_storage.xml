@@ -24,8 +24,8 @@
     <string name="mexerica_storage_move_retrying">再試行予定</string>
     <string name="mexerica_storage_move_running">移動がすでに実行中です。完了までお待ちください。</string>
     <string name="mexerica_storage_backup_title">バックアップとエクスポート</string>
-    <string name="mexerica_storage_backup_note">Bot またはその会話のコピーを、Bot 自身の領域にファイルとして保存します。</string>
-    <string name="mexerica_storage_backup_make">Bot をバックアップ</string>
+    <string name="mexerica_storage_backup_note">エージェントまたはその会話のコピーを、エージェント自身の領域にファイルとして保存します。</string>
+    <string name="mexerica_storage_backup_make">エージェントをバックアップ</string>
     <string name="mexerica_storage_export_make">会話をエクスポート</string>
     <string name="mexerica_storage_backup_done">バックアップを「バックアップ」に保存しました。</string>
     <string name="mexerica_storage_backup_left">バックアップに入りきらなかった項目：%1$d 件。</string>

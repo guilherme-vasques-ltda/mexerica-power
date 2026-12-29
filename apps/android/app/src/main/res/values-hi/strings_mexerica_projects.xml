@@ -18,7 +18,7 @@
     <string name="mexerica_projects_repos">GitHub रिपॉजिटरी</string>
     <string name="mexerica_projects_no_repos">अभी कोई रिपॉज़िटरी नहीं।</string>
     <string name="mexerica_projects_instructions">परियोजना निर्देश</string>
-    <string name="mexerica_projects_inside">इसमें काम और Bots</string>
+    <string name="mexerica_projects_inside">इसमें काम और एजेंट</string>
     <string name="mexerica_projects_inside_empty">इस प्रोजेक्ट में अभी कुछ नहीं खुला।</string>
     <string name="mexerica_projects_new_task">इस प्रोजेक्ट में नया काम</string>
     <string name="mexerica_projects_name">प्रोजेक्ट का नाम</string>
@@ -28,12 +28,12 @@
     <string name="mexerica_projects_no_more_repos">कोई और रिपॉजिटरी नहीं. अधिक देखने के लिए सेटिंग्स में GitHub कनेक्ट करें।</string>
     <string name="mexerica_projects_add_repo">GitHub रिपॉजिटरी को लिंक करें</string>
     <string name="mexerica_projects_who">इसे कौन देखता है</string>
-    <string name="mexerica_projects_shared_bots">जिन Bots से दूसरे लोग बात करते हैं, वे केवल उन प्रोजेक्ट में शामिल हो सकते हैं जिन्हें पूरी टीम देखती है।</string>
+    <string name="mexerica_projects_shared_bots">जिन एजेंट से दूसरे लोग बात करते हैं, वे केवल उन प्रोजेक्ट में शामिल हो सकते हैं जिन्हें पूरी टीम देखती है।</string>
     <string name="mexerica_projects_delete">प्रोजेक्ट हटाएँ</string>
     <string name="mexerica_projects_create">प्रोजेक्ट बनाएं</string>
     <string name="mexerica_projects_save">सहेजें</string>
     <string name="mexerica_projects_delete_title">%1$s हटाएं?</string>
-    <string name="mexerica_projects_delete_body">अगर प्रोजेक्ट का अपना Bot है, तो वह Bot और उसके खोले हुए काम संग्रहीत हो जाते हैं, भले ही वे अभी चल रहे हों। बाकी काम और Bots प्रोजेक्ट के बिना बने रहते हैं। कंप्यूटर पर पहले से मौजूद क्लोन हटाए नहीं जाते. कार्यप्रवाह की जो प्रक्रियाएँ अभी खुली हैं, वे रद्द हो जाती हैं।</string>
+    <string name="mexerica_projects_delete_body">अगर प्रोजेक्ट का अपना एजेंट है, तो वह एजेंट और उसके खोले हुए काम संग्रहीत हो जाते हैं, भले ही वे अभी चल रहे हों। बाकी काम और एजेंट प्रोजेक्ट के बिना बने रहते हैं। कंप्यूटर पर पहले से मौजूद क्लोन हटाए नहीं जाते. कार्यप्रवाह की जो प्रक्रियाएँ अभी खुली हैं, वे रद्द हो जाती हैं।</string>
     <string name="mexerica_projects_bot_menu">प्रोजेक्ट</string>
     <string name="mexerica_projects_bot_title">%1$s के लिए प्रोजेक्ट</string>
     <string name="mexerica_projects_none">कोई प्रोजेक्ट नहीं</string>

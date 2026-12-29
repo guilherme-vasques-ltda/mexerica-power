@@ -25,7 +25,7 @@ export const splitPaneScenarios: Scenario[] = [
       await send(page, 'Beside a Bot E2E_DELIVERY:split')
       await reply.waitFor()
       // The Bot chat alone in the window: no pane to close.
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       await page.getByText('E2E Bot', { exact: true }).filter({ visible: true }).first().click()
       await reply.waitFor({ state: 'hidden' })
       await expectClose('not split', 0)

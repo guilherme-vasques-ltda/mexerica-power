@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="fixed_use_passkey">پاسکی استعمال کریں</string>
-    <string name="fixed_bot_make_failed">اسے Bot نہیں بنایا جا سکا۔ دوبارہ کوشش کریں۔</string>
+    <string name="fixed_bot_make_failed">اسے ایجنٹ نہیں بنایا جا سکا۔ دوبارہ کوشش کریں۔</string>
     <string name="fixed_bot_turn_task_failed">ٹاسک میں نہیں بدلا جا سکا۔ دوبارہ کوشش کریں۔</string>
-    <string name="fixed_bot_open_failed">یہ Bot نہیں کھل سکا۔ دوبارہ کوشش کریں۔</string>
+    <string name="fixed_bot_open_failed">یہ ایجنٹ نہیں کھل سکا۔ دوبارہ کوشش کریں۔</string>
     <string name="fixed_agent_rename_owner_only">صرف مالک اس کام کا نام بدل سکتا ہے۔</string>
     <string name="fixed_agent_archive_participant_only">صرف اس ٹاسک کا شریک اسے آرکائیو کر سکتا ہے۔</string>
     <string name="fixed_title_length">عنوان میں 1–120 حروف ہونے چاہئیں۔</string>
@@ -68,13 +68,13 @@
     <string name="fixed_desktop_connect_failed">اس ڈیسک ٹاپ سے جڑا نہیں جا سکا۔ کمپیوٹر چیک کر کے دوبارہ کوشش کریں۔</string>
     <string name="fixed_desktop_unsupported">غیر معاون ڈیسک ٹاپ اسٹریم۔</string>
     <string name="fixed_model_unconfirmed">ماڈل کی تصدیق نہیں ہوئی</string>
-    <string name="fixed_bot_archive_search_failed">اس Bot کے ساتھ آپ کی چیٹس چیک نہیں ہو سکیں، اس لیے کچھ بھی آرکائیو نہیں ہوا۔ دوبارہ کوشش کریں۔</string>
+    <string name="fixed_bot_archive_search_failed">اس ایجنٹ کے ساتھ آپ کی چیٹس چیک نہیں ہو سکیں، اس لیے کچھ بھی آرکائیو نہیں ہوا۔ دوبارہ کوشش کریں۔</string>
     <string name="fixed_bot_archive_search_incomplete">آپ کی تمام چیٹس پڑھی نہیں جا سکیں، اس لیے کچھ بھی آرکائیو نہیں ہوا۔ بعد میں دوبارہ کوشش کریں۔</string>
-    <string name="fixed_bot_archive_failed">یہ Bot آرکائیو نہیں ہو سکا۔ کچھ بھی تبدیل نہیں ہوا۔ دوبارہ کوشش کریں۔</string>
+    <string name="fixed_bot_archive_failed">یہ ایجنٹ آرکائیو نہیں ہو سکا۔ کچھ بھی تبدیل نہیں ہوا۔ دوبارہ کوشش کریں۔</string>
     <string name="fixed_bot_archive_stopped">آرکائیو کرنا رک گیا کیونکہ آپ کی رسائی یا ٹیم بدل گئی۔ اس کے بعد کچھ نہیں بھیجا گیا۔</string>
     <string name="fixed_bot_archive_no_access">Mexerica نے اس اکاؤنٹ کے لیے تبدیلی مسترد کر دی، اس لیے اس کے بعد کچھ نہیں بھیجا گیا۔</string>
     <string name="fixed_bot_archive_not_restored">آرکائیو کرنا ناکام رہا، اور جو پہلے ہی آرکائیو ہو چکا تھا وہ سب بحال نہیں ہو سکا۔</string>
-    <string name="fixed_bot_archive_restored">اس Bot کے ساتھ آپ کی چیٹس واپس آ گئی ہیں۔</string>
+    <string name="fixed_bot_archive_restored">اس ایجنٹ کے ساتھ آپ کی چیٹس واپس آ گئی ہیں۔</string>
     <string name="fixed_queue_refresh_failed">قطار کے پیغامات تازہ نہیں ہو سکے۔ ان کی موجودہ حالت دیکھنے کے لیے دوبارہ کوشش کریں۔</string>
     <string name="fixed_queue_message_gone">یہ پیغام اب انتظار میں نہیں ہے۔ ہو سکتا ہے یہ پہلے ہی چل رہا ہو۔</string>
     <string name="fixed_queue_take_back_unconfirmed">پیغام واپس لینے کی تصدیق نہیں ہو سکی۔ دوبارہ کوشش سے پہلے قطار تازہ کریں۔</string>

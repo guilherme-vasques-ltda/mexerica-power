@@ -14,7 +14,7 @@
     <string name="mexerica_voice_reserve_destination">備用服務商</string>
     <string name="mexerica_voice_reserve_activate">開啟備用</string>
     <string name="mexerica_voice_reserve_save_first">設定備用前請先儲存主要語音。</string>
-    <string name="mexerica_voice_reserve_all_help">僅適用於已儲存主要語音為 %1$s 的 Bot；其他 Bot 會各自失敗並維持原樣。</string>
+    <string name="mexerica_voice_reserve_all_help">僅適用於已儲存主要語音為 %1$s 的智慧體；其他智慧體會各自失敗並維持原樣。</string>
     <string name="mexerica_voice_reserve_undo_note">先前的備用不會自動恢復：如需要，請重新設定並授權。</string>
     <string name="mexerica_voice_reserve_notice_title">開啟備用？</string>
     <string name="mexerica_voice_reserve_notice_primary">主要服務商：%1$s</string>
@@ -23,7 +23,7 @@
     <string name="mexerica_voice_reserve_notice_dictation_data">傳送內容：麥克風錄音，以及（如使用）聽寫的詞彙提示。</string>
     <string name="mexerica_voice_reserve_notice_cost">使用費用可能計入你的 %1$s 金鑰。</string>
     <string name="mexerica_voice_reserve_notice_when">只有在能確認第一次嘗試未傳送任何資料時才會切換。每個服務商依各自規則保存資料。</string>
-    <string name="mexerica_voice_reserve_notice_bots">Bot：%1$s</string>
+    <string name="mexerica_voice_reserve_notice_bots">智慧體：%1$s</string>
     <string name="mexerica_voice_reserve_accept">授權並開啟</string>
     <string name="mexerica_voice_reserve_problem_invalid">此備用與主要語音不相符。請重新選擇。</string>
     <string name="mexerica_voice_reserve_problem_notice">需要重新授權通知。</string>

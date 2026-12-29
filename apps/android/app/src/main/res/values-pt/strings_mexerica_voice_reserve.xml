@@ -14,7 +14,7 @@
     <string name="mexerica_voice_reserve_destination">Provedor da reserva</string>
     <string name="mexerica_voice_reserve_activate">Ligar reserva</string>
     <string name="mexerica_voice_reserve_save_first">Salve a voz principal antes de configurar a reserva.</string>
-    <string name="mexerica_voice_reserve_all_help">Vale só para os Bots cuja voz principal salva é %1$s; os outros falham sozinhos e ficam como estão.</string>
+    <string name="mexerica_voice_reserve_all_help">Vale só para os Agentes cuja voz principal salva é %1$s; os outros falham sozinhos e ficam como estão.</string>
     <string name="mexerica_voice_reserve_undo_note">A reserva anterior não volta sozinha: configure e autorize de novo se quiser.</string>
     <string name="mexerica_voice_reserve_notice_title">Ligar a reserva?</string>
     <string name="mexerica_voice_reserve_notice_primary">Provedor principal: %1$s</string>
@@ -23,7 +23,7 @@
     <string name="mexerica_voice_reserve_notice_dictation_data">O que é enviado: a gravação do microfone e, quando usadas, as dicas de termos do ditado.</string>
     <string name="mexerica_voice_reserve_notice_cost">O uso pode ser cobrado na sua chave da %1$s.</string>
     <string name="mexerica_voice_reserve_notice_when">A troca só acontece quando dá para confirmar que a primeira tentativa não enviou nenhum dado. Cada provedor guarda os dados pelas próprias regras.</string>
-    <string name="mexerica_voice_reserve_notice_bots">Bots: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_bots">Agentes: %1$s</string>
     <string name="mexerica_voice_reserve_accept">Autorizar e ligar</string>
     <string name="mexerica_voice_reserve_problem_invalid">Esta reserva não combina com a voz principal. Escolha de novo.</string>
     <string name="mexerica_voice_reserve_problem_notice">O aviso precisa ser autorizado de novo.</string>

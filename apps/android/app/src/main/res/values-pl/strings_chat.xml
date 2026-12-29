@@ -42,7 +42,7 @@
     <string name="chat_trigger_edit">Edytuj</string>
     <string name="chat_trigger_edit_draft">„Edytuj wyzwalacz „%1$s”: ”</string>
     <string name="chat_trigger_ask_to_change">Poproś tutaj o zmianę tego wyzwalacza.</string>
-    <string name="chat_trigger_event_only_hint">Ta automatyzacja wykorzystuje tylko przychodzący tekst. Aby Bot mógł działać, napisz, co powinien zrobić, na przykład: Zrób to, o co prosi tekst poniżej.</string>
+    <string name="chat_trigger_event_only_hint">Ta automatyzacja wykorzystuje tylko przychodzący tekst. Aby Agent mógł działać, napisz, co powinien zrobić, na przykład: Zrób to, o co prosi tekst poniżej.</string>
     <string name="chat_trigger_event_only_short">Tylko tekst przychodzący</string>
     <string name="chat_image_preparing">Przygotowywanie obrazu…</string>
     <string name="chat_image_share">Udostępnij obraz</string>
@@ -92,7 +92,7 @@
     <string name="chat_share_copied">Skopiowano</string>
     <string name="chat_share_copy_link">Skopiuj link</string>
     <string name="chat_menu_copy_task_id">Skopiuj identyfikator zlecenia</string>
-    <string name="chat_menu_copy_bot_id">Skopiuj identyfikator Bot</string>
+    <string name="chat_menu_copy_bot_id">Skopiuj identyfikator Agent</string>
     <string name="chat_share_link">Udostępnij link</string>
     <string name="chat_share_retry">Ponów udostępnianie</string>
     <string name="chat_share_general_access">Ogólny dostęp</string>
@@ -216,7 +216,7 @@
     <string name="chat_summary_triggers">Wyzwalacze</string>
     <string name="chat_summary_no_triggers">Zapytaj tutaj, aby zaplanować pracę cykliczną.</string>
     <string name="chat_summary_idle">Bezczynny</string>
-    <string name="chat_bot_details_title">Bot szczegóły</string>
+    <string name="chat_bot_details_title">Szczegóły Agenta</string>
     <string name="chat_summary_idle_since">Bezczynne · %1$s</string>
     <string name="chat_bot_details_no_triggers">Zapytaj tutaj, aby zaplanować pracę cykliczną.</string>
     <string name="chat_summary_paused">Wstrzymano</string>
@@ -224,7 +224,7 @@
     <string name="chat_dock_open_address">Otwórz %1$s</string>
     <string name="chat_dock_untitled_tab">Bez tytułu</string>
     <string name="chat_dock_close_tab">Zamknij kartę</string>
-    <string name="chat_bot_edit">Edytuj Bot</string>
+    <string name="chat_bot_edit">Edytuj Agenta</string>
     <string name="chat_bot_access">Dostęp</string>
     <string name="chat_bot_access_all">Wszystko</string>
     <string name="chat_bot_read_only">Tylko do odczytu</string>
@@ -232,13 +232,13 @@
     <string name="chat_bot_edit_character">Charakter</string>
     <string name="chat_bot_edit_background">Tło</string>
     <string name="chat_bot_edit_instructions">Instrukcje</string>
-    <string name="chat_bot_edit_instructions_placeholder">Powiedz temu Botowi, jak ma pracować…</string>
-    <string name="chat_bot_edit_save_failed">Nie można zapisać Bot</string>
+    <string name="chat_bot_edit_instructions_placeholder">Powiedz temu Agentowi, jak ma pracować…</string>
+    <string name="chat_bot_edit_save_failed">Nie można zapisać Agenta</string>
     <string name="chat_trigger_run">Uruchom teraz</string>
     <string name="chat_trigger_run_title">Uruchomić „%1$s” teraz?</string>
     <string name="chat_trigger_run_body">Uruchomi się naprawdę, z uprawnieniami tej automatyzacji. Następny zaplanowany termin się nie zmieni.</string>
     <string name="chat_trigger_run_body_event">Uruchomi się naprawdę, z uprawnieniami tej automatyzacji, ze zdarzeniem testowym zamiast prawdziwego.</string>
     <string name="chat_trigger_run_paused">Jest wstrzymana i pozostanie wstrzymana po tym uruchomieniu.</string>
-    <string name="chat_trigger_run_started">Automatyzacja uruchomiona. Jeśli Bot jest zajęty, uruchomi się, gdy tylko będzie wolny.</string>
+    <string name="chat_trigger_run_started">Automatyzacja uruchomiona. Jeśli Agent jest zajęty, uruchomi się, gdy tylko będzie wolny.</string>
     <string name="chat_trigger_run_failed">Nie udało się uruchomić automatyzacji</string>
 </resources>

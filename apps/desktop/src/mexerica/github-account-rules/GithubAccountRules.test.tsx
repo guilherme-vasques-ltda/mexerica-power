@@ -106,7 +106,7 @@ async function render() {
 }
 
 const staleWarning =
-  'Reconnect this account or pick another. Until then, the Bot asks which one to use.'
+  'Reconnect this account or pick another. Until then, the Agent asks which one to use.'
 
 test('renders nothing when the server answers 404', async () => {
   failure = new Error(
