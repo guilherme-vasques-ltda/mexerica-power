@@ -82,6 +82,10 @@ A caixa da conversa, a lista sob a resposta, **Onde você parou** e **Andamento*
 - **Estimativa** (`quantity-estimate`) usa o preço informado e permite ajustar a quantidade, quantas pessoas dividem cada unidade e a reserva. O total de unidades é arredondado para cima uma única vez. **Redefinir** recupera os valores iniciais.
 - As alterações ficam na resposta aberta. **Copiar** leva o resultado atual para a área de transferência. O rascunho não altera tarefas da equipe, não envia pedidos e não grava dados no servidor.
 
+### Abas do Chrome na extensão
+
+Abra **Abas do Chrome** para ver o título, o site e o último Agente conhecido em cada página da conversa. A lista rola. O título abre a página. Há uma ação por linha para **Assumir** ou **Devolver ao Agente**. Enquanto o controle muda, a linha aguarda confirmação. **Você assumiu** só aparece depois de o trabalho parar. Se a confirmação falhar, o painel explica como tentar de novo ou parar o trabalho. A escolha se aplica à aba e continua se o painel reconectar. Fechar as abas do Mexerica preserva as páginas que a pessoa assumiu.
+
 ## Participação e menções em grupos
 
 - **Denúncia e bloqueio (Android):** tocar e segurar uma mensagem de outra pessoa ou resposta do Agente abre **Denunciar mensagem**; mensagens de membros também oferecem **Denunciar membro**. Em um chat direto, o menu **Mais** permite bloquear e desbloquear. O formulário nativo explica o que é enviado; erro mantém o motivo para nova tentativa. O servidor indica se os controles estão disponíveis.
@@ -95,7 +99,3 @@ Quando o servidor permitir, a menção identifica o Agente pelo responsável. **
 Na conversa editável, o número de um indicador tem a ação **Citar**. Clique ou use o teclado para levar nome, valor e contexto disponível à caixa de mensagem, mantendo o rascunho. Em uma mesma resposta, gráficos de linha, área e barras com dias completos e únicos acompanham a mesma data. Sem data correspondente, não destaque outro valor. A tabela continua disponível.
 
 Na visualização ampliada, um vídeo que começou sem imagem mantém os controles de áudio e informa a limitação. Quando a imagem chega, o aviso some. O comando de baixar continua disponível somente onde já era permitido.
-
-### Abas do Chrome na extensão
-
-Abra **Abas do Chrome** para ver o título, o site e o último Agente conhecido em cada página da conversa. A lista rola. O título abre a página. Há uma ação por linha para **Assumir** ou **Devolver ao Agente**. Enquanto o controle muda, a linha aguarda confirmação. **Você assumiu** só aparece depois de o trabalho parar. Se a confirmação falhar, o painel explica como tentar de novo ou parar o trabalho. A escolha se aplica à aba e continua se o painel reconectar. Fechar as abas do Mexerica preserva as páginas que a pessoa assumiu.
