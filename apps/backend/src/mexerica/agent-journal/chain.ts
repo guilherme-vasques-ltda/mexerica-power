@@ -7,6 +7,19 @@ export type ErasedLink = { seq: number; prevHash: string; entryHash: string; era
 export type ChainStart = { seq: number; entryHash: string }
 type Row = JournalDoc | (ErasedLink & Pick<JournalDoc, 'sessionId' | 'ts' | 'expiresAt'>)
 
+/**
+ * The deadline of a row once the period is turned off: it stays, and still says that the rows
+ * before it may have expired.
+ */
+export const KEPT = new Date('9999-12-31T00:00:00Z')
+
+/** A new row's deadline. With no period, one after a row that had a deadline carries the mark on. */
+export function deadlineOf(now: Date, days: number, previous: Date | undefined) {
+  if (days > 0) return { expiresAt: new Date(now.getTime() + days * 86_400_000) }
+
+  return previous ? { expiresAt: KEPT } : {}
+}
+
 const isErased = (row: Row): row is Exclude<Row, JournalDoc> => 'erased' in row
 
 /**

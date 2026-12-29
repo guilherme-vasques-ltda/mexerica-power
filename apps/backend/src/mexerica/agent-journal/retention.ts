@@ -3,14 +3,27 @@
 import { config } from '@/config'
 import { getJournalCollection } from '@/lib/agent/journal-capture/helpers'
 
-/** Gives the rows written before the period was set the deadline new ones get. */
+import { KEPT } from './chain'
+
+/** Gives every row the deadline of the period set now, whatever it was written with. */
 export async function stampJournalRetention(days = config.journal.hotRetentionDays) {
-  if (days <= 0) return 0
   const journal = await getJournalCollection()
-  const time = { $convert: { input: '$ts', to: 'date', onError: '$$NOW', onNull: '$$NOW' } }
-  const { modifiedCount } = await journal.updateMany({ expiresAt: { $exists: false } }, [
-    { $set: { expiresAt: { $dateAdd: { startDate: time, unit: 'day', amount: days } } } },
-  ])
+
+  if (days <= 0) {
+    const { modifiedCount } = await journal.updateMany(
+      { expiresAt: { $exists: true, $ne: KEPT } },
+      { $set: { expiresAt: KEPT } },
+    )
+
+    return modifiedCount
+  }
+  const created = { $toDate: '$_id' }
+  const time = { $convert: { input: '$ts', to: 'date', onError: created, onNull: created } }
+  const expiresAt = { $dateAdd: { startDate: time, unit: 'day', amount: days } }
+  const { modifiedCount } = await journal.updateMany(
+    { $expr: { $ne: ['$expiresAt', expiresAt] } },
+    [{ $set: { expiresAt } }],
+  )
 
   return modifiedCount
 }

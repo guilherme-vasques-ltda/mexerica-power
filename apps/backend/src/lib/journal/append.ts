@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
+import { deadlineOf } from '@/mexerica/agent-journal/chain'
 
 import { buildAuditEvent } from './event'
 import { toStorableJson } from './normalize'
@@ -128,11 +129,10 @@ export class JournalWriter {
       const sessionId = input.session.conversationId
       const tail = await this.collection.findOne(
         { sessionId },
-        { sort: { seq: -1 }, projection: { seq: 1, entryHash: 1 } },
+        { sort: { seq: -1 }, projection: { seq: 1, entryHash: 1, expiresAt: 1 } },
       )
 
       const now = this.now()
-      const days = config.journal.hotRetentionDays
       const event = buildAuditEvent({
         eventId: input.eventId,
         seq: (tail?.seq ?? 0) + 1,
@@ -149,7 +149,7 @@ export class JournalWriter {
           ...event,
           sessionId,
           ...(contentHot !== undefined ? { contentHot } : {}),
-          ...(days > 0 ? { expiresAt: new Date(now.getTime() + days * 86_400_000) } : {}),
+          ...deadlineOf(now, config.journal.hotRetentionDays, tail?.expiresAt),
         } as JournalDoc)
 
         return { event, deduped: false }

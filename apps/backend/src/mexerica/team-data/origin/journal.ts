@@ -9,6 +9,7 @@ import type { Domain, Kind, Target } from './types'
 import type { Document } from 'mongodb'
 
 const journal = () => db().collection('agent_journal')
+const sealed = () => Boolean(config.journal.s3Bucket)
 
 const filterFor = (kind: Kind, target: Target): Document =>
   kind === 'team' ? { 'actor.teamId': sameId(target.id) } : { 'actor.userId': target.id }
@@ -45,7 +46,10 @@ async function purgeJournal(filter: Document) {
 
 const left = (filter: Document) => journal().countDocuments(filter)
 
-/** A server that seals the journal keeps the job held: sealed copies have their own retention. */
+/**
+ * A server that seals the journal keeps the rows, since sealed copies have their own retention:
+ * what else the job erases goes, and `residue` holds it before the parent does.
+ */
 export function journalDomain(kind: Kind): Domain {
   return {
     name: `${kind}-journal`,
@@ -54,18 +58,21 @@ export function journalDomain(kind: Kind): Domain {
     discover: async (target) => ({
       counts: { agent_journal: await left(filterFor(kind, target)) },
     }),
-    effects: (target) => [
-      {
-        key: `journal:${target.id}`,
-        run: async () => {
-          if (!config.journal.s3Bucket) await purgeJournal(filterFor(kind, target))
+    effects: (target) =>
+      sealed()
+        ? []
+        : [
+            {
+              key: `journal:${target.id}`,
+              run: async () => {
+                await purgeJournal(filterFor(kind, target))
 
-          return !(await left(filterFor(kind, target)))
-        },
-      },
-    ],
+                return !(await left(filterFor(kind, target)))
+              },
+            },
+          ],
     erase: async () => {},
     residue: async (target) => ({ agent_journal: await left(filterFor(kind, target)) }),
-    stale: async (target) => Boolean(await left(filterFor(kind, target))),
+    stale: async (target) => !sealed() && Boolean(await left(filterFor(kind, target))),
   }
 }

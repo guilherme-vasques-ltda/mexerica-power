@@ -1,6 +1,7 @@
 // Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same replica set.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
+import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
 import {
   JOURNAL_COLLECTION,
@@ -15,6 +16,7 @@ import { DAY, ago, ids, reset, seedTeam, seedUser } from './fixtures'
 import { journalDomain } from './journal'
 import { eraseOriginData } from './run'
 import { jobs } from './store'
+import { teamChats } from './team-chats'
 
 import type { JournalDoc } from '@/lib/journal'
 
@@ -121,5 +123,29 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('audit journal on erasure', () =>
     // Taking out a kept row, or a marker, still shows.
     expect(verified(grown.filter(({ seq }) => seq !== 2)).ok).toBe(false)
     expect(verified(grown.filter(({ seq }) => seq !== 3)).ok).toBe(false)
+  })
+
+  test('a server that seals keeps the rows, erases the rest and waits before the team goes', async () => {
+    const owner = ids()
+    const team = await seedTeam(owner.oid, ago(31))
+    const teamId = team.toHexString()
+    const sessionId = `s-${ids().hex}`
+    const bucket = config.journal.s3Bucket
+
+    await seedJournal(sessionId, teamId, [owner.hex, owner.hex])
+    await db().collection('agent_conversations').insertOne({ sessionId, teamId })
+    config.journal.s3Bucket = 'sealed'
+    try {
+      await eraseOriginData(NOW, [journalDomain('team'), teamChats], none)
+      expect(await db().collection('agent_conversations').countDocuments({ sessionId })).toBe(0)
+      expect(await rowsOf(sessionId)).toHaveLength(2)
+      expect(await jobs().findOne({ identity: teamId })).toMatchObject({
+        state: 'children',
+        hold: { reason: 'residue', detail: 'team-journal.agent_journal' },
+      })
+      expect(await db().collection('teams').countDocuments({ _id: team })).toBe(1)
+    } finally {
+      config.journal.s3Bucket = bucket
+    }
   })
 })

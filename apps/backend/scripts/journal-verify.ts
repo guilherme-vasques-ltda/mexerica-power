@@ -68,6 +68,12 @@ async function verifyHotChains(): Promise<Map<string, AuditEvent[]>> {
     checkedEvents += events.length
     const result = verifyConversationChain(events, { resumeFrom: startsAfter, erased })
 
+    if (startsAfter)
+      console.log(`note: conversation ${sessionId}: nothing kept up to seq ${startsAfter.seq}`)
+    if (erased.length > 0)
+      console.log(
+        `note: conversation ${sessionId}: ${erased.length} event(s) erased with an account`,
+      )
     for (const violation of result.violations) {
       report('HARD', `conversation ${sessionId}`, `seq ${violation.seq}: ${violation.message}`)
     }
