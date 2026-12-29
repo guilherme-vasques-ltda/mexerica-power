@@ -3,9 +3,9 @@ import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
 import { isHiddenSession } from '@/lib/identity/token-team-scope'
+import { newsOnlyFields } from '@/mexerica/news-only/view'
 import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
 import { eventOnlyMessageField } from '@/mexerica/trigger-event-values'
-import { newsOnlyFields } from '@/mexerica/news-only/view'
 import { redactPrecheckForHistory } from '@/mexerica/trigger-precheck-http'
 import { parseTriggerTimeout } from '@/mexerica/trigger-timeout'
 
@@ -21,7 +21,6 @@ import type {
   TriggerType,
   WebhookAuthMode,
 } from '../trigger-db'
-
 import type { NotifyMode } from '@/mexerica/news-only/mode'
 
 /** Who is performing a trigger mutation, and on whose behalf. */

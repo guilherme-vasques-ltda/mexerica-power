@@ -2,16 +2,15 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
-import { useEmail } from '@/lib/test/doubles/email'
-
 import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
-import { serializeTrigger } from '@/lib/agent/trigger-service/shared'
 import { agentTriggers } from '@/lib/agent/trigger-db'
+import { serializeTrigger } from '@/lib/agent/trigger-service/shared'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { setupEmailOtpIndexes, verifyEmailOtp } from '@/lib/email-otp'
 import { errorHandler } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
+import { useEmail } from '@/lib/test/doubles/email'
 
 import { saveSilence } from '../silence/store'
 

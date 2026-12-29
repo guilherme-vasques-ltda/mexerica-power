@@ -1,7 +1,7 @@
 import { ObjectId } from 'mongodb'
 
-import { db } from '@/lib/db'
 import { agentTriggers } from '@/lib/agent/trigger-db'
+import { db } from '@/lib/db'
 
 import type { TeamDataEntry } from '../team-data/types'
 

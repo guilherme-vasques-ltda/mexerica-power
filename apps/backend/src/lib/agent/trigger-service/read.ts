@@ -3,9 +3,9 @@
 import { nextCronRuns } from '@/lib/cron'
 import { logError, logEvent } from '@/lib/observability'
 import { BERGA_SOURCE } from '@/mexerica/berga/marker'
+import { noteFollowUpEnded } from '@/mexerica/follow-up-end'
 import { quoteCapability } from '@/mexerica/item-jobs/quote-target'
 import { routineEmailAvailable } from '@/mexerica/routine-notices/availability'
-import { noteFollowUpEnded } from '@/mexerica/follow-up-end'
 
 import { getConversationBySessionId } from '../db'
 import { readsConversation } from '../db/access'

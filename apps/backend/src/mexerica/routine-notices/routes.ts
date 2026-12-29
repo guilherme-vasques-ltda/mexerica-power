@@ -1,14 +1,15 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { agentCallerOf } from '../trigger-guard'
 import { consumeEmailOtp, requestEmailOtp } from '@/lib/email-otp'
 import { clientIp, signInSource } from '@/lib/request-origin'
 import { zv } from '@/lib/validate'
 
-import { fillTemplate, pushTemplate } from '../push-copy'
 import { activePersonalOwner } from '../automation-permissions/personal-context'
+import { fillTemplate, pushTemplate } from '../push-copy'
+import { agentCallerOf } from '../trigger-guard'
 
+import { routineEmailAvailable } from './availability'
 import {
   ownRoutine,
   privateRoutineDestination,
@@ -16,7 +17,6 @@ import {
   setRoutineEmail,
   currentRoutineAddress,
 } from './preference'
-import { routineEmailAvailable } from './availability'
 import { routineNotices } from './store'
 
 import type { PermissionScope } from '../automation-permissions/store'
@@ -72,15 +72,15 @@ export function createRoutineNoticeRoutes() {
           )
         : null,
     ])
-    const eligible = !!sessionId && routineEmailAvailable()
+    const eligible = Boolean(sessionId) && routineEmailAvailable()
     const active =
-      !!consent &&
+      Boolean(consent) &&
       eligible &&
       sessionId === consent.sessionId &&
       address?.key === consent.destinationKey
 
     return c.json({
-      configured: !!consent,
+      configured: Boolean(consent),
       active,
       destination: eligible && address ? { label: address.email, key: address.key } : null,
       latest: latest?.state ?? null,
