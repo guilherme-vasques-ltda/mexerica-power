@@ -1,13 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useContext } from 'react'
 
-import { Button } from '../components/ui/button'
+import { CardConversationContext } from '../components/agent/panel/connectCardContext'
 import { toast } from '../components/ui/toast'
 import { locale, t } from '../i18n'
 import { queryKeys } from '../lib/query/keys'
 
+import { ApprovalCard } from './approvals/ApprovalCard'
 import { catalogDecision } from './mcp-catalog-contract'
 import { externalMcpCopy } from './mcp-external-copy'
 import { ToolRiskNotice } from './outside-signals/ToolRiskNotice'
+import { PocketCode } from './pocket/PocketCode'
 
 import type { Locale } from '../i18n'
 import type { CatalogCard, CatalogChoice } from './mcp-catalog-contract'
@@ -54,50 +57,31 @@ export function CatalogApprovalPanel({
   const [externalTool, unclassified, externalReadWarning] = externalMcpCopy()
 
   return (
-    <section
-      role="group"
-      aria-label={t('Authorization required')}
-      className="space-y-2 rounded-lg border border-warning/40 bg-warning/5 p-3 text-sm"
-    >
-      <p className="font-medium">
-        {card.server}: {card.ordinary ? externalTool : labels[locale][toolIndex[card.tool]]}
-      </p>
-      {card.ordinary && (
-        <p>
-          <code>{card.tool}</code> · {unclassified}
-        </p>
-      )}
-      <p>
-        {card.externalRead
+    <ApprovalCard
+      className="mb-2"
+      name={useContext(CardConversationContext)?.name}
+      action={`${card.server}: ${card.ordinary ? externalTool : labels[locale][toolIndex[card.tool]]}`}
+      reason={
+        card.externalRead
           ? externalReadWarning
           : card.afterRead
             ? t(
                 'Authorization required — this request came after the Bot read conversations of a project. Check it before allowing.',
               )
-            : t('Authorization required')}
-      </p>
+            : undefined
+      }
+      disabled={pending}
+      onAllow={() => choose('allow')}
+      onDeny={() => choose('reject')}
+    >
+      {card.ordinary && (
+        <p className="text-[13px] text-main">
+          <code>{card.tool}</code> · {unclassified}
+        </p>
+      )}
       <ToolRiskNotice risk={card.risk} />
-      <pre
-        className="max-h-48 overflow-auto whitespace-pre-wrap break-all rounded border border-subtle p-2 text-xs"
-        tabIndex={0}
-      >
-        {JSON.stringify(card.arguments, null, 2)}
-      </pre>
-      <div className="flex gap-2">
-        <Button size="sm" type="button" disabled={pending} onClick={() => choose('allow')}>
-          {t('Approve once')}
-        </Button>
-        <Button
-          size="sm"
-          type="button"
-          variant="ghost"
-          disabled={pending}
-          onClick={() => choose('reject')}
-        >
-          {t('Deny')}
-        </Button>
-      </div>
-    </section>
+      <PocketCode label={t('Input')} value={card.arguments} />
+    </ApprovalCard>
   )
 }
 

@@ -1326,7 +1326,6 @@
   "The bot repeated the same action {count} times and stopped.": "The Agent repeated the same action {count} times and stopped.",
   "The bot repeated this action {count}×": "The Agent repeated this action {count}×",
   "The bot starts a new session. Your conversation stays here. Only this bot changes.": "The Agent starts a new session. Your conversation stays here. Only this Agent changes.",
-  "The bot stopped and needs you": "The Agent stopped and needs you",
   "The bot stops reading and sending messages on this number.": "The Agent stops reading and sending messages on this number.",
   "The bot went back and forth between the same steps {count} times and stopped.": "The Agent went back and forth between the same steps {count} times and stopped.",
   "The bot will need your authorization to read this plan again.": "The Agent will need your authorization to read this plan again.",

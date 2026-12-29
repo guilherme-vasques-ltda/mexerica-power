@@ -3,6 +3,8 @@ import { Checkbox } from '../../components/ui/checkbox'
 import { t } from '../../i18n'
 import { CONNECTION_EFFECTS } from '../connection-policy-contract'
 import { effectLabel } from '../connection-policy-labels'
+import { PocketActions } from '../pocket/Pocket'
+import { PocketLine } from '../pocket/PocketLine'
 
 import { MAX_CARD_BOTS } from './contract'
 
@@ -80,10 +82,7 @@ export function ChatConnectAccess({
           ))}
         </fieldset>
       )}
-      <div className="flex justify-end gap-2">
-        <Button variant="secondary" size="sm" onClick={onBack}>
-          {t('Back')}
-        </Button>
+      <PocketActions>
         <Button
           size="sm"
           disabled={
@@ -93,20 +92,30 @@ export function ChatConnectAccess({
         >
           {t('Done')}
         </Button>
-      </div>
+        <Button variant="ghost" size="sm" onClick={onBack}>
+          {t('Back')}
+        </Button>
+      </PocketActions>
     </>
   )
 }
 
 /** The card's closing line, from what the server confirmed. */
-export function ConnectedLine({ done }: { done: { bots: number; forThisBot: boolean } }) {
+export function ConnectedLine({
+  name,
+  done,
+}: {
+  name: string
+  done: { bots: number; forThisBot: boolean }
+}) {
   return (
-    <p className="text-[13px] text-main">
+    <PocketLine end="done">
+      {name} ·{' '}
       {done.forThisBot
         ? done.bots === 1
           ? t('Connected. Enabled for this Bot.')
           : t('Connected. Enabled for {count} Bots, this one included.', { count: done.bots })
         : t('Connected. This Bot is not enabled to use it.')}
-    </p>
+    </PocketLine>
   )
 }
