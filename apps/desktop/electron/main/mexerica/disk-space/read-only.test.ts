@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import {
   link,
@@ -145,6 +146,105 @@ test('links are not followed, and a file kept elsewhere gives nothing back', asy
   assert.ok(bytes('bun') < 1024 * 1024)
 })
 
+test('Git is only ever read, through the safe reader', () => {
+  const source = readFileSync(path.join(HERE, 'unsent.ts'), 'utf8')
+
+  assert.deepEqual(
+    [...source.matchAll(/^import \{([\s\S]*?)\} from '([^']+)'/gmu)].map(([, names, from]) => [
+      names?.match(/\w+/gu),
+      from,
+    ]),
+    [
+      [
+        ['gitStatusRecords', 'inspectGitLarge', 'verifyGitConfig'],
+        '../../../project-workspaces/git.ts',
+      ],
+    ],
+  )
+  assert.deepEqual(source.match(/'rev-[a-z]+'/gu), ["'rev-list'"])
+})
+
+test('each program counts its chats and folders, and which hold work not sent', async () => {
+  const other = home
+
+  home = await mkdtemp(path.join(tmpdir(), 'disk-programs-'))
+  const git = (folder: string, ...args: string[]) =>
+    execFileSync(
+      // eslint-disable-next-line sonarjs/no-os-command-from-path
+      'git',
+      [
+        '-c',
+        'user.name=A',
+        '-c',
+        'user.email=a@example.com',
+        '-C',
+        path.join(home, folder),
+        ...args,
+      ],
+      { stdio: 'pipe', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null' } },
+    )
+  const work = '.capy/work'
+
+  try {
+    await put('seed/file', 0)
+    git('seed', 'init', '-q', '-b', 'main')
+    git('seed', 'add', '.')
+    git('seed', 'commit', '-qm', 'one')
+    await mkdir(path.join(home, work), { recursive: true })
+    for (const name of ['sent', 'changed', 'committed', 'stashed', 'filtered', 'main'])
+      git('.', 'clone', '-q', path.join(home, 'seed'), path.join(home, work, name))
+    await put(`${work}/changed/deep/secret-name`, 0)
+    await put(`${work}/committed/more`, 0)
+    git(`${work}/committed`, 'add', '.')
+    git(`${work}/committed`, 'commit', '-qm', 'two')
+    await put(`${work}/stashed/file`, 0, 10)
+    git(`${work}/stashed`, 'stash', '-q')
+    git(`${work}/filtered`, 'config', 'filter.x.clean', 'touch /tmp/never')
+    await put(`${work}/no-git/file`, 0)
+    // The stash of the main repository is not lost with a worktree of it.
+    await put(`${work}/main/file`, 0, 10)
+    git(`${work}/main`, 'stash', '-q')
+    await mkdir(path.join(home, '.capy/worktrees'))
+    git(`${work}/main`, 'worktree', 'add', '-q', '--detach', path.join(home, '.capy/worktrees/one'))
+    await put('.codex/sessions/2026/12/01/a.jsonl', 27, 2 * 1024 * 1024)
+    await put('.codex/sessions/2026/12/28/b.jsonl.zst', 0)
+    await put('.codex/other', 1, 2 * 1024 * 1024)
+    await put('.claude/projects/p/a.jsonl', 27, 2 * 1024 * 1024)
+    await put('.claude/projects/p/a/subagents/b.jsonl', 27)
+    await age(`${work}/sent`, 30)
+    for (const each of await readdir(path.join(home, work, 'sent'), { recursive: true })) {
+      const at = new Date(NOW - 30 * DAY)
+
+      await utimes(path.join(home, work, 'sent', each), at, at)
+    }
+    await utimes(path.join(home, work, 'sent'), new Date(0), new Date(0))
+    const start = await snapshot()
+    const done = await begin()
+
+    await done.finished
+    const report = await done.report()
+
+    assert.deepEqual(await snapshot(), start)
+    assert.deepEqual(done.unsentFolders(), {
+      capyWork: ['changed', 'committed', 'main', 'stashed'].map((name) => `${work}/${name}`),
+    })
+    const parts = Object.fromEntries(report.items.map((item) => [item.id, item.parts]))
+
+    assert.deepEqual(parts.capyWork, { total: 7, idle: 1, outside: 1, unsent: 4, unsure: 1 })
+    assert.deepEqual(parts.capyWorktrees, { total: 1, idle: 0, outside: 0, unsent: 0, unsure: 0 })
+    assert.deepEqual(parts.codexChats, { total: 2, idle: 1 })
+    assert.deepEqual(parts.claudeChats, { total: 1, idle: 1 })
+    assert.equal(parts.codex, undefined)
+    const codex = report.items.find((item) => item.id === 'codex')!
+
+    assert.ok(codex.bytes < 2.5 * 1024 * 1024)
+    assert.doesNotMatch(JSON.stringify(report), /secret-name|committed|no-git|\//u)
+  } finally {
+    await rm(home, { recursive: true, force: true })
+    home = other
+  }
+})
+
 test('stopped or still going, it never calls an area idle nor says it finished', async () => {
   let reads = 0
   const report = await scan({
@@ -184,6 +284,7 @@ test('one analysis answers in parts, for everyone who asks, until it ends', asyn
       return {
         id,
         finished,
+        unsentFolders: () => ({ capyWork: ['here'] }),
         report: async () => ({
           ...(await real.report()),
           scan: id,
@@ -201,6 +302,8 @@ test('one analysis answers in parts, for everyone who asks, until it ends', asyn
   end()
   assert.equal((await analyze(1)).measured, 2)
   assert.equal((await analyze(1)).scan, 1)
+  assert.deepEqual(await analyze.unsentFolders(1), { capyWork: ['here'] })
+  assert.deepEqual(await analyze.unsentFolders(9), {})
   assert.equal((await analyze()).scan, 2)
   assert.equal(runs, 2)
 })
@@ -213,11 +316,11 @@ test('it stops when nobody asks any more', async () => {
 
       return begin()
     },
-    { stepMs: 1, leftMs: 20 },
+    { stepMs: 1, leftMs: 500 },
   )
 
   await analyze()
   assert.equal(stop(), false)
-  await new Promise((resolve) => setTimeout(resolve, 40))
+  await new Promise((resolve) => setTimeout(resolve, 600))
   assert.equal(stop(), true)
 })

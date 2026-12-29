@@ -8,6 +8,8 @@ import { isImageCardPart } from '../../../mexerica/images/contract'
 import { ImageOrderToolPart } from '../../../mexerica/images/ImageOrderCard'
 import { ResearchSourcesCard } from '../../../mexerica/research/ResearchSourcesCard'
 import { readResearchSources } from '../../../mexerica/research/sources'
+import { SpaceCard } from '../../../mexerica/specialists/SpaceCard'
+import { readSpaceCard } from '../../../mexerica/specialists/space-card'
 import { isSupportReportCardPart } from '../../../../shared/mexerica/support'
 import { SupportReportToolPart } from '../../../mexerica/support/SupportReportCard'
 import { ArtifactToolPart } from '../artifacts/ArtifactCard'
@@ -78,6 +80,9 @@ export function renderCardToolPart(
   const found = readResearchSources(part)
 
   if (found) return <ResearchSourcesCard key={key} found={found} />
+  const space = readSpaceCard(part)
+
+  if (space && teamId) return <SpaceCard key={key} teamId={teamId} device={space} />
   if (isDecisionCardPart(part)) {
     return <DecisionToolPart key={key} part={part} now={now} teamId={teamId} canReply={canReply} />
   }

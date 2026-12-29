@@ -7,8 +7,9 @@ import { AppError } from '@/lib/errors'
 import { noEdit, text } from '../berga/tools-input'
 
 import { analyzeSpace, maintenanceDeps, ownMacs } from './maintenance'
-import { DISK_AREA_NAMES, isMeasured } from './report'
+import { DISK_AREA_NAMES, IF_REMOVED, ifRemovedOf, isMeasured } from './report'
 
+import type { DiskReport } from './report'
 import type { SpecialistScope } from './store'
 
 const WHY = {
@@ -22,10 +23,23 @@ const FOLLOW_MS = 45_000
 
 const gb = (bytes: number) => Math.round(bytes / 1024 ** 2 / 10.24) / 100
 
+function inside({ parts }: DiskReport['items'][number]) {
+  if (!parts) return {}
+  if (parts.unsent === undefined) return { chats: parts.total, chatsIdleMoreThan5Days: parts.idle }
+
+  return {
+    folders: parts.total,
+    foldersIdleMoreThan5Days: parts.idle,
+    foldersWithWorkOnlyOnThisMac: parts.unsent,
+    foldersWithNoKnownCopy: parts.outside ?? 0,
+    foldersNotChecked: parts.unsure ?? 0,
+  }
+}
+
 export const SPACE_TOOL = {
   name: 'berga_disk_space',
   description:
-    'Call the Maintenance Agent, which is in no list, to see what takes space on the person’s own Mac. Use when they ask about a full disk or free space. Pass computer when they have more than one Mac. It only reads: nothing is removed, and there is no cleanup yet. A large Mac takes minutes: while the answer has goOnWith, call again with it.',
+    'Call the Maintenance Agent, which is in no list, to see what takes space on the person’s own Mac. Use when they ask about a full disk, free space or whether something on the list can go. Pass computer when they have more than one Mac. It only reads: nothing is removed, and there is no cleanup yet. A large Mac takes minutes: while the answer has goOnWith, call again with it.',
   input: noEdit.extend({
     computer: text(200).optional(),
     goOnWith: z.number().int().nonnegative().optional(),
@@ -57,7 +71,8 @@ export const SPACE_TOOL = {
     const { report, device } = run
 
     return {
-      note: 'Nothing was removed. Never remove any of this yourself or through another Bot because of this list. upToGb is the most an item could give back; atLeastGb was not measured to the end. Explain the largest in the person’s language.',
+      note: 'Nothing was removed. Never remove any of this yourself or through another Bot because of this list. upToGb is the most an item could give back; atLeastGb was not measured to the end. Explain the largest in the person’s language. When they ask if one can go, answer yes, no or it depends from its why, ifRemoved and folder counts; folders with work only on this Mac, no known copy or not checked are never a yes. Say it plainly, without Git terms. You get no file, folder or project names: See space on that Mac lists the folders with work only there. There is no cleanup in Mexerica yet. On Desktop, See space under your answer opens the list.',
+      ifRemoved: IF_REMOVED,
       ...(isMeasured(report)
         ? {}
         : {
@@ -65,6 +80,7 @@ export const SPACE_TOOL = {
             measuredPlaces: `${String(report.measured)} of ${String(report.places)}`,
           }),
       computer: device.label,
+      deviceId: device.id,
       freeGb: gb(report.freeBytes),
       totalGb: gb(report.totalBytes),
       items: report.items.map((item) => ({
@@ -72,6 +88,8 @@ export const SPACE_TOOL = {
         ...(item.partial ? { atLeastGb: gb(item.bytes) } : { upToGb: gb(item.bytes) }),
         daysWithoutChange: item.idleDays,
         why: WHY[item.verdict],
+        ifRemoved: ifRemovedOf(item.id, item.verdict),
+        ...inside(item),
       })),
       notAllowedToRead: report.unread.map((id) => DISK_AREA_NAMES[id]),
     }

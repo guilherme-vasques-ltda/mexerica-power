@@ -14,7 +14,7 @@ import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { diskWarning } from '../../views/settings/boxMetricsPresentation'
-import { useSeeSpace } from '../specialists/use-maintenance'
+import { useSeeSpace } from '../specialists/use-see-space'
 
 import {
   buildPressureHandoffPlan,

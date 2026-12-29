@@ -1557,5 +1557,8 @@
   "{name}, {count} Bots": "{name}, {count} Agents",
   "{name}’s Bot. Only they can change it.": "{name}’s Agent. Only they can change it.",
   "{n} accounts · Bots allowed: {bots}": "{n} accounts · Agents allowed: {bots}",
-  "{n} accounts · no Bot allowed": "{n} accounts · no Agent allowed"
+  "{n} accounts · no Bot allowed": "{n} accounts · no Agent allowed",
+  "Maintenance Bot": "Maintenance Agent",
+  "Maintenance Bot on": "Maintenance Agent on",
+  "The Maintenance Bot is off. Turn it on to see what takes space.": "The Maintenance Agent is off. Turn it on to see what takes space."
 }
