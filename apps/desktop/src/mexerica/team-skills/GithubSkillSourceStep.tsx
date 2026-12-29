@@ -131,6 +131,7 @@ export function GithubSkillSourceStep({
             <SkillPicker
               items={pickerItems(preview, selected, requested, selection === 'ready')}
               selected={new Set(selected)}
+              showSelectAll={requested === null}
               onChange={onChoose}
             />
           )}
