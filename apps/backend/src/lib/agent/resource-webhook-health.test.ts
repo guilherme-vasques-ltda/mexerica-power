@@ -70,12 +70,14 @@ useGithubHttp({
       return Response.json({ token: 'test-token', expires_at: '2099-01-01T00:00:00Z' })
     if (url.includes('/check-runs'))
       return Response.json({
+        total_count: 2,
         check_runs: [
-          { id: 1, name: 'build', conclusion: 'success' },
-          { id: 2, name: 'test', conclusion: checkConclusion },
+          { id: 1, name: 'build', status: 'completed', conclusion: 'success' },
+          { id: 2, name: 'test', status: 'completed', conclusion: checkConclusion },
         ],
       })
-    if (url.endsWith('/status')) return Response.json({ state: 'pending', total_count: 0 })
+    if (url.includes('/status?per_page=100'))
+      return Response.json({ state: 'pending', total_count: 0, statuses: [] })
     if (url.includes('/reviews'))
       return Response.json(reviewPages[Number(new URL(url).searchParams.get('page')) - 1] ?? [])
     // A fork head is on no branch here, so the commit lookup finds no PR.

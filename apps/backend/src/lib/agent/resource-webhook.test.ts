@@ -556,11 +556,12 @@ describe('Fork PR pull_request routing — ordinary human session vs Bot session
       if (url.includes('/check-runs')) {
         return Promise.resolve(
           Response.json({
+            total_count: 1,
             check_runs: [{ id: 1, name: 'Backend', status: 'completed', conclusion: 'success' }],
           }),
         )
       }
-      if (url.endsWith('/status')) {
+      if (url.includes('/status?per_page=100')) {
         return Promise.resolve(Response.json({ state: 'success', total_count: 0, statuses: [] }))
       }
       if (url.includes('/reviews')) return Promise.resolve(Response.json([]))

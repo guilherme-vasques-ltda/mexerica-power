@@ -58,8 +58,10 @@ routing events. Enable the corresponding events on the installed GitHub App:
   checks has its own suite, but suites that settle the same result share one wake,
   so a push wakes the session once, when its last check finishes. A re-run wakes it
   again. The wake names the head commit and any failed checks, and the agent reads
-  the PR's current state on every wake. If GitHub cannot be read, the CI event does
-  not wake the session.
+  the PR's current state on every wake. The server checks that it read every
+  result reported by GitHub for that head commit before it announces completion.
+  The Desktop pull request page shows unread or missing results and keeps any
+  failures already found visible.
 - Status: success, failure or error. A commit status names a commit, not a PR, so
   when the repository has a linked PR the router asks GitHub which open PRs have
   that commit as their head; pending statuses are ignored.

@@ -60,7 +60,9 @@ function serveGithub(checkRuns: unknown[]) {
 
     if (path.endsWith('/pulls/7')) return Promise.resolve(Response.json(pull))
     if (path.endsWith('/check-runs')) {
-      return Promise.resolve(Response.json({ check_runs: checkRuns }))
+      return Promise.resolve(
+        Response.json({ total_count: checkRuns.length, check_runs: checkRuns }),
+      )
     }
 
     return Promise.resolve(Response.json([]))
@@ -156,9 +158,9 @@ describe('GET /repositories/:owner/:repo/pulls/:pullNumber', () => {
     const paths = recordGithub({
       '/pulls/7': () => answer.promise,
       [CHECKS_BY_REF]: () =>
-        Promise.resolve(Response.json({ check_runs: [checkRun(1, 'success')] })),
+        Promise.resolve(Response.json({ total_count: 1, check_runs: [checkRun(1, 'success')] })),
       [CHECKS_BY_SHA]: () =>
-        Promise.resolve(Response.json({ check_runs: [checkRun(1, 'success')] })),
+        Promise.resolve(Response.json({ total_count: 1, check_runs: [checkRun(1, 'success')] })),
     })
     const shown = shownChecks()
 
@@ -179,7 +181,7 @@ describe('GET /repositories/:owner/:repo/pulls/:pullNumber', () => {
         '/pulls/7/reviews',
       ]),
     )
-    expect(paths).toHaveLength(7)
+    expect(paths).toHaveLength(8)
   })
 
   test('a missing pull request is not found, whatever the other reads answer first', async () => {
@@ -228,7 +230,7 @@ describe('GET /repositories/:owner/:repo/pulls/:pullNumber', () => {
     expect((await app.request('/repositories/acme/app/pulls/7')).status).toBe(404)
     answers['/pulls/7'] = () => Promise.resolve(Response.json(pull))
     answers[CHECKS_BY_REF] = () =>
-      Promise.resolve(Response.json({ check_runs: [checkRun(1, 'success')] }))
+      Promise.resolve(Response.json({ total_count: 1, check_runs: [checkRun(1, 'success')] }))
 
     expect(await shownChecks()).toEqual([{ id: 1, conclusion: 'success' }])
     paths.length = 0
@@ -246,9 +248,10 @@ describe('GET /repositories/:owner/:repo/pulls/:pullNumber', () => {
   ])('shows the checks of the right commit when the ref %s', async (_, byRef) => {
     const paths = recordGithub({
       '/pulls/7': () => Promise.resolve(Response.json(pull)),
-      [CHECKS_BY_REF]: () => Promise.resolve(Response.json({ check_runs: byRef })),
+      [CHECKS_BY_REF]: () =>
+        Promise.resolve(Response.json({ total_count: byRef.length, check_runs: byRef })),
       [CHECKS_BY_SHA]: () =>
-        Promise.resolve(Response.json({ check_runs: [checkRun(2, 'success')] })),
+        Promise.resolve(Response.json({ total_count: 1, check_runs: [checkRun(2, 'success')] })),
     })
 
     expect(await shownChecks()).toEqual([{ id: 2, conclusion: 'success' }])
@@ -260,7 +263,7 @@ describe('GET /repositories/:owner/:repo/pulls/:pullNumber', () => {
       '/pulls/7': () => Promise.resolve(Response.json(pull)),
       [CHECKS_BY_REF]: refused(status),
       [CHECKS_BY_SHA]: () =>
-        Promise.resolve(Response.json({ check_runs: [checkRun(2, 'success')] })),
+        Promise.resolve(Response.json({ total_count: 1, check_runs: [checkRun(2, 'success')] })),
     })
 
     expect(await shownChecks()).toEqual([{ id: 2, conclusion: 'success' }])
@@ -274,10 +277,10 @@ describe('GET /repositories/:owner/:repo/pulls/:pullNumber', () => {
     })
 
     expect(await shownChecks()).toEqual([])
-    expect(paths).toHaveLength(7)
+    expect(paths).toHaveLength(9)
   })
 
-  test('still fails when the checks by commit fail for another reason', async () => {
+  test('keeps the PR and marks the checks unavailable when CI fails to load', async () => {
     recordGithub({
       '/pulls/7': () => Promise.resolve(Response.json(pull)),
       [CHECKS_BY_REF]: refused(422),
@@ -285,7 +288,7 @@ describe('GET /repositories/:owner/:repo/pulls/:pullNumber', () => {
     })
     const res = await app.request('/repositories/acme/app/pulls/7')
 
-    expect(res.status).toBe(502)
-    expect(await res.json()).toEqual({ code: 'github_api_error' })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ checkCoverage: { state: 'unavailable' } })
   })
 })

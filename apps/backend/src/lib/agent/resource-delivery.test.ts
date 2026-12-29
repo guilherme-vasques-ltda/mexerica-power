@@ -28,6 +28,10 @@ const backend: CheckRun = { id: 1, name: 'Backend', status: 'completed', conclus
 
 // The head's CI as the health read sees it; a council status failed on it.
 let checkRuns: CheckRun[] = [backend]
+let checkTotal: number | undefined
+let checkPageUnavailable = false
+let alternateHead: string | undefined
+let pullReads = 0
 let statuses = [{ id: 9, context: 'openab/council', state: 'failure' }]
 let commitPulls: { status: number; pulls: CommitPull[] } = { status: 200, pulls: [openPull] }
 const conversationId = new ObjectId()
@@ -105,11 +109,33 @@ useGithubHttp({
       lookups.push(url)
     if (url.endsWith('/pulls'))
       return Response.json(commitPulls.pulls, { status: commitPulls.status })
-    if (url.endsWith('/pulls/56')) return Response.json(openPull)
+    if (url.endsWith('/pulls/56')) {
+      pullReads++
+      return Response.json(
+        alternateHead && pullReads > 1 ? { ...openPull, head: { sha: alternateHead } } : openPull,
+      )
+    }
     if (url.includes('/reviews')) return Response.json([])
-    if (url.includes('/check-runs')) return Response.json({ check_runs: checkRuns })
-    if (url.endsWith('/status'))
-      return Response.json({ state: 'failure', total_count: statuses.length, statuses })
+    const page = Number(new URL(url).searchParams.get('page') ?? 1)
+    const start = (page - 1) * 100
+
+    if (url.includes('/check-runs')) {
+      if (page > 1 && checkPageUnavailable) return new Response('{}', { status: 503 })
+      return Response.json({
+        total_count: checkTotal ?? checkRuns.length,
+        check_runs: checkRuns.slice(start, start + 100),
+      })
+    }
+    if (url.includes('/status?per_page=100'))
+      return Response.json({
+        state: statuses.some((item) => item.state === 'failure')
+          ? 'failure'
+          : statuses.some((item) => item.state === 'pending')
+            ? 'pending'
+            : 'success',
+        total_count: statuses.length,
+        statuses: statuses.slice(start, start + 100),
+      })
 
     return Response.json({ permission: permission.permission }, { status: permission.status })
   },
@@ -124,6 +150,10 @@ beforeEach(() => {
   stateUpdates = []
   commitPulls = { status: 200, pulls: [openPull] }
   checkRuns = [backend]
+  checkTotal = undefined
+  checkPageUnavailable = false
+  alternateHead = undefined
+  pullReads = 0
   statuses = [{ id: 9, context: 'openab/council', state: 'failure' }]
 })
 
@@ -427,4 +457,70 @@ test('a re-run that settles again wakes the session again', async () => {
     'GitHub CI finished on aaaaaaa: passed.',
   ])
   expect(new Set(queued.map((turn) => turn.messageId)).size).toBe(2)
+})
+
+const passingRuns = (count: number) =>
+  Array.from({ length: count }, (_, index) => ({
+    ...backend,
+    id: index + 1,
+    name: `check-${String(index + 1)}`,
+  }))
+
+test.each([99, 100, 101, 205])('settles only after all %i raw runs are read', async (count) => {
+  checkRuns = passingRuns(count)
+  statuses = []
+  await routeResourceWebhook('check_suite', suite, 'delivery')
+  expect(queued.map((turn) => turn.summary)).toEqual(['GitHub CI finished on aaaaaaa: passed.'])
+})
+
+test.each(['failure', 'pending', 'missing', 'unavailable'])(
+  'the last of 101 checks is %s',
+  async (outcome) => {
+    statuses = []
+    checkRuns = passingRuns(101)
+    checkTotal = 101
+    if (outcome === 'missing') checkRuns.pop()
+    else if (outcome === 'unavailable') checkPageUnavailable = true
+    else if (outcome === 'pending') {
+      checkRuns[100]!.status = 'in_progress'
+      checkRuns[100]!.conclusion = null
+    } else checkRuns[100]!.conclusion = 'failure'
+
+    await routeResourceWebhook('check_suite', suite, 'delivery')
+    expect(queued.map((turn) => turn.summary)).toEqual(
+      outcome === 'failure' ? ['GitHub CI finished on aaaaaaa: failed (check-101).'] : [],
+    )
+  },
+)
+
+test('paginated commit statuses can fail after 100 successes', async () => {
+  statuses = passingRuns(101).map((run) => ({
+    id: run.id,
+    context: run.name,
+    state: run.id === 101 ? 'failure' : 'success',
+  }))
+  await routeResourceWebhook('check_suite', suite, 'delivery')
+  expect(queued.map((turn) => turn.summary)).toEqual([
+    'GitHub CI finished on aaaaaaa: failed (check-101).',
+  ])
+})
+
+test('an event for an old head or a head changed during the read never announces CI', async () => {
+  statuses = []
+  await routeResourceWebhook(
+    'check_suite',
+    {
+      ...suite,
+      check_suite: { ...suite.check_suite, head_sha: 'b'.repeat(40) },
+    },
+    'old-event',
+  )
+  expect(queued).toHaveLength(0)
+  expect(stateUpdates).toHaveLength(0)
+
+  pullReads = 0
+  alternateHead = 'b'.repeat(40)
+  await routeResourceWebhook('check_suite', suite, 'during-read')
+  expect(queued).toHaveLength(0)
+  expect(stateUpdates).toHaveLength(0)
 })

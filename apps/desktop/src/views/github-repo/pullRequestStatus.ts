@@ -278,7 +278,11 @@ export type PullRequestStatus = {
 
 /** Everything the PR page derives from one payload, computed once per payload. */
 export function pullRequestStatus(pull: GithubPRDetail): PullRequestStatus {
-  const checks = summarizeChecks(pull.checks)
+  const checks = summarizeChecks(
+    [...pull.checks, ...(pull.commitStatuses ?? [])],
+    pull.checkCoverage,
+    pull.statusFailed,
+  )
   const review = summarizeReviews(pull)
 
   return {

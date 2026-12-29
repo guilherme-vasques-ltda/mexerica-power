@@ -4,6 +4,7 @@ import { t } from '../../i18n/index.ts'
 
 import type { ReviewSummary } from './pullRequestStatus.ts'
 import type { GithubPRCheck } from '../../types'
+import type { GithubCheckCoverage } from '../../../shared/types/github-pr-detail.ts'
 
 export type StatusTone = 'success' | 'error' | 'warning' | 'neutral' | 'merged'
 export type StatusIconKind = 'check' | 'x' | 'pending' | 'alert' | 'merged' | 'closed' | 'draft'
@@ -73,8 +74,12 @@ const COUNT_LABELS: [CheckOutcome, (count: number) => string][] = [
   ['success', (count) => t('{count} successful', { count })],
 ]
 
-export function summarizeChecks(checks: readonly GithubPRCheck[]): StatusSummary | null {
-  if (checks.length === 0) return null
+export function summarizeChecks(
+  checks: readonly GithubPRCheck[],
+  coverage?: GithubCheckCoverage,
+  statusFailed = false,
+): StatusSummary | null {
+  if (!checks.length && !coverage && !statusFailed) return null
   const counts: Record<CheckOutcome, number> = {
     success: 0,
     failure: 0,
@@ -90,11 +95,36 @@ export function summarizeChecks(checks: readonly GithubPRCheck[]): StatusSummary
   const list = parts.join(', ')
   const detail = checks.length === 1 ? t('{list} check', { list }) : t('{list} checks', { list })
 
-  if (counts.failure === checks.length) {
+  if (coverage && coverage.state !== 'complete') {
+    const failed = counts.failure > 0 || statusFailed
+    const missing = t('Some check results are missing')
+    const message = coverage.state === 'unavailable' ? t('Could not load check results') : missing
+    const progress =
+      coverage.total !== null && coverage.total > coverage.loaded
+        ? t('{loaded} of {total} check results loaded', {
+            loaded: coverage.loaded,
+            total: coverage.total,
+          })
+        : ''
+
+    return {
+      tone: failed ? 'error' : 'warning',
+      icon: failed ? 'x' : 'alert',
+      headline: failed ? t('Some checks were not successful') : message,
+      detail: progress || (failed ? message : ''),
+    }
+  }
+  if (!checks.length && !statusFailed) return null
+  if (checks.length > 0 && counts.failure === checks.length) {
     return { tone: 'error', icon: 'x', headline: t('All checks have failed'), detail }
   }
-  if (counts.failure > 0) {
-    return { tone: 'error', icon: 'x', headline: t('Some checks were not successful'), detail }
+  if (counts.failure > 0 || statusFailed) {
+    return {
+      tone: 'error',
+      icon: 'x',
+      headline: t('Some checks were not successful'),
+      detail: checks.length ? detail : '',
+    }
   }
   if (counts.pending > 0) {
     return {

@@ -4,6 +4,7 @@ import { latestRuns } from '@/lib/agent/github-pull-health'
 import { GithubApiError, getInstallationToken } from '@/lib/byos/github'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
+import { prefetchedCheckRuns, readCommitChecks } from '@/mexerica/github/commit-checks'
 import { githubJsonFor, handleGithubError } from '@/routes/github-installations/shared'
 
 import type { GithubInstallationVariables } from '@/middleware/auth'
@@ -87,40 +88,8 @@ type RawFile = {
   previous_filename?: string
 }
 
-type RawChecks = {
-  check_runs: {
-    id: number
-    head_sha: string
-    name: string
-    status: string
-    conclusion: string | null
-    details_url: string | null
-    app: { name: string } | null
-  }[]
-}
-
-type ReadChecks = (commit: string) => Promise<RawChecks>
-
-const NO_CHECKS: RawChecks = { check_runs: [] }
-
 const hasStatus = (error: unknown, ...statuses: number[]) =>
   error instanceof GithubApiError && statuses.includes(error.status)
-
-/** The checks of the pull request's head commit, asked for by ref while its commit is not known. */
-async function headChecks(pull: Promise<RawPull>, readChecks: ReadChecks, ref: string) {
-  const byRef = readChecks(ref).catch((e: unknown) => (hasStatus(e, 403) ? NO_CHECKS : null))
-  const [{ head }, found] = await Promise.all([pull, byRef])
-
-  // The ref can be behind the pull request, and an empty list does not say its commit.
-  if (found === NO_CHECKS || found?.check_runs[0]?.head_sha === head.sha) return found
-
-  return readChecks(encodeURIComponent(head.sha)).catch((error: unknown) => {
-    // Checks permission is separate from pull-request metadata. A GitHub
-    // App without it should still be able to render the rest of the PR.
-    if (hasStatus(error, 403, 404)) return NO_CHECKS
-    throw error
-  })
-}
 
 // Pull requests that could not be read in the last ten minutes, and until when
 // that counts. A link chip asks for one again every minute: reading it alone
@@ -141,8 +110,7 @@ export function registerGithubPullDetailRoute(
       try {
         const { token } = await getInstallationToken(installationId)
         const githubJson = githubJsonFor(token, base)
-        const readChecks: ReadChecks = (commit) =>
-          githubJson(`/commits/${commit}/check-runs?per_page=100`)
+        const repository = `${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`
         const key = `${String(installationId)}:${owner}/${repo}#${String(pullNumber)}`
         const pull = githubJson<RawPull>(`/pulls/${String(pullNumber)}`).catch((error: unknown) => {
           if (unreadableUntil.size >= 1000) unreadableUntil.clear()
@@ -151,13 +119,18 @@ export function registerGithubPullDetailRoute(
         })
 
         if ((unreadableUntil.get(key) ?? 0) > Date.now()) await pull
+        const firstPage = prefetchedCheckRuns(
+          token,
+          repository,
+          `refs/pull/${String(pullNumber)}/head`,
+        )
         const details = Promise.all([
           githubJson<RawReview[]>(`/pulls/${String(pullNumber)}/reviews?per_page=100`),
           githubJson<RawComment[]>(`/issues/${String(pullNumber)}/comments?per_page=100`),
           githubJson<RawComment[]>(`/pulls/${String(pullNumber)}/comments?per_page=100`),
           githubJson<RawCommit[]>(`/pulls/${String(pullNumber)}/commits?per_page=100`),
           githubJson<RawFile[]>(`/pulls/${String(pullNumber)}/files?per_page=100`),
-          headChecks(pull, readChecks, `refs/pull/${String(pullNumber)}/head`),
+          pull.then((pr) => readCommitChecks(token, repository, pr.head.sha, firstPage)),
         ])
 
         // The pull request's own error decides the answer, so the others wait for it.
@@ -236,12 +209,22 @@ export function registerGithubPullDetailRoute(
           })),
           // A run replaced on the same commit, such as one cancelled by
           // `cancel-in-progress`, would otherwise show as a failed check.
-          checks: latestRuns(rawChecks.check_runs).map((check) => ({
+          checkCoverage: rawChecks.coverage,
+          statusFailed: ['failure', 'error'].includes(rawChecks.statusState ?? ''),
+          commitStatuses: rawChecks.statuses.map((status) => ({
+            id: -status.id,
+            name: status.context,
+            status: status.state === 'pending' ? 'in_progress' : 'completed',
+            conclusion: status.state === 'error' ? 'failure' : status.state,
+            detailsUrl: status.target_url ?? null,
+            appName: null,
+          })),
+          checks: latestRuns(rawChecks.checks).map((check) => ({
             id: check.id,
             name: check.name,
             status: check.status,
             conclusion: check.conclusion,
-            detailsUrl: check.details_url,
+            detailsUrl: check.details_url ?? null,
             appName: check.app?.name ?? null,
           })),
           files: rawFiles.map((file) => ({

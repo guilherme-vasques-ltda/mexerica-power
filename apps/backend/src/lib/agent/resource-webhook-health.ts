@@ -59,6 +59,7 @@ export function githubHealthTargets(event: string, payload: unknown) {
     installationId: body.installation.id,
     repository: body.repository.full_name!,
     number,
+    sha: event === 'check_suite' ? body.check_suite?.head_sha : undefined,
   }))
 }
 
@@ -84,7 +85,7 @@ export function githubUnattachedSuiteCommit(event: string, payload: unknown) {
 }
 
 /** A linked PR to refresh; a status event knows the repository but not the number, so it comes from the key. */
-export type HealthTarget = { key: string; installationId: number; repository: string }
+export type HealthTarget = { key: string; installationId: number; repository: string; sha?: string }
 
 /**
  * Re-reads what blocks a linked PR, stores it on every tag for it that may still
@@ -95,11 +96,18 @@ async function refreshPullHealth(target: HealthTarget) {
 
   if (!recipients.length) return null
   const number = Number(target.key.split('/').pop())
-  const read = await readPull(target.installationId, target.repository, number)
+  const read = await readPull(
+    target.installationId,
+    target.repository,
+    number,
+    undefined,
+    target.sha,
+  )
 
-  await updateLinkedPull(recipients, target.key, { health: read?.health ?? null })
+  if (!read) return null
+  await updateLinkedPull(recipients, target.key, { health: read.health })
 
-  return read?.ci ?? null
+  return read.ci
 }
 
 /** Refreshes each target's tags; returns the settled CI of each PR whose CI has settled. */

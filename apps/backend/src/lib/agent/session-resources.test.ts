@@ -96,12 +96,14 @@ useGithubHttp({
 
     if (url.includes('/check-runs'))
       return Response.json({
+        total_count: 2,
         check_runs: [
-          { id: 1, name: 'build', conclusion: 'success' },
-          { id: 2, name: 'test', conclusion: 'failure' },
+          { id: 1, name: 'build', status: 'completed', conclusion: 'success' },
+          { id: 2, name: 'test', status: 'completed', conclusion: 'failure' },
         ],
       })
-    if (url.endsWith('/status')) return Response.json({ state: 'success', total_count: 1 })
+    if (url.includes('/status?per_page=100'))
+      return Response.json({ state: 'success', total_count: 0, statuses: [] })
     if (url.includes('/reviews')) return Response.json([])
     if (url.endsWith('/pulls/78')) return new Response('Not Found', { status: 404 })
     if (url.endsWith('/issues/78'))

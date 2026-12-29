@@ -13,6 +13,8 @@ import {
   X,
 } from 'lucide-react'
 
+import { t } from '../../i18n'
+
 import { openOnGithub } from './openOnGithub'
 import { checkOutcome, checkStatusText, sortChecks } from './pullRequestChecks'
 import { TONE_CIRCLE } from './toneClasses'
@@ -55,7 +57,9 @@ function StatusRow({ summary }: { summary: StatusSummary }) {
       </span>
       <div className="min-w-0 flex-1">
         <div className="text-[13px] font-semibold leading-5 text-main">{summary.headline}</div>
-        <div className="mt-0.5 text-[12px] leading-4 text-secondary">{summary.detail}</div>
+        {summary.detail && (
+          <div className="mt-0.5 text-[12px] leading-4 text-secondary">{summary.detail}</div>
+        )}
       </div>
     </>
   )
@@ -81,7 +85,7 @@ function CheckRow({ check }: { check: GithubPRCheck }) {
           className="shrink-0 rounded text-link hover:underline"
           onClick={() => openOnGithub(detailsUrl)}
         >
-          Details
+          {t('Details')}
         </button>
       )}
     </div>
@@ -89,9 +93,16 @@ function CheckRow({ check }: { check: GithubPRCheck }) {
 }
 
 function ChecksRow({ checks, summary }: { checks: GithubPRCheck[]; summary: StatusSummary }) {
+  if (!checks.length)
+    return (
+      <div className="flex items-start gap-3 px-4 py-3">
+        <StatusRow summary={summary} />
+      </div>
+    )
+
   return (
     <Collapsible.Root>
-      <Collapsible.Trigger className="group flex w-full items-start gap-3 px-4 py-3 text-left outline-none transition-colors hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus">
+      <Collapsible.Trigger className="group flex w-full items-start gap-3 px-4 py-3 text-start outline-none transition-colors hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus">
         <StatusRow summary={summary} />
         <ChevronRight
           className="mt-1.5 h-4 w-4 shrink-0 text-tertiary transition-transform group-data-[panel-open]:rotate-90"
@@ -132,7 +143,12 @@ export function PullRequestMergeBox({
           <StatusRow summary={status.review} />
         </div>
       )}
-      {status.checks && <ChecksRow checks={pull.checks} summary={status.checks} />}
+      {status.checks && (
+        <ChecksRow
+          checks={[...pull.checks, ...(pull.commitStatuses ?? [])]}
+          summary={status.checks}
+        />
+      )}
       {!closed && mergeRow}
     </section>
   )

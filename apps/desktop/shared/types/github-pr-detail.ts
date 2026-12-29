@@ -41,6 +41,12 @@ export type GithubPRCheck = {
   appName: string | null
 }
 
+export type GithubCheckCoverage = {
+  state: 'complete' | 'partial' | 'unavailable'
+  loaded: number
+  total: number | null
+}
+
 export type GithubPRFile = {
   filename: string
   status: string
@@ -72,6 +78,9 @@ export type GithubPRDetail = GithubPR & {
   // Absent from backends older than the Desktop client.
   commitHistory?: GithubPRCommit[]
   checks: GithubPRCheck[]
+  checkCoverage?: GithubCheckCoverage
+  statusFailed?: boolean
+  commitStatuses?: GithubPRCheck[]
   files: GithubPRFile[]
 }
 

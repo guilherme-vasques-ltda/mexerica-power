@@ -37,8 +37,9 @@ useGithubHttp({
   githubFetch: async (url) => {
     if (url.includes('/access_tokens'))
       return Response.json({ token: 'test-token', expires_at: '2099-01-01T00:00:00Z' })
-    if (url.includes('/check-runs')) return Response.json({ check_runs: [] })
-    if (url.endsWith('/status')) return Response.json({ state: 'success', total_count: 0 })
+    if (url.includes('/check-runs')) return Response.json({ total_count: 0, check_runs: [] })
+    if (url.includes('/status?per_page=100'))
+      return Response.json({ state: 'success', total_count: 0, statuses: [] })
     if (url.includes('/reviews')) return Response.json([])
 
     return Response.json({

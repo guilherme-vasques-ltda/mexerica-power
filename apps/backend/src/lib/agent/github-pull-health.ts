@@ -3,6 +3,9 @@ import { getInstallationToken } from '@/lib/byos/github'
 import { GITHUB_API, githubFetch } from '@/lib/byos/github-http'
 import { logEvent } from '@/lib/observability'
 import { isGithubRateLimitResponse } from '@/mexerica/bot-dispatch/github-api'
+import { readCommitChecks } from '@/mexerica/github/commit-checks'
+
+import type { CheckRun, CommitStatus } from '@/mexerica/github/commit-checks'
 
 /**
  * Why an open PR is stuck, for its tag's color: checks that failed (red), or a
@@ -17,6 +20,7 @@ const FAILED_CONCLUSIONS = new Set([
   'cancelled',
   'action_required',
   'startup_failure',
+  'stale',
 ])
 
 export type PullHealthInput = {
@@ -159,18 +163,19 @@ export async function verifiedMergedPull(
  */
 export type SettledCi = { id: string; summary: string }
 
-type CheckRun = { id: number; name: string; status: string; conclusion: string | null }
-type CommitStatus = { id: number; context: string; state: string }
-
 /**
  * Each check's newest run. GitHub's `filter=latest` keeps one per check suite,
  * so a run that a later workflow run replaced on the same commit, such as one
  * cancelled by `cancel-in-progress`, still comes back beside its replacement.
  */
-export function latestRuns<T extends { id: number; name: string }>(runs: T[]): T[] {
+export function latestRuns<T extends Pick<CheckRun, 'id' | 'name' | 'app'>>(runs: T[]): T[] {
   const newest = new Map<string, T>()
 
-  for (const run of runs) if (run.id > (newest.get(run.name)?.id ?? -1)) newest.set(run.name, run)
+  for (const run of runs) {
+    const key = `${run.app?.id ?? ''}:${run.name}`
+
+    if (run.id > (newest.get(key)?.id ?? -1)) newest.set(key, run)
+  }
 
   return [...newest.values()]
 }
@@ -183,7 +188,15 @@ export function settledCi(
   const runs = latestRuns(allRuns)
 
   if (!runs.length && !statuses.length) return null
-  if (runs.some((run) => run.status !== 'completed')) return null
+  if (
+    runs.some(
+      (run) =>
+        run.status !== 'completed' ||
+        (!FAILED_CONCLUSIONS.has(run.conclusion ?? '') &&
+          !['success', 'neutral', 'skipped'].includes(run.conclusion ?? '')),
+    )
+  )
+    return null
   if (statuses.some((status) => status.state === 'pending')) return null
   const failed = [
     ...runs.filter((run) => FAILED_CONCLUSIONS.has(run.conclusion ?? '')).map((run) => run.name),
@@ -212,41 +225,44 @@ export async function readPull(
   repository: string,
   number: number,
   known?: PullSummary,
+  expectedSha?: string,
 ): Promise<{ health: PullHealth | null; ci: SettledCi | null } | null> {
   const { token } = await getInstallationToken(installationId)
-  const pull =
-    known ?? (await getJson<PullSummary>(token, `/repos/${repository}/pulls/${String(number)}`))
+  const path = `/repos/${repository}/pulls/${String(number)}`
+  const pull = known ?? (await getJson<PullSummary>(token, path))
 
-  if (pull?.state !== 'open') return null
+  if (pull?.state !== 'open' || !pull.head?.sha) return null
   const sha = pull.head.sha
-  const [checks, status, reviews] = await Promise.all([
-    getJson<{ check_runs: CheckRun[] }>(
-      token,
-      `/repos/${repository}/commits/${sha}/check-runs?filter=latest&per_page=100`,
-    ),
-    getJson<{ state: string; total_count: number; statuses: CommitStatus[] }>(
-      token,
-      `/repos/${repository}/commits/${sha}/status`,
-    ),
+
+  if (expectedSha && sha !== expectedSha) return null
+  const [ci, reviews] = await Promise.all([
+    readCommitChecks(token, repository, sha),
     // Oldest first, so a reviewer's later approval can sit past the first page.
-    getPages<{ user: { login: string } | null; state: string }>(
-      token,
-      `/repos/${repository}/pulls/${String(number)}/reviews`,
-    ),
+    getPages<{ user: { login: string } | null; state: string }>(token, `${path}/reviews`),
   ])
+  const current = known ?? (await getJson<PullSummary>(token, path))
+
+  if (current?.state !== 'open' || current.head?.sha !== sha) return null
 
   return {
     health: pullHealth({
-      checkConclusions: latestRuns(checks?.check_runs ?? []).map((run) => run.conclusion),
-      // With no statuses at all GitHub still says "pending"; that blocks nothing.
-      statusState: status && status.total_count > 0 ? status.state : undefined,
-      mergeableState: pull.mergeable_state,
+      checkConclusions: latestRuns(ci.checks).map((run) => run.conclusion),
+      statusState: ci.statuses.some((status) => ['failure', 'error'].includes(status.state))
+        ? 'failure'
+        : ci.statusState,
+      mergeableState: current.mergeable_state,
       reviews: (reviews ?? []).map((review) => ({
         user: review.user?.login ?? '',
         state: review.state,
       })),
     }),
-    // Unreadable CI is never settled.
-    ci: checks && status ? settledCi(sha, checks.check_runs, status.statuses) : null,
+    ci:
+      ci.coverage.state === 'complete' &&
+      (ci.statusState === undefined ||
+        ci.statusState === 'success' ||
+        (['failure', 'error'].includes(ci.statusState) &&
+          ci.statuses.some((status) => ['failure', 'error'].includes(status.state))))
+        ? settledCi(sha, ci.checks, ci.statuses)
+        : null,
   }
 }

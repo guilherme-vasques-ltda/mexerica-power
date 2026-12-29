@@ -348,3 +348,29 @@ test('a backend that predates commitHistory still renders a timeline', () => {
 
   assert.deepEqual(timelineItems(previousShape).map(timelineLabel), ['r1'])
 })
+
+test('incomplete check coverage keeps failures and never shows all checks passed', () => {
+  const coverage = { state: 'partial' as const, loaded: 100, total: 101 }
+  const passing = [check(1, 'completed', 'success')]
+
+  assert.deepEqual(summarizeChecks(passing, coverage), {
+    tone: 'warning',
+    icon: 'alert',
+    headline: 'Some check results are missing',
+    detail: '100 of 101 check results loaded',
+  })
+  const failed = summarizeChecks([check(1, 'completed', 'failure')], coverage)
+
+  assert.equal(failed?.tone, 'error')
+  assert.equal(failed?.detail, '100 of 101 check results loaded')
+  assert.equal(
+    summarizeChecks([], { state: 'unavailable', total: null, loaded: 0 })?.headline,
+    'Could not load check results',
+  )
+  assert.equal(
+    pullRequestStatus(
+      detail({ checks: passing, commitStatuses: [check(-1, 'completed', 'failure')] }),
+    ).checks?.tone,
+    'error',
+  )
+})
