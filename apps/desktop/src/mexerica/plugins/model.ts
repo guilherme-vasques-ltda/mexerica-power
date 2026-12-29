@@ -1,7 +1,7 @@
 import { t } from '../../i18n/index.ts'
 
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { Destination, Plan, Snapshot, StepInput } from './contract.ts'
+import type { Destination, Plan, Snapshot, Step, StepInput } from './contract.ts'
 
 export const providerNames = {
   capy: 'Capy',
@@ -141,6 +141,9 @@ export function visiblePlans(plans: Plan[], history: boolean) {
     return true
   })
 }
+
+export const stepStatusText = (step: Step) =>
+  statusText[step.status === 'running' && step.remote?.remoteQueued ? 'queued' : step.status]
 
 /** Only a plan waiting for the person stays above the composer; the rest belong to the chat. */
 export const pinnedPlan = (plan: Plan) => plan.state === 'draft' || asksPerson(plan)
