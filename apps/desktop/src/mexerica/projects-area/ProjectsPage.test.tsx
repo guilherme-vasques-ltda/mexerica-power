@@ -57,7 +57,10 @@ mock.module('../../components/ui/select', () => ({
 }))
 let manageOn = false
 
+const projectQueries = { ...(await import('../projects/queries')) }
+
 mock.module('../projects/queries', () => ({
+  ...projectQueries,
   useCapability: () => false,
   useProjectsAreaEnabled: () => enabled,
   useProjectManagementEnabled: () => manageOn,
@@ -115,7 +118,10 @@ mock.module('./useAreaData', () => ({
     refetch: () => Promise.resolve(),
   }),
 }))
+const projectClient = { ...(await import('../projects/client')) }
+
 mock.module('../projects/client', () => ({
+  ...projectClient,
   loadArea: async () => ({ groups: [{ id: G, name: 'Front end', order: 1 }], placements: [] }),
   createGroup: async (...args: unknown[]) => calls.push(['createGroup', ...args]),
   renameGroup: async (...args: unknown[]) => calls.push(['renameGroup', ...args]),

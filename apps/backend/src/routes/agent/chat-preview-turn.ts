@@ -318,6 +318,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       conversationOwnerUserId: userId,
       turnKey: executionId,
       turnOrigin: args.origin,
+      turnHuman: args.humanTurn,
       undoKey: runTurnKey(run),
       ownRequest: prepared.ownRequest,
       engineTopicRelay,

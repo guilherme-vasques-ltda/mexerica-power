@@ -13,4 +13,5 @@
     <string name="berga_follow_up_busy">ای میل ابھی مصروف ہے۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔</string>
     <string name="berga_next_check">اگلا چیک</string>
     <string name="berga_last_check">چیک کیا گیا</string>
+    <string name="berga_check_deadline">آخری تاریخ دیکھیں</string>
 </resources>

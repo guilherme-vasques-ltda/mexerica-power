@@ -19,6 +19,7 @@ import { ownerAsked } from './owner-asked'
 import { privateTurn } from './private-turn'
 
 export { offeredEmailFollowUp } from './email-follow-up-tool'
+export { offeredProjectDecisions } from './project-decision-tool'
 import { loopActionTools } from './proposal-loop-control'
 import { consult, noEdit, proposedBot, request, stop, text } from './tools-input'
 import { TOWER_TOOL } from './tower-tool'

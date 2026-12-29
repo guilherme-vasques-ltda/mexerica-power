@@ -178,3 +178,11 @@ When searching attachments on Desktop, a PDF can still have useful text after an
 ### Review several areas of one private page on Desktop
 
 Choose **Review · Comments** in the private preview. Use **Comment on the page** and **Add comment** for each area. Review the numbered screenshots, edit the notes or remove a line. Up to five screenshots fit in 5 MB together. **Add to chat** appends the chosen page and captures to the private Agent draft. Check the version and send it yourself. The Agent should match each numbered note to its capture and keep the specified revision, even when a newer one exists. Closing or navigating away drops the unsent list. Cancel to choose another version. Nothing here changes the public page.
+
+### Decisões na Wiki
+
+Abra **Decisões do projeto** no Berga ou a **Wiki** no contexto de um projeto. Use **Abrir na Wiki** para localizar a decisão do cartão, **Editar decisão** para comparar antes e depois e **Histórico** para ver a autoria, o motivo e as versões anteriores. **Restaurar versão** abre uma prévia e a confirmação cria outra revisão. A decisão anterior continua em vigor até o aceite.
+
+Quem criou o projeto e administradores com acesso podem editar, exceto no papel de visualizador. A prévia mostra o projeto e quem poderá ler a decisão. Quando faltar uma condição na proposta, a escolha inicial é **Manter**. Decisões antigas em texto livre continuam legíveis.
+
+Agentes privados vinculados ao projeto podem usar decisões confirmadas em respostas de turno humano quando todos os leitores têm acesso. Canais, vínculos externos e solicitações delegadas ficam fora dessa consulta. O operador pode desligar a escrita de revisões sem perder a leitura.
