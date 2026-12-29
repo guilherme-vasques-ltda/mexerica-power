@@ -6,10 +6,10 @@ import type { ReactNode } from 'react'
 /** What "View details" opens: a name and what it is, side by side, or stacked when narrow. */
 export function PocketFacts({ facts }: { facts: readonly (readonly [string, ReactNode])[] }) {
   return (
-    <dl className="grid gap-x-4 gap-y-1 @sm:grid-cols-[auto_1fr]">
+    <dl className="grid gap-x-4 gap-y-1 @sm:grid-cols-[fit-content(40%)_minmax(0,1fr)]">
       {facts.map(([name, value]) => (
         <Fragment key={name}>
-          <dt className="text-tertiary">{name}</dt>
+          <dt className="min-w-0 text-secondary [overflow-wrap:anywhere]">{name}</dt>
           <dd className="min-w-0 mb-1 break-words text-main @sm:mb-0">{value}</dd>
         </Fragment>
       ))}

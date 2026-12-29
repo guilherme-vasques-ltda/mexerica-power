@@ -17,8 +17,11 @@ export type PocketCardProps = Omit<HTMLAttributes<HTMLDivElement>, 'title'> & {
   why?: ReactNode
   /** What is always true of this card, such as that nothing runs before the answer. */
   note?: ReactNode
-  /** What only some people need. The whole action of an approval never goes here. */
-  details?: ReactNode
+  /**
+   * What only some people need. The whole action of an approval never goes here. A function is
+   * drawn only once opened.
+   */
+  details?: ReactNode | (() => ReactNode)
   /** The Agent that asks, when it is not the conversation's; null where the screen already shows it. */
   agentId?: string | null
 }
@@ -42,6 +45,7 @@ export const PocketCard = forwardRef<HTMLDivElement, PocketCardProps>(function P
       ref={ref}
       role="group"
       aria-labelledby={`${id}title`}
+      aria-describedby={why ? `${id}why` : undefined}
       data-pocket-card=""
       className={twMerge('@container rounded-xl surface-raised bg-surface-raised p-4', className)}
       {...props}
@@ -56,7 +60,10 @@ export const PocketCard = forwardRef<HTMLDivElement, PocketCardProps>(function P
             {title}
           </div>
           {why && (
-            <div className="mt-0.5 break-words text-[13px] leading-[1.45] text-secondary">
+            <div
+              id={`${id}why`}
+              className="mt-0.5 break-words text-[13px] leading-[1.45] text-secondary"
+            >
               {why}
             </div>
           )}
@@ -92,7 +99,7 @@ export const PocketCard = forwardRef<HTMLDivElement, PocketCardProps>(function P
           hidden={!open}
           className="mt-2 px-0.5 text-[12.5px] text-secondary"
         >
-          {details}
+          {typeof details === 'function' ? open && details() : details}
         </div>
       )}
     </div>

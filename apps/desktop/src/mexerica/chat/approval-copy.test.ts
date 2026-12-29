@@ -3,8 +3,6 @@ import test from 'node:test'
 
 import {
   approvalAction,
-  approvalSentence,
-  approveButtonText,
   computerActionText,
   detailsInput,
   isWithheldInput,
@@ -40,10 +38,6 @@ test('the step title is quoted as written, whatever its language', () => {
   assert.equal(approvalAction('   '), null)
   assert.equal(approvalAction(undefined), null)
   assert.equal(approvalAction('x'.repeat(200))?.length, 60)
-  assert.equal(approveButtonText('criar lembrete'), 'Approve: criar lembrete')
-  assert.equal(approveButtonText(null), 'Approve once')
-  assert.match(approvalSentence('criar lembrete'), /criar lembrete/)
-  assert.doesNotMatch(approvalSentence(null), /\{action\}/)
 })
 
 test('a label that only says a tool is in use is no action to approve', () => {

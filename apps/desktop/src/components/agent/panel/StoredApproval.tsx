@@ -2,6 +2,7 @@ import { useContext } from 'react'
 
 import { t } from '../../../i18n'
 import { ExpiredApprovals } from '../../../mexerica/approvals/ExpiredApprovals'
+import { PocketLine } from '../../../mexerica/pocket/PocketLine'
 import { ApprovalReplyStatus } from '../../channels/ApprovalReplyStatus'
 import { expiredApproval } from '../../channels/toolApprovals'
 
@@ -14,7 +15,7 @@ export function StoredApproval({ card }: { card: AgentApprovalCard }) {
   const conversation = useContext(CardConversationContext)
 
   if (card.status === 'answered_in_chat')
-    return <p className="mt-1.5 text-[12px] text-secondary">{t('Answered in chat')}</p>
+    return <PocketLine end="done">{t('Answered in chat')}</PocketLine>
 
   if (card.status === 'answered')
     return <ApprovalReplyStatus result={{ ok: true, late: true, delivery: card.delivery }} />

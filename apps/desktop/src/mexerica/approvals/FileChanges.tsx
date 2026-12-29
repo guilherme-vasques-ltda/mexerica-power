@@ -7,7 +7,8 @@ import { useTurnChangesColorBlind } from '../turn-changes/preference'
 import type { AskedChange } from '../../../../../packages/file-changes/src/title.ts'
 
 /** Characters that show nothing, or turn the text around them, written out as their code. */
-const HIDDEN = /[\u200B\u202A-\u202E\u2060\u2066-\u2069\uFEFF\u{E0000}-\u{E007F}]/gu
+const HIDDEN =
+  /[\u00AD\u061C\u200B\u200E\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF\u{E0000}-\u{E007F}]/gu
 const inSight = (text: string) =>
   text.replaceAll(
     HIDDEN,
@@ -19,7 +20,7 @@ export function FileChanges({ changes }: { changes: readonly AskedChange[] }) {
   const colorBlind = useTurnChangesColorBlind()
 
   return (
-    <ul className="mt-2 flex flex-col gap-2">
+    <ul className="flex flex-col gap-2">
       {changes.map((change, index) => {
         const patch = inSight(change.patch)
         const rows = parseUnifiedDiff(patch)
