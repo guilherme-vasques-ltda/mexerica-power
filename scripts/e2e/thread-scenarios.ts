@@ -58,6 +58,9 @@ export const threadScenarios: Scenario[] = [
     // #2577: a thread started with no model picked begins on its parent's. The parent here
     // is a top-level Task; a Bot takes the same create_thread path.
     name: "a thread started with no model picked starts on its parent's model",
+    // A pick made as the thread's report wakes the parent is refused, held, and sent again.
+    expected:
+      /"method":"PATCH","path":"\/agent\/conversations\/[0-9a-f-]+\/model-config","status":409,"error_code":"runtime_config_unavailable"/,
     run: async (page, stack) => {
       // The parent picks an effort while its agent offers effort levels; the thread's session
       // then has none, as a model without effort levels does. The rest still carries over.

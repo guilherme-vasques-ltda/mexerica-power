@@ -73,6 +73,9 @@ export const shareNoticeScenarios: Scenario[] = [
   {
     // #3771: this computer's own reading went, as live, onto every record of its device id.
     name: "another account's record of this computer shows no readings of its own",
+    // No computer runs that record, so taking its access back at the end stays unconfirmed.
+    expected:
+      /Could not confirm the revocation was delivered|"method":"PUT","path":"\/agent\/devices\/[0-9a-f-]+\/share","status":503,"error_code":"revocation_unconfirmed"/,
     run: async (page, stack) => {
       const owner = client(stack.apiUrl, stack.token)
       const me = (await owner('GET', '/auth/me')).body as { user?: { id: string }; id?: string }
