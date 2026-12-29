@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
 import { api } from '../../../api'
+import { noteAgentAwake } from '../../../mexerica/chat/warmOnTyping'
 
 import { newChatChoiceKey, saveNewChatChoice, sentChatChoice } from './newChatChoice'
 import { namesNoModel, refreshLocalModels } from './refreshLocalModels'
@@ -141,6 +142,7 @@ export function useSessionConfig(
         const choice = sentChatChoice(runtimeId, state.data)
 
         if (choice) saveNewChatChoice(newChatChoiceKey(teamId), choice)
+        if (sessionId) noteAgentAwake(sessionId)
 
         return send(...args)
       },

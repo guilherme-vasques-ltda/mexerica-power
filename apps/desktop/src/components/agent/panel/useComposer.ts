@@ -12,6 +12,7 @@ import { useDraftSources } from '../../../mexerica/chat/useDraftSources'
 import { useHasNextPendingConversation } from '../../../mexerica/quick-send/nextPendingConversation'
 import { useSteersOnSend } from '../../../mexerica/queue/state'
 import { useOfferStopAndSwitch } from '../../../mexerica/slow-start/exits'
+import { warmOnTyping } from '../../../mexerica/chat/warmOnTyping'
 import { useResponsesAttachmentsSend } from '../../../mexerica/responses-attachments/useResponsesAttachmentsSend'
 
 import type { ComposerOverlays } from './ComposerOverlays'
@@ -231,6 +232,7 @@ export function useComposer({
       citations.length > 0 ? (text) => composeMessageWithCitations(citations, text) : undefined,
     onClearExtra: citations.length > 0 ? (key) => clearCitations(key ?? activeDraftKey) : undefined,
     clearStoredDraft,
+    onWrite: () => warmOnTyping(modelSession, runtimeControl, machine.device?.memoryBlocked),
     onSend: wrapCompactSend(
       compact,
       mentions.wrapSend(slash.wrapSend(modelControl.wrapSend(attachments.wrapSend(send)))),
@@ -241,7 +243,6 @@ export function useComposer({
     dropRegisterRef,
     recall,
   })
-  const { pastes } = actions
 
   useOfferStopAndSwitch({
     sessionId: modelSession?.sessionId,
@@ -252,7 +253,7 @@ export function useComposer({
     openModels: () => picker?.setOpen(true),
   })
   const hasPayload = !isEmpty || hasFiles || citations.length > 0
-  const sendDisabled = sendBlocked || !hasPayload || readOnly || pastes.failed
+  const sendDisabled = sendBlocked || !hasPayload || readOnly || actions.pastes.failed
   const available = !sendBlocked && citations.length === 0 && !actions.hasSecretDraft
   const canCompleteSuggestion = state.canCompleteSuggestion && (hero || available)
   const ready = available && state.readyForSuggestion && !pendingSeed && !outbox?.isOffline
@@ -290,7 +291,7 @@ export function useComposer({
     citations,
     attachments,
     actions,
-    pastes,
+    pastes: actions.pastes,
     hasPayload,
     sendDisabled,
     canCompleteSuggestion,

@@ -35,7 +35,13 @@ sessionConfigRoutes.get('/conversations/:sessionId/model-config', async (c) => {
   return c.json(
     await savedConfigView(
       conversation,
-      await conversationSessionConfig(conversation, undefined, c.get('userId')),
+      await conversationSessionConfig(
+        conversation,
+        undefined,
+        c.get('userId'),
+        undefined,
+        c.req.query('writing') === '1',
+      ),
     ),
   )
 })

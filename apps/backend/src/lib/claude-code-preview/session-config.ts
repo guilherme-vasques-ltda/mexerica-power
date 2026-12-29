@@ -2,9 +2,11 @@
 import { keepFirstSessionPick } from '@/lib/agent/db/conversations-runtime'
 import { liveAttachment } from '@/lib/agent/db/shared'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
+import { runtimeTurnEnded } from '@/lib/agent/session-released'
 import { AppError } from '@/lib/errors'
 import { logEvent, normalizeError } from '@/lib/observability'
 import { assertTopicModelSelection } from '@/mexerica/bot-topics/model'
+import { runPrewarm, shouldPrewarm } from '@/mexerica/model-config/prewarm'
 
 import { resolveConversationChatRuntime } from './conversation-chat-route'
 import { OpenAbAcpClient } from './openab-acp-client'
@@ -109,12 +111,16 @@ export async function restoreSessionConfigForWrite(
   }
 }
 
-/** `by` says who makes a `selection` and from where; absent, the viewer through the picker. */
+/**
+ * `by` says who makes a `selection` and from where; absent, the viewer through the picker.
+ * `writing`: the viewer started to write in the chat, so a message is likely to follow.
+ */
 export async function conversationSessionConfig(
   conversation: AgentConversation,
   selection?: SessionConfigSelection,
   viewerUserId?: string,
   by: SettingsChangeBy = { actorId: viewerUserId ?? 'system', via: 'picker' },
+  writing = false,
 ): Promise<SessionConfigState> {
   assertTopicModelSelection(conversation.botTopicModel, selection)
   const attachment = liveAttachment(conversation)
@@ -124,7 +130,8 @@ export async function conversationSessionConfig(
   const catalogFor = runtimeCatalog(conversation, viewerUserId)
 
   if (!selection) {
-    if (shouldPrewarm(conversation, viewerUserId)) prewarmSession(conversation, attachment)
+    if (await shouldPrewarm(conversation, viewerUserId, writing))
+      prewarmSession(conversation, attachment)
 
     return namedModel(
       await sessionConfigView(displayedPick(attachment, conversation.agentRuntime), catalogFor),
@@ -190,45 +197,36 @@ async function initialSessionConfig(
   return { status, options, ...(reason ? { reason } : {}) }
 }
 
-// Restore a reaped agent when its owner opens a recent chat; older ones are mostly just read.
-const PREWARM_WINDOW_MS = 3 * 60 * 60 * 1000
-const prewarming = new Set<string>()
-
-export function shouldPrewarm(
-  conversation: Pick<AgentConversation, 'userId' | 'lastActiveAt'>,
-  viewerUserId: string | undefined,
-  now = Date.now(),
-): boolean {
-  const age = now - new Date(conversation.lastActiveAt).getTime()
-
-  return viewerUserId === conversation.userId && age < PREWARM_WINDOW_MS
-}
-
 function prewarmSession(
   conversation: AgentConversation,
   attachment: NonNullable<ReturnType<typeof liveAttachment>>,
 ) {
   const id = attachment.openabSessionId
+  const { userId, sessionId } = conversation
+  const startedAt = Date.now()
 
-  if (prewarming.has(id)) return
-  prewarming.add(id)
-  void withSessionClient(conversation, attachment, (client, endpoint) =>
-    restoreSessionConfigForWrite(client, id, conversation.userId, conversation.userId, () =>
-      sessionConfigRestoreContext(conversation, endpoint),
-    ),
+  runPrewarm(sessionId, () =>
+    withSessionClient(conversation, attachment, (client, endpoint) =>
+      restoreSessionConfigForWrite(client, id, userId, userId, () =>
+        sessionConfigRestoreContext(conversation, endpoint),
+      ),
+    )
+      .catch((error: unknown) => {
+        // A prewarm is only a head start: the next prompt restores the session
+        // itself and reports what fails then. An unavailable runtime says nothing
+        // more; any other miss, as while the runtime is busy with a turn or
+        // restarting, is a warning.
+        if (!(error instanceof AppError))
+          logEvent('warn', 'agent.session.prewarm_failed', {
+            ...normalizeError(error),
+            session_id: sessionId,
+          })
+      })
+      // A message the busy runtime left in the queue starts now, not on the queue's next look.
+      .then(() => {
+        void runtimeTurnEnded(userId, sessionId, { startedAt, endedAt: Date.now() })
+      }),
   )
-    .catch((error: unknown) => {
-      // A prewarm is only a head start: the next prompt restores the session
-      // itself and reports what fails then. An unavailable runtime says nothing
-      // more; any other miss, as while the runtime is busy with a turn or
-      // restarting, is a warning.
-      if (!(error instanceof AppError))
-        logEvent('warn', 'agent.session.prewarm_failed', {
-          ...normalizeError(error),
-          session_id: conversation.sessionId,
-        })
-    })
-    .finally(() => prewarming.delete(id))
 }
 
 /**

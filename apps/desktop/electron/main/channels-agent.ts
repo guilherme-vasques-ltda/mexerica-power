@@ -28,8 +28,8 @@ export const agentChannels = {
   ) => agent.explainToolApproval(...args),
   'agent:snoozeDecision': (_e: unknown, ...args: Parameters<typeof agent.snoozeDecision>) =>
     agent.snoozeDecision(...args),
-  'agent:getSessionConfig': (_e: unknown, sessionId: string, teamId: string) =>
-    agent.getSessionConfig(sessionId, teamId),
+  'agent:getSessionConfig': (_e: unknown, ...args: Parameters<typeof agent.getSessionConfig>) =>
+    agent.getSessionConfig(...args),
   'agent:setSessionConfig': (
     _e: unknown,
     sessionId: string,
