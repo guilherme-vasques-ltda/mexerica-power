@@ -18,7 +18,15 @@ for (const [key, value] of Object.entries(browser))
 
 const summary: boolean[] = []
 let urgent = false
+let rtl = false
 
+const direction = await import('../shell/inline-direction')
+const { fromInlineStart } = direction
+
+mock.module('../shell/inline-direction', () => ({
+  ...direction,
+  fromInlineStart: (x: number) => fromInlineStart(x, rtl),
+}))
 const realSummary = await import('../../lib/chatSummaryPanel')
 
 mock.module('../../lib/chatSummaryPanel', () => ({
@@ -45,6 +53,7 @@ const KEY = 'mexerica.berga.towerPanel'
 beforeEach(() => {
   summary.length = 0
   urgent = false
+  rtl = false
   dom.document.body.innerHTML = ''
   dom.localStorage.clear()
   resetTowerPanelForTest()
@@ -73,6 +82,8 @@ async function render(summaryOpen = false) {
   return {
     toggle: () => dom.document.querySelector('[data-tower-toggle]') as unknown as HTMLButtonElement,
     panel: () => dom.document.querySelector('[data-tower-panel]'),
+    handle: () => dom.document.querySelector('[data-tower-panel] [role="separator"]'),
+    width: () => dom.document.querySelector<HTMLElement>('[data-tower-panel]')?.style.width,
     button: (name: string) =>
       dom.document.querySelector(`[data-tower-panel] button[aria-label="${name}"]`) as unknown as
         HTMLButtonElement | undefined,
@@ -82,6 +93,9 @@ async function render(summaryOpen = false) {
 }
 
 const stored = () => JSON.parse(dom.localStorage.getItem(KEY) ?? 'null')
+
+const pointer = (type: string, clientX: number, pointerId = 1) =>
+  new dom.PointerEvent(type, { clientX, pointerId, bubbles: true, cancelable: true })
 
 test('the header button opens the tower beside the chat, in the summary’s place, and remembers it', async () => {
   const view = await render()
@@ -138,6 +152,80 @@ test('its width stays between the limits and is read back after a reload', async
   const view = await render()
 
   assert.equal((view.panel() as unknown as HTMLElement | null)?.style.width, '512px')
+  await view.unmount()
+})
+
+for (const reversed of [false, true]) {
+  test(`a deep ${reversed ? 'RTL' : 'LTR'} drag closes only on release and reopening restores the saved width`, async () => {
+    rtl = reversed
+    setTowerPanel({ open: true, width: 512 })
+    const view = await render()
+    const edge = reversed ? 244 : 756
+
+    await act(() => void view.handle()?.dispatchEvent(pointer('pointerdown', 500)))
+    await act(() => void dom.dispatchEvent(pointer('pointermove', edge)))
+    assert.equal(view.width(), '320px')
+    assert.deepEqual(stored(), { open: true, expanded: false, width: 512 })
+
+    await act(() => void dom.dispatchEvent(pointer('pointerup', edge, 2)))
+    assert.ok(view.panel(), 'a different pointer cannot end the drag')
+    await act(() => void dom.dispatchEvent(pointer('pointerup', edge)))
+    assert.equal(view.panel(), null)
+    assert.deepEqual(stored(), { open: false, expanded: false, width: 512 })
+    await act(() => view.toggle().click())
+    assert.equal(view.width(), '512px')
+    await view.unmount()
+  })
+}
+
+test('moving back before release resizes without folding and arrows still stop at the minimum', async () => {
+  setTowerPanel({ open: true, width: 512 })
+  const view = await render()
+
+  await act(() => void view.handle()?.dispatchEvent(pointer('pointerdown', 500)))
+  await act(() => void dom.dispatchEvent(pointer('pointermove', 800)))
+  await act(() => void dom.dispatchEvent(pointer('pointerup', 710)))
+  assert.deepEqual(stored(), { open: true, expanded: false, width: TOWER_PANEL_MIN })
+
+  const arrow = (key: string) =>
+    act(
+      () =>
+        void view
+          .handle()
+          ?.dispatchEvent(
+            new dom.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+          ),
+    )
+
+  await arrow('ArrowRight')
+  assert.equal(view.width(), '320px')
+  await arrow('ArrowLeft')
+  assert.equal(view.width(), '336px')
+  await view.unmount()
+})
+
+test('pointer cancellation and Escape restore the width without closing the tower', async () => {
+  setTowerPanel({ open: true, width: 512 })
+  const view = await render()
+
+  for (const cancel of [
+    () => dom.dispatchEvent(pointer('pointercancel', 800)),
+    () =>
+      view
+        .handle()
+        ?.dispatchEvent(
+          new dom.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+        ),
+  ]) {
+    await act(() => void view.handle()?.dispatchEvent(pointer('pointerdown', 500)))
+    await act(() => void dom.dispatchEvent(pointer('pointermove', 800)))
+    assert.equal(view.width(), '320px')
+    await act(() => void cancel())
+    assert.equal(view.width(), '512px')
+    assert.deepEqual(stored(), { open: true, expanded: false, width: 512 })
+    await act(() => void dom.dispatchEvent(pointer('pointerup', 800)))
+    assert.equal(view.width(), '512px')
+  }
   await view.unmount()
 })
 

@@ -16,6 +16,8 @@ O Berga fica na barra lateral do Mexerica Desktop. Abra a conversa e diga o resu
 
 A Torre reúne os pedidos e as tarefas que você já pode ver. Uma tarefa delegada continua sob o bot que a executa, com a mesma sessão nativa. Ela aparece uma vez dentro do pedido. A indicação **Estado a confirmar** significa que faltam informações sobre a execução.
 
+No Desktop, arraste a divisória da Torre lateral para ajustar a largura. Para recolher, puxe em direção à borda da janela além da largura mínima e solte. Reabra pelo cabeçalho da conversa e a Torre volta à largura anterior. Se mudar de ideia durante o gesto, volte antes de soltar ou pressione **Esc** para cancelar.
+
 Se você pedir ajuda a um bot fora da especialidade dele, ele pode oferecer um repasse. Confira o destinatário e o texto antes de confirmar na Torre. A resposta só volta ao chat privado original enquanto ele continuar privado. Para envolver o bot de um colega, use uma conversa em grupo.
 
 ## Aprovações automáticas

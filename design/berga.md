@@ -8,6 +8,7 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 - O Berga fica acima da busca, em uma linha de 36 px com rosto de 24 px e a mesma marca de seleção dos outros Agentes. O tamanho da linha e a cor do rosto permanecem estáveis ao trocar de conversa.
 - Escolher o Berga na lista ou usar o atalho da barra superior leva à aba Conversas e abre a conversa na área principal. O histórico e o rascunho pertencem à mesma conversa em ambos os caminhos.
 - Para acompanhar pedidos, use a contagem ao lado do nome ou a ação **Torre de controle**. A Torre pode aparecer ao lado da conversa do Berga. Sem computador disponível, a pessoa ainda pode abrir a Torre ou conectar um computador.
+- A divisória ajusta a largura da Torre lateral. Arraste 64 px além da largura mínima, em direção à borda da janela, e solte para recolher. Voltar antes de soltar permite ajustar a largura normalmente. Cancelar devolve a largura inicial, que também é preservada ao recolher. As setas ajustam a largura quando a divisória está em foco.
 
 ## Berga no chat e na Torre de controle
 
