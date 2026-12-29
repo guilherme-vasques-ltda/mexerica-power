@@ -74,7 +74,7 @@ export function createRoutineNoticeRoutes() {
     ])
     const eligible = Boolean(sessionId) && routineEmailAvailable()
     const active =
-      Boolean(consent) &&
+      consent !== undefined &&
       eligible &&
       sessionId === consent.sessionId &&
       address?.key === consent.destinationKey
