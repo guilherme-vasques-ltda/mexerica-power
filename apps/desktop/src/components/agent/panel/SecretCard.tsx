@@ -4,10 +4,10 @@ import { t } from '../../../i18n'
 import { AgentReason } from '../../../mexerica/pocket/AgentReason'
 import { PocketActions } from '../../../mexerica/pocket/Pocket'
 import { PocketCard } from '../../../mexerica/pocket/PocketCard'
-import { PocketError } from '../../../mexerica/pocket/PocketFacts'
+import { PocketError, PocketFacts } from '../../../mexerica/pocket/PocketFacts'
 import { PocketLine } from '../../../mexerica/pocket/PocketLine'
 import { SecretInput } from '../../../mexerica/pocket/SecretInput'
-import { secretTitle } from '../../../mexerica/pocket/secretTitle'
+import { keyService, secretTitle } from '../../../mexerica/pocket/secretTitle'
 import { Button } from '../../ui/button'
 
 import { CardConversationContext, ConnectCardContext } from './connectCardContext'
@@ -124,6 +124,7 @@ export function SecretCard({
   // A runtime too old for an inline value refuses it by design: the card names
   // the update instead of a retry that would fail the same way.
   const outdated = phase === 'outdated'
+  const service = fields && site ? undefined : keyService(name)
 
   const busy = phase === 'saving' || dismissed === 'sending'
 
@@ -150,6 +151,9 @@ export function SecretCard({
                 'The value is written to a file on the runtime and never appears in this conversation.',
               )
       }
+      details={
+        service && <PocketFacts facts={[[t('Technical name'), <code key="name">{name}</code>]]} />
+      }
     >
       {changed && <QuestionChanged className="mb-3" />}
       {outdated && (
@@ -175,7 +179,7 @@ export function SecretCard({
                   </div>
                 )}
                 <SecretInput
-                  label={field.label ?? name}
+                  label={field.label ?? service ?? name}
                   value={values[index] ?? ''}
                   disabled={!interactive || phase === 'saving'}
                   onValue={(next) => setValue(next, index)}

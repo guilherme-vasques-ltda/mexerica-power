@@ -1,5 +1,6 @@
 import { t } from '../../../i18n'
 import { PocketLine } from '../../../mexerica/pocket/PocketLine'
+import { keyService } from '../../../mexerica/pocket/secretTitle'
 import { Button } from '../../ui/button'
 
 import type { CardAnswerState } from './replyTarget'
@@ -20,6 +21,8 @@ export function SecretDone({
   state: CardAnswerState
   refused?: ReturnType<typeof useSavedReply>['refused']
 }) {
+  const service = keyService(name)
+
   return (
     <PocketLine
       end={saved ? 'done' : 'over'}
@@ -38,6 +41,7 @@ export function SecretDone({
         )
       }
     >
+      {service && <span className="me-1.5">{service}</span>}
       <span className="me-1.5 font-mono text-[12px]">{name}</span>
       {saved ?? t('This request is closed. Ask for the secret again in the chat.')}
       {refused && (

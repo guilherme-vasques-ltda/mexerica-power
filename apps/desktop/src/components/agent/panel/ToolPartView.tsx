@@ -250,9 +250,7 @@ export function ToolPartView({
           onAskAgain={card?.askAgain ? () => void reply.decide('again') : undefined}
           action={question ? nativeToolLabel(shortToolName(part.toolName)) : asks.action}
           details={
-            folded === undefined
-              ? undefined
-              : () => <PocketCode label={t('Input')} value={folded} />
+            folded === undefined ? undefined : () => <PocketCode label={t('Data')} value={folded} />
           }
         >
           {question && (
@@ -269,7 +267,7 @@ export function ToolPartView({
                 <PocketCode command label={t('Command|noun')} value={asks.command} />
               )}
               {asks.input !== undefined && !postSaysAll && (
-                <PocketCode label={t('Input')} value={asks.input} />
+                <PocketCode label={t('Data')} value={asks.input} />
               )}
             </>
           )}

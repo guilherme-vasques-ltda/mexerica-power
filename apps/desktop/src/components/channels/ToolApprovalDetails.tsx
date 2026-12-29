@@ -30,7 +30,7 @@ export function ToolApprovalDetails({
       <ToolRiskNotice risk={risk} />
       {command !== undefined && <PocketCode command label={t('Command|noun')} value={command} />}
       {changes && <FileChanges changes={changes} />}
-      {input !== undefined && <PocketCode label={t('Input')} value={input} />}
+      {input !== undefined && <PocketCode label={t('Data')} value={input} />}
     </div>
   )
 }

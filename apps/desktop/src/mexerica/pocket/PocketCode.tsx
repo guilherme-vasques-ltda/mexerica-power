@@ -1,3 +1,5 @@
+import { t } from '../../i18n'
+
 import { PocketFacts } from './PocketFacts'
 
 const isFlat = (value: unknown): value is Record<string, string | number | boolean> =>
@@ -5,6 +7,10 @@ const isFlat = (value: unknown): value is Record<string, string | number | boole
   value !== null &&
   !Array.isArray(value) &&
   Object.values(value).every((field) => ['string', 'number', 'boolean'].includes(typeof field))
+
+/** Where a command runs has a plain name, unless the input already uses it for something else. */
+const fieldName = (name: string, input: object) =>
+  name === 'cwd' && !(t('Folder') in input) ? t('Folder') : name
 
 /**
  * The exact text of a command or of what a tool receives, whole, on the pocket's own cloth. An
@@ -31,7 +37,9 @@ export function PocketCode({
       >
         {isFlat(value) ? (
           <PocketFacts
-            facts={Object.entries(value).map(([name, field]) => [name, String(field)] as const)}
+            facts={Object.entries(value).map(
+              ([name, field]) => [fieldName(name, value), String(field)] as const,
+            )}
           />
         ) : (
           // Read in its own direction, so a path or a flag is never turned around.
