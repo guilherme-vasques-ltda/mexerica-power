@@ -134,8 +134,10 @@ export const computerCardScenarios: Scenario[] = [
   },
   {
     name: 'a computer card shows its desktop live, Take over hands the person its input, and I’m done hands it back and answers',
-    // The card's view may ask before the computer reports the screen it just opened.
-    expected: /\/runtime-desktop\/[^"]+","status":404/u,
+    // The card's view may ask before the computer reports the screen it just opened, and the app
+    // reads the models of the computer once more as the scenario forgets it.
+    expected:
+      /\/runtime-desktop\/[^"]+","status":404|"method":"GET","path":"\/teams\/[0-9a-f]+\/agent-runtimes\/local_[^"/]+\/model-config","status":404,"error_code":"runtime_not_found"/u,
     run: async (page, stack) => {
       writeFileSync(
         HOST,

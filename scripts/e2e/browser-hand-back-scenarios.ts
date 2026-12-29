@@ -1,7 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// #4230 and #5664: an agent's browser tab is a dock tab of the Nuphos window. show brings it and
-// its sign-in popup on screen without a window of its own, and the person switching away from it
-// or closing it hands the browser back, so the conversation wakes on its own to carry on.
+// #4230 and #5664: show brings an agent's browser tab and its sign-in popup up in the dock, never in
+// a window of their own, and switching away from the tab or closing it wakes the conversation.
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 

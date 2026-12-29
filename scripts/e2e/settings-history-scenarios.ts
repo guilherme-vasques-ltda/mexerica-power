@@ -90,7 +90,7 @@ export const settingsHistoryScenarios: Scenario[] = [
         // A Task's change names the Task, not the tool it used.
         await line(page, /\(a Job\)\s*changed the model .*to\s*fixture-small/).waitFor()
 
-        // The person picks a model only this agent offers and the highest effort, in one go.
+        // The person picks a model only this agent offers and another effort, in one go.
         // The chip opens on the model list, with effort in the column beside it.
         // The Task it was opened from stays mounted, hidden, with its own.
         await page
@@ -106,10 +106,17 @@ export const settingsHistoryScenarios: Scenario[] = [
         await page.getByRole('option', { name: /^fixture-large(?: |$)/ }).waitFor()
         await search.press('ArrowDown')
         await search.press('Enter')
-        await modelPicker(page).getByRole('radio').last().click()
+        // The thread starts on the effort its parent had, which may be the highest already.
+        const effort = modelPicker(page).getByRole('radio', { checked: false }).last()
+        const level = (await effort.locator('span').first().innerText()).trim()
+
+        await effort.click()
         await applyPicks(page)
         await page.getByRole('button', { name: /^Model settings: fixture-large/ }).waitFor()
-        await line(page, /changed the model to\s*fixture-large\s*and effort to\s*High/).waitFor()
+        await line(
+          page,
+          new RegExp(`changed the model to\\s*fixture-large\\s*and effort to\\s*${level}`),
+        ).waitFor()
 
         await send(page, 'Next, fast mode E2E_DELIVERY:retune-fast')
         await page.getByText('ACK E2E_DELIVERY:retune-fast', { exact: true }).waitFor()

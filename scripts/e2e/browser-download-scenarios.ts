@@ -1,7 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// An agent's browser tab has an isolated profile, so a file comes down only from a click the person
-// allowed: never in a tab that may only read, nor after they refuse the click. Allowed, the system
-// asks where to save it (browser-downloads.test.ts), which no scenario here can answer.
+// A file comes down only from a click the person allowed: never in a tab that may only read, nor
+// after a refusal. Allowed, the system asks where to save it, which no scenario here can answer.
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 

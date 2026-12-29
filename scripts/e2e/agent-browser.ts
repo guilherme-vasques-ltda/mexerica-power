@@ -62,7 +62,7 @@ export function agentBrowser(page: Page, stack: Stack, name: string) {
 
     await send(
       page,
-      `Browse E2E_CALL ${'name' in args ? 'press' : 'local_browser'} ${JSON.stringify({ label: 'Use the site', device: appDeviceId(stack), ...args })} E2E_DELIVERY:${marker}`,
+      `Browse E2E_CALL ${'name' in args ? 'press' : 'local_browser'} ${JSON.stringify({ device: appDeviceId(stack), ...args })} E2E_DELIVERY:${marker}`,
     )
     if (dialog) await answerBrowserDialog(page, dialog)
     await page.getByText(`ACK E2E_DELIVERY:${marker}`).waitFor()
