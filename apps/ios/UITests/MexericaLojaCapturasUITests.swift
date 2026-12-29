@@ -29,6 +29,7 @@ final class MexericaLojaCapturasUITests: XCTestCase {
         }
         folder = URL(filePath: shots)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        if pad { XCUIDevice.shared.orientation = .landscapeLeft }
     }
 
     private var pad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
@@ -183,7 +184,10 @@ final class MexericaLojaCapturasUITests: XCTestCase {
         var result = source
         for match in moment.matches(in: source, range: NSRange(source.startIndex..., in: source)).reversed() {
             guard let range = Range(match.range, in: result), let date = format.date(from: String(result[range].prefix(19)) + "Z") else { continue }
-            result.replaceSubrange(range, with: format.string(from: date.addingTimeInterval(shift)))
+            // The last day's moments sit close to the end, so the whole morning fits the shown 9:41.
+            let before = last.timeIntervalSince(date)
+            let near = (0...43_200).contains(before) ? end.addingTimeInterval(-before * 0.25) : date.addingTimeInterval(shift)
+            result.replaceSubrange(range, with: format.string(from: near))
         }
         return result
     }
@@ -199,8 +203,12 @@ final class MexericaLojaCapturasUITests: XCTestCase {
         let shown = element.waitForExistence(timeout: 25)
         XCTAssertTrue(shown, "\(name): the screen did not show what it should")
         // A touch on the chat takes the iPad's keyboard focus ring off the list.
-        if UIDevice.current.userInterfaceIdiom == .pad, name == "03-conversa" || name == "06-trabalhos" {
-            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.75)).tap()
+        if pad, name == "03-conversa" || name == "06-trabalhos" {
+            RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+            try? XCUIScreen.main.screenshot().pngRepresentation.write(to: folder.appending(path: "\(name)-antes.png"))
+            let composer = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.element(boundBy: max(app.textFields.count - 1, 0))
+            if composer.exists, composer.isHittable { composer.tap() }
+            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.45)).tap()
         }
         RunLoop.current.run(until: Date().addingTimeInterval(2.5))
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: folder.appending(path: "\(name).png"))
