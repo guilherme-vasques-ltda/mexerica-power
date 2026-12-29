@@ -222,12 +222,15 @@ export async function deliverToTargetSession(
 
   if (delivery.gateConsent && (target.kind === 'channel' || target.botTopicOf))
     return dropOutsideFire(triggerId, messageId, delivery.scheduledFor)
-  const open = () =>
-    openNewsRun(trigger, {
+  const open = () => {
+    const observationAt = delivery.trigger.kind === 'scheduled' ? delivery.scheduledFor : undefined
+
+    return openNewsRun(trigger, {
       id: messageId,
       at: delivery.scheduledFor ?? new Date(),
       ...(delivery.trigger.kind ? { kind: delivery.trigger.kind } : {}),
-    })
+    }, observationAt)
+  }
 
   if (!delivery.gateConsent) await open()
   if (target.kind === 'channel') {

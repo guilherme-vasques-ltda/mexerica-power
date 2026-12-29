@@ -1,9 +1,7 @@
-import { personalReadRequest } from '../trigger-editor/personalReadContract.ts'
 import { PERMISSION_KINDS } from '../trigger-editor/automationAction.ts'
 import { MAX_SECTIONS, MAX_SECTION_NAME, MAX_SESSION_ID } from './sections.ts'
 
 import type { HeldDecision } from '../held-messages/contract.ts'
-import type { PersonalReadOperation } from '../trigger-editor/personalReadContract.ts'
 import type { AutomationAction } from '../trigger-editor/automationAction.ts'
 import type { NewCheck } from '../one-time-checks/contract.ts'
 import type { BotSection } from './sections.ts'
@@ -12,7 +10,6 @@ import type { BotSection } from './sections.ts'
 // operation; only main turns it into a path (`homeRequest`), so no free path crosses IPC.
 
 export type HomeOperation =
-  | PersonalReadOperation
   | { kind: 'capabilities' }
   | { kind: 'sections' }
   | { kind: 'saveSections'; expectedRevision: number; sections: BotSection[] }
@@ -26,6 +23,9 @@ export type HomeOperation =
   | { kind: 'createCheck'; check: NewCheck }
   | { kind: 'approveCheck' | 'cancelCheck'; checkId: string }
   | { kind: 'gateReadsStatus'; triggerId: string }
+  | { kind: 'savingsTrial'; triggerId: string }
+  | { kind: 'startSavingsTrial'; triggerId: string; taskId: string; consent: true }
+  | { kind: 'discardSavingsTrial'; triggerId: string; id: string }
   | { kind: 'automationPermissions'; triggerId: string }
   | {
       kind: 'allowAutomationAction'
@@ -51,6 +51,7 @@ export type HomeHttpRequest = {
 const SEGMENT = /^[\w.:-]{1,128}$/u
 const SECTION_ID = /^[\w-]{1,64}$/u
 const LOOP_ID = /^[a-f\d]{24}$/u
+const GUID = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/iu
 
 function loopPath(base: string, loopId: unknown): string {
   if (typeof loopId !== 'string' || !LOOP_ID.test(loopId)) throw new Error('Invalid loop')
@@ -256,8 +257,26 @@ export function homeRequest(teamId: string, op: HomeOperation): HomeHttpRequest 
       return { method: 'DELETE', path: checkPath(base, unchecked.checkId) }
     case 'gateReadsStatus':
       return { method: 'GET', path: gatePath(base, unchecked.triggerId) }
-    case 'personalRoutineReads':
-      return personalReadRequest(base, unchecked.request)
+    case 'savingsTrial':
+      return { method: 'GET', path: `${gatePath(base, unchecked.triggerId)}/trial` }
+    case 'startSavingsTrial':
+      if (typeof unchecked.taskId !== 'string' || !GUID.test(unchecked.taskId) || !unchecked.consent)
+        throw new Error('Invalid task trial')
+
+      return {
+        method: 'POST',
+        path: `${gatePath(base, unchecked.triggerId)}/trial`,
+        body: { taskId: unchecked.taskId, consent: true },
+      }
+    case 'discardSavingsTrial':
+      if (typeof unchecked.id !== 'string' || !GUID.test(unchecked.id))
+        throw new Error('Invalid trial')
+
+      return {
+        method: 'DELETE',
+        path: `${gatePath(base, unchecked.triggerId)}/trial`,
+        body: { id: unchecked.id },
+      }
     case 'automationPermissions':
       return { method: 'GET', path: permissionsPath(base, unchecked.triggerId) }
     case 'allowAutomationAction':

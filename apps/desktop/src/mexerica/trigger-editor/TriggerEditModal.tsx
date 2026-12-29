@@ -30,6 +30,7 @@ import {
 import { PersonalReadPermissions } from './PersonalReadPermissions'
 import { triggerQuery, useUpdateTrigger } from './queries'
 import { RehearseButton } from './RehearseButton'
+import { SavingsTrialPanel } from './SavingsTrialPanel'
 import { RunTriggerButton } from './RunTriggerButton'
 import { TriggerExpiryFields } from './TriggerExpiryFields'
 import { TriggerInstructions } from './TriggerInstructions'
@@ -345,6 +346,15 @@ function TriggerEditForm({
                 checked={draft.newsOnly}
                 disabled={mutation.isPending}
                 onChange={(newsOnly) => setDraft({ ...draft, newsOnly })}
+              />
+            )}
+            {gate.shown && (
+              <SavingsTrialPanel
+                teamId={teamId}
+                userId={trigger.userId}
+                triggerId={trigger.id}
+                disabled={changed}
+                onReview={gate.reviewTrial}
               />
             )}
             {gate.fields}
