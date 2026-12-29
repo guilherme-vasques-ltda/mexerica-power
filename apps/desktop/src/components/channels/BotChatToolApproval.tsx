@@ -99,9 +99,12 @@ export function BotChatToolApproval({
       action={asks.action}
       known={saysWhatItAsks(asks)}
       partial={asks.cut}
-      onExplain={
+      explain={
         approval.explainable
-          ? () => api.agentExplainToolApproval(botId, approval.waitId, teamId, locale)
+          ? {
+              id: approval.waitId,
+              ask: () => api.agentExplainToolApproval(botId, approval.waitId, teamId, locale),
+            }
           : undefined
       }
       automation={approval.automation && { teamId, offer: approval.automation }}
