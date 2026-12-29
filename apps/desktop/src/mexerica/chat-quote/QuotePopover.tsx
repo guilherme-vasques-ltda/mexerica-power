@@ -22,16 +22,18 @@ export function QuotePopover({
   rootRef,
   active,
   onQuote,
+  onSave,
 }: {
   rootRef: RefObject<HTMLElement | null>
   active: boolean
+  onSave?: (selection: { messageId: string; text: string }) => void
   onQuote?: (quote: QuoteSelectionTarget) => void
 }) {
   const [candidate, setCandidate] = useState<ReadSelectionResult | null>(null)
   const popoverRef = useRef<HTMLDivElement | null>(null)
   const buttonRef = useRef<HTMLButtonElement | null>(null)
   const settleTimerRef = useRef<number | null>(null)
-  const enabled = active && Boolean(onQuote)
+  const enabled = active && Boolean(onQuote || onSave)
   const shown = enabled ? candidate : null
 
   const clearSettleTimer = useCallback(() => {
@@ -113,6 +115,7 @@ export function QuotePopover({
       const activeEl = document.activeElement
 
       if (activeEl instanceof Node && popoverRef.current.contains(activeEl)) {
+        if (activeEl === btn && btn.nextElementSibling) return
         clearSettleTimer()
         setCandidate(null)
 
@@ -192,25 +195,42 @@ export function QuotePopover({
       }}
       className="surface-raised fixed z-50 flex items-center rounded-lg border border-line-control bg-composer p-0.5 shadow-md transition-opacity duration-100 motion-reduce:transition-none"
     >
-      <button
-        ref={buttonRef}
-        type="button"
-        aria-label={t('Quote')}
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => {
-          onQuote?.({
-            messageId: shown.messageId,
-            authorName: shown.authorName,
-            text: shown.text,
-          })
-          window.getSelection()?.removeAllRanges()
-          setCandidate(null)
-        }}
-        className="flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-main transition-colors hover:bg-state-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-line-focus motion-reduce:transition-none"
-      >
-        <Quote className="h-3.5 w-3.5 shrink-0 text-secondary" strokeWidth={2} aria-hidden />
-        <span>{t('Quote')}</span>
-      </button>
+      {onQuote && (
+        <button
+          ref={buttonRef}
+          type="button"
+          aria-label={t('Quote')}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            onQuote?.({
+              messageId: shown.messageId,
+              authorName: shown.authorName,
+              text: shown.text,
+            })
+            window.getSelection()?.removeAllRanges()
+            setCandidate(null)
+          }}
+          className="flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-main transition-colors hover:bg-state-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-line-focus motion-reduce:transition-none"
+        >
+          <Quote className="h-3.5 w-3.5 shrink-0 text-secondary" strokeWidth={2} aria-hidden />
+          <span>{t('Quote')}</span>
+        </button>
+      )}
+      {onSave && (
+        <button
+          type="button"
+          ref={onQuote ? undefined : buttonRef}
+          className="h-7 rounded-md px-2.5 text-xs font-medium hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-line-focus"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            onSave({ messageId: shown.messageId, text: shown.fullText })
+            window.getSelection()?.removeAllRanges()
+            setCandidate(null)
+          }}
+        >
+          {t('Wiki')}
+        </button>
+      )}
     </div>,
     document.body,
   )

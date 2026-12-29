@@ -28,6 +28,7 @@ const saved = [
   { ...doc, title: 'My own', scope: 'personal' },
   { ...doc, title: 'Archived version', archived: true },
 ]
+let withdrawn = false
 let enabled = true
 const opened: string[] = []
 
@@ -36,7 +37,8 @@ mock.module('../../views/settings/useAdminName', () => ({ useAdminName: () => nu
 mock.module('./browser', () => ({ DRIVE_RECHECK_MS: 15000 }))
 mock.module('./useDriveEnabled', () => ({ useDriveEnabled: () => enabled }))
 mock.module('./client', () => ({
-  listDocuments: async (_team: string, wiki: boolean) => (wiki ? [doc] : saved),
+  listDocuments: async (_team: string, wiki: boolean, query?: string) =>
+    query === 'missing' ? { items: [], unread: 3 } : wiki ? (withdrawn ? [] : [doc]) : saved,
 }))
 mock.module('./DriveView', () => ({
   DriveView: ({ page, onNavigate }: { page: string; onNavigate: (s: string) => void }) => (
@@ -125,4 +127,64 @@ test('the Wiki keeps published pages, team documents and live team sources separ
   assert.ok(body.textContent.includes('Drive is unavailable'))
   await act(() => root.unmount())
   client.clear()
+})
+
+test('a partial Wiki search with no hits offers retry instead of a definitive empty state', async () => {
+  const { WikiList } = await import('./WikiList')
+  const root = createRoot(dom.document.body as unknown as HTMLElement)
+
+  await act(async () =>
+    root.render(<WikiList teamId="other" userId="other" wiki open={() => {}} />),
+  )
+  const search = dom.document.body.querySelector('input[type=search]')
+
+  assert.ok(search)
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set?.call(
+      search,
+      'missing',
+    )
+    search.dispatchEvent(new dom.Event('input', { bubbles: true }))
+  })
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 280)))
+  const text = dom.document.body.textContent
+
+  assert.match(text, /only by title: 3/)
+  assert.match(text, /Try again/)
+  assert.doesNotMatch(text, /No results|Guide/)
+  await act(() => root.unmount())
+  client.clear()
+})
+
+test('a publication withdrawn during a search disappears on the next catalog check', async () => {
+  const { WikiList } = await import('./WikiList')
+  const root = createRoot(dom.document.body as unknown as HTMLElement)
+  const body = dom.document.body
+
+  try {
+    await act(async () =>
+      root.render(<WikiList teamId="watch" userId="reader" wiki open={() => {}} />),
+    )
+    const search = body.querySelector('input[type=search]')
+
+    assert.ok(search)
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set?.call(
+        search,
+        'guide',
+      )
+      search.dispatchEvent(new dom.Event('input', { bubbles: true }))
+    })
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 280)))
+    assert.match(body.textContent, /Guide/)
+    withdrawn = true
+    await act(async () => {
+      await client.refetchQueries({ predicate: (entry) => entry.queryKey.at(-1) === 'coverage' })
+    })
+    assert.doesNotMatch(body.textContent, /Guide/)
+  } finally {
+    withdrawn = false
+    await act(() => root.unmount())
+    client.clear()
+  }
 })

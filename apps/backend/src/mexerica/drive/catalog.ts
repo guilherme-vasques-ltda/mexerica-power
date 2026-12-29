@@ -1,3 +1,5 @@
+import { config } from '@/config'
+import { pageLinks, verifySearch, edition } from './wiki-links'
 import { missing, permissions } from './access'
 import { documents, ensureIndexes } from './storage'
 import { wikiMatches, words } from './wiki-search'
@@ -73,6 +75,12 @@ export async function listFor(
     .find({ teamId: actor.teamId, ...listingFilter(actor, wiki) }, { projection: { history: 0 } })
     .toArray()
   const found = wiki && query.trim() ? await wikiMatches(ctx, actor, rows, query, coverage) : rows
+  const live =
+    wiki && (query.trim() || config.wikiReferences)
+      ? query.trim()
+        ? await verifySearch(actor, rows)
+        : new Map(rows.map((r) => [r._id, edition(r)!]))
+      : undefined
   const entries: DriveEntry[] = []
   const terms = query.trim().toLowerCase().split(/\s+/u)
 
@@ -85,7 +93,11 @@ export async function listFor(
     if (!rights) continue
     const text = `${rev.title} ${rev.folder}`.toLowerCase()
 
-    if (wiki || terms.every((s) => text.includes(s))) entries.push(summary(row, rev, rights, wiki))
+    if (wiki || terms.every((s) => text.includes(s)))
+      entries.push({
+        ...summary(row, rev, rights, wiki),
+        ...(live && config.wikiReferences && !actor.botId ? pageLinks(row, rev, live, wiki) : {}),
+      })
   }
 
   return entries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))

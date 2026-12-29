@@ -8,7 +8,8 @@ import { Hono } from 'hono'
 import { AbstractCursor, Collection, FindCursor, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
-import { agentConversations } from '@/lib/agent/db/shared'
+import { preview } from '../wiki-source'
+import { agentMessages, agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { createUserSession, userSessions } from '@/lib/identity/sessions'
@@ -38,6 +39,8 @@ import { purgeExpiredTrash } from '../bot-storage/trash'
 import { DEFAULT_FOLDERS } from './default-folders'
 import { createBotDocument, editBotDocument, listBotDocuments, readBotDocument } from './service'
 import { documents, sweepStagedDocuments } from './storage'
+import { driveToolModule } from './tools'
+import { mongoProjectStore, projects } from '../projects/store'
 import { internalBot, internalChannel } from './turn-audience'
 
 import type {
@@ -234,6 +237,83 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     await users().deleteMany({ _id: { $in: people.map((user) => new ObjectId(user)) } })
     await closeDb()
     await rm(root, { recursive: true, force: true })
+  })
+
+  test('a project job sees only the published edition and rechecks access after reading', async () => {
+    const projectId = crypto.randomUUID()
+    const sessionId = crypto.randomUUID()
+    const turn = {
+      teamId: team,
+      userId: viewer,
+      sessionId,
+      turnKey: 'turn',
+      turnOrigin: 'user' as const,
+      turnHuman: true,
+      locale: 'en',
+    }
+    const flags = { projectNotes: config.projectNotes, wikiReferences: config.wikiReferences }
+    const now = new Date()
+
+    await mongoProjectStore.insert({
+      _id: projectId,
+      name: 'Pilot',
+      teamId: team,
+      createdBy: owner,
+      visibility: 'team',
+      createdAt: now,
+      updatedAt: now,
+      revision: 1,
+      folder: 'pilot',
+      repos: [],
+      instructions: '',
+      memberIds: [],
+    })
+    try {
+      config.projectNotes = true
+      config.wikiReferences = true
+      await conversation(sessionId, {
+        userId: viewer,
+        mexericaProjectId: projectId,
+        metadata: { source: 'app' },
+        claudeCodePreviewContext: {
+          activeTurnKey: 'turn',
+          activeTurnOrigin: 'user',
+          activeTurnHuman: true,
+        },
+      })
+      const { id } = await create(editor, { scope: 'team' })
+
+      await change(editor, id, 1, { action: 'publish' })
+      await change(editor, id, 1, edit('Hidden draft'))
+      const secret = await create(editor, { title: 'Private' })
+      let remaining = Infinity
+      const module = await driveToolModule(turn, {
+        channels: async () => (--remaining >= 0 ? [] : ['channel']),
+      })
+      const tools = module.handlers(turn)
+
+      expect((await tools.wiki_search!({ query: 'Release' })).structuredContent).toMatchObject({
+        documents: [{ id, title: fields.title, version: 1 }],
+      })
+      const read = () => tools.wiki_read!({ id })
+
+      expect((await read()).structuredContent).toEqual({
+        document: { id, title: fields.title, version: 1, content: fields.content },
+        note: expect.any(String),
+      })
+      expect((await tools.wiki_read!({ id: secret.id })).isError).toBe(true)
+      remaining = 1
+      const refused = await read()
+
+      expect(refused.isError).toBe(true)
+      expect(JSON.stringify(refused)).not.toContain(fields.content)
+      remaining = Infinity
+      await change(editor, id, 2, { action: 'unpublish' })
+      expect((await read()).isError).toBe(true)
+    } finally {
+      Object.assign(config, flags)
+      await projects().deleteOne({ _id: projectId })
+    }
   })
 
   test('the first browser catalog read only returns existing personal and team documents', async () => {
@@ -556,6 +636,134 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     await rejects(call(outsider, `${base}/drive/hosts`), 404, 'not_found')
   })
 
+  test('Wiki search has no twenty-page cutoff and distinguishes empty from partial at 51 pages', async () => {
+    const original = await create(editor, { title: 'Title', content: 'body' })
+
+    await change(editor, original.id, 1, { action: 'publish' })
+    const row = await documents().findOne({ _id: original.id })
+
+    await documents().insertMany(
+      Array.from({ length: 50 }, () => ({
+        ...row!,
+        _id: crypto.randomUUID(),
+        publicationId: crypto.randomUUID(),
+      })),
+    )
+    const run = (q: string) =>
+      json<{ items: DriveEntry[]; unread: number }>(
+        call(viewer, docs + '?wiki=true&coverage=true&q=' + q),
+      )
+    const titles = await run('Title')
+
+    expect(titles.items).toHaveLength(51)
+    expect(titles.unread).toBe(0)
+    const empty = await run('absent')
+
+    expect(empty.items).toHaveLength(0)
+    expect(empty.unread).toBe(1)
+  })
+
+  test('selection is tied to the actual message and audience, survives retry and cannot publish after revocation', async () => {
+    const sessionId = crypto.randomUUID()
+    const messageId = crypto.randomUUID()
+    const who = { teamId: team, userId: editor }
+    const text = 'a'.repeat(499) + '🍊'
+
+    await conversation(sessionId, { generalAccess: 'view' })
+    await agentMessages().insertOne({
+      sessionId,
+      messageId,
+      index: 0,
+      userId: editor,
+      role: 'user',
+      parts: [{ type: 'text', text }],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    try {
+      const input = { sessionId, messageId, text }
+
+      await expect(preview(who, { ...input, text: 'made up' })).rejects.toMatchObject({
+        status: 404,
+      })
+      const { company, project } = await preview(who, input)
+
+      expect(company).toBeDefined()
+      expect(project).toBeUndefined()
+      const draft = {
+        scope: 'personal' as const,
+        title: 'Keep',
+        content: text,
+        folder: '',
+        template: false,
+        capture: company,
+      }
+
+      const approvedSource = {
+        projectId: crypto.randomUUID(),
+        deliverableId: crypto.randomUUID(),
+        revision: 1,
+        receipt: crypto.randomUUID(),
+      }
+
+      expect((await call(editor, docs, 'POST', { ...draft, approvedSource })).status).toBe(400)
+      expect((await call(editor, docs, 'POST', { ...draft, scope: 'team' })).status).toBe(403)
+      expect(
+        (await call(editor, docs, 'POST', { ...draft, capture: { ...company, expires: 0 } }))
+          .status,
+      ).toBe(404)
+      const first = await create(editor, draft)
+
+      expect(first.content).toBe(text)
+      expect((await create(editor, draft)).id).toBe(first.id)
+      expect(await list(viewer, true)).toEqual([])
+      await agentConversations().updateOne({ sessionId }, { $set: { generalAccess: 'none' } })
+      expect((await patch(editor, first.id, 1, { action: 'publish' })).status).toBe(404)
+      expect((await call(editor, docs, 'POST', draft)).status).toBe(404)
+      expect((await read(editor, first.id)).content).toBe(text)
+    } finally {
+      await agentMessages().deleteMany({ sessionId })
+    }
+  })
+
+  test('a draft link is private, reviews are fenced, withdrawn targets do not block publication', async () => {
+    const a = await create(editor, { title: 'Rules' })
+    const b = await create(editor, { title: 'Returns' })
+
+    await change(editor, b.id, 1, { action: 'publish' })
+    const page = await read(viewer, b.id + '?version=wiki')
+    const refs = [{ id: b.id, revision: page.edition! }]
+
+    expect(page.edition).not.toEqual((await read(owner, b.id + '?version=wiki')).withdrawKey)
+    await change(editor, a.id, 1, { action: 'publish' })
+    await change(editor, a.id, 1, { action: 'edit', ...fields, references: refs })
+    expect((await read(viewer, a.id + '?version=wiki')).references).toEqual([])
+    await change(editor, a.id, 2, { action: 'publish' })
+    expect((await read(viewer, a.id + '?version=wiki')).references).toEqual(refs)
+    await change(editor, b.id, 1, { action: 'unpublish' })
+    expect((await read(viewer, a.id + '?version=wiki')).references).toEqual([])
+    await change(editor, b.id, 1, { action: 'publish' })
+    const current = await read(viewer, b.id + '?version=wiki')
+
+    expect(current.edition).not.toBe(page.edition)
+    const next = [{ id: b.id, revision: current.edition! }]
+    const reviewed = await change(editor, a.id, 2, { action: 'review', references: next })
+
+    expect(reviewed.version).toBe(2)
+    expect(reviewed.references).toEqual(next)
+    expect((await patch(editor, a.id, 2, { action: 'review', references: refs })).status).toBe(409)
+    await change(editor, b.id, 1, { action: 'unpublish' })
+    await change(editor, a.id, 2, edit('legacy text'))
+    await change(editor, a.id, 3, { action: 'publish' })
+    const coverage = await json<{ items: DriveEntry[]; unread: number }>(
+      call(viewer, docs + '?wiki=true&coverage=true&q=legacy'),
+    )
+
+    expect(coverage.items.map((doc) => doc.id)).toEqual([a.id])
+    expect(coverage.items[0]?.references).toEqual([])
+    expect(coverage.unread).toBe(0)
+  })
+
   test('Wiki exposes only the published snapshot, even to its author, and never indexes private metadata', async () => {
     await conversation(bot.sessionId, { avatar: 'a' })
     const first = await create(editor)
@@ -592,17 +800,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     await rejects(call(owner, `${docs}/${key}`), 404, 'not_found')
     await rejects(call(owner, `${docs}/${key}?version=1`), 404, 'not_found')
     await rejects(patch(owner, key, 1, edit('overwrite')), 404, 'not_found')
+    const links = { edition: expect.stringMatching(/^[a-f0-9]{64}$/), references: [] }
+
     for (const person of [editor, viewer, owner]) {
-      expect(await list(person, true)).toEqual([summary])
+      expect(await list(person, true)).toEqual([{ ...summary, ...links }])
       const page = await read(person, wiki)
 
       expect(page).toEqual(
-        person === owner ? { ...snapshot, withdrawKey: expect.any(String) } : snapshot,
+        person === owner
+          ? { ...snapshot, ...links, withdrawKey: expect.any(String) }
+          : { ...snapshot, ...links },
       )
     }
     expect(await readBotDocument(bot, key, true)).toEqual(snapshot)
     expect(await listBotDocuments(bot, true, 'RELEASE cafe')).toEqual([summary])
-    expect(await json<DriveEntry[]>(call(owner, `${docs}?wiki=true&q=cafe`))).toEqual([summary])
+    expect(await json<DriveEntry[]>(call(owner, `${docs}?wiki=true&q=cafe`))).toEqual([
+      { ...summary, ...links },
+    ])
     expect(await json<DriveEntry[]>(call(owner, `${docs}?wiki=true&q=draft`))).toEqual([])
     for (const term of ['Guias', 'redacted', 'secret', 'hidden', 'draft', 'release draft', '!!!'])
       expect(await listBotDocuments(bot, true, term)).toEqual([])
@@ -610,6 +824,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     expect(await read(owner, wiki)).toEqual({
       withdrawKey: expect.any(String),
       ...snapshot,
+      ...links,
       version: 2,
       publishedVersion: 2,
       title: 'Secret',
