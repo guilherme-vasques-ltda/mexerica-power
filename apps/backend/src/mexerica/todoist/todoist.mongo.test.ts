@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
+import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 
@@ -16,6 +17,7 @@ import {
 } from './connections'
 import { deleteLine } from './delete-card'
 import { reconcileTodoistDepartures } from './departures'
+import { saveDraftAccess } from './draft-access'
 import { completeSignIn, finishCallback, startSignIn } from './flow'
 import {
   BOT,
@@ -107,6 +109,98 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Todoist on MongoDB', () => {
     asked = []
     place = 'chat'
     onCard = () => Promise.resolve('approved')
+  })
+
+  describe('access from a private draft', () => {
+    const channelId = 'todoist-draft-channel'
+
+    beforeEach(async () => {
+      await agentConversations().deleteOne({ sessionId: channelId })
+      await agentConversations().insertOne({
+        sessionId: channelId,
+        userId,
+        teamId,
+        kind: 'channel',
+        generalAccess: 'none',
+        agentSessionIds: [BOT],
+        participantIds: [userId],
+      } as never)
+    })
+
+    test('adds the chosen project and only changes the current Bot’s effects', async () => {
+      const { account } = await connect(todoist, ana, 'bots')
+      const other = { botId: 'another-owned-bot', effects: ['edit' as const] }
+
+      await todoistConnections().updateOne(
+        { teamId, userId, purpose: 'bots' },
+        {
+          $set: { bots: [other], projectIds: ['kept-project'] },
+        },
+      )
+      const latest = accountView((await connectionOf(owner(), 'bots'))!)
+      const saved = await saveDraftAccess(
+        owner(),
+        {
+          channelId,
+          botId: BOT,
+          projectId: 'ana-casa',
+          revision: latest.accessRevision,
+          effects: ['read', 'create'],
+        },
+        deps(),
+      )
+
+      expect(saved.accountKey).toBe(account.accountKey)
+      expect(saved.bots).toEqual([other, { botId: BOT, effects: ['read', 'create'] }])
+      expect(saved.projectIds).toEqual(['kept-project', 'ana-casa'])
+      await expect(
+        saveDraftAccess(
+          owner(),
+          {
+            channelId,
+            botId: BOT,
+            projectId: 'ana-casa',
+            revision: latest.accessRevision,
+            effects: ['read'],
+          },
+          deps(),
+        ),
+      ).rejects.toMatchObject({ code: 'connection_policy_changed' })
+    })
+
+    test('rejects shared chats, another person’s Bot, and projects missing from Todoist', async () => {
+      const { account } = await connect(todoist, ana, 'bots')
+      const input = {
+        channelId,
+        botId: BOT,
+        projectId: 'ana-casa',
+        revision: account.accessRevision,
+        effects: ['read' as const],
+      }
+
+      await expect(
+        saveDraftAccess(owner(), { ...input, projectId: 'missing' }, deps()),
+      ).rejects.toMatchObject({ code: 'todoist_project_missing' })
+      await agentConversations().updateOne(
+        { sessionId: channelId },
+        {
+          $set: { participantIds: [userId, otherId] },
+        },
+      )
+      await expect(saveDraftAccess(owner(), input, deps())).rejects.toMatchObject({
+        code: 'todoist_bot_invalid',
+      })
+      await agentConversations().updateOne(
+        { sessionId: channelId },
+        {
+          $set: { participantIds: [userId], agentSessionIds: [OTHER_BOT] },
+        },
+      )
+      await expect(
+        saveDraftAccess(owner(), { ...input, botId: OTHER_BOT }, deps()),
+      ).rejects.toMatchObject({ code: 'todoist_bot_invalid' })
+      expect((await connectionOf(owner(), 'bots'))?.bots).toEqual([])
+    })
   })
 
   describe('connecting', () => {

@@ -14,7 +14,9 @@ import { todoistErrorText } from './copy'
 
 import type { BotAccessChoice } from '../../../shared/mexerica/bot-access'
 import type {
+  TodoistDraftAccess,
   TodoistEffect,
+  TodoistError,
   TodoistProjectChoice,
   TodoistPurpose,
   TodoistReturn,
@@ -49,16 +51,17 @@ const projectQuery = (teamId: string, purpose: TodoistPurpose) =>
     queryFn: () => window.api.mexericaTodoistProjects(teamId, purpose),
   })
 
-export async function currentReaderAccount(teamId: string) {
+export async function currentReaderAccount(teamId: string, draft = false) {
   const state = await queryClient.query({ ...accountQuery(teamId), staleTime: 0 })
 
   if (!state?.available || !state.openTasks || state.bots?.status !== 'active') return null
+  if (draft && !state.draftAccess) return null
 
   return state.bots
 }
 
-export async function currentAccess(teamId: string) {
-  const account = await currentReaderAccount(teamId)
+export async function currentAccess(teamId: string, draft = false) {
+  const account = await currentReaderAccount(teamId, draft)
 
   if (!account) return null
   const projects = await queryClient.query({ ...projectQuery(teamId, 'bots'), staleTime: 0 })
@@ -158,6 +161,13 @@ export const useTodoistNewBots = (teamId: string) =>
     (allowed: boolean) => window.api.mexericaTodoistSetNewBots(teamId, allowed),
   )
 
+export const useSaveTodoistDraftAccess = (teamId: string) =>
+  useChange(
+    teamId,
+    () => t('Could not save'),
+    (choice: TodoistDraftAccess) => window.api.mexericaTodoistSaveDraftAccess(teamId, choice),
+  )
+
 export const useSetTodoistProjects = (teamId: string) =>
   useChange(
     teamId,
@@ -200,10 +210,27 @@ export function useTodoistSync(teamId: string) {
 }
 
 /** Listens for the browser coming back; main already finished the sign-in. */
-export function useTodoistReturn(teamId: string) {
+export function useTodoistReturn(
+  teamId: string,
+  notify = true,
+  onDraftReturn?: (error?: TodoistError) => void,
+) {
   useEffect(
     () =>
       window.api.onTodoistDeepLink?.((result: TodoistReturn) => {
+        if (!notify) {
+          if (result.teamId !== teamId) return
+          if ('purpose' in result) {
+            if (result.purpose === 'bots') {
+              void refresh(teamId, false)
+              onDraftReturn?.()
+            }
+          } else if (result.sourcePurpose === 'bots') {
+            onDraftReturn?.(todoistError(result.error))
+          }
+
+          return
+        }
         if (result.teamId) void refresh(result.teamId, false)
         if (result.teamId !== undefined && result.teamId !== teamId) return
         if ('purpose' in result) toast.success(t('{name} connected', { name: 'Todoist' }))
@@ -211,6 +238,6 @@ export function useTodoistReturn(teamId: string) {
           toast.error(t('Could not connect Todoist'), todoistErrorText(todoistError(result.error)))
         }
       }),
-    [teamId],
+    [teamId, notify, onDraftReturn],
   )
 }
