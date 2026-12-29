@@ -8,6 +8,10 @@ import type { UsageEventName, UsageProps } from '../../../shared/mexerica/usage-
 
 const FLUSH_MS = 30_000
 const MAX_WAITING = 200
+const HOUR_MS = 3_600_000
+
+/** Only the hour: the exact time could be matched with when a conversation was created. */
+const thisHour = () => new Date(Math.floor(Date.now() / HOUR_MS) * HOUR_MS).toISOString()
 
 type Sent = { event: string; timestamp: string; distinct_id: string; properties: UsageProps }
 
@@ -15,9 +19,11 @@ export type SenderOptions = {
   key: string
   host: string
   about: { version: string; platform: string; arch: string }
+  /** Whether it may still send: the server can change while a batch waits. */
+  allowed: () => boolean
 }
 
-export function createUsageSender({ key, host, about }: SenderOptions) {
+export function createUsageSender({ key, host, about, allowed }: SenderOptions) {
   const opening = randomUUID()
   let waiting: Sent[] = []
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -33,7 +39,7 @@ export function createUsageSender({ key, host, about }: SenderOptions) {
     const batch = waiting
 
     clear()
-    if (!batch.length) return
+    if (!batch.length || !allowed()) return
     try {
       await fetch(new URL('/batch/', host).href, {
         method: 'POST',
@@ -55,7 +61,7 @@ export function createUsageSender({ key, host, about }: SenderOptions) {
       if (waiting.length >= MAX_WAITING) return
       waiting.push({
         event: name,
-        timestamp: new Date().toISOString(),
+        timestamp: thisHour(),
         distinct_id: opening,
         properties: {
           ...usageProps(name, props),

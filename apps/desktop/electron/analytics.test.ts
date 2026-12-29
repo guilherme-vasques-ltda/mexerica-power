@@ -11,7 +11,12 @@ import { USAGE_EVENTS, USAGE_WITH_EVERY_EVENT } from '../shared/mexerica/usage-d
 
 import type * as Analytics from './analytics.ts'
 
-type Item = { event: string; distinct_id: string; properties: Record<string, unknown> }
+type Item = {
+  event: string
+  timestamp: string
+  distinct_id: string
+  properties: Record<string, unknown>
+}
 
 const requests: { url: string; body: string }[] = []
 let launches = 0
@@ -149,6 +154,33 @@ test('a request carries the listed fields and nothing else, with no saved identi
     'timestamp',
     'version',
   ])
+})
+
+test('the time that goes along has only the hour', async () => {
+  const analytics = await launch()
+
+  analytics.setUsageData(true)
+  analytics.captureMain('agent_chat_started')
+  await analytics.shutdownMainAnalytics()
+  const [{ timestamp }] = items()
+
+  assert.match(timestamp, /T\d{2}:00:00\.000Z$/u)
+})
+
+test('what waits is dropped when the server changes before it is sent', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const analytics = await launch()
+
+  analytics.setUsageData(true)
+  analytics.captureMain('agent_chat_started')
+  cloud = false
+  t.mock.timers.tick(60_000)
+  assert.equal(requests.length, 0)
+
+  cloud = true
+  analytics.captureMain('agent_chat_started')
+  t.mock.timers.tick(60_000)
+  assert.equal(items().length, 1)
 })
 
 test('text put in any field of any event never leaves', async () => {

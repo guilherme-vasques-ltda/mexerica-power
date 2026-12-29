@@ -23,8 +23,12 @@ export function initAnalytics(): void {
   setFrontendErrorReporter(trackError)
 }
 
+/** Counting never gets in the way of what the person is doing: whatever goes wrong stays here. */
 export function capture(event: string, props?: AnalyticsProps): void {
-  if (isUsageEvent(event)) window.api?.usageDataCapture?.(event, props)
+  if (!isUsageEvent(event)) return
+  Promise.resolve()
+    .then(() => window.api.usageDataCapture(event, props))
+    .catch(() => {})
 }
 
 export function track(event: AnalyticsEvent, props?: AnalyticsProps): void {

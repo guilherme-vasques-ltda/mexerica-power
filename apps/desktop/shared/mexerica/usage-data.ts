@@ -113,7 +113,7 @@ export const USAGE_EVENTS = {
 } as const satisfies Record<string, Record<string, Field>>
 
 /** What goes along with every event. `opening` is a random number, new each time the app opens
- *  and never saved. `electron/mexerica/usage-data/sender.ts` fills these. */
+ *  and never saved; `timestamp` has only the hour. `electron/mexerica/usage-data/sender.ts` fills these. */
 export const USAGE_WITH_EVERY_EVENT = [
   'version',
   'platform',

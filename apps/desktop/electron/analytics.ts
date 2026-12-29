@@ -98,6 +98,7 @@ export function captureMain(event: string, properties?: Record<string, unknown>)
     key: KEY,
     host: HOST,
     about: { version: started.version, platform: process.platform, arch: process.arch },
+    allowed: sending,
   })
   sender.add(event, properties)
 }
@@ -111,6 +112,5 @@ export function captureMainException(error: unknown, properties?: Record<string,
 }
 
 export async function shutdownMainAnalytics(): Promise<void> {
-  if (sending()) await sender?.flush()
-  else sender?.clear()
+  await sender?.flush()
 }
