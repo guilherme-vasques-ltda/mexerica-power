@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { z } from 'zod'
 
@@ -7,7 +8,6 @@ import {
   losingUse,
   memberAccess,
   requireDeviceAccess,
-  revokeBoxStreams,
   withManagers,
 } from '@/lib/agent/devices/box-access'
 import { setTeamUse, teamGrant, teamUse } from '@/lib/agent/devices/device-grants'
@@ -17,12 +17,15 @@ import { isActiveTeamMember } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 import { getTeamMembers } from '@/lib/identity'
 import { zv } from '@/lib/validate'
+import { pendingRevocations } from '@/mexerica/computer-access/revoking'
+import { revokeShare } from '@/mexerica/computer-access/share-revocation'
 
 import { readTeamIdCandidate } from './team-scope'
 
 import type { DeviceAccessDeps } from '@/lib/agent/devices/box-access'
 import type { LocalShareLevel } from '@/lib/agent/devices/local-share-types'
 import type { AgentDevice } from '@/lib/agent/devices/store'
+import type { PendingRevocation } from '@/mexerica/computer-access/revoking'
 import type { AuthVariables } from '@/middleware/auth'
 
 // Who may use a person's own computer, in the shape released desktops send: any level but
@@ -38,12 +41,20 @@ const shareSchema = z.object({
 })
 const trustParam = deviceParam.extend({ actorId: z.string().trim().min(1).max(64) })
 
+type RevokeShareArgs = [
+  device: AgentDevice,
+  lost: string[],
+  teamId: string,
+  waiting: PendingRevocation[],
+]
+
 export type DeviceShareRouteDependencies = {
   access: DeviceAccessDeps
   isMember: (userId: string, teamId: string) => Promise<boolean>
   teamMembers: (teamId: string) => Promise<{ id: string }[]>
   setUse: typeof setTeamUse
-  revokeStreams: (devices: AgentDevice[], actorIds: string[], teamId: string) => Promise<void>
+  waiting: typeof pendingRevocations
+  revokeStreams: (...revocation: RevokeShareArgs) => Promise<void>
   listTrusts: typeof listShareTrusts
   dropTrusts: typeof dropShareTrusts
 }
@@ -53,7 +64,8 @@ const defaultDependencies: DeviceShareRouteDependencies = {
   isMember: isActiveTeamMember,
   teamMembers: (teamId) => getTeamMembers(teamId),
   setUse: setTeamUse,
-  revokeStreams: revokeBoxStreams,
+  waiting: pendingRevocations,
+  revokeStreams: revokeShare,
   listTrusts: listShareTrusts,
   dropTrusts: dropShareTrusts,
 }
@@ -128,14 +140,17 @@ export function createDeviceShareRoutes(deps: DeviceShareRouteDependencies = def
 
       const by = { actorUserId: userId, via: 'share' as const }
 
-      if (!(await deps.setUse(device.userId, device.deviceId, teamId, use, by, managers)))
+      if (
+        !(await deps.setUse(device.userId, device.deviceId, teamId, use, by, managers, memberIds))
+      )
         throw new AppError(404, 'device_not_found', 'Device is not available')
       const lost = losingUse(memberIds, device, teamId, use, managers.ids)
 
-      if (lost.length) {
-        await deps.revokeStreams([device], lost, teamId)
-        await deps.dropTrusts(device.userId, device.deviceId, teamId, lost)
-      }
+      // Those this change or an earlier one cut off, whom the computer has yet to confirm.
+      const waiting = await deps.waiting(device, teamId)
+
+      if (lost.length || waiting.length) await deps.revokeStreams(device, lost, teamId, waiting)
+      if (lost.length) await deps.dropTrusts(device.userId, device.deviceId, teamId, lost)
 
       return c.json({ share: shareOf(use), ceiling: CEILING, managerIds: managers.ids })
     },

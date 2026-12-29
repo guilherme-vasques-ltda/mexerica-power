@@ -110,6 +110,7 @@ export const RUNTIME_SOURCES = [
     'restore-history.mjs',
     'process-death.mjs',
     'ask-user-input.mjs',
+    'file-notice.mjs',
     'ultrafast.mjs',
     'turn-usage.mjs',
     'stderr-tail.mjs',

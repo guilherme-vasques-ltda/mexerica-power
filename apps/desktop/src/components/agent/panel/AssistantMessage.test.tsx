@@ -57,6 +57,13 @@ for (const streaming of [true, false])
     assert.equal(document.querySelectorAll('[role="status"]').length, 1)
   })
 
+test('a command titled with itself is named in its cancelled approval', () => {
+  assert.equal(
+    rendered(notice, false, 'printf test').querySelector('[role="status"]')?.textContent,
+    'Not run: a new message cancelled the approval for "printf test". Ask again if you still want it.',
+  )
+})
+
 test('a normal denial or stop is not described as a new-message cancellation', () => {
   for (const reason of ['Permission denied', 'Permission request was cancelled'])
     assert.equal(rendered(reason, false).querySelector('[role="status"]'), null)
