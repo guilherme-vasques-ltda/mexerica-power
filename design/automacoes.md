@@ -69,3 +69,7 @@ Automações (iPhone, Áreas › Automações, `apps/ios/nuphos-ios/Mexerica/Aut
 No Desktop, a preferência local de ensaio `mexerica.agenda.distinctDays.<conta>` com valor `1` conta pedidos respondidos em dias locais diferentes da mesma semana móvel. Dispensar silencia essa intenção por 14 dias para a conta, equipe e Agente. Remover a preferência volta à cadência atual. A preferência geral de ocultar sugestões vale nos dois grupos.
 
 No piloto voluntário, comparar por grupo as dispensas e prévias por convite e as rotinas ainda ativas sete dias depois da criação. Usar contagens agregadas dos participantes sem recolher mensagens. Manter a cadência atual se o teste reduzir prévias úteis sem reduzir dispensas.
+
+### Reserva em consultas flexíveis
+
+No editor de uma agenda própria do Desktop, escolher o saldo a preservar e o tempo máximo de espera. O valor inicial é desligado. A consulta adiada mostra o horário de renovação. Para cancelar, desligar a reserva e salvar. Uma edição da agenda também invalida a espera anterior.

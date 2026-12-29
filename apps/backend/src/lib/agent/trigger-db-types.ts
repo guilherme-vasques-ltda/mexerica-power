@@ -124,6 +124,9 @@ export type AgentTrigger = {
   itemJobs?: boolean
   requireQuote?: boolean
   /** Mexerica (MEP-1768): `news` tells the owner only when a run found something; absent is `always`. */
+  reserve?: import('@/mexerica/reserve-policy').Reserve | null
+  reserveWait?: import('@/mexerica/reserve-policy').Waiting
+  reserveSlot?: Date
   notifyMode?: NotifyMode
   /** Mexerica (MEP-1768): how the latest runs in `news` mode ended, oldest first. */
   newsRuns?: NewsRun[]

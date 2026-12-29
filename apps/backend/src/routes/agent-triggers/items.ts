@@ -13,6 +13,7 @@ import { AppError } from '@/lib/errors'
 import { registerTriggerItemJobRoutes } from '@/mexerica/item-jobs/routes'
 import { parseRequireQuote } from '@/mexerica/item-jobs/quote-target'
 import { parseItemJobs } from '@/mexerica/item-jobs/target'
+import { readReserve } from '@/mexerica/reserve-policy'
 import { parseNotifyMode } from '@/mexerica/news-only/mode'
 import { parseRunRequestId } from '@/mexerica/trigger-run-now'
 import { parseStopPoints } from '@/mexerica/stop-points/points'
@@ -149,6 +150,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
       throw new AppError(400, 'invalid_request', 'expiresAt must be an ISO timestamp or null')
     }
     const updated = await updateTrigger(triggerId, actor, {
+      ...(body.reserve !== undefined ? { reserve: readReserve(body.reserve, actor) } : {}),
       ...(typeof body.name === 'string' ? { name: body.name } : {}),
       ...(typeof body.messageTemplate === 'string'
         ? { messageTemplate: body.messageTemplate }

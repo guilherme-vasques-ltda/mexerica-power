@@ -52,6 +52,7 @@ export function initialTriggerDraft(trigger: AgentTrigger) {
     stopPoints: (trigger.stopPoints ?? []).join('\n'),
     itemJobs: trigger.itemJobs ?? false,
     requireQuote: trigger.requireQuote ?? false,
+    reserve: trigger.reserve ?? null,
     newsOnly: trigger.notifyMode === 'news',
   }
 }
@@ -134,6 +135,12 @@ export function triggerEditPatch(
     (trigger.quoteEditable || (before.requireQuote && !draft.requireQuote))
   )
     patch.requireQuote = draft.requireQuote
+  if (
+    trigger.reserve !== undefined &&
+    (draft.reserve?.hours !== before.reserve?.hours ||
+      draft.reserve?.percent !== before.reserve?.percent)
+  )
+    patch.reserve = draft.reserve
   if (canEditNotifyMode(trigger) && draft.newsOnly !== before.newsOnly)
     patch.notifyMode = draft.newsOnly ? 'news' : 'always'
 

@@ -8,6 +8,7 @@ import { logError, logEvent } from '@/lib/observability'
 import { redisEnabled } from '@/lib/redis'
 import { isAccountDisabled } from '@/mexerica/account-standing'
 import { berga } from '@/mexerica/berga/hooks'
+import { scheduledWithReserve } from '@/mexerica/reserve'
 import { countingTriggerFailures } from '@/mexerica/trigger-auto-pause'
 import {
   BOX_PREWAKE_JOB,
@@ -19,7 +20,6 @@ import {
 import { dispatchCronWithPrecheck } from '@/mexerica/trigger-precheck'
 import {
   cronScheduleId,
-  newestFireOf,
   restoreCronSchedules,
   upsertCronSchedule,
 } from '@/mexerica/trigger-start-schedules'
@@ -136,15 +136,15 @@ export async function initTriggerScheduler(): Promise<boolean> {
 
           return
         }
-        const { triggerId } = job.data as { triggerId: string }
+        const triggerId: string =
+          job.name === 'resume-reserve' ? job.data.reserveId : job.data.triggerId
         const trigger = await agentTriggers().findOne({ _id: new ObjectId(triggerId) })
 
         if (!trigger?.enabled) return
-        // Belt-and-braces: the hourly sweep is the primary expiry path, but a
-        // fire that races it must not execute an already-expired trigger.
         if (trigger.expiresAt && trigger.expiresAt.getTime() <= Date.now()) return
         if (trigger.triggerType !== 'cron') return
-        const fire = newestFireOf(job, trigger)
+        const fire = await scheduledWithReserve(trigger, job, _queue!)
+        if (!fire) return
 
         if (!trigger.personalReads)
           void prepareBoxForFire(_queue!, trigger).catch((error: unknown) => {

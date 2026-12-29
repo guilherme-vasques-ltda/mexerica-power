@@ -284,3 +284,9 @@ A one-time check looks at one web address once, at the time you choose, and writ
 - **Limits:** from 30 seconds to 90 days ahead, up to **10 open per conversation** and **30 per person** in each team. Records are kept for 30 days after the set time.
 - **Phones:** the result appears in the conversation on iPhone and Android; scheduling and cancelling are on Desktop.
 - The server administrator can turn one-time checks off.
+
+### Keep balance for urgent work
+
+On Desktop, edit your own scheduled automation. For a flexible read, choose the balance to keep and maximum wait, then save. This is off by default. The editor shows the expected renewal time during a wait. Turn it off and save to cancel. Editing or disabling the schedule cancels a pending wait. Run now and requests you send yourself keep their regular timing.
+
+The pilot covers local agents that ask before acting, with no automatic action grants. It needs a fresh usage reading for the same account and a renewal before both your deadline and the next occurrence. Without that information the usual schedule applies. A deferred read stops if access, account or settings change, the balance is still low, or the deadline passes. Review the result before retrying.
