@@ -16,7 +16,11 @@ const SETTLE_MS = 3000
 
 /** The news is inside the app, so this is a broken build; no window opens without it. */
 const notLoaded = (err: unknown) =>
-  reportFrontendError({ source: 'window-error', phase: 'whats_new_load_failed', message: String(err) })
+  reportFrontendError({
+    source: 'window-error',
+    phase: 'whats_new_load_failed',
+    message: String(err),
+  })
 
 /** The page answers as it does before an update's restart: nothing written, running or open. */
 const nothingGoingOn = () =>

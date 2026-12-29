@@ -107,7 +107,8 @@ export function WhatsNewDialog({
           <ul className="mt-3 list-disc space-y-2.5 ps-4 leading-5 text-secondary marker:text-tertiary">
             {page.items.map(({ kind, text }) => (
               <li key={text.en}>
-                <strong className="font-semibold text-main">{LABELS[kind]}:</strong> {withBold(text[locale])}
+                <strong className="font-semibold text-main">{LABELS[kind]}:</strong>{' '}
+                {withBold(text[locale])}
               </li>
             ))}
           </ul>
