@@ -145,7 +145,11 @@ async function trustedWriters(conversation: Placed, project: ProjectDoc, writers
   return readers
 }
 
-async function readNotes(conversation: Placed, project: ProjectDoc): Promise<ProjectNote[]> {
+export async function readNotes(
+  conversation: Placed,
+  project: ProjectDoc,
+  mode: 'prompt' | 'wiki' = 'prompt',
+): Promise<ProjectNote[]> {
   if (!config.projectNotes || !conversation.sessionId) return []
   const links = await externalLinks([conversation.sessionId])
 
@@ -156,7 +160,9 @@ async function readNotes(conversation: Placed, project: ProjectDoc): Promise<Pro
         teamId: project.teamId,
         target: noteTarget(project._id),
         audience: 'project',
-        decisionSubject: { $exists: false },
+        // A direct Wiki lookup may read the current confirmed text. Never inject it into a job.
+        ...(mode === 'prompt' ? { decisionSubject: { $exists: false } } : {}),
+        sealed: { $exists: false },
         purged: { $ne: true },
         forgottenAt: null,
       },

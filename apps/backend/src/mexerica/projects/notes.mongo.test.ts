@@ -3,6 +3,9 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { driveToolModule } from '../drive/tools'
+import { preview as previewSelection } from '../wiki-source'
+import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { config } from '@/config'
 import { closeDb, connectDb } from '@/lib/db'
 import { teamMemories } from '@/lib/agent/memory-native/store/shared'
@@ -20,7 +23,6 @@ import {
 import { prepareDecision } from './decision-preview'
 import { decisionView } from './decision-store'
 import { matchesDeadline, privateDecisionDeadline } from '@/mexerica/mail/follow-up-decision'
-import { agentConversations } from '@/lib/agent/db'
 import { projectBlock, projectDecisionContext } from './prompt'
 import { mongoProjectStore as store, projects } from './store'
 
@@ -126,6 +128,276 @@ describe.skipIf(!mongoEnabled)('project notes in Mongo', () => {
     await teams().deleteOne({ _id: new ObjectId(team) })
     await users().deleteMany({ _id: { $in: people.map((id) => new ObjectId(id)) } })
     await closeDb()
+  })
+
+  test('an internal human job can consult both Wikis only while its project audience is live', async () => {
+    const project = await made({ visibility: 'members', memberIds: [bia] })
+    const room = {
+      ...taskFor(bia, project._id),
+      metadata: { source: 'app' as const },
+      title: 'Consult both',
+      firstMessage: '',
+      messageCount: 1,
+      createdAt: at,
+      lastActiveAt: at,
+      claudeCodePreviewContext: {
+        activeTurnKey: 'turn',
+        activeTurnOrigin: 'user' as const,
+        activeTurnHuman: true as const,
+      },
+    }
+    const { sessionId } = room
+    const turn = {
+      teamId: team,
+      userId: bia,
+      sessionId,
+      turnKey: 'turn',
+      turnHuman: true,
+      turnOrigin: 'user' as const,
+      locale: 'en',
+    }
+    const flags = { projectNotes: config.projectNotes, wikiReferences: config.wikiReferences }
+    let channels: string[] | null = []
+    const open = (ctx = turn) =>
+      driveToolModule(ctx, { enabled: () => true, channels: async () => channels })
+
+    await agentConversations().insertOne(room)
+    try {
+      config.projectNotes = true
+      config.wikiReferences = true
+      await createNote(store, as(ana), project._id, {
+        kind: 'decision',
+        text: 'Devolução no piloto',
+      })
+      await createNote(store, as(ana), (await made())._id, {
+        kind: 'decision',
+        text: 'Devolução elsewhere',
+      })
+      const module = await open()
+      const tools = module.handlers(turn)
+
+      expect(Object.keys(tools)).toEqual(['wiki_search', 'wiki_read', 'project_wiki_search'])
+      const directions = JSON.stringify(module.definitions)
+
+      expect(directions).toContain('Never infer policy from a title')
+      expect(directions).toContain('Reviewing a citation does not publish')
+      expect(directions).toContain('Do not try other windows, accounts or files')
+      expect(module.handlers({ ...turn, turnKey: 'another' })).toEqual({})
+      expect(
+        (await tools.project_wiki_search!({ query: 'devolucao' })).structuredContent,
+      ).toMatchObject({
+        entries: [{ kind: 'decision', text: 'Devolução no piloto' }],
+      })
+      const proposal = initial()
+      const pending = preview(await prepareDecision(as(ana), project._id, proposal, enabled))
+
+      await prepareDecision(as(ana), project._id, proposal, enabled, pending.receipt)
+      expect(await projectBlock(room)).not.toContain('Campanha')
+      const confirmed = await tools.project_wiki_search!({ query: 'Campanha' })
+
+      expect(confirmed.structuredContent).toMatchObject({
+        entries: [{ kind: 'decision', text: expect.stringContaining('Brasil') }],
+      })
+      expect((await tools.project_wiki_search!({ projectId: 'other' })).isError).toBe(true)
+      expect((await tools.wiki_read!({ id: 'page', version: 2 })).isError).toBe(true)
+      expect((await open({ ...turn, turnHuman: false })).definitions).toEqual([])
+      channels = ['outside']
+      expect((await tools.wiki_search!({})).isError).toBe(true)
+      channels = null
+      expect((await open()).definitions).toEqual([])
+      channels = []
+      const denied = async () => {
+        expect((await open()).definitions).toEqual([])
+        expect((await tools.project_wiki_search!({})).isError).toBe(true)
+        expect((await tools.wiki_read!({ id: 'page' })).isError).toBe(true)
+      }
+
+      config.projectNotes = false
+      await denied()
+      config.projectNotes = true
+      config.wikiReferences = false
+      await denied()
+      config.wikiReferences = true
+      expect((await open({ ...turn, teamId: randomUUID() })).definitions).toEqual([])
+      expect((await open({ ...turn, userId: ana })).definitions).toEqual([])
+      for (const change of [
+        { public: true },
+        { external: 'slack' as const },
+        { guestAgentIds: ['guest'] },
+        { botTopicOf: 'topic' },
+        { participantIds: [eva] },
+        { participantIds: [caio] },
+        { projectBotId: 'restricted' },
+        { parentSessionId: 'parent' },
+        { archivedAt: at },
+      ]) {
+        await agentConversations().updateOne({ sessionId }, { $set: change })
+        await denied()
+        await agentConversations().updateOne(
+          { sessionId },
+          { $unset: { [Object.keys(change)[0]!]: '' } },
+        )
+      }
+      expect((await open()).definitions).toHaveLength(3)
+      await projects().updateOne({ _id: project._id }, { $set: { memberIds: [] } })
+      await denied()
+    } finally {
+      Object.assign(config, flags)
+      await agentConversations().deleteOne({ sessionId })
+    }
+  })
+
+  test('an edit from a previous server invalidates a review, even after a metadata-only change', async () => {
+    const p = await made()
+    const actor = as(ana)
+    const draft = { kind: 'decision' as const, text: '14 days' }
+    const decision = await createNote(store, actor, p._id, draft)
+    const note = await createNote(store, actor, p._id, {
+      kind: 'note',
+      text: 'Guide',
+      references: [{ id: decision.id, revision: 1 }],
+    })
+
+    await changeNote(store, actor, p._id, decision.id, 1, {
+      ...draft,
+      references: [{ id: note.id, revision: 1 }],
+    })
+    const current = async () =>
+      (await listNotes(store, actor, p._id)).find((n) => n.id === decision.id)
+
+    expect((await current())?.contentRevision).toBe(1)
+    await entries().updateOne(
+      { _id: decision.id },
+      { $set: { text: '30 days' }, $inc: { version: 1 } },
+    )
+    expect((await current())?.contentRevision).toBe(3)
+    await changeNote(store, actor, p._id, note.id, 1, {
+      kind: 'note',
+      text: note.text,
+      references: [{ id: decision.id, revision: 3 }],
+    })
+    await changeNote(store, actor, p._id, decision.id, 3, {
+      ...draft,
+      text: '30 days',
+      references: [],
+    })
+    expect((await current())?.contentRevision).toBe(3)
+  })
+
+  test('capturing an internal task requires every project reader, with fresh proof on save and read', async () => {
+    const project = await made({ visibility: 'members', memberIds: [bia] })
+    const room = {
+      ...taskFor(ana, project._id),
+      participantIds: [bia],
+      title: 'pilot',
+      firstMessage: '',
+      messageCount: 1,
+      createdAt: at,
+      lastActiveAt: at,
+    }
+    const { sessionId } = room
+    const messageId = randomUUID()
+    const text = 'A'.repeat(501)
+    const actor = as(ana)
+    const message = { sessionId, messageId, text }
+
+    await agentConversations().insertOne(room)
+    await agentMessages().insertOne({
+      sessionId,
+      messageId,
+      index: 0,
+      userId: ana,
+      role: 'user',
+      parts: [{ type: 'text', text }],
+      createdAt: at,
+      updatedAt: at,
+    })
+    try {
+      const receipt = await previewSelection(actor, message)
+
+      expect(receipt.company).toBeUndefined()
+      expect(receipt.project?.id).toBe(project._id)
+      const input = { kind: 'note' as const, text, capture: receipt.project!.capture }
+      const parent = await createNote(store, actor, project._id, input)
+
+      expect((await createNote(store, actor, project._id, input)).id).toEqual(parent.id)
+      expect((await listNotes(store, as(bia), project._id))[0]).toMatchObject({
+        text,
+        source: { edited: false },
+      })
+      const appendix = { ...input, text: text + ' plus' }
+
+      await changeNote(store, actor, project._id, parent.id, 1, {
+        ...appendix,
+        capture: (await previewSelection(actor, message)).project!.capture,
+      })
+      await agentConversations().updateOne({ sessionId }, { $set: { participantIds: [] } })
+      expect((await previewSelection(actor, message)).project).toBeUndefined()
+      expect(
+        await status(createNote(store, actor, project._id, { ...input, text: 'changed' })),
+      ).toBe(404)
+      expect((await listNotes(store, as(bia), project._id))[0]).not.toHaveProperty('source')
+    } finally {
+      await agentConversations().deleteOne({ sessionId })
+      await agentMessages().deleteOne({ sessionId, messageId })
+    }
+  })
+
+  test('cross-project links fail and confirming a decision leaves text attribution and revision alone', async () => {
+    const project = await made()
+    const other = await made()
+    const actor = as(ana)
+    const note = await createNote(store, as(bia), project._id, {
+      text: 'Keep the guide current',
+      kind: 'note',
+    })
+    const decision = await createNote(store, actor, project._id, {
+      text: '14 days',
+      kind: 'decision',
+      references: [{ id: note.id, revision: 1 }],
+    })
+    const ref = { id: decision.id, revision: 1 }
+    const input = { text: note.text, kind: note.kind, references: [ref, ref] }
+
+    expect(await status(createNote(store, actor, other._id, input))).toBe(409)
+    await changeNote(store, actor, project._id, note.id, 1, input)
+    await changeNote(store, actor, project._id, decision.id, 1, {
+      kind: 'decision',
+      text: '30 days',
+    })
+    const source = await entries().findOne({ _id: note.id })
+
+    expect(source).toMatchObject({
+      editorId: bia,
+      version: 2,
+      contentRevision: 1,
+      references: [ref],
+    })
+    const notes = await listNotes(store, actor, project._id)
+
+    expect(notes.find((n) => n.id === decision.id)).toMatchObject({
+      contentRevision: 2,
+      references: [{ id: note.id, revision: 1 }],
+    })
+    expect(
+      await status(
+        changeNote(store, actor, project._id, note.id, 2, {
+          ...input,
+          references: [{ ...ref, revision: 3 }],
+        }),
+      ),
+    ).toBe(409)
+    await changeNote(store, actor, project._id, note.id, 2, {
+      ...input,
+      references: [{ ...ref, revision: 2 }],
+    })
+    expect(await entries().findOne({ _id: note.id })).toMatchObject({
+      editorId: bia,
+      updatedAt: source!.updatedAt,
+      contentRevision: 1,
+    })
+    await changeNote(store, actor, project._id, decision.id, 2, 'forget')
+    expect((await listNotes(store, actor, project._id))[0]).toMatchObject({ references: [] })
   })
 
   test('everyone who sees a team project reads and writes its notes; nobody else hears of them', async () => {
@@ -244,7 +516,13 @@ describe.skipIf(!mongoEnabled)('project notes in Mongo', () => {
       kind: 'note',
       text: 'Nota da Duda.',
     })
-    await createNote(store, as(eva, 'EDITOR'), loja._id, { kind: 'note', text: 'Nota da Eva.' })
+    // Eva wrote this note before leaving. She can no longer write it now.
+    const old = { kind: 'note' as const, text: 'Nota da Eva.' }
+
+    expect(await status(createNote(store, as(eva), loja._id, old))).toBe(404)
+    const prior = await createNote(store, as(ana), loja._id, old)
+
+    await entries().updateOne({ _id: prior.id }, { $set: { authorId: eva, editorId: eva } })
     const before = config.projectNotes
 
     config.projectNotes = true
@@ -293,6 +571,45 @@ describe.skipIf(!mongoEnabled)('project notes in Mongo', () => {
     } finally {
       config.projectNotes = before
     }
+  })
+
+  test('reviewing a citation cannot edit a confirmed decision and tracks only its current version', async () => {
+    const project = await made()
+    const actor = as(ana)
+    const confirm = async (proposal: DecisionProposal) => {
+      const pending = preview(await prepareDecision(actor, project._id, proposal, enabled))
+
+      return prepareDecision(actor, project._id, proposal, enabled, pending.receipt)
+    }
+    const decision = await confirm(initial())
+    const id = decision.id!
+    const input = { kind: 'note' as const, text: 'Check conditions' }
+    const note = await createNote(store, actor, project._id, {
+      ...input,
+      references: [{ id, revision: 1 }],
+    })
+
+    await confirm(campaign([publicOf('Sul')]))
+    const rows = await listNotes(store, actor, project._id)
+    const current = rows.find((row) => row.id === id)!
+
+    expect(current).toMatchObject({ structured: true, contentRevision: 2 })
+    expect(current).not.toHaveProperty('decisionHistory')
+    expect(rows.find((row) => row.id === note.id)).toMatchObject({
+      references: [{ id, revision: 1 }],
+    })
+    await expect(
+      changeNote(store, actor, project._id, id, 2, {
+        kind: 'decision',
+        text: current.text,
+        references: [{ id: note.id, revision: 1 }],
+      }),
+    ).rejects.toMatchObject({ status: 409 })
+    await changeNote(store, actor, project._id, note.id, 1, {
+      ...input,
+      references: [{ id, revision: 2 }],
+    })
+    expect((await decisionView(actor, project._id, id, true)).current.version).toBe(2)
   })
 
   test('preserves and explicitly removes conditions, deduplicates, restores and protects history', async () => {

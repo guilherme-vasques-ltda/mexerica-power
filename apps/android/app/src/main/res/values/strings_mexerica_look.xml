@@ -11,6 +11,7 @@
     <string name="mexerica_look_ready">Ready to see</string>
     <string name="mexerica_look_quiet">Nothing new</string>
     <string name="mexerica_look_pinned">Pinned</string>
+    <string name="mexerica_search_add_draft_title">Add search to your draft?</string>
     <string name="mexerica_look_ask_berga">Ask Berga</string>
     <string name="mexerica_look_berga_hello">What do you need today?</string>
     <string name="mexerica_look_berga_open">Expand Berga</string>

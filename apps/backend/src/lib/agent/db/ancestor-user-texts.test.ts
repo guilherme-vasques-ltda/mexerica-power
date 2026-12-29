@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, expect, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
@@ -14,7 +15,7 @@ const senderType = (doc: Doc) =>
 const matches = (doc: Doc, filter: Doc) =>
   Object.entries(filter).every(([key, want]) =>
     key === 'metadata.sender.type'
-      ? !(want as { $nin: string[] }).$nin.includes(senderType(doc) ?? '')
+      ? (want as { $in: (string | null)[] }).$in.includes(senderType(doc) ?? null)
       : doc[key] === want,
   )
 

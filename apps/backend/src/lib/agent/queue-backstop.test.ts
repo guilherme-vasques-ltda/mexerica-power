@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import Redis from 'ioredis'
 
@@ -11,7 +12,10 @@ process.env.MONGODB_URI ??= 'mongodb://localhost:27017'
 // its cost is counted in commands per tick. A pipeline's commands count one by
 // one, plus one `pipeline` per round trip. SET NX and pipelines need a real
 // Redis; CI sets TEST_REDIS_URL.
-const client = process.env.TEST_REDIS_URL ? new Redis(process.env.TEST_REDIS_URL) : null
+// Isolate this tick from stale claims owned by other test files sharing the Redis instance.
+const client = process.env.TEST_REDIS_URL
+  ? new Redis(process.env.TEST_REDIS_URL, { keyPrefix: 'test:queue-backstop:' })
+  : null
 const commands: string[] = []
 
 // The doubled Redis answers the whole test process, so a turn another suite left
@@ -115,9 +119,9 @@ describe.skipIf(!client)('queue backstop cost per tick', () => {
     await sweepQueuedSessions('0')
     await untilStarted()
     expect(started).toEqual(['backstop-waiting'])
-    // The claim, the index page, one pipeline of 12 queue reads, dropping the gone
-    // queue's entry, and the started session's own check before its turn.
-    expect(count()).toEqual({ set: 1, sscan: 1, pipeline: 1, lrange: 13, eval: 1 })
+    // The claim, the empty stale-claim index, the queue index page, one pipeline of 12 reads,
+    // dropping the gone queue's entry, and the started session's own check before its turn.
+    expect(count()).toEqual({ set: 1, smembers: 1, sscan: 1, pipeline: 1, lrange: 13, eval: 1 })
     expect(await client!.sismember(QUEUED_SESSIONS_KEY, `${OWNER}:backstop-gone`)).toBe(0)
   })
 

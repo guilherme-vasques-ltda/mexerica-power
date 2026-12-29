@@ -1,3 +1,4 @@
+import { useDb } from '@/lib/test/doubles/db'
 import { createHash } from 'node:crypto'
 
 import { describe, expect, test } from 'bun:test'
@@ -19,6 +20,14 @@ const record = (userId: string) => ({
   expiresAt: new Date(Date.now() + 60_000),
 })
 
+useDb({
+  db: () =>
+    ({
+      collection: () => ({
+        findOneAndUpdate: async () => ({ grantId: 'current', connectedAt: new Date() }),
+      }),
+    }) as never,
+})
 useIdentity({
   getNuphosUserForCredential: async (id: string) =>
     ({ id, email: id === 'temp' ? 'ana@mailinator.com' : 'ana@gmail.com' }) as never,

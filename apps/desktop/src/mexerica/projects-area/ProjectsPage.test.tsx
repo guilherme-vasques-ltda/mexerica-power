@@ -56,12 +56,13 @@ mock.module('../../components/ui/select', () => ({
     ),
 }))
 let manageOn = false
+let wikiFeatures: string[] = []
 
 const projectQueries = { ...(await import('../projects/queries')) }
 
 mock.module('../projects/queries', () => ({
   ...projectQueries,
-  useCapability: () => false,
+  useCapability: (_team: string, key: string) => wikiFeatures.includes(key),
   useProjectsAreaEnabled: () => enabled,
   useProjectManagementEnabled: () => manageOn,
   useProjectBotEnabled: () => false,
@@ -87,6 +88,9 @@ mock.module('../projects/DecisionExplorer', () => ({
       'data-project': props.initialProject,
       'data-decision': props.initialDecision,
     }),
+}))
+mock.module('../projects/ProjectNotes', () => ({
+  ProjectNotes: () => <div data-wiki-notes="" />,
 }))
 mock.module('./home/ProjectHome', () => ({ ProjectHome: () => null }))
 mock.module('./CaptainChat', () => ({
@@ -196,6 +200,32 @@ test('an older server keeps the page closed', async () => {
   } finally {
     await view.close()
     enabled = true
+  }
+})
+
+test('shared projects offer a single Wiki entry for decisions and notes', async () => {
+  wikiFeatures = ['decisions', 'projectWiki']
+  const view = await render(P, 'ana')
+
+  try {
+    assert.equal(
+      [...view.container.querySelectorAll('button')].filter((item) => item.textContent === 'Wiki')
+        .length,
+      1,
+    )
+    await act(() => button(view.container, 'Wiki').click())
+    assert.deepEqual(view.opened, [['filter', `${P}/wiki`]])
+    const wiki = await render(`${P}/wiki`, 'ana')
+
+    try {
+      assert.ok(wiki.container.querySelector('[data-wiki-notes]'))
+      assert.ok(wiki.container.querySelector('[data-decision]'))
+    } finally {
+      await wiki.close()
+    }
+  } finally {
+    await view.close()
+    wikiFeatures = []
   }
 })
 

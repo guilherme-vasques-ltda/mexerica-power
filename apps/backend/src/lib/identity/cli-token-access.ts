@@ -15,7 +15,7 @@ import type { CliTokenKind } from '@/lib/identity/cli-tokens'
 const SESSION_ONLY: [RegExp, RegExp][] = [
   [/^POST$/, /^\/auth\/cli-tokens\/?$/],
   [/./, /^\/auth\/legal-consent(\/|$)/],
-  [/./, /^\/auth\/sessions(\/|$)/],
+  [/./, /^\/auth\/(sessions|mcp-connections)(\/|$)/],
   [/./, /^\/auth\/mfa(\/|$)/],
   [/./, /^\/auth\/device\/approve\/?$/],
   [/^POST$/, /^\/agent\/devices\/join-tokens\/?$/],

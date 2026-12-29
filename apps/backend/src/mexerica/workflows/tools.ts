@@ -38,6 +38,7 @@ const reportSchema = z.object({
 
 const startSchema = z.object({
   workflowId: z.string().min(1).max(40),
+  expectedRevision: z.number().int().positive().optional(),
   input: z.string().max(MAX_INPUT).optional(),
 })
 
@@ -53,7 +54,8 @@ const definitions = [
   {
     name: START_TOOL,
     description:
-      'Start a run of an enabled workflow in this conversation’s project, optionally with input text.',
+      'Start an enabled workflow from its own conversation. Pass the revision from workflow_list as expectedRevision. ' +
+      'If the version changed, show the current steps and ask again before starting. Never retry a changed version automatically.',
     inputSchema: toolInputJsonSchema(startSchema),
   },
 ] as const
@@ -147,6 +149,7 @@ export function workflowToolModule(enabled = config.mexericaWorkflows): PreviewT
           teamId: ctx.teamId,
           projectId,
           workflowId: data.data.workflowId,
+          expectedRevision: data.data.expectedRevision,
           startedBy: owner(ctx),
           ...(await askMark(ctx)),
           ...(data.data.input === undefined ? {} : { input: data.data.input }),

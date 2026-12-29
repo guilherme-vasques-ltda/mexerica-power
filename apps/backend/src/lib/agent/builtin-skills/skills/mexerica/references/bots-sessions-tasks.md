@@ -8,6 +8,7 @@
 - **Screen readers (Desktop):** The message field names its conversation. When a reply finishes in a visible chat, the screen reader announces the conversation name and “Reply finished” without moving focus or reading the reply aloud.
 
 - **Agent:** a persistent teammate with its own name, Mexeriquinha face, standing instructions, memory, private 1:1 chat, optional triggers, and connections. Best for ongoing roles (support, sales, scheduling, finance, content).
+- **Import an Agent from a ZIP**. The new Agent starts with Full Access off and no accounts selected. Review its instructions and choose the connections it needs. Its bundled skills stay with that Agent. Personal skills already installed stay in your library. If the file format is newer than the server supports, ask the administrator to update the server or request a compatible export. Desktop shows both versions. If skill or file setup fails, Mexerica can undo the new Agent and its skills together if they are unchanged. Files already delivered can remain. Retry the same import to resume it. A new copy creates another Agent.
 - **Agent details (Desktop)** open from the Agent’s face or name at the top of its chat, or with Cmd/Ctrl + I. In a group, select the Agent’s face or name on its message. For your own Agent, **Instructions** opens that editor tab directly. Expand **Start conversations** or **Advanced settings** for more controls when available.
 - **Move your Agent to another computer (Desktop):** in the Agent’s details or **Edit Agent → General**, use the row that shows where it runs. Pick the other computer and then its AI, even if the AI is the same. The model row changes the model.
 - **Change your own Agent (Desktop):** the pencil in the Agent's details, **Edit Agent** in its sidebar menu, and **Settings → Agent settings** all open the same page for that Agent. Only its owner can change it. When you close the editor opened from Agent details, keyboard focus returns to the control you used. Press Esc again to close Agent details and return to the Agent's name.
@@ -128,6 +129,8 @@ Before the first message of a topic, you can pick another model or connection in
 
 While you stay in the main conversation, a topic can send a short result, ask the Agent for a specific detail or ask you to decide. Check the topic name on each decision before answering. Your answer goes back to that topic, even if you answer a newer question first. The Agent can provide information but cannot make a human decision for you. These exchanges do not send the whole conversation or grant permission to run a tool.
 
+On Desktop, choose **Quote topic results** in the private main conversation. Select the received results you want, review the topic titles and excerpts, then choose **Add to draft**. The quotes appear after anything you already wrote. Edit them and use the regular **Send** button when you are ready. Questions and decisions stay in their own exchanges. The server needs to support the feature and an administrator can turn it off.
+
 Automatic replies to information questions require a compatible built-in provider or a Claude Code connection that supports answering without tools. If the Agent cannot reply automatically, select **Reply** on the exact question in the main conversation and send a short text answer (up to 600 characters, without attachments). Once saved in the main chat, your reply returns to that topic under your name, without starting a new turn in the main chat. It is information, not permission or approval.
 
 Topics work with Claude Code, Codex, Grok, Antigravity, OpenCode, Hermes, DSH, Pi, Cursor, CodeBuddy, MiniMax Code and compatible custom programs that can use the server’s tools. Availability depends on the computer and the connection.
@@ -174,6 +177,8 @@ For a built-in provider, both the server and the connected Desktop must support 
 - Turn it off in **Settings → Appearance → Ready-to-send request links**; then the copy action disappears and only the basic link stays.
 
 ## Group Chats & Adding People
+
+**Reading earlier messages on Desktop.** In a group or Agent conversation, scroll up to read earlier messages. The down arrow counts new messages while you read. Select it to return to the latest message and follow new replies. When editing a message with an input method, use Escape to dismiss its suggestions. Press Escape again to cancel editing.
 
 In a group, you can see when an Agent is working on a reply to that group even if someone else owns it. This indicator never shares the Agent's private messages, tools or work in other chats. It stops while the Agent waits for an answer or approval. An older server may show the indicator only to people who can open the Agent's own conversation.
 
@@ -508,6 +513,8 @@ On Desktop, **All / Unread** is below **Active / Snoozed / Done** and only appli
 
 Hover over a pinned Agent or focus it with the keyboard to preview its latest message and status without opening or reading the conversation. Press Esc to close the preview. When a collapsed Job or project hides several statuses, a failure takes precedence over a Job that is still working.
 
+On Desktop, if a pinned Agent asks for your input while you are looking at the sidebar, its background briefly changes color. The Agent stays where it is, and the request is in the Inbox. Requests that are already waiting when you open the sidebar or switch teams are in the Inbox too.
+
 ## Search documents, files, memories, skills and notes (Desktop)
 With **2 characters or more**, Search (**⌘K** / **Ctrl+K**) also looks in the places below. Each one that finds something gets its own group and a filter with how many it found. **Show all** or the filter lists up to **20**; a **+** after the number means there are more.
 
@@ -522,7 +529,7 @@ With **2 characters or more**, Search (**⌘K** / **Ctrl+K**) also looks in the 
 
 The little fruit next to the status looks around while the Agent thinks. Its segments turn as the Agent works, light up while content loads and open as a visual takes shape. A moving leaf means the Agent is waiting for another job. When you need to answer, the fruit holds still. The words beside it explain what to do. If you prefer less motion, turn on reduced motion on your computer.
 
-In a chart, choose **Table** to check the numbers, sort rows or copy them. A dash means there is no value for that point. Choose **Chart** to return to the plot.
+In a chart, choose **Table** to check the numbers, sort rows or copy them. A dash means there is no value for that point. Choose **Chart** to return to the plot. In conversation tables with a filter, typing “sao paulo” finds “São Paulo”. The table and its export keep the original spelling.
 
 When an Agent asks to create an image, check the request and maximum cost before you confirm. During creation and after delivery you can reopen **Details** to see the request. A little sunrise holds the place for the finished image. If you use the separate image studio with previews enabled, the latest preview stays visible until the next one is ready. If the studio cannot open the list of images, **Retry** reloads the list without creating another image.
 
@@ -617,3 +624,25 @@ Choose the number on an indicator to quote it in an editable conversation. The d
 Open the work summary and choose **View initial request** to read the full visible text of the first request in your own work. This works while the transcript shows only its recent messages. If the first message or its author cannot be verified, the app says that the request is unavailable. **Where you left off** shows the latest request instead. Under **Outputs**, choose **View** for an image preview or choose the file name to download it. Escape returns to the summary. An unavailable or expired image leaves the summary open.
 
 In the Desktop Work summary, **Image album** gathers confirmed, unexpired image deliveries from your own Work and its direct sub-tasks. It groups by source, marks new, unseen images on that computer, and loads additional pages on request. **Open conversation** links to the source. Images an Agent only read stay outside the album. This requires Work image albums to be enabled on the server.
+
+### Retomar uma resposta no computador
+
+Ao sair de uma pergunta comum e voltar enquanto a mesma janela estiver aberta, procure “Rascunho de resposta recuperado”. Confira as opções e o texto antes de enviar. Você pode descartar o preenchimento e começar de novo. Uma nova versão da pergunta não recupera a cópia anterior. Se a pergunta mudar enquanto você digita, o texto fica no campo para revisão. As escolhas são limpas e o envio exige uma nova ação. A recuperação não inclui senhas ou aprovações e não funciona depois de fechar a janela.
+
+### Reencontrar um pedido no computador
+
+Abra **Meus pedidos** no botão de lista ao lado da conversa. Digite uma palavra, abra a mensagem original ou copie o texto integral. Se o pedido estiver antes do trecho carregado, volte à conversa e carregue as mensagens anteriores.
+
+### Dúvida rápida sobre um trecho no computador
+
+Em uma conversa de trabalho, selecione texto de uma mensagem já salva e escolha **Tirar dúvida sobre o trecho**. Apenas o trecho e a pergunta vão à IA da conversa, em uma consulta isolada sem ferramentas. A consulta pode consumir saldo e está sujeita às regras de retenção da IA conectada. A Mexerica não guarda a consulta no histórico nem na memória do Agente. Feche para voltar ao trabalho ou escolha **Juntar ao rascunho** para editar e enviar depois. O recurso depende de uma IA conectada que aceite consultas isoladas. Se a mensagem mudou ou deixou de estar disponível, selecione um trecho válido de novo.
+
+### Escolher outro Agente no computador
+
+Para participar do ensaio no computador, abra **Configurações → Este computador → Aparência** e ligue **Testar sugestões de especialistas** para a equipe atual. A opção começa desligada. Quando um Agente sugere consultar um especialista seu, você pode ficar onde está, conferir e autorizar a consulta ou abrir a conversa do especialista com um rascunho. No caso da consulta, a resposta retorna à origem. Para continuar no especialista, escreva apenas as informações que ele deve receber, revise o texto e escolha **Abrir com rascunho**. O texto permanece editável e só é enviado quando você clicar em enviar. Abrir o rascunho preserva as regras de consulta que você já autorizou. A sugestão depende do especialista estar disponível e pertencer à sua conta. Se duas sugestões estiverem pendentes para a mesma conversa, confira os trabalhos na Torre.
+
+### Keep one public source current
+
+In an Agent's **Web research** settings, on Desktop and a supported server, save a public HTTPS page address without a query or fragment and choose the minimum time between reads and how long the copy is valid. Ask the Agent to read its monitored source in your private conversation. That read can refresh the copy when the interval has passed. **Check now** in the settings requests a direct read, at most once every five minutes. These reads send no key and do not spend credit on Exa or Firecrawl. They do not start a job or read in the background. The last attempt and the last successful read appear separately.
+
+When reading the saved address, use the recorded timestamp rather than the page's publication date. A temporary failure can keep the previous copy. If so, state that it may be out of date beside any claim supported by it, and cite the recorded date and link. For a recommendation or decision that needs current confirmation, use a read that requires a current copy. Tell the person when it fails and do not invent the missing information. The sources card records the copy used by that reply, even when a later read succeeds. **Remove** deletes the saved reference and its copy from future reads. Losing access, a page becoming private, or a page being removed blocks reuse of its old copy.

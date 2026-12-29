@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useLayoutEffect, useState } from 'react'
+import { GroupWiki } from '../projects/GroupWiki'
 
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
@@ -10,7 +11,6 @@ import { placeTask } from '../projects/client'
 import { decisionSourceOf } from '../projects/decision-navigation'
 import { openProjectList } from '../projects/project-page'
 import {
-  useCapability,
   useProjectBotEnabled,
   useProjectCatalog,
   useProjectManagementEnabled,
@@ -96,7 +96,6 @@ function ProjectsArea({
         ),
       )
   }, [complete, hasBot, projects, teamId, userId, workLists])
-  const decisions = useCapability(teamId, 'decisions')
   const manage = useProjectManagementEnabled(teamId)
   const native = useNativeTasks(teamId)
   const external = useExternalTasks(teamId)
@@ -251,15 +250,12 @@ function ProjectsArea({
           onNavigate={onFilterChange}
           actions={
             <>
-              {decisions && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => onFilterChange(`${project.id}/wiki`)}
-                >
-                  {t('Wiki')}
-                </Button>
-              )}
+              <GroupWiki
+                key={JSON.stringify([teamId, userId, project.id])}
+                teamId={teamId}
+                projectId={project.id}
+                onNavigate={onFilterChange}
+              />
               {captain}
             </>
           }
