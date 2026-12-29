@@ -157,9 +157,12 @@ final class ChatKeptCopyUITests: XCTestCase {
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path, "NUPHOS_PREVIEW_LAUNCH_CACHE": run,
                                  "NUPHOS_PREVIEW_REQUESTS": requests.path]
         app.launch()
-        let tasks = app.tabBars.buttons["Jobs"].firstMatch
-        XCTAssertTrue(tasks.waitForExistence(timeout: 15))
-        tasks.tap()
+        let areas = app.buttons["home.dock.areas"]
+        XCTAssertTrue(areas.waitForExistence(timeout: 15))
+        areas.tap()
+        let jobs = app.buttons["areas.tasks"]
+        XCTAssertTrue(jobs.waitForExistence(timeout: 8))
+        jobs.tap()
     }
 
     private func open() {
