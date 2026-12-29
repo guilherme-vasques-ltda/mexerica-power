@@ -215,21 +215,62 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
 
     expect(list.status).toBe(200)
     expect(await list.json()).toEqual({ workflows: [], runs: [] })
-    const templates = (await (
-      await call('GET', `/${projectA}/workflows/workflow-templates`)
-    ).json()) as { templates: { id: string; stages: { key: string; kind: string }[] }[] }
+  })
 
-    expect(templates.templates.map((template) => template.id)).toEqual([
+  test('advertises the confirmation template and capability only when enabled', async () => {
+    const { call } = await harness()
+    const path = `/${projectA}/workflows/workflow-templates`
+    const previous = config.mexericaWorkflowConfirmations
+    const baseTemplates = [
       'triage-fix-approve-pr',
       'incident-triage',
       'review-and-publish',
-      'stopped-automation',
-    ])
-    for (const template of templates.templates)
-      for (const step of template.stages) {
-        expect(typeof step.key).toBe('string')
-        expect(typeof step.kind).toBe('string')
+      ...(config.mexericaWorkflowRepairs ? ['stopped-automation'] : []),
+    ]
+    const templatesAt = async (enabled: boolean) => {
+      config.mexericaWorkflowConfirmations = enabled
+      const response = await call('GET', path)
+
+      expect(response.status).toBe(200)
+
+      return (await response.json()) as {
+        confirmationWait?: boolean
+        templates: { id: string; stages: { key: string; kind: string; timeoutMinutes: number }[] }[]
       }
+    }
+
+    try {
+      const active = await templatesAt(true)
+
+      expect(active).toHaveProperty('confirmationWait', true)
+      expect(active.templates.map(({ id }) => id)).toEqual([...baseTemplates, 'confirmation-wait'])
+      expect(active.templates.find(({ id }) => id === 'confirmation-wait')?.stages).toEqual([
+        {
+          key: 'confirmation',
+          kind: 'confirmation_wait',
+          title: 'Wait for a confirmation',
+          timeoutMinutes: 60,
+        },
+        {
+          key: 'announce',
+          kind: 'notify',
+          title: 'Announce the confirmation',
+          timeoutMinutes: 5,
+        },
+      ])
+      for (const template of active.templates)
+        for (const step of template.stages) {
+          expect(typeof step.key).toBe('string')
+          expect(typeof step.kind).toBe('string')
+        }
+
+      const inactive = await templatesAt(false)
+
+      expect(inactive).not.toHaveProperty('confirmationWait')
+      expect(inactive.templates.map(({ id }) => id)).toEqual(baseTemplates)
+    } finally {
+      config.mexericaWorkflowConfirmations = previous
+    }
   })
 
   test('a viewer cannot create, start or decide; an editor can', async () => {
