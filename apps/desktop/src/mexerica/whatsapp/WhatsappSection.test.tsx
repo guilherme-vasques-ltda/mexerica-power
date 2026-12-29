@@ -230,7 +230,7 @@ test('a server before turnRefusal and without the transcription offer: no warnin
     await view.open()
     const text = view.container.textContent ?? ''
 
-    assert.match(text, /When the bot wakes/u)
+    assert.match(text, /When the Agent wakes/u)
     assert.match(text, /Disconnect/u)
     assert.doesNotMatch(text, /could not answer/u)
     assert.doesNotMatch(text, /Transcribe audio/u)
@@ -252,7 +252,7 @@ test('from the Bot editor, the row opens the panel and brings its chat to view, 
     assert.equal(shown, 0)
     await view.open()
     assert.equal(shown, 1)
-    assert.match(view.container.textContent ?? '', /When the bot wakes/u)
+    assert.match(view.container.textContent ?? '', /When the Agent wakes/u)
   } finally {
     await view.unmount()
   }
@@ -268,11 +268,11 @@ test('a turn refusal is named by its reason; without a key the switches show but
   const view = await render()
 
   try {
-    assert.match(view.container.textContent ?? '', /Update this bot's AI/u)
+    assert.match(view.container.textContent ?? '', /Update this Agent's AI/u)
     await view.open()
     const text = view.container.textContent ?? ''
 
-    assert.match(text, /The bot could not answer on WhatsApp/u)
+    assert.match(text, /The Agent could not answer on WhatsApp/u)
     assert.match(text, /Transcribe audio/u)
     assert.match(text, /Transcribe videos/u)
     assert.match(text, /Whose messages to transcribe/u)
@@ -328,7 +328,7 @@ test('before the notice is accepted, only the notice shows', async () => {
 
     assert.match(text, /I understand, continue/u)
     assert.doesNotMatch(text, /Link with QR code/u)
-    assert.doesNotMatch(text, /When the bot wakes/u)
+    assert.doesNotMatch(text, /When the Agent wakes/u)
   } finally {
     await view.unmount()
   }
@@ -348,12 +348,12 @@ test('the person sees how long messages are kept, and what happens while none is
     [
       { ...choice, host: true },
       { ...kept, retentionChosen: true },
-      /30 days.*also deleted from the bot's computer/u,
+      /30 days.*also deleted from the Agent's computer/u,
       /Not chosen yet/u,
     ],
     // The server keeps the messages: nothing is said about a computer.
-    [choice, { ...kept, retentionChosen: true }, /30 days/u, /bot's computer/u],
-    [OFFER, LINKED.settings, /When the bot wakes/u, /Keep received messages for/u],
+    [choice, { ...kept, retentionChosen: true }, /30 days/u, /Agent's computer/u],
+    [OFFER, LINKED.settings, /When the Agent wakes/u, /Keep received messages for/u],
   ] as const) {
     capabilities = offer
     number = { ...LINKED, settings }
@@ -429,7 +429,7 @@ test('contacts: none yet says how one appears; a listed one is marked with its s
   try {
     await view.open()
     const toggle = view.container.querySelector<HTMLButtonElement>(
-      '[aria-label="Wakes the bot: Ana"]',
+      '[aria-label="Wakes the Agent: Ana"]',
     )
 
     assert.ok(toggle)
@@ -546,7 +546,7 @@ test('Conversations: the owner reads a chat, plain, marked read on opening; sear
     await settle()
     let text = view.container.textContent ?? ''
 
-    assert.match(text, /Bot: Até amanhã/u)
+    assert.match(text, /Agent: Até amanhã/u)
     assert.match(text, /Choose a conversation/u)
     const search = view.container.querySelector<HTMLInputElement>('input[type="search"]')
 
@@ -558,7 +558,7 @@ test('Conversations: the owner reads a chat, plain, marked read on opening; sear
       search.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
     })
     text = view.container.textContent ?? ''
-    assert.doesNotMatch(text, /Bot: Até amanhã/u)
+    assert.doesNotMatch(text, /Agent: Até amanhã/u)
     assert.match(text, /Bia/u)
     await act(async () => {
       const set = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set
@@ -880,7 +880,7 @@ test('Media: a saved photo shows from the bot storage; the Media tab removes onl
     await click(button(/^Remove$/u))
     const warning = dom.document.body.textContent ?? ''
 
-    assert.match(warning, /only from the bot's storage/u)
+    assert.match(warning, /only from the Agent's storage/u)
     assert.match(warning, /not from WhatsApp on the phone/u)
     assert.ok(!storageOps.some((op) => op.kind === 'removeWhatsappMedia'))
     const buttons = [...dom.document.body.querySelectorAll('button')].filter(

@@ -3,7 +3,7 @@
     <string name="entity_todo">Do zrobienia</string>
     <string name="entity_schedule">Harmonogram</string>
     <string name="entity_inbox">Skrzynka odbiorcza</string>
-    <string name="entity_bot">Bot</string>
+    <string name="entity_bot">Agent</string>
     <string name="entity_task">Zlecenie</string>
     <string name="entity_done">Gotowe</string>
     <string name="entity_overdue">Zaległe</string>

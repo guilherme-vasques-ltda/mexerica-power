@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_keys_title">Suas chaves de voz</string>
-    <string name="mexerica_voice_keys_help">As chamadas ao vivo e as vozes de provedor usam a sua própria chave, cobrada pelo provedor a você. A chave é testada e guardada cifrada no servidor; ela nunca mais aparece e nunca chega aos seus Bots nem ao chat.</string>
+    <string name="mexerica_voice_keys_help">As chamadas ao vivo e as vozes de provedor usam a sua própria chave, cobrada pelo provedor a você. A chave é testada e guardada cifrada no servidor; ela nunca mais aparece e nunca chega aos seus Agentes nem ao chat.</string>
     <string name="mexerica_voice_key_none">Sem chave</string>
     <string name="mexerica_voice_key_ending">Chave terminada em %1$s</string>
     <string name="mexerica_voice_key_broken">A chave terminada em %1$s parou de funcionar</string>

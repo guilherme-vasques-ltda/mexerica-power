@@ -203,7 +203,7 @@ export function TodoistDraftPanel({
             <p className="text-secondary">
               {waiting
                 ? t('Finish signing in to Todoist in your browser, then return here.')
-                : t('Sign in to Todoist, then choose the project and what this Bot can do.')}
+                : t('Sign in to Todoist, then choose the project and what this Agent can do.')}
             </p>
             <Button disabled={checking || start.isPending} onClick={() => void signIn()}>
               {account || waiting ? t('Sign in again') : t('Connect account')}

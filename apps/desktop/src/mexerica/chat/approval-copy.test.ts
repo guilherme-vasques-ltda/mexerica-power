@@ -55,7 +55,10 @@ test('a label that only says a tool is in use is no action to approve', () => {
     'select:read,grep',
   ])
     assert.equal(approvalAction(mexericaToolLabel(name)), null, name)
-  assert.equal(approvalAction(mexericaToolLabel('mcp__nuphos-agent__create_bot')), 'Create a Bot')
+  assert.equal(
+    approvalAction(mexericaToolLabel('mcp__nuphos-agent__create_bot')),
+    'Create an Agent',
+  )
 })
 
 test('a computer action never shows the name of its tool', () => {
@@ -118,7 +121,7 @@ test('a created item is read from the tool result, in any of its shapes', () => 
 
 test('runtime sentences are translated; anything else passes as it is', () => {
   assert.equal(runtimeLabelText('Waiting for approval'), 'Waiting for approval')
-  assert.equal(runtimeLabelText('The agent declined the request'), 'The Bot declined the request')
+  assert.equal(runtimeLabelText('The agent declined the request'), 'The Agent declined the request')
   assert.equal(runtimeLabelText('Plan step 2: buy bread'), 'Plan step 2: buy bread')
   assert.equal(runtimeLabelText('toString'), 'toString')
 })

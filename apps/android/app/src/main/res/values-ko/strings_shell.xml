@@ -5,7 +5,7 @@
     <string name="shell_save">저장</string>
     <string name="shell_retry">다시 시도</string>
     <string name="shell_profile">프로필</string>
-    <string name="shell_page_bots">봇</string>
+    <string name="shell_page_bots">대화</string>
     <string name="shell_page_inbox">받은 편지함</string>
     <string name="shell_page_connectors">커넥터</string>
     <string name="shell_page_unavailable">페이지를 사용할 수 없음</string>
@@ -101,13 +101,13 @@
     <string name="shell_workspace_rejected">팀 요청이 거부되었습니다. 이름을 확인하거나 목록을 새로고침하세요.</string>
     <string name="shell_workspace_conflict">팀 요청이 저장된 상태와 충돌합니다. 팀을 새로고침하세요.</string>
     <string name="shell_workspace_unconfirmed">결과를 확인할 수 없습니다. 저장된 팀을 새로고침하세요.</string>
-    <string name="shell_bot_no_runtime">이 팀에는 아직 런타임이 없습니다. 런타임 페이지에서 추가한 다음 봇을 만드세요.</string>
-    <string name="shell_bot_chat_failed">봇이 만들어졌지만 채팅을 열 수 없습니다. 다시 시도하세요.</string>
-    <string name="shell_bot_create_failed">이 봇을 만들 수 없습니다. 다시 시도하세요.</string>
+    <string name="shell_bot_no_runtime">이 팀에는 아직 런타임이 없습니다. 런타임 페이지에서 추가한 다음 에이전트를 만드세요.</string>
+    <string name="shell_bot_chat_failed">에이전트가 만들어졌지만 채팅을 열 수 없습니다. 다시 시도하세요.</string>
+    <string name="shell_bot_create_failed">이 에이전트를 만들 수 없습니다. 다시 시도하세요.</string>
     <string name="shell_chat_fallback_title">채팅</string>
     <string name="shell_rename_failed">이 에이전트의 이름을 바꿀 수 없습니다. 다시 시도하세요.</string>
     <string name="shell_action_failed">작업에 실패했습니다. 목록을 새로고침한 후 다시 시도하세요.</string>
-    <string name="shell_bot_now_chat_failed">이제 봇이 되었지만 채팅을 열 수 없습니다. 봇에서 열어 다시 시도하세요.</string>
+    <string name="shell_bot_now_chat_failed">이제 에이전트가 되었지만 채팅을 열 수 없습니다. 대화에서 열어 다시 시도하세요.</string>
     <string name="shell_watch_refresh_failed">감시 상태를 새로고침할 수 없습니다. 다시 시도하세요.</string>
     <string name="shell_watch_saved_refresh_failed">감시 변경 사항은 저장되었지만 상태를 새로고침할 수 없습니다. 새로고침한 후 다시 시도하세요.</string>
     <string name="shell_watch_update_failed">감시 상태를 업데이트할 수 없습니다. 새로고침한 후 다시 시도하세요.</string>
@@ -116,7 +116,7 @@
     <string name="shell_unlink_failed">에이전트 연결을 해제할 수 없습니다. 다시 시도하세요.</string>
     <string name="shell_task_list_interrupted">작업 목록 새로고침이 중단되었습니다. 다시 시도하세요.</string>
     <string name="shell_inbox_empty_title">모두 확인했습니다</string>
-    <string name="shell_inbox_empty_body">봇 또는 작업에 결정이 필요하면 여기에 표시됩니다. 답변하면 받은 편지함에서 사라집니다.</string>
+    <string name="shell_inbox_empty_body">에이전트 또는 작업에 결정이 필요하면 여기에 표시됩니다. 답변하면 받은 편지함에서 사라집니다.</string>
     <string name="shell_inbox_no_team_body">팀에 참여하면 받은 편지함에 팀의 요청이 표시됩니다.</string>
     <string name="shell_inbox_no_team_title">아직 팀이 없습니다</string>
     <string name="shell_clear">지우기</string>

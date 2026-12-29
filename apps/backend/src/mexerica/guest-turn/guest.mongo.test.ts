@@ -528,7 +528,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a guest Bot in a teammate’s ch
 
     expect(turns).toHaveLength(0)
     expect(await textsOf(ownChat)).toEqual([
-      'Este Bot não respondeu a um colega: o app no computador dele precisa ser atualizado antes.',
+      'Este Agente não respondeu a um colega: o app no computador dele precisa ser atualizado antes.',
     ])
     expect(await textsOf(t.publicBot)).toEqual([])
     const lines = async () => {

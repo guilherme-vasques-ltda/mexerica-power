@@ -97,7 +97,7 @@ export function TodoistDraftSetup({ scope, account, projects, busy, onUse, draft
       {project && (
         <>
           <fieldset className="space-y-1.5" disabled={disabled}>
-            <legend className="pb-1 font-medium">{t('What this Bot may do')}</legend>
+            <legend className="pb-1 font-medium">{t('What this Agent may do')}</legend>
             {TODOIST_EFFECTS.filter(grantable).map((effect) => (
               <label key={effect} className="flex items-start gap-2">
                 <Checkbox
@@ -120,12 +120,12 @@ export function TodoistDraftSetup({ scope, account, projects, busy, onUse, draft
           </fieldset>
           {needsSave && (
             <p className="text-[12.5px] text-secondary">
-              {t('This Bot can use these actions across the projects allowed on this account.')}
+              {t('This Agent can use these actions across the projects allowed on this account.')}
               {!permitted && (
                 <>
                   {' '}
                   {t(
-                    'Adding this project also gives access to other Bots already allowed on this account.',
+                    'Adding this project also gives access to other Agents already allowed on this account.',
                   )}
                 </>
               )}

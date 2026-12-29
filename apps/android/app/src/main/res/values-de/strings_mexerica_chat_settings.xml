@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_chat_settings_bot_name">Bot-Name</string>
-    <string name="mexerica_chat_settings_bot_avatar">Bot-Bild</string>
+    <string name="mexerica_chat_settings_bot_name">Agent-Name</string>
+    <string name="mexerica_chat_settings_bot_avatar">Agent-Bild</string>
     <string name="mexerica_chat_settings_bot_model_config">Modelleinstellungen</string>
     <string name="mexerica_chat_settings_item">%1$s: %2$s</string>
     <string name="mexerica_chat_settings_before">Vorher</string>

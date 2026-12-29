@@ -36,7 +36,7 @@ test('the Appearance switch starts on and saves the local preference', async () 
 
   await act(() => root.render(createElement(BotFixPreference)))
   const control = container.querySelector('[role="switch"]') as HTMLElement
-  const phrase = 'Shows the button to ask the Bot to fix conflicts in isolated copies.'
+  const phrase = 'Shows the button to ask the Agent to fix conflicts in isolated copies.'
 
   assert.equal(container.querySelector('legend')?.textContent, 'Isolated copies')
   assert.ok(container.textContent?.includes(phrase))

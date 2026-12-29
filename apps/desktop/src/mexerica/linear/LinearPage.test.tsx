@@ -442,12 +442,12 @@ test('with no account, the page says how to connect and each door starts its own
       .includes('Click New API key, give it a name (for example Mexerica) and copy the key.'),
   )
   assert.ok(view.text().includes('Paste the key here.'))
-  assert.ok(view.text().includes('The key is kept on the server. The Bot never sees it.'))
+  assert.ok(view.text().includes('The key is kept on the server. The Agent never sees it.'))
   assert.ok(
     view
       .text()
       .includes(
-        'Your Bots read, create, edit and comment on Linear issues for you, and never delete or archive them.',
+        'Your Agents read, create, edit and comment on Linear issues for you, and never delete or archive them.',
       ),
   )
   assert.equal(view.buttons('Sign in')[0]?.className.includes('bg-action-primary'), true)
@@ -478,16 +478,16 @@ test('a new sign-in account shows the success notice and hides the account legen
     view
       .text()
       .includes(
-        'Account connected. Your Bots can already use it; turn off below what you do not want.',
+        'Account connected. Your Agents can already use it; turn off below what you do not want.',
       ),
   )
   assert.equal(
     view.dom.document.querySelector('[role="status"] svg')?.classList.contains('text-success'),
     true,
   )
-  assert.ok(!view.text().includes('Each account starts open to your Bots.'))
+  assert.ok(!view.text().includes('Each account starts open to your Agents.'))
   assert.ok(view.text().includes('Personal account · Acme · ana@example.com'))
-  assert.ok(view.text().includes('This account is only used when you talk directly to the Bot.'))
+  assert.ok(view.text().includes('This account is only used when you talk directly to the Agent.'))
   await view.unmount()
 })
 
@@ -507,12 +507,12 @@ test('pasting a personal key connects it with the detail, note and notice', asyn
     view
       .text()
       .includes(
-        'Account connected. Your Bots can already use it; turn off below what you do not want.',
+        'Account connected. Your Agents can already use it; turn off below what you do not want.',
       ),
   )
   assert.ok(view.text().includes('Personal account · Acme · ana@example.com · Key ending in X9z1'))
   assert.ok(!view.text().includes('••••'))
-  assert.ok(!view.text().includes('Each account starts open to your Bots.'))
+  assert.ok(!view.text().includes('Each account starts open to your Agents.'))
   assert.equal(view.keyInput(), null)
   await view.unmount()
 })
@@ -572,7 +572,7 @@ test('one Bot per row reads as a table with aligned action columns; off sends no
     [...table.querySelectorAll('thead th')]
       .map((header) => header.textContent?.trim())
       .filter((label) => label),
-    ['Bot', 'Read', 'Create', 'Edit', 'Comment', 'Can use'],
+    ['Agent', 'Read', 'Create', 'Edit', 'Comment', 'Can use'],
   )
   const agenda = view.switchByLabel('Allow Agenda to use Acme')
 
@@ -640,12 +640,12 @@ test('a Bot with its own row keeps its actions even when new Bots start closed',
 
 test('the new-Bots switch writes all four actions or none and says which in words', async () => {
   const view = await render(status([account()]))
-  const switchNewBots = view.switchByLabel('Let new Bots use this account')
+  const switchNewBots = view.switchByLabel('Let new Agents use this account')
 
   assert.ok(switchNewBots)
   assert.equal(switchNewBots.getAttribute('aria-checked'), 'true')
   assert.ok(
-    view.text().includes('A Bot created later already starts with: Read, Create, Edit, Comment'),
+    view.text().includes('An Agent created later already starts with: Read, Create, Edit, Comment'),
   )
   await view.click(switchNewBots)
   assert.deepEqual(calls.find(({ name }) => name === 'setNewBots')?.args, [
@@ -654,18 +654,18 @@ test('the new-Bots switch writes all four actions or none and says which in word
     [],
   ])
   assert.equal(
-    view.switchByLabel('Let new Bots use this account')?.getAttribute('aria-checked'),
+    view.switchByLabel('Let new Agents use this account')?.getAttribute('aria-checked'),
     'false',
   )
-  assert.ok(view.text().includes('A Bot created later starts without access to this account.'))
-  await view.click(view.switchByLabel('Let new Bots use this account'))
+  assert.ok(view.text().includes('An Agent created later starts without access to this account.'))
+  await view.click(view.switchByLabel('Let new Agents use this account'))
   assert.deepEqual(calls.filter(({ name }) => name === 'setNewBots').at(-1)?.args, [
     'team',
     account().id,
     ALL,
   ])
   assert.ok(
-    view.text().includes('A Bot created later already starts with: Read, Create, Edit, Comment'),
+    view.text().includes('An Agent created later already starts with: Read, Create, Edit, Comment'),
   )
   await view.unmount()
 })
@@ -734,7 +734,7 @@ test('without browser sign-in the unavailable doors are hidden and the personal 
   assert.ok(view.text().includes('Connect with a personal key'))
   assert.ok(!view.text().includes('Choose how to connect'))
   assert.ok(!view.text().includes('Personal key'))
-  assert.ok(view.text().includes('The key is kept on the server. The Bot never sees it.'))
+  assert.ok(view.text().includes('The key is kept on the server. The Agent never sees it.'))
   assert.ok(view.keyInput())
   const text = view.text()
 
@@ -764,9 +764,9 @@ test('without browser sign-in the unavailable doors are hidden and the personal 
 test('a server that cannot tell Bots apart hides the Bot list and the new-Bots switch', async () => {
   const view = await render(status([account()], { capabilities: { grants: false } }))
 
-  assert.ok(!view.text().includes('Bots that can use this account'))
-  assert.equal(view.switchByLabel('Let new Bots use this account'), null)
-  assert.ok(view.text().includes('This account is only used when you talk directly to the Bot.'))
+  assert.ok(!view.text().includes('Agents that can use this account'))
+  assert.equal(view.switchByLabel('Let new Agents use this account'), null)
+  assert.ok(view.text().includes('This account is only used when you talk directly to the Agent.'))
   assert.equal(view.button('Rename Acme') !== null, true)
   assert.equal(view.button('Disconnect Acme') !== null, true)
   await view.unmount()
@@ -801,7 +801,7 @@ test('workspace detail shows the team type and has no personal-account line', as
 
   assert.ok(view.text().includes('Team account · Acme'))
   assert.ok(!view.text().includes('Personal account'))
-  assert.ok(!view.text().includes('This account is only used when you talk directly to the Bot.'))
+  assert.ok(!view.text().includes('This account is only used when you talk directly to the Agent.'))
   await view.unmount()
 })
 
@@ -820,7 +820,7 @@ test('renaming and disconnecting sign-in and workspace accounts reuse the existi
   await view.waitForText('Linear pessoal')
   await view.waitForText('Personal account · Acme · ana@example.com')
   assert.equal(
-    view.text().split('This account is only used when you talk directly to the Bot.').length - 1,
+    view.text().split('This account is only used when you talk directly to the Agent.').length - 1,
     1,
   )
   await view.click(view.button('Rename Linear pessoal'))
@@ -920,7 +920,7 @@ test('ten accounts reach the limit and stop another from being added', async () 
 test('connecting another account opens the doors and adds the new account to the list', async () => {
   const view = await render(status([account({ id: 'key:aaaaaaaaaaaaaaaaaaaaaaaa', name: 'Acme' })]))
 
-  assert.ok(view.text().includes('Each account starts open to your Bots.'))
+  assert.ok(view.text().includes('Each account starts open to your Agents.'))
   await view.click(view.buttons('Connect another account')[0])
   assert.ok(view.text().includes('Sign in with Linear'))
   assert.ok(view.text().includes('Personal key'))

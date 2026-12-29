@@ -34,12 +34,12 @@
     <string name="bypass_permissions">Ojeikepaite</string>
     <string name="shell_desktop_trackpad">Egueraha cursor. Ejopy klik; mokõi kuã scroll.</string>
     <string name="reply_failed_tools">Ko modelo ndoaceptái tembipuru. Eiporavo ambue modelo.</string>
-    <string name="reply_failed_offline">Pe bot komputadóra oñembogue térã noñembojoajúi.</string>
-    <string name="reply_failed_auth">Bot clave térã proveedor noñemoneĩri.</string>
+    <string name="reply_failed_offline">Pe Agente komputadóra oñembogue térã noñembojoajúi.</string>
+    <string name="reply_failed_auth">Agente clave térã proveedor noñemoneĩri.</string>
     <string name="reply_failed_usage">Jeporu límite og̃uahẽ.</string>
-    <string name="reply_failed_timeout">Bot ogueraha are ombohovái hag̃ua.</string>
+    <string name="reply_failed_timeout">Agente ogueraha are ombohovái hag̃ua.</string>
     <string name="reply_failed_opencode_config">Mexerica ko computadora-pe itujáma. Embopyahu app.</string>
     <string name="reply_failed_no_model">Ndaipóri modelo poravopyre. Embojoaju IA térã eiporavo modelo.</string>
-    <string name="reply_failed_unknown">Bot ndaikatúi ombohovái.</string>
+    <string name="reply_failed_unknown">Agente ndaikatúi ombohovái.</string>
     <string name="reply_failed_chat_model_incompatible">Ko modelo ndaikatúi oñemongeta. Eiporavo ambue modelo.</string>
 </resources>

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import XCTest
 
@@ -79,7 +80,7 @@ final class BotLiveRelayUITests: XCTestCase {
         defer { app.terminate() }
 
         var expected: [String] = []
-        let originalCall = app.buttons["Ligar para o Bot"]
+        let originalCall = app.buttons["Ligar para o Agente"]
         let hangUp = app.buttons["Desligar"]
         let close = app.buttons["Fechar"]
         let connecting = app.staticTexts["Conectando…"]
@@ -90,7 +91,7 @@ final class BotLiveRelayUITests: XCTestCase {
             let post = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", bot.message)).firstMatch
             XCTAssertTrue(post.waitForExistence(timeout: 12), "Wrong direct chat opened.")
             let appeared = originalCall.waitForExistence(timeout: 10)
-            let call = app.buttons["Ligar para o Bot"]
+            let call = app.buttons["Ligar para o Agente"]
             let freshExists = call.exists
             let originalExists = originalCall.exists
             guard appeared, freshExists, originalExists else {

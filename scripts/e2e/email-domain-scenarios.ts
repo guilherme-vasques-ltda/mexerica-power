@@ -25,7 +25,7 @@ async function openTeamGeneral(page: Page) {
     .getByRole('button', { name: /^Search/ })
     .first()
     .click()
-  await page.getByRole('combobox', { name: 'Search Bots and jobs' }).fill('Team settings')
+  await page.getByRole('combobox', { name: 'Search Agents and jobs' }).fill('Team settings')
   await page.getByRole('option', { name: 'Team settings' }).first().click()
   await page.getByText("Manage your team's name and icon.", { exact: true }).waitFor()
 }

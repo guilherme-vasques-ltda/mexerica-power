@@ -6,8 +6,8 @@
     <string name="mexerica_instruction_versions_intro">Each change keeps the text it replaced. Only you see these versions.</string>
     <string name="mexerica_instruction_versions_current">Current version · v%1$d</string>
     <string name="mexerica_instruction_versions_person">Edited by you</string>
-    <string name="mexerica_instruction_versions_card">Asked by the Bot, approved by you</string>
-    <string name="mexerica_instruction_versions_bot">Written by the Bot</string>
+    <string name="mexerica_instruction_versions_card">Asked by the Agent, approved by you</string>
+    <string name="mexerica_instruction_versions_bot">Written by the Agent</string>
     <string name="mexerica_instruction_versions_restored">Restored by you</string>
     <string name="mexerica_instruction_versions_earlier">From before the history</string>
     <string name="mexerica_instruction_versions_empty_title">No earlier versions</string>
@@ -16,7 +16,7 @@
     <string name="mexerica_instruction_versions_unsaved">Save or undo your edits before restoring a version.</string>
     <string name="mexerica_instruction_versions_restore">Restore version</string>
     <string name="mexerica_instruction_versions_confirm_title">Restore version %1$d?</string>
-    <string name="mexerica_instruction_versions_confirm">The Bot follows this text from its next message. The current text stays in the versions, and nothing else about the Bot changes.</string>
+    <string name="mexerica_instruction_versions_confirm">The Agent follows this text from its next message. The current text stays in the versions, and nothing else about the Agent changes.</string>
     <string name="mexerica_instruction_versions_confirm_action">Restore</string>
     <string name="mexerica_instruction_versions_changed">The instructions changed elsewhere. Check the versions again.</string>
     <string name="mexerica_instruction_versions_load_failed">Could not load the history</string>

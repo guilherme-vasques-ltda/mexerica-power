@@ -44,6 +44,7 @@ private struct AppAppearanceHost: ViewModifier {
     func body(content: Content) -> some View {
         #if os(iOS) && !NUPHOS_SHARE_EXTENSION
         content
+            .tint(Theme.brandAccent)
             .onChange(of: appearance, initial: true) { _, chosen in chosen.apply() }
             // A window made since the last change, as a second one on iPad.
             .onChange(of: scenePhase) { _, _ in appearance.apply() }

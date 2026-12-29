@@ -10,8 +10,6 @@ struct AgentSummaryPanel: View {
     /// Shown first: a Bot's details lead with the Bot's card, and are laid out
     /// as Desktop's Bot details (#2983).
     var lead: AnyView?
-    /// Under the Bot's questions: what it may use, as Desktop's Bot details has it.
-    var access: AnyView?
     let openSession: (AgentConversation) -> Void
     @Environment(AgentStore.self) private var store
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -27,7 +25,7 @@ struct AgentSummaryPanel: View {
     private var isBotDetails: Bool { lead != nil }
     // Desktop's Bot details has no Triggers; here they stay with the owner who can change them.
     private var showsTriggers: Bool { !isBotDetails || session.canManage }
-    private var title: LocalizedStringKey { isBotDetails ? "Bot details" : "Task summary" }
+    private var title: LocalizedStringKey { isBotDetails ? "Settings" : "Task summary" }
     private var pending: [BotQuestion] {
         let ids = Set([session.sessionId] + children.map(\.sessionId))
         // Needs your input, as the Inbox: a snoozed question waits on nobody till its time (#6646).
@@ -61,7 +59,6 @@ struct AgentSummaryPanel: View {
                         }
                     }
                 }
-                if let access { access }
                 if !session.isBot && !isBotDetails {
                   SummaryCard("Task actions") {
                     Button(action: archive) {
@@ -162,7 +159,7 @@ struct AgentSummaryPanel: View {
                     }.padding(.leading, 16).padding(.trailing, 4).background(Theme.canvas)
                 }
             }
-            .background(Theme.canvas)
+            .background(isBotDetails ? Theme.surface : Theme.canvas)
             .font(Theme.Text.secondary)
             .foregroundStyle(Theme.body)
             .tint(Theme.heading)

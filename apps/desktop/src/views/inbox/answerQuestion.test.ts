@@ -126,7 +126,7 @@ test('only a line the server took counts as sent; anything else brings the card 
     [
       'signed out there',
       [{ type: 'agent-setup-required', message: 'Claude Code is not set up yet.' }],
-      'Sign in again on its computer, or switch this Bot to another AI.',
+      'Sign in again on its computer, or switch this Agent to another AI.',
     ],
     ['not ready', [{ type: 'runtime-not-ready' }], "The AI isn't ready yet"],
     [

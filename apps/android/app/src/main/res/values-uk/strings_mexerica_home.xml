@@ -3,8 +3,8 @@
     <string name="mexerica_home_tab_search">Пошук</string>
     <string name="mexerica_home_tabs">Основні вкладки</string>
     <string name="mexerica_home_new_section">Нова сесія</string>
-    <string name="mexerica_home_no_section">Мій Bots</string>
-    <string name="mexerica_home_hint">Утримуйте Bot і перетягніть у сесію. Натисніть на назву, щоб відкрити або закрити</string>
+    <string name="mexerica_home_no_section">Мої Агенти</string>
+    <string name="mexerica_home_hint">Утримуйте Агент і перетягніть у сесію. Натисніть на назву, щоб відкрити або закрити</string>
     <string name="mexerica_home_hint_dismiss">Приховати підказку</string>
     <string name="mexerica_home_section_open">відкритий</string>
     <string name="mexerica_home_section_close">Закрити</string>
@@ -13,7 +13,7 @@
     <string name="mexerica_home_rename_title">Перейменувати сесію</string>
     <string name="mexerica_home_delete">Видалити</string>
     <string name="mexerica_home_delete_title">Видалити сесію %1$s?</string>
-    <string name="mexerica_home_delete_body">Його Bot повертаються в Мої Bot. Жоден Bot не видаляється</string>
+    <string name="mexerica_home_delete_body">Його Агент повертаються в Мої Агент. Жоден Агент не видаляється</string>
     <string name="mexerica_home_section_name">Ім\'я</string>
     <string name="mexerica_home_section_placeholder">Напр., Магазин, Клієнти, Особисте</string>
     <string name="mexerica_home_create">Створити</string>
@@ -24,7 +24,7 @@
     <string name="mexerica_home_name_many">Можна створити до 50 сесій</string>
     <string name="mexerica_home_move_to">Перемістити до</string>
     <string name="mexerica_home_move_title">Перемістити %1$s у</string>
-    <string name="mexerica_home_move_new">Нова сесія з цим Bot</string>
+    <string name="mexerica_home_move_new">Нова сесія з цим Агентом</string>
     <string name="mexerica_home_current">поточний</string>
     <string name="mexerica_home_moved">%1$s переміщено до %2$s</string>
     <string name="mexerica_home_deleted">Сесію %1$s видалено</string>
@@ -37,13 +37,13 @@
     <string name="mexerica_home_settings">Налаштування</string>
     <string name="mexerica_home_sign_out_confirm">Вийти з цього облікового запису?</string>
     <string name="mexerica_home_search_label">Пошук</string>
-    <string name="mexerica_home_search_placeholder">Пошук Bot, доручень і вхідних</string>
+    <string name="mexerica_home_search_placeholder">Пошук Агент, доручень і вхідних</string>
     <string name="mexerica_home_search_clear">Очистити пошук</string>
     <string name="mexerica_home_filter_all">все</string>
     <string name="mexerica_home_recent">Нещодавні пошуки</string>
     <string name="mexerica_home_searching">пошук</string>
     <string name="mexerica_home_nothing">Нічого не знайдено</string>
-    <string name="mexerica_home_nothing_body">Немає Bot, доручень або запитань із «%1$s»</string>
+    <string name="mexerica_home_nothing_body">Немає Агент, доручень або запитань із «%1$s»</string>
     <string name="mexerica_home_search_failed">Не вдалося знайти доручення</string>
     <string name="mexerica_home_list">Список</string>
     <string name="mexerica_home_agenda">розклад</string>
@@ -68,8 +68,8 @@
     <string name="mexerica_home_open_chat">Відкрита розмова</string>
     <string name="mexerica_home_toggle_failed">Не вдалося змінити автоматизацію</string>
     <string name="mexerica_home_automation_of">Автоматизація %1$s</string>
-    <string name="mexerica_home_drop_here">Перетягніть Bot сюди</string>
-    <string name="mexerica_home_all_in_sections">Усі Bot у сесіях</string>
+    <string name="mexerica_home_drop_here">Перетягніть Агент сюди</string>
+    <string name="mexerica_home_all_in_sections">Усі Агент у сесіях</string>
     <string name="mexerica_home_rule_daily">Щодня о %1$s</string>
     <string name="mexerica_home_rule_weekdays">У будні о %1$s</string>
     <string name="mexerica_home_rule_on_days">%1$s на %2$s</string>

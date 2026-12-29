@@ -79,13 +79,13 @@ export const entryPointScenarios: Scenario[] = [
     // opens the details, and the details are the way into the Bot's own Task.
     name: "a Bot's chat reaches its details, and its details the Bot's own Task",
     run: async (page) => {
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       const toggle = botDetailsToggle(page)
 
       await toggle.waitFor({ timeout: 15_000 })
       must(await toggle.isEnabled(), "the Bot chat's name to open its details")
       await setBotDetails(page, true)
-      const panel = page.getByRole('complementary', { name: 'Bot details' })
+      const panel = page.getByRole('complementary', { name: 'Agent details' })
       const task = panel.getByRole('button', { name: 'Job', exact: true })
 
       // A Bot still getting started has no Task to open yet, on purpose.

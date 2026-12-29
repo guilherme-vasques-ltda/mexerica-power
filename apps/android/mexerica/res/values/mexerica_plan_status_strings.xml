@@ -13,5 +13,5 @@
     <string name="mexerica_plan_status_revoke">Revoke</string>
     <string name="mexerica_plan_status_revoke_failed">Could not revoke authorization</string>
     <string name="mexerica_plan_status_revoke_title">Revoke authorization?</string>
-    <string name="mexerica_plan_status_revoke_body">The bot will need your authorization to read this plan again.</string>
+    <string name="mexerica_plan_status_revoke_body">The Agent will need your authorization to read this plan again.</string>
 </resources>

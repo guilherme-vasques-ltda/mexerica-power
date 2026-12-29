@@ -194,7 +194,7 @@ test('shows pending bot proposals for this Berga session, exposes full role inst
   assert.doesNotMatch(text, /Vendoca/)
   assert.match(text, /No external access until you allow it/)
 
-  await view.click('Create all 2 Bots')
+  await view.click('Create all 2 Agents')
   assert.deepEqual(answered, [
     { id: 'p1', accept: true },
     { id: 'p2', accept: true },
@@ -260,7 +260,7 @@ test('supports Not now, Dismiss all, and partial failure in Create all', async (
   assert.deepEqual(answered, [{ id: 'p1', accept: false }])
 
   failIds = new Set(['p3'])
-  await view.click('Create all 2 Bots')
+  await view.click('Create all 2 Agents')
   assert.deepEqual(answered, [
     { id: 'p1', accept: false },
     { id: 'p2', accept: true },
@@ -336,7 +336,7 @@ test('renders loop_control proposals separately and never includes them in Creat
   const view = await render('berga-1')
   const text = view.host.textContent ?? ''
 
-  assert.match(text, /Berga suggests creating a new Bot/)
+  assert.match(text, /Berga suggests creating a new Agent/)
   assert.doesNotMatch(text, /Create all/)
   assert.match(text, /Berga suggests changing a loop/)
   assert.match(text, /Pause this loop: PR semanal/)

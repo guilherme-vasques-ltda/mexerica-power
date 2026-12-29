@@ -87,7 +87,7 @@ describe('the audio tools block', () => {
 
     assert.match(html, /Not connected/)
     assert.match(html, /Connect ElevenLabs/)
-    assert.equal(switchOf(html, 'Use ElevenLabs with Bots')?.[2], ' disabled=""')
+    assert.equal(switchOf(html, 'Use ElevenLabs with Agents')?.[2], ' disabled=""')
   })
 
   test('without permission to connect, it offers no shortcut', () => {
@@ -102,7 +102,7 @@ describe('the audio tools block', () => {
 
     assert.match(html, /Off/)
     assert.doesNotMatch(html, /Connect ElevenLabs/)
-    assert.equal(switchOf(html, 'Use ElevenLabs with Bots')?.[1], 'false')
+    assert.equal(switchOf(html, 'Use ElevenLabs with Agents')?.[1], 'false')
     assert.doesNotMatch(html, /Sound effects/)
   })
 
@@ -110,11 +110,11 @@ describe('the audio tools block', () => {
     const html = block(choice)
 
     assert.match(html, /Active/)
-    assert.match(html, /2 tools · every Bot/)
+    assert.match(html, /2 tools · every Agent/)
     assert.equal(switchOf(html, 'Make speech audio')?.[1], 'true')
     assert.equal(switchOf(html, 'Sound effects')?.[1], 'false')
     assert.equal(switchOf(html, 'How to use ElevenLabs')?.[1], 'true')
-    assert.match(html, /up to 20 uses per Bot each day/)
+    assert.match(html, /up to 20 uses per Agent each day/)
     assert.doesNotMatch(html, /voice_speech|sound_effects|US\$|\$\d/)
   })
 
@@ -123,8 +123,8 @@ describe('the audio tools block', () => {
 
     assert.match(html, /aria-pressed="false"[^>]*>Support Bot/)
     assert.doesNotMatch(html, /Someone else/)
-    assert.match(html, /No Bot picked/)
-    assert.doesNotMatch(block({ ...choice, bots: { mode: 'some', ids: [BOT] } }), /No Bot picked/)
+    assert.match(html, /No Agent picked/)
+    assert.doesNotMatch(block({ ...choice, bots: { mode: 'some', ids: [BOT] } }), /No Agent picked/)
   })
 })
 
@@ -155,8 +155,8 @@ describe("a Bot's audio tools", () => {
   test('its maker sees yes or no per service', () => {
     const html = bot({ elevenlabs: { enabled: true, allowed: true } })
 
-    assert.match(html, /This Bot can use it/)
-    assert.equal(switchOf(html, 'ElevenLabs for this Bot')?.[1], 'true')
+    assert.match(html, /This Agent can use it/)
+    assert.equal(switchOf(html, 'ElevenLabs for this Agent')?.[1], 'true')
   })
 
   test('a service turned off points to the Voice screen', () => {

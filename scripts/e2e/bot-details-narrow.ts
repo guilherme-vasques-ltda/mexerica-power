@@ -6,7 +6,7 @@ import type { Page } from 'playwright-core'
 
 const NARROW = { width: 820, height: 760, deviceScaleFactor: 0, mobile: false }
 
-export const details = (page: Page) => page.getByRole('complementary', { name: 'Bot details' })
+export const details = (page: Page) => page.getByRole('complementary', { name: 'Agent details' })
 // Exact: the Bot's card is a region too, named after the Bot.
 export const access = (page: Page) =>
   details(page).getByRole('region', { name: 'Access', exact: true })

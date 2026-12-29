@@ -582,7 +582,7 @@ test('two Bots with the same name show their owners and can be called or cited s
     async (type, { selectFirst, keys, send }) => {
       const menu = await type('@Review')
 
-      assert.match(menu, /Call Bot/)
+      assert.match(menu, /Call Agent/)
       assert.match(menu, /Mention only/)
       assert.match(menu, /Alice Chen/)
       assert.match(menu, /Ben/)

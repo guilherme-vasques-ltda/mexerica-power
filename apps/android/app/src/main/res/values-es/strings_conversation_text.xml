@@ -19,7 +19,7 @@
     <string name="convtext_stopped_by_user">Detenido por el usuario.</string>
     <string name="convtext_empty_reply">El agente devolvió una respuesta vacía.</string>
     <string name="convtext_steering_rejected">El mensaje no entró en la respuesta en curso. Inténtalo de nuevo en un momento.</string>
-    <string name="convtext_stop_runtime_unreachable">La IA del Bot no respondió y la respuesta se detuvo aquí. Inténtalo de nuevo.</string>
+    <string name="convtext_stop_runtime_unreachable">La IA del Agente no respondió y la respuesta se detuvo aquí. Inténtalo de nuevo.</string>
     <string name="convtext_steering_unconfirmed">No se confirmó la entrega de la redirección. Revisa el trabajo antes de reintentar.</string>
     <string name="convtext_delivery_unconfirmed">No se confirmó la entrega del mensaje. Reanuda la conexión original.</string>
     <string name="convtext_task_reloaded">Este trabajo cambió en otro lugar y se volvió a cargar. Reintenta enviar tu mensaje.</string>

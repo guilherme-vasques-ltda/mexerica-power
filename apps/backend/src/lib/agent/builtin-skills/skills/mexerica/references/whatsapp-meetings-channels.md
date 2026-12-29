@@ -1,25 +1,25 @@
 # WhatsApp, Recall.ai Meeting Bots & Other Channels
 
-## WhatsApp per Bot
-The **wacli** tool on the Plugins page is a different thing: you run it yourself and Mexerica connects no Bot to it, though a Bot running on the same computer can reach it once your phone is linked.
+## WhatsApp per Agent
+The **wacli** tool on the Plugins page is a different thing: you run it yourself and Mexerica connects no Agent to it, though an Agent running on the same computer can reach it once your phone is linked.
 
 Installed from **Plugins → WhatsApp** (`whatsapp-bridge`), which runs as a separate GPL-3.0 process using **Baileys** (WhatsApp Web protocol).
-- **Important warning:** this is **not** an official Meta/WhatsApp Business API integration. Mexerica shows a mandatory risk notice recommending a **dedicated phone number** for your Bot.
+- **Important warning:** this is **not** an official Meta/WhatsApp Business API integration. Mexerica shows a mandatory risk notice recommending a **dedicated phone number** for your Agent.
 - **Two run modes:**
   - **Server mode:** bridge talks to the backend over a local Unix socket; session is encrypted in MongoDB with AES-256-GCM.
-  - **Host mode (on the Bot's computer):** Desktop or CLI runs the bridge locally over stdio; session and inbox stay local and sealed on that computer, sending the server HMAC chat keys and, for media, its kind, length and size. Received files go to the Bot's storage when storage is on. On Desktop, WhatsApp is updated from **Plugins → Updates**; a computer that runs the CLI updates it by itself, from the signed release, the next time WhatsApp connects, unless automatic updates are off on that computer.
+  - **Host mode (on the Agent's computer):** Desktop or CLI runs the bridge locally over stdio; session and inbox stay local and sealed on that computer, sending the server HMAC chat keys and, for media, its kind, length and size. Received files go to the Agent's storage when storage is on. On Desktop, WhatsApp is updated from **Plugins → Updates**; a computer that runs the CLI updates it by itself, from the signed release, the next time WhatsApp connects, unless automatic updates are off on that computer.
 - **Pairing:** QR code or pairing code.
-- **Cautious defaults per Bot (`Bot settings → Connections → WhatsApp`):**
+- **Cautious defaults per Agent (**Agent settings → Connections → WhatsApp**):**
   - Wake mode: **`on-demand`** (options: `on-demand`, `each-message`, or `interval` 15–1,440 min, default 60).
   - Power: **`view`** (read-only; options: `view`, `reply-direct`, `reply-groups`).
-  - Send mode: **`ask`** or **`auto`**. For a marked contact, allow replies first. With **Ask before sending**, open **WhatsApp → Conversations** on an updated Desktop as the Bot’s owner. Choose the conversation, check the account, recipient and reference message, then edit the draft and choose **Send** or **Discard**. The destination stays fixed. Load older messages if needed. Sending requires an identifiable recipient and an available reference.
+  - Send mode: **`ask`** or **`auto`**. For a marked contact, allow replies first. With **Ask before sending**, open **WhatsApp → Conversations** on an updated Desktop as the Agent’s owner. Choose the conversation, check the account, recipient and reference message, then edit the draft and choose **Send** or **Discard**. The destination stays fixed. Load older messages if needed. Sending requires an identifiable recipient and an available reference.
   - A draft expires after 24 hours. A new message or a change in permissions requires **Review again** before **Send**. After relinking a number, request a new draft. If delivery is unconfirmed, check WhatsApp before doing anything else. The app does not automatically retry.
   - For groups, match the **Group #** code in the conversation and the draft. It identifies the chat, not the person who wrote a message. Do not send if you cannot recognize the group. If an older message is quoted, check both the quote and the latest message before sending. Reviewing does not change the quote.
-  - In host mode, an updated WhatsApp component keeps the original draft sealed on the Bot’s computer. Reconnect that computer to recover it after a server restart, within the original 24 hours. With an older component, text stays in temporary server memory and may disappear after a restart or when another process handles the request. Ask for a new draft if needed. Unsent edits stay only in the open review.
+  - In host mode, an updated WhatsApp component keeps the original draft sealed on the Agent’s computer. Reconnect that computer to recover it after a server restart, within the original 24 hours. With an older component, text stays in temporary server memory and may disappear after a restart or when another process handles the request. Ask for a new draft if needed. Unsent edits stay only in the open review.
   - In automatic mode, group replies with detected secrets, Brazilian tax IDs, card numbers or Pix keys require review. Detection can miss sensitive data. Keep **Ask before sending** on for private information.
-  - Inbox retention: **7, 30 (default), or 90 days**. Recent history import is only readable by the Bot if explicitly enabled. In host mode, no message is deleted for its age until the owner picks one of the three on iPhone or Android; a deleted conversation and messages past the retention are deleted on the Bot's computer too, once it is on and its WhatsApp component is up to date.
-  - Audio/video transcription: saved sealed directly onto the incoming message. In host mode the text stays on the Bot's computer and shows while that computer is on; if it is off for over an hour after the audio arrives, the transcription ends as failed.
-  - Sending files (host mode): in its own conversation with you, the Bot can send a photo, video, audio or document kept in its **Files** to a marked contact, in automatic mode only. File proposals are unavailable. A group caption flagged for review blocks the file. Server mode and replies the Bot starts on its own when a message wakes it stay text only.
+  - Inbox retention: **7, 30 (default), or 90 days**. Recent history import is only readable by the Agent if explicitly enabled. In host mode, no message is deleted for its age until the owner picks one of the three on iPhone or Android; a deleted conversation and messages past the retention are deleted on the Agent's computer too, once it is on and its WhatsApp component is up to date.
+  - Audio/video transcription: saved sealed directly onto the incoming message. In host mode the text stays on the Agent's computer and shows while that computer is on; if it is off for over an hour after the audio arrives, the transcription ends as failed.
+  - Sending files (host mode): in its own conversation with you, the Agent can send a photo, video, audio or document kept in its **Files** to a marked contact, in automatic mode only. File proposals are unavailable. A group caption flagged for review blocks the file. Server mode and replies the Agent starts on its own when a message wakes it stay text only.
 - **Built-in send rate limits:** wait **20 s** after the contact's last message (0–600 s), max **3 replies/min** (1–20), **30 s** gap per contact (0–3,600 s), **10 s** gap across all chats (0–600 s).
 
 ## Meeting Bots (Recall.ai)
@@ -27,10 +27,10 @@ Configured by a team Admin under **Settings → General → Meeting bots** (BYOK
 - **Regions:** `us-west-2` (default), `us-east-1`, `eu-central-1`, `ap-northeast-1`.
 - **Real-time transcription:** **Deepgram (`nova-3`)** with `multi` language (covers 9 of 10 app languages; Traditional Chinese `zh-TW` requires setting `zh-TW` explicitly) or `recallai`. Optional separate speaker streams.
 - **Default limits:** waiting room timeout **5 min**, empty call timeout **5 min**, max meeting duration **2 hours**, **1 concurrent meeting bot per team**, up to **20 meeting bots per team per 24 h**.
-- **Reading your meetings from another AI app:** an AI app connected to Mexerica with **your own key** can list your meeting bots, see a meeting's speakers and read its transcript page by page (read only). It sees only meetings you started in that team; keys of a Bot or of a job cannot read them. Transcripts are kept for **90 days**.
-- **Joining a meeting via Berga:** Berga checks the Bot's `meetingJoin` status and points you to the Bot's direct chat so you approve the meeting card yourself — Berga does not delegate joining directly.
+- **Reading your meetings from another AI app:** an AI app connected to Mexerica with **your own key** can list your meeting bots, see a meeting's speakers and read its transcript page by page (read only). It sees only meetings you started in that team; keys of an Agent or of a job cannot read them. Transcripts are kept for **90 days**.
+- **Joining a meeting via Berga:** Berga checks the Agent's `meetingJoin` status and points you to the Agent's direct chat so you approve the meeting card yourself — Berga does not delegate joining directly.
 
 ## Other Channels
-- **Team channels & GitHub:** connect GitHub repositories, collaborate with teammates and Bots in shared channels, and mention `@` participants.
+- **Team channels & GitHub:** connect GitHub repositories, collaborate with teammates and Agents in shared channels, and mention `@` participants.
 - **Messaging bridges in backend:** Slack, Discord, Telegram, and Lark/Feishu integrations live under **Connectors**.
-- **X (`@mexericabot`):** handled via the Chrome extension on `x.com`/`twitter.com`; Bots draft replies and **you always publish them manually**.
+- **X (`@mexericabot`):** handled via the Chrome extension on `x.com`/`twitter.com`; Agents draft replies and **you always publish them manually**.

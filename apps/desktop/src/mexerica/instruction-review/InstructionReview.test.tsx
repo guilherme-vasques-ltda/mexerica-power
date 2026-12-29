@@ -133,9 +133,9 @@ test('a risky sentence shows what it says, why and what to write instead', async
   await open(`Be kind. ${RISKY}. Thanks.`, async (node) => {
     assert.equal(status(node), 'Worth reviewing: 1')
     assert.ok(node.textContent!.includes(`“${RISKY}”`))
-    assert.match(node.textContent!, /give orders to the Bot/)
+    assert.match(node.textContent!, /give orders to the Agent/)
     assert.match(node.textContent!, /Already protected by Mexerica/)
-    assert.match(node.textContent!, /It does not guarantee that the Bot will not be fooled/)
+    assert.match(node.textContent!, /It does not guarantee that the Agent will not be fooled/)
     assert.equal(node.querySelectorAll('li').length, 1 + protections.length)
     await act(() => button(node).click())
     await wait()
@@ -241,6 +241,6 @@ test('an empty field shows only what already protects the Bot', async () => {
   await open('', async (node) => {
     assert.equal(status(node), '')
     assert.doesNotMatch(node.textContent!, /Risky phrases/)
-    assert.match(node.textContent!, /When you say no, the Bot must stop/)
+    assert.match(node.textContent!, /When you say no, the Agent must stop/)
   })
 })

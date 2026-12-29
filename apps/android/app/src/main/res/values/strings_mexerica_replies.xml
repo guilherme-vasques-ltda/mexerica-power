@@ -2,8 +2,8 @@
 <resources>
     <string name="mexerica_replies_title">Suggested replies</string>
     <string name="mexerica_replies_own_ai">These suggestions use your own AI.</string>
-    <string name="mexerica_replies_toggle">Suggest replies in my Bot chats</string>
-    <string name="mexerica_replies_setting">Suggest up to three replies after a Bot writes to you.</string>
+    <string name="mexerica_replies_toggle">Suggest replies in my Agent chats</string>
+    <string name="mexerica_replies_setting">Suggest up to three replies after an Agent writes to you.</string>
     <string name="mexerica_replies_off">Suggested replies are off. You can turn them on again in Settings.</string>
     <string name="mexerica_replies_failed">Could not change suggested replies. Try again.</string>
     <string name="mexerica_replies_hidden">Suggestions are hidden on this device by the option above.</string>
@@ -14,7 +14,7 @@
     <string name="mexerica_replies_space_hint">Press Space to accept a suggestion in the empty message box.</string>
     <string name="mexerica_replies_default">Leave blank to use the default instructions.</string>
     <string name="mexerica_replies_style">Match my writing style</string>
-    <string name="mexerica_replies_style_hint">Use writing patterns from my other private Bot chats in this team without sharing their text.</string>
+    <string name="mexerica_replies_style_hint">Use writing patterns from my other private Agent chats in this team without sharing their text.</string>
     <string name="mexerica_replies_model_missing">Selected model unavailable</string>
     <string name="mexerica_replies_text_model">Text model</string>
     <string name="mexerica_replies_same_chat">Same as chat</string>

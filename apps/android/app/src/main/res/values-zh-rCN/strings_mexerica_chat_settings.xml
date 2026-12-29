@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_chat_settings_bot_name">Bot 名称</string>
-    <string name="mexerica_chat_settings_bot_avatar">Bot 头像</string>
+    <string name="mexerica_chat_settings_bot_name">智能体名称</string>
+    <string name="mexerica_chat_settings_bot_avatar">智能体头像</string>
     <string name="mexerica_chat_settings_bot_model_config">模型设置</string>
     <string name="mexerica_chat_settings_item">%1$s：%2$s</string>
     <string name="mexerica_chat_settings_before">之前</string>

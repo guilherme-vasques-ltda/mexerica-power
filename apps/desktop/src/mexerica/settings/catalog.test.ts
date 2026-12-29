@@ -76,7 +76,7 @@ test('the sections come in plain words, in the agreed order', () => {
     [
       'You',
       'Team',
-      'Bots',
+      'Agents',
       'AI and voice',
       'Computers',
       'Connections',
@@ -93,7 +93,7 @@ test('what moved: preferences into You, AI for Bots with voice, the computers to
   const groupOf = (key: string) => groups.find((g) => g.items.some((i) => i.key === key))?.title
 
   assert.equal(groupOf('workspace.memories'), 'You')
-  assert.equal(groupOf(BOTS_SECTION), 'Bots')
+  assert.equal(groupOf(BOTS_SECTION), 'Agents')
   for (const term of ['global rules', 'group chats', 'Berga']) {
     assert.ok(keysOf(filterSettingsNavGroups(groups, term)).includes(BOTS_SECTION))
   }
@@ -150,7 +150,7 @@ test('the search finds a section by an option inside it and by its old place', (
   assert.ok(found('terminal').includes('workspace.computers'))
   assert.ok(found('quiet hours').includes(APPEARANCE_SECTION))
   assert.ok(found('emoji').includes(APPEARANCE_SECTION))
-  assert.ok(found('what the bot changed').includes(APPEARANCE_SECTION))
+  assert.ok(found('what the agent changed').includes(APPEARANCE_SECTION))
   assert.ok(found('claude code').includes('device.connectAi'))
   assert.ok(found('engines').includes('device.connectAi'))
   assert.ok(found('connect your ai').includes('device.connectAi'))
@@ -262,7 +262,7 @@ test('Connect your AI and Engines are one screen, AI for Bots', () => {
   const groups = unifiedSettingsGroups(everything(), ALL_OFFERS)
   const items = groups.flatMap((group) => group.items)
 
-  assert.equal(items.find((item) => item.key === 'device.connectAi')?.label, 'AI for Bots')
+  assert.equal(items.find((item) => item.key === 'device.connectAi')?.label, 'AI for Agents')
   assert.ok(!items.some((item) => item.key === ENGINES_SECTION))
 })
 
@@ -300,7 +300,7 @@ test('Projects shows under Team only where the server has the management page', 
 test('both approvals are under Privacy and security, with the same routes, search, and availability', () => {
   for (const berga of [false, true]) {
     const groups = unifiedSettingsGroups(everything(), { berga, files: false })
-    const bots = groups.find((group) => group.title === 'Bots')
+    const bots = groups.find((group) => group.title === 'Agents')
     const security = groups.find((group) => group.title === 'Privacy and security')
     const found = (text: string) => keysOf(filterSettingsNavGroups(groups, text))
 
@@ -319,9 +319,9 @@ test('both approvals are under Privacy and security, with the same routes, searc
         ...(berga ? [APPROVALS_SECTION] : []),
       ],
     )
-    for (const query of ['Ask first', 'Approve automatically', 'Action approval', 'Bots'])
+    for (const query of ['Ask first', 'Approve automatically', 'Action approval', 'Agents'])
       assert.ok(found(query).includes(ACTION_APPROVAL_SECTION), query)
-    for (const query of ['Automatic approvals', 'Revoke', 'Bots'])
+    for (const query of ['Automatic approvals', 'Revoke', 'Agents'])
       assert.equal(found(query).includes(APPROVALS_SECTION), berga, query)
   }
   assert.deepEqual(resolveSection('bots.actionApproval'), { section: ACTION_APPROVAL_SECTION })

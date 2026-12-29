@@ -5,8 +5,8 @@
     <string name="mexerica_files_takes_up">Zajmuje %1$s</string>
     <string name="mexerica_files_usage">Użyto %1$d%% · %2$s z %3$s · wolne: %4$s</string>
     <string name="mexerica_files_usage_near">Prawie brak miejsca. Usuń pliki lub opróżnij kosz, aby je zwolnić.</string>
-    <string name="mexerica_files_usage_full">Brak miejsca. Bot nie może zachować nowych plików, dopóki ich nie zwolnisz.</string>
-    <string name="mexerica_files_usage_zero">Brak miejsca na pliki na tym koncie. Bot nie może zachować nowych plików.</string>
+    <string name="mexerica_files_usage_full">Brak miejsca. Agent nie może zachować nowych plików, dopóki ich nie zwolnisz.</string>
+    <string name="mexerica_files_usage_zero">Brak miejsca na pliki na tym koncie. Agent nie może zachować nowych plików.</string>
     <string name="mexerica_files_biggest">Zajmuje najwięcej miejsca</string>
     <string name="mexerica_files_folder_received">Otrzymano</string>
     <string name="mexerica_files_folder_generated">Wygenerowano</string>
@@ -27,7 +27,7 @@
     <string name="mexerica_files_move_to_trash">Przenieś do kosza</string>
     <string name="mexerica_files_restore">Przywróć</string>
     <string name="mexerica_files_download">Pobierz</string>
-    <string name="mexerica_files_deletion_title">Bot prosi o trwałe usunięcie plików</string>
+    <string name="mexerica_files_deletion_title">Agent prosi o trwałe usunięcie plików</string>
     <string name="mexerica_files_deletion_lost">Co zostanie utracone: %1$s, %2$s. Tego nie można cofnąć.</string>
     <string name="mexerica_files_and_more">i %1$d więcej</string>
     <string name="mexerica_files_already_confirmed">Już potwierdziłeś. Usuwanie zostało zatrzymane przed zakończeniem.</string>
