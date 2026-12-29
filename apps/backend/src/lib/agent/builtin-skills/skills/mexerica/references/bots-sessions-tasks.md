@@ -608,3 +608,9 @@ A single-Agent export can carry instructions, skills and routines. Routines arri
 ### Numbers and charts in Desktop replies
 
 Choose the number on an indicator to quote it in an editable conversation. The draft stays in place. The person decides when to send. To compare two inline line, bar or area charts in one answer, use unique YYYY-MM-DD values for both date axes. Point to a date or move with the keyboard. The other chart only highlights a matching day. If an enlarged video has sound but no picture, the viewer says so. Use the existing download action if available.
+
+## Ask an Agent to find a passage
+
+Name the conversation an Agent can read and tell it which words to look for. The Agent can bring back more than one matching passage from the same long message, in their original order. The result shows where text was left out. Ask for more context around any hit before treating a later mention as a correction.
+
+The Agent checks access and the message version again when it opens a hit. If the message changed or was removed, it can search again. This search covers stored message text in eligible conversations. A server administrator can switch passage search off.

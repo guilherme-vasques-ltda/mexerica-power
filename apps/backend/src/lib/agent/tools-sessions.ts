@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
+import { config } from '@/config'
 import { chatSettingsAvailable } from '@/mexerica/chat-settings/catalog-base'
 import { tool } from 'ai'
 import { z } from 'zod'
@@ -42,6 +43,19 @@ const READ_DESCRIPTION =
   "A Bot's current standing instructions are returned in full in instructions, whatever its transcript shows. " +
   'Turn termination records are returned separately in turn_diagnostics, even when transcript text is truncated; timestamps describe backend observations and missing fields were not recorded. ' +
   'Tool inputs/outputs are omitted by default to keep the transcript small; set include_tool_details only when the exact command or result matters.'
+
+const FIND_DESCRIPTION =
+  ' Set find to look for words in stored messages of this conversation, including beyond the compact transcript. Each hit carries separated excerpts in order and a passage reference. ' +
+  'Pass that reference as passage in another call to read more around the matches after checking current access and message version. Return to the search if the message changed. Pass next_index as from_index to continue through the messages in order.'
+
+const query = z.string().trim().min(1).max(200)
+const passage = z
+  .object({
+    message_id: z.string().min(1).max(128),
+    revision: z.string().regex(/^[a-f0-9]{64}$/u),
+    query,
+  })
+  .strict()
 
 const UPDATE_SELF_DESCRIPTION =
   'Change who you are, when this conversation is a Bot: your name, your face, or your standing instructions. ' +
@@ -130,11 +144,32 @@ export function createSessionTools(
       .optional()
       .describe('Include tool call inputs and outputs (clipped). Default false.'),
   }
+  const excerptSearch = config.mexericaSearch.conversationExcerpts
+  const schema = z.object({ ...readShape, find: query.optional(), passage: passage.optional() })
   const read_conversation = withLabel(
     tool({
-      description: READ_DESCRIPTION,
-      inputSchema: z.object(readShape),
-      execute: async ({ session_id, from_index, limit, include_tool_details }) => {
+      description: READ_DESCRIPTION + (excerptSearch ? FIND_DESCRIPTION : ''),
+      inputSchema: excerptSearch ? schema : schema.omit({ find: true, passage: true }),
+      execute: async (args) => {
+        const {
+          session_id,
+          from_index,
+          limit,
+          include_tool_details,
+          find,
+          passage: reference,
+        } = args as z.output<typeof schema>
+
+        if (excerptSearch && (find || reference)) {
+          if (find && reference) return { error: 'Choose find or passage for a single read.' }
+          const { readConversationExcerpts } =
+            await import('@/mexerica/search/conversation-excerpts')
+
+          return readConversationExcerpts(
+            { viewer: userId, teamId, fromSession: conversationId, sessionId: session_id },
+            reference ?? { find: find!, fromIndex: from_index, limit },
+          )
+        }
         // A person's BERGA chat is theirs alone: no other agent reads it.
         if (
           session_id !== conversationId &&
