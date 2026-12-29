@@ -15,8 +15,12 @@ export const OTHER_AI_CARD = 'mexerica-card:other'
 const OTHER_AI = 'mexerica-other-'
 const OPENROUTER = 'openrouter/'
 const ADVERTISED = /uncensor|unfilter|abliterat|\bnsfw\b|without (?:refusals|censorship|filters)/iu
+/** By its own name, a model or a provider of any other service. */
+const NAMED = new RegExp(`${ADVERTISED.source}|unrestricted`, 'iu')
 const FRESH_MS = 24 * 60 * 60 * 1000
 const RETRY_MS = 60 * 1000
+/** A message waits this long, at most, for a list never read. */
+const FIRST_READ_MS = 3 * 1000
 
 const listShape = z.object({
   data: z
@@ -44,12 +48,20 @@ export function parseOpenRouterList(raw: unknown): OpenRouterList {
   )
 }
 
+/** Whether what a service calls a model or a provider says it is unrestricted. */
+export const namedUnrestricted = (...names: (string | undefined)[]) =>
+  names.some((name) => name !== undefined && NAMED.test(name))
+
+/** Whether the answer needs OpenRouter's list; every other model is told by its name alone. */
+export const needsList = (model: string) => model.trim().toLowerCase().startsWith(OPENROUTER)
+
 /** `list` is absent while OpenRouter's list was never read: then none of its models is known. */
 export function modelVerdict(model: string, list?: OpenRouterList): ModelVerdict {
   const value = model.trim().toLowerCase()
 
   if (value.startsWith(OTHER_AI)) return 'unknown'
-  if (!value.startsWith(OPENROUTER)) return 'allowed'
+  if (namedUnrestricted(value)) return 'unrestricted'
+  if (!needsList(value)) return 'allowed'
   // OpenCode adds the effort after the model: `openrouter/maker/model/high`.
   const [maker, name] = value.slice(OPENROUTER.length).split('/')
 
@@ -66,6 +78,7 @@ export function modelVerdict(model: string, list?: OpenRouterList): ModelVerdict
 export function openRouterList(
   read = async () => parseOpenRouterList(await readJson(OPENROUTER_URL, fetch)),
   now = Date.now,
+  firstReadMs = FIRST_READ_MS,
 ) {
   let list: OpenRouterList | undefined
   let next = 0
@@ -84,8 +97,8 @@ export function openRouterList(
         .finally(() => {
           reading = undefined
         })
-    // Only a server with no list yet waits for it.
-    if (!list) await reading
+    // Only a server with no list yet waits for it, and not for long.
+    if (!list) await Promise.race([reading, Bun.sleep(firstReadMs)])
 
     return list
   }

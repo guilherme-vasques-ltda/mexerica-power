@@ -4,6 +4,7 @@ import { createMiddleware } from 'hono/factory'
 import { AppError } from '@/lib/errors'
 import { consentVersionHeader } from '@/lib/identity/ai-consent'
 
+import { assertAgentModel } from '../../ios-model-limits/guard'
 import { voiceCapabilities } from '../capabilities'
 import { holdLiveCall } from '../live-calls'
 import { listRealtimeModels } from '../realtime'
@@ -23,7 +24,7 @@ import { startGeminiCall } from './gemini-call'
 import { startOpenAICall } from './openai-call'
 import { placesFor } from './place-automation'
 import { whoSpeaks } from './persona'
-import { asPersonOf, defaultRelayDeps, watchSignIn } from './relay-deps'
+import { asPersonOf, defaultRelayDeps, savedKey, watchSignIn } from './relay-deps'
 import {
   callBodyLimit,
   endReasonOf,
@@ -34,7 +35,6 @@ import {
 } from './requests'
 import { openAIRouter, voiceRouter } from './router'
 
-import type { VoiceProvider } from '../capabilities'
 import type { VoiceRouteDeps } from '../routes'
 import type { AsPerson } from './ask'
 import type { CallTicket } from './limits'
@@ -73,15 +73,6 @@ export function mountRelayRoutes(
     }
     await next()
   })
-  const savedKey = async (userId: string, provider: VoiceProvider) => {
-    const stored = await deps.store.get(userId, provider)
-
-    if (stored?.status !== 'ok')
-      throw new AppError(409, 'voice_key_missing', 'Save a working key for this provider first')
-
-    return stored
-  }
-
   const providers = () => voiceCapabilities(settings, deps.implemented)?.relay?.providers ?? []
   const botSettings = botCallSettings(settings, deps, providers)
   const geminiOn = relayProviderGate('google', providers, relayOn)
@@ -99,7 +90,9 @@ export function mountRelayRoutes(
     const gemini = settings.geminiBot === true && choice.provider === 'google'
     const bot = gemini && (await geminiBotAllowed(relay.geminiBot, userId))
 
-    await savedKey(userId, choice.provider)
+    if (reachesChat({ ...choice, bot: bot || undefined }))
+      await assertAgentModel(c, choice.sessionId, userId)
+    await savedKey(deps.store, userId, choice.provider)
     const ticket = slots.open({
       ...choice,
       userId,
@@ -129,7 +122,7 @@ export function mountRelayRoutes(
       relayProvider(ticket.provider, providers())
       await relay.conversation(c, ticket.sessionId, ticket)
       await botSettings.confirm(c, ticket)
-      const stored = await savedKey(userId, ticket.provider)
+      const stored = await savedKey(deps.store, userId, ticket.provider)
       const key = deps.sealer.open(stored.secret)
       const markInvalid = async (error: unknown) => {
         if ((error as { code?: unknown }).code === 'voice_key_invalid')
