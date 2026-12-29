@@ -7,9 +7,11 @@ import type {
   WorkflowSetAside,
   WorkflowStepBot,
 } from './recovery.ts'
+import type { WorkflowReceipt, WorkflowVerdict } from './results.ts'
 
 export * from './confirmation.ts'
 export * from './recovery.ts'
+export * from './results.ts'
 
 export const WORKFLOW_STAGE_KINDS = [
   'agent_step',
@@ -83,24 +85,6 @@ export type Workflow = {
   updatedAt: string
 }
 
-export type WorkflowVerdictItem = { item: string; state: string; reason?: string }
-export type WorkflowVerdictChange = {
-  item: string
-  from: string | null
-  to: string | null
-  kind: 'added' | 'removed' | 'changed' | 'unchanged'
-}
-export type WorkflowVerdictSnapshot = {
-  recordedAt: string
-  parse: 'ok' | 'contract_violation'
-  outcome: string
-  items: WorkflowVerdictItem[]
-}
-export type WorkflowVerdict = WorkflowVerdictSnapshot & {
-  changes: WorkflowVerdictChange[]
-  previous?: WorkflowVerdictSnapshot
-}
-
 export const WORKFLOW_CANCELLED_STAGES = [
   'not_started',
   'may_finish',
@@ -158,10 +142,6 @@ export type StoppedAutomation = {
 }
 
 export type QueueWait = 'team_capacity' | 'workflow_capacity'
-
-export type WorkflowReceipt = { stageKey: string; at: string } & (
-  { status: 'recorded'; output: string } | { status: 'withheld' | 'empty'; output: null }
-)
 
 export type WorkflowRun = {
   id: string

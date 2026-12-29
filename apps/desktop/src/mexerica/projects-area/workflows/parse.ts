@@ -10,12 +10,11 @@ import {
 import { parseConfirmation } from './parse-confirmation.ts'
 import { parseFailure, parseSetAside, parseStepBots } from './parse-recovery.ts'
 import { parseRepair } from './parse-repair.ts'
-import { parseVerdict } from './verdict.ts'
+import { parseReceipts, parseVerdict } from './parse-results.ts'
 
 import type {
   Workflow,
   WorkflowList,
-  WorkflowReceipt,
   WorkflowRun,
   WorkflowStage,
   WorkflowTemplate,
@@ -126,25 +125,6 @@ export function parseWorkflow(value: unknown): Workflow | null {
     createdAt: workflow.createdAt,
     updatedAt: workflow.updatedAt,
   }
-}
-
-function parseReceipts(value: unknown, stages: WorkflowStage[]): WorkflowReceipt[] {
-  if (!Array.isArray(value)) return []
-
-  return stages.flatMap((stage): WorkflowReceipt[] => {
-    if (stage.kind !== 'agent_step') return []
-    const stageKey = stage.key
-    const rows = value.filter((row: unknown) => RECORD(row)?.stageKey === stageKey)
-    const row = rows.length === 1 ? RECORD(rows[0]) : null
-
-    if (!row || !text(row.at) || !Number.isFinite(Date.parse(row.at))) return []
-    const { at, status, output } = row
-
-    if (status === 'recorded' && nonEmpty(output)) return [{ stageKey, at, status, output }]
-    if (status === 'withheld' || status === 'empty') return [{ stageKey, at, status, output: null }]
-
-    return []
-  })
 }
 
 /** Only a legacy response may use the current definition. Never guess a missing original. */
