@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../i18n/index.ts'
 
 import type { AgentConversation, AgentInputRequest } from '../api/agent-types.ts'
@@ -47,3 +48,11 @@ export function waitingInputRequests(
 ): AgentInputRequest[] {
   return attentionInputRequests(conversation).filter((request) => !isSnoozed(request, now))
 }
+
+/** Which questions wait now, as one value: a snooze that ends changes it, though no conversation does. */
+export const waitingKey = (
+  conversations: readonly Pick<AgentConversation, 'inputRequests' | 'botOnboarding'>[],
+): string =>
+  conversations
+    .flatMap((conversation) => waitingInputRequests(conversation).map((request) => request.id))
+    .join()
