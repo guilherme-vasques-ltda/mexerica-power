@@ -72,7 +72,8 @@ export function TodoistDraftPanel({
   }
 
   async function useProject(projectId: string) {
-    if (!account || !accountKey || pending.current || !/^[A-Za-z0-9_-]{1,64}$/u.test(projectId)) return
+    if (!account || !accountKey || pending.current || !/^[A-Za-z0-9_-]{1,64}$/u.test(projectId))
+      return
     pending.current = true
     setChecking(true)
     const node = panel.current
@@ -101,10 +102,7 @@ export function TodoistDraftPanel({
 
       if (!node.isConnected) return
       if (!granted(latest)) unavailable()
-      else if (
-        !draftCurrent() ||
-        !onApply(t('Todoist project [{projectId}]', { projectId }))
-      ) {
+      else if (!draftCurrent() || !onApply(t('Todoist project [{projectId}]', { projectId }))) {
         toast.error(t('Your draft or access changed. Choose Todoist again.'))
         onClose()
       }
