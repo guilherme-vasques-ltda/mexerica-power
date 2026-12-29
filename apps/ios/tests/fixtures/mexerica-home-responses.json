@@ -408,7 +408,7 @@
      "activitySeq": 10,
      "readSeq": 10,
      "lastMessage": {
-      "text": "Boleto do fornecedor anexado",
+      "text": "Relatório da semana anexado",
       "from": "Financeiro"
      },
      "faces": [
@@ -1390,11 +1390,11 @@
       {
        "id": "q2",
        "category": "approval",
-       "question": "Pago hoje o boleto do fornecedor?",
-       "body": "Boleto de **R$ 1.240,00** da Papelaria Central, com vencimento na sexta.",
+       "question": "Envio o relatório da semana à contadora?",
+       "body": "Vendas, frete e saldo dos **últimos 7 dias**, em uma planilha.",
        "options": [
-        "Pagar hoje",
-        "Agendar para sexta"
+        "Enviar agora",
+        "Revisar antes"
        ],
        "askedAt": "2026-12-11T11:52:00Z",
        "status": "open"
@@ -1675,7 +1675,7 @@
      "parts": [
       {
        "type": "text",
-       "text": "E as contas desta semana?"
+       "text": "E o relatório da semana?"
       }
      ],
      "metadata": {
@@ -1696,7 +1696,7 @@
      "parts": [
       {
        "type": "text",
-       "text": "São duas: o boleto da Papelaria Central, de R$ 1.240,00, vence na sexta, e a mensalidade da loja virtual, de R$ 89,00, vence no sábado."
+       "text": "Está pronto. Nos últimos 7 dias foram 214 pedidos e R$ 19.902,00 em vendas, com R$ 5.240,00 de frete e embalagens."
       }
      ],
      "metadata": {
@@ -1717,7 +1717,7 @@
      "parts": [
       {
        "type": "text",
-       "text": "Deixei na sua Caixa de entrada a pergunta sobre pagar o boleto hoje ou agendar para sexta."
+       "text": "Deixei na sua Caixa de entrada a pergunta sobre enviar agora ou você revisar antes."
       }
      ],
      "metadata": {
@@ -1888,7 +1888,7 @@
      "parts": [
       {
        "type": "text",
-       "text": "Bom dia, Ana. O resumo de hoje:\n\n- **Bling Pedidos** conferiu e enviou 14 pedidos.\n- **Estoque** avisou que 3 itens estão abaixo do mínimo.\n- **Financeiro** espera a sua resposta sobre o boleto do fornecedor.\n\nPosso pedir ao Estoque para repor os itens até sexta."
+       "text": "Bom dia, Ana. O resumo de hoje:\n\n- **Bling Pedidos** conferiu e enviou 14 pedidos.\n- **Estoque** avisou que 3 itens estão abaixo do mínimo.\n- **Financeiro** espera a sua resposta sobre o relatório da semana.\n\nPosso pedir ao Estoque para repor os itens até sexta."
       }
      ]
     },
