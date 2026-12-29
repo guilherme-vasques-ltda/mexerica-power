@@ -43,16 +43,15 @@ export class LiveOperator {
   readonly cards: CardReader
   private readonly tasks = new HandOvers()
   private readonly early: EarlyRoute
+  private providerGeneration = 0
   private last: Utterance | undefined
   private routed = 0
-  /** What was said is being understood: no card is read over it. */
   private routing = 0
   /** Being understood with no hand-over from the voice yet: one is still needed to send it. */
   private unasked: Utterance | undefined
   private readonly unsent = new Unsent()
   private readonly again: Again
   private readonly bot: BotRequests
-  /** Requests routed now. */
   private working = 0
   private stop: (() => void) | undefined
   private done = false
@@ -135,6 +134,7 @@ export class LiveOperator {
    * and asked again. A request already taken goes on and is never taken twice.
    */
   private lost() {
+    this.providerGeneration++
     const talking = this.ledger.talking()
     const { last } = this
     const waits = last && (this.routed < last.revision || this.unasked === last)
@@ -169,7 +169,6 @@ export class LiveOperator {
     if (text && !this.done) this.notes.say(text, how, this.tasks.known(delegation))
   }
 
-  /** Data for the voice model to tell; it never counts as the person or as an instruction. */
   private sayData(text: Redacted, delegation: string | null) {
     this.ledger.told()
     this.say(text, 'commentary', delegation)
@@ -195,7 +194,6 @@ export class LiveOperator {
     if (task || this.cards.readWhole() || answers) await this.route(utterance, task ?? null)
   }
 
-  /** Whether a request of this call is open or the Bot works on one it sent: no silence then. */
   readonly busy = () => this.tasks.waiting || this.working > 0 || this.bot.running > 0
 
   private async route(utterance: Utterance, task: string | null) {
@@ -204,10 +202,12 @@ export class LiveOperator {
   }
 
   private async decide(utterance: Utterance, task: string | null) {
+    const generation = this.providerGeneration
     this.routed = utterance.revision
     const card = this.cards.card?.id ?? null
     const words = this.unsent.upTo(utterance, this.cards.readWhole()?.at)
     const clean = await Promise.all(words.map(({ text }) => forProvider(text, 'request')))
+    if (generation !== this.providerGeneration || this.done) return
     const said = { text: clean.join(' '), words }
     const again = this.again.settle(utterance, this.cards, this.ledger, this.options.wordTimes)
 
@@ -226,7 +226,8 @@ export class LiveOperator {
       .finally(() => this.working--)
 
     if (this.unasked === utterance) this.unasked = undefined
-    if (this.done || utterance.revision !== this.ledger.revision) return
+    if (this.done || (task !== null && generation !== this.providerGeneration) || utterance.revision !== this.ledger.revision)
+      return
     // A request is whole once the voice hands it over; until then more of it may come.
     if (proposal && !task && isRequest(proposal) && !bareAnswer(utterance.text)) {
       task = this.tasks.take() ?? null
@@ -280,7 +281,6 @@ export class LiveOperator {
     await this.took(card, result, task)
   }
 
-  /** A button of the app for the card being read (card-answer.ts). */
   readonly tapped = (card: string, allow: boolean) => {
     if (!this.done && !this.notes.lost)
       void tapCard(this, card, allow).then((result) => this.took(card, result, null))

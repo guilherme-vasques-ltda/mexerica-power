@@ -4,6 +4,8 @@ import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logEvent } from '@/lib/observability'
 import { meterVoiceCall } from '@/mexerica/metering/sources'
+import { canSeeProject } from '@/mexerica/projects/access'
+import { mongoProjectStore } from '@/mexerica/projects/store'
 import { guardSessionTunnel, sessionIsLive } from '@/mexerica/session-tunnels'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
@@ -34,6 +36,8 @@ import type { Context } from 'hono'
 
 export type AuthContext = Context<{ Variables: AuthVariables }>
 
+type CallDestination = { teamId?: string; projectId?: string; destination?: string }
+
 export type RelayDeps = {
   /**
    * Refuses unless the person owns the conversation and may write in it; answers the team it was
@@ -43,8 +47,8 @@ export type RelayDeps = {
   conversation: (
     c: AuthContext,
     sessionId: string,
-    opened?: { teamId?: string },
-  ) => Promise<string | undefined>
+    opened?: Pick<CallTicket, 'sessionId' | 'teamId' | 'projectId'>,
+  ) => Promise<CallDestination>
   shuttingDown: () => boolean
   /** One line per call: ids, counts, durations and codes, never words, audio or a key. */
   log: (
@@ -104,7 +108,15 @@ export const defaultRelayDeps: RelayDeps = {
     if (conversation.userId !== userId || !(await canReplyIn(conversation, userId)))
       throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
 
-    return teamId
+    const projectId = conversation.mexericaProjectId
+    const inaccessible = () => new AppError(404, 'not_found', 'Conversation not found')
+
+    if (opened?.sessionId === sessionId && opened.projectId !== projectId) throw inaccessible()
+    const project = teamId && projectId ? await mongoProjectStore.get(teamId, projectId) : null
+
+    if (projectId && (!project || !canSeeProject(project, userId))) throw inaccessible()
+
+    return { teamId, projectId, destination: (project?.name || conversation.title)?.slice(0, 200) }
   },
   shuttingDown: isShuttingDown,
   chat: conversationBridge,

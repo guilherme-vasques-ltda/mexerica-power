@@ -97,7 +97,7 @@ export function mountRelayRoutes(
     const choice = await botSettings.request(c)
 
     if (choice.provider === 'google') await requireGeminiTerms(relay.terms, userId)
-    const teamId = await relay.conversation(c, choice.sessionId)
+    const destination = await relay.conversation(c, choice.sessionId)
     const gemini = settings.geminiBot === true && choice.provider === 'google'
     const bot = gemini && (await geminiBotAllowed(relay.geminiBot, userId))
 
@@ -105,7 +105,7 @@ export function mountRelayRoutes(
     const ticket = slots.open({
       ...choice,
       userId,
-      ...(teamId ? { teamId } : {}),
+      ...destination,
       ...(bot ? { bot } : {}),
     })
 
@@ -143,17 +143,17 @@ export function mountRelayRoutes(
       const consent = consentVersionHeader((n) => c.req.header(n))
       const signInId = c.get('sessionId')
       const signedIn = () => (signInId ? relay.signedIn(userId, signInId) : Promise.resolve(false))
+      const authorized = (sessionId: string) =>
+        relay.conversation(c, sessionId, ticket).then(() => true, () => false)
       const allowed = async () =>
         (await deps.consented(userId, consent)) &&
         !(await deps.deletionPending(userId)) &&
-        (await signedIn())
+        (await signedIn()) &&
+        (await authorized(ticket.sessionId))
       const mayUse = async (sessionId = ticket.sessionId) =>
         (await allowed()) &&
         (await reachesBot(relay.geminiBot, ticket)) &&
-        relay.conversation(c, sessionId, ticket).then(
-          () => true,
-          () => false,
-        )
+        (sessionId === ticket.sessionId || (await authorized(sessionId)))
       const response = await upgradeWebSocket(
         c,
         callEvents(
@@ -244,8 +244,12 @@ export function mountRelayRoutes(
     return {
       onOpen: (_event: Event, ws: WSContext) => {
         call = new RelayCall({
-          socket: appSocket(ws, () => operator?.close()),
+          socket: appSocket(ws, () => {
+            slots.release(ticket.id)
+            operator?.close()
+          }),
           transcripts: ticket.transcripts,
+          destination: ticket.destination,
           maxCallSeconds: settings.maxCallSeconds,
           connect,
           failed: (error) => endReasonOf(error, check),
@@ -253,7 +257,6 @@ export function mountRelayRoutes(
             over = true
             releaseSignIn()
             releaseLive()
-            slots.release(ticket.id)
             relay.log({
               ...summary,
               ...audio,

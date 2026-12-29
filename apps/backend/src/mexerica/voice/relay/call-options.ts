@@ -6,6 +6,7 @@ import type { CallWatch, Upstream, UpstreamListener } from './upstream/types'
 export type RelayCallOptions = {
   socket: AppSocket
   transcripts?: true
+  destination?: string
   maxCallSeconds: number
   /** Silence before the call ends, told to the app in \`ready\`. */
   silenceSeconds?: number

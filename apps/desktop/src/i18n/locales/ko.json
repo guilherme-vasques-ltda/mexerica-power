@@ -10501,6 +10501,7 @@
   "Switch engine": "엔진 전환",
   "Switch runtime": "엔진 전환",
   "Switch team": "팀 전환",
+  "Switch the call?": "통화 대상을 바꿀까요?",
   "Switch this Bot to another runtime.": "이 에이전트를 다른 엔진으로 전환하세요.",
   "Switch this bot to {engine}?": "이 에이전트를 {engine}(으)로 전환할까요?",
   "Switch to {team}": "{team}(으)로 전환",

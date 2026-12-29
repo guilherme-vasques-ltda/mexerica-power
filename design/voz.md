@@ -30,6 +30,10 @@ Diagnóstico da Voz Live (iPhone, Conta › Ajustes › Voz): só quando há um 
 
 Permissão dada antes de dirigir (iPhone, Ajustes → Voz → "Antes de dirigir"): só aparece em servidor anterior que ainda oferece a função. No servidor atual o pedido falado vale como o escrito, com as permissões do Agente, e a seção some sozinha.
 
+### Retomada da ligação
+
+Quando a conexão com o provedor OpenAI cai, a ligação continua ligada à conversa e ao projeto de origem. A faixa mostra esse destino. No Desktop ela continua disponível fora da conversa, com microfone e **Encerrar**. Tocar para ligar de outra conversa abre **Trocar o destino da ligação?** com a origem e o destino. Cancelar preserva a ligação. Confirmar inicia outra ligação no destino escolhido. Perder acesso ou mover a conversa para outro projeto encerra a ligação, inclusive durante a retomada. Uma repetição após a queda pede confirmação se o pedido já chegou ao Agente.
+
 ### Conferir antes do envio
 
 No computador, se o ditado curto contém uma frase repetida muitas vezes em relação à duração, o texto fica inteiro no rascunho, mesmo ao escolher enviar ao parar. Um aviso pede revisão. A pessoa pode editar, enviar como está ou apagar o texto e ditar de novo. Nada muda no envio de áudio como arquivo, na ligação ou no ditado em campos avulsos.

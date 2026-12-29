@@ -10501,6 +10501,7 @@
   "Switch engine": "ইঞ্জিন সুইচ করুন",
   "Switch runtime": "এআই স্যুইচ করুন",
   "Switch team": "দল পরিবর্তন করুন",
+  "Switch the call?": "কলের গন্তব্য বদলাবেন?",
   "Switch this Bot to another runtime.": "এই এজেন্টটিকে অন্য AI-তে স্যুইচ করুন।",
   "Switch this bot to {engine}?": "এই এজেন্টটি {engine} এ স্যুইচ করবেন?",
   "Switch to {team}": "{team} এ স্যুইচ করুন",

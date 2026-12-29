@@ -10501,6 +10501,7 @@
   "Switch engine": "エンジンを切り替える",
   "Switch runtime": "エンジンを切り替え",
   "Switch team": "チームを切り替え",
+  "Switch the call?": "通話先を変更しますか？",
   "Switch this Bot to another runtime.": "このエージェントを別のエンジンに切り替えてください。",
   "Switch this bot to {engine}?": "このエージェントを {engine} に切り替えますか？",
   "Switch to {team}": "{team} に切り替え",

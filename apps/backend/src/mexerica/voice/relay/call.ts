@@ -20,7 +20,6 @@ const PONG_MS = 20_000
 const WARN_SECONDS = 60
 /** A draining server tells its calls, then ends them after this long. */
 const DRAIN_SECONDS = 5
-/** Every this many ticks the server checks consent, the account and the sign-in again. */
 const ALLOWED_TICKS = 5
 
 /** One app socket and one provider. Only audio crosses upstream. The server owns the clock. */
@@ -101,6 +100,7 @@ export class RelayCall {
       protocol: RELAY_PROTOCOL,
       audio: RELAY_AUDIO,
       limits: { maxCallSeconds: seconds, silenceSeconds: this.options.silenceSeconds },
+      ...(this.options.destination && { destination: this.options.destination }),
       ...this.pace.offer(upstream),
     })
     this.send({ type: 'phase', name: 'live' })

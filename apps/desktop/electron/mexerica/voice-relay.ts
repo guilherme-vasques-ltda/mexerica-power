@@ -48,6 +48,7 @@ export class RelaySocket {
   private mutes: number[] = []
   private readonly socket: RelaySocketLike
   private readonly emit: (event: RelayEvent) => void
+  private readonly closed = Promise.withResolvers<void>()
 
   constructor(socket: RelaySocketLike, emit: (event: RelayEvent) => void) {
     this.socket = socket
@@ -73,9 +74,12 @@ export class RelaySocket {
 
   /** The person hung up: the server ends the call and closes; this side closes if it does not. */
   hangup() {
-    if (this.over) return
-    this.send({ type: 'hangup' })
-    this.hangupTimer ??= setTimeout(() => this.finish('hangup'), HANGUP_CLOSE_MS)
+    if (!this.over) {
+      this.send({ type: 'hangup' })
+      this.hangupTimer ??= setTimeout(() => this.finish('hangup'), HANGUP_CLOSE_MS)
+    }
+
+    return this.closed.promise
   }
 
   private received(data: unknown) {
@@ -103,6 +107,7 @@ export class RelaySocket {
   private finish(reason: Extract<RelayEvent, { type: 'ended' }>['reason']) {
     if (this.over) return
     this.over = true
+    this.closed.resolve()
     clearTimeout(this.hangupTimer)
     this.emit({ type: 'ended', reason })
     this.socket.close(1000)
@@ -187,10 +192,12 @@ const placing = new Map<string, Attempt>()
 const keyOf = (value: unknown) => text(value, 100)
 
 function hangupCall(callKey: string) {
-  calls.get(callKey)?.hangup()
+  const closed = calls.get(callKey)?.hangup()
   const attempt = placing.get(callKey)
 
   if (attempt) cancel(attempt)
+
+  return closed
 }
 
 function cancel(attempt: Attempt) {
@@ -256,9 +263,7 @@ export const relayChannels = {
   'mexerica:liveCallSend': (_e: unknown, key: unknown, message: unknown) => {
     calls.get(keyOf(key) ?? '')?.send(message)
   },
-  'mexerica:liveCallHangup': (_e: unknown, key: unknown) => {
-    hangupCall(keyOf(key) ?? '')
-  },
+  'mexerica:liveCallHangup': (_e: unknown, key: unknown) => hangupCall(keyOf(key) ?? ''),
   'mexerica:geminiTerms': async () =>
     parseGeminiTerms(await voiceRequest('GET', `${RELAY}/gemini-terms`)),
   'mexerica:acceptGeminiTerms': async (_e: unknown, version: unknown) => {

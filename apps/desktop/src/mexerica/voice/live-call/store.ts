@@ -25,11 +25,12 @@ const notify = () => {
 }
 
 export const liveCalls = {
-  start(request: RelayCallRequest) {
-    call?.end()
+  start(request: RelayCallRequest, destination?: string) {
+    const closed = call?.end()
     last = request
     const next = new LiveCall({
       request,
+      destination,
       bridge,
       openAudio: openCallAudio,
       onChange: (changed) => {
@@ -42,7 +43,9 @@ export const liveCalls = {
     call = next
     state = next.current
     notify()
-    void next.start()
+    void Promise.resolve(closed).then(() => {
+      if (call === next && state?.phase !== 'ended') void next.start()
+    })
   },
   end(sessionId?: string) {
     if (!call || (sessionId && state?.sessionId !== sessionId)) return

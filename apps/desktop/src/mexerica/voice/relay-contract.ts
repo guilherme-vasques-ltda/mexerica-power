@@ -135,7 +135,7 @@ export type RelayCallRequest = {
 /** What the server sends, minus ping, which the main process answers itself. */
 export type RelayEvent =
   /** `pace` comes only from a server that can change it on this call; without it none is sent. */
-  | { type: 'ready'; maxCallSeconds: number; silenceSeconds?: number; pace?: Pace }
+  | { type: 'ready'; maxCallSeconds: number; silenceSeconds?: number; pace?: Pace; destination?: string }
   | { type: 'pace'; value: Pace; applied: boolean }
   | { type: 'phase'; name: 'connecting' | 'live' }
   | { type: 'audio'; seq: number; pcm: Uint8Array }
@@ -180,6 +180,7 @@ export function parseRelayText(text: string): RelayControl | undefined {
         maxCallSeconds: limits.maxCallSeconds,
         ...(positive(limits.silenceSeconds) ? { silenceSeconds: limits.silenceSeconds } : {}),
         ...(pace && { pace }),
+        ...(typeof value.destination === 'string' && { destination: value.destination }),
       }
     }
     case 'pace': {
