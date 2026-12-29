@@ -18,10 +18,7 @@ export function CouncilDisclosure({ label, children }: { label: string; children
   return (
     <details className="group text-[13px]">
       <summary className="flex w-fit cursor-pointer list-none items-center gap-1 rounded text-link outline-none focus-visible:ring-1 focus-visible:ring-line-focus">
-        <ChevronRight
-          aria-hidden
-          className="size-3.5 shrink-0 group-open:rotate-90 rtl:-scale-x-100"
-        />
+        <ChevronRight aria-hidden className="size-3.5 shrink-0 group-open:rotate-90" />
         {label}
       </summary>
       <div className="mt-2 grid gap-3 ps-4">{children}</div>
