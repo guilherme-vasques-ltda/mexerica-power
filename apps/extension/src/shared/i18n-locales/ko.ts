@@ -190,6 +190,7 @@ export const KO: Record<MessageKey, string> = {
   aboutOpensInBrowser: '브라우저에서 열림',
   aboutLinkDocumentation: '문서',
   aboutLinkWebsite: '웹사이트',
+  aboutLinkSupport: '지원팀에 문의',
   aboutLinkTerms: '서비스 약관',
   aboutLinkPrivacy: '개인정보 처리방침',
   aboutLinkSecurity: '보안',

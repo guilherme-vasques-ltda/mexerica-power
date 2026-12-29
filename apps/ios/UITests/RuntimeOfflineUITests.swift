@@ -8,7 +8,7 @@ final class RuntimeOfflineUITests: XCTestCase {
     private let sessionId = "agent-ops"
     private let teamId = "64b5f1c2e4b0a1d2c3e4f5a6"
     private let runtimeId = "local:preview:preview-mac:claude-code"
-    private let offline = "The computer running this runtime is offline. Open Nuphos on it, or switch to another runtime."
+    private let offline = "The computer running this runtime is offline. Open Mexerica on it, or switch to another runtime."
     private var live: URL!
     private var app: XCUIApplication!
 

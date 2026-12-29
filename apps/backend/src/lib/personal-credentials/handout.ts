@@ -116,7 +116,7 @@ async function refresh(doc: PersonalCredential): Promise<PersonalToken | null> {
   return { token: tokens.accessToken, expiresAt: tokens.expiresAt, login: doc.login }
 }
 
-async function currentToken(doc: PersonalCredential): Promise<PersonalToken | null> {
+export async function currentToken(doc: PersonalCredential): Promise<PersonalToken | null> {
   // A Composio connection keeps its Google grant at Composio: there is no token to hand out.
   if (!doc.encryptedAccessToken || doc.reconnectRequiredAt) return null
   if (isGoogleProvider(doc.provider)) requireDirectGoogleOAuth()

@@ -4,11 +4,13 @@ import { z } from 'zod'
 import { listDeviceAccessAudit } from '@/lib/agent/devices/access-audit'
 import { decodeAuditCursor } from '@/lib/agent/devices/audit'
 import { deviceAccessDeps, requireDeviceAccess } from '@/lib/agent/devices/box-access'
+import { fetchDirectoryUsers } from '@/lib/agent/directory'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
 import { readTeamIdCandidate } from './team-scope'
 
+import type { DirectoryUser } from '@/lib/agent/directory'
 import type { DeviceAccessDeps } from '@/lib/agent/devices/box-access'
 import type { AuthVariables } from '@/middleware/auth'
 
@@ -23,9 +25,13 @@ const accessAuditQuerySchema = z.object({
   until: z.string().datetime().optional(),
 })
 
+/** Anonymized when their deletion came due, or gone once it finished. */
+const isRemoved = (person?: DirectoryUser) => !person || person.removed === true
+
 export type DeviceAccessAuditRouteDependencies = {
   access: DeviceAccessDeps
   listDeviceAccessAudit: typeof listDeviceAccessAudit
+  people?: typeof fetchDirectoryUsers
 }
 
 export function createDeviceAccessAuditRoutes(
@@ -63,12 +69,18 @@ export function createDeviceAccessAuditRoutes(
         },
       )
 
+      const people = await (deps.people ?? fetchDirectoryUsers)([
+        ...new Set(page.entries.map((entry) => entry.actorUserId)),
+      ])
+
       return c.json({
         entries: page.entries.map((entry) => ({
           id: entry._id?.toHexString() ?? null,
           deviceId: entry.deviceId,
           teamId: entry.teamId,
           actorUserId: entry.actorUserId,
+          // Their account was deleted: the history stays its owner's, and names no one.
+          ...(isRemoved(people[entry.actorUserId]) ? { actorRemoved: true } : {}),
           actorAuthority: entry.actorAuthority,
           via: entry.via,
           previous: entry.previous,

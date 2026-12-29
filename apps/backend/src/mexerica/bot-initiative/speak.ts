@@ -2,6 +2,7 @@
 // cannot act: it only answers with text, and the server decides what to do with that.
 import { z } from 'zod'
 
+import { withContentRule } from '../agent-prompt/content-rule'
 import { toollessAnswer, toollessDeps } from '../toolless-answer'
 
 import { localStamp } from './facts'
@@ -76,7 +77,7 @@ export async function askWords(
   return await toollessAnswer(
     deps,
     scope,
-    { system: SPEAK_SYSTEM, prompt, parse: parseWords },
+    { system: withContentRule(SPEAK_SYSTEM), prompt, parse: parseWords },
     () => until - deps.now().getTime(),
   )
 }

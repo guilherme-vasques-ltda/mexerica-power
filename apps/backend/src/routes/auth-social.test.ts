@@ -15,6 +15,7 @@ import { startDeviceLogin } from '@/lib/identity/device-login'
 import { base32Encode, totpCode } from '@/lib/identity/mfa-codes'
 import { createUserSession, revokeUserSession } from '@/lib/identity/sessions'
 import { signInSocial } from '@/lib/identity/social'
+import { applePostedName } from '@/mexerica/apple-name'
 import { registerNativeSession, redeemNativeSession } from '@/lib/native-auth'
 import { useDb } from '@/lib/test/doubles/db'
 import { useEmail } from '@/lib/test/doubles/email'
@@ -238,6 +239,25 @@ test('Apple private relay sign-up is keyed by subject on subsequent logins', asy
 
   expect((await signInSocial('apple', { sub: 'apple-sub' })).user.id).toBe(first.user.id)
 })
+test('Apple names a new account with the name it posts, and never renames it afterwards', async () => {
+  const email = 'hidden@privaterelay.appleid.com'
+  const posted = (firstName: string) =>
+    JSON.stringify({ name: { firstName, lastName: 'Souza' }, email })
+
+  await linkCallback({ provider: 'apple', email, postedUser: posted('Ana') })
+  await linkCallback({ provider: 'apple', email, postedUser: posted('Bia') })
+  expect(docs.get('users')?.map((user) => user.name)).toEqual(['Ana Souza'])
+})
+test('a missing or broken Apple name still creates the account', async () => {
+  for (const user of [undefined, 'x', 'null', '{}', '{"name":{"firstName":1}}', '{"name":null}'])
+    expect(applePostedName(user)).toBeUndefined()
+  expect(applePostedName(JSON.stringify({ name: { firstName: 'a'.repeat(101) } }))).toBeUndefined()
+  expect(applePostedName(JSON.stringify({ name: { firstName: ' Ana\n' } }))).toBe('Ana')
+  const email = 'hidden@privaterelay.appleid.com'
+
+  await linkCallback({ provider: 'apple', email, postedUser: 'x' })
+  expect(docs.get('users')?.[0]?.name).toBe(email)
+})
 test('same email does not silently link accounts', async () => {
   await signInSocial('google', {
     sub: 'google-sub',
@@ -343,6 +363,7 @@ async function linkCallback(
     provider?: 'google' | 'apple'
     next?: string
     email?: string
+    postedUser?: string
   } = {},
 ) {
   const provider = options.provider ?? 'google'
@@ -377,6 +398,8 @@ async function linkCallback(
         : { keys: [{ ...rsa.publicKey.export({ format: 'jwk' }), kid, alg: 'RS256' }] },
     )) as typeof fetch
   const form = new URLSearchParams({ state, code: 'provider-code' })
+
+  if (options.postedUser) form.set('user', options.postedUser)
   const headers = {
     cookie: `__Host-nuphos-oauth=${state}`,
     'accept-language': options.language ?? 'pt-BR',

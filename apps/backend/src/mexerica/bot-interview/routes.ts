@@ -7,6 +7,7 @@ import { AppError } from '@/lib/errors'
 import { findEmbeddedSecret } from '@/lib/secrets/scan'
 import { zv } from '@/lib/validate'
 
+import { withContentRule } from '../agent-prompt/content-rule'
 import { isBerga } from '../berga/marker'
 import { assertNoSecretInInstructions } from '../instruction-secrets'
 import { reserveKeyCheck } from '../voice/key-store'
@@ -165,7 +166,10 @@ export function createBotInterviewRoutes({ teamOf, ask = askInterview }: Intervi
     try {
       const asked = await ask(
         bot,
-        { system: interviewSystem(bot.title ?? '', bot.instructions ?? ''), text: prompt },
+        {
+          system: withContentRule(interviewSystem(bot.title ?? '', bot.instructions ?? '')),
+          text: prompt,
+        },
         stop.signal,
       ).catch((): Asked => ({ failure: 'no_answer' }))
 

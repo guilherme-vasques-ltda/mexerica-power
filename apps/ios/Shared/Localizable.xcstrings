@@ -86663,6 +86663,130 @@
         }
       }
     },
+    "Contact support" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সাপোর্টে যোগাযোগ করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Support kontaktieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contactar con soporte"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contactar a soporte"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contacter l’assistance"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eñe’ẽ soporte ndive"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सपोर्ट से संपर्क करें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hubungi dukungan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contatta l’assistenza"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サポートに問い合わせる"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지원팀에 문의"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skontaktuj się z pomocą techniczną"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fale com o suporte"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contactar o suporte"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Обратиться в поддержку"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ติดต่อฝ่ายสนับสนุน"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Звернутися до підтримки"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سپورٹ سے رابطہ کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "联系支持团队"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聯絡支援團隊"
+          }
+        }
+      }
+    },
     "Contacts" : {
       "localizations" : {
         "bn" : {
@@ -302177,6 +302301,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此要求已過期。沒有任何更改。"
+          }
+        }
+      }
+    },
+    "This AI model is not available on iPhone and iPad. Choose another model, or continue on a computer." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই AI মডেলটি iPhone ও iPad-এ পাওয়া যায় না। অন্য মডেল বাছুন, অথবা কম্পিউটারে চালিয়ে যান।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses KI-Modell ist auf iPhone und iPad nicht verfügbar. Wähle ein anderes Modell oder mach am Computer weiter."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este modelo de IA no está disponible en iPhone ni iPad. Elige otro modelo o continúa en una computadora."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este modelo de IA no está disponible en iPhone ni iPad. Elegí otro modelo o seguí en una computadora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce modèle d’IA n’est pas disponible sur iPhone et iPad. Choisissez un autre modèle ou continuez sur un ordinateur."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ko modelo IA ndaipóri iPhone ha iPad-pe. Eiporavo ambue modelo, térã eku’e jey computadora-pe."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह AI मॉडल iPhone और iPad पर उपलब्ध नहीं है। दूसरा मॉडल चुनें या कंप्यूटर पर जारी रखें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model AI ini tidak tersedia di iPhone dan iPad. Pilih model lain, atau lanjutkan di komputer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo modello di IA non è disponibile su iPhone e iPad. Scegli un altro modello o continua su un computer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このAIモデルはiPhoneとiPadでは使えません。別のモデルを選ぶか、パソコンで続けてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 AI 모델은 iPhone과 iPad에서 사용할 수 없습니다. 다른 모델을 선택하거나 컴퓨터에서 계속하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten model AI nie jest dostępny na iPhonie i iPadzie. Wybierz inny model albo kontynuuj na komputerze."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este modelo de IA não está disponível no iPhone e no iPad. Escolha outro modelo ou continue no computador."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este modelo de IA não está disponível no iPhone e no iPad. Escolha outro modelo ou continue no computador."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эта модель ИИ недоступна на iPhone и iPad. Выберите другую модель или продолжите на компьютере."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โมเดล AI นี้ใช้บน iPhone และ iPad ไม่ได้ เลือกโมเดลอื่น หรือทำต่อบนคอมพิวเตอร์"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ця модель ШІ недоступна на iPhone та iPad. Виберіть іншу модель або продовжте на комп’ютері."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "یہ AI ماڈل iPhone اور iPad پر دستیاب نہیں۔ دوسرا ماڈل چنیں یا کمپیوٹر پر جاری رکھیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 AI 模型无法在 iPhone 和 iPad 上使用。请选择其他模型，或在电脑上继续。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 AI 模型無法在 iPhone 和 iPad 上使用。請選擇其他模型，或在電腦上繼續。"
           }
         }
       }
