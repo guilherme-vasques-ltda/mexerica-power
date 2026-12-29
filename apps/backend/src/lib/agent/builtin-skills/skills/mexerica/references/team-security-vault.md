@@ -54,6 +54,12 @@ Only you, signed in to the app or the CLI, invite people to a conversation, open
 
 An agent key also cannot share a connection with the team or make it private again, approve or reject a permission request, open a terminal on a cloud instance, replace an on-prem cluster's connection token, connect and disconnect a Slack or Lark channel, install or remove Slack, Lark or Discord, choose the Discord channels, or add, test, change or delete a database connection. It can still read these connections and run the database queries its person may run. Do these yourself, in the app.
 
+## When a custom connection is available again
+
+In Antigravity, if a selected custom MCP connection briefly fails to list its actions, keep using the other available connections. If the actions return on the next request in this conversation within 60 seconds on the same server process, you can mention the recovery once. The server administrator can turn these notices off.
+
+Recovery does not renew access or repeat a previous action. If the outcome of a previous action is unclear, check what happened before asking to try it again.
+
 ## Action approval for new conversations
 Choose how new conversations on this device start: **Approve automatically** (Full Access: the Agent acts without asking) or **Ask first** (Auto Mode: the Agent asks before actions that change something). Each conversation can still switch with the toggle in its composer.
 - **Where:** on the Desktop in `Settings → Privacy and security → Action approval`; on the iPhone and Android in `Settings → Conversations → Action approval`; in the CLI with `/full-access`, which switches between approving automatically and asking first.
@@ -118,9 +124,3 @@ Parallel side chat between you and one Agent (**New incognito conversation**, al
 - **Billing (`Settings → Billing`):** tool credits (today only managed meeting bots use them; voice, AI and search do not), free credits, and monthly Box plans via Stripe (Admin manages plans/cards).
 - **Server administration:** visible only to server operators when the server administrator turns it on (8 tabs, requires passkey).
 - **People in the private management panel (off unless the server operator enables it):** authorized operators can find accounts by name or email and see their teams, device types, sign-in history, and which apps signaled in the last five minutes. An open session alone does not mean someone is online. A block stops new sign-ins and actions but cannot guarantee that work already started through GitHub or Linear in another person's Agent will stop. Blocking, unblocking, and starting an account deletion require a passkey for each action. Deleting cuts off access and starts removal; the panel says what is still waiting and does not claim complete removal before it is confirmed.
-
-## When a custom connection is available again
-
-In an Antigravity conversation, if a selected custom MCP connection briefly fails to list its actions, the other available connections still work. On a later turn in the same conversation, the Agent can mention when it sees that connection's actions available again. Continuing a conversation uses the permissions already granted. If an earlier action has an unknown outcome, check what happened before asking for it again.
-
-This works on a later turn while the server still remembers the brief outage. A server administrator can switch the notices off.
