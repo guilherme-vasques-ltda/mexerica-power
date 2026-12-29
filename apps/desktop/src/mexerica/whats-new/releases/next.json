@@ -27,6 +27,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "When a cloud computer you manage is almost full, the warning in the conversation offers Free space again, also when you can move to another computer.",
+        "pt-BR": "Quando um computador na nuvem que você gerencia está quase cheio, o aviso na conversa volta a oferecer Liberar espaço, mesmo quando dá para mover para outro computador.",
+        "pt-PT": "Quando um computador na nuvem que gere está quase cheio, o aviso na conversa volta a oferecer Liberar espaço, mesmo quando pode mover para outro computador.",
+        "es": "Cuando un ordenador en la nube que gestionas está casi lleno, el aviso de la conversación vuelve a ofrecer Liberar espacio, también si puedes mover la conversación a otro ordenador.",
+        "es-AR": "Cuando una computadora en la nube que administrás está casi llena, el aviso de la conversación vuelve a ofrecer Liberar espacio, también si podés mover la conversación a otra computadora.",
+        "fr": "Quand un ordinateur cloud que vous gérez est presque plein, l’avertissement dans la conversation propose à nouveau Libérer de l’espace, même si vous pouvez passer à un autre ordinateur.",
+        "it": "Quando un computer cloud che gestisci è quasi pieno, l’avviso nella conversazione offre di nuovo Spazio libero, anche se puoi spostarla su un altro computer.",
+        "de": "Wenn ein Cloud-Computer, den du verwaltest, fast voll ist, bietet der Hinweis in der Unterhaltung wieder „Freiraum“ an, auch wenn du zu einem anderen Computer wechseln kannst.",
+        "pl": "Gdy komputer w chmurze, którym zarządzasz, jest prawie pełny, ostrzeżenie w rozmowie znów pokazuje przycisk „Wolna przestrzeń”, także wtedy, gdy możesz przenieść ją na inny komputer.",
+        "ru": "Когда облачный компьютер, которым вы управляете, почти заполнен, предупреждение в разговоре снова предлагает «Свободное место», даже если разговор можно перенести на другой компьютер.",
+        "uk": "Коли хмарний комп’ютер, яким ви керуєте, майже заповнений, попередження в розмові знову пропонує «Вільне місце», навіть якщо розмову можна перенести на інший комп’ютер.",
+        "id": "Saat komputer cloud yang Anda kelola hampir penuh, peringatan di percakapan kembali menawarkan Kosongkan ruang, juga ketika Anda bisa pindah ke komputer lain.",
+        "ja": "管理しているクラウドコンピューターの空きが少ないとき、別のコンピューターに移動できる場合でも、会話の警告に「空き容量を増やす」が再び表示されます。",
+        "ko": "관리 중인 클라우드 컴퓨터가 거의 가득 차면, 다른 컴퓨터로 이동할 수 있을 때도 대화의 경고에 ‘공간 확보’가 다시 표시됩니다.",
+        "zh-CN": "当您管理的云电脑空间快满时，即使可以移到另一台电脑，对话中的提醒也会重新提供“释放空间”。",
+        "zh-TW": "當您管理的雲端電腦空間快滿時，即使可以移到另一台電腦，對話中的提醒也會重新提供「釋放空間」。",
+        "th": "เมื่อคอมพิวเตอร์บนคลาวด์ที่คุณดูแลใกล้เต็ม คำเตือนในบทสนทนาจะมีปุ่ม “เพิ่มพื้นที่ว่าง” ให้อีกครั้ง แม้คุณจะย้ายไปคอมพิวเตอร์เครื่องอื่นได้ก็ตาม",
+        "hi": "जब आपके प्रबंधन वाला क्लाउड कंप्यूटर लगभग भर जाता है, तो बातचीत की चेतावनी में “खाली जगह” फिर से मिलता है, तब भी जब आप दूसरे कंप्यूटर पर जा सकते हैं।",
+        "bn": "আপনার পরিচালিত ক্লাউড কম্পিউটার প্রায় ভরে গেলে কথোপকথনের সতর্কবার্তায় আবার “খালি জায়গা” পাওয়া যায়, অন্য কম্পিউটারে সরানো গেলেও।",
+        "ur": "جب آپ کے زیرِ انتظام کلاؤڈ کمپیوٹر تقریباً بھر جائے تو گفتگو کی تنبیہ میں ”خالی جگہ“ دوبارہ ملتا ہے، چاہے آپ دوسرے کمپیوٹر پر منتقل ہو سکتے ہوں۔",
+        "gn": "Peteĩ computadora nube-pegua reñangarekóva henyhẽmbotávo, pe marandu ñemongetápe ohechauka jey Espacio libre, ikatúramo jepe reñemongu'e ambue computadora-pe."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On your own Mac, **See space** opens the **Maintenance Agent**. It shows what takes space and removes only the idle caches and builds you approve there. You can also ask Berga what fills it.",

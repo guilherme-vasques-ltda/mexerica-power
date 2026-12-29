@@ -108,7 +108,7 @@ On by default on a server that keeps Agents' files; the server administrator can
 
 ## Computers (`Settings → Computers & AI`)
 
-On Desktop, a live near-full disk reading is shown once above the message box. If a healthy computer is available, **Move to** can continue the open conversation there. Otherwise **Computers** opens settings; a supported cloud computer you manage can offer **Free space**, which asks before clearing caches; and on your own Mac, **See space** opens the Maintenance Agent. The warning goes away when the reading returns to normal or stops being live.
+On Desktop, a live near-full disk reading is shown once above the message box. If a healthy computer is available, **Move to** can continue the open conversation there. With or without it, a supported cloud computer you manage offers **Free space**, which asks before clearing caches, and on your own Mac **See space** opens the Maintenance Agent. When none of these applies, **Computers** opens settings. The warning goes away when the reading returns to normal or stops being live.
 
 **On Windows:** if DeepSeek sign-in stopped before it finished, update Mexerica on the computer running it and sign in again. The update also makes Codex startup errors easier to read on systems using Chinese, Japanese or Korean text.
 
