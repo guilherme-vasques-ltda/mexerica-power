@@ -575,6 +575,7 @@ Modified inherited paths for the legal links:
 - apps/android/app/src/main/java/ai/nuphos/android/ui/profile/ConsentScreen.kt
 - apps/android/app/src/main/java/ai/nuphos/android/ui/profile/ProfileSheet.kt
 - apps/desktop/src/views/onboarding/AIConsentStep.tsx
+- apps/ios/NuphosNotifications/NotificationService.swift
 - apps/ios/nuphos-ios/Views/AIConsentView.swift
 - apps/ios/nuphos-ios/Views/AccountDeletionView.swift
 - apps/ios/nuphos-ios/Views/Home/ProfileSheet.swift
