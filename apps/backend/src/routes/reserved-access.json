@@ -1195,6 +1195,7 @@
     "GET /mexerica-specialists/capabilities",
     "GET /mexerica-specialists/maintenance",
     "POST /mexerica-specialists/maintenance/analyses",
+    "POST /mexerica-specialists/maintenance/cleanups",
     "PUT /mexerica-specialists/maintenance",
     "GET /mexerica-vault/capabilities",
     "GET /mexerica-whatsapp/capabilities",
