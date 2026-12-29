@@ -339,6 +339,8 @@ private struct AutomationDetail: View {
             self.press = nil
             ran = (String(localized: "Automation started. If the Bot is busy, it runs as soon as the Bot is free."), false)
             await changed()
+        } catch AgentChatAPI.Conflict.modelNotOnIOS {
+            ran = (AgentChatAPI.Conflict.modelNotOnIOS.localizedDescription, true)
         } catch { ran = (String(localized: "Could not run the automation"), true) }
     }
 
