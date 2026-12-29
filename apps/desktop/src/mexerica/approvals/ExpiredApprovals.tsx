@@ -83,10 +83,7 @@ function ExpiredRow({
     <li data-expired-approval={approval.waitId} className="flex flex-col gap-1.5 py-2 last:pb-0">
       {named && (
         <p className="break-words text-[13px] text-main">
-          {asks.action ??
-            (known
-              ? t('Needs your OK before it continues. Nothing runs before that.')
-              : t('There is no way to tell what this request was.'))}
+          {known ? asks.action : t('There is no way to tell what this request was.')}
         </p>
       )}
       {named && asks.said && (
