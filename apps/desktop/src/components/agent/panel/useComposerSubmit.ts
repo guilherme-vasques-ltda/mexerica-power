@@ -80,6 +80,7 @@ export function useComposerSubmit({
   composeOutgoing,
   onClearExtra,
   onSend,
+  onLocalCommand,
   hold,
   waitForPaste,
   clearDraft,
@@ -91,6 +92,7 @@ export function useComposerSubmit({
   composeOutgoing?: (text: string) => string
   onClearExtra?: (key?: string) => void
   onSend: ComposerSend
+  onLocalCommand?: (text: string, attachments: number) => boolean | null
   hold: (text: string, send: () => void) => boolean
   /** Null with no paste being read; otherwise whether the send that waits for it went out. */
   waitForPaste: (mode?: ComposerSendMode) => boolean | Promise<boolean> | null
@@ -191,9 +193,8 @@ export function useComposerSubmit({
   // eslint-disable-next-line sonarjs/function-return-type
   function submit(mode?: ComposerSendMode, anyway = false): boolean | Promise<boolean> {
     if (pendingSubmit.current) return false
-    // Only an offline computer blocks a send the person chose to hold for it (MEP-796).
-    if (readOnly || (sendBlocked && mode !== 'computerWait')) return false
-    if (state.composingRef.current) return false
+    if (readOnly || state.composingRef.current) return false
+    if (sendBlocked && mode !== 'computerWait' && !onLocalCommand) return false
     const waiting = waitForPaste(mode)
 
     if (waiting !== null) return waiting
@@ -201,6 +202,18 @@ export function useComposerSubmit({
     const v = composeOutgoing ? composeOutgoing(raw) : raw
     const attached = state.readFilePaths()
 
+    const local = onLocalCommand?.(
+      raw,
+      attached.length + state.folderPaths.size + Number(v !== raw),
+    )
+
+    if (local != null) {
+      if (local) clearDraft()
+
+      return local
+    }
+    // Only an offline computer blocks a send the person chose to hold for it (MEP-796).
+    if (sendBlocked && mode !== 'computerWait') return false
     if (!v && attached.length === 0) return false
     // Mexerica: a key in the message is held until the person picks (mexerica/paste-secret).
     if (

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="berga_email_commitments">Ñe’ẽme’ẽ pareha rupive</string>
+    <string name="berga_no_email_follow_ups">Ndaipóri pareha ojehechava’erã</string>
+    <string name="berga_your_reply">Ne mbohovái</string>
+    <string name="berga_waiting_for_approval">Oha’arõvo aprobación</string>
+    <string name="berga_waiting_for_response">Oha’arõvo peteĩ ñembohovái</string>
+    <string name="berga_follow_up_paused">Opyta sapy’a pe jehecha</string>
+    <string name="berga_follow_up_unavailable">Ndaikatúi ojehecha ko ñomongeta.</string>
+    <string name="berga_follow_up_review">Ojehecha jey</string>
+    <string name="berga_follow_up_scheduled">Ojeprogramáva</string>
+    <string name="berga_enable_email_notices">Emyendy raẽ ñanduti veve Berga marandukuérape.</string>
+    <string name="berga_follow_up_busy">Correo ko’ág̃a ndaikatúi. Eñeha’ã jey sapy’ami rire.</string>
+    <string name="berga_next_check">Upe rire ojehecha</string>
+    <string name="berga_last_check">Ojehechákuri</string>
+    <string name="berga_check_deadline">Ehecha arapaha</string>
+</resources>

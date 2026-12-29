@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="berga_email_commitments">Komitmen melalui email</string>
+    <string name="berga_no_email_follow_ups">Tidak ada tindak lanjut email</string>
+    <string name="berga_your_reply">Balasan Anda</string>
+    <string name="berga_waiting_for_approval">Menunggu persetujuan</string>
+    <string name="berga_waiting_for_response">Menunggu respons</string>
+    <string name="berga_follow_up_paused">Tindak lanjut dijeda</string>
+    <string name="berga_follow_up_unavailable">Percakapan ini tidak dapat diverifikasi.</string>
+    <string name="berga_follow_up_review">Tinjau</string>
+    <string name="berga_follow_up_scheduled">Terjadwal</string>
+    <string name="berga_enable_email_notices">Aktifkan Email di pemberitahuan Berga terlebih dahulu.</string>
+    <string name="berga_follow_up_busy">Email sedang sibuk. Coba lagi sebentar lagi.</string>
+    <string name="berga_next_check">Pemeriksaan berikutnya</string>
+    <string name="berga_last_check">Diperiksa</string>
+    <string name="berga_check_deadline">Periksa tenggat</string>
+</resources>

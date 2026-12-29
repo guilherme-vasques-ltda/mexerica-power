@@ -467,6 +467,84 @@
         "ur": "جب کوئی جواب ایسی وجہ سے ناکام ہو جسے آپ ٹھیک کر سکتے ہیں تو بات چیت پھر بتاتی ہے کہ کیا کرنا ہے: اس کمپیوٹر کا انٹرنیٹ چیک کریں، وہاں ایپ اپ ڈیٹ کریں، کوئی اور ماڈل منتخب کریں یا نئی بات چیت شروع کریں۔",
         "gn": "Peteĩ ñembohovái ndoikóiramo mba'e ikatúva emyatyrõ rehe, pe ñomongeta he'i jey mba'épa ejapova'erã: ehecha pe computadora internet, embopyahu pe app upépe, eiporavo ambue modelo térã eñepyrũ ñomongeta pyahu."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "In the model picker, you can now choose the model already shown and press **Apply** to keep it. Before, the button stayed off, and moving the conversation to another AI could change the model.",
+        "pt-BR": "No seletor de modelo, agora você pode escolher o modelo que já aparece e apertar **Aplicar** para mantê-lo. Antes, o botão ficava desligado, e mudar a conversa para outra IA podia trocar o modelo.",
+        "pt-PT": "No seletor de modelo, já pode escolher o modelo que está a ser mostrado e premir **Aplicar** para o manter. Antes, o botão ficava desativado, e mudar a conversa para outra IA podia trocar o modelo.",
+        "es": "En el selector de modelo, ahora puedes elegir el modelo que ya aparece y pulsar **Aplicar** para mantenerlo. Antes, el botón quedaba desactivado, y mover la conversación a otra IA podía cambiar el modelo.",
+        "es-AR": "En el selector de modelo, ahora podés elegir el modelo que ya aparece y tocar **Aplicar** para mantenerlo. Antes, el botón quedaba desactivado, y mover la conversación a otra IA podía cambiar el modelo.",
+        "fr": "Dans le sélecteur de modèle, vous pouvez maintenant choisir le modèle déjà affiché et appuyer sur **Appliquer** pour le garder. Avant, le bouton restait désactivé, et déplacer la conversation vers une autre IA pouvait changer le modèle.",
+        "it": "Nel selettore del modello ora puoi scegliere il modello già mostrato e premere **Applicare** per mantenerlo. Prima il pulsante restava disattivato e spostare la conversazione su un’altra IA poteva cambiare il modello.",
+        "de": "In der Modellauswahl kannst du jetzt das bereits angezeigte Modell wählen und mit **Anwenden** behalten. Vorher blieb die Schaltfläche deaktiviert, und beim Wechsel der Unterhaltung zu einer anderen KI konnte sich das Modell ändern.",
+        "pl": "W wyborze modelu możesz teraz wybrać model, który jest już pokazany, i nacisnąć **Zastosuj**, aby go zachować. Wcześniej przycisk był nieaktywny, a przeniesienie rozmowy do innej AI mogło zmienić model.",
+        "ru": "При выборе модели теперь можно выбрать уже показанную модель и нажать **Применить**, чтобы оставить её. Раньше кнопка была неактивна, а при переносе разговора на другой ИИ модель могла измениться.",
+        "uk": "Під час вибору моделі тепер можна вибрати вже показану модель і натиснути **Застосувати**, щоб залишити її. Раніше кнопка була неактивна, а після перенесення розмови до іншого ШІ модель могла змінитися.",
+        "id": "Di pemilih model, Anda kini dapat memilih model yang sudah ditampilkan dan menekan **Terapkan** untuk mempertahankannya. Sebelumnya, tombol itu nonaktif, dan memindahkan percakapan ke AI lain dapat mengubah modelnya.",
+        "ja": "モデルの選択で、すでに表示されているモデルを選び、**適用** を押してそのまま使い続けられるようになりました。以前はボタンが無効のままで、会話を別の AI に移すとモデルが変わることがありました。",
+        "ko": "이제 모델 선택기에서 이미 표시된 모델을 고르고 **적용**을 눌러 그대로 유지할 수 있습니다. 이전에는 버튼이 비활성화되어 있었고, 대화를 다른 AI로 옮기면 모델이 바뀔 수 있었습니다.",
+        "zh-CN": "在模型选择器中，现在可以选择已显示的模型并点按 **应用** 来保留它。以前该按钮不可用，将对话移到另一个 AI 时模型可能会改变。",
+        "zh-TW": "在模型選擇器中，現在可以選擇已顯示的模型並按下 **套用** 來保留它。以前該按鈕無法使用，將對話移到另一個 AI 時模型可能會改變。",
+        "th": "ในตัวเลือกโมเดล ตอนนี้คุณเลือกโมเดลที่แสดงอยู่แล้วและกด **นำไปใช้** เพื่อใช้โมเดลนั้นต่อได้ ก่อนหน้านี้ปุ่มนี้กดไม่ได้ และเมื่อย้ายการสนทนาไปยัง AI อื่น โมเดลอาจเปลี่ยนไป",
+        "hi": "मॉडल चुनने की सूची में अब आप पहले से दिख रहा मॉडल चुनकर **लागू करें** दबा सकते हैं, ताकि वही बना रहे। पहले यह बटन बंद रहता था, और बातचीत को दूसरे AI पर ले जाने से मॉडल बदल सकता था।",
+        "bn": "মডেল বাছাইয়ের তালিকায় এখন আপনি আগে থেকেই দেখানো মডেলটি বেছে **প্রয়োগ করুন** চাপলে সেটিই থেকে যাবে। আগে বোতামটি নিষ্ক্রিয় থাকত, আর কথোপকথন অন্য AI-তে সরালে মডেল বদলে যেতে পারত।",
+        "ur": "ماڈل کے انتخاب میں اب آپ پہلے سے دکھایا گیا ماڈل چن کر **لگائیں** دبا سکتے ہیں تاکہ وہی برقرار رہے۔ پہلے یہ بٹن بند رہتا تھا، اور گفتگو کو کسی دوسرے AI پر منتقل کرنے سے ماڈل بدل سکتا تھا۔",
+        "gn": "Modelo poravorãme, ko'ág̃a ikatu reiporavo pe modelo ojehechaukámava ha rembopyta **Eiporu** rupive. Yma, upe votõ oñembotýnte, ha rembohasáramo ñemongeta ambue IA-pe ikatu oñemoambue pe modelo."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When a team has no dashboards yet, an administrator now sees the personal dashboards left by former members and can keep them. Before, the page only offered to create the first one.",
+        "pt-BR": "Quando a equipe ainda não tem painéis, um administrador agora vê os painéis pessoais deixados por ex-membros e pode ficar com eles. Antes, a tela só oferecia criar o primeiro.",
+        "pt-PT": "Quando a equipa ainda não tem painéis, um administrador vê agora os painéis pessoais deixados por ex-membros e pode ficar com eles. Antes, o ecrã só oferecia a criação do primeiro.",
+        "es": "Cuando un equipo aún no tiene paneles, un administrador ahora ve los paneles personales que dejaron los exmiembros y puede conservarlos. Antes, la pantalla solo ofrecía crear el primero.",
+        "es-AR": "Cuando un equipo todavía no tiene paneles, un administrador ahora ve los paneles personales que dejaron los exmiembros y puede quedarse con ellos. Antes, la pantalla solo ofrecía crear el primero.",
+        "fr": "Quand une équipe n’a pas encore de tableau de bord, un administrateur voit maintenant ceux laissés par d’anciens membres et peut les garder. Avant, la page proposait seulement de créer le premier.",
+        "it": "Quando un team non ha ancora dashboard, un amministratore ora vede quelle personali lasciate dagli ex membri e può conservarle. Prima la pagina proponeva solo di creare la prima.",
+        "de": "Wenn ein Team noch keine Dashboards hat, sieht ein Administrator jetzt die persönlichen Dashboards ehemaliger Mitglieder und kann sie behalten. Vorher bot die Seite nur an, das erste zu erstellen.",
+        "pl": "Gdy zespół nie ma jeszcze dashboardów, administrator widzi teraz osobiste dashboardy byłych członków i może je zachować. Wcześniej strona proponowała tylko utworzenie pierwszego.",
+        "ru": "Если у команды ещё нет дашбордов, администратор теперь видит личные дашборды бывших участников и может их сохранить. Раньше страница предлагала только создать первый.",
+        "uk": "Якщо в команди ще немає інформаційних панелей, адміністратор тепер бачить особисті панелі колишніх учасників і може їх зберегти. Раніше сторінка пропонувала лише створити першу.",
+        "id": "Saat tim belum memiliki dasbor, administrator kini melihat dasbor pribadi yang ditinggalkan mantan anggota dan dapat menyimpannya. Sebelumnya, halaman itu hanya menawarkan untuk membuat yang pertama.",
+        "ja": "チームにダッシュボードがまだない場合でも、管理者は元メンバーが残した個人ダッシュボードを確認して引き継げるようになりました。以前は、最初の 1 つを作成する案内だけが表示されていました。",
+        "ko": "팀에 아직 대시보드가 없어도 이제 관리자는 전 구성원이 남긴 개인 대시보드를 보고 보관할 수 있습니다. 이전에는 첫 대시보드를 만들라는 안내만 표시되었습니다.",
+        "zh-CN": "当团队还没有仪表盘时，管理员现在可以看到前成员留下的个人仪表盘并保留它们。以前，页面只提示创建第一个。",
+        "zh-TW": "當團隊還沒有儀表板時，管理員現在可以看到前成員留下的個人儀表板並保留它們。以前，頁面只提示建立第一個。",
+        "th": "เมื่อทีมยังไม่มีแดชบอร์ด ผู้ดูแลจะเห็นแดชบอร์ดส่วนตัวที่อดีตสมาชิกทิ้งไว้และเก็บไว้ใช้ต่อได้ ก่อนหน้านี้หน้านี้มีเพียงตัวเลือกให้สร้างแดชบอร์ดแรก",
+        "hi": "जब टीम के पास अभी कोई डैशबोर्ड न हो, तब भी एडमिन अब पूर्व सदस्यों के छोड़े हुए व्यक्तिगत डैशबोर्ड देख सकता है और उन्हें रख सकता है। पहले पेज केवल पहला डैशबोर्ड बनाने को कहता था।",
+        "bn": "দলের এখনও কোনো ড্যাশবোর্ড না থাকলেও প্রশাসক এখন প্রাক্তন সদস্যদের রেখে যাওয়া ব্যক্তিগত ড্যাশবোর্ড দেখতে ও রেখে দিতে পারেন। আগে পাতাটি শুধু প্রথমটি তৈরি করতে বলত।",
+        "ur": "جب ٹیم کے پاس ابھی کوئی ڈیش بورڈ نہ ہو تو منتظم اب سابق ممبران کے چھوڑے ہوئے ذاتی ڈیش بورڈز دیکھ سکتا ہے اور انہیں رکھ سکتا ہے۔ پہلے صفحہ صرف پہلا ڈیش بورڈ بنانے کی پیشکش کرتا تھا۔",
+        "gn": "Peteĩ equipo ndorekóiramo gueteri cuadro de mando, administrador ohecha ko'ág̃a umi personal miembro-kue ohejava'ekue ha ikatu oñongatu. Yma, pe kuatiarogue oikuave'ẽnte ojejapo hag̃ua peteĩha."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When an AI is out of usage, the conversation now always says that the messages waiting are sent when it renews. Before, the notice sometimes did not appear.",
+        "pt-BR": "Quando uma IA fica sem uso, a conversa agora sempre avisa que as mensagens em espera são enviadas quando ele renovar. Antes, o aviso às vezes não aparecia.",
+        "pt-PT": "Quando uma IA fica sem utilização, a conversa avisa agora sempre que as mensagens em espera são enviadas quando esta for renovada. Antes, o aviso por vezes não aparecia.",
+        "es": "Cuando una IA se queda sin uso, la conversación ahora siempre avisa de que los mensajes en espera se envían cuando se renueve. Antes, a veces el aviso no aparecía.",
+        "es-AR": "Cuando una IA se queda sin uso, la conversación ahora siempre avisa que los mensajes en espera se envían cuando se renueve. Antes, a veces el aviso no aparecía.",
+        "fr": "Quand une IA a épuisé son quota, la conversation indique désormais toujours que les messages en attente partiront à son renouvellement. Avant, cet avis n’apparaissait pas toujours.",
+        "it": "Quando un’IA ha esaurito l’utilizzo, la conversazione ora avvisa sempre che i messaggi in attesa vengono inviati al rinnovo. Prima, a volte l’avviso non compariva.",
+        "de": "Wenn das Kontingent einer KI aufgebraucht ist, sagt die Unterhaltung jetzt immer, dass wartende Nachrichten nach der Erneuerung gesendet werden. Vorher fehlte dieser Hinweis manchmal.",
+        "pl": "Gdy AI wyczerpie limit, rozmowa zawsze informuje teraz, że oczekujące wiadomości zostaną wysłane po jego odnowieniu. Wcześniej ta informacja czasem się nie pojawiała.",
+        "ru": "Когда лимит ИИ исчерпан, в разговоре теперь всегда сказано, что ожидающие сообщения отправятся после его обновления. Раньше это уведомление иногда не появлялось.",
+        "uk": "Коли ліміт ШІ вичерпано, у розмові тепер завжди сказано, що повідомлення в очікуванні буде надіслано після його оновлення. Раніше це сповіщення іноді не з’являлося.",
+        "id": "Saat batas pemakaian AI habis, percakapan kini selalu memberi tahu bahwa pesan yang menunggu dikirim setelah batas itu diperbarui. Sebelumnya, pemberitahuan ini kadang tidak muncul.",
+        "ja": "AI の利用上限に達したとき、待機中のメッセージは上限の更新後に送信されることが、会話に必ず表示されるようになりました。以前は表示されないことがありました。",
+        "ko": "AI 사용 한도에 도달하면 대기 중인 메시지가 한도 갱신 후 전송된다는 안내가 이제 대화에 항상 표시됩니다. 이전에는 안내가 나타나지 않을 때가 있었습니다.",
+        "zh-CN": "当 AI 的用量用完时，对话现在始终会说明等待中的消息会在用量恢复后发送。以前，这条提示有时不会出现。",
+        "zh-TW": "當 AI 的用量用完時，對話現在一律會說明等待中的訊息會在用量恢復後傳送。以前，這則提示有時不會出現。",
+        "th": "เมื่อ AI ใช้งานครบโควตา การสนทนาจะแจ้งเสมอว่าข้อความที่รออยู่จะถูกส่งเมื่อโควตาต่ออายุ ก่อนหน้านี้บางครั้งข้อความแจ้งนี้ไม่ปรากฏ",
+        "hi": "जब किसी AI की उपयोग सीमा पूरी हो जाती है, तो बातचीत अब हमेशा बताती है कि प्रतीक्षा कर रहे संदेश सीमा के नवीनीकृत होने पर भेजे जाएँगे। पहले यह सूचना कभी-कभी नहीं दिखती थी।",
+        "bn": "কোনো AI-এর ব্যবহারসীমা শেষ হলে কথোপকথন এখন সব সময় জানায় যে অপেক্ষমাণ বার্তাগুলো সীমা নবায়ন হলে পাঠানো হবে। আগে এই বার্তাটি কখনও কখনও দেখা যেত না।",
+        "ur": "جب کسی AI کے استعمال کی حد پوری ہو جائے تو گفتگو اب ہمیشہ بتاتی ہے کہ انتظار میں موجود پیغامات حد کی تجدید پر بھیجے جائیں گے۔ پہلے یہ اطلاع کبھی کبھی ظاہر نہیں ہوتی تھی۔",
+        "gn": "Peteĩ IA oguahẽvo ijehepyme’ẽ apýpe, ko’ág̃a ñomongeta akóinte he’i umi marandu oha’arõva oñemondotaha oñembopyahúvo. Upe mboyve, sapy’ánte ndojehechái pe marandu."
+      }
     }
   ]
 }
