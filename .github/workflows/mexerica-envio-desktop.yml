@@ -536,7 +536,6 @@ jobs:
     permissions:
       actions: read
       contents: read
-      deployments: read
     outputs:
       artifact: ${{ steps.artifact.outputs.artifact-id }}
       artifact_digest: ${{ steps.artifact.outputs.artifact-digest }}
@@ -661,7 +660,6 @@ jobs:
     permissions:
       actions: read
       contents: read
-      deployments: read
     defaults:
       run:
         shell: bash
@@ -714,7 +712,6 @@ jobs:
     permissions:
       actions: read
       contents: read
-      deployments: read
     defaults:
       run:
         shell: bash

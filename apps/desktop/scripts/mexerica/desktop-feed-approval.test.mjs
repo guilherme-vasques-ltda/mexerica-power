@@ -2,26 +2,30 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { test } from 'node:test'
 
-import {
-  desktopReceiptAttempt,
-  desktopToolsApproval,
-  PUBLICATION_ENV,
-} from './desktop-feed-approval.mjs'
+import { desktopReceiptAttempt, desktopToolsApproval } from './desktop-feed-approval.mjs'
 
-const repository = 'https://github.com/example/product'
-const runUrl = `${repository}/actions/runs/`
 const base = 'a'.repeat(40)
 const head = 'b'.repeat(40)
 const runId = '81'
 const changed = '.github/workflows/mexerica-envio-desktop.yml'
-const list = `/deployments?environment=${PUBLICATION_ENV}&task=deploy&per_page=50&page=1`
-const deployment = (id, origin = 'github-actions') => ({
+const NAME = 'Sign and publish the approved Desktop update'
+const list = (page = 1) =>
+  `/actions/workflows/mexerica-envio-desktop.yml/runs?event=workflow_dispatch&branch=main&per_page=100&page=${page}`
+const jobs = (run) => `/actions/runs/${run}/jobs?filter=all&per_page=100&page=1`
+const release = (id, sha = base) => ({
   id,
-  sha: base,
-  environment: PUBLICATION_ENV,
-  performed_via_github_app: origin && { slug: origin },
+  path: changed,
+  event: 'workflow_dispatch',
+  head_branch: 'main',
+  head_sha: sha,
 })
-const log = (run, job, state = 'in_progress') => ({ state, log_url: `${runUrl}${run}/job/${job}` })
+const job = (run, attempt, ran = true, sha = base) => ({
+  name: NAME,
+  run_id: run,
+  run_attempt: attempt,
+  head_sha: sha,
+  runner_id: ran ? 7 : 0,
+})
 const git = (args) => {
   if (args[0] === 'rev-list') return Buffer.from(`${head}\n${base}\n`)
   assert.ok(args.includes('.github/workflows/**'))
@@ -41,28 +45,13 @@ test('a failed-job retry keeps the successful original receipt instead of mintin
   assert.throws(() => desktopReceiptAttempt('publish', '3'), /first complete receipt/u)
 })
 
-function history() {
+function history(runs = { 79: [job(79, 1)] }) {
+  const ids = Object.keys(runs).map(Number)
   const entries = {
-    [list]: [deployment(4), deployment(3, 'other-app'), deployment(2), deployment(1)],
-    '/deployments/4/statuses?per_page=100': [log(runId, 91)],
-    '/deployments/2/statuses?per_page=100': [log(80, 90, 'waiting')],
-    '/deployments/1/statuses?per_page=100': [log(79, 89, 'failure'), log(79, 89)],
-    '/actions/jobs/89': {
-      head_sha: base,
-      name: 'Sign and publish the approved Desktop update',
-      run_id: 79,
-      run_attempt: 1,
+    [list()]: {
+      workflow_runs: [release(Number(runId)), ...ids.toReversed().map((id) => release(id))],
     },
-    '/actions/runs/79': {
-      path: changed,
-      event: 'workflow_dispatch',
-      head_sha: base,
-      head_branch: 'main',
-    },
-    '/actions/runs/79/approvals': [
-      { state: 'rejected', environments: [{ name: PUBLICATION_ENV }] },
-      { state: 'approved', environments: [{ name: PUBLICATION_ENV }] },
-    ],
+    ...Object.fromEntries(ids.map((id) => [jobs(id), { jobs: runs[id] }])),
   }
   const get = async (path) => {
     assert.ok(Object.hasOwn(entries, path), path)
@@ -70,7 +59,7 @@ function history() {
     return entries[path]
   }
 
-  return { entries, input: { runId, head, runUrl, get, git } }
+  return { entries, input: { runId, head, get, git } }
 }
 
 test('approval comparison uses the last protected run, including an approved failed run', async () => {
@@ -88,22 +77,53 @@ test('approval comparison uses the last protected run, including an approved fai
   )
 })
 
-test('a run dispatched by another app counts, and only with its recorded approval', async () => {
-  const { entries, input } = history()
+test('a refused job is not an approval, and neither are the other jobs of a release', async () => {
+  const { input } = history({
+    79: [job(79, 1)],
+    80: [job(80, 1, false), { ...job(80, 1), name: 'Assemble and check the release folder' }],
+  })
 
-  entries[list] = [deployment(4, null), deployment(1, null)]
   assert.equal((await desktopToolsApproval(input)).run, '79')
-  entries['/actions/runs/79/approvals'] = [
-    { state: 'rejected', environments: [{ name: PUBLICATION_ENV }] },
-    { state: 'approved', environments: [{ name: 'desktop-assinatura' }] },
-  ]
-  await assert.rejects(desktopToolsApproval(input), /no recorded approval/u)
-  entries['/deployments/1/statuses?per_page=100'] = [{ state: 'success', log_url: '' }]
-  await assert.rejects(desktopToolsApproval(input), /Cannot identify/u)
+})
+
+test('retrying an older release does not hide a change undone after the newer one', async () => {
+  const newer = 'd'.repeat(40)
+  const { entries, input } = history({
+    78: [job(78, 1), job(78, 2)],
+    79: [job(79, 1, true, newer)],
+  })
+
+  entries[list()].workflow_runs[1] = release(79, newer)
+  const compared = []
+  const compare = (args) => {
+    if (args[0] === 'rev-list') return Buffer.from(`${head}\n${newer}\n${base}\n`)
+    compared.push(args.at(args.indexOf('--') - 2))
+
+    return Buffer.from('')
+  }
+
+  assert.equal((await desktopToolsApproval({ ...input, git: compare })).sha, newer)
+  assert.deepEqual([...new Set(compared)], [newer])
+})
+
+test('refusing the retry of an approved failed release keeps it as the baseline', async () => {
+  const { input } = history({ 79: [job(79, 2, false), job(79, 1)] })
+
+  assert.equal((await desktopToolsApproval(input)).run, '79')
+})
+
+test('the baseline is found past the first page of releases', async () => {
+  const { entries, input } = history()
+  const older = entries[list()].workflow_runs[1]
+
+  entries[list()] = { workflow_runs: Array.from({ length: 100 }, (_, i) => release(200 + i)) }
+  for (const { id } of entries[list()].workflow_runs) entries[jobs(id)] = { jobs: [] }
+  entries[list(2)] = { workflow_runs: [older] }
+  assert.equal((await desktopToolsApproval(input)).run, '79')
 })
 
 test('a first publication needs a full, explicit, first-parent comparison point', async () => {
-  const input = { ...history().input, get: async () => [] }
+  const input = { ...history().input, get: async () => ({ workflow_runs: [] }) }
 
   await assert.rejects(desktopToolsApproval(input), /first publication needs/u)
   assert.deepEqual(await desktopToolsApproval({ ...input, bootstrap: base }), {
@@ -119,34 +139,16 @@ test('a first publication needs a full, explicit, first-parent comparison point'
 })
 
 test('an approval with mismatched provenance fails closed instead of choosing a baseline', async () => {
-  const { entries, input } = history()
+  for (const change of [{ head_sha: head }, { run_id: 70 }]) {
+    const { entries, input } = history()
 
-  entries['/actions/jobs/89'].head_sha = head
-  await assert.rejects(desktopToolsApproval(input), /unexpected provenance/u)
-})
+    Object.assign(entries[jobs(79)].jobs[0], change)
+    await assert.rejects(desktopToolsApproval(input), /unexpected provenance/u)
+  }
+  for (const change of [{ path: '.github/workflows/another.yml' }, { head_branch: 'other' }]) {
+    const { entries, input } = history()
 
-test('an unrelated workflow approved in the protected environment stops the release', async () => {
-  const { entries, input } = history()
-
-  entries['/actions/runs/79'].path = '.github/workflows/another.yml'
-  await assert.rejects(desktopToolsApproval(input), /Another workflow used/u)
-})
-
-test('a separately approved rollback stays out of the baseline and real retries count', async () => {
-  const { entries, input } = history()
-
-  entries['/actions/runs/79'].path = '.github/workflows/mexerica-voltar-feed-desktop.yml'
-  entries['/actions/jobs/89'].name = 'Restore the approved Desktop rollback'
-  assert.equal((await desktopToolsApproval({ ...input, bootstrap: base })).run, 'bootstrap')
-  entries['/actions/runs/79'].path = changed
-  entries['/actions/jobs/89'].name = 'Sign and publish the approved Desktop update'
-  entries['/actions/jobs/89'].run_attempt = 2
-  assert.equal((await desktopToolsApproval(input)).run, '79')
-  entries['/deployments/4/statuses?per_page=100'] = [log(runId, 91, 'waiting')]
-  assert.equal(
-    (await desktopToolsApproval({ ...input, runId: '79', bootstrap: base })).run,
-    'bootstrap',
-  )
-  entries['/actions/jobs/89'].run_attempt = 0
-  await assert.rejects(desktopToolsApproval(input), /unexpected provenance/u)
+    Object.assign(entries[list()].workflow_runs[1], change)
+    await assert.rejects(desktopToolsApproval(input), /unexpected provenance/u)
+  }
 })
