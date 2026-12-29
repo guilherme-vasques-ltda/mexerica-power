@@ -533,8 +533,21 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
     /// How far a swipe must pull a row for it to act, as in Messages.
     private static let swipePull: CGFloat = 60
 
+    private var trialStart = CGPoint.zero
+    private var trialLog = ""
+    private func trial(_ step: String) {
+        let v = swipe.velocity(in: collection), t = swipe.translation(in: view), at = swipe.location(in: view)
+        trialLog += "\(step) v=\(Int(v.x)),\(Int(v.y)) t=\(Int(t.x)),\(Int(t.y)) m=\(Int(at.x - trialStart.x)),\(Int(at.y - trialStart.y)); "
+        collection.accessibilityValue = trialLog
+    }
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        if gesture === swipe { trialStart = touch.location(in: view); trialLog = "T x=\(Int(trialStart.x)) sw=\(switcherAction != nil); "; collection.accessibilityValue = trialLog }
+        return true
+    }
+
     func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
         guard gesture === swipe else { return true }
+        trial("B")
         let velocity = swipe.velocity(in: collection)
         let panel = velocity.x > 0 ? switcherAction : optionsAction
         if panel != nil, abs(velocity.x) > abs(velocity.y) * 1.5,
@@ -563,6 +576,7 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
     }
 
     @objc private func swiped(_ gesture: UIPanGestureRecognizer) {
+        if gesture.state != .changed { trial("S\(gesture.state.rawValue)") }
         if panelDirection != 0 {
             switch gesture.state {
             case .ended:

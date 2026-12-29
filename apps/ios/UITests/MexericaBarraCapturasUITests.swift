@@ -168,6 +168,33 @@ final class MexericaBarraCapturasUITests: XCTestCase {
         XCTAssertTrue(app.buttons["bot.switch.berga"].wait(for: \.isHittable, toEqual: true, timeout: 8))
     }
 
+    func testEnsaioGesto() {
+        continueAfterFailure = true
+        for launch in 1...12 {
+            if launch > 1 { app.terminate(); app.launch() }
+            let tab = item("berga")
+            XCTAssertTrue(tab.waitForExistence(timeout: 40))
+            tab.tap()
+            let avatar = app.buttons["berga.row"]
+            XCTAssertTrue(avatar.waitForExistence(timeout: 15))
+            avatar.tap()
+            let chat = app.collectionViews["chat.transcript"]
+            let entry = app.buttons["bot.switch.berga"]
+            XCTAssertTrue(app.buttons["berga.options.entry"].wait(for: \.isHittable, toEqual: true, timeout: 15))
+            XCTAssertTrue(chat.cells.firstMatch.waitForExistence(timeout: 10))
+            for n in 1...4 {
+                chat.swipeRight()
+                let opened = entry.waitForExistence(timeout: 4)
+                let value = chat.value as? String ?? "-"
+                XCTContext.runActivity(named: "ENSAIO \(launch).\(n) abriu=\(opened) \(value)") { _ in }
+                if opened {
+                    app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.5)).tap()
+                    XCTAssertTrue(entry.waitForNonExistence(timeout: 5))
+                }
+            }
+        }
+    }
+
     func testSwitchBotsProjectsAndTasks() {
         continueAfterFailure = false
         func tap(_ id: String) {
