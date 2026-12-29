@@ -238,7 +238,14 @@ export function ChannelPane({
     !messages.length,
   )
   const listedBot = useAgentSessions(teamId).data?.find((session) => session.sessionId === bot)
-  const approvals = toolApprovalRows(teamId, bot, botOwned, botState, listedBot?.approvalCards)
+  const approvals = toolApprovalRows(
+    teamId,
+    bot,
+    botOwned,
+    botState,
+    listedBot?.approvalCards,
+    listedBot?.title,
+  )
   const readable = detail ? access : undefined
   const cards = useBotChatCards(
     teamId,

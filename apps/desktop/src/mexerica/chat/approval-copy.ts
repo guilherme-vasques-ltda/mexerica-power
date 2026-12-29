@@ -20,7 +20,10 @@ export function approvalAction(label: string | null | undefined): string | null 
   return text.length > MAX_ACTION ? `${text.slice(0, MAX_ACTION - 1).trimEnd()}…` : text
 }
 
-export function approvalSentence(action: string | null): string {
+export function approvalSentence(action: string | null, name?: string): string {
+  if (action && name)
+    return t('{name} needs your OK: “{action}”. Nothing runs before that.', { name, action })
+
   return action
     ? t('Needs your OK: “{action}”. Nothing runs before that.', { action })
     : t('Needs your OK before it continues. Nothing runs before that.')

@@ -8,10 +8,13 @@ import type { ToolRisk } from '../../mexerica/outside-signals/tool-risk'
 export function ToolApprovalDetails({
   description,
   input,
+  command = false,
   risk,
 }: {
   description?: string
   input?: unknown
+  /** The input is the exact command. */
+  command?: boolean
   risk?: ToolRisk
 }) {
   if (!description && input === undefined && !risk) return null
@@ -20,7 +23,9 @@ export function ToolApprovalDetails({
     <div className="mt-2 flex flex-col gap-2">
       {description && <p className="break-words text-[13px] text-secondary">{description}</p>}
       <ToolRiskNotice risk={risk} />
-      {input !== undefined && <CodeSection label={t('Input')} value={input} />}
+      {input !== undefined && (
+        <CodeSection label={command ? t('Command|noun') : t('Input')} value={input} />
+      )}
     </div>
   )
 }

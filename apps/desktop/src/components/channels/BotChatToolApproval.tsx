@@ -4,6 +4,9 @@ import { useRef, useState } from 'react'
 import { api } from '../../api'
 import { locale, t } from '../../i18n'
 import { ApprovalExplain } from '../../mexerica/approval-explain/ApprovalExplain'
+import { saysWhatItAsks, whatItAsks } from '../../mexerica/approvals/what-it-asks'
+import { UnknownApproval } from '../../mexerica/approvals/UnknownApproval'
+import { approvalSentence } from '../../mexerica/chat/approval-copy'
 import { statusOffer } from '../../mexerica/plan-status-approval/contract'
 import { localExpiration } from '../../mexerica/plan-status-approval/format'
 import { StatusControls } from '../../mexerica/plan-status-approval/StatusControls'
@@ -29,11 +32,13 @@ export function BotChatToolApproval({
   botId,
   approval,
   planStatus,
+  botName,
 }: {
   teamId: string
   botId: string
   approval: PendingToolApproval
   planStatus?: { offer: unknown; decide: (answer: StatusAnswer) => Promise<boolean> }
+  botName?: string
 }) {
   const reply = useToolApproval(
     botId,
@@ -42,6 +47,8 @@ export function BotChatToolApproval({
     approval.persistent ? approval.waitId : undefined,
   )
 
+  const asks = whatItAsks(approval)
+  const known = saysWhatItAsks(asks)
   const [sent, setSent] = useState(false)
   const [pending, setPending] = useState(false)
   const failedPlanToast = useRef<string | undefined>(undefined)
@@ -74,9 +81,7 @@ export function BotChatToolApproval({
       <div className="flex items-start gap-1.5 text-[12px] text-main">
         <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-warning" strokeWidth={2} />
         <span className="min-w-0 break-words">
-          {!offer && approval.title
-            ? t('Authorization required — {reason}', { reason: approval.title })
-            : t('Authorization required')}
+          {offer ? t('Authorization required') : approvalSentence(asks.action, botName)}
         </span>
       </div>
       {offer ? (
@@ -102,19 +107,27 @@ export function BotChatToolApproval({
       ) : (
         <>
           <ToolApprovalDetails
-            description={approval.description}
-            input={approval.input}
+            description={approval.description === asks.action ? undefined : approval.description}
+            input={asks.command ?? asks.details}
+            command={asks.command !== undefined}
             risk={approval.risk}
           />
-          {approval.explainable && !reply.result?.ok && (
+          {known && approval.explainable && !reply.result?.ok && (
             <ApprovalExplain
               onAsk={() => api.agentExplainToolApproval(botId, approval.waitId, teamId, locale)}
             />
           )}
-          <ApprovalReplyStatus timedOut={approval.timedOut} {...reply} />
+          <ApprovalReplyStatus {...reply} />
         </>
       )}
-      {!offer && !reply.result?.ok && (
+      {!offer && !known && !reply.result?.ok && (
+        <UnknownApproval
+          disabled={reply.sending}
+          onAskAgain={approval.askAgain && (() => void reply.decide('again'))}
+          onDeny={() => void reply.decide('reject')}
+        />
+      )}
+      {!offer && known && !reply.result?.ok && (
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <Button
             size="sm"
@@ -122,9 +135,9 @@ export function BotChatToolApproval({
             disabled={reply.sending}
             onClick={() => void reply.decide('allow')}
           >
-            {approval.timedOut ? t('Send approval') : t('Approve once')}
+            {t('Approve once')}
           </Button>
-          {approval.automation && !approval.timedOut && (
+          {approval.automation && (
             <AlwaysInAutomation
               teamId={teamId}
               offer={approval.automation}
@@ -138,7 +151,7 @@ export function BotChatToolApproval({
             onClick={() => void reply.decide('reject')}
             className="inline-flex h-8 items-center rounded-md px-3 text-[12px] font-medium text-tertiary transition-colors hover:text-status-danger"
           >
-            {approval.timedOut ? t('Send denial') : t('Deny')}
+            {t('Deny')}
           </button>
         </div>
       )}
