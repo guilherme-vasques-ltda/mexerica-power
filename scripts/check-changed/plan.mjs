@@ -143,6 +143,7 @@ export function planSteps(files, { fix = false } = {}) {
 }
 
 const SCREEN = /^apps\/desktop\/src\/(?!.*\.test\.).*\.tsx$/u
+const IOS_BUILD = /^apps\/ios\/.*\.(?:swift|pbxproj|plist)$/u
 const MANUAL = 'apps/backend/src/lib/agent/builtin-skills/skills/mexerica/references/'
 
 /** What no guard can decide, said out loud so it is a choice and not an oversight. */
@@ -152,6 +153,12 @@ export function reminders(files, read) {
   if (under(files, LOCALES) && !under(files, MANUAL)) {
     notes.push(
       `Texts changed but no guide did. If a person notices this change, update the guide in ${MANUAL}; if not, say so.`,
+    )
+  }
+
+  if (files.some((file) => IOS_BUILD.test(file))) {
+    notes.push(
+      'The iPhone app changed and no pull request check compiles it. Push the branch and run `gh workflow run mexerica-prova-ios.yml --ref <branch>`, which builds it for free.',
     )
   }
 
