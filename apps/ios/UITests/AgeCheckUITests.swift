@@ -55,6 +55,10 @@ final class AgeCheckUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts["We could not confirm your age range"].waitForExistence(timeout: 20), answer)
         }
         keep("idade-sem-resposta-en")
+        XCTAssertFalse(app.buttons["Manage my account"].exists)
+        launch("unavailable", closes: true, signedIn: true)
+        XCTAssertTrue(app.buttons["Manage my account"].waitForExistence(timeout: 20))
+        keep("idade-sem-resposta-com-conta")
         launch("declined", closes: true, language: "pt-BR")
         XCTAssertTrue(app.staticTexts["Não foi possível confirmar sua faixa de idade"].waitForExistence(timeout: 20))
         keep("idade-sem-resposta-pt")
