@@ -131,7 +131,10 @@ export function GoogleEventEditor({
           <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
             {suggestion.title} ·{' '}
             <bdi>
-              {suggestion.startDate} · {suggestion.startTime}–{suggestion.endTime}
+              {new Date(suggestion.startDate + 'T12:00:00').toLocaleDateString(locale, {
+                dateStyle: 'full',
+              })}{' '}
+              · {suggestion.startTime}–{suggestion.endTime}
             </bdi>
           </span>
           <Button
