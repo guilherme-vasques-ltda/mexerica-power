@@ -74,6 +74,7 @@ export type Item = Fields & {
 /** Puts a task back as it was; only the undo of a Bot's edit sends it, never a request (MEP-1983). */
 type Restore = { kind: 'item.restore'; id: string; opId: string; baseRev: number; item: Item }
 export type Operation = z.infer<typeof operation> | Restore
+type ItemOperation = Extract<Operation, { kind: `item.${string}` }>
 export type List = { id: string; rev: number; name: string; createdRev?: number }
 
 /** A monthly series keeps its anchor day (31 stays 31 through February) unless its date or frequency changes. */
@@ -158,7 +159,7 @@ function completeSeries(snapshot: Snapshot, index: number, now: number) {
 
 function applyItem(
   snapshot: Snapshot,
-  command: Extract<Operation, { kind: `item.${string}` }>,
+  command: Exclude<ItemOperation, { kind: 'item.completion_notice' }>,
   now: number,
 ) {
   const { items, revision: rev } = snapshot

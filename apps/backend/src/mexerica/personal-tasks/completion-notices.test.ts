@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 
 import { apply, emptySnapshot } from './model'
 
-import type { Item, Operation, Snapshot } from './model'
+import type { Item, Snapshot } from './model'
 
 const now = Date.parse('2026-12-29T12:00:00Z')
 const id = 'b5a6e04e-a40b-4229-b419-0dad32e42d07'
@@ -27,8 +27,7 @@ const watch = (snapshot: Snapshot, enabled: boolean) =>
 const applyTask = (
   snapshot: Snapshot,
   item: Item,
-  kind: Extract<Operation, { kind: `item.${string}` }>['kind'] &
-    ('item.complete' | 'item.archive' | 'item.delete'),
+  kind: 'item.complete' | 'item.archive' | 'item.delete',
 ) => apply(snapshot, { kind, id: item.id, opId, baseRev: item.rev }, now)
 
 test('recurring completion points to the finished occurrence and stops following the series', () => {
@@ -36,16 +35,17 @@ test('recurring completion points to the finished occurrence and stops following
   const completed = applyTask(snapshot, snapshot.items[0]!, 'item.complete')
   const [next, done] = completed.items
 
-  expect(next?.id).toBe(id)
-  expect(next?.due).toEqual({ date: '2026-12-30' })
-  expect(done?.occurrence).toBe('2026-12-29')
+  if (!next || !done) throw new Error('Expected one open task and one finished occurrence')
+  expect(next.id).toBe(id)
+  expect(next.due).toEqual({ date: '2026-12-30' })
+  expect(done.occurrence).toBe('2026-12-29')
   expect(completed.completionNotices).toEqual([
-    { taskId: done?.id, completedAt: new Date(now).toISOString() },
+    { taskId: done.id, completedAt: new Date(now).toISOString() },
   ])
-  const twice = applyTask(completed, next!, 'item.complete')
+  const twice = applyTask(completed, next, 'item.complete')
 
   expect(twice.completionNotices).toEqual(completed.completionNotices)
-  expect(applyTask(twice, done!, 'item.delete').completionNotices).toEqual([])
+  expect(applyTask(twice, done, 'item.delete').completionNotices).toEqual([])
 })
 
 test('another task with the same title does not trip the watch, and removing it cancels it', () => {

@@ -59,11 +59,9 @@ function PersonalTasksContent({
   load,
   teamName,
   beforeLeave,
-}: {
+}: Pick<PageProps, 'teamName' | 'beforeLeave'> & {
   tasks: Tasks
   load: Extract<Tasks['load'], { kind: 'ready' }>
-  teamName?: string
-  beforeLeave?: PageProps['beforeLeave']
 }) {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('today')
@@ -72,6 +70,7 @@ function PersonalTasksContent({
   const [dirty, setDirty] = useState(false)
   /** What the person asked for with changes not saved: done only after they agree to lose them. */
   const [leaving, setLeaving] = useState<{ to?: Modal; command?: Command; proceed?: () => void }>()
+
   useImperativeHandle(
     beforeLeave,
     () => (proceed) => {
@@ -169,9 +168,14 @@ function PersonalTasksContent({
     } else if (to) open(task && item ? { ...task, item } : to, true)
     else close()
   }
-  const notice = <ChangesNotice tasks={tasks} closeAfterRetry={finish} />
-  const completion = <CompletionNotices tasks={tasks} blocked={blocked} task={editing} />
-  const contextName = teamName ?? load.teamName
+  const completion = { tasks, blocked, task: editing, onOpen: modal ? undefined : openItem }
+  const notice = (
+    <>
+      <ChangesNotice tasks={tasks} closeAfterRetry={finish} />
+      <CompletionNotices {...completion} />
+    </>
+  )
+
   return (
     <div className="personal-tasks" data-detail={modal?.kind === 'editor' ? '' : undefined}>
       <TaskSidebar
@@ -183,7 +187,7 @@ function PersonalTasksContent({
         items={items}
         lists={lists}
         features={features}
-        contextName={contextName}
+        contextName={teamName ?? load.teamName}
         blocked={blocked}
         setFilter={setFilter}
         newList={() => open({ kind: 'list' })}
@@ -228,7 +232,6 @@ function PersonalTasksContent({
           </p>
         )}
         {!modal && notice}
-        {!modal && <CompletionNotices tasks={tasks} blocked={blocked} onOpen={openItem} />}
         <ListActions
           selectedList={selectedList}
           lists={lists}
@@ -261,12 +264,7 @@ function PersonalTasksContent({
           blocked={blocked}
           busy={tasks.busy}
           offsets={tasks.error?.offsets}
-          notice={
-            <>
-              {notice}
-              {completion}
-            </>
-          }
+          notice={notice}
           features={features}
           dirty={dirty}
           setDirty={setDirty}

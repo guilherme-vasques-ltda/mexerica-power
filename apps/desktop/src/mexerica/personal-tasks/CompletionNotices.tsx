@@ -51,12 +51,13 @@ export function CompletionNotices({
 
     return item && completedAt ? [{ item, completedAt }] : []
   })
+
   if (ready.length === 0) return null
 
   return (
     <ul className="max-h-52 space-y-2 overflow-y-auto text-sm" aria-live="polite">
       {ready
-        .sort((a, b) => b.completedAt.localeCompare(a.completedAt))
+        .toSorted((a, b) => b.completedAt.localeCompare(a.completedAt))
         .map(({ item, completedAt }) => (
           <li key={item.id} className="personal-task-notice flex flex-wrap items-center gap-2">
             <span className="min-w-0 flex-1 break-words">
