@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 
@@ -7,6 +8,7 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { BoxIdleNotice } from '../../mexerica/computers/BoxIdle'
+import { useSeeSpace } from '../../mexerica/specialists/use-see-space'
 
 import { canManage } from './agentPresentation'
 import { diskWarning, memoryWarning } from './boxMetricsPresentation'
@@ -31,6 +33,7 @@ export function ComputerNotices({
   const outdated = outdatedNotice(device, here)
   const paused = providerPause(device)
   const memory = memoryWarning(device)
+  const space = useSeeSpace(teamId, device)
 
   return (
     <>
@@ -57,6 +60,12 @@ export function ComputerNotices({
         device={device}
         clearable={Boolean(device.box) && canManage(device) && running}
       />
+      {space.see && (
+        <Button size="sm" variant="secondary" className="mt-2" onClick={space.see}>
+          {t('See space')}
+        </Button>
+      )}
+      {space.dialog}
     </>
   )
 }

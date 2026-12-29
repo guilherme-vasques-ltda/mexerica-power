@@ -18,8 +18,13 @@ function unpack(value: unknown): unknown {
 }
 
 /** The tool's own payload, whether it came structured, as one text block or bare. */
-function payloadOf(output: unknown): Record<string, unknown> | null {
-  const outer = unpack(output) as Record<string, unknown> | null
+export function payloadOf(output: unknown): Record<string, unknown> | null {
+  const given = unpack(output) as Record<string, unknown> | null
+  // OpenCode wraps the text as `{ metadata, output }`.
+  const outer =
+    given?.metadata && typeof given.output === 'string'
+      ? (unpack(given.output) as Record<string, unknown> | null)
+      : given
   const blocks = Array.isArray(outer) ? outer : outer?.content
   const block = Array.isArray(blocks)
     ? (blocks.find((one) => (one as { type?: unknown } | null)?.type === 'text') as

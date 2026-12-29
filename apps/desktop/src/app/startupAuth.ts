@@ -9,6 +9,7 @@ import { startSidebarAccount } from '../components/sidebar/sidebarModeStore'
 import { identifyUser } from '../lib/analytics'
 
 import { returnKeptMeeting } from '../mexerica/meetings/meetingOwner'
+import { rememberAccounts } from '../mexerica/whats-new/seen'
 
 import { readLocalStorage, writeLocalStorage } from './localStorage'
 import { setStorageAccount, showsUser } from './accountStorage'
@@ -61,6 +62,9 @@ async function readStartup(): Promise<AuthState> {
       }
       void import('../lib/firstLaunchIntro').then((m) => m.showFirstLaunchIntro())
     }
+    const here = boot.accounts.map(({ key }) => key.slice(0, key.lastIndexOf('@')))
+
+    rememberAccounts(boot.status.loggedIn ? [...here, boot.status.user.id] : here)
     if (boot.status.loggedIn) return enterWithAccounts(boot.status.user, boot.accounts)
 
     startSidebarAccount(null)

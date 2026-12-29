@@ -15,8 +15,9 @@ import { explainApproval } from '@/mexerica/approval-explain/request'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
 import { isAgentCaller } from '@/mexerica/berga/guard'
 import { localeOf } from '@/mexerica/chat-settings/outcome'
-import { finishApprovalWait } from '@/mexerica/decision-cards/store'
 import { answerLateApproval } from '@/mexerica/decision-cards/late-answer'
+import { setApprovalAside } from '@/mexerica/decision-cards/set-aside'
+import { finishApprovalWait } from '@/mexerica/decision-cards/store'
 
 import { agent } from './router'
 import {
@@ -27,7 +28,7 @@ import {
 
 const body = z
   .object({
-    decision: z.enum(['allow', 'reject']),
+    decision: z.enum(['allow', 'reject', 'again', 'dismiss']),
     waitId: z.string().min(1).max(128).optional(),
     resolutionId: z.guid().optional(),
     duration: z.literal('sevenDays').optional(),
@@ -120,6 +121,18 @@ agent.post('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => 
   )
     throw new AppError(403, 'not_owner', "Only the conversation's owner can decide this request")
   const { waitId, resolutionId, decision, duration } = parsed.data
+  const card = conversation.approvalCards?.find(
+    (entry) => entry.toolCallId === toolCallId && (!waitId || entry.waitId === waitId),
+  )
+
+  if (card && card.actorUserId !== userId)
+    throw new AppError(403, 'wrong_principal', 'This request waits for someone else')
+  if (decision === 'again' || decision === 'dismiss') {
+    const reply = card && (await setApprovalAside(conversation, card, decision, resolutionId))
+
+    if (reply) return c.json(reply)
+    throw new AppError(409, 'request_expired', 'This request has expired or was already decided')
+  }
   const late = () =>
     answerLateApproval(conversation, {
       actorUserId: userId,
@@ -128,12 +141,7 @@ agent.post('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => 
       choice: decision,
       resolutionId,
     })
-  const card = conversation.approvalCards?.find(
-    (entry) => entry.toolCallId === toolCallId && (!waitId || entry.waitId === waitId),
-  )
 
-  if (card && card.actorUserId !== userId)
-    throw new AppError(403, 'wrong_principal', 'This request waits for someone else')
   if (card && card.status !== 'waiting') {
     const reply = await late()
 

@@ -23,6 +23,7 @@
   "Approve only if the device shows this fingerprint. It reads only the items you share with it.": "Approve only if the device shows this security code. It reads only the items you share with it.",
   "Ask a team administrator to reconnect this runtime.": "Ask a team administrator to reconnect this AI.",
   "Ask a team administrator to update this runtime.": "Ask a team administrator to update this AI.",
+  "Ask the Bot to explain": "Ask the Agent to explain",
   "Ask {name} to sign this runtime in, then resend your message.": "Ask {name} to sign this AI in, then resend your message.",
   "Ask {owner} to switch this Bot to another runtime.": "Ask {owner} to switch this Agent to another AI.",
   "Berga Autopilot sends a fixed safe continuation or retry message automatically on your behalf without review, only for stalled private tasks with high confidence. It never sends AI-written instructions.": "For private jobs that are clearly stuck, Berga Autopilot sends a fixed “continue” or “try again” message for you. It never sends text written by AI.",
@@ -120,6 +121,7 @@
   "Host offline": "Computer offline",
   "How this runtime appears on the computer and when choosing a runtime for a Bot or task.": "How this AI appears on the computer and when choosing an AI for an Agent or job.",
   "If the project has its own Bot, that Bot and the tasks it opened are archived, even if still running. Other tasks and Bots stay, without the project. Clones already on computers are not deleted.": "If the project has its own Agent, that Agent and the jobs it opened are archived, even if still running. Other jobs and Agents stay, without the project. Clones already on computers are not deleted.",
+  "If you still want it, ask the Bot in the chat.": "If you still want it, ask the Agent in the chat.",
   "Install this runtime to get started": "Install this AI to get started",
   "Invalid API endpoint": "Invalid server address",
   "Invalid or expired session. Sign in again.": "You were signed out. Sign in again.",
@@ -255,6 +257,7 @@
   "Tasks, groups and shared files stay.": "Jobs, groups and shared files stay.",
   "Team ID": "Team code",
   "The API key or sign-in was rejected": "The provider rejected the access key or the sign-in",
+  "The Bot was told to ask you again.": "The Agent was told to ask you again.",
   "The Mexerica tools could not start. Check the runtime’s proxy (HTTPS_PROXY) and certificate (NODE_EXTRA_CA_CERTS) settings, then try again.": "The Mexerica tools could not start. Check the AI’s proxy (HTTPS_PROXY) and certificate (NODE_EXTRA_CA_CERTS) settings, then try again.",
   "The computer could not start. Delete it on the Runtimes page and try again.": "The computer could not start. Delete it on the AIs page and try again.",
   "The computer has not started after 5 minutes. Delete it on the Runtimes page and try again.": "The computer has not started after 5 minutes. Delete it on the AIs page and try again.",
@@ -1554,5 +1557,8 @@
   "{name}, {count} Bots": "{name}, {count} Agents",
   "{name}’s Bot. Only they can change it.": "{name}’s Agent. Only they can change it.",
   "{n} accounts · Bots allowed: {bots}": "{n} accounts · Agents allowed: {bots}",
-  "{n} accounts · no Bot allowed": "{n} accounts · no Agent allowed"
+  "{n} accounts · no Bot allowed": "{n} accounts · no Agent allowed",
+  "Maintenance Bot": "Maintenance Agent",
+  "Maintenance Bot on": "Maintenance Agent on",
+  "The Maintenance Bot is off. Turn it on to see what takes space.": "The Maintenance Agent is off. Turn it on to see what takes space."
 }

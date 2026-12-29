@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 
 import { parseMessageMetadata } from '../../components/agent/panel/messageMetadata'
 import { textOf } from '../../components/channels/channelReply'
@@ -39,11 +39,12 @@ export function useChatWhereYouLeftOff({
   runtimeState: RuntimeExecution | undefined
   /** The questions and approvals as the chat draws them. */
   questions: readonly { key: string }[]
-  approvals: readonly { key: string }[]
+  approvals: readonly { key: string; expired?: boolean }[]
   /** The Bot's checklist, and the message it was written with. */
   plan: Extract<BotChatPlan, { state: 'ended' }> | null
   scrollRef: RefObject<HTMLElement | null>
 }): ReactNode {
+  const shown = useRef(0)
   const stored = detail?.messages
   const messages = useMemo(
     () =>
@@ -67,7 +68,7 @@ export function useChatWhereYouLeftOff({
     visible,
     messages,
     hasEarlier: (detail?.messagesFirstIndex ?? 0) > 0,
-    asks: [...asked, ...approvals].map(({ key }) => key),
+    asks: [...asked, ...approvals.filter(({ expired }) => !expired)].map(({ key }) => key),
     busy: runtimeTypingIn(runtimeState, channelId) && !runtimeState?.requests?.length,
     unavailable: Boolean(detail?.archivedAt),
   })
@@ -94,7 +95,10 @@ export function useChatWhereYouLeftOff({
       }
       onDismiss={dismiss}
       onFirstFresh={() => first && jumpToMessage(first, { scrollRoot: scrollRef.current })}
-      onAsk={() => showBotQuestion(scrollRef.current, teamId, '')}
+      onAsk={() => {
+        showBotQuestion(scrollRef.current, teamId, '', undefined, shown.current)
+        shown.current += 1
+      }}
     />
   )
 }
