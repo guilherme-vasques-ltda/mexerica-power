@@ -171,6 +171,17 @@ const TERMINAL: ReadonlySet<BergaStepStatus> = new Set([
 ])
 
 export const isTerminal = (status: BergaStepStatus) => TERMINAL.has(status)
+export const isCrashed = (step: Pick<StoredStep, 'status'> & { reasonCode?: string }) =>
+  step.status === 'failed' && step.reasonCode === RUN_CRASHED
+
+/** Terminal, except a crash that may still be resumed. */
+export const isSettled = (step: Pick<StoredStep, 'status'> & { reasonCode?: string }) =>
+  isTerminal(step.status) && !isCrashed(step)
+
+/** The steps this step depends on, within the same request. */
+export const dependenciesOf = (doc: BergaRequestDoc, step: StoredStep) =>
+  (step.dependsOn ?? []).flatMap((index) => doc.steps[index] ?? [])
+
 export const isSatisfied = (status: BergaStepStatus) => status === 'done' || status === 'ready'
 /** A step whose Task may be running now, and so may need a stop. */
 export const isLive = (step: StoredStep) =>
@@ -219,6 +230,13 @@ export async function reserveRequest(doc: BergaRequestDoc) {
   )
 }
 
+/** Only live dependencies that actually prevent a pending step from starting. */
+function viewDependencies(doc: BergaRequestDoc, step: StoredStep) {
+  const unresolved = dependenciesOf(doc, step).filter((dep) => !isSatisfied(dep.status))
+
+  return unresolved.some(isSettled) ? [] : unresolved.map(({ index }) => index)
+}
+
 /** What a person or BERGA may read: no prompt, brief, report summary or delegation key. */
 export function requestView(
   doc: BergaRequestDoc,
@@ -249,6 +267,9 @@ export function requestView(
       ...(step.prepared ? { sessionId: step.sessionId } : {}),
       ...(open && step.prepared && step.status === 'failed' && step.reasonCode === RUN_CRASHED
         ? { canOpenInterruptedTask: true as const }
+        : {}),
+      ...(open && step.status === 'pending' && !step.reason
+        ? { blockedBy: viewDependencies(doc, step) }
         : {}),
       ...(step.reason ? { reason: step.reason } : {}),
       ...(step.reasonCode ? { reasonCode: step.reasonCode } : {}),

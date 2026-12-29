@@ -18,7 +18,7 @@ import {
 } from './dispatch-deps'
 import { hasStopped } from './dispatch-idle'
 import { ingestReport } from './dispatch-report'
-import { activeDispatch, bergaRequests } from './dispatch-store'
+import { activeDispatch, bergaRequests, dependenciesOf } from './dispatch-store'
 import { crashedStepNext, isCrashed, resumeCrashedStep } from './run-crash'
 import { checkRepeat, firstAttempt } from './until/run'
 
@@ -26,10 +26,6 @@ import type { BergaRequestDoc, StoredStep } from './dispatch-store'
 import type { AgentConversation } from '@/lib/agent/db'
 
 export { ingestReport }
-
-/** The steps a step waits on, as stored in the same request. */
-export const dependenciesOf = (doc: BergaRequestDoc, step: StoredStep) =>
-  step.dependsOn.flatMap((index) => doc.steps[index] ?? [])
 
 /** Routes, prepares and starts the step's Task under its Bot; returns whether the Task exists. */
 async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { done: boolean }) {

@@ -123,3 +123,5 @@ Em Compromissos por e-mail, um pedido de resposta pode ser vinculado a uma decis
 ### Try a lesson before saving
 
 In the Desktop Director's lesson editor, fill in the words, meaning and audience. Open **Try these words on two examples**. Use only examples you can read for that audience. Paste a request that needed correction and a different, approved request that should stay unchanged. The local check looks for the exact phrase, ignoring case and extra spaces. It cannot predict an Agent's answer. **Verified** means the phrase matched only the first example. A false alarm means it also matched the approved example. Try a narrower phrase. Missing or identical examples leave the result unverified. Close the test to discard both texts. Only **Save** changes the lesson.
+
+- **Waiting for another step on Desktop:** Open the request and find the waiting note below its step. Choose the note to focus the prerequisite. The number drops as earlier steps finish. A failed prerequisite keeps its own result. Pausing or stopping the request removes the waiting note. The note only links to steps in your request.

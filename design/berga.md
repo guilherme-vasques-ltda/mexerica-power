@@ -51,3 +51,5 @@ O cartão da decisão no chat privado do Berga usa a mesma folha e tipografia do
 Nos compromissos, **Conferir prazo** aparece no controle que abre os horários. O prazo acertado no e-mail continua como referência até a pessoa alterá-lo. O link para a Wiki abre a decisão em separado.
 
 Em Lições do Diretor, **Testar estas palavras em dois exemplos** abre uma conferência local. O primeiro exemplo é o caso corrigido e o segundo deve ficar igual. Mostrar alarme falso se a expressão alcançar o segundo. Para comparar outro público, apagar os exemplos ao trocar de escopo. Fechar descarta os exemplos. Salvar a lição continua sendo uma ação separada.
+
+- **Espera por outra etapa:** na lista expandida e no detalhe do pedido, o link embaixo do título explica a primeira dependência e quantas mais faltam. Ativar o link leva o foco à linha da etapa anterior, sem abrir outra conversa. A linha some ao liberar, pausar ou encerrar. Uma falha mantém o motivo existente.
