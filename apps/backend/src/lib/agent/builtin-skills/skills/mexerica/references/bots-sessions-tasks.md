@@ -607,3 +607,7 @@ A single-Agent export can carry instructions, skills and routines. Routines arri
 ### Numbers and charts in Desktop replies
 
 Choose the number on an indicator to quote it in an editable conversation. The draft stays in place. The person decides when to send. To compare two inline line, bar or area charts in one answer, use unique YYYY-MM-DD values for both date axes. Point to a date or move with the keyboard. The other chart only highlights a matching day. If an enlarged video has sound but no picture, the viewer says so. Use the existing download action if available.
+
+### Check the initial request and an image in the Work summary (Desktop)
+
+Open the work summary and choose **View initial request** to read the full visible text of the first request in your own work. This works while the transcript shows only its recent messages. If the first message or its author cannot be verified, the app says that the request is unavailable. **Where you left off** shows the latest request instead. Under **Outputs**, choose **View** for an image preview or choose the file name to download it. Escape returns to the summary. An unavailable or expired image leaves the summary open.

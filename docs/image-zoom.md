@@ -47,3 +47,7 @@ pattern and fixtures/long-image.svg rasterized to 1440x10000.
 ![The bar, light](images/image-zoom/viewer-bar-light.png)
 ![100%, dark](images/image-zoom/viewer-100-dark.png)
 ![Details panel, dark](images/image-zoom/viewer-details-dark.png)
+
+No Desktop, abra o resumo de um Trabalho e clique em **Ver** ao lado de uma imagem de **Entregas**. Ela abre no mesmo visualizador da conversa. Escape volta ao resumo. Para baixar, clique no nome do arquivo. O resumo avisa se a imagem estiver indisponível ou expirada.
+
+Use **Ver pedido inicial** para conferir as palavras do primeiro pedido de um Trabalho seu, mesmo quando a conversa é longa. O resumo mostra o texto quando consegue confirmar o começo e a autoria. **Onde você parou** continua mostrando o último pedido.

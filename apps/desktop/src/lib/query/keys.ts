@@ -65,6 +65,10 @@ export const queryKeys = {
     [...queryKeys.team(teamId), 'drive', userId, 'list', true, query] as const,
   wikiSnapshot: (teamId: string, userId: string, id: string) =>
     [...queryKeys.team(teamId), 'drive', userId, 'document', true, id] as const,
+  initialWorkRequest: (teamId: string, userId: string, sessionId: string) =>
+    [...queryKeys.team(teamId), 'initial-work-request', userId, sessionId] as const,
+  workImage: (teamId: string, sessionId: string, groupId: string, fileId: string) =>
+    [...queryKeys.team(teamId), 'work-image', sessionId, groupId, fileId] as const,
   pageProposals: (teamId: string, ...scope: readonly (string | number)[]) =>
     [...queryKeys.team(teamId), 'page-proposals', ...scope] as const,
   teamGoogleClient: (teamId: string) => ['team', teamId, 'google-oauth-client'] as const,
