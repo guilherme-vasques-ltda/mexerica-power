@@ -112,7 +112,12 @@ function Panel({ Card, ...shown }: Shown & { Card: typeof SecretCard | typeof Va
 
 const cards = [
   { name: 'runtime', Card: SecretCard, button: 'Send securely', where: t('Saved on the runtime.') },
-  { name: 'Vault', Card: VaultSecretCard, button: 'Save', where: t('Saved to the Vault.') },
+  {
+    name: 'Vault',
+    Card: VaultSecretCard,
+    button: 'Save to the Vault',
+    where: t('Saved to the Vault.'),
+  },
 ]
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 20)))
 const show = async (Card: (typeof cards)[number]['Card'], shown: Shown = {}) => {

@@ -8,11 +8,7 @@ import {
   decodeAuditCursor,
   listDeviceExecAudit,
 } from '@/lib/agent/devices/audit'
-import {
-  deviceAccessDeps,
-  requireDeviceAccess,
-  revokeBoxStreams,
-} from '@/lib/agent/devices/box-access'
+import { deviceAccessDeps, requireDeviceAccess } from '@/lib/agent/devices/box-access'
 import { deleteBox } from '@/lib/agent/devices/box-delete'
 import {
   boxBackendUrl,
@@ -49,6 +45,8 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembers } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { zv } from '@/lib/validate'
+import { pendingRevocations } from '@/mexerica/computer-access/revoking'
+import { revokeShare } from '@/mexerica/computer-access/share-revocation'
 import { configuredCliInstallerUrl, joinTokenResponse } from '@/mexerica/join-token-response'
 
 import { agent } from './router'
@@ -95,7 +93,8 @@ export type AgentDeviceRouteDependencies = {
   access: DeviceAccessDeps
   setTeamUse: typeof setTeamUse
   teamMembers: (teamId: string) => Promise<{ id: string; role: string }[]>
-  revokeStreams: (devices: AgentDevice[], actorIds: string[]) => Promise<void>
+  waitingRevocations: typeof pendingRevocations
+  revokeStreams: typeof revokeShare
   readMetrics: typeof readBoxMetrics
   upsertAgentDevice: (userId: string, device: AgentDeviceRegistration) => Promise<void>
   getAgentDevice: (userId: string, deviceId: string) => Promise<AgentDevice | null>
@@ -126,7 +125,8 @@ const defaultDependencies: AgentDeviceRouteDependencies = {
   access: deviceAccessDeps,
   setTeamUse,
   teamMembers: (teamId) => getTeamMembers(teamId),
-  revokeStreams: revokeBoxStreams,
+  waitingRevocations: pendingRevocations,
+  revokeStreams: revokeShare,
   readMetrics: (userId, deviceId, demand) => readBoxMetrics(userId, deviceId, demand),
   upsertAgentDevice,
   getAgentDevice,

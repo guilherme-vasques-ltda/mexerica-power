@@ -29,6 +29,7 @@ import {
   toGithubFile,
   unavailableMessage,
 } from './turnChangesText.ts'
+import { filesDrawnAtOnce } from './useDrawnNearScreen.ts'
 
 import type { TaskChanges } from '../project-workspaces/contract.ts'
 import type { TurnChangesLayout } from './preference.ts'
@@ -79,6 +80,7 @@ function TurnChangesPanelBody({
   const sequence = useRef(0)
   const files = useMemo(() => (data?.state === 'ready' ? data.files : []), [data])
   const githubFiles = useMemo(() => files.map(toGithubFile), [files])
+  const drawnAtOnce = useMemo(() => filesDrawnAtOnce(files), [files])
   const diffCommentCount = useMemo(() => {
     if (!draftKey) return 0
     const paths = new Set(files.map((file) => file.path))
@@ -247,13 +249,14 @@ function TurnChangesPanelBody({
                 <ChangedFilesTree files={githubFiles} />
               </aside>
               <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-auto scrollbar-thin">
-                {ready.files.map((file) => (
+                {ready.files.map((file, index) => (
                   <DiffFile
                     key={file.path}
                     file={file}
                     layout={layout}
                     colorBlind={colorBlind}
                     draftKey={draftKey}
+                    drawAtOnce={index < drawnAtOnce}
                   />
                 ))}
               </div>

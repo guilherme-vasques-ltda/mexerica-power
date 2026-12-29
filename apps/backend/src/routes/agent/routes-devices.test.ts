@@ -109,8 +109,9 @@ function buildApp(box: BoxDeps | null = null, cliInstallUrl?: string) {
         return { metrics: null, metricsStatus: 'waiting', metricsReceivedAt: null }
       },
       teamMembers: async (team) => (team === 'team-1' ? members : []),
-      revokeStreams: async (targets, actorIds) => {
-        revoked.push({ deviceIds: targets.map((d) => d.deviceId), actorIds })
+      waitingRevocations: async () => [],
+      revokeStreams: async (target, actorIds) => {
+        revoked.push({ deviceIds: [target.deviceId], actorIds })
       },
       upsertAgentDevice: async (userId, device) => {
         upserted.push({ userId, device })

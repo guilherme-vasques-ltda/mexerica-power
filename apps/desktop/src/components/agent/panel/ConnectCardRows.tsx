@@ -74,9 +74,9 @@ function RowAction({
         <span className="t-share-in text-[12px] text-tertiary">{t('Cancelled')}</span>
       )}
       <Button
-        variant="secondary"
+        type="button"
         size="sm"
-        className="h-7 min-w-[84px] px-2.5 text-[12.5px]"
+        className="min-w-[84px]"
         disabled={busy}
         onClick={use ? onUse : onConnect}
       >
@@ -108,11 +108,11 @@ export function ConnectRow({
   const item = connectItem(provider)
 
   return (
-    <li className="flex items-center gap-3 border-t border-line-control/60 px-4 py-2.5">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 first:pt-0 last:pb-0">
       <ProviderLogo provider={provider} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 basis-32 grow">
         <div className="truncate text-[13px] font-medium text-main">{item?.name ?? provider}</div>
-        {item && <div className="truncate text-[12px] text-tertiary">{item.description}</div>}
+        {item && <div className="text-[12px] text-secondary">{item.description}</div>}
       </div>
       <RowAction
         key={status}
@@ -123,28 +123,5 @@ export function ConnectRow({
         onUse={onUse}
       />
     </li>
-  )
-}
-
-export function ConnectHeader({ providers, reason }: { providers: RowProvider[]; reason: string }) {
-  const single = providers.length === 1 ? connectItem(providers[0])?.name : undefined
-
-  return (
-    <div className="px-4 pb-2.5 pt-3.5">
-      <div className="text-[13.5px] font-medium text-main">
-        {single ? t('Connect {name}', { name: single }) : t('Connect apps to continue')}
-      </div>
-      {reason && <AgentQuote text={reason} />}
-    </div>
-  )
-}
-
-// The agent wrote this; quote it so it can't pass for an app message.
-export function AgentQuote({ text }: { text: string }) {
-  return (
-    <blockquote className="mt-1.5 whitespace-pre-wrap border-l-2 border-line-control pl-2 text-[12.5px] leading-snug text-secondary">
-      <span className="text-tertiary">{t('Reason given:')} </span>
-      {text}
-    </blockquote>
   )
 }

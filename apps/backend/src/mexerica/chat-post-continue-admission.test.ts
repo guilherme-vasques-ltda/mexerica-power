@@ -5,6 +5,7 @@ import { claimAgentRunForSession } from '@/lib/agent/run-admission'
 import * as executionState from '@/lib/claude-code-preview/session-execution-state'
 import { useDb } from '@/lib/test/doubles/db'
 import { useRedis } from '@/lib/test/doubles/redis'
+import { runPrewarm } from '@/mexerica/model-config/prewarm'
 import { admitChatPost } from '@/routes/agent/chat-post-admission'
 
 import type { AgentConversation } from '@/lib/agent/db'
@@ -144,4 +145,27 @@ describe('admitChatPost continueAfterInterruption reservation serialization', ()
       stateSpy.mockRestore()
     }
   })
+})
+
+test('a send during a prewarm asks if the agent is free only once the prewarm ended', async () => {
+  const readState = spyOn(executionState, 'conversationExecutionState').mockResolvedValue(
+    v2IdleSnapshot,
+  )
+  const { promise, resolve: end } = Promise.withResolvers<void>()
+
+  try {
+    runPrewarm(SESSION, () => promise)
+    const admitted = admitChatPost(continueParams(), undefined, false)
+
+    await Bun.sleep(10)
+    expect(readState).not.toHaveBeenCalled()
+    end()
+    const result = await admitted
+
+    expect(readState).toHaveBeenCalledTimes(1)
+    if (!(result instanceof Response)) result.releaseAgentRunClaim?.()
+  } finally {
+    end()
+    readState.mockRestore()
+  }
 })

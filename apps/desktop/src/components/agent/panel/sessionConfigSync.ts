@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { parseAtlasError } from '../../../api/errors.ts'
 import { t } from '../../../i18n/index.ts'
+import { bounded, refusedByReply, writeFailure } from '../../../mexerica/chat/configRequest.ts'
 
 import type { SessionConfigSelection, SessionConfigState } from '../../../api/session-config-types'
 
@@ -177,22 +177,27 @@ export class SessionConfigSync {
     void this.select(next)
   }
 
+  /** Keeps a pick for when the reply under way ends. */
+  private hold(selection: SessionConfigSelection, nextEffort?: SessionConfigSelection) {
+    this.publish({
+      queued: [
+        ...(this.snapshot.queued ?? []).filter(
+          (pending) =>
+            pending.configId !== selection.configId && pending.configId !== nextEffort?.configId,
+        ),
+        selection,
+        ...(nextEffort ? [nextEffort] : []),
+      ],
+      writeError: undefined,
+    })
+  }
+
   async select(
     selection: SessionConfigSelection,
     nextEffort?: SessionConfigSelection,
   ): Promise<void> {
     if (this.active && (this.streaming || this.snapshot.data?.status === 'busy')) {
-      this.publish({
-        queued: [
-          ...(this.snapshot.queued ?? []).filter(
-            (pending) =>
-              pending.configId !== selection.configId && pending.configId !== nextEffort?.configId,
-          ),
-          selection,
-          ...(nextEffort ? [nextEffort] : []),
-        ],
-        writeError: undefined,
-      })
+      this.hold(selection, nextEffort)
 
       return
     }
@@ -208,6 +213,8 @@ export class SessionConfigSync {
     clearTimeout(this.poll)
     clearTimeout(this.slowTimer)
     this.pending = false
+    let held = false
+
     // A fresh pick retires the last refusal's reason alongside the connection note.
     // An effort level shows while it is saved; a failed write puts back what was confirmed.
     this.publish({
@@ -247,13 +254,21 @@ export class SessionConfigSync {
         }
       }
     } catch (error) {
-      if (this.active && version === this.version)
-        this.publish({ data: confirmed, queued: undefined, writeError: writeFailure(error) })
+      if (this.active && version === this.version) {
+        held = refusedByReply(error)
+        if (held) {
+          // A reply began before this Desktop heard of it, so the pick waits as it would have.
+          this.publish({ data: { ...confirmed, status: 'busy' } })
+          this.hold(selection, nextEffort)
+        } else this.publish({ data: confirmed, queued: undefined, writeError: writeFailure(error) })
+      }
     } finally {
       if (this.active && version === this.version) {
         this.publish({ saving: false })
+        // A held pick goes out when the reply ends, or on the next poll if its end was missed.
+        if (held) this.schedule()
         // Read back what the runtime holds, e.g. after a failed or lost acknowledgement.
-        void this.refresh()
+        else void this.refresh()
       }
     }
   }
@@ -276,25 +291,4 @@ export function withEffortPicks(
         : option
     }),
   }
-}
-
-function bounded<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout>
-
-  return Promise.race([
-    promise,
-    new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error('Runtime request timed out')), timeoutMs)
-    }),
-  ]).finally(() => clearTimeout(timer))
-}
-
-/** Only show the server's own refusal. Keep transport failures generic. */
-function writeFailure(error: unknown): string {
-  const parsed = parseAtlasError(error)
-
-  if (parsed.code === undefined)
-    return t('The change was not confirmed. Checking the current settings.')
-
-  return parsed.message
 }

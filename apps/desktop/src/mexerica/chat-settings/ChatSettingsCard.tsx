@@ -6,6 +6,9 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+import { PocketActions } from '../pocket/Pocket'
+import { PocketCard } from '../pocket/PocketCard'
+import { PocketLine } from '../pocket/PocketLine'
 
 import { chatSettingsReady } from './contract'
 import { proposalKey, useChatSettingsCapabilities, useSettingProposal } from './use-chat-settings'
@@ -57,6 +60,15 @@ export function ChatSettingsOr({
     />
   )
 }
+
+/** How each answered proposal reads as one line; an open one never does. */
+const ENDS = {
+  done: 'done',
+  refused: 'refused',
+  failed: 'refused',
+  expired: 'over',
+  open: 'over',
+} as const
 
 function outcome(proposal: SettingProposal): string | null {
   switch (proposal.status) {
@@ -118,16 +130,17 @@ export function ChatSettingsCard({
     }
   }
 
+  const what = `${settingLabel(proposal)}: ${proposal.target}`
+
+  if (settled && shown.status !== 'executing')
+    return (
+      <PocketLine end={ENDS[shown.status]}>
+        {what} · {settled}
+      </PocketLine>
+    )
+
   return (
-    <div className="flex flex-col gap-3 rounded-[14px] border border-line-control bg-surface-raised px-4 pb-3 pt-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-      <div>
-        <h3 className="text-[16px] font-semibold leading-[23px] tracking-[-0.01em] text-main">
-          {question}
-        </h3>
-        <p className="text-[12.5px] text-secondary">
-          {settingLabel(proposal)}: {proposal.target}
-        </p>
-      </div>
+    <PocketCard title={<h3>{question}</h3>} why={what}>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px]">
         <dt className="text-secondary">{t('Before|chat settings')}</dt>
         <dd className={VALUE}>{proposal.before || '—'}</dd>
@@ -135,9 +148,14 @@ export function ChatSettingsCard({
         <dd className={clsx(VALUE, 'font-medium')}>{proposal.after || '—'}</dd>
       </dl>
       {settled ? (
-        <p className="text-[13px] text-main">{settled}</p>
+        <p role="status" className="mt-3 text-[13px] text-main">
+          {settled}
+        </p>
       ) : (
-        <div className="flex justify-end gap-2">
+        <PocketActions>
+          <Button size="sm" disabled={busy} onClick={() => void decide('approve')}>
+            {t('Authorize|chat settings')}
+          </Button>
           <Button
             variant="secondary"
             size="sm"
@@ -146,11 +164,8 @@ export function ChatSettingsCard({
           >
             {t('Keep as it is|chat settings')}
           </Button>
-          <Button size="sm" disabled={busy} onClick={() => void decide('approve')}>
-            {t('Authorize|chat settings')}
-          </Button>
-        </div>
+        </PocketActions>
       )}
-    </div>
+    </PocketCard>
   )
 }

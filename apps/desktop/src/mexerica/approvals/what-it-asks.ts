@@ -3,6 +3,10 @@
 import { t } from '../../i18n/index.ts'
 import { approvalAction, approvalTitle } from '../chat/approval-copy.ts'
 
+import { askedFiles, filesAction } from './file-changes.ts'
+
+import type { AskedChange } from '../../../../../packages/file-changes/src/title.ts'
+
 /** The request as a card holds it, from the runtime or from the server's own record. */
 export type AskedRequest = { title?: string; description?: string; input?: unknown }
 
@@ -13,6 +17,8 @@ export type WhatItAsks = {
   said?: string
   /** The exact command, which is always in sight. */
   command?: string
+  /** The files it would change and what changes in them. */
+  changes?: AskedChange[]
   /** Any other input. */
   details?: unknown
   /** Its input came cut: nobody approves what they cannot see whole. */
@@ -57,14 +63,30 @@ function split(input: unknown): { command?: string; details?: unknown } {
 
   if (typeof command !== 'string' || !command.trim())
     return hasInput(input) ? { details: input } : {}
-  const { command: _command, description: _said, ...rest } = input as Record<string, unknown>
+  const { command: _command, ...rest } = input as Record<string, unknown>
 
   return { command: command.trim(), ...(hasInput(rest) && { details: rest }) }
 }
 
 const whole = (text: string | undefined) => approvalAction(text, Infinity) ?? undefined
 
+/** The input without the words the card already says, each of them whole. */
+function unsaid(input: unknown, said: readonly (string | undefined)[]): unknown {
+  if (typeof input !== 'object' || input === null || Array.isArray(input))
+    return hasInput(input) ? input : undefined
+  const left = Object.entries(input).filter(([key, value]) => {
+    const text = WORDS.has(key) && typeof value === 'string' ? whole(value) : undefined
+
+    return text === undefined || !said.some((shown) => whole(shown) === text)
+  })
+
+  return left.length > 0 ? Object.fromEntries(left) : undefined
+}
+
 export function whatItAsks({ title = '', description, input }: AskedRequest): WhatItAsks {
+  const changes = askedFiles(title, input)
+
+  if (changes) return { action: filesAction(changes), changes }
   const { command, details } = split(input)
   const given = title.trim()
   // An agent often titles a command with the command itself, which is shown whole below.
@@ -73,19 +95,23 @@ export function whatItAsks({ title = '', description, input }: AskedRequest): Wh
   const named = !generic ? whole(approvalTitle(given, input)) : undefined
   const said = whole(description)
   const action = named ?? (command ? (said ?? t('Run a command')) : null)
+  const shown = command ? unsaid(details, [said, named]) : details
 
   return {
     action,
     ...(said && said !== action && { said }),
     ...(command && { command }),
-    ...(details !== undefined && { details }),
+    ...(shown !== undefined && { details: shown }),
     ...(isCut(input) && { cut: true as const }),
   }
 }
 
 /** Whether a person can tell what they would be allowing. */
-export const saysWhatItAsks = ({ action, command, details, cut }: WhatItAsks) =>
-  !cut && (command !== undefined || (action !== null && (!isBare(action) || hasData(details))))
+export const saysWhatItAsks = ({ action, command, changes, details, cut }: WhatItAsks) =>
+  !cut &&
+  (changes !== undefined ||
+    command !== undefined ||
+    (action !== null && (!isBare(action) || hasData(details))))
 
 type Step = {
   toolCallId: string
@@ -110,23 +136,45 @@ const isServerLine = (step: Step, title: string) =>
 
 /**
  * What the card of a step in a conversation says beside its one-line label, which may be the Bot's
- * own words: the name of the tool or a title too long for the label, the exact command, and the
- * input where the name alone says little. `known` is false when none of it says what would be done.
+ * own words: the name of the tool or a title too long for the label, the exact command, and every
+ * other field of the input the card does not say yet. `rest` is what is left beside the server's own
+ * line, which says it all, so it stays folded. `question` stands on the card in place of the label.
+ * `known` is false when none of it says what would be done.
  */
 export function stepAsks(
   step: Step,
   label: string,
-): { line?: string; command?: string; input?: unknown; action: string; known: boolean } {
+  question?: string | null,
+): {
+  line?: string
+  command?: string
+  changes?: AskedChange[]
+  input?: unknown
+  rest?: unknown
+  action: string
+  known: boolean
+} {
   const { toolName, input, approval } = step
+  const changes = askedFiles(approval?.title ?? toolName, input)
+
+  if (changes) return { changes, action: filesAction(changes), known: true }
   const fields = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>
-  const { command } = split(input)
+  const { command, details } = split(input)
   const title =
     typeof fields.title === 'string' && (isOwnCard(step) || Object.keys(fields).length === 1)
       ? fields.title.trim()
       : undefined
 
-  if (title && isServerLine(step, title) && !isNameless(title) && !isBare(title))
-    return { ...(title !== label && { line: title }), action: label, known: true }
+  if (title && isServerLine(step, title) && !isNameless(title) && !isBare(title)) {
+    const rest = unsaid(input, [title])
+
+    return {
+      ...(title !== label && { line: title }),
+      ...(rest !== undefined && { rest }),
+      action: label,
+      known: true,
+    }
+  }
   const given = approval?.title ?? toolName
   const echo = command !== undefined && starts(command, given)
   const old = approval !== undefined && approval.title === undefined
@@ -141,14 +189,13 @@ export function stepAsks(
   const named = generic ? undefined : whole(approvalTitle(given, input))
   const isTool = named !== undefined && (named !== given || /^[\w.-]+$/u.test(given))
   const data = hasData(input)
-  // A title that is a sentence may be the Bot's own words, so its input stands beside it.
-  const vague = !command && data && !isOwnCard(step) && (bare || !isTool)
+  const left = unsaid(command ? details : input, question ? [question] : [label, named])
 
   return {
     ...(named !== undefined &&
       named !== label && { line: isTool ? `${t('Tool')}: ${named}` : named }),
     ...(command && { command }),
-    ...(vague && { input }),
+    ...(left !== undefined && { input: left }),
     action: command && starts(command, label) ? t('Run a command') : label,
     known:
       !isCut(input) &&

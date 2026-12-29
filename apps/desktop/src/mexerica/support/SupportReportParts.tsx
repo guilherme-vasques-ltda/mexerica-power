@@ -27,8 +27,8 @@ function hiddenLabel(part: string): string {
   )
 }
 
-/** The card's title and what it promises about what leaves. */
-export function CardHeading({
+/** What the card promises about what leaves. */
+export function CardPromise({
   cleaned,
   editing,
   hasHidden,
@@ -38,29 +38,24 @@ export function CardHeading({
   hasHidden: boolean
 }) {
   return (
-    <div>
-      <h3 className="text-[16px] font-semibold leading-[23px] tracking-[-0.01em] text-main">
-        {t('Send to the Mexerica team|support report')}
-      </h3>
-      <p className="text-[12.5px] text-secondary">
-        {editing
+    <>
+      {editing
+        ? t(
+            'Edit the text. Before sending, Mexerica hides passwords, keys and personal data again.|support report',
+          )
+        : cleaned
           ? t(
-              'Edit the text. Before sending, Mexerica hides passwords, keys and personal data again.|support report',
+              'This is exactly what will be sent. Your name in folders, passwords in links and keys were already removed.|support report',
             )
-          : cleaned
-            ? t(
-                'This is exactly what will be sent. Your name in folders, passwords in links and keys were already removed.|support report',
-              )
-            : t(
-                'This is exactly what will be sent. Secrets and personal data were hidden.|support report',
-              )}
-      </p>
+          : t(
+              'This is exactly what will be sent. Secrets and personal data were hidden.|support report',
+            )}
       {editing && hasHidden && (
-        <p className="mt-1 text-[12.5px] text-secondary">
+        <span className="mt-1 block">
           {t('Text in brackets marks what was hidden. You can leave it as is.|support report')}
-        </p>
+        </span>
       )}
-    </div>
+    </>
   )
 }
 
