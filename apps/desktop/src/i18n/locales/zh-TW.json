@@ -10081,6 +10081,7 @@
   "Shows only a working indicator, then the final answer.": "工作時只顯示簡單的進行中提示，完成後顯示最終回答。",
   "Shows only your requests, final answers and interactive cards.": "只顯示您的請求、最終回答和互動卡片。",
   "Shows the button to ask the Bot to fix conflicts in isolated copies.": "顯示按鈕，讓智慧體修正隔離複本中的衝突。",
+  "Shows what Agents did in the last {n} days. Older records are deleted automatically.": "顯示智慧體最近 {n} 天所做的操作。更早的記錄會自動刪除。",
   "Shows what the Bot changed in each task.": "顯示智慧體在每個工作中改動了什麼。",
   "Shows when it happens": "發生時顯示",
   "Side by side": "左右並排",

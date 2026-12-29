@@ -10081,6 +10081,7 @@
   "Shows only a working indicator, then the final answer.": "کام کے دوران صرف ایک اشارہ دکھاتا ہے، پھر حتمی جواب دکھاتا ہے۔",
   "Shows only your requests, final answers and interactive cards.": "صرف آپ کی درخواستیں، حتمی جوابات اور انٹرایکٹو کارڈز دکھاتا ہے۔",
   "Shows the button to ask the Bot to fix conflicts in isolated copies.": "الگ تھلگ کاپیوں میں تنازعات درست کرنے کے لیے ایجنٹ سے کہنے کا بٹن دکھاتا ہے۔",
+  "Shows what Agents did in the last {n} days. Older records are deleted automatically.": "پچھلے {n} دنوں میں ایجنٹوں نے جو کیا وہ دکھاتا ہے۔ اس سے پرانے ریکارڈ خود بخود حذف ہو جاتے ہیں۔",
   "Shows what the Bot changed in each task.": "دکھاتا ہے کہ ایجنٹ نے ہر ٹاسک میں کیا بدلا۔",
   "Shows when it happens": "اسی وقت دکھائی دیتی ہے",
   "Side by side": "ساتھ ساتھ",

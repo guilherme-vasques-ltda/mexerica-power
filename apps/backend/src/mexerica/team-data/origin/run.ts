@@ -16,6 +16,7 @@ import { COPIES_VERSION } from './anonymize'
 import { accountOAuthPending, mexericaData, teamOAuthPending } from './before-parent'
 import { pendingCollections } from './catalog'
 import { runJob } from './executor'
+import { journalDomain } from './journal'
 import { teamBoxes, teamRuntimes } from './machines'
 import { accountParent, teamParent } from './parents'
 import { countPendingRows } from './pending-rows'
@@ -41,6 +42,7 @@ export const ORIGIN_DOMAINS: Domain[] = [
   teamBindings,
   teamChats,
   tracesDomain('team'),
+  journalDomain('team'),
   mexericaData('team'),
   // A transfer it waits for needs the owner still able to sign in.
   accountTeams,
@@ -49,6 +51,7 @@ export const ORIGIN_DOMAINS: Domain[] = [
   accountVault,
   accountOAuthPending,
   tracesDomain('account'),
+  journalDomain('account'),
   mexericaData('account'),
 ]
 

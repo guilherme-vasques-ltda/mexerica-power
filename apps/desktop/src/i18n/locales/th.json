@@ -10081,6 +10081,7 @@
   "Shows only a working indicator, then the final answer.": "แสดงเพียงตัวบอกว่ากำลังทำงาน แล้วจึงแสดงคำตอบสุดท้าย",
   "Shows only your requests, final answers and interactive cards.": "แสดงเฉพาะคำขอ คำตอบสุดท้าย และการ์ดแบบโต้ตอบของคุณ",
   "Shows the button to ask the Bot to fix conflicts in isolated copies.": "แสดงปุ่มเพื่อขอให้ เอเจนต์ แก้ความขัดแย้งในสำเนาแยก",
+  "Shows what Agents did in the last {n} days. Older records are deleted automatically.": "แสดงสิ่งที่เอเจนต์ทำใน {n} วันที่ผ่านมา บันทึกที่เก่ากว่านั้นจะถูกลบโดยอัตโนมัติ",
   "Shows what the Bot changed in each task.": "แสดงสิ่งที่ เอเจนต์ เปลี่ยนในแต่ละภารกิจ",
   "Shows when it happens": "แสดงทันทีที่เกิดขึ้น",
   "Side by side": "แบบเคียงข้าง",
