@@ -10,7 +10,7 @@ Uma consulta pede ajuda a outro Agente e traz o resultado à conversa de origem.
 | A pessoa quer seguir com Vendas                               | Abrir o editor de contexto. A pessoa escreve e confirma o que deseja acrescentar ao rascunho de Vendas. A pessoa decide quando enviar. |
 | Dois Agentes foram sugeridos ou o especialista saiu da equipe | A conversa deixa a escolha para a pessoa. Nenhum rascunho é aberto com acesso desatualizado.                                           |
 
-Nas configurações, abra **Neste computador → Aparência** e ligue **Testar sugestões de especialistas**. A opção começa desligada e vale para esta conta e equipe neste computador. Para sair do ensaio, desligue a opção. A revisão em andamento é fechada.
+Nas configurações, abra **Este computador → Aparência** e ligue **Testar sugestões de especialistas**. A opção começa desligada e vale para esta conta e equipe neste computador. Para sair do ensaio, desligue a opção. A revisão em andamento é fechada.
 
 O piloto parte de uma conversa de trabalho ou de um chat privado do próprio Agente no Desktop. A Torre carrega os especialistas e as propostas de consulta. A confirmação refaz essa leitura. O rascunho usa a mesma abertura de conversa já usada pela busca. A origem continua acessível pela lista de conversas.
 

@@ -47,6 +47,7 @@ export const excerptDeps = {
     ),
   reserve: (userId: string) => reserveKeyCheck(`excerpt-question:${userId}`, 6, 60_000),
   agent: answeringSummaryAgent,
+  canReply: chatSummaryDeps.canReply,
   runtime: chatSummaryDeps.runtime,
   answer: chatSummaryDeps.answer,
 }
@@ -76,6 +77,8 @@ export async function answerExcerpt(
 
     return (
       current?.userId === chat.userId &&
+      current.kind !== 'channel' &&
+      (await deps.canReply(current, scope.userId)) &&
       (await deps.message(current, request.messageId))?.updatedAt.getTime() === revision
     )
   }

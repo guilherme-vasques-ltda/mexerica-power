@@ -182,7 +182,16 @@ export function Conversation({
         <ConversationQuoteScope
           root={ref}
           onBeforeJump={lockScrollToHistory}
-          {...{ tab, visible, hasEarlier, onLoadEarlier, onQuote, teamId, composer }}
+          {...{
+            tab,
+            visible,
+            hasEarlier,
+            onLoadEarlier,
+            onQuote,
+            teamId,
+            userId: currentUserId,
+            composer,
+          }}
         >
           <ChatColumn>
             {tab.berga && !tab.messages.length && !tab.streaming && <BergaWelcome />}
@@ -246,7 +255,7 @@ export function Conversation({
         </ConversationQuoteScope>
       </div>
       <TurnRail
-        key={tab.sessionId}
+        key={JSON.stringify([teamId, currentUserId, tab.sessionId])}
         messages={tab.messages}
         scrollRef={ref}
         onBeforeJump={lockScrollToHistory}

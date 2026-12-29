@@ -122,4 +122,6 @@ Em **Pesquisa na web** nos ajustes do Agente, o dono pode guardar uma página p�
 
 ## Sugestões de especialistas
 
-A pessoa ativa o ensaio em **Configurações → Neste computador → Aparência**. Só uma proposta vigente pode aparecer na conversa, com as três escolhas no cartão. A revisão usa um diálogo com destino, motivo e rascunho editável. Se a pessoa mudar de conversa ou conta, ou desligar a opção, a revisão fecha. O texto confirmado abre no destino como rascunho.
+A pessoa ativa o ensaio em **Configurações → Este computador → Aparência**. Só uma proposta vigente pode aparecer na conversa, com as três escolhas no cartão. A revisão usa um diálogo com destino, motivo e rascunho editável. Se a pessoa mudar de conversa ou conta, ou desligar a opção, a revisão fecha. O texto confirmado abre no destino como rascunho.
+
+Em **Tirar dúvida sobre o trecho**, a consulta acompanha a conversa e a versão do texto selecionado. Ao mudar de conversa ou perder o acesso ao trecho, o diálogo fecha e a resposta não entra no rascunho. Quando a conversa tem um Agente identificado, o nome aparece no diálogo.

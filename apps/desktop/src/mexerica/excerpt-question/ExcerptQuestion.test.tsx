@@ -43,6 +43,7 @@ test('a temporary question can be cancelled and retried before explicitly adding
       },
     },
   })
+  const { setStorageAccount } = await import('../../app/accountStorage')
   const { ExcerptQuestion } = await import('./ExcerptQuestion')
   const { createRoot } = await import('react-dom/client')
   const container = dom.document.createElement('div')
@@ -51,6 +52,7 @@ test('a temporary question can be cancelled and retried before explicitly adding
   const root = createRoot(container as unknown as HTMLElement)
 
   try {
+    setStorageAccount('viewer@server')
     await act(() => {
       root.render(
         createElement(ExcerptQuestion, {
@@ -90,12 +92,19 @@ test('a temporary question can be cancelled and retried before explicitly adding
     await submit()
     await act(() => pending[0]({ text: 'Stale answer' }))
     assert.doesNotMatch(dom.document.body.textContent ?? '', /Stale answer/)
-    await act(() => pending[1]({ text: 'After 30 days' }))
+    setStorageAccount('viewer@another-server')
+    await act(() => pending[1]({ text: 'Wrong account' }))
+    assert.doesNotMatch(dom.document.body.textContent ?? '', /Wrong account/)
+
+    setStorageAccount('viewer@server')
+    await submit()
+    await act(() => pending[2]({ text: 'After 30 days' }))
     assert.deepEqual(draft, ['A note to myself'])
     await click('Add to draft')
     assert.deepEqual(draft, ['A note to myself', 'After 30 days'])
   } finally {
     await act(() => root.unmount())
+    setStorageAccount(null)
     await dom.happyDOM.close()
   }
 })

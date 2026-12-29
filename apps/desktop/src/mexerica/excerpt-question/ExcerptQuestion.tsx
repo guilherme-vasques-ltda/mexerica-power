@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
+import { accountLeft, accountScoped } from '../../app/accountStorage'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
@@ -27,8 +28,10 @@ export function ExcerptQuestion({ teamId, sessionId, title, excerpt, onClose, on
   const [answer, setAnswer] = useState('')
   const [pending, setPending] = useState(false)
   const request = useRef<string | undefined>(undefined)
+  const account = useRef(accountScoped(''))
+  const stillHere = () => !accountLeft() && account.current === accountScoped('')
 
-  useEffect(
+  useLayoutEffect(
     () => () => {
       cancel(request.current)
       request.current = undefined
@@ -37,7 +40,7 @@ export function ExcerptQuestion({ teamId, sessionId, title, excerpt, onClose, on
   )
 
   const ask = async () => {
-    if (request.current || !question.trim()) return
+    if (!stillHere() || request.current || !question.trim()) return
     const id = window.crypto.randomUUID()
 
     request.current = id
@@ -53,9 +56,9 @@ export function ExcerptQuestion({ teamId, sessionId, title, excerpt, onClose, on
         locale,
       })
 
-      if (request.current === id) setAnswer(result.text)
+      if (request.current === id && stillHere()) setAnswer(result.text)
     } catch (error) {
-      if (request.current === id)
+      if (request.current === id && stillHere())
         toast.apiError(t('Could not ask for an explanation'), error, {
           fallback: t('Check your connection and try again.'),
         })
@@ -122,7 +125,7 @@ export function ExcerptQuestion({ teamId, sessionId, title, excerpt, onClose, on
               {t('Cancel')}
             </Button>
           ) : answer ? (
-            <Button type="button" onClick={() => onInsert(answer)}>
+            <Button type="button" onClick={() => stillHere() && onInsert(answer)}>
               {t('Add to draft')}
             </Button>
           ) : (

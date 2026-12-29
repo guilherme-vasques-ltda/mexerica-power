@@ -2,7 +2,7 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
-Em **Neste computador → Aparência**, **Testar sugestões de especialistas** fica junto dos ajustes de conversa. O interruptor começa desligado e vale para a conta e equipe atuais neste computador. Desligar fecha a revisão em andamento.
+Em **Este computador → Aparência**, **Testar sugestões de especialistas** fica junto dos ajustes de conversa. O interruptor começa desligado e vale para a conta e equipe atuais neste computador. Desligar fecha a revisão em andamento.
 
 Em **Dispositivo → Atualizações**, **Instalar atualizações automaticamente** é um `Switch` ligado por padrão quando o instalador permite revalidar e reiniciar em segundo plano. Onde isso não é possível, a tela pede reinício manual em vez de mostrar uma opção que não funciona.
 

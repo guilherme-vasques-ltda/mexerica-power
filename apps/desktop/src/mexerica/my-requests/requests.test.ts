@@ -39,3 +39,23 @@ test('keeps only visible requests by the person, including attachment-only reque
   assert.equal(matchRequest(rows[1], 'attach', 'Attachment'), true)
   assert.deepEqual(ownRequests([message('unattributed')], 'person', true), [])
 })
+
+test('search uses the latest original text and leaves out a message withdrawn from history', () => {
+  const original =
+    'Confira as condições.\n' + 'Mantenha todos os detalhes desta proposta. '.repeat(24)
+
+  const first = ownRequests([message('old'), message('request')], 'person', false)
+  const now = ownRequests(
+    [message('request', { parts: [{ type: 'text', text: original }] })],
+    'person',
+    false,
+  )
+
+  assert.deepEqual(
+    first.map(({ id }) => id),
+    ['old', 'request'],
+  )
+  assert.deepEqual(now, [{ id: 'request', number: 1, text: original }])
+  assert.equal(matchRequest(now[0], ' condições ', 'Attachment'), true)
+  assert.equal(matchRequest(now[0], 'Revisão', 'Attachment'), false)
+})

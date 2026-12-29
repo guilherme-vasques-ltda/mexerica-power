@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
 
+import { accountLeft, accountScoped } from '../../app/accountStorage'
 import { insertTextIntoEditor } from '../../components/agent/panel/composerSerialize'
 import { t } from '../../i18n'
 import { useExcerptQuestionAvailable } from '../excerpt-question/useExcerptQuestionAvailable'
@@ -11,6 +12,7 @@ import { QuoteJumpContext, useScopedQuoteJump } from './jumpToMessage'
 import { IndicatorQuote } from './indicatorQuote'
 import { QuotePopover } from './QuotePopover'
 
+import type { Message } from '../../components/agent/panel/model'
 import type { QuoteSelectionTarget } from './contract'
 import type { ReactNode, RefObject } from 'react'
 
@@ -24,6 +26,7 @@ export function ConversationQuoteScope({
   onLoadEarlier,
   onQuote,
   teamId,
+  userId,
   composer,
   children,
 }: {
@@ -32,7 +35,9 @@ export function ConversationQuoteScope({
   tab: {
     sessionId: string
     title?: string
-    messages: readonly { id: string }[]
+    isBot?: boolean
+    berga?: boolean
+    messages: readonly Pick<Message, 'id' | 'parts'>[]
     loadingEarlier?: boolean
     readOnly?: boolean
   }
@@ -41,19 +46,39 @@ export function ConversationQuoteScope({
   onLoadEarlier?: () => void
   onQuote?: (quote: QuoteSelectionTarget) => void
   teamId?: string
+  userId?: string
   composer?: HTMLElement | null
   children: ReactNode
 }) {
-  const [excerpt, setExcerpt] = useState<QuoteSelectionTarget>()
+  const [picked, setPicked] = useState<{
+    scope: string
+    quote: QuoteSelectionTarget
+    parts: Message['parts']
+  }>()
+  const identity = JSON.stringify([teamId, userId, tab.sessionId])
+  const scope = accountScoped(identity)
+  const source = picked && tab.messages.find(({ id }) => id === picked.quote.messageId)
+  // A refreshed transcript can replace its objects without having changed the quote.
+  const sameText = (parts: Message['parts']) =>
+    JSON.stringify(parts.flatMap((part) => (part.type === 'text' ? [part.text] : [])))
+  const unchanged =
+    source &&
+    picked &&
+    (source.parts === picked.parts || sameText(source.parts) === sameText(picked.parts))
+  const excerpt =
+    visible && !tab.readOnly && !accountLeft() && picked?.scope === scope && unchanged
+      ? picked?.quote
+      : undefined
 
-  if (
-    excerpt &&
-    (!visible || tab.readOnly || !tab.messages.some(({ id }) => id === excerpt.messageId))
-  )
-    setExcerpt(undefined)
-  const canAsk = useExcerptQuestionAvailable(visible && !tab.readOnly && Boolean(teamId))
+  if (picked && !excerpt) setPicked(undefined)
+  const canAsk = useExcerptQuestionAvailable(visible && !tab.readOnly && !!teamId)
+  const askAbout = (quote: QuoteSelectionTarget) => {
+    const selected = tab.messages.find(({ id }) => id === quote.messageId)
+
+    if (selected && !accountLeft()) setPicked({ scope, quote, parts: selected.parts })
+  }
   const closeExcerpt = () => {
-    setExcerpt(undefined)
+    setPicked(undefined)
     root.current?.focus({ preventScroll: true })
   }
   const insert = (text: string) => {
@@ -61,8 +86,8 @@ export function ConversationQuoteScope({
       'div[contenteditable="true"][role="textbox"]',
     )
 
-    if (!editor) return
-    setExcerpt(undefined)
+    if (!editor || accountLeft() || accountScoped(identity) !== scope) return
+    setPicked(undefined)
     insertTextIntoEditor(editor, text, { appendToEnd: true })
     editor.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }))
   }
@@ -91,23 +116,18 @@ export function ConversationQuoteScope({
         rootRef={root}
         active={visible && !tab.readOnly && !excerpt}
         onQuote={onQuote}
-        onAskExcerpt={canAsk && composer ? setExcerpt : undefined}
+        onAskExcerpt={canAsk && composer ? askAbout : undefined}
       />
-      {excerpt &&
-        visible &&
-        canAsk &&
-        teamId &&
-        composer &&
-        tab.messages.some(({ id }) => id === excerpt.messageId) && (
-          <ExcerptQuestion
-            teamId={teamId}
-            sessionId={tab.sessionId}
-            title={tab.title || t('Assistant')}
-            excerpt={excerpt}
-            onClose={closeExcerpt}
-            onInsert={insert}
-          />
-        )}
+      {excerpt && visible && canAsk && teamId && composer && (
+        <ExcerptQuestion
+          teamId={teamId}
+          sessionId={tab.sessionId}
+          title={((tab.isBot || tab.berga) && tab.title) || t('Agent')}
+          excerpt={excerpt}
+          onClose={closeExcerpt}
+          onInsert={insert}
+        />
+      )}
     </QuoteJumpContext.Provider>
   )
 }

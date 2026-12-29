@@ -25,6 +25,7 @@ function testDeps() {
     message: async () => ({ ...message, _id: new ObjectId() }),
     reserve: async () => true,
     agent: async () => chat,
+    canReply: async () => true,
     runtime: (async () => ({
       runtime: 'claude-code',
       endpoint: { url: 'https://example.invalid', authKey: 'fixture' },
@@ -84,6 +85,24 @@ test('access loss during the answer or a removed message blocks the answer', asy
   })
 
   await expect(pending).rejects.toMatchObject({ status: 404 })
+})
+
+test('switching to read-only access prevents spending or returning an answer', async () => {
+  const { deps } = testDeps()
+  let canReply = true
+
+  await expect(
+    answerExcerpt(scope, request, new AbortController().signal, {
+      ...deps,
+      canReply: async () => canReply,
+      answer: async ({ ready }) => {
+        canReply = false
+        expect(await ready?.()).toBe(false)
+
+        return 'Cannot show this'
+      },
+    }),
+  ).rejects.toMatchObject({ status: 404 })
 })
 
 test('an abort is not retried and the model error is not exposed', async () => {
