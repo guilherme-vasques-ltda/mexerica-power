@@ -15,7 +15,7 @@ type Change = {
   sessionId: string | null
   connected?: boolean
   groupPhotoChanged?: boolean
-  listedRow?: 'changed' | 'restored'
+  listedRow?: 'changed' | 'restored' | 'activity'
 }
 
 // Teams whose push stream is up. Any other team's chats poll: before the first connect, while
@@ -61,6 +61,8 @@ export function applyChange(
   if (groupPhotoChanged)
     void client.invalidateQueries({ queryKey: queryKeys.agentSessions(teamId) })
   if (sessionId && listedRow) void relistRow(client, teamId, sessionId, listedRow)
+  // Only a list shows it: an open chat was told of the message itself.
+  if (listedRow === 'activity') return
 
   const shown: QueryFilters = {
     queryKey: [...queryKeys.team(teamId), 'channel'],

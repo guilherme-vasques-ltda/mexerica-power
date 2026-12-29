@@ -61,6 +61,11 @@ const GRANTS = ['sessionId', 'transcriptUpdatedAt', ...Object.keys(ACCESS_PROJEC
 
 type Listener = (conversation: ChangedConversation) => void
 
+// Everyone in a chat lists it again at the same moment, and polls in step from then on. A larger
+// one is left to each app's own poll, so what one post costs does not grow with the team.
+const SMALL_CHAT = 10
+const isSmall = ({ participantIds = [] }: ChangedConversation) => participantIds.length < SMALL_CHAT
+
 /** The chats that have `member` in them, each with its own grants. */
 const chatsWith = (member: ChangedConversation) =>
   agentConversations()
@@ -225,11 +230,15 @@ export function conversationChangesBody({
 
       unsubscribe = subscribe?.(teamId, (conversation) => {
         if (!seesChange(conversation, teamId, viewerId)) return
+        const listed = conversation.userId === viewerId || isParticipant(conversation, viewerId)
+
+        // Shows only in a list; the message itself was told when it was written.
+        if (conversation.listedRow === 'activity' && !(listed && isSmall(conversation))) return
         const change: ConversationChange = {
           sessionId: conversation.sessionId,
           revision: conversation.transcriptUpdatedAt?.toISOString() ?? '',
           // Only who has the chat in their own list reads that list again.
-          ...((conversation.userId === viewerId || isParticipant(conversation, viewerId)) && {
+          ...(listed && {
             ...(conversation.groupPhotoChanged && { groupPhotoChanged: true }),
             ...(conversation.listedRow && { listedRow: conversation.listedRow }),
           }),

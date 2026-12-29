@@ -16,7 +16,7 @@ export type AgentChange = {
   sessionId: string | null
   connected?: boolean
   groupPhotoChanged?: boolean
-  listedRow?: 'changed' | 'restored'
+  listedRow?: 'changed' | 'restored' | 'activity'
 }
 
 // The backend's heartbeat is 5 s: three missed is a dead stream.
@@ -126,7 +126,11 @@ async function listen(teamId: string, signal: AbortSignal, opened: () => void) {
             teamId,
             sessionId,
             ...(groupPhotoChanged === true && { groupPhotoChanged }),
-            ...((listedRow === 'changed' || listedRow === 'restored') && { listedRow }),
+            ...((listedRow === 'changed' ||
+              listedRow === 'restored' ||
+              listedRow === 'activity') && {
+              listedRow,
+            }),
           } satisfies AgentChange)
       }
     }

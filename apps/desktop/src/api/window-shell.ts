@@ -144,7 +144,7 @@ export type WindowShellApi = {
       sessionId: string | null
       connected?: boolean
       groupPhotoChanged?: boolean
-      listedRow?: 'changed' | 'restored'
+      listedRow?: 'changed' | 'restored' | 'activity'
     }) => void,
   ): () => void
   onAgentPlanUpdated(cb: (payload: { plan: Plan }) => void): () => void

@@ -4,8 +4,11 @@
 const SHOWN_IN_ROW =
   '^(title|avatar|avatarBackground|archivedAt|memberSettledAt|memberSnoozedUntil|memberSnoozeWoke|taskCompletion)(\\.|$)'
 
-/** `restored`: an archived chat came back, so a client's list may not have it at all. */
-export type ListedRow = 'changed' | 'restored'
+/**
+ * `restored`: an archived chat came back, so a client's list may not have it at all.
+ * `activity`: a turn ended or a post landed, which moves the row up and may leave it unread.
+ */
+export type ListedRow = 'changed' | 'restored' | 'activity'
 
 const removed = { $ifNull: ['$updateDescription.removedFields', []] }
 
@@ -28,14 +31,17 @@ const shownFieldChanged = {
   },
 }
 
+// Written last, after the message it counts, so a list read from here on has both.
+const activityMoved = { $gt: ['$updateDescription.updatedFields.activitySeq', null] }
+
 /** The change stream field saying how a listed row changed; null when it did not. */
 export const LISTED_ROW = {
   $cond: [
     { $in: ['archivedAt', removed] },
     'restored',
-    { $cond: [shownFieldChanged, 'changed', null] },
+    { $cond: [shownFieldChanged, 'changed', { $cond: [activityMoved, 'activity', null] }] },
   ],
 }
 
 /** The change stream clause that lets such a change through. */
-export const LISTED_ROW_CHANGE = { $expr: shownFieldChanged }
+export const LISTED_ROW_CHANGE = { $expr: { $or: [shownFieldChanged, activityMoved] } }

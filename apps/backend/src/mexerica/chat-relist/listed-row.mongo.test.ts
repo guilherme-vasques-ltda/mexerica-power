@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { archiveUpdate } from '@/lib/agent/db/archive'
+import { bumpConversationActivity } from '@/lib/agent/db/read-state'
 import { onConversationChange } from '@/lib/agent/conversation-changes'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
@@ -22,7 +23,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a listed row changed, on the cha
     await closeDb()
   })
 
-  test('a rename, a settle, an archive and a restore are told; activity is not', async () => {
+  test('a rename, a settle, an archive, a restore and the end of a turn are told', async () => {
     const heard: (string | undefined)[] = []
     const stop = onConversationChange(teamId, (change) => heard.push(change.listedRow))
     const row = { sessionId, userId: 'u', teamId, title: 'x' } as unknown as AgentConversation
@@ -44,10 +45,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a listed row changed, on the cha
     await setConversationLifecycle(sessionId, 'u', { state: 'active' })
     await update(archiveUpdate(new Date(), { source: 'auto_archive' }))
     await update({ $unset: { archivedAt: '' } })
+    await bumpConversationActivity(sessionId, 'u')
     // Heard by nobody: no field a client shows.
     await update({ $set: { archiveRestoredAt: new Date() } })
     await Bun.sleep(500)
     stop()
-    expect(heard).toEqual([undefined, 'changed', 'changed', 'changed', 'changed', 'restored'])
+    expect(heard).toEqual([
+      undefined,
+      'changed',
+      'changed',
+      'changed',
+      'changed',
+      'restored',
+      'activity',
+    ])
   }, 15_000)
 })
