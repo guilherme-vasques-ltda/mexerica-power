@@ -29,6 +29,13 @@ const owner = { teamId: team.toHexString(), userId: member.toHexString() }
 const scope = { ...owner, server: config.auth.publicBaseUrl }
 const trialPath = `/${id.toHexString()}/trial`
 const row = async () => (await agentTriggers().findOne({ _id: id }))!
+async function readTrial() {
+  const response = await app().request(trialPath)
+
+  expect(response.status).toBe(200)
+
+  return (await response.json()) as { trial: { id: string; state: string; taskId?: string } }
+}
 
 function app(userId = owner.userId, agent = false) {
   const server = new Hono<{ Variables: TeamAuthVariables }>()
@@ -179,7 +186,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation savings trial', () =>
     await scheduledFire('merged', slot(5), news, true)
     await scheduledFire('older', slot(4), news)
 
-    const view = await (await app().request(trialPath)).json()
+    const view = await readTrial()
 
     expect(view.trial).toMatchObject({
       comparable: 2,
@@ -193,11 +200,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation savings trial', () =>
     expect((await row()).scheduledGate).toBeUndefined()
 
     await scheduledFire('miss', slot(6), news)
-    const missed = await (await app().request(trialPath)).json()
+    const missed = await readTrial()
 
     expect(missed.trial).toMatchObject({ missed: 1, readyToReview: false })
     await agentConversations().updateOne({ sessionId }, { $set: { generalAccess: 'view' } })
-    const shared = await (await app().request(trialPath)).json()
+    const shared = await readTrial()
 
     expect(shared.trial.state).toBe('stopped')
     expect(shared.trial.taskId).toBeUndefined()
