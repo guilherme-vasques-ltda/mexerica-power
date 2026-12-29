@@ -363,6 +363,32 @@
         "ur": "اگر آپ جواب شروع ہوتے ہی ماڈل، کوشش یا تیز موڈ بدلیں، تو اب آپ کا انتخاب محفوظ رہتا ہے اور جواب ختم ہونے پر لاگو ہوتا ہے۔ پہلے یہ ضائع ہو سکتا تھا۔",
         "gn": "Remoambuérõ modelo, esfuerzo térã modo pya'e oñepyrũ jave peteĩ mbohovái, ko'ág̃a ne rembiporavo oñeñongatu ha ojeporu opa vove pe mbohovái. Yma ikatu okañy."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When you make the window smaller, the conversation stays on its latest message. Before, that message could end up hidden behind the message box.",
+        "pt-BR": "Quando você diminui a janela, a conversa continua na última mensagem. Antes, essa mensagem podia ficar escondida atrás da caixa de mensagem.",
+        "pt-PT": "Quando reduz a janela, a conversa continua na última mensagem. Antes, essa mensagem podia ficar escondida atrás da caixa de mensagem.",
+        "es": "Cuando haces la ventana más pequeña, la conversación sigue en el último mensaje. Antes, ese mensaje podía quedar oculto detrás del cuadro de mensaje.",
+        "es-AR": "Cuando achicás la ventana, la conversación sigue en el último mensaje. Antes, ese mensaje podía quedar oculto detrás del cuadro de mensaje.",
+        "fr": "Quand vous réduisez la fenêtre, la conversation reste sur le dernier message. Avant, ce message pouvait se retrouver caché derrière la zone de message.",
+        "it": "Quando rimpicciolisci la finestra, la conversazione resta sull’ultimo messaggio. Prima quel messaggio poteva finire nascosto dietro la casella del messaggio.",
+        "de": "Wenn du das Fenster verkleinerst, bleibt die Unterhaltung bei der neuesten Nachricht. Vorher konnte diese Nachricht hinter dem Nachrichtenfeld verschwinden.",
+        "pl": "Gdy zmniejszasz okno, rozmowa pozostaje na najnowszej wiadomości. Wcześniej ta wiadomość mogła zostać zasłonięta przez pole wiadomości.",
+        "ru": "Когда вы уменьшаете окно, разговор остаётся на последнем сообщении. Раньше это сообщение могло оказаться скрытым за полем ввода.",
+        "uk": "Коли ви зменшуєте вікно, розмова залишається на останньому повідомленні. Раніше це повідомлення могло сховатися за полем введення.",
+        "id": "Saat Anda memperkecil jendela, percakapan tetap berada di pesan terbaru. Sebelumnya, pesan itu bisa tersembunyi di balik kotak pesan.",
+        "ja": "ウィンドウを小さくしても、会話は最新のメッセージを表示したままになります。以前は、そのメッセージが入力欄の後ろに隠れることがありました。",
+        "ko": "창을 작게 줄여도 대화가 최신 메시지에 그대로 머뭅니다. 이전에는 그 메시지가 메시지 입력란 뒤에 가려질 수 있었습니다.",
+        "zh-CN": "缩小窗口时，对话会停留在最新消息处。以前，这条消息可能会被消息框挡住。",
+        "zh-TW": "縮小視窗時，對話會停留在最新訊息處。以前，這則訊息可能會被訊息框擋住。",
+        "th": "เมื่อคุณย่อหน้าต่างให้เล็กลง การสนทนาจะยังอยู่ที่ข้อความล่าสุด ก่อนหน้านี้ข้อความนั้นอาจถูกซ่อนอยู่หลังกล่องข้อความ",
+        "hi": "जब आप विंडो छोटी करते हैं, तो बातचीत सबसे नए संदेश पर बनी रहती है। पहले वह संदेश संदेश बॉक्स के पीछे छिप सकता था।",
+        "bn": "উইন্ডো ছোট করলে কথোপকথনটি সর্বশেষ বার্তাতেই থাকে। আগে সেই বার্তাটি বার্তা বাক্সের পেছনে লুকিয়ে যেতে পারত।",
+        "ur": "جب آپ ونڈو چھوٹی کرتے ہیں تو گفتگو تازہ ترین پیغام پر رہتی ہے۔ پہلے وہ پیغام پیغام کے خانے کے پیچھے چھپ سکتا تھا۔",
+        "gn": "Remomichĩrõ ovetã, pe ñemongeta opyta pe mensaje ipahaguévape. Yma, upe mensaje ikatu okañy mensaje ryru kupépe."
+      }
     }
   ]
 }
