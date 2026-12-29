@@ -81,6 +81,16 @@ final class MexericaHomeBarUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(tab("berga").frame.minY - field.frame.maxY, 20)
     }
 
+    func testTheBarGivesItsPlaceToTheKeyboard() {
+        launch()
+        let search = app.textFields["bots.search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        XCTAssertTrue(tab("bots").waitForNonExistence(timeout: 5), "The bar covers the list while the keyboard is up")
+        search.typeText("\n")
+        XCTAssertTrue(tab("bots").waitForExistence(timeout: 5), "The bar did not come back")
+    }
+
     func testNoBergaAndMalformedPreferenceLeaveTheBaseTabs() {
         launch(fixture: "channel-responses", order: "bots,bots,areas")
         XCTAssertEqual(order(), ["bots", "areas", "you"])
