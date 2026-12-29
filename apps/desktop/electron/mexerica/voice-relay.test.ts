@@ -170,7 +170,8 @@ test('an unknown message, a bad one and an unknown end reason are read safely', 
   assert.deepEqual(events, [{ type: 'ended', reason: 'other' }])
 })
 
-test('a replacement can wait for the old call to end without sending hangup twice', async () => {
+test('a replacement waits while OpenAI closes without sending hangup twice', async ({ mock }) => {
+  mock.timers.enable({ apis: ['setTimeout'] })
   const { events, fake, socket } = call()
   let ended = false
   const closed = socket.hangup().then(() => {
@@ -178,6 +179,7 @@ test('a replacement can wait for the old call to end without sending hangup twic
   })
   const alsoClosed = socket.hangup()
 
+  mock.timers.tick(5_000)
   await Promise.resolve()
   assert.equal(ended, false)
   assert.deepEqual(fake.texts(), [{ type: 'hangup' }])

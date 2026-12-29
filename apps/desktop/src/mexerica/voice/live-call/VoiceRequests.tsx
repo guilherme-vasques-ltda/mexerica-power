@@ -1,6 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { z } from 'zod'
 
 import { Modal } from '../../../components/Modal'
 import { Button } from '../../../components/ui/button'
@@ -8,20 +7,11 @@ import { toast } from '../../../components/ui/toast'
 import { locale, t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
 import { queryKeys } from '../../../lib/query/keys'
+import { ModalBody, ModalFooter } from '../../dialog/ModalLayout'
 import { useVoiceCapabilities } from '../use-voice'
 
-const receipts = z.object({
-  requests: z.array(
-    z.object({
-      id: z.string(),
-      callId: z.string(),
-      preview: z.string(),
-      at: z.iso.datetime(),
-      state: z.enum(['pending', 'queued', 'received', 'failed', 'unconfirmed', 'result']),
-      answer: z.string().optional(),
-    }),
-  ),
-})
+import { parseCallReceipts } from './call-receipts'
+
 const label = {
   pending: () => t('Sending…'),
   queued: () => t('Queued'),
@@ -32,15 +22,16 @@ const label = {
 }
 const format = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' })
 
-export function VoiceRequests({
-  userId,
-  teamId,
-  sessionId,
-}: {
-  userId: string
-  teamId?: string
-  sessionId: string
-}) {
+type Props = { userId: string; teamId?: string; sessionId: string }
+
+export function VoiceRequests(props: Props) {
+  if (typeof window === 'undefined' || typeof window.api?.mexericaVoiceRequests !== 'function')
+    return null
+
+  return <AvailableVoiceRequests {...props} />
+}
+
+function AvailableVoiceRequests({ userId, teamId, sessionId }: Props) {
   const offered = useVoiceCapabilities(userId, teamId)?.relay?.requests === true
   const [open, setOpen] = useState(false)
   const [clear, confirmClear] = useState(false)
@@ -49,7 +40,7 @@ export function VoiceRequests({
   const query = useQuery({
     queryKey: key,
     queryFn: async () =>
-      receipts.parse(await window.api.mexericaVoiceRequests(sessionId, teamId)).requests,
+      parseCallReceipts(await window.api.mexericaVoiceRequests(sessionId, teamId)),
     enabled: open && offered,
     refetchInterval: 5_000,
     gcTime: 0,
@@ -90,7 +81,7 @@ export function VoiceRequests({
           title={t('Requests from the call')}
           footer={
             query.data?.length ? (
-              <div className="flex justify-end gap-2">
+              <ModalFooter>
                 {clear && (
                   <Button variant="ghost" onClick={() => confirmClear(false)}>
                     {t('Cancel')}
@@ -103,11 +94,11 @@ export function VoiceRequests({
                 >
                   {clear ? t('Delete') : t('Clear history')}
                 </Button>
-              </div>
+              </ModalFooter>
             ) : undefined
           }
         >
-          <div className="space-y-4 p-4 text-sm">
+          <ModalBody className="space-y-4 pt-4">
             {query.isFetching || query.isPending ? (
               <p role="status">{t('Loading…')}</p>
             ) : query.isError ? (
@@ -153,7 +144,7 @@ export function VoiceRequests({
                 </section>
               ))
             )}
-          </div>
+          </ModalBody>
         </Modal>
       )}
     </>

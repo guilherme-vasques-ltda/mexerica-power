@@ -46,7 +46,7 @@ test('a reopened conversation shows each receipt and opens only the stored resul
     if (!(key in globalThis)) globals[key] = Reflect.get(dom, key)
   for (const [key, value] of Object.entries(globals))
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
-  Object.assign(dom, { api: { mexericaVoiceRequests: get } })
+  Object.assign(dom, { api: {} })
   const root = createRoot(dom.document.body as unknown as HTMLElement)
   const click = (text: string) =>
     [...dom.document.querySelectorAll('button')]
@@ -54,13 +54,17 @@ test('a reopened conversation shows each receipt and opens only the stored resul
       ?.click()
 
   try {
-    await act(() =>
+    const render = () =>
       root.render(
         <QueryClientProvider client={queryClient}>
           <VoiceRequests userId="owner" teamId="team" sessionId="work" />
         </QueryClientProvider>,
-      ),
-    )
+      )
+
+    await act(render)
+    expect(dom.document.body.textContent).not.toContain('Requests from the call')
+    Object.assign(dom, { api: { mexericaVoiceRequests: get } })
+    await act(render)
     expect(get).not.toHaveBeenCalled()
     await act(() => click('Requests from the call'))
     await act(async () => {
@@ -73,7 +77,7 @@ test('a reopened conversation shows each receipt and opens only the stored resul
     expect(body()).toContain('Delivered')
     expect(body()).toContain('Response')
     expect(body()).not.toContain('Há 8 caixas.')
-    expect(dom.document.querySelectorAll('[aria-expanded]').length).toBe(1)
+    expect(dom.document.querySelectorAll('[aria-expanded]')).toHaveLength(1)
     await act(() => click('View result'))
     expect(body()).toContain('Há 8 caixas.')
     expect(get).toHaveBeenCalledTimes(1)

@@ -20,7 +20,7 @@ import type { RelayCallRequest, RelayEvent } from '../../src/mexerica/voice/rela
 
 const RELAY = '/mexerica-voice/relay'
 /** A hang-up the server does not close within this long closes from this side. */
-const HANGUP_CLOSE_MS = 3000
+const HANGUP_CLOSE_MS = 7_000
 /** The server ends a call that sends more mutes than this in a second; the rest is dropped here. */
 const MUTES_PER_SECOND = 5
 
@@ -75,7 +75,7 @@ export class RelaySocket {
     this.socket.send(wire)
   }
 
-  /** The person hung up: the server ends the call and closes; this side closes if it does not. */
+  /** Wait for the server to release the call. Closing an OpenAI session can take up to 5 s. */
   hangup() {
     if (!this.over && !this.hangupTimer) {
       this.send({ type: 'hangup' })
@@ -205,7 +205,7 @@ function hangupCall(callKey: string) {
 function cancel(attempt: Attempt) {
   attempt.cancelled = true
   attempt.stop.abort()
-  attempt.call?.hangup()
+  void attempt.call?.hangup()
 }
 
 function closeCancelled(socket: RelaySocketLike) {
@@ -221,7 +221,7 @@ export async function startRelayCall(sender: Sender, key: unknown, request: unkn
   const { teamId, ...wanted } = callRequestOf(request)
   const query = teamId ? `?teamId=${encodeURIComponent(teamId)}` : ''
 
-  hangupCall(callKey)
+  void hangupCall(callKey)
   const attempt: Attempt = { cancelled: false, stop: new AbortController() }
 
   placing.set(callKey, attempt)

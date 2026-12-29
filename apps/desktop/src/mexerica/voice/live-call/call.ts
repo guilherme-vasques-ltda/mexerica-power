@@ -151,6 +151,7 @@ export class LiveCall {
   end() {
     if (this.over) return
     const closed = this.options.bridge.hangup(this.key).catch(() => undefined)
+
     this.finish('hangup')
 
     return closed

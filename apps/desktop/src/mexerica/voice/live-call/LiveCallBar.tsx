@@ -71,7 +71,9 @@ export function LiveCallBar({
         )}
       </span>
       <div className="min-w-0 flex-1">
-        {mine.destination && <div className="truncate text-[13px] text-main">{mine.destination}</div>}
+        {mine.destination && (
+          <div className="truncate text-[13px] text-main">{mine.destination}</div>
+        )}
         <div className="truncate text-xs text-secondary">{statusText(mine)}</div>
       </div>
       <PaceControl state={mine} />

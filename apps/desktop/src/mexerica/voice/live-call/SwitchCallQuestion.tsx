@@ -1,6 +1,7 @@
 import { Modal } from '../../../components/Modal'
 import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
+import { ModalBody, ModalFooter } from '../../dialog/ModalLayout'
 
 export function SwitchCallQuestion({
   from,
@@ -19,15 +20,15 @@ export function SwitchCallQuestion({
       title={t('Switch the call?')}
       onClose={onClose}
       footer={
-        <div className="flex justify-end gap-2">
+        <ModalFooter>
           <Button variant="ghost" onClick={onClose}>
             {t('Cancel')}
           </Button>
           <Button onClick={onSwitch}>{t('Call the Bot')}</Button>
-        </div>
+        </ModalFooter>
       }
     >
-      <div className="space-y-1 text-sm">
+      <ModalBody className="space-y-1">
         {from && (
           <p>
             {t('From')} · {from}
@@ -38,7 +39,7 @@ export function SwitchCallQuestion({
             {t('To')} · {to}
           </p>
         )}
-      </div>
+      </ModalBody>
     </Modal>
   )
 }
