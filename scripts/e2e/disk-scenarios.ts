@@ -33,7 +33,7 @@ export const diskScenarios: Scenario[] = [
           .filter({ visible: true })
           .waitFor()
         const banner = page.getByRole('status').filter({
-          hasText: `${LAPTOP}’s disk is almost full (93%). Bots and jobs on it may fail.`,
+          hasText: `${LAPTOP}’s disk is almost full (93%). Agents and jobs on it may fail.`,
         })
 
         await banner.waitFor()
@@ -115,7 +115,7 @@ export const diskScenarios: Scenario[] = [
           .filter({ visible: true })
           .waitFor()
         const banner = page.getByRole('status').filter({
-          hasText: `${BOX}’s disk is almost full (93%). Bots and jobs on it may fail.`,
+          hasText: `${BOX}’s disk is almost full (93%). Agents and jobs on it may fail.`,
         })
 
         await banner.getByRole('button', { name: 'Free space' }).click()
@@ -170,7 +170,7 @@ export const diskScenarios: Scenario[] = [
         const notice = page.getByRole('status').filter({ hasText: MEMORY })
 
         await notice
-          .getByText('Run fewer Bots, Jobs, builds or browsers at once', { exact: false })
+          .getByText('Run fewer Agents, Jobs, builds or browsers at once', { exact: false })
           .waitFor()
         await page.evaluate(() => {
           document.documentElement.classList.remove('dark')

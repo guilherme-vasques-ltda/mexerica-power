@@ -10,16 +10,16 @@
     <string name="account_notifications">Notifications</string>
     <string name="computer_notifications_load_failed">Impossible de charger les ordinateurs.</string>
     <string name="computer_access_title">Accès à l’ordinateur</string>
-    <string name="computer_access_intro_title">Ce que le bot peut faire sans demander</string>
-    <string name="computer_access_intro">Activé par défaut sur votre propre ordinateur, désactivé sur un ordinateur d’équipe. Ce que vous activez ici, le bot le fait seul pendant votre absence ; ce qui est désactivé vous le demande d’abord dans le chat, et rien ne s’exécute sans votre réponse.</string>
+    <string name="computer_access_intro_title">Ce que l’Agent peut faire sans demander</string>
+    <string name="computer_access_intro">Activé par défaut sur votre propre ordinateur, désactivé sur un ordinateur d’équipe. Ce que vous activez ici, l’Agent le fait seul pendant votre absence ; ce qui est désactivé vous le demande d’abord dans le chat, et rien ne s’exécute sans votre réponse.</string>
     <string name="computer_access_empty">Aucun ordinateur que vous gérez dans cette équipe.</string>
-    <string name="computer_access_help">Pendant que vous regardez l’écran d’un ordinateur depuis votre téléphone, le bot se met en pause. Arrêter un tour coupe aussitôt son accès à cet ordinateur.</string>
+    <string name="computer_access_help">Pendant que vous regardez l’écran d’un ordinateur depuis votre téléphone, l’Agent se met en pause. Arrêter un tour coupe aussitôt son accès à cet ordinateur.</string>
     <string name="computer_access_screen">Voir l’écran</string>
-    <string name="computer_access_screen_body">Le bot peut regarder ce qui est à l’écran et lire les fenêtres. Les captures d’écran peuvent renvoyer ce qui est affiché dans le chat.</string>
+    <string name="computer_access_screen_body">L’Agent peut regarder ce qui est à l’écran et lire les fenêtres. Les captures d’écran peuvent renvoyer ce qui est affiché dans le chat.</string>
     <string name="computer_access_apps">Ouvrir et utiliser des applications</string>
-    <string name="computer_access_apps_body">Le bot peut cliquer et taper dans les applications de cet ordinateur. Il peut agir en votre nom dans tout ce qui est ouvert.</string>
+    <string name="computer_access_apps_body">L’Agent peut cliquer et taper dans les applications de cet ordinateur. Il peut agir en votre nom dans tout ce qui est ouvert.</string>
     <string name="computer_access_terminal">Utiliser le terminal</string>
-    <string name="computer_access_terminal_body">Le bot peut exécuter des commandes dans un terminal sur cet ordinateur. Une commande peut lire, modifier ou supprimer des fichiers.</string>
+    <string name="computer_access_terminal_body">L’Agent peut exécuter des commandes dans un terminal sur cet ordinateur. Une commande peut lire, modifier ou supprimer des fichiers.</string>
     <string name="computer_access_load_failed">Impossible de charger les ordinateurs.</string>
     <string name="account_computer_access">Accès à l’ordinateur</string>
 </resources>

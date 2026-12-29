@@ -32,6 +32,7 @@ struct MexericaBergaTests {
         count()
         interruptedSteps()
         pagedInterruptions()
+        await activity()
         await requests()
         await store()
         print("MexericaBergaTests passed")
@@ -113,17 +114,80 @@ struct MexericaBergaTests {
         var waitingNow = BergaWaiting.none
         var chat: Result<String, BergaSourceError> = .success("berga-chat")
         var refuse = false
+        var failRead = false
         var answers: [(String, Bool)] = []
         var reads = 0
 
         func checkSupport() async -> Bool { supports }
-        func waiting(cursor: String?) async throws -> BergaWaiting { reads += 1; return waitingNow }
+        func waiting(cursor: String?) async throws -> BergaWaiting {
+            reads += 1
+            if failRead { throw BergaContract.Invalid() }
+            return waitingNow
+        }
         func openChat(locale: String) async throws -> String { try chat.get() }
         func answer(_ proposalId: String, accept: Bool) async throws {
             if refuse { throw BergaSourceError.unavailable }
             answers.append((proposalId, accept))
             waitingNow.proposals.removeAll { $0.id == proposalId }
         }
+    }
+
+    @MainActor
+    static func activity() async {
+        let fake = Fake()
+        let store = MexericaBergaStore()
+        store.use(fake, scope: "team")
+        check(store.phase(responding: false) == .loading, "a first read is not an idle signal")
+        func read(_ json: String) async {
+            fake.waitingNow = try! BergaContract.waiting(Data(json.utf8))
+            await store.refresh()
+        }
+
+        await read(#"{"items":[],"chat":{"sessionId":"private","responding":true},"requests":[]}"#)
+        check(store.chatId == "private" && store.phase(responding: false) == .responding, "another device's reply is visible without opening the chat")
+        check(store.refreshSeconds(responding: false) == 5, "active work refreshes quickly")
+        await read(#"{"items":[],"chat":{"sessionId":"private","responding":false},"requests":[]}"#)
+        check(store.phase(responding: false) == .idle && store.phase(responding: true) == .responding, "a live reply takes precedence over the last reading")
+        check(store.waiting.activity?.counts == BergaActivity.Counts(), "empty recent work has zero counts")
+        check(store.refreshSeconds(responding: false) > 5, "idle work waits longer between reads")
+        await read(#"{"items":[],"chat":{"sessionId":"private","responding":1},"requests":[]}"#)
+        check(store.phase(responding: false) == .unknown, "invalid chat state is not read as replying or idle")
+        await read(#"{"items":[],"requests":[]}"#)
+        check(store.phase(responding: false) == .unknown, "an older server cannot certify an idle chat")
+        await read(#"{"items":[],"chat":null}"#)
+        check(store.waiting.activity?.counts == nil && store.phase(responding: false) == .unknown, "missing requests are not a zero")
+        await read("""
+        {"items":[{"sessionId":"job","status":"working"},{"sessionId":"other","status":"working"}],
+         "chat":{"sessionId":"private","responding":false},"bots":[{"botId":"bot","name":"Agenda"}],
+         "proposals":[{"id":"decision","kind":"specialist"}],"nextCursor":"page",
+         "requests":[{"id":"r1","title":"Plan","status":"running","steps":[
+             {"status":"done","title":"Check"},
+             {"status":"starting","title":"Book","sessionId":"job","botId":"bot"},
+             {"status":"running","title":"Notify"},
+             {"status":"pending","title":"Confirm"},
+             {"status":"waiting","sessionId":".."},
+             {"status":"running","usageHeld":true}]},
+             {"id":"r1","status":"running","steps":[{"status":"starting"}]},
+             {"id":"r2","status":"done","steps":[{"status":"ready"},{"status":"done"}]},
+             {"id":"r3","status":"failed","steps":[{"status":"failed"},{"status":"skipped"}]}]}
+        """)
+        let result = store.waiting.activity!
+        check(result.counts == .init(running: 2, pending: 3, completed: 3, stopped: 1, failed: 1), "recent steps count once, held steps wait and ready reports complete their step")
+        check(result.current?.bot == "Agenda" && result.current?.title == "Book" && result.current?.sessionId == "job", "an active step carries its own Bot and task")
+        check(result.work.first?.steps[4].sessionId == nil, "bad task ids never become links")
+        check(store.waiting.count == 1 && store.phase(responding: false) == .starting, "decisions are separate from delegated work")
+        fake.failRead = true
+        await store.refresh()
+        check(store.phase(responding: false) == .unknown && store.lastReadFailed, "a network failure does not leave a stale running signal")
+        fake.failRead = false
+        await read(#"{"items":[],"requests":[{"id":"r","status":"running","steps":[{"status":"running","usageHeld":true}]}]}"#)
+        check(store.phase(responding: false) == .waiting, "a held job is not shown as working")
+        await read(#"{"items":[],"requests":[{"id":"r","status":"running","steps":[{"status":"running"}]}]}"#)
+        check(store.phase(responding: false) == .working, "running steps work without the request controls capability")
+        await read(#"{"items":[],"requests":[{"id":"r","status":"running","pause":{"state":"paused"},"steps":[{"status":"pending"}]}]}"#)
+        check(store.phase(responding: false) == .paused, "a pause is not shown as live work")
+        store.use(fake, scope: "other")
+        check(store.chatId == nil && store.waiting.activity == nil, "activity follows the signed-in team")
     }
 
     @MainActor

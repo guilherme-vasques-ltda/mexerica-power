@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_alone_switch">Робити без запитань те, що можна скасувати</string>
-    <string name="mexerica_alone_on_help">Коли ви просите про це в приватному чаті, Berga і Боти з автоматичним схваленням роблять це одразу. Ви бачите, що змінилося, і можете скасувати це протягом 30 днів.</string>
-    <string name="mexerica_alone_off_help">Вимкнено: Berga і ваші Боти питають перед кожною такою зміною.</string>
+    <string name="mexerica_alone_on_help">Коли ви просите про це в приватному чаті, Berga і Агенти з автоматичним схваленням роблять це одразу. Ви бачите, що змінилося, і можете скасувати це протягом 30 днів.</string>
+    <string name="mexerica_alone_off_help">Вимкнено: Berga і ваші Агенти питають перед кожною такою зміною.</string>
     <string name="mexerica_alone_always_ask">Завжди спершу питати</string>
     <string name="mexerica_alone_always_ask_kind">Завжди спершу питати: %1$s</string>
     <string name="mexerica_alone_will_ask">Відтепер вас спершу запитають</string>
@@ -10,7 +10,7 @@
     <string name="mexerica_alone_save_failed">Не вдалося зберегти. Спробуйте знову.</string>
     <string name="mexerica_alone_notes">Примітки</string>
     <string name="mexerica_alone_people">люди</string>
-    <string name="mexerica_alone_bot_faces">Обличчя Ботів</string>
+    <string name="mexerica_alone_bot_faces">Обличчя Агентів</string>
     <string name="mexerica_alone_conversation_names">Назви бесід</string>
     <string name="mexerica_alone_undo">Скасувати</string>
     <string name="mexerica_alone_undone">Скасовано</string>
@@ -33,7 +33,7 @@
     <string name="mexerica_alone_changes_failed">Не вдалося завантажити історію</string>
     <string name="mexerica_alone_changes_kept">Термін зберігання змін, які можна скасувати, у днях: %1$d.</string>
     <string name="mexerica_alone_load_more">Завантажте більше</string>
-    <string name="mexerica_alone_bot">Bot</string>
+    <string name="mexerica_alone_bot">Агент</string>
     <string name="mexerica_alone_today">Сьогодні</string>
     <string name="mexerica_alone_my_tasks">Мої завдання</string>
     <string name="mexerica_alone_field_priority">Пріоритет</string>

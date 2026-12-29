@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pins_pin_bot">置顶 Bot</string>
-    <string name="pins_unpin_bot">取消置顶 Bot</string>
+    <string name="pins_pin_bot">置顶智能体</string>
+    <string name="pins_unpin_bot">取消置顶智能体</string>
     <string name="pins_pin">置顶</string>
     <string name="pins_unpin">取消置顶</string>
     <string name="pins_no_messages">还没有消息</string>

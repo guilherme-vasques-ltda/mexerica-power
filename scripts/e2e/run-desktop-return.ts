@@ -23,14 +23,14 @@ async function openTask(page: Page, stack: Stack) {
     )
 
   await fromScratch(page)
-  await page.getByRole('textbox', { name: 'Nome do Bot' }).fill('Bot fictício')
+  await page.getByRole('textbox', { name: 'Nome do Agente' }).fill('Bot fictício')
   await page.getByRole('button', { name: 'Criar', exact: true }).click()
   await finished('missing')
   await page.locator('[contenteditable=true]:visible').first().click()
   await page.keyboard.type('Organize a agenda fictícia da semana. E2E_DELIVERY:agenda')
   await page.keyboard.press('Enter')
   await finished('agenda')
-  await page.getByRole('button', { name: 'Detalhes do Bot' }).first().click()
+  await page.getByRole('button', { name: 'Detalhes do Agente' }).first().click()
   await page
     .getByRole('complementary')
     .getByRole('button', { name: 'Tarefa', exact: true })

@@ -257,7 +257,7 @@ test('the steps name who says they were done', async () => {
 
   await act(() => root.render(createElement(WhereYouLeftOffCard, { ...facts, steps: steps() })))
   assert.ok(card()?.textContent?.includes('1+ new messages · 2 files changed'))
-  assert.ok(card()?.textContent?.includes('1 of 2 steps done · The Bot says · 5 mins ago'))
+  assert.ok(card()?.textContent?.includes('1 of 2 steps done · The Agent says · 5 mins ago'))
   await act(() =>
     root.render(
       createElement(WhereYouLeftOffCard, { ...facts, steps: steps({ kind: 'file', at: clock }) }),

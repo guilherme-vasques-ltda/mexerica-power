@@ -5,7 +5,7 @@
     <string name="shell_save">Simpan</string>
     <string name="shell_retry">Coba lagi</string>
     <string name="shell_profile">Profil</string>
-    <string name="shell_page_bots">Bot</string>
+    <string name="shell_page_bots">Percakapan</string>
     <string name="shell_page_inbox">Kotak Masuk</string>
     <string name="shell_page_connectors">Konektor</string>
     <string name="shell_page_unavailable">Halaman tidak tersedia</string>
@@ -101,13 +101,13 @@
     <string name="shell_workspace_rejected">Permintaan tim ditolak. Periksa nama atau muat ulang daftar.</string>
     <string name="shell_workspace_conflict">Permintaan tim bertentangan dengan status tersimpan. Muat ulang tim Anda.</string>
     <string name="shell_workspace_unconfirmed">Kami tidak dapat memastikan hasilnya. Muat ulang tim tersimpan Anda.</string>
-    <string name="shell_bot_no_runtime">Tim ini belum memiliki runtime. Tambahkan satu di halaman Runtime, lalu buat Bot Anda.</string>
-    <string name="shell_bot_chat_failed">Bot sudah dibuat, tetapi obrolannya tidak terbuka. Coba lagi.</string>
-    <string name="shell_bot_create_failed">Tidak dapat membuat Bot ini. Coba lagi.</string>
+    <string name="shell_bot_no_runtime">Tim ini belum memiliki runtime. Tambahkan satu di halaman Runtime, lalu buat Agen Anda.</string>
+    <string name="shell_bot_chat_failed">Agen sudah dibuat, tetapi obrolannya tidak terbuka. Coba lagi.</string>
+    <string name="shell_bot_create_failed">Tidak dapat membuat Agen ini. Coba lagi.</string>
     <string name="shell_chat_fallback_title">Obrolan</string>
     <string name="shell_rename_failed">Tidak dapat mengganti nama agen ini. Coba lagi.</string>
     <string name="shell_action_failed">Tindakan gagal. Muat ulang daftar lalu coba lagi.</string>
-    <string name="shell_bot_now_chat_failed">Sekarang ini sudah menjadi Bot, tetapi obrolannya tidak dapat dibuka. Buka dari Bot untuk mencoba lagi.</string>
+    <string name="shell_bot_now_chat_failed">Sekarang ini sudah menjadi Agen, tetapi obrolannya tidak dapat dibuka. Buka dari Percakapan untuk mencoba lagi.</string>
     <string name="shell_watch_refresh_failed">Tidak dapat memuat ulang status pantauan. Coba lagi.</string>
     <string name="shell_watch_saved_refresh_failed">Perubahan pantauan tersimpan, tetapi status tidak dapat dimuat ulang. Muat ulang lalu coba lagi.</string>
     <string name="shell_watch_update_failed">Tidak dapat memperbarui status pantauan. Muat ulang lalu coba lagi.</string>
@@ -116,7 +116,7 @@
     <string name="shell_unlink_failed">Tidak dapat melepas tautan agen. Coba lagi.</string>
     <string name="shell_task_list_interrupted">Pemuatan ulang daftar pekerjaan terputus. Coba lagi.</string>
     <string name="shell_inbox_empty_title">Semua sudah beres</string>
-    <string name="shell_inbox_empty_body">Saat Bot atau pekerjaan membutuhkan keputusan Anda, itu muncul di sini. Jawab dan item akan keluar dari Kotak Masuk.</string>
+    <string name="shell_inbox_empty_body">Saat Agen atau pekerjaan membutuhkan keputusan Anda, itu muncul di sini. Jawab dan item akan keluar dari Kotak Masuk.</string>
     <string name="shell_inbox_no_team_body">Kotak masuk akan menampilkan permintaan tim setelah Anda bergabung dengan tim.</string>
     <string name="shell_inbox_no_team_title">Belum ada tim</string>
     <string name="shell_clear">Hapus</string>

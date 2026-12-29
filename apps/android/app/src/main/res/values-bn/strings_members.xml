@@ -43,7 +43,7 @@
     <string name="members_err_forbidden">শুধু টিম অ্যাডমিন এটা করতে পারেন।</string>
     <string name="mex_team_joined">যোগদান নিশ্চিত</string>
     <string name="mex_team_missing">যারা যোগ দেননি</string>
-    <string name="mex_team_reserved">সংরক্ষিত বট অন্য বটের সঙ্গে একই গ্রুপে থাকতে পারে না।</string>
+    <string name="mex_team_reserved">সংরক্ষিত এজেন্ট অন্য এজেন্টের সঙ্গে একই গ্রুপে থাকতে পারে না।</string>
     <string name="mex_team_transfer">মালিকানা হস্তান্তর</string>
     <string name="mex_team_transfer_confirm">%1$s দলের মালিক ও প্রশাসক হবেন। আপনি প্রশাসক থাকবেন এবং পরে বের হতে পারবেন।</string>
     <string name="mex_team_member">ইতিমধ্যে সদস্য</string>

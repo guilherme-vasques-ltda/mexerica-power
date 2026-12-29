@@ -64,7 +64,7 @@ export const signInScenarios: Scenario[] = [
       await page
         .getByRole('button', { name: stack.email, exact: true })
         .waitFor({ timeout: 60_000 })
-      await page.getByRole('tab', { name: 'Bots', selected: true }).waitFor()
+      await page.getByRole('tab', { name: 'Conversations', selected: true }).waitFor()
       await until('the Desktop to open its tunnel after consent', async () => appDeviceId(stack))
       const requests = backendLog(from)
       const accepted = requests.findIndex((line) => CONSENT_ACCEPTED.test(line))

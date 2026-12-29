@@ -138,7 +138,7 @@ final class MexericaPaginasUITests: XCTestCase {
         XCTAssertTrue(share.waitForExistence(timeout: 5), "The renewed page still cannot be shared")
         delete.tap()
         XCTAssertTrue(alert.waitForExistence(timeout: 5), app.debugDescription)
-        let warning = alert.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "todas as suas versões no Drive do Bot")).firstMatch
+        let warning = alert.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "todas as suas versões no Drive do Agente")).firstMatch
         XCTAssertTrue(warning.exists, "The question did not warn about deleting the Drive versions")
         XCTAssertTrue(warning.label.contains("Cardápio de Natal"), "The question did not name the page")
         alert.buttons["Cancelar"].tap()

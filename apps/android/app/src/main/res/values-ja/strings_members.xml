@@ -43,7 +43,7 @@
     <string name="members_err_forbidden">チーム管理者のみ実行できます。</string>
     <string name="mex_team_joined">参加済み</string>
     <string name="mex_team_missing">未参加のメンバー</string>
-    <string name="mex_team_reserved">専用の Bot は他の Bot と同じグループに参加できません。</string>
+    <string name="mex_team_reserved">専用のエージェントは他のエージェントと同じグループに参加できません。</string>
     <string name="mex_team_transfer">所有権を譲渡</string>
     <string name="mex_team_transfer_confirm">%1$s がチームの所有者兼管理者になります。あなたは管理者のままで、後で退出できます。</string>
     <string name="mex_team_member">すでにメンバーです</string>

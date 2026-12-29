@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_catalog_add">從目錄新增</string>
-    <string name="mexerica_catalog_empty">用你自己的帳號連線其他服務。在 Bot 詳細資料中逐一允許 Bot。</string>
-    <string name="mexerica_catalog_each_starts_empty">每個連線開始時不允許任何 Bot。請在 Bot 詳細資料中依 Bot 允許。</string>
+    <string name="mexerica_catalog_empty">用你自己的帳號連線其他服務。在智慧體詳細資料中逐一允許智慧體。</string>
+    <string name="mexerica_catalog_each_starts_empty">每個連線開始時不允許任何智慧體。請在智慧體詳細資料中依智慧體允許。</string>
     <string name="mexerica_catalog_reconnect_required">需要重新連接</string>
     <string name="mexerica_catalog_reconnect">重新連接</string>
     <string name="mexerica_catalog_rename">重新命名</string>
@@ -11,7 +11,7 @@
     <string name="mexerica_catalog_only_me">僅限自己</string>
     <string name="mexerica_catalog_project_confirmed">專案已確認</string>
     <string name="mexerica_catalog_remove_title">移除此連線？</string>
-    <string name="mexerica_catalog_remove_body">Bot 會立即失去對 %1$s 的存取，帳號也會在服務端中斷連線。</string>
+    <string name="mexerica_catalog_remove_body">智慧體會立即失去對 %1$s 的存取，帳號也會在服務端中斷連線。</string>
     <string name="mexerica_catalog_remove_failed">無法移除連線</string>
     <string name="mexerica_catalog_remove_changed">連線已變更；清單已重新載入，請再試一次。</string>
     <string name="mexerica_catalog_stays_private">從 Google 直接連線移轉過來的帳號：只歸你使用。</string>
@@ -23,7 +23,7 @@
     <string name="mexerica_catalog_connected">已連線 %1$s</string>
     <string name="mexerica_catalog_cancelled">連線已取消。</string>
     <string name="mexerica_catalog_search">搜尋服務</string>
-    <string name="mexerica_catalog_sign_in_note">你在服務頁面登入；Mexerica 永遠看不到你的密碼。新連線開始時不允許任何 Bot。</string>
+    <string name="mexerica_catalog_sign_in_note">你在服務頁面登入；Mexerica 永遠看不到你的密碼。新連線開始時不允許任何智慧體。</string>
     <string name="mexerica_catalog_connect">連接</string>
     <string name="mexerica_catalog_show_more">顯示更多</string>
     <string name="mexerica_catalog_none_found">沒有符合此搜尋的服務。</string>

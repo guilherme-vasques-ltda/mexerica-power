@@ -45,7 +45,7 @@ import {
   listTowerProposals,
 } from './proposals'
 import { catalogBerga, readBergaRoutePolicy, updateBergaRoutePolicy } from './routing'
-import { towerCursor, towerPage } from './tower'
+import { appTowerPage, towerCursor, towerPage } from './tower'
 
 import type { AutopilotDeps } from './autopilot'
 import type { DeliverDeps } from './autopilot-deliver'
@@ -152,7 +152,7 @@ export function createBergaRoutes(options?: {
   app.get('/tower', zv('query', page), async (c) => {
     const owner = scope(c)
     const [work, requests, bots, proposalLists, autonomy] = await Promise.all([
-      towerPage(owner, c.req.valid('query').cursor),
+      appTowerPage(owner, c.req.valid('query').cursor),
       listBergaRequests(owner),
       catalogBerga(owner),
       listTowerProposals(owner),

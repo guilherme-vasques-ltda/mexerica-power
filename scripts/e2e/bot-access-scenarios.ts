@@ -9,7 +9,7 @@ import type { Stack } from './stack.ts'
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
 
-const CHOOSE = "This Bot can't use any computers yet. Choose what it may use."
+const CHOOSE = "This Agent can't use any computers yet. Choose what it may use."
 const UNCHOSEN = 'Unchosen access Bot'
 
 /** Archives a conversation and its chat, so later scenarios don't list it. */
@@ -55,7 +55,7 @@ async function composerAccess(page: Page) {
 }
 
 async function openChat(page: Page, name: string) {
-  await page.getByRole('tab', { name: /^Bots/ }).click()
+  await page.getByRole('tab', { name: /^Conversations/ }).click()
   await page.locator('[data-sidebar-row]').filter({ hasText: name }).first().click()
   await page.locator(`[aria-placeholder="Message ${name}"]`).waitFor()
 }

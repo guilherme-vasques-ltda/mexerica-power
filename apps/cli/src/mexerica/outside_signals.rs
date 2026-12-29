@@ -10,9 +10,9 @@ use super::lang::{current, tr_in};
 use crate::render::dim;
 
 const REASONS: [(&str, &str); 6] = [
-    ("override", "Asks the Bot to ignore its instructions or to hide something from you"),
-    ("fake_role", "Tries to give the Bot another role"),
-    ("secret_request", "Asks for passwords, keys or the Bot's private instructions"),
+    ("override", "Asks the Agent to ignore its instructions or to hide something from you"),
+    ("fake_role", "Tries to give the Agent another role"),
+    ("secret_request", "Asks for passwords, keys or the Agent's private instructions"),
     ("fake_markup", "Imitates internal messages of the app"),
     ("hidden_text", "Has text that people cannot see"),
     ("model_check", "An AI you turned on read it as an order"),
@@ -33,11 +33,11 @@ pub fn texts(part: &Value, lang: Option<&str>) -> Vec<String> {
     if !flagged(part) {
         return Vec::new();
     }
-    let mut out = vec![format!("  ⚠ {}", tr_in(lang, "Something the Bot read may carry a hidden order.", &[]))];
+    let mut out = vec![format!("  ⚠ {}", tr_in(lang, "Something the Agent read may carry a hidden order.", &[]))];
     out.extend(reasons(part).map(|text| format!("    • {}", tr_in(lang, text, &[]))));
     out.push(format!(
         "    {}",
-        tr_in(lang, "The Bot has already read this text. Check before you approve anything based on it.", &[])
+        tr_in(lang, "The Agent has already read this text. Check before you approve anything based on it.", &[])
     ));
     out
 }
@@ -64,10 +64,10 @@ mod tests {
         assert_eq!(
             texts(&part, None),
             [
-                "  ⚠ Something the Bot read may carry a hidden order.",
-                "    • Asks the Bot to ignore its instructions or to hide something from you",
+                "  ⚠ Something the Agent read may carry a hidden order.",
+                "    • Asks the Agent to ignore its instructions or to hide something from you",
                 "    • An AI you turned on read it as an order",
-                "    The Bot has already read this text. Check before you approve anything based on it.",
+                "    The Agent has already read this text. Check before you approve anything based on it.",
             ]
         );
         for lang in LANGS {

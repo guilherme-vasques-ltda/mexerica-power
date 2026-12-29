@@ -3,8 +3,8 @@
 <resources>
     <string name="mexerica_home_filter_messages">Ñe\'ẽmondo</string>
     <string name="mexerica_home_filter_unread">Noñemoñe’ẽiva’ekue</string>
-    <string name="mexerica_home_search_placeholder_messages">Eheka Bot, tembiapo ha marandu</string>
-    <string name="mexerica_home_nothing_body_messages">Ndaipóri Bot, tembiapo, porandu térã marandu oguerekóva “%1$s”</string>
+    <string name="mexerica_home_search_placeholder_messages">Eheka Agente, tembiapo ha marandu</string>
+    <string name="mexerica_home_nothing_body_messages">Ndaipóri Agente, tembiapo, porandu térã marandu oguerekóva “%1$s”</string>
     <string name="mexerica_search_failed">Ndaikatúi ojeheka marandukuérape. Ehecha ne conexión.</string>
     <string name="mexerica_search_indexing">Umi marandu itujavéva oñemoĩ gueteri hína jehekahápe.</string>
     <string name="mexerica_search_opening">Ojeheka hína pe marandu…</string>

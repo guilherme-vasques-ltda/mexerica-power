@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_alone_switch">Lakukan tanpa bertanya jika bisa dibatalkan</string>
-    <string name="mexerica_alone_on_help">Saat Anda memintanya di chat pribadi, Berga dan Bot yang menyetujui otomatis langsung melakukannya. Anda melihat apa yang berubah dan bisa membatalkannya selama 30 hari.</string>
-    <string name="mexerica_alone_off_help">Nonaktif: Berga dan Bot Anda bertanya sebelum setiap perubahan ini.</string>
+    <string name="mexerica_alone_on_help">Saat Anda memintanya di chat pribadi, Berga dan Agen yang menyetujui otomatis langsung melakukannya. Anda melihat apa yang berubah dan bisa membatalkannya selama 30 hari.</string>
+    <string name="mexerica_alone_off_help">Nonaktif: Berga dan Agen Anda bertanya sebelum setiap perubahan ini.</string>
     <string name="mexerica_alone_always_ask">Selalu tanya dulu</string>
     <string name="mexerica_alone_always_ask_kind">Selalu tanya dulu: %1$s</string>
     <string name="mexerica_alone_will_ask">Mulai sekarang Anda akan ditanya dulu</string>
@@ -10,7 +10,7 @@
     <string name="mexerica_alone_save_failed">Tidak dapat menyimpan. Coba lagi.</string>
     <string name="mexerica_alone_notes">Catatan</string>
     <string name="mexerica_alone_people">Orang</string>
-    <string name="mexerica_alone_bot_faces">Wajah Bot</string>
+    <string name="mexerica_alone_bot_faces">Wajah Agen</string>
     <string name="mexerica_alone_conversation_names">Nama percakapan</string>
     <string name="mexerica_alone_undo">Urungkan</string>
     <string name="mexerica_alone_undone">Dibatalkan</string>
@@ -33,7 +33,7 @@
     <string name="mexerica_alone_changes_failed">Tidak dapat memuat riwayat</string>
     <string name="mexerica_alone_changes_kept">Perubahan yang bisa dibatalkan disimpan %1$d hari.</string>
     <string name="mexerica_alone_load_more">Muat lagi</string>
-    <string name="mexerica_alone_bot">Bot</string>
+    <string name="mexerica_alone_bot">Agen</string>
     <string name="mexerica_alone_today">Hari ini</string>
     <string name="mexerica_alone_my_tasks">Tugas saya</string>
     <string name="mexerica_alone_field_priority">Prioritas</string>

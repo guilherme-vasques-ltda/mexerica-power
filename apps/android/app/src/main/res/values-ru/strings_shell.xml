@@ -5,7 +5,7 @@
     <string name="shell_save">Сохранить</string>
     <string name="shell_retry">Повторить попытку</string>
     <string name="shell_profile">Профиль</string>
-    <string name="shell_page_bots">Bots</string>
+    <string name="shell_page_bots">Разговоры</string>
     <string name="shell_page_inbox">Входящие</string>
     <string name="shell_page_connectors">Коннекторы</string>
     <string name="shell_page_unavailable">Страница недоступна</string>
@@ -102,12 +102,12 @@
     <string name="shell_workspace_conflict">Запрос конфликтует. Обновите команды.</string>
     <string name="shell_workspace_unconfirmed">Не удалось подтвердить результат. Обновите команды.</string>
     <string name="shell_bot_no_runtime">У этой команды ещё нет движка ИИ. Сначала добавьте один.</string>
-    <string name="shell_bot_chat_failed">Bot создан, но чат не открылся.</string>
-    <string name="shell_bot_create_failed">Не удалось создать Bot. Попробуйте снова.</string>
+    <string name="shell_bot_chat_failed">Агент создан, но чат не открылся.</string>
+    <string name="shell_bot_create_failed">Не удалось создать Агента. Попробуйте снова.</string>
     <string name="shell_chat_fallback_title">Чат</string>
     <string name="shell_rename_failed">Не удалось переименовать задачу. Попробуйте снова.</string>
     <string name="shell_action_failed">Действие не выполнено. Обновите список и попробуйте снова.</string>
-    <string name="shell_bot_now_chat_failed">Теперь это Bot, но чат не открылся. Откройте его из Bot.</string>
+    <string name="shell_bot_now_chat_failed">Теперь это Агент, но чат не открылся. Откройте его в разделе «Разговоры».</string>
     <string name="shell_watch_refresh_failed">Не удалось обновить статус.</string>
     <string name="shell_watch_saved_refresh_failed">Изменение сохранено, но статус не обновился.</string>
     <string name="shell_watch_update_failed">Не удалось обновить статус.</string>
@@ -116,7 +116,7 @@
     <string name="shell_unlink_failed">Не удалось отвязать задачу. Попробуйте снова.</string>
     <string name="shell_task_list_interrupted">Обновление списка работ прервано. Попробуйте снова.</string>
     <string name="shell_inbox_empty_title">Вы все в плену</string>
-    <string name="shell_inbox_empty_body">Когда Bot или работа ждут решения, они появляются здесь.</string>
+    <string name="shell_inbox_empty_body">Когда Агент или работа ждут решения, они появляются здесь.</string>
     <string name="shell_inbox_no_team_body">Входящие покажут запросы команды после присоединения.</string>
     <string name="shell_inbox_no_team_title">Команды пока нет</string>
     <string name="shell_clear">Очистить</string>

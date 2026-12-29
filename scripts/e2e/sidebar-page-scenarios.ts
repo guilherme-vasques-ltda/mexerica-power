@@ -11,11 +11,11 @@ export const sidebarPageScenarios: Scenario[] = [
     run: async (page) => {
       // Starts from the Bot: the scenario before may leave Bots with nothing open, as a team
       // switch does, and that is its New Bot page.
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       await page.locator('[data-sidebar-row]').filter({ hasText: 'Fold Bot' }).first().click()
       await page
         .locator('main.workspace-content-surface:not(.hidden) h1')
-        .filter({ hasText: /^(New Bot|Start with your first Bot)$/ })
+        .filter({ hasText: /^(New Agent|Start with your first Agent)$/ })
         .waitFor({ state: 'detached' })
       // Watches every render, so even one frame of the New Bot page counts.
       await page.evaluate(() => {
@@ -23,7 +23,7 @@ export const sidebarPageScenarios: Scenario[] = [
         const check = () => {
           const shown = [
             ...document.querySelectorAll('main.workspace-content-surface:not(.hidden) h1'),
-          ].some((heading) => /^(New Bot|Start with your first Bot)$/.test(heading.textContent))
+          ].some((heading) => /^(New Agent|Start with your first Agent)$/.test(heading.textContent))
 
           if (shown) seen.sawNewBot = true
         }
@@ -45,14 +45,14 @@ export const sidebarPageScenarios: Scenario[] = [
         await page.getByRole('tab', { name: 'Jobs' }).click()
         await page.getByRole('button', { name: 'New job', exact: true }).click()
         await page.waitForTimeout(400)
-        await page.getByRole('tab', { name: 'Bots' }).click()
+        await page.getByRole('tab', { name: 'Conversations' }).click()
         await page.locator('[data-sidebar-row]').filter({ hasText: 'Fold Bot' }).first().waitFor()
         await page.waitForTimeout(600)
       }
       await recording()
       must(
         !(await page.evaluate(() => (window as unknown as { sawNewBot?: boolean }).sawNewBot)),
-        'switching to Bots not to show the New Bot page on the way to its Bot',
+        'switching to Bots not to show the New Agent page on the way to its Bot',
       )
     },
   },

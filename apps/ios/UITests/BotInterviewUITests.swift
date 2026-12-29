@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// The interview in a Bot's details (MEP-1793): cases, an answer, the new instructions, another AI, and absent on an
@@ -30,7 +31,7 @@ final class BotInterviewUITests: XCTestCase {
         responses["GET \(root)"] = answer(["supported": false, "items": [Any]()])
         try openDetails("Light")
         openInterview()
-        XCTAssertTrue(app.staticTexts["A IA deste Bot ainda não pode ser entrevistada"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["A IA deste Agente ainda não pode ser entrevistada"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["bot-interview-suggest"].exists)
         shot("other-ai", "Light")
     }

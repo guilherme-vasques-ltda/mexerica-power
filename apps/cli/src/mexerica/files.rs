@@ -22,7 +22,7 @@ pub const BOT_FOLDERS: [(&str, &str); 6] = [
     ("exportacoes", "Exports"),
 ];
 
-pub const NOT_AVAILABLE: &str = "Bot files are not available on this server.";
+pub const NOT_AVAILABLE: &str = "Agent files are not available on this server.";
 
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct Capabilities {
@@ -83,7 +83,7 @@ pub fn quota_lines(quota: &Value, language: Option<&str>) -> Option<Vec<String>>
     if limit == 0.0 {
         return Some(vec![lang::tr_in(
             language,
-            "No space for files on this account. The Bot cannot keep new files.",
+            "No space for files on this account. The Agent cannot keep new files.",
             &[],
         )]);
     }
@@ -100,7 +100,11 @@ pub fn quota_lines(quota: &Value, language: Option<&str>) -> Option<Vec<String>>
         ],
     )];
     if free <= 0.0 {
-        lines.push(lang::tr_in(language, "No space left. The Bot cannot keep new files until you free some up.", &[]));
+        lines.push(lang::tr_in(
+            language,
+            "No space left. The Agent cannot keep new files until you free some up.",
+            &[],
+        ));
     } else if percent >= 90.0 {
         lines.push(lang::tr_in(language, "Almost out of space. Delete files or empty the trash to free some up.", &[]));
     }
@@ -175,7 +179,7 @@ pub fn file_line(file: &Value, language: Option<&str>) -> Option<String> {
 /// What a Bot's space holds, by folder and trash, in `language`.
 pub fn usage_lines(usage: &Value, language: Option<&str>) -> Vec<String> {
     let total = format_size(usage["bytes"].as_f64().unwrap_or(0.0));
-    let mut lines = vec![lang::tr_in(language, "Bot files: {size}", &[("size", &total)])];
+    let mut lines = vec![lang::tr_in(language, "Agent files: {size}", &[("size", &total)])];
     let count = |value: &Value| {
         format!(
             "{} ({})",
@@ -411,7 +415,7 @@ pub async fn command(ctx: &crate::cli::Ctx, bot: &str, op: Op) -> Result<i32> {
     let team = ctx.team["id"].as_str().unwrap_or_default();
     let (bots, _) = ctx.api.bots(team).await?;
     let found = crate::bots::find_bot(&bots, bot)?;
-    let session = found["sessionId"].as_str().ok_or_else(|| anyhow!(lang::tr("This Bot has no id.", &[])))?;
+    let session = found["sessionId"].as_str().ok_or_else(|| anyhow!(lang::tr("This Agent has no id.", &[])))?;
     let server = crate::config::api_url();
     Space { api: &ctx.api, server: &server, language: lang::current(), team, session, json: ctx.json }
         .run(op, caps)
@@ -743,7 +747,7 @@ mod tests {
     #[test]
     fn a_zero_limit_is_no_space_and_null_is_no_limit() {
         let zero = quota_lines(&json!({ "bytes": 0, "limitBytes": 0, "freeBytes": 0 }), None).unwrap();
-        assert_eq!(zero, vec!["No space for files on this account. The Bot cannot keep new files."]);
+        assert_eq!(zero, vec!["No space for files on this account. The Agent cannot keep new files."]);
         let used = quota_lines(&json!({ "bytes": 10, "limitBytes": 0 }), None).unwrap();
         assert!(!used.iter().any(|l| l.contains("NaN") || l.contains("inf")));
         assert_eq!(quota_lines(&json!({ "bytes": 10, "limitBytes": null }), None), None);
@@ -756,7 +760,7 @@ mod tests {
         assert_eq!(lines[0], "95% usado · 950 MB de 1 GB · 50 MB livres");
         assert!(lines[1].starts_with("Quase sem espaço"));
         let zero = quota_lines(&json!({ "bytes": 0, "limitBytes": 0 }), pt).unwrap();
-        assert_eq!(zero[0], "Sem espaço para arquivos nesta conta. O Bot não consegue guardar arquivos novos.");
+        assert_eq!(zero[0], "Sem espaço para arquivos nesta conta. O Agente não consegue guardar arquivos novos.");
         assert_eq!(lang::tr_in(pt, "Moved {name} to the trash.", &[("name", "a.pdf")]), "a.pdf foi para a lixeira.");
         assert_eq!(lang::tr_in(Some("es"), "The trash is empty.", &[]), "La papelera está vacía.");
     }
@@ -770,7 +774,7 @@ mod tests {
             "trash": { "bytes": 1000, "files": 2 }
         });
         let lines = usage_lines(&usage, pt);
-        assert_eq!(lines[0], "Arquivos do Bot: 3 KB");
+        assert_eq!(lines[0], "Arquivos do Agente: 3 KB");
         assert_eq!(lines[1], "  Recebidos: 2 KB (1 arquivo)");
         assert_eq!(lines[2], "  Gerados: 0 B (0 arquivos)");
         assert_eq!(lines.last().unwrap(), "  Lixeira: 1 KB (2 arquivos)");
@@ -787,7 +791,10 @@ mod tests {
             file_line(&trashed, Some("es")).unwrap(),
             "velho.zip  1 KB  2026-12-01  f2  (Copias de seguridad/2026 · Se borrará para siempre el 2026-12-31)  (No disponible)"
         );
-        assert_eq!(lang::tr_in(pt, NOT_AVAILABLE, &[]), "Os arquivos do Bot não estão disponíveis neste servidor.");
+        assert_eq!(
+            lang::tr_in(pt, NOT_AVAILABLE, &[]),
+            "Os arquivos do Agente não estão disponíveis neste servidor."
+        );
         assert_eq!(lang::tr_in(Some("ja"), "Nothing in this folder.", &[]), "このフォルダには何もありません。");
     }
 

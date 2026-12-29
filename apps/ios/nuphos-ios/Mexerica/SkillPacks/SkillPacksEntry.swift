@@ -7,7 +7,7 @@ extension View {
     }
 }
 
-private struct SkillPacksEntry: View {
+struct SkillPacksEntry: View {
     @Environment(AgentStore.self) private var store
     let team: Team?
 

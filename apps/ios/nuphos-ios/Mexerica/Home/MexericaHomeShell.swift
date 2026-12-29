@@ -4,6 +4,7 @@ import SwiftUI
 /// iPhone, iPhone Duo, and iPad), Search over the open tab, Session sheets, and toasts.
 struct MexericaHomeShell: ViewModifier {
     let enabled: Bool
+    var showBar = true
     let page: HomePage
     let user: NuphosUser
     let inbox: OpenQuestions?
@@ -70,17 +71,17 @@ struct MexericaHomeShell: ViewModifier {
                         openArea: account,
                         askBerga: askBerga
                     )
-                    .safeAreaPadding(.bottom, MexericaHomeBar.room)
                 }
             }
             .overlay(alignment: .bottom) {
-                if enabled, !home.railOpen {
+                if enabled, showBar, !home.railOpen, !home.searchOpen {
                     VStack(spacing: 10) {
                         if let toast = home.toast {
                             MexericaToastView(toast: toast)
                                 .transition(.move(edge: .bottom).combined(with: .opacity))
                         }
-                        MexericaHomeBar(page: page, inboxCount: (inbox?.waiting.count ?? 0) + home.inboxExtras, select: select)
+                        MexericaHomeBar(page: page, inboxCount: (inbox?.waiting.count ?? 0) + home.inboxExtras, select: select,
+                                        automations: { account(.automations) })
                     }
                     .animation(reduceMotion ? nil : .snappy(duration: 0.24), value: home.toast)
                 } else if !enabled, let toast = home.toast {

@@ -78,8 +78,8 @@ test('renders the sentence and the seal the server facts give, in a live region'
   const view = await mount()
   const section = view.container.querySelector('section')
 
-  assert.equal(section?.getAttribute('aria-label'), 'Summary of Bot conversations')
-  assert.equal(section?.querySelector('h2')?.textContent, 'Summary of Bot conversations')
+  assert.equal(section?.getAttribute('aria-label'), 'Summary of Agent conversations')
+  assert.equal(section?.querySelector('h2')?.textContent, 'Summary of Agent conversations')
   assert.ok(
     view.container
       .querySelector('[aria-live="polite"]')

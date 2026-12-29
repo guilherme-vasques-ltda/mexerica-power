@@ -13,5 +13,5 @@
     <string name="mexerica_plan_status_revoke">প্রত্যাহার করুন</string>
     <string name="mexerica_plan_status_revoke_failed">অনুমোদন প্রত্যাহার করা যায়নি</string>
     <string name="mexerica_plan_status_revoke_title">অনুমোদন প্রত্যাহার করবেন?</string>
-    <string name="mexerica_plan_status_revoke_body">এই প্ল্যানটি আবার পড়ার জন্য বটটির আপনার অনুমোদনের প্রয়োজন হবে।</string>
+    <string name="mexerica_plan_status_revoke_body">এই প্ল্যানটি আবার পড়ার জন্য এজেন্টটির আপনার অনুমোদনের প্রয়োজন হবে।</string>
 </resources>

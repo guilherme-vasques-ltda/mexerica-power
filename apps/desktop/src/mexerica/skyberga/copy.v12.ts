@@ -45,7 +45,7 @@ export const V12_PT_BR = {
   'Gemini Decision 2': 'Gemini Decision 2',
   'TypeSafe key': 'Chave da TypeSafe',
   'OpenRouter key': 'Chave OpenRouter',
-  'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Bots or the chat.':
+  'Your OpenRouter key, kept in the macOS Keychain apart from the TypeSafe one. OpenRouter bills you, and the key never reaches the Agents or the chat.':
     'A sua chave da OpenRouter. Fica só no Chaveiro deste Mac, e a OpenRouter cobra de você.',
   'Add the TypeSafe key': 'Adicionar a chave da TypeSafe',
   'Replace the TypeSafe key': 'Trocar a chave da TypeSafe',

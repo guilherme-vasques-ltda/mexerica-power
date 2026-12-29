@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_alone_switch">Hacerlo sin preguntar cuando se puede deshacer</string>
-    <string name="mexerica_alone_on_help">Cuando lo pides en tu chat privado, Berga y los Bots que aprueban automáticamente hacen esto al momento. Ves qué cambió y puedes deshacerlo durante 30 días.</string>
-    <string name="mexerica_alone_off_help">Desactivado: Berga y tus Bots preguntan antes de cada uno de estos cambios.</string>
+    <string name="mexerica_alone_on_help">Cuando lo pides en tu chat privado, Berga y los Agentes que aprueban automáticamente hacen esto al momento. Ves qué cambió y puedes deshacerlo durante 30 días.</string>
+    <string name="mexerica_alone_off_help">Desactivado: Berga y tus Agentes preguntan antes de cada uno de estos cambios.</string>
     <string name="mexerica_alone_always_ask">Preguntar siempre antes</string>
     <string name="mexerica_alone_always_ask_kind">Preguntar siempre antes: %1$s</string>
     <string name="mexerica_alone_will_ask">A partir de ahora se te preguntará antes</string>
@@ -10,7 +10,7 @@
     <string name="mexerica_alone_save_failed">No se pudo guardar. Inténtalo de nuevo.</string>
     <string name="mexerica_alone_notes">Notas</string>
     <string name="mexerica_alone_people">Personas</string>
-    <string name="mexerica_alone_bot_faces">Caras de los Bots</string>
+    <string name="mexerica_alone_bot_faces">Caras de los Agentes</string>
     <string name="mexerica_alone_conversation_names">Nombres de conversaciones</string>
     <string name="mexerica_alone_undo">Deshacer</string>
     <string name="mexerica_alone_undone">Deshecho</string>
@@ -33,7 +33,7 @@
     <string name="mexerica_alone_changes_failed">No se pudo cargar el historial</string>
     <string name="mexerica_alone_changes_kept">Los cambios que puedes deshacer se guardan %1$d días.</string>
     <string name="mexerica_alone_load_more">Cargar más</string>
-    <string name="mexerica_alone_bot">Bot</string>
+    <string name="mexerica_alone_bot">Agente</string>
     <string name="mexerica_alone_today">Hoy</string>
     <string name="mexerica_alone_my_tasks">Mis tareas</string>
     <string name="mexerica_alone_field_priority">Prioridad</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_my_storage_title">连接我的存储</string>
-    <string name="mexerica_my_storage_intro">把 Bot 的新文件保存在你自己的存储桶里。Mexerica 会在保存前测试存储桶，你的密钥永远不会回到应用中。</string>
+    <string name="mexerica_my_storage_intro">把智能体的新文件保存在你自己的存储桶里。Mexerica 会在保存前测试存储桶，你的密钥永远不会回到应用中。</string>
     <string name="mexerica_my_storage_choose">选择服务</string>
     <string name="mexerica_my_storage_testing">测试中</string>
     <string name="mexerica_my_storage_bucket">存储桶名称</string>

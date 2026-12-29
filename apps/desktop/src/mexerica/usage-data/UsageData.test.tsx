@@ -31,6 +31,7 @@ const { USAGE_EVENTS, USAGE_WITH_EVERY_EVENT } = await import('../../../shared/m
 const { UsageDataQuestion } = await import('./UsageDataQuestion')
 const { alongWords, eventWords } = await import('./words')
 const { UsageDataSetting } = await import('./UsageDataSetting')
+const { englishText } = await import('../../i18n/languages')
 const { loadAllLocalesForTest } = await import('../../i18n/loadAllLocalesForTest')
 
 type Said = { says: string; values?: Record<string, string> }
@@ -164,7 +165,8 @@ test('every word of the list exists in every language', () => {
   ])
 
   for (const [language, messages] of Object.entries(loadAllLocalesForTest())) {
-    const missing = [...words, ...Object.values(alongWords())].filter((word) => !messages[word])
+    const translated = new Set(Object.keys(messages).map(englishText))
+    const missing = [...words, ...Object.values(alongWords())].filter((w) => !translated.has(w))
 
     expect({ language, missing }).toEqual({ language, missing: [] })
   }

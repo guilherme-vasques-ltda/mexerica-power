@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_alone_switch">ফেরানো গেলে না জিজ্ঞেস করেই করুন</string>
-    <string name="mexerica_alone_on_help">আপনি ব্যক্তিগত চ্যাটে বললে Berga এবং স্বয়ংক্রিয়ভাবে অনুমোদন করা Bot সঙ্গে সঙ্গে এটি করে। কী বদলেছে তা আপনি দেখতে পান এবং 30 দিন পর্যন্ত আগের অবস্থায় ফেরাতে পারেন।</string>
-    <string name="mexerica_alone_off_help">বন্ধ: Berga এবং আপনার Bot এই প্রতিটি পরিবর্তনের আগে জিজ্ঞেস করে।</string>
+    <string name="mexerica_alone_on_help">আপনি ব্যক্তিগত চ্যাটে বললে Berga এবং স্বয়ংক্রিয়ভাবে অনুমোদন করা এজেন্ট সঙ্গে সঙ্গে এটি করে। কী বদলেছে তা আপনি দেখতে পান এবং 30 দিন পর্যন্ত আগের অবস্থায় ফেরাতে পারেন।</string>
+    <string name="mexerica_alone_off_help">বন্ধ: Berga এবং আপনার এজেন্ট এই প্রতিটি পরিবর্তনের আগে জিজ্ঞেস করে।</string>
     <string name="mexerica_alone_always_ask">সবসময় আগে জিজ্ঞেস করুন</string>
     <string name="mexerica_alone_always_ask_kind">সবসময় আগে জিজ্ঞেস করুন: %1$s</string>
     <string name="mexerica_alone_will_ask">এখন থেকে আপনাকে আগে জিজ্ঞেস করা হবে</string>
@@ -10,7 +10,7 @@
     <string name="mexerica_alone_save_failed">বাঁচাতে পারেনি। আবার চেষ্টা করুন</string>
     <string name="mexerica_alone_notes">নোট</string>
     <string name="mexerica_alone_people">মানুষ</string>
-    <string name="mexerica_alone_bot_faces">Bot-এর চেহারা</string>
+    <string name="mexerica_alone_bot_faces">এজেন্ট-এর চেহারা</string>
     <string name="mexerica_alone_conversation_names">কথোপকথনের নাম</string>
     <string name="mexerica_alone_undo">পূর্বাবস্থায় ফেরান</string>
     <string name="mexerica_alone_undone">পূর্বাবস্থা</string>
@@ -33,7 +33,7 @@
     <string name="mexerica_alone_changes_failed">ইতিহাস লোড করা যায়নি</string>
     <string name="mexerica_alone_changes_kept">যে পরিবর্তন ফেরানো যায় তা %1$d দিন রাখা হয়।</string>
     <string name="mexerica_alone_load_more">আরো লোড</string>
-    <string name="mexerica_alone_bot">Bot</string>
+    <string name="mexerica_alone_bot">এজেন্ট</string>
     <string name="mexerica_alone_today">আজ</string>
     <string name="mexerica_alone_my_tasks">আমার কাজ</string>
     <string name="mexerica_alone_field_priority">অগ্রাধিকার</string>

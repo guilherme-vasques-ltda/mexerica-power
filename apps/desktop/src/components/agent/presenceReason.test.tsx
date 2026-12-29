@@ -34,12 +34,12 @@ test('every offline reason has its own plain words and a next step', () => {
 test('the owner is told the fix, anyone else whom to ask', () => {
   const out = offline('runtime_disabled')
 
-  assert.equal(presenceNextStep(out, { owner: true }), 'Switch this Bot to another AI.')
+  assert.equal(presenceNextStep(out, { owner: true }), 'Switch this Agent to another AI.')
   assert.equal(
     presenceNextStep(out, { owner: false, ownerName: 'Olga' }),
-    'Ask Olga to switch this Bot to another AI.',
+    'Ask Olga to switch this Agent to another AI.',
   )
-  assert.equal(presenceNextStep(out, { owner: false }), 'Ask the Bot’s owner to fix this.')
+  assert.equal(presenceNextStep(out, { owner: false }), 'Ask the Agent’s owner to fix this.')
   assert.equal(
     presenceNextStep(offline('owner_removed'), { owner: false, ownerName: 'Olga' }),
     'It needs a new owner before it can reply.',
@@ -73,6 +73,6 @@ test('only member Bots that cannot reply get a note in the member list', () => {
   assert.equal(note({ id: 'person' }), undefined)
   assert.equal(
     note({ id: 's' }),
-    'This Bot is signed out on its computer. Ask Olga to sign this Bot in again.',
+    'This Agent is signed out on its computer. Ask Olga to sign this Agent in again.',
   )
 })
