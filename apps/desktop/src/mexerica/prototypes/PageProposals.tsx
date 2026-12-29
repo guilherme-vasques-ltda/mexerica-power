@@ -219,9 +219,10 @@ function Compare({
                   </Button>
                 )}
               </div>
-              <InputGroup>
+              <InputGroup className="w-full rounded-lg border border-line-control bg-surface-sheet">
                 <InputGroupInput
                   render={<textarea rows={2} />}
+                  className="block w-full resize-y px-3 py-2 text-[13px] leading-5 text-main placeholder:text-tertiary"
                   aria-label={t('What should change?')}
                   placeholder={t('What should change?')}
                   value={note}
