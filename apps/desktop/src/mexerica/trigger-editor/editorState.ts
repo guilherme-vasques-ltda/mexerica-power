@@ -58,7 +58,7 @@ export function initialTriggerDraft(trigger: AgentTrigger) {
 
 export type TriggerDraft = ReturnType<typeof initialTriggerDraft>
 
-export function previewRuns(expression: string, zone: string, now: Date, expiry?: Date) {
+function upcomingRuns(expression: string, zone: string, now: Date) {
   if (expression.trim().split(/\s+/u).length !== 5) return []
   try {
     new Intl.DateTimeFormat('en', { timeZone: zone })
@@ -66,7 +66,21 @@ export function previewRuns(expression: string, zone: string, now: Date, expiry?
     return []
   }
 
-  return nextOccurrencesAfter(expression, now, 3, zone).filter((run) => !expiry || run < expiry)
+  return nextOccurrencesAfter(expression, now, 3, zone)
+}
+
+export function previewSchedule(expression: string, zone: string, now: Date, expiry?: Date) {
+  const upcoming = upcomingRuns(expression, zone, now)
+  const first = upcoming[0]
+
+  return {
+    runs: expiry ? upcoming.filter((run) => run < expiry) : upcoming,
+    conflict: expiry && expiry > now && first && first >= expiry ? { first, expiry } : undefined,
+  }
+}
+
+export function previewRuns(expression: string, zone: string, now: Date, expiry?: Date) {
+  return previewSchedule(expression, zone, now, expiry).runs
 }
 
 type Problem = 'name' | 'instructions' | 'schedule' | 'expiry' | 'timeout' | 'stopPoints'

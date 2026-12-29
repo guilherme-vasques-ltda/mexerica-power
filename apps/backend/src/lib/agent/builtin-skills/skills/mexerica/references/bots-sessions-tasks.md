@@ -65,6 +65,8 @@ When there is no internet, or it drops before the server has your message, press
 
 **An Agent's main chat and group chats do not keep messages this way.** There the app says it could not send the message and puts the text and files back in the message box. It does not try again by itself: send the message again when the internet is back. What came back is not saved like a queued message: if you close the app before sending it, it can be lost. On Desktop, a job that a teammate shared with you or that is linked to Slack also needs internet: you cannot send until it is back, and what you wrote stays in the message box.
 
+In the conversation's queue on Desktop, when you're already writing, you can click **Move up** or **Take back** on a queued message and keep typing at the same spot. If you selected a word, typing replaces that word.
+
 For the messages that wait under **Queued on this device**:
 
 - **Nothing is lost:** you can leave the conversation or close the app. When the app is open and has internet again, it sends what was waiting by itself, in order, one message at a time in each conversation. On Android the system can also send it with the app closed. A message is delivered once, even if the app had to try several times.

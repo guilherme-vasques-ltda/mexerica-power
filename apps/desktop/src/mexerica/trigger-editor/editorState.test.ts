@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import {
   initialTriggerDraft,
   previewRuns,
+  previewSchedule,
   stopPointLines,
   triggerEditPatch,
 } from './editorState.ts'
@@ -25,6 +26,38 @@ const trigger: AgentTrigger = {
   updatedAt: '2026-01-01T00:00:00.000Z',
 }
 const now = new Date('2026-12-21T00:00:00Z')
+
+test('a future expiry at or before the first calculable run warns even on an expiry-only edit', () => {
+  const after = new Date('2026-12-28T13:00:00Z')
+  const daily = '0 9 * * *'
+  const zone = 'America/Sao_Paulo'
+  const first = new Date('2026-12-29T12:00:00Z')
+
+  for (const localHour of [8, 9, 10]) {
+    const expiry = new Date(Date.UTC(2026, 11, 29, localHour + 3))
+    const preview = previewSchedule(daily, zone, after, expiry)
+
+    assert.deepEqual(preview, {
+      runs: localHour === 10 ? [first] : [],
+      conflict: localHour < 10 ? { first, expiry } : undefined,
+    })
+  }
+
+  assert.equal(previewSchedule(daily, zone, after).conflict, undefined)
+  assert.equal(previewSchedule(daily, zone, after, after).conflict, undefined)
+  assert.equal(previewSchedule('0 9 31 2 *', zone, after, first).conflict, undefined)
+  assert.equal(previewSchedule(daily, 'Invalid/Zone', after, first).conflict, undefined)
+  assert.equal(previewSchedule(daily, zone, after, new Date('invalid')).conflict, undefined)
+})
+
+test('a rename still saves an existing schedule with no runs before expiry', () => {
+  const before = { ...trigger, expiresAt: '2026-12-21T11:00:00Z' }
+  const draft = initialTriggerDraft(before)
+
+  assert.deepEqual(triggerEditPatch(before, { ...draft, name: 'New name' }, now), {
+    patch: { name: 'New name' },
+  })
+})
 
 test('a changed schedule carries its original time zone, and unchanged settings are omitted', () => {
   const draft = initialTriggerDraft(trigger)

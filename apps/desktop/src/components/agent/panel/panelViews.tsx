@@ -315,6 +315,11 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       sessionId={shown.sessionId}
       teamId={teamId}
       items={waiting}
+      composerHasFocus={() => {
+        const focused = composer?.ownerDocument.activeElement
+
+        return Boolean(composer?.contains(focused ?? null) && focused?.matches('.atlas-composer'))
+      }}
       approval={signInHold ?? usageHold}
       canSteer={runtimeAllows(shown.runtimeState, 'steer')}
       onRemove={(queuedId) => void removeQueued(shown.id, queuedId)}

@@ -302,6 +302,12 @@ function TriggerEditForm({
                 expression={draft.expression}
                 zone={draft.zone}
                 expiry={draft.expiry ? new Date(draft.expiry) : undefined}
+                expiryFieldId={expiryId}
+                scheduleChanged={
+                  draft.expiry !== baseline.expiry ||
+                  draft.expression.trim() !== baseline.expression.trim() ||
+                  draft.zone !== baseline.zone
+                }
                 invalid={invalid === 'schedule'}
                 onChange={(expression, zone) => {
                   setInvalid(undefined)
