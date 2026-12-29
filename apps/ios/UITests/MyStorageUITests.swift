@@ -165,7 +165,7 @@ final class MyStorageUITests: XCTestCase {
         addTeardownBlock { XCUIDevice.shared.appearance = .light }
         let app = XCUIApplication()
         app.launchArguments = ["-preview-home", "-preview-no-push", "-no-animations", "-page", "chats",
-                               "-AppleInterfaceStyle", style, "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
+                               "-mexerica.appearance", style.lowercased(), "-AppleLanguages", "(pt-BR)", "-AppleLocale", "pt_BR"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
         let row = app.staticTexts["Trip planner"].firstMatch
