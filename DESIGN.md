@@ -36,7 +36,7 @@ Os números de seção valem nos dois lugares: 2 a 4 em `tokens.md`, 5 e 6 no ar
 
 ## Desktop
 
-No Desktop, a [atividade do Berga](design/berga.md) explica um bloqueio repetido na linha do trabalho. Nos [compromissos por e-mail](design/berga.md#compromissos-por-e-mail), a ação em destaque muda conforme o que falta resolver. Selecione o prazo para conferir os horários. Os [fluxos](design/projetos.md) mostram o tempo total e permitem abrir resultados por etapa. No [editor de automações](design/automacoes.md), a prévia de instruções usa exemplos fictícios e fica separada das ações que executam a rotina.
+No Desktop, a [atividade do Berga](design/berga.md) explica um bloqueio repetido na linha do trabalho. Nos [compromissos por e-mail](design/berga.md#compromissos-por-e-mail), o horário abre os detalhes do prazo e o título abre a mensagem. O laranja indica onde a pessoa precisa agir. Os [fluxos](design/projetos.md) mostram o tempo total e permitem abrir resultados por etapa. No [editor de automações](design/automacoes.md), a prévia de instruções usa exemplos fictícios e fica separada das ações que executam a rotina.
 
 No [chat](design/chat.md) do Mexerica Games, experimente uma proposta no Estúdio de jogos e compare roteiro, mapa e regras antes de aplicar. Envie o resultado de um teste ao Agente só quando quiser. As mídias ficam no dispositivo. Em janelas estreitas o Estúdio ocupa o painel. O botão Fechar volta à conversa.
 
