@@ -4,6 +4,11 @@ import { randomUUID } from 'node:crypto'
 
 import { MongoServerError, ObjectId } from 'mongodb'
 
+import { agentTriggers } from '@/lib/agent/trigger-db'
+import { withTransaction } from '@/lib/db'
+
+import { fenceRow } from '../team-data/fence'
+
 import { automationPermissions } from './store'
 
 import type { ReadArea, ReadScope } from './personal-scope'
@@ -21,6 +26,7 @@ export type ReadGrant = PermissionScope & {
   version: string
   basis: string
   scope?: ReadScope
+  creation?: number | null
   fence?: number
 }
 
@@ -63,7 +69,7 @@ export const personalGrants = (
 export async function writePersonalGrant(
   owner: PermissionScope,
   scope: ReadScope,
-  destination: { botId: string; sessionId: string; basis: string },
+  destination: { botId: string; sessionId: string; basis: string; creation: number | null },
   expected: string | null,
   session: ClientSession,
   now = new Date(),
@@ -91,7 +97,7 @@ export async function revokePersonalGrants(
 ) {
   await grants().updateMany(
     { ...owner, kind: 'personal_read', ...(area ? { target: area } : {}) },
-    { $unset: { scope: '' }, $set: { version: randomUUID() } },
+    { $unset: { scope: '', creation: '' }, $set: { version: randomUUID() } },
     { session },
   )
   await reports().deleteMany(
@@ -130,21 +136,38 @@ export async function claimPersonalRun(
   const _id = new ObjectId()
 
   try {
-    await runs().insertOne({
-      ...owner,
-      _id,
-      kind: 'personal_read_run',
-      target: slot.toISOString(),
-      botId: first.botId,
-      sessionId: first.sessionId,
-      approvedAt: now,
-      personalReadExpiresAt: new Date(now.getTime() + lifetimeMs),
-      areas: snapshot.map(({ target }) => target),
-      versions: snapshot.map(({ version }) => version),
-      outcome: 'pending',
+    let claimed = false
+
+    await withTransaction(async (session) => {
+      claimed = false
+      if (
+        !(await fenceRow(
+          agentTriggers(),
+          { _id: new ObjectId(owner.triggerId), personalReads: true },
+          session,
+        ))
+      )
+        return
+      await runs().insertOne(
+        {
+          ...owner,
+          _id,
+          kind: 'personal_read_run',
+          target: slot.toISOString(),
+          botId: first.botId,
+          sessionId: first.sessionId,
+          approvedAt: now,
+          personalReadExpiresAt: new Date(now.getTime() + lifetimeMs),
+          areas: snapshot.map(({ target }) => target),
+          versions: snapshot.map(({ version }) => version),
+          outcome: 'pending',
+        },
+        { session },
+      )
+      claimed = true
     })
 
-    return _id
+    return claimed ? _id : null
   } catch (error) {
     if (error instanceof MongoServerError && error.code === 11000) return null
     throw error

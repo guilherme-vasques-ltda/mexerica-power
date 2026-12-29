@@ -6026,6 +6026,7 @@
   "Max secondary lag": "ความล่าช้าสูงสุดของ secondary",
   "Maximum charge for this request": "ค่าบริการสูงสุดสำหรับคำขอนี้",
   "Maximum cost": "ค่าใช้จ่ายสูงสุด",
+  "Maximum input": "ขนาดข้อมูลเข้าสูงสุด",
   "Maximum quality": "คุณภาพสูงสุด",
   "Maximum runs at once (1 to 10)": "จำนวนการทำงานสูงสุดพร้อมกัน (1 ถึง 10)",
   "May have been sent": "อาจส่งไปแล้ว",

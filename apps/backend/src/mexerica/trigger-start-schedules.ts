@@ -59,7 +59,7 @@ export function newestFireOf(job: CronFireJob, trigger: AgentTrigger) {
   const { _id, cronExpression, timeZone = CRON_TIME_ZONE } = trigger
   const fire = {
     ...scheduledFireOf(job),
-    ...(trigger.personalReads && isOwnCronFire(job, trigger) ? { cronJob: true as const } : {}),
+    ...(isOwnCronFire(job, trigger) ? { cronJob: true as const } : {}),
   }
 
   if (!_id || !cronExpression) return fire

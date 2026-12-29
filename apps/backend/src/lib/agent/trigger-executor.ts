@@ -14,7 +14,7 @@ import { postChannelMessage } from './channel-chat'
 import { buildTriggerRunStamp } from './conversation-trigger-run'
 import { startTriggerOrConversationTurn } from './conversation-turn'
 import { systemSender } from './message-metadata'
-import { isRetiredTriggerShape } from './trigger-db'
+import { agentTriggers, isRetiredTriggerShape, triggerConfigRevisionFilter } from './trigger-db'
 import { resolveExecutionAuthorization } from './trigger-executor-authorization'
 import { renderTriggerMessage } from './trigger-executor-context'
 import type { TriggerFireOptions } from './trigger-executor-context'
@@ -63,14 +63,28 @@ export async function fireTrigger(
       slot && options.cronJob && options.fireId
         ? import('@/mexerica/automation-permissions/personal-run').then(
             async ({ runPrivatePersonalFire }) => {
-              if (await runPrivatePersonalFire(trigger, slot))
+              const outcome = await runPrivatePersonalFire(trigger, slot).catch(
+                () => 'failed' as const,
+              )
+
+              if (outcome === 'failed')
+                throw new AppError(
+                  503,
+                  'personal_read_failed',
+                  'Private automation could not finish',
+                )
+              if (outcome === 'read') {
                 await recordTriggerRan(triggerId, runDeps(), slot)
+                await recordGoodRun(triggerId, slot)
+              }
             },
           )
         : Promise.resolve()
 
     return { sessionId: target.sessionId, run }
   }
+  if (!(await scheduledModeStands(trigger, options))) return skippedFire(target.sessionId)
+
   // Mexerica (MEP-1207): zero-token gate runs only for scheduled fires, after authorization.
   const reads = options.runKind === 'scheduled' && trigger.scheduledGate?.kind === 'reads'
   const fireId = options.fireId || (reads ? randomUUID() : undefined)
@@ -90,6 +104,8 @@ export async function fireTrigger(
     ...(options.fireId ? { fireId: options.fireId } : {}),
   })
 
+  if (!(await scheduledModeStands(trigger, options))) return skippedFire(target.sessionId)
+
   // Unbound Triggers never get here: authorization pauses them.
   const { run } = await deliverToTargetSession(trigger, target, withGateNote(text, gateOutcome), {
     outside,
@@ -103,6 +119,26 @@ export async function fireTrigger(
   })
 
   return { sessionId: target.sessionId, run }
+}
+
+const skippedFire = (sessionId: string) => ({ sessionId, run: Promise.resolve() })
+
+/** A worker holding an ordinary fire may not deliver it across the change to private execution. */
+async function scheduledModeStands(trigger: AgentTrigger, options: TriggerFireOptions) {
+  if (options.runKind !== 'scheduled' || !options.cronJob) return true
+
+  return Boolean(
+    await agentTriggers().findOne(
+      {
+        _id: trigger._id,
+        targetSessionId: trigger.targetSessionId,
+        personalReads: { $ne: true },
+        enabled: true,
+        ...triggerConfigRevisionFilter(trigger.configRevision ?? 0),
+      },
+      { projection: { _id: 1 } },
+    ),
+  )
 }
 
 /** The id of the message a fire delivers: the same fire is the same message. */

@@ -23,7 +23,13 @@ import {
 import type { PersonalReadArea, PersonalReadOperation } from './personalReadContract'
 import type { PersonalReadView } from './personalReads'
 
-type Props = { teamId: string; triggerId: string; unsaved: boolean }
+type Props = {
+  teamId: string
+  triggerId: string
+  unsaved: boolean
+  editorRevision: number
+  onReload: () => Promise<void>
+}
 
 export function PersonalReadPermissions(props: Props) {
   const query = useQuery(personalReadQuery(props.teamId, props.triggerId))
@@ -44,20 +50,32 @@ export function PersonalReadPermissions(props: Props) {
   ) : null
 }
 
-function ReadSection({ teamId, triggerId, unsaved, data }: Props & { data: PersonalReadView }) {
+function ReadSection({
+  teamId,
+  triggerId,
+  unsaved,
+  data,
+  editorRevision,
+  onReload,
+}: Props & { data: PersonalReadView }) {
   const client = useQueryClient()
   const id = useId()
+  const [revision, setRevision] = useState(editorRevision)
   const [area, setArea] = useState<PersonalReadArea>()
   const [panel, setPanel] = useState<'history' | 'manage' | 'ordinary'>()
   const change = useMutation({
     mutationFn: (request: PersonalReadOperation['request']) => personalRead(teamId, request),
     onSuccess: async (_data, request) => {
+      if (request.action === 'ordinary') {
+        setRevision((_data as { revision: number }).revision)
+        setPanel(undefined)
+      }
       await client.invalidateQueries({ queryKey: personalReadKey(teamId) })
-      if (request.action === 'ordinary') setPanel(undefined)
     },
     onError: personalReadError,
   })
   const { context, grants, options, protectedMode } = data
+  const stale = context !== null && context.editorRevision !== revision
 
   return (
     <fieldset className="min-w-0 space-y-3 border-t border-line-control pt-3">
@@ -74,10 +92,20 @@ function ReadSection({ teamId, triggerId, unsaved, data }: Props & { data: Perso
           {t('Save before allowing access.')}
         </p>
       )}
+      {stale && !unsaved && (
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="status" className="text-xs text-secondary">
+            {t('This change was refused. Reload and try again.')}
+          </p>
+          <Button type="button" variant="secondary" size="xs" onClick={() => void onReload()}>
+            {t('Reload')}
+          </Button>
+        </div>
+      )}
       <div className="space-y-2">
         {personalReadAreas.map((name) => {
           const grant = grants.find(({ area }) => area === name)
-          const canGrant = context?.areas.includes(name) && !unsaved
+          const canGrant = context?.areas.includes(name) && !unsaved && !stale
           const control = `${id}-${name}`
 
           return (
@@ -158,7 +186,7 @@ function ReadSection({ teamId, triggerId, unsaved, data }: Props & { data: Perso
           </>
         )}
       </div>
-      {area && (
+      {area && !stale && (
         <PersonalReadReview
           key={area}
           teamId={teamId}
@@ -166,6 +194,8 @@ function ReadSection({ teamId, triggerId, unsaved, data }: Props & { data: Perso
           area={area}
           data={data}
           unsaved={unsaved}
+          editorRevision={revision}
+          onRevision={setRevision}
           onClose={() => setArea(undefined)}
         />
       )}

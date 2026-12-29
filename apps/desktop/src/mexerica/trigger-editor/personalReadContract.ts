@@ -9,6 +9,14 @@ export type PersonalReadScope =
 
 export type PersonalReadReceipt = { receipt: string; version: string | null; until: number }
 
+type ReadReviewInput = {
+  triggerId: string
+  scope: PersonalReadScope
+  basis: string
+  editorRevision: number
+  creation: number | null
+}
+
 export type PersonalReadOperation = {
   kind: 'personalRoutineReads'
   request:
@@ -16,13 +24,8 @@ export type PersonalReadOperation = {
     | { action: 'read' | 'revokeRoutine' | 'ordinary'; triggerId: string }
     | { action: 'revokeArea'; triggerId: string; area: PersonalReadArea }
     | { action: 'readResult'; triggerId: string; resultId: string }
-    | { action: 'preview'; triggerId: string; scope: PersonalReadScope; basis: string }
-    | ({
-        action: 'confirm'
-        triggerId: string
-        scope: PersonalReadScope
-        basis: string
-      } & PersonalReadReceipt)
+    | ({ action: 'preview' } & ReadReviewInput)
+    | ({ action: 'confirm' } & ReadReviewInput & PersonalReadReceipt)
 }
 
 const id = /^[a-f\d]{24}$/u
@@ -79,11 +82,17 @@ export function personalReadRequest(
       return { method: 'GET', path: `${path}/result/${request.resultId}` }
     case 'preview':
     case 'confirm': {
-      const { basis, scope } = request
+      const { basis, scope, editorRevision, creation } = request
 
       if (typeof basis !== 'string' || !/^[a-f\d]{64}$/u.test(basis))
         throw new Error('Invalid review')
-      const body = { basis, scope: checkedScope(scope) }
+      if (
+        !Number.isSafeInteger(editorRevision) ||
+        editorRevision < 0 ||
+        (creation !== null && (!Number.isSafeInteger(creation) || creation < 1))
+      )
+        throw new Error('Invalid review revision')
+      const body = { basis, scope: checkedScope(scope), editorRevision, creation }
 
       if (request.action === 'preview') return { method: 'POST', path: `${path}/preview`, body }
       const { receipt, version, until } = request

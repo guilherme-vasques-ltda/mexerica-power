@@ -8,7 +8,7 @@ import { leftOutRuns, setupLeftOutIndexes } from './left-out'
 import { MAX_PERMISSIONS, PERMISSION_KINDS } from './rule'
 
 import type { AutomationAction } from './rule'
-import type { Document } from 'mongodb'
+import type { ClientSession, Document } from 'mongodb'
 
 export type AutomationPermission = AutomationAction & {
   _id: ObjectId
@@ -83,3 +83,10 @@ export const removeAutomationPermissions = (triggerId: string) =>
     automationPermissions().deleteMany({ triggerId }),
     leftOutRuns().deleteMany({ triggerId }),
   ])
+
+/** Delete the private records in the same transaction as their routine. */
+export const erasePrivateAutomationReads = (triggerId: string, session?: ClientSession) =>
+  automationPermissions<Document>().deleteMany(
+    { triggerId, kind: { $in: ['personal_read', 'personal_read_run', 'personal_read_report'] } },
+    { session },
+  )

@@ -84,6 +84,7 @@ export function TriggerEditModal({
   onClose: () => void
 }) {
   const query = useQuery(triggerQuery(teamId, triggerId))
+  const [edition, setEdition] = useState(0)
 
   useEffect(() => {
     if (query.error) toast.apiError(t('Could not load automations'), query.error)
@@ -92,7 +93,13 @@ export function TriggerEditModal({
   if (query.isFetchedAfterMount && query.data?.canManage) {
     return (
       <TriggerEditForm
+        key={edition}
         teamId={teamId}
+        onReload={async () => {
+          const refreshed = await query.refetch()
+
+          if (refreshed.isSuccess) setEdition((version) => version + 1)
+        }}
         initial={query.data}
         onOpenConversation={onOpenConversation}
         onClose={onClose}
@@ -119,12 +126,14 @@ export function TriggerEditModal({
 
 function TriggerEditForm({
   teamId,
+  onReload,
   initial,
   onOpenConversation,
   onClose,
 }: {
   teamId: string
   initial: AgentTrigger
+  onReload: () => Promise<void>
   onOpenConversation?: (sessionId: string) => void
   onClose: () => void
 }) {
@@ -340,7 +349,13 @@ function TriggerEditForm({
             )}
             {gate.fields}
             {trigger.triggerType === 'cron' && (
-              <PersonalReadPermissions teamId={teamId} triggerId={trigger.id} unsaved={changed} />
+              <PersonalReadPermissions
+                teamId={teamId}
+                triggerId={trigger.id}
+                unsaved={changed}
+                editorRevision={trigger.configRevision ?? 0}
+                onReload={onReload}
+              />
             )}
             {(trigger.triggerType === 'cron' || trigger.triggerType === 'place') && (
               <AutomationPermissions teamId={teamId} triggerId={trigger.id} unsaved={changed} />

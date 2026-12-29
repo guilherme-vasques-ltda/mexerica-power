@@ -6026,6 +6026,7 @@
   "Max secondary lag": "最大从节点延迟",
   "Maximum charge for this request": "此请求的最高费用",
   "Maximum cost": "最高费用",
+  "Maximum input": "最大输入大小",
   "Maximum quality": "最高质量",
   "Maximum runs at once (1 to 10)": "同时运行的最大数量（1 到 10）",
   "May have been sent": "可能已发送",

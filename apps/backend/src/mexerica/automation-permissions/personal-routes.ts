@@ -1,11 +1,8 @@
 // Person-only routes, deliberately outside the native automation permission API.
-import { createHmac } from 'node:crypto'
-
 import { Hono } from 'hono'
 import { MongoServerError, ObjectId } from 'mongodb'
 import { z } from 'zod'
 
-import { config } from '@/config'
 import { agentTriggers, triggerConfigRevisionFilter } from '@/lib/agent/trigger-db'
 import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
@@ -18,17 +15,20 @@ import { agentCallerOf } from '../trigger-guard'
 import {
   activeAccountFilter,
   activePersonalOwner,
-  isCurrentGrant,
+  currentPersonalGrants,
   ownedPersonalTrigger,
   personalContext,
 } from './personal-context'
-import { scopeChoices, scopeExists } from './personal-data'
+import { listPersonalReadManagement, presentPersonalRoutine } from './personal-presentation'
 import {
-  displayPersonalRoutine,
-  listPersonalReadManagement,
-  presentPersonalRoutine,
-} from './personal-presentation'
-import { READ_AREAS, personalReadScope } from './personal-scope'
+  checkedContext,
+  confirmationInput,
+  previewReceipt,
+  reviewInput,
+  reviewMs,
+  changed,
+} from './personal-review'
+import { READ_AREAS } from './personal-scope'
 import { openedPersonalResult } from './personal-sealing'
 import {
   personalGrants,
@@ -38,8 +38,6 @@ import {
   writePersonalGrant,
 } from './personal-store'
 
-import type { ReadScope } from './personal-scope'
-import type { PersonalContext } from './personal-context'
 import type { PermissionScope } from './store'
 import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 import type { Context } from 'hono'
@@ -48,16 +46,7 @@ type ReadOwner = Omit<PermissionScope, 'triggerId'>
 type Env = { Variables: TeamAuthVariables & { personalOwner: ReadOwner } }
 const id = z.string().regex(/^[a-f\d]{24}$/u)
 const triggerParam = z.object({ triggerId: id })
-const reviewInput = z.object({ scope: personalReadScope, basis: z.string().length(64) }).strict()
-const confirmationInput = reviewInput.extend({
-  receipt: z.string().length(64),
-  version: z.guid().nullable(),
-  until: z.number().int(),
-})
-const reviewMs = 5 * 60_000
 const notFound = () => new AppError(404, 'not_found', 'Automation read access not found')
-const changed = () =>
-  new AppError(409, 'personal_read_changed', 'This access changed. Reload and review it again.')
 
 async function signedInOwner(c: Context<Env>) {
   const owner = { teamId: c.get('teamId'), userId: c.get('userId') }
@@ -84,26 +73,6 @@ async function owned(c: Context<Env>, triggerId: string) {
   return { owner, trigger }
 }
 
-function previewReceipt(
-  context: PersonalContext,
-  scope: ReadScope,
-  version: string | null,
-  until: number,
-) {
-  return createHmac('sha256', config.auth.jwtSecret ?? '')
-    .update(JSON.stringify([context.basis, displayPersonalRoutine(context), scope, version, until]))
-    .digest('hex')
-}
-
-async function checkedContext(owner: PermissionScope, basis: string, scope: ReadScope) {
-  const context = await personalContext(owner)
-
-  if (!context || context.basis !== basis || !context.areas.includes(scope.area)) throw changed()
-  if (!scopeExists(scope, await scopeChoices(context.dataOwner, [scope.area]))) throw changed()
-
-  return context
-}
-
 export function createPersonalReadRoutes() {
   const app = new Hono<Env>()
 
@@ -114,36 +83,47 @@ export function createPersonalReadRoutes() {
 
   app.get('/', async (c) => {
     const owner = c.get('personalOwner')
+
     return c.json(await listPersonalReadManagement(owner))
   })
 
   app.get('/:triggerId', zv('param', triggerParam), async (c) => {
     const { owner, trigger } = await owned(c, c.req.valid('param').triggerId)
+
     return c.json(await presentPersonalRoutine(owner, trigger.personalReads === true))
   })
 
   app.post('/:triggerId/preview', zv('param', triggerParam), zv('json', reviewInput), async (c) => {
     const { owner } = await owned(c, c.req.valid('param').triggerId)
-    const { scope, basis } = c.req.valid('json')
-    const context = await checkedContext(owner, basis, scope)
+    const input = c.req.valid('json')
+    const { scope, creation } = input
+    const context = await checkedContext(owner, input)
     const version =
       (await personalGrants(owner)).find(({ target }) => target === scope.area)?.version ?? null
     const until = Date.now() + reviewMs
 
-    return c.json({ version, until, receipt: previewReceipt(context, scope, version, until) })
+    return c.json({
+      version,
+      until,
+      receipt: previewReceipt(context, scope, creation, version, until),
+    })
   })
 
   app.post('/:triggerId', zv('param', triggerParam), zv('json', confirmationInput), async (c) => {
     const { owner } = await owned(c, c.req.valid('param').triggerId)
-    const { basis, scope, receipt, version, until } = c.req.valid('json')
-    let saved = false
+    const input = c.req.valid('json')
+    const { basis, scope, creation, receipt, version, until, editorRevision } = input
+    let revision: number | undefined
 
     try {
       await withTransaction(async (session) => {
-        saved = false
-        const live = await checkedContext(owner, basis, scope)
+        revision = undefined
+        const live = await checkedContext(owner, input)
 
-        if (until <= Date.now() || receipt !== previewReceipt(live, scope, version, until))
+        if (
+          until <= Date.now() ||
+          receipt !== previewReceipt(live, scope, creation, version, until)
+        )
           throw changed()
         if (!(await fenceRow(users(), activeAccountFilter(owner.userId), session))) throw changed()
         if (
@@ -172,11 +152,12 @@ export function createPersonalReadRoutes() {
           ))
         )
           throw changed()
-        saved = await writePersonalGrant(
+        const saved = await writePersonalGrant(
           owner,
           scope,
           {
             basis,
+            creation,
             botId: live.bot.sessionId,
             sessionId: live.sessionId,
           },
@@ -184,19 +165,22 @@ export function createPersonalReadRoutes() {
           session,
         )
         if (!saved) throw changed()
-        await agentTriggers().updateOne(
-          { _id: live.trigger._id },
-          { $set: { personalReads: true } },
-          { session },
-        )
+        if (!live.trigger.personalReads) {
+          await agentTriggers().updateOne(
+            { _id: live.trigger._id },
+            { $set: { personalReads: true }, $inc: { configRevision: 1 } },
+            { session },
+          )
+        }
+        revision = live.trigger.personalReads ? editorRevision : editorRevision + 1
       })
     } catch (error) {
       if (error instanceof MongoServerError && error.code === 11000) throw changed()
       throw error
     }
-    if (!saved) throw changed()
+    if (revision === undefined) throw changed()
 
-    return c.json({ ok: true })
+    return c.json({ ok: true, revision })
   })
 
   app.post('/:triggerId/ordinary', zv('param', triggerParam), async (c) => {
@@ -218,7 +202,7 @@ export function createPersonalReadRoutes() {
       await revokePersonalGrants(owner, undefined, session)
     })
 
-    return c.json({ ok: true })
+    return c.json({ ok: true, revision: (trigger.configRevision ?? 0) + 1 })
   })
 
   app.delete('/', async (c) => {
@@ -259,9 +243,9 @@ export function createPersonalReadRoutes() {
 
       if (!row || !report) throw notFound()
       const context = await personalContext(owner)
-      const versions = (await personalGrants(owner))
-        .filter((grant) => isCurrentGrant(grant, context))
-        .map(({ version }) => version)
+      const versions = (await currentPersonalGrants(await personalGrants(owner), context)).map(
+        ({ version }) => version,
+      )
 
       if (!context || !row.versions.every((version) => versions.includes(version))) throw changed()
       const text = openedPersonalResult(resultId, report.answer)

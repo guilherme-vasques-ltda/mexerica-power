@@ -21,7 +21,7 @@ export function PersonalReadScopeFields({
 }: {
   area: PersonalReadArea
   options: PersonalReadOptions
-  onChange: (scope: PersonalReadScope | null) => void
+  onChange: (scope: PersonalReadScope | null, creation: number | null) => void
 }) {
   const id = useId()
   const [value, setValue] = useState('')
@@ -60,15 +60,22 @@ export function PersonalReadScopeFields({
   const change = (next: string, byName: boolean, dateLabel: string) => {
     const scope = selected(next)
 
-    if (!next) onChange(null)
-    else if (area === 'notes') onChange({ area, category: scope })
-    else if (area === 'tasks') onChange({ area, listId: scope })
-    else
+    if (!next) onChange(null, null)
+    else if (area === 'notes') onChange({ area, category: scope }, null)
+    else if (area === 'tasks') {
+      const list = options.lists.find(({ id }) => id === scope)
+
+      onChange(scope === null || list ? { area, listId: scope } : null, list?.createdRev ?? null)
+    } else {
+      const person = options.people.find(({ id }) => id === scope)
+
       onChange(
-        byName || dateLabel
+        (scope === null || person) && (byName || dateLabel)
           ? { area, personId: scope, name: byName, dateLabel: dateLabel || null }
           : null,
+        person?.createdRev ?? null,
       )
+    }
   }
 
   return (

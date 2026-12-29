@@ -18,9 +18,11 @@ import { areaOn } from '../personal-areas-tools/gate'
 import { projectBotOfSession } from '../projects/bot-wall'
 import { liveOwnerReadsAlone } from '../scheduled-gate/reads/destination'
 
+import { scopeCreation, scopeStillExists } from './personal-data'
 import { READ_AREAS } from './personal-scope'
 import { personalRunSealer } from './personal-sealing'
 
+import type { ScopeChoices } from './personal-data'
 import type { ReadGrant } from './personal-store'
 import type { PermissionScope } from './store'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -142,7 +144,7 @@ export async function personalContext(owner: PermissionScope) {
 
 export type PersonalContext = NonNullable<Awaited<ReturnType<typeof personalContext>>>
 
-export function isCurrentGrant(grant: ReadGrant, context: PersonalContext | null) {
+function matchesContext(grant: ReadGrant, context: PersonalContext | null) {
   return Boolean(
     grant.scope &&
     context &&
@@ -151,6 +153,29 @@ export function isCurrentGrant(grant: ReadGrant, context: PersonalContext | null
     grant.botId === context.bot.sessionId &&
     context.areas.includes(grant.target),
   )
+}
+
+export async function isCurrentGrant(
+  grant: ReadGrant,
+  context: PersonalContext | null,
+  options?: ScopeChoices | null,
+) {
+  if (!grant.scope || grant.creation === undefined || !context || !matchesContext(grant, context))
+    return false
+
+  if (options) return scopeCreation(grant.scope, options) === grant.creation
+
+  return scopeStillExists(context.dataOwner, grant.scope, grant.creation)
+}
+
+export async function currentPersonalGrants(
+  grants: ReadGrant[],
+  context: PersonalContext | null,
+  options?: ScopeChoices | null,
+) {
+  const current = await Promise.all(grants.map((grant) => isCurrentGrant(grant, context, options)))
+
+  return grants.filter((_, index) => current[index])
 }
 
 /** Even after the deployment switches reads off, their owners can withdraw or resume ordinary runs. */

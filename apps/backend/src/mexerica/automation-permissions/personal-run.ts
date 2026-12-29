@@ -9,7 +9,7 @@ import { completeViaMexericaAi } from '../berga/autopilot-gateway'
 import { shouldRunScheduledTrigger } from '../scheduled-gate'
 import { fenceRow } from '../team-data/fence'
 
-import { activeAccountFilter, isCurrentGrant, personalContext } from './personal-context'
+import { activeAccountFilter, currentPersonalGrants, personalContext } from './personal-context'
 import { MAX_PERSONAL_INPUT, MAX_PERSONAL_OUTPUT, readPersonalData } from './personal-data'
 import { personalRunSealer } from './personal-sealing'
 import {
@@ -40,13 +40,14 @@ export const privateReadDeps = {
   check: shouldRunScheduledTrigger,
 }
 type Deps = typeof privateReadDeps
+export type PrivateFireOutcome = 'read' | 'failed' | 'denied' | 'duplicate'
 
 /** There is no fallback to a normal Bot turn for schedules put into this mode. */
 export async function runPrivatePersonalFire(
   trigger: AgentTrigger,
   slot: Date,
   deps: Deps = privateReadDeps,
-): Promise<boolean> {
+): Promise<PrivateFireOutcome> {
   if (
     !trigger._id ||
     !trigger.teamId ||
@@ -56,20 +57,13 @@ export async function runPrivatePersonalFire(
     !Number.isFinite(slot.getTime()) ||
     slot.getTime() > Date.now()
   )
-    return false
+    return 'denied'
   const owner = {
     triggerId: trigger._id.toHexString(),
     teamId: trigger.teamId,
     userId: trigger.userId,
   }
-  const snapshot = await deps.grants(owner)
-  const started = new Date()
-  const granted = snapshot.filter(({ scope, approvedAt }) => scope && approvedAt <= slot)
-  const runId = await claimPersonalRun(owner, slot, granted.length ? granted : snapshot, started)
-
-  if (!runId) return false
-
-  const current = async (expected?: PersonalContext): Promise<PersonalContext | null> => {
+  const matchingContext = async (expected?: PersonalContext) => {
     const live = await deps.context(owner)
 
     if (
@@ -83,39 +77,53 @@ export async function runPrivatePersonalFire(
     )
       return null
 
-    const now = await deps.grants(owner)
-    const present = new Set(
-      now.filter((grant) => isCurrentGrant(grant, live)).map(({ version }) => version),
+    return live
+  }
+  const snapshot = await deps.grants(owner)
+  const initial = await matchingContext()
+  const granted = await currentPersonalGrants(
+    snapshot.filter(({ approvedAt }) => approvedAt <= slot),
+    initial,
+  )
+  const runId = await claimPersonalRun(owner, slot, granted.length ? granted : snapshot, new Date())
+
+  if (!runId) return snapshot.length ? 'duplicate' : 'denied'
+
+  const stop = async (outcome: 'denied' | 'failed') => {
+    await finishPersonalRun(runId, outcome)
+
+    return outcome
+  }
+  const current = async (expected: PersonalContext) => {
+    const live = await matchingContext(expected)
+
+    if (!live) return false
+    const read = await deps.grants(owner)
+    const versions = new Set(granted.map(({ version }) => version))
+    const present = await currentPersonalGrants(
+      read.filter(({ version }) => versions.has(version)),
+      live,
     )
 
-    // A racing withdrawal or renewal discards the entire report, never just one area's part.
-    return granted.length && granted.every(({ version }) => present.has(version)) ? live : null
+    // Only the permissions admitted at the start matter. Losing any of them drops the whole report.
+    return granted.length === present.length
   }
 
   try {
-    const live = await current()
+    const live = initial
 
-    if (!live) {
-      await finishPersonalRun(runId, 'denied')
-
-      return false
-    }
+    if (!live || !granted.length || !(await current(live))) return await stop('denied')
     const gate = await deps.check(trigger, 'scheduled')
 
-    if (!gate.run) {
-      await finishPersonalRun(runId, 'denied')
-
-      return false
-    }
+    if (!gate.run) return await stop('denied')
     const payload: Partial<Record<ReadGrant['target'], unknown>> = {}
 
-    for (const { scope } of granted) {
-      if (!scope || !(await current(live))) {
-        await finishPersonalRun(runId, 'denied')
+    for (const { scope, creation } of granted) {
+      if (!scope || creation === undefined || !(await current(live))) return await stop('denied')
+      const data = await deps.read(live.dataOwner, scope, creation)
 
-        return false
-      }
-      payload[scope.area] = await deps.read(live.dataOwner, scope)
+      if (!data) return await stop('denied')
+      payload[scope.area] = data
     }
     const prompt = JSON.stringify({
       instructions: trigger.messageTemplate,
@@ -127,16 +135,8 @@ export async function runPrivatePersonalFire(
       personalData: payload,
     })
 
-    if (Buffer.byteLength(prompt) > MAX_PERSONAL_INPUT) {
-      await finishPersonalRun(runId, 'failed')
-
-      return false
-    }
-    if (!(await current(live))) {
-      await finishPersonalRun(runId, 'denied')
-
-      return false
-    }
+    if (Buffer.byteLength(prompt) > MAX_PERSONAL_INPUT) return await stop('failed')
+    if (!(await current(live))) return await stop('denied')
     const text = await deps.model(owner, SYSTEM, prompt, AbortSignal.timeout(40_000), {
       routeId: live.routeId,
       strict: true,
@@ -152,16 +152,8 @@ export async function runPrivatePersonalFire(
       ),
     })
 
-    if (!(await current(live))) {
-      await finishPersonalRun(runId, 'denied')
-
-      return false
-    }
-    if (!text || text.length > 16_384) {
-      await finishPersonalRun(runId, 'failed')
-
-      return false
-    }
+    if (!(await current(live))) return await stop('denied')
+    if (!text || text.length > 16_384) return await stop('failed')
     const answer = personalRunSealer.seal(
       JSON.stringify({
         id: runId.toHexString(),
@@ -197,13 +189,11 @@ export async function runPrivatePersonalFire(
       saved = await savePrivatePersonalReport(runId, answer, session)
     })
 
-    if (!saved) await finishPersonalRun(runId, 'denied')
-
-    return saved
+    return saved ? 'read' : await stop('denied')
   } catch {
     // Do not pass provider errors, query terms, area contents or model text into logs.
-    await finishPersonalRun(runId, 'failed')
+    const denied = initial && !(await current(initial).catch(() => true))
 
-    return false
+    return stop(denied ? 'denied' : 'failed')
   }
 }

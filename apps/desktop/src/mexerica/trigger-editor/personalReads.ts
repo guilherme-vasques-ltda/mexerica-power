@@ -25,11 +25,12 @@ export type PersonalReadContact = {
   name: string
   duplicate?: number
   hint?: string
+  createdRev: number
   dates: string[]
 }
 export type PersonalReadOptions = {
   categories: string[]
-  lists: { id: string; name: string }[]
+  lists: { id: string; name: string; createdRev: number | null }[]
   people: PersonalReadContact[]
 }
 export type PersonalReadHistory = {
@@ -47,6 +48,7 @@ export type PersonalReadView = {
     bot: string
     destination: string
     basis: string
+    editorRevision: number
     areas: PersonalReadArea[]
   } | null
   options: PersonalReadOptions | null

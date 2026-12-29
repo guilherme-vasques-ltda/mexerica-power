@@ -30,6 +30,8 @@ export function PersonalReadReview({
   area,
   data,
   unsaved,
+  editorRevision,
+  onRevision,
   onClose,
 }: {
   teamId: string
@@ -37,17 +39,23 @@ export function PersonalReadReview({
   area: PersonalReadArea
   data: PersonalReadView
   unsaved: boolean
+  editorRevision: number
+  onRevision: (revision: number) => void
   onClose: () => void
 }) {
   const client = useQueryClient()
-  const [scope, setScope] = useState<PersonalReadScope | null>(null)
+  const [selected, setSelected] = useState<{
+    scope: PersonalReadScope
+    creation: number | null
+  } | null>(null)
   const [receipt, setReceipt] = useState<PersonalReadReceipt>()
   const heading = useRef<HTMLParagraphElement>(null)
   const { context, options, limits } = data
+  const scope = selected?.scope
   const change = useMutation({
     mutationFn: async () => {
-      if (!scope || !context || unsaved) return
-      const input = { scope, basis: context.basis, triggerId }
+      if (!selected || !context || unsaved) return
+      const input = { ...selected, basis: context.basis, triggerId, editorRevision }
 
       if (!receipt) {
         setReceipt(
@@ -56,7 +64,13 @@ export function PersonalReadReview({
 
         return
       }
-      await personalRead(teamId, { action: 'confirm', ...input, ...receipt })
+      const { revision } = (await personalRead(teamId, {
+        action: 'confirm',
+        ...input,
+        ...receipt,
+      })) as { revision: number }
+
+      onRevision(revision)
       await client.invalidateQueries({ queryKey: personalReadKey(teamId) })
       onClose()
     },
@@ -135,13 +149,21 @@ export function PersonalReadReview({
               )}
             </p>
             <p className="text-xs leading-5 text-secondary">
+              {t('Maximum input')} ·{' '}
+              <bdi>{new Intl.NumberFormat(locale).format(limits.input / 1_000)} kB</bdi>
+            </p>
+            <p className="text-xs leading-5 text-secondary">
               {t(
                 'Open the result in this routine’s private history after it runs. The AI can only return text here.',
               )}
             </p>
           </div>
         ) : (
-          <PersonalReadScopeFields area={area} options={options} onChange={setScope} />
+          <PersonalReadScopeFields
+            area={area}
+            options={options}
+            onChange={(scope, creation) => setSelected(scope ? { scope, creation } : null)}
+          />
         )}
       </ModalBody>
     </Modal>

@@ -39,11 +39,19 @@ export async function scopeChoices(owner: Owner, areas: readonly ReadArea[]) {
   return {
     categories: categories.sort((a, b) => a.localeCompare(b)),
     lists: areas.includes('tasks')
-      ? [{ id: INBOX, name: '' }, ...lists.map(({ id, name }) => ({ id, name }))]
+      ? [
+          { id: INBOX, name: '', createdRev: null },
+          ...lists.map(({ id, name, createdRev, rev }) => ({
+            id,
+            name,
+            createdRev: createdRev ?? rev,
+          })),
+        ]
       : [],
-    people: contacts.map(({ id, name, dates, relation, contact }, index) => ({
+    people: contacts.map(({ id, name, dates, relation, contact, createdRev, rev }, index) => ({
       id,
       name,
+      createdRev: createdRev ?? rev,
       duplicate: (nameGroups.get(name)?.length ?? 0) > 1 ? index + 1 : undefined,
       hint: [relation, contact].filter(Boolean).join(' · '),
       dates: [...new Set(dates.map(({ label }) => label))].sort((a, b) => a.localeCompare(b)),
@@ -53,21 +61,26 @@ export async function scopeChoices(owner: Owner, areas: readonly ReadArea[]) {
 
 export type ScopeChoices = Awaited<ReturnType<typeof scopeChoices>>
 
-export function scopeExists(scope: ReadScope, options: ScopeChoices) {
+// Undefined means the selected resource no longer exists or the exact date is gone.
+export function scopeCreation(scope: ReadScope, options: ScopeChoices): number | null | undefined {
   if (scope.area === 'notes')
-    return scope.category === null || options.categories.includes(scope.category)
+    return scope.category === null || options.categories.includes(scope.category) ? null : undefined
   if (scope.area === 'tasks')
-    return scope.listId === null || options.lists.some(({ id }) => id === scope.listId)
+    return scope.listId === null
+      ? null
+      : options.lists.find(({ id }) => id === scope.listId)?.createdRev
 
-  const contacts =
-    scope.personId === null
-      ? options.people
-      : options.people.filter(({ id }) => id === scope.personId)
+  const contact = options.people.find(({ id }) => id === scope.personId)
+  const dates = contact ? [contact] : scope.personId === null ? options.people : []
 
-  return (
-    (scope.personId === null || contacts.length > 0) &&
-    (scope.dateLabel === null || contacts.some(({ dates }) => dates.includes(scope.dateLabel!)))
-  )
+  if (scope.dateLabel !== null && !dates.some((person) => person.dates.includes(scope.dateLabel!)))
+    return undefined
+
+  return scope.personId === null ? null : contact?.createdRev
+}
+
+export async function scopeStillExists(owner: Owner, scope: ReadScope, creation: number | null) {
+  return scopeCreation(scope, await scopeChoices(owner, [scope.area])) === creation
 }
 
 function projectedPerson(person: Person, scope: Extract<ReadScope, { area: 'people' }>) {
@@ -90,23 +103,34 @@ function bounded<T>(rows: T[]) {
 
 const compare = (a: unknown, b: unknown) => JSON.stringify(a).localeCompare(JSON.stringify(b))
 
-export async function readPersonalData(owner: Owner, scope: ReadScope) {
+export async function readPersonalData(owner: Owner, scope: ReadScope, creation: number | null) {
   if (scope.area === 'notes')
     return bounded(await notes().scheduledRead(owner, scope.category, MAX_PERSONAL_ROWS + 1))
 
   if (scope.area === 'people') {
     const { people: all } = await people().snapshot(owner)
 
-    return bounded(
-      all
-        .filter(({ id }) => scope.personId === null || id === scope.personId)
-        .flatMap((person) => projectedPerson(person, scope))
-        .sort(compare),
+    const selected = all.filter(
+      ({ id, createdRev, rev }) =>
+        scope.personId === null || (id === scope.personId && creation === (createdRev ?? rev)),
     )
+
+    if (scope.personId !== null && !selected.length) return null
+
+    return bounded(selected.flatMap((person) => projectedPerson(person, scope)).sort(compare))
   }
 
   const { items, lists } = await tasks().snapshot(owner)
   const names = new Map(lists.map(({ id, name }) => [id, name]))
+
+  if (
+    scope.listId !== null &&
+    scope.listId !== INBOX &&
+    !lists.some(
+      ({ id, createdRev, rev }) => id === scope.listId && creation === (createdRev ?? rev),
+    )
+  )
+    return null
 
   return bounded(
     items

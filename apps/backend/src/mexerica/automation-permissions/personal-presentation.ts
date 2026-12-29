@@ -2,7 +2,7 @@ import { AppError } from '@/lib/errors'
 
 import {
   activePersonalOwner,
-  isCurrentGrant,
+  currentPersonalGrants,
   ownedPersonalTrigger,
   personalContext,
 } from './personal-context'
@@ -39,6 +39,7 @@ export async function listPersonalReadManagement(owner: Omit<PermissionScope, 't
 
         if (!trigger) return []
         const live = await personalContext(scope)
+        const current = new Set(await currentPersonalGrants(grants, live))
 
         return [
           {
@@ -46,7 +47,7 @@ export async function listPersonalReadManagement(owner: Omit<PermissionScope, 't
             title: trigger.name,
             grants: grants.map((grant) => ({
               area: grant.target,
-              current: isCurrentGrant(grant, live),
+              current: current.has(grant),
             })),
           },
         ]
@@ -70,7 +71,7 @@ export async function presentPersonalRoutine(owner: PermissionScope, protectedMo
   if (!(await activePersonalOwner(owner))) throw notFound()
 
   const versions = new Set(
-    grants.filter((grant) => isCurrentGrant(grant, context)).map(({ version }) => version),
+    (await currentPersonalGrants(grants, context, options)).map(({ version }) => version),
   )
 
   return {
@@ -78,19 +79,23 @@ export async function presentPersonalRoutine(owner: PermissionScope, protectedMo
     context: context && {
       ...displayPersonalRoutine(context),
       basis: context.basis,
+      editorRevision: context.trigger.configRevision ?? 0,
       areas: context.areas,
     },
     options,
     grants: grants.flatMap((grant) =>
       grant.scope
-        ? [{ area: grant.target, scope: grant.scope, current: isCurrentGrant(grant, context) }]
+        ? [{ area: grant.target, scope: grant.scope, current: versions.has(grant.version) }]
         : [],
     ),
     history: history.map((run) => ({
       id: run._id.toHexString(),
       at: run.approvedAt.toISOString(),
       areas: run.areas,
-      outcome: run.outcome,
+      outcome:
+        run.outcome === 'pending' && Date.now() - run.approvedAt.getTime() > 600_000
+          ? 'failed'
+          : run.outcome,
       hasResult: run.outcome === 'read' && run.versions.every((version) => versions.has(version)),
     })),
     limits: { rows: MAX_PERSONAL_ROWS, input: MAX_PERSONAL_INPUT, output: MAX_PERSONAL_OUTPUT },

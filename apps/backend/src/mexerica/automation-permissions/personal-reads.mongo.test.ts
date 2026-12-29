@@ -5,6 +5,9 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db'
+import { fireTrigger } from '@/lib/agent/trigger-executor'
+import { pauseTrigger } from '@/lib/agent/trigger-executor-authorization'
+import { deleteTrigger } from '@/lib/agent/trigger-service/delete'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { spreadWithinMinute } from '@/lib/cron'
 import { closeDb, connectDb, db } from '@/lib/db'
@@ -15,10 +18,11 @@ import { saveHiddenAreas } from '../area-preferences/store'
 import { ownerTurn } from '../personal-areas-tools/gate'
 import { opId, services } from '../personal-areas-tools/run-shared'
 import { AUTOMATION_PERMISSIONS_TEAM_DATA } from '../team-data/automation-permissions-data'
+import { countingTriggerFailures } from '../trigger-auto-pause'
 import { cronScheduleId, isOwnCronFire } from '../trigger-start-schedules'
 
-import { personalContext } from './personal-context'
-import { readPersonalData } from './personal-data'
+import { currentPersonalGrants, personalContext } from './personal-context'
+import { readPersonalData, scopeChoices, scopeCreation } from './personal-data'
 import { createPersonalReadRoutes } from './personal-routes'
 import { privateReadDeps, runPrivatePersonalFire } from './personal-run'
 import { personalGrants, recentPersonalRuns } from './personal-store'
@@ -26,13 +30,13 @@ import {
   allowAction,
   automationPermissions,
   listPermissions,
-  removeAutomationPermissions,
   removePermission,
   setupAutomationPermissionIndexes,
 } from './store'
 
 import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 import type { ReadScope } from './personal-scope'
+import type { TriggerFailureDeps } from '../trigger-auto-pause'
 
 const userId = new ObjectId().toHexString()
 const other = new ObjectId().toHexString()
@@ -89,13 +93,25 @@ const post = (body: unknown) => ({
 const revoke = (area?: ReadScope['area']) =>
   app().request(area ? `${path}/area/${area}` : path, { method: 'DELETE' })
 
-async function prepare(scope: ReadScope) {
+async function reviewForm(scope: ReadScope) {
   const live = await personalContext(owner)
 
   expect(live).toBeTruthy()
-  const form = { scope, basis: live!.basis }
+  const creation = scopeCreation(scope, await scopeChoices(areaOwner, [scope.area]))
+
+  expect(creation).not.toBeUndefined()
+
+  return { scope, creation, basis: live!.basis, editorRevision: live!.trigger.configRevision ?? 0 }
+}
+
+async function prepare(scope: ReadScope) {
+  const form = await reviewForm(scope)
   const response = await app().request(`${path}/preview`, post(form))
-  const review = await response.json<{ receipt: string; version: string | null; until: number }>()
+  const review = (await response.json()) as {
+    receipt: string
+    version: string | null
+    until: number
+  }
 
   expect(response.status).toBe(200)
 
@@ -105,7 +121,8 @@ async function prepare(scope: ReadScope) {
 async function allow(scope: ReadScope) {
   const response = await app().request(path, post(await prepare(scope)))
 
-  expect([response.status, await response.json()]).toEqual([200, { ok: true }])
+  expect(response.status).toBe(200)
+  expect(await response.json()).toMatchObject({ ok: true })
 }
 
 async function run(overrides: Partial<typeof privateReadDeps> = {}, slot = now()) {
@@ -240,7 +257,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('isolated scheduled personal read
   })
 
   test('preview is inert, rejects a Bot and other owners, and goes stale after concurrent confirmation', async () => {
-    await expect(run()).resolves.toBe(false)
+    await expect(run()).resolves.toBe('denied')
     const review = await prepare(notes)
 
     expect(await personalGrants(owner)).toEqual([])
@@ -281,7 +298,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('isolated scheduled personal read
     }
     const result = await Promise.all([run({ model }, slot), run({ model }, slot)])
 
-    expect(result.sort((a, b) => Number(a) - Number(b))).toEqual([false, true])
+    expect(result.toSorted((a, b) => a.localeCompare(b))).toEqual(['duplicate', 'read'])
     expect(prompts).toHaveLength(1)
     expect(prompts[0]).toContain('agreement at the end')
     expect(prompts[0]).toContain('Send this to an outside address')
@@ -341,11 +358,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('isolated scheduled personal read
       slot,
     )
 
-    expect(outcome).toBe(false)
+    expect(outcome).toBe('denied')
     expect(asked).toBe(false)
     expect((await recentPersonalRuns(owner))[0]?.outcome).toBe('denied')
     await revoke()
-    expect(await run()).toBe(false)
+    expect(await run()).toBe('denied')
     expect((await agentTriggers().findOne({ _id }))?.personalReads).toBe(true)
     expect((await app().request(`${path}/ordinary`, { method: 'POST' })).status).toBe(200)
     expect((await agentTriggers().findOne({ _id }))?.personalReads).toBeUndefined()
@@ -354,10 +371,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('isolated scheduled personal read
   test('hidden areas, instruction revisions, shared destinations and a departed owner fail closed', async () => {
     await allow(notes)
     await saveHiddenAreas(userId, ['notes'])
-    expect(await run()).toBe(false)
+    expect(await run()).toBe('denied')
     await saveHiddenAreas(userId, [])
     await agentTriggers().updateOne({ _id }, { $set: { personalReadRevision: 'changed-back' } })
-    expect(await run()).toBe(false)
+    expect(await run()).toBe('denied')
     await allow(notes)
     for (const edit of [
       { group: true, kind: 'channel' },
@@ -404,12 +421,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('isolated scheduled personal read
     const person = { area: 'people', personId: first, name: true, dateLabel: 'Birthday' } as const
 
     await allow(person)
-    await expect(readPersonalData(areaOwner, person)).resolves.toEqual({
+    await expect(readPersonalData(areaOwner, person, 1)).resolves.toEqual({
       rows: [{ name: 'Sam', dates: [{ month: 5, day: 12 }] }],
       more: false,
     })
     await expect(
-      readPersonalData(areaOwner, { ...person, dateLabel: '+15550134' }),
+      readPersonalData(areaOwner, { ...person, dateLabel: '+15550134' }, 1),
     ).resolves.toEqual({ rows: [], more: false })
     const listId = crypto.randomUUID()
 
@@ -428,13 +445,183 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('isolated scheduled personal read
     const scope = { area: 'tasks', listId } as const
 
     await allow(scope)
-    await expect(readPersonalData(areaOwner, scope)).resolves.toEqual({
+    await expect(readPersonalData(areaOwner, scope, 1)).resolves.toEqual({
       rows: [{ list: 'Today', title: 'Today', due: null, priority: 'none' }],
       more: false,
     })
     await expect(
-      readPersonalData(areaOwner, { ...scope, listId: crypto.randomUUID() }),
-    ).resolves.toEqual({ rows: [], more: false })
+      readPersonalData(areaOwner, { ...scope, listId: crypto.randomUUID() }, 1),
+    ).resolves.toBeNull()
+  })
+
+  test('a stale editor cannot review changed instructions or reuse an earlier receipt', async () => {
+    const old = await prepare(notes)
+
+    await agentTriggers().updateOne(
+      { _id },
+      {
+        $set: {
+          messageTemplate: 'Instructions from the other editor',
+          personalReadRevision: 'another-editor',
+        },
+        $inc: { configRevision: 1 },
+      },
+    )
+    const current = await reviewForm(notes)
+
+    expect(
+      (
+        await app().request(
+          `${path}/preview`,
+          post({ ...current, editorRevision: old.editorRevision }),
+        )
+      ).status,
+    ).toBe(409)
+    expect((await app().request(path, post(old))).status).toBe(409)
+    await allow(notes)
+  })
+
+  test('recreating a contact or a list with the same ID invalidates previews and grants', async () => {
+    const { people, tasks } = services()
+    const personId = crypto.randomUUID()
+    const listId = crypto.randomUUID()
+    const fields = { name: 'Sam', relation: '', notes: '', routines: [], dates: [] }
+    const person = { area: 'people', personId, name: true, dateLabel: null } as const
+    const list = { area: 'tasks', listId } as const
+
+    await people.apply(areaOwner, { kind: 'person.create', id: personId, opId: opId(), fields })
+    await tasks.apply(areaOwner, { kind: 'list.create', id: listId, opId: opId(), name: 'Studio' })
+    await allow(person)
+    await allow(list)
+    const oldPerson = await prepare(person)
+    const oldList = await prepare(list)
+
+    await people.apply(areaOwner, { kind: 'person.delete', id: personId, opId: opId(), baseRev: 1 })
+    await tasks.apply(areaOwner, {
+      kind: 'list.delete',
+      id: listId,
+      opId: opId(),
+      baseRev: 1,
+      moveToInbox: true,
+    })
+    expect(
+      await currentPersonalGrants(await personalGrants(owner), await personalContext(owner)),
+    ).toEqual([])
+    await people.apply(areaOwner, {
+      kind: 'person.create',
+      id: personId,
+      opId: opId(),
+      fields: { ...fields, name: 'Someone else' },
+    })
+    await tasks.apply(areaOwner, {
+      kind: 'list.create',
+      id: listId,
+      opId: opId(),
+      name: 'New list',
+    })
+    expect((await app().request(path, post(oldPerson))).status).toBe(409)
+    expect((await app().request(path, post(oldList))).status).toBe(409)
+    expect(await readPersonalData(areaOwner, person, oldPerson.creation!)).toBeNull()
+    expect(await readPersonalData(areaOwner, list, oldList.creation!)).toBeNull()
+    expect(
+      await currentPersonalGrants(await personalGrants(owner), await personalContext(owner)),
+    ).toEqual([])
+    expect(await run()).toBe('denied')
+    await allow(person)
+    expect(await run()).toBe('read')
+  })
+
+  test('a renewed area runs while another is stale, but revocation between network attempts drops the report', async () => {
+    await allow(notes)
+    await allow({ area: 'tasks', listId: null })
+    await agentTriggers().updateOne(
+      { _id },
+      {
+        $set: { messageTemplate: 'Changed instructions', personalReadRevision: 'updated' },
+        $inc: { configRevision: 1 },
+      },
+    )
+    await allow(notes)
+    let attempted = false
+
+    expect(
+      await run({
+        model: async (_scope, _system, prompt, _signal, options) => {
+          expect(Object.keys(JSON.parse(prompt).personalData)).toEqual(['notes'])
+          await options?.fetch?.('data:text/plain,fixture')
+          expect((await revoke('notes')).status).toBe(200)
+          await expect(options?.fetch?.('data:text/plain,fixture')).rejects.toThrow(
+            'Private automation access changed',
+          )
+          attempted = true
+
+          return 'Must not be delivered'
+        },
+      }),
+    ).toBe('denied')
+    expect(attempted).toBe(true)
+    expect((await recentPersonalRuns(owner))[0]?.outcome).toBe('denied')
+  })
+
+  test('five certified failures pause, five refusals do not, and a loaded ordinary fire cannot cross consent', async () => {
+    const stale = (await agentTriggers().findOne({ _id }))!
+
+    await allow(notes)
+    const cronFire = { runKind: 'scheduled', cronJob: true, fireId: 'job' } as const
+    await (
+      await fireTrigger(stale, undefined, { ...cronFire, scheduledFor: now() })
+    ).run
+    expect(await recentPersonalRuns(owner)).toEqual([])
+    expect(await agentMessages().countDocuments({ sessionId })).toBe(0)
+    const original = privateReadDeps.model
+    const triggers = agentTriggers()
+    const failureDeps: TriggerFailureDeps = {
+      triggers,
+      pause: (trigger, reason, at) => pauseTrigger(trigger, reason, at, triggers, 'failed_runs'),
+      notify: () => {},
+      language: async () => 'en',
+      now,
+    }
+
+    try {
+      await saveHiddenAreas(userId, ['notes'])
+      const scheduled = (await triggers.findOne({ _id }))!
+
+      for (let i = 0; i < 5; i++) {
+        await countingTriggerFailures(
+          triggerId,
+          async () => {
+            await (
+              await fireTrigger(scheduled, undefined, { ...cronFire, scheduledFor: now() })
+            ).run
+          },
+          failureDeps,
+        )
+      }
+      expect((await triggers.findOne({ _id }))?.consecutiveFailures).toBeUndefined()
+      expect((await triggers.findOne({ _id }))?.enabled).toBe(true)
+      await saveHiddenAreas(userId, [])
+      privateReadDeps.model = async () => {
+        throw new Error('private provider information')
+      }
+      for (let i = 0; i < 5; i++) {
+        await expect(
+          countingTriggerFailures(
+            triggerId,
+            async () => {
+              await (
+                await fireTrigger(scheduled, undefined, { ...cronFire, scheduledFor: now() })
+              ).run
+            },
+            failureDeps,
+          ),
+        ).rejects.toThrow('Private automation could not finish')
+      }
+      expect((await triggers.findOne({ _id }))?.enabled).toBe(false)
+      expect((await triggers.findOne({ _id }))?.consecutiveFailures).toBe(5)
+    } finally {
+      privateReadDeps.model = original
+    }
   })
 
   test('cron job provenance is tied to the exact schedule and cleanup removes private rows', async () => {
@@ -458,9 +645,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('isolated scheduled personal read
     expect(AUTOMATION_PERMISSIONS_TEAM_DATA.exported).toBe(false)
     await AUTOMATION_PERMISSIONS_TEAM_DATA.eraseAccount?.(other)
     expect(await personalGrants(owner)).toHaveLength(1)
-    await removeAutomationPermissions(triggerId)
+    await deleteTrigger(triggerId, userId)
     expect(await personalGrants(owner)).toHaveLength(0)
     expect(await recentPersonalRuns(owner)).toHaveLength(0)
+    await agentTriggers().insertOne(trigger)
     await allow(notes)
     await AUTOMATION_PERMISSIONS_TEAM_DATA.eraseTeam?.(teamId)
     expect(await personalGrants(owner)).toHaveLength(0)
