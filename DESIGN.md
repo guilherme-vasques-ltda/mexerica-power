@@ -36,9 +36,9 @@ Os números de seção valem nos dois lugares: 2 a 4 em `tokens.md`, 5 e 6 no ar
 
 ## Desktop
 
-Em [Contexto → Regras](design/projetos.md), a data de término de uma regra vem com o fuso em que ela vale. O primeiro pedido de um Trabalho privado tem uma prévia das regras e um registro consultável após o envio. A lista de Trabalhos retoma a posição ao voltar ao projeto.
+No Desktop, a [atividade do Berga](design/berga.md) explica um bloqueio repetido na linha do trabalho. Nos [compromissos por e-mail](design/berga.md#compromissos-por-e-mail), o horário abre os detalhes do prazo e o título abre a mensagem. O laranja indica onde a pessoa precisa agir. Os [fluxos](design/projetos.md) mostram o tempo total e permitem abrir resultados por etapa. No [editor de automações](design/automacoes.md), a prévia de instruções usa exemplos fictícios e fica separada das ações que executam a rotina. No [mês do Calendário](design/automacoes.md), quatro ou mais horários futuros da mesma automação no dia ocupam uma linha que abre o dia. A lista de pedidos mostra o trabalho e o orçamento em linhas próprias. Ao abrir o orçamento, o diálogo identifica a revisão e devolve o foco ao fechar.
 
-No Desktop, a [atividade do Berga](design/berga.md) explica um bloqueio repetido na linha do trabalho. Nos [compromissos por e-mail](design/berga.md#compromissos-por-e-mail), o horário abre os detalhes do prazo e o título abre a mensagem. O laranja indica onde a pessoa precisa agir. Os [fluxos](design/projetos.md) mostram o tempo total e permitem abrir resultados por etapa. No [editor de automações](design/automacoes.md), a prévia de instruções usa exemplos fictícios e fica separada das ações que executam a rotina. No [mês do Calendário](design/automacoes.md), quatro ou mais horários futuros da mesma automação no dia ocupam uma linha que abre o dia.
+Em [Contexto → Regras](design/projetos.md), a data de término de uma regra vem com o fuso em que ela vale. O primeiro pedido de um Trabalho privado tem uma prévia das regras e um registro consultável após o envio. A lista de Trabalhos retoma a posição ao voltar ao projeto.
 
 No [chat](design/chat.md) do Mexerica Games, experimente uma proposta no Estúdio de jogos e compare roteiro, mapa e regras antes de aplicar. Envie o resultado de um teste ao Agente só quando quiser. As mídias ficam no dispositivo. Em janelas estreitas o Estúdio ocupa o painel. O botão Fechar volta à conversa.
 
@@ -118,6 +118,8 @@ Na Caixa de entrada, [a sugestão de um período](design/aprovacao.md) cita o pe
 ## 6. Estados
 
 Vazio, carregando, erro, desabilitado e sucesso são estados diferentes, previstos em toda tela. Leitura que falhou diz que não carregou e oferece **Tentar de novo**; nunca vira lista vazia.
+
+Em [Fluxos de trabalho](design/projetos.md), uma lista incompleta informa quantos fluxos não carregaram, mantém os cartões disponíveis e oferece **Tentar de novo**.
 
 O [Suporte](design/configuracoes.md) do Desktop aparece em Configurações → Ajuda somente quando o servidor oferece o chat. O contato por e-mail continua disponível.
 

@@ -24,7 +24,11 @@ import type {
 } from './contract.ts'
 
 export async function listWorkflows(teamId: string, projectId: string): Promise<WorkflowList> {
-  return parseWorkflowList(await request(teamId, { kind: 'workflows', projectId }))
+  const list = parseWorkflowList(await request(teamId, { kind: 'workflows', projectId }))
+
+  if (!list) throw new Error('Invalid workflows response')
+
+  return list
 }
 
 export async function listWorkflowTemplates(
@@ -231,3 +235,6 @@ export const isWorkflowMissing = (error: unknown): boolean =>
     error.code === 'project_not_found' ||
     error.code === 'workflow_not_found' ||
     error.code === 'run_not_found')
+
+export const isWorkflowAccessDenied = (error: unknown): boolean =>
+  isWorkflowForbidden(error) || isWorkflowMissing(error)

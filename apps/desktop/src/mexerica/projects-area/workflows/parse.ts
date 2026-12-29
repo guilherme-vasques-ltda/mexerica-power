@@ -224,17 +224,20 @@ export function parseWorkflowRun(value: unknown): WorkflowRun | null {
 }
 
 /** The workflow list and its runs, keeping only well-formed entries. */
-export function parseWorkflowList(value: unknown): WorkflowList {
+export function parseWorkflowList(value: unknown): WorkflowList | null {
   const data = RECORD(value)
-  const workflows = Array.isArray(data?.workflows) ? data.workflows : []
+
+  if (!Array.isArray(data?.workflows)) return null
   const runs = Array.isArray(data?.runs) ? data.runs : []
+  const workflows = data.workflows.flatMap((entry: unknown) => {
+    const workflow = parseWorkflow(entry)
+
+    return workflow ? [workflow] : []
+  })
 
   return {
-    workflows: workflows.flatMap((entry: unknown) => {
-      const workflow = parseWorkflow(entry)
-
-      return workflow ? [workflow] : []
-    }),
+    workflows,
+    unreadableWorkflows: data.workflows.length - workflows.length,
     runs: runs.flatMap((entry: unknown) => {
       const run = parseWorkflowRun(entry)
 

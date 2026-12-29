@@ -1,17 +1,18 @@
 // MEP-1783: the record of the items an automation handled, and the counts of each run.
 import { delegationThreadId } from '@/lib/agent/delegation-thread-id'
-import { agentConversations } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
 import { sameTeam } from '@/mexerica/team-data/sign-in-erasure'
 
 import { KEEP_MS, OPENING_LEASE_MS, itemId, planItem } from './item'
-import { jobBegan, leftTrace } from './started'
+import { quoteRequestId } from './quote-attempt'
+import { quoteProjectOf } from './quote-target'
+import { jobBegan, jobReports, leftTrace } from './started'
 
-import type { Item, ItemOutcome, ItemPlan, JobReport, TriggerItem } from './item'
+import type { Item, ItemOutcome, ItemPlan, TriggerItem } from './item'
 import type { ItemRun } from './run'
 import type { ThreadActor } from '@/lib/agent/thread-bridge'
-import type { Collection } from 'mongodb'
+import type { Collection, Filter } from 'mongodb'
 
 export const TRIGGER_ITEMS_COLLECTION = 'mexerica_trigger_items'
 
@@ -32,11 +33,15 @@ export async function setupTriggerItemIndexes(): Promise<void> {
 
 export type RunCounts = Record<ItemOutcome, number>
 
-export async function runCounts(triggerId: string, runId: string): Promise<RunCounts> {
+export async function runCounts(
+  triggerId: string,
+  runId: string,
+  scope: Filter<TriggerItem> = {},
+): Promise<RunCounts> {
   const counts: RunCounts = { new: 0, redone: 0, already: 0, failed: 0, left: 0 }
   const rows = await triggerItems()
     .aggregate<{ _id: ItemOutcome; count: number }>([
-      { $match: { triggerId, 'run.id': runId } },
+      { $match: { ...scope, triggerId, 'run.id': runId } },
       { $group: { _id: '$run.outcome', count: { $sum: 1 } } },
     ])
     .toArray()
@@ -44,20 +49,6 @@ export async function runCounts(triggerId: string, runId: string): Promise<RunCo
   for (const { _id, count } of rows) counts[_id] = count
 
   return counts
-}
-
-/** How the jobs of these items ended, as they reported it. */
-export async function jobReports(rows: readonly (TriggerItem | null)[]) {
-  const ids = rows.flatMap((row) => row?.jobId ?? [])
-  const jobs = ids.length
-    ? await agentConversations()
-        .find({ sessionId: { $in: ids } }, { projection: { sessionId: 1, taskReport: 1 } })
-        .toArray()
-    : []
-
-  return new Map<string, JobReport>(
-    jobs.flatMap((job) => (job.taskReport ? [[job.sessionId, job.taskReport.status]] : [])),
-  )
 }
 
 const seen = (run: ItemRun, outcome: ItemOutcome, now: Date) => ({
@@ -141,7 +132,11 @@ export async function claimItem(
 ): Promise<Claimed | null> {
   const _id = itemId(run.triggerId, item.key)
   const serial = (before?.serial ?? 0) + 1
-  const requestId = `item:${_id.slice(0, 32)}:${String(serial)}`
+  const requestId = quoteRequestId(_id, serial)
+  const jobId = delegationThreadId(actor, requestId)
+  const project = run.requireQuote
+    ? await quoteProjectOf({ ...actor, targetSessionId: actor.sessionId }).catch(() => undefined)
+    : undefined
   const version = item.version ?? before?.version
   const row: TriggerItem = {
     _id,
@@ -152,7 +147,10 @@ export async function claimItem(
     key: item.key,
     ...(version === undefined ? {} : { version }),
     state: 'opening',
-    jobId: delegationThreadId(actor, requestId),
+    jobId,
+    ...(run.requireQuote
+      ? { quote: { jobId, serial, requestId, at: now, ...(project ? { project } : {}) } }
+      : {}),
     serial,
     tries: plan.tries + 1,
     leaseUntil: new Date(now.getTime() + OPENING_LEASE_MS),
@@ -203,7 +201,7 @@ export async function leaveToPerson({ _id, serial }: TriggerItem): Promise<void>
 
 /** Nothing ran: the item is as it was, only marked as failed in this run. It uses no try. */
 export async function undoClaim({ row, before }: Claimed): Promise<void> {
-  const { jobId: _jobId, leaseUntil: _leaseUntil, ...rest } = row
+  const { jobId: _jobId, leaseUntil: _leaseUntil, quote: _quote, ...rest } = row
   const previous: TriggerItem = before ?? { ...rest, state: 'waiting', tries: 0 }
 
   await triggerItems().replaceOne(
