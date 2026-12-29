@@ -225,15 +225,19 @@ export const tunnelScenarios: Scenario[] = [
         await card.screenshot({ path: join(artifacts, 'computer-update-back-light.png') })
         await page.getByText('Back to app', { exact: true }).click()
 
-        // The turn the restart ended stops running and says it was cut off; the Task carries on.
+        // The turn the restart ended stops running and says so; the Task carries on.
         await until(
           'the Task to stop running',
           async () => (await page.locator('button[title="Stop"]:visible').count()) === 0,
           120_000,
         )
-        await page.getByText(/This message was cut off/).waitFor({ timeout: 60_000 })
+        await page
+          .getByText(/The connection to the computer dropped during this turn/)
+          .filter({ visible: true })
+          .first()
+          .waitFor({ timeout: 60_000 })
         await page.screenshot({ path: join(artifacts, 'computer-update-task-after.png') })
-        // The next turn carries the cut-off message along, so its wait must not hold it.
+        // The next turn carries the lost message along, so its wait must not hold it.
         writeFileSync(UPDATE_RELEASE, '')
         await send(page, 'After the update E2E_DELIVERY:update-after')
         await page.getByText('ACK E2E_DELIVERY:update-after').waitFor({ timeout: 60_000 })

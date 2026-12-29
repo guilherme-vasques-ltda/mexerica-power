@@ -9,6 +9,7 @@ import type { Scenario } from './ui.ts'
 export const whatsappScenarios: Scenario[] = [
   {
     name: 'the origin WhatsApp connector is neither in the catalog nor on the server',
+    expected: /"method":"GET","path":"\/whatsapp","status":404,"error_code":"route_not_found"/,
     run: async (page, stack) => {
       const catalog = await openConnectors(page)
 
@@ -22,6 +23,9 @@ export const whatsappScenarios: Scenario[] = [
         `/whatsapp?teamId=${stack.teamId}`,
       )
 
+      // The scenarios after this one start from the sidebar, which the Catalog replaces.
+      await page.getByRole('button', { name: 'Conversations', exact: true }).click()
+      await page.getByRole('tab', { name: 'Jobs' }).waitFor()
       must(status === 404, `the server to have no route for it, got ${String(status)}`)
     },
   },
