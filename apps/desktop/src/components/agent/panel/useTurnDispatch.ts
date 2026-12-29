@@ -416,6 +416,11 @@ export function useTurnDispatch(acc: Acc) {
       const tab = tabsRef.current.find((t) => t.id === activeId)
 
       if (!tab || tab.readOnly) return false
+      if (modelHint?.required && (tab.streaming || !tab.berga || mode === 'computerWait')) {
+        toast.error(t('Could not send the message'), t('Required reviewers are unavailable here.'))
+
+        return false
+      }
       if (
         mode === 'computerWait' &&
         (!completeWait || !onLocalRuntime(tab.runtimeId) || tab.unsaved || turnKind || questionId)
@@ -435,6 +440,7 @@ export function useTurnDispatch(acc: Acc) {
         !questionId &&
         !handoff &&
         !video &&
+        !modelHint?.required &&
         mode !== 'computerWait' &&
         mode !== 'steer' &&
         keepsTurns(tab) &&

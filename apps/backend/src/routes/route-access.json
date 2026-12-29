@@ -1274,6 +1274,7 @@
   "POST /agent/plans/:planId/retry": "user",
   "POST /agent/reminders": "user",
   "POST /agent/reminders/:reminderId/ack": "user",
+  "POST /agent/review/chat": "user",
   "POST /agent/teams/:teamId/shared-projects": "user",
   "POST /agent/triggers": "user",
   "POST /agent/triggers/:triggerId/rotate-secret": "user",

@@ -17,6 +17,8 @@ import { ingestReport } from './dispatch-step'
 import { stopRequest } from './dispatch-stop'
 import { bergaRequests, LIMITS, requestView, reserveRequest } from './dispatch-store'
 import { isBerga } from './marker'
+import { reviewerOfOwnerTurn, reviewerTurnRefused } from './reviewer-pick'
+import { assertDispatchReviewer } from './reviewer-dispatch'
 import { BERGA_STEP_KEY_PREFIX } from './step-key'
 import { openRepeats } from './until/request'
 import { untilShape } from './until/types'
@@ -133,7 +135,11 @@ async function view(id: string, audience: 'person' | 'model' = 'person') {
 
 /** A turn key identifies one request across retries. The server verifies all identities. */
 export async function dispatchBerga(
-  actor: ThreadActor & { originChannelId?: string; requestSource?: RequestSource },
+  actor: ThreadActor & {
+    originChannelId?: string
+    requestSource?: RequestSource
+    callerTurnKey?: string
+  },
   turnKey: string,
   steps: BergaStep[],
   /** Kept with a proposal its owner answers later; without them, those the origin is under now. */
@@ -151,9 +157,10 @@ export async function dispatchBerga(
   const parsed = parseSteps(steps)
   const origin = await originOf(actor)
 
+  const reviewer = reviewerOfOwnerTurn(origin, turnKey, actor.callerTurnKey)
   const scope = { teamId: actor.teamId, userId: actor.userId }
   const id = hash([actor.userId, actor.teamId, origin.sessionId, turnKey])
-  const stepsHash = hash(parsed)
+  const stepsHash = hash(reviewer ? [parsed, reviewer] : parsed)
   const existing = await bergaRequests().findOne({ _id: id })
 
   if (existing) return resume(existing, origin, stepsHash)
@@ -162,7 +169,10 @@ export async function dispatchBerga(
   for (const botId of new Set(parsed.map((step) => step.botId)))
     bots.set(botId, await eligibleBot(scope, botId, origin.sessionId))
   await assertDelegatedModels(scope, actor.locale, parsed, (botId) => bots.get(botId)?.title)
+  if (reviewer) await assertDispatchReviewer(scope, actor.locale, parsed, bots, reviewer)
   const repeats = await openRepeats(parsed, bots)
+  if (reviewer && !reviewerOfOwnerTurn(await originOf(actor), turnKey, actor.callerTurnKey))
+    throw reviewerTurnRefused()
   const { delegationThreadId } = await import('@/lib/agent/delegation-thread-id')
   const nonce = randomBytes(12).toString('hex')
   const now = new Date()
@@ -171,6 +181,7 @@ export async function dispatchBerga(
 
     return {
       ...step,
+      ...(reviewer ? { requiredReviewer: reviewer } : {}),
       ...(repeats[index] ? { repeat: repeats[index] } : {}),
       index,
       key,

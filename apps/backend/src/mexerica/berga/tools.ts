@@ -48,6 +48,7 @@ type Input = {
     locale: string
     originChannelId?: string
     ownerRequestId?: string
+    callerTurnKey?: string
     requestSource?: RequestSource
   }
   turnKey: string
@@ -96,6 +97,7 @@ function tool<T extends z.ZodType>(
                 locale,
                 originChannelId,
                 requestSource,
+                ...(ctx.callerTurnKey ? { callerTurnKey: ctx.callerTurnKey } : {}),
                 ...(ctx.ownerRequestId ? { ownerRequestId: ctx.ownerRequestId } : {}),
               },
               turnKey,

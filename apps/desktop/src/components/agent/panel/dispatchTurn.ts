@@ -131,6 +131,7 @@ export async function runDispatchTurn(
     !crop &&
     !receipt &&
     !turnKind &&
+    !modelHint?.required &&
     !ctx.decisionReplyTo &&
     !ctx.completeWait
   const prepared = sentPaths.length
@@ -178,6 +179,7 @@ export async function runDispatchTurn(
       ctx.decisionReplyTo,
       window.api.agentStart({
         decisionReplyTo: ctx.decisionReplyTo,
+        ...(modelHint?.required ? { requiredReview: true as const } : {}),
         streamId,
         sessionId: tab.sessionId,
         agentRuntime: tab.agentRuntime,
@@ -252,7 +254,7 @@ export async function runDispatchTurn(
       return { ...t, ...running, bootQuiet: false, promptSuggestion: null, unsaved }
     }),
   )
-  if (!forkHistory) ctx.syncTranscriptNow({ ...tab, ...running })
+  if (!forkHistory && !modelHint?.required) ctx.syncTranscriptNow({ ...tab, ...running })
   const importForkHistory = forkHistory
     ? window.api.agentSyncConversationTranscript({
         sessionId: tab.sessionId,

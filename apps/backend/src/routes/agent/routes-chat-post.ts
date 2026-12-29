@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file plus the Mexerica hooks */
+import { config } from '@/config'
+import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { sentContentHash } from '@/lib/agent/sent-content-hash'
 import { randomUUID } from 'node:crypto'
 
@@ -10,6 +12,7 @@ import { logEvent } from '@/lib/observability'
 import { requestClient } from '@/lib/request-origin'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
 import { fromSignedInApp, isAgentCaller, isBerga, withSessionProof } from '@/mexerica/berga/guard'
+import { reviewerTurnRefused } from '@/mexerica/berga/reviewer-pick'
 import { assertNotHeldChat } from './chat-held-message'
 import { openedByAgent } from '@/mexerica/bot-from-maker'
 import { sendOnce } from '@/mexerica/chat-receipts/send-once'
@@ -46,12 +49,19 @@ import { getFirstUserMessage } from './transcript'
 import { acceptAgentRun } from './turn-start-frame'
 import type { IncomingChatBody } from './chat-validate'
 import type { AgentRunTrace, InternalChatCtx } from './types'
+import type { AuthVariables } from '@/middleware/auth'
+import type { Context } from 'hono'
 
-agent.use(
-  '/chat',
-  sendOnce((c, teamId) => resolveVerifiedTeamId(c, readTeamIdCandidate(c, teamId))),
+const chatReceipt = sendOnce((c, teamId) =>
+  resolveVerifiedTeamId(c, readTeamIdCandidate(c, teamId)),
 )
-agent.post('/chat', async (c) => {
+
+agent.use('/chat', chatReceipt)
+agent.use('/review/chat', chatReceipt)
+agent.post('/chat', (c) => postChat(c))
+agent.post('/review/chat', (c) => postChat(c, true))
+
+async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview = false) {
   const userId = c.get('userId')
   const requestId = c.get('requestId') ?? randomUUID()
   const locale = c.req.header('X-Atlas-Locale') ?? 'en-US'
@@ -68,6 +78,18 @@ agent.post('/chat', async (c) => {
   await assertNotHeldChat(body, teamId)
   const localToolsEnabled = body.clientCapabilities?.localTools === true
   const conversationForResume = await resolveChatConversation(body, userId, teamId)
+
+  if (
+    requiredReview &&
+    (!config.mexericaBergaRequiredReviewer ||
+      !fromSignedInApp(c) ||
+      !isBerga(conversationForResume) ||
+      conversationForResume?.userId !== userId ||
+      body.continueAfterInterruption ||
+      body.decisionReplyTo ||
+      body.resume)
+  )
+    throw reviewerTurnRefused()
 
   if (conversationForResume?.botTopicOf && isAgentCaller(c))
     throw new AppError(404, 'not_found', 'Conversation not found')
@@ -107,6 +129,11 @@ agent.post('/chat', async (c) => {
     c.get('cliToken'),
     teamId,
   )
+  if (
+    requiredReview &&
+    parseMessageMetadata(clientView.at(-1)?.metadata)?.modelHint?.required !== true
+  )
+    throw reviewerTurnRefused()
   const slackThread =
     !body.resume && conversationForResume
       ? await findSlackBoundThread(id, conversationForResume.metadata?.source)
@@ -343,4 +370,4 @@ agent.post('/chat', async (c) => {
     releaseAgentRunClaim?.()
     throw err
   }
-})
+}

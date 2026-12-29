@@ -25,6 +25,8 @@ export type ToolApprovalResult = {
 }
 
 export type AgentStartArgs = {
+  /** Uses the versioned admission path for an explicitly required Berga reviewer. */
+  requiredReview?: true
   /** Mexerica (MEP-796): its sender chose to wait up to 24 hours for an offline computer. */
   computerWait?: { intentId: string }
   /** Offer that wait (409 `computer_wait_available`) when the computer is offline mid-send. */
