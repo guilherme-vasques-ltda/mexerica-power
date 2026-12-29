@@ -56,7 +56,7 @@ An agent key also cannot share a connection with the team or make it private aga
 
 ## When a custom connection is available again
 
-In Antigravity, if a selected custom MCP connection briefly fails to list its actions, keep using the other available connections. If the actions return on the next request in this conversation within 60 seconds on the same server process, you can mention the recovery once. The server administrator can turn these notices off.
+In Antigravity, if a selected custom MCP connection briefly fails to list its actions, keep using the other available connections. If the actions return on a later request in this conversation within 60 seconds on the same server process, you can mention the recovery once. The server administrator can turn these notices off.
 
 Recovery does not renew access or repeat a previous action. If the outcome of a previous action is unclear, check what happened before asking to try it again.
 
