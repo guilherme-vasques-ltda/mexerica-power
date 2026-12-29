@@ -35,11 +35,11 @@ function skillPackage(
   archive: BotBundleArchive,
 ): Pick<BotBundleArchive, 'manifest' | 'files'> {
   const declared = archive.manifest.bots.find((item) => item.key === bot.key)
-  const skills = bot.skills.map(({ key, directory }) => {
+  const skills = bot.skills.map(({ key, directory, version }) => {
     if (!declared?.skills.some((skill) => skill.key === key && skill.directory === directory))
       throw new Error('Unknown migration skill')
 
-    return { key, directory }
+    return { key, directory, ...(version ? { version } : {}) }
   })
   const prefixes = skills.map(({ directory }) => `${directory}/`)
   const files = new Map<string, Uint8Array>()
@@ -61,7 +61,7 @@ function skillPackage(
       // A colon keeps the internal id outside the set of updatable catalog package keys.
       source: {
         application: 'mexerica-package',
-        packageId: `migration:${bot.key}`,
+        packageId: `${isMigration(archive.manifest) ? 'migration' : 'import'}:${bot.key}`,
         version: '1.0.0',
       },
       bots: [
@@ -82,7 +82,6 @@ function skillPackage(
 }
 
 export async function checkMigrationSkills(archive: BotBundleArchive): Promise<void> {
-  if (!isMigration(archive.manifest)) return
   const { bots } = archive.manifest
 
   checkDirectories(bots)
@@ -96,7 +95,7 @@ export async function installMigrationSkills(
   bot: ImportedBot,
   archive: BotBundleArchive,
 ): Promise<void> {
-  if (!isMigration(archive.manifest) || !bot.skills.length) return
+  if (!bot.skills.length) return
   checkDirectories(archive.manifest.bots)
   await installPackage(owner, skillPackage(bot, archive))
 }

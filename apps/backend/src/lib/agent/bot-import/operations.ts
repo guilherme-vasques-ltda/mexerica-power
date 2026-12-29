@@ -8,6 +8,7 @@ import {
   upsertConversationShell,
 } from '@/lib/agent/db'
 import { addChannelAgent } from '@/lib/agent/db/channels'
+import { noConversationCredentials } from '@/lib/agent/db/credential-access'
 import { getMemoryProvider } from '@/lib/agent/memory-slots'
 import { requireRuntimeInstance } from '@/lib/claude-code-preview/runtime-catalog'
 import { isOpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
@@ -23,7 +24,6 @@ import { ImportScheduleFailure } from './batch'
 import { importedFileReferences, importBotFiles } from './files'
 import { startFirstTurn } from './first-turn'
 import { shipsRoutinesOff } from './manifest'
-import { installPersonalSkills } from './personal-skills'
 import { triggerKind, waitingRoutineFact, waitsForConnection } from './routine-trigger'
 import { saveTemplateOrigin } from './template-origin'
 
@@ -138,9 +138,6 @@ export function importOperations(
   batch: ImportBatch,
   archive: BotBundleArchive,
   save: ImportOperations['save'],
-  /** Whether its importer may give Full Access: a person may, a task or agent token may not. */
-  fullAccess: boolean,
-  madeByOwner = false,
 ): ImportOperations {
   return {
     checkAccess: async (owner) => {
@@ -159,19 +156,21 @@ export function importOperations(
         await createBot(
           batch.userId,
           batch.teamId,
-          fullAccess && !migration,
+          false,
           {
             migration,
             // Create the Bot with its instructions. A retry preserves edits made since.
+            instructions,
+            credentialAccess: noConversationCredentials(batch.userId),
             ...(migration
               ? {
-                  instructions,
                   initialModel: batch.selection?.models?.find(({ key }) => key === source.key)
                     ?.model,
                 }
               : {}),
             source: { via: 'bot_import' },
-            madeByOwner,
+            // Imported instructions never inherit access to the owner’s accounts.
+            madeByOwner: false,
             title: source.name,
             runtimeId: batch.runtimeId,
             agentRuntime: batch.agentRuntime,
@@ -185,14 +184,6 @@ export function importOperations(
       )
         throw new Error('Destination ownership changed')
 
-      if (!migration)
-        await updateBotSelf(
-          item.sessionId,
-          batch.userId,
-          batch.teamId,
-          { instructions },
-          'bot_import',
-        )
       await saveTemplateOrigin(batch, item)
       await saveAvatar(batch, item, source, archive)
       // Mexerica (MEP-1935): a package's skills and notes stay with this Bot, not with the person.
@@ -202,13 +193,11 @@ export function importOperations(
           archive,
         )
       else {
-        if (migration)
-          await installMigrationSkills(
-            { botId: item.sessionId, teamId: batch.teamId, ownerId: batch.userId },
-            source,
-            archive,
-          )
-        else await installPersonalSkills(batch, item, source, archive)
+        await installMigrationSkills(
+          { botId: item.sessionId, teamId: batch.teamId, ownerId: batch.userId },
+          source,
+          archive,
+        )
         if (source.memories.length) await saveFacts(batch, item, source.memories)
       }
       await importBotFiles(batch, item, source, archive, save)

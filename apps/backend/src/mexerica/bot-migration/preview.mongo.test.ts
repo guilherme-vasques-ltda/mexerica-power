@@ -180,8 +180,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('migration receipts', () => {
         claim.batch,
         await readStagedBotBundle(staged),
         claim.save,
-        true,
-        true,
       )
 
       await applyImportBatch(claim.batch, owner, choice, operations)
@@ -251,8 +249,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('migration receipts', () => {
         claim.batch,
         await readStagedBotBundle(staged),
         claim.save,
-        true,
-        true,
       )
 
       await applyImportBatch(claim.batch, owner, fallback, operations)
@@ -305,8 +301,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('migration receipts', () => {
         claim.batch,
         await readStagedBotBundle(staged),
         claim.save,
-        true,
-        true,
       )
 
       await applyImportBatch(claim.batch, owner, choice, operations)
