@@ -35,7 +35,8 @@ final class EnsaioDigitarUITests: XCTestCase {
             stop.tap()
             Thread.sleep(forTimeInterval: 4)
             let middle = field.value as? String ?? ""
-            field.tap()
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.9)).tap()
+            Thread.sleep(forTimeInterval: 0.5)
             type(" e depois me avise", 8)
             Thread.sleep(forTimeInterval: 1)
             note("ditado\(flags)", "Oi equipe, confira a versão e depois me avise", field, " no meio=[\(middle)]")
@@ -44,43 +45,69 @@ final class EnsaioDigitarUITests: XCTestCase {
     }
 
     private func cases(_ name: String, _ flags: [String], chat: Bool, id: String = "ensaio.conversa") throws {
-        let plain = "Please check the release notes, then the signed package, and tell me what is still missing today"
-        let accents = "Você já conferiu a versão? Não esqueça a ação de amanhã às três, é só avisar o João"
-        for speed in [6, 10, 20] as [UInt64] {
-            for n in 1...2 {
+        let typos = "i dont think teh relase is redy yet becuase of teh pakage and we cant wiat "
+        for speed in [6, 9] as [Double] {
+            for n in 1...3 {
                 try launch([:], flags, chat: chat)
                 let field = focus(id)
-                let start = Date(); type(plain, speed)
-                let real = Double(plain.count) / Date().timeIntervalSince(start)
+                keys(typos, speed)
                 Thread.sleep(forTimeInterval: 1)
-                note("\(name) simples v=\(speed) real=\(String(format: "%.1f", real)).\(n)", plain, field)
-                app.terminate()
-                try launch([:], flags, chat: chat)
-                let other = focus(id)
-                type(accents, speed); Thread.sleep(forTimeInterval: 1)
-                note("\(name) acento v=\(speed).\(n)", accents, other)
+                note("\(name) teclas-corretor v=\(Int(speed)).\(n)", "", field)
                 app.terminate()
             }
         }
-        for n in 1...2 {
+        for n in 1...3 {
             try launch([:], flags, chat: chat)
             let field = focus(id)
-            type("Please check the release notes today", 10)
-            type(String(repeating: XCUIKeyboardKey.leftArrow.rawValue, count: 12), 10)
-            type(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 7), 10)
-            type("final version", 10)
-            type(String(repeating: XCUIKeyboardKey.rightArrow.rawValue, count: 12), 10)
-            type(" please", 10)
+            let whole = "Please check the release notes now"
+            type(whole, 10)
+            Thread.sleep(forTimeInterval: 0.5)
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.5)).tap()
             Thread.sleep(forTimeInterval: 1)
-            note("\(name) meio.\(n)", "Please check the final version notes today please", field)
-            app.terminate()
-            try launch([:], flags, chat: chat)
-            let fix = focus(id)
-            type("i dont think teh relase is redy yet becuase of the pakage ", 8)
+            keys("<<<", 6)
+            type("ção ", 10)
             Thread.sleep(forTimeInterval: 1)
-            note("\(name) corretor.\(n)", "", fix)
+            let got = Array(field.value as? String ?? ""), full = Array(whole), added = Array("ção ")
+            let fits = (3...full.count).contains { cut in Array(full[0..<(cut - 3)]) + added + Array(full[cut...]) == got }
+            XCTContext.runActivity(named: "ENSAIO \(name) meio.\(n) certo=\(fits) veio=[\(String(got))]") { _ in }
             app.terminate()
         }
+    }
+
+    /// Taps on the on-screen keyboard, so the system's own correction runs. "<" is the delete key.
+    private func keys(_ text: String, _ speed: Double) {
+        let board = app.keyboards.firstMatch
+        XCTAssertTrue(board.waitForExistence(timeout: 5), "sem teclado")
+        var places: [Character: CGPoint] = [:]
+        for c in Set(text) {
+            let label = c == " " ? "space" : c == "<" ? "delete" : String(c)
+            var key = c == "<" ? board.keys["delete"] : board.keys[label]
+            if !key.exists { key = board.buttons[label] }
+            if !key.exists { key = board.keys[label.uppercased()] }
+            guard key.exists else { XCTFail("sem tecla \(label)"); return }
+            places[c] = CGPoint(x: key.frame.midX, y: key.frame.midY)
+        }
+        guard let pathClass = NSClassFromString("XCPointerEventPath") as? NSObject.Type,
+              let recordClass = NSClassFromString("XCSynthesizedEventRecord") as? NSObject.Type,
+              let rawRecord = (recordClass as AnyObject).perform(NSSelectorFromString("alloc"))?.takeUnretainedValue() as? NSObject,
+              let record = rawRecord.perform(NSSelectorFromString("initWithName:"), with: "teclas")?.takeUnretainedValue() as? NSObject
+        else { XCTFail("sem eventos"); return }
+        let start = NSSelectorFromString("initForTouchAtPoint:offset:"), lift = NSSelectorFromString("liftUpAtOffset:")
+        typealias Start = @convention(c) (NSObject, Selector, CGPoint, Double) -> Unmanaged<NSObject>
+        typealias Lift = @convention(c) (NSObject, Selector, Double) -> Void
+        for (i, c) in text.enumerated() {
+            guard let raw = (pathClass as AnyObject).perform(NSSelectorFromString("alloc"))?.takeUnretainedValue() as? NSObject else { return }
+            let at = Double(i) / speed
+            let path = unsafeBitCast(raw.method(for: start), to: Start.self)(raw, start, places[c]!, at).takeUnretainedValue()
+            unsafeBitCast(path.method(for: lift), to: Lift.self)(path, lift, at + 0.05)
+            _ = record.perform(NSSelectorFromString("addPointerEventPath:"), with: path)
+        }
+        let send = NSSelectorFromString("synthesizeWithError:")
+        typealias Send = @convention(c) (NSObject, Selector, UnsafeMutableRawPointer?) -> Bool
+        let began = Date()
+        if !unsafeBitCast(record.method(for: send), to: Send.self)(record, send, nil) { XCTFail("teclas recusadas") }
+        let left = Double(text.count) / speed - Date().timeIntervalSince(began)
+        if left > 0 { Thread.sleep(forTimeInterval: left + 0.5) }
     }
 
     private func focus(_ id: String) -> XCUIElement {
