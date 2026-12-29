@@ -21,6 +21,7 @@ import { privateTurn } from './private-turn'
 export { offeredEmailFollowUp } from './email-follow-up-tool'
 import { loopActionTools } from './proposal-loop-control'
 import { consult, methodAction, noEdit, proposedBot, request, stop, text } from './tools-input'
+import { runMethodAction } from './tools-method'
 import { TOWER_TOOL } from './tower-tool'
 import { BOTS_TOOL } from './visible-bots'
 
@@ -210,15 +211,7 @@ export function leaderTools() {
             'berga_method',
             'Inspect the exact required package Skill on an owned specialist, or recheck a waiting step in this private chat after the owner asks. Use the current step receipt from the overview. Rechecking never grants access.',
             methodAction,
-            async ({ actor, scope }, args) => {
-              if (args.action === 'recheck')
-                return (await import('./dispatch-method')).recheckMethod(actor, args)
-              const { eligibleBot } = await import('./dispatch-deps')
-              const bot = await eligibleBot(scope, args.botId, actor.sessionId)
-              const { inspectMethod } = await import('../bot-packages/required-method')
-
-              return { method: await inspectMethod({ ...scope, botId: bot.sessionId }, args.skill) }
-            },
+            runMethodAction,
           ),
         ]
       : []),
