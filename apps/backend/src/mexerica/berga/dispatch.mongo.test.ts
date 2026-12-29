@@ -323,6 +323,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
     ])
     const taskId = request.steps[0]!.sessionId
 
+    if (!taskId) throw new Error('The first step must start a task before the pause')
+
     expect(await pauseBerga(scope, request.id, 0)).toMatchObject({
       state: 'pausing',
       pendingCount: 1,
