@@ -5961,6 +5961,7 @@
   "Local databases": "本地数据库",
   "Local diagnostics": "本地诊断",
   "Local exec": "本机",
+  "Local files in these folders will be deleted.": "这些文件夹中的本地文件将被删除。",
   "Local gateway without a key": "无需密钥的本地网关",
   "Local meeting": "本地会议",
   "Local port": "本地端口",

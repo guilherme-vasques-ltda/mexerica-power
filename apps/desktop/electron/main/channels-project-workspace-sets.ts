@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import path from 'node:path'
 
-import { requireUuid } from '../project-workspaces/paths.ts'
+import { requireUuid, setRootPath } from '../project-workspaces/paths.ts'
 import {
   maintainWorktree,
   requireNewConversation,
@@ -9,6 +9,7 @@ import {
 } from '../project-workspaces/service.ts'
 
 import { t } from './i18n.ts'
+import { confirmWorktreeRemoval } from './mexerica/confirm-worktree-removal.ts'
 import { confirm, handler } from './project-workspace-ipc.ts'
 import { aheadSummary, changedSummary, plainSet } from './project-workspace-plain.ts'
 
@@ -46,7 +47,8 @@ export const projectWorkspaceSetChannels = {
   ),
   'project-workspaces:set-action': handler(
     'project-workspaces:set-action',
-    async ({ account, teamId, event, store, guard }, { id, action }) => {
+    async (ctx, { id, action }) => {
+      const { account, teamId, event, store, guard } = ctx
       const requested: unknown = action
 
       if (requested !== 'complete' && requested !== 'discard')
@@ -69,7 +71,13 @@ export const projectWorkspaceSetChannels = {
               ? t('Finish the isolated copy?')
               : t('Discard the isolated copy and its files?')
 
-          return confirm(event, title, summary, t('Confirm'))
+          return confirmWorktreeRemoval(
+            ctx,
+            title,
+            summary,
+            statuses,
+            setRootPath(store.directory, id),
+          )
         },
         guard,
         (record, destination, operation) =>

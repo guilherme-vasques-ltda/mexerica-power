@@ -1,0 +1,59 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import path from 'node:path'
+
+import { BrowserWindow, shell } from 'electron'
+
+import { showAppChoice } from '../../app-dialog.ts'
+import { owner } from '../local-ipc-owner.ts'
+import { t } from '../i18n.ts'
+import { confirm } from '../project-workspace-ipc.ts'
+import type { ipcContext } from '../project-workspace-ipc.ts'
+
+import type { SetMemberStatus } from '../../project-workspaces/worktree-set-actions.ts'
+
+type Context = Awaited<ReturnType<typeof ipcContext>>
+
+export function removalHasLocalFiles({ status }: SetMemberStatus) {
+  return !status.missing && (status.dirty || status.ignored > 0)
+}
+
+export async function confirmWorktreeRemoval(
+  { account, event, guard, store }: Context,
+  title: string,
+  detail: string,
+  members: SetMemberStatus[],
+  setRoot?: string,
+) {
+  const affected = members.filter(removalHasLocalFiles)
+
+  if (!affected.length) return confirm(event, title, detail, t('Confirm'))
+  const parent = BrowserWindow.fromWebContents(owner(event))
+
+  if (!parent) return false
+
+  const choice = await showAppChoice(
+    parent,
+    {
+      title,
+      message: title,
+      detail,
+      review: {
+        filesLabel: t('Local files in these folders will be deleted.'),
+        files: affected.map(({ record }) => ({ name: path.basename(record.sourceRoot) })),
+      },
+      alternateLabel: t('Open folder'),
+      confirmLabel: t('Confirm'),
+    },
+    account.signal,
+  )
+
+  if (choice !== 'alternate') return choice
+
+  for (const { record } of affected) await store.checked(store.get(record.id))
+  const root = affected.length > 1 ? setRoot : affected[0].record.worktreeRoot
+
+  guard()
+  if (root && (await shell.openPath(root))) throw new Error('Could not open folder')
+
+  return false
+}

@@ -5961,6 +5961,7 @@
   "Local databases": "ฐานข้อมูลในเครื่อง",
   "Local diagnostics": "การวินิจฉัยเครื่อง",
   "Local exec": "คอมพิวเตอร์เครื่องนี้",
+  "Local files in these folders will be deleted.": "ไฟล์ในเครื่องที่อยู่ในโฟลเดอร์เหล่านี้จะถูกลบ",
   "Local gateway without a key": "เกตเวย์ในเครื่องแบบไม่ใช้คีย์",
   "Local meeting": "การประชุมในเครื่อง",
   "Local port": "พอร์ตในเครื่อง",

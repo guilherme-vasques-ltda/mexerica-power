@@ -3,7 +3,8 @@ import { worktreeAction } from './worktree-actions.ts'
 import { sessionLocks } from './worktree-locks.ts'
 import { requireWorkspaceSet } from './worktree-sets.ts'
 import { setRootPath } from './paths.ts'
-import { removeEmptyDirectory } from './worktree-cleanup.ts'
+import { inspectMissingCheckout, removeEmptyDirectory } from './worktree-cleanup.ts'
+import { commitOf } from './git.ts'
 import { emptyStatus, removalFingerprint } from './worktree-status.ts'
 
 import type { Registry, WorktreeRecord, WorkspaceSetRecord, WorktreeStatus } from './registry.ts'
@@ -51,9 +52,29 @@ function assertCompleteable(statuses: SetMemberStatus[]) {
   }
 }
 
-// A missing checkout is confirmed with its branch distance filled in by the action itself.
-const confirmable = (status: WorktreeStatus) =>
-  JSON.stringify(status.missing ? { ...status, ahead: null } : status)
+async function removalState(store: Worktrees, { record, status }: SetMemberStatus) {
+  if (status.missing) return inspectMissingCheckout(store, record)
+  if (status.locked || status.operation || !status.head || status.branch !== record.branch)
+    throw new Error('Worktree is locked or has an unexpected branch or Git operation')
+  await store.checked(record)
+
+  return {
+    base: await commitOf(record.worktreeRoot, `refs/heads/${record.baseBranch}`),
+    files: await removalFingerprint(record.worktreeRoot),
+  }
+}
+
+function maintainMembers<T>(
+  members: SetMemberStatus[],
+  maintain: SetActionMaintain,
+  run: () => Promise<T>,
+): Promise<T> {
+  const [first, ...rest] = members
+
+  return first
+    ? maintain(first.record, undefined, () => maintainMembers(rest, maintain, run))
+    : run()
+}
 
 function markClosed(store: Worktrees, setId: string) {
   store.registry.update((data) => {
@@ -124,44 +145,60 @@ async function runSetAction(
     return true
   }
   if (action === 'complete') assertCompleteable(statuses)
-  // Pin each member's files before the one confirmation, as single actions do.
-  const fingerprints = await Promise.all(
-    statuses.map(async ({ record, status }) =>
-      status.missing ? null : removalFingerprint(record.worktreeRoot),
-    ),
-  )
+  const pinned = await Promise.all(statuses.map((member) => removalState(store, member)))
 
   if (!(await authorize(statuses))) return false
-  const finished: string[] = []
 
-  for (const [index, { record, status }] of statuses.entries()) {
-    const confirmed = confirmable(status)
-    const pinned = fingerprints[index]
+  async function verifyMember(index: number, status: WorktreeStatus) {
+    const original = statuses[index]
+    const record = store.get(original.record.id)
 
-    try {
-      const done = await worktreeAction(
-        store,
-        record.id,
-        action,
-        async (current) =>
-          confirmable(current) === confirmed &&
-          (pinned === null || (await removalFingerprint(record.worktreeRoot)) === pinned),
-        guard,
-        maintain,
-        true,
-      )
-
-      if (!done) throw new Error('Worktree changed during confirmation')
-    } catch (error) {
-      const names = finished.length ? finished.join(', ') : 'none'
-
-      throw new Error(
-        `Workspace set ${action} stopped at project ${record.projectId}; finished: ${names}`,
-        { cause: error },
-      )
-    }
-    finished.push(record.projectId)
+    if (
+      JSON.stringify(record) !== JSON.stringify(original.record) ||
+      JSON.stringify(status) !== JSON.stringify(original.status) ||
+      JSON.stringify(await removalState(store, { record, status })) !==
+        JSON.stringify(pinned[index])
+    )
+      throw new Error(`Worktree changed during confirmation at project ${record.projectId}`)
   }
+
+  await maintainMembers(statuses, maintain, async () => {
+    for (const [index, { record }] of statuses.entries())
+      await verifyMember(index, await store.readStatus(record))
+    guard()
+
+    const finished: string[] = []
+
+    for (const [index, { record, status }] of statuses.entries()) {
+      try {
+        await worktreeAction(
+          store,
+          record.id,
+          action,
+          async (current) => {
+            // Single-copy actions add the former branch distance for a missing checkout.
+            await verifyMember(
+              index,
+              status.missing ? { ...current, ahead: status.ahead } : current,
+            )
+
+            return true
+          },
+          guard,
+          (_record, _target, run) => run(),
+          true,
+        )
+      } catch (error) {
+        const names = finished.length ? finished.join(', ') : 'none'
+
+        throw new Error(
+          `Workspace set ${action} stopped at project ${record.projectId}; finished: ${names}`,
+          { cause: error },
+        )
+      }
+      finished.push(record.projectId)
+    }
+  })
   markClosed(store, setId)
   await removeEmptyDirectory(setRootPath(store.directory, set.id))
 

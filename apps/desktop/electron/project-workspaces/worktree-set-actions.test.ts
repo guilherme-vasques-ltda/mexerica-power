@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { existsSync, writeFileSync } from 'node:fs'
-import { rm, writeFile } from 'node:fs/promises'
+import { readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { test } from 'node:test'
 
@@ -218,7 +218,7 @@ test('discard stops and names the member whose files changed after confirmation'
   let calls = 0
   const changingGuard = () => {
     calls += 1
-    if (calls === 2) writeFileSync(path.join(second.workspacePath, 'late.txt'), 'late')
+    if (calls === 3) writeFileSync(path.join(second.workspacePath, 'late.txt'), 'late')
   }
 
   await assert.rejects(
@@ -326,6 +326,7 @@ test('discard keeps a member whose file content changed after confirmation with 
     (error: unknown) => error instanceof Error && error.message.includes(projects[1].id),
   )
   assert.equal(store.get(second.id).state, 'ready')
+  assert.equal(store.get(set.members[0].id).state, 'ready')
   assert.equal(existsSync(file), true)
 })
 
@@ -348,4 +349,47 @@ test('set finish and discard remove the set root only when it is empty', async (
   assert.equal(await store.setAction(set.id, 'discard', confirm, guard, maintain), true)
   assert.equal(existsSync(set.root), true)
   assert.equal(existsSync(extra), true)
+})
+
+test('finish identifies the only folder with ignored files, and cancellation keeps the set', async (t) => {
+  const { store, projects, createSet } = await fixture(t)
+  const set = await createSet([projects[0].id, projects[1].id])
+  const second = set.members[1].worktreeRoot
+  const excludes = git(second, 'rev-parse', '--path-format=absolute', '--git-path', 'info/exclude')
+  const note = path.join(second, 'note.txt')
+
+  await writeFile(excludes, 'note.txt\n')
+  await writeFile(note, 'draft')
+  assert.equal(
+    await store.setAction(
+      set.id,
+      'complete',
+      async (statuses) => {
+        assert.deepEqual(
+          statuses.map(({ status }) => status.ignored),
+          [0, 1],
+        )
+
+        return false
+      },
+      guard,
+      maintain,
+    ),
+    false,
+  )
+  assert.equal(await readFile(note, 'utf8'), 'draft')
+  assert.equal(store.getSet(set.id).closedAt, undefined)
+})
+
+test('an unavailable second folder prevents removing the first', async (t) => {
+  const { store, projects, createSet } = await fixture(t)
+  const set = await createSet([projects[0].id, projects[1].id])
+  const [first, second] = set.members
+  const stillInUse: SetActionMaintain = (record, _target, run) =>
+    record.id === second.id ? Promise.reject(new Error('In use')) : run()
+
+  await assert.rejects(store.setAction(set.id, 'discard', confirm, guard, stillInUse), /In use/)
+  assert.equal(store.get(first.id).state, 'ready')
+  assert.equal(store.get(second.id).state, 'ready')
+  assert.equal(existsSync(first.worktreeRoot), true)
 })

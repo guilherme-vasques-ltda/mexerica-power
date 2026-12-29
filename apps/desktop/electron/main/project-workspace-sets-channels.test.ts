@@ -2,11 +2,13 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { EventEmitter } from 'node:events'
+import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { test, mock } from 'node:test'
 
-import { fixture } from '../project-workspaces/worktree-set-fixture.ts'
+import { fixture, git } from '../project-workspaces/worktree-set-fixture.ts'
 
+import type { AppDialogOptions } from '../app-dialog-html.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
 let auth = new AbortController()
@@ -17,9 +19,32 @@ let confirmResult = false
 const verifyRuntimeCalls: string[] = []
 const newConversationCalls: string[] = []
 const consents: { title: string; detail: string; confirmLabel: string }[] = []
+const removalChoices: AppDialogOptions[] = []
+const openedFolders: string[] = []
 const maintainCalls: string[] = []
 const createCalls: unknown[] = []
 
+mock.module('electron', {
+  namedExports: {
+    BrowserWindow: { fromWebContents: () => ({}) },
+    shell: {
+      openPath: (folder: string) => {
+        openedFolders.push(folder)
+
+        return Promise.resolve('')
+      },
+    },
+  },
+})
+mock.module('../app-dialog.ts', {
+  namedExports: {
+    showAppChoice: (_window: unknown, options: AppDialogOptions) => {
+      removalChoices.push(options)
+
+      return Promise.resolve('alternate')
+    },
+  },
+})
 mock.module('../agent/http.ts', {
   namedExports: {
     agentAccount: () =>
@@ -88,6 +113,8 @@ function reset() {
   verifyRuntimeCalls.length = 0
   newConversationCalls.length = 0
   consents.length = 0
+  removalChoices.length = 0
+  openedFolders.length = 0
   maintainCalls.length = 0
   createCalls.length = 0
 }
@@ -272,4 +299,37 @@ test('sets lists plain sets and repositories returns an empty list when unauthor
     await channels['project-workspaces:repositories'](ipc, 'team', { path: '/authorized' }),
     [{ name: 'alpha', branch: 'main' }],
   )
+})
+
+test('opens only the affected member and shows no private file details', async (t) => {
+  reset()
+  const { ipc } = event()
+  const { store, projects, createSet } = await fixture(t)
+  const set = await createSet([projects[0].id, projects[1].id])
+  const affected = set.members[1].worktreeRoot
+  const filename = path.join(affected, 'private-draft.txt')
+  const excludes = git(
+    affected,
+    'rev-parse',
+    '--path-format=absolute',
+    '--git-path',
+    'info/exclude',
+  )
+
+  currentStore = store
+  await writeFile(excludes, 'private-draft.txt\n')
+  await writeFile(filename, 'private sample')
+  assert.equal(
+    await channels['project-workspaces:set-action'](ipc, 'team', {
+      id: set.id,
+      action: 'complete',
+    }),
+    false,
+  )
+  assert.equal(removalChoices.length, 1)
+  assert.deepEqual(removalChoices[0].review?.files, [{ name: 'two' }])
+  assert.doesNotMatch(JSON.stringify(removalChoices[0]), /private-draft|private sample/)
+  assert.deepEqual(openedFolders, [affected])
+  assert.equal(await readFile(filename, 'utf8'), 'private sample')
+  assert.equal(store.getSet(set.id).closedAt, undefined)
 })
