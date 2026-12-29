@@ -1,3 +1,4 @@
+import { CalendarClock, Clock3, LoaderCircle, Mail, Pencil } from 'lucide-react'
 import { useState } from 'react'
 
 import {
@@ -10,7 +11,7 @@ import { Checkbox } from '../../components/ui/checkbox'
 import { fieldClass } from '../../components/ui/input-group'
 import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
@@ -43,7 +44,18 @@ export function FollowUpButton(props: Props) {
 
   return (
     <>
-      <Button size="sm" className="self-start" variant="secondary" onClick={() => setOpen(true)}>
+      <Button
+        size="sm"
+        className="self-start"
+        variant="secondary"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        {props.current ? (
+          <Pencil aria-hidden className="size-3.5" />
+        ) : (
+          <CalendarClock aria-hidden className="size-3.5" />
+        )}
         {props.current ? t('Edit') : t('Reminder')}
       </Button>
       {open && (
@@ -151,22 +163,28 @@ export function Schedule({
               {t('Back')}
             </Button>
           )}
-          <Button disabled={!enabled} onClick={() => void save()}>
+          <Button disabled={!enabled} focusableWhenDisabled={busy} onClick={() => void save()}>
+            {busy && <LoaderCircle aria-hidden className="size-4 motion-safe:animate-spin" />}
             {t('Confirm')}
           </Button>
         </ModalFooter>
       }
     >
       <ModalBody className="space-y-3">
-        <div className="break-words">
-          <div className="font-medium text-primary" dir="auto">
-            {message.subject}
-          </div>
-          <div>
-            {t('Account')} · <bdi>{address}</bdi>
-          </div>
-          <div>
-            {mine ? t('From') : t('To')} · <bdi>{peer}</bdi>
+        <div className="flex items-start gap-2.5 rounded-xl border border-line-control bg-surface-raised p-3">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-state-selected text-link">
+            <Mail aria-hidden className="size-[17px]" />
+          </span>
+          <div className="min-w-0 space-y-1 text-xs text-secondary [overflow-wrap:anywhere]">
+            <p className="text-[14px] font-semibold text-primary" dir="auto">
+              {message.subject}
+            </p>
+            <p>
+              {t('Account')} · <bdi>{address}</bdi>
+            </p>
+            <p>
+              {mine ? t('From') : t('To')} · <bdi>{peer}</bdi>
+            </p>
           </div>
         </div>
         {mine ? (
@@ -179,6 +197,11 @@ export function Schedule({
                 size="sm"
                 variant={value === mode ? 'secondary' : 'ghost'}
                 aria-pressed={value === mode}
+                className={
+                  value === mode
+                    ? 'bg-state-selected text-link enabled:hover:bg-state-selected'
+                    : undefined
+                }
                 disabled={value === 'approval' && !numbers.length && mode !== 'approval'}
                 onClick={() => setMode(value)}
               >
@@ -201,8 +224,11 @@ export function Schedule({
             />
           </label>
         )}
-        <label className="block">
-          {t('Deadline')} · <bdi>{timeZone}</bdi>
+        <label className="block space-y-1">
+          <span className="flex items-center gap-1.5 font-semibold text-primary">
+            <CalendarClock aria-hidden className="size-4 shrink-0 text-link" />
+            {t('Deadline')}
+          </span>
           <input
             className={`${fieldClass} h-9`}
             type="datetime-local"
@@ -233,17 +259,22 @@ export function Schedule({
           />
         )}
         {valid && (
-          <p className="text-xs">
-            {t('Reminder')} ·{' '}
-            {new Date(mine ? Math.max(openedAt, due - 3600000) : due).toLocaleString(undefined, {
-              timeZone,
-              dateStyle: 'medium',
-              timeStyle: 'long',
-            })}
+          <p className="flex items-start gap-2 rounded-lg bg-surface-canvas p-2 text-xs text-secondary">
+            <Clock3 aria-hidden className="size-3.5 shrink-0 text-diff-added" />
+            <span>
+              {t('Reminder')} ·{' '}
+              <bdi className="font-medium tabular-nums text-primary">
+                {new Date(mine ? Math.max(openedAt, due - 3600000) : due).toLocaleString(locale, {
+                  timeZone,
+                  dateStyle: 'medium',
+                  timeStyle: 'long',
+                })}
+              </bdi>
+            </span>
           </p>
         )}
-        <label className="flex items-start gap-2">
-          <Checkbox checked={agree} onCheckedChange={setAgree} />
+        <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-line-control p-3 text-[13px] leading-snug text-secondary transition-colors duration-150 focus-within:border-line-focus hover:bg-state-hover motion-reduce:transition-none">
+          <Checkbox checked={agree} onCheckedChange={setAgree} className="shrink-0" />
           {t('Let Berga check this conversation, including Sent. Nothing will be sent.')}
         </label>
       </ModalBody>

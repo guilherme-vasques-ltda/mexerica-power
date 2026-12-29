@@ -1,0 +1,57 @@
+.follow-up-card {
+  --follow-up-accent: var(--color-status-attention);
+  border-color: rgba(var(--follow-up-accent), 0.2);
+  background: color-mix(in srgb, rgb(var(--follow-up-accent)) 4%, rgb(var(--color-surface-raised)));
+}
+
+.follow-up-card[data-state='review'] {
+  --follow-up-accent: var(--color-status-warning);
+}
+
+.follow-up-card[data-state='unavailable'] {
+  --follow-up-accent: var(--color-status-danger);
+}
+
+.follow-up-card[data-state='scheduled'] {
+  --follow-up-accent: var(--color-diff-added);
+}
+
+.follow-up-card[data-state='paused'] {
+  --follow-up-accent: var(--color-text-tertiary);
+}
+
+.follow-up-deadline {
+  background: rgba(var(--follow-up-accent), 0.09);
+}
+
+.follow-up-deadline:hover,
+.follow-up-deadline[data-panel-open] {
+  background: rgba(var(--follow-up-accent), 0.15);
+}
+
+.follow-up-card:focus-within,
+.follow-up-card:hover {
+  border-color: rgba(var(--follow-up-accent), 0.38);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .follow-up-card {
+    animation: follow-up-arrive 280ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition:
+      border-color 180ms ease-out,
+      box-shadow 180ms ease-out,
+      translate 180ms ease-out;
+  }
+
+  .follow-up-card:focus-within,
+  .follow-up-card:hover {
+    translate: 0 -2px;
+  }
+
+  @keyframes follow-up-arrive {
+    from {
+      opacity: 0.5;
+      transform: translateY(5px);
+    }
+  }
+}

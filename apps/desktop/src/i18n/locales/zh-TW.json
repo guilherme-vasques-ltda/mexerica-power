@@ -1077,6 +1077,7 @@
   "Attachments": "附件",
   "Attempt {number}": "第 {number} 次嘗試",
   "Attempt {number} of {total}": "第 {number} 次嘗試，共 {total} 次",
+  "Attention": "待處理",
   "Attributes ({count})": "屬性（{count}）",
   "Audience: {value}": "Audience：{value}",
   "Audio": "音訊",

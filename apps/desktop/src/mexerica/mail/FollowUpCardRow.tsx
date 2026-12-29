@@ -1,3 +1,5 @@
+import clsx from 'clsx'
+import { CircleAlert, CirclePause, Clock3, ScanEye, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 
 import { Modal } from '../../components/Modal'
@@ -11,13 +13,18 @@ import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { mailClient } from './client'
 import { mailError } from './errors'
 import { modeLabel } from './follow-up-label'
+import { FollowUpActions } from './FollowUpActions'
 import { FollowUpButton } from './FollowUpButton'
+import { FollowUpTiming, FollowUpWhen } from './FollowUpTiming'
 import { mailKeys } from './keys'
 import { MessageFrame } from './MessageFrame'
+
+import './follow-up.css'
 
 import type { Message } from '../../../shared/mexerica/mail-contract'
 import type { FollowUpCard } from '../../../shared/mexerica/mail-follow-ups'
 import type { MailScope } from './client'
+import type { FollowUpCardAction } from './FollowUpActions'
 
 const oneHourLater = () => new Date(Date.now() + 3600000).toISOString()
 
@@ -29,25 +36,32 @@ function draftFor(item: FollowUpCard) {
     : t('Hi, could you reply to this message?')
 }
 
-const when = (at: string, timeZone: string) =>
-  new Date(at).toLocaleString(undefined, { timeZone, dateStyle: 'medium', timeStyle: 'short' })
+const stateMarks = {
+  pending: { Icon: CircleAlert, tint: 'bg-status-attention/10', tone: 'text-status-attention' },
+  review: { Icon: ScanEye, tint: 'bg-status-warning/10', tone: 'text-status-warning' },
+  unavailable: { Icon: TriangleAlert, tint: 'bg-status-danger/10', tone: 'text-status-danger' },
+  scheduled: { Icon: Clock3, tint: 'bg-diff-added/10', tone: 'text-diff-added' },
+  paused: { Icon: CirclePause, tint: 'bg-surface-muted', tone: 'text-secondary' },
+}
 
 export function FollowUpCardRow({
   item,
   scope,
   managed,
+  now,
 }: {
   item: FollowUpCard
   scope: MailScope
   managed: boolean
+  now: Date
 }) {
   const { accountId, messageId, version } = item
   const [source, setSource] = useState<Message>()
-  const [busy, setBusy] = useState(false)
+  const [pending, setPending] = useState<FollowUpCardAction>()
   const [reviewedCheck, setReviewedCheck] = useState<string>()
   const [draft, setDraft] = useState<string>()
-  const change = async (action: 'open' | 'dismiss' | 'snooze' | 'retry') => {
-    setBusy(true)
+  const change = async (action: FollowUpCardAction) => {
+    setPending(action)
     try {
       const client = mailClient(scope)
 
@@ -83,56 +97,59 @@ export function FollowUpCardRow({
     } catch (error) {
       mailError(t('Could not verify this conversation.'), error)
     } finally {
-      setBusy(false)
+      setPending(undefined)
     }
   }
 
+  const { Icon, tint, tone } = stateMarks[item.state]
+  const stateLabel = {
+    pending: t('Needs attention'),
+    unavailable: t('Could not verify this conversation.'),
+    review: t('Review'),
+    scheduled: t('Scheduled'),
+    paused: t('Follow-up paused'),
+  }[item.state]
+
   return (
-    <li className="space-y-1 rounded-lg bg-surface-muted p-2 text-xs break-words text-secondary">
-      <p className="font-medium text-primary">
-        {modeLabel(item.mode)}
-        {item.reference && <bdi> #{item.reference}</bdi>}
-      </p>
-      <p>
-        <bdi>{item.address}</bdi>
-      </p>
-      <p>
-        {t('Deadline')} · {when(item.dueAt, item.timeZone)} · <bdi>{item.timeZone}</bdi>
-      </p>
-      {item.state === 'scheduled' && (
-        <p>
-          {t('Scheduled')} · {when(item.nextAt, item.timeZone)}
-        </p>
-      )}
-      {item.checkedAt && (
-        <p>{t('Checked {time}', { time: when(item.checkedAt, item.timeZone) })}</p>
-      )}
-      {item.state === 'unavailable' && <p>{t('Could not verify this conversation.')}</p>}
-      {item.state === 'review' && <p>{t('Review')}</p>}
-      {item.state === 'paused' && <p>{t('Follow-up paused')}</p>}
-      <div className="flex flex-wrap gap-1">
-        <Button
-          size="xs"
-          variant="secondary"
-          disabled={busy || item.state === 'paused'}
-          onClick={() => void change('open')}
-        >
-          {t('Open')}
-        </Button>
-        {managed && item.state === 'unavailable' && (
-          <Button size="xs" variant="ghost" disabled={busy} onClick={() => void change('retry')}>
-            {t('Retry')}
-          </Button>
-        )}
-        {item.state !== 'scheduled' && item.state !== 'paused' && (
-          <Button size="xs" variant="ghost" disabled={busy} onClick={() => void change('snooze')}>
-            {t('Snooze')} · {t('1 hour')}
-          </Button>
-        )}
-        <Button size="xs" variant="ghost" disabled={busy} onClick={() => void change('dismiss')}>
-          {t('Dismiss')}
-        </Button>
+    <li
+      data-state={item.state}
+      className="follow-up-card @container/commitment space-y-2.5 rounded-xl border p-3 [overflow-wrap:anywhere] shadow-[var(--surface-shadow)] hover:shadow-[var(--surface-shadow-raised)] focus-within:shadow-[var(--surface-shadow-raised)]"
+    >
+      <div className="flex items-start gap-2.5">
+        <span className={clsx('grid size-9 shrink-0 place-items-center rounded-lg', tint, tone)}>
+          <Icon aria-hidden className="size-5" strokeWidth={2} />
+        </span>
+        <div className="min-w-0 space-y-0.5">
+          <p className="text-[15px] font-semibold leading-tight text-primary">
+            {modeLabel(item.mode)}
+            {item.reference && (
+              <>
+                {' '}
+                <bdi>#{item.reference}</bdi>
+              </>
+            )}
+          </p>
+          <p className="text-xs leading-snug text-secondary">
+            <bdi>{item.address}</bdi>
+          </p>
+          <p className={clsx('text-xs font-medium leading-snug', tone)}>
+            {stateLabel}
+            {item.state === 'scheduled' && Date.parse(item.nextAt) !== Date.parse(item.dueAt) && (
+              <>
+                {' · '}
+                <FollowUpWhen at={item.nextAt} item={item} now={now} />
+              </>
+            )}
+          </p>
+        </div>
       </div>
+      <FollowUpTiming item={item} now={now} />
+      <FollowUpActions
+        state={item.state}
+        managed={managed}
+        pending={pending}
+        onChange={(action) => void change(action)}
+      />
       {source && (
         <Modal
           open

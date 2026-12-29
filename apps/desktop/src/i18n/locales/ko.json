@@ -1077,6 +1077,7 @@
   "Attachments": "첨부 파일",
   "Attempt {number}": "시도 {number}",
   "Attempt {number} of {total}": "시도 {number}/{total}",
+  "Attention": "주의",
   "Attributes ({count})": "속성({count})",
   "Audience: {value}": "Audience: {value}",
   "Audio": "오디오",

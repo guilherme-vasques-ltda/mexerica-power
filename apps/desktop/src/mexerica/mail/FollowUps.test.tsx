@@ -27,6 +27,7 @@ const asks: MailOp[] = []
 let items: FollowUpCard[] = []
 let supported = false
 let managed = false
+let holdRetry: Promise<void> | undefined
 const source = {
   id: 'b',
   accountId: 'a',
@@ -61,6 +62,7 @@ Object.assign(dom, {
 
       if (body.action === 'list') return { items }
       if (body.action === 'detail') return { ok: true, current: true, source, state: 'pending' }
+      if (body.action === 'retry') await holdRetry
       if (body.action === 'dismiss') items = items.filter((item) => item.version !== body.version)
 
       return { ok: true }
@@ -199,7 +201,9 @@ test('companion chat has one generic entry and hides future, private details', a
 
   try {
     assert.equal(view.node.querySelectorAll('button').length, 1)
-    assert.ok(view.node.textContent?.includes('(1 · Needs attention)'))
+    assert.match(view.node.textContent ?? '', /Attention\s*1/)
+    assert.ok(!view.node.textContent?.includes(held.address))
+    assert.equal(view.node.querySelector('[aria-haspopup=dialog]')?.tagName, 'BUTTON')
     assert.ok(!view.node.textContent?.includes('ana@example.org'))
     assert.ok(!view.node.textContent?.includes('Review me'))
   } finally {
@@ -281,6 +285,101 @@ test('a server with the earlier pilot can still open the list and source without
       !asks.some((request) => request.kind === 'followUps' && request.body.action === 'detail'),
     )
   } finally {
+    await view.close()
+  }
+})
+
+test('a card abbreviates dates and keeps the exact deadline, next check and zone available', async () => {
+  supported = true
+  const scheduled = {
+    ...held,
+    state: 'scheduled',
+    timeZone: 'America/Argentina/Buenos_Aires',
+    nextAt: date,
+    checkedAt: '2030-01-20T16:15:00Z',
+  } as const
+
+  items = [scheduled, { ...held, version: 'paused', state: 'paused' }]
+  const view = await mount()
+
+  try {
+    const [card, paused] = view.node.querySelectorAll('li')
+
+    assert.ok(card && paused)
+    assert.doesNotMatch(card.textContent ?? '', /America\/Argentina\/Buenos_Aires/)
+    assert.equal(card.querySelectorAll('time').length, 1)
+    assert.equal(
+      paused.querySelector('button[aria-haspopup=dialog]')?.hasAttribute('disabled'),
+      true,
+    )
+    assert.doesNotMatch(paused.textContent ?? '', /Snooze/)
+    const trigger = card.querySelector<HTMLButtonElement>('button[aria-expanded]')
+
+    assert.ok(trigger)
+    assert.equal(trigger.getAttribute('aria-expanded'), 'false')
+    await act(async () => trigger.click())
+    assert.equal(trigger.getAttribute('aria-expanded'), 'true')
+    const panel = card.querySelector(`[id="${trigger.getAttribute('aria-controls')}"]`)
+
+    assert.ok(panel)
+    assert.match(panel.textContent ?? '', /America\/Argentina\/Buenos_Aires/)
+    assert.deepEqual(
+      [...panel.querySelectorAll('dt')].map((term) => term.textContent),
+      ['Time zone', 'Deadline', 'Scheduled'],
+    )
+    assert.deepEqual(
+      [...panel.querySelectorAll('time')].map((time) => time.dateTime),
+      [date, date],
+    )
+    assert.equal(
+      asks.some((op) => op.kind === 'followUps' && op.body.action !== 'list'),
+      false,
+    )
+  } finally {
+    await view.close()
+  }
+})
+
+test('retry stays in the failing card and locks its actions only while the request runs', async () => {
+  supported = true
+  managed = true
+  items = [
+    { ...held, state: 'unavailable' },
+    { ...held, state: 'review', version: 'review' },
+  ]
+  const request = Promise.withResolvers<undefined>()
+
+  holdRetry = request.promise
+  const view = await mount()
+
+  try {
+    const [card, other] = view.node.querySelectorAll('li')
+
+    assert.ok(card && other)
+    const retry = Array.from(card.querySelectorAll('button')).find(
+      (button) => button.textContent === 'Retry',
+    )
+    const open = card.querySelector<HTMLButtonElement>('button[aria-haspopup=dialog]')
+
+    assert.ok(retry && open)
+    await act(async () => retry.click())
+    assert.equal(retry.getAttribute('aria-disabled'), 'true')
+    assert.equal(open.disabled, true)
+    assert.equal(card.querySelector('[aria-busy=true]')?.contains(retry), true)
+    assert.equal(
+      other.querySelector('button[aria-haspopup=dialog]')?.hasAttribute('disabled'),
+      false,
+    )
+    request.resolve(undefined)
+    await settle()
+    assert.equal(open.disabled, false)
+    assert.equal(
+      asks.filter((op) => op.kind === 'followUps' && op.body.action === 'retry').length,
+      1,
+    )
+  } finally {
+    request.resolve(undefined)
+    holdRetry = undefined
     await view.close()
   }
 })
