@@ -101,7 +101,7 @@ test('updates wait for local and server reads, preserve services and prefer new 
     await click('Updates')
     unknown()
     assert.match(text(), /Checking…/)
-    assert.doesNotMatch(text(), /You choose which Bots/)
+    assert.doesNotMatch(text(), /You choose which Agents/)
     await act(async () => {
       first.reject(new Error('offline'))
     })

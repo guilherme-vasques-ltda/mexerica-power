@@ -316,7 +316,7 @@ test('the history page lists who saved each version, compares one with the curre
       /Entregáveis › Plano novo › Histórico de versões/,
       /Versão atual · v3/,
       /Bia/,
-      /Bot/,
+      /Agente/,
       /Linha removidadois(?! novo)/,
       /Linha adicionadadois novo/,
       /Linha removidaPlano/,

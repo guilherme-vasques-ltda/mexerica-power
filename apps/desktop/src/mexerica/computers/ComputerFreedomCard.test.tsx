@@ -49,7 +49,7 @@ test('the three switches show what this computer keeps and change it here (MEP-1
   })
   const switches = () => [...container.querySelectorAll('[role="switch"]')]
 
-  assert.match(container.textContent ?? '', /Keep bots out of browsers/)
+  assert.match(container.textContent ?? '', /Keep Agents out of browsers/)
   assert.deepEqual(
     switches().map((item) => item.getAttribute('aria-checked')),
     ['false', 'false', 'true'],

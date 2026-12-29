@@ -10,7 +10,7 @@
     <string name="mexerica_team_member_count">사용할 수 있는 멤버: %1$d</string>
     <string name="mexerica_team_members">멤버</string>
     <string name="mexerica_team_members_title">%1$s 사용 권한</string>
-    <string name="mexerica_team_members_body">여기서 선택한 멤버만 자신이 허용한 Bot을 통해 이 연결을 사용합니다.</string>
+    <string name="mexerica_team_members_body">여기서 선택한 멤버만 자신이 허용한 에이전트를 통해 이 연결을 사용합니다.</string>
     <string name="mexerica_team_make_private">비공개로 전환</string>
     <string name="mexerica_team_make_private_title">이 연결을 비공개로 전환할까요?</string>
     <string name="mexerica_team_make_private_body">%1$s은(는) 공유한 멤버에게 돌아갑니다. 다른 멤버는 즉시 사용할 수 없게 됩니다.</string>
@@ -18,7 +18,7 @@
     <string name="mexerica_team_remove_body">모든 멤버가 즉시 %1$s에 접근할 수 없게 되며, 서비스에서 계정 연결이 해제됩니다.</string>
     <string name="mexerica_team_share">팀과 공유</string>
     <string name="mexerica_team_share_title">팀과 공유를 요청할까요?</string>
-    <string name="mexerica_team_share_body">관리자가 %1$s을(를) 검토합니다. 승인되면 팀 연결이 되며, 허용한 Bot은 계속 사용할 수 있습니다.</string>
+    <string name="mexerica_team_share_body">관리자가 %1$s을(를) 검토합니다. 승인되면 팀 연결이 되며, 허용한 에이전트는 계속 사용할 수 있습니다.</string>
     <string name="mexerica_team_share_confirm">공유 요청</string>
     <string name="mexerica_team_share_sent">요청을 보냈습니다. 팀 관리자가 검토합니다.</string>
     <string name="mexerica_team_requests">공유 요청</string>

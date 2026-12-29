@@ -117,6 +117,7 @@ final class UnsentAnswerUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-preview-home", "-preview-no-push"] + arguments
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path, "NUPHOS_PREVIEW_REQUESTS": sent.path]
+        app.launchArguments += ["-mexerica.home.bar.order", "berga,bots,tasks,inbox,areas"]
         app.launch()
     }
 

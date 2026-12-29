@@ -62,7 +62,7 @@ test('Restart now asks first, and only confirming restarts', async () => {
     const dialog = dom.document.querySelector('[role="alertdialog"]')
 
     assert.match(dialog?.textContent ?? '', /Update ready/)
-    assert.match(dialog?.textContent ?? '', /Bots and jobs on this computer stop/)
+    assert.match(dialog?.textContent ?? '', /Agents and jobs on this computer stop/)
     const update = [...(dialog?.querySelectorAll('button') ?? [])].find(
       (button) => button.textContent === 'Restart now',
     )

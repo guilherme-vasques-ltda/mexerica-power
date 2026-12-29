@@ -206,7 +206,7 @@ const pressReturn = () =>
       caret.form?.dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true }))
     await Bun.sleep(5)
   })
-const CHANGED = 'The Bot changed this question. Read it again before you answer.'
+const CHANGED = 'The Agent changed this question. Read it again before you answer.'
 /** What the card says about the change, and what a screen reader heard since the last look. */
 const told = () => {
   const region = dom.document.querySelector('.sr-only[role=status]')

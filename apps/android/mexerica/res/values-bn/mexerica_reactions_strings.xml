@@ -8,7 +8,7 @@
     <string name="mexerica_reactions_someone">কেউ</string>
     <string name="mexerica_reactions_too_many">এই বার্তায় অনেক প্রতিক্রিয়া আছে।</string>
     <string name="mexerica_reactions_failed">প্রতিক্রিয়া সংরক্ষণ করা যায়নি।</string>
-    <string name="mexerica_reactions_bot_setting">Bot প্রতিক্রিয়া এবং ইমোজি</string>
-    <string name="mexerica_reactions_bot_setting_help">Bots আপনার বার্তায় ইমোজি দিয়ে প্রতিক্রিয়া জানায়। শুধু লেখার জন্য বন্ধ করুন।</string>
+    <string name="mexerica_reactions_bot_setting">এজেন্ট প্রতিক্রিয়া এবং ইমোজি</string>
+    <string name="mexerica_reactions_bot_setting_help">এজেন্ট আপনার বার্তায় ইমোজি দিয়ে প্রতিক্রিয়া জানায়। শুধু লেখার জন্য বন্ধ করুন।</string>
     <string name="mexerica_reactions_setting_failed">এই সেটিং সংরক্ষণ করা যায়নি।</string>
 </resources>

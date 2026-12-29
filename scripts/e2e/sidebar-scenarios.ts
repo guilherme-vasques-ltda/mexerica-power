@@ -24,7 +24,7 @@ export const sidebarScenarios: Scenario[] = [
       await page.waitForTimeout(500)
       await checkDockToggleClear(page, 'dock tab strip', '[class*="--dock-toggle-pad"]')
       await page.getByRole('button', { name: 'Close workspace panel' }).click()
-      for (const tab of ['Jobs', 'Inbox', 'Bots']) {
+      for (const tab of ['Jobs', 'Inbox', 'Conversations']) {
         await page.getByRole('tab', { name: tab }).click()
         await page.waitForTimeout(500)
         await page.screenshot({ path: `${artifacts}/sidebar-${tab.toLowerCase()}.png` })
@@ -167,11 +167,11 @@ export const botFoldScenarios: Scenario[] = [
         must((await hide.count()) === 1, `the opened Bot tree to stay open ${when}`)
       }
 
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       // Bots already exist here, so New Bot sits in the + menu.
       await page.getByRole('button', { name: 'New', exact: true }).click()
-      await page.getByRole('menuitem', { name: 'New Bot' }).click()
-      await page.getByRole('textbox', { name: 'Bot name' }).fill('Fold Bot')
+      await page.getByRole('menuitem', { name: 'New Agent' }).click()
+      await page.getByRole('textbox', { name: 'Agent name' }).fill('Fold Bot')
       await page.getByRole('button', { name: 'Create', exact: true }).click()
       await until(
         'the new Bot to introduce itself',
@@ -197,10 +197,10 @@ export const botFoldScenarios: Scenario[] = [
       await mustBeOpen('once opened')
       await page.getByRole('tab', { name: 'Jobs' }).click()
       await page.getByRole('button', { name: 'New job', exact: true }).waitFor()
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       await mustBeOpen('after Tasks and back')
       await page.reload()
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       await mustBeOpen('after a reload')
       await page.screenshot({ path: `${artifacts}/bot-tree-open-after-reload.png` })
       // Stop the waiting sub-agent, so the scenarios after this one find the computer free.
@@ -244,21 +244,21 @@ export const botFoldScenarios: Scenario[] = [
 
       await stack.freezeBackend(async () => {
         await workspace('Listing Team').click()
-        await page.getByRole('tab', { name: 'Bots' }).click()
+        await page.getByRole('tab', { name: 'Conversations' }).click()
         await page.waitForTimeout(1500)
         await page.screenshot({ path: `${artifacts}/bots-first-listing-loading.png` })
         must(
-          (await page.getByText('No Bots yet').count()) === 0,
-          'Bots not to say "No Bots yet" before its first listing arrived',
+          (await page.getByText('No Agents yet').count()) === 0,
+          'Bots not to say "No Agents yet" before its first listing arrived',
         )
         // Nor the main pane's New Bot intro, which can't yet say whether it is the first.
         must(
           (await page.locator('.t-bot-start.is-shown').count()) === 0,
-          'the New Bot intro to wait for the first listing',
+          'the New Agent intro to wait for the first listing',
         )
       })
-      await page.getByText('No Bots yet').waitFor()
-      await page.locator('.t-bot-start.is-shown').getByText('Start with your first Bot').waitFor()
+      await page.getByText('No Agents yet').waitFor()
+      await page.locator('.t-bot-start.is-shown').getByText('Start with your first Agent').waitFor()
       // Past the reveals, so the capture shows where they land.
       await page.waitForTimeout(800)
       // The reveal moves each line as a whole: the faces still stand side by side.

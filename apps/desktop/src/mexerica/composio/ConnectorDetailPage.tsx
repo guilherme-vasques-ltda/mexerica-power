@@ -1,4 +1,3 @@
-import { t } from '../../i18n'
 import { AgendasPanel } from '../agendas/AgendasPanel'
 import { BoxAccountsPage } from '../box-accounts/BoxAccountsPage'
 import { CalendlyScreen } from '../calendly/CalendlyPage'
@@ -8,28 +7,12 @@ import { OfficialMcpDetail } from '../official-mcp/OfficialMcpDetail'
 import { OttoPage } from '../otto/OttoPage'
 import { TodoistScreen } from '../todoist/TodoistPage'
 
-import { CatalogConnectionList, CatalogReturn } from './CatalogConnections'
+import { nativeKeyOf, offersBothWays } from './catalog-dedupe'
+import { CatalogReturn } from './CatalogConnections'
 import { CatalogServiceDetail } from './CatalogGrid'
-import { GoogleCatalogAccounts } from './CatalogPersonal'
-import { useCatalogConnections } from './use-catalog'
+import { PluginAccounts } from './PluginAccounts'
 
 import type { CatalogGridState } from './use-catalog-grid'
-
-/** The Calendly accounts connected through Mexerica Plugins, managed from Calendly's page. */
-function CalendlyPluginAccounts({ grid }: { grid: CatalogGridState }) {
-  const rows = (useCatalogConnections(grid.teamId, grid.enabled) ?? []).filter(
-    ({ toolkit }) => toolkit === 'calendly',
-  )
-
-  if (!grid.caps || rows.length === 0) return null
-
-  return (
-    <section className="space-y-2 px-6 pb-8">
-      <h3 className="text-[13px] font-medium text-main">{t('Mexerica Plugins')}</h3>
-      <CatalogConnectionList teamId={grid.teamId} capabilities={grid.caps} rows={rows} />
-    </section>
-  )
-}
 
 /** The open connector's page, in the place of the list. */
 export function ConnectorDetailPage({ grid }: { grid: CatalogGridState }) {
@@ -40,10 +23,15 @@ export function ConnectorDetailPage({ grid }: { grid: CatalogGridState }) {
       {official ? (
         <>
           <OfficialMcpDetail state={grid.official} provider={official} />
-          {official.id === 'googlesheets' && grid.enabled && (
-            <section className="px-6 pb-8">
-              <GoogleCatalogAccounts teamId={grid.teamId} provider="googlesheets" />
-            </section>
+          {nativeKeyOf(official.id) && (
+            <div className="px-6 pb-8">
+              <PluginAccounts
+                teamId={grid.teamId}
+                slug={official.id}
+                name={official.name}
+                offer={offersBothWays(official.id)}
+              />
+            </div>
           )}
           <OfficialMcpDialogs state={grid.official} />
         </>
@@ -60,7 +48,9 @@ export function ConnectorDetailPage({ grid }: { grid: CatalogGridState }) {
       ) : grid.agendas.calendly ? (
         <>
           <CalendlyScreen teamId={grid.agendas.teamId} />
-          <CalendlyPluginAccounts grid={grid} />
+          <div className="px-6 pb-8">
+            <PluginAccounts teamId={grid.teamId} slug="calendly" name="Calendly" offer={false} />
+          </div>
         </>
       ) : grid.agendas.open && grid.agendas.state ? (
         <AgendasPanel

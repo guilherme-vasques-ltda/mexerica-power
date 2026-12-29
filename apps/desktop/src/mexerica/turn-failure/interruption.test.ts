@@ -35,7 +35,7 @@ test('the server’s lines for a turn without an answer are said in the app’s 
 
 test('OpenCode that did not open gets a next step, never its own output', () => {
   const said =
-    'O OpenCode não abriu. Envie sua mensagem de novo. Se continuar falhando, atualize o OpenCode no computador ou escolha outra IA para o Bot.'
+    'O OpenCode não abriu. Envie sua mensagem de novo. Se continuar falhando, atualize o OpenCode no computador ou escolha outra IA para o Agente.'
 
   assert.equal(
     interruptionText(

@@ -81,11 +81,11 @@ for (const [app, texts] of Object.entries(catalogs)) {
     assert.deepEqual(found, [])
   })
 
-  test(`${app}: Polish and Italian do not keep the English plural "Bots"`, () => {
+  test(`${app}: Polish and Italian do not keep the English plural "Agents"`, () => {
     const found = wrong(
       texts,
-      /\bBots\b/u,
-      (text, locale) => ['pl', 'it'].includes(locale) && /\bBots\b/u.test(text),
+      /\bAgents\b/u,
+      (text, locale) => ['pl', 'it'].includes(locale) && /\bAgents\b/u.test(text),
     )
 
     assert.deepEqual(found, [])
@@ -116,30 +116,30 @@ function translated(app: keyof typeof catalogs, key: string, locale: string) {
   return value
 }
 
-test('Polish Bot follows the case required by the sentence', () => {
+test('Polish Agent follows the case required by the sentence', () => {
   const connector = 'This account is only used when you talk directly to the Bot.'
 
-  assert.match(translated('desktop', connector, 'pl'), /\bz Botem\b/u)
-  assert.match(translated('desktop', 'Voice for this Bot', 'pl'), /\btego Bota\b/u)
+  assert.match(translated('desktop', connector, 'pl'), /\bz Agentem\b/u)
+  assert.match(translated('desktop', 'Voice for this Bot', 'pl'), /\btego Agenta\b/u)
   for (const [app, instructions, call] of [
     ['desktop', 'Tell this Bot how to work…', 'Call the Bot'],
     ['ios', 'Tell this Bot how to work…', 'Call the Bot'],
     ['android', 'chat_bot_edit_instructions_placeholder', 'mexerica_live_call'],
   ] as const) {
-    assert.match(translated(app, instructions, 'pl'), /\btemu Botowi\b/u)
-    assert.match(translated(app, call, 'pl'), /\bdo Bota\b/u)
+    assert.match(translated(app, instructions, 'pl'), /\btemu Agentowi\b/u)
+    assert.match(translated(app, call, 'pl'), /\bdo Agenta\b/u)
   }
 })
 
-test('Italian distinguishes a call with the Bot from permission to chat with Bots', () => {
+test('Italian distinguishes a call with the Agent from permission to chat with Agents', () => {
   const call = 'Talk with the Bot like a phone call, with the button beside the microphone.'
 
-  assert.match(translated('desktop', call, 'it'), /\bcon il Bot\b/u)
+  assert.match(translated('desktop', call, 'it'), /\bcon l’Agente\b/u)
   for (const app of ['desktop', 'ios', 'android'] as const) {
     const permission =
       app === 'android' ? 'team_capability_chat' : 'Chat with Bots and work in tasks'
 
-    assert.match(translated(app, permission, 'it'), /\bcon i Bot\b/u)
+    assert.match(translated(app, permission, 'it'), /\bcon gli Agenti\b/u)
   }
 })
 

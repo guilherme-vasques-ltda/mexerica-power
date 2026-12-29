@@ -228,8 +228,8 @@ test('Todoist asks before the sign-in and says the projects are chosen apart', a
 
   await view.click('Connect')
   assert.deepEqual(calls, [])
-  await view.click('Selected Bots')
-  await view.click('Connect without Bots')
+  await view.click('Selected Agents')
+  await view.click('Connect without Agents')
   assert.deepEqual(calls, [
     ['todoistStart', 'team', 'bots', { mode: 'selected', botIds: [], confirmAllActions: true }],
   ])
@@ -283,7 +283,7 @@ const todoistAccount: TodoistAccount = {
   allProjects: false,
   projectIds: [],
 }
-const label = 'Let new Bots use this account'
+const label = 'Let new Agents use this account'
 
 for (const [name, page, on, off] of [
   [

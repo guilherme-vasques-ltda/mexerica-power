@@ -32,7 +32,7 @@ const layout = (page: Page) =>
 const scenario: Scenario = {
   name: "a banner above the composer leaves the Bot chat's newest post whole above it",
   run: async (page, stack) => {
-    await page.getByRole('tab', { name: 'Bots' }).click()
+    await page.getByRole('tab', { name: 'Conversations' }).click()
     await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
     await page.locator('[aria-placeholder="Message E2E Bot"]').waitFor()
     // As in the offline banner's scenario, the idle Bot moves to a computer whose disk is almost

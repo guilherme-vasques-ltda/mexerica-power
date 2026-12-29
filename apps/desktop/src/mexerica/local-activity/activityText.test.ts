@@ -61,7 +61,7 @@ test('each recorded command becomes a kind and a plain sentence', () => {
     const sentence = activitySentence({ command, outcome: 'ok' }, 'Mike')
 
     assert.equal(sentence.kind, kind, command)
-    assert.equal(sentence.text, `The Bot Mike ${text}`, command)
+    assert.equal(sentence.text, `The Agent Mike ${text}`, command)
   }
 })
 
@@ -82,11 +82,11 @@ test('what did not run is told as a request, by an unnamed Bot when the Bot is u
       command: '[computer-use] tool=list_apps category=observation',
       outcome: 'rejected',
     }).text,
-    'A Bot asked to see the open apps',
+    'An Agent asked to see the open apps',
   )
   assert.equal(
     activitySentence({ command: 'vault_list', outcome: 'unknown' }, '  ').text,
-    'A Bot asked to check the Vault list',
+    'An Agent asked to check the Vault list',
   )
 })
 

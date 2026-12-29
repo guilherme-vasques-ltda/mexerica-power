@@ -26,6 +26,6 @@ export async function signIn(page: Page, stack: Stack) {
 
 /** Berga greets an account with no Bot, and New Bot there leads to the ways to make one. */
 export async function fromScratch(page: Page) {
-  await page.getByRole('button', { name: 'Novo Bot', exact: true }).last().click()
+  await page.getByRole('button', { name: 'Novo Agente', exact: true }).last().click()
   await page.getByRole('button', { name: /^Criar do zero/ }).click()
 }

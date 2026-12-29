@@ -9,8 +9,8 @@
     <string name="mexerica_chat_connect_add_as_new">Tambah sebagai baru</string>
     <string name="mexerica_chat_connect_cancel">Batal</string>
     <string name="mexerica_chat_connect_name">Nama koneksi</string>
-    <string name="mexerica_chat_connect_which_bots">Bot mana yang memakainya?</string>
-    <string name="mexerica_chat_connect_no_bots">Anda tidak punya Bot untuk diaktifkan.</string>
+    <string name="mexerica_chat_connect_which_bots">Agen mana yang memakainya?</string>
+    <string name="mexerica_chat_connect_no_bots">Anda tidak punya Agen untuk diaktifkan.</string>
     <string name="mexerica_chat_connect_this_chat">%1$s (obrolan ini)</string>
     <string name="mexerica_chat_connect_what_they_may_do">Yang boleh mereka lakukan</string>
     <string name="mexerica_chat_connect_effect_read">Baca</string>
@@ -20,13 +20,13 @@
     <string name="mexerica_chat_connect_back">Kembali</string>
     <string name="mexerica_chat_connect_finish">Selesai</string>
     <plurals name="mexerica_chat_connect_done_this">
-        <item quantity="other">Terhubung. Diaktifkan untuk %1$d Bot, termasuk yang ini.</item>
+        <item quantity="other">Terhubung. Diaktifkan untuk %1$d Agen, termasuk yang ini.</item>
     </plurals>
-    <string name="mexerica_chat_connect_done_not_this">Terhubung. Bot ini tidak diizinkan memakainya.</string>
+    <string name="mexerica_chat_connect_done_not_this">Terhubung. Agen ini tidak diizinkan memakainya.</string>
     <string name="mexerica_chat_connect_finish_failed">Tidak dapat menyelesaikan koneksi</string>
-    <string name="mexerica_chat_connect_refused">Bot ini tidak dapat memakai yang Anda pilih.</string>
+    <string name="mexerica_chat_connect_refused">Agen ini tidak dapat memakai yang Anda pilih.</string>
     <plurals name="mexerica_chat_connect_partial">
-        <item quantity="other">Sudah diaktifkan untuk %1$d Bot sebelum gagal. Periksa di detail Bot.</item>
+        <item quantity="other">Sudah diaktifkan untuk %1$d Agen sebelum gagal. Periksa di detail Agen.</item>
     </plurals>
     <string name="mexerica_chat_connect_connect_failed">Tidak dapat menghubungkan layanan</string>
     <string name="mexerica_chat_connect_error_limit">Anda mencapai batas koneksi katalog.</string>
@@ -35,6 +35,6 @@
     <string name="mexerica_chat_connect_error_not_configured">Menghubungkan layanan katalog belum disiapkan di server ini.</string>
     <string name="mexerica_chat_connect_error_failed">Koneksi tidak dapat diselesaikan. Coba lagi.</string>
     <plurals name="mexerica_chat_connect_too_many_bots">
-        <item quantity="other">Pilih hingga %1$d Bot.</item>
+        <item quantity="other">Pilih hingga %1$d Agen.</item>
     </plurals>
 </resources>

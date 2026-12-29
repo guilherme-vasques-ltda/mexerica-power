@@ -69,12 +69,13 @@ extension MexericaBergaStore {
         use(teamId.map { MexericaBergaAPI(token: token, teamId: $0) }, scope: "\(teamId ?? "")\u{0}\(token)")
     }
 
-    /// Reads Berga for the team every 30 seconds, as Desktop's tower, while the Bots list is on screen.
-    func poll(token: String, teamId: String?) async {
+    /// Home restarts the poll on team changes, foregrounding and the start or end of a reply.
+    func poll(token: String, teamId: String?, responding: Bool = false) async {
         follow(token: token, teamId: teamId)
+        guard teamId != nil else { return }
         while !Task.isCancelled {
             await refresh()
-            try? await Task.sleep(for: .seconds(30))
+            try? await Task.sleep(for: .seconds(refreshSeconds(responding: responding)))
         }
     }
 }

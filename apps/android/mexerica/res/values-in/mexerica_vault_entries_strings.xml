@@ -10,15 +10,15 @@
     <string name="mexerica_vault_entries_unavailable">Tidak tersedia di perangkat ini</string>
     <string name="mexerica_vault_entries_unavailable_body">Tidak dibagikan dengan perangkat ini, atau disimpan oleh aplikasi yang lebih baru.</string>
     <string name="mexerica_vault_entries_failed">Tidak dapat memuat entri Brankas.</string>
-    <string name="mexerica_vault_entries_alias_shown">Nama untuk Bot: %1$s</string>
+    <string name="mexerica_vault_entries_alias_shown">Nama untuk Agen: %1$s</string>
     <string name="mexerica_vault_entries_hidden_value">Nilai tersembunyi</string>
     <string name="mexerica_vault_entries_save_copy">Simpan salinan…</string>
     <string name="mexerica_vault_entries_delete_title">Hapus %1$s?</string>
     <string name="mexerica_vault_entries_delete_body">Semua perangkat kehilangannya. Tidak dapat dibatalkan.</string>
     <string name="mexerica_vault_entries_new_type">Entri baru: %1$s</string>
     <string name="mexerica_vault_entries_title_hint">Hanya terlihat di perangkat Anda.</string>
-    <string name="mexerica_vault_entries_alias_hint">Opsional. Nama ini terlihat oleh Bot; jangan masukkan data pribadi.</string>
-    <string name="mexerica_vault_entries_bot_hint">Terlihat oleh Bot saat Anda membagikan item ini.</string>
+    <string name="mexerica_vault_entries_alias_hint">Opsional. Nama ini terlihat oleh Agen; jangan masukkan data pribadi.</string>
+    <string name="mexerica_vault_entries_bot_hint">Terlihat oleh Agen saat Anda membagikan item ini.</string>
     <string name="mexerica_vault_entries_masked_hint">Tersembunyi. Tidak pernah dikirim ke AI.</string>
     <string name="mexerica_vault_entries_keep">Kosongkan untuk mempertahankan nilai tersimpan</string>
     <string name="mexerica_vault_entries_choose_file">Pilih file…</string>
@@ -51,7 +51,7 @@
     <string name="mexerica_vault_entries_field_main_phone">Telepon utama</string>
     <string name="mexerica_vault_entries_field_text">Teks</string>
     <string name="mexerica_vault_entries_field_file">File</string>
-    <string name="mexerica_vault_entries_field_alias">Nama untuk Bot</string>
+    <string name="mexerica_vault_entries_field_alias">Nama untuk Agen</string>
     <string name="mexerica_vault_entries_field_title">Judul</string>
     <string name="mexerica_vault_entries_error_required">Wajib diisi.</string>
     <string name="mexerica_vault_entries_error_too_long">Terlalu panjang.</string>

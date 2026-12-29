@@ -33,12 +33,12 @@
     <string name="bypass_permissions">フルアクセス</string>
     <string name="shell_desktop_trackpad">ドラッグでポインタを移動。タップでクリック、2本指でスクロール。</string>
     <string name="reply_failed_tools">このモデルはツールに対応していません。別のモデルを選んでください。</string>
-    <string name="reply_failed_offline">ボットのコンピューターの電源が切れているか、接続されていません。</string>
-    <string name="reply_failed_auth">ボットのキーまたはプロバイダーが拒否されました。</string>
+    <string name="reply_failed_offline">エージェントのコンピューターの電源が切れているか、接続されていません。</string>
+    <string name="reply_failed_auth">エージェントのキーまたはプロバイダーが拒否されました。</string>
     <string name="reply_failed_usage">利用上限に達しました。</string>
-    <string name="reply_failed_timeout">ボットの返信に時間がかかりすぎました。</string>
-    <string name="reply_failed_opencode_config">このコンピューターの Mexerica はこのボットには古すぎます。アプリを更新してください。</string>
-    <string name="reply_failed_no_model">モデルが選ばれていません。AIを接続するか、このボットのモデルを選んでから、もう一度メッセージを送ってください。</string>
-    <string name="reply_failed_unknown">ボットは返信できませんでした。</string>
+    <string name="reply_failed_timeout">エージェントの返信に時間がかかりすぎました。</string>
+    <string name="reply_failed_opencode_config">このコンピューターの Mexerica はこのエージェントには古すぎます。アプリを更新してください。</string>
+    <string name="reply_failed_no_model">モデルが選ばれていません。AIを接続するか、このエージェントのモデルを選んでから、もう一度メッセージを送ってください。</string>
+    <string name="reply_failed_unknown">エージェントは返信できませんでした。</string>
     <string name="reply_failed_chat_model_incompatible">このモデルはチャットに対応していません。別のモデルを選んでください。</string>
 </resources>

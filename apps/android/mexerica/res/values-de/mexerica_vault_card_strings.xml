@@ -3,13 +3,13 @@
     <string name="mexerica_vault_card_title">Speichere ein Geheimnis im Tresor</string>
     <string name="mexerica_vault_card_requested_in">Angefordert in %1$s</string>
     <string name="mexerica_vault_card_saves">Wird verschlüsselt in deinem Tresor gespeichert.</string>
-    <string name="mexerica_vault_card_who_new">Wer es nutzen kann: du und Bots auf %1$s.</string>
+    <string name="mexerica_vault_card_who_new">Wer es nutzen kann: du und Agenten auf %1$s.</string>
     <string name="mexerica_vault_card_who_existing">Wer es nutzen kann: bereits freigegebene Geräte.</string>
     <string name="mexerica_vault_card_placeholder">Füge den Wert ein</string>
     <string name="mexerica_vault_card_reveal">Werte offenbaren</string>
     <string name="mexerica_vault_card_hide">Werte ausblenden</string>
     <string name="mexerica_vault_card_exists">Ein Geheimnis mit diesem Namen existiert bereits; Das Sparen ersetzt seinen Wert auf allen seinen Geräten.</string>
-    <string name="mexerica_vault_card_no_target">Aktiviere den Tresor auf dem Computer dieses Bots in den Desktop-Einstellungen › Tresor.</string>
+    <string name="mexerica_vault_card_no_target">Aktiviere den Tresor auf dem Computer dieses Agenten in den Desktop-Einstellungen › Tresor.</string>
     <string name="mexerica_vault_card_footer">Wird nie im Chat oder der KI angezeigt.</string>
     <string name="mexerica_vault_card_cancel">Abbrechen</string>
     <string name="mexerica_vault_card_save">Speichern</string>

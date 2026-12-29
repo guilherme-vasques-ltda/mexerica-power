@@ -1,6 +1,6 @@
 <resources>
     <string name="mexerica_silence_title">Nie przeszkadzać</string>
-    <string name="mexerica_silence_help">Nadal dowiesz się, gdy Bot czeka na Twoją odpowiedź i gdy chodzi o bezpieczeństwo konta. Nic nie jest usuwane.</string>
+    <string name="mexerica_silence_help">Nadal dowiesz się, gdy Agent czeka na Twoją odpowiedź i gdy chodzi o bezpieczeństwo konta. Nic nie jest usuwane.</string>
     <string name="mexerica_silence_pause">Wstrzymaj powiadomienia</string>
     <string name="mexerica_silence_one_hour">1 godzina</string>
     <string name="mexerica_silence_two_hours">2 godziny</string>

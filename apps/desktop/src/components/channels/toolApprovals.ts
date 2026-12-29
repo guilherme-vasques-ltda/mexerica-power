@@ -31,6 +31,8 @@ export type PendingToolApproval = {
   /** The server can say it in plain words (MEP-1830). */
   explainable?: true
   timedOut?: true
+  /** The server can have the Bot ask again, allowing nothing. */
+  askAgain?: true
   /** Mexerica: the durations the server offers for this read (plan-status-approval). */
   planStatus?: unknown
 }
@@ -73,23 +75,53 @@ export function pendingToolApprovals(
         }),
         ...(byId.has(request.waitId) && { persistent: true as const }),
         ...(byId.get(request.waitId)?.explainable === true && { explainable: true as const }),
+        ...(byId.get(request.waitId)?.askAgain === true && { askAgain: true as const }),
       }
     })
   const late = (cards ?? [])
     .filter((card) => card.status === 'timed_out' && card.canAnswer)
-    .map((card): PendingToolApproval => {
-      const tool = tools.find((candidate) => candidate.id === card.toolCallId)
-
-      return {
-        waitId: card.waitId,
-        toolCallId: card.toolCallId,
-        title: tool?.title ? approvalTitle(tool.title) : approvalToolTitle(card.toolName),
-        description: tool?.description ?? '',
-        at: Date.parse(card.askedAt),
-        persistent: true,
-        timedOut: true,
-      }
-    })
+    .map((card) => expiredApproval(card, tools))
 
   return [...live, ...late].sort((a, b) => a.at - b.at)
 }
+
+/** The input as the server's record kept it; the rest is JSON unless it was cut. */
+function recordedInput({ command, input }: NonNullable<AgentApprovalCard['action']>): unknown {
+  let rest: unknown = input
+
+  try {
+    if (input) rest = JSON.parse(input)
+  } catch {
+    // Cut, so it stays as text.
+  }
+  if (!command) return rest
+  if (rest && typeof rest === 'object') return { ...rest, command }
+
+  return rest ? { input: rest, command } : { command }
+}
+
+/** A request nobody answered in time, told from what the server kept with its card. */
+export function expiredApproval(
+  card: AgentApprovalCard,
+  tools: NonNullable<RuntimeExecution['tools']> = [],
+): PendingToolApproval & { timedOut: true } {
+  const tool = tools.find((candidate) => candidate.id === card.toolCallId)
+  const input = card.action && recordedInput(card.action)
+  const title = card.action?.title ?? tool?.title
+
+  return {
+    waitId: card.waitId,
+    toolCallId: card.toolCallId,
+    title: title ? approvalTitle(title, input) : approvalToolTitle(card.toolName),
+    description: card.action?.description ?? tool?.description ?? '',
+    ...(input !== undefined && !isWithheldInput(input) && { input }),
+    at: Date.parse(card.askedAt),
+    persistent: true,
+    timedOut: true,
+    ...(card.askAgain && { askAgain: true as const }),
+  }
+}
+
+/** The ones that still wait: an expired request is over, and is never counted as waiting. */
+export const waitingToolApprovals = (...args: Parameters<typeof pendingToolApprovals>) =>
+  pendingToolApprovals(...args).filter(({ timedOut }) => !timedOut)

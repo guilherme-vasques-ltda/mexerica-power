@@ -1,5 +1,30 @@
 import Foundation
 
+/// Only this call's visible words, in memory. The relay revises the whole current turn.
+nonisolated struct LiveCallTranscript: Sendable {
+    enum Speaker: String, Sendable { case user, assistant }
+
+    struct Line: Identifiable, Equatable, Sendable {
+        let id: Int
+        let speaker: Speaker
+        var text: String
+        var complete: Bool
+    }
+
+    private(set) var lines: [Line] = []
+    private var next = 0
+
+    mutating func update(_ speaker: Speaker, text: String, complete: Bool) {
+        if let last = lines.last, last.speaker == speaker, !last.complete {
+            lines[lines.count - 1] = Line(id: last.id, speaker: speaker, text: text, complete: complete)
+        } else {
+            lines.append(Line(id: next, speaker: speaker, text: text, complete: complete))
+            next += 1
+            if lines.count > 256 { lines.removeFirst() }
+        }
+    }
+}
+
 /// What the server says on a live call's socket (protocol version 1). Audio comes as binary frames, each one
 /// right after its `audio {seq}`. A message this app does not know reads as nil and is ignored.
 nonisolated enum LiveCallServerMessage: Equatable, Sendable {
@@ -11,6 +36,7 @@ nonisolated enum LiveCallServerMessage: Equatable, Sendable {
     /// What became of a pace the app asked for.
     case pace(String, applied: Bool)
     case phase(String)
+    case transcript(LiveCallTranscript.Speaker, String, complete: Bool)
     case audio(seq: Int)
     case flush(seq: Int)
     case notice(String)
@@ -38,6 +64,11 @@ nonisolated enum LiveCallServerMessage: Equatable, Sendable {
             return .ready(maxCallSeconds: max, silenceSeconds: count(limits?["silenceSeconds"]), pace: text("pace").flatMap(LiveCallPace.known))
         case "pace": return text("value").flatMap(LiveCallPace.known).map { .pace($0, applied: root["applied"] as? Bool == true) }
         case "phase": return text("name").map(LiveCallServerMessage.phase)
+        case "transcript":
+            guard let speaker = text("role").flatMap(LiveCallTranscript.Speaker.init(rawValue:)),
+                  let line = words(root["text"], max: 16_384), !line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                  let flag = root["final"] as? NSNumber, CFGetTypeID(flag) == CFBooleanGetTypeID() else { return nil }
+            return .transcript(speaker, line, complete: flag.boolValue)
         case "audio": return count(root["seq"]).map { .audio(seq: $0) }
         case "flush": return count(root["seq"]).map { .flush(seq: $0) }
         case "notice": return text("code").map(LiveCallServerMessage.notice)
@@ -124,7 +155,7 @@ nonisolated struct LiveCallOpeningBuffer {
             case .audio(let pcm): pcm.count
             case .control(.phase(let text)), .control(.notice(let text)), .control(.card(let text, _)),
                  .control(.cardState(let text, _)), .control(.ending(let text, _)), .control(.ended(let text)): text.utf8.count
-            case .control(.place(_, let text)), .control(.placeCreate(_, _, let text)): text.utf8.count
+            case .control(.transcript(_, let text, _)), .control(.place(_, let text)), .control(.placeCreate(_, _, let text)): text.utf8.count
             default: 0
             }
         }
@@ -244,7 +275,7 @@ nonisolated struct LiveCallPlayback: Equatable, Sendable {
     }
 }
 
-/// The words for each code the server sends: the server never sends text, the app translates.
+/// Translate the relay’s status codes in the app.
 nonisolated enum LiveCallWords {
     static func ended(_ reason: String?) -> String? {
         switch reason {
@@ -324,7 +355,7 @@ nonisolated struct LiveCallState: Sendable {
         case .pace(let value, let applied):
             pace?.answered(value, applied: applied)
             return []
-        case .ready, .phase, .notice, .cardState, .place, .placeCreate:
+        case .ready, .phase, .notice, .cardState, .place, .placeCreate, .transcript:
             return []
         case .audio(let seq):
             playback.announce(seq)

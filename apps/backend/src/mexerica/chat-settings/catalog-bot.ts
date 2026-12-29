@@ -10,16 +10,16 @@ export const botName: Editable = {
   id: 'bot.name',
   kind: 'propose',
   label: {
-    en: 'Bot name',
-    pt: 'Nome do Bot',
-    es: 'Nombre del Bot',
-    fr: 'Nom du Bot',
-    id: 'Nama Bot',
-    ja: 'Bot の名前',
-    ko: 'Bot 이름',
-    th: 'ชื่อ Bot',
-    zhCN: 'Bot 名称',
-    zhTW: 'Bot 名稱',
+    en: 'Agent name',
+    pt: 'Nome do Agente',
+    es: 'Nombre del Agente',
+    fr: 'Nom de l’Agent',
+    id: 'Nama Agen',
+    ja: 'エージェントの名前',
+    ko: '에이전트 이름',
+    th: 'ชื่อ เอเจนต์',
+    zhCN: '智能体名称',
+    zhTW: '智慧體名稱',
   },
   about: "This Bot's name, 1 to 120 characters.",
   async read(scope) {
@@ -34,7 +34,7 @@ export const botName: Editable = {
     const title = clean(bot.title ?? '', 120)
 
     return {
-      targetName: title || 'Bot',
+      targetName: title || 'Agent',
       value: bot.title ?? '',
       display: title,
       botId: bot.sessionId,
@@ -66,16 +66,16 @@ export const botAvatar: Editable = {
   id: 'bot.avatar',
   kind: 'propose',
   label: {
-    en: 'Bot face',
-    pt: 'Rosto do Bot',
-    es: 'Cara del Bot',
-    fr: 'Visage du Bot',
-    id: 'Wajah Bot',
-    ja: 'Bot の顔',
-    ko: 'Bot 얼굴',
-    th: 'หน้าตาของ Bot',
-    zhCN: 'Bot 头像',
-    zhTW: 'Bot 頭像',
+    en: 'Agent face',
+    pt: 'Rosto do Agente',
+    es: 'Cara del Agente',
+    fr: 'Visage de l’Agent',
+    id: 'Wajah Agen',
+    ja: 'エージェントの顔',
+    ko: '에이전트 얼굴',
+    th: 'หน้าตาของ เอเจนต์',
+    zhCN: '智能体头像',
+    zhTW: '智慧體頭像',
   },
   about: "This Bot's face, by role id: the same ids listed for create_bot's avatar.",
   async read(scope) {
@@ -90,7 +90,7 @@ export const botAvatar: Editable = {
     const avatar = bot.avatar ?? ''
 
     return {
-      targetName: clean(bot.title ?? '', 120) || 'Bot',
+      targetName: clean(bot.title ?? '', 120) || 'Agent',
       value: avatar,
       display: faceName(avatar),
       botId: bot.sessionId,
@@ -118,16 +118,16 @@ export const botInstructionsSetting: Editable = {
   id: 'bot.instructions',
   kind: 'propose',
   label: {
-    en: 'Bot instructions',
-    pt: 'Instruções do Bot',
-    es: 'Instrucciones del Bot',
-    fr: 'Instructions du Bot',
-    id: 'Instruksi Bot',
-    ja: 'Bot の指示',
-    ko: 'Bot 지침',
-    th: 'คำสั่งของ Bot',
-    zhCN: 'Bot 指令',
-    zhTW: 'Bot 指示',
+    en: 'Agent instructions',
+    pt: 'Instruções do Agente',
+    es: 'Instrucciones del Agente',
+    fr: 'Instructions de l’Agent',
+    id: 'Instruksi Agen',
+    ja: 'エージェントの指示',
+    ko: '에이전트 지침',
+    th: 'คำสั่งของ เอเจนต์',
+    zhCN: '智能体指令',
+    zhTW: '智慧體指示',
   },
   about: `This Bot's standing instructions, complete, up to ${String(INSTRUCTIONS_MAX)} characters: the new text replaces the old one.`,
   async read(scope) {
@@ -146,7 +146,7 @@ export const botInstructionsSetting: Editable = {
       return 'These instructions are longer than the card can show: the person changes them in Bot details.'
 
     return {
-      targetName: clean(bot.title ?? '', 120) || 'Bot',
+      targetName: clean(bot.title ?? '', 120) || 'Agent',
       value: instructions,
       display: instructions,
       botId: bot.sessionId,

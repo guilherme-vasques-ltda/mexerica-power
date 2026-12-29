@@ -4,7 +4,7 @@
     <string name="shell_save">Guardar</string>
     <string name="shell_retry">Reintentar</string>
     <string name="shell_profile">Perfil</string>
-    <string name="shell_page_bots">Bots</string>
+    <string name="shell_page_bots">Conversaciones</string>
     <string name="shell_page_inbox">Bandeja de entrada</string>
     <string name="shell_page_connectors">Conectores</string>
     <string name="shell_page_unavailable">Página no disponible</string>
@@ -100,13 +100,13 @@
     <string name="shell_workspace_rejected">Se rechazó la solicitud del equipo. Revisa el nombre o actualiza la lista.</string>
     <string name="shell_workspace_conflict">La solicitud del equipo entra en conflicto con el estado guardado. Actualiza tus equipos.</string>
     <string name="shell_workspace_unconfirmed">No pudimos confirmar el resultado. Actualiza tus equipos guardados.</string>
-    <string name="shell_bot_no_runtime">Este equipo aún no tiene IA. Añade una en la página IAs y luego crea tu bot.</string>
-    <string name="shell_bot_chat_failed">Se creó el bot, pero su chat no se abrió. Inténtalo de nuevo.</string>
-    <string name="shell_bot_create_failed">No se pudo crear este bot. Inténtalo de nuevo.</string>
+    <string name="shell_bot_no_runtime">Este equipo aún no tiene IA. Añade una en la página IAs y luego crea tu Agente.</string>
+    <string name="shell_bot_chat_failed">Se creó el Agente, pero su chat no se abrió. Inténtalo de nuevo.</string>
+    <string name="shell_bot_create_failed">No se pudo crear este Agente. Inténtalo de nuevo.</string>
     <string name="shell_chat_fallback_title">Chat</string>
     <string name="shell_rename_failed">No se pudo cambiar el nombre de este agente. Inténtalo de nuevo.</string>
     <string name="shell_action_failed">La acción falló. Actualiza la lista e inténtalo de nuevo.</string>
-    <string name="shell_bot_now_chat_failed">Ahora es un bot, pero no se pudo abrir su chat. Ábrelo desde Bots para intentarlo de nuevo.</string>
+    <string name="shell_bot_now_chat_failed">Ahora es un Agente, pero no se pudo abrir su chat. Ábrelo desde Conversaciones para intentarlo de nuevo.</string>
     <string name="shell_watch_refresh_failed">No se pudo actualizar el estado de vigilancia. Inténtalo de nuevo.</string>
     <string name="shell_watch_saved_refresh_failed">Se guardó el cambio de vigilancia, pero no se pudo actualizar el estado. Actualiza e inténtalo de nuevo.</string>
     <string name="shell_watch_update_failed">No se pudo cambiar el estado de vigilancia. Actualiza e inténtalo de nuevo.</string>
@@ -115,7 +115,7 @@
     <string name="shell_unlink_failed">No se pudo desvincular el agente. Inténtalo de nuevo.</string>
     <string name="shell_task_list_interrupted">Se interrumpió la actualización de la lista de trabajos. Inténtalo de nuevo.</string>
     <string name="shell_inbox_empty_title">Estás al día</string>
-    <string name="shell_inbox_empty_body">Cuando un Bot o un trabajo necesita que decidas algo, aparece aquí. Respóndelo y saldrá de la bandeja de entrada.</string>
+    <string name="shell_inbox_empty_body">Cuando un Agente o un trabajo necesita que decidas algo, aparece aquí. Respóndelo y saldrá de la bandeja de entrada.</string>
     <string name="shell_inbox_no_team_body">La bandeja de entrada mostrará las solicitudes de tu equipo cuando te unas a un equipo.</string>
     <string name="shell_inbox_no_team_title">Aún no hay equipo</string>
     <string name="shell_clear">Borrar</string>

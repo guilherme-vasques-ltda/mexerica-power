@@ -1,6 +1,6 @@
 <resources>
     <string name="mexerica_silence_title">Ne pas déranger</string>
-    <string name="mexerica_silence_help">Vous êtes toujours prévenu quand un Bot attend votre réponse et pour la sécurité de votre compte. Rien n’est effacé.</string>
+    <string name="mexerica_silence_help">Vous êtes toujours prévenu quand un Agent attend votre réponse et pour la sécurité de votre compte. Rien n’est effacé.</string>
     <string name="mexerica_silence_pause">Suspendre les alertes</string>
     <string name="mexerica_silence_one_hour">1 heure</string>
     <string name="mexerica_silence_two_hours">2 heures</string>

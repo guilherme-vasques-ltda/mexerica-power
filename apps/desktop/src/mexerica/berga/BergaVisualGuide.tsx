@@ -31,7 +31,7 @@ function guideStops(): readonly GuideStop[] {
     },
     {
       target: 'bots',
-      railLabel: t('Bots'),
+      railLabel: t('Conversations'),
       title: t('My Bots and your team'),
       description: t(
         'Berga stays pinned at the top as your CEO. Every specialist Bot you approve appears right below.',

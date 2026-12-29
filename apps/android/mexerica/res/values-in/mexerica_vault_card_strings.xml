@@ -3,13 +3,13 @@
     <string name="mexerica_vault_card_title">Simpan rahasia ke Vault</string>
     <string name="mexerica_vault_card_requested_in">Diminta di %1$s</string>
     <string name="mexerica_vault_card_saves">Disimpan ke Vault Anda, dienkripsi di ponsel ini.</string>
-    <string name="mexerica_vault_card_who_new">Yang dapat menggunakannya: Anda dan Bot di %1$s.</string>
+    <string name="mexerica_vault_card_who_new">Yang dapat menggunakannya: Anda dan Agen di %1$s.</string>
     <string name="mexerica_vault_card_who_existing">Yang dapat menggunakannya: perangkat yang sudah menerima bagikannya.</string>
     <string name="mexerica_vault_card_placeholder">Tempel nilainya</string>
     <string name="mexerica_vault_card_reveal">Tampilkan nilai</string>
     <string name="mexerica_vault_card_hide">Sembunyikan nilai</string>
     <string name="mexerica_vault_card_exists">Rahasia dengan nama ini sudah ada; menyimpan akan mengganti nilainya di semua perangkatnya.</string>
-    <string name="mexerica_vault_card_no_target">Aktifkan Vault di komputer tempat Bot ini berjalan, di Pengaturan › Vault pada aplikasi desktop, lalu coba lagi.</string>
+    <string name="mexerica_vault_card_no_target">Aktifkan Vault di komputer tempat Agen ini berjalan, di Pengaturan › Vault pada aplikasi desktop, lalu coba lagi.</string>
     <string name="mexerica_vault_card_footer">Tidak pernah ditampilkan di chat atau kepada AI.</string>
     <string name="mexerica_vault_card_cancel">Batal</string>
     <string name="mexerica_vault_card_save">Simpan</string>

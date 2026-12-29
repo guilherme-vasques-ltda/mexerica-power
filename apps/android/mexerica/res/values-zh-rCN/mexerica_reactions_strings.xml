@@ -8,7 +8,7 @@
     <string name="mexerica_reactions_someone">某人</string>
     <string name="mexerica_reactions_too_many">这条消息的回应太多了。</string>
     <string name="mexerica_reactions_failed">无法保存你的回应。</string>
-    <string name="mexerica_reactions_bot_setting">Bot 的回应和表情</string>
-    <string name="mexerica_reactions_bot_setting_help">Bot 会用表情回应你的消息，在回复中使用表情，并能看到你对它们消息的回应。关闭后回复只有文字，Bot 也不再回应。你仍然可以回应消息。</string>
+    <string name="mexerica_reactions_bot_setting">智能体的回应和表情</string>
+    <string name="mexerica_reactions_bot_setting_help">智能体会用表情回应你的消息，在回复中使用表情，并能看到你对它们消息的回应。关闭后回复只有文字，智能体也不再回应。你仍然可以回应消息。</string>
     <string name="mexerica_reactions_setting_failed">无法保存此设置。</string>
 </resources>

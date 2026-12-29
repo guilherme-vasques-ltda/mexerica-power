@@ -165,6 +165,7 @@ export function applyEvent(parts: Part[], event: Record<string, unknown>): Part[
               id: approvalId,
               signature,
               ...(source ? { source } : {}),
+              ...(typeof event.title === 'string' ? { title: event.title } : {}),
               ...(event.hasNativeCuaSummary === true ? { hasNativeCuaSummary: true } : {}),
               ...(event.explainable === true ? { explainable: true } : {}),
               ...approvalMarks(event),

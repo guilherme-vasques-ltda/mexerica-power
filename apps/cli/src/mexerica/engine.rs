@@ -11,7 +11,7 @@ pub fn embedded(runtime: &Value) -> bool {
 }
 
 pub fn choice_error(runtime: &Value) -> Option<String> {
-    embedded(runtime).then(|| lang::tr("Choose Mexerica Engine in the Bot settings on your computer.", &[]))
+    embedded(runtime).then(|| lang::tr("Choose Mexerica Engine in the Agent settings on your computer.", &[]))
 }
 
 pub fn provider_name(id: &str) -> &str {

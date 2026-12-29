@@ -5,7 +5,7 @@
     <string name="shell_save">Enregistrer</string>
     <string name="shell_retry">Réessayer</string>
     <string name="shell_profile">Profil</string>
-    <string name="shell_page_bots">Bots</string>
+    <string name="shell_page_bots">Conversations</string>
     <string name="shell_page_inbox">Boîte de réception</string>
     <string name="shell_page_connectors">Connecteurs</string>
     <string name="shell_page_unavailable">Page indisponible</string>
@@ -101,13 +101,13 @@
     <string name="shell_workspace_rejected">La demande d’équipe a été refusée. Vérifiez le nom ou actualisez la liste.</string>
     <string name="shell_workspace_conflict">La demande d’équipe est en conflit avec l’état enregistré. Actualisez vos équipes.</string>
     <string name="shell_workspace_unconfirmed">Nous n’avons pas pu confirmer le résultat. Actualisez vos équipes enregistrées.</string>
-    <string name="shell_bot_no_runtime">Cette équipe n’a pas encore d’environnement d’exécution. Ajoutez-en un sur la page Environnements d’exécution, puis créez votre Bot.</string>
-    <string name="shell_bot_chat_failed">Le Bot a été créé, mais son chat ne s’est pas ouvert. Réessayez.</string>
-    <string name="shell_bot_create_failed">Impossible de créer ce Bot. Réessayez.</string>
+    <string name="shell_bot_no_runtime">Cette équipe n’a pas encore d’environnement d’exécution. Ajoutez-en un sur la page Environnements d’exécution, puis créez votre Agent.</string>
+    <string name="shell_bot_chat_failed">L’Agent a été créé, mais son chat ne s’est pas ouvert. Réessayez.</string>
+    <string name="shell_bot_create_failed">Impossible de créer cet Agent. Réessayez.</string>
     <string name="shell_chat_fallback_title">Chat</string>
     <string name="shell_rename_failed">Impossible de renommer cet agent. Réessayez.</string>
     <string name="shell_action_failed">L’action a échoué. Actualisez la liste et réessayez.</string>
-    <string name="shell_bot_now_chat_failed">C’est désormais un Bot, mais son chat n’a pas pu s’ouvrir. Ouvrez-le depuis Bots pour réessayer.</string>
+    <string name="shell_bot_now_chat_failed">C’est désormais un Agent, mais son chat n’a pas pu s’ouvrir. Ouvrez-le depuis Conversations pour réessayer.</string>
     <string name="shell_watch_refresh_failed">Impossible d’actualiser l’état du suivi. Réessayez.</string>
     <string name="shell_watch_saved_refresh_failed">Suivi modifié, mais l’état n’a pas pu être actualisé. Actualisez et réessayez.</string>
     <string name="shell_watch_update_failed">Impossible de modifier l’état du suivi. Actualisez et réessayez.</string>
@@ -116,7 +116,7 @@
     <string name="shell_unlink_failed">Impossible de dissocier l’agent. Réessayez.</string>
     <string name="shell_task_list_interrupted">L’actualisation de la liste des travaux a été interrompue. Réessayez.</string>
     <string name="shell_inbox_empty_title">Vous êtes à jour</string>
-    <string name="shell_inbox_empty_body">Quand un Bot ou un travail a besoin que vous décidiez de quelque chose, cela s’affiche ici. Répondez et l’élément quitte la Boîte de réception.</string>
+    <string name="shell_inbox_empty_body">Quand un Agent ou un travail a besoin que vous décidiez de quelque chose, cela s’affiche ici. Répondez et l’élément quitte la Boîte de réception.</string>
     <string name="shell_inbox_no_team_body">Votre Boîte de réception affichera les demandes de votre équipe dès que vous en rejoindrez une.</string>
     <string name="shell_inbox_no_team_title">Pas encore d’équipe</string>
     <string name="shell_clear">Effacer</string>

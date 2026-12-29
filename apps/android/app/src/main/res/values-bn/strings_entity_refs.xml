@@ -3,7 +3,7 @@
     <string name="entity_todo">টোডো</string>
     <string name="entity_schedule">সময়সূচী</string>
     <string name="entity_inbox">ইনবক্স</string>
-    <string name="entity_bot">Bot</string>
+    <string name="entity_bot">এজেন্ট</string>
     <string name="entity_task">জব</string>
     <string name="entity_done">সম্পন্ন</string>
     <string name="entity_overdue">ওভারডিউ</string>

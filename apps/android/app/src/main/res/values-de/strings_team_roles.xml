@@ -5,11 +5,11 @@
     <string name="team_role_viewer">Zuschauer</string>
     <string name="team_role_summary_administrator">Alles, was ein Redakteur tun kann, plus Mitglieder, Integrationen und Teameinstellungen.</string>
     <string name="team_role_summary_editor">Bearbeitet die gemeinsame Arbeit des Teams und verwendet seine Anmeldeinformationen, kann jedoch keine Integrationen verbinden oder Mitglieder verwalten.</string>
-    <string name="team_role_summary_viewer">Sieht die Arbeit des Teams, chattet mit Bots und führt schreibgeschützte Datenbankabfragen aus, kann aber keine geteilte Arbeit bearbeiten oder Cloud-, Kubernetes- oder Git-Anmeldeinformationen verwenden.</string>
+    <string name="team_role_summary_viewer">Sieht die Arbeit des Teams, chattet mit Agenten und führt schreibgeschützte Datenbankabfragen aus, kann aber keine geteilte Arbeit bearbeiten oder Cloud-, Kubernetes- oder Git-Anmeldeinformationen verwenden.</string>
     <string name="team_role_can">Kann</string>
     <string name="team_role_cannot">Kann nicht</string>
     <string name="team_capability_view_team">Sieh sich die Mitglieder, Boards, Dashboards und verbundenen Konten des Teams an</string>
-    <string name="team_capability_chat">Chatte mit Bots und arbeite in Aufträgen</string>
+    <string name="team_capability_chat">Chatte mit Agenten und arbeite in Aufträgen</string>
     <string name="team_capability_query_databases">Führe schreibgeschützte Abfragen in den Datenbanken des Teams aus</string>
     <string name="team_capability_use_credentials">Nutze die Cloud-, Kubernetes- und Git-Anmeldeinformationen des Teams</string>
     <string name="team_capability_edit_shared_work">Erstellen und bearbeite Boards, Designs, Architekturdiagramme und Team-Dashboards</string>

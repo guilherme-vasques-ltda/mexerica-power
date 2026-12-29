@@ -2,8 +2,8 @@
 <resources>
     <string name="mexerica_replies_title">Vorgeschlagene Antworten</string>
     <string name="mexerica_replies_own_ai">Diese Vorschläge nutzen deine eigene KI.</string>
-    <string name="mexerica_replies_toggle">Antworten in meinen Bot-Chats vorschlagen</string>
-    <string name="mexerica_replies_setting">Bis zu drei Antworten vorschlagen, nachdem ein Bot dir geschrieben hat.</string>
+    <string name="mexerica_replies_toggle">Antworten in meinen Agent-Chats vorschlagen</string>
+    <string name="mexerica_replies_setting">Bis zu drei Antworten vorschlagen, nachdem ein Agent dir geschrieben hat.</string>
     <string name="mexerica_replies_off">Vorgeschlagene Antworten sind aus. Du kannst sie in den Einstellungen wieder einschalten.</string>
     <string name="mexerica_replies_failed">Vorgeschlagene Antworten konnten nicht geändert werden. Versuche es erneut.</string>
     <string name="mexerica_replies_hidden">Vorschläge sind auf diesem Gerät durch die Option oben ausgeblendet.</string>
@@ -14,7 +14,7 @@
     <string name="mexerica_replies_space_hint">Drücke im leeren Nachrichtenfeld die Leertaste, um einen Vorschlag zu übernehmen.</string>
     <string name="mexerica_replies_default">Leer lassen, um die Standardanweisungen zu verwenden.</string>
     <string name="mexerica_replies_style">Meinen Schreibstil übernehmen</string>
-    <string name="mexerica_replies_style_hint">Schreibmuster aus meinen anderen privaten Chats mit Bots in diesem Team verwenden, ohne die Texte zu teilen.</string>
+    <string name="mexerica_replies_style_hint">Schreibmuster aus meinen anderen privaten Chats mit Agenten in diesem Team verwenden, ohne die Texte zu teilen.</string>
     <string name="mexerica_replies_model_missing">Ausgewähltes Modell nicht verfügbar</string>
     <string name="mexerica_replies_text_model">Textmodell</string>
     <string name="mexerica_replies_same_chat">Wie im Chat</string>

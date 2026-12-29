@@ -2,8 +2,8 @@
 <resources>
     <string name="mexerica_replies_title">建议的回复</string>
     <string name="mexerica_replies_own_ai">这些建议使用你自己的 AI。</string>
-    <string name="mexerica_replies_toggle">在我的 Bot 聊天中建议回复</string>
-    <string name="mexerica_replies_setting">Bot 给你发消息后，最多建议三条回复。</string>
+    <string name="mexerica_replies_toggle">在我的智能体聊天中建议回复</string>
+    <string name="mexerica_replies_setting">智能体给你发消息后，最多建议三条回复。</string>
     <string name="mexerica_replies_off">建议的回复已关闭。你可以在设置中重新开启。</string>
     <string name="mexerica_replies_failed">无法更改建议的回复。请重试。</string>
     <string name="mexerica_replies_hidden">上方的选项已在此设备上隐藏建议。</string>
@@ -14,7 +14,7 @@
     <string name="mexerica_replies_space_hint">消息框为空时，按空格键即可采纳建议。</string>
     <string name="mexerica_replies_default">留空即可使用默认指令。</string>
     <string name="mexerica_replies_style">使用我的写作风格</string>
-    <string name="mexerica_replies_style_hint">参考我在此团队中与 Bot 的其他私聊中的写作习惯，不分享聊天原文。</string>
+    <string name="mexerica_replies_style_hint">参考我在此团队中与智能体的其他私聊中的写作习惯，不分享聊天原文。</string>
     <string name="mexerica_replies_model_missing">所选模型不可用</string>
     <string name="mexerica_replies_text_model">文本模型</string>
     <string name="mexerica_replies_same_chat">与聊天相同</string>

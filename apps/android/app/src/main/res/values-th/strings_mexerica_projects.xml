@@ -19,7 +19,7 @@
     <string name="mexerica_projects_repos">รีโพสิทอรี GitHub</string>
     <string name="mexerica_projects_no_repos">ยังไม่มีรีโพสิทอรี</string>
     <string name="mexerica_projects_instructions">คำแนะนำของโปรเจกต์</string>
-    <string name="mexerica_projects_inside">ภารกิจและบอทในโปรเจกต์</string>
+    <string name="mexerica_projects_inside">ภารกิจและเอเจนต์ในโปรเจกต์</string>
     <string name="mexerica_projects_inside_empty">ยังไม่มีอะไรเปิดในโปรเจกต์นี้</string>
     <string name="mexerica_projects_new_task">ภารกิจใหม่ในโปรเจกต์นี้</string>
     <string name="mexerica_projects_name">ชื่อโปรเจกต์</string>
@@ -29,12 +29,12 @@
     <string name="mexerica_projects_no_more_repos">ไม่มีรีโพสิทอรีเพิ่มเติม เชื่อมต่อ GitHub ในการตั้งค่าเพื่อดูเพิ่มเติม</string>
     <string name="mexerica_projects_add_repo">ลิงก์รีโพสิทอรี GitHub</string>
     <string name="mexerica_projects_who">ใครเห็นได้</string>
-    <string name="mexerica_projects_shared_bots">บอทที่คนอื่นคุยด้วยจะเข้าร่วมได้เฉพาะโปรเจกต์ที่ทั้งทีมเห็น</string>
+    <string name="mexerica_projects_shared_bots">เอเจนต์ที่คนอื่นคุยด้วยจะเข้าร่วมได้เฉพาะโปรเจกต์ที่ทั้งทีมเห็น</string>
     <string name="mexerica_projects_delete">ลบโปรเจกต์</string>
     <string name="mexerica_projects_create">สร้างโปรเจกต์</string>
     <string name="mexerica_projects_save">บันทึก</string>
     <string name="mexerica_projects_delete_title">ลบ %1$s ไหม</string>
-    <string name="mexerica_projects_delete_body">หากโปรเจกต์มี Bot ของตัวเอง Bot นั้นและภารกิจที่ Bot เปิดจะถูกเก็บถาวร แม้ยังทำงานอยู่ ภารกิจและ Bot อื่นยังคงอยู่โดยไม่มีโปรเจกต์ โคลนที่อยู่บนคอมพิวเตอร์แล้วจะไม่ถูกลบ การทำงานของเวิร์กโฟลว์ที่ยังเปิดอยู่จะถูกยกเลิก</string>
+    <string name="mexerica_projects_delete_body">หากโปรเจกต์มี เอเจนต์ ของตัวเอง เอเจนต์ นั้นและภารกิจที่ เอเจนต์ เปิดจะถูกเก็บถาวร แม้ยังทำงานอยู่ ภารกิจและ เอเจนต์ อื่นยังคงอยู่โดยไม่มีโปรเจกต์ โคลนที่อยู่บนคอมพิวเตอร์แล้วจะไม่ถูกลบ การทำงานของเวิร์กโฟลว์ที่ยังเปิดอยู่จะถูกยกเลิก</string>
     <string name="mexerica_projects_bot_menu">โปรเจกต์</string>
     <string name="mexerica_projects_bot_title">โปรเจกต์ของ %1$s</string>
     <string name="mexerica_projects_none">ไม่มีโปรเจกต์</string>

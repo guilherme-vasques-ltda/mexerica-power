@@ -151,7 +151,7 @@ test('one switch turns it all off, and each kind can ask first', async () => {
   answers.setAlone = ok({ off: true, ask: ['note'] })
   await view.press('Act without asking when it can be undone')
   assert.deepEqual(sent.at(-1), { kind: 'setAlone', change: { off: true } })
-  assert.match(view.text(), /Off: Berga and your Bots ask/u)
+  assert.match(view.text(), /Off: Berga and your Agents ask/u)
   assert.equal(view.find('Always ask first: Notes'), undefined)
   await view.unmount()
 })

@@ -1,6 +1,6 @@
 <resources>
     <string name="mexerica_silence_title">勿擾模式</string>
-    <string name="mexerica_silence_help">當 Bot 需要你回答，或涉及帳號安全時，你仍會收到提醒。不會刪除任何內容。</string>
+    <string name="mexerica_silence_help">當智慧體需要你回答，或涉及帳號安全時，你仍會收到提醒。不會刪除任何內容。</string>
     <string name="mexerica_silence_pause">暫停提醒</string>
     <string name="mexerica_silence_one_hour">1 小時</string>
     <string name="mexerica_silence_two_hours">2 小時</string>

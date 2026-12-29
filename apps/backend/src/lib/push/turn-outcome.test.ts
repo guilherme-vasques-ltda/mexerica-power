@@ -65,7 +65,7 @@ describe('classifyTurn', () => {
 
     expect(outcome?.kind).toBe('failed')
     expect(outcomeBody(outcome!, null)).toBe('The agent finished without a text response.')
-    expect(outcomeBody(outcome!, null, 'pt-BR')).toBe('O bot terminou sem responder com texto.')
+    expect(outcomeBody(outcome!, null, 'pt-BR')).toBe('O Agente terminou sem responder com texto.')
   })
 
   test('an error frame is a failure with its first line', () => {
@@ -128,7 +128,7 @@ describe('outcomeBody', () => {
         null,
         'pt-BR',
       ),
-    ).toBe('O bot atingiu o limite de resposta antes de terminar.')
+    ).toBe('O Agente atingiu o limite de resposta antes de terminar.')
     expect(outcomeBody({ kind: 'finished', text: 'Pronto.' }, null, 'pt-BR')).toBe('Pronto.')
     expect(outcomeBody({ kind: 'finished', text: '' }, 3, 'pt-BR')).toBe(
       'O plano #3 está esperando aprovação',

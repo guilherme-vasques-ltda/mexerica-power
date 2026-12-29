@@ -107,7 +107,7 @@ test('walks through all 4 stops, spotlights real targets, persists completion, a
   )
 
   await view.click('Next')
-  assert.match(view.host.textContent ?? '', /My Bots and your team/)
+  assert.match(view.host.textContent ?? '', /My Agents and your team/)
   assert.ok(dom.document.querySelector('[data-ui-spotlight="bots"]'))
   const botsImgs = [...view.host.querySelectorAll('img')].map(
     (img) => img.getAttribute('src') ?? '',
@@ -122,7 +122,7 @@ test('walks through all 4 stops, spotlights real targets, persists completion, a
   )
 
   await view.click('Next')
-  assert.match(view.host.textContent ?? '', /Connectors, Bot by Bot/)
+  assert.match(view.host.textContent ?? '', /Connectors, Agent by Agent/)
   assert.ok(dom.document.querySelector('[data-ui-spotlight="connectors"]'))
 
   await view.click('Next')
@@ -171,7 +171,7 @@ test('Escape dismisses the guide and quick-ask chips send prompts to Berga', asy
 
   // Reopening mid-tour resets back to stop 1.
   await view.click('Next')
-  assert.match(view.host.textContent ?? '', /My Bots and your team/)
+  assert.match(view.host.textContent ?? '', /My Agents and your team/)
   await act(async () => {
     reopenVisualGuide('team-1', 'user-1')
   })

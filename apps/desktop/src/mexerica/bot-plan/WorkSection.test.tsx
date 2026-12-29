@@ -173,7 +173,7 @@ test('a finished step says in words who vouches for it: the app with its proof, 
 
   assert.match(proven.textContent ?? '', /The app checked/)
   assert.match(proven.getAttribute('title') ?? '', /saw this command finish without errors/)
-  assert.match(said.textContent ?? '', /The Bot says/)
+  assert.match(said.textContent ?? '', /The Agent says/)
   assert.match(said.getAttribute('title') ?? '', /saw no proof/)
   assert.doesNotMatch(skipped.textContent ?? '', /checked|says/)
 })

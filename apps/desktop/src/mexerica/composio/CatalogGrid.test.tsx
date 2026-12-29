@@ -241,7 +241,10 @@ test('a member sees the catalog in the grid, once per service, in their language
   assert.ok(section('document').includes('2 connections'))
   assert.ok(section('sales').includes('Sales & CRM'), 'HubSpot gets a sales category')
   assert.ok(section('sales').includes('HubSpot'))
-  assert.ok(!text.includes('Contacts, deals and marketing.'), 'what it does is on its page')
+  assert.ok(
+    !text.includes('Find and update contacts, companies and deals.'),
+    'what it does is on its page',
+  )
   assert.ok(
     section('social').includes('Social media'),
     'the server filing makes a category of its own',
@@ -432,7 +435,7 @@ test('Mintlify shows for everyone where the server announces it, and opens its g
   rows = [added('https://www.mintlify.com/docs/mcp', 'header')]
   const refused = await render()
 
-  assert.ok(!card(refused).includes('Connected'), 'a header keeps Bots out')
+  assert.ok(!card(refused).includes('Connected'), 'a header keeps Agents out')
   await refused.click('Mintlify')
   assert.ok(refused.container.textContent?.includes('This address was added with a header'))
   await refused.unmount()
@@ -441,7 +444,7 @@ test('Mintlify shows for everyone where the server announces it, and opens its g
 
   await ready.click('Mintlify')
   assert.equal(ready.container.querySelector('code'), null, 'nothing left to paste')
-  assert.ok(ready.container.textContent?.includes('grant read access in Bot details'))
+  assert.ok(ready.container.textContent?.includes('grant read access in Agent details'))
   await ready.unmount()
   rows = []
 })

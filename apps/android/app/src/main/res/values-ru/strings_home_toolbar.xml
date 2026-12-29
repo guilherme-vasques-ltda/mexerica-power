@@ -3,7 +3,7 @@
     <string name="home_toolbar_runtimes">Компьютеры и ИИ</string>
     <string name="home_toolbar_switch_team">Сменить команду</string>
     <string name="home_toolbar_create">Создать</string>
-    <string name="home_toolbar_new_bot">Новый Bot</string>
+    <string name="home_toolbar_new_bot">Новый Агент</string>
     <string name="home_toolbar_new_task">Новая работа</string>
     <string name="home_toolbar_account">Аккаунт</string>
     <string name="home_toolbar_close_workspace">Закрыть</string>

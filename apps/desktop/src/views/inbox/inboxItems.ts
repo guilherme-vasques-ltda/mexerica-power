@@ -49,14 +49,20 @@ function toolApprovalRows(
         request: {
           id: `${TOOL_APPROVAL}:${approval.waitId}`,
           category: TOOL_APPROVAL,
-          question: approval.title
-            ? t('Authorization required — {reason}', { reason: approval.title })
-            : t('Authorization required'),
+          question: approval.timedOut
+            ? t('Expired: {action}', {
+                action: approval.title || t('There is no way to tell what this request was.'),
+              })
+            : approval.title
+              ? t('Authorization required — {reason}', { reason: approval.title })
+              : t('Authorization required'),
           body: approval.description || undefined,
           toolCallId: approval.toolCallId,
           approvalWaitId: approval.persistent ? approval.waitId : undefined,
           approvalTimedOut: approval.timedOut,
           approvalExplainable: approval.explainable,
+          approvalTitle: approval.title,
+          approvalAskAgain: approval.askAgain,
           input: approval.input,
           ...toolRiskField(approval.risk),
           askedAt: new Date(approval.at).toISOString(),

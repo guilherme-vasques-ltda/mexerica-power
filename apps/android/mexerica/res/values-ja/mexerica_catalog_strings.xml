@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_catalog_add">カタログから追加</string>
-    <string name="mexerica_catalog_empty">ほかのサービスを自分のアカウントで接続します。各 Bot の許可は Bot の詳細で行います。</string>
-    <string name="mexerica_catalog_each_starts_empty">各接続はどの Bot にも許可されていない状態で始まります。Bot の詳細で Bot ごとに許可してください。</string>
+    <string name="mexerica_catalog_empty">ほかのサービスを自分のアカウントで接続します。各エージェントの許可はエージェントの詳細で行います。</string>
+    <string name="mexerica_catalog_each_starts_empty">各接続はどのエージェントにも許可されていない状態で始まります。エージェントの詳細でエージェントごとに許可してください。</string>
     <string name="mexerica_catalog_reconnect_required">再接続が必要</string>
     <string name="mexerica_catalog_reconnect">再接続</string>
     <string name="mexerica_catalog_rename">名前を変更</string>
@@ -11,7 +11,7 @@
     <string name="mexerica_catalog_only_me">自分のみ</string>
     <string name="mexerica_catalog_project_confirmed">プロジェクトを確認済み</string>
     <string name="mexerica_catalog_remove_title">この接続を削除しますか？</string>
-    <string name="mexerica_catalog_remove_body">Bot はすぐに %1$s へのアクセスを失い、アカウントはサービス側で切断されます。</string>
+    <string name="mexerica_catalog_remove_body">エージェントはすぐに %1$s へのアクセスを失い、アカウントはサービス側で切断されます。</string>
     <string name="mexerica_catalog_remove_failed">接続を削除できませんでした</string>
     <string name="mexerica_catalog_remove_changed">接続が変更されました。一覧を再読み込みしたので、もう一度お試しください。</string>
     <string name="mexerica_catalog_stays_private">Google との直接接続から移行したアカウントです。あなただけが使えます。</string>
@@ -23,7 +23,7 @@
     <string name="mexerica_catalog_connected">%1$s を接続しました</string>
     <string name="mexerica_catalog_cancelled">接続はキャンセルされました。</string>
     <string name="mexerica_catalog_search">サービスを検索</string>
-    <string name="mexerica_catalog_sign_in_note">サインインはサービスのページで行います。Mexerica がパスワードを見ることはありません。新しい接続はどの Bot にも許可されていない状態で始まります。</string>
+    <string name="mexerica_catalog_sign_in_note">サインインはサービスのページで行います。Mexerica がパスワードを見ることはありません。新しい接続はどのエージェントにも許可されていない状態で始まります。</string>
     <string name="mexerica_catalog_connect">接続</string>
     <string name="mexerica_catalog_show_more">もっと見る</string>
     <string name="mexerica_catalog_none_found">この検索に一致するサービスはありません。</string>

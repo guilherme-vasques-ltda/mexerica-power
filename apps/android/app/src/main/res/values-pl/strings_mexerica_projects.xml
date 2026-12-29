@@ -20,7 +20,7 @@
     <string name="mexerica_projects_repos">GitHub repozytoria</string>
     <string name="mexerica_projects_no_repos">Brak repozytoriów.</string>
     <string name="mexerica_projects_instructions">Instrukcje projektu</string>
-    <string name="mexerica_projects_inside">Zlecenia i Boty w środku</string>
+    <string name="mexerica_projects_inside">Zlecenia i Agenci w środku</string>
     <string name="mexerica_projects_inside_empty">Nic jeszcze nie otwarto w tym projekcie.</string>
     <string name="mexerica_projects_new_task">Nowe zlecenie w tym projekcie</string>
     <string name="mexerica_projects_name">Nazwa projektu</string>
@@ -30,12 +30,12 @@
     <string name="mexerica_projects_no_more_repos">Żadnych więcej repozytoriów. Połącz GitHub w Ustawieniach, aby zobaczyć więcej.</string>
     <string name="mexerica_projects_add_repo">Połącz repozytorium GitHub</string>
     <string name="mexerica_projects_who">Kto to widzi</string>
-    <string name="mexerica_projects_shared_bots">Boty, z którymi rozmawiają inne osoby, mogą dołączać tylko do projektów, które widzi cały zespół.</string>
+    <string name="mexerica_projects_shared_bots">Agenci, z którymi rozmawiają inne osoby, mogą dołączać tylko do projektów, które widzi cały zespół.</string>
     <string name="mexerica_projects_delete">Usuń projekt</string>
     <string name="mexerica_projects_create">Utwórz projekt</string>
     <string name="mexerica_projects_save">Zapisz</string>
     <string name="mexerica_projects_delete_title">Usunąć %1$s?</string>
-    <string name="mexerica_projects_delete_body">Jeśli projekt ma własnego Bota, ten Bot i otwarte przez niego zlecenia trafiają do archiwum, nawet jeśli jeszcze trwają. Pozostałe zlecenia i Boty zostają, bez projektu. Klony znajdujące się już na komputerach nie są usuwane. Otwarte wykonania przepływów pracy zostaną anulowane.</string>
+    <string name="mexerica_projects_delete_body">Jeśli projekt ma własnego Agenta, ten Agent i otwarte przez niego zlecenia trafiają do archiwum, nawet jeśli jeszcze trwają. Pozostałe zlecenia i Agenci zostają, bez projektu. Klony znajdujące się już na komputerach nie są usuwane. Otwarte wykonania przepływów pracy zostaną anulowane.</string>
     <string name="mexerica_projects_bot_menu">Projekt</string>
     <string name="mexerica_projects_bot_title">Projekt dla %1$s</string>
     <string name="mexerica_projects_none">Brak projektu</string>

@@ -138,7 +138,7 @@ export const channelScenarios: Scenario[] = [
     // #3319: a Bot's chat kept a name of its own, so a renamed Bot still showed its old one.
     name: "renaming a Bot's chat renames the Bot, and every place it shows follows",
     run: async (page, stack) => {
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       const rows = page.locator('[data-sidebar-row]')
 
       await rows
@@ -210,7 +210,7 @@ export const channelScenarios: Scenario[] = [
         // Still in the Bot chat the scenarios before opened.
         await pickRuntime(page, computer, /^Claude Code/)
         const bot = await page
-          .getByRole('complementary', { name: 'Bot details' })
+          .getByRole('complementary', { name: 'Agent details' })
           .getByRole('progressbar', { name: 'Usage remaining' })
           .first()
           .waitFor({ timeout: 30_000 })
