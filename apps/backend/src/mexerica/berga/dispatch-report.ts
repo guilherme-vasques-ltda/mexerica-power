@@ -106,9 +106,6 @@ export async function ingestReport(doc: BergaRequestDoc, step: StoredStep, repor
   const field = (name: string) => stepField(step.index, name)
   const at = new Date()
   const mapped = mappedReport(report)
-  const refused = isTerminal(mapped.status)
-    ? ['pending', 'stopped', 'skipped', 'failed']
-    : ['pending', 'stopped', 'skipped']
   const set: Record<string, unknown> = {
     [field('status')]: mapped.status,
     [field('summary')]: clip(report.summary, LIMITS.summary),
@@ -139,7 +136,7 @@ export async function ingestReport(doc: BergaRequestDoc, step: StoredStep, repor
       _id: doc._id,
       [field('sessionId')]: step.sessionId,
       ...(report.status === 'waiting' ? { parkedSlot: { $exists: false } } : {}),
-      [field('status')]: { $nin: refused },
+      [field('status')]: { $nin: ['pending', 'stopped', 'skipped', 'failed'] },
       [field('reportId')]: { $ne: report.id },
       [field('outcome')]: { $exists: false },
       $and: [
@@ -167,7 +164,7 @@ export async function ingestReport(doc: BergaRequestDoc, step: StoredStep, repor
       [field('sessionId')]: step.sessionId,
       [field('status')]: { $nin: ['pending', 'stopped', 'skipped'] },
       [field('reportId')]: { $ne: report.id },
-      [field('outcome')]: { $exists: true },
+      [field('outcome.at')]: { $lte: report.at },
       $or: [
         { [field('heldReport.at')]: { $exists: false } },
         { [field('heldReport.at')]: { $lte: report.at } },

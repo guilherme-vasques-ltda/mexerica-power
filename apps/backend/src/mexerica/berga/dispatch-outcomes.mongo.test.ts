@@ -95,9 +95,9 @@ async function report(
   status: TaskStatus,
   summary: string,
   data?: Record<string, unknown>,
+  at = new Date(),
 ) {
   const reportId = id()
-  const at = new Date()
 
   await taskReports().insertOne({
     _id: reportId,
@@ -364,6 +364,72 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA step outcomes', () => {
       }
     },
   )
+
+  test('late waiting and verified completion cannot reopen an expired one-step review', async () => {
+    const view = await dispatchBerga(actor, 'expired-review-late', one(INBOX))
+    const task = (await requestOf()).steps[0]!
+    const unverified = await report(task.sessionId, INBOX, 'done', 'The estimate is ready.')
+
+    await deliverTaskReport(unverified)
+    await bergaRequests().updateOne(
+      { _id: view.id },
+      { $set: { deadlineAt: new Date(Date.now() - 1000) } },
+    )
+    await recoverBergaDispatch()
+    expect((await requestOf()).status).toBe('failed')
+    expect(turns).toHaveLength(1)
+
+    const waiting = await report(task.sessionId, INBOX, 'waiting', 'Waiting for confirmation.')
+
+    await deliverTaskReport(waiting)
+    expect((await requestOf()).steps[0]).toMatchObject({ status: 'failed', reportId: unverified })
+
+    const done = await report(task.sessionId, INBOX, 'done', 'Freight confirmed too late.', {
+      outcome: 'done',
+      evidence: 'Received the freight quote.',
+    })
+
+    await deliverTaskReport(done)
+    const after = await requestOf()
+
+    expect(after.status).toBe('failed')
+    expect(after.steps[0]).toMatchObject({ status: 'failed', reportId: unverified })
+    expect(after.steps[0]!.outcome).toBeUndefined()
+    expect(turns).toHaveLength(1)
+  })
+
+  test('a replay of the earlier unverified report is not held after a verified outcome', async () => {
+    await dispatchBerga(actor, 'replay-unverified-after-outcome', one(INBOX))
+    const task = (await requestOf()).steps[0]!
+    const unverified = await report(
+      task.sessionId,
+      INBOX,
+      'done',
+      'Initial estimate.',
+      undefined,
+      new Date(Date.now() - 1000),
+    )
+
+    await recoverBergaDispatch()
+    expect((await requestOf()).steps[0]).toMatchObject({
+      reasonCode: 'missing_outcome',
+      reportId: unverified,
+    })
+    const verified = await report(task.sessionId, INBOX, 'done', 'Estimate confirmed.', {
+      outcome: 'done',
+      evidence: 'Checked the freight quote.',
+    })
+
+    await deliverTaskReport(verified)
+    await deliverTaskReport(unverified)
+    const after = await requestOf()
+
+    expect(after.status).toBe('done')
+    expect(after.steps[0]!.outcome?.reportId).toBe(verified)
+    expect(after.steps[0]!.heldReport).toBeUndefined()
+    expect((await listBergaRequests(scope))[0]?.steps[0]?.held).toBeUndefined()
+    expect(turns).toHaveLength(1)
+  })
 
   test('an intentional ready report retains its current behavior', async () => {
     await dispatchBerga(actor, 'intentional-review', one(INBOX))
