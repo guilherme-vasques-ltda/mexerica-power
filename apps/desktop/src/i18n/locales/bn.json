@@ -11662,6 +11662,7 @@
   "This file format cannot be previewed.": "এই ফাইল বিন্যাস পূর্বরূপ করা যাবে না.",
   "This file is on your computer": "এই ফাইলটি আপনার কম্পিউটারে আছে",
   "This file is too large to read.": "এই ফাইলটি পড়ার জন্য অনেক বড়।",
+  "This file uses version {version}. The server reads version {supported}. Update the server and try again.": "ফাইলটির সংস্করণ {version}। সার্ভার {supported} সংস্করণ পড়ে। সার্ভার আপডেট করে আবার চেষ্টা করুন।",
   "This folder already belongs to another project.": "এই ফোল্ডারটি ইতিমধ্যেই অন্য প্রকল্পের অন্তর্গত৷",
   "This folder already sends to another place.": "এই ফোল্ডার আগেই অন্য জায়গায় পাঠাচ্ছে।",
   "This folder is empty": "এই ফোল্ডারটি খালি",

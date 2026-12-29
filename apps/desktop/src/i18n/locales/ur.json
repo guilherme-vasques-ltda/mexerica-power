@@ -11662,6 +11662,7 @@
   "This file format cannot be previewed.": "اس فائل فارمیٹ کا پیش نظارہ نہیں کیا جا سکتا۔",
   "This file is on your computer": "یہ فائل آپ کے کمپیوٹر پر ہے",
   "This file is too large to read.": "یہ فائل پڑھنے کے لیے بہت بڑی ہے۔",
+  "This file uses version {version}. The server reads version {supported}. Update the server and try again.": "اس فائل کا ورژن {version} ہے۔ سرور ورژن {supported} پڑھتا ہے۔ سرور اپ ڈیٹ کریں اور دوبارہ کوشش کریں۔",
   "This folder already belongs to another project.": "یہ فولڈر پہلے ہی کسی دوسرے پروجیکٹ سے تعلق رکھتا ہے۔",
   "This folder already sends to another place.": "یہ فولڈر پہلے ہی کسی اور جگہ بھیج رہا ہے۔",
   "This folder is empty": "یہ فولڈر خالی ہے",

@@ -11662,6 +11662,7 @@
   "This file format cannot be previewed.": "ไม่สามารถแสดงตัวอย่างไฟล์รูปแบบนี้ได้",
   "This file is on your computer": "ไฟล์นี้อยู่ในคอมพิวเตอร์ของคุณ",
   "This file is too large to read.": "ไฟล์นี้ใหญ่เกินกว่าจะอ่านได้",
+  "This file uses version {version}. The server reads version {supported}. Update the server and try again.": "ไฟล์นี้ใช้เวอร์ชัน {version} เซิร์ฟเวอร์อ่านเวอร์ชัน {supported} โปรดอัปเดตเซิร์ฟเวอร์แล้วลองอีกครั้ง",
   "This folder already belongs to another project.": "โฟลเดอร์นี้อยู่ในโปรเจกต์อื่นแล้ว",
   "This folder already sends to another place.": "โฟลเดอร์นี้ส่งไปที่อื่นอยู่แล้ว",
   "This folder is empty": "โฟลเดอร์นี้ว่างเปล่า",

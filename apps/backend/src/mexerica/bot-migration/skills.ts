@@ -6,7 +6,7 @@ import { isMigration } from './contract'
 
 import type { BotBundleArchive } from '@/lib/agent/bot-import/archive'
 import type { ImportedBot } from '@/lib/agent/bot-import/manifest'
-import type { PackageOwner } from '../bot-packages/store'
+import type { BotPackageRow, PackageOwner } from '../bot-packages/store'
 
 const canonical = (path: string) => path.normalize('NFC').toLowerCase()
 
@@ -94,8 +94,9 @@ export async function installMigrationSkills(
   owner: PackageOwner,
   bot: ImportedBot,
   archive: BotBundleArchive,
+  inserted?: (row: BotPackageRow) => void,
 ): Promise<void> {
   if (!bot.skills.length) return
   checkDirectories(archive.manifest.bots)
-  await installPackage(owner, skillPackage(bot, archive))
+  await installPackage(owner, skillPackage(bot, archive), undefined, inserted)
 }

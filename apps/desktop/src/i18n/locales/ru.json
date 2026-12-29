@@ -11662,6 +11662,7 @@
   "This file format cannot be previewed.": "Этот формат файла не может быть просмотрен.",
   "This file is on your computer": "Этот файл находится на вашем компьютере",
   "This file is too large to read.": "Этот файл слишком большой для чтения.",
+  "This file uses version {version}. The server reads version {supported}. Update the server and try again.": "Версия файла — {version}. Сервер читает версию {supported}. Обновите сервер и повторите попытку.",
   "This folder already belongs to another project.": "Эта папка уже принадлежит другому проекту.",
   "This folder already sends to another place.": "Эта папка уже отправляет в другое место.",
   "This folder is empty": "Эта папка пуста",
