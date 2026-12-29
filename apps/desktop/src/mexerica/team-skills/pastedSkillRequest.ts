@@ -12,7 +12,7 @@ const SOURCE_PATH =
 export function parsePastedSkillRequest(raw: string): Locator | null {
   const input = raw.trim()
 
-  if (!/^npx\b/i.test(input)) return { source: input, name: null }
+  if (!/^npx[ \t]/i.test(input)) return { source: input, name: null }
   const match = COMMAND.exec(input)
   const source = match?.[1]
   const name = match?.[2]

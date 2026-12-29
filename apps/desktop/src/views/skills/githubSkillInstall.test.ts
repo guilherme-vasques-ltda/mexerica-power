@@ -69,6 +69,10 @@ test('extracts the source and exactly one skill selector from pasted text', () =
   })
 })
 
+test('passes an ordinary GitHub repository owned by npx through unchanged', () => {
+  assert.deepEqual(parsePastedSkillRequest('npx/repo'), { source: 'npx/repo', name: null })
+})
+
 test('rejects additional instructions, flags, skills and unsupported sources in a command', () => {
   for (const value of [
     'npx skills add example/methods',
