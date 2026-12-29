@@ -158,7 +158,7 @@ export type WindowAppApi = MexericaWindowApi &
     updaterGetState(): Promise<UpdaterState>
     updaterCheck(): Promise<void>
     updaterInstall(): Promise<void>
-    updaterGetAutoInstall(): Promise<{ enabled: boolean; supported?: boolean }>
+    updaterGetAutoInstall(): Promise<{ enabled: boolean; supported?: boolean; checks?: boolean }>
     updaterSetAutoInstall(enabled: boolean): Promise<{ enabled: boolean }>
     onUpdaterStatus(cb: (state: UpdaterState) => void): () => void
     atlasListTeams(): Promise<AtlasTeam[]>
