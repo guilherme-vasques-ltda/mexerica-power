@@ -38,7 +38,7 @@ function reviewerStateAfter(
   }
 }
 
-/** Latest decisive state per reviewer; a fresh review request resets a reviewer to pending. */
+/** Latest decisive state per reviewer. A new request leaves unresolved objections in place. */
 export function reviewers(pull: GithubPRDetail): Reviewer[] {
   const byLogin = new Map<string, Reviewer>()
   const submitted = pull.reviews
@@ -54,6 +54,7 @@ export function reviewers(pull: GithubPRDetail): Reviewer[] {
     }
   }
   for (const reviewer of pull.requestedReviewers) {
+    if (byLogin.get(reviewer.login)?.state === 'changes_requested') continue
     byLogin.set(reviewer.login, { ...reviewer, state: 'pending' })
   }
 

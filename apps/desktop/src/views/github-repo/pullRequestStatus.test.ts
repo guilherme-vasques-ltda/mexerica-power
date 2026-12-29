@@ -115,7 +115,7 @@ test('failing and running checks lead the expanded list', () => {
   assert.deepEqual(sorted.map(checkStatusText), ['Cancelled', 'Queued', 'successful'])
 })
 
-test('a reviewer keeps their decision through later comments, until re-requested', () => {
+test('approvals survive later comments and return to pending on a new request', () => {
   const pull = detail({
     reviews: [
       review(1, 'bob', 'APPROVED', '2026-09-01T01:00:00Z'),
@@ -134,6 +134,33 @@ test('a reviewer keeps their decision through later comments, until re-requested
       ['bob', 'approved'],
       ['carol', 'approved'],
       ['dave', 'pending'],
+    ],
+  )
+})
+
+test('requesting another review keeps both objections until a later decision clears one', () => {
+  const pull = detail({
+    reviews: [
+      review(1, 'bob', 'CHANGES_REQUESTED', '2026-09-01T01:00:00Z'),
+      review(2, 'carol', 'CHANGES_REQUESTED', '2026-09-01T02:00:00Z'),
+    ],
+    requestedReviewers: [{ login: 'bob', avatarUrl: '' }],
+  })
+
+  assert.equal(summarizeReviews(pull).detail, '2 reviewers requested changes.')
+
+  const afterApproval = summarizeReviews({
+    ...pull,
+    requestedReviewers: [],
+    reviews: [...pull.reviews, review(3, 'bob', 'APPROVED', '2026-09-01T03:00:00Z')],
+  })
+
+  assert.equal(afterApproval.detail, '1 reviewer requested changes.')
+  assert.deepEqual(
+    afterApproval.reviewers.map(({ login, state }) => [login, state]),
+    [
+      ['bob', 'approved'],
+      ['carol', 'changes_requested'],
     ],
   )
 })
