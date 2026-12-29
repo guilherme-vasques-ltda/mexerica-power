@@ -41,11 +41,19 @@ async function revokeAtProvider(doc: PersonalCredential): Promise<void> {
   const token = open(doc.provider, doc.encryptedAccessToken)
 
   if (doc.provider === 'github') return revokeGithubToken(token)
-  await fetch(LINEAR_REVOKE_URL, {
+  await revokeLinearToken(token)
+}
+
+/** Linear answers 400 for a token it had already revoked. */
+export async function revokeLinearToken(token: string): Promise<void> {
+  const response = await fetch(LINEAR_REVOKE_URL, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(10_000),
   })
+
+  if (!response.ok && response.status !== 400)
+    throw new Error(`Linear revoke answered ${String(response.status)}`)
 }
 
 /** Best-effort: deletes the grant at its provider. */
