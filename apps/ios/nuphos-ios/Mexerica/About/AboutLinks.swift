@@ -3,6 +3,7 @@ import Foundation
 enum AboutLinkID: String {
     case documentation
     case website
+    case support
     case terms
     case privacy
     case security
@@ -44,6 +45,10 @@ enum AboutLinks {
                 "https://mexerica.app/",
                 "https://mexerica.app/pt/",
                 "https://mexerica.app/es/")),
+            (.support, .help, localized(language,
+                "https://mexerica.app/support/",
+                "https://mexerica.app/suporte/",
+                "https://mexerica.app/es/support/")),
             (.terms, .legal, localized(language,
                 "https://mexerica.app/terms/",
                 "https://mexerica.app/termos/",
