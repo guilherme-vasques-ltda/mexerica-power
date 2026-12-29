@@ -9,8 +9,11 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { ownerDmTurn } from '@/mexerica/memory-control/owner-dm-turn'
 import { MAX_RESULTS } from '@/mexerica/websearch/sanitize'
 
+import { readManagedSource, refreshSource, sourceAnswer } from './sources/refresh'
+
 import { researchAccess, runResearch } from './run'
 
+import type { ManagedSourceDeps } from './sources/refresh'
 import type { ResearchCall, ResearchRunDeps } from './run'
 import type {
   PreviewToolContext,
@@ -20,6 +23,7 @@ import type { ToolResult } from '@/lib/mcp/protocol'
 import type { StorageBot } from '@/mexerica/bot-storage/bots'
 
 export type ResearchModuleDeps = ResearchRunDeps & {
+  sources?: ManagedSourceDeps
   bot: (sessionId: string, teamId: string) => Promise<StorageBot | null>
   /** Whether a turn woken by a post is the maker's own post in their private chat with the Bot. */
   ownerPost?: (ctx: PreviewToolContext) => Promise<boolean>
@@ -32,7 +36,12 @@ const searchInput = z
     days: z.number().int().min(1).max(365).optional(),
   })
   .strict()
-const readInput = z.object({ url: z.string().trim().url().max(2048) }).strict()
+const readInput = z
+  .object({
+    url: z.string().trim().url().max(2048).optional(),
+    requireCurrent: z.boolean().optional(),
+  })
+  .strict()
 
 const PAYS =
   "Each call spends credit on the person's own account, within a limit per turn and per day."
@@ -45,7 +54,7 @@ const DEFINITIONS = [
   },
   {
     name: 'research_read_page',
-    description: `Read the text of one public page with the research service the person picked. ${PAYS}`,
+    description: `Read one public page. Omit url to read the person's monitored source. Cite its recorded date and set requireCurrent for decisions that need up-to-date evidence. Other reads use the person's selected research service. ${PAYS}`,
     inputSchema: toolInputJsonSchema(readInput),
   },
 ]
@@ -82,9 +91,11 @@ export async function researchToolModuleWith(
 
   if (!bot || ctx.userId !== bot.userId) return EMPTY
   const listed = typeof (await researchAccess(deps, bot)) !== 'string'
+  const owner = { teamId: bot.teamId, userId: bot.userId, botId: bot.sessionId }
+  const managed = deps.sources ? await readManagedSource(deps.sources, owner) : null
 
   return {
-    definitions: listed ? DEFINITIONS : [],
+    definitions: listed ? DEFINITIONS : managed ? [DEFINITIONS[1]] : [],
     // Kept while nothing is listed, so a Bot already running reads why its next call was refused.
     handlers: (current) => {
       const run = async (call: ResearchCall): Promise<ToolResult> => {
@@ -109,9 +120,40 @@ export async function researchToolModuleWith(
         research_read_page: async (args) => {
           const input = readInput.safeParse(args)
 
-          return input.success
-            ? run({ kind: 'read', url: input.data.url })
-            : toolError('research_input_invalid: the address is missing or not a valid URL')
+          if (!input.success)
+            return toolError('research_input_invalid: the address is missing or not a valid URL')
+          if (
+            managed &&
+            deps.sources &&
+            (!input.data.url || new URL(input.data.url).href === managed.url)
+          ) {
+            if (
+              current.teamId !== bot.teamId ||
+              current.sessionId !== ctx.sessionId ||
+              !(await makerTurn(current, bot, deps))
+            )
+              return toolError(OWNER_ONLY)
+            const source = await refreshSource(deps.sources, owner, managed, false)
+            const answer =
+              source && sourceAnswer(source, deps.sources.now(), input.data.requireCurrent === true)
+
+            return answer?.ok
+              ? toolResult(answer.answer)
+              : toolError(
+                  'research_unavailable: The monitored source could not be confirmed. Do not guess or fall back to another copy.',
+                )
+          }
+
+          if (!input.data.url)
+            return toolError(
+              'research_unavailable: No monitored source is available for this Agent.',
+            )
+          if (input.data.requireCurrent)
+            return toolError(
+              'research_unavailable: This page is not a monitored source. Its current state could not be confirmed.',
+            )
+
+          return run({ kind: 'read', url: input.data.url })
         },
       }
     },

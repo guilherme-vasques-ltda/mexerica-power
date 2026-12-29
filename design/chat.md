@@ -115,3 +115,7 @@ A seleção de texto em uma conversa de trabalho oferece **Tirar dúvida sobre o
 ### Continuar com outro Agente no Desktop
 
 Uma sugestão de consulta existente pode aparecer no fim da conversa que a originou. O cartão mostra o especialista e sua função. **Continuar aqui** dispensa a sugestão. **Consultar e trazer a resposta** permite conferir o pedido que o Agente sugeriu antes de aprovar a consulta. **Continuar com {name}** abre a revisão do texto, começando com o campo vazio. O texto que a pessoa escreveu entra no rascunho da conversa de destino. O histórico, as conexões, os anexos e os privilégios da origem não acompanham o rascunho.
+
+### Fontes acompanhadas
+
+Em **Pesquisa na web** nos ajustes do Agente, o dono pode guardar uma página pública, escolher a validade e a frequência máxima de leitura, conferir agora ou remover a referência. A ficha mostra separadamente a última tentativa e a última leitura bem-sucedida. Quando a conversa usa uma cópia vencida ou cuja atualização falhou, o aviso aparece na linha que abre as fontes e no endereço correspondente, com a data da cópia usada. Abrir a fonte segue sendo uma ação da pessoa.
