@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// Offline UI coverage; the real-backend runtime/model flow is verified separately.
@@ -239,7 +240,7 @@ final class BotDetailsRuntimeUITests: XCTestCase {
     /// Desktop's Bot details has no Instructions, and always has "Needs your input".
     private func assertDesktopSections(_ app: XCUIApplication) {
         XCTAssertTrue(app.staticTexts["Needs your input"].waitForExistence(timeout: 10), "No Needs your input section")
-        XCTAssertFalse(app.staticTexts["Bot instructions"].exists, "Desktop's Bot details has no Instructions")
+        XCTAssertFalse(app.staticTexts["Agent instructions"].exists, "Desktop's Bot details has no Instructions")
     }
 
     /// What the Bot is waiting on and running shows in its details, as on Desktop.

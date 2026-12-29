@@ -1,6 +1,6 @@
 <resources>
     <string name="mexerica_silence_title">Jangan ganggu</string>
-    <string name="mexerica_silence_help">Anda tetap diberi tahu saat Bot membutuhkan jawaban Anda dan tentang keamanan akun Anda. Tidak ada yang dihapus.</string>
+    <string name="mexerica_silence_help">Anda tetap diberi tahu saat Agen membutuhkan jawaban Anda dan tentang keamanan akun Anda. Tidak ada yang dihapus.</string>
     <string name="mexerica_silence_pause">Jeda pemberitahuan</string>
     <string name="mexerica_silence_one_hour">1 jam</string>
     <string name="mexerica_silence_two_hours">2 jam</string>

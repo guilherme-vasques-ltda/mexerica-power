@@ -307,7 +307,7 @@ test('prefills the template, filters Bot conversations and sends localized stage
       'select[aria-label="Modelo"]',
     ) as HTMLSelectElement | null
     const sessionSelect = view.container.querySelector(
-      'select[aria-label="Conversa com Bot"]',
+      'select[aria-label="Conversa com Agente"]',
     ) as HTMLSelectElement | null
 
     assert.ok(nameInput && maxInput && templateSelect && sessionSelect)
@@ -365,12 +365,12 @@ test('explains when the project has no Bot conversation to choose', async () => 
     await settle(
       () =>
         (view.container.textContent ?? '').includes(
-          'Abra uma conversa com Bot neste projeto primeiro.',
+          'Abra uma conversa com Agente neste projeto primeiro.',
         ),
       'conversation hint',
     )
     const sessionSelect = view.container.querySelector(
-      'select[aria-label="Conversa com Bot"]',
+      'select[aria-label="Conversa com Agente"]',
     ) as HTMLSelectElement | null
 
     assert.equal(sessionSelect?.disabled, true)
@@ -394,19 +394,19 @@ test('maps invalid_session and unexpected create errors to toasts and keeps the 
       () =>
         (
           view.container.querySelector(
-            'select[aria-label="Conversa com Bot"]',
+            'select[aria-label="Conversa com Agente"]',
           ) as HTMLSelectElement | null
         )?.options.length === 2,
       'conversation options',
     )
     await setValue(
-      view.container.querySelector('select[aria-label="Conversa com Bot"]') ?? null,
+      view.container.querySelector('select[aria-label="Conversa com Agente"]') ?? null,
       's1',
     )
     failures.createWorkflow = { status: 400, code: 'invalid_session', message: 'Bad session' }
     await click(button(view.container, 'Criar fluxo de trabalho'))
     await settle(
-      () => messages.includes('error:Escolha uma das suas conversas com Bot neste projeto.'),
+      () => messages.includes('error:Escolha uma das suas conversas com Agente neste projeto.'),
       'invalid session toast',
     )
     assert.deepEqual(view.closed, [])

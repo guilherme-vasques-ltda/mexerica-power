@@ -1,4 +1,4 @@
-// The Maintenance Bot: asleep and out of every list until the person, from the full-disk notice, or
+// The Maintenance Agent: asleep and out of every list until the person, from the full-disk notice, or
 // their Berga calls it. It has no conversation, no AI and no tool. The Mac's own app measures the
 // disk and this keeps the answer, so nothing here or there can remove a file.
 import { ObjectId } from 'mongodb'
@@ -55,7 +55,7 @@ export async function analyzeSpace(
   const isOn = () => deps.store.isOn(scope.userId, 'maintenance')
 
   if (!(await isOn()))
-    throw new AppError(409, 'maintenance_off', 'The person turned the Maintenance Bot off.')
+    throw new AppError(409, 'maintenance_off', 'The person turned the Maintenance Agent off.')
   const mac = async () => (await ownMacs(scope.userId, deps)).find((m) => m.deviceId === deviceId)
   const host = await mac()
 

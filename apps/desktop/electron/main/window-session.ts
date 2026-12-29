@@ -52,6 +52,16 @@ function saveNow() {
   })
 
   if (!saved && !quitting) scheduleSave(RETRY_DELAY_MS)
+
+  return saved
+}
+
+/** Saves where every window is, for a restart nobody asked for; false when one is not known. */
+export async function flushWindowSession() {
+  await reports
+  const known = [...tracked.values()].every(({ account, surface }) => account && surface)
+
+  return tracked.size > 0 && (known || !authSession.current()) && saveNow()
 }
 
 function scheduleSave(delay = SAVE_DELAY_MS) {

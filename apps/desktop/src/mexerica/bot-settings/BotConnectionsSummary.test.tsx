@@ -132,12 +132,12 @@ test('with nothing allowed, it tells a choice made from one still to make', asyn
   const closed = await render([entry('1', 'none')])
 
   await closed.press('Connections')
-  assert.match(closed.container.textContent, /No connection allowed for this Bot\./u)
+  assert.match(closed.container.textContent, /No connection allowed for this Agent\./u)
   await closed.unmount()
   const waiting = await render([entry('1', 'none'), entry('2', 'unset')])
 
   await waiting.press('Connections')
-  assert.match(waiting.container.textContent, /No connection chosen for this Bot yet\./u)
+  assert.match(waiting.container.textContent, /No connection chosen for this Agent yet\./u)
   await waiting.unmount()
 })
 
@@ -145,7 +145,7 @@ test('its link opens this Bot’s Connections in Settings', async () => {
   const view = await render([entry('1', 'none')])
 
   await view.press('Connections')
-  await view.press('See the Bot’s connections')
+  await view.press('See the Agent’s connections')
   assert.deepEqual(opened, [['b', 'connections']])
   await view.unmount()
 })

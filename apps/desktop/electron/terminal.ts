@@ -37,6 +37,8 @@ type SshSession = {
 
 const sessions = new Map<string, SshSession>()
 
+export const hasSshSessions = () => sessions.size > 0
+
 function normalizePrivateKey(privateKey: string): string {
   return privateKey.endsWith('\n') ? privateKey : `${privateKey}\n`
 }

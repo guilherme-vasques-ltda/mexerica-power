@@ -21,6 +21,7 @@ import { BERGA_TOWER_PAGE } from '../berga/page'
 import { MailFailedMark } from '../mail/MailFailedMark'
 
 import { RailButton } from './RailButton'
+import { UpdateRailEntry } from '../desktop-updates/UpdateRailEntry'
 import { ProfileNews } from './ProfileNews'
 import { ResourceUseMenuItem } from './ResourceUseMenuItem'
 import { loadTeamToolPages } from './team-tool-pages'
@@ -126,7 +127,7 @@ export function AppRail({
       {!berga && tabs && teamNavigation === 'apps' && (
         <RailButton
           icon={<Bot strokeWidth={1.8} aria-hidden />}
-          label={t('Bots')}
+          label={t('Conversations')}
           onClick={() => tabs.onPage(0)}
         />
       )}
@@ -230,6 +231,7 @@ export function AppRail({
         />
       )}
       <div className="flex-1" />
+      <UpdateRailEntry />
       <SkybergaEntry />
       {skybergaTeam && <SkybergaControl key={skybergaTeam} teamId={skybergaTeam} />}
       {catalog && (

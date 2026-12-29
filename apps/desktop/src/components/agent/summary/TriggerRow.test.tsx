@@ -22,7 +22,7 @@ const { createRoot } = await import('react-dom/client')
 const { TriggerRow } = await import('./TriggerRow')
 
 const HINT =
-  'This automation uses only the incoming text. For the Bot to act, write what it should do, for example: Do what the text below asks.'
+  'This automation uses only the incoming text. For the Agent to act, write what it should do, for example: Do what the text below asks.'
 const SIGN = 'Only the incoming text'
 
 const trigger: AgentTrigger = {

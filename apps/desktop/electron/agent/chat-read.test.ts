@@ -482,3 +482,85 @@ test('a send that was not stored goes back to its author, never to a retry', asy
   // Stopped while the model was being checked: a done frame.
   assert.deepEqual(await read({ type: 'atlas-stream-done' }), [['topic-send-refused', 'stopped']])
 })
+
+const readerContext = (emitted: unknown[]): ChatStreamCtx => ({
+  streamId: 'stream-1',
+  sessionId: 'session-1',
+  explicitResume: false,
+  signal: new AbortController().signal,
+  state: createChatStreamState(0),
+  emit: (event) => emitted.push(event),
+  noteFirstFrame: () => {},
+})
+
+function inChunks(bytes: Uint8Array, size: () => number): Response {
+  let at = 0
+
+  return new Response(
+    new ReadableStream({
+      pull(controller) {
+        if (at >= bytes.length) return controller.close()
+        const end = at + size()
+
+        controller.enqueue(bytes.subarray(at, end))
+        at = end
+      },
+    }),
+  )
+}
+
+test('where the network cuts the stream never changes the events', async () => {
+  const event = (delta: string) => `data: ${JSON.stringify({ type: 'text-delta', delta })}`
+  // Both line endings, a heartbeat, an event on two data lines, characters of several bytes, and
+  // a last event the connection cut before its blank line.
+  const bytes = new TextEncoder().encode(
+    [
+      `${event('ação 日本 👩‍💻')}\r\n\r\n`,
+      ': atlas-heartbeat\n\n',
+      `${event('x'.repeat(300))}\n\n`,
+      'data: {"type":"text-delta",\r\ndata: "delta":"two lines"}\r\n\r\n',
+      'data: not json\n\n',
+      `${event('mixed')}\r\n\n`,
+      event('last'),
+    ].join(''),
+  )
+  const deltas = ['ação 日本 👩‍💻', 'x'.repeat(300), 'two lines', 'mixed', 'last']
+
+  for (let size = 1; size <= bytes.length; size++) {
+    const emitted: { data?: { delta?: string } }[] = []
+
+    await consumeChatStream(
+      readerContext(emitted),
+      inChunks(bytes, () => size),
+      false,
+    )
+    assert.deepEqual(
+      emitted.map((entry) => entry.data?.delta),
+      deltas,
+      `chunks of ${size} bytes`,
+    )
+  }
+})
+
+test('a large frame is searched when it ends, not on every chunk', async (t) => {
+  const emitted: unknown[] = []
+  const frame = `data: ${JSON.stringify({ type: 'tool-output-available', output: 'x'.repeat(50_000) })}\n\n`
+  const bytes = new TextEncoder().encode(frame)
+  const exec = t.mock.method(RegExp.prototype, 'exec')
+  let served = 0
+  let searchesBeforeTheEnd = -1
+
+  await consumeChatStream(
+    readerContext(emitted),
+    inChunks(bytes, () => {
+      served += 1_000
+      if (served >= bytes.length) searchesBeforeTheEnd = exec.mock.callCount()
+
+      return 1_000
+    }),
+    false,
+  )
+  exec.mock.restore()
+  assert.equal(emitted.length, 1)
+  assert.equal(searchesBeforeTheEnd, 0)
+})

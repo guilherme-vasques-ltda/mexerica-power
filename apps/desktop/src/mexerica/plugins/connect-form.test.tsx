@@ -133,7 +133,7 @@ test('three visible steps, the first field focused, optional fields folded away'
     assert.deepEqual(legends.slice(0, 3), [
       '1. Choose the service',
       '2. Find the project',
-      '3. Review each Bot’s access',
+      '3. Review each Agent’s access',
     ])
     assert.equal(
       dom.document.activeElement,

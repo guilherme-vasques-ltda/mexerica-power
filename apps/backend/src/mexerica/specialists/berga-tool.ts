@@ -1,5 +1,5 @@
-// How Berga calls the Maintenance Bot. The analysis runs on the Mac and comes back as data; Berga
-// explains it, and the person also finds it in the Maintenance Bot's window.
+// How Berga calls the Maintenance Agent. The analysis runs on the Mac and comes back as data; Berga
+// explains it, and the person also finds it in the Maintenance Agent's window.
 import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
@@ -25,7 +25,7 @@ const gb = (bytes: number) => Math.round(bytes / 1024 ** 2 / 10.24) / 100
 export const SPACE_TOOL = {
   name: 'berga_disk_space',
   description:
-    'Call the Maintenance Bot, which is in no list, to see what takes space on the person’s own Mac. Use when they ask about a full disk or free space. Pass computer when they have more than one Mac. It only reads: nothing is removed, and there is no cleanup yet. A large Mac takes minutes: while the answer has goOnWith, call again with it.',
+    'Call the Maintenance Agent, which is in no list, to see what takes space on the person’s own Mac. Use when they ask about a full disk or free space. Pass computer when they have more than one Mac. It only reads: nothing is removed, and there is no cleanup yet. A large Mac takes minutes: while the answer has goOnWith, call again with it.',
   input: noEdit.extend({
     computer: text(200).optional(),
     goOnWith: z.number().int().nonnegative().optional(),

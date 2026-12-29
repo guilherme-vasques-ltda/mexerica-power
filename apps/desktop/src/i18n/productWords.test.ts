@@ -4,17 +4,15 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import test from 'node:test'
 
+import { englishText, fillText } from './languages.ts'
 import { loadAllLocalesForTest } from './loadAllLocalesForTest.ts'
 
 const MESSAGES = loadAllLocalesForTest()
 
-// People meet Bots and Tasks, never "agents" (#3246). AWS names its own ECS container agent.
 const SRC = join(import.meta.dirname, '..')
 const AWS_TERMS = new Set(['views/ecs/EcsInfrastructureView.tsx'])
 // The AI data notice reads word for word as the versioned notice iOS shows and the account accepts.
 const LEGAL_NOTICE = new Set(['views/onboarding/AIConsentStep.tsx'])
-// Names that contain the word but are not about agents: ssh-agent, AGENTS.md, a log file, a skills folder.
-const NAMES = /ssh-agent|AGENTS\.md|nuphos-agent\.log|~\/\.agents\//g
 const call = /\bt\(\s*(['"])((?:\\.|(?!\1)[^\\])*)\1/g
 
 const sources = readdirSync(SRC, { recursive: true, withFileTypes: true })
@@ -24,24 +22,27 @@ const sources = readdirSync(SRC, { recursive: true, withFileTypes: true })
 const keys = (path: string) =>
   [...readFileSync(join(SRC, path), 'utf8').matchAll(call)].map((m) => m[2])
 
-test('no text names an agent', () => {
-  const found = sources.flatMap((path) =>
-    keys(path)
-      .filter((key) => /\bagents?\b/i.test(key.replace(NAMES, '')))
-      .map((key) => `${path}: ${key}`),
-  )
-
-  assert.deepEqual(found, [])
+test('Conversations is the area and Agents are its participants in each language', () => {
+  assert.equal(englishText('Bots'), 'Agents')
+  assert.equal(englishText('Create Bot'), 'Create Agent')
+  assert.equal(englishText('Edit Bot'), 'Edit Agent')
+  assert.equal(englishText('Conversations'), 'Conversations')
+  for (const [language, messages] of Object.entries(MESSAGES)) {
+    for (const key of ['Bot', 'Bots', 'Create Bot', 'Edit Bot', 'Conversations']) {
+      assert.ok(messages[key]?.length, language)
+      assert.doesNotMatch(messages[key]!, /\bBots?\b/iu, language)
+    }
+    assert.notEqual(messages.Bots, messages.Conversations, language)
+  }
 })
 
-test('no locale shows a bare "Agent" except for AWS', () => {
-  const bare = Object.entries(MESSAGES).flatMap(([code, messages]) =>
-    Object.entries(messages)
-      .filter(([key, value]) => /^Agents?$/.test(value.trim()) && key !== 'Agent')
-      .map(([key]) => `${code}: ${key}`),
+test('the new name preserves services and user-supplied names', () => {
+  assert.equal(englishText('Install Discord Bot'), 'Install Discord Bot')
+  assert.equal(
+    englishText('Bring Bots and groups from OpenBot or Grok Bot.'),
+    'Bring Agents and groups from OpenBot or Grok Bot.',
   )
-
-  assert.deepEqual(bare, [])
+  assert.equal(fillText(englishText('Call {bot}'), { bot: 'My Bot' }), 'Call My Bot')
 })
 
 // Every machine is a computer; there is no "cloud computer" (or cloud machine) beside it.

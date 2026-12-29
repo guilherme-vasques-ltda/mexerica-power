@@ -13,7 +13,7 @@
     <string name="moderation_message_info">Pytyvõhára ohupyty mba’érepa emombe’u, pe marandu vore ha nde kuenta ha ñemongeta rechaukaha. Ndojeporúi mba’eñongatu ni ñemongeta rembiasakue.</string>
     <string name="moderation_member_info">Pytyvõhára ohupyty mba’érepa emombe’u ha atygua, aty ha nde kuenta rechaukaha. Nómandái marandu.</string>
     <string name="moderation_page_info">Pytyvõhára ohupyty mba’érepa emombe’u, joajuha opavavépe g̃uarã ha nde kuenta rechaukaha.</string>
-    <string name="moderation_block_info">Ko atýpe ndaikatumo’ãi pemondo ojupe marandu térã peipepirũ ojupe peñe’ẽ hag̃ua pendeañónte. Ndog̃uahẽmo’ãi avei marandu pejoheróramo @ rupive. Tembiasakue, aty ha tembiaporã ndoikomo’ãi ambue. Ndaikatúi embojoapy tapicha térã Bot pe ñemongeta pendeañóme ojejokóvape.</string>
+    <string name="moderation_block_info">Ko atýpe ndaikatumo’ãi pemondo ojupe marandu térã peipepirũ ojupe peñe’ẽ hag̃ua pendeañónte. Ndog̃uahẽmo’ãi avei marandu pejoheróramo @ rupive. Tembiasakue, aty ha tembiaporã ndoikomo’ãi ambue. Ndaikatúi embojoapy tapicha térã Agente pe ñemongeta pendeañóme ojejokóvape.</string>
     <string name="moderation_unblock_info">Oipe’a nde jejoko. Marandu ha peipirũ peñe’ẽ hag̃ua pendeañónte, ha marandu pejoheróramo @ rupive, ou jeýta pe ambue tapicha ndojokóirõ gueteri ndéve.</string>
     <string name="moderation_unavailable">Ko mba’e ndojekatúi ojeporu ko’ág̃a.</string>
     <string name="moderation_rate_limit">Hetaiterei marandu remondo. Eñeha’ã ambue jey upéi.</string>

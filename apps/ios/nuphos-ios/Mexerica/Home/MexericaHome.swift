@@ -67,8 +67,9 @@ final class MexericaHome {
 
     /// What the projects sheet opens on; nil while it is closed.
     var projectsRoute: MexericaProjectsRoute?
-    /// Whether each list shows only what is unread (MEP-1743).
-    var unreadBots = false
+    /// Local to the Bots list. Changing it must not reload or filter the team's tasks.
+    var botFilter = BotListFilter.all
+    var botQuery = ""
     var unreadTasks = false
     var sheet: SectionSheet?
     var toast: Toast?
@@ -97,6 +98,8 @@ final class MexericaHome {
     /// Asks the server what it offers and reads the Sessions: on a team change and on coming back to the app.
     func refresh(token: String, teamId: String) async {
         if teamId != self.teamId {
+            botFilter = .all
+            botQuery = ""
             sections = []
             sectionsLoaded = false
             confirmed = .empty

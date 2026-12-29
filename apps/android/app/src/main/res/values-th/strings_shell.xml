@@ -5,7 +5,7 @@
     <string name="shell_save">บันทึก</string>
     <string name="shell_retry">ลองอีกครั้ง</string>
     <string name="shell_profile">โปรไฟล์</string>
-    <string name="shell_page_bots">บอท</string>
+    <string name="shell_page_bots">การสนทนา</string>
     <string name="shell_page_inbox">กล่องข้อความ</string>
     <string name="shell_page_connectors">ตัวเชื่อมต่อ</string>
     <string name="shell_page_unavailable">ไม่มีหน้านี้</string>
@@ -101,13 +101,13 @@
     <string name="shell_workspace_rejected">คำขอทีมถูกปฏิเสธ ตรวจสอบชื่อหรือรีเฟรชรายการ</string>
     <string name="shell_workspace_conflict">คำขอทีมขัดแย้งกับสถานะที่บันทึกไว้ โปรดรีเฟรชทีมของคุณ</string>
     <string name="shell_workspace_unconfirmed">ยืนยันผลลัพธ์ไม่ได้ โปรดรีเฟรชทีมที่บันทึกไว้</string>
-    <string name="shell_bot_no_runtime">ทีมนี้ยังไม่มีรันไทม์ เพิ่มรันไทม์ในหน้ารันไทม์ก่อน แล้วจึงสร้างบอทของคุณ</string>
-    <string name="shell_bot_chat_failed">สร้างบอทแล้ว แต่เปิดแชทของบอทไม่ได้ โปรดลองอีกครั้ง</string>
-    <string name="shell_bot_create_failed">สร้างบอทนี้ไม่ได้ โปรดลองอีกครั้ง</string>
+    <string name="shell_bot_no_runtime">ทีมนี้ยังไม่มีรันไทม์ เพิ่มรันไทม์ในหน้ารันไทม์ก่อน แล้วจึงสร้างเอเจนต์ของคุณ</string>
+    <string name="shell_bot_chat_failed">สร้างเอเจนต์แล้ว แต่เปิดแชทของเอเจนต์ไม่ได้ โปรดลองอีกครั้ง</string>
+    <string name="shell_bot_create_failed">สร้างเอเจนต์นี้ไม่ได้ โปรดลองอีกครั้ง</string>
     <string name="shell_chat_fallback_title">แชท</string>
     <string name="shell_rename_failed">เปลี่ยนชื่อเอเจนต์นี้ไม่ได้ โปรดลองอีกครั้ง</string>
     <string name="shell_action_failed">ดำเนินการไม่สำเร็จ รีเฟรชรายการแล้วลองอีกครั้ง</string>
-    <string name="shell_bot_now_chat_failed">ตอนนี้เป็นบอทแล้ว แต่เปิดแชทไม่ได้ เปิดจากหน้าบอทเพื่อลองอีกครั้ง</string>
+    <string name="shell_bot_now_chat_failed">ตอนนี้เป็นเอเจนต์แล้ว แต่เปิดแชทไม่ได้ เปิดจากหน้าการสนทนาเพื่อลองอีกครั้ง</string>
     <string name="shell_watch_refresh_failed">รีเฟรชสถานะการเฝ้าดูไม่ได้ โปรดลองอีกครั้ง</string>
     <string name="shell_watch_saved_refresh_failed">บันทึกการเปลี่ยนแปลงการเฝ้าดูแล้ว แต่รีเฟรชสถานะไม่ได้ รีเฟรชแล้วลองอีกครั้ง</string>
     <string name="shell_watch_update_failed">อัปเดตสถานะการเฝ้าดูไม่ได้ รีเฟรชแล้วลองอีกครั้ง</string>
@@ -116,7 +116,7 @@
     <string name="shell_unlink_failed">ยกเลิกการลิงก์เอเจนต์ไม่ได้ โปรดลองอีกครั้ง</string>
     <string name="shell_task_list_interrupted">การรีเฟรชรายการภารกิจถูกขัดจังหวะ โปรดลองอีกครั้ง</string>
     <string name="shell_inbox_empty_title">คุณจัดการทุกอย่างเรียบร้อยแล้ว</string>
-    <string name="shell_inbox_empty_body">เมื่อบอทหรือภารกิจต้องการให้คุณตัดสินใจ รายการจะแสดงที่นี่ ตอบแล้วรายการจะออกจากกล่องข้อความ</string>
+    <string name="shell_inbox_empty_body">เมื่อเอเจนต์หรือภารกิจต้องการให้คุณตัดสินใจ รายการจะแสดงที่นี่ ตอบแล้วรายการจะออกจากกล่องข้อความ</string>
     <string name="shell_inbox_no_team_body">กล่องข้อความจะแสดงคำขอจากทีมเมื่อคุณเข้าร่วมทีม</string>
     <string name="shell_inbox_no_team_title">ยังไม่มีทีม</string>
     <string name="shell_clear">ล้าง</string>

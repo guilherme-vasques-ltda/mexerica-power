@@ -118,7 +118,7 @@ struct ListRow<Gutter: View, Avatar: View, Detail: View, Accessory: View>: View 
         HStack(spacing: 0) {
             // Held open when empty, so a state never moves the row.
             Color.clear.frame(width: ListRowMetrics.gutter).overlay { gutter }
-            HStack(spacing: 13) {
+            HStack(spacing: 11) {
                 // The text sets the row's height; the avatar centres on it, so a
                 // Task's one meta line keeps the shorter pitch.
                 Color.clear.frame(width: ListRowMetrics.avatar).overlay {
@@ -129,7 +129,7 @@ struct ListRow<Gutter: View, Avatar: View, Detail: View, Accessory: View>: View 
                     if dynamicTypeSize.isAccessibilitySize {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(title)
-                                .font(.headline)
+                                .font(.callout.weight(.semibold))
                                 .foregroundStyle(Theme.heading)
                                 .fixedSize(horizontal: false, vertical: true)
                             if let tag { BotRoleTag(title: tag) }
@@ -138,7 +138,7 @@ struct ListRow<Gutter: View, Avatar: View, Detail: View, Accessory: View>: View 
                     } else {
                         HStack(alignment: .firstTextBaseline, spacing: 0) {
                             Text(title)
-                                .font(.headline)
+                                .font(.callout.weight(.semibold))
                                 .foregroundStyle(Theme.heading)
                                 .lineLimit(1)
                                 .layoutPriority(1)
@@ -149,7 +149,7 @@ struct ListRow<Gutter: View, Avatar: View, Detail: View, Accessory: View>: View 
                     }
                     HStack(spacing: 8) {
                         detail
-                            .font(.subheadline)
+                            .font(.footnote)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         // Drawn at its size, but never taller than the line it ends.
                         accessory.frame(maxHeight: 18)
@@ -158,8 +158,8 @@ struct ListRow<Gutter: View, Avatar: View, Detail: View, Accessory: View>: View 
             }
             .padding(.leading, CGFloat(depth) * ThreadTree.indent)
         }
-        .frame(minHeight: ListRowMetrics.avatar)
-        .padding(.vertical, 12)
+        .padding(.vertical, 9)
+        .frame(minHeight: 52)
         .contentShape(Rectangle())
     }
 
@@ -177,7 +177,7 @@ struct ListRow<Gutter: View, Avatar: View, Detail: View, Accessory: View>: View 
 }
 
 enum ListRowMetrics {
-    static let avatar: CGFloat = 40
+    static let avatar: CGFloat = 32
     /// The state's column, before the avatar.
     static let gutter: CGFloat = 24
 }

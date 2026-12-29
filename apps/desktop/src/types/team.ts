@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { AgentProvider } from './runtime.ts'
 import type { ProfileReviewFields } from '../../shared/mexerica/publication-review'
+import type { AgentProvider } from './runtime.ts'
 
 export type UserInfo = ProfileReviewFields & {
   id: string
@@ -57,27 +57,6 @@ export type MfaSetup = { secret: string; otpauthUrl: string }
 
 export * from './personal-credentials.ts'
 
-export type UpdaterState =
-  | { kind: 'idle' }
-  | { kind: 'checking' }
-  | { kind: 'up-to-date' }
-  | {
-      kind: 'downloading'
-      version: string
-      transferred: number
-      total: number
-      bytesPerSecond: number
-    }
-  /** installerUrl: set when the last restart came back without this version. */
-  | { kind: 'ready'; version: string; installerUrl: string | null }
-  /** installerUrl: set when the update feed was not signed with the release key. */
-  | {
-      kind: 'error'
-      installerUrl?: string | null
-      reason?: 'offline' | 'feed' | 'download' | 'install'
-      detail?: string
-    }
-
 export type ChangelogEntry = {
   slug: string
   title: string
@@ -92,6 +71,7 @@ export type ChangelogState = { kind: 'unavailable' } | { kind: 'ready'; entries:
 /** Compatibility with older servers; never used to restrict access. */
 export type TeamBillingSummary = { activated: boolean; active: boolean }
 
+export type { UpdaterState } from '../mexerica/desktop-updates/updaterState'
 export type { TeamGoogleClient } from '../mexerica/google-client'
 
 export type AtlasTeam = {

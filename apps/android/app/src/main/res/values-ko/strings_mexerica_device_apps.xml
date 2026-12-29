@@ -2,7 +2,7 @@
 <!-- Mexerica: Account → Device apps (MEP-1615), the same words as Desktop. -->
 <resources>
     <string name="mexerica_device_apps_title">기기 앱</string>
-    <string name="mexerica_device_apps_private">앱 접근은 Bot과의 비공개 채팅에서만 사용할 수 있어요.</string>
+    <string name="mexerica_device_apps_private">앱 접근은 에이전트와의 비공개 채팅에서만 사용할 수 있어요.</string>
     <string name="mexerica_device_apps_can_connect">연결할 수 있는 앱: %1$s</string>
     <string name="mexerica_device_apps_no_apps">호환되는 앱이 없어요.</string>
     <string name="mexerica_device_apps_not_verified">호환되는 앱을 확인할 수 없어요.</string>

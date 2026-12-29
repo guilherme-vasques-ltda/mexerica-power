@@ -2,8 +2,8 @@
 <resources>
     <string name="mexerica_replies_title">建議的回覆</string>
     <string name="mexerica_replies_own_ai">這些建議會使用你自己的 AI。</string>
-    <string name="mexerica_replies_toggle">在我的 Bot 對話中建議回覆</string>
-    <string name="mexerica_replies_setting">Bot 傳訊息給你後，建議最多三則回覆。</string>
+    <string name="mexerica_replies_toggle">在我的智慧體對話中建議回覆</string>
+    <string name="mexerica_replies_setting">智慧體傳訊息給你後，建議最多三則回覆。</string>
     <string name="mexerica_replies_off">建議的回覆已關閉。你可以在設定中重新開啟。</string>
     <string name="mexerica_replies_failed">無法變更建議的回覆。請再試一次。</string>
     <string name="mexerica_replies_hidden">上方的選項已在此裝置上隱藏建議。</string>
@@ -14,7 +14,7 @@
     <string name="mexerica_replies_space_hint">訊息欄空白時，按空白鍵即可採用建議。</string>
     <string name="mexerica_replies_default">留空即可使用預設指示。</string>
     <string name="mexerica_replies_style">使用我的寫作風格</string>
-    <string name="mexerica_replies_style_hint">參考我在此團隊中與 Bot 的其他私人對話中的寫作習慣，不分享對話原文。</string>
+    <string name="mexerica_replies_style_hint">參考我在此團隊中與智慧體的其他私人對話中的寫作習慣，不分享對話原文。</string>
     <string name="mexerica_replies_model_missing">所選模型無法使用</string>
     <string name="mexerica_replies_text_model">文字模型</string>
     <string name="mexerica_replies_same_chat">與聊天相同</string>

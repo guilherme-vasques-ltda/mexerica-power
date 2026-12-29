@@ -14,7 +14,7 @@
     <string name="mexerica_voice_reserve_destination">Backup provider</string>
     <string name="mexerica_voice_reserve_activate">Turn on backup</string>
     <string name="mexerica_voice_reserve_save_first">Save the main voice before setting up the backup.</string>
-    <string name="mexerica_voice_reserve_all_help">Applies only to the Bots whose saved main voice is %1$s; the others fail on their own and stay as they are.</string>
+    <string name="mexerica_voice_reserve_all_help">Applies only to the Agents whose saved main voice is %1$s; the others fail on their own and stay as they are.</string>
     <string name="mexerica_voice_reserve_undo_note">The earlier backup does not come back by itself: set it up and authorize it again if you want it.</string>
     <string name="mexerica_voice_reserve_notice_title">Turn on the backup?</string>
     <string name="mexerica_voice_reserve_notice_primary">Main provider: %1$s</string>
@@ -23,7 +23,7 @@
     <string name="mexerica_voice_reserve_notice_dictation_data">What is sent: the microphone recording and, when used, the dictation\'s term hints.</string>
     <string name="mexerica_voice_reserve_notice_cost">Use may be billed to your %1$s key.</string>
     <string name="mexerica_voice_reserve_notice_when">The switch only happens when it can be confirmed that the first attempt sent no data. Each provider keeps data under its own rules.</string>
-    <string name="mexerica_voice_reserve_notice_bots">Bots: %1$s</string>
+    <string name="mexerica_voice_reserve_notice_bots">Agents: %1$s</string>
     <string name="mexerica_voice_reserve_accept">Authorize and turn on</string>
     <string name="mexerica_voice_reserve_problem_invalid">This backup does not match the main voice. Choose again.</string>
     <string name="mexerica_voice_reserve_problem_notice">The notice needs to be authorized again.</string>

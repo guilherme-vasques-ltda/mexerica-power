@@ -55,8 +55,10 @@ function releaseCut({
       exact(previousTools?.sha, SHA) &&
         (previousTools.run === 'bootstrap' || exact(previousTools.run, ID)) &&
         exact(previousTools.digest, SHA256) &&
-        Array.isArray(previousTools.files) &&
-        previousTools.files.every((file) => exact(file, /^[A-Za-z0-9/_.-]{1,300}$/u)),
+        [previousTools.files, previousTools.undone].every(
+          (list) =>
+            Array.isArray(list) && list.every((file) => exact(file, /^[A-Za-z0-9/_.-]{1,300}$/u)),
+        ),
       'invalid approved tools comparison',
     )
 

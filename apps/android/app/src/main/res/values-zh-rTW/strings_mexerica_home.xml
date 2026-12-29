@@ -3,8 +3,8 @@
     <string name="mexerica_home_tab_search">搜尋</string>
     <string name="mexerica_home_tabs">主要分頁</string>
     <string name="mexerica_home_new_section">新增工作階段</string>
-    <string name="mexerica_home_no_section">我的機器人</string>
-    <string name="mexerica_home_hint">按住機器人並拖曳到工作階段。點一下工作階段名稱即可展開或收合</string>
+    <string name="mexerica_home_no_section">我的智慧體</string>
+    <string name="mexerica_home_hint">按住智慧體並拖曳到工作階段。點一下工作階段名稱即可展開或收合</string>
     <string name="mexerica_home_hint_dismiss">隱藏提示</string>
     <string name="mexerica_home_section_open">展開</string>
     <string name="mexerica_home_section_close">收合</string>
@@ -13,7 +13,7 @@
     <string name="mexerica_home_rename_title">重新命名工作階段</string>
     <string name="mexerica_home_delete">刪除</string>
     <string name="mexerica_home_delete_title">要刪除工作階段 %1$s 嗎？</string>
-    <string name="mexerica_home_delete_body">其中的機器人會回到「我的機器人」。不會刪除任何機器人</string>
+    <string name="mexerica_home_delete_body">其中的智慧體會回到「我的智慧體」。不會刪除任何智慧體</string>
     <string name="mexerica_home_section_name">名稱</string>
     <string name="mexerica_home_section_placeholder">例如：商店、客戶、個人</string>
     <string name="mexerica_home_create">建立</string>
@@ -24,7 +24,7 @@
     <string name="mexerica_home_name_many">最多可有 50 個工作階段</string>
     <string name="mexerica_home_move_to">移至</string>
     <string name="mexerica_home_move_title">將 %1$s 移至</string>
-    <string name="mexerica_home_move_new">用此機器人新增工作階段</string>
+    <string name="mexerica_home_move_new">用此智慧體新增工作階段</string>
     <string name="mexerica_home_current">目前</string>
     <string name="mexerica_home_moved">已將 %1$s 移至 %2$s</string>
     <string name="mexerica_home_deleted">已刪除工作階段 %1$s</string>
@@ -37,13 +37,13 @@
     <string name="mexerica_home_settings">設定</string>
     <string name="mexerica_home_sign_out_confirm">要登出此帳號嗎？</string>
     <string name="mexerica_home_search_label">搜尋</string>
-    <string name="mexerica_home_search_placeholder">搜尋機器人、工作和收件匣</string>
+    <string name="mexerica_home_search_placeholder">搜尋智慧體、工作和收件匣</string>
     <string name="mexerica_home_search_clear">清除搜尋</string>
     <string name="mexerica_home_filter_all">全部</string>
     <string name="mexerica_home_recent">最近搜尋</string>
     <string name="mexerica_home_searching">搜尋中</string>
     <string name="mexerica_home_nothing">找不到結果</string>
-    <string name="mexerica_home_nothing_body">沒有符合「%1$s」的機器人、工作或問題</string>
+    <string name="mexerica_home_nothing_body">沒有符合「%1$s」的智慧體、工作或問題</string>
     <string name="mexerica_home_search_failed">無法搜尋工作</string>
     <string name="mexerica_home_list">清單</string>
     <string name="mexerica_home_agenda">行程</string>
@@ -68,8 +68,8 @@
     <string name="mexerica_home_open_chat">開啟對話</string>
     <string name="mexerica_home_toggle_failed">無法變更自動化</string>
     <string name="mexerica_home_automation_of">%1$s 的自動化</string>
-    <string name="mexerica_home_drop_here">把機器人拖曳到這裡</string>
-    <string name="mexerica_home_all_in_sections">所有機器人都已在工作階段中</string>
+    <string name="mexerica_home_drop_here">把智慧體拖曳到這裡</string>
+    <string name="mexerica_home_all_in_sections">所有智慧體都已在工作階段中</string>
     <string name="mexerica_home_rule_daily">每天 %1$s</string>
     <string name="mexerica_home_rule_weekdays">平日 %1$s</string>
     <string name="mexerica_home_rule_on_days">%1$s %2$s</string>

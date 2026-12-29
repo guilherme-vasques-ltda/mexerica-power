@@ -133,7 +133,9 @@ test('deleting says how many listed Bots go back to My Bots, and deletes only th
   await settle()
   assert.ok(dom.document.body.textContent?.includes('Delete the group Loja?'))
   assert.ok(
-    dom.document.body.textContent?.includes('The Bot goes back to My Bots. No Bot is deleted'),
+    dom.document.body.textContent?.includes(
+      'The Agent goes back to My Agents. No Agent is deleted',
+    ),
   )
   await act(async () => button('Delete')?.click())
   await settle()

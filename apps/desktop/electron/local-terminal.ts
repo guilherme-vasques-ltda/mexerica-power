@@ -63,6 +63,9 @@ export function terminalSize(value: number, fallback: number): number {
 /** Sessions never outlive the renderer that owns them. */
 export class LocalTerminalSessions {
   private sessions = new Map<string, TerminalSession>()
+  hasLiveSession() {
+    return [...this.sessions.values()].some((session) => !session.exited)
+  }
 
   /**
    * Opens the shell for `id` — the dock tab that owns it — or returns the one

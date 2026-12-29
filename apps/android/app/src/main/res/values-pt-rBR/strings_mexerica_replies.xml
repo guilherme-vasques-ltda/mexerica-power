@@ -2,8 +2,8 @@
 <resources>
     <string name="mexerica_replies_title">Respostas sugeridas</string>
     <string name="mexerica_replies_own_ai">Estas sugestões usam a sua própria IA.</string>
-    <string name="mexerica_replies_toggle">Sugerir respostas nas minhas conversas com Bots</string>
-    <string name="mexerica_replies_setting">Sugerir até três respostas depois que um Bot escreve para você.</string>
+    <string name="mexerica_replies_toggle">Sugerir respostas nas minhas conversas com Agentes</string>
+    <string name="mexerica_replies_setting">Sugerir até três respostas depois que um Agente escreve para você.</string>
     <string name="mexerica_replies_off">As respostas sugeridas estão desligadas. Você pode ligar de novo em Configurações.</string>
     <string name="mexerica_replies_failed">Não foi possível mudar as respostas sugeridas. Tente de novo.</string>
     <string name="mexerica_replies_hidden">As sugestões estão escondidas neste dispositivo pela opção acima.</string>
@@ -14,7 +14,7 @@
     <string name="mexerica_replies_space_hint">Com a caixa de mensagem vazia, pressione Espaço para usar a sugestão.</string>
     <string name="mexerica_replies_default">Deixe em branco para usar as instruções padrão.</string>
     <string name="mexerica_replies_style">Usar meu jeito de escrever</string>
-    <string name="mexerica_replies_style_hint">Usar padrões de escrita das minhas outras conversas privadas com Bots desta equipe sem compartilhar o texto delas.</string>
+    <string name="mexerica_replies_style_hint">Usar padrões de escrita das minhas outras conversas privadas com Agentes desta equipe sem compartilhar o texto delas.</string>
     <string name="mexerica_replies_model_missing">Modelo selecionado indisponível</string>
     <string name="mexerica_replies_text_model">Modelo de texto</string>
     <string name="mexerica_replies_same_chat">Mesmo da conversa</string>

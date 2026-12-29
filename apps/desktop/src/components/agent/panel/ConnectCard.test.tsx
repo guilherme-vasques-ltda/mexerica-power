@@ -55,7 +55,7 @@ test('credential cards describe the actual destination in chat and in the Inbox'
     const card = renderCard(part)
 
     assert.match(card, /Saves to your Vault/)
-    assert.match(card, /Bots need access to this item on their computer/)
+    assert.match(card, /Agents need access to this item on their computer/)
     assert.doesNotMatch(card, /written to a file/)
   }
   const legacy = renderCard(inbox({}))

@@ -69,7 +69,7 @@ export const offlineScenarios: Scenario[] = [
           .filter({ visible: true })
           .waitFor()
         const banner = page.getByRole('status').filter({
-          hasText: `Mexerica on ${LAPTOP} is out of date. Bots and jobs on it may fail.`,
+          hasText: `Mexerica on ${LAPTOP} is out of date. Agents and jobs on it may fail.`,
         })
 
         await banner.waitFor()

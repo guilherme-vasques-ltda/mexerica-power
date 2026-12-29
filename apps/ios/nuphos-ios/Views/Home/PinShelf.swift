@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// The pinned Bots and chats over the list, in the order of the favorites Desktop shares: each a
@@ -63,6 +64,7 @@ struct PinShelf: View {
     @ViewBuilder
     private func mark(_ activity: BotActivity) -> some View {
         switch activity {
+        case .waiting: Image(systemName: "questionmark.circle.fill").foregroundStyle(Theme.attention)
         case .working: TypingDots(size: 4, color: Theme.link)
         case .ready: Circle().fill(Theme.success).frame(width: 9, height: 9)
         case .quiet: EmptyView()

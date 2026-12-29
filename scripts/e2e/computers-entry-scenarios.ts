@@ -41,7 +41,7 @@ export const computersEntryScenarios: Scenario[] = [
       await page.evaluate(() => window.dispatchEvent(new Event('nuphos:open-computers')))
       await expectComputersInSettings(page, 'computers-entry-new-computer.png', composer)
 
-      await page.getByRole('tab', { name: 'Bots' }).click()
+      await page.getByRole('tab', { name: 'Conversations' }).click()
       await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
       await page.getByText('Message E2E Bot', { exact: true }).waitFor()
       await openBotTask(page)

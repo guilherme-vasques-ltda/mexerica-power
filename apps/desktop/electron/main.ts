@@ -68,6 +68,7 @@ import { startDevBackendHealthProbe } from './main/dev-backend-health'
 import { isDev } from './main/env'
 import { prepareFirstLaunch, setFirstLaunchPending } from './main/first-launch'
 import { acquireInstanceLock } from './main/instance-lock'
+import { restartWasBackground } from './mexerica/restart-state'
 import './main/account-leave'
 import { applyAppIcon, readAppIcon, setDockBadge } from './main/app-icon'
 import { initBrowserSessionGuards } from './main/browser-sessions'
@@ -313,7 +314,7 @@ app
     initBrowserSessionGuards()
     nativeTheme.themeSource = readPersistedThemeSource()
 
-    restoreWindows()
+    restoreWindows(restartWasBackground())
 
     for (const win of BrowserWindow.getAllWindows()) {
       win.once('ready-to-show', () => {

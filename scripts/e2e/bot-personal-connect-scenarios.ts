@@ -18,7 +18,7 @@ const card = (page: Page) => page.locator(`[data-decision-question="${QUESTION}"
 const button = (page: Page, name: string) => card(page).getByRole('button', { name, exact: true })
 
 async function openChat(page: Page) {
-  await page.getByRole('tab', { name: /^Bots/ }).click()
+  await page.getByRole('tab', { name: /^Conversations/ }).click()
   await page.locator('[data-sidebar-row]').filter({ hasText: BOT }).first().click()
   await page.locator(`[aria-placeholder="Message ${BOT}"]`).waitFor()
 }
@@ -133,7 +133,7 @@ export const botPersonalConnectScenarios: Scenario[] = [
           BOT,
         )
         await openJobs(page)
-        await page.getByRole('tab', { name: /^Bots/ }).click()
+        await page.getByRole('tab', { name: /^Conversations/ }).click()
         await page.locator('[data-sidebar-row]').filter({ hasText: BOT }).first().click()
         // The card is there whichever state its account is in; the last scenario left Gmail unlinked.
         await card(page).waitFor()

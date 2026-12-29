@@ -3,11 +3,14 @@ import { z } from 'zod'
 import { isBot } from '@/lib/agent/db/access'
 import { getConversations } from '@/lib/agent/db/conversations-list'
 import { attentionInputRequests } from '@/lib/agent/db/pending-decision'
+import { getLocalActiveAgentRun } from '@/lib/agent/run-admission'
 import { getActiveAgentRunsForSessions } from '@/lib/agent/run-store'
 import { TASK_STATUSES, taskReportDelivery, taskReports } from '@/lib/agent/task-reports'
 import { currentPick } from '@/lib/agent/thread-runtime'
 import { getTeamMembers } from '@/lib/identity'
 import { projects } from '@/mexerica/projects/store'
+
+import { findBerga } from './identity'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { TaskStatus } from '@/lib/agent/task-reports'
@@ -204,4 +207,26 @@ export async function towerPage(scope: Scope, cursor?: string, mine = false) {
     ),
     nextCursor,
   }
+}
+
+/** The app can show an existing private reply without creating a chat or exposing it to tools. */
+async function chatActivity(scope: Scope) {
+  const chat = await findBerga(scope)
+
+  if (!chat) return null
+  const { sessionId } = chat
+  const local = getLocalActiveAgentRun(scope.userId, sessionId)
+  const run = local ?? (await getActiveAgentRunsForSessions([chat]))[0]
+
+  return { sessionId, responding: Boolean(run) }
+}
+
+export async function appTowerPage(scope: Scope, cursor?: string) {
+  // A missing field means the status could not be read. It does not mean idle.
+  const [work, chat] = await Promise.all([
+    towerPage(scope, cursor),
+    chatActivity(scope).catch(() => undefined),
+  ])
+
+  return { ...work, chat }
 }

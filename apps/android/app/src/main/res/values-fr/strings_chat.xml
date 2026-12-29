@@ -42,7 +42,7 @@
     <string name="chat_trigger_edit">Modifier</string>
     <string name="chat_trigger_edit_draft">Modifiez votre déclencheur « %1$s » :\u0020</string>
     <string name="chat_trigger_ask_to_change">Demandez ici de modifier ce déclencheur.</string>
-    <string name="chat_trigger_event_only_hint">Cette automatisation utilise uniquement le texte reçu. Pour que le Bot agisse, écrivez ce qu’il doit faire, par exemple : Fais ce que demande le texte ci-dessous.</string>
+    <string name="chat_trigger_event_only_hint">Cette automatisation utilise uniquement le texte reçu. Pour que l’Agent agisse, écrivez ce qu’il doit faire, par exemple : Fais ce que demande le texte ci-dessous.</string>
     <string name="chat_trigger_event_only_short">Uniquement le texte reçu</string>
     <string name="chat_image_preparing">Préparation de l’image…</string>
     <string name="chat_image_share">Partager l’image</string>
@@ -92,7 +92,7 @@
     <string name="chat_share_copied">Copié</string>
     <string name="chat_share_copy_link">Copier le lien</string>
     <string name="chat_menu_copy_task_id">Copier l’ID du travail</string>
-    <string name="chat_menu_copy_bot_id">Copier l’ID du Bot</string>
+    <string name="chat_menu_copy_bot_id">Copier l’ID de l’Agent</string>
     <string name="chat_share_link">Partager le lien</string>
     <string name="chat_share_retry">Réessayer le partage</string>
     <string name="chat_share_general_access">Accès général</string>
@@ -213,7 +213,7 @@
     <string name="chat_summary_triggers">Déclencheurs</string>
     <string name="chat_summary_no_triggers">Demandez ici de planifier un travail récurrent.</string>
     <string name="chat_summary_idle">Inactif</string>
-    <string name="chat_bot_details_title">Détails du Bot</string>
+    <string name="chat_bot_details_title">Détails de l’Agent</string>
     <string name="chat_summary_idle_since">Inactif · %1$s</string>
     <string name="chat_bot_details_no_triggers">Demandez ici de planifier un travail récurrent.</string>
     <string name="chat_summary_paused">En pause</string>
@@ -221,7 +221,7 @@
     <string name="chat_dock_open_address">Ouvrir %1$s</string>
     <string name="chat_dock_untitled_tab">Sans titre</string>
     <string name="chat_dock_close_tab">Fermer l’onglet</string>
-    <string name="chat_bot_edit">Modifier le Bot</string>
+    <string name="chat_bot_edit">Modifier l’Agent</string>
     <string name="chat_bot_access">Accès</string>
     <string name="chat_bot_access_all">Tous</string>
     <string name="chat_bot_read_only">Lecture seule</string>
@@ -229,13 +229,13 @@
     <string name="chat_bot_edit_character">Personnage</string>
     <string name="chat_bot_edit_background">Arrière-plan</string>
     <string name="chat_bot_edit_instructions">Instructions</string>
-    <string name="chat_bot_edit_instructions_placeholder">Indiquez à ce Bot comment travailler…</string>
-    <string name="chat_bot_edit_save_failed">Impossible d’enregistrer le Bot</string>
+    <string name="chat_bot_edit_instructions_placeholder">Indiquez à cet Agent comment travailler…</string>
+    <string name="chat_bot_edit_save_failed">Impossible d’enregistrer l’Agent</string>
     <string name="chat_trigger_run">Exécuter maintenant</string>
     <string name="chat_trigger_run_title">Exécuter « %1$s » maintenant ?</string>
     <string name="chat_trigger_run_body">L’exécution est réelle, avec les autorisations de cette automatisation. Le prochain horaire ne change pas.</string>
     <string name="chat_trigger_run_body_event">L’exécution est réelle, avec les autorisations de cette automatisation, à partir d’un événement de test au lieu d’un vrai.</string>
     <string name="chat_trigger_run_paused">Elle est en pause et le restera après cette exécution.</string>
-    <string name="chat_trigger_run_started">L’automatisation a démarré. Si le Bot est occupé, elle s’exécute dès qu’il est libre.</string>
+    <string name="chat_trigger_run_started">L’automatisation a démarré. Si l’Agent est occupé, elle s’exécute dès qu’il est libre.</string>
     <string name="chat_trigger_run_failed">Impossible d’exécuter l’automatisation</string>
 </resources>

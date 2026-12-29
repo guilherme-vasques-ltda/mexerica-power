@@ -86,7 +86,10 @@ test('wacli shows the command the person runs, and its removal says what stays',
   const view = await render(createElement(ComponentDetail, { status, onAction: () => {} }))
 
   assert.equal(view.querySelector('code')?.textContent, `"${program}" auth`)
-  assert.match(view.textContent ?? '', /a Bot that runs on this computer can read your messages/u)
+  assert.match(
+    view.textContent ?? '',
+    /an Agent that runs on this computer can read your messages/u,
+  )
   assert.ok(buttons(view).includes('Copy'))
   const uninstall = [...view.querySelectorAll('button')].find((b) => b.textContent === 'Uninstall')
 
@@ -108,7 +111,7 @@ test('on Windows the wacli command runs in PowerShell, and before installing the
 
   assert.equal(installed.querySelector('code')?.textContent, `& "${program}" auth`)
   assert.equal(available.querySelector('code'), null)
-  assert.match(available.textContent ?? '', /a Bot that runs on this computer/u)
+  assert.match(available.textContent ?? '', /an Agent that runs on this computer/u)
   assert.deepEqual(buttons(available), ['Install'])
 })
 

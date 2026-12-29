@@ -73,7 +73,7 @@ test('the remembered Bot is asked directly, and every Bot from the submenu', asy
   )
 
   assert.deepEqual(texts(container, ':scope > [role="menuitem"]'), ['Ask Billing Bot'])
-  assert.deepEqual(texts(container, '[role="heading"]'), ['Ask a Bot'])
+  assert.deepEqual(texts(container, '[role="heading"]'), ['Ask an Agent'])
   assert.deepEqual(texts(container, '[role="menu"] [role="menuitem"]'), ['Ops Bot', 'Billing Bot'])
   assert.equal(container.querySelector('input'), null)
 
@@ -91,7 +91,7 @@ test('with nothing remembered only the submenu shows', async () => {
   )
 
   assert.deepEqual(texts(container, ':scope > [role="menuitem"]'), [])
-  assert.deepEqual(texts(container, '[role="heading"]'), ['Ask a Bot'])
+  assert.deepEqual(texts(container, '[role="heading"]'), ['Ask an Agent'])
   await unmount()
 })
 
@@ -111,7 +111,7 @@ test('a long list of Bots gets a search box', async () => {
     createElement(AskBotMenuItems, { menu: { direct: null, choices: bots(9) }, onAsk: ignore }),
   )
 
-  assert.equal(container.querySelector('input')?.getAttribute('aria-label'), 'Search Bots')
+  assert.equal(container.querySelector('input')?.getAttribute('aria-label'), 'Search Agents')
   await unmount()
 })
 

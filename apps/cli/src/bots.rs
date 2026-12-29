@@ -25,7 +25,7 @@ fn plan(name: Option<String>, create: bool, token: bool) -> Result<Action> {
         (Some(name), true) => Ok(Action::Create(name)),
         (Some(name), false) if token => Ok(Action::Token(name)),
         (Some(name), false) => bail!(
-            "`mexerica bots` only lists Bots; to create one named '{}' run `mexerica bots '{}' --create`.",
+            "`mexerica bots` only lists Agents; to create one named '{}' run `mexerica bots '{}' --create`.",
             clean(&name),
             clean(&name)
         ),
@@ -47,13 +47,13 @@ fn avatar_shape_ok(avatar: &str) -> bool {
 fn create_body(title: &str, avatar: Option<&str>, runtime: Option<&Value>) -> Result<Value> {
     let title = title.trim();
     if title.is_empty() || title.encode_utf16().count() > MAX_TITLE_UNITS {
-        bail!("A Bot's name must be 1 to {MAX_TITLE_UNITS} characters.");
+        bail!("An Agent's name must be 1 to {MAX_TITLE_UNITS} characters.");
     }
     let mut body = json!({ "title": title });
     if let Some(avatar) = avatar {
         if !avatar_shape_ok(avatar) {
             bail!(
-                "'{}' is not an avatar name; they look like 01-vermeer-girl (see the desktop's Bot picker).",
+                "'{}' is not an avatar name; they look like 01-vermeer-girl (see the desktop's Agent picker).",
                 clean(avatar)
             );
         }
@@ -88,7 +88,7 @@ pub(crate) fn find_bot<'a>(bots: &'a [Value], wanted: &str) -> Result<&'a Value>
     let lower = wanted.to_lowercase();
     bots.iter()
         .find(|b| b["sessionId"] == wanted || b["title"].as_str().is_some_and(|t| t.to_lowercase() == lower))
-        .ok_or_else(|| anyhow!("You have no Bot named '{}' in this team; `mexerica bots` lists them.", clean(wanted)))
+        .ok_or_else(|| anyhow!("You have no Agent named '{}' in this team; `mexerica bots` lists them.", clean(wanted)))
 }
 
 /// The `POST /auth/cli-tokens` body: a token named after its Bot, in the Bot's team.
@@ -99,7 +99,7 @@ fn token_body(team: &str, bot: &Value) -> Value {
 
 fn token_notice(bot: &Value, id: &str) -> String {
     format!(
-        "This token can only read and post in {}'s channels. It does not work with MCP and stops working when the Bot is archived. The token is shown only once. Revoke it with: mexerica token revoke {}",
+        "This token can only read and post in {}'s channels. It does not work with MCP and stops working when the Agent is archived. The token is shown only once. Revoke it with: mexerica token revoke {}",
         shared::conversation_title(bot),
         clean(id)
     )
@@ -141,7 +141,7 @@ async fn list(ctx: &Ctx, team: &str) -> Result<()> {
         }
     }
     if more {
-        eprintln!("mexerica: showing the first {} Bots; there are more.", bots.len());
+        eprintln!("mexerica: showing the first {} Agents; there are more.", bots.len());
     }
     Ok(())
 }
@@ -155,7 +155,7 @@ async fn create_bot(ctx: &Ctx, team: &str, name: &str, avatar: Option<&str>, run
     let body = create_body(name, avatar, runtime.as_ref())?;
     let bot = ctx.api.create_bot(team, &body).await.map_err(|e| {
         if e.status == 400 && avatar.is_some() {
-            anyhow!("{e}. Avatar names are the Bot picker's faces, such as 01-vermeer-girl.")
+            anyhow!("{e}. Avatar names are the Agent picker's faces, such as 01-vermeer-girl.")
         } else {
             e.into()
         }
@@ -164,10 +164,10 @@ async fn create_bot(ctx: &Ctx, team: &str, name: &str, avatar: Option<&str>, run
         println!("{}", serde_json::to_string_pretty(&bot)?);
         return Ok(());
     }
-    let id = bot["sessionId"].as_str().ok_or_else(|| anyhow!("The server returned no Bot id."))?;
+    let id = bot["sessionId"].as_str().ok_or_else(|| anyhow!("The server returned no Agent id."))?;
     let on = runtime.as_ref().map_or_else(|| "the team's default runtime".to_string(), label);
     println!(
-        "Created Bot {} ({}) on {on}; it runs with Full Access.",
+        "Created Agent {} ({}) on {on}; it runs with Full Access.",
         clean(bot["title"].as_str().unwrap_or(name)),
         clean(id)
     );

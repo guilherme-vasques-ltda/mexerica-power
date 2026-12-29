@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_turn_pause_repeat">बॉट ने वही कार्रवाई %1$s बार दोहराई और रुक गया।</string>
-    <string name="mexerica_turn_pause_cycle">बॉट एक ही चरणों के बीच %1$s बार आगे-पीछे गया और रुक गया।</string>
-    <string name="mexerica_turn_pause_error">बॉट को एक ही समस्या %1$s बार मिली और वह रुक गया।</string>
-    <string name="mexerica_turn_pause_label">बॉट रुक गया है और उसे आपकी ज़रूरत है</string>
+    <string name="mexerica_turn_pause_repeat">एजेंट ने वही कार्रवाई %1$s बार दोहराई और रुक गया।</string>
+    <string name="mexerica_turn_pause_cycle">एजेंट एक ही चरणों के बीच %1$s बार आगे-पीछे गया और रुक गया।</string>
+    <string name="mexerica_turn_pause_error">एजेंट को एक ही समस्या %1$s बार मिली और वह रुक गया।</string>
+    <string name="mexerica_turn_pause_label">एजेंट रुक गया है और उसे आपकी ज़रूरत है</string>
     <string name="mexerica_turn_pause_nothing_lost">कुछ भी नहीं खोया। आगे क्या हो, यह चुनें।</string>
-    <string name="mexerica_turn_pause_others_decide">इस Bot की देखभाल करने वाला व्यक्ति फ़ैसला करता है। आपका नया संदेश भी इसे आगे बढ़ा देता है।</string>
-    <string name="mexerica_turn_pause_away">यह Bot अभी रुका हुआ है। वापस आने पर जवाब देगा।</string>
-    <string name="mexerica_turn_pause_pick">वह Bot चुनें जो यह काम संभालेगा</string>
+    <string name="mexerica_turn_pause_others_decide">इस एजेंट की देखभाल करने वाला व्यक्ति फ़ैसला करता है। आपका नया संदेश भी इसे आगे बढ़ा देता है।</string>
+    <string name="mexerica_turn_pause_away">यह एजेंट अभी रुका हुआ है। वापस आने पर जवाब देगा।</string>
+    <string name="mexerica_turn_pause_pick">वह एजेंट चुनें जो यह काम संभालेगा</string>
     <string name="mexerica_turn_pause_back">वापस</string>
     <string name="mexerica_turn_pause_continue">जारी रखें</string>
     <string name="mexerica_turn_pause_reassign">फिर से सौंपें</string>

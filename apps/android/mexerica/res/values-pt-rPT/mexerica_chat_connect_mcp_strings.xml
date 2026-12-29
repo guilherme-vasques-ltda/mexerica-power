@@ -3,7 +3,7 @@
     <string name="mexerica_chat_connect_mcp_title">Seu conector próprio (MCP)</string>
     <string name="mexerica_chat_connect_mcp_admin_only">Um administrador da equipa adiciona servidores MCP nas Definições.</string>
     <string name="mexerica_chat_connect_mcp_add">Adicionar conector próprio</string>
-    <string name="mexerica_chat_connect_mcp_blocked">Este servidor não pode ser liberado para Bots pelo chat.</string>
+    <string name="mexerica_chat_connect_mcp_blocked">Este servidor não pode ser liberado para Agentes pelo chat.</string>
     <string name="mexerica_chat_connect_mcp_all_actions">Todas as ações deste servidor, inclusive as novas</string>
     <string name="mexerica_chat_connect_mcp_new">Novo servidor MCP</string>
     <string name="mexerica_chat_connect_mcp_name">Nome</string>

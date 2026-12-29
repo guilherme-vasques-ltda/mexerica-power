@@ -47,9 +47,13 @@ final class AgentStore {
     private(set) var historyById: [String: AgentConversation] = [:]
     private(set) var botsById: [String: AgentConversation] = [:]
     private(set) var threadsByParent: [String: [AgentConversation]] = [:]
+    private(set) var botOwners: [String: String] = [:]
+    private var delegated: [String: [AgentConversation]] = [:]
+    private(set) var jobStatusUnavailable = false
 
     private func reindexBots() {
         botsById = Dictionary(bots.map { ($0.sessionId, $0) }, uniquingKeysWith: { first, _ in first })
+        reindexDelegations()
     }
 
     private func reindexConversations() {
@@ -59,7 +63,22 @@ final class AgentStore {
             if let parent = row.parentSessionId { threads[parent, default: []].append(row) }
         }
         threadsByParent = threads
+        reindexDelegations()
     }
+
+    /// Keep the history order. Build ownership once per change, never once per Bot on scroll.
+    private func reindexDelegations() {
+        let owners = ConversationNesting.botOwners(conversations + bots)
+        var jobs: [String: [AgentConversation]] = [:]
+        for row in conversations where !row.isChannel && !row.isBot && !row.isProject {
+            if let id = owners[row.sessionId] { jobs[id, default: []].append(row) }
+        }
+        botOwners = owners
+        delegated = jobs
+    }
+
+    func jobs(forBot id: String) -> [AgentConversation] { delegated[id] ?? [] }
+
     private(set) var phase: Phase = .idle
     /// A list action or refresh that failed. The rows it acted on stay on screen.
     var rowActionFailure: RowActionFailure?
@@ -221,9 +240,6 @@ final class AgentStore {
         return channel
     }
 
-    /// The Bot each loaded thread works for, as Desktop decides it (#2341).
-    var botOwners: [String: String] { ConversationNesting.botOwners(conversations + bots) }
-
     /// What Tasks lists, by latest activity: no Bot, and nothing a Bot dispatched
     /// at any depth, which opens from the Bot's page instead (#2341).
     var listedConversations: [AgentConversation] {
@@ -265,9 +281,11 @@ final class AgentStore {
     /// A question from the Bot or what it dispatched, then a turn, then an unread reply.
     func pinState(_ row: AgentConversation) -> BotWidgetSnapshot.State {
         let bot = row.isBot ? row : bot(of: row)
-        let runs = bot.map { [$0] + threads(of: $0) } ?? []
-        if runs.contains(where: \.isWaiting) { return .waiting }
-        if runs.contains(where: inTurn) { return .running }
+        if let bot, !jobStatusUnavailable {
+            let jobs = jobs(forBot: bot.sessionId)
+            if jobState(bot) == .waiting || jobs.contains(where: { jobState($0) == .waiting }) { return .waiting }
+            if jobState(bot) == .running || jobs.contains(where: { jobState($0) == .running }) { return .running }
+        }
         let team = row.teamId ?? selectedTeam?.id ?? ""
         return unread.contains(team: team, session: row.sessionId) ? .unread : .read
     }
@@ -743,6 +761,8 @@ final class AgentStore {
 
     private func resetTeamScopedState() {
         workspaceScope += 1
+        jobStatusUnavailable = true
+        conversations = []
         rowActionFailure = nil
         newModelRequest = UUID()
         newModelRuntimeId = nil
@@ -882,6 +902,7 @@ final class AgentStore {
         // The list the last launch showed, until `loadTeams` refreshes it.
         if let cached = LaunchCache.read(LaunchCache.Agents.self), cached.accountKey == LaunchCache.accountKey(token) {
             selectedTeam = cached.team
+            jobStatusUnavailable = true
             conversations = cached.conversations
             if let channels = cached.channels, let bots = cached.bots {
                 self.channels = channels
@@ -1004,6 +1025,7 @@ final class AgentStore {
             _ = await (runtimesLoad, channelsLoad, pinsLoad, archivedLoad)
             guard generation == loadGeneration else { return }
             if conversations != rows { conversations = rows }
+            jobStatusUnavailable = false
             phase = .loaded
             if search.isEmpty {
                 LaunchCache.write(LaunchCache.Agents(
@@ -1015,6 +1037,7 @@ final class AgentStore {
             guard generation == loadGeneration else { return }
             // Cancelled (a page that went away): the list stays as it was (#3620).
             guard !Task.isCancelled else { phase = shown; return }
+            jobStatusUnavailable = true
             guard phase == .loaded else {
                 phase = .failed(error.localizedDescription)
                 return
@@ -1152,9 +1175,11 @@ final class AgentStore {
             let rows = try await listConversations(teamId: team.id)
             if generation == loadGeneration, !Task.isCancelled {
                 if conversations != rows { conversations = rows }
+                if jobStatusUnavailable { jobStatusUnavailable = false }
                 if isFailed { phase = .loaded }
             }
         } catch NuphosAPI.Failure.unauthorized {
+            if generation == loadGeneration, !Task.isCancelled { jobStatusUnavailable = true }
             // A team that removed this account refuses every read, and nothing else reads the
             // teams again: this does, so the store leaves the team and every read of it stops.
             // A refusal from a team still listed changes nothing, so at most every 30 s.
@@ -1162,7 +1187,9 @@ final class AgentStore {
                 teamsRecheckedAt = .now
                 await loadTeams()
             }
-        } catch {}
+        } catch {
+            if generation == loadGeneration, !Task.isCancelled, !jobStatusUnavailable { jobStatusUnavailable = true }
+        }
         await chats
         // A Box still coming up lists no selectable runtime yet, and a host
         // that drops on its way can leave "getting ready" before any joins:

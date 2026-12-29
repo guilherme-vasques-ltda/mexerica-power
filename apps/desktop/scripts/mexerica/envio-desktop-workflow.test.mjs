@@ -4,6 +4,8 @@ import { test } from 'node:test'
 
 import yaml from 'js-yaml'
 
+import { PUBLICATION_JOB } from './desktop-feed-approval.mjs'
+
 const workflow = yaml.load(
   readFileSync(
     new URL('../../../../.github/workflows/mexerica-envio-desktop.yml', import.meta.url),
@@ -79,12 +81,14 @@ test('the separate publication pins the artifact and exposes release credentials
   assert.equal(workflow.on.workflow_dispatch.inputs.base_aprovada.required, false)
   assert.equal(typeof workflow.on.pull_request, 'undefined')
   assert.equal(publish.environment, 'desktop-feed-release')
+  // The approval history finds the last release by this job's name.
+  assert.equal(publish.name, PUBLICATION_JOB)
   assert.deepEqual(publish.needs, ['fonte', 'conferir', 'preparar_feeds'])
   assert.deepEqual(stage.needs, ['fonte', 'conferir'])
   assert.equal(stage.environment, 'desktop-feed-staging')
   assert.match(stage.if, /github\.ref == 'refs\/heads\/main'/u)
   assert.match(stage.steps.at(-1).run, /desktop-feed-actions\.mjs stage/u)
-  assert.deepEqual(publish.permissions, { actions: 'read', contents: 'read', deployments: 'read' })
+  assert.deepEqual(publish.permissions, { actions: 'read', contents: 'read' })
   assert.match(publish.if, /github\.ref == 'refs\/heads\/main'/u)
   assert.match(publish.if, /!inputs\.enviar && !inputs\.ensaiar_feeds/u)
   assert.equal(conferir.steps.find((step) => step.id === 'receipt').if, 'inputs.promover_feeds')

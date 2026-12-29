@@ -24,8 +24,8 @@
     <string name="mexerica_storage_move_retrying">将重试</string>
     <string name="mexerica_storage_move_running">已有迁移正在进行。请等待其完成。</string>
     <string name="mexerica_storage_backup_title">备份与导出</string>
-    <string name="mexerica_storage_backup_note">将 Bot 或其对话的副本作为文件保存到它自己的空间。</string>
-    <string name="mexerica_storage_backup_make">备份 Bot</string>
+    <string name="mexerica_storage_backup_note">将智能体或其对话的副本作为文件保存到它自己的空间。</string>
+    <string name="mexerica_storage_backup_make">备份智能体</string>
     <string name="mexerica_storage_export_make">导出对话</string>
     <string name="mexerica_storage_backup_done">备份已保存到“备份”。</string>
     <string name="mexerica_storage_backup_left">有些项目未能放入备份：%1$d 个。</string>

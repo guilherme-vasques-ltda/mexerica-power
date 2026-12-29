@@ -208,6 +208,7 @@
     "PUT /agent/devices/:deviceId/agents/vault-token",
     "GET /agent/devices/:deviceId/agents/vault-tokens",
     "GET /agent/devices/:deviceId/audit",
+    "GET /agent/devices/:deviceId/desktop-restart",
     "DELETE /agent/devices/:deviceId/box",
     "PUT /agent/devices/:deviceId/box/access",
     "PUT /agent/devices/:deviceId/box/idle",

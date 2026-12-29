@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_catalog_add">Dodaj z katalogu</string>
-    <string name="mexerica_catalog_empty">Połącz inne usługi z własnym kontem. Zezwól każdemu Bot na szczegóły Bot.</string>
-    <string name="mexerica_catalog_each_starts_empty">Każde połączenie rozpoczyna się bez dozwolonego Bot. Zezwól na to dla Bot w szczegółach Bot.</string>
+    <string name="mexerica_catalog_empty">Połącz inne usługi z własnym kontem. Zezwól każdemu Agent na szczegóły Agent.</string>
+    <string name="mexerica_catalog_each_starts_empty">Każde połączenie rozpoczyna się bez dozwolonego Agent. Zezwól na to dla Agent w szczegółach Agent.</string>
     <string name="mexerica_catalog_reconnect_required">Wymagane ponowne połączenie</string>
     <string name="mexerica_catalog_reconnect">Połącz ponownie</string>
     <string name="mexerica_catalog_rename">Zmień nazwę</string>
@@ -11,7 +11,7 @@
     <string name="mexerica_catalog_only_me">Tylko ja</string>
     <string name="mexerica_catalog_project_confirmed">Projekt potwierdzony</string>
     <string name="mexerica_catalog_remove_title">Usunąć to połączenie?</string>
-    <string name="mexerica_catalog_remove_body">Boty natychmiast tracą dostęp do %1$s, a konto zostaje odłączone w serwisie.</string>
+    <string name="mexerica_catalog_remove_body">Agenci natychmiast tracą dostęp do %1$s, a konto zostaje odłączone w serwisie.</string>
     <string name="mexerica_catalog_remove_failed">Nie można usunąć połączenia</string>
     <string name="mexerica_catalog_remove_changed">Połączenie się zmieniło; lista została odświeżona. Spróbuj ponownie.</string>
     <string name="mexerica_catalog_stays_private">Konto przeniesione z bezpośredniego połączenia Google: pozostaje tylko u Ciebie.</string>
@@ -23,7 +23,7 @@
     <string name="mexerica_catalog_connected">%1$s połączono</string>
     <string name="mexerica_catalog_cancelled">Połączenie zostało anulowane.</string>
     <string name="mexerica_catalog_search">Wyszukaj usługi</string>
-    <string name="mexerica_catalog_sign_in_note">Logujesz się na stronie usługi; Mexerica nigdy nie widzi Twojego hasła. Nowe połączenia rozpoczynają się bez dozwolonego Bot.</string>
+    <string name="mexerica_catalog_sign_in_note">Logujesz się na stronie usługi; Mexerica nigdy nie widzi Twojego hasła. Nowe połączenia rozpoczynają się bez dozwolonego Agent.</string>
     <string name="mexerica_catalog_connect">Połącz</string>
     <string name="mexerica_catalog_show_more">Pokaż więcej</string>
     <string name="mexerica_catalog_none_found">Żadne usługi nie pasują do tego wyszukiwania.</string>
