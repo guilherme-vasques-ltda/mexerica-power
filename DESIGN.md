@@ -113,6 +113,8 @@ Nas [sugestões de mensagem](design/chat-compositor.md), a primeira opção ocup
 
 Vazio, carregando, erro, desabilitado e sucesso são estados diferentes, previstos em toda tela. Leitura que falhou diz que não carregou e oferece **Tentar de novo**; nunca vira lista vazia.
 
+Em [Fluxos de trabalho](design/projetos.md), uma lista incompleta informa quantos fluxos não carregaram, mantém os cartões disponíveis e oferece **Tentar de novo**.
+
 O [Suporte](design/configuracoes.md) do Desktop aparece em Configurações → Ajuda somente quando o servidor oferece o chat. O contato por e-mail continua disponível.
 
 ## 7. Texto

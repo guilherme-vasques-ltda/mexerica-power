@@ -30,7 +30,7 @@ const ops: WorkflowsOperation[] = []
 const messages: string[] = []
 const opened: string[] = []
 let failures: Partial<
-  Record<WorkflowsOperation['kind'], { status: number; code: string; message: string }>
+  Record<WorkflowsOperation['kind'], { status: number; code?: string; message: string }>
 > = {}
 const project = {
   id: projectId,
@@ -120,6 +120,7 @@ let stopped: object[] = []
 let answerLost = false
 /** Holds or fails the list read that follows a start. */
 let reread: (() => Promise<boolean>) | undefined
+let workflowResponse: (() => unknown) | undefined
 let decided: ((op: WorkflowsOperation, run: WorkflowRun) => void) | undefined
 let workflows: Workflow[] = []
 let runs: WorkflowRun[] = []
@@ -132,6 +133,7 @@ function reset() {
   stopped = []
   answerLost = false
   reread = undefined
+  workflowResponse = undefined
   decided = undefined
   workflows = [
     makeWorkflow(w1, 'Corrigir PR'),
@@ -170,7 +172,11 @@ const runStatusAfter = (kind: 'pauseWorkflowRun' | 'resumeWorkflowRun' | 'cancel
   return 'cancelled'
 }
 
-const errorResponse = (status: number, code: string, message: string): ProjectResponse => ({
+const errorResponse = (
+  status: number,
+  code: string | undefined,
+  message: string,
+): ProjectResponse => ({
   ok: false,
   status,
   message: `__ATLAS_API_ERROR__${JSON.stringify({ message, code })}`,
@@ -224,7 +230,9 @@ Object.assign(dom, {
         if (reread && ops.some((earlier) => earlier.kind === 'startWorkflowRun'))
           if (!(await reread())) return errorResponse(0, 'projects_unreachable', 'No answer')
 
-        return { ok: true, value: { workflows, runs: [...runs] } }
+        const value = workflowResponse ? await workflowResponse() : { workflows, runs: [...runs] }
+
+        return { ok: true, value }
       }
       if (op.kind === 'workflowTemplates') return { ok: true, value: templates }
       if (op.kind === 'stoppedAutomations') return { ok: true, value: { automations: stopped } }
@@ -378,7 +386,10 @@ mock.module('../../../app/workspace/openInApp', () => ({
 
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../../lib/query/client')
+const { workflowKeys } = await import('./queries')
 const { WorkflowsPage } = await import('./WorkflowsPage')
+
+queryClient.setQueryDefaults(workflowKeys.list(team, owner, projectId), { retryDelay: 0 })
 
 async function settle(check: () => boolean, what: string) {
   for (let attempt = 0; attempt < 100; attempt += 1) {
@@ -1400,3 +1411,148 @@ test('withheld, empty, skipped and late results are distinct and never reuse the
     await view.close()
   }
 })
+
+const incompleteList = 'Não foi possível carregar 1 fluxo de trabalho.'
+const listFailure = 'Não foi possível carregar os fluxos de trabalho.'
+const emptyList = 'Ainda não há fluxos de trabalho neste projeto.'
+const unreadable = { id: 'bad', name: 'Nome de fluxo descartado' }
+
+test('an entirely unreadable list shows the count and one retry instead of an invitation to create', async () => {
+  workflowResponse = () => ({ workflows: [unreadable, null], runs: [] })
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Tentar de novo') !== undefined, 'list retry')
+    const notices = view.container.querySelectorAll('[role="status"]')
+
+    assert.equal(notices[0]?.textContent, 'Não foi possível carregar 2 fluxos de trabalho.')
+    assert.equal(notices.length, 1)
+    assert.equal(view.container.querySelectorAll('article').length, 0)
+    assert.equal(button(view.container, 'Novo fluxo de trabalho'), undefined)
+    assert.ok(!view.container.textContent?.includes(emptyList))
+    assert.ok(!view.container.textContent?.includes(unreadable.name))
+  } finally {
+    await view.close()
+  }
+})
+
+test('retry keeps valid workflow cards usable while reading and removes the notice when all load', async () => {
+  const valid = workflows.slice(0, 1)
+
+  runs = []
+  workflowResponse = () => ({ workflows: [...valid, unreadable], runs })
+  const view = await mount()
+
+  try {
+    await settle(
+      () => view.container.textContent?.includes(incompleteList) === true,
+      'partial list',
+    )
+    const notice = view.container.querySelector('[role="status"]')
+    const card = view.container.querySelector('article')
+    const retry = button(view.container, 'Tentar de novo')
+
+    assert.ok(notice && card && retry)
+    assert.ok(notice.compareDocumentPosition(card) & dom.Node.DOCUMENT_POSITION_FOLLOWING)
+    assert.ok(button(view.container, 'Novo fluxo de trabalho'))
+    assert.equal(button(card, 'Iniciar execução')?.hasAttribute('disabled'), false)
+    assert.ok(!view.container.textContent?.includes(unreadable.name))
+
+    const next = Promise.withResolvers<unknown>()
+
+    workflowResponse = () => next.promise
+    await click(retry)
+    assert.equal(retry.disabled, true)
+    assert.equal(view.container.querySelector('article'), card)
+    assert.equal(button(card, 'Iniciar execução')?.hasAttribute('disabled'), false)
+    await click(retry)
+    assert.deepEqual(
+      ops.map(({ kind }) => kind),
+      ['workflows', 'workflows'],
+    )
+
+    await act(async () => next.resolve({ workflows, runs }))
+    await settle(() => view.container.querySelectorAll('article').length === 2, 'complete list')
+    assert.equal(view.container.querySelector('article'), card)
+    assert.equal(view.container.querySelector('[role="status"]'), null)
+    assert.equal(button(view.container, 'Tentar de novo'), undefined)
+
+    workflowResponse = undefined
+    await click(button(card, 'Iniciar execução'))
+    assert.ok(ops.some((op) => op.kind === 'startWorkflowRun' && op.workflowId === w1))
+  } finally {
+    await view.close()
+  }
+})
+
+test('an unreadable run does not cause a workflow notice', async () => {
+  workflowResponse = () => ({ workflows, runs: [{ ...runs[0], id: 'bad' }] })
+  const view = await mount()
+
+  try {
+    await settle(() => view.container.querySelectorAll('article').length === 2, 'both workflows')
+    assert.equal(view.container.querySelector('[role="status"]'), null)
+    assert.equal(button(view.container, 'Tentar de novo'), undefined)
+  } finally {
+    await view.close()
+  }
+})
+
+test('a response without a workflow list shows the generic retry and can recover to confirmed empty', async () => {
+  workflowResponse = () => ({ runs: [] })
+  const view = await mount()
+
+  try {
+    await settle(() => view.container.textContent?.includes(listFailure) === true, 'list failure')
+    assert.ok(!view.container.textContent?.includes(emptyList))
+    assert.equal(button(view.container, 'Novo fluxo de trabalho'), undefined)
+    assert.equal(view.container.querySelector('[role="status"]'), null)
+
+    workflowResponse = () => ({ workflows: [], runs: [] })
+    await click(button(view.container, 'Tentar de novo'))
+    await settle(() => view.container.textContent?.includes(emptyList) === true, 'confirmed empty')
+    assert.ok(button(view.container, 'Novo fluxo de trabalho'))
+  } finally {
+    await view.close()
+  }
+})
+
+for (const status of [403, 404, 500])
+  test(`a ${status} on retry takes precedence over the cached partial list`, async () => {
+    workflowResponse = () => ({ workflows: [workflows[0], unreadable], runs: [] })
+    const view = await mount()
+
+    try {
+      await settle(
+        () => view.container.textContent?.includes(incompleteList) === true,
+        'partial list',
+      )
+      failures = {
+        workflows: {
+          status,
+          code: status === 500 ? 'list_failed' : undefined,
+          message: 'Workflow list failed',
+        },
+      }
+      await click(button(view.container, 'Tentar de novo'))
+      await settle(() => view.container.querySelector('[role="alert"]') !== null, 'failed read')
+      assert.match(
+        view.container.querySelector('[role="alert"]')?.textContent ?? '',
+        status === 500
+          ? /Não foi possível carregar os fluxos de trabalho/u
+          : /Você não tem acesso a este projeto/u,
+      )
+      assert.ok(!view.container.textContent?.includes(incompleteList))
+      assert.ok(!view.container.textContent?.includes(emptyList))
+      assert.equal(view.container.querySelector('article'), null)
+      assert.equal(view.container.querySelector('[role="status"]'), null)
+      assert.equal(button(view.container, 'Novo fluxo de trabalho'), undefined)
+      assert.equal(button(view.container, 'Tentar de novo') !== undefined, status === 500)
+      assert.deepEqual(
+        ops.map(({ kind }) => kind),
+        ['workflows', 'workflows'],
+      )
+    } finally {
+      await view.close()
+    }
+  })
