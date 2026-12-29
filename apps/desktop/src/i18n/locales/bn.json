@@ -8692,6 +8692,7 @@
   "Remove excerpt": "উদ্ধৃতি সরান",
   "Remove file": "ফাইল সরান",
   "Remove file {name}": "{name} ফাইলটি সরান",
+  "Remove files outside this folder from your Git selection, then check again.": "এই ফোল্ডারের বাইরের ফাইলগুলো Git-এর নির্বাচন থেকে সরিয়ে আবার যাচাই করুন।",
   "Remove folder": "ফোল্ডার সরান",
   "Remove folder {name}": "{name} ফোল্ডার সরান",
   "Remove from Favorites": "প্রিয় থেকে সরান",

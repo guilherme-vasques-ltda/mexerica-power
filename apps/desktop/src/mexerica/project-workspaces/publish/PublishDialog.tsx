@@ -57,6 +57,8 @@ export function PublishDialog({
   const cancelRequested = useRef(false)
   const started = useRef(false)
   const finished = STEPS.every((step) => states[step] === 'done')
+  const needsPreview =
+    failed || error?.kind === 'selection-changed' || error?.kind === 'selection-outside-folder'
   const selection =
     preview?.selection.scope === 'all' && (!includeAll || !preview.fileCount)
       ? preview.savedSelection
@@ -186,7 +188,7 @@ export function PublishDialog({
                   {t('Open review')}
                 </Button>
               )}
-              {failed || error?.kind === 'selection-changed' ? (
+              {needsPreview ? (
                 <Button type="button" size="sm" onClick={checkAgain}>
                   {t('Check again')}
                 </Button>

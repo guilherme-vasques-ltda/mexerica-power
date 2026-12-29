@@ -5,7 +5,6 @@ import { Check, Circle, CircleAlert, Loader2 } from 'lucide-react'
 import { LABELS, STATES, STEPS } from './publish-progress-text.ts'
 
 import type { StepState } from './publish-progress-text.ts'
-
 import type { WorktreePublishStep } from '../contract.ts'
 
 const ICONS = {
@@ -20,6 +19,7 @@ const COLORS: Record<StepState, string> = {
   done: 'text-status-success',
   stopped: 'text-status-danger',
 }
+
 export function PublishProgress({ states }: { states: Record<WorktreePublishStep, StepState> }) {
   return (
     <ol className="flex flex-col gap-2" aria-live="polite">

@@ -8,6 +8,7 @@ export type StepState = 'pending' | 'active' | 'done' | 'stopped'
 type ErrorKind =
   | 'secret-files'
   | 'selection-changed'
+  | 'selection-outside-folder'
   | 'not-github'
   | 'unsafe-config'
   | 'auth'
@@ -32,6 +33,7 @@ export const STATES: Record<StepState, () => string> = {
 const KINDS: Record<string, ErrorKind> = {
   'secret-files': 'secret-files',
   'selection-changed': 'selection-changed',
+  'selection-outside-folder': 'selection-outside-folder',
   'not-github': 'not-github',
   'unsafe-config': 'unsafe-config',
   auth: 'auth',
@@ -73,6 +75,8 @@ export function errorText(error: PublishError) {
   if (error.kind === 'rejected') return t('The branch changed on GitHub. Update it before sending.')
   if (error.kind === 'selection-changed')
     return t('The isolated copy changed while you confirmed. Check it and try again.')
+  if (error.kind === 'selection-outside-folder')
+    return t('Remove files outside this folder from your Git selection, then check again.')
   if (error.kind === 'network')
     return t("Couldn't reach GitHub. Check your connection and try again.")
   if (error.kind === 'cancelled')

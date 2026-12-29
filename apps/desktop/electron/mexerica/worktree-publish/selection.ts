@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 import { open, readFile, rename, rm } from 'node:fs/promises'
+import path from 'node:path'
 
 import { commitOf, mutateGit } from '../../project-workspaces/git.ts'
 import { GithubGitError, localGit, localGitPaths } from '../github-git/network.ts'
@@ -43,8 +44,27 @@ async function inspectSelection(
   const scope = requested ?? defaultScope
 
   if (scope !== defaultScope && !(scope === 'saved' && status.ahead > 0)) throw selectionChanged()
-  if (scope === 'all') await localGit(record.workspacePath, ['add', '-A', '--', '.'], options)
-  const tree = scope === 'saved' ? headTree : (await localGit(root, ['write-tree'], options)).trim()
+  let tree = headTree
+
+  if (scope === 'staged') {
+    tree = stagedTree
+    const folder = record.relativeProjectPath.split(path.sep).join('/')
+
+    if (folder && folder !== '.') {
+      const outside = await diffFiles(root, headTree, tree, options, [
+        `:(top,exclude,literal)${folder}`,
+      ])
+
+      if (outside.length)
+        throw new GithubGitError(
+          'selection-outside-folder',
+          'Git selection includes files outside this folder',
+        )
+    }
+  } else if (scope === 'all') {
+    await localGit(record.workspacePath, ['add', '-A', '--', '.'], options)
+    tree = (await localGit(root, ['write-tree'], options)).trim()
+  }
   const select = (kind: PublishScope, selectedTree: string): PublishSelection => ({
     scope: kind,
     token: createHash('sha256')
@@ -77,12 +97,29 @@ async function inspectSelection(
   return { preview, tree, headTree, files, base }
 }
 
-function diffFiles(root: string, from: string, to: string, options: GitOptions) {
+function diffFiles(
+  root: string,
+  from: string,
+  to: string,
+  options: GitOptions,
+  paths: string[] = [],
+) {
   return from === to
     ? Promise.resolve([])
     : localGitPaths(
         root,
-        ['diff-tree', '--no-commit-id', '--no-renames', '--name-only', '-r', '-z', from, to],
+        [
+          'diff-tree',
+          '--no-commit-id',
+          '--no-renames',
+          '--name-only',
+          '-r',
+          '-z',
+          from,
+          to,
+          '--',
+          ...paths,
+        ],
         options,
       )
 }

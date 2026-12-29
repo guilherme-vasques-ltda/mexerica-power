@@ -8692,6 +8692,7 @@
   "Remove excerpt": "Ojepe’a pe extracto",
   "Remove file": "Oipe’a archivo",
   "Remove file {name}": "Ojepe'a vore {name}.",
+  "Remove files outside this folder from your Git selection, then check again.": "Eipe’a Git jeporavógui umi kuatia oĩva ko ñongatuha okápe ha ehechajey.",
   "Remove folder": "Oipe’a carpeta",
   "Remove folder {name}": "Oipe'a carpeta {name}.",
   "Remove from Favorites": "Ojepe’a umi Favorito-gui",

@@ -8692,6 +8692,7 @@
   "Remove excerpt": "Quitar fragmento",
   "Remove file": "Quitar archivo",
   "Remove file {name}": "Quitar archivo {name}",
+  "Remove files outside this folder from your Git selection, then check again.": "Sacá de la selección de Git los archivos que estén fuera de esta carpeta y volvé a verificar.",
   "Remove folder": "Quitar carpeta",
   "Remove folder {name}": "Quitar carpeta {name}",
   "Remove from Favorites": "Quitar de Favoritos",

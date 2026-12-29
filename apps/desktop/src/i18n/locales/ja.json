@@ -8692,6 +8692,7 @@
   "Remove excerpt": "引用を削除",
   "Remove file": "ファイルを削除",
   "Remove file {name}": "ファイル {name} を削除",
+  "Remove files outside this folder from your Git selection, then check again.": "このフォルダーの外にあるファイルを Git の選択から外して、もう一度確認してください。",
   "Remove folder": "フォルダを削除",
   "Remove folder {name}": "フォルダ {name} を削除",
   "Remove from Favorites": "お気に入りから削除",

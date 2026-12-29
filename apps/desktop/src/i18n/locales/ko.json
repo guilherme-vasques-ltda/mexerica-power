@@ -8692,6 +8692,7 @@
   "Remove excerpt": "인용문 제거",
   "Remove file": "파일 제거",
   "Remove file {name}": "{name} 파일 제거",
+  "Remove files outside this folder from your Git selection, then check again.": "이 폴더 밖의 파일을 Git 선택에서 제외한 후 다시 확인하세요.",
   "Remove folder": "폴더 제거",
   "Remove folder {name}": "{name} 폴더 제거",
   "Remove from Favorites": "즐겨찾기에서 제거",

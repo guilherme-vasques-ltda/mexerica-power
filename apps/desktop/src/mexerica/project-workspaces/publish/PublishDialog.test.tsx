@@ -276,3 +276,43 @@ test('retries a send from the commit already saved', async () => {
     request,
   )
 })
+
+test('explains an outside selection and asks for a fresh preview without sending', async () => {
+  const requested: string[] = []
+  const request = (channel: string, _team: string, input: unknown) => {
+    if (channel === previewChannel) return Promise.resolve(PREVIEW)
+    requested.push((input as { step: string }).step)
+
+    return Promise.reject(
+      new Error(
+        '__ATLAS_API_ERROR__' +
+          JSON.stringify({
+            message: 'Git selection includes files outside this folder',
+            code: 'selection-outside-folder',
+          }),
+      ),
+    )
+  }
+
+  await renderUi(
+    <PublishDialog record={record} teamId="team" suggestedMessage="Summary" onClose={() => {}} />,
+    async ({ body, click }) => {
+      await click('Save and send')
+      await flush()
+      assert.match(
+        body.textContent ?? '',
+        /Remove files outside this folder from your Git selection/,
+      )
+      assert.deepEqual(requested, ['commit'])
+      assert.equal(
+        [...body.querySelectorAll('button')].some(
+          (button) => button.textContent === 'Save and send',
+        ),
+        false,
+      )
+      await click('Check again')
+      assert.doesNotMatch(body.textContent ?? '', /Remove files outside this folder/)
+    },
+    request,
+  )
+})

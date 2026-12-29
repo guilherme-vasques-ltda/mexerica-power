@@ -8692,6 +8692,7 @@
   "Remove excerpt": "移除引用",
   "Remove file": "移除文件",
   "Remove file {name}": "移除文件 {name}",
+  "Remove files outside this folder from your Git selection, then check again.": "请取消在 Git 中选中此文件夹之外的文件，然后重新检查。",
   "Remove folder": "移除文件夹",
   "Remove folder {name}": "移除文件夹 {name}",
   "Remove from Favorites": "从收藏中移除",

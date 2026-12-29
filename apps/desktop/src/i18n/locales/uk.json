@@ -8692,6 +8692,7 @@
   "Remove excerpt": "Видалити уривок",
   "Remove file": "Видалити файл",
   "Remove file {name}": "Видалити файл {name}",
+  "Remove files outside this folder from your Git selection, then check again.": "Приберіть із вибору в Git файли за межами цієї папки й перевірте ще раз.",
   "Remove folder": "Видалити папку",
   "Remove folder {name}": "Видалити папку {name}",
   "Remove from Favorites": "Видалити з вибраного",

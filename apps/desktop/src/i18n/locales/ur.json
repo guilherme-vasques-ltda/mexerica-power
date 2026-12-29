@@ -8692,6 +8692,7 @@
   "Remove excerpt": "اقتباس کو ہٹا دیں",
   "Remove file": "فائل کو ہٹا دیں",
   "Remove file {name}": "{name} فائل کو ہٹا دیں",
+  "Remove files outside this folder from your Git selection, then check again.": "اس فولڈر سے باہر کی فائلیں Git کے انتخاب سے ہٹائیں، پھر دوبارہ جانچیں۔",
   "Remove folder": "فولڈر کو ہٹا دیں",
   "Remove folder {name}": "فولڈر {name} کو ہٹا دیں",
   "Remove from Favorites": "پسندیدہ سے ہٹا دیں",

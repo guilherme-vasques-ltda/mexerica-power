@@ -8692,6 +8692,7 @@
   "Remove excerpt": "Hapus kutipan",
   "Remove file": "Hapus file",
   "Remove file {name}": "Hapus file {name}",
+  "Remove files outside this folder from your Git selection, then check again.": "Keluarkan file di luar folder ini dari pilihan Git, lalu periksa lagi.",
   "Remove folder": "Hapus folder",
   "Remove folder {name}": "Hapus folder {name}",
   "Remove from Favorites": "Hapus dari Favorit",

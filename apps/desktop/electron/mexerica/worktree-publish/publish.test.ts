@@ -709,3 +709,53 @@ test('explicitly saving all changes is limited to the project folder', async (t)
   assert.equal(git(root, 'log', '-1', '--format=', '--name-only'), 'site/index.txt')
   assert.equal(await readFile(sibling, 'utf8'), 'sibling draft\n')
 })
+
+test('refuses a staged sibling at preview and at save without changing the index', async (t) => {
+  const { store, record } = await fixture(t, { subfolder: true, origin: null })
+  const ctx = context(store)
+  const root = record.worktreeRoot
+  const sibling = 'other/draft.txt'
+  const samePrefix = 'site-notes.txt'
+
+  await writeFile(path.join(root, 'site', 'index.txt'), 'site selection\n')
+  git(root, 'add', '--', 'site/index.txt')
+  const preview = await publishPreview(ctx, record.id)
+
+  await mkdir(path.join(root, 'other'))
+  await writeFile(path.join(root, sibling), 'sibling draft\n')
+  await writeFile(path.join(root, samePrefix), 'root draft\n')
+  git(root, 'add', '--', sibling, samePrefix)
+  const indexBefore = git(root, 'write-tree')
+  const outside = (error: unknown) =>
+    error instanceof GithubGitError && error.kind === 'selection-outside-folder'
+
+  await assert.rejects(publishPreview(ctx, record.id), outside)
+  await assert.rejects(
+    publishStep(ctx, {
+      id: record.id,
+      step: 'commit',
+      message: 'Save only the project',
+      selection: preview.selection,
+    }),
+    outside,
+  )
+  assert.equal(git(root, 'rev-parse', 'HEAD'), preview.head)
+  assert.equal(git(root, 'write-tree'), indexBefore)
+  assert.equal(git(root, 'show', ':site/index.txt'), 'site selection')
+  assert.equal(git(root, 'show', `:${sibling}`), 'sibling draft')
+  assert.equal(git(root, 'show', `:${samePrefix}`), 'root draft')
+
+  git(root, 'restore', '--staged', '--', sibling, samePrefix)
+  const checked = await publishPreview(ctx, record.id)
+
+  assert.deepEqual(checked.files, ['site/index.txt'])
+  await publishStep(ctx, {
+    id: record.id,
+    step: 'commit',
+    message: 'Save only the project',
+    selection: checked.selection,
+  })
+  assert.equal(git(root, 'log', '-1', '--format=', '--name-only'), 'site/index.txt')
+  assert.equal(await readFile(path.join(root, sibling), 'utf8'), 'sibling draft\n')
+  assert.equal(await readFile(path.join(root, samePrefix), 'utf8'), 'root draft\n')
+})
