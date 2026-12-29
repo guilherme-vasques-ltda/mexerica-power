@@ -35,6 +35,35 @@ test('a title grants no privileges and a nested task gets no handoff tool', () =
 const coordinator = () =>
   withBergaFullAccess(false, () => nuphosToolsMcp({ ...ctx, bergaRole: 'leader' }))
 
+test('both Berga roles describe only available method checks and require an explicit choice', async () => {
+  const previous = config.mexericaBergaRequiredMethod
+
+  try {
+    for (const enabled of [true, false]) {
+      Object.assign(config, { mexericaBergaRequiredMethod: enabled })
+      const { tools, surface } = await coordinator()
+
+      expect('berga_method' in tools).toBe(enabled)
+      expect(
+        surface.toolDefinitions.some(
+          (definition) => (definition as { name: string }).name === 'berga_method',
+        ),
+      ).toBe(enabled)
+      for (const full of [true, false]) {
+        const instructions = bergaInstructions(full)
+
+        expect(instructions.includes('berga_method')).toBe(enabled)
+        if (enabled) {
+          expect(instructions).toContain('Never substitute a method or account')
+          expect(instructions).toContain('only after the owner explicitly agrees to that version')
+        }
+      }
+    }
+  } finally {
+    Object.assign(config, { mexericaBergaRequiredMethod: previous })
+  }
+})
+
 test('with full access off, the coordinator MCP offers and handles the coordination tools, loops and docs included, and the person’s own areas only', async () => {
   const { surface, tools } = await coordinator()
   const coordination = [
