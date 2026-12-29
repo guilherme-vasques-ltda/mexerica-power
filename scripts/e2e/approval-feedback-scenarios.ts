@@ -96,7 +96,7 @@ export const approvalFeedbackScenarios: Scenario[] = [
 
         await approve.waitFor({ state: 'visible' })
         await page.screenshot({ path: `${artifacts}/approval-feedback-again-light.png` })
-        await page.getByRole('button', { name: 'Not now', exact: true }).last().click()
+        await page.getByRole('button', { name: 'Deny', exact: true }).last().click()
       } finally {
         release()
       }

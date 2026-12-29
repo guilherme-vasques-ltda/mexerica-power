@@ -223,7 +223,7 @@ export const threadModeScenario: Scenario = {
     }
     // A later agent host restart would fail a turn still waiting for a person.
     await page.getByText('E2E thread', { exact: true }).click()
-    await page.getByRole('button', { name: 'Not now', exact: true }).click()
+    await page.getByRole('button', { name: 'Deny', exact: true }).click()
     await until('the thread to finish', async () => has('finish E2E_DELIVERY:thread-again'))
     if (!has('permission-reject E2E_DELIVERY:thread-again')) {
       throw new Error('The thread did not receive the denial')
