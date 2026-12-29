@@ -43,7 +43,7 @@ function Progress({ request }: { request: CouncilRequest }) {
           max: request.budget.maxCalls,
         })}
       </p>
-      {request.sharedModel && <p>{t('Both Agents use the same model.')}</p>}
+      {request.sharedModel && <p>{t('The two independent reviews use the same model.')}</p>}
       {request.status === 'paused' && (
         <p>{t('New analyses are on hold. The deadline stays the same.')}</p>
       )}

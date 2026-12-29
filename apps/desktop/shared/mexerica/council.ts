@@ -79,6 +79,7 @@ export type CouncilRequest = {
   id: string
   originSessionId: string
   decisionId: string
+  invite?: CouncilInvite
   version: number
   mode: 'standard' | 'review'
   status: CouncilStatus
@@ -110,6 +111,7 @@ export type CouncilPreview = {
   selectedParticipantIds: string[]
   budget: CouncilBudget
   canStart: boolean
+  previewToken?: string
   reason?: 'disabled' | 'second_opinion_unavailable' | 'isolation_unavailable'
 }
 
@@ -129,9 +131,10 @@ export type CouncilAction =
   | { action: 'get'; id: string }
   | { action: 'settings' }
   | { action: 'setSettings'; enabled: boolean; stopOpen?: boolean }
-  | { action: 'preview' | 'start'; draft: CouncilDraft }
+  | { action: 'preview'; draft: CouncilDraft }
+  | { action: 'start'; draft: CouncilDraft; previewToken: string }
   | { action: CouncilControl; id: string; version: number }
-  | { action: 'revise'; id: string; version: number; draft: CouncilRevision }
+  | { action: 'revise'; id: string; version: number; draft: CouncilRevision; previewToken: string }
   | { action: 'review'; id: string; version: number; criterion: CouncilCriterion }
   | { action: 'evidence'; id: string; version: number; observation: CouncilObservation }
   | { action: 'offer'; sessionId: string; questionId: string }

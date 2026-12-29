@@ -67,6 +67,7 @@ export function draftFromCouncil(request: CouncilRequest, locale: string): Counc
   return {
     originSessionId: request.originSessionId,
     decisionId: request.decisionId,
+    invite: request.invite,
     question: request.question,
     options: request.options,
     facts: request.facts,

@@ -46,12 +46,9 @@ export function councilRequest(base: string, op: CouncilAction): HttpRequest {
         body: { enabled: op.enabled, stopOpen: op.stopOpen },
       }
     case 'preview':
+      return { method: 'POST', path: `${path}/preview`, body: op.draft }
     case 'start':
-      return {
-        method: 'POST',
-        path: op.action === 'preview' ? `${path}/preview` : path,
-        body: op.draft,
-      }
+      return { method: 'POST', path, body: { ...op.draft, previewToken: op.previewToken } }
     case 'pause':
     case 'resume':
     case 'stop':
@@ -65,7 +62,7 @@ export function councilRequest(base: string, op: CouncilAction): HttpRequest {
       return {
         method: 'POST',
         path: `${path}/${encodeURIComponent(id(op.id))}/revise`,
-        body: { ...op.draft, version: version(op.version) },
+        body: { ...op.draft, version: version(op.version), previewToken: op.previewToken },
       }
     case 'review':
       return {

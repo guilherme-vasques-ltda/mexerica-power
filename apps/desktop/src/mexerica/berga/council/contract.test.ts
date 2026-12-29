@@ -26,6 +26,13 @@ test('the Council bridge constructs fixed routes and preserves the approved revi
     path: `${root}/council/card-1/finish`,
     body: { version: 2 },
   })
+  const draft = emptyCouncilDraft('chat', 'en')
+
+  assert.deepEqual(councilRequest(root, { action: 'start', draft, previewToken: 'snapshot' }), {
+    method: 'POST',
+    path: `${root}/council`,
+    body: { ...draft, previewToken: 'snapshot' },
+  })
   assert.throws(() => councilRequest(root, { action: 'get', id: '../other' }))
   assert.throws(() => councilRequest(root, { action: 'stop', id: 'card', version: -1 }))
   assert.throws(() => councilRequest(root, { action: 'unknown' } as unknown as CouncilAction))

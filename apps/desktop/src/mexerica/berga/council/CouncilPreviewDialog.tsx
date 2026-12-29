@@ -4,6 +4,7 @@ import { Modal } from '../../../components/Modal'
 import { Button } from '../../../components/ui/button'
 import { Checkbox } from '../../../components/ui/checkbox'
 import { t } from '../../../i18n'
+import { BergaError } from '../client'
 
 import { CouncilDraftFields, CouncilDraftSummary } from './CouncilDraftFields'
 import { councilRevision, normalizeCouncilDraft, validCouncilDraft } from './model'
@@ -38,21 +39,23 @@ function Participants({
   preview,
   selected,
   onChange,
+  busy,
 }: {
   preview: CouncilPreview
   selected: string[]
   onChange: (ids: string[]) => void
+  busy: boolean
 }) {
   const shared = preview.participants.filter(({ botId }) => selected.includes(botId))
 
   return (
     <fieldset className="grid min-w-0 gap-2">
-      <legend className="mb-2 text-[13px] font-medium">{t('Choose two Agents')}</legend>
+      <legend className="mb-2 text-[13px] font-medium">{t('Choose two Agent perspectives')}</legend>
       {preview.participants.map(({ botId, name, model, summary }) => (
         <label key={botId} className="flex items-start gap-2 text-[13px]">
           <Checkbox
             checked={selected.includes(botId)}
-            disabled={selected.length >= 2 && !selected.includes(botId)}
+            disabled={busy || (selected.length >= 2 && !selected.includes(botId))}
             className="mt-0.5"
             onCheckedChange={(checked) =>
               onChange(checked ? [...selected, botId] : selected.filter((id) => id !== botId))
@@ -67,9 +70,17 @@ function Participants({
         </label>
       ))}
       {shared.length === 2 && shared[0].model === shared[1].model && (
-        <p className="text-secondary">{t('Both Agents use the same model.')}</p>
+        <p className="text-secondary">{t('The two independent reviews use the same model.')}</p>
       )}
     </fieldset>
+  )
+}
+
+function eligibleSelection(preview?: CouncilPreview) {
+  return (
+    preview?.selectedParticipantIds.filter((id) =>
+      preview.participants.some(({ botId }) => botId === id),
+    ) ?? []
   )
 }
 
@@ -95,7 +106,8 @@ export function CouncilPreviewDialog({
   const review = useCouncilWrite<CouncilPreview>(scope)
   const confirm = useCouncilWrite<CouncilRequest>(scope)
   const [preview, setPreview] = useState(initialPreview)
-  const [selected, setSelected] = useState(initialPreview?.selectedParticipantIds ?? [])
+  const [selected, setSelected] = useState(() => eligibleSelection(initialPreview))
+  const [needsPreview, setNeedsPreview] = useState(false)
   const locked = useRef(false)
   const busy = review.isPending || confirm.isPending
   const editable = !preview
@@ -106,17 +118,24 @@ export function CouncilPreviewDialog({
     preview.participants.length >= 2
   const canSelect = Boolean(preview?.canStart || canChoose)
 
-  function advance() {
+  const matchesPreview =
+    selected.length === 2 &&
+    selected.every((id, index) => id === preview?.selectedParticipantIds[index])
+  const ready =
+    preview?.canStart && Boolean(preview.previewToken) && matchesPreview && !needsPreview
+
+  function advance(next: CouncilDraft) {
     if (locked.current) return
     locked.current = true
 
     review.mutate(
-      { action: 'preview', draft: normalizeCouncilDraft(draft) },
+      { action: 'preview', draft: normalizeCouncilDraft(next) },
       {
         onSuccess: (answer) => {
           onDraft(answer.draft)
           setPreview(answer)
-          setSelected(answer.selectedParticipantIds)
+          setSelected(eligibleSelection(answer))
+          setNeedsPreview(false)
         },
         onSettled: () => {
           locked.current = false
@@ -126,16 +145,24 @@ export function CouncilPreviewDialog({
   }
 
   function accept() {
-    if (!preview || !canSelect || selected.length !== 2 || locked.current) return
+    if (!preview?.previewToken || !ready || locked.current) return
     locked.current = true
     const approved = { ...preview.draft, participantIds: selected }
 
     confirm.mutate(
       revision
-        ? { action: 'revise', ...revision, draft: councilRevision(approved) }
-        : { action: 'start', draft: approved },
+        ? {
+            action: 'revise',
+            ...revision,
+            draft: councilRevision(approved),
+            previewToken: preview.previewToken,
+          }
+        : { action: 'start', draft: approved, previewToken: preview.previewToken },
       {
         onSuccess: onConfirmed,
+        onError: (error) => {
+          if (error instanceof BergaError && error.code === 'council_changed') setNeedsPreview(true)
+        },
         onSettled: () => {
           locked.current = false
         },
@@ -153,9 +180,9 @@ export function CouncilPreviewDialog({
       title={editable ? t('Ask for advice') : t('Review what will be sent')}
       description={
         editable
-          ? t('Describe the choice and include the facts each Agent may use.')
+          ? t('Describe the choice and include the facts for the reviews.')
           : t(
-              'Only this material goes to the Agents. Your conversation, files, and connected accounts stay private.',
+              'Council reviews use the selected perspectives and the material below. Your conversation, files, and connected accounts stay private.',
             )
       }
       footer={
@@ -164,7 +191,11 @@ export function CouncilPreviewDialog({
             {t('Cancel')}
           </Button>
           {editable ? (
-            <Button size="sm" disabled={busy || !validCouncilDraft(draft)} onClick={advance}>
+            <Button
+              size="sm"
+              disabled={busy || !validCouncilDraft(draft)}
+              onClick={() => advance(draft)}
+            >
               {review.isPending ? t('Loading…') : t('Preview')}
             </Button>
           ) : (
@@ -188,8 +219,17 @@ export function CouncilPreviewDialog({
                   {t('Ask Berga instead')}
                 </Button>
               )}
-              {canSelect && (
-                <Button size="sm" disabled={busy || selected.length !== 2} onClick={accept}>
+              {canSelect && !ready && (
+                <Button
+                  size="sm"
+                  disabled={busy || selected.length !== 2}
+                  onClick={() => advance({ ...preview.draft, participantIds: selected })}
+                >
+                  {review.isPending ? t('Loading…') : t('Preview')}
+                </Button>
+              )}
+              {ready && (
+                <Button size="sm" disabled={busy} onClick={accept}>
                   {confirm.isPending
                     ? t('Starting…')
                     : revision
@@ -214,7 +254,12 @@ export function CouncilPreviewDialog({
             )}
             <CouncilBudgetText budget={preview.budget} />
             <CouncilDraftSummary draft={preview.draft} />
-            <Participants preview={preview} selected={selected} onChange={setSelected} />
+            <Participants
+              preview={preview}
+              selected={selected}
+              onChange={setSelected}
+              busy={busy}
+            />
           </>
         )}
       </div>

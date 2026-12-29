@@ -31,6 +31,7 @@ const question = 'Launch on Friday or on Monday?'
 const operations: Record<string, CouncilAction[]> = {}
 const stored = new Map<string, CouncilRequest>()
 let supportsCouncil = true
+let participantSnapshot = 'roster-version-1'
 
 function council(userId: string, op: CouncilAction): BergaResponse {
   operations[userId] ??= []
@@ -78,9 +79,17 @@ function council(userId: string, op: CouncilAction): BergaResponse {
           selectedParticipantIds: participants.map(({ botId }) => botId),
           budget,
           canStart: true,
+          previewToken: participantSnapshot,
         },
       }
     case 'start': {
+      if (op.previewToken !== participantSnapshot)
+        return {
+          ok: false,
+          message: 'Review the participants again.',
+          status: 409,
+          code: 'council_changed',
+        }
       const item: CouncilRequest = {
         ...op.draft,
         version: 1,
@@ -147,6 +156,7 @@ beforeEach(() => {
   for (const user of Object.keys(operations)) delete operations[user]
   dom.document.body.innerHTML = ''
   supportsCouncil = true
+  participantSnapshot = 'roster-version-1'
 })
 
 async function render() {
@@ -200,7 +210,10 @@ test('explicit preview preserves material and identity without starting a round'
     await fill('Alternatives', 'Friday\nMonday')
     await fill('Facts', 'Opening hours differ.')
     await click('Preview')
-    assert.match(dom.document.body.textContent ?? '', /Only this material goes to the Agents/)
+    assert.match(
+      dom.document.body.textContent ?? '',
+      /Council reviews use the selected perspectives/,
+    )
     assert.match(dom.document.body.textContent ?? '', /Sales.*Finance/)
     assert.equal(stored.size, 0)
     await click('Cancel')
@@ -299,3 +312,35 @@ test('the owner can review a private choice without publishing or treating it as
     await view.unmount()
   }
 }, 30000)
+
+test('a changed participant snapshot requires a fresh preview and another confirmation', async () => {
+  const ui = await render()
+
+  try {
+    await click('Ask for advice')
+    await fill('Question', question)
+    await fill('Alternatives', 'Friday\nMonday')
+    await click('Preview')
+    participantSnapshot = 'roster-version-2'
+    await click('Start Council')
+    assert.equal(stored.size, 0)
+    assert.ok(
+      ![...dom.document.querySelectorAll('button')].some(
+        (button) => button.textContent?.trim() === 'Start Council',
+      ),
+    )
+    await click('Preview')
+    assert.equal(stored.size, 0)
+    await click('Start Council')
+    const starts = operations.owner.filter((op) => op.action === 'start')
+
+    assert.deepEqual(
+      starts.map((op) => op.previewToken),
+      ['roster-version-1', 'roster-version-2'],
+    )
+    assert.equal(starts[0].draft.decisionId, starts[1].draft.decisionId)
+    assert.equal(stored.get('owner')?.id, 'request-1')
+  } finally {
+    await ui.unmount()
+  }
+})
