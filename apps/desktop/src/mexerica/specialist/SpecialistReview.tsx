@@ -4,13 +4,9 @@ import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
-import type { SpecialistAction, SpecialistSuggestion } from './contract'
+import { specialistReason } from './copy'
 
-export function specialistReason(reason: SpecialistSuggestion['reason']) {
-  if (reason === 'sales') return t('Their role covers sales and negotiation.')
-  if (reason === 'scheduling') return t('Their role covers scheduling.')
-  return t('Their role covers billing.')
-}
+import type { SpecialistAction, SpecialistSuggestion } from './contract'
 
 export function SpecialistReview({
   action,

@@ -10,8 +10,9 @@ import { queryKeys } from '../../lib/query/keys'
 
 import { BergaError } from '../berga/client'
 
+import { specialistReason } from './copy'
 import { answerSpecialist, specialistQuery } from './queries'
-import { specialistReason, SpecialistReview } from './SpecialistReview'
+import { SpecialistReview } from './SpecialistReview'
 
 import type {
   SpecialistAction,
@@ -44,6 +45,7 @@ export function SpecialistSuggestion({
 
   useEffect(() => {
     current.current = true
+
     return () => {
       current.current = false
     }

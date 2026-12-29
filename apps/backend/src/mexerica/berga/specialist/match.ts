@@ -8,15 +8,31 @@ export const MAX_EXCERPT = 1200
 
 const normalize = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
 
-const ACCOUNT_OR_SECRET =
-  /(?:https?:|file:|attachment:|data:|sandbox:|assets\/|\battachment\b|\banexo\b|@[\p{L}\d]|\b(?:password|senha|contrasena|passcode|credentials?|credenciais?|token|api key|chave de api|secret|segredo|secreto|accounts?|contas?|cuentas?|gmail|outlook|salesforce|hubspot|github|slack|crm|vault)\b)/iu
+const LINK_MARKERS = ['http:', 'https:', 'file:', 'attachment:', 'data:', 'sandbox:', 'assets/']
+const PRIVATE_TERMS = new Set(
+  (
+    'attachment anexo password senha contrasena passcode credential credentials credencial credenciais ' +
+    'token secret segredo secreto account accounts conta contas cuenta cuentas ' +
+    'gmail outlook salesforce hubspot github slack crm vault'
+  ).split(' '),
+)
+
+function hasPrivateReference(text: string) {
+  const subject = normalize(text)
+
+  return (
+    LINK_MARKERS.some((marker) => subject.includes(marker)) ||
+    /@[\p{L}\d]|\b(?:api key|chave de api)\b/u.test(subject) ||
+    (subject.match(/\b\w+\b/gu) ?? []).some((term) => PRIVATE_TERMS.has(term))
+  )
+}
 
 export async function safeExcerpt(text: string) {
   if (
     !text.trim() ||
     text.length > MAX_EXCERPT ||
-    ACCOUNT_OR_SECRET.test(normalize(text)) ||
-    /[\p{Cf}\u0000-\u0008\u000b-\u001f\u007f]/u.test(text)
+    hasPrivateReference(text) ||
+    /[\p{Cf}\p{Cc}]/u.test(text.replace(/[\t\n]/gu, ''))
   )
     return false
 

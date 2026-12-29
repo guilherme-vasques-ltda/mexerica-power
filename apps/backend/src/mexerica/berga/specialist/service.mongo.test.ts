@@ -224,6 +224,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Reviewed specialist handoff', ()
   test('Revocation during review and suspected secrets fail before delivery', async () => {
     const { chat, target } = await fixtures()
     const choice = { ...(await offer(chat)), action: 'continue' as const, reviewed: edited }
+
     specialistDelivery.start = async () => {
       throw new Error('unexpected delivery')
     }
@@ -246,11 +247,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Reviewed specialist handoff', ()
 
   test('Dismiss suppresses the same request and a failed send retries the same destination', async () => {
     const { chat } = await fixtures()
+
     await answerSpecialist(scope, chat.sessionId, { ...(await offer(chat)), action: 'dismiss' })
     expect(await specialistView(scope, chat.sessionId, 'pt-BR')).toEqual({})
     await message(chat.sessionId, 'Precisamos negociar prazo de segunda.', 2)
 
     const ids: string[] = []
+
     specialistDelivery.start = async (data) => {
       ids.push(data.targetSessionId)
       if (ids.length === 1) throw new Error('Fictitious transport failure')
@@ -262,12 +265,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Reviewed specialist handoff', ()
     await expect(answerSpecialist(scope, chat.sessionId, choice)).rejects.toThrow(
       'Fictitious transport failure',
     )
-    const answer = await answerSpecialist(scope, chat.sessionId, choice)
+    const { destinationId } = await answerSpecialist(scope, chat.sessionId, choice)
 
-    expect(ids).toEqual([answer.destinationId, answer.destinationId])
-    expect(
-      await agentConversations().countDocuments({ ...scope, sessionId: answer.destinationId }),
-    ).toBe(1)
+    if (!destinationId) throw new Error('Expected a specialist conversation')
+    expect(ids).toEqual([destinationId, destinationId])
+    expect(await agentConversations().countDocuments({ ...scope, sessionId: destinationId })).toBe(
+      1,
+    )
   })
 
   test('A pre-delivery failure permits revision or dismissal and an uncertain delivery keeps the same text', async () => {
@@ -305,6 +309,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Reviewed specialist handoff', ()
     const { chat } = await fixtures()
     const choice = { ...(await offer(chat)), action: 'continue', reviewed: edited }
     const app = new Hono<{ Variables: TeamAuthVariables }>()
+
     app.onError(errorHandler)
     app.use('*', async (c, next) => {
       c.set('teamId', teamId)

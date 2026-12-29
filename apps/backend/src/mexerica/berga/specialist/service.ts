@@ -77,11 +77,13 @@ export async function specialistView(scope: BergaScope, sessionId: string, local
   if (receipt?.done) {
     if (receipt.destinationId && (await returnLink(scope, receipt.destinationId)))
       return { destinationId: receipt.destinationId }
+
     return {}
   }
   const match = await suggestion(scope, origin, locale)
 
   if (!match) return {}
+
   return {
     suggestion: {
       id: match.id,
@@ -193,6 +195,7 @@ export async function answerSpecialist(scope: BergaScope, sessionId: string, cho
     if (previous.done) {
       if (previous.destinationId && !(await returnLink(scope, previous.destinationId)))
         throw suggestionChanged()
+
       return { destinationId: previous.destinationId }
     }
   }
@@ -201,6 +204,7 @@ export async function answerSpecialist(scope: BergaScope, sessionId: string, cho
 
   if (choice.action === 'dismiss') {
     await reserve({ ...base, done: true })
+
     return {}
   }
   const match = await suggestion(scope, origin, choice.locale)
