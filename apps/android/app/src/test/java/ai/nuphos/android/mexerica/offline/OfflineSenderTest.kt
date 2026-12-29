@@ -102,7 +102,7 @@ class OfflineSenderTest {
 
     @Test fun oneAtATimeInAConversationAndAnotherOneDoesNotWait() = runTest {
         val first = CompletableDeferred<Unit>()
-        server.answer = { if (it["streamId"]?.stringValue == "a") first.await(); SendAnswer(202) }
+        server.answer = { if (it["streamId"]?.stringValue == "a-turn") first.await(); SendAnswer(202) }
         keep(send("a"), send("b"), send("x", chat = "other"))
         val round = async { sender.drain() }
         runCurrent()
@@ -141,7 +141,7 @@ class OfflineSenderTest {
             assertEquals(KeptState.Unconfirmed, kept().first().state)
         }
         assertFalse("a message still waiting holds the ones after it", "b" in server.ids)
-        server.answer = { if (it["streamId"]?.stringValue == "a") SendAnswer(403, "forbidden") else SendAnswer(202) }
+        server.answer = { if (it["streamId"]?.stringValue == "a-turn") SendAnswer(403, "forbidden") else SendAnswer(202) }
         assertFalse(sender.drain())
         assertEquals("the one after a refused message went", "b", server.ids.last())
         assertEquals(listOf("a" to KeptState.Failed), kept().map { it.id to it.state })
