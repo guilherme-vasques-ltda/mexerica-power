@@ -70,7 +70,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>When you approve an Agent’s request, Mexerica reads your approximate location once. It also reads where you are when you ask for it to save a place.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Mexerica saves the images and videos you choose to share from an agent to your photo library.</string>
+	<string>Mexerica saves the images and videos you choose to share from an Agent to your photo library.</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
