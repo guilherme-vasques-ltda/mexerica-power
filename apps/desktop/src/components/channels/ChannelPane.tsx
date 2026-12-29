@@ -19,6 +19,7 @@ import {
 } from '../../mexerica/bot-bridge/useExternalBots'
 import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
 import { useTopicDecisionRows } from '../../mexerica/bot-topics/TopicDecisions'
+import { TopicResults } from '../../mexerica/bot-topics/TopicResults'
 import { ReplyAnnouncement } from '../../mexerica/chat/ReplyAnnouncement'
 import { useSidechat } from '../../mexerica/bot-topics/useSidechat'
 import { BrowserLive } from '../../mexerica/browser-live/BrowserLive'
@@ -186,6 +187,7 @@ export function ChannelPane({
   // So does a page that opens this chat to ask something, such as a dashboard panel.
   // And a message that failed comes back to it, also after the chat was left.
   const { seed, consume, giveBack } = useChannelViewSeed(channelId)
+  const composerScope = JSON.stringify([user.id, teamId, channelId])
   const prompt = useLocalPromptSeed(
     seed,
     () => {
@@ -198,7 +200,7 @@ export function ChannelPane({
       consume()
     },
     Boolean(detail && !detail.readOnly),
-    JSON.stringify([teamId, channelId]),
+    composerScope,
   )
   const { access, canOpenTask, earlier } = useBotTaskEntry(teamId, bot, botOwned)
 
@@ -712,6 +714,18 @@ export function ChannelPane({
                     <>
                       {leftOff}
                       {botPlan.strip}
+                      {visible &&
+                        bot &&
+                        botOwned &&
+                        detail?.questionsBotId === bot &&
+                        prompt.actions && (
+                          <TopicResults
+                            key={composerScope + bot}
+                            scope={{ teamId, userId: user.id, channelId, bot }}
+                            messages={stored}
+                            onInsert={prompt.actions.insert}
+                          />
+                        )}
                       {replying ? (
                         replying.excerpt ? (
                           <QuoteBanner quote={replying} onCancel={() => setReplying(null)} />
