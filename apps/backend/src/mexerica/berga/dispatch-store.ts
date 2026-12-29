@@ -1,6 +1,8 @@
+import { config } from '@/config'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import { adjustmentCandidate } from './step-adjustment-candidate'
 import { untilView } from './until/view'
 
 import type { BergaRequestView } from './dispatch-view'
@@ -241,6 +243,11 @@ export function requestView(
     updatedAt: doc.updatedAt.toISOString(),
     originSessionId: doc.originSessionId,
     canStop: doc.status === 'running',
+    ...(!model &&
+    config.mexericaBergaStepAdjustments &&
+    doc.steps.some((step) => adjustmentCandidate(doc, step))
+      ? { canInspectAdjustments: true as const }
+      : {}),
     steps: doc.steps.map((step) => ({
       index: step.index,
       botId: step.botId,

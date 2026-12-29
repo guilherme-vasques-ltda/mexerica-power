@@ -44,6 +44,7 @@ import {
   answerBergaProposal,
   listTowerProposals,
 } from './proposals'
+import { createStepAdjustmentRoutes } from './step-adjustment-routes'
 import { catalogBerga, readBergaRoutePolicy, updateBergaRoutePolicy } from './routing'
 import { appTowerPage, towerCursor, towerPage } from './tower'
 
@@ -109,7 +110,6 @@ export function createBergaRoutes(options?: {
 }) {
   registerBerga()
   const app = new Hono<Env>()
-
   const canPause = options?.requestPause === true
   const canResume = canPause || options?.requestPause === 'resume-only'
   const pauseCapability = canResume ? { requestPause: 1 } : {}
@@ -127,7 +127,6 @@ export function createBergaRoutes(options?: {
     await next()
   })
   app.use('*', bodyLimit({ maxSize: 32_768 }))
-
   app.get('/capabilities', (c) =>
     c.json({
       berga: 1,
@@ -144,6 +143,7 @@ export function createBergaRoutes(options?: {
     }),
   )
   app.route('/', createDirectorRoutes())
+  app.route('/', createStepAdjustmentRoutes())
   app.route('/', createActionHistoryRoutes())
   app.route('/delegation-guide', delegationGuide.createDelegationGuideRoutes())
   app.post('/chat', zv('json', chat), async (c) =>

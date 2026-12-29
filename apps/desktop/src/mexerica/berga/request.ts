@@ -147,6 +147,20 @@ const HANDLERS: {
   attention: (base) => ({ method: 'GET', path: `${base}/attention` }),
   chat: chatRequest,
   tower: towerRequest,
+  readAdjustments: (base, op) => ({
+    method: 'GET',
+    path: `${base}/requests/${segment(op.id)}/adjustments`,
+  }),
+  confirmAdjustment: (base, op) => {
+    if (!Number.isSafeInteger(op.index) || op.index < 0 || op.index > 5)
+      throw new Error('Invalid step index')
+
+    return {
+      method: 'POST',
+      path: `${base}/requests/${segment(op.id)}/adjustments`,
+      body: { index: op.index, sessionId: checked(op.sessionId, ID) },
+    }
+  },
   pause: pauseRequest,
   resume: pauseRequest,
   stop: (base, op) => ({

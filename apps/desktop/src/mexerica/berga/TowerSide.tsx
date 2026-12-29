@@ -14,6 +14,8 @@ import { LazyTowerFeed } from './LazyTower'
 import { useBergaAttention } from './queries'
 import { setTowerPanel, useTowerPanel } from './tower-panel'
 
+import type { OpenAdjustmentDraft } from './useStepAdjustment'
+
 /** The Control tower's button in BERGA's chat header, beside the summary's. */
 export function TowerToggle({ teamId, userId }: { teamId: string; userId: string }) {
   const paneId = usePaneId()
@@ -56,11 +58,13 @@ export function TowerSidePanel({
   userId,
   summaryOpen,
   onOpenConversation,
+  onOpenAdjustment,
 }: {
   teamId: string
   userId: string
   summaryOpen: boolean
   onOpenConversation: (sessionId: string) => void
+  onOpenAdjustment?: OpenAdjustmentDraft
 }) {
   const { open, expanded, width } = useTowerPanel()
 
@@ -110,6 +114,7 @@ export function TowerSidePanel({
           userId={userId}
           expanded={expanded}
           onOpenConversation={onOpenConversation}
+          onOpenAdjustment={onOpenAdjustment}
           onOpenInbox={() => setSidebarMode(teamId, 2)}
         />
       </div>

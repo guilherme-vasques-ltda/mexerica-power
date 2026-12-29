@@ -97,12 +97,14 @@ function parseRequest(raw: Raw, enabled: boolean): BergaRequest | null {
     createdAt: text(raw.createdAt) ?? '',
     originSessionId: text(raw.originSessionId) ?? '',
     canStop: raw.canStop === true,
+    ...(raw.canInspectAdjustments === true ? { canInspectAdjustments: true } : {}),
     steps: list(raw.steps).map((step) => {
       const outcome = parseOutcome(step.outcome)
       const until = parseUntil(step.until)
 
       return optional(
         {
+          ...(count(step.index) ? { index: step.index } : {}),
           botId: text(step.botId) ?? '',
           ...(isRaw(step.route) && text(step.route.reason)
             ? { routingReason: text(step.route.reason) }
