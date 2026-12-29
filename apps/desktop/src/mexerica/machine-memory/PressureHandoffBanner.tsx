@@ -14,6 +14,7 @@ import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { diskWarning } from '../../views/settings/boxMetricsPresentation'
+import { useSeeSpace } from '../specialists/use-maintenance'
 
 import {
   buildPressureHandoffPlan,
@@ -69,6 +70,7 @@ export function usePressureHandoff({
 }: UsePressureHandoffInput): { banner: ReactNode | null; diskCovered: boolean } {
   useSyncExternalStore(subscribeDiskSnooze, diskSnoozeRevision, diskSnoozeRevision)
   const disk = diskWarning(device)
+  const space = useSeeSpace(runtimeControl?.teamId ?? '', device)
   const plan = buildPressureHandoffPlan({
     active,
     device,
@@ -92,7 +94,7 @@ export function usePressureHandoff({
   }
 
   if (!plan || !dismissKey || isDismissed(dismissKey, now()))
-    return { banner: null, diskCovered: false }
+    return { banner: space.dialog || null, diskCovered: false }
 
   const busy = moving || runtimeControl?.selectDisabled === true || Boolean(runtimeControl?.confirm)
   const diskCovered = plan.pressure.reasons.includes('disk')
@@ -132,19 +134,23 @@ export function usePressureHandoff({
   return {
     diskCovered,
     banner: (
-      <PressureHandoffBanner
-        plan={plan}
-        busy={busy}
-        confirming={plan.bestTarget !== null && confirmingTargetId === plan.bestTarget.runtimeId}
-        onMove={handleMoveClick}
-        onCancelConfirm={() => setConfirmingTargetId(null)}
-        onDismiss={() => {
-          setConfirmingTargetId(null)
-          if (diskCovered && disk && device) dismissDisk(device.deviceId, disk.percent)
-          dismissedUntil.set(dismissKey, now() + PRESSURE_DISMISS_TTL_MS)
-          setDismissRevision((rev) => rev + 1)
-        }}
-      />
+      <>
+        <PressureHandoffBanner
+          plan={plan}
+          onSeeSpace={diskCovered ? space.see : undefined}
+          busy={busy}
+          confirming={plan.bestTarget !== null && confirmingTargetId === plan.bestTarget.runtimeId}
+          onMove={handleMoveClick}
+          onCancelConfirm={() => setConfirmingTargetId(null)}
+          onDismiss={() => {
+            setConfirmingTargetId(null)
+            if (diskCovered && disk && device) dismissDisk(device.deviceId, disk.percent)
+            dismissedUntil.set(dismissKey, now() + PRESSURE_DISMISS_TTL_MS)
+            setDismissRevision((rev) => rev + 1)
+          }}
+        />
+        {space.dialog}
+      </>
     ),
   }
 }
@@ -156,6 +162,7 @@ export function PressureHandoffBanner({
   onMove,
   onCancelConfirm,
   onDismiss,
+  onSeeSpace,
 }: {
   plan: PressureHandoffPlan
   busy: boolean
@@ -163,6 +170,8 @@ export function PressureHandoffBanner({
   onMove: (target: HandoffTarget) => void
   onCancelConfirm: () => void
   onDismiss: () => void
+  /** The person's own Mac with a full disk: opens the Maintenance Bot. */
+  onSeeSpace?: () => void
 }) {
   const titleId = useId()
   const { pressure, bestTarget, deviceName } = plan
@@ -204,6 +213,11 @@ export function PressureHandoffBanner({
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
+        {onSeeSpace && !confirming && (
+          <Button size="sm" variant="secondary" onClick={onSeeSpace}>
+            {t('See space')}
+          </Button>
+        )}
         {bestTarget &&
           (confirming ? (
             <>

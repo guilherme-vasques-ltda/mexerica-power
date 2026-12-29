@@ -3,9 +3,7 @@ import { useRef, useState } from 'react'
 import { api } from '../../api'
 import { onlyThisPress } from '../agent/panel/onePress'
 
-import type { ToolApprovalResult } from '../../api/agent-chat-types'
-
-type Choice = 'allow' | 'reject'
+import type { ToolApprovalChoice, ToolApprovalResult } from '../../api/agent-chat-types'
 
 export function useToolApproval(
   sessionId: string,
@@ -13,13 +11,13 @@ export function useToolApproval(
   teamId: string,
   waitId?: string,
 ) {
-  const request = useRef<{ choice: Choice; id: string } | null>(null)
+  const request = useRef<{ choice: ToolApprovalChoice; id: string } | null>(null)
   const sendingRef = useRef(false)
   const [sending, setSending] = useState(false)
   const [result, setResult] = useState<ToolApprovalResult>()
   const [failed, setFailed] = useState(false)
 
-  const decide = async (choice: Choice) => {
+  const decide = async (choice: ToolApprovalChoice) => {
     if (sendingRef.current || result?.ok) return
     sendingRef.current = true
     onlyThisPress()

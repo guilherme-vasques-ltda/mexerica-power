@@ -129,12 +129,14 @@ export function pausedCopy(box: string): BannerCopy {
 
 /**
  * A computer whose disk is almost full still takes the message; the banner says what is coming,
- * and opens either the Box's clear-caches confirmation or the Computers settings.
+ * and opens the Box's clear-caches confirmation, the Maintenance Bot on the person's own Mac, or the
+ * Computers settings.
  */
 export function diskFullCopy(
   computer: { label: string; percent: number },
   clear?: () => void,
   openComputers?: () => void,
+  see?: () => void,
 ): BannerCopy {
   return {
     text: t('{box}’s disk is almost full ({percent}%). Bots and tasks on it may fail.', {
@@ -143,9 +145,11 @@ export function diskFullCopy(
     }),
     action: clear
       ? { label: t('Free space'), run: clear }
-      : openComputers
-        ? { label: t('Computers'), run: openComputers }
-        : null,
+      : see
+        ? { label: t('See space'), run: see }
+        : openComputers
+          ? { label: t('Computers'), run: openComputers }
+          : null,
   }
 }
 
@@ -187,7 +191,11 @@ export function creditCopy(
 export function noticeCopy(
   notice: ComputerNotice | null,
   fix: Parameters<typeof outdatedCopy>[1] &
-    Parameters<typeof creditCopy>[2] & { clear?: () => void; openComputers?: () => void },
+    Parameters<typeof creditCopy>[2] & {
+      clear?: () => void
+      openComputers?: () => void
+      see?: () => void
+    },
 ): BannerCopy {
   if (!notice) return { text: '', action: null }
   if (notice.kind === 'paused') return pausedCopy(notice.label)
@@ -195,6 +203,6 @@ export function noticeCopy(
     return creditCopy(notice.kind, notice.label, fix)
 
   return notice.kind === 'disk'
-    ? diskFullCopy(notice, fix.clear, fix.openComputers)
+    ? diskFullCopy(notice, fix.clear, fix.openComputers, fix.see)
     : outdatedCopy(notice.label, fix)
 }

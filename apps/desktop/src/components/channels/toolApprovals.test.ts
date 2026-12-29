@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { pendingToolApprovals } from './toolApprovals.ts'
+import { pendingToolApprovals, waitingToolApprovals } from './toolApprovals.ts'
 
 test('only tool approvals are listed, the oldest first, titled by their tool call', () => {
   assert.deepEqual(
@@ -192,4 +192,34 @@ test('a plan-progress read carries the durations the server offers, and no other
 
   assert.equal(offered?.planStatus, planStatus)
   assert.equal('planStatus' in ordinary!, false)
+})
+
+test('an expired request is told from the server record, and never counts as waiting', () => {
+  const card = {
+    waitId: 'e1',
+    toolCallId: 'e1',
+    toolName: 'OpenAB tool',
+    askedAt: '2026-12-28T01:00:00Z',
+    status: 'timed_out' as const,
+    canAnswer: true,
+  }
+  const cards = [
+    { ...card, askAgain: true, action: { description: 'Delete 3 folders', command: 'rm -rf a' } },
+    { ...card, waitId: 'e2', toolCallId: 'e2' },
+  ]
+  const runtime = {
+    state: 'active' as const,
+    requests: [{ waitId: 'w1', kind: 'agent-permission', ref: 'w1', createdAt: 1 }],
+  }
+
+  assert.deepEqual(
+    waitingToolApprovals(runtime as never, cards).map(({ waitId }) => waitId),
+    ['w1'],
+  )
+  const [told] = pendingToolApprovals(undefined, cards)
+
+  assert.deepEqual(
+    [told?.description, told?.input, told?.askAgain, told?.timedOut],
+    ['Delete 3 folders', { command: 'rm -rf a' }, true, true],
+  )
 })

@@ -243,7 +243,14 @@ export function ChannelPane({
     visible && !externalDirect && !bridgeBots.length
       ? todoistDraftDestination(teamId, user.id, detail, listedBot, agents)
       : undefined
-  const approvals = toolApprovalRows(teamId, bot, botOwned, botState, listedBot?.approvalCards)
+  const approvals = toolApprovalRows(
+    teamId,
+    bot,
+    botOwned,
+    botState,
+    listedBot?.approvalCards,
+    listedBot?.title,
+  )
   const readable = detail ? access : undefined
   const cards = useBotChatCards(
     teamId,

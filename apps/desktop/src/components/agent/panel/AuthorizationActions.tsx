@@ -6,6 +6,7 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import { t } from '../../../i18n'
 import { comboText } from '../../../lib/platform'
 import { ApprovalExplain } from '../../../mexerica/approval-explain/ApprovalExplain'
+import { UnknownApproval } from '../../../mexerica/approvals/UnknownApproval'
 import {
   approvalAction,
   approvalSentence,
@@ -17,6 +18,7 @@ import { ToolRiskNotice } from '../../../mexerica/outside-signals/ToolRiskNotice
 import { AlwaysInAutomation } from '../../../mexerica/trigger-editor/AlwaysInAutomation'
 import { Button } from '../../ui/button'
 
+import { CardConversationContext } from './connectCardContext'
 import { AuthorizationActionContext } from './parts'
 import { useDecisionKeys } from './useDecisionKeys'
 
@@ -32,6 +34,8 @@ export function AuthorizationApprovalActions({
   action: label,
   risk,
   automation,
+  known = true,
+  onAskAgain,
 }: {
   toolCallId: string
   reason?: string
@@ -42,9 +46,13 @@ export function AuthorizationApprovalActions({
   action?: string
   risk?: ToolRisk
   automation?: AutomationOffer
+  /** False when nothing on the card says what would be done: it then offers no Approve. */
+  known?: boolean
+  onAskAgain?: () => void
 }) {
   const action = approvalAction(label)
   const ctx = useContext(AuthorizationActionContext)
+  const botName = useContext(CardConversationContext)?.name
   const cardRef = useRef<HTMLDivElement | null>(null)
   // Read-only sessions never expose approve/deny. Otherwise only the latest
   // unresolved authorization shows buttons; a superseded earlier block renders
@@ -54,7 +62,7 @@ export function AuthorizationApprovalActions({
   const explain = ctx?.explain
   const [details, setDetails] = useState<{ id: string; summary?: NativeCuaApprovalSummary }>()
   const summary = details?.id === nativeApprovalId ? details?.summary : undefined
-  const ready = !nativeApprovalId || Boolean(summary)
+  const ready = known && (!nativeApprovalId || Boolean(summary))
 
   useEffect(() => {
     if (!live || !nativeApprovalId || !loadSummary) return
@@ -101,7 +109,7 @@ export function AuthorizationApprovalActions({
                 )
               : reason
                 ? t('Authorization required — {reason}', { reason })
-                : approvalSentence(action)}
+                : approvalSentence(action, botName)}
         </span>
       </div>
       <ToolRiskNotice risk={risk} />
@@ -132,40 +140,44 @@ export function AuthorizationApprovalActions({
         </div>
       )}
       {explain && explainId && <ApprovalExplain key={explainId} onAsk={() => explain(explainId)} />}
-      <div className="mt-2.5 flex flex-wrap items-center gap-2">
-        <Button
-          size="sm"
-          disabled={!ready}
-          type="button"
-          title={
-            ownButtonsOnly
-              ? undefined
-              : t('Approve once ({shortcut})', { shortcut: comboText('mod+enter') })
-          }
-          onClick={() => press('once')}
-        >
-          <span className="max-w-[36ch] truncate">{approveButtonText(action)}</span>
-        </Button>
-        {automation && ctx?.teamId && (
-          <AlwaysInAutomation
-            teamId={ctx.teamId}
-            offer={automation}
-            onAllowed={() => press('once')}
-          />
-        )}
-        <button
-          type="button"
-          title={
-            ownButtonsOnly
-              ? undefined
-              : t('Deny ({shortcut})', { shortcut: comboText('mod+backspace') })
-          }
-          onClick={() => press('deny')}
-          className="inline-flex h-8 items-center rounded-md px-3 text-[12px] font-medium text-tertiary transition-colors hover:text-status-danger"
-        >
-          {t('Not now')}
-        </button>
-      </div>
+      {!known ? (
+        <UnknownApproval onAskAgain={onAskAgain} onDeny={() => press('deny')} />
+      ) : (
+        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            disabled={!ready}
+            type="button"
+            title={
+              ownButtonsOnly
+                ? undefined
+                : t('Approve once ({shortcut})', { shortcut: comboText('mod+enter') })
+            }
+            onClick={() => press('once')}
+          >
+            <span className="max-w-[36ch] truncate">{approveButtonText(action)}</span>
+          </Button>
+          {automation && ctx?.teamId && (
+            <AlwaysInAutomation
+              teamId={ctx.teamId}
+              offer={automation}
+              onAllowed={() => press('once')}
+            />
+          )}
+          <button
+            type="button"
+            title={
+              ownButtonsOnly
+                ? undefined
+                : t('Deny ({shortcut})', { shortcut: comboText('mod+backspace') })
+            }
+            onClick={() => press('deny')}
+            className="inline-flex h-8 items-center rounded-md px-3 text-[12px] font-medium text-tertiary transition-colors hover:text-status-danger"
+          >
+            {t('Not now')}
+          </button>
+        </div>
+      )}
     </div>
   )
 }
