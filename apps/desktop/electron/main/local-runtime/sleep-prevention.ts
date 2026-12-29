@@ -103,6 +103,7 @@ export class SleepPrevention {
 }
 
 const TASK_STREAMS = new Set(['exec', 'upload', 'download', 'terminal', 'cua'])
+const RESTART_STREAMS = new Set([...TASK_STREAMS, 'file', 'attachments', 'browserView', 'vnc'])
 
 /**
  * A task runs while a tool stream is open or an agent is in a turn; an idle transport or control
@@ -116,12 +117,21 @@ export class RuntimeTaskActivity {
   private readonly changed?: () => void
   /** Whether an agent here is in a turn; the tunnel that reaches the agents sets it. */
   inTurn: () => Promise<boolean> = () => Promise.resolve(false)
+  restartIdle: () => Promise<boolean> = () => Promise.resolve(false)
   constructor(changed?: () => void) {
     this.changed = changed
   }
 
   busy(): boolean {
     return this.turn || [...this.streams.values()].some((purpose) => TASK_STREAMS.has(purpose))
+  }
+
+  async knownIdle(): Promise<boolean> {
+    return !this.restartStreamsOpen() && (await this.restartIdle()) && !this.restartStreamsOpen()
+  }
+
+  restartStreamsOpen(): boolean {
+    return [...this.streams.values()].some((purpose) => RESTART_STREAMS.has(purpose))
   }
 
   /** Asks the agents again; `busy` keeps the answer until the next ask. */

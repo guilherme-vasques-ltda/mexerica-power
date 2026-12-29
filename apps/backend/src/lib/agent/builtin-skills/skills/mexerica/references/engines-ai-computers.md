@@ -4,6 +4,12 @@
 
 Every Bot needs two things: a **computer** (where it sits and runs) and an **AI** (the model that thinks).
 
+## Desktop app updates
+
+The sidebar shows an available, downloading, ready, or failed app update, even when the sidebar is collapsed. When ready, choose **Restart now** or **Later**. **Later** hides the notice for that version; the sidebar shortcut still opens **Settings → Device → Updates**.
+
+On Mac, Windows and the Linux AppImage, **Install updates automatically** is on by default; turn it off in the same place. The app waits for at least ten minutes without keyboard or mouse input. A Bot replying or queued, local work, open terminals, a page open in the built-in browser, file transfers, recording, dictation or a call, Skyberga, open approvals, and unsent text all make the app wait. It checks everything again, and asks whether the update is still published, right before it restarts. If it cannot confirm any of this, it does not restart. After the restart the app opens on the same screen without coming to the front, and an update that did not install is not tried again on its own. On Mac, if an update that was already prepared is withdrawn, the app says so: it still installs when the person quits, and the right version is offered as soon as it is out. Where the switch is missing, as with the Linux deb package, restart manually.
+
 ## AI for Bots (`Settings → AI for Bots`)
 
 Connect and manage all AI sources in one screen:

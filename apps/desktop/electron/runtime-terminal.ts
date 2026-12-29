@@ -26,6 +26,9 @@ type Session = {
 /** The main process, not a mounted view, owns the connection and bounded scrollback. */
 export class RuntimeTerminalSessions {
   private readonly sessions = new Map<string, Session>()
+  hasLiveSession() {
+    return [...this.sessions.values()].some((session) => !session.closed)
+  }
   private get(owner: WebContents, id: string) {
     const session = this.sessions.get(id)
 

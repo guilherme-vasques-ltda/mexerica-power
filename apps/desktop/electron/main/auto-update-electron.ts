@@ -13,10 +13,23 @@ import {
   parseAutoInstall,
   shouldAutoInstall,
 } from './auto-update.ts'
-import { taskActivity } from './local-runtime/sleep-prevention-electron.ts'
 import { meetingUnsaved } from './mexerica/unsaved-meetings.ts'
+import { flushWindowSession } from './window-session.ts'
+import { restartActivityBlocked, restartActivityRevision } from '../mexerica/restart-activity.ts'
+import { restartGate } from '../mexerica/restart-gate.ts'
+import {
+  knownRestartWindows,
+  restartWindowIdle,
+  windowsReadyForRestart,
+} from '../mexerica/restart-windows.ts'
+import {
+  desktopWorkReadyForRestart,
+  terminalsHoldRestart,
+  workStreamsHoldRestart,
+} from '../mexerica/restart-work.ts'
 
 import type { AutoInstallPreferences } from './auto-update.ts'
+import type { IdleRestartGate } from '../mexerica/restart-gate.ts'
 
 const preferencesFile = () => join(app.getPath('userData'), 'auto-update.json')
 
@@ -47,38 +60,60 @@ export function writeAutoInstall(value: unknown): AutoInstallPreferences {
 /** `install` is the restart the Restart button does, so it restores the windows and
  *  reports a failed install the same way. */
 export function startAutoInstall(update: {
-  ready: () => { failedBefore: boolean } | null
-  install: () => void
+  ready: () => { version: string; failedBefore: boolean } | null
+  install: (version: string, gate: IdleRestartGate) => Promise<boolean>
 }): void {
   if (timer) return
   const idleSeconds = idleThreshold(process.env)
-  /** A window can refuse the restart; asking again waits for the person to come back. */
-  let tried = false
-
+  const attempted = new Set<string>()
+  let checking = false
   const check = async () => {
-    // Asked of the agents each time: a turn the tunnel lost sight of still counts (#5543).
-    const working = await taskActivity.refresh()
-    // Nobody types in a meeting being recorded, and the restart would end the recording.
-    const busy = working || meetingUnsaved()
-    const idle = powerMonitor.getSystemIdleTime()
     const ready = update.ready()
-    const install = shouldAutoInstall(
-      {
-        enabled: readAutoInstall().enabled,
-        ready: ready !== null,
-        failedBefore: ready?.failedBefore ?? false,
-        busy,
-        idleSeconds: idle,
-      },
-      idleSeconds,
-    )
 
-    if (idle < idleSeconds) tried = false
-    if (!install || tried) return
-    tried = true
-    update.install()
+    if (checking || !ready || attempted.has(ready.version)) return
+    const gate = restartGate({
+      revision: restartActivityRevision,
+      quiet: () =>
+        shouldAutoInstall(
+          {
+            enabled: readAutoInstall().enabled,
+            ready: update.ready()?.version === ready.version,
+            failedBefore: ready.failedBefore,
+            busy:
+              meetingUnsaved() ||
+              terminalsHoldRestart() ||
+              workStreamsHoldRestart() ||
+              restartActivityBlocked() ||
+              !knownRestartWindows() ||
+              !restartWindowIdle(idleSeconds) ||
+              !['idle', 'locked'].includes(powerMonitor.getSystemIdleState(idleSeconds)),
+            idleSeconds: powerMonitor.getSystemIdleTime(),
+          },
+          idleSeconds,
+        ),
+      check: async () =>
+        (await windowsReadyForRestart()) &&
+        (await desktopWorkReadyForRestart()) &&
+        (await flushWindowSession()),
+    })
+
+    checking = true
+    try {
+      if ((await gate.verify()) && (await update.install(ready.version, gate)))
+        attempted.add(ready.version)
+    } catch {
+      // It could not be prepared: left to the Restart button, which says why.
+      attempted.add(ready.version)
+    } finally {
+      checking = false
+    }
   }
 
-  timer = setInterval(() => void check(), AUTO_INSTALL_CHECK_MS)
+  timer = setInterval(() => void check().catch(() => undefined), AUTO_INSTALL_CHECK_MS)
   timer.unref()
+}
+
+export function stopAutoInstall() {
+  if (timer) clearInterval(timer)
+  timer = null
 }

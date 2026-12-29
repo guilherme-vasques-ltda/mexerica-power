@@ -3,7 +3,7 @@
 import { InstanceStreams } from './instance-streams.ts'
 import { reportMetrics } from './metrics-report.ts'
 import { projectTransport, promptEcho } from './project-transport.ts'
-import { agentsInTurn } from './runtime-turn.ts'
+import { agentsInTurn, agentsKnownIdle } from './runtime-turn.ts'
 import { binaryFrame, parseFrame } from './tunnel-protocol.ts'
 import { connectLocalStream } from './tunnel-streams.ts'
 
@@ -60,7 +60,19 @@ export class RuntimeTunnelClient {
   constructor(deps: TunnelClientDeps) {
     this.deps = deps
     this.instanceStreams = new InstanceStreams(deps.instances, (frame) => this.send(frame))
-    if (deps.activity) deps.activity.inTurn = () => agentsInTurn(deps)
+    if (deps.activity) {
+      deps.activity.inTurn = () => agentsInTurn(deps)
+      deps.activity.restartIdle = async () => {
+        const live = this.live
+
+        return (
+          live?.socket.readyState === OPEN &&
+          (await agentsKnownIdle(deps)) &&
+          this.live === live &&
+          live.socket.readyState === OPEN
+        )
+      }
+    }
   }
 
   start(): void {

@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { desktopFeatures } from '../../../../../../packages/skyberga/src/release.ts'
+import { watchRestartActivity } from '../../../mexerica/restart-activity.ts'
 
 const ON = /^(1|true|yes|on)$/i
 
@@ -20,6 +21,8 @@ export const skybergaEnabled = (
 
 type Link = {
   locked: () => boolean
+  /** Whether Live has the microphone. */
+  liveOn?: () => boolean
   request: (body: Record<string, unknown>) => Promise<unknown>
   connectionChanged: () => void
 }
@@ -28,8 +31,10 @@ let link: Link | undefined
 export function attachSkyberga(value: Link) {
   if (link) throw new Error('Skyberga already initialized')
   link = value
+  const offRestart = watchRestartActivity(() => value.locked() || value.liveOn?.() === true)
 
   return () => {
+    offRestart()
     if (link === value) link = undefined
   }
 }

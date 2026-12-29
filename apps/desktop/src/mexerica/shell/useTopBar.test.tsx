@@ -20,7 +20,10 @@ for (const key of Object.getOwnPropertyNames(dom))
 for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
-mock.module('../../components/useReadyUpdate', () => ({ useReadyUpdate: () => null }))
+mock.module('../../components/useReadyUpdate', () => ({
+  useReadyUpdate: () => null,
+  useUpdaterState: () => ({ kind: 'idle' }),
+}))
 mock.module('../../components/useChangelog', () => ({
   useChangelog: () => ({
     entries: [],

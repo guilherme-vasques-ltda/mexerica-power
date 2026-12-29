@@ -27,6 +27,7 @@ import './agent/routes-plans'
 import './agent/routes-auto-mode'
 import './agent/routes-devices'
 import './agent/routes-device-runtime'
+import './agent/routes-desktop-restart'
 import './agent/routes-group-photo'
 
 import { createNotebookRoutes, createMethodRoutes } from '@/lib/agent/memory-slots/routes'

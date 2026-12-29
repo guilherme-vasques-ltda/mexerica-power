@@ -21,6 +21,7 @@ import { BERGA_TOWER_PAGE } from '../berga/page'
 import { MailFailedMark } from '../mail/MailFailedMark'
 
 import { RailButton } from './RailButton'
+import { UpdateRailEntry } from '../desktop-updates/UpdateRailEntry'
 import { ProfileNews } from './ProfileNews'
 import { ResourceUseMenuItem } from './ResourceUseMenuItem'
 import { loadTeamToolPages } from './team-tool-pages'
@@ -230,6 +231,7 @@ export function AppRail({
         />
       )}
       <div className="flex-1" />
+      <UpdateRailEntry />
       <SkybergaEntry />
       {skybergaTeam && <SkybergaControl key={skybergaTeam} teamId={skybergaTeam} />}
       {catalog && (

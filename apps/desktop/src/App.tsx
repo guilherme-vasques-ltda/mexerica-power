@@ -21,6 +21,7 @@ import { CurrentUserContext } from './hooks/useCurrentUser'
 import { t } from './i18n'
 import { identifyUser, track } from './lib/analytics'
 import { LocalPressureNotice } from './mexerica/computers/LocalPressureNotice'
+import { useRestartProbe } from './mexerica/desktop-updates/useRestartProbe'
 import { PanelErrorBoundary } from './mexerica/error-recovery/PanelErrorBoundary'
 import { LegalConsentGate } from './mexerica/legal-consent/LegalConsentGate'
 import { showLocalLanguageNotice } from './mexerica/settings/language'
@@ -73,6 +74,8 @@ function SignedInApp() {
   // Signing in to one more account, over the workspace.
   const adding = useSyncExternalStore(subscribeAddAccount, addAccountRequest)
   const signedIn = auth.status === 'authenticated'
+
+  useRestartProbe(adding === null)
   const switching = Boolean(adding?.switching && signedIn)
   // Switching lists every account signed in here, the one in use first among them.
   const [signedInAccounts, setSignedInAccounts] = useState<AccountSummary[]>([])

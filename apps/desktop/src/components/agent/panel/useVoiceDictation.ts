@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
 import { isAccountGone } from '../../../api/errors'
+import { useKeepsDesktopOpen } from '../../../mexerica/desktop-updates/restartActivity'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { useTeamRole } from '../../../hooks/useTeamRole'
 import { locale, t } from '../../../i18n'
@@ -63,6 +64,8 @@ export function useVoiceDictation({
   retry?: boolean
 }) {
   const [phase, setPhase] = useState<VoicePhase>({ kind: 'idle' })
+
+  useKeepsDesktopOpen(phase.kind !== 'idle')
   const transcribe = useDictationTranscriber()
   const ownKey = useOwnKeyDictation()
   const personal = usePersonalDictation()
@@ -179,8 +182,7 @@ export function useVoiceDictation({
 
     setLevels([])
     if (meter) {
-      // A waveform that cannot start leaves the take recording, without one; the
-      // tracks are stopped with the take as usual.
+      // A waveform that cannot start leaves the take recording without one.
       try {
         stopMeter = meterStream(stream, (level) => setLevels((prev) => appendLevel(prev, level)))
       } catch {

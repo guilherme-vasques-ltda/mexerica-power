@@ -1,5 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { holdRestart } from '../mexerica/restart-activity.ts'
+
 import type { DownloadItem, Session, WebContents } from 'electron'
+
+export function holdBrowserDownload(item: DownloadItem) {
+  const release = holdRestart()
+
+  item.once('done', release)
+}
 
 /**
  * Whether a download should be dropped as a repeat of one already asked about.
@@ -53,8 +61,13 @@ export function guardBrowserDownloads(
 
     navigating.delete(contents)
     // Without setSavePath Electron waits for the person to choose a destination.
-    if (decision !== 'prompt' && save(item, contents)) return
+    if (decision !== 'prompt' && save(item, contents)) {
+      holdBrowserDownload(item)
+
+      return
+    }
     if (isRepeatTabDownload(asked, item, contents, url)) event.preventDefault()
+    else holdBrowserDownload(item)
   })
 
   return (contents: WebContents) => {
