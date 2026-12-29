@@ -12,6 +12,7 @@ import {
   resolvePublicTarget,
 } from '@/lib/net/safe-outbound'
 
+import { withAbortSignal } from './trigger-precheck-abort'
 import {
   hashPrecheckField,
   invalidPrecheckReading,
@@ -126,33 +127,6 @@ export function redactPrecheckForHistory(precheck: TriggerPrecheck): TriggerPrec
 type ChunkReader = {
   read: () => Promise<{ done: boolean; value?: Uint8Array }>
   cancel: () => Promise<unknown>
-}
-
-async function withAbortSignal<T>(
-  promise: Promise<T>,
-  signal: AbortSignal,
-  onAbortCleanup?: () => void,
-): Promise<T> {
-  if (signal.aborted) throw new Error('Precheck timed out')
-
-  return await new Promise<T>((resolve, reject) => {
-    const onAbort = () => {
-      onAbortCleanup?.()
-      reject(new Error('Precheck timed out'))
-    }
-
-    signal.addEventListener('abort', onAbort, { once: true })
-    promise.then(
-      (result) => {
-        signal.removeEventListener('abort', onAbort)
-        resolve(result)
-      },
-      (err: unknown) => {
-        signal.removeEventListener('abort', onAbort)
-        reject(err instanceof Error ? err : new Error(String(err)))
-      },
-    )
-  })
 }
 
 async function hashResponseBody(
