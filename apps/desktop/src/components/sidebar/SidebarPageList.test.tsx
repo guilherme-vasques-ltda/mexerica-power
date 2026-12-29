@@ -81,12 +81,13 @@ test('an empty Tasks page can pick a project folder and still start a plain task
   const selected: string[] = []
   const teamId = 'folder-button-regression'
 
-  try {
-    await act(() =>
+  const render = (partial: boolean) =>
+    act(() =>
       root.render(
         createElement(SidebarPageList, {
           page: 1,
           sections: [],
+          partial,
           onScroll: () => {},
           listProps: {
             scope: { kind: 'team', teamId },
@@ -105,6 +106,13 @@ test('an empty Tasks page can pick a project folder and still start a plain task
         }),
       ),
     )
+  const state = () => container.querySelector('.t-skel')?.getAttribute('data-state')
+
+  try {
+    await render(true)
+    assert.equal(state(), 'loading', 'tasks may still be on a page not read yet')
+    await render(false)
+    assert.equal(state(), 'ready')
     const add = container.querySelector('[aria-label="Add project"]')
 
     assert.ok(add, 'folder picker must exist before the first task or project')

@@ -21,6 +21,7 @@ export function SidebarTeamPages({
   page,
   onPage,
   sections,
+  partial,
   listProps,
   onScroll,
   archive,
@@ -29,6 +30,8 @@ export function SidebarTeamPages({
   page: SidebarPage
   onPage: (page: SidebarPage) => void
   sections: Section[]
+  /** More rows may still come, so a page without any is still loading. */
+  partial?: boolean
   listProps: Omit<ComponentProps<typeof SidebarSectionList>, 'sections'>
   onScroll: UIEventHandler<HTMLElement>
   /** The archived list, opened from the Settings menu over the bottom of the pages. */
@@ -42,6 +45,7 @@ export function SidebarTeamPages({
       page={index}
       activePage={page === index}
       sections={sections}
+      partial={partial}
       listProps={listProps}
       onScroll={onScroll}
       lifecycle={lifecycle}
