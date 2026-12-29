@@ -3,16 +3,9 @@ name: Desktop update channel rehearsal
 # Pull requests exercise the update channel against loopback, with no credential.
 # A manual run rehearses only the approval: refuse it, use "Re-run failed jobs", then approve.
 # Its environment has the same rules as the release one and holds no release key or storage access.
-# With "chave" set, it checks the real release environments instead: what each credential reaches and
-# that the stored key matches. It publishes nothing and removes its disposable files.
 
 on:
   workflow_dispatch:
-    inputs:
-      chave:
-        description: Desktop public key; checks the real protected credentials and publishes nothing
-        type: string
-        required: false
   pull_request:
     branches: [main]
     paths:
@@ -69,7 +62,7 @@ jobs:
 
   lacrar:
     name: Seal a disposable file for approval
-    if: github.event_name == 'workflow_dispatch' && inputs.chave == '' && github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -96,7 +89,7 @@ jobs:
   aprovar:
     name: Use the sealed file after approval
     needs: lacrar
-    if: github.event_name == 'workflow_dispatch' && inputs.chave == '' && github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     environment: desktop-feed-ensaio
@@ -120,60 +113,3 @@ jobs:
           [ -n "$PROTECTED" ] || { echo '::error::The environment secret is missing'; exit 1; }
           echo "$EXPECTED  $RUNNER_TEMP/aprovado/lacre.txt" | sha256sum --check --strict
           echo "Attempt $GITHUB_RUN_ATTEMPT used the file sealed in attempt $SEALED_ATTEMPT after approval." >> "$GITHUB_STEP_SUMMARY"
-
-  alcance_preparo:
-    name: Check what the staging credential reaches
-    if: github.event_name == 'workflow_dispatch' && inputs.chave != '' && github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    environment: desktop-feed-staging
-    permissions:
-      contents: read
-    defaults:
-      run:
-        working-directory: apps/desktop
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.workflow_sha }}
-          persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 24
-          package-manager-cache: false
-      - env:
-          DESKTOP_FEED_R2_ACCOUNT_ID: ${{ secrets.DESKTOP_FEED_R2_ACCOUNT_ID }}
-          DESKTOP_FEED_FILES_ACCESS_KEY_ID: ${{ secrets.DESKTOP_FEED_FILES_ACCESS_KEY_ID }}
-          DESKTOP_FEED_FILES_SECRET_ACCESS_KEY: ${{ secrets.DESKTOP_FEED_FILES_SECRET_ACCESS_KEY }}
-        run: node scripts/mexerica/desktop-feed-reach.mjs staging
-
-  alcance_envio:
-    name: Check the release credentials after approval
-    needs: alcance_preparo
-    if: github.event_name == 'workflow_dispatch' && inputs.chave != '' && github.repository == 'guilherme-vasques-ltda/mexerica-power' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    environment: desktop-feed-release
-    permissions:
-      contents: read
-    defaults:
-      run:
-        working-directory: apps/desktop
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.workflow_sha }}
-          persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 24
-          package-manager-cache: false
-      - env:
-          EXPECTED_PUBLIC_KEY: ${{ inputs.chave }}
-          DESKTOP_RELEASE_ED25519_PKCS8_B64: ${{ secrets.DESKTOP_RELEASE_ED25519_PKCS8_B64 }}
-          DESKTOP_FEED_R2_ACCOUNT_ID: ${{ secrets.DESKTOP_FEED_R2_ACCOUNT_ID }}
-          DESKTOP_FEED_FILES_ACCESS_KEY_ID: ${{ secrets.DESKTOP_FEED_FILES_ACCESS_KEY_ID }}
-          DESKTOP_FEED_FILES_SECRET_ACCESS_KEY: ${{ secrets.DESKTOP_FEED_FILES_SECRET_ACCESS_KEY }}
-          DESKTOP_FEED_ANNOUNCEMENT_ACCESS_KEY_ID: ${{ secrets.DESKTOP_FEED_ANNOUNCEMENT_ACCESS_KEY_ID }}
-          DESKTOP_FEED_ANNOUNCEMENT_SECRET_ACCESS_KEY: ${{ secrets.DESKTOP_FEED_ANNOUNCEMENT_SECRET_ACCESS_KEY }}
-        run: node scripts/mexerica/desktop-feed-reach.mjs release
