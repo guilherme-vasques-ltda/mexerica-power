@@ -1000,6 +1000,7 @@ private final class Display {
 
 private final class Overlay {
     private var displays = [Display]()
+    private var hintTimer: Timer?
     private var inkWatch: (id: String, window: InkWindow, observer: AXObserver, expiry: TimeInterval)?
 
     func invalidateInk() {
