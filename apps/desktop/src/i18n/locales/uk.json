@@ -13517,6 +13517,8 @@
   "When you move a conversation without a project to another computer, its files go along (up to 500 files or 200 MB).": "Коли ви переносите розмову без проєкту на інший комп’ютер, її файли їдуть разом із нею (до 500 файлів або 200 МБ).",
   "When you remove a device from your vault, your private notes move to a new key. What that device already read stays with it.": "Коли ви видаляєте пристрій зі свого сховища, ваші особисті нотатки переміщуються до нового ключа. Те, що цей пристрій уже прочитав, залишається з ним.",
   "When you say no, the Bot must stop.": "Коли ви кажете «ні», Агент має зупинитися.",
+  "When you turn it on, it can use: {connections}.": "Після ввімкнення доступні підключення: {connections}.",
+  "When you turn it on, it uses no connections.": "Після ввімкнення підключення не використовуються.",
   "When you write here, Mexerica notifies Grok, without the text, and Grok comes to fetch the message and answer.": "Коли ви пишете тут, Mexerica повідомляє Grok без тексту, а Grok приходить по повідомлення і відповідає.",
   "When {name} cannot run a turn": "Коли {name} не може виконати хід",
   "Whenever a Bot needs your OK before sending a message or taking an important action, it waits here.": "Щоразу, коли Агент потребує вашого OK, перш ніж надіслати повідомлення чи виконати важливу дію, він чекає тут.",

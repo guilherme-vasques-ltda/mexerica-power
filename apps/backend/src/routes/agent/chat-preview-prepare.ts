@@ -39,6 +39,8 @@ import { withUnattendedRun } from '@/mexerica/agent-prompt/unattended'
 import { withPackageCommand } from '@/mexerica/bot-packages/context'
 import { beginCompactionTurn } from '@/mexerica/auto-compaction/active-turn'
 import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
+import { AppError } from '@/lib/errors'
+import { packageRoutineConnections } from '@/mexerica/bot-packages/routine-connections'
 import { loadBergaContinuity } from '@/mexerica/berga/history'
 import { openNewsTurn } from '@/mexerica/news-only/turn'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
@@ -181,6 +183,7 @@ export async function persistPreviewTurnContext(
   args: PreviewChatTurnArgs,
   requestId: string,
   directTurnNonce?: string,
+  connections?: string[],
 ): Promise<void> {
   if (args.turnSource === IDLE_COMPACTION_SOURCE)
     return await beginCompactionTurn(args.sessionId, args.teamId, args.userId, requestId)
@@ -262,6 +265,7 @@ export async function persistPreviewTurnContext(
         : {}),
       activeTurnKey: requestId,
       activeTurnOrigin: args.origin,
+      ...(connections ? { activePackageConnections: connections } : {}),
       ...(personsOwnTurn(
         args,
         incoming.map((message) => message.id),
@@ -283,6 +287,7 @@ export async function persistPreviewTurnContext(
 
     return
   } catch (err: unknown) {
+    if (connections) throw err
     if (requiredReviewer) throw reviewerTurnRefused()
     traceAgentChatError('agent.chat.preview_context.error', err, args.run.trace, {})
   }
@@ -338,11 +343,19 @@ export async function preparePreviewTurn(
   const { sessionId, userId, teamId } = args
   const actorUserId = args.actorUserId ?? userId
   const userTexts = getUserMessageTexts(args.messages)
+  const connections = args.origin === 'trigger' ? await packageRoutineConnections(args) : undefined
+
+  if (connections && args.endpoint.provider === 'mexerica-engine')
+    throw new AppError(
+      409,
+      'routine_connection_scope_unsupported',
+      'This AI cannot run this routine',
+    )
 
   // Server-generated cryptographic nonce per execution (never client X-Request-Id; MEP-900).
   const directTurnNonce = randomUUID()
 
-  await persistPreviewTurnContext(args, requestId, directTurnNonce)
+  await persistPreviewTurnContext(args, requestId, directTurnNonce, connections)
   const conversation = await getConversationBySessionId(sessionId).catch(async () => {
     const topic = await agentConversations().findOne(
       { sessionId, botTopicOf: { $exists: true } },
@@ -583,6 +596,7 @@ export async function preparePreviewTurn(
     attachments,
     systemPrompt,
     accessOptions: {
+      ...(connections ? { routineConnections: connections } : {}),
       humanTurn: args.humanTurn,
       turnProvenance: resolveTurnProvenanceToken(args, conversation, inputs, carried),
       ownerRequestId: resolveTurnOwnerRequestId(args, inputs, carried, directTurnNonce),

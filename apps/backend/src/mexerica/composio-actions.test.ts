@@ -7,6 +7,7 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
 
 import { catalogConnectionKey, classifyTool, resolveCatalogBot } from './composio-actions'
+import { routineAllowsConnection } from './composio-action-parts'
 import { connectionRef } from './connection-policy'
 import { enforceCatalogActionProvenance } from './connector-provenance-catalog'
 
@@ -74,6 +75,36 @@ test('condition 4: only the owner, in a conversation of the team, while still a 
   reset()
   member = false
   await expect(resolveCatalogBot(bearer())).rejects.toMatchObject({ status: 403 })
+})
+
+test('a routine can use only its declared service, not an earlier chat credential', async () => {
+  reset()
+  const old = await resolveCatalogBot(bearer({ tky: 'earlier' }))
+  conversation = {
+    ...conversation,
+    claudeCodePreviewContext: { activeTurnKey: 'turn-1', activePackageConnections: ['gmail'] },
+  }
+  const header = bearer({
+    aud: 'mexerica-package-routine',
+    tky: 'turn-1',
+    tor: 'trigger',
+    routineConnections: ['gmail'],
+  })
+  const path = '/teams/team-1/composio-catalog-actions/execute'
+  const bot = await resolveCatalogBot(header, path)
+
+  expect(routineAllowsConnection(bot, 'gmail')).toBe(true)
+  expect(routineAllowsConnection(bot, 'googledrive')).toBe(false)
+  await expect(resolveCatalogBot(bearer({ tky: 'earlier' }), path)).rejects.toMatchObject({
+    code: 'routine_connection_scope_invalid',
+  })
+  await expect(old.stillAllowed()).rejects.toMatchObject({
+    code: 'routine_connection_scope_invalid',
+  })
+  reset()
+  await expect(bot.stillAllowed()).rejects.toMatchObject({
+    code: 'routine_connection_scope_invalid',
+  })
 })
 
 test('a token revoked or a membership lost after the check is seen again before the call', async () => {

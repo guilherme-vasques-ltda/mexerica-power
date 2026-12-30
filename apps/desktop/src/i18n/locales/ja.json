@@ -13517,6 +13517,8 @@
   "When you move a conversation without a project to another computer, its files go along (up to 500 files or 200 MB).": "プロジェクトのない会話を別のコンピューターへ移動すると、そのファイルも一緒に移動します（最大500ファイルまたは200 MB）。",
   "When you remove a device from your vault, your private notes move to a new key. What that device already read stays with it.": "保管庫からデバイスを外すと、プライベートメモは新しい鍵に移ります。そのデバイスがすでに読んだ内容は、そのデバイスに残ります。",
   "When you say no, the Bot must stop.": "あなたが「いいえ」と言ったら、エージェントは止まらなければなりません。",
+  "When you turn it on, it can use: {connections}.": "オンにすると、次の接続を使えます：{connections}。",
+  "When you turn it on, it uses no connections.": "オンにしても接続は使いません。",
   "When you write here, Mexerica notifies Grok, without the text, and Grok comes to fetch the message and answer.": "ここに書き込むと、Mexericaは本文を含めずにGrokへ通知し、Grokがメッセージを取りに来て返信します。",
   "When {name} cannot run a turn": "{name} がターンを実行できないとき",
   "Whenever a Bot needs your OK before sending a message or taking an important action, it waits here.": "エージェントがメッセージ送信や重要な操作の前にあなたの承認を必要とするとき、ここで待機します。",

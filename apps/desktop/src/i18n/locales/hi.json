@@ -13517,6 +13517,8 @@
   "When you move a conversation without a project to another computer, its files go along (up to 500 files or 200 MB).": "जब आप बिना प्रोजेक्ट की बातचीत दूसरे कंप्यूटर पर ले जाते हैं, तो उसकी फ़ाइलें भी साथ जाती हैं (500 फ़ाइलें या 200 MB तक)।",
   "When you remove a device from your vault, your private notes move to a new key. What that device already read stays with it.": "जब आप अपनी तिजोरी से कोई उपकरण निकालते हैं, तो आपके निजी नोट एक नई कुंजी में चले जाते हैं। वह उपकरण जो पहले ही पढ़ चुका है वह उसके साथ रहता है।",
   "When you say no, the Bot must stop.": "जब आप मना करें, तो एजेंट को रुकना होगा।",
+  "When you turn it on, it can use: {connections}.": "चालू करने पर यह इन कनेक्शन का इस्तेमाल कर सकती है: {connections}।",
+  "When you turn it on, it uses no connections.": "चालू करने पर यह किसी कनेक्शन का इस्तेमाल नहीं करती।",
   "When you write here, Mexerica notifies Grok, without the text, and Grok comes to fetch the message and answer.": "जब आप यहाँ लिखते हैं, Mexerica बिना पाठ के Grok को सूचित करता है, और Grok संदेश लेने आकर जवाब देता है।",
   "When {name} cannot run a turn": "जब {name} एक मोड़ नहीं चला सकता",
   "Whenever a Bot needs your OK before sending a message or taking an important action, it waits here.": "जब भी किसी एजेंट को संदेश भेजने या कोई महत्वपूर्ण कार्रवाई करने से पहले आपके ओके की आवश्यकता होती है, तो वह यहां प्रतीक्षा करता है।",

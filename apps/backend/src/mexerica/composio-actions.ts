@@ -46,6 +46,7 @@ export {
   catalogConnectionKey,
   classifyTool,
   resolveCatalogBot,
+  routineAllowsConnection,
 } from './composio-action-parts'
 export type { CatalogBot } from './composio-action-parts'
 
@@ -220,7 +221,7 @@ export function createCatalogActions(
     const { teamId, userId, owns } = await catalogOwner(bot.teamId, bot.ownerUserId)
     const connection = await resolveVisibleConnection(teamId, userId, owns, id)
     const policy =
-      connection && reachableToolkit(connection)
+      connection && reachableToolkit(connection) && routineAllowsConnection(bot, connection.toolkit)
         ? await store.read({
             teamId: bot.teamId,
             botId: bot.botId,
@@ -266,7 +267,9 @@ export function createCatalogActions(
 
   async function granted(bot: Omit<CatalogBot, 'stillAllowed'>, toolkit?: string) {
     const open = await offered(bot, toolkit)
-    const enabled = open.flatMap(({ row, given }) => (given ? [row] : []))
+    const enabled = open.flatMap(({ row, given }) =>
+      given && routineAllowsConnection(bot, row.toolkit) ? [row] : [],
+    )
     const allowed = await bot.packGate?.()
 
     return allowed ? enabled.filter((row) => allowed(row._id.toHexString())) : enabled

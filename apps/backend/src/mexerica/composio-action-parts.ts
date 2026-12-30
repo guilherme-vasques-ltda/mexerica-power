@@ -8,6 +8,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { isTokenRevoked } from '@/lib/internal-token/revocation'
 
 import { packGateAtCall } from './bot-packs/call-guard'
+import { assertPackageRoutineCaller } from './bot-packages/routine-connections'
 import { pluginsBrandText } from './brand'
 import { currentMembership } from './composio-departure-marks'
 import { catalogOutcomeUnknown } from './composio-diagnostics'
@@ -27,11 +28,17 @@ export type CatalogBot = {
   botId: string
   /** Verified conversation JWT claims for deterministic provenance enforcement (MEP-900). */
   claims?: ProvenanceClaims
+  routineConnections?: readonly string[]
   /** Asked again right before a call is sent: the token and membership still hold. */
   stillAllowed: () => Promise<boolean>
   /** Which connections the Bot's packs let this turn reach, read at each use (MEP-1597). */
   packGate?: () => Promise<(connectionId: string) => boolean>
 }
+
+export const routineAllowsConnection = (
+  bot: Pick<CatalogBot, 'routineConnections'>,
+  toolkit: string,
+) => !bot.routineConnections || bot.routineConnections.includes(toolkit)
 
 /** Refuses a connection that is off, or on request and not loaded in this chat. */
 export async function assertPackOpen(bot: CatalogBot, connection: Pick<ComposioConnection, '_id'>) {
@@ -112,9 +119,9 @@ export function classifyTool(tags: readonly string[] | undefined): ConnectionEff
  * The conversation token behind this call: valid, not revoked, unlimited, and spoken by
  * the conversation's owner. Only then may their own catalog connections be reached.
  */
-export async function resolveCatalogBot(authorization: string): Promise<CatalogBot> {
+export async function resolveCatalogBot(authorization: string, path?: string): Promise<CatalogBot> {
   const claims = authorization.startsWith('Bearer ')
-    ? verifyPreviewMcpToken(authorization.slice('Bearer '.length))
+    ? verifyPreviewMcpToken(authorization.slice('Bearer '.length), path)
     : null
 
   if (!claims || (await isTokenRevoked(claims))) {
@@ -144,12 +151,27 @@ export async function resolveCatalogBot(authorization: string): Promise<CatalogB
       'Catalog connections are only available in conversations their owner runs',
     )
   }
+  const checkScope = (current: typeof conversation) => {
+    const active = current?.claudeCodePreviewContext
+
+    assertPackageRoutineCaller(
+      claims,
+      active?.activePackageConnections
+        ? { connections: active.activePackageConnections, turnKey: active.activeTurnKey }
+        : undefined,
+    )
+
+    return true
+  }
+
+  checkScope(conversation)
 
   return {
     teamId: claims.tid,
     ownerUserId: claims.own,
     botId: source?.sessionId ?? claims.sid,
     claims,
+    ...(claims.routineConnections ? { routineConnections: claims.routineConnections } : {}),
     packGate: async () => {
       const allowed = await packGateAtCall(claims.sid, claims.tid, claims.tky)
 
@@ -158,6 +180,7 @@ export async function resolveCatalogBot(authorization: string): Promise<CatalogB
     stillAllowed: async () =>
       claims.exp * 1000 > Date.now() &&
       !(await isTokenRevoked(claims, true)) &&
+      checkScope(await getConversationBySessionId(claims.sid)) &&
       Boolean(await getTeamMembership(claims.own, claims.tid)),
   }
 }

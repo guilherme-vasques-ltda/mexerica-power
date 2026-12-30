@@ -13517,6 +13517,8 @@
   "When you move a conversation without a project to another computer, its files go along (up to 500 files or 200 MB).": "Saat Anda memindahkan percakapan tanpa proyek ke komputer lain, filenya ikut pindah (hingga 500 file atau 200 MB).",
   "When you remove a device from your vault, your private notes move to a new key. What that device already read stays with it.": "Saat Anda menghapus perangkat dari brankas, catatan pribadi Anda pindah ke kunci baru. Apa yang sudah dibaca perangkat itu tetap ada padanya.",
   "When you say no, the Bot must stop.": "Saat Anda berkata tidak, Agen harus berhenti.",
+  "When you turn it on, it can use: {connections}.": "Saat diaktifkan, rutinitas ini bisa memakai: {connections}.",
+  "When you turn it on, it uses no connections.": "Saat diaktifkan, rutinitas ini tidak memakai koneksi apa pun.",
   "When you write here, Mexerica notifies Grok, without the text, and Grok comes to fetch the message and answer.": "Saat Anda menulis di sini, Mexerica memberi tahu Grok tanpa teksnya, lalu Grok datang mengambil pesan dan menjawab.",
   "When {name} cannot run a turn": "Saat {name} tidak dapat menjalankan giliran",
   "Whenever a Bot needs your OK before sending a message or taking an important action, it waits here.": "Setiap kali Agen membutuhkan persetujuan Anda sebelum mengirim pesan atau mengambil tindakan penting, ia menunggu di sini.",
