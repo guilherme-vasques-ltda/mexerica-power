@@ -81,7 +81,17 @@ export async function listPeople(
   const match = {
     ...live,
     ...(options.online ? { _id: { $in: onlineIds.map((id) => new ObjectId(id)) } } : {}),
-    ...(text ? { $or: [{ name: text }, { email: text }] } : {}),
+    ...(text
+      ? {
+          $or: [
+            { name: text },
+            { email: text },
+            ...(/^[a-f0-9]{24}$/i.test(options.query ?? '')
+              ? [{ _id: new ObjectId(options.query) }]
+              : []),
+          ],
+        }
+      : {}),
   }
   const after = decodeCursor(options.cursor)
   const page = after

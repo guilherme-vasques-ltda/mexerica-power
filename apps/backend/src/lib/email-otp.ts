@@ -41,7 +41,13 @@ export const GESTAO_OTP_SCOPE = 'gestao'
 
 const otps = (): Collection<EmailOtpDoc> => db().collection<EmailOtpDoc>('email_otps')
 const otpKey = (email: string, scope?: string) =>
-  scope ? `${scope === GESTAO_OTP_SCOPE ? 'gestao' : 'social-link'}:${sha256(email)}` : email
+  scope?.startsWith('support-password:')
+    ? `support-password:${sha256(scope + ':' + email)}`
+    : scope?.startsWith('email-change:')
+      ? `email-change:${sha256(scope + ':' + email)}`
+      : scope
+        ? `${scope === GESTAO_OTP_SCOPE ? 'gestao' : 'social-link'}:${sha256(email)}`
+        : email
 
 export const discardScopedEmailOtp = (email: string, scope: string) =>
   otps().deleteOne({ email: otpKey(normalizeEmail(email), scope), scope })

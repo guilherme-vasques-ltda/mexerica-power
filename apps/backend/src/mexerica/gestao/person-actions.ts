@@ -40,7 +40,7 @@ const permitsAction = (
     (action !== 'restore-reported-pages' || capabilities.includes('moderation.decide')))
 
 /** Whoever runs the server is never a target here, so nobody locks out themselves or the last one. */
-async function protectedFrom(operatorUserId: string, targetId: string, now: Date) {
+export async function protectedFrom(operatorUserId: string, targetId: string, now: Date) {
   if (operatorUserId.toLowerCase() === targetId.toLowerCase()) return 'own_account'
   if (await findActiveOperator(targetId, now)) return 'operator_account'
   const adminTeam = config.admin.teamId

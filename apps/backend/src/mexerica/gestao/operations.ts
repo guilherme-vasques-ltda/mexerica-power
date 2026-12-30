@@ -7,6 +7,8 @@ import { connectorReport, REPORT_DAYS } from './connector-report'
 import { cachedGestaoOverview } from './overview'
 import { accessOf } from './access'
 import { readGestaoAudit } from './audit-read'
+import { directoryOperations } from './directory'
+import { contactOperations } from './contact'
 import { peopleOperations } from './people-operations'
 import { pageOperations } from './page-operations'
 import { personActionOperations } from './person-actions'
@@ -118,6 +120,8 @@ export function createOperations(deps: {
   const connectors = deps.connectors ?? connectorReport
 
   return {
+    ...directoryOperations(deps.termHmac),
+    ...contactOperations,
     ...peopleOperations(deps.termHmac, deps.people),
     ...pageOperations(deps.termHmac),
     ...personActionOperations(deps.personActions),

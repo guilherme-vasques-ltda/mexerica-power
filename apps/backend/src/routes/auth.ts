@@ -26,6 +26,7 @@ import { clientIp, signInSource } from '@/lib/request-origin'
 import { zv } from '@/lib/validate'
 import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
 import { assertLegacyGoogleSignIn } from '@/mexerica/legacy-google-sign-in'
+import { emailChange } from '@/mexerica/gestao/email-change'
 import { ownAvatarReview } from '@/mexerica/publication-review/avatars'
 import { ownTaskPreference, patchOwnProfile } from '@/mexerica/task-completion/profile'
 import * as authMiddleware from '@/middleware/auth' // per request: see auth.late-binding.test.ts
@@ -45,6 +46,7 @@ const requireAuth: typeof authMiddleware.requireAuth = (c, n) => authMiddleware.
 export const auth = new Hono<{ Variables: AuthVariables }>()
 auth.route('/social', socialAuth)
 auth.route('/mcp-connections', authMcpConnections)
+auth.route('/email-change', emailChange)
 auth.route('/sessions', authSessions)
 auth.route('/mfa', authMfa)
 auth.route('/ai-consent', authAIConsent)
