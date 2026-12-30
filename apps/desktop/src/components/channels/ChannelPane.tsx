@@ -154,11 +154,13 @@ export function ChannelPane({
   }))
 
   // Mexerica: the Grok connection opens as a page of the chat; a link just made opens on it.
-  const [connectionPage, setConnectionPage] = useState<string>()
+  const [connectionPage, setConnectionPage] = useState<{ channelId: string; open: boolean }>()
   const [lastExternalAsk, setLastExternalAsk] = useState<ExternalAsk>()
   const showConnection =
     bridgeBots.length > 0 &&
-    (connectionPage === channelId || freshCredential(channelId) !== undefined)
+    (connectionPage?.channelId === channelId
+      ? connectionPage.open
+      : freshCredential(channelId) !== undefined)
 
   useConversationRead(channelId, visible)
   useReopenChatAtMark(channelId)
@@ -561,7 +563,7 @@ export function ChannelPane({
                 channel={channelId}
                 bots={bridgeBots}
                 lastAsk={lastExternalAsk}
-                onOpen={() => setConnectionPage(channelId)}
+                onOpen={() => setConnectionPage({ channelId, open: true })}
               />
             ) : (
               externalDirect && (
@@ -610,7 +612,7 @@ export function ChannelPane({
           onOpenChat={onOpenSession}
           onClose={() => {
             forgetFreshCredential(channelId)
-            setConnectionPage(undefined)
+            setConnectionPage({ channelId, open: false })
           }}
         />
       ) : (
