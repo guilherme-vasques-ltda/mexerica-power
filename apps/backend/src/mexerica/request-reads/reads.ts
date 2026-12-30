@@ -12,6 +12,9 @@ const current = new AsyncLocalStorage<Reads>()
 export const withRequestReads = <T>(run: () => T): T =>
   current.run({ until: performance.now() + KEPT_MS, answers: new Map() }, run)
 
+/** For the last check before something opens: it reads now, whatever the request already read. */
+export const outsideRequestReads = <T>(run: () => T): T => current.exit(run)
+
 /** The answer this request already has for `key`, or a new one; outside such a request, always new. */
 export function readOnce<T>(key: string, read: () => Promise<T>): Promise<T> {
   const reads = current.getStore()
