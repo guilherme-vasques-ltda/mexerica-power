@@ -11405,6 +11405,7 @@
   "The computer could not start. Delete it on the Runtimes page and try again.": "Комп'ютер не міг запуститися. Видаліть його на сторінці інструментів штучного інтелекту та повторіть спробу.",
   "The computer couldn’t open its screen. Check that it’s online, and on a Mac that Mexerica has Screen Recording and Accessibility.": "Комп’ютер не міг відкрити екран. Переконайтеся, що він підключений до мережі, а на комп’ютері Mac Mexerica має функцію запису екрана та доступність.",
   "The computer has not started after 5 minutes. Delete it on the Runtimes page and try again.": "Комп’ютер не запускається через 5 хвилин. Видаліть його на сторінці інструментів штучного інтелекту та повторіть спробу.",
+  "The computer is connected, but the tool is unavailable.": "Комп’ютер підключено, але інструмент недоступний.",
   "The computer is offline": "Комп’ютер офлайн",
   "The computer is offline. Open it and try again.": "Комп’ютер офлайн. Відкрийте його та повторіть спробу.",
   "The computer itself keeps running, and Nuphos on it starts again even if the install fails.": "Сам комп’ютер продовжує працювати, і Nuphos на ньому запускається знову, навіть якщо встановлення не вдається.",
