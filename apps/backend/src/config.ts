@@ -170,6 +170,7 @@ export const config = {
   mexericaOfflineSend: mexericaOfflineSendEnabled(),
   mexericaWorkflows: mexericaWorkflowsEnabled(),
   mexericaWorkflowConfirmations: bool('MEXERICA_WORKFLOW_CONFIRMATIONS', true),
+  mexericaWorkflowReviewReturn: bool('MEXERICA_WORKFLOW_REVIEW_RETURN', true),
   mexericaWorkflowRepairs: mexericaWorkflowRepairsEnabled(),
   mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),
   mexericaMcpCallAudit: mexericaMcpCallAuditConfig(),

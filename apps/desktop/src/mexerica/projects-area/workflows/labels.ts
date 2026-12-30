@@ -133,6 +133,9 @@ export function workflowStagesFromTemplate(
           ...base,
           kind: 'human_approval',
           prompt: t('Approve “{stage}” to continue this workflow?', { stage: title }),
+          ...(template.id === 'review-and-publish' && stage.onReturn === 'review'
+            ? { onReturn: stage.onReturn }
+            : {}),
         },
       ]
     if (stage.kind === 'repair_action' && stage.action)

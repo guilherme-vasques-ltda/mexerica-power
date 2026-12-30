@@ -62,7 +62,12 @@ type StageBase = { key: string; title: string; timeoutMinutes: number }
 export type WorkflowStage =
   | (StageBase & { kind: 'agent_step'; instructions: string })
   | (StageBase & { kind: 'gate_check'; gate: Record<string, unknown> })
-  | (StageBase & { kind: 'human_approval'; prompt: string; onReject?: string })
+  | (StageBase & {
+      kind: 'human_approval'
+      prompt: string
+      onReject?: string | null
+      onReturn?: string
+    })
   | (StageBase & { kind: 'notify'; message: string })
   | (StageBase & { kind: 'repair_action'; action: WorkflowRepairAction })
   | (StageBase & { kind: 'confirmation_wait'; triggerId?: string; event?: string })
@@ -131,7 +136,7 @@ export type WorkflowRepairStep = {
 export type WorkflowRepair = {
   mine: boolean
   steps: WorkflowRepairStep[]
-  choices: RunDecision[]
+  choices: RepairDecision[]
 }
 
 export type StoppedAutomation = {
@@ -149,6 +154,8 @@ export type WorkflowRun = {
   workflowId: string
   /** Missing on older servers. An empty array means the original steps could not be read. */
   workflowRevision?: number
+  /** The version of the approval displayed to the person. Absent on older servers. */
+  approvalVersion?: number
   stages?: WorkflowStage[]
   receipts?: WorkflowReceipt[]
   confirmationRequest?: string
@@ -185,6 +192,7 @@ export type WorkflowTemplateStage = {
   kind: WorkflowStageKind
   timeoutMinutes: number
   action?: WorkflowRepairAction
+  onReturn?: string
 }
 export type WorkflowTemplate = {
   id: string
@@ -202,8 +210,9 @@ export type WorkflowDraft = {
   enabled?: boolean
 }
 
-export const RUN_DECISIONS = ['approve', 'reject', 'undo', 'keep'] as const
+export const RUN_DECISIONS = ['approve', 'reject', 'undo', 'keep', 'return'] as const
 export type RunDecision = (typeof RUN_DECISIONS)[number]
+export type RepairDecision = Exclude<RunDecision, 'return'>
 
 export type WorkflowsOperation =
   | { kind: 'workflows'; projectId: string }
@@ -234,6 +243,7 @@ export type WorkflowsOperation =
       runId: string
       decision: RunDecision
       version?: number
+      guidance?: string
     }
   | ({ kind: 'recoverWorkflowRun'; projectId: string; runId: string } & RecoverAnswer)
   | { kind: 'pauseWorkflowRun'; projectId: string; runId: string }

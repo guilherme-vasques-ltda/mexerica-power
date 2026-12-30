@@ -128,7 +128,11 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     const confirmationWait = config.mexericaWorkflowConfirmations
 
     return c.json({
-      templates: workflowTemplates(config.mexericaWorkflowRepairs, confirmationWait),
+      templates: workflowTemplates(
+        config.mexericaWorkflowRepairs,
+        confirmationWait,
+        config.mexericaWorkflowReviewReturn,
+      ),
       ...(confirmationWait ? { confirmationWait } : {}),
     })
   })
@@ -211,7 +215,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     const { projectId, runId } = c.req.valid('param')
     const who = await decideable(c, projectId)
 
-    const { decision, version } = c.req.valid('json')
+    const { decision, version, guidance } = c.req.valid('json')
 
     await runInProject(c, projectId, runId)
 
@@ -221,6 +225,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
         await decide(who.teamId, runId, who.userId, decision, true, live.now(), {
           ...agentCallerOf(c as never),
           ...(version === undefined ? {} : { version }),
+          ...(guidance === undefined ? {} : { guidance }),
         }),
       ),
     )

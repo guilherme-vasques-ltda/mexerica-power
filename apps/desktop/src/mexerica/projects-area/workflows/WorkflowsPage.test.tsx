@@ -346,7 +346,11 @@ mock.module('../../../components/ui/alert-dialog', () => ({
           { 'data-alert': true },
           createElement('h2', null, props.title),
           createElement('p', null, props.description),
-          createElement('button', { type: 'button', onClick: props.onClose }, props.cancelLabel),
+          createElement(
+            'button',
+            { type: 'button', onClick: props.onClose },
+            props.cancelLabel ?? 'Cancelar',
+          ),
           createElement(
             'button',
             {
@@ -403,13 +407,15 @@ async function settle(check: () => boolean, what: string) {
   }
   throw new Error(`Timed out waiting for ${what}`)
 }
-async function mount() {
+async function mount(runId?: string) {
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container as never)
   const root = createRoot(container as unknown as HTMLElement)
 
-  await act(async () => root.render(createElement(WorkflowsPage, { teamId: team, projectId })))
+  await act(async () =>
+    root.render(createElement(WorkflowsPage, { teamId: team, projectId, runId })),
+  )
 
   return {
     container,
@@ -495,13 +501,142 @@ test('lists workflows, conversation names, open runs before ended and run detail
     assert.match(secondArticle.textContent ?? '', /Pausado/)
     assert.match(secondArticle.textContent ?? '', /Falhou/)
     assert.ok(button(view.container, 'Aprovar'))
-    assert.ok(button(view.container, 'Pedir alterações'))
+    assert.ok(button(view.container, 'Rejeitar'))
   } finally {
     await view.close()
   }
 })
 
-test('approves, asks for changes, pauses, resumes, starts and cancels runs', async () => {
+test('opens the selected recent run among matching names after the list loads, with its result', async () => {
+  workflows = [makeWorkflow(w2, 'Proposta'), makeWorkflow(w1, 'Proposta')]
+  let finish: (() => void) | undefined
+
+  workflowResponse = () =>
+    new Promise((resolve) => {
+      finish = () => resolve({ workflows, runs })
+    })
+  const view = await mount(runDone)
+
+  try {
+    assert.equal(view.container.querySelector('[tabindex="-1"]'), null)
+    await settle(() => finish !== undefined, 'first list request')
+    finish?.()
+    await settle(
+      () => dom.document.activeElement?.textContent?.includes('Tudo certo') === true,
+      'focus on the completed run',
+    )
+    const row = dom.document.activeElement!
+
+    assert.equal(row.tagName, 'LI')
+    assert.equal(row.closest('article'), view.container.querySelectorAll('article')[1])
+    assert.ok(row.querySelector('details[open]'))
+    assert.ok(row.classList.contains('ring-line-focus'))
+
+    const approve = button(view.container, 'Aprovar') as HTMLElement
+
+    approve.focus()
+    workflowResponse = undefined
+    await act(async () => queryClient.refetchQueries())
+    assert.equal(dom.document.activeElement, approve)
+  } finally {
+    await view.close()
+  }
+})
+
+test('explains an unavailable run without focusing another run', async () => {
+  workflows = []
+  runs = []
+  const view = await mount(runWaiting)
+
+  try {
+    await settle(
+      () =>
+        view.container.textContent?.includes('Esta execução não está mais disponível.') === true,
+      'missing run',
+    )
+    assert.equal(view.container.querySelector('[tabindex="-1"]'), null)
+  } finally {
+    await view.close()
+  }
+})
+
+test('cancels or confirms a final refusal against the version shown', async () => {
+  const waiting = runs.find((run) => run.id === runWaiting)!
+
+  waiting.stages = [stageAgent, { ...stageApproval, onReject: null }, stageNotify]
+  waiting.workflowRevision = 1
+  waiting.approvalVersion = 7
+  waiting.createdAt = '2026-12-20T09:00:00Z'
+  waiting.stageStartedAt = '2026-12-20T14:00:00Z'
+  decided = (_op, run) => Object.assign(run, { status: 'failed', reason: 'rejected' })
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Recusar e encerrar') !== undefined, 'refusal action')
+    const times = [...view.container.querySelectorAll('time')]
+
+    assert.match(
+      times.find((time) => time.dateTime === waiting.createdAt)?.textContent ?? '',
+      /Criado em/,
+    )
+    assert.match(
+      times.find((time) => time.dateTime === waiting.stageStartedAt)?.textContent ?? '',
+      /Aguardando aprovação desde/,
+    )
+    await click(button(view.container, 'Recusar e encerrar'))
+    const alert = view.container.querySelector('[data-alert]')!
+
+    assert.match(alert.textContent ?? '', /Esta tentativa termina aqui/)
+    await click(button(alert, 'Cancelar'))
+    assert.equal(
+      ops.some((op) => op.kind === 'decideWorkflowRun'),
+      false,
+    )
+    await click(button(view.container, 'Recusar e encerrar'))
+    await click(button(view.container.querySelector('[data-alert]')!, 'Recusar e encerrar'))
+    assert.deepEqual(
+      ops.find((op) => op.kind === 'decideWorkflowRun'),
+      {
+        kind: 'decideWorkflowRun',
+        projectId,
+        runId: runWaiting,
+        decision: 'reject',
+        version: 7,
+      },
+    )
+    await settle(() => messages.includes('Rejeitado'), 'actual rejected result')
+  } finally {
+    await view.close()
+  }
+})
+
+test('uses the run snapshot for a refusal that returns to an earlier stage', async () => {
+  const waiting = runs.find((run) => run.id === runWaiting)!
+
+  waiting.stages = [
+    { ...stageAgent, title: 'Primeira revisão' },
+    { ...stageApproval, onReject: 'work' },
+    stageNotify,
+  ]
+  waiting.workflowRevision = 1
+  waiting.approvalVersion = 7
+  decided = (_op, run) => Object.assign(run, { status: 'queued', stageIndex: 0 })
+  const view = await mount()
+
+  try {
+    await settle(
+      () => button(view.container, 'Voltar para Primeira revisão') !== undefined,
+      'snapshot target',
+    )
+    await click(button(view.container, 'Voltar para Primeira revisão'))
+    await settle(() => messages.includes('Devolvido para Primeira revisão'), 'actual return')
+    assert.equal(view.container.querySelector('[data-alert]'), null)
+  } finally {
+    await view.close()
+  }
+})
+
+test('approves, rejects, pauses, resumes, starts and cancels runs', async () => {
   const view = await mount()
 
   try {
@@ -521,8 +656,8 @@ test('approves, asks for changes, pauses, resumes, starts and cancels runs', asy
   const second = await mount()
 
   try {
-    await settle(() => button(second.container, 'Pedir alterações') !== undefined, 'reject button')
-    await click(button(second.container, 'Pedir alterações'))
+    await settle(() => button(second.container, 'Rejeitar') !== undefined, 'reject button')
+    await click(button(second.container, 'Rejeitar'))
     await settle(
       () => ops.some((op) => op.kind === 'decideWorkflowRun' && op.decision === 'reject'),
       'reject request',
@@ -685,6 +820,54 @@ const write = async (root: ParentNode, value: string) => {
     field.dispatchEvent(new dom.Event('input', { bubbles: true }) as never)
   })
 }
+
+test('sending an approval back requires guidance for the displayed review round', async () => {
+  const waiting = runs.find((run) => run.id === runWaiting)!
+
+  waiting.stages = [
+    { ...stageAgent, key: 'review', title: 'Revisão da proposta' },
+    {
+      ...stageApproval,
+      onReject: null,
+      onReturn: 'review',
+    },
+    stageNotify,
+  ]
+  waiting.workflowRevision = 1
+  waiting.approvalVersion = 12
+  decided = (_op, run) => Object.assign(run, { status: 'queued', stageIndex: 0 })
+  const view = await mount()
+  const label = 'Devolver para revisão'
+
+  try {
+    await settle(() => button(view.container, label) !== undefined, 'guided return')
+    await click(button(view.container, label))
+    const form = view.container.querySelector('form')!
+    const field = form.querySelector('textarea')!
+
+    assert.equal(dom.document.activeElement, field)
+    assert.match(form.textContent ?? '', /Voltar para Revisão da proposta.*Agente: Ana/)
+    assert.equal(field.maxLength, 500)
+    await write(form as unknown as ParentNode, '   ')
+    assert.equal(button(form, label)?.hasAttribute('disabled'), true)
+    await write(form as unknown as ParentNode, '  Troque para o plano mensal.  ')
+    await click(button(form, label))
+    assert.deepEqual(
+      ops.find((op) => op.kind === 'decideWorkflowRun'),
+      {
+        kind: 'decideWorkflowRun',
+        projectId,
+        runId: runWaiting,
+        decision: 'return',
+        version: 12,
+        guidance: 'Troque para o plano mensal.',
+      },
+    )
+    await settle(() => messages.includes('Devolvido para revisão'), 'returned outcome')
+  } finally {
+    await view.close()
+  }
+})
 
 test('each cause of a failed step is told in words, and only a clear one suggests a way on', async () => {
   for (const [cause, words, suggested] of [
@@ -1387,7 +1570,7 @@ test('missing original steps can be reloaded, without asking for approval on cur
       'retry original steps',
     )
     assert.equal(button(view.container, 'Aprovar'), undefined)
-    assert.equal(button(view.container, 'Pedir alterações'), undefined)
+    assert.equal(button(view.container, 'Rejeitar'), undefined)
     assert.doesNotMatch(view.container.textContent ?? '', /Aprovar o deploy/u)
     const original = runs[0]
 

@@ -43,6 +43,8 @@ export type WorkflowRun = {
   cancelledStage?: CancelledStage
   /** Absent on runs nobody resumed or sent back, and on runs older than this field. */
   round?: number
+  /** A later approval must name the version that was shown once this run was returned for review. */
+  returnedForReview?: true
   /** Set only on a run whose workflow repairs an automation. */
   repair?: RepairState
   notBefore?: Date

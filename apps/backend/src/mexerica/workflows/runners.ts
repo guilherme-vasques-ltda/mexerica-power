@@ -33,6 +33,11 @@ export function workflowStageRunners(): StageRunners {
       const previousOutput = previousOutputOf(run)
       const notes = [
         ...(handed ? [HANDED_OVER_NOTE] : []),
+        ...(run.returnedForReview
+          ? [
+              'Revise the draft and report the updated result for approval. Do not publish, send notifications, or perform changes outside the draft.',
+            ]
+          : []),
         setAsideNotes(run, run.definitionSnapshot.stages) ?? '',
       ]
         .join(' ')

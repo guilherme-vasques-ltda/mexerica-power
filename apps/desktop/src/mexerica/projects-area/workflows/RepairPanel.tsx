@@ -4,7 +4,7 @@ import { t } from '../../../i18n'
 import { runDateLabel } from './labels'
 import { repairPhase, repairPhaseText } from './repair'
 
-import type { RunDecision, WorkflowRepair, WorkflowRepairStep, WorkflowRunStatus } from './model'
+import type { RepairDecision, WorkflowRepair, WorkflowRepairStep, WorkflowRunStatus } from './model'
 
 const dated = (iso: string | null) => (iso && runDateLabel(iso)) || null
 
@@ -48,9 +48,9 @@ function RepairFacts({ step }: { step: WorkflowRepairStep }) {
   )
 }
 
-const CHOICE_ORDER: readonly RunDecision[] = ['approve', 'undo', 'reject', 'keep']
+const CHOICE_ORDER: readonly RepairDecision[] = ['approve', 'undo', 'reject', 'keep']
 
-function choiceLabel(choice: RunDecision): string {
+function choiceLabel(choice: RepairDecision): string {
   switch (choice) {
     case 'approve':
       return t('Turn on|automation')
@@ -73,7 +73,7 @@ export function RepairPanel({
   repair: WorkflowRepair
   status: WorkflowRunStatus
   busy: boolean
-  onDecide: (decision: RunDecision, version?: number) => void
+  onDecide: (decision: RepairDecision, version?: number) => void
 }) {
   const step = repair.steps.at(-1)
   const phase = step && repairPhase(step, status)

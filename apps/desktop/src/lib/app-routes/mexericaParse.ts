@@ -48,19 +48,22 @@ export function mexericaNavigation(teamScope: Scope, rest: string[]): Navigation
   if (rest[0] === 'shared-tasks') return emptyNavigation(teamScope, SHARED_TASKS_PAGE)
   if (rest[0] === 'personal-tasks')
     return rest.length === 1 ? emptyNavigation(teamScope, PERSONAL_TASKS_PAGE) : null
-  if (rest[0] === 'projects')
+  if (rest[0] === 'projects') {
+    if (rest[2] === 'workflows' && rest.length > 4) return null
+
     return emptyNavigation(
       teamScope,
       'team.projects',
       rest[1]
         ? {
-            filter: (rest[2] === 'deliverables' || rest[2] === 'wiki'
+            filter: (rest[2] === 'deliverables' || rest[2] === 'wiki' || rest[2] === 'workflows'
               ? rest.slice(1, 4)
               : rest.slice(1, 3)
             ).join('/'),
           }
         : {},
     )
+  }
 
   return emptyNavigation(teamScope, 'team.plugins')
 }

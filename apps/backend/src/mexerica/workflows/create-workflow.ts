@@ -32,6 +32,11 @@ export async function createWorkflow(
     throw new AppError(409, 'confirmations_off', 'Workflow confirmations are switched off')
   if (repairsAutomation(parsed.value) && !config.mexericaWorkflowRepairs)
     throw new AppError(409, 'repair_off', 'Repairs are switched off on this server')
+  if (
+    !config.mexericaWorkflowReviewReturn &&
+    parsed.value.stages.some((stage) => stage.kind === 'human_approval' && stage.onReturn)
+  )
+    throw new AppError(409, 'review_return_off', 'Guided returns are switched off on this server')
   if (!sessionId || sessionId.length > MAX_SESSION)
     throw new AppError(400, 'invalid_session', 'The session must be a conversation of this project')
   if (!(await ownInProject(projectId, { teamId, userId: createdBy, sessionId })))

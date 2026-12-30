@@ -21,6 +21,7 @@ import {
   STAGE_KINDS,
 } from './policy'
 import { REPAIR_ACTIONS } from './repair/types'
+import { reviewReturnTarget } from './review-return'
 
 import type { StageDef, StageKind, WorkflowInput } from './policy'
 import type { ScheduledGate } from '@/mexerica/scheduled-gate'
@@ -98,14 +99,24 @@ function parseStage(raw: unknown, ownerUserId: string): StageResult {
     const prompt = parseText(raw.prompt, MAX_PROMPT)
 
     if (prompt === null) return { ok: false, error: 'invalid_stage' }
-    if (raw.onReject !== undefined && typeof raw.onReject !== 'string')
-      return { ok: false, error: 'invalid_stage' }
-    const stage: StageDef =
-      raw.onReject === undefined
-        ? { ...base, kind, prompt }
-        : { ...base, kind, prompt, onReject: raw.onReject }
+    const { onReject, onReturn } = raw
 
-    return { ok: true, stage }
+    if (
+      (onReject !== undefined && typeof onReject !== 'string') ||
+      (onReturn !== undefined && typeof onReturn !== 'string')
+    )
+      return { ok: false, error: 'invalid_stage' }
+
+    return {
+      ok: true,
+      stage: {
+        ...base,
+        kind,
+        prompt,
+        ...(onReject === undefined ? {} : { onReject }),
+        ...(onReturn === undefined ? {} : { onReturn }),
+      },
+    }
   }
   if (kind === 'confirmation_wait') {
     const triggerId = confirmationSourceId.safeParse(raw.triggerId)
@@ -177,6 +188,16 @@ export function validateWorkflowInput(input: unknown): ValidationResult {
 
   if (!parsedStages.ok) return fail(parsedStages.error)
   const stages = parsedStages.stages
+
+  if (
+    stages.some(
+      (stage, index) =>
+        stage.kind === 'human_approval' &&
+        stage.onReturn !== undefined &&
+        !reviewReturnTarget(stages, index),
+    )
+  )
+    return fail('invalid_on_return')
   const maxConcurrentRuns = parseLimit(
     input.maxConcurrentRuns,
     DEFAULT_CONCURRENT_RUNS,

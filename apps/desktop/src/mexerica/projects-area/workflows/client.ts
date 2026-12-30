@@ -151,6 +151,7 @@ export async function decideWorkflowRun(
   runId: string,
   decision: RunDecision,
   version?: number,
+  guidance?: string,
 ): Promise<WorkflowRun> {
   return runAnswer(
     await request(teamId, {
@@ -159,6 +160,7 @@ export async function decideWorkflowRun(
       runId: checkedId(runId),
       decision,
       ...(version === undefined ? {} : { version }),
+      ...(guidance === undefined ? {} : { guidance }),
     }),
   )
 }

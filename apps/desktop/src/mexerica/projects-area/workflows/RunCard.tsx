@@ -9,6 +9,7 @@ import { queryClient } from '../../../lib/query/client'
 import { formatTokens } from '../../loops/contract'
 import { useTeamConversations } from '../useTeamConversations'
 
+import { approvalWaitLabel } from './approval-wait'
 import {
   cancelWorkflowRun,
   decideWorkflowRun,
@@ -23,19 +24,15 @@ import { isOpenRun } from './model'
 import { refreshWorkflows } from './queries'
 import { repairStepOf } from './repair'
 import { RepairPanel } from './RepairPanel'
+import { RunApproval } from './RunApproval'
+import { RunControls } from './RunControls'
 import { RunResult } from './RunResult'
 import { RunStatusChip } from './RunStatusChip'
 import { StageLine } from './StageLine'
 
 import type { RunDecision, Workflow, WorkflowRun } from './model'
 
-type Answer = { decision: RunDecision; version?: number }
-
-function decisionError(decision: RunDecision, repair: boolean): string {
-  if (repair) return t('Could not save your decision')
-
-  return decision === 'approve' ? t('Could not approve the run') : t('Could not ask for changes')
-}
+type Answer = { decision: RunDecision; version?: number; guidance?: string }
 
 /** One run of a workflow: its stage line, approval, run controls, last output and check results. */
 export function RunCard({
@@ -44,12 +41,16 @@ export function RunCard({
   projectId,
   workflow,
   run,
+  showResult,
+  conversationTitle,
 }: {
   teamId: string
   userId: string
   projectId: string
   workflow: Workflow
   run: WorkflowRun
+  showResult?: boolean
+  conversationTitle?: string
 }) {
   const [confirmCancel, setConfirmCancel] = useState(false)
   const stages = run.stages ?? workflow.stages
@@ -65,17 +66,32 @@ export function RunCard({
   const refresh = () => refreshWorkflows(teamId, userId, projectId)
   const decide = useMutation(
     {
-      mutationFn: ({ decision, version }: Answer) =>
-        decideWorkflowRun(teamId, projectId, run.id, decision, version),
+      mutationFn: ({ decision, version, guidance }: Answer) =>
+        decideWorkflowRun(teamId, projectId, run.id, decision, version, guidance),
       onSuccess: async (answered: WorkflowRun, { decision }: Answer) => {
         // The automation was edited meanwhile, so the server shows it again instead of changing it.
         if (decision === 'approve' && repairStepOf(answered, current?.key)?.phase === 'awaiting')
           toast.error(t('The automation changed. Review what is shown and decide again.'))
+        if (!run.repair && (decision === 'reject' || decision === 'return')) {
+          if (answered.status === 'failed' && answered.reason === 'rejected')
+            toast.success(t('Rejected'))
+          if (answered.stageIndex < run.stageIndex) {
+            const target = answered.stages?.[answered.stageIndex]
+
+            if (decision === 'return') toast.success(t('Sent back for review'))
+            else if (target) toast.success(t('Returned to {stage}', { stage: target.title }))
+          }
+        }
         await refresh()
       },
       onError: async (error: unknown, { decision }: Answer) => {
-        notifyWorkflowError(error, decisionError(decision, Boolean(run.repair)))
-        if (run.repair) await refresh()
+        const title =
+          !run.repair && decision === 'approve'
+            ? t('Could not approve the run')
+            : t('Could not save your decision')
+
+        notifyWorkflowError(error, title, decision === 'return')
+        await refresh()
       },
     },
     queryClient,
@@ -123,8 +139,16 @@ export function RunCard({
   const controlsAllowed = current?.kind !== 'confirmation_wait' || wait?.version !== undefined
   const phase = repairStepOf(run, current?.key)?.phase
   const waitsForOther = run.repair?.mine === false && run.status === 'waiting_approval'
-  const approvalPrompt =
-    current?.kind === 'human_approval' && run.status === 'waiting_approval' ? current.prompt : null
+  const approval =
+    current?.kind === 'human_approval' && run.status === 'waiting_approval' ? current : null
+  const waitingSince = approval && approvalWaitLabel(run.stageStartedAt)
+  const rejectTarget = run.stages?.find((stage) => stage.key === approval?.onReject)
+  const reviewTarget =
+    run.approvalVersion !== undefined
+      ? run.stages?.find((stage) => stage.key === approval?.onReturn)
+      : undefined
+  const reviewingAgent = run.stepBots?.find((step) => step.stageKey === reviewTarget?.key)
+  const reviewer = reviewingAgent ? botNames[reviewingAgent.sessionId ?? ''] : conversationTitle
   const { failure } = run
   const open = isOpenRun(run.status)
   const when = runDateLabel(run.createdAt)
@@ -143,7 +167,11 @@ export function RunCard({
           <RunStatusChip
             status={run.status}
             label={
-              waitsForOther ? t('Waiting for approval') : (queueWaitLabel(run) ?? confirmationLabel)
+              waitsForOther
+                ? t('Waiting for approval')
+                : run.status === 'failed' && run.reason === 'rejected'
+                  ? t('Rejected')
+                  : (queueWaitLabel(run) ?? confirmationLabel)
             }
             tone={
               wait?.status === 'expired' || wait?.status === 'needs_review'
@@ -157,7 +185,11 @@ export function RunCard({
             {t('Request reference')} <bdi>{confirmationRequest}</bdi>
           </span>
         )}
-        {when && <span className="text-[12px] text-tertiary">{when}</span>}
+        {when && (
+          <time dateTime={run.createdAt} className="text-[12px] text-tertiary">
+            {t('Created {time}', { time: when })}
+          </time>
+        )}
         {duration && <span className="text-[12px] tabular-nums text-tertiary">{duration}</span>}
         {run.cancelledStage === 'finished' && run.tokens > 0 && (
           <span className="text-[12px] text-tertiary">
@@ -165,45 +197,24 @@ export function RunCard({
           </span>
         )}
         {open && controlsAllowed && (!failure || unavailable) && (
-          <div className="ms-auto flex items-center gap-1">
-            {!unavailable &&
-              (run.status === 'paused' ? (
-                <Button size="xs" variant="ghost" disabled={busy} onClick={() => resume.mutate()}>
-                  {t('Resume|workflow')}
-                </Button>
-              ) : (
-                (!phase || phase === 'awaiting') && (
-                  <Button size="xs" variant="ghost" disabled={busy} onClick={() => pause.mutate()}>
-                    {t('Pause')}
-                  </Button>
-                )
-              ))}
-            {!unavailable &&
-              run.status === 'paused' &&
-              wait?.canSkip &&
-              wait.version !== undefined && (
-                <Button
-                  size="xs"
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() => {
-                    if (wait.version !== undefined) skip.mutate(wait.version)
-                  }}
-                >
-                  {t('Skip this step')}
-                </Button>
-              )}
-            <Button
-              size="xs"
-              variant="ghost"
-              disabled={busy}
-              onClick={() => setConfirmCancel(true)}
-            >
-              {t('Cancel')}
-            </Button>
-          </div>
+          <RunControls
+            status={run.status}
+            unavailable={Boolean(unavailable)}
+            canPause={!phase || phase === 'awaiting'}
+            skipVersion={wait?.canSkip ? wait.version : undefined}
+            busy={busy}
+            onPause={() => pause.mutate()}
+            onResume={() => resume.mutate()}
+            onSkip={(version) => skip.mutate(version)}
+            onCancel={() => setConfirmCancel(true)}
+          />
         )}
       </div>
+      {waitingSince && (
+        <time dateTime={run.stageStartedAt} className="block text-[12px] text-secondary">
+          {waitingSince}
+        </time>
+      )}
       {unavailable ? (
         <div className="flex flex-wrap items-center gap-2">
           <p role="status" className="text-[12.5px] text-secondary">
@@ -235,27 +246,18 @@ export function RunCard({
           onCancel={() => setConfirmCancel(true)}
         />
       )}
-      {!unavailable && approvalPrompt && (
-        <div className="space-y-2">
-          <p className="text-[13px] text-main">{approvalPrompt}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              disabled={busy}
-              onClick={() => decide.mutate({ decision: 'approve' })}
-            >
-              {t('Approve')}
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={busy}
-              onClick={() => decide.mutate({ decision: 'reject' })}
-            >
-              {t('Ask for changes')}
-            </Button>
-          </div>
-        </div>
+      {!unavailable && approval && (
+        <RunApproval
+          key={`${run.stageIndex}:${run.approvalVersion ?? ''}`}
+          stage={run.stages ? approval : { ...approval, onReject: undefined }}
+          rejectTarget={rejectTarget?.title}
+          reviewTarget={reviewTarget?.title}
+          agentName={reviewer}
+          busy={busy}
+          onAnswer={async (answer) => {
+            await decide.mutateAsync({ ...answer, version: run.approvalVersion }).catch(() => null)
+          }}
+        />
       )}
       {!unavailable && run.repair && (
         <RepairPanel
@@ -265,7 +267,7 @@ export function RunCard({
           onDecide={(decision, version) => decide.mutate({ decision, version })}
         />
       )}
-      {!unavailable && <RunResult run={run} open={phase === 'awaiting'} />}
+      {!unavailable && <RunResult run={run} open={phase === 'awaiting' || showResult === true} />}
       <AppAlertDialog
         open={confirmCancel}
         destructive

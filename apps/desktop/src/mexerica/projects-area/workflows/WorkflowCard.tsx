@@ -14,10 +14,9 @@ import { isWorkflowConflict, removeWorkflow, setWorkflowEnabled, startWorkflowRu
 import { canEditStages } from './draft-steps'
 import { StepSummary } from './DraftBoard'
 import { notifyWorkflowError } from './errors'
-import { orderRuns } from './labels'
 import { refreshWorkflows, rereadWorkflows } from './queries'
 import { repairsAutomation } from './repair'
-import { RunCard } from './RunCard'
+import { RunList } from './RunList'
 import { RunInputModal } from './RunInputModal'
 import { StartConfirmationModal } from './StartConfirmationModal'
 import { StartRepairModal } from './StartRepairModal'
@@ -34,6 +33,8 @@ export function WorkflowCard({
   runs,
   conversationTitle,
   library,
+  selectedId,
+  reveal,
 }: {
   teamId: string
   userId: string
@@ -42,6 +43,8 @@ export function WorkflowCard({
   runs: readonly WorkflowRun[]
   conversationTitle?: string
   library?: { canEdit: boolean }
+  selectedId?: string
+  reveal: (row: HTMLLIElement | null) => void
 }) {
   const titleId = useId()
   const [removing, setRemoving] = useState(false)
@@ -118,7 +121,6 @@ export function WorkflowCard({
   const repairs = repairsAutomation(workflow.stages)
   const waitsForConfirmation = workflow.stages.some((stage) => stage.kind === 'confirmation_wait')
   const someoneElses = repairs && workflow.createdBy !== userId
-  const ordered = orderRuns(runs)
   const toggleBusy = toggle.isPending || start.isPending || remove.isPending
   const conversation = conversationTitle ?? t('Bot conversation unavailable')
 
@@ -206,23 +208,16 @@ export function WorkflowCard({
             <StepSummary steps={workflow.stages} />
           </div>
         )}
-        {ordered.length > 0 && (
-          <div className="border-t border-line-control/60 px-4 py-3">
-            <ul className="divide-y divide-line-control/60">
-              {ordered.map((run) => (
-                <li key={run.id} className="py-3 first:pt-0 last:pb-0">
-                  <RunCard
-                    teamId={teamId}
-                    userId={userId}
-                    projectId={projectId}
-                    workflow={workflow}
-                    run={run}
-                  />
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        <RunList
+          teamId={teamId}
+          userId={userId}
+          projectId={projectId}
+          workflow={workflow}
+          runs={runs}
+          conversationTitle={conversationTitle}
+          selectedId={selectedId}
+          reveal={reveal}
+        />
       </article>
       {launch && !repairs && !waitsForConfirmation && (
         <RunInputModal

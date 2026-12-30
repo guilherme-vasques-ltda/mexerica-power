@@ -12,7 +12,15 @@ import { canDecideOnRun } from './management'
 import { GATE_POLL_MS, MAX_OPEN_RUNS_PER_WORKFLOW } from './policy'
 import { defaultStageRunners, resetStageRunners, setStageRunners } from './ports'
 import { presentRun } from './present'
-import { cancelRun, createWorkflow, decide, pauseRun, reportAgentResult, startRun } from './service'
+import {
+  cancelRun,
+  createWorkflow,
+  decide,
+  pauseRun,
+  reportAgentResult,
+  resumeRun,
+  startRun,
+} from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
 import { sweepWorkflows } from './sweeper'
 
@@ -143,6 +151,94 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
     expect(calls).toHaveLength(2)
     expect(calls[1]).toBe(`${run._id.toHexString()}:step2:0`)
     expect(calls.filter((key) => key.endsWith(':step1:0'))).toHaveLength(1)
+  })
+
+  test('two guided returns repeat only the review and approve the new version once', async () => {
+    const definition = await create([
+      agent('review'),
+      { ...approval('approve'), onReturn: 'review' },
+      { key: 'publish', title: 'Publish', kind: 'notify', timeoutMinutes: 5, message: 'Reviewed.' },
+    ])
+    const run = await start(definition._id.toHexString())
+    const runId = run._id.toHexString()
+    const reviews: { key: string; guidance?: string }[] = []
+    const notices: string[] = []
+    const runner = {
+      ...defaultStageRunners,
+      agentStep: (current: typeof run, _stage: unknown, key: string) => {
+        reviews.push({ key, guidance: current.guidance })
+
+        return Promise.resolve({ outcome: 'advance' as const, output: `Draft ${String(reviews.length)}` })
+      },
+      notify: (current: typeof run, _stage: unknown, key: string) => {
+        expect(current.guidance).toBeUndefined()
+        notices.push(key)
+
+        return Promise.resolve({ outcome: 'advance' as const })
+      },
+    }
+
+    setStageRunners(runner)
+    await sweepWorkflows(later(1))
+    const getRun = () => workflowRuns().findOne({ _id: run._id })
+    const initial = (await getRun())!
+
+    expect(initial).toMatchObject({
+      status: 'waiting_approval',
+      stageIndex: 1,
+      lastOutput: 'Draft 1',
+    })
+    const pause = await pauseRun(teamA, runId, later(2), userA)
+    const first = await resumeRun(teamA, runId, later(3), userA)
+
+    expect(pause.status).toBe('paused')
+    expect(first.stageStartedAt).toEqual(later(3))
+    const firstAnswer = { version: first.version, guidance: '  Switch to monthly.  ' }
+    const results = await Promise.allSettled([
+      decide(teamA, runId, userA, 'return', true, later(4), firstAnswer),
+      decide(teamA, runId, userA, 'return', true, later(4), firstAnswer),
+    ])
+
+    expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1)
+    expect(await getRun()).toMatchObject({
+      status: 'queued',
+      stageIndex: 0,
+      guidance: 'Switch to monthly.',
+      receipts: [],
+    })
+    expect((await getRun())?.lastOutput).toBeUndefined()
+    resetStageRunners()
+    setStageRunners(runner)
+    await sweepWorkflows(later(5))
+    const second = (await getRun())!
+
+    expect(second).toMatchObject({ status: 'waiting_approval', lastOutput: 'Draft 2' })
+    expect(second.guidance).toBeUndefined()
+    for (const answer of [{ version: first.version }, {}]) {
+      expect(
+        (await errorOf(decide(teamA, runId, userA, 'approve', true, later(6), answer)))?.code,
+      ).toBe('conflict')
+    }
+    await decide(teamA, runId, userA, 'return', true, later(6), {
+      version: second.version,
+      guidance: 'Use a shorter title.',
+    })
+    await sweepWorkflows(later(7))
+    const final = (await getRun())!
+
+    expect(final).toMatchObject({ status: 'waiting_approval', lastOutput: 'Draft 3' })
+    expect(reviews.map(({ guidance }) => guidance)).toEqual([
+      undefined,
+      'Switch to monthly.',
+      'Use a shorter title.',
+    ])
+    expect(new Set(reviews.map(({ key }) => key)).size).toBe(3)
+    expect(notices).toHaveLength(0)
+    await decide(teamA, runId, userA, 'approve', true, later(8), { version: final.version })
+    await sweepWorkflows(later(9))
+    await sweepWorkflows(later(10))
+    expect((await getRun())?.status).toBe('completed')
+    expect(notices).toHaveLength(1)
   })
 
   test('five runs with limit 2 keep two running in FIFO order, and completing one promotes the oldest', async () => {

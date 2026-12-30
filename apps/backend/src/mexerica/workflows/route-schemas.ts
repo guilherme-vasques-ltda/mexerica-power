@@ -76,10 +76,18 @@ export const decideBody = zv(
   'json',
   z
     .object({
-      decision: z.enum(['approve', 'reject', 'cancel', 'undo', 'keep']),
+      decision: z.enum(['approve', 'reject', 'cancel', 'undo', 'keep', 'return']),
       version: z.number().int().min(0).optional(),
+      guidance: z.string().trim().min(1).max(MAX_GUIDANCE).optional(),
     })
-    .strict(),
+    .strict()
+    .refine(
+      ({ decision, version, guidance }) =>
+        decision === 'return'
+          ? version !== undefined && guidance !== undefined
+          : guidance === undefined,
+      'guidance',
+    ),
 )
 export const recoverBody = zv(
   'json',

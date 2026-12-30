@@ -12,8 +12,10 @@ import { createProjectRoutes } from '@/mexerica/projects/routes'
 
 import { removeAccess, seedProject, seedTeam } from './access-test-support'
 import { MAX_RUNNING_PER_TEAM } from './policy'
+import { defaultStageRunners, resetStageRunners, setStageRunners } from './ports'
 import { reportAgentResult, startRun } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
+import { sweepWorkflows } from './sweeper'
 
 import type { WorkflowRun } from './store'
 import type { WorkflowTemplate } from './templates'
@@ -359,6 +361,95 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
       (await call('PATCH', `/${projectA}/workflows/${workflow.id}`, { enabled: false })).status,
     ).toBe(403)
     expect((await call('DELETE', `/${projectA}/workflows/${workflow.id}`)).status).toBe(403)
+  })
+
+  test('guided review is supplied by the template and keeps reject final, even on older clients', async () => {
+    const { call, as } = await harness()
+    const root = '/' + projectA + '/workflows'
+    const previous = config.mexericaWorkflowReviewReturn
+
+    try {
+      config.mexericaWorkflowReviewReturn = false
+      const templates = async () =>
+        (await (await call('GET', root + '/workflow-templates')).json()) as {
+          templates: WorkflowTemplate[]
+        }
+      const review = async () =>
+        (await templates()).templates.find((row) => row.id === 'review-and-publish')!
+
+      expect((await review()).stages[1]?.onReturn).toBeUndefined()
+      config.mexericaWorkflowReviewReturn = true
+      const template = await review()
+
+      expect(template.stages[1]?.onReturn).toBe('review')
+      const created = await call(
+        'POST',
+        root,
+        createBody({
+          stages: template.stages.map((row) => ({
+            ...row,
+            instructions: 'Review the draft.',
+            prompt: 'Do you approve?',
+            message: 'Review approved.',
+          })),
+        }),
+      )
+
+      expect(created.status).toBe(201)
+      const { id } = (await created.json()) as { id: string }
+      const started = await call('POST', root + '/' + id + '/runs', {})
+      const run = (await started.json()) as { id: string }
+      const decideAt = root + '/runs/' + run.id + '/decide'
+
+      setStageRunners({
+        ...defaultStageRunners,
+        agentStep: () => Promise.resolve({ outcome: 'advance' }),
+      })
+      await sweepWorkflows(NOW)
+      const list = (await (await call('GET', root)).json()) as {
+        runs: {
+          id: string
+          stageStartedAt: string
+          approvalVersion: number
+          stages: { onReject?: string | null; onReturn?: string }[]
+        }[]
+      }
+      const pending = list.runs.find((row) => row.id === run.id)!
+
+      expect(pending.stages[1]).toMatchObject({ onReject: null, onReturn: 'review' })
+      expect(Number.isInteger(pending.approvalVersion)).toBe(true)
+      expect(
+        await call('POST', decideAt, {
+          decision: 'return',
+          version: pending.approvalVersion,
+          guidance: '   ',
+        }),
+      ).toHaveProperty('status', 400)
+      as(CAIO, 'VIEWER')
+      expect(
+        await call('POST', decideAt, {
+          decision: 'return',
+          version: pending.approvalVersion,
+          guidance: 'Use next month',
+        }),
+      ).toHaveProperty('status', 403)
+      as(BIA)
+      expect(
+        await call('POST', decideAt, {
+          decision: 'return',
+          version: pending.approvalVersion,
+          guidance: 'Use next month',
+        }),
+      ).toHaveProperty('status', 403)
+      as(ANA, 'ADMINISTRATOR')
+      const rejected = await call('POST', decideAt, { decision: 'reject' })
+
+      expect(rejected.status).toBe(200)
+      expect(await rejected.json()).toMatchObject({ status: 'failed', reason: 'rejected' })
+    } finally {
+      resetStageRunners()
+      config.mexericaWorkflowReviewReturn = previous
+    }
   })
 
   test('a non-member of a members-only project and another team get 404', async () => {

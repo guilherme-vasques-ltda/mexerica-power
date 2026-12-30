@@ -93,6 +93,10 @@ Na etapa concluída de um Bot, clique em **Ver resultado** para ler o resumo e a
 
 **Resultado retido** preserva a privacidade. Uma etapa também pode ter terminado sem texto ou sem um registro disponível, especialmente em execuções antigas. Um cancelamento continua valendo se o Bot responder depois. Se precisar repetir uma parte, confira os novos resultados antes de aprovar. Quando as etapas originais estiverem indisponíveis, clique em **Tentar de novo**.
 
+Na Caixa de entrada, **Abrir fluxo de trabalho** leva à execução do aviso. Se ela já terminou e ainda aparece no projeto, o cartão abre com o resultado disponível. O aviso e o cartão mostram desde quando a aprovação está esperando, na hora local. O cartão identifica a criação em separado. A aprovação humana aguarda sua decisão sem prazo automático.
+
+**Recusar e encerrar** pede confirmação e termina a tentativa. Se a execução tiver uma etapa de retorno, o botão diz para onde ela volta. Em novos fluxos do modelo **Revisar e publicar**, quando a devolução está habilitada, quem pode escrever ao Agente pode escolher **Devolver para revisão** e explicar o ajuste em até 500 caracteres. O mesmo Agente revisa a proposta. A notificação do fluxo espera a aprovação da nova versão. Servidores autogerenciados podem ocultar a devolução com `MEXERICA_WORKFLOW_REVIEW_RETURN=false`.
+
 ## Pela CLI
 
 ```bash

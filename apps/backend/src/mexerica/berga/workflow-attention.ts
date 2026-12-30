@@ -87,7 +87,11 @@ export async function waitingWorkflowRuns(
       ]
     const step = run.repair && currentStep(run)
     const prompt = stage?.kind === 'human_approval' ? stage.prompt : step?.preview?.name
-    const round = step ? `:${step.phase}:${String(step.preview?.version ?? 0)}` : ''
+    const round = step
+      ? `:${step.phase}:${String(step.preview?.version ?? 0)}`
+      : run.round
+        ? `:${String(run.round)}`
+        : ''
 
     return [
       {
@@ -100,6 +104,7 @@ export async function waitingWorkflowRuns(
         sessionId: definition.sessionId,
         projectId: run.projectId,
         runId: run._id.toHexString(),
+        ...(!run.repair ? { approvalVersion: run.version } : {}),
         at: run.stageStartedAt.toISOString(),
       },
     ]

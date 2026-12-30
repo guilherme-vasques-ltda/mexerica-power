@@ -15,6 +15,7 @@ type TransitionExtra = {
   tokens?: number
   lastOutput?: string
   lastOutputStage?: string
+  returnedForReview?: true
   receipts?: StageReceipt[]
   confirmationReceipts?: ConfirmationReceipt[]
   lastVerdict?: LoopVerdictRecord | null
@@ -60,10 +61,15 @@ export function transitionUpdate(
     ...(extra.lastVerdict ? { lastVerdict: extra.lastVerdict } : {}),
     ...(extra.repair === undefined ? {} : { repair: extra.repair }),
     ...(extra.askedByOthers ? { askedByOthers: true } : {}),
+    ...(extra.returnedForReview ? { returnedForReview: true } : {}),
   }
   const unset: Record<string, ''> = {}
 
   if (extra.lastVerdict === null) unset.lastVerdict = ''
+  if (extra.returnedForReview) {
+    unset.lastOutput = ''
+    unset.lastOutputStage = ''
+  }
   if (state.stageDeadlineAt === null) unset.stageDeadlineAt = ''
   if (state.reason === null) unset.reason = ''
   if (state.endedAt === null) unset.endedAt = ''

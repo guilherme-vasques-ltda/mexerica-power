@@ -16,9 +16,11 @@ import { useServerProject } from '../../projects/queries'
 import { useTeamConversations } from '../useTeamConversations'
 
 import { isWorkflowAccessDenied } from './client'
+import { isWorkflowId } from './contract'
 import { NewWorkflowModal } from './NewWorkflowModal'
 import { useWorkflowsEnabled, workflowsListQuery } from './queries'
 import { WorkflowDraftModal } from './WorkflowDraftModal'
+import { useWorkflowRunTarget } from './useWorkflowRunTarget'
 import { WorkflowCard } from './WorkflowCard'
 
 import type { AgentConversation } from '../../../api/agent-types'
@@ -26,23 +28,35 @@ import type { WorkflowList } from './model'
 import type { UseQueryResult } from '@tanstack/react-query'
 
 /** A project's workflows page: the workflow cards, their open runs, recent runs and New workflow. */
-export function WorkflowsPage({ teamId, projectId }: { teamId: string; projectId: string }) {
+export function WorkflowsPage({
+  teamId,
+  projectId,
+  runId,
+}: {
+  teamId: string
+  projectId: string
+  runId?: string
+}) {
   const enabled = useWorkflowsEnabled(teamId)
   const userId = useCurrentUser()?.id ?? ''
   const { area, onClose } = useProjectPageHome(teamId)
   const { project } = useServerProject(teamId, projectId)
   const [creating, setCreating] = useState<'template' | 'draft' | null>(null)
+  const runTarget = isWorkflowId(runId) ? runId : undefined
   const list = useQuery(
     {
       ...workflowsListQuery(teamId, userId, projectId),
       enabled: enabled && Boolean(userId),
+      ...(runTarget ? { refetchOnMount: 'always' as const } : {}),
     },
     queryClient,
   )
   const denied = isWorkflowAccessDenied(list.error)
-  const data = list.isSuccess && !denied ? list.data : undefined
+  const checkingTarget = Boolean(runTarget) && list.isFetching && !list.isFetchedAfterMount
+  const data = list.isSuccess && !denied && !checkingTarget ? list.data : undefined
   const hasWorkflows = (data?.workflows.length ?? 0) > 0
   const empty = data !== undefined && !hasWorkflows && data.unreadableWorkflows === 0
+  const { selectedId, reveal } = useWorkflowRunTarget(data, projectId, runTarget)
   const sessions = useTeamConversations(teamId, enabled && hasWorkflows)
   const trail = [
     ...(project ? [{ label: project.name, go: () => openProjectPage(teamId, projectId) }] : []),
@@ -63,22 +77,33 @@ export function WorkflowsPage({ teamId, projectId }: { teamId: string; projectId
   return (
     <ProjectPageFrame area={area} onClose={onClose} trail={trail}>
       <WorkflowsHeader canCreate={hasWorkflows} onCreate={openCreate} />
-      {list.isSuccess && !denied && list.data.library?.canEdit && (
+      {data?.library?.canEdit && (
         <Button size="sm" variant="secondary" className="mb-3" onClick={() => setCreating('draft')}>
           <Plus className="size-3.5" aria-hidden />
           {t('New draft')}
         </Button>
       )}
-      <WorkflowsBody
-        teamId={teamId}
-        userId={userId}
-        projectId={projectId}
-        list={list}
-        sessions={sessions}
-        denied={denied}
-        empty={empty}
-        onCreate={openCreate}
-      />
+      {runTarget && data && !list.isFetching && !selectedId && (
+        <p role="status" className="mb-4 text-[13px] text-secondary">
+          {t('This run is no longer available.')}
+        </p>
+      )}
+      {checkingTarget ? (
+        <WorkflowsSkeleton />
+      ) : (
+        <WorkflowsBody
+          teamId={teamId}
+          userId={userId}
+          projectId={projectId}
+          list={list}
+          sessions={sessions}
+          denied={denied}
+          empty={empty}
+          selectedId={selectedId}
+          reveal={reveal}
+          onCreate={openCreate}
+        />
+      )}
       {creating === 'template' && (empty || hasWorkflows) && (
         <NewWorkflowModal
           teamId={teamId}
@@ -87,7 +112,7 @@ export function WorkflowsPage({ teamId, projectId }: { teamId: string; projectId
           onClose={() => setCreating(null)}
         />
       )}
-      {creating === 'draft' && list.isSuccess && list.data.library?.canEdit && !denied && (
+      {creating === 'draft' && data?.library?.canEdit && (
         <WorkflowDraftModal
           teamId={teamId}
           userId={userId}
@@ -126,6 +151,8 @@ function WorkflowsBody({
   sessions,
   denied,
   empty,
+  selectedId,
+  reveal,
   onCreate,
 }: {
   teamId: string
@@ -135,6 +162,8 @@ function WorkflowsBody({
   sessions?: AgentConversation[]
   denied: boolean
   empty: boolean
+  selectedId?: string
+  reveal: (row: HTMLLIElement | null) => void
   onCreate: () => void
 }) {
   const [search, setSearch] = useState('')
@@ -220,6 +249,8 @@ function WorkflowsBody({
           workflow={workflow}
           library={list.data?.library}
           runs={runs.filter((run) => run.workflowId === workflow.id)}
+          selectedId={selectedId}
+          reveal={reveal}
           conversationTitle={sessions?.find((row) => row.sessionId === workflow.sessionId)?.title}
         />
       ))}

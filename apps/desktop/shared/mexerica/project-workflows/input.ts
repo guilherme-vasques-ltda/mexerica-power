@@ -65,12 +65,20 @@ function stageValue(value: unknown): WorkflowStage {
   if (kind === 'human_approval') {
     const prompt = boundedText(stage.prompt, WORKFLOW_LIMITS.prompt, 'prompt')
 
-    if (stage.onReject === undefined) return { ...base, kind, prompt }
-    const onReject = stage.onReject
+    const { onReject, onReturn } = stage
 
-    if (typeof onReject !== 'string' || !STAGE_KEY.test(onReject)) return fail('Invalid stage')
+    if (onReject !== undefined && (typeof onReject !== 'string' || !STAGE_KEY.test(onReject)))
+      return fail('Invalid stage')
+    if (onReturn !== undefined && (typeof onReturn !== 'string' || !STAGE_KEY.test(onReturn)))
+      return fail('Invalid stage')
 
-    return { ...base, kind, prompt, onReject }
+    return {
+      ...base,
+      kind,
+      prompt,
+      ...(onReject === undefined ? {} : { onReject }),
+      ...(onReturn === undefined ? {} : { onReturn }),
+    }
   }
 
   if (kind === 'confirmation_wait')
