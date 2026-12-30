@@ -35,13 +35,17 @@ const DATE = new RegExp(
 const REPEATS =
   /(?<!\p{L})(?:tod[ao]s?|cada|semanal(?:mente)?|quinzenal(?:mente)?|mensal(?:mente)?)(?!\p{L})/iu
 
+/** "sexta a domingo" or "sexta até domingo" is more than one day. */
+const SPAN_OF_DAYS =
+  /(?<!\p{L})(?:segunda|terça|quarta|quinta|sexta|sábado|domingo|hoje|amanhã)(?:-feira)? (?:a|à|ao|e|até(?: [ao])?) (?:segunda|terça|quarta|quinta|sexta|sábado|domingo|amanhã)(?!\p{L})/iu
+
 type Groups = Record<string, string | undefined>
 
 const pad = (value: number) => String(value).padStart(2, '0')
 
 function timeOf(groups: Groups, side: 'from' | 'to'): string | null {
   const written = Number(groups[`${side}Hour`])
-  const hour = groups.late && written <= 12 ? written + 12 : written
+  const hour = groups.late && written > 0 && written <= 12 ? written + 12 : written
   const minute = Number(groups[`${side}Half`] ?? groups[`${side}Minute`] ?? 0)
 
   return hour > 23 || minute > 59 ? null : `${pad(hour)}:${pad(minute)}`
@@ -89,7 +93,8 @@ function tidy(text: string): string {
  * reads nothing. It only suggests: the person applies it.
  */
 export function eventSuggestion(text: string, now: Date, locale: Locale, zone: string) {
-  if ((locale !== 'pt-BR' && locale !== 'pt-PT') || REPEATS.test(text)) return null
+  if ((locale !== 'pt-BR' && locale !== 'pt-PT') || REPEATS.test(text) || SPAN_OF_DAYS.test(text))
+    return null
   const input = text.normalize('NFC')
   const ranges = [...input.matchAll(RANGE)]
   const range = ranges.at(0)
@@ -130,8 +135,6 @@ export function eventSuggestion(text: string, now: Date, locale: Locale, zone: s
       ? { title: rest, startDate, endDate: startDate, startTime, endTime }
       : null
   }
-  // "sexta a domingo" is more than one day.
-  if (/\s(?:a|à|ao|até)$/iu.test(title)) return null
   if (!named || !title || !when || !('time' in when.due) || when.due.time !== startTime) return null
 
   return { title, startDate: when.due.date, endDate: when.due.date, startTime, endTime }

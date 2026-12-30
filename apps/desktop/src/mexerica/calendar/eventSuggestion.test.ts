@@ -30,7 +30,8 @@ test('no guess for ambiguous places, duration, recurrence or invalid ranges', ()
     'Revisão sexta das 14h às 11h',
     'Aula toda sexta das 14h às 15h',
     'Reunião sexta a domingo das 14h às 15h',
-    'Reunião de sexta até domingo das 14h às 15h',
+    'Reunião sexta até domingo das 14h às 15h',
+    'Reunião sexta e sábado das 14h às 15h',
     'Revisão sexta',
     'Revisão sexta 15h',
   ])
@@ -73,6 +74,7 @@ test('the half of the day goes with both hours, and is never left in the title',
     '19:00',
     '21:00',
   ])
+  assert.deepEqual(hours('Festa amanhã das 0h às 2h da madrugada'), ['Festa', '00:00', '02:00'])
   for (const text of [
     'Festa da noite amanhã das 7h às 9h',
     'Jantar amanhã à noite das 7h às 9h',
