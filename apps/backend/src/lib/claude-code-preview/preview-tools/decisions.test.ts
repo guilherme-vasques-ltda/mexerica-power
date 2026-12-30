@@ -354,6 +354,7 @@ describe('decision tool module', () => {
 
     expect(output.fields).toEqual(fields)
     expect(output.instruction).toContain('local_browser `fill`')
+    expect(output.instruction).toContain('call local_browser `handoff`')
     expect(conversationUpdates.at(-1)?.[1]).toMatchObject({
       $push: {
         inputRequests: {

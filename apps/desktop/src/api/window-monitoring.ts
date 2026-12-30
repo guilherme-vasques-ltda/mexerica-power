@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { CopyTransferResult, CopyTransferSource } from '../../shared/mexerica/copy-transfer.ts'
 import type {
   UptimeKumaInstance,
   UptimeKumaMonitor,
@@ -6,6 +8,7 @@ import type { BindingShare } from '../lib/bindingShare.ts'
 import type { FileTransferGroup, MonitoringOverview } from '../types/app-misc.ts'
 
 export type WindowMonitoringApi = {
+  fileTransferCopyOne?: (source: CopyTransferSource) => Promise<CopyTransferResult>
   atlasBindUptimeKumaInstance(
     teamId: string,
     input: {
@@ -46,6 +49,7 @@ export type WindowMonitoringApi = {
   fileTransferReadOne(args: {
     channelId?: string
     teamId: string
+    sessionId?: string
     groupId: string
     fileId: string
     maxBytes: number

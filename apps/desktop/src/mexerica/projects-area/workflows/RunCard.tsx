@@ -9,14 +9,21 @@ import { queryClient } from '../../../lib/query/client'
 import { formatTokens } from '../../loops/contract'
 import { useTeamConversations } from '../useTeamConversations'
 
-import { cancelWorkflowRun, decideWorkflowRun, pauseWorkflowRun, resumeWorkflowRun } from './client'
+import {
+  cancelWorkflowRun,
+  decideWorkflowRun,
+  pauseWorkflowRun,
+  recoverWorkflowRun,
+  resumeWorkflowRun,
+} from './client'
 import { notifyWorkflowError } from './errors'
 import { FailurePanel } from './FailurePanel'
-import { queueWaitLabel, runDateLabel, runDurationLabel } from './labels'
+import { confirmationStatusLabel, queueWaitLabel, runDateLabel, runDurationLabel } from './labels'
 import { isOpenRun } from './model'
 import { refreshWorkflows } from './queries'
 import { repairStepOf } from './repair'
 import { RepairPanel } from './RepairPanel'
+import { RunResult } from './RunResult'
 import { RunStatusChip } from './RunStatusChip'
 import { StageLine } from './StageLine'
 
@@ -97,7 +104,23 @@ export function RunCard({
     },
     queryClient,
   )
-  const busy = decide.isPending || pause.isPending || resume.isPending || cancel.isPending
+  const skip = useMutation(
+    {
+      mutationFn: (version: number) =>
+        recoverWorkflowRun(teamId, projectId, run.id, { choice: 'skip', version }),
+      onSuccess: refresh,
+      onError: async (error: unknown) => {
+        notifyWorkflowError(error, t('Could not save your decision'))
+        await refresh()
+      },
+    },
+    queryClient,
+  )
+  const busy =
+    decide.isPending || pause.isPending || resume.isPending || cancel.isPending || skip.isPending
+  const { confirmationWait: wait, confirmationRequest } = run
+  const confirmationLabel = wait && confirmationStatusLabel(wait.status)
+  const controlsAllowed = current?.kind !== 'confirmation_wait' || wait?.version !== undefined
   const phase = repairStepOf(run, current?.key)?.phase
   const waitsForOther = run.repair?.mine === false && run.status === 'waiting_approval'
   const approvalPrompt =
@@ -119,8 +142,20 @@ export function RunCard({
         ) : (
           <RunStatusChip
             status={run.status}
-            label={waitsForOther ? t('Waiting for approval') : queueWaitLabel(run)}
+            label={
+              waitsForOther ? t('Waiting for approval') : (queueWaitLabel(run) ?? confirmationLabel)
+            }
+            tone={
+              wait?.status === 'expired' || wait?.status === 'needs_review'
+                ? 'text-status-attention'
+                : undefined
+            }
           />
+        )}
+        {confirmationRequest && (
+          <span className="break-all text-[12px] text-secondary">
+            {t('Request reference')} <bdi>{confirmationRequest}</bdi>
+          </span>
         )}
         {when && <span className="text-[12px] text-tertiary">{when}</span>}
         {duration && <span className="text-[12px] tabular-nums text-tertiary">{duration}</span>}
@@ -129,7 +164,7 @@ export function RunCard({
             {t('{tokens} tokens', { tokens: formatTokens(run.tokens, locale) })}
           </span>
         )}
-        {open && (!failure || unavailable) && (
+        {open && controlsAllowed && (!failure || unavailable) && (
           <div className="ms-auto flex items-center gap-1">
             {!unavailable &&
               (run.status === 'paused' ? (
@@ -143,6 +178,21 @@ export function RunCard({
                   </Button>
                 )
               ))}
+            {!unavailable &&
+              run.status === 'paused' &&
+              wait?.canSkip &&
+              wait.version !== undefined && (
+                <Button
+                  size="xs"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    if (wait.version !== undefined) skip.mutate(wait.version)
+                  }}
+                >
+                  {t('Skip this step')}
+                </Button>
+              )}
             <Button
               size="xs"
               variant="ghost"
@@ -188,6 +238,7 @@ export function RunCard({
       {!unavailable && approvalPrompt && (
         <div className="space-y-2">
           <p className="text-[13px] text-main">{approvalPrompt}</p>
+          <RunResult run={run} approval />
           <div className="flex flex-wrap items-center gap-2">
             <Button
               size="sm"
@@ -215,7 +266,7 @@ export function RunCard({
           onDecide={(decision, version) => decide.mutate({ decision, version })}
         />
       )}
-      {!unavailable && <RunResult run={run} open={phase === 'awaiting'} />}
+      {!unavailable && !approvalPrompt && <RunResult run={run} />}
       <AppAlertDialog
         open={confirmCancel}
         destructive
@@ -235,37 +286,5 @@ export function RunCard({
         onClose={() => setConfirmCancel(false)}
       />
     </div>
-  )
-}
-
-function RunResult({ run, open }: { run: WorkflowRun; open: boolean }) {
-  const verdict = run.lastVerdict?.items ?? []
-
-  return (
-    <>
-      {run.lastOutput && (
-        <details className="text-[12.5px]" open={open || undefined}>
-          <summary className="w-fit cursor-pointer select-none rounded text-[12px] font-medium text-secondary outline-none hover:text-main focus-visible:ring-1 focus-visible:ring-line-focus">
-            {t('Last output')}
-          </summary>
-          <div className="mt-1.5 whitespace-pre-wrap break-words leading-relaxed text-secondary">
-            {run.lastOutput}
-          </div>
-        </details>
-      )}
-      {verdict.length > 0 && (
-        <div className="space-y-1">
-          <p className="text-[12px] font-medium text-secondary">{t('Check results')}</p>
-          <ul className="space-y-1 text-[12px] text-secondary">
-            {verdict.map((item, index) => (
-              <li key={`${item.item}:${item.state}:${String(index)}`} className="break-words">
-                <span className="font-medium text-main">{item.item}</span> <span>{item.state}</span>
-                {item.reason && <span> · {item.reason}</span>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </>
   )
 }

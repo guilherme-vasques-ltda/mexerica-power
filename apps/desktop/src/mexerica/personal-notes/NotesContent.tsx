@@ -26,7 +26,7 @@ import '../personal-areas/personal-areas.css'
 import './notes.css'
 import './note-board.css'
 
-type Props = { scope: NotesScope }
+type Props = { scope: NotesScope; onOpenTask?: (id: string) => void }
 
 export function NotesContent({
   scope,
@@ -35,6 +35,7 @@ export function NotesContent({
   offline,
   extras,
   summary,
+  onOpenTask,
 }: Props & {
   notes: NoteSummary[]
   teamName?: string
@@ -217,6 +218,7 @@ export function NotesContent({
               register={register}
               offline={offline}
               summary={summary}
+              onOpenTask={onOpenTask}
               onGone={() => setSelected(undefined)}
               onBack={close}
             />

@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { AppError } from '@/lib/errors'
+import { recordFailedFires } from './trigger-failed-runs'
 import { describe, expect, mock, test } from 'bun:test'
 
 import {
@@ -76,6 +79,18 @@ function trigger(overrides: Partial<AgentTrigger> = {}): AgentTrigger {
 }
 
 describe('findMissedRun', () => {
+  test('a newer ordinary edit keeps the schedule epoch and a reserved slot is not missed', () => {
+    const scheduled = trigger({
+      scheduleEffectiveAt: new Date(DUE.getTime() - 30 * 60 * 1000),
+      updatedAt: new Date(DUE.getTime() + 5 * 60 * 1000),
+    })
+    const earlier = new Date(DUE.getTime() - 60 * 60 * 1000)
+
+    expect(findMissedRun(scheduled, NOW, STARTED_EARLY)).toEqual(DUE)
+    expect(findMissedRun({ ...scheduled, reserveSlot: DUE }, NOW, STARTED_EARLY)).toBeNull()
+    expect(findMissedRun({ ...scheduled, reserveSlot: earlier }, NOW, STARTED_EARLY)).toEqual(DUE)
+  })
+
   test('reports the due fire when nothing has fired since', () => {
     const fired = new Date('2026-11-12T09:00:01.000Z')
 
@@ -183,7 +198,9 @@ describe('sweepMissedTriggerRuns', () => {
       const fired = row.lastFiredAt && row.lastFiredAt.getTime() >= expected.getTime()
       const edited = (row.configRevision ?? 0) !== state.readRevision
 
-      if (sameClaim || fired || edited || !row.enabled) return Promise.resolve(null)
+      const reserved = row.reserveSlot && row.reserveSlot >= expected
+
+      if (sameClaim || fired || reserved || edited || !row.enabled) return Promise.resolve(null)
       const before = { ...row }
 
       state.row = withEntry(row, entry)
@@ -285,6 +302,7 @@ describe('sweepMissedTriggerRuns', () => {
       $and: [
         { $or: [{ configRevision: 0 }, { configRevision: { $exists: false } }] },
         { $or: [{ lastFiredAt: { $exists: false } }, { lastFiredAt: { $lt: DUE } }] },
+        { $or: [{ reserveSlot: { $exists: false } }, { reserveSlot: { $lt: DUE } }] },
       ],
     })
   })
@@ -376,6 +394,39 @@ describe('a fire its offline computer dropped', () => {
 
     return { deps, state, notify }
   }
+
+  test('a missing tool alerts the owner once per outage without private diagnostics', async () => {
+    const { deps, notify } = fakeDeps(trigger({ lastFiredAt: DUE }))
+
+    deps.language = async () => 'pt-BR'
+    const error = new AppError(409, 'runtime_offline', '/private/tool', {
+      cause: 'agent_unreported',
+    })
+    const fire = {
+      source: 'agent.resource',
+      metadata: {
+        version: 1 as const,
+        sender: { type: 'system' as const, id: 'trigger:' + TRIGGER_ID, displayName: 'Sender' },
+        source: 'agent.resource' as const,
+        sentAt: DUE.toISOString(),
+      },
+      receivedAt: DUE.toISOString(),
+      scheduledTriggerId: TRIGGER_ID,
+      scheduledFor: DUE.toISOString(),
+    }
+
+    await recordFailedFires(error, [fire, fire], deps)
+    expect(notify).toHaveBeenCalledTimes(1)
+    expect(notify).toHaveBeenCalledWith(
+      ['owner'],
+      expect.objectContaining({
+        teamId: 'team-1',
+        sessionId: 'session-1',
+        title: 'Automação não executada',
+        body: 'Morning digest · 2026-11-13 09:00 (UTC)\nO computador está conectado, mas a ferramenta está indisponível.',
+      }),
+    )
+  })
 
   test('is recorded as a missed run and its owner is told', async () => {
     const { deps, state, notify } = fakeDeps(trigger({ lastFiredAt: DUE }))

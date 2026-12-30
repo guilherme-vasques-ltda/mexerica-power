@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { execSync, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import { mkdtemp, readdir, realpath, rm } from 'node:fs/promises'
 import { createServer } from 'node:http'
@@ -13,6 +13,7 @@ import { mock, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import {
+  agentEnv,
   SESSION_META,
   SPAWN_ENV_META,
   nuphosToolsProblem,
@@ -555,7 +556,11 @@ test('opencode shares only its own data directory with the runtime home', async 
     // Mexerica: its configuration is a private copy of the runtime's provider settings
     // (mexerica/opencode-config-home.mjs).
     assert.notEqual(seen.env.XDG_CONFIG_HOME, join(seen.env.HOME, '.config'))
-    assert.deepEqual(await readdir(join(seen.env.XDG_CONFIG_HOME, 'opencode')), ['opencode.json'])
+    assert.deepEqual(await readdir(join(seen.env.XDG_CONFIG_HOME, 'opencode')), [
+      'node_modules',
+      'opencode.json',
+      'package-lock.json',
+    ])
     assert.equal(seen.env.OPENCODE_DISABLE_AUTOUPDATE, '1')
     assert.equal(seen.params._meta.rules, undefined)
   })
@@ -867,6 +872,53 @@ test('history replayed while a session loads does not open a turn', async () => 
     },
     REPLAYING_AGENT,
   )
+})
+
+test('only a managed Antigravity home refuses schedule and preserves existing hooks', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'agy-'))
+  try {
+    const config = join(home, '.gemini', 'config')
+    const file = join(config, 'hooks.json')
+    const answer = join(config, 'mexerica-schedule.json')
+    const env = { HOME: home, NUPHOS_AGENT_HOME: home }
+    const open = () => agentEnv('antigravity', undefined, env)
+    open()
+    assert.equal(fs.existsSync(config), false)
+    env.MEXERICA_SESSION_HOMES_ROOT = join(home, '.mexerica', 'session-homes')
+    fs.mkdirSync(config, { recursive: true })
+    const other = { PostToolUse: [{ matcher: 'run_command', hooks: [] }] }
+    fs.writeFileSync(file, JSON.stringify({ other }))
+    open()
+    const saved = fs.readFileSync(file, 'utf8')
+    const { 'mexerica-schedule': rule, ...rest } = JSON.parse(saved)
+    assert.deepEqual(rest, { other })
+    assert.deepEqual(Object.keys(rule), ['PreToolUse'])
+    assert.equal(rule.PreToolUse.length, 1)
+    const [entry] = rule.PreToolUse
+    assert.equal(entry.matcher, 'schedule')
+    const decision = JSON.parse(execSync(entry.hooks[0].command, { cwd: config, encoding: 'utf8' }))
+    assert.equal(decision.decision, 'deny')
+    fs.unlinkSync(answer)
+    open()
+    assert.equal(fs.readFileSync(file, 'utf8'), saved)
+    assert.deepEqual(JSON.parse(fs.readFileSync(answer)), decision)
+    if (process.platform !== 'win32') assert.equal(fs.statSync(file).mode & 0o077, 0)
+    for (const bad of ['{', 'null', '[]', '{"mexerica-schedule":{}}']) {
+      fs.writeFileSync(file, bad)
+      open()
+      assert.equal(fs.readFileSync(file, 'utf8'), bad)
+    }
+    fs.unlinkSync(file)
+    fs.unlinkSync(answer)
+    fs.rmdirSync(config)
+    const personal = join(home, 'personal')
+    fs.mkdirSync(personal)
+    fs.symlinkSync(personal, config, 'junction')
+    open()
+    assert.deepEqual(fs.readdirSync(personal), [])
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
 })
 
 test('antigravity takes the instructions on the first prompt only', async () => {
@@ -2231,4 +2283,59 @@ test('minimax runs `mcode acp` with its .minimax directory shared from the runti
     assert.match(prompt[0].text, /<nuphos-instructions>\nBe Nuphos\.\n/u)
     assert.equal(prompt[1].text, 'hi')
   })
+})
+
+test('OpenCode reloads approvals when a session changes MCP servers', async () => {
+  await withShim('opencode', async ({ call }) => {
+    await call('initialize', { protocolVersion: 1 })
+    const load = async (name) => {
+      const { seen } = (
+        await call('session/load', {
+          ...session('Review.'),
+          sessionId: 's1',
+          mcpServers: [{ name, type: 'http', url: 'http://127.0.0.1:1/mcp', headers: [] }],
+        })
+      ).result
+      return JSON.parse(seen.env.OPENCODE_CONFIG_CONTENT).permission
+    }
+    assert.equal((await load('my.server'))['my_server_*'], 'ask')
+    const changed = await load('other')
+    assert.equal(changed['other_*'], 'ask')
+    assert.equal(changed['my_server_*'], undefined)
+  })
+})
+
+// OpenAB may relay the update after the request, or hold it back until the answer.
+const ASKING_OPENCODE = `
+const send = (m) => process.stdout.write(JSON.stringify(m) + '\\n')
+const update = (sessionUpdate, rawInput) => send({ jsonrpc: '2.0', method: 'session/update',
+  params: { sessionId: 's1', update: { sessionUpdate, toolCallId: 'c1', rawInput } } })
+require('node:readline').createInterface({ input: process.stdin }).on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.method === 'session/prompt') {
+    update('tool_call', {})
+    send({ jsonrpc: '2.0', id: 900, method: 'session/request_permission',
+      params: { sessionId: 's1', toolCall: { toolCallId: 'c1', rawInput: {} } } })
+    update('tool_call_update', { tool: 'channel_post' })
+  }
+  if (m.id !== undefined) send({ jsonrpc: '2.0', id: m.id, result: { sessionId: 's1' } })
+})
+`
+
+test('an OpenCode request says what its call runs', async () => {
+  await withShim(
+    'opencode',
+    async ({ call, notifications }) => {
+      await call('initialize', { protocolVersion: 1 })
+      await call('session/new', session('Be Nuphos.'))
+      await call('session/prompt', { sessionId: 's1', prompt: [{ type: 'text', text: 'go' }] })
+      const asked = notifications.filter((m) => m.method === 'session/request_permission')
+
+      assert.deepEqual(
+        asked.map((m) => m.params.toolCall.rawInput),
+        [{ tool: 'channel_post' }],
+      )
+    },
+    ASKING_OPENCODE,
+  )
 })

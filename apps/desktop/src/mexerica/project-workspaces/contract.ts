@@ -178,6 +178,7 @@ export type WorkspaceRequests = {
       message?: string
       selection?: PublishSelection
       expectedHead?: string
+      expectedTarget?: string
     }
     result: { sha?: string | null; pullUrl?: string; pullNumber?: number }
   }

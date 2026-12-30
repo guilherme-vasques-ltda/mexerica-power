@@ -6,8 +6,9 @@ import { withRedisLogContext } from '@/lib/redis-op-log'
 import { withAskedBy } from '@/mexerica/own-request/mark'
 import { shouldRunScheduledTrigger } from '@/mexerica/scheduled-gate'
 import { dropOutsideFire } from '@/mexerica/scheduled-gate/reads/drop'
-import { openNewsRun } from '@/mexerica/news-only/runs'
+import { openDeliveryNewsRun } from '@/mexerica/news-only/runs'
 import { withTriggerEventSpans } from '@/mexerica/trigger-event-values'
+import { enqueueCompletionNotice } from '@/mexerica/routine-notices/completed'
 import { recordGoodRun } from '@/mexerica/trigger-good-run'
 
 import { postChannelMessage } from './channel-chat'
@@ -18,12 +19,18 @@ import { agentTriggers, isRetiredTriggerShape, triggerConfigRevisionFilter } fro
 import { resolveExecutionAuthorization } from './trigger-executor-authorization'
 import { renderTriggerMessage } from './trigger-executor-context'
 import type { TriggerFireOptions } from './trigger-executor-context'
-import { TRIGGER_SENDER_PREFIX, recordTriggerRan, runDeps } from './trigger-missed-runs'
+import {
+  TRIGGER_SENDER_PREFIX,
+  recordDroppedFire,
+  recordTriggerRan,
+  runDeps,
+} from './trigger-missed-runs'
 
 import type { ConversationTriggerRun, ConversationTriggerRunKind } from './conversation-trigger-run'
 import type { AgentConversation } from './db'
 import type { MessageMetadata } from './message-metadata'
 import type { AgentTrigger } from './trigger-db'
+import type { ReservedFire } from '@/mexerica/reserve-policy'
 import type { OutsideSpan } from '@/mexerica/outside-content'
 
 export { renderTriggerMessage } from './trigger-executor-context'
@@ -48,7 +55,7 @@ export async function fireTrigger(
   trigger: AgentTrigger,
   webhookPayload: unknown,
   options: TriggerFireOptions,
-): Promise<{ sessionId: string; run: Promise<unknown> }> {
+): Promise<{ sessionId: string; run: Promise<unknown>; skipped?: true }> {
   if (!trigger._id) throw new Error('Cannot execute a trigger without an id')
   if (isRetiredTriggerShape(trigger)) {
     throw new Error(`Trigger ${trigger._id.toHexString()} is a retired database alert`)
@@ -73,9 +80,17 @@ export async function fireTrigger(
                   'personal_read_failed',
                   'Private automation could not finish',
                 )
+              if (outcome === 'expired')
+                await recordDroppedFire(
+                  triggerId,
+                  { firedAt: new Date(), dueAt: slot, scheduled: true },
+                  runDeps(),
+                  'late-window-expired',
+                )
               if (outcome === 'read') {
                 await recordTriggerRan(triggerId, runDeps(), slot)
                 await recordGoodRun(triggerId, slot)
+                await enqueueCompletionNotice(triggerId, target.sessionId, slot)
               }
             },
           )
@@ -116,12 +131,17 @@ export async function fireTrigger(
       : {}),
     ...(gateOutcome.result?.consentStamp ? { gateConsent: gateOutcome.result.consentStamp } : {}),
     ...(options.rehearsal ? { rehearsal: options.rehearsal } : {}),
+    ...(options.reservedFire ? { reservedFire: options.reservedFire } : {}),
   })
 
   return { sessionId: target.sessionId, run }
 }
 
-const skippedFire = (sessionId: string) => ({ sessionId, run: Promise.resolve() })
+const skippedFire = (sessionId: string) => ({
+  sessionId,
+  run: Promise.resolve(),
+  skipped: true as const,
+})
 
 /** A worker holding an ordinary fire may not deliver it across the change to private execution. */
 async function scheduledModeStands(trigger: AgentTrigger, options: TriggerFireOptions) {
@@ -213,6 +233,7 @@ export async function deliverToTargetSession(
     gateConsent?: string
     heldMessage?: true
     rehearsal?: string
+    reservedFire?: ReservedFire
   },
 ): Promise<{ run: Promise<unknown> }> {
   const triggerId = trigger._id!.toHexString()
@@ -223,11 +244,7 @@ export async function deliverToTargetSession(
   if (delivery.gateConsent && (target.kind === 'channel' || target.botTopicOf))
     return dropOutsideFire(triggerId, messageId, delivery.scheduledFor)
   const open = () =>
-    openNewsRun(trigger, {
-      id: messageId,
-      at: delivery.scheduledFor ?? new Date(),
-      ...(delivery.trigger.kind ? { kind: delivery.trigger.kind } : {}),
-    })
+    openDeliveryNewsRun(trigger, messageId, delivery.trigger.kind, delivery.scheduledFor)
 
   if (!delivery.gateConsent) await open()
   if (target.kind === 'channel') {
@@ -259,6 +276,7 @@ export async function deliverToTargetSession(
         ...(delivery.scheduledFor ? { scheduledFor: delivery.scheduledFor.toISOString() } : {}),
         ...(delivery.gateConsent ? { gateConsent: delivery.gateConsent, beforeRun: open } : {}),
         ...(delivery.heldMessage ? { heldMessage: delivery.heldMessage } : {}),
+        ...(delivery.reservedFire ? { reservedFire: delivery.reservedFire } : {}),
         // Alone, so nothing else that waits joins a run its owner is answering.
         ...(delivery.rehearsal ? { rehearsal: delivery.rehearsal, ownTurn: true as const } : {}),
       },

@@ -13,9 +13,8 @@ import { eraseOriginData } from './run'
 import { stepsDomain } from './steps'
 import { ensureJob, jobId, jobs, manifests } from './store'
 
-import type { Plan } from './executor'
 import type { AgentDevice } from '@/lib/agent/devices/store'
-import type { Domain, Parent } from './types'
+import type { Domain, Parent, Plan } from './types'
 
 const SCRATCH = 'origin_hardening_rows'
 

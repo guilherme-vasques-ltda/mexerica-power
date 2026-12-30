@@ -13,4 +13,5 @@
     <string name="berga_follow_up_busy">Email sedang sibuk. Coba lagi sebentar lagi.</string>
     <string name="berga_next_check">Pemeriksaan berikutnya</string>
     <string name="berga_last_check">Diperiksa</string>
+    <string name="berga_check_deadline">Periksa tenggat</string>
 </resources>

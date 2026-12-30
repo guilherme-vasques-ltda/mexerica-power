@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // An admin on a public email provider only sees the domain section when there is a domain to revoke.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -5,6 +6,7 @@ import { join } from 'node:path'
 import { client, joinAsAdmin, must } from './binding-access-scenarios.ts'
 import { startDesktop } from './desktop.ts'
 import { artifacts } from './processes.ts'
+import { openFromSearch } from './ui.ts'
 
 import type { Client } from './binding-access-scenarios.ts'
 import type { Stack } from './stack.ts'
@@ -20,13 +22,17 @@ async function viewerDomainPublic(stack: Stack, as: Client) {
   return team.viewerEmailDomainPublic
 }
 
+/** The app asks a new account for both documents before anything else. */
+async function acceptLegalDocuments(as: Client) {
+  const { version } = (await as('GET', '/auth/legal-consent')).body as { version: string }
+  const accepted = { version, accepted: true }
+  const saved = await as('PUT', '/auth/legal-consent', { terms: accepted, privacy: accepted })
+
+  must(saved.status === 200, `both documents to be accepted, got ${String(saved.status)}`)
+}
+
 async function openTeamGeneral(page: Page) {
-  await page
-    .getByRole('button', { name: /^Search/ })
-    .first()
-    .click()
-  await page.getByRole('combobox', { name: 'Search Agents and jobs' }).fill('Team settings')
-  await page.getByRole('option', { name: 'Team settings' }).first().click()
+  await openFromSearch(page, 'Team settings')
   await page.getByText("Manage your team's name and icon.", { exact: true }).waitFor()
 }
 
@@ -64,6 +70,7 @@ export const emailDomainScenarios: Scenario[] = [
       const gmail = await joinAsAdmin(stack, owner, `e2e-public-${String(Date.now())}@gmail.com`)
 
       must((await viewerDomainPublic(stack, gmail.member)) === true, 'gmail.com to be public')
+      await acceptLegalDocuments(gmail.member)
       const signIn = join(artifacts, 'sign-in-gmail-admin')
 
       mkdirSync(signIn, { recursive: true })
@@ -74,7 +81,18 @@ export const emailDomainScenarios: Scenario[] = [
       )
       const theirs = await startDesktop(stack.apiUrl, { name: 'gmail-admin' })
 
+      theirs.page.setDefaultTimeout(30_000)
+      // An account already signed in as the app first starts is told what each version changed.
+      // Closed before anything is opened: arriving with Search, it takes Search's place.
+      const news = theirs.page.getByRole('dialog', { name: /^What's new in Mexerica/ })
+
       try {
+        const told = await news.waitFor({ timeout: 15_000 }).then(
+          () => true,
+          () => false,
+        )
+
+        if (told) await news.getByRole('button', { name: 'Close modal' }).click()
         await openTeamGeneral(theirs.page)
         await theirs.page.getByText('Team code', { exact: true }).waitFor()
         must(

@@ -61,7 +61,7 @@ fn rules_in_force(project: &Value) -> Vec<String> {
     }
     let rules = project["rules"].as_array().into_iter().flatten();
     rules
-        .filter(|rule| rule["active"] == true)
+        .filter(|rule| rule["active"] == true && rule["state"] != "expired")
         .filter_map(|rule| rule["text"].as_str())
         .map(|text| format!("- {}", clean(&text.split_whitespace().collect::<Vec<_>>().join(" "))))
         .collect()
@@ -194,6 +194,7 @@ mod tests {
         project["rules"] = json!([
             { "id": "1", "text": "Run the tests\nfirst.", "active": true },
             { "id": "2", "text": "Maybe write docs.", "active": false },
+            { "id": "3", "text": "Free shipping.", "active": true, "state": "expired" },
         ]);
         let lines = detail_lines(&project, None);
         assert_eq!(lines[lines.len() - 3..], ["", "Rules in force", "- Run the tests first."]);

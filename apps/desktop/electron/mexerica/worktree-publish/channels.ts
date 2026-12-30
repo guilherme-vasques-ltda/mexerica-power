@@ -50,7 +50,9 @@ export const projectPublishChannels = {
           typeof input.selection.token !== 'string' ||
           !/^[a-f0-9]{64}$/.test(input.selection.token))) ||
       (input.expectedHead !== undefined &&
-        (typeof input.expectedHead !== 'string' || !oidPattern.test(input.expectedHead)))
+        (typeof input.expectedHead !== 'string' || !oidPattern.test(input.expectedHead))) ||
+      (input.expectedTarget !== undefined &&
+        (typeof input.expectedTarget !== 'string' || input.expectedTarget.length > 140))
     )
       throw new Error('Invalid publish request')
     if (running.has(id)) throw new Error('Publish already running')

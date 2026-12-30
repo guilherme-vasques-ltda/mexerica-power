@@ -7,7 +7,7 @@ import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { claimRun, pingRedis } from '@/lib/redis'
-import { computerWaitRecheckAt } from '@/mexerica/computer-wait/rules'
+import { retrySchedule } from '@/mexerica/computer-wait/retry-schedule'
 import { withoutResponsesAttachments } from '@/mexerica/engine/responses-attachments'
 import { retireHeld } from '@/mexerica/queue-delivery/holds'
 import { sweepStaleClaims } from '@/mexerica/steer-claim-store'
@@ -36,11 +36,7 @@ export function installQueuedTurnStarter(start: QueuedTurnStarter | null): void 
 
 const MIN_RETRY_MS = 2_000
 const MAX_RETRY_MS = 30_000
-const QUICK_REFUSALS = 3
-const REFUSED_WAIT_MS = 5 * 60_000
 const OWN_RELEASE_MS = 5_000
-// A reset can come early (a raised limit) with nothing to release the queue; look hourly.
-const USAGE_WAIT_MS = 60 * 60_000
 
 /** What a retry waits for, when its end is announced: the runtime's own turn, or a held send. */
 type Announced = 'runtime' | 'computer'
@@ -192,10 +188,20 @@ export async function requeueTurnQueue(
   sessionId: string,
   carried: PendingUserMessage[],
   queued?: PendingUserMessage,
-  usage?: PendingUserMessage['usageHold'] | false,
-  waiting = false,
-  expectedEpoch?: number,
+  {
+    usage,
+    waiting = false,
+    expectedEpoch,
+    offlineSince,
+  }: {
+    usage?: NonNullable<PendingUserMessage['usageHold']> | false
+    waiting?: boolean
+    expectedEpoch?: number
+    /** Only a failed attempt to reach the computer extends its offline grace. */
+    offlineSince?: string
+  } = {},
 ): Promise<void> {
+  carried = carried.map((entry) => ({ ...entry, offlineSince: undefined }))
   if (!queued) {
     // Counted: the turn may have been told its agent had them (queue-delivery).
     for (const entry of carried)
@@ -209,22 +215,7 @@ export async function requeueTurnQueue(
 
     return
   }
-  // A try that found the computer away is no refusal: the count starts over.
-  const attempts = queued.offlineSince ? 1 : (queued.attempts ?? 0) + 1
-  const now = Date.now()
-  // Each try reads the whole history. A runtime still refusing after a few quick
-  // ones is busy for minutes, so every replica's backstop and retry wait it out.
-  // A known end of the wait, such as a usage reset, is waited out from the first try.
-  const waited = attempts >= QUICK_REFUSALS
-  const reset = Math.min(Date.parse((usage || undefined)?.until ?? ''), now + USAGE_WAIT_MS)
-  // A send held for an offline computer (MEP-796) looks again now and then; its reconnect wakes it sooner.
-  const held = queued.computerWait && queued.offlineSince ? queued.computerWait : undefined
-  const retryAfter =
-    reset > now
-      ? new Date(reset).toISOString()
-      : (held && computerWaitRecheckAt(held, now)) ||
-        (waited && new Date(now + REFUSED_WAIT_MS).toISOString()) ||
-        undefined
+  const { attempts, now, retryAfter } = retrySchedule(queued, { usage, offlineSince })
 
   // A refused turn already closed its stream with `queued` + `atlas-stream-done`,
   // and clients ignore any activeRun whose streamId already ended. Rotate the
@@ -246,6 +237,7 @@ export async function requeueTurnQueue(
         retryAfter,
         refusedAt: retryAfter && new Date(now).toISOString(),
         usageHold: usage || undefined,
+        offlineSince,
       },
       ...carried.map((entry) => ({ ...entry, attempts: (entry.attempts ?? 0) + 1 })),
     ],

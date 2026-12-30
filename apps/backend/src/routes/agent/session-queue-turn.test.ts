@@ -12,6 +12,7 @@ import {
 } from '@/lib/agent/pending-messages'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { installQueuedTurnStarter, requeueTurnQueue } from '@/lib/agent/session-released'
+import { traceParent } from '@/lib/agent/trace-store/span'
 import { queuedRefusal, refusal } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError, errorHandler } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -767,7 +768,7 @@ test('a requeued turn avoids attempt 1’s finished stream and keeps queue route
 
     await enqueuePendingUserMessage(OWNER, SESSION, firstItem)
     await enqueuePendingUserMessage(OWNER, SESSION, secondItem)
-    await requeueTurnQueue(OWNER, SESSION, [], firstItem, undefined, true)
+    await requeueTurnQueue(OWNER, SESSION, [], firstItem, { waiting: true })
 
     // Queue listing reflects the requeued item's stream id; looking it up on pod 1
     // must NOT hit attempt 1's stale finished `message_queued` run.
@@ -839,6 +840,48 @@ test('a requeued turn avoids attempt 1’s finished stream and keeps queue route
     finishAttempt2?.()
     agentRuns.delete(attempt1.key)
     if (retryStreamId) agentRuns.delete(`${OWNER}:${retryStreamId}`)
+    installAgentDb()
+    installAgentTranscript()
+    installPreviewRuntime()
+    installPreviewTurn()
+  }
+})
+
+test('the run record of a queued turn names who sent it', async () => {
+  const input = message('named-input')
+  const item = {
+    ...buildPendingUserMessage({ renderedText: 'named', source: 'app' }),
+    id: input.id,
+    actorUserId: OWNER,
+    chat: { streamId: 'stream-named', message: input, locale: 'en', localTools: true },
+  }
+  let record: string | undefined
+  let released = false
+
+  installAgentDb({
+    agentMessages: () => ({ findOne: () => Promise.resolve(null) }),
+    getConversationWithMessages: async () => ({ conversation, messages: [] }),
+  })
+  installAgentTranscript({ persistAcceptedConversationTurn: async () => ({ isNew: false }) })
+  installPreviewRuntime({
+    resolveConversationChatRuntime: async () => ({
+      runtime: 'claude-code',
+      endpoint: { url: 'wss://openab.local/acp', authKey: 'k' },
+    }),
+  })
+  installPreviewTurn({
+    runClaudeCodePreviewChatTurn: async ({ run }) => {
+      record = await run.trace?.chatSpan?.export()
+    },
+  })
+  try {
+    await launchQueuedChatTurn(conversation, item, () => {
+      released = true
+    })
+    await settled(() => released)
+    expect(traceParent(record)?.metadata).toMatchObject({ userId: OWNER, teamId: 'team' })
+  } finally {
+    agentRuns.delete(`${OWNER}:stream-named`)
     installAgentDb()
     installAgentTranscript()
     installPreviewRuntime()

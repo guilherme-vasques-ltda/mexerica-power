@@ -46,14 +46,21 @@ export function ReviewRequest({
   )
   const decision = useMutation(
     {
-      mutationFn: async (accept: boolean) => {
-        if (!accept) {
-          await reviewAction(teamId, item.documentId, { action: 'decline', id: item.id })
+      mutationFn: async (action: 'prepare' | 'decline' | 'prepared') => {
+        if (action !== 'prepare') {
+          await reviewAction(teamId, item.documentId, { action, id: item.id })
 
           return
         }
         const { prepareAdjustment } = await import('./prepareAdjustment')
-        const channel = await prepareAdjustment(teamId, user, bot, item, () => active.current)
+        const channel = await prepareAdjustment(
+          teamId,
+          user,
+          bot,
+          item,
+          () => active.current,
+          () => void queryClient.invalidateQueries({ queryKey: key(teamId, user) }),
+        )
 
         if (active.current) onOpen(channel)
       },
@@ -91,9 +98,9 @@ export function ReviewRequest({
           size="xs"
           variant="secondary"
           disabled={decision.isPending}
-          onClick={() => decision.mutate(false)}
+          onClick={() => decision.mutate(item.accepted ? 'prepared' : 'decline')}
         >
-          {t('Decline')}
+          {item.accepted ? t('Mark as done') : t('Decline')}
         </Button>
         {!item.unavailable && (
           <Button
@@ -102,7 +109,7 @@ export function ReviewRequest({
             aria-expanded={choose}
             onClick={() => show(!choose)}
           >
-            {t('Prepare changes with a Bot')}
+            {item.accepted ? t('Resume') : t('Prepare changes with a Bot')}
           </Button>
         )}
       </div>
@@ -128,7 +135,7 @@ export function ReviewRequest({
               <Button
                 size="xs"
                 disabled={decision.isPending || !options.some((row) => row.value === bot)}
-                onClick={() => decision.mutate(true)}
+                onClick={() => decision.mutate('prepare')}
               >
                 {t('Review in private chat')}
               </Button>

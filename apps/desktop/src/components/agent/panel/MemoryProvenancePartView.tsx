@@ -11,7 +11,7 @@ import { useLiveMemories } from '../../../mexerica/memory-provenance/useLiveMemo
 import { disclosureControlClass } from './partChrome'
 import { fetchSessionTiers } from './sessionTiers'
 
-import type { MemoryProvenancePart } from './parts'
+import type { MemoryProvenancePart, Part } from './parts'
 import type { ReactNode } from 'react'
 
 export function MemoryProvenancePartView({
@@ -19,7 +19,7 @@ export function MemoryProvenancePartView({
   teamId,
   section = 'recalled',
 }: {
-  part: MemoryProvenancePart
+  part: MemoryProvenancePart | Extract<Part, { type: 'data-personal-memory-recall' }>
   teamId?: string
   // A turn touches memory at two different moments, so one part renders in two
   // places: what recall put in front of the model before the turn started
@@ -27,6 +27,30 @@ export function MemoryProvenancePartView({
   // (below it, next to what the turn learned). Splitting them is the whole
   // point — merged into one row they read as if they happened together.
   section?: 'recalled' | 'lookedUp'
+}) {
+  if (part.type === 'data-personal-memory-recall') {
+    return (
+      <div className="my-1.5 text-[12px] text-secondary">
+        <MemoryLineHeader
+          label={t('I couldn’t look up your personal memories this time.')}
+          open={false}
+          expandable={false}
+        />
+      </div>
+    )
+  }
+
+  return <MemoryProvenanceEntries part={part} teamId={teamId} section={section} />
+}
+
+function MemoryProvenanceEntries({
+  part,
+  teamId,
+  section,
+}: {
+  part: MemoryProvenancePart
+  teamId?: string
+  section: 'recalled' | 'lookedUp'
 }) {
   const [open, setOpen] = useState(false)
   // Track A tier per memory for THIS turn ('applied' | 'fetched' | …). Fetched
@@ -201,16 +225,16 @@ export function MemoryLineHeader({
   open: boolean
   expandable: boolean
   errored?: boolean
-  onToggle: () => void
+  onToggle?: () => void
 }) {
   const inner = (
     <>
       {errored ? (
-        <X className="w-3.5 h-3.5 flex-shrink-0 text-error" strokeWidth={2.2} />
+        <X aria-hidden="true" className="w-3.5 h-3.5 flex-shrink-0 text-error" strokeWidth={2.2} />
       ) : (
-        <Brain className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={1.6} />
+        <Brain aria-hidden="true" className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={1.6} />
       )}
-      <span className="truncate text-left">{label}</span>
+      <span className={clsx('text-start', expandable && 'truncate')}>{label}</span>
       {expandable && (
         <ChevronRight
           className={clsx(

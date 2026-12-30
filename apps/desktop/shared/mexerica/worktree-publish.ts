@@ -7,6 +7,7 @@ export type PublishPreview = {
   selection: PublishSelection
   savedSelection?: PublishSelection
   head: string
+  target?: string
   files: string[]
   fileCount: number
   savedCount: number

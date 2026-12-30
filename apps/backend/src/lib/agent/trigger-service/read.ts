@@ -2,8 +2,12 @@
 
 import { nextCronRuns } from '@/lib/cron'
 import { logError, logEvent } from '@/lib/observability'
+import { canCopyAutomation } from '@/mexerica/automation-copy/policy'
 import { BERGA_SOURCE } from '@/mexerica/berga/marker'
 import { noteFollowUpEnded } from '@/mexerica/follow-up-end'
+import { quoteCapability } from '@/mexerica/item-jobs/quote-target'
+import { readableNewsDestinations } from '@/mexerica/news-only/delivery-view'
+import { routineEmailAvailable } from '@/mexerica/routine-notices/availability'
 
 import { getConversationBySessionId } from '../db'
 import { readsConversation } from '../db/access'
@@ -18,14 +22,11 @@ import { triggerListFilter } from './list-filter'
 import { triggerScheduleDescription } from './schedule-description'
 import { findManagedTrigger, parseTriggerId, serializeTrigger } from './shared'
 
-import type { TriggerActor } from '../trigger-access'
+import type { TriggerActor, TriggerActorContext } from '../trigger-access'
 import type { SerializedTrigger } from './shared'
 
 export async function listTriggers(
-  scope: {
-    userId: string
-    teamId?: string
-  },
+  scope: Pick<TriggerActorContext, 'userId' | 'teamId' | 'agentCaller'>,
   targetSessionId?: string,
 ) {
   if (scope.teamId) await assertTeamMember(scope)
@@ -48,6 +49,10 @@ export async function listTriggers(
         )
       : null
 
+  const destinations = scope.agentCaller
+    ? undefined
+    : await readableNewsDestinations(rows, scope.userId, scope.teamId)
+
   return rows.map((trigger) => {
     const owns = canManageTrigger(trigger, scope.userId)
 
@@ -55,6 +60,7 @@ export async function listTriggers(
       ...serializeTrigger(trigger, {
         exposePrecheckUrl: owns,
         exposeReadsGate: trigger.userId === scope.userId,
+        readableNewsDestinations: destinations,
       }),
       ...(berga && trigger.targetSessionId === berga.sessionId
         ? { targetBerga: true as const }
@@ -74,11 +80,21 @@ export async function listTriggers(
 export async function getTrigger(
   triggerId: string,
   actor: TriggerActor,
-): Promise<SerializedTrigger & { canManage: boolean; canRunNow?: true; timeoutEditable?: false }> {
+): Promise<
+  SerializedTrigger & {
+    canManage: boolean
+    canCopy?: true
+    canRunNow?: true
+    timeoutEditable?: false
+    quoteEditable?: true
+    completionNoticeOffered?: true
+  }
+> {
   const trigger = await findManagedTrigger(parseTriggerId(triggerId))
 
   await assertTriggerAccess(trigger, actor, 'read')
-  const canManage = canManageTrigger(trigger, typeof actor === 'string' ? actor : actor.userId)
+  const userId = typeof actor === 'string' ? actor : actor.userId
+  const canManage = canManageTrigger(trigger, userId)
   const target =
     canManage && trigger.targetSessionId
       ? await getConversationBySessionId(trigger.targetSessionId)
@@ -87,10 +103,23 @@ export async function getTrigger(
   return {
     // The secret is shown on create and rotate only; a read would put it in every transcript.
     ...serializeTrigger(trigger, {
-      exposeReadsGate: trigger.userId === (typeof actor === 'string' ? actor : actor.userId),
+      exposeReadsGate: trigger.userId === userId,
+      readableNewsDestinations:
+        typeof actor !== 'string' && !actor.agentCaller
+          ? await readableNewsDestinations([trigger], userId, trigger.teamId)
+          : undefined,
     }),
     // As in the list, so a card shows its switch only to whoever may flip it.
     canManage,
+    ...(canManage && canCopyAutomation(trigger) ? { canCopy: true as const } : {}),
+    ...(await quoteCapability(trigger, actor)),
+    ...(canManage &&
+    trigger.triggerType === 'cron' &&
+    (routineEmailAvailable() || trigger.completionEmail) &&
+    typeof actor !== 'string' &&
+    !actor.agentCaller
+      ? { completionNoticeOffered: true as const }
+      : {}),
     // Mexerica (MEP-1780): tells the apps this server runs one press once, paused or not.
     ...(canManage ? { canRunNow: true as const } : {}),
     ...(!target || target.kind === 'channel' ? { timeoutEditable: false as const } : {}),

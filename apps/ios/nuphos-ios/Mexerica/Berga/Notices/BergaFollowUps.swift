@@ -35,6 +35,7 @@ private struct FollowUpContent: View {
         let version: String
         let mode: String
         let state: String
+        let decisionNeedsReview: Bool?
         let reference: String?
         let dueAt: String
         let timeZone: String
@@ -149,6 +150,9 @@ private struct FollowUpContent: View {
             }
             Text(verbatim: watch.address).font(.caption).foregroundStyle(Theme.muted)
             Text(verbatim: watch.local(watch.dueAt)).font(.caption).foregroundStyle(Theme.muted)
+            if watch.decisionNeedsReview == true {
+                Text("Check deadline").font(.caption).foregroundStyle(Theme.muted)
+            }
             if watch.state == "scheduled" {
                 (Text("Next check") + Text(verbatim: " · " + watch.local(watch.nextAt)))
                     .font(.caption).foregroundStyle(Theme.muted)

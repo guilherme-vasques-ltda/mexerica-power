@@ -4,14 +4,35 @@ import { accountScoped } from '../../app/accountStorage.ts'
 /** Every query key starts with its scope, so one `invalidateQueries` on a prefix refreshes all
  *  of it. Build keys here, never inline. */
 export const queryKeys = {
+  topicResults: (
+    teamId: string,
+    userId: string,
+    channelId: string,
+    bot: string,
+    messageIds: readonly string[],
+  ) => [...queryKeys.team(teamId), 'topic-results', userId, channelId, bot, messageIds] as const,
   /** The public Bot template catalog: the same for every team. */
   engineEnabled: (userId: string | undefined) => ['user', userId, 'engine-enabled'] as const,
   engineOffer: (userId: string | undefined) => ['user', userId, 'engine-offer'] as const,
+  pageOutcomes: (userId: string) => ['user', userId, 'page-outcomes'] as const,
   botTemplates: () => ['bot-templates'] as const,
+  pages: (userId: string | undefined) => ['user', userId, 'mexerica-pages'] as const,
   team: (teamId: string) => ['team', teamId] as const,
+  approvalDetails: (teamId: string, sessionId: string, waitId: string | undefined) =>
+    [...queryKeys.team(teamId), accountScoped('approval-details'), sessionId, waitId] as const,
+  voiceRequests: (teamId: string | undefined, userId: string, sessionId: string) =>
+    [...queryKeys.team(teamId ?? ''), 'voice-requests', userId, sessionId] as const,
   teamResources: (teamId: string) =>
     [...queryKeys.team(teamId), accountScoped('resources')] as const,
   teamConnectors: (teamId: string) => [...queryKeys.teamResources(teamId), 'connectors'] as const,
+  githubPull: (teamId: string, installationId: number, repo: string, pullNumber: number) =>
+    [
+      ...queryKeys.team(teamId),
+      accountScoped('github-pull'),
+      installationId,
+      repo,
+      pullNumber,
+    ] as const,
   gitlabNamespaces: (teamId: string) =>
     [...queryKeys.teamResources(teamId), 'gitlab-namespaces'] as const,
   databaseConnections: (teamId: string) =>
@@ -27,6 +48,8 @@ export const queryKeys = {
   /** Whether the server can summarize a conversation. */
   chatSummaryAvailable: (userId: string | undefined) =>
     ['user', userId, 'chat-summary-available'] as const,
+  excerptQuestionAvailable: (userId: string | undefined) =>
+    ['user', userId, 'excerpt-question-available'] as const,
   replySwitch: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'reply-switch', userId] as const,
   replySuggestions: (
@@ -53,18 +76,48 @@ export const queryKeys = {
     [...queryKeys.triggers(teamId), 'list', ...scope] as const,
   trigger: (teamId: string, triggerId: string) =>
     [...queryKeys.triggers(teamId), 'detail', triggerId] as const,
-  triggerItems: (teamId: string, triggerId: string) =>
-    [...queryKeys.triggers(teamId), 'items', triggerId] as const,
+  triggerItems: (teamId: string, triggerId: string, userId: string) =>
+    [...queryKeys.triggers(teamId), 'items', triggerId, userId] as const,
+  triggerQuote: (
+    teamId: string,
+    triggerId: string,
+    userId: string,
+    itemId: string,
+    versionId: string,
+  ) => [...queryKeys.triggerItems(teamId, triggerId, userId), 'quote', itemId, versionId] as const,
   visualDesigns: (teamId: string) => [...queryKeys.team(teamId), 'designs'] as const,
   visualDesign: (teamId: string, id: string) => [...queryKeys.visualDesigns(teamId), id] as const,
   visualMap: (teamId: string, id: string) =>
     [...queryKeys.architectureDiagrams(teamId), id] as const,
   architectureDiagrams: (teamId: string) =>
     [...queryKeys.team(teamId), 'architecture-diagrams'] as const,
+  driveChoices: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'drive', userId, 'choices'] as const,
+  drivePublicLinks: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'drive', userId, 'public-links'] as const,
+  driveLinkInventory: (teamId: string, userId: string, target: string) =>
+    [...queryKeys.drivePublicLinks(teamId, userId), 'inventory', target] as const,
+  driveSourceWatches: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'drive', userId, 'source-watches'] as const,
+  driveWatchDocuments: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'drive', userId, 'source-watch-documents'] as const,
   wikiSearch: (teamId: string, userId: string, query: string) =>
     [...queryKeys.team(teamId), 'drive', userId, 'list', true, query] as const,
   wikiSnapshot: (teamId: string, userId: string, id: string) =>
     [...queryKeys.team(teamId), 'drive', userId, 'document', true, id] as const,
+  initialWorkRequest: (teamId: string, userId: string, sessionId: string) =>
+    [...queryKeys.team(teamId), 'initial-work-request', userId, sessionId] as const,
+  workAlbum: (teamId: string, userId: string, sessionId: string) =>
+    [...queryKeys.team(teamId), 'work-album', userId, sessionId] as const,
+  workImage: (
+    teamId: string,
+    sessionId: string,
+    groupId: string,
+    fileId: string,
+    preview?: 'thumbnail',
+  ) => [...queryKeys.team(teamId), 'work-image', sessionId, groupId, fileId, preview] as const,
+  pageProposals: (teamId: string, ...scope: readonly (string | number)[]) =>
+    [...queryKeys.team(teamId), 'page-proposals', ...scope] as const,
   teamGoogleClient: (teamId: string) => ['team', teamId, 'google-oauth-client'] as const,
   /** The people and Bots a chat can bring in. Under the team, so a Bot made public refreshes it. */
   teamDirectory: (teamId: string) => [...queryKeys.team(teamId), 'directory'] as const,
@@ -102,6 +155,10 @@ export const queryKeys = {
   /** Whether the server lets teammates bring public Bots into chats. */
   publicBots: (userId: string | undefined) => ['user', userId, 'public-bots'] as const,
   boxCapability: (userId: string | undefined) => ['user', userId, 'box-capability'] as const,
+  groupQuestions: (teamId: string, channelId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'group-questions', channelId, userId] as const,
+  groupBotPauseReview: (teamId: string, channelId: string, botId: string) =>
+    ['team', teamId, 'group-bot-pause-review', channelId, botId] as const,
   channel: (teamId: string, channelId: string) =>
     [...queryKeys.team(teamId), 'channel', channelId] as const,
   /** One group of files a Bot posted: read through its chat, or with the team's access without one. */

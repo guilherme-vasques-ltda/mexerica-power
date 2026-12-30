@@ -2,6 +2,7 @@
 import type { AgentCredentialAccess } from './db'
 import type { ComposioTriggerConfig, ComposioTriggerEvent } from '@/lib/composio-triggers'
 import type { NewsRun, NotifyMode } from '@/mexerica/news-only/mode'
+import type { RoutineEmailConsent } from '@/mexerica/routine-notices/preference'
 import type { PlaceStart } from '@/mexerica/place-automations/place'
 import type { LastWebhookDelivery } from '@/mexerica/webhook-delivery-status'
 import type { EncryptedSecret } from '@/lib/byos/secrets'
@@ -10,6 +11,7 @@ import type { TriggerPrecheck, TriggerPrecheckState } from '@/mexerica/trigger-p
 import type { TriggerCredentialMode } from './trigger-credential-access'
 import type { PayloadFilter } from './trigger-payload-filter'
 import type { ScheduledGate } from '@/mexerica/scheduled-gate'
+import type { SavingsTrial } from '@/mexerica/scheduled-gate/trial/model'
 import type { ObjectId } from 'mongodb'
 
 export const TRIGGER_TYPES = ['cron', 'webhook', 'composio', 'place'] as const
@@ -45,7 +47,8 @@ export type TriggerSourceContext = {
 }
 
 /** Why a run went wrong: it never started, or a restart cut it off after it ran a tool. */
-export type TriggerRunAnomalyReason = 'did-not-run' | 'cut-off-after-tools' | 'timed-out'
+export type TriggerRunAnomalyReason =
+  'did-not-run' | 'cut-off-after-tools' | 'timed-out' | 'late-window-expired'
 
 /**
  * Mexerica (MEP-781): one run of a cron Trigger that went wrong, kept after the next good run.
@@ -93,6 +96,8 @@ export type AgentTrigger = {
   triggerType: TriggerType
   cronExpression?: string
   timeZone?: string
+  /** When the current cron schedule took effect. Older rows may have only updatedAt. */
+  scheduleEffectiveAt?: Date
   /** Mexerica (MEP-902): optional zero-token HTTP SHA-256 precheck for cron Triggers. */
   precheck?: TriggerPrecheck
   /** Mexerica (MEP-902): incremented only when `precheck` changes, independent of unrelated edits. */
@@ -122,10 +127,21 @@ export type AgentTrigger = {
   stopPoints?: string[]
   /** Mexerica (MEP-1783): each run opens one job per item and skips what it already handled. */
   itemJobs?: boolean
+  requireQuote?: boolean
   /** Mexerica (MEP-1768): `news` tells the owner only when a run found something; absent is `always`. */
+  reserve?: import('@/mexerica/reserve-policy').Reserve | null
+  reserveWait?: import('@/mexerica/reserve-policy').Waiting
+  reserveSlot?: Date
+  reserveOutcome?: import('@/mexerica/reserve-policy').ReserveOutcome
   notifyMode?: NotifyMode
+  /** The owner opted in to generic completion notices for this private routine. */
+  completionEmail?: RoutineEmailConsent
+  /** Revoking consent also invalidates any code that was already issued. */
+  completionEmailEpoch?: string
   /** Mexerica (MEP-1768): how the latest runs in `news` mode ended, oldest first. */
   newsRuns?: NewsRun[]
+  /** Owner-only evidence for a task completion check, separate from the active gate. */
+  savingsTrial?: SavingsTrial
   /** Idempotency key for automation callers: create with the same key returns the existing trigger. */
   dedupeKey?: string
   /**
@@ -148,6 +164,7 @@ export type AgentTrigger = {
   personalReadRevision?: string
   /** Mexerica (MEP-1660): this schedule runs in the private reader, even after access is withdrawn. */
   personalReads?: true
+  personalReadMaxDelayMinutes?: import('@/mexerica/automation-permissions/personal-delay').PersonalDelayMinutes
   lastRunAt?: Date
   /** Task archive epoch in which this Trigger was created. */
   archiveEpoch?: number

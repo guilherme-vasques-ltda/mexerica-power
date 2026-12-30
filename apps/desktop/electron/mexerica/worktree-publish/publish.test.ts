@@ -125,6 +125,61 @@ async function confirmCommit(
   return publishStep(ctx, { ...input, selection: preview.selection })
 }
 
+function approvedTarget(record: { worktreeRoot: string }) {
+  return { expectedHead: git(record.worktreeRoot, 'rev-parse', 'HEAD'), expectedTarget: 'acme/app' }
+}
+
+test('preview separates saved commits, selected files and newer local edits without writing', async (t) => {
+  const { store, record, bare } = await fixture(t, { origin: null })
+  const root = record.worktreeRoot
+  const selected = path.join(root, 'catálogo.txt')
+
+  await writeFile(path.join(root, 'readme.txt'), 'already saved\n')
+  git(root, 'commit', '-am', 'Save the first change')
+  await writeFile(selected, 'selected version\n')
+  git(root, 'add', 'catálogo.txt')
+  await writeFile(selected, 'later draft\n')
+  await writeFile(path.join(root, 'draft.txt'), 'local only\n')
+  const index = git(root, 'rev-parse', '--path-format=absolute', '--git-path', 'index')
+  const staged = git(root, 'show', ':catálogo.txt')
+  const head = git(root, 'rev-parse', 'HEAD')
+  const indexBefore = await readFile(index)
+  const preview = await publishPreview(context(store, { bare }), record.id)
+
+  assert.equal(preview.savedCount, 1)
+  assert.equal(preview.fileCount, 1)
+  assert.deepEqual(preview.files, ['catálogo.txt'])
+  assert.equal(preview.draftCount, 2)
+  assert.deepEqual(await readFile(index), indexBefore)
+  assert.equal(git(root, 'rev-parse', 'HEAD'), head)
+  assert.equal(git(root, 'show', ':catálogo.txt'), staged)
+  assert.equal(await readFile(selected, 'utf8'), 'later draft\n')
+  assert.equal(git(bare, 'for-each-ref'), '')
+})
+
+test('sending refuses an unconfirmed commit or a changed destination even if the commit matches', async (t) => {
+  const { store, record, root, bare } = await fixture(t)
+  const ctx = context(store, { bare })
+
+  await writeFile(path.join(record.worktreeRoot, 'catalogue.txt'), 'example\n')
+  await confirmCommit(ctx, { id: record.id, step: 'commit', message: 'Prepare catalogue' })
+  const expectedHead = git(record.worktreeRoot, 'rev-parse', 'HEAD')
+  const unchangedRemote = () => assert.equal(git(bare, 'for-each-ref'), '')
+  const changed = (error: unknown) => error instanceof GithubGitError && error.kind === 'selection-changed'
+
+  await assert.rejects(
+    publishStep(ctx, { id: record.id, step: 'push', expectedTarget: 'acme/app' }),
+    changed,
+  )
+  unchangedRemote()
+  git(root, 'remote', 'set-url', 'origin', 'https://github.com/acme/another-copy.git')
+  await assert.rejects(
+    publishStep(ctx, { id: record.id, step: 'push', expectedHead, expectedTarget: 'acme/app' }),
+    changed,
+  )
+  unchangedRemote()
+})
+
 test('commits local changes with the local identity, signoff and no changes stays clean', async (t) => {
   const { store, record } = await fixture(t, { origin: null })
   const ctx = context(store)
@@ -267,7 +322,7 @@ test('refuses to push when an earlier commit contains a secret file', async (t) 
   git(record.worktreeRoot, 'add', 'later.txt')
   git(record.worktreeRoot, 'commit', '-m', 'Later')
   await assert.rejects(
-    () => publishStep(context(store, { bare }), { id: record.id, step: 'push' }),
+    () => publishStep(context(store, { bare }), { id: record.id, step: 'push', ...approvedTarget(record) }),
     (error: unknown) => {
       assert.ok(error instanceof GithubGitError)
       assert.equal(error.kind, 'secret-files')
@@ -289,7 +344,7 @@ test('refuses to push a removed secret file from a folder with an accented name'
   git(record.worktreeRoot, 'rm', '-r', 'configuração')
   git(record.worktreeRoot, 'commit', '-m', 'Remove env')
   await assert.rejects(
-    () => publishStep(context(store, { bare }), { id: record.id, step: 'push' }),
+    () => publishStep(context(store, { bare }), { id: record.id, step: 'push', ...approvedTarget(record) }),
     (error: unknown) => {
       assert.ok(error instanceof GithubGitError)
       assert.equal(error.kind, 'secret-files')
@@ -303,7 +358,7 @@ test('refuses to push a removed secret file from a folder with an accented name'
 
 test('looks at the files a merge adds, not the ones already in the base branch', async (t) => {
   const { root, bare, store, record } = await fixture(t)
-  const push = () => publishStep(context(store, { bare }), { id: record.id, step: 'push' })
+  const push = () => publishStep(context(store, { bare }), { id: record.id, step: 'push', ...approvedTarget(record) })
 
   await writeFile(path.join(root, '.env.local'), 'SECRET_VALUE=1\n')
   git(root, 'add', '.')
@@ -335,7 +390,7 @@ test('looks at the files a merge adds, not the ones already in the base branch',
 
 test('looks at base branch commits the remote does not have yet', async (t) => {
   const { root, bare, store, record } = await fixture(t)
-  const push = () => publishStep(context(store, { bare }), { id: record.id, step: 'push' })
+  const push = () => publishStep(context(store, { bare }), { id: record.id, step: 'push', ...approvedTarget(record) })
 
   git(root, 'push', bare, 'main')
   await writeFile(path.join(root, '.env'), 'SECRET_VALUE=1\n')
@@ -387,7 +442,7 @@ test('cancelling before push preserves the commit saved by the previous step', a
 
   controller.abort()
   await assert.rejects(
-    () => publishStep(context(store), { id: record.id, step: 'push' }, controller.signal),
+    () => publishStep(context(store), { id: record.id, step: 'push', ...approvedTarget(record) }, controller.signal),
     (error: unknown) => error instanceof GithubGitError && error.kind === 'cancelled',
   )
   assert.equal(git(record.worktreeRoot, 'rev-parse', 'HEAD'), committed.sha)
@@ -428,7 +483,7 @@ test('rejects a non-fast-forward push and leaves the remote branch alone', async
   const before = git(bare, 'rev-parse', `refs/heads/${record.branch}`)
 
   await assert.rejects(
-    () => publishStep(ctx, { id: record.id, step: 'push' }),
+    () => publishStep(ctx, { id: record.id, step: 'push', ...approvedTarget(record) }),
     (error: unknown) => error instanceof GithubGitError && error.kind === 'rejected',
   )
   assert.equal(git(bare, 'rev-parse', `refs/heads/${record.branch}`), before)
@@ -497,6 +552,7 @@ test('creates a pull request and reuses the open one, persisting its link', asyn
   const first = await publishStep(ctx, {
     id: record.id,
     step: 'review',
+    ...approvedTarget(record),
     message: 'Add review flow\nDetails',
   })
 
@@ -510,6 +566,7 @@ test('creates a pull request and reuses the open one, persisting its link', asyn
   const second = await publishStep(ctx, {
     id: record.id,
     step: 'review',
+    ...approvedTarget(record),
     message: 'Another summary',
   })
 
@@ -518,7 +575,7 @@ test('creates a pull request and reuses the open one, persisting its link', asyn
 
   remoteHead = 'a'.repeat(40)
   await assert.rejects(
-    publishStep(ctx, { id: record.id, step: 'review', expectedHead }),
+    publishStep(ctx, { id: record.id, step: 'review', expectedHead, expectedTarget: 'acme/app' }),
     (error: unknown) => error instanceof GithubGitError && error.kind === 'rejected',
   )
   assert.equal(posts, 1)
@@ -551,7 +608,7 @@ exec '${realGit}' "$@"
     await confirmCommit(context(store), { id: record.id, step: 'commit', message: 'Feature' })
     process.env.PATH = `${bin}:${originalPath}`
     try {
-      await publishStep(context(store, { bare, token: TOKEN }), { id: record.id, step: 'push' })
+      await publishStep(context(store, { bare, token: TOKEN }), { id: record.id, step: 'push', ...approvedTarget(record) })
       const argv = await readFile(log, 'utf8')
 
       assert.ok(!argv.includes(TOKEN))
@@ -573,7 +630,7 @@ exec '${realGit}' "$@"
       )
       await chmod(wrapper, 0o755)
       await assert.rejects(
-        () => publishStep(context(store, { bare, token: TOKEN }), { id: record.id, step: 'push' }),
+        () => publishStep(context(store, { bare, token: TOKEN }), { id: record.id, step: 'push', ...approvedTarget(record) }),
         (error: unknown) => {
           assert.ok(error instanceof GithubGitError)
           assert.equal(error.kind, 'auth')

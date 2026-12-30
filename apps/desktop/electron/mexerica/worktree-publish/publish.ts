@@ -25,6 +25,7 @@ export type PublishInput = {
   message?: string
   selection?: PublishSelection
   expectedHead?: string
+  expectedTarget?: string
 }
 export type PublishResult = { sha?: string | null; pullUrl?: string; pullNumber?: number }
 export type PublishContext = {
@@ -90,6 +91,9 @@ async function originUrl(ctx: PublishContext, record: StoredWorktree) {
   return parseGithubRemote(url.trim())
 }
 
+type GithubDestination = NonNullable<ReturnType<typeof parseGithubRemote>>
+const destinationId = ({ owner, repo }: GithubDestination) => `${owner}/${repo}`.toLowerCase()
+
 async function githubAccess(ctx: PublishContext, owner: string) {
   const installation = await (ctx.github?.installation ?? resolveGithubInstallation)(
     ctx.account,
@@ -147,8 +151,12 @@ export async function publishPreview(ctx: PublishContext, id: string, signal?: A
     const record = ctx.store.get(id)
 
     await checkReady(ctx, record)
+    const preview = await previewSelection(record, () => checkReady(ctx, record), signal)
+    const remote = await originUrl(ctx, record)
 
-    return previewSelection(record, () => checkReady(ctx, record), signal)
+    ctx.guard()
+
+    return remote ? { ...preview, target: destinationId(remote) } : preview
   })
 }
 
@@ -175,11 +183,9 @@ async function push(
   ctx: PublishContext,
   record: StoredWorktree,
   head: string,
+  remote: GithubDestination,
   signal?: AbortSignal,
 ): Promise<PublishResult> {
-  const remote = await originUrl(ctx, record)
-
-  if (!remote) throw new GithubGitError('not-github', 'Remote is not a GitHub repository')
   const auth = await githubAccess(ctx, remote.owner)
 
   await inspectGit(record.worktreeRoot, 'check-ref-format', '--branch', record.branch).catch(() => {
@@ -203,6 +209,7 @@ async function push(
 
   if (blockedHistory.length)
     throw new GithubGitError('secret-files', 'Some files look like secrets', blockedHistory)
+  ctx.guard()
 
   await networkGit(
     record.worktreeRoot,
@@ -218,12 +225,10 @@ async function review(
   ctx: PublishContext,
   record: StoredWorktree,
   expectedHead: string,
+  remote: GithubDestination,
   message: string | undefined,
   signal?: AbortSignal,
 ): Promise<PublishResult> {
-  const remote = await originUrl(ctx, record)
-
-  if (!remote) throw new GithubGitError('not-github', 'Remote is not a GitHub repository')
   const auth = await githubAccess(ctx, remote.owner)
   const input = {
     owner: remote.owner,
@@ -236,13 +241,17 @@ async function review(
   const open = await findOpenPull({ ...input, branch: record.branch, base: record.baseBranch })
 
   if (open) {
+    ctx.guard()
     ctx.store.patch(record.id, { pullUrl: open.url, pullNumber: open.number })
     ctx.store.invalidateStatus(record.id)
 
     return { pullUrl: open.url, pullNumber: open.number }
   }
-  const title = await pullTitle(record, message?.trim() ? validMessage(message) : undefined, signal)
-  const body = await pullBody(record, signal)
+  const summary = message?.trim() ? validMessage(message) : undefined
+  const title = await pullTitle(record, expectedHead, summary, signal)
+  const body = await pullBody(record, expectedHead, signal)
+
+  ctx.guard()
   const created = await createPull({
     ...input,
     title,
@@ -251,6 +260,7 @@ async function review(
     body,
   })
 
+  ctx.guard()
   ctx.store.patch(record.id, { pullUrl: created.url, pullNumber: created.number })
   ctx.store.invalidateStatus(record.id)
 
@@ -271,10 +281,13 @@ export async function publishStep(
     const step: string = input.step
 
     if (step === 'commit') return await commit(ctx, record, input, signal)
-    if (!head || (input.expectedHead && input.expectedHead !== head)) throw selectionChanged()
-    if (step === 'push') return await push(ctx, record, head, signal)
-    if (step === 'review') return await review(ctx, record, head, input.message, signal)
+    if (!head || input.expectedHead !== head) throw selectionChanged()
+    const remote = await originUrl(ctx, record)
 
+    if (!remote) throw new GithubGitError('not-github', 'Remote is not a GitHub repository')
+    if (input.expectedTarget !== destinationId(remote)) throw selectionChanged()
+    if (step === 'push') return await push(ctx, record, head, remote, signal)
+    if (step === 'review') return await review(ctx, record, head, remote, input.message, signal)
     throw new GithubGitError('unknown', 'Unknown publish step')
   })
 }

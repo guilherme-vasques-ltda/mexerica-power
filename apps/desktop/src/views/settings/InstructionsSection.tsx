@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { ContextSwitches } from '../../mexerica/memory-center/ContextSwitches'
 
+import { useInstructionPolicy } from '../../mexerica/memory-center/queries'
 import { api } from '../../api'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Button } from '../../components/ui/button'
@@ -47,6 +48,11 @@ export function InstructionsSection({
   scope: InstructionScope
 }) {
   const { listing, loading, failed, refresh } = useInstructions(team?.id)
+  const read = useInstructionPolicy(team?.id)
+  const policy = read.isError ? undefined : read.data
+  const scopeActive = policy
+    ? policy.teamInstructions && (scope === 'team' || policy.personalInstructions)
+    : undefined
   const admin = useAdminName(
     team?.id,
     Boolean(scope === 'team' && listing && !listing.canManageTeam),
@@ -102,6 +108,7 @@ export function InstructionsSection({
       <SectionHeader title={GROUPS[scope].header} description={GROUPS[scope].headerDescription} />
       {team && listing && (
         <ContextSwitches
+          read={read}
           key={team.id}
           teamId={team.id}
           scope={scope}
@@ -134,6 +141,7 @@ export function InstructionsSection({
       )}
       {team && listing && (
         <InstructionGroup
+          scopeActive={scopeActive}
           scope={scope}
           admin={admin}
           items={listing[scope]}
@@ -172,6 +180,7 @@ export function InstructionsSection({
 }
 
 function InstructionGroup({
+  scopeActive,
   scope,
   admin,
   items,
@@ -184,6 +193,7 @@ function InstructionGroup({
   onDelete,
 }: {
   scope: InstructionScope
+  scopeActive: boolean | undefined
   /** Who to ask when the viewer cannot edit; null until known. */
   admin: string | null
   items: Instruction[]
@@ -232,6 +242,7 @@ function InstructionGroup({
           {items.map((instruction) => (
             <InstructionCard
               key={instruction.id}
+              active={scopeActive === undefined ? undefined : scopeActive && instruction.enabled}
               instruction={instruction}
               canEdit={editable}
               busy={busyId === instruction.id}

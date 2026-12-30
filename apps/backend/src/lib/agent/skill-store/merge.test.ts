@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 import { mkdtempSync, promises as fs } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -57,6 +58,23 @@ async function rmMergeArtifacts(): Promise<void> {
 
 describe('materializeMergedSkillsDir', () => {
   afterEach(rmMergeArtifacts)
+
+  test('a stalled scope cannot serve a legacy package or a partial rewrite', async () => {
+    const scope = `teams/${TEAM_ID}`
+
+    await writeScopeManifest(scope, '2026-07-06T10:00:00.000Z')
+    await writeCachedSkill(scope, 'notes', 'Team notes')
+    const fresh = await materializeMergedSkillsDir(TEAM_ID)
+
+    expect(fresh.skillNames).toContain('notes')
+    const stale = await materializeMergedSkillsDir(TEAM_ID, new Set([scope]))
+
+    expect(stale.skillNames).not.toContain('notes')
+    await fs.writeFile(path.join(getScopeCacheDir(scope), 'skills/notes/SKILL.md'), 'New notes!')
+    expect((await materializeMergedSkillsDir(TEAM_ID)).skillNames).not.toContain('notes')
+    await writeCachedSkill(scope, 'notes', 'New notes!')
+    expect((await materializeMergedSkillsDir(TEAM_ID)).skillNames).toContain('notes')
+  })
 
   test('leaves a blocked team overlay out of the effective scope', async () => {
     const team = `teams/${TEAM_ID}`

@@ -11,9 +11,11 @@ import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 import { clockLabel, useClockPresentation } from '../clock-format/preference'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
+import { RoutineNoticeFields } from '../routine-notices/RoutineNoticeFields'
 
 import { triggerAnomalyLabel } from './anomalyLabel'
 import { AutomationPermissions } from './AutomationPermissions'
+import { CopyAutomationButton } from './CopyAutomationButton'
 import {
   canEditItemJobs,
   canEditStopPoints,
@@ -25,12 +27,15 @@ import {
   MAX_TIMEOUT,
   MIN_TIMEOUT,
   TIMEOUT_PRESETS,
+  triggerDraftExpiry,
   triggerEditPatch,
 } from './editorState'
 import { PersonalReadPermissions } from './PersonalReadPermissions'
 import { triggerQuery, useUpdateTrigger } from './queries'
 import { RehearseButton } from './RehearseButton'
+import { ReserveField } from './ReserveField'
 import { RunTriggerButton } from './RunTriggerButton'
+import { SavingsTrialPanel } from './SavingsTrialPanel'
 import { TriggerExpiryFields } from './TriggerExpiryFields'
 import { TriggerInstructions } from './TriggerInstructions'
 import { TriggerItemJobsField } from './TriggerItemJobsField'
@@ -83,7 +88,8 @@ export function TriggerEditModal({
   onOpenConversation?: (sessionId: string) => void
   onClose: () => void
 }) {
-  const query = useQuery(triggerQuery(teamId, triggerId))
+  const [viewedId, setViewedId] = useState(triggerId)
+  const query = useQuery(triggerQuery(teamId, viewedId))
   const [edition, setEdition] = useState(0)
 
   useEffect(() => {
@@ -93,7 +99,7 @@ export function TriggerEditModal({
   if (query.isFetchedAfterMount && query.data?.canManage) {
     return (
       <TriggerEditForm
-        key={edition}
+        key={`${viewedId}:${String(edition)}`}
         teamId={teamId}
         onReload={async () => {
           const refreshed = await query.refetch()
@@ -101,6 +107,7 @@ export function TriggerEditModal({
           if (refreshed.isSuccess) setEdition((version) => version + 1)
         }}
         initial={query.data}
+        onCopied={setViewedId}
         onOpenConversation={onOpenConversation}
         onClose={onClose}
       />
@@ -128,11 +135,13 @@ function TriggerEditForm({
   teamId,
   onReload,
   initial,
+  onCopied,
   onOpenConversation,
   onClose,
 }: {
   teamId: string
   initial: AgentTrigger
+  onCopied: (id: string) => void
   onReload: () => Promise<void>
   onOpenConversation?: (sessionId: string) => void
   onClose: () => void
@@ -280,6 +289,15 @@ function TriggerEditForm({
                 saved={trigger.itemJobs === true}
                 disabled={mutation.isPending}
                 onChange={(itemJobs) => setDraft({ ...draft, itemJobs })}
+                quote={
+                  trigger.quoteEditable || trigger.requireQuote
+                    ? {
+                        value: draft.requireQuote,
+                        canEnable: trigger.quoteEditable === true,
+                        onChange: (requireQuote) => setDraft({ ...draft, requireQuote }),
+                      }
+                    : undefined
+                }
                 onOpenConversation={onOpenConversation}
               />
             )}
@@ -287,7 +305,13 @@ function TriggerEditForm({
               <TriggerScheduleFields
                 expression={draft.expression}
                 zone={draft.zone}
-                expiry={draft.expiry ? new Date(draft.expiry) : undefined}
+                expiry={triggerDraftExpiry(draft.expiry, baseline.expiry, trigger.expiresAt)}
+                expiryFieldId={expiryId}
+                scheduleChanged={
+                  draft.expiry !== baseline.expiry ||
+                  draft.expression.trim() !== baseline.expression.trim() ||
+                  draft.zone !== baseline.zone
+                }
                 invalid={invalid === 'schedule'}
                 onChange={(expression, zone) => {
                   setInvalid(undefined)
@@ -347,6 +371,27 @@ function TriggerEditForm({
                 onChange={(newsOnly) => setDraft({ ...draft, newsOnly })}
               />
             )}
+            {trigger.completionNoticeOffered && (
+              <RoutineNoticeFields teamId={teamId} triggerId={trigger.id} unsaved={changed} />
+            )}
+            {trigger.reserve !== undefined && !draft.itemJobs && (
+              <ReserveField
+                value={draft.reserve}
+                disabled={mutation.isPending}
+                until={trigger.reserveUntil}
+                outcome={trigger.reserveOutcome}
+                onChange={(reserve) => setDraft({ ...draft, reserve })}
+              />
+            )}
+            {gate.shown && (
+              <SavingsTrialPanel
+                teamId={teamId}
+                userId={trigger.userId}
+                triggerId={trigger.id}
+                disabled={changed}
+                onReview={(taskId) => gate.reviewTrial(taskId)}
+              />
+            )}
             {gate.fields}
             {trigger.triggerType === 'cron' && (
               <PersonalReadPermissions
@@ -393,10 +438,29 @@ function TriggerEditForm({
                       }}
                     />
                   )}
+                  {trigger.canCopy && (
+                    <CopyAutomationButton
+                      teamId={teamId}
+                      trigger={trigger}
+                      disabled={changed || mutation.isPending}
+                      onSaved={onCopied}
+                    />
+                  )}
                   {changed && <span role="status">{t('Save before running.')}</span>}
                 </div>
               )}
-              <TriggerNewsRuns runs={trigger.newsRuns} />
+              <TriggerNewsRuns
+                runs={trigger.newsRuns}
+                teamId={teamId}
+                onOpenConversation={
+                  !changed && onOpenConversation
+                    ? (id) => {
+                        onClose()
+                        onOpenConversation(id)
+                      }
+                    : undefined
+                }
+              />
             </div>
           </fieldset>
         </form>

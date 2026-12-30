@@ -20,6 +20,11 @@ export function PublishScopePreview({
 
   return (
     <div className="space-y-2">
+      {preview.target && (
+        <p className="text-secondary">
+          GitHub: <code dir="ltr" className="break-all text-main">{preview.target}</code>
+        </p>
+      )}
       <p className="text-secondary">{t('Commits already saved: {count}', { count: savedCount })}</p>
       {selection.scope === 'all' && fileCount > 0 && (
         <label className="flex items-start gap-2 text-main">

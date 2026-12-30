@@ -42,8 +42,10 @@ test('every path that hands a stored message to the model or a tool goes through
     'lib/agent/pending-message-render.ts',
     'lib/agent/steering-history.ts',
     'lib/claude-code-preview/preview-history-preamble.ts',
-    'mexerica/berga/history.ts',
+    'mexerica/berga/history-intent.ts',
     'mexerica/chat-summary/service.ts',
+    'mexerica/search/conversation-excerpt-text.ts',
+    'mexerica/wiki-source.ts',
     'routes/agent/chat-preview-prepare.ts',
     'routes/mcp/control.ts',
   ])

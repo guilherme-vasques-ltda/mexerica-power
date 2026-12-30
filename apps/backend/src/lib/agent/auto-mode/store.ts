@@ -56,12 +56,13 @@ export async function initializeSessionBypass(
   conversationId: string,
   userId: string,
   enabled: boolean,
+  inserted?: (row: Record<string, unknown>) => void,
 ): Promise<void> {
   if ((await modeSource(conversationId)) !== conversationId) return
   const bypass = enabled && !(await isBergaSession(conversationId))
   const now = new Date()
 
-  await authorizations().updateOne(
+  const result = await authorizations().updateOne(
     { conversationId, userId },
     {
       $setOnInsert: {
@@ -74,6 +75,16 @@ export async function initializeSessionBypass(
     },
     { upsert: true },
   )
+
+  if (inserted && result.upsertedId)
+    inserted({
+      _id: result.upsertedId,
+      conversationId,
+      userId,
+      createdAt: now,
+      updatedAt: now,
+      bypass,
+    })
 }
 
 export async function setSessionBypass(

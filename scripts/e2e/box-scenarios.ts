@@ -40,7 +40,7 @@ export async function me(stack: Stack): Promise<string> {
 function conversationRow(mongoUri: string, row: Record<string, unknown>) {
   inDatabase(
     mongoUri,
-    `await db.collection('agent_conversations').insertOne({ ...JSON.parse(process.argv[2]), createdAt: new Date(), updatedAt: new Date() })`,
+    `await db.collection('agent_conversations').insertOne({ ...JSON.parse(process.argv[2]), createdAt: new Date(), updatedAt: new Date(), lastActiveAt: new Date() })`,
     JSON.stringify(row),
   )
 }
@@ -173,11 +173,11 @@ export const boxScenarios: Scenario[] = [
   },
   {
     name: 'a conversation on a Box that is away says the send resumes it, and does not block the send',
-    // The send does start the wake, which reaches the half this stack cannot run: a Box resumed
-    // here would have no public URL to dial back on. The message still queues, which is the point.
-    // Removing the Box at the end fails what waits on it, as it should; that is waited for here.
+    // The send does start the wake, which reaches the half this stack cannot run: the stub never
+    // answers a start, so the wake gives up. The message still queues, which is the point.
+    // Removing the Box at the end fails what waits on it, as it should; both are waited for here.
     expected:
-      /"event":"agent\.box\.heal_failed".*no public URL|"event":"agent\.pending_messages\.queued_launch_failed".*no longer available/,
+      /"event":"agent\.box\.(?:heal|instabox)_failed".*Could not resume the computer|"event":"agent\.pending_messages\.queued_launch_failed".*no longer available/,
     run: async (page, stack) => {
       const from = backendLines()
       // A machine instabox has parked, and no host: exactly what an idle Box looks like. Its agent
@@ -189,6 +189,7 @@ export const boxScenarios: Scenario[] = [
       )
       const sessionId = `e2e-paused-box-${randomUUID()}`
       const title = `Paused Box chat ${deviceId.slice(0, 8)}`
+      let sent = false
 
       conversationRow(stack.mongoUri, {
         sessionId,
@@ -199,6 +200,7 @@ export const boxScenarios: Scenario[] = [
         title,
       })
       try {
+        await page.getByRole('tab', { name: 'Jobs' }).click()
         await page.locator('[data-sidebar-row]').filter({ hasText: title }).first().click()
         // The hint, not a red banner: the composer says the Box comes back when the message goes.
         await page
@@ -220,6 +222,7 @@ export const boxScenarios: Scenario[] = [
         const text = `Does this reach the Box ${deviceId.slice(0, 8)}?`
 
         await send(page, text)
+        sent = true
         // It waits in the conversation for the Box instead of being refused.
         await page.getByText(text).filter({ visible: true }).first().waitFor({ timeout: 30_000 })
         if (await page.getByText('Its computer is offline').count())
@@ -241,15 +244,25 @@ export const boxScenarios: Scenario[] = [
         // The conversation stays: Search's recent list asks for it again later, and a 404 then would
         // be charged to whichever scenario is running. Only the page leaves it.
         await newTask(page)
+        const logged = (event: string, field: string) => async () =>
+          backendLog(from).some(
+            (line) => line.includes(`"event":"${event}"`) && line.includes(field),
+          )
+
+        if (sent)
+          // The start is asked again after each 15 s without an answer, so this can pass a minute.
+          await until(
+            'the wake to give up',
+            logged('agent.box.heal_failed', `"device_id":"${deviceId}"`),
+            120_000,
+          )
         remove()
         // The queued message is told it cannot run now, here rather than in the next scenario.
-        await until('the queued message to fail without its Box', async () =>
-          backendLog(from).some(
-            (line) =>
-              line.includes('"event":"agent.pending_messages.queued_launch_failed"') &&
-              line.includes(`"session_id":"${sessionId}"`),
-          ),
-        )
+        if (sent)
+          await until(
+            'the queued message to fail without its Box',
+            logged('agent.pending_messages.queued_launch_failed', `"session_id":"${sessionId}"`),
+          )
       }
     },
   },

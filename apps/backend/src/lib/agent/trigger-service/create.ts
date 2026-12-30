@@ -9,6 +9,7 @@ import { isValidCronExpression } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 
+import { assertQuoteTarget } from '@/mexerica/item-jobs/quote-target'
 import { assertItemJobsTarget } from '@/mexerica/item-jobs/target'
 import { parseScheduledGate } from '@/mexerica/scheduled-gate'
 import { assertReadsDestinationPrivate } from '@/mexerica/scheduled-gate/reads/destination'
@@ -71,6 +72,8 @@ export async function createTrigger(
   await assertTriggerTimeoutTarget(input.timeoutSeconds, input.targetSessionId)
   await assertStopPointsTarget(input.stopPoints, input.targetSessionId)
   await assertItemJobsTarget(input.itemJobs, input.targetSessionId)
+  if (input.requireQuote)
+    await assertQuoteTarget({ ...ctx, targetSessionId: input.targetSessionId }, ctx, input.itemJobs)
 
   const messageTemplate = input.messageTemplate.trim()
 
@@ -157,7 +160,7 @@ export async function createTrigger(
       ...(ctx.teamId ? { teamId: ctx.teamId } : {}),
       name,
       triggerType: input.triggerType,
-      ...(cronExpression ? { cronExpression } : {}),
+      ...(cronExpression ? { cronExpression, scheduleEffectiveAt: now } : {}),
       ...(input.timeZone ? { timeZone: input.timeZone } : {}),
       ...(precheck ? { precheck, precheckRevision: 1 } : {}),
       ...(webhookSecret ? { webhookSecret } : {}),
@@ -175,7 +178,9 @@ export async function createTrigger(
       ...(input.timeoutSeconds !== undefined ? { timeoutSeconds: input.timeoutSeconds } : {}),
       ...(input.stopPoints?.length ? { stopPoints: input.stopPoints } : {}),
       ...(input.itemJobs ? { itemJobs: true } : {}),
+      ...(input.requireQuote ? { requireQuote: true } : {}),
       ...(input.notifyMode === 'news' ? { notifyMode: input.notifyMode } : {}),
+      ...(input.reserve ? { reserve: input.reserve } : {}),
       ...(dedupeKey ? { dedupeKey } : {}),
       ...(minIntervalSeconds !== undefined ? { minIntervalSeconds } : {}),
       ...(payloadFilters.length > 0 ? { payloadFilters } : {}),

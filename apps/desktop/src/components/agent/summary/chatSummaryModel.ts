@@ -224,6 +224,7 @@ export type OutputFile = {
   fileId: string
   fileName: string
   image: boolean
+  contentType?: string
 }
 
 /** Files the agent handed over in this chat that can still be downloaded, newest first. */
@@ -239,6 +240,7 @@ export function outputFilesOf(groups: readonly FileTransferGroup[], now: number)
           fileId: file.id,
           fileName: file.fileName,
           image: file.contentType?.startsWith('image/') === true,
+          ...(file.contentType?.startsWith('image/') ? { contentType: file.contentType } : {}),
         })),
     )
 }

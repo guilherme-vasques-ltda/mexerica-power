@@ -191,3 +191,75 @@ test('a guide is navigable by section without sending the whole manual', async (
   expect(await read('Unknown')).toBe(list)
   expect(await read('999')).toBe(list)
 })
+
+test('a guide section brings the names on the person’s own screen, without a remote lookup', async () => {
+  const ask = (locale: string) =>
+    MEXERICA_DOCS_TOOL.read(
+      { actor: { locale } },
+      { doc: 'client-surfaces', section: 'Find an Appearance setting on Desktop' },
+      () => {
+        throw new Error('offline')
+      },
+    )
+
+  expect(await ask('pt-BR')).toMatchObject({
+    source: 'bundled',
+    labels: {
+      Settings: 'Configurações',
+      Appearance: 'Aparência',
+      'Time format': 'Formato da hora',
+      '24-hour': '24 horas',
+      'Tips while you wait': 'Dicas durante a espera',
+    },
+    labelsNote: expect.stringContaining('current choices are unknown'),
+  })
+  expect(await ask('es_MX')).toMatchObject({ labels: { Appearance: 'Apariencia' } })
+  expect((await ask('en')).labels).toBeUndefined()
+  expect((await ask('xx')).labels).toBeUndefined()
+  const index = await MEXERICA_DOCS_TOOL.read(
+    { actor },
+    { doc: 'client-surfaces', section: 'list' },
+  )
+
+  expect(index.labels).toBeUndefined()
+})
+
+test('the Wiki guide distinguishes a live lookup from changing a publication', async () => {
+  const guide = await MEXERICA_DOCS_TOOL.read(
+    { actor },
+    { doc: 'projects-drive-files', section: 'Two separate Wikis on Desktop' },
+  )
+
+  expect(guide.content).toContain('Look up each source in that turn')
+  expect(guide.content).toContain('Checking a reference does not publish')
+  expect(guide.content).toContain('Never ask the person to paste restricted text')
+  expect(guide.content).toContain('withdrawal')
+  expect(guide.content).not.toContain('Files and boards on Desktop')
+})
+
+test('guidance for comparing Wikis follows all four server switches independently', () => {
+  const saved = {
+    projectNotes: config.projectNotes,
+    wikiReferences: config.wikiReferences,
+    mexericaBotStorage: config.mexericaBotStorage,
+  }
+
+  try {
+    for (let mask = 0; mask < 16; mask += 1) {
+      config.projectNotes = Boolean(mask & 1)
+      config.wikiReferences = Boolean(mask & 2)
+      config.mexericaBotStorage = {
+        ...saved.mexericaBotStorage,
+        enabled: Boolean(mask & 4),
+        shared: Boolean(mask & 8),
+      }
+      const flags = liveServerFlags()
+
+      expect(flags['Project notes']).toBe(config.projectNotes)
+      expect(flags['Team Wiki publications']).toBe((mask & 12) === 12)
+      expect(flags['Compare both Wikis in a project job']).toBe(mask === 15)
+    }
+  } finally {
+    Object.assign(config, saved)
+  }
+})

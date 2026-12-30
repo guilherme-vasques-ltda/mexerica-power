@@ -191,3 +191,26 @@ describe('people at the private entry', () => {
     expect(unrecorded.applied).toEqual([])
   })
 })
+
+describe('people directory and contact gate', () => {
+  const request = (op: string, session = OWNER_TOKEN) =>
+    signedRequest(`/v1/people/${op}`, { method: 'POST', body: '{}', session })
+
+  test('the private area and its grants are checked before any lookup', async () => {
+    const off = setup({ peopleEnabled: false }).app
+    const enabled = setup().app
+
+    for (const path of ['team', 'details', 'teams', 'contact/ask', 'contact/confirm']) {
+      expect((await off.fetch(request(path))).status).toBe(404)
+      const unauthorized = await enabled.fetch(request(path, 'x'.repeat(43)))
+
+      expect(unauthorized.status).toBe(401)
+    }
+    expect((await enabled.fetch(request('details'))).status).toBe(400)
+    expect((await enabled.fetch(request('team'))).status).toBe(400)
+    const bad = await enabled.fetch(request('contact/ask'))
+
+    expect(bad.status).toBe(409)
+    expect(await bad.json()).toMatchObject({ error: { code: 'invalid_contact' } })
+  })
+})

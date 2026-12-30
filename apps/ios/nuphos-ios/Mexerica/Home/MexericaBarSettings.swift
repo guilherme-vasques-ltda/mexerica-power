@@ -33,12 +33,12 @@ enum MexericaBarTab: String, CaseIterable {
     }
 
     @ViewBuilder
-    func barSymbol(size: CGFloat = 18) -> some View {
+    func barSymbol(size: CGFloat = 16) -> some View {
         if self == .berga {
             Image("mexeriquinha-berga")
                 .renderingMode(.original)
                 .resizable().scaledToFit()
-                .frame(width: 28, height: 28)
+                .frame(width: size + 6, height: size + 6)
                 .accessibilityHidden(true)
         } else {
             MexericaIcon(self == .bots ? "chat" : icon, size: size)

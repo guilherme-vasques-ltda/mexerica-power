@@ -1,10 +1,13 @@
 import { config } from '@/config'
 
 export function liveServerFlags(): Record<string, boolean> {
+  const publications = config.mexericaBotStorage.enabled && config.mexericaBotStorage.shared
+
   return {
     'Berga with Bot tools (approval cards still apply)': config.mexericaBergaFullAccess,
     'Group and Berga instructions': config.mexericaInstructionContext,
     'Director mode': config.mexericaBergaAutopilot.directorEnabled,
+    'Desktop specialist suggestions': config.mexericaBergaAutopilot.specialistEnabled,
     'Stalled jobs: automatic checks': config.mexericaBergaAutopilot.schedulerEnabled,
     'Stalled jobs: limited automatic replies': config.mexericaBergaAutopilot.autonomousEnabled,
     'AI built into Desktop': config.mexericaEngineEnabled,
@@ -12,6 +15,11 @@ export function liveServerFlags(): Record<string, boolean> {
     Skyberga: config.mexericaSkyberga.enabled,
     'Skyberga Live': config.mexericaSkyberga.live,
     'Device apps': config.mexericaDeviceApps.enabled,
+    'Project notes': config.projectNotes,
+    'Team Wiki publications': publications,
+    'Wiki references': config.wikiReferences,
+    'Compare both Wikis in a project job':
+      publications && config.projectNotes && config.wikiReferences,
     'Files and storage': config.mexericaBotStorage.enabled,
     WhatsApp: config.mexericaWhatsapp.enabled,
     Voice: config.mexericaVoice.enabled,

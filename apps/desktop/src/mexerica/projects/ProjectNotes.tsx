@@ -1,7 +1,4 @@
-// The project's memory on the server (MEP-501): notes and decisions everyone who sees the project
-// reads, and the agent gets in a task where every reader sees the project.
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Archive, Pencil, Trash2 } from 'lucide-react'
 import { useImperativeHandle, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
@@ -11,13 +8,19 @@ import { fieldClass } from '../../components/ui/input-group'
 import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { useTeamRole } from '../../hooks/useTeamRole'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+import { ReferencePicker } from '../wiki/References'
 
 import { addNote, addPrivateNote, dropNote, editNote, editPrivateNote } from './client'
 import { NOTE_LIMITS } from './contract'
+import { asItem, readOnlyNotes } from './note-item'
+import { NoteList } from './NoteList'
 import { PrivateNotes } from './PrivateNotes'
-import { projectKeys, projectNotesQuery, usePrivateNotesEnabled } from './queries'
+import { refreshProjectWiki } from './decision-queries'
+import { useCapability, projectNotesQuery, usePrivateNotesEnabled } from './queries'
+import { projectGone } from './save-error'
 
 import type { NoteDraft, NoteKind, ProjectNote } from './contract'
 import type { PrivateNote } from './private-contract'
@@ -28,43 +31,56 @@ type Editing =
   | { audience: 'project'; note: ProjectNote }
   | { audience: 'me'; note: PrivateNote & { text: string } }
 
-/** What a page that is about to close asks of the note being written here. */
 export type NoteInProgress = {
-  /** Says what would be lost, or null when nothing would. */
   unsaved: string | null
   focus: () => void
 }
 
 function unsavedText(draft: NoteDraft, editing?: Editing): string | null {
-  if (!editing) return draft.text.trim() ? t('What you wrote in this new note is not saved.') : null
-  if (draft.text === editing.note.text && draft.kind === editing.note.kind) return null
+  if (!editing)
+    return draft.text.trim() || draft.references?.length
+      ? t('What you wrote in this new note is not saved.')
+      : null
+  if (
+    draft.text === editing.note.text &&
+    draft.kind === editing.note.kind &&
+    (editing.audience === 'me' ||
+      JSON.stringify(draft.references ?? []) === JSON.stringify(editing.note.references ?? []))
+  )
+    return null
 
   return t('This note has changes that are not saved yet.')
 }
 
-export function ProjectNotes({
-  teamId,
-  projectId,
-  ref,
-}: {
-  teamId: string
-  projectId: string
-  ref?: Ref<NoteInProgress>
-}) {
+type Props = { teamId: string; projectId: string; ref?: Ref<NoteInProgress> }
+export function ProjectNotes(props: Props) {
   const userId = useCurrentUser()?.id ?? ''
+
+  return (
+    <ScopedNotes
+      key={JSON.stringify([props.teamId, userId, props.projectId])}
+      {...props}
+      userId={userId}
+    />
+  )
+}
+
+function ScopedNotes({ teamId, projectId, ref, userId }: Props & { userId: string }) {
   const [state, setState] = useState<'active' | 'forgotten'>('active')
   const [draft, setDraft] = useState<NoteDraft>({ kind: 'decision', text: '' })
   const [editing, setEditing] = useState<Editing>()
   const [next, setNext] = useState<Editing>()
   const field = useRef<HTMLTextAreaElement>(null)
+  const role = useTeamRole(teamId)
+  const reader = useCapability(teamId, 'wikiReader') || role === 'VIEWER'
   const privateNotes = usePrivateNotesEnabled(teamId)
   const [chosen, setAudience] = useState<Audience>('me')
   const audience: Audience = editing?.audience ?? (privateNotes ? chosen : 'project')
   const notes = useQuery(projectNotesQuery(teamId, userId, projectId, state), queryClient)
-  const refresh = () =>
-    queryClient.invalidateQueries({
-      queryKey: [...projectKeys.all(teamId, userId), 'notes', projectId],
-    })
+  const wiki =
+    useCapability(teamId, 'projectWiki') &&
+    notes.data?.every((n) => n.references !== undefined) === true
+  const refresh = () => refreshProjectWiki({ teamId, userId, projectId })
   const save = useMutation(
     {
       mutationFn: () => {
@@ -81,7 +97,8 @@ export function ProjectNotes({
         setEditing(undefined)
         await refresh()
       },
-      onError: (error: unknown) => toast.apiError(t('Could not save the note'), error),
+      onError: (error: unknown) =>
+        toast.apiError(t('Could not save the note'), editing ? error : projectGone(error)),
     },
     queryClient,
   )
@@ -94,7 +111,16 @@ export function ProjectNotes({
     },
     queryClient,
   )
-  const busy = save.isPending || drop.isPending
+  const review = useMutation(
+    {
+      mutationFn: ({ note, refs }: { note: ProjectNote; refs: NoteDraft['references'] }) =>
+        editNote(teamId, projectId, note, { text: note.text, kind: note.kind, references: refs }),
+      onSuccess: refresh,
+      onError: (error: unknown) => toast.apiError(t('Could not save the note'), error),
+    },
+    queryClient,
+  )
+  const busy = save.isPending || drop.isPending || review.isPending
   const unsaved = unsavedText(draft, editing)
 
   useImperativeHandle(
@@ -110,7 +136,11 @@ export function ProjectNotes({
   )
   const edit = (target: Editing) => {
     setEditing(target)
-    setDraft({ kind: target.note.kind, text: target.note.text })
+    setDraft({
+      kind: target.note.kind,
+      text: target.note.text,
+      ...(wiki && target.audience === 'project' ? { references: target.note.references } : {}),
+    })
   }
   const askEdit = (target: Editing) => (unsaved ? setNext(target) : edit(target))
   const limit = NOTE_LIMITS[draft.kind]
@@ -147,115 +177,112 @@ export function ProjectNotes({
           onEdit={(note) => askEdit({ audience: 'me', note })}
         />
       )}
-      {(notes.data ?? []).map((note) => (
-        <div
-          key={note.id}
-          className="flex items-start gap-2 rounded-lg bg-surface-sunken px-2.5 py-1.5"
-        >
-          <span className="mt-0.5 shrink-0 text-[11px] uppercase text-tertiary">
-            {note.kind === 'decision' ? t('Decision') : t('Note')}
-          </span>
-          <span className="min-w-0 flex-1 whitespace-pre-wrap text-[12px]">{note.text}</span>
-          {note.canManage && state === 'active' && (
-            <>
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label={t('Edit')}
-                disabled={busy}
-                onClick={() => askEdit({ audience: 'project', note })}
-              >
-                <Pencil className="size-3.5" />
-              </Button>
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label={t('Forget')}
-                disabled={busy}
-                onClick={() => drop.mutate({ note, purge: false })}
-              >
-                <Archive className="size-3.5" />
-              </Button>
-            </>
-          )}
-          {note.canManage && state === 'forgotten' && (
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label={t('Delete forever')}
-              disabled={busy}
-              onClick={() => drop.mutate({ note, purge: true })}
-            >
-              <Trash2 className="size-3.5" />
-            </Button>
-          )}
+      {notes.isError ? (
+        <div role="alert">
+          {t('Some items could not be loaded.')}
+          <Button size="xs" onClick={() => void notes.refetch()}>
+            {t('Try again')}
+          </Button>
         </div>
-      ))}
+      ) : (
+        <NoteList
+          key={state}
+          projectId={projectId}
+          teamId={teamId}
+          notes={reader ? readOnlyNotes(notes.data) : (notes.data ?? [])}
+          wiki={wiki && state === 'active'}
+          active={state === 'active'}
+          busy={busy}
+          edit={(note) => askEdit({ audience: 'project', note })}
+          drop={(note, purge) => drop.mutate({ note, purge })}
+          confirm={(note, refs) => review.mutate({ note, refs })}
+        />
+      )}
       {notes.isSuccess && notes.data.length === 0 && (
         <p className="text-[12px] text-secondary">{t('Nothing saved yet.')}</p>
       )}
-      {state === 'active' && (
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2">
-            <AppSelect
-              size="sm"
-              value={draft.kind}
-              ariaLabel={t('Kind')}
-              options={kinds}
-              disabled={busy}
-              onValueChange={(value) => setDraft({ ...draft, kind: value as NoteKind })}
-            />
-            {privateNotes && (
+      {state === 'active' &&
+        (audience === 'me' ||
+          (!notes.isError && (!editing || notes.data?.some((n) => n.id === editing.note.id)))) && (
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2">
               <AppSelect
                 size="sm"
-                value={audience}
-                ariaLabel={t('Who reads it')}
-                options={[
-                  { value: 'me', label: t('Only me') },
-                  { value: 'project', label: t('Project') },
-                ]}
-                disabled={busy || Boolean(editing)}
-                onValueChange={(value) => setAudience(value as Audience)}
+                value={draft.kind}
+                ariaLabel={t('Kind')}
+                options={kinds}
+                disabled={busy || (reader && audience === 'project')}
+                onValueChange={(value) => setDraft({ ...draft, kind: value as NoteKind })}
+              />
+              {privateNotes && (
+                <AppSelect
+                  size="sm"
+                  value={audience}
+                  ariaLabel={t('Who reads it')}
+                  options={[
+                    { value: 'me', label: t('Only me') },
+                    { value: 'project', label: t('Project') },
+                  ]}
+                  disabled={busy || Boolean(editing)}
+                  onValueChange={(value) => {
+                    setAudience(value as Audience)
+                    setDraft({ text: draft.text, kind: draft.kind })
+                  }}
+                />
+              )}
+              <span className="ml-auto text-[11px] text-tertiary">
+                {draft.text.length}/{limit}
+              </span>
+            </div>
+            {wiki && audience === 'project' && !reader && !notes.isError && (
+              <ReferencePicker
+                items={(notes.data ?? []).filter((n) => n.id !== editing?.note.id).map(asItem)}
+                selected={draft.references ?? []}
+                disabled={busy}
+                max={47}
+                onChange={(references) => setDraft({ ...draft, references })}
               />
             )}
-            <span className="ml-auto text-[11px] text-tertiary">
-              {draft.text.length}/{limit}
-            </span>
-          </div>
-          <textarea
-            ref={field}
-            rows={2}
-            maxLength={limit}
-            aria-label={editing ? t('Edit note') : t('New note')}
-            className={`${fieldClass} w-full resize-y p-2.5`}
-            value={draft.text}
-            onChange={(event) => setDraft({ ...draft, text: event.target.value })}
-            placeholder={t('A decision or fact worth keeping for every task in this project')}
-          />
-          <div className="flex justify-end gap-2">
-            {editing && (
+            <textarea
+              disabled={busy || (reader && audience === 'project')}
+              ref={field}
+              rows={2}
+              maxLength={limit}
+              aria-label={editing ? t('Edit note') : t('New note')}
+              className={`${fieldClass} w-full resize-y p-2.5`}
+              value={draft.text}
+              onChange={(event) => setDraft({ ...draft, text: event.target.value })}
+              placeholder={t('A decision or fact worth keeping for every task in this project')}
+            />
+            <div className="flex justify-end gap-2">
+              {editing && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    setEditing(undefined)
+                    setDraft({ kind: draft.kind, text: '' })
+                  }}
+                >
+                  {t('Cancel')}
+                </Button>
+              )}
               <Button
                 size="sm"
-                variant="secondary"
-                disabled={busy}
-                onClick={() => {
-                  setEditing(undefined)
-                  setDraft({ kind: draft.kind, text: '' })
-                }}
+                disabled={
+                  busy ||
+                  (audience === 'project' && (reader || notes.isError)) ||
+                  !draft.text.trim() ||
+                  draft.text.length > limit
+                }
+                onClick={() => save.mutate()}
               >
-                {t('Cancel')}
+                {editing ? t('Save') : t('Add')}
               </Button>
-            )}
-            <Button
-              size="sm"
-              disabled={busy || !draft.text.trim() || draft.text.length > limit}
-              onClick={() => save.mutate()}
-            >
-              {editing ? t('Save') : t('Add')}
-            </Button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
       {next && (
         <ConfirmDialog
           open

@@ -2,8 +2,9 @@
 // #3699: every change of a conversation's model is recorded, whoever made it and from where,
 // and shows as one line among the messages.
 import { agentLog } from './agent-log.ts'
+import { applyPicks, modelPicker, openModelChip } from './model-picker.ts'
 import { artifacts, until } from './processes.ts'
-import { newTask, openModelChip, pickAgent, send } from './ui.ts'
+import { newTask, pickAgent, send } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
@@ -89,24 +90,33 @@ export const settingsHistoryScenarios: Scenario[] = [
         // A Task's change names the Task, not the tool it used.
         await line(page, /\(a Job\)\s*changed the model .*to\s*fixture-small/).waitFor()
 
-        // The person picks a model only this agent offers and the highest effort, in one go.
-        // The chip opens on the model list, with effort pinned below it.
-        await page.getByText('Context usage unavailable', { exact: true }).waitFor()
+        // The person picks a model only this agent offers and another effort, in one go.
+        // The chip opens on the model list, with effort in the column beside it.
+        // The Task it was opened from stays mounted, hidden, with its own.
+        await page
+          .getByTitle('Conversation usage')
+          .filter({ hasText: 'Unavailable', visible: true })
+          .waitFor()
         await openModelChip(page)
         const search = page.getByRole('combobox', { name: 'Search models' })
 
         await search.fill('not a fixture model')
         await page.getByText('No matching models', { exact: true }).waitFor()
         await search.fill('fixture-large')
-        await page.getByRole('option', { name: 'fixture-large', exact: true }).waitFor()
+        await page.getByRole('option', { name: /^fixture-large(?: |$)/ }).waitFor()
         await search.press('ArrowDown')
         await search.press('Enter')
+        // The thread starts on the effort its parent had, which may be the highest already.
+        const effort = modelPicker(page).getByRole('radio', { checked: false }).last()
+        const level = (await effort.locator('span').first().innerText()).trim()
+
+        await effort.click()
+        await applyPicks(page)
         await page.getByRole('button', { name: /^Model settings: fixture-large/ }).waitFor()
-        await openModelChip(page)
-        await page.getByRole('slider').press('End')
-        await page.waitForTimeout(500)
-        await page.keyboard.press('Escape')
-        await line(page, /changed the model to\s*fixture-large\s*and effort to\s*High/).waitFor()
+        await line(
+          page,
+          new RegExp(`changed the model to\\s*fixture-large\\s*and effort to\\s*${level}`),
+        ).waitFor()
 
         await send(page, 'Next, fast mode E2E_DELIVERY:retune-fast')
         await page.getByText('ACK E2E_DELIVERY:retune-fast', { exact: true }).waitFor()
