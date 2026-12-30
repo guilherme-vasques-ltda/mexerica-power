@@ -52,22 +52,22 @@ export function previewFrameChannel(userId: string, sessionId: string): string {
 }
 
 export function createPreviewFrameBridge(host: () => Promise<RunHost>) {
-  const consumers = new Map<string, PreviewFrameConsumer>()
+  const bindings = new Map<string, { current: () => AgentRun; consume?: PreviewFrameConsumer }>()
   const publishPreviewFrame: PublishPreviewFrame = async (ctx, frame) => {
     const runs = await host()
     const runOwnerUserId = ctx.conversationOwnerUserId ?? ctx.userId
-    const run = runs.findLocalRun(runOwnerUserId, ctx.sessionId)
+    const channel = previewFrameChannel(runOwnerUserId, ctx.sessionId)
+    const binding = bindings.get(channel)
+    const run = runs.findLocalRun(runOwnerUserId, ctx.sessionId) ?? binding?.current()
 
     if (run) {
       logNonStringToolError(frame, 'tool-handler')
-      if (consumers.get(run.key)?.(frame)) return
-      runs.appendFrame(run, `data: ${JSON.stringify(frame)}\n\n`)
+      if (binding?.current() === run && binding.consume?.(frame)) return
+      if (!run.done) runs.appendFrame(run, `data: ${JSON.stringify(frame)}\n\n`)
 
       return
     }
-    await withRedis((client) =>
-      client.publish(previewFrameChannel(runOwnerUserId, ctx.sessionId), JSON.stringify(frame)),
-    )
+    await withRedis((client) => client.publish(channel, JSON.stringify(frame)))
   }
 
   /** The stream of the run a tool call belongs to: the client that started it owns the call. */
@@ -85,36 +85,37 @@ export function createPreviewFrameBridge(host: () => Promise<RunHost>) {
   }
 
   /**
-   * Subscribe the replica hosting `run` to frames published elsewhere for this
-   * conversation. Returns the unsubscribe; call it when the turn ends.
+   * Subscribe the replica hosting the turn, including while its current stream is parked.
+   * Returns the unsubscribe; call it when the turn ends.
    */
   const bindPreviewRunFrameBridge = (
-    run: AgentRun,
+    current: () => AgentRun,
     userId: string,
     sessionId: string,
-    consumeFrame?: PreviewFrameConsumer,
+    consume?: PreviewFrameConsumer,
   ) => {
-    if (consumeFrame) consumers.set(run.key, consumeFrame)
-    const clearConsumer = () => {
-      if (consumeFrame && consumers.get(run.key) === consumeFrame) consumers.delete(run.key)
-    }
-
-    if (!redisEnabled()) return clearConsumer
     const channel = previewFrameChannel(userId, sessionId)
+    const binding = { current, consume }
+    const clear = () => bindings.get(channel) === binding && bindings.delete(channel)
+
+    bindings.set(channel, binding)
+    if (!redisEnabled()) return clear
     const subscriber = getSubscriber()
     const onMessage = (incoming: string, message: string) => {
-      if (incoming !== channel || run.done) return
+      if (incoming !== channel) return
       void host().then((runs) => {
-        if (run.done) return
+        if (bindings.get(channel) !== binding) return
+        const run = current()
+
         try {
           const frame = JSON.parse(message) as Record<string, unknown>
 
           logNonStringToolError(frame, 'relayed')
-          if (consumers.get(run.key)?.(frame)) return
+          if (consume?.(frame)) return
         } catch {
           // An unparseable payload is still appended; the SSE parser decides what to do with it.
         }
-        runs.appendFrame(run, `data: ${message}\n\n`)
+        if (!run.done) runs.appendFrame(run, `data: ${message}\n\n`)
       })
     }
 
@@ -124,9 +125,8 @@ export function createPreviewFrameBridge(host: () => Promise<RunHost>) {
     })
 
     return () => {
-      clearConsumer()
       subscriber.off('message', onMessage)
-      void subscriber.unsubscribe(channel).catch(() => {})
+      if (clear()) void subscriber.unsubscribe(channel).catch(() => {})
     }
   }
 

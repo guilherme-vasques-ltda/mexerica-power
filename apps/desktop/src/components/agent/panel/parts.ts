@@ -122,6 +122,7 @@ export type AuthorizationActionContextValue = {
   // Only the LAST unresolved require_auth in the conversation shows buttons —
   // earlier blocked calls are stale (superseded by a newer attempt).
   activeToolCallId: string | null
+  activeApprovalId?: string
   teamId?: string
   // Read-only sessions (audit views / foreign / Slack conversations) must never
   // expose approve/deny or rule-confirm actions — an audit surface is view-only.
@@ -135,8 +136,15 @@ export const AuthorizationActionContext = createContext<AuthorizationActionConte
   null,
 )
 /** Whether the call's own card, with its buttons, is the one on screen. */
-export const asksHere = (ctx: AuthorizationActionContextValue | null, toolCallId: string) =>
-  ctx !== null && !ctx.readOnly && ctx.activeToolCallId === toolCallId
+export const asksHere = (
+  ctx: AuthorizationActionContextValue | null,
+  toolCallId: string,
+  approvalId?: string,
+) =>
+  ctx !== null &&
+  !ctx.readOnly &&
+  ctx.activeToolCallId === toolCallId &&
+  (ctx.activeApprovalId === undefined || ctx.activeApprovalId === approvalId)
 
 export type ToolPart = {
   type: 'tool'

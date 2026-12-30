@@ -3,43 +3,17 @@ import { useContext, useEffect, useMemo, useRef } from 'react'
 
 import { ExpiredApprovals } from '../../../mexerica/approvals/ExpiredApprovals'
 import { AlsoWaiting } from '../../../mexerica/approvals/AlsoWaiting'
-import { expiredApproval, waitingToolApprovals } from '../../channels/toolApprovals'
+import { expiredApproval } from '../../channels/toolApprovals'
 
+import { ApprovalSelectionContext } from './approvalSelectionContext'
 import { DecisionToolPart } from './ConnectCard'
 import { CardConversationContext, ConnectCardContext } from './connectCardContext'
 import { holdDecisions } from './decisionHold'
 import { openQuestionParts } from './openQuestionParts'
 import { WaitingApproval } from './WaitingApproval'
 
-import type { AgentApprovalCard } from '../../../api/agent-input-request'
 import type { Tab } from './model'
-import type { ToolPart } from './parts'
 import type { WaitingCardDrawn } from './WaitingApproval'
-
-const canAnswer = (card: AgentApprovalCard) => card.status === 'waiting' && card.canAnswer
-
-/**
- * The approval that waits and this transcript never got the buttons of, the oldest first. One at a
- * time, and none while the transcript shows buttons or its stream may still bring them: an answer
- * always belongs to the one approval on screen.
- */
-function waitingCard(tab: Tab, tools: ReadonlyMap<string, ToolPart>) {
-  if (tab.readOnly || (tab.streaming && !tab.connected)) return null
-  const asked = [...tools.values()].findLast((part) => part.state === 'approval-requested')
-  const live = tab.approvalCards?.find((card) => card.toolCallId === asked?.toolCallId)
-
-  if (asked && (!live || canAnswer(live))) return null
-
-  return tab.approvalCards?.find((card) => {
-    const part = tools.get(card.toolCallId)
-
-    return (
-      canAnswer(card) &&
-      !part?.approval &&
-      !(part?.state === 'output-error' && part.errorText === 'Permission denied')
-    )
-  })
-}
 
 /**
  * The conversation's open questions, drawn under its own transcript from the
@@ -61,29 +35,13 @@ export function OpenQuestionCards({
   const conversation = useContext(CardConversationContext)
   const cards = useMemo(() => openQuestionParts(tab.messages, open), [tab.messages, open])
 
-  const tools = useMemo(
-    () =>
-      new Map(
-        tab.messages.flatMap((message) =>
-          message.parts.flatMap((part) => (part.type === 'tool' ? [[part.toolCallId, part]] : [])),
-        ),
-      ),
-    [tab.messages],
-  )
+  const approvals = useContext(ApprovalSelectionContext)
   const late = tab.approvalCards?.filter(
-    (card) => card.status === 'timed_out' && card.canAnswer && !tools.has(card.toolCallId),
+    (card) =>
+      card.status === 'timed_out' && card.canAnswer && !approvals?.tools.has(card.toolCallId),
   )
-  const waiting = waitingCard(tab, tools)
-  // Only one shows its buttons at a time; the rest are named, so the count matches what is seen.
-  const inFront =
-    waiting?.toolCallId ??
-    [...tools.values()].findLast((part) => part.state === 'approval-requested')?.toolCallId
-  const others =
-    tab.readOnly || tab.foreign
-      ? []
-      : waitingToolApprovals(tab.runtimeState, tab.approvalCards).filter(
-          ({ toolCallId }) => toolCallId !== inFront,
-        )
+  const waiting = approvals?.fallback
+  const others = tab.foreign ? [] : (approvals?.others ?? [])
   const shown = [
     ...cards.map((part) => part.toolCallId),
     ...(late ?? []).map((card) => card.waitId),
@@ -130,7 +88,7 @@ export function OpenQuestionCards({
           onDrawn={onWaitingCardDrawn}
         />
       )}
-      <AlsoWaiting approvals={others} />
+      {approvals && <AlsoWaiting approvals={others} onSelect={approvals.select} />}
       {cards.map((part) => (
         <DecisionToolPart key={part.toolCallId} part={part} now={now} canReply={canReply} />
       ))}

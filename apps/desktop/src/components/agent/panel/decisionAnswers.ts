@@ -6,6 +6,7 @@ import { DECISION_NOTICE, parseDecisionNotice } from './decisionNotice.ts'
 
 import type { AgentApprovalCard } from '../../../api/agent-input-request'
 import type { Message } from './model'
+import type { ToolPart } from './parts'
 
 /** What answered a card: a secure card's saved reply, or the answer the server's notice records, and who gave it. */
 export type DecisionAnswer = { option: string; by?: string }
@@ -20,6 +21,17 @@ export const WaitingAnswersContext = createContext<ReadonlyMap<string, string>>(
 
 export const AnsweredInChatContext = createContext<ReadonlySet<string>>(new Set())
 export const ApprovalCardsContext = createContext<ReadonlyMap<string, AgentApprovalCard>>(new Map())
+
+export const approvalWaitId = (part: ToolPart) => part.approval?.id.replace(/^openab:/, '')
+
+/** A tool may ask again using the same call. Its own approval ID identifies the answer. */
+export function approvalForToolPart(cards: ReadonlyMap<string, AgentApprovalCard>, part: ToolPart) {
+  const waitId = approvalWaitId(part)
+
+  return waitId
+    ? cards.get(waitId)
+    : [...cards.values()].findLast((card) => card.toolCallId === part.toolCallId)
+}
 
 export const DecisionAnswersContext = createContext<ReadonlyMap<string, DecisionAnswer>>(new Map())
 

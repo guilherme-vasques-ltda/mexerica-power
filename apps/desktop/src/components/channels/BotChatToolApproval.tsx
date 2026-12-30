@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { api } from '../../api'
 import { locale, t } from '../../i18n'
 import { ApprovalCard } from '../../mexerica/approvals/ApprovalCard'
+import { approvalMarks } from '../../mexerica/outside-signals/approval-marks'
 import { saysWhatItAsks, whatItAsks } from '../../mexerica/approvals/what-it-asks'
 import { statusOffer } from '../../mexerica/plan-status-approval/contract'
 import { localExpiration } from '../../mexerica/plan-status-approval/format'
@@ -10,6 +11,8 @@ import { StatusControls } from '../../mexerica/plan-status-approval/StatusContro
 import { PocketCard } from '../../mexerica/pocket/PocketCard'
 import { toast, toastManager } from '../ui/toast'
 
+import { NativeApprovalDetails } from './NativeApprovalDetails'
+import { useRecordedApprovalDetails } from './useRecordedApprovalDetails'
 import { ApprovalReplyStatus } from './ApprovalReplyStatus'
 import { useTicking } from './useBotWork'
 import { useToolApproval } from './useToolApproval'
@@ -43,7 +46,13 @@ export function BotChatToolApproval({
     approval.persistent ? approval.waitId : undefined,
   )
 
-  const asks = whatItAsks(approval)
+  const details = useRecordedApprovalDetails(
+    teamId,
+    botId,
+    approval.needsDetails ? approval.waitId : undefined,
+  )
+  const call = details.data?.call
+  const asks = whatItAsks(call ?? approval)
   const [sent, setSent] = useState(false)
   const [pending, setPending] = useState(false)
   const failedPlanToast = useRef<string | undefined>(undefined)
@@ -99,6 +108,7 @@ export function BotChatToolApproval({
       action={asks.action}
       known={saysWhatItAsks(asks)}
       partial={asks.cut}
+      incomplete={approval.needsDetails && (!call || typeof call.input === 'string')}
       explain={
         approval.explainable
           ? {
@@ -120,8 +130,15 @@ export function BotChatToolApproval({
         input={asks.details}
         command={asks.command}
         changes={asks.changes}
-        risk={approval.risk}
+        risk={call ? approvalMarks(call).risk : approval.risk}
       />
+      {details.data?.summary && <NativeApprovalDetails summary={details.data.summary} />}
+      {approval.needsDetails && !details.data && (
+        <NativeApprovalDetails
+          loading={!details.isError}
+          onRetry={details.isError ? () => void details.refetch() : undefined}
+        />
+      )}
     </ApprovalCard>
   )
 }

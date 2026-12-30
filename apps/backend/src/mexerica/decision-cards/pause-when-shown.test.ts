@@ -77,10 +77,11 @@ async function until(condition: () => boolean, ms: number) {
 const USER = 'user-buttons'
 const timeoutMs = 20_000
 
-const runTurn = (run: AgentRun, sessionId: string) =>
+const runTurn = (run: AgentRun, sessionId: string, onRunHandoff?: (run: AgentRun) => void) =>
   runClaudeCodePreviewChatTurn({
     run,
     sessionId,
+    onRunHandoff,
     teamId: 'team-1',
     userId: USER,
     messages: [{ id: 'm1', role: 'user', parts: [{ type: 'text', text: 'go' }] }] as UIMessage[],
@@ -262,3 +263,78 @@ test('a tool the app runs has no buttons to wait for', () => {
   cards.waiting(card('client', 'client-tool'))
   expect(paused).toEqual(['client'])
 })
+
+test('a second request whose buttons come after the first stream closes is replayed', async () => {
+  const sessionId = 'conv-buttons-two'
+  const run = createAgentRun(USER, sessionId, 'first-stream')
+  const context = { userId: USER, sessionId, conversationOwnerUserId: USER, teamId: 'team-1' }
+  const letSecondRegister = Promise.withResolvers<void>()
+  const secondPublished = Promise.withResolvers<string>()
+  let secondRun: AgentRun | undefined
+  let answers: boolean[] = []
+  const ask = (line: string, second = false) =>
+    askChatCard(
+      context as never,
+      { toolName: 'local_cua', line, deviceId: 'mac', access: 'screen' },
+      {
+        publish: async (ctx, frame) => {
+          await publishPreviewFrame(ctx, frame)
+          if (second && frame.type === 'tool-approval-request')
+            secondPublished.resolve(frame.toolCallId as string)
+        },
+        register: async (args) => {
+          if (second) await letSecondRegister.promise
+
+          return registerPreviewWait(args)
+        },
+        awaitDecision: awaitDecisionOnce,
+        timeoutMs: 5_000,
+      },
+    )
+
+  registerAgentRun(run)
+  onPrompt = async () => {
+    const first = ask('First request')
+
+    await until(() => run.done, 2_000)
+    const firstId = framesOf(run).find(
+      (frame) => frame.type === 'tool-approval-request',
+    )?.toolCallId
+
+    expect(firstId).toBeDefined()
+    const second = ask('Second request', true)
+
+    letSecondRegister.resolve()
+    const secondId = await secondPublished.promise
+
+    expect(framesOf(run).some((frame) => frame.toolCallId === secondId)).toBe(false)
+    // The first approval is denied in the Inbox, which does not request a new stream id.
+    await resolvePreviewDecision({
+      sessionId,
+      userId: USER,
+      waitId: firstId!,
+      payload: { decision: 'rejected' },
+    })
+    await until(() => Boolean(secondRun?.done), 2_000)
+    expect(framesOf(secondRun!).filter((frame) => frame.type === 'tool-approval-request')).toEqual([
+      expect.objectContaining({ toolCallId: secondId }),
+    ])
+    expect(
+      framesOf(secondRun!).some(
+        (frame) => frame.type === 'tool-input-available' && frame.toolCallId === secondId,
+      ),
+    ).toBe(true)
+    await resolvePreviewDecision({
+      sessionId,
+      userId: USER,
+      waitId: secondId,
+      payload: { decision: 'approved' },
+    })
+    answers = await Promise.all([first, second])
+  }
+
+  await runTurn(run, sessionId, (next) => {
+    secondRun ??= next
+  })
+  expect(answers).toEqual([false, true])
+}, 8_000)
