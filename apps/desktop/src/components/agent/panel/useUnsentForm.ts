@@ -49,7 +49,7 @@ export function useUnsentForm({
   // The question whose words are being dictated, by its slot.
   const [dictating, setDictating] = useState<string>()
   // `first` is what it last opened with, by itself; `kept` while that is an answer that failed.
-  const [form, setForm] = useState(() => {
+  const open = (opened: number) => {
     const kept = unsentStates(unsent)
     const draft = kept ? undefined : readDraft(unsent)
     const first = kept ?? draft ?? blankStates(questions, typeable)
@@ -57,7 +57,7 @@ export function useUnsentForm({
     return {
       questions,
       // Each question's own mark, which its field and a recording in it keep as the Bot moves it.
-      slots: questions.map((_, index) => `0:${String(index)}`),
+      slots: questions.map((_, index) => `${String(opened)}:${String(index)}`),
       revision,
       place: unsent?.of,
       scope: unsent?.scope,
@@ -67,27 +67,29 @@ export function useUnsentForm({
       draft: latestDraft(unsent)?.states,
       first,
       states: first,
-      opened: 0,
+      opened,
       started: false,
     }
-  })
+  }
+  const [form, setForm] = useState(() => open(0))
 
   const changedPlace = unsent?.of !== form.place
 
-  if (changedPlace || (revision !== undefined && revision !== form.revision)) {
-    const places =
-      form.scope === unsent?.scope
-        ? placesBefore(form.questions, questions)
-        : questions.map(() => -1)
-    const latest = form.scope === unsent?.scope ? latestDraft(unsent) : undefined
+  const started = dictating !== undefined || hasAnswer(form.states)
+
+  // Another question, or the first time this one is listed: it opens as if it had just been drawn.
+  if (form.scope !== unsent?.scope) setForm({ ...open(form.opened + 1), started })
+  else if (changedPlace || (revision !== undefined && revision !== form.revision)) {
+    const places = placesBefore(form.questions, questions)
+    const latest = latestDraft(unsent)
+    // Already written for this version, while this card still showed the one before.
+    const written = readDraft(unsent)
     const elsewhere = latest && latest.states !== form.draft
     // Words corrected on another card for the version this one still had; never the older ones.
     const states = elsewhere && latest.place.of === form.place ? latest.states : form.states
     const first =
-      form.scope === unsent?.scope &&
-      form.kept === undefined &&
-      !form.restored &&
-      (!elsewhere || latest.place.of === form.place)
+      written ??
+      (form.kept === undefined && !form.restored && (!elsewhere || latest.place.of === form.place)
         ? keepWords(
             states,
             form.questions,
@@ -95,7 +97,7 @@ export function useUnsentForm({
             typeable,
             form.slots.indexOf(dictating ?? ''),
           )
-        : blankStates(questions, typeable)
+        : blankStates(questions, typeable))
 
     setForm({
       questions,
@@ -107,13 +109,13 @@ export function useUnsentForm({
       revision,
       place: unsent?.of,
       scope: unsent?.scope,
-      restored: false,
+      restored: Boolean(written && hasAnswer(written)),
       kept: undefined,
       draft: latest && latest.place.of !== unsent?.of ? OUTDATED : latest?.states,
       first,
       states: first,
       opened: form.opened + 1,
-      started: dictating !== undefined || hasAnswer(form.states),
+      started,
     })
   }
   // The answer changed in this question's other card.
@@ -201,7 +203,7 @@ export function useUnsentForm({
     },
     onSubmit: (answer: DecisionAnswer, states?: QuestionState[]) => {
       holdAnswer(unsent, states)
-      rememberDraft(unsent, OUTDATED, catchUp)
+      rememberDraft(unsent, OUTDATED, catchUp, states)
       setForm((now) => ({ ...now, draft: OUTDATED }))
       onSubmit(answer)
     },

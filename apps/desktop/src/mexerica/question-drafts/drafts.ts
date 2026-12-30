@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { accountLeft, accountScoped } from '../../app/accountStorage.ts'
 
+import { dropKeptAnswers, keepAnswer, keptChanges, onKeptElsewhere } from './kept.ts'
+
 import type { QuestionState } from '../../components/agent/panel/decisionFormModel.ts'
 import type { UnsentPlace } from '../../views/inbox/unsentAnswers.ts'
 
@@ -12,10 +14,13 @@ let owner: string | undefined
 const listeners = new Set<() => void>()
 
 export function subscribeDrafts(listener: () => void) {
+  const stop = onKeptElsewhere(listener)
+
   listeners.add(listener)
 
   return () => {
     listeners.delete(listener)
+    stop()
   }
 }
 
@@ -25,11 +30,41 @@ export const OUTDATED: QuestionState[] = []
 function scopedDrafts() {
   const next = accountScoped('')
   const left = accountLeft()
+  const entered = owner !== next
 
-  if (left || owner !== next) drafts.clear()
+  if (left || entered) drafts.clear()
   owner = next
+  if (left) return undefined
+  for (const [scope, kept] of keptChanges('words', entered)) {
+    const held = drafts.get(scope)
 
-  return left ? undefined : drafts
+    if (isDraft(kept)) drafts.set(scope, kept)
+    else if (held) drafts.set(scope, { ...held, states: OUTDATED })
+  }
+
+  return drafts
+}
+
+const isText = (value: unknown) => typeof value === 'string'
+
+/** Whether what was kept still reads as a draft. */
+function isDraft(kept: unknown): kept is { place: UnsentPlace; states: QuestionState[] } {
+  const { place, states } = (kept ?? {}) as {
+    place?: Partial<UnsentPlace>
+    states?: (Partial<QuestionState> | null)[]
+  }
+
+  return (
+    [place?.id, place?.of, place?.scope].every(isText) &&
+    Array.isArray(states) &&
+    states.every(
+      (state) =>
+        isText(state?.words) &&
+        typeof state?.other === 'boolean' &&
+        Array.isArray(state.picked) &&
+        state.picked.every(isText),
+    )
+  )
 }
 
 export const hasAnswer = (states: readonly QuestionState[]) =>
@@ -47,18 +82,27 @@ export function readDraft(place?: UnsentPlace): QuestionState[] | undefined {
 }
 
 /**
- * These snapshots live only in this window. A new edit never changes another card's snapshot. One
- * emptied stays as empty, so a card kept off screen does not come back with the older answer.
+ * The answer as it stands, for the question's other card and, on disk, for the next opening. A new
+ * edit never changes another question's draft. One emptied stays as empty, so a card kept off screen
+ * does not come back with the older answer.
  */
 export function rememberDraft(
   place: UnsentPlace | undefined,
   states: QuestionState[],
   /** The card that wrote it, which already shows it. */
   own?: () => void,
+  /** What the next opening gets: an answer on its way is kept until the server takes it. */
+  next = states,
 ) {
+  if (!place) return
+  putDraft(place, states, own)
+  keepAnswer('words', place.scope, hasAnswer(next) ? { place, states: next } : undefined)
+}
+
+function putDraft(place: UnsentPlace, states: QuestionState[], own?: () => void) {
   const store = scopedDrafts()
 
-  if (!store || !place) return
+  if (!store) return
   store.delete(place.scope)
   store.set(place.scope, { place, states })
   if (store.size > limit) {
@@ -72,12 +116,18 @@ export function rememberDraft(
 export function forgetDraftsFor(requestId: string) {
   const store = scopedDrafts()
 
+  dropKeptAnswers('words', (place) => place.id === requestId)
+
   if (!store) return
   for (const [key, held] of store) if (held.place.id === requestId) store.delete(key)
 }
 
+/**
+ * Only in memory: a card may still show the version before the one the draft was written for. On disk
+ * it waits under its own version, which no other restores.
+ */
 export function forgetOutdatedDraft(place?: UnsentPlace) {
   const held = latestDraft(place)
 
-  if (place && held && held.place.of !== place.of) rememberDraft(place, OUTDATED)
+  if (place && held && held.place.of !== place.of) putDraft(place, OUTDATED)
 }

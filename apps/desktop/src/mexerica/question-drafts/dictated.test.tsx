@@ -36,7 +36,15 @@ Object.defineProperty(dom.navigator, 'mediaDevices', {
     getUserMedia: async () => {
       live += 1
 
-      return { getTracks: () => [{ stop: () => void (live -= 1) }] }
+      return {
+        getTracks: () => [
+          {
+            stop: () => {
+              live -= 1
+            },
+          },
+        ],
+      }
     },
   },
 })

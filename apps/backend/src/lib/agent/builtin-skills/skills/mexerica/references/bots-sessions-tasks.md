@@ -449,6 +449,8 @@ The on-screen keyboard on phones and tablets works as before. In the Chrome exte
 
 ### Attach files to an answer
 
+On Desktop, an answer you have not sent yet stays on this computer, like the text in the message field. Close and reopen the app, and the question shows your words, choices and files again with **Answer draft restored**. An answer that was refused or still on its way comes back too. Check it before sending. It is removed once the server accepts the answer, or when you dismiss the question, choose **Discard draft**, sign out or switch accounts. It does not come back if the Agent changed the question. A file that had not finished uploading, or that has expired, comes back with **Retry**; if the original file is no longer on the computer, use **Replace**. Approvals and requests for credentials are never kept.
+
 A recovered draft can contain a document by itself. **Discard draft** removes it along with other attachments in that answer. If a transfer was interrupted when the question became unavailable, use **Retry** on that file when it comes back. File selections that return after leaving the question do not start an upload.
 
 Use the thumbnails in the file list to tell images with the same name apart. Replacing or removing an image changes only that attachment. Open an answered question in the conversation to see its files. Their names stay with the answer when the temporary files are no longer available.
