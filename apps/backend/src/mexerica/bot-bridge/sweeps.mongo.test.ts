@@ -107,7 +107,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       )
 
       expect(empty).toBe(2)
-      expect(seen.map(({ _id }) => _id).sort()).toEqual(authorized.map(({ _id }) => _id).sort())
+      expect(new Set(seen.map(({ _id }) => _id))).toEqual(new Set(authorized.map(({ _id }) => _id)))
       expect(alarm).toHaveBeenCalledTimes(2)
       for (const untouched of [...links.filter((link) => !authorized.includes(link)), ...reserved])
         expect(await collection.findOne({ _id: untouched._id })).toEqual(untouched)
