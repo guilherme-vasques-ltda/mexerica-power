@@ -31,7 +31,10 @@ import {
 } from '@/lib/mcp/protocol'
 import { createTeamMcpProxyHandler } from '@/lib/mcp/proxy'
 import { countPluginExecute } from '@/mexerica/connector-usage/count'
-import { assertPackageRoutineCaller } from '@/mexerica/bot-packages/routine-connections'
+import {
+  activePackageRoutineScope,
+  assertPackageRoutineCaller,
+} from '@/mexerica/bot-packages/routine-connections'
 import { chatTools } from '@/mexerica/engine/chat'
 import { auditNativeTools } from '@/mexerica/mcp-call-audit/native'
 import { runtimeMcpCatalog } from '@/mexerica/mcp-discovery/runtime-catalog'
@@ -98,17 +101,14 @@ const previewMcpOrSessionAuth: MiddlewareHandler<{ Variables: ChatAuth }> = asyn
   if (!scopedPathAllowed(c.req.path, claims)) {
     throw new AppError(403, 'forbidden', 'This token is not valid for this path')
   }
-  const agent = await verifyAgentForActor(claims.sub, claims.own, claims.sid)
+  const scope = await activePackageRoutineScope(claims)
 
-  if (!agent) throw new AppError(403, 'forbidden', 'Session not found or not owned by caller')
-  assertPackageRoutineCaller(claims, agent.activePackageScope)
-  const agentContext = c as Context<{ Variables: ChatAuth & AgentVars }>
-
-  agentContext.set('agent', {
-    ...agent,
-    ...(claims.lim ? { credentialLimit: claims.lim } : {}),
-    ...(claims.tky ? { turnKey: claims.tky } : {}),
-  })
+  assertPackageRoutineCaller(
+    claims,
+    scope?.activePackageConnections
+      ? { connections: scope.activePackageConnections, turnKey: scope.activeTurnKey }
+      : undefined,
+  )
   c.set('userId', claims.sub)
   c.set('previewConversationOwnerUserId', claims.own)
   if (claims.tky) c.set('previewTurnKey', claims.tky)
