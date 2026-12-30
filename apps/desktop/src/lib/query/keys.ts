@@ -80,6 +80,10 @@ export const queryKeys = {
     [...queryKeys.architectureDiagrams(teamId), id] as const,
   architectureDiagrams: (teamId: string) =>
     [...queryKeys.team(teamId), 'architecture-diagrams'] as const,
+  driveSourceWatches: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'drive', userId, 'source-watches'] as const,
+  driveWatchDocuments: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'drive', userId, 'source-watch-documents'] as const,
   wikiSearch: (teamId: string, userId: string, query: string) =>
     [...queryKeys.team(teamId), 'drive', userId, 'list', true, query] as const,
   wikiSnapshot: (teamId: string, userId: string, id: string) =>
