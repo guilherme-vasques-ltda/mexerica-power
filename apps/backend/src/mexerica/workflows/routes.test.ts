@@ -55,6 +55,7 @@ describe('workflow contract', () => {
       ['POST', `/${PROJECT}/workflows`],
       ['GET', `/${PROJECT}/workflows/workflow-templates`],
       ['POST', `/${PROJECT}/workflows/runs/0123456789abcdef01234567/pause`],
+      ['POST', `/${PROJECT}/workflows/runs/0123456789abcdef01234567/handoff-preview`],
     ] as const) {
       const res = await app.request(path, {
         method,

@@ -183,8 +183,14 @@ export type BergaAttentionItem = {
   sessionId?: string
   projectId?: string
   runId?: string
+  triggerId?: string
+  configRevision?: number
   at: string
 }
+
+export type MissedRequestChoice = 'open' | 'resume' | 'resolved' | 'dismissed'
+export type MissedRequestChange =
+  { enabled: boolean } | { id: string; conversationId: string; choice: MissedRequestChoice }
 
 export type BergaOperation =
   | { kind: 'capabilities' }
@@ -199,6 +205,8 @@ export type BergaOperation =
   | { kind: 'answer'; id: string; accept: boolean | 'draft' }
   | { kind: 'autonomy'; id: string; revision: number; decision: AutonomyDecision }
   | { kind: 'brief' }
+  | { kind: 'missedRequests' }
+  | { kind: 'changeMissedRequests'; change: MissedRequestChange }
   | { kind: 'dismiss'; id: string; told?: string[] }
   | { kind: 'opened'; id: string; told?: string[] }
   | { kind: 'briefAnswer'; id: string; answer: BriefAnswer }
@@ -228,7 +236,7 @@ export type BergaResponse =
   { ok: true; value: unknown } | { ok: false; status: number; code?: string; message: string }
 
 export type BergaHttpRequest = {
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   path: string
   body?: unknown
 }

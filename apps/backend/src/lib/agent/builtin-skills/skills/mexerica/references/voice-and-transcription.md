@@ -62,6 +62,9 @@ Choose **No backup** or **Turn off the backup** to turn it off. Undoing a change
 - **A dictated answer that fails (Desktop):** when you dictate the answer to an Agent's question card and it cannot be turned into text, a notice says so. When the same recording may still work, as after a lost connection, the notice has **Try again**, which sends it once more. The text joins what is already typed in the field and is never sent by itself: read it and press **Send**. The recording stays in memory only while that notice is open: closing the notice or the answer field, answering the card, or changing team or account drops it. Each try may count again on your voice provider.
 
 ## Agent Voice / Read Aloud (Text-to-Speech)
+
+On Desktop, if generated audio is too large to play, the app explains why and the written reply stays in the conversation. Starting a new playback is up to you.
+
 - **Device voice (OS):** free, built-in, runs locally.
 - **Own-key read aloud (up to 4,000 chars / 32 MiB per request):**
   - **Google:** `gemini-3.8-flash-tts` / `gemini-3.8-flash-lite-tts` (30 voices)

@@ -23,6 +23,10 @@ In **Month** on Desktop, a day shows four or more upcoming times of the same aut
 
 Switch from **Week** to **Next 7 days** to see what your Agents and Berga will run from now through the end of the sixth day after today. Choose which Agents to show in the sidebar, including Berga when she has a routine. A routine that runs more than once on a day shows the remaining count and next time in one row. Select a row for the same details as in Week or Day. Paused and past runs are omitted. A Loop shows only its next scheduled check.
 
+### Investigating a stopped automation from the Inbox
+
+Select **Open automation** on a pause notice to read that routine's current state, even if another has the same name. The notice says when and why it stopped. If the routine changed, use its current notice. When your project has an eligible repair workflow, choose it and select **Find the cause** to start the investigation. Opening the notice only reads the case. Changes to the automation or its schedule require approval in the repair workflow.
+
 ## Triggers (Automations)
 
 On Desktop, when People and checks by reads are available, edit a scheduled automation in your own private task. In **Check before waking**, choose **A date in People is today**. Enter the exact label, choose one person or everyone, allow the check and test it. It compares the day and month in the schedule's time zone. The Agent receives only a signal, at most once per matching day for this step. It cannot read a contact or the year through this check. A changed schedule or instruction needs fresh permission. To stop the check from reading and waking the Agent, withdraw consent. Removing the check instead lets the automation run unconditionally.
@@ -63,6 +67,7 @@ When you edit the schedule, time zone or expiry, the preview warns if the first 
 - **When a job fails,** what happens depends on whether it began. If it never started, for example because the AI was offline, a later run tries that item again, up to three jobs for the same version. If it began and stopped partway, or if that cannot be known, the item waits for you, even if it changes at the source: part of the work may be done. Open the job, check it, and choose **Handle again** if you want another.
 - **Stop points go along:** when the automation has **Stop and ask me before…** points, each job a run opens gets the points as they were in that run, in every message of the job and in the helper jobs it opens. They are still a request to the Agent, not a lock.
 - **See and redo:** the automation's editor shows what the last run did, such as "3 new · 1 redone · 12 already handled", and the list of items. **Open** goes to the job. **Handle again** makes the next run that finds the item open a new job for it; **Undo** takes that back.
+- **Private results in the Desktop Calendar:** The automation's owner can open an occurrence and choose **View results** to see the latest 100 items. The date and counts describe the most recent run that recorded items. For example, it may have deferred seven items at the time. **Pending items** shows what still needs work or review among the displayed items. **Completed jobs** shows confirmed completions with no outstanding quote. An opened job can still be in progress. You can open an item or its quote from the same list.
 - **What is kept:** the item's id and version at its source, its job and the dates, never its content. Only you see the list. An item no run has seen for 180 days is forgotten, and deleting the automation deletes its list.
 - **Waiting for a slot (Desktop):** a queued run can show whether this workflow or the team is full. When the app has no confirmed reason, it shows **Queued**. The label disappears when the run moves on. Waiting for a slot is different from waiting for your approval.
 - **Limits:** the Agent chooses the id of each item. If it uses one that changes from run to run, the item can be handled twice. Work the Agent does by itself, without opening a job, is not in the list.
@@ -105,6 +110,10 @@ On **Desktop**, open the **Automation calendar** in **Week** or **Day** view and
 - In **Month** view, clicking a day opens that day.
 - **Limit:** each team has a maximum number of active automations. When it is reached, pause or delete one first.
 - On **iPhone**, use **Areas → Automations** (below). On **Android**, ask an Agent in chat to create the automation. This form is only for schedules; webhooks and account events are also set up in chat.
+
+### Drafting a new automation with an Agent
+
+On Desktop, open a new automation from Calendar, select the conversation and use **Ask the Bot** with a goal. Name and instructions can fill the draft. If the Agent proposes a different schedule, check the preview and select **Apply** to replace the time picked in Calendar. For example, asking for Friday updates only when an order is late puts Friday in the schedule and the condition in the instructions. An edited field keeps the person's value. Switching the conversation or time zone discards a suggestion still writing. Review the destination and the next run, then select **Create automation**. Suggestions use the selected conversation's AI in a session without tools and are available when the server enables the feature.
 
 ### Copy a scheduled automation on Desktop
 

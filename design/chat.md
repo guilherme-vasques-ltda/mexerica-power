@@ -6,6 +6,8 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## 5.5 Chat
 
+- **Guardar na memória pessoal** aparece nas ações da mensagem escrita pelo dono de uma tarefa particular elegível no Desktop. O diálogo reapresenta o texto, permite editar a frase e identifica o alcance pessoal na equipe atual. **Cancelar** fecha o diálogo. **Salvar** confirma e abre a lembrança em Memórias. Se a tentativa falhar, o rascunho fica disponível no diálogo.
+
 - **Estúdio de jogos** no Desktop. A proposta no chat direto abre uma partida em prévia isolada. Abaixo de 820 px, o painel ocupa a conversa. Compare as mudanças ou teste uma fase com vidas completas. O Estúdio sinaliza fases que permitem vencer parado, em uma direção ou com o ímã. Para pedir uma revisão, confira o projeto, os alertas e a tentativa antes de enviar. Os arquivos ficam fora da mensagem. Aplicar guarda até dez versões locais por pessoa, equipe, Agente e conversa. Desfazer volta à anterior. O HTML permite jogar offline. Para editar depois, guarde o ZIP com mídia ou o JSON sem mídia.
 
 - **Estúdio de vídeo** no Desktop. Na conversa direta editável com o Agente instalado pelo pacote `mexerica-motion`, o botão da proposta abre a revisão. Aplique o roteiro para editar. Vinhetas rápidas têm três cenas e direções A e B. Projetos verticais têm uma linha do tempo, uma ação por cena, fontes locais, mixagem e exportação. O rascunho fica neste dispositivo por conversa. A revisão separa as mudanças e preserva campos omitidos. A ficha de direção pode mudar um detalhe de cada vez, sem reescrever as demais marcações. É possível desfazer a aplicação. O painel informa falhas de mídia e exporta MP4 com H.264 e AAC quando disponíveis ou WebM. O JSON de roteiro omite a mídia. O ZIP do projeto contém o corte e os arquivos escolhidos. Nos modelos de seis segundos, Texto preserva a proporção das letras, Repetir fecha o ciclo sem duplicar o primeiro quadro e Dados apresenta um pedido, duas peças e uma aprovação. O exemplo PULSO destaca cada correção na frase correspondente e mostra o cartaz aprovado antes do show.
@@ -75,6 +77,10 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 A caixa da conversa, a lista sob a resposta, **Onde você parou** e **Andamento** usam a mesma informação sobre listas parciais. Um trabalho com 50 etapas feitas de 54 mostra o total de 54 e as quatro pendências. Quando o Agente para, o painel diz **Pausado** até que as etapas restantes sejam tratadas. Etapas puladas ficam fora da contagem. Quando parte da lista estiver indisponível, o aplicativo mostra **Lista parcial** e evita afirmar que todas as etapas foram feitas.
 
+### Plano do trabalho no Desktop
+
+Em **Solicitar alterações**, o dono pode incluir um motivo de uma linha, com até 300 caracteres, antes de devolver a evidência da etapa atual. Quem pode ler o trabalho vê a **Última evidência devolvida** e o motivo, em texto secundário separado da evidência em revisão. A ação de aceitar volta quando alguém envia outra evidência. O diálogo avisa quem pode ler o plano. Se houver uma revisão mais recente, o plano atualiza e pede que a pessoa confira antes de enviar novamente.
+
 ### Rascunhos interativos no Desktop
 
 - A conversa direta com um Agente anuncia os visuais que o Desktop pode exibir. O Agente pode oferecer um rascunho quando a equipe usa **Visuais nas respostas**. Quem lê a resposta sem o cartão continua tendo o resumo em texto. O anúncio de uma conversa não habilita cartões em grupos nem em canais externos.
@@ -111,7 +117,9 @@ O botão de lista ao lado da conversa abre **Meus pedidos**. A pessoa pode busca
 
 ### Tirar dúvida sobre um trecho no Desktop
 
-A seleção de texto em uma conversa de trabalho oferece **Tirar dúvida sobre o trecho** quando o servidor oferece a consulta. A janela mostra o trecho escolhido e explica que a consulta pode consumir saldo. A pessoa pode cancelar enquanto espera ou fechar com Esc. **Juntar ao rascunho** acrescenta a resposta no fim do texto que já estava sendo escrito. A conversa só recebe a resposta se a pessoa enviar o rascunho.
+A seleção de texto em uma conversa de trabalho oferece **Tirar dúvida sobre o trecho** quando o servidor oferece a consulta. O cartão mostra o trecho e avisa que a consulta pode consumir saldo. O cartão fica acima da caixa de mensagem, inclusive em janela estreita. O corpo do cartão rola e mantém os controles do cabeçalho visíveis. **Recolher** mantém o botão **Reabrir** e conserva a consulta e a resposta sem tirar o foco da caixa de mensagem. A pessoa pode cancelar enquanto espera ou fechar com Esc dentro do cartão. **Juntar ao rascunho** acrescenta a resposta no fim do texto que já estava sendo escrito. A conversa só recebe a resposta se a pessoa enviar o rascunho.
+
+Quando a resposta oferece **Pergunta de acompanhamento**, a IA recebe o mesmo trecho, a última pergunta com a resposta e a nova dúvida. O aviso de saldo aparece antes de cada envio. Cancelar ou perder a conexão conserva a resposta anterior e o texto ainda digitado. Mudar de conversa ou perder acesso ao trecho encerra a consulta. Com um servidor anterior, o cartão continua aceitando a primeira pergunta.
 
 ### Continuar com outro Agente no Desktop
 
@@ -125,7 +133,7 @@ Em **Pesquisa na web** nos ajustes do Agente, o dono pode guardar uma página p�
 
 A pessoa ativa o ensaio em **Configurações → Este computador → Aparência**. Só uma proposta vigente pode aparecer na conversa, com as três escolhas no cartão. A revisão usa um diálogo com destino, motivo e rascunho editável. Se a pessoa mudar de conversa ou conta, ou desligar a opção, a revisão fecha. O texto confirmado abre no destino como rascunho.
 
-Em **Tirar dúvida sobre o trecho**, a consulta acompanha a conversa e a versão do texto selecionado. Ao mudar de conversa ou perder o acesso ao trecho, o diálogo fecha e a resposta não entra no rascunho. Quando a conversa tem um Agente identificado, o nome aparece no diálogo.
+Em **Tirar dúvida sobre o trecho**, a consulta acompanha a conversa e a versão do texto selecionado. Ao mudar de conversa ou perder o acesso ao trecho, o cartão fecha. Quando a conversa tem um Agente identificado, o nome aparece no cartão.
 
 ## Salvar uma seleção na Wiki
 

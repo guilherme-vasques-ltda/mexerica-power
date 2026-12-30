@@ -1,3 +1,5 @@
+import type { SourceWatchOperation } from './source-watch/contract'
+
 export const DRIVE_BROWSER = 'browse:'
 
 export const DRIVE_LINK = `${DRIVE_BROWSER}link:`
@@ -183,6 +185,7 @@ export type WikiSuggestionDecision =
   ({ action: 'publish' } & WikiSuggestionDraft) | { action: 'decline' | 'withdraw' }
 
 export type DriveOperation =
+  | SourceWatchOperation
   | { kind: 'wikiSuggestions' }
   | { kind: 'suggestWiki'; draft: WikiSuggestionDraft & { id: string } }
   | { kind: 'decideWikiSuggestion'; id: string; change: WikiSuggestionDecision }

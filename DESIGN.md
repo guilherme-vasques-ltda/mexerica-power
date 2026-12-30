@@ -30,13 +30,13 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Avisos, recados, Não perturbe: [design/avisos.md](design/avisos.md)
 - Voz, ditado, ligação ao vivo: [design/voz.md](design/voz.md)
 - Skyberga, controles por sistema, prévias opt-in no Windows e Linux/X11 e Live: [design/skyberga.md](design/skyberga.md)
-- Navegação do celular, widgets, CarPlay: [design/celular.md](design/celular.md)
+- Convites de Agentes no celular, navegação, widgets, CarPlay: [design/celular.md](design/celular.md)
 
 Os números de seção valem nos dois lugares: 2 a 4 em `tokens.md`, 5 e 6 no arquivo da área, 7 em `textos.md`, 8 a 12 em `regras.md` (12 também em `celular.md`). Dados: [tokens.json](design/tokens.json) (gerado) e [inventario.md](design/inventario.md) (inconsistências conhecidas).
 
 ## Desktop
 
-No Desktop, a [atividade do Berga](design/berga.md) explica um bloqueio repetido na linha do trabalho. Nos [compromissos por e-mail](design/berga.md#compromissos-por-e-mail), o horário abre os detalhes do prazo e o título abre a mensagem. O laranja indica onde a pessoa precisa agir. As [decisões do projeto](design/berga.md#decisões-do-projeto) abrem na conversa privada do Berga ou na Wiki do projeto. A prévia mostra o que mudou antes de confirmar. Os [fluxos](design/projetos.md) mostram o tempo total e permitem abrir resultados por etapa. No [editor de automações](design/automacoes.md), a prévia de instruções usa exemplos fictícios e fica separada das ações que executam a rotina. No [mês do Calendário](design/automacoes.md), quatro ou mais horários futuros da mesma automação no dia ocupam uma linha que abre o dia. A lista de pedidos mostra o trabalho e o orçamento em linhas próprias. Ao abrir o orçamento, o diálogo identifica a revisão e devolve o foco ao fechar.
+No Desktop, a [atividade do Berga](design/berga.md) explica um bloqueio repetido na linha do trabalho. Nos [compromissos por e-mail](design/berga.md#compromissos-por-e-mail), o horário abre os detalhes do prazo e o título abre a mensagem. O laranja indica onde a pessoa precisa agir. As [decisões do projeto](design/berga.md#decisões-do-projeto) abrem na conversa privada do Berga ou na Wiki do projeto. A prévia mostra o que mudou antes de confirmar. Os [fluxos](design/projetos.md) mostram o tempo total e permitem abrir resultados por etapa. No rascunho, a conferência da ordem das aprovações mostra o caminho que pode terminar depois de uma alteração sem revisão. No [editor de automações](design/automacoes.md), a prévia de instruções usa exemplos fictícios e fica separada das ações que executam a rotina. No [mês do Calendário](design/automacoes.md), quatro ou mais horários futuros da mesma automação no dia ocupam uma linha que abre o dia. A lista de pedidos mostra o trabalho e o orçamento em linhas próprias. Ao abrir o orçamento, o diálogo identifica a revisão e devolve o foco ao fechar.
 
 Em [Contexto → Regras](design/projetos.md), a data de término de uma regra vem com o fuso em que ela vale. O primeiro pedido de um Trabalho privado tem uma prévia das regras e um registro consultável após o envio. A lista de Trabalhos retoma a posição ao voltar ao projeto.
 
@@ -53,6 +53,8 @@ Em [Notas](design/pessoal.md), o mural dá prioridade ao texto e às cores escol
 Nos painéis, a variação percentual de um indicador tem sinal e cor neutra por padrão. Quando o indicador informa se um valor maior ou menor é melhor, o texto e a cor indicam melhora ou piora. Um empate diz **Sem mudança**. Sem período de comparação, aparece só o valor atual.
 
 A [leitura de dados pessoais](design/pessoal.md) por uma rotina com horário exige uma revisão separada em [Editar automação](design/automacoes.md). O resultado aparece no histórico privado da própria rotina.
+
+Nos [fluxos de trabalho](design/projetos.md), a troca de Agente de uma etapa com falha mostra o pedido e o resultado que vão junto. Dá para revisar a orientação antes de passar a etapa.
 
 ## 1. Princípios
 

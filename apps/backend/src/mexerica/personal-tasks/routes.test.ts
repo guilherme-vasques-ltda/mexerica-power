@@ -21,7 +21,7 @@ const itemId = '58510431-106f-42d6-82f3-e21a93e12cf3'
 const fields = { title: 'Orçamento fictício', listId: 'inbox', priority: 'high', due: null }
 const op = (at = now) => `${String(at)}-${crypto.randomUUID()}`
 
-function harness() {
+function harness(ownsNote?: () => Promise<boolean>) {
   const records = new Map<
     string,
     NonNullable<Awaited<ReturnType<PersonalTasksRepository['read']>>>
@@ -40,6 +40,7 @@ function harness() {
   let allowed = true
   let blocks = true
   let completionNotices = false
+  let notes = true
   const service = () => createPersonalTasksService(repository, 'test-fingerprint-key', () => now)
   const app = () => {
     const app = new Hono<{ Variables: TeamAuthVariables }>()
@@ -64,6 +65,8 @@ function harness() {
         enabled: () => allowed,
         blocks: () => blocks,
         completionNotices: () => completionNotices,
+        notesEnabled: () => notes,
+        ownsNote,
         server: 'test',
         service: service(),
       }),
@@ -90,6 +93,9 @@ function harness() {
     blocksOff: () => {
       blocks = false
     },
+    notesOff: () => {
+      notes = false
+    },
     setCompletionNotices: (on: boolean) => {
       completionNotices = on
     },
@@ -106,6 +112,29 @@ const create = (overrides: Record<string, unknown> = {}) => ({
 })
 
 describe('private personal tasks', () => {
+  test('disabling Notes hides and blocks meeting links without reading the note', async () => {
+    const noteId = crypto.randomUUID()
+    let reads = 0
+    const h = harness(async () => {
+      reads += 1
+
+      return true
+    })
+    const features = async () =>
+      ((await (await h.request('/capability')).json()) as { features: string[] }).features
+
+    expect(await features()).toContain('meetingTasks')
+    h.notesOff()
+    expect(await features()).not.toContain('meetingTasks')
+    expect((await h.request(`/meeting-links/${noteId}`)).status).toBe(404)
+    expect(
+      (await h.request('/apply', create({ meetingStep: { noteId, stepId: 'a'.repeat(64) } })))
+        .status,
+    ).toBe(404)
+    expect((await h.request('/apply', create())).status).toBe(200)
+    expect(reads).toBe(0)
+  })
+
   test('completion notice follows the exact task across retries and stays private', async () => {
     const h = harness()
     const apply = (change: Record<string, unknown>, headers?: Record<string, string>) =>

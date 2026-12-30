@@ -180,13 +180,10 @@ export function registerPublicLinks(
     if (!(await rightsOf(access)({ kind, item }))) return denied()
     // The folder shows its documents too, so each has to be one the person may make public.
     if (kind === 'folder') await allowedDocuments(access, item, 'canManage')
-    const link = await insertLink({
-      teamId: space.teamId,
-      spaceId: space._id,
-      kind,
-      item,
-      createdBy: userId,
-    })
+    const link = await insertLink(
+      { teamId: space.teamId, spaceId: space._id, kind, item, createdBy: userId },
+      space.kind === 'personal' && kind !== 'file',
+    )
 
     // Removed while the link was being made: restoring it later must not bring the link back.
     if (!(await linkedItem(space, kind, item))) {

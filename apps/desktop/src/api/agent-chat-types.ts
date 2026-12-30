@@ -148,7 +148,8 @@ export type AgentDecisionApi = {
 export type DecisionAnswer = {
   choices?: string[]
   text?: string
-  questions?: { choices?: string[]; text?: string }[]
+  attachments?: string[]
+  questions?: { choices?: string[]; text?: string; attachments?: string[] }[]
   /** Given in the Inbox: its record in the chat says so. */
   answeredIn?: 'inbox'
   /** Mexerica: the earlier question whose answer Berga suggested and the person confirmed. */

@@ -32,6 +32,8 @@ No iPhone (MEP-2204), o Drive abre em **Grade** e guarda no aparelho a escolha e
 
 No editor Desktop de um documento pessoal salvo e privado, selecione uma afirmação única para abrir **Conferir afirmação**. O Modal mostra a frase, o Agente autorizado, a URL pública e qual serviço pode cobrar pela leitura. Depois mostra a origem, a hora do servidor, as leituras contabilizadas e, quando existe, o trecho literal com a diferença de valores. Só um conflito permite conferir a correção, com nova leitura da mesma fonte. Se houver prova, **Copiar correção** deixa a pessoa decidir onde usar o texto. Sem prova ou com mudança de acesso ou versão, a tela pede revisão pela pessoa. Esc fecha e devolve o foco.
 
+No editor Desktop de um documento pessoal, **Acompanhar fontes** abre o Modal. A pessoa escolhe o Agente autorizado, uma URL pública, uma afirmação com um valor e os documentos privados. O formulário informa o serviço e o possível custo. **Verificar fonte** faz a leitura. Ao reabrir, o painel localiza os trechos na versão salva e mostra origem, hora, evidência, original e correção. Se faltar acesso ou prova, o painel indica o estado e oferece a ação disponível. **Criar revisão** abre a confirmação e preserva a versão anterior no histórico do Drive. **Parar acompanhamento** remove o vínculo. O ícone de texto usa o detalhe cítrico e o Modal devolve o foco ao fechar.
+
 ## Telas (seção 6)
 
 - **Desktop › Drive e Documentos:** quando o servidor informa por que o lugar do documento não responde, como um computador desligado, mostre o motivo e o que fazer junto do erro geral, com **Tentar de novo**. Sem motivo conhecido, fica só o erro geral.
