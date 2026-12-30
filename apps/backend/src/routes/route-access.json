@@ -249,6 +249,7 @@
   "GET /agent/bots/:sessionId/mexerica-storage/prototypes/:id/versions/:version/link": "user",
   "GET /agent/bots/:sessionId/mexerica-storage/files": "user",
   "GET /agent/memories/:memoryId/history": "user",
+  "POST /agent/memories/:memoryId/history/review": "user",
   "GET /agent/memory-methods": "user",
   "GET /agent/memory-reviews": "user",
   "GET /agent/memory-settings": "user",
