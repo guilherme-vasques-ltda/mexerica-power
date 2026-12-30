@@ -20,6 +20,8 @@ After signing in, review the Terms of Service and the Privacy Policy separately.
 
 When adding a tool in Desktop, choose **Use this computer's sign-in** to link an available terminal account. For Grok Build, DeepSeek, Hermes Agent, Cursor, CodeBuddy and MiniMax Code, changes to that sign-in may affect both. To keep accounts separate, continue with the regular sign-in. The option only appears on the computer itself.
 
+When you sign out of one of these six tools in Desktop, Mexerica removes the link to the terminal login. It leaves the original file in place. If a whole login folder points elsewhere, Desktop skips it and may be unable to confirm sign-out. Check the account in the tool before trying again.
+
 ## CLI behind a proxy
 
 Before installing the service with `agent`, set `HTTPS_PROXY` or `ALL_PROXY` to an HTTP or HTTPS URL. Use `NO_PROXY` for exceptions. For an internal certificate, set `NODE_EXTRA_CA_CERTS` to the trusted PEM file. Keep proxy passwords private.
