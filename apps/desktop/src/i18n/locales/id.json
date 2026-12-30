@@ -302,6 +302,7 @@
   "A team administrator adds MCP servers in Connectors.": "Admin tim menambahkan server MCP di Konektor.",
   "A team administrator adds this official endpoint in Settings → MCP servers.": "Administrator tim menambahkan endpoint resmi ini di Pengaturan → Server MCP.",
   "A team skill has this name, and Nuphos uses the team skill. Rename this one to use it.": "Sebuah skill tim memakai nama ini, dan Nuphos menggunakan skill tim tersebut. Ganti nama skill ini agar dapat dipakai.",
+  "A team skill set to On request is unavailable. Try again to refresh the list.": "Salah satu Skill tim yang digunakan sesuai permintaan tidak tersedia. Coba lagi untuk memperbarui daftar.",
   "A teammate's Bot, reached through a group": "Agen milik rekan tim, dijangkau melalui grup",
   "A teammate’s Bot. Only they can change it.": "Agen milik rekan tim. Hanya dia yang bisa mengubahnya.",
   "A tool has been running with no output for {minutes} min. You can stop it.": "Sebuah alat berjalan tanpa keluaran selama {minutes} menit. Anda bisa menghentikannya.",

@@ -302,6 +302,7 @@
   "A team administrator adds MCP servers in Connectors.": "एक टीम व्यवस्थापक कनेक्टर्स में आपके स्वयं के कनेक्टर्स (MCP) जोड़ता है।",
   "A team administrator adds this official endpoint in Settings → MCP servers.": "एक टीम प्रशासक इस आधिकारिक समापन बिंदु को सेटिंग्स → MCP सर्वर में जोड़ता है।",
   "A team skill has this name, and Nuphos uses the team skill. Rename this one to use it.": "एक टीम skill का यह नाम है, और Nuphos टीम skill का उपयोग करता है। इसका उपयोग करने के लिए इसका नाम बदलें.",
+  "A team skill set to On request is unavailable. Try again to refresh the list.": "अनुरोध पर उपलब्ध टीम की एक Skill अभी उपलब्ध नहीं है। सूची अपडेट करने के लिए फिर से कोशिश करें।",
   "A teammate's Bot, reached through a group": "एक टीम के साथी का एजेंट, एक समूह के माध्यम से पहुंचा",
   "A teammate’s Bot. Only they can change it.": "एक टीम के साथी का एजेंट। केवल वे ही इसे बदल सकते हैं।",
   "A tool has been running with no output for {minutes} min. You can stop it.": "एक उपकरण {minutes} मिनट तक बिना किसी आउटपुट के चल रहा है। आप इसे रोक सकते हैं.",
