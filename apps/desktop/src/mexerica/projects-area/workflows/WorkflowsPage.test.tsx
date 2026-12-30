@@ -8,6 +8,7 @@ import { act, createElement } from 'react'
 import type { ProjectOperation, ProjectResponse } from '../../projects/contract'
 import type { Workflow, WorkflowRepairStep, WorkflowRun, WorkflowsOperation } from './contract'
 import type { WorkflowList } from './model'
+import type { ReactNode } from 'react'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -334,7 +335,7 @@ mock.module('../../../components/ui/alert-dialog', () => ({
   AppAlertDialog: (props: {
     open: boolean
     title: string
-    description: string
+    description: ReactNode
     confirmLabel?: string
     cancelLabel?: string
     onConfirm: () => void | Promise<void>
@@ -345,7 +346,7 @@ mock.module('../../../components/ui/alert-dialog', () => ({
           'div',
           { 'data-alert': true },
           createElement('h2', null, props.title),
-          createElement('p', null, props.description),
+          createElement('div', null, props.description),
           createElement(
             'button',
             { type: 'button', onClick: props.onClose },
@@ -560,39 +561,52 @@ test('explains an unavailable run without focusing another run', async () => {
   }
 })
 
-test('cancels or confirms a final refusal against the version shown', async () => {
+test('a final refusal identifies and affects only the selected run among two with the same name', async () => {
   const waiting = runs.find((run) => run.id === runWaiting)!
 
   waiting.stages = [stageAgent, { ...stageApproval, onReject: null }, stageNotify]
   waiting.workflowRevision = 1
   waiting.approvalVersion = 7
-  waiting.createdAt = '2026-12-20T09:00:00Z'
+  waiting.createdAt = '2026-12-20T09:00:10Z'
   waiting.stageStartedAt = '2026-12-20T14:00:00Z'
+  const other = { ...waiting, id: runActive, createdAt: '2026-12-20T09:00:25Z', approvalVersion: 8 }
+
+  runs = [waiting, other]
   decided = (_op, run) => Object.assign(run, { status: 'failed', reason: 'rejected' })
   const view = await mount()
 
   try {
-    await settle(() => button(view.container, 'Recusar e encerrar') !== undefined, 'refusal action')
-    const times = [...view.container.querySelectorAll('time')]
-
-    assert.match(
-      times.find((time) => time.dateTime === waiting.createdAt)?.textContent ?? '',
-      /Criado em/,
+    await settle(
+      () =>
+        [...view.container.querySelectorAll('button')].filter(
+          (node) => node.textContent === 'Recusar e encerrar',
+        ).length === 2,
+      'both refusal actions',
     )
+    const times = [...view.container.querySelectorAll('time')]
+    const selectedTime = times.find((time) => time.dateTime === waiting.createdAt)!
+    const otherTime = times.find((time) => time.dateTime === other.createdAt)!
+    const selected = selectedTime.closest('li')!
+
+    assert.match(selectedTime.textContent ?? '', /Criado em/)
     assert.match(
       times.find((time) => time.dateTime === waiting.stageStartedAt)?.textContent ?? '',
       /Aguardando aprovação desde/,
     )
-    await click(button(view.container, 'Recusar e encerrar'))
+    assert.notEqual(selectedTime.textContent, otherTime.textContent)
+    await click(button(selected, 'Recusar e encerrar'))
     const alert = view.container.querySelector('[data-alert]')!
 
+    assert.match(alert.textContent ?? '', /Corrigir PR/)
+    assert.equal(alert.querySelector('time')?.dateTime, waiting.createdAt)
+    assert.equal(alert.querySelector('time')?.textContent, selectedTime.textContent)
     assert.match(alert.textContent ?? '', /Esta tentativa termina aqui/)
     await click(button(alert, 'Cancelar'))
     assert.equal(
       ops.some((op) => op.kind === 'decideWorkflowRun'),
       false,
     )
-    await click(button(view.container, 'Recusar e encerrar'))
+    await click(button(selected, 'Recusar e encerrar'))
     await click(button(view.container.querySelector('[data-alert]')!, 'Recusar e encerrar'))
     assert.deepEqual(
       ops.find((op) => op.kind === 'decideWorkflowRun'),
@@ -605,6 +619,7 @@ test('cancels or confirms a final refusal against the version shown', async () =
       },
     )
     await settle(() => messages.includes('Rejeitado'), 'actual rejected result')
+    assert.equal(other.status, 'waiting_approval')
   } finally {
     await view.close()
   }
