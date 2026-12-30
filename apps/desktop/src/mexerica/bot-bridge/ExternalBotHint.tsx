@@ -5,7 +5,6 @@ import { isAgentLink } from '../../../shared/mexerica/bot-bridge'
 
 import { agentHint, agentStateText } from './agentState'
 import { dotsScheduleText, linkHours, missedCheckIn, missedCheckInHelp } from './dotsState'
-import { MUSE_EVERY_MINUTES } from './museState'
 import { bridgeState } from './connectionState'
 import { grokHint } from './deliveryText'
 import { useNow } from './stateText'
@@ -27,7 +26,7 @@ export function ExternalBotHint({
   if (bot?.providerId === 'dots')
     return (
       <p role="status" className="px-3 py-1.5 text-[12px] text-secondary">
-        {missedCheckIn(bot, now) === undefined
+        {!channel || missedCheckIn(bot, channel, now) === undefined
           ? dotsScheduleText(linkHours(bot))
           : missedCheckInHelp()}
       </p>
@@ -35,7 +34,7 @@ export function ExternalBotHint({
   if (bot?.providerId === 'muse')
     return (
       <p role="status" className="px-3 py-1.5 text-[12px] text-secondary">
-        {t('Muse comes by every {n} minutes and answers here.', { n: MUSE_EVERY_MINUTES })}
+        {t('Ask {service} to check in manually.', { service: 'Muse' })}
       </p>
     )
   if (bot && isAgentLink(bot))

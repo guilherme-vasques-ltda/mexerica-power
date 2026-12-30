@@ -129,6 +129,17 @@ test('delivery needs the exact server capability and no new request shape', () =
   assert.deepEqual(bridgeRequest(team, { kind: 'list', delivery: 1 }).body, { kind: 'list' })
 })
 
+test('history receipts are version-gated and request only validated IDs in the conversation', () => {
+  assert.equal(readCapabilities({ requestReceipts: true }).requestReceipts, undefined)
+  assert.equal(readCapabilities({ requestReceipts: 1 }).requestReceipts, 1)
+  const op = { kind: 'receipts', channel: room, requestIds: [request] }
+
+  assert.deepEqual(bridgeRequest(team, op).body, op)
+  assert.throws(() => bridgeRequest(team, { ...op, requestIds: ['../../other'] }))
+  assert.throws(() => bridgeRequest(team, { ...op, requestIds: [] }))
+  assert.throws(() => bridgeRequest(team, { ...op, requestIds: Array(101).fill(request) }))
+})
+
 test('agent operations carry the provider, a pasted key and a checked organization only', () => {
   assert.deepEqual(bridgeRequest(team, { kind: 'agent-status', provider: 'capy' }).body, {
     kind: 'agent-status',

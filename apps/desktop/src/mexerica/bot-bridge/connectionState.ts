@@ -16,6 +16,7 @@ export type BridgeState =
   | { kind: 'noticed'; at: string }
   | { kind: 'fetched'; at: string }
   | { kind: 'answered'; at: string }
+  | { kind: 'checked-in'; at: string | null }
   | { kind: 'seen'; at: string }
   | { kind: 'unknown' }
 
@@ -49,8 +50,14 @@ export function nextBotName(taken: readonly string[], base = 'Grok') {
   return `${base} ${String(n)}`
 }
 
-const isDate = (value: unknown): value is string =>
+export const isDate = (value: unknown): value is string =>
   typeof value === 'string' && !Number.isNaN(Date.parse(value))
+
+export function conversationCheckIn(link: Pick<BridgeLink, 'conversations'>, channel: string) {
+  const at = link.conversations.find((grant) => grant.channel === channel)?.lastCheckInAt
+
+  return at === null || isDate(at) ? at : undefined
+}
 
 function readDelivery(value: unknown): Delivery | undefined {
   if (!value || typeof value !== 'object') return undefined
@@ -100,6 +107,9 @@ export function bridgeState(link: BridgeLink, channel: string, now: number): Bri
 
   if (grant?.paused) return { kind: 'paused' }
   if (link.expiresAt && Date.parse(link.expiresAt) <= now) return { kind: 'expired' }
+  const at = conversationCheckIn(link, channel)
+
+  if (at !== undefined) return { kind: 'checked-in', at }
   // An older server says nothing about Grok's visits.
   if (link.seenAt === undefined) return { kind: 'unknown' }
   if (link.seenAt === null) return { kind: 'setup' }

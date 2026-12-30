@@ -77,14 +77,15 @@ export function useExternalBots(teamId: string) {
     },
     queryClient,
   )
-  const offer = useExternalCapabilities(teamId).delivery
+  const { delivery, requestReceipts } = useExternalCapabilities(teamId)
   const links = useMemo(
-    () => (query.isSuccess ? withDelivery(query.data ?? [], offer) : []),
-    [query.isSuccess, query.data, offer],
+    () => (query.isSuccess ? withDelivery(query.data ?? [], delivery) : []),
+    [query.isSuccess, query.data, delivery],
   )
 
   return {
     available: query.isSuccess,
+    requestReceipts: requestReceipts === 1,
     links,
     refresh: () => queryClient.invalidateQueries({ queryKey: key(teamId, user) }),
   }

@@ -12,11 +12,12 @@ import { isAgentLink } from '../../../shared/mexerica/bot-bridge'
 
 import { AgentLinkSection } from './AgentLinkSection'
 import { connectionTitle } from './agentState'
-import { bridgeState } from './connectionState'
+import { bridgeState, conversationCheckIn } from './connectionState'
 import { GrokBell } from './GrokBell'
 import { ConnectSteps } from './GrokSteps'
 import { DotsSection } from './DotsSection'
 import { MuseSection } from './MuseSection'
+import { PendingRequests } from './PendingRequests'
 import { forgetFreshCredential, freshCredential } from './freshCredential'
 import { stateText, stateTone, useNow } from './stateText'
 import { bridgeCall, useExternalCapabilities } from './useExternalBots'
@@ -84,7 +85,11 @@ export function ExternalBotPage({
             )
           const state = bridgeState(bot, channel, now)
           const text = stateText(state, now)
-          const ready = Boolean(bot.bell?.configured && typeof bot.seenAt === 'string')
+          const checkIn = conversationCheckIn(bot, channel)
+          const ready = Boolean(
+            bot.bell?.configured &&
+            typeof (checkIn === undefined ? bot.seenAt : checkIn) === 'string',
+          )
           const bell = bot.bell && (
             <GrokBell
               bell={bot.bell}
@@ -126,6 +131,7 @@ export function ExternalBotPage({
                       <StatusDot tone={stateTone(state)} label={text} />
                       {text}
                     </p>
+                    <PendingRequests bots={[bot]} channel={channel} />
                     <p className="text-[13px] text-secondary">
                       {t(
                         'Grok Bot keeps running in Grok; Mexerica only carries the conversation to it.',

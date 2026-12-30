@@ -161,7 +161,9 @@ export function ChannelPane({
     item.conversations.some(
       (grant) =>
         grant.channel === channelId &&
-        (grant.waiting ?? (item.seenAt === undefined && askedGrok === channelId)),
+        (grant.pendingCount !== undefined
+          ? grant.pendingCount > 0
+          : (grant.waiting ?? (item.seenAt === undefined && askedGrok === channelId))),
     ),
   )
 
@@ -667,6 +669,7 @@ export function ChannelPane({
                                 channelId={channelId}
                                 extraRows={timelineRows}
                                 fallbackBot={fallbackBot}
+                                external={externalBots}
                                 onReply={detail.readOnly ? undefined : handleReply}
                               />
                             </MotionChat.Provider>

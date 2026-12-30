@@ -233,8 +233,7 @@ test('the hint under the composer claims no notice or reply that nothing confirm
     notifiedAt: '2026-12-19T11:59:00Z',
     state: 'rung' as const,
   }
-  const neutral =
-    'The answer comes back to this chat. Each message waits up to 30 minutes for Grok.'
+  const neutral = 'Messages are available for Grok to fetch for up to 30 minutes.'
   const configured = link({ seenAt: '2026-12-19T11:58:00Z', bell: routine }, true)
 
   assert.equal(grokHint(configured, bridgeState(configured, channel, now)), neutral)
@@ -250,4 +249,20 @@ test('the hint under the composer claims no notice or reply that nothing confirm
       grokHint({ bell }),
       'Grok reads it when you ask there: tell Grok “check my messages on Mexerica”',
     )
+})
+
+test('a successful check-in is scoped to the conversation and is separate from delivery', () => {
+  const seenAt = '2026-12-19T11:58:00Z'
+  const at = '2026-12-19T11:57:00Z'
+  const bot = link({ seenAt }, true)
+  const own = { ...bot.conversations[0]!, lastCheckInAt: null }
+
+  assert.deepEqual(bridgeState({ ...bot, conversations: [own] }, channel, now), {
+    kind: 'checked-in',
+    at: null,
+  })
+  assert.deepEqual(
+    bridgeState({ ...bot, conversations: [{ ...own, lastCheckInAt: at }] }, channel, now),
+    { kind: 'checked-in', at },
+  )
 })

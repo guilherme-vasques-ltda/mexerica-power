@@ -4,6 +4,7 @@ import { checkInHours } from './check-in-hours.ts'
 import { personalCapyRequest } from './personal-capy-contract.ts'
 
 import type { AgentProviderId } from './bot-bridge-agent-providers'
+import type { BridgeGrant, BellTestView, ReceiptRequest } from './bot-bridge-receipts'
 import type { CheckInHours } from './check-in-hours'
 import type { PersonalCapyOp } from './personal-capy-contract'
 
@@ -49,6 +50,7 @@ export type BridgeCapabilities = {
   schedule: boolean
   /** Per-request progress on bridge providers, absent on older servers. */
   delivery?: 1
+  requestReceipts?: 1
   personalCapy?: 3
   capyProjects?: 1
 }
@@ -67,28 +69,12 @@ export type BridgeLink = {
   /** When the Grok connector last reached the server; null before it ever did, absent on older servers. */
   seenAt?: string | null
   expiresAt?: string
-  /** The connection renews each time the connector uses it; absent on older servers. */
   renews?: boolean
-  /** Grok only: the routine that wakes Grok when a message waits; absent on older servers. */
   bell?: BellView
-  /** Capy and Devin only: where reading the answers stands. */
   agent?: AgentView
   /** Bots that come by on their own: the hours the owner set; absent before any was set. */
   schedule?: CheckInHours
-  conversations: {
-    channel: string
-    kind: 'direct' | 'room'
-    paused?: boolean
-    /** A message sent here that Grok has not fetched yet. */
-    waiting?: boolean
-    /** Latest unexpired request for the active grant on a bridge provider. */
-    delivery?: {
-      requestId: string
-      noticeAcceptedAt?: string
-      fetchedAt?: string
-      answeredAt?: string
-    }
-  }[]
+  conversations: BridgeGrant[]
 }
 export type BellView =
   | { configured: false }
@@ -100,6 +86,7 @@ export type BellView =
       state: 'off' | 'idle' | 'rung' | 'missed'
       notifiedAt?: string
       failed?: 'rejected' | 'unreachable'
+      test?: BellTestView
     }
 
 export type BridgeOp =
@@ -121,6 +108,7 @@ export type BridgeOp =
   | { kind: 'agent-remotes'; provider: AgentProviderId }
   | { kind: 'agent-open'; provider: AgentProviderId; remote: string; name: string }
   | { kind: 'agent-disconnect'; provider: AgentProviderId }
+  | ReceiptRequest
   | PersonalCapyOp
 
 export type WindowBotBridgeApi = {
@@ -195,6 +183,18 @@ export function bridgeRequest(teamId: unknown, input: unknown) {
         text: text(op.text, 4000),
       }
       break
+    case 'receipts': {
+      const ids: unknown = op.requestIds
+
+      if (!Array.isArray(ids) || ids.length < 1 || ids.length > 100)
+        throw new Error('Invalid Bot bridge receipt request')
+      body = {
+        kind: op.kind,
+        channel: id(op.channel),
+        requestIds: [...new Set(ids.map(id))],
+      }
+      break
+    }
     case 'pause':
       if (typeof op.paused !== 'boolean') throw new Error('Invalid pause state')
       body = { kind: op.kind, id: id(op.id), channel: id(op.channel), paused: op.paused }
