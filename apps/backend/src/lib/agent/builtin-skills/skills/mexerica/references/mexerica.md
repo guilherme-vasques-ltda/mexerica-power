@@ -8,7 +8,7 @@ Mexerica is an open-source workspace where a team works with persistent AI **Age
 
 ## Settings navigation
 
-On Desktop, search Settings with words in either order or type just the start of each word. For example, in Portuguese “silên horá” finds the setting for quiet hours. Press Enter to open the first result. The search covers setting names and terms, and leaves personal content out.
+On Desktop, search Settings with words in either order or type just the start of each word. For example, “dev sign” finds **Signed-in devices** and “conect dispo” finds **Dispositivos conectados** in Brazilian Portuguese. Press Enter to open the first result. The search covers setting names and terms, and leaves personal content out.
 On iPhone, open **You → Settings**. **You** also holds the account, workspace switcher, **Shortcuts** and, when available, **Skill packs**. For the full list of tabs and gestures, see `client-surfaces.md`.
 
 Desktop organizes settings into these groups.

@@ -74,6 +74,12 @@ test('searching for what the Privacy switch turns off finds Privacy', () => {
   assert.deepEqual(keys('no such setting'), [])
 })
 
+test('finds Signed-in devices by incomplete keywords in reverse order', () => {
+  const found = filterSettingsNavGroups(settingsNavGroups('user'), 'dev sign')
+
+  assert.equal(found[0]?.items[0]?.key, 'account.devices')
+})
+
 test('finds incomplete words in any order while tolerating missing accents and extra spaces', () => {
   const icon = settingsNavGroups('user')[0].items[0].icon
   const groups = [
