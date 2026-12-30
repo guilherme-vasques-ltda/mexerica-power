@@ -34,7 +34,8 @@ class ListChangesTest {
         advanceTimeBy(60_000)
         assertEquals("closely at first", 3_000L, gaps().first())
         assertEquals("then now and then", ListChanges.SLOW_MS, gaps().last())
-        advanceTimeBy(reads.last() + 5_000 - testScheduler.currentTime)
+        // In the middle of the long wait.
+        advanceTimeBy(reads.last() + ListChanges.SLOW_MS + 5_000 - testScheduler.currentTime)
         val before = reads.size
         push("ses_1")
         testScheduler.runCurrent()

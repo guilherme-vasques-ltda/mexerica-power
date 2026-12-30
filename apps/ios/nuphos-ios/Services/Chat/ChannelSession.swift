@@ -156,7 +156,7 @@ final class ChannelSession {
     /// Follows the team's changes, waking the chat for its own.
     private func followChanges(_ wake: AsyncStream<Wake>.Continuation) async {
         // Three missed 5 s heartbeats is a dead stream.
-        await Self.followChanges(token: token, teamId: teamId, idleTimeout: .seconds(15)) { change in
+        await Self.followChanges(token: token, teamId: teamId, idleTimeout: .seconds(15)) { [self] change in
             switch change {
             case .up: wake.yield(.up)
             case .down: wake.yield(.down)
