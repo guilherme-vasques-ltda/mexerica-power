@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 import { useTeamUsageQuery } from '../../lib/query/usage'
+import { UsageImageButton } from '../../mexerica/usage-image/UsageImageButton'
 import { UsageSpikeSetting } from '../../mexerica/usage-spike/UsageSpikeSetting'
 
 import { HeatmapSkeleton } from './AgentUsageSkeleton'
@@ -115,6 +116,7 @@ export function TokenUsage({
     <section className="@container mt-6" aria-label={t('Token usage')}>
       <PanelHeading
         title={t('Token usage')}
+        right={<UsageImageButton key={teamId} teamId={teamId} />}
         hint={t(
           'Tokens the team’s runtimes reported. Input includes cached tokens; cost is estimated at list prices. Before {date}, Input left out cached tokens; Total included them.',
           { date: usageCacheCutoff() },
