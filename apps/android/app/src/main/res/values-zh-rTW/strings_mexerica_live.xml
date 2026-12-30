@@ -26,7 +26,7 @@
     <string name="mexerica_live_preview">試聽</string>
     <string name="mexerica_live_preview_stop">停止試聽</string>
     <string name="mexerica_live_loading">正在載入…</string>
-    <string name="mexerica_live_call">撥打給智慧體</string>
+    <string name="mexerica_live_call">打電話給智慧體</string>
     <string name="mexerica_live_connecting">正在連線…</string>
     <string name="mexerica_live_mute">靜音</string>
     <string name="mexerica_live_unmute">取消靜音</string>

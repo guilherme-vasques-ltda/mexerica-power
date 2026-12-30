@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_my_storage_title">Verbinde meinen Speicher</string>
-    <string name="mexerica_my_storage_intro">Bewahre die neuen Dateien deines Agenten in einem Bucket auf, der dir gehört. Mexerica testet den Bucket vor dem Speichern und dein geheimer Schlüssel kommt nie wieder zur App zurück.</string>
+    <string name="mexerica_my_storage_intro">Bewahre die neuen Dateien deiner Agenten in einem Bucket auf, der dir gehört. Mexerica testet den Bucket vor dem Speichern und dein geheimer Schlüssel kommt nie wieder zur App zurück.</string>
     <string name="mexerica_my_storage_choose">Wähle den Dienst</string>
     <string name="mexerica_my_storage_testing">Wird getestet</string>
     <string name="mexerica_my_storage_bucket">Bucket-Name</string>

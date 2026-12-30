@@ -73,7 +73,7 @@
     <string name="chats_presence_note">%1$s %2$s</string>
     <string name="chats_presence_why_computer">यह एजेंट जिस कंप्यूटर पर चलता है वह निष्क्रिय है या डिस्कनेक्ट हो गया है।</string>
     <string name="chats_presence_why_sign_in">यह एजेंट अपने कंप्यूटर पर साइन आउट है।</string>
-    <string name="chats_presence_why_usage">यह एजेंट उपयोग से बाहर हो गया।</string>
+    <string name="chats_presence_why_usage">इस एजेंट की उपयोग सीमा खत्म हो गई है।</string>
     <string name="chats_presence_why_deleted">इस एजेंट का AI हटा दिया गया था।</string>
     <string name="chats_presence_why_disabled">इस एजेंट का AI बंद कर दिया गया था।</string>
     <string name="chats_presence_why_owner_left">इस एजेंट के मालिक ने टीम छोड़ दी।</string>
@@ -83,9 +83,9 @@
     <string name="chats_presence_next_wake">कंप्यूटर को जगाएँ या फिर से जोड़ें, या अपडेट के बाद Mexerica फिर खोलें। आप इस एजेंट को Box या किसी अन्य AI इंजन पर भी बदल सकते हैं।</string>
     <string name="chats_presence_next_sign_in">इसके कंप्यूटर पर फिर से साइन इन करें, या इस एजेंट को किसी अन्य AI पर स्विच करें।</string>
     <string name="chats_presence_next_switch">इस एजेंट को दूसरे AI पर स्विच करें।</string>
-    <string name="chats_presence_next_ask_owner">इसे ठीक करने के लिए एजेंट के मालिक से पूछें।</string>
+    <string name="chats_presence_next_ask_owner">इसे ठीक करने के लिए एजेंट के मालिक से कहें।</string>
     <string name="chats_presence_next_ask_reconnect">%1$s को इस एजेंट को पुनः कनेक्ट करने के लिए कहें।</string>
-    <string name="chats_presence_next_ask_sign_in">%1$s को इस एजेंट पर दोबारा हस्ताक्षर करने के लिए कहें।</string>
+    <string name="chats_presence_next_ask_sign_in">%1$s से इस एजेंट में दोबारा साइन इन करने को कहें।</string>
     <string name="chats_presence_next_ask_switch">%1$s को इस एजेंट को किसी अन्य AI पर स्विच करने के लिए कहें।</string>
     <string name="chats_members">सदस्य</string>
     <string name="chats_members_people">लोग</string>
@@ -110,12 +110,12 @@
     <string name="chats_new_group_chat">नया समूह चैट</string>
     <string name="chats_new_group_name">नाम (वैकल्पिक)</string>
     <string name="chats_new_group_name_note">नाम के बिना चैट का नाम उसमें मौजूद लोगों के नाम पर होगा।</string>
-    <string name="chats_new_group_search">साथियों और एजेंट को खोजें</string>
+    <string name="chats_new_group_search">साथियों और एजेंटों को खोजें</string>
     <string name="chats_new_group_alone_title">अभी केवल आप ही हैं</string>
-    <string name="chats_new_group_alone_body">%1$s में और कोई नहीं है और आपके पास अभी कोई एजेंट नहीं है। अभी चैट बनाएँ और बाद में सदस्यों से लोगों या एजेंट को जोड़ें।</string>
+    <string name="chats_new_group_alone_body">%1$s में और कोई नहीं है और आपके पास अभी कोई एजेंट नहीं है। अभी चैट बनाएँ और बाद में सदस्यों से लोगों या एजेंटों को जोड़ें।</string>
     <string name="chats_new_group_failed_title">ग्रुप चैट नहीं बन सकी</string>
     <string name="chats_new_group_failed_body">%1$s कुछ नहीं बना; आपका नाम और चयन सुरक्षित हैं ताकि आप फिर कोशिश कर सकें।</string>
-    <string name="chats_new_group_partial">कुछ लोगों या एजेंट को नहीं जोड़ा जा सका। उन्हें सदस्यों से जोड़ें।</string>
+    <string name="chats_new_group_partial">कुछ लोगों या एजेंटों को नहीं जोड़ा जा सका। उन्हें सदस्यों से जोड़ें।</string>
     <string name="chats_load_failed_title">यह चैट लोड नहीं हो सकी</string>
     <string name="chats_empty_history">%1$s के साथ पहले के संदेश देखें</string>
     <string name="chats_wake_starting">कंप्यूटर शुरू हो रहा है…</string>

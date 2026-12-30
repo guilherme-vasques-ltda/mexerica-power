@@ -29,6 +29,7 @@ import type { InstructionReviewWindowApi } from '../../shared/mexerica/instructi
 import type { InstructionVersionsWindowApi } from '../../shared/mexerica/instruction-versions'
 import type { BotTopicsWindowApi } from '../../shared/mexerica/bot-topics'
 import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
+import type { OpeningWindowApi } from '../../shared/mexerica/opening'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
 import type {
@@ -177,6 +178,7 @@ export type MexericaWindowApi = BrowserProfilesApi &
   TranscriptionWindowApi &
   ComputerUseWindowApi &
   LegalConsentWindowApi &
+  OpeningWindowApi &
   SupportWindowApi & {
     /** MEP-997: a machine's RAM limit for new sessions; whoever manages it may. */
     mexericaSetMemoryLimit(

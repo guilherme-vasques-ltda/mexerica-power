@@ -42,7 +42,7 @@
     <string name="chat_trigger_edit">ترمیم کریں</string>
     <string name="chat_trigger_edit_draft">“اپنا ٹرگر “%1$s” ترمیم کریں: ”</string>
     <string name="chat_trigger_ask_to_change">اس ٹرگر کو تبدیل کرنے کے لیے یہاں سے پوچھیں۔</string>
-    <string name="chat_trigger_event_only_hint">یہ آٹومیشن صرف آنے والے متن کا استعمال کرتی ہے۔ ایجنٹ پر عمل کرنے کے لیے، لکھیں کہ اسے کیا کرنا چاہیے، مثال کے طور پر: وہ کریں جو نیچے کا متن کہتا ہے۔</string>
+    <string name="chat_trigger_event_only_hint">یہ آٹومیشن صرف آنے والے متن کا استعمال کرتی ہے۔ ایجنٹ سے عمل کروانے کے لیے، لکھیں کہ اسے کیا کرنا چاہیے، مثال کے طور پر: وہ کریں جو نیچے کا متن کہتا ہے۔</string>
     <string name="chat_trigger_event_only_short">صرف آنے والا متن</string>
     <string name="chat_image_preparing">تصویر تیار ہو رہی ہے…</string>
     <string name="chat_image_share">تصویر شیئر کریں</string>
@@ -93,7 +93,7 @@
     <string name="chat_share_copied">کاپی</string>
     <string name="chat_share_copy_link">لنک کاپی کریں</string>
     <string name="chat_menu_copy_task_id">ٹاسک کوڈ کاپی کریں</string>
-    <string name="chat_menu_copy_bot_id">ایجنٹ کوڈ کاپی کریں</string>
+    <string name="chat_menu_copy_bot_id">ایجنٹ ID کاپی کریں</string>
     <string name="chat_share_link">لنک شیئر کریں</string>
     <string name="chat_share_retry">شیئر دوبارہ کوشش کریں</string>
     <string name="chat_share_general_access">عمومی رسائی</string>
@@ -236,4 +236,6 @@
     <string name="chat_trigger_run_paused">یہ رکی ہوئی ہے اور اس بار چلنے کے بعد بھی رکی رہے گی۔</string>
     <string name="chat_trigger_run_started">آٹومیشن شروع ہو گئی۔ اگر ایجنٹ مصروف ہے تو اس کے فارغ ہوتے ہی یہ چلے گی۔</string>
     <string name="chat_trigger_run_failed">آٹومیشن نہیں چل سکی</string>
+    <string name="attachment_ref_image">تصویر %1$d</string>
+    <string name="attachment_ref_video">ویڈیو %1$d</string>
 </resources>

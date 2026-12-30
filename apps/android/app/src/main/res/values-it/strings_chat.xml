@@ -42,7 +42,7 @@
     <string name="chat_trigger_edit">Modifica</string>
     <string name="chat_trigger_edit_draft">“Modifica il tuo trigger “%1$s”: ”</string>
     <string name="chat_trigger_ask_to_change">Chiedi qui per modificare questo trigger.</string>
-    <string name="chat_trigger_event_only_hint">Questa automazione utilizza solo il testo in arrivo. Affinché Agente agisca, scrivi cosa dovrebbe fare, ad esempio: Fai ciò che chiede il testo qui sotto.</string>
+    <string name="chat_trigger_event_only_hint">Questa automazione utilizza solo il testo in arrivo. Affinché l’Agente agisca, scrivi cosa dovrebbe fare, ad esempio: Fai ciò che chiede il testo qui sotto.</string>
     <string name="chat_trigger_event_only_short">Solo il testo in arrivo</string>
     <string name="chat_image_preparing">Preparazione immagine…</string>
     <string name="chat_image_share">Condividi immagine</string>
@@ -227,7 +227,7 @@
     <string name="chat_bot_edit_character">Carattere</string>
     <string name="chat_bot_edit_background">Sfondo</string>
     <string name="chat_bot_edit_instructions">Istruzioni</string>
-    <string name="chat_bot_edit_instructions_placeholder">Dì a questo Agente come lavorare...</string>
+    <string name="chat_bot_edit_instructions_placeholder">Di’ a questo Agente come lavorare...</string>
     <string name="chat_bot_edit_save_failed">Impossibile salvare l’Agente</string>
     <string name="chat_trigger_run">Esegui ora</string>
     <string name="chat_trigger_run_title">Eseguire “%1$s” ora?</string>
@@ -236,4 +236,6 @@
     <string name="chat_trigger_run_paused">È in pausa e resta in pausa dopo questa esecuzione.</string>
     <string name="chat_trigger_run_started">L’automazione è partita. Se l’Agente è occupato, viene eseguita appena si libera.</string>
     <string name="chat_trigger_run_failed">Impossibile eseguire l’automazione</string>
+    <string name="attachment_ref_image">Immagine %1$d</string>
+    <string name="attachment_ref_video">Video %1$d</string>
 </resources>

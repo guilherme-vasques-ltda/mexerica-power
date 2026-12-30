@@ -237,4 +237,6 @@
     <string name="chat_trigger_run_paused">Ela está pausada e continua pausada depois desta execução.</string>
     <string name="chat_trigger_run_started">A automação começou. Se o Agente estiver ocupado, ela roda assim que ele ficar livre.</string>
     <string name="chat_trigger_run_failed">Não foi possível rodar a automação</string>
+    <string name="attachment_ref_image">Imagem %1$d</string>
+    <string name="attachment_ref_video">Vídeo %1$d</string>
 </resources>

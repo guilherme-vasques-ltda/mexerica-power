@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="welcome_tagline">พบกับ Berga และทีม เอเจนต์ ของคุณ\nลงชื่อเข้าใช้ด้วยบัญชีของคุณเพื่อซิงก์ทุกอย่าง</string>
+    <string name="welcome_tagline">พบกับ Berga และทีมเอเจนต์ของคุณ\nลงชื่อเข้าใช้ด้วยบัญชีของคุณเพื่อซิงก์ทุกอย่าง</string>
     <string name="welcome_sign_in">ลงชื่อเข้าใช้หรือสร้างบัญชี</string>
     <string name="welcome_own_server">ใช้เซิร์ฟเวอร์ของคุณ</string>
     <string name="welcome_art">ภาพประกอบเอเจนต์นั่งเรียงกันริมโต๊ะยาว</string>
     <string name="welcome_language">ภาษา</string>
-    <string name="welcome_sync_hint">ใช้บัญชีเดียวกับบน Desktop เพื่อซิงก์ Berga, เอเจนต์ และคอมพิวเตอร์ของคุณ</string>
+    <string name="welcome_sync_hint">ใช้บัญชีเดียวกับบน Desktop เพื่อซิงก์ Berga, เอเจนต์และคอมพิวเตอร์ของคุณ</string>
 </resources>

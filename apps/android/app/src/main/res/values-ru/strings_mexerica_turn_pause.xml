@@ -3,7 +3,7 @@
     <string name="mexerica_turn_pause_repeat">Агент %1$s раз повторил одно и то же действие и остановился.</string>
     <string name="mexerica_turn_pause_cycle">Агент %1$s раз ходил туда-обратно между одними и теми же шагами и остановился.</string>
     <string name="mexerica_turn_pause_error">Агент %1$s раз столкнулся с одной и той же проблемой и остановился.</string>
-    <string name="mexerica_turn_pause_label">Агент остановился и нуждается в вас</string>
+    <string name="mexerica_turn_pause_label">Агент остановился и ждёт вас</string>
     <string name="mexerica_turn_pause_nothing_lost">Ничего не потеряно. Выберите, что делать дальше.</string>
     <string name="mexerica_turn_pause_others_decide">Решает тот, кто отвечает за этот Агент. Ваше новое сообщение тоже запустит его снова.</string>
     <string name="mexerica_turn_pause_away">Этот Агент на паузе. Он ответит, когда вернётся.</string>
