@@ -448,6 +448,7 @@
     "PUT /mexerica-research/bots/:botId/source",
     "POST /mexerica-research/bots/:botId/source/check",
     "GET /mexerica-research/capabilities",
+    "POST /mexerica-research/corrections",
     "DELETE /mexerica-research/keys/:service",
     "PUT /mexerica-research/keys/:service",
     "POST /mexerica-research/keys/:service/test",
