@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 
 import { afterEach, spyOn, test } from 'bun:test'
 import { Window } from 'happy-dom'
-import { act, useRef, useState } from 'react'
+import { act, useEffect, useRef, useState } from 'react'
 
 import { newFile } from './answerFile'
 import { orderAnswerFiles } from './photoText'
@@ -38,7 +38,9 @@ function Field() {
   const [text, setText] = useState('')
   const [files, setFiles] = useState<AnswerFile[]>([])
 
-  answer = () => orderAnswerFiles(text, files).text
+  useEffect(() => {
+    answer = () => orderAnswerFiles(text, files).text
+  })
 
   return (
     <AnswerPhotoInput
