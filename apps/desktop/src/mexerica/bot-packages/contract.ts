@@ -59,7 +59,7 @@ export const parseRoutineReviewOffer = (value: unknown) =>
 export const cardsCompatibleWithOffer = (cards: BotPackageCard[], value: unknown) =>
   record(record(value).botPackages).routineConnections === true
     ? cards
-    : cards.filter((card) => !card.routines.some((routine) => routine.connections !== undefined))
+    : cards.filter((card) => !list(card.routines).some((routine) => routine.connections !== undefined))
 
 export const parseInstalledBots = (value: unknown): InstalledBot[] =>
   list(record(value).bots)
