@@ -187,13 +187,28 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       const savedAccount = await agentAccounts().findOne(scope)
 
       await ask(scope, id, chat, randomUUID(), 'Provider already received this')
-      await ask(scope, id, chat, randomUUID(), 'Do not send after revocation')
+      const unsent = await ask(scope, id, chat, randomUUID(), 'Do not send after revocation')
       const earlierCalls = calls.length
 
       beforeSend = () => revokeBlockedTeamLinks([scope.teamId])
       expect(await serveDueAgents()).toBe(1)
       expect(calls.slice(earlierCalls)).toMatchObject([{ method: 'POST' }])
       expect(await agentAccounts().findOne(scope)).toEqual(savedAccount)
+      const [message] = await agentMessages()
+        .aggregate<{ externalBotReceipt?: unknown }>([
+          {
+            $match: {
+              userId: scope.userId,
+              sessionId: chat,
+              messageId: `bridge-request-${unsent.id}`,
+            },
+          },
+          { $project: { externalBotReceipt: 1 } },
+        ])
+        .toArray()
+
+      expect(message).toBeDefined()
+      expect(message?.externalBotReceipt).toBeUndefined()
       await agentDue(id)
       expect(await serveDueAgents()).toBe(0)
       expect((await bridgeLinks().findOne({ _id: id }))?.agent).toBeUndefined()

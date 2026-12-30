@@ -215,6 +215,9 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           ?.waiting,
       ).toMatchObject([{ request_id: claimed }])
       const pending = await ask(old.id, room, 'Pending room request')
+      const divergentOrigin = await ask(old.id, room, 'Different message origin')
+      const divergentReceipt = await ask(old.id, room, 'Receipt for another link')
+      const removed = await ask(old.id, room, 'Removed before the block')
       const expired = await ask(old.id, room, 'Expired before the block')
       const unaffected = await ask(untouched.id, otherDirect, 'Other team request', otherId)
 
@@ -268,6 +271,19 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           }
         }
       }
+      const receiptFromAnotherLink = randomUUID()
+
+      await agentMessages().updateOne(messageFilter(pending), {
+        $unset: { externalBotReceipt: '' },
+      })
+      await agentMessages().updateOne(messageFilter(divergentOrigin), {
+        $unset: { externalBotReceipt: '' },
+        $set: { 'metadata.source': 'agent.thread' },
+      })
+      await agentMessages().updateOne(messageFilter(divergentReceipt), {
+        $set: { 'externalBotReceipt.linkId': receiptFromAnotherLink },
+      })
+      await agentMessages().deleteOne(messageFilter(removed))
 
       expect(oldDoc).toMatchObject({
         bell: { dueAt: expect.any(Date) },
@@ -275,6 +291,9 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           { id: completed, state: 'answered' },
           { id: claimed, state: 'claimed', claimUntil: expect.any(Date) },
           { id: pending, state: 'pending' },
+          { id: divergentOrigin, state: 'pending' },
+          { id: divergentReceipt, state: 'pending' },
+          { id: removed, state: 'pending' },
           { id: expired, state: 'pending', expiresAt: new Date(0) },
         ],
       })
@@ -305,6 +324,9 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           { id: completed, state: 'answered' },
           { id: claimed, state: 'canceled' },
           { id: pending, state: 'canceled' },
+          { id: divergentOrigin, state: 'canceled' },
+          { id: divergentReceipt, state: 'canceled' },
+          { id: removed, state: 'canceled' },
           { id: expired, state: 'pending', expiresAt: new Date(0) },
         ],
       })
@@ -326,6 +348,9 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(await receiptState(completed)).toBe('answered')
       expect(await receiptState(claimed)).toBe('canceled')
       expect(await receiptState(pending)).toBe('canceled')
+      expect(await receiptState(divergentOrigin)).toBeUndefined()
+      expect(await receiptState(divergentReceipt)).toBe('pending')
+      expect(await agentMessages().findOne(messageFilter(removed))).toBeNull()
       expect(await receiptState(expired)).toBe('pending')
       expect(await receiptState(claimed, wrongHolder)).toBe('claimed')
       expect(await receiptState(unaffected)).toBe('pending')
@@ -345,11 +370,17 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         ).status,
       ).toBe(401)
       expect((await rpc(byAddress.credential, 'check_in', {}, true)).status).toBe(401)
-      await agentMessages().updateOne(messageFilter(claimed), {
-        $set: { 'externalBotReceipt.expiresAt': new Date(0) },
-      })
+      await agentMessages().updateMany(
+        {
+          userId,
+          sessionId: room,
+          messageId: { $in: [messageFilter(claimed).messageId, messageFilter(pending).messageId] },
+        },
+        { $set: { 'externalBotReceipt.expiresAt': new Date(0) } },
+      )
       await bridgeLinks().deleteOne({ _id: old.id, teamId })
       expect(await receiptState(claimed)).toBe('canceled')
+      expect(await receiptState(pending)).toBe('canceled')
       const capabilities = (await (await mutate({ kind: 'capabilities' })).json()) as {
         requestReceipts?: number
       }
