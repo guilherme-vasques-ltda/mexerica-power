@@ -5,15 +5,26 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 import { openCodeCallFirst } from '../image/mexerica/opencode-call-first.mjs'
 
-const INPUT = { tool: 'channel_post' }
-const ask = (toolCallId, rawInput = {}, sessionId = 's1') => ({
+const POST = { tool: 'channel_post' }
+const READ = { tool: 'channel_read' }
+const ask = (toolCallId, rawInput = {}, title = 'nuphos_tool') => ({
   id: 1,
   method: 'session/request_permission',
-  params: { sessionId, toolCall: { toolCallId, rawInput } },
+  params: { sessionId: 's1', toolCall: { toolCallId, title, rawInput } },
 })
-const update = (toolCallId, sessionUpdate = 'tool_call_update', sessionId = 's1') => ({
+const update = (toolCallId, rawInput = POST, more = {}, sessionId = 's1') => ({
   method: 'session/update',
-  params: { sessionId, update: { sessionUpdate, toolCallId, rawInput: INPUT } },
+  params: {
+    sessionId,
+    update: {
+      sessionUpdate: 'tool_call_update',
+      toolCallId,
+      title: 'nuphos_tool',
+      status: 'in_progress',
+      rawInput,
+      ...more,
+    },
+  },
 })
 
 function relay(waitMs) {
@@ -24,23 +35,21 @@ function relay(waitMs) {
 
 test('an empty request takes the input of its own call', () => {
   const { sent, pass } = relay()
-  const messages = [
-    update('a', 'tool_call'),
-    ask('a'),
-    update('b'),
-    update('a', undefined, 's2'),
-    update('a'),
+  const others = [
+    update('a', {}, { sessionUpdate: 'tool_call', status: 'pending' }),
+    update('b', READ),
+    update('a', READ, {}, 's2'),
   ]
 
-  messages.forEach(pass)
-  assert.deepEqual(sent, [messages[0], messages[2], messages[3], messages[4], ask('a', INPUT)])
+  ;[others[0], ask('a'), others[1], others[2], update('a')].forEach(pass)
+  assert.deepEqual(sent, [...others, update('a'), ask('a', POST)])
 })
 
 test('a request that says what it runs goes on at once', () => {
   const { sent, pass } = relay()
 
-  pass(ask('a', INPUT))
-  assert.deepEqual(sent, [ask('a', INPUT)])
+  pass(ask('a', POST))
+  assert.deepEqual(sent, [ask('a', POST)])
 })
 
 test('an update that never comes leaves the request as it was, sent once', async () => {
@@ -54,9 +63,26 @@ test('an update that never comes leaves the request as it was, sent once', async
   assert.deepEqual(sent, [ask('a'), update('a')])
 })
 
-test('each of two calls asked about together goes on after its own update', () => {
+test('a call asked about after its update goes on at once with its input', () => {
   const { sent, pass } = relay()
 
-  ;[ask('a'), ask('b'), update('b'), update('a')].forEach(pass)
-  assert.deepEqual(sent, [update('b'), ask('b', INPUT), update('a'), ask('a', INPUT)])
+  ;[ask('a'), update('a'), update('b', READ), ask('b')].forEach(pass)
+  assert.deepEqual(sent, [update('a'), ask('a', POST), update('b', READ), ask('b', READ)])
+})
+
+test('a request never takes the input of another call with the same id', async () => {
+  const { sent, pass } = relay(20)
+  const last = () => sent.at(-1).params.toolCall
+
+  // Another tool still running.
+  ;[update('a'), ask('a', {}, 'other_tool')].forEach(pass)
+  await delay(60)
+  assert.deepEqual(last(), ask('a', {}, 'other_tool').params.toolCall)
+  // The same tool twice, running together.
+  ;[update('b'), update('b', READ), ask('b')].forEach(pass)
+  assert.deepEqual(last(), ask('b').params.toolCall)
+  // The first one ended.
+  ;[update('c'), update('c', undefined, { status: 'completed' }), ask('c')].forEach(pass)
+  pass(update('c', READ))
+  assert.deepEqual(last(), ask('c', READ).params.toolCall)
 })
