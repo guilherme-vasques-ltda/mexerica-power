@@ -34,7 +34,7 @@ bun run build:zip   # Chrome Web Store .zip package
 ## Chrome Web Store permissions justification
 
 - `sidePanel`: renders the tab-bound Mexerica copilot beside the active website.
-- `storage`: stores preferences and authenticated session state in trusted extension contexts (`TRUSTED_CONTEXTS`) and managed background tab metadata in `chrome.storage.session`. The address of a page the person took control of stays in `chrome.storage.local`, on this computer only, until they return or close it, so it is recognized after Chrome restarts; never for private windows.
+- `storage`: stores preferences and authenticated session state in trusted extension contexts (`TRUSTED_CONTEXTS`) and managed background tab metadata in `chrome.storage.session`. The address of a page the person took control of stays in `chrome.storage.local`, on this computer only, so it is recognized after Chrome restarts. It goes when they return or close the page or, if the page does not come back after a restart, at the next one; never for private windows.
 - `scripting` and `activeTab`: injects on-demand page capture, visual annotation pins (`#1..#10`), read-only framework probes, and top-layer approval/handoff overlays only when invoked.
 - `tabs` and `tabGroups`: reads active tab metadata and isolates background browsing into color-coded tab groups or a dedicated unfocused window.
 - `debugger`: enables real-browser CDP inspection, DevTools console/network logs (with secret redaction), and user-approved interactions; detached automatically whenever the Side Panel closes.

@@ -10,6 +10,7 @@ let urls: Map<number, string>
 let removed: (id: number, info?: { isWindowClosing: boolean }) => void
 let created: (tab: { id: number; pendingUrl?: string }) => void
 let updated: (id: number, change: { url?: string }) => void
+let replaced: (id: number, previousId: number) => void
 let failWrite: boolean
 let failRead: boolean
 let failTabRead: number | undefined
@@ -86,7 +87,11 @@ beforeEach(() => {
           created = callback
         },
       },
-      onReplaced: { addListener: () => {} },
+      onReplaced: {
+        addListener: (callback: typeof replaced) => {
+          replaced = callback
+        },
+      },
       onUpdated: {
         addListener: (callback: typeof updated) => {
           updated = callback
@@ -326,6 +331,68 @@ test('another conversation only sees a held tab when open on it, and has to take
   expect(await state.returnTabToAgent(other, 45)).toBe(true)
 })
 
+/** Chrome unloads the bank tab to save memory: the same page, under another number. */
+function unloadBank() {
+  open.delete(45)
+  open.add(145)
+  urls.set(145, BANK)
+}
+test('a held tab that Chrome unloads while the extension sleeps stays with the person', async () => {
+  await takeBank()
+  unloadBank()
+  const worker = await manager()
+
+  worker.installTabManagerListeners()
+  replaced(145, 45)
+  await worker.ensureTabManagerHydrated()
+  expect(worker.personHasTab(145)).toBe(true)
+  await Bun.sleep(5)
+  expect(await worker.listSessionTabs(panelOf(41), 145)).toEqual([])
+  const again = await manager()
+
+  await again.ensureTabManagerHydrated()
+  expect(again.personHasTab(145)).toBe(true)
+  expect(await again.returnTabToAgent(panelOf(41), 145)).toBe(true)
+  expect(JSON.stringify(kept)).not.toContain('bank.example')
+})
+test('the news that Chrome unloaded a held tab may come after the holds load', async () => {
+  await takeBank()
+  unloadBank()
+  const worker = await manager()
+
+  worker.installTabManagerListeners()
+  await worker.ensureTabManagerHydrated()
+  expect(worker.personHasTab(145)).toBe(false)
+  replaced(145, 45)
+  expect(worker.personHasTab(145)).toBe(true)
+})
+test.each(['worker', 'update'])(
+  'a held page that moved on while the extension slept is found after a restart (%s)',
+  async (kind) => {
+    await takeBank()
+    urls.set(45, 'https://app.bank.example/home')
+    if (kind === 'update') saved = {}
+    await (await manager()).ensureTabManagerHydrated()
+    restartChrome({ 141: 'https://other.example/', 145: 'https://app.bank.example/home' })
+    const worker = await manager()
+
+    await worker.ensureTabManagerHydrated()
+    expect(worker.personHasTab(145)).toBe(true)
+    expect(worker.personHasTab(141)).toBe(false)
+  },
+)
+test('a page that came back goes to the conversation that held that very page', async () => {
+  const pages = await import('../src/background/held-pages')
+  const claimed = pages.claimRestored(
+    [
+      { sessionKey: 'one', url: `${BANK}/gone` },
+      { sessionKey: 'two', url: `${BANK}/statement` },
+    ],
+    [{ id: 145, url: `${BANK}/statement` }] as chrome.tabs.Tab[],
+  )
+
+  expect(claimed.get(145)?.sessionKey).toBe('two')
+})
 test('a tab the Agent opens at a page held before the restart stays with the Agent', async () => {
   await takeBank()
   restartChrome({ 141: 'https://other.example/' })

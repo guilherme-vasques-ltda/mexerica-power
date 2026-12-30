@@ -63,23 +63,29 @@ export function claimRestored(
   tabs: readonly chrome.tabs.Tab[],
 ): Map<number, HeldPage> {
   const claimed = new Map<number, HeldPage>()
+  const claim = ({ sessionKey }: WaitingPage, matches: (url: string) => boolean) => {
+    let found = false
 
-  for (const item of waiting) {
-    const pages = tabs.flatMap((tab) => {
+    for (const tab of tabs) {
       const url = pageOf(tab)
 
-      return tab.id === undefined || !url || claimed.has(tab.id) ? [] : [{ id: tab.id, url }]
-    })
-    const exact = pages.filter(({ url }) => url === item.url)
-    const site = siteOf(item.url)
-
-    if (exact.length > 0) item.foundAt = Date.now()
-    for (const { id, url } of exact.length > 0
-      ? exact
-      : pages.filter((page) => siteOf(page.url) === site)) {
-      claimed.set(id, { sessionKey: item.sessionKey, url })
+      if (tab.id === undefined || !url || claimed.has(tab.id) || !matches(url)) continue
+      claimed.set(tab.id, { sessionKey, url })
+      found = true
     }
+
+    return found
   }
+  const moved = waiting.filter((item) => {
+    const found = claim(item, (url) => url === item.url)
+
+    if (found) item.foundAt = Date.now()
+
+    return !found
+  })
+
+  // Only after every page found its own address may one stand for its whole site.
+  for (const item of moved) claim(item, (url) => siteOf(url) === siteOf(item.url))
 
   return claimed
 }
