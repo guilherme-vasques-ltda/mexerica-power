@@ -51,9 +51,9 @@ export async function setGroupBotPause(
       ? { group: true as const, agentSessionIds: botId }
       : {
           agentSessionIds: channel.agentSessionIds,
-          participantIds: channel.participantIds ?? null,
+          participantIds: channel.participantIds ?? { $exists: false },
         }),
-    leadAgentSessionId: channel.leadAgentSessionId ?? null,
+    leadAgentSessionId: channel.leadAgentSessionId ?? { $exists: false },
   }
   const version = randomUUID()
   let skipBefore = state?.skipBefore ?? 0
