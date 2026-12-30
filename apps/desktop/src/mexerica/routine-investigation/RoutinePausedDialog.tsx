@@ -47,7 +47,7 @@ export function RoutinePausedDialog({
     },
     queryClient,
   )
-  const trigger = notice.data
+  const trigger = notice.isSuccess ? notice.data : undefined
   const current = trigger && !notice.isFetching && stillPaused(trigger, configRevision)
   const sessionId = current ? trigger.targetSessionId : undefined
   const recipes = useQuery(
@@ -59,7 +59,8 @@ export function RoutinePausedDialog({
     queryClient,
   )
   const [selected, select] = useState<string>()
-  const workflows = recipes.data?.workflows ?? []
+  const available = recipes.isSuccess ? recipes.data : undefined
+  const workflows = available?.workflows ?? []
   const choice =
     workflows.find((row) => row.id === selected) ??
     (workflows.length === 1 ? workflows[0] : undefined)
@@ -67,7 +68,7 @@ export function RoutinePausedDialog({
   const start = useMutation(
     {
       mutationFn: async () => {
-        const projectId = recipes.data?.projectId
+        const projectId = available?.projectId
 
         if (!triggerId || configRevision === undefined || !choice || !projectId) return
         await startWorkflowRun(teamId, projectId, choice.id, {
@@ -95,7 +96,7 @@ export function RoutinePausedDialog({
     queryClient,
   )
   const investigate = () => {
-    if (!current || !choice || sending.current) return
+    if (!current || !recipes.isSuccess || !choice || sending.current) return
     sending.current = true
     start.mutate()
   }
@@ -140,7 +141,11 @@ export function RoutinePausedDialog({
           </p>
         )}
         {trigger && !current && !notice.isFetching && (
-          <p>{t('The automation changed. Review what is shown and decide again.')}</p>
+          <p>
+            {trigger.enabled
+              ? t('The automation is on. The next run shows whether it is fixed.')
+              : t('The automation changed. Review what is shown and decide again.')}
+          </p>
         )}
         {current && (
           <>

@@ -244,9 +244,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA attention', () => {
     ])
     const items = await listBergaAttention(scope)
 
-    expect(items.map(({ triggerId }) => triggerId).sort()).toEqual(
-      [String(insertedIds[0]), String(insertedIds[1])].sort(),
-    )
+    expect(
+      items.map(({ triggerId }) => String(triggerId)).sort((a, b) => a.localeCompare(b)),
+    ).toEqual([String(insertedIds[0]), String(insertedIds[1])].sort((a, b) => a.localeCompare(b)))
     expect(items.find(({ triggerId }) => triggerId === String(insertedIds[0]))).toMatchObject({
       title: 'Same name',
       at: onFailures.toISOString(),

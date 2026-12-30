@@ -397,36 +397,39 @@ test('opening a routine notice reads only its own case, even when two routines s
   let revision = 7
   let enabled = false
   let lost = false
+  let gone = false
   const opened: string[] = []
   const previousOps = ops.length
 
   Object.assign(dom.api, {
     agentListTriggers: () =>
-      Promise.resolve([
-        {
-          ...paused,
-          id: otherId,
-          userId: owner,
-          name: paused.title,
-          configRevision: 7,
-          executionAuthorizationStatus: 'invalid',
-          executionAuthorizationError: 'Other store failed',
-        },
-        ...(!lost
-          ? [
-              {
-                ...paused,
-                id: triggerId,
-                userId: owner,
-                name: paused.title,
-                configRevision: revision,
-                enabled,
-                autoPausedAt: at,
-                autoPauseReason: 'This store failed',
-              },
-            ]
-          : []),
-      ]),
+      gone
+        ? Promise.reject(new Error('__ATLAS_API_ERROR__{"code":"not_found","message":"Gone"}'))
+        : Promise.resolve([
+            {
+              ...paused,
+              id: otherId,
+              userId: owner,
+              name: paused.title,
+              configRevision: 7,
+              executionAuthorizationStatus: 'invalid',
+              executionAuthorizationError: 'Other store failed',
+            },
+            ...(!lost
+              ? [
+                  {
+                    ...paused,
+                    id: triggerId,
+                    userId: owner,
+                    name: paused.title,
+                    configRevision: revision,
+                    enabled,
+                    autoPausedAt: at,
+                    autoPauseReason: 'This store failed',
+                  },
+                ]
+              : []),
+          ]),
   })
   const container = dom.document.createElement('div')
   dom.document.body.append(container)
@@ -458,7 +461,16 @@ test('opening a routine notice reads only its own case, even when two routines s
     assert.doesNotMatch(dom.document.body.textContent ?? '', /Other store failed/u)
     assert.deepEqual(opened, [])
     assert.equal(ops.length, previousOps)
+    gone = true
+    await act(async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ['team', teamId, 'routine-investigation', owner, triggerId],
+      })
+    })
+    await act(() => Bun.sleep(50))
+    assert.doesNotMatch(dom.document.body.textContent ?? '', /This store failed|Find the cause/u)
     await press('Close')
+    gone = false
 
     revision++
     await press('Open automation')
@@ -468,7 +480,8 @@ test('opening a routine notice reads only its own case, even when two routines s
     revision--
     enabled = true
     await press('Open automation')
-    assert.match(dom.document.body.textContent ?? '', /The automation changed/u)
+    assert.match(dom.document.body.textContent ?? '', /The automation is on/u)
+    assert.doesNotMatch(dom.document.body.textContent ?? '', /Find the cause/u)
     await press('Close')
 
     lost = true
