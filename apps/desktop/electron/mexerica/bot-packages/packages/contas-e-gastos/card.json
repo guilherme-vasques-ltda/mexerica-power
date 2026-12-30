@@ -1,0 +1,17 @@
+{
+  "author": "Mexerica",
+  "category": "Vida pessoal",
+  "role": "cofrinha",
+  "summary": "Veja quais contas ainda vencem, quanto gastou por categoria e o que mudou em relação ao seu padrão.",
+  "highlights": [
+    "Separa contas abertas, pagas, canceladas e sem situação confirmada",
+    "Agrupa compras, desconta estornos e evita contar o pagamento da fatura como outro gasto",
+    "Mostra a base de comparação de cada desvio e a data da fonte",
+    "A rotina opcional usa Notas para conferir vencimentos a três dias corridos"
+  ],
+  "examples": [
+    "/contas Exemplo fictício de maio de 2027: internet em aberto, vence dia 10, R$ 90. Água paga, vencimento dia 12, R$ 55. O que ainda vence?",
+    "/gastos Mercado R$ 140, ônibus R$ 20 e estorno de R$ 15 do mercado. Quanto ficou em cada categoria?",
+    "/fora-do-normal Gastei R$ 240 com transporte em maio. Em março foram R$ 120 e em abril, R$ 160. O que mudou?"
+  ]
+}

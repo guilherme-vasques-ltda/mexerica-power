@@ -6,9 +6,12 @@ import { z } from 'zod'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
+import { CONFERIR_AGENDA, conferirAgenda } from './agenda'
 import { CONFERIR_CONTA, conferirConta } from './conta'
 import { livePackageDeps, readPackage } from './context'
 import { missingNote, missingProviders } from './model'
+import { PREPARAR_LEITURA_SPARK, prepararLeituraSpark } from './spark'
+import { CONFERIR_TRIAGEM, conferirTriagem } from './triagem'
 
 import type { PackageDeps } from './context'
 import type {
@@ -70,6 +73,18 @@ async function read(ctx: PreviewToolContext, args: Record<string, unknown>, deps
   })
 }
 
+// Like Conta, these helpers only calculate on values passed by the Agent. Never grant a connector.
+function calculator(packageId: string) {
+  switch (packageId) {
+    case 'agenda':
+      return { definition: CONFERIR_AGENDA, run: conferirAgenda }
+    case 'triagem-email':
+      return { definition: CONFERIR_TRIAGEM, run: conferirTriagem }
+    case 'contabilidade-brasil':
+      return { definition: CONFERIR_CONTA, run: conferirConta }
+  }
+}
+
 /** The tool only where there is a package to read; no tool bytes otherwise. */
 export async function botPackageToolModule(
   ctx: PreviewToolContext,
@@ -78,16 +93,24 @@ export async function botPackageToolModule(
   const installed = (await readPackage(ctx.sessionId, ctx.teamId, deps))?.installed
 
   if (!installed || ![installed.skills, installed.commands].some((l) => l.length)) return EMPTY
-  const conta = installed.packageId === 'contabilidade-brasil'
+  const helper = calculator(installed.packageId)
+  const spark = installed.packageId === 'agenda' || installed.packageId === 'triagem-email'
+  const definitions = helper ? [READ, helper.definition] : [READ]
+
+  if (spark) definitions.push(PREPARAR_LEITURA_SPARK)
 
   return {
-    definitions: conta ? [READ, CONFERIR_CONTA] : [READ],
+    definitions,
     handlers: (current) => {
       const handlers: Record<string, ToolHandler> = {
         read_bot_package: (args) => read(current, args, deps),
       }
 
-      if (conta) handlers.conferir_conta = (args) => Promise.resolve(conferirConta(args))
+      if (helper) handlers[helper.definition.name] = (args) => Promise.resolve(helper.run(args))
+
+      if (spark)
+        handlers.preparar_leitura_spark = (args) =>
+          Promise.resolve(prepararLeituraSpark(installed.packageId, args))
 
       return handlers
     },

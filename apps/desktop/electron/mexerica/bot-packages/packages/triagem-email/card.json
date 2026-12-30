@@ -1,0 +1,17 @@
+{
+  "author": "Mexerica",
+  "category": "Produtividade",
+  "role": "pomita",
+  "summary": "Veja o que pede resposta, o que ainda está com outra pessoa e quais e-mails repetidos vale revisar para arquivar.",
+  "highlights": [
+    "Prioriza prazos de verdade e mostra o caminho até cada conversa",
+    "Separa as contas escolhidas e confere o que já foi resolvido",
+    "Mostra quantidade e amostras da limpeza e deixa você retirar itens",
+    "Funciona com exemplos colados no chat. Os avisos privados vêm desligados"
+  ],
+  "examples": [
+    "/triagem Exemplo: na conta de trabalho Ana pede uma confirmação até as 16h de hoje. Na pessoal há uma promoção com assunto URGENTE. Organize por conta e prazo.",
+    "/limpar-caixa Exemplo: três boletins repetidos, um recibo e um aviso de segurança. Mostre o que caberia arquivar e o que devo proteger.",
+    "/pendencias Exemplo: pedi a data da entrega ontem. A pessoa respondeu que vai verificar. De quem é o próximo passo?"
+  ]
+}

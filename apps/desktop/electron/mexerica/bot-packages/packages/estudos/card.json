@@ -1,0 +1,16 @@
+{
+  "author": "Mexerica",
+  "category": "Vida pessoal",
+  "role": "provinha",
+  "summary": "Planeje até a prova e pratique uma pergunta de cada vez, com pistas e revisão dos erros que aparecerem.",
+  "highlights": [
+    "Distribui o tempo disponível entre prática e revisão, respeitando folgas",
+    "Espera sua tentativa antes de mostrar uma pista ou explicar um erro",
+    "Sugere uma nova pergunta para conferir se o raciocínio ficou claro"
+  ],
+  "examples": [
+    "/plano-de-estudos Tenho duas semanas até a prova de história, 30 minutos por dia e não estudo às quartas. Preciso revisar três capítulos.",
+    "/me-pergunte Faça uma pergunta por vez sobre este trecho: a água da superfície pode evaporar e, ao esfriar no ar, condensar em pequenas gotas.",
+    "/rever-erros Somei 1/2 + 1/4 e consegui 2/6. Pode me dar uma pista e me deixar tentar outra vez?"
+  ]
+}

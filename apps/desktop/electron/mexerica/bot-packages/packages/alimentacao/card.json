@@ -1,0 +1,16 @@
+{
+  "author": "Mexerica",
+  "category": "Vida pessoal",
+  "role": "saladinha",
+  "summary": "Monte o cardápio da semana, reaproveite porções e organize o que falta comprar por seção do mercado.",
+  "highlights": [
+    "Planeja sete dias com o tempo, os utensílios e os ingredientes da casa",
+    "Confere restrições antes de fechar o cardápio e recalcula a lista quando você troca um prato",
+    "Agrupa a lista por seção e desconta só o que você confirmou ter"
+  ],
+  "examples": [
+    "/cardapio Somos duas pessoas, sem alergias ou restrições neste exemplo. Temos fogão e até 25 minutos por jantar e queremos sobras para o almoço. Temos arroz e lentilha.",
+    "/trocar-prato No jantar, troque a abobrinha. Tenho chuchu, nenhuma alergia e só 20 minutos para cozinhar.",
+    "/lista-do-mercado Duas receitas usam 400 g e 350 g de tomate. Tenho 200 g. Junte as quantidades com o resto da lista."
+  ]
+}

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -45,4 +46,11 @@ test('groups keep the catalog order of categories and templates', () => {
     { category: 'Getting started', templates: [nubie] },
     { category: 'For developers', templates: [pip, scribe] },
   ])
+})
+
+test('people can find a package by an unaccented term, email or a slash command', () => {
+  const mail = { ...card('Triagem de e-mail', 'Organização'), commands: [{ key: 'limpar-caixa' }] }
+
+  assert.deepEqual(filterBotTemplates([mail, nubie], 'organizacao email'), [mail])
+  assert.deepEqual(filterBotTemplates([mail, nubie], '/limpar-caixa'), [mail])
 })

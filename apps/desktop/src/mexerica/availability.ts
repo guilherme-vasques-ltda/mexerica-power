@@ -46,3 +46,6 @@ export const MEXERICA_MOTION_ENABLED = true as boolean
 export const MEXERICA_GAMES_ENABLED = true as boolean
 
 export const CONTABILIDADE_BRASIL_ENABLED = true as boolean
+
+// Catalog and ZIP downloads only. Installation never enables a schedule.
+export const EVERYDAY_AGENTS_ENABLED = true as boolean

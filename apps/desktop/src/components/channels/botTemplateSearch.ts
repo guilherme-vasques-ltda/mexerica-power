@@ -1,11 +1,15 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { foldForSearch } from '../../mexerica/search/inboxMatch.ts'
+
 import type { BotTemplateCard } from './botTemplates'
 
-const fold = (text: string) => text.toLocaleLowerCase()
+const fold = (text: string) => foldForSearch(text).replaceAll('e-mail', 'email')
 
-/** The templates whose name, category, summary, highlights or integrations hold every word typed. */
+/** The templates whose name, category, summary, highlights or commands and integrations hold every word typed. */
 export function filterBotTemplates<
   T extends Pick<BotTemplateCard, 'name' | 'category' | 'summary' | 'author' | 'highlights'> & {
     integrations: { name: string }[]
+    commands?: { key: string }[]
   },
 >(templates: T[], query: string) {
   const words = fold(query).split(/\s+/).filter(Boolean)
@@ -20,6 +24,7 @@ export function filterBotTemplates<
         template.summary,
         template.author,
         ...template.highlights,
+        ...(template.commands ?? []).map(({ key }) => `/${key}`),
         ...template.integrations.map((item) => item.name),
       ].join('\n'),
     )

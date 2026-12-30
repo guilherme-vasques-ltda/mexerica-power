@@ -1,0 +1,17 @@
+{
+  "author": "Mexerica",
+  "category": "Produtividade",
+  "role": "agendrica",
+  "summary": "Compare compromissos de várias agendas, decida quais convites cabem e chegue à reunião sabendo o que ficou em aberto.",
+  "highlights": [
+    "Mostra choques de horário e sugere opções que preservam seus blocos de foco",
+    "Explica onde sua presença faz diferença e o que pode esperar",
+    "Reúne pendências de uma reunião a partir das conversas que você escolher",
+    "Funciona com horários colados no chat. Os avisos privados vêm desligados"
+  ],
+  "examples": [
+    "/meu-dia Exemplo: às 9h tem uma revisão que posso delegar e às 11h uma decisão que só eu posso tomar antes do meio-dia. O que priorizo?",
+    "/conflitos Exemplo: das 10h às 11h tenho foco e das 11h às 12h visitas com 30 min de deslocamento. Cabe um convite de 30 min às 10h30? Posso até as 13h.",
+    "/preparar-reuniao Exemplo: na última conversa a equipe decidiu testar na sexta. Ainda faltava escolher quem vai medir o resultado. O que levo para a reunião?"
+  ]
+}

@@ -46,6 +46,38 @@ A pessoa confere a proposta, seleciona as alterações e escolhe **Aplicar rotei
 
 Para testar, rode `node --test electron/mexerica/bot-packages/bot-packages.test.ts` em `apps/desktop` após gerar `files.json`. Confira também a leitura dos exemplos no Estúdio.
 
+## Agentes para o dia a dia
+
+O catálogo inclui os doze pacotes de `everyday.ts` quando `EVERYDAY_AGENTS_ENABLED` está ativo. Cada um funciona separadamente. Para experimentar, use um exemplo da ficha no chat privado. A busca também encontra comandos com a barra.
+
+| Agente            | Experimente                                   | Rotinas opcionais                                        |
+| ----------------- | --------------------------------------------- | -------------------------------------------------------- |
+| Agenda            | `/meu-dia`, `/conflitos`, `/preparar-reuniao` | Prioridades, preparação das reuniões e revisão semanal   |
+| Triagem de E-mail | `/triagem`, `/pendencias`, `/limpar-caixa`    | Triagem e resumo semanal de limpeza                      |
+| Contas e gastos   | `/gastos`, `/contas`, `/fora-do-normal`       | Verificação diária de vencimentos em três dias e desvios |
+| Treino            | `/meu-treino`, `/ajustar-semana`              | Revisão do treino                                        |
+| Alimentação       | `/cardapio`, `/lista-do-mercado`              | Planejamento de refeições                                |
+| Estudos           | `/plano-de-estudos`, `/me-pergunte`           | Bloco de estudos do dia                                  |
+| Escrita e ideias  | `/juntar-notas`, `/escrever`                  | Revisão das notas                                        |
+| Compras           | `/minha-lista`, `/conferir-compras`           | Lista antes das compras                                  |
+| Casa              | `/casa-hoje`, `/anotar-conserto`              | Tarefas e consertos pendentes                            |
+| Viagens           | `/comparar-viagem`, `/roteiro`                | Conferência das cotações fornecidas                      |
+| Clientes          | `/cliente`, `/cobranca`                       | Revisão de entregas e saldos                             |
+| Recursos Humanos  | `/integracao`, `/regra`, `/conversa`          | Revisão de prazos administrativos                        |
+
+### Agenda e Triagem de E-mail
+
+As cinco rotinas usam o agendador do Power e as habilidades adaptadas do [Spark CLI Skills](https://github.com/readdle/spark-cli-skills/tree/674efbd62158f8544209a00c01a43d7b78cdfb8c/skills). Cada habilidade inclui origem e licença MIT. Para agendar, abra **Automações**, edite a rotina do Agente e indique nas instruções a fonte, conta e calendários ou pastas permitidos. Escolha horário e fuso. Verifique o destino privado, as permissões do Agente e o custo das execuções antes de ligar cada rotina. Preparação é uma consulta no horário escolhido. Não há disparo relativo ao início de cada reunião.
+
+- Para Google Calendar ou Gmail, escolha uma conexão do Mexerica Plugins liberada ao Agente. A conta aberta na área E-mail ou Calendário por si só não habilita o acesso.
+- Para Spark, indique expressamente a sessão local, a conta e as pastas ou calendários. Use uma sessão autorizada no macOS ou Windows com o Spark Desktop aberto, a CLI configurada para leitura e um executor local autorizado. Para as listagens, `preparar_leitura_spark` confere o formato da conta, da pasta ou calendário e do período. Devolve os argumentos e a linha correspondente para zsh, bash ou PowerShell. O servidor não roda comandos. As consultas adicionais exigem suporte a argumentos separados. A instalação não inclui o Spark. Um servidor Linux isolado não alcança essa sessão.
+- Mantenha a rotina separada do modo de leitura privada de Notas, que não oferece ferramentas. Não troque de fonte ou de conta quando a indicada estiver indisponível. As ações de limpeza ficam para revisão.
+- `conferir_agenda` e `conferir_triagem` são cálculos no servidor, só para o respectivo pacote. Não consultam provedores. As habilidades explicam como fazer a conferência se o servidor ainda não tiver essas ferramentas.
+
+### Leitura de Notas
+
+As outras dez rotinas usam a leitura privada de Notas, quando o servidor a oferece. Em **Editar automação**, selecione uma categoria restrita, confira o que será enviado à IA e autorize a leitura para aquela rotina. O relatório fica no histórico privado. Esse modo recebe o recorte e o texto da rotina, sem ferramentas, memória ou histórico de conversa. Por isso cada instrução agendada descreve a análise inteira. Sem a função, use os comandos com os dados escolhidos no chat.
+
 ## Contabilidade Brasil
 
 Com `CONTABILIDADE_BRASIL_ENABLED`, o catálogo mostra o Conta. A própria busca encontra “fiscal” e “DRE”. O pacote de conteúdo em português do Brasil traz os guias fiscais, os comandos e as quatro rotinas opcionais. O arquivo `skills/normas/virada.md` registra a data de consulta e as fontes da transição. Para revisá-lo, confira a norma e o início dos efeitos, preserve regras históricas, atualize as versões do guia e do pacote e gere `files.json` novamente.
