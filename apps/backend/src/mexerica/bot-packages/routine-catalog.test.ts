@@ -5,7 +5,9 @@ import { routineCatalogHandler } from './routine-catalog'
 type Send = Parameters<typeof routineCatalogHandler>[0]
 
 test('routes routine catalog requests to the existing team API without choosing a connection', async () => {
-  const send = mock<Send>(async () => Response.json({ connections: [{ id: 'work' }] }))
+  const send = mock(async (_request: Parameters<Send>[0]) =>
+    Response.json({ connections: [{ id: 'work' }] }),
+  )
   const handle = routineCatalogHandler(send)
 
   await handle({ operation: 'list' })
@@ -23,7 +25,9 @@ test('routes routine catalog requests to the existing team API without choosing 
 })
 
 test('requires a named connection and does not forward a denied provider response', async () => {
-  const send = mock<Send>(async () => Response.json({ details: 'fixture-only' }, { status: 403 }))
+  const send = mock(async (_request: Parameters<Send>[0]) =>
+    Response.json({ details: 'fixture-only' }, { status: 403 }),
+  )
   const handle = routineCatalogHandler(send)
 
   expect((await handle({ operation: 'execute', action: 'GMAIL_GET_PROFILE' })).isError).toBe(true)
