@@ -4,6 +4,7 @@ import { bodyLimit } from 'hono/body-limit'
 import { getCookie } from 'hono/cookie'
 import { z } from 'zod'
 
+import { config } from '@/config'
 import { redeemDeviceJoinToken } from '@/lib/agent/devices/join-tokens'
 import { emailOtpDeliveryAvailable, requestEmailOtp, verifyEmailOtp } from '@/lib/email-otp'
 import { AppError } from '@/lib/errors'
@@ -61,6 +62,8 @@ auth.get('/me', requireAuth, async (c) => {
 auth.get('/account-deletion', requireAuth, async (c) =>
   c.json({
     ...(await getDeletionRequest(c.get('userId'))),
+    // Only then does the app promise that everything goes.
+    fullErasure: config.mexericaAccountErasure.mode === 'erase',
     // The app then says how to end Sign in with Apple in the Apple Account settings.
     appleEndsByHand: await appleEndsByHand(c.get('userId')),
   }),

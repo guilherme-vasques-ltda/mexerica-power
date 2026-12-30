@@ -231178,6 +231178,2256 @@
         }
       }
     },
+    "Within 30 days of your request, your account is disabled and we start deleting your data for good. If another service does not confirm that your connection ended, we keep trying before we finish." : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার অনুরোধের ৩০ দিনের মধ্যে আপনার অ্যাকাউন্ট নিষ্ক্রিয় করা হয় এবং আমরা আপনার ডেটা স্থায়ীভাবে মুছতে শুরু করি। অন্য কোনো পরিষেবা আপনার সংযোগ শেষ হওয়া নিশ্চিত না করলে, শেষ করার আগে আমরা চেষ্টা চালিয়ে যাই।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Innerhalb von 30 Tagen nach deinem Antrag wird dein Konto deaktiviert und wir beginnen, deine Daten endgültig zu löschen. Bestätigt ein anderer Dienst das Ende deiner Verbindung nicht, versuchen wir es weiter, bevor wir abschließen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En un plazo de 30 días desde tu solicitud, desactivamos tu cuenta y empezamos a borrar tus datos para siempre. Si otro servicio no confirma que tu conexión terminó, seguimos intentándolo antes de acabar."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dentro de los 30 días de tu pedido, desactivamos tu cuenta y empezamos a borrar tus datos para siempre. Si otro servicio no confirma que tu conexión terminó, seguimos intentando antes de terminar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans les 30 jours suivant votre demande, votre compte est désactivé et nous commençons à supprimer définitivement vos données. Si un autre service ne confirme pas la fin de votre connexion, nous réessayons avant de terminer."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 ára ryepýpe ejerure rire, ne kuénta oñemboty ha roñepyrũ rombogue tapiaite ne dáto. Ambue servicio nomoañetéiramo ne joaju opa hague, roñeha'ãve romohu'ã mboyve."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके अनुरोध के 30 दिनों के भीतर आपका खाता बंद कर दिया जाता है और हम आपका डेटा हमेशा के लिए हटाना शुरू करते हैं। अगर कोई दूसरी सेवा यह पुष्टि नहीं करती कि आपका कनेक्शन खत्म हो गया है, तो काम पूरा करने से पहले हम कोशिश जारी रखते हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dalam 30 hari setelah permintaan Anda, akun Anda dinonaktifkan dan kami mulai menghapus data Anda secara permanen. Jika layanan lain tidak memastikan bahwa koneksi Anda telah berakhir, kami terus mencoba sebelum selesai."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entro 30 giorni dalla richiesta, il tuo account viene disattivato e iniziamo a eliminare definitivamente i tuoi dati. Se un altro servizio non conferma la fine del collegamento, continuiamo a provare prima di concludere."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リクエストから30日以内にアカウントは無効化され、データの完全な削除を開始します。ほかのサービスで接続の終了が確認できない場合は、完了するまで試行を続けます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "요청 후 30일 이내에 계정이 비활성화되고 데이터를 영구적으로 삭제하기 시작합니다. 다른 서비스에서 연결이 종료되었음을 확인해 주지 않으면 완료하기 전까지 계속 시도합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W ciągu 30 dni od prośby Twoje konto zostanie wyłączone i zaczniemy trwale usuwać Twoje dane. Jeśli inna usługa nie potwierdzi zakończenia połączenia, będziemy próbować dalej, zanim skończymy."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em até 30 dias após o pedido, sua conta é desativada e começamos a apagar seus dados de vez. Se outro serviço não confirmar que a sua conexão terminou, continuamos tentando antes de concluir."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Até 30 dias após o pedido, a sua conta é desativada e começamos a apagar os seus dados de vez. Se outro serviço não confirmar que a sua ligação terminou, continuamos a tentar antes de concluir."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В течение 30 дней после запроса ваш аккаунт будет отключён, и мы начнём безвозвратно удалять ваши данные. Если другой сервис не подтвердит, что подключение завершено, мы продолжим попытки, прежде чем закончить."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ภายใน 30 วันหลังจากที่คุณส่งคำขอ บัญชีของคุณจะถูกปิดใช้งานและเราจะเริ่มลบข้อมูลของคุณอย่างถาวร หากบริการอื่นไม่ยืนยันว่าการเชื่อมต่อของคุณสิ้นสุดแล้ว เราจะพยายามต่อไปก่อนดำเนินการให้เสร็จ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Протягом 30 днів після запиту ваш обліковий запис буде вимкнено, і ми почнемо остаточно видаляти ваші дані. Якщо інший сервіс не підтвердить, що підключення завершено, ми продовжимо спроби, перш ніж закінчити."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کی درخواست کے 30 دن کے اندر آپ کا اکاؤنٹ غیر فعال کر دیا جاتا ہے اور ہم آپ کا ڈیٹا ہمیشہ کے لیے حذف کرنا شروع کرتے ہیں۔ اگر کوئی دوسری سروس تصدیق نہ کرے کہ آپ کا کنکشن ختم ہو گیا ہے تو ہم مکمل کرنے سے پہلے کوشش جاری رکھتے ہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在您提出请求后的 30 天内，您的账户会被停用，我们会开始永久删除您的数据。如果其他服务没有确认您的连接已结束，我们会继续尝试，然后才完成删除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在您提出要求後的 30 天內，您的帳號會停用，我們會開始永久刪除您的資料。如果其他服務沒有確認您的連線已結束，我們會繼續嘗試，然後才完成刪除。"
+          }
+        }
+      }
+    },
+    "What is deleted" : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "যা মুছে ফেলা হয়"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was gelöscht wird"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué se borra"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué se borra"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qui est supprimé"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mba'épa oñembogue"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "क्या हटाया जाता है"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yang dihapus"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa viene eliminato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除されるもの"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "삭제되는 항목"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Co zostanie usunięte"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que é apagado"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que é apagado"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что удаляется"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิ่งที่จะถูกลบ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Що видаляється"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کیا حذف ہوتا ہے"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会删除的内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "會刪除的內容"
+          }
+        }
+      }
+    },
+    "Your email address, name, photo, phone number, sign-in methods, password vault, personal memories, instructions and Skills." : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার ইমেল ঠিকানা, নাম, ছবি, ফোন নম্বর, সাইন ইনের পদ্ধতি, পাসওয়ার্ড ভল্ট, ব্যক্তিগত স্মৃতি, নির্দেশনা ও Skills।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine E-Mail-Adresse, dein Name, Foto, deine Telefonnummer, Anmeldemethoden, dein Passwort-Tresor sowie persönliche Erinnerungen, Anweisungen und Skills."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu correo, nombre, foto, teléfono, formas de iniciar sesión, bóveda de contraseñas, memorias, instrucciones y Skills personales."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu correo, nombre, foto, teléfono, formas de iniciar sesión, bóveda de contraseñas, memorias, instrucciones y Skills personales."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre adresse e-mail, nom, photo, numéro de téléphone, moyens de connexion, coffre de mots de passe, mémoires, instructions et Skills personnels."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne correo, téra, ta'anga, teléfono, jeikeha, contraseña bóveda, mandu'a, ñe'ẽhekombo'e ha Skills nemba'éva."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपका ईमेल पता, नाम, फ़ोटो, फ़ोन नंबर, साइन इन के तरीके, पासवर्ड वॉल्ट, निजी यादें, निर्देश और Skills।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alamat email, nama, foto, nomor telepon, metode masuk, brankas kata sandi, serta memori, instruksi, dan Skills pribadi Anda."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua email, il nome, la foto, il telefono, i metodi di accesso, la cassaforte delle password, le memorie, le istruzioni e le Skills personali."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メールアドレス、名前、写真、電話番号、サインイン方法、パスワード保管庫、個人のメモリ、指示、Skills。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이메일 주소, 이름, 사진, 전화번호, 로그인 방법, 비밀번호 보관함, 개인 메모리, 지침, Skills."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twój adres e-mail, imię i nazwisko, zdjęcie, numer telefonu, metody logowania, sejf haseł oraz osobiste wspomnienia, instrukcje i Skills."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu e-mail, nome, foto, telefone, formas de entrar, cofre de senhas, memórias, instruções e Skills pessoais."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O seu e-mail, nome, fotografia, telefone, formas de entrar, cofre de palavras-passe, memórias, instruções e Skills pessoais."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш адрес эл. почты, имя, фото, номер телефона, способы входа, хранилище паролей, личные воспоминания, инструкции и Skills."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อีเมล ชื่อ รูปภาพ หมายเลขโทรศัพท์ วิธีลงชื่อเข้าใช้ ตู้เก็บรหัสผ่าน ความจำ คำสั่ง และ Skills ส่วนตัวของคุณ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваша адреса ел. пошти, ім’я, фото, номер телефону, способи входу, сховище паролів, особисті спогади, інструкції та Skills."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کا ای میل پتہ، نام، تصویر، فون نمبر، سائن ان کے طریقے، پاس ورڈ والٹ، ذاتی یادداشتیں، ہدایات اور Skills۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您的电子邮件地址、姓名、照片、电话号码、登录方式、密码保险库，以及个人记忆、指令和 Skills。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您的電子郵件地址、姓名、照片、電話號碼、登入方式、密碼保險庫，以及個人記憶、指示和 Skills。"
+          }
+        }
+      }
+    },
+    "Conversations only you could open, with their files, reminders and automations." : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "যেসব কথোপকথন শুধু আপনি খুলতে পারতেন, সেগুলোর ফাইল, রিমাইন্ডার ও অটোমেশনসহ।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterhaltungen, die nur du öffnen konntest, mit ihren Dateien, Erinnerungen und Automatisierungen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las conversaciones que solo tú podías abrir, con sus archivos, recordatorios y automatizaciones."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las conversaciones que solo vos podías abrir, con sus archivos, recordatorios y automatizaciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les conversations que vous seul pouviez ouvrir, avec leurs fichiers, rappels et automatisations."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umi ñomongeta nde añónte ikatúva reipe'a, iñarchivo, imomandu'a ha iautomatización ndive."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वे बातचीत जिन्हें सिर्फ़ आप खोल सकते थे, उनकी फ़ाइलों, रिमाइंडर और ऑटोमेशन के साथ।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Percakapan yang hanya bisa Anda buka, beserta file, pengingat, dan otomatisasinya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le conversazioni che solo tu potevi aprire, con i relativi file, promemoria e automazioni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなただけが開けた会話と、そのファイル、リマインダー、自動化。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나만 열 수 있던 대화와 그 파일, 알림, 자동화."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozmowy, które tylko Ty możesz otworzyć, wraz z ich plikami, przypomnieniami i automatyzacjami."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As conversas que só você podia abrir, com os arquivos, lembretes e automações delas."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As conversas que só você podia abrir, com os respetivos ficheiros, lembretes e automatizações."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Беседы, которые могли открыть только вы, вместе с их файлами, напоминаниями и автоматизациями."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การสนทนาที่มีเพียงคุณเท่านั้นที่เปิดได้ พร้อมไฟล์ การเตือน และระบบอัตโนมัติของการสนทนานั้น"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розмови, які могли відкрити лише ви, разом із їхніми файлами, нагадуваннями та автоматизаціями."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وہ گفتگو جو صرف آپ کھول سکتے تھے، ان کی فائلوں، یاد دہانیوں اور آٹومیشنز سمیت۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有您能打开的对话，以及其中的文件、提醒和自动化。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有您能開啟的對話，以及其中的檔案、提醒和自動化。"
+          }
+        }
+      }
+    },
+    "The text you wrote in conversations other people still use. A notice that the message was removed appears in its place." : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অন্যরা এখনও ব্যবহার করেন এমন কথোপকথনে আপনার লেখা টেক্সট। তার জায়গায় বার্তাটি সরানো হয়েছে বলে একটি নোটিশ দেখা যায়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Text, den du in Unterhaltungen geschrieben hast, die andere noch nutzen. An seiner Stelle steht ein Hinweis, dass die Nachricht entfernt wurde."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto que escribiste en conversaciones que otras personas siguen usando. En su lugar aparece un aviso de que el mensaje se eliminó."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto que escribiste en conversaciones que otras personas siguen usando. En su lugar aparece un aviso de que el mensaje se eliminó."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le texte que vous avez écrit dans des conversations que d’autres personnes utilisent encore. Une mention indique à sa place que le message a été supprimé."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pe jehaipyre rehaiva'ekue ñomongeta ambue tapicha oiporuvétavape. Hendaguépe ojehecha peteĩ marandu he'íva pe ñe'ẽmondo ojeipe'a hague."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उन बातचीत में आपका लिखा टेक्स्ट जिन्हें दूसरे लोग अब भी इस्तेमाल करते हैं। उसकी जगह संदेश हटाए जाने की सूचना दिखती है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teks yang Anda tulis dalam percakapan yang masih digunakan orang lain. Sebagai gantinya muncul pemberitahuan bahwa pesan telah dihapus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il testo che hai scritto nelle conversazioni che altre persone usano ancora. Al suo posto compare un avviso che il messaggio è stato rimosso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかの人が引き続き使う会話であなたが書いたテキスト。代わりに、メッセージが削除されたことを示す表示が出ます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 사람이 계속 사용하는 대화에 내가 쓴 텍스트. 그 자리에는 메시지가 삭제되었다는 안내가 표시됩니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tekst napisany przez Ciebie w rozmowach, z których nadal korzystają inne osoby. W jego miejscu pojawi się informacja, że wiadomość usunięto."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O texto que você escreveu em conversas que outras pessoas continuam usando. No lugar dele aparece um aviso de que a mensagem foi removida."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O texto que escreveu em conversas que outras pessoas continuam a usar. No lugar dele aparece um aviso de que a mensagem foi removida."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст, который вы написали в беседах, которыми продолжают пользоваться другие. На его месте появится пометка о том, что сообщение удалено."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อความที่คุณเขียนในการสนทนาที่คนอื่นยังใช้อยู่ โดยจะมีข้อความแจ้งว่าข้อความนั้นถูกลบแล้วแสดงแทน"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст, який ви написали в розмовах, якими продовжують користуватися інші. На його місці з’явиться позначка про те, що повідомлення видалено."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ان گفتگوؤں میں آپ کا لکھا ہوا متن جو دوسرے لوگ اب بھی استعمال کرتے ہیں۔ اس کی جگہ پیغام ہٹائے جانے کی اطلاع نظر آتی ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您在其他人仍在使用的对话中写下的文字。原处会显示消息已移除的提示。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您在其他人仍在使用的對話中寫下的文字。原處會顯示訊息已移除的提示。"
+          }
+        }
+      }
+    },
+    "As soon as you ask, your connections to other services, the service keys you saved and your photo are removed." : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনি অনুরোধ করার সঙ্গে সঙ্গেই অন্য পরিষেবার সঙ্গে আপনার সংযোগ, আপনার সংরক্ষিত পরিষেবা কী এবং আপনার ছবি মুছে ফেলা হয়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobald du die Löschung beantragst, entfernen wir deine Verbindungen zu anderen Diensten, deine gespeicherten Dienstschlüssel und dein Foto."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En cuanto lo pides, quitamos tus conexiones con otros servicios, las claves de servicios que guardaste y tu foto."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En cuanto lo pedís, quitamos tus conexiones con otros servicios, las claves de servicios que guardaste y tu foto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dès votre demande, nous supprimons vos connexions à d’autres services, les clés de service que vous avez enregistrées et votre photo."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rejerure vove, roipe'a ne joaju ambue servicio ndive, umi servicio clave reñongatuva'ekue ha ne ra'ãnga."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके अनुरोध करते ही, दूसरी सेवाओं से आपके कनेक्शन, आपकी सहेजी हुई सेवा कुंजियाँ और आपकी फ़ोटो हटा दी जाती हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Begitu Anda meminta, kami menghapus koneksi Anda ke layanan lain, kunci layanan yang Anda simpan, dan foto Anda."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appena lo chiedi, rimuoviamo i tuoi collegamenti ad altri servizi, le chiavi dei servizi che hai salvato e la tua foto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申請するとすぐに、ほかのサービスとの接続、保存したサービスのキー、写真が削除されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "요청하는 즉시 다른 서비스와의 연결, 저장한 서비스 키, 사진이 삭제됩니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaraz po wysłaniu prośby usuwamy Twoje połączenia z innymi usługami, zapisane przez Ciebie klucze usług i Twoje zdjęcie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assim que você pede, removemos suas conexões com outros serviços, as chaves de serviços que você salvou e sua foto."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assim que faz o pedido, removemos as suas ligações a outros serviços, as chaves de serviços que guardou e a sua foto."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сразу после запроса мы удаляем ваши подключения к другим сервисам, сохранённые вами ключи сервисов и ваше фото."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทันทีที่คุณส่งคำขอ เราจะลบการเชื่อมต่อของคุณกับบริการอื่น คีย์บริการที่คุณบันทึกไว้ และรูปภาพของคุณ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Одразу після запиту ми видаляємо ваші підключення до інших сервісів, збережені вами ключі сервісів і ваше фото."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کے درخواست کرتے ہی دوسری سروسز سے آپ کے کنکشن، آپ کی محفوظ کردہ سروس کیز اور آپ کی تصویر ہٹا دی جاتی ہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您提出请求后，我们会立即移除您与其他服务的连接、您保存的服务密钥和您的照片。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您提出要求後，我們會立即移除您與其他服務的連線、您儲存的服務金鑰和您的照片。"
+          }
+        }
+      }
+    },
+    "The registration of your own computers in Mexerica, which are disconnected." : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica-তে আপনার নিজের কম্পিউটারগুলোর নিবন্ধন। সেগুলোর সংযোগ বিচ্ছিন্ন করা হয়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Registrierung deiner eigenen Computer in Mexerica, die getrennt werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El registro de tus propias computadoras en Mexerica, que se desconectan."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El registro de tus propias computadoras en Mexerica, que se desconectan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’enregistrement de vos propres ordinateurs dans Mexerica, qui sont déconnectés."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne komputadóra tee registro Mexerica-pe. Ojeipe'a ijoajúgui."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica में आपके अपने कंप्यूटरों का पंजीकरण। उन्हें डिस्कनेक्ट कर दिया जाता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pendaftaran komputer milik Anda sendiri di Mexerica, yang akan diputuskan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La registrazione dei tuoi computer in Mexerica, che vengono scollegati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica に登録したご自身のパソコンの登録情報（接続を解除します）。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica에 등록된 본인 컴퓨터의 등록 정보(연결이 해제됨)."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rejestracja Twoich własnych komputerów w Mexerica, które zostaną odłączone."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O registro dos seus próprios computadores no Mexerica, que são desconectados."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O registo dos seus próprios computadores no Mexerica, que são desligados da conta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Регистрация ваших собственных компьютеров в Mexerica, которые будут отключены."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การลงทะเบียนคอมพิวเตอร์ของคุณเองใน Mexerica ซึ่งจะถูกตัดการเชื่อมต่อ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Реєстрація ваших власних комп’ютерів у Mexerica, які буде від’єднано."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica میں آپ کے اپنے کمپیوٹرز کی رجسٹریشن۔ انہیں منقطع کر دیا جاتا ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您自己的电脑在 Mexerica 中的注册信息（电脑会断开连接）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您自己的電腦在 Mexerica 中的註冊資訊（電腦會中斷連線）。"
+          }
+        }
+      }
+    },
+    "Files on your own computers. A team’s cloud computer you created passes to the team’s owner, with the files on it." : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার নিজের কম্পিউটারে থাকা ফাইল। আপনার তৈরি করা টিমের ক্লাউড কম্পিউটার তাতে থাকা ফাইলসহ টিমের মালিকের কাছে চলে যায়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien auf deinen eigenen Computern. Ein von dir erstellter Cloud-Computer eines Teams geht mit den Dateien darauf an den Inhaber des Teams über."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los archivos en tus propias computadoras. Una computadora en la nube del equipo que creaste pasa al propietario del equipo, con los archivos que contiene."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los archivos en tus propias computadoras. Una computadora en la nube del equipo que creaste pasa al propietario del equipo, con los archivos que contiene."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les fichiers sur vos propres ordinateurs. Un ordinateur cloud d’équipe que vous avez créé passe au propriétaire de l’équipe, avec les fichiers qu’il contient."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umi archivo oĩva ne komputadóra teépe. Peteĩ equipo komputadóra nube-pegua remoheñóiva'ekue ohasa equipo járape, umi archivo oĩva ipype ndive."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके अपने कंप्यूटरों पर मौजूद फ़ाइलें। टीम का जो क्लाउड कंप्यूटर आपने बनाया था, वह उसमें मौजूद फ़ाइलों के साथ टीम के मालिक को मिल जाता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File di komputer Anda sendiri. Komputer cloud tim yang Anda buat beralih ke pemilik tim, beserta file di dalamnya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I file sui tuoi computer. Un computer cloud del team creato da te passa al proprietario del team, con i file che contiene."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ご自身のパソコンにあるファイル。あなたが作成したチームのクラウドパソコンは、中のファイルごとチームの所有者に引き継がれます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "본인 컴퓨터에 있는 파일. 직접 만든 팀의 클라우드 컴퓨터는 그 안의 파일과 함께 팀 소유자에게 넘어갑니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki na Twoich własnych komputerach. Utworzony przez Ciebie komputer zespołu w chmurze przechodzi na właściciela zespołu wraz z plikami, które się na nim znajdują."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os arquivos nos seus próprios computadores. Um computador de nuvem da equipe que você criou passa para o dono da equipe, com os arquivos que estão nele."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os ficheiros nos seus próprios computadores. Um computador na nuvem da equipa que criou passa para o proprietário da equipa, com os ficheiros que lá estão."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлы на ваших собственных компьютерах. Созданный вами облачный компьютер команды переходит к владельцу команды вместе с файлами на нём."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไฟล์ในคอมพิวเตอร์ของคุณเอง คอมพิวเตอร์คลาวด์ของทีมที่คุณสร้างจะโอนไปยังเจ้าของทีมพร้อมไฟล์ที่อยู่ในเครื่อง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файли на ваших власних комп’ютерах. Створений вами хмарний комп’ютер команди переходить до власника команди разом із файлами на ньому."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کے اپنے کمپیوٹرز پر موجود فائلیں۔ ٹیم کا جو کلاؤڈ کمپیوٹر آپ نے بنایا تھا وہ اس میں موجود فائلوں سمیت ٹیم کے مالک کو منتقل ہو جاتا ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您自己电脑上的文件。您创建的团队云电脑会连同其中的文件转给团队所有者。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您自己電腦上的檔案。您建立的團隊雲端電腦會連同其中的檔案轉給團隊擁有者。"
+          }
+        }
+      }
+    },
+    "Files, documents and Skills you saved for a team stay with the team." : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "টিমের জন্য আপনার সংরক্ষণ করা ফাইল, নথি ও Skills টিমের কাছেই থাকে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien, Dokumente und Skills, die du für ein Team gespeichert hast, bleiben beim Team."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los archivos, documentos y Skills que guardaste para un equipo se quedan con el equipo."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los archivos, documentos y Skills que guardaste para un equipo se quedan con el equipo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les fichiers, documents et Skills que vous avez enregistrés pour une équipe restent à l’équipe."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umi archivo, documento ha Skills reñongatuva'ekue peteĩ equipo-pe g̃uarã opyta equipo ndive."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टीम के लिए आपकी सहेजी हुई फ़ाइलें, दस्तावेज़ और Skills टीम के पास रहते हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File, dokumen, dan Skills yang Anda simpan untuk tim tetap menjadi milik tim."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I file, i documenti e le Skills che hai salvato per un team restano al team."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チームのために保存したファイル、ドキュメント、Skills はチームに残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "팀을 위해 저장한 파일, 문서, Skills는 팀에 남습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki, dokumenty i Skills zapisane przez Ciebie dla zespołu pozostają w zespole."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivos, documentos e Skills que você salvou para uma equipe ficam com a equipe."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os ficheiros, documentos e Skills que guardou para uma equipa ficam com a equipa."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлы, документы и Skills, которые вы сохранили для команды, остаются у команды."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไฟล์ เอกสาร และ Skills ที่คุณบันทึกไว้ให้ทีมจะยังคงอยู่กับทีม"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файли, документи та Skills, які ви зберегли для команди, залишаються в команди."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ٹیم کے لیے آپ کی محفوظ کردہ فائلیں، دستاویزات اور Skills ٹیم کے پاس رہتی ہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您为团队保存的文件、文档和 Skills 会留在团队中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您為團隊儲存的檔案、文件和 Skills 會留在團隊中。"
+          }
+        }
+      }
+    },
+    "Teams you own where nobody else is a member. Part of their data is erased 30 days later." : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার মালিকানাধীন যেসব দলে আর কেউ সদস্য নেই। সেগুলোর কিছু ডেটা ৩০ দিন পরে মুছে ফেলা হয়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teams, die dir gehören und in denen sonst niemand ist. Ein Teil ihrer Daten wird 30 Tage später gelöscht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los equipos tuyos en los que no hay nadie más. Parte de sus datos se borra 30 días después."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los equipos tuyos en los que no hay nadie más. Parte de sus datos se borra 30 días después."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les équipes dont vous êtes propriétaire et seul membre. Une partie de leurs données est effacée 30 jours plus tard."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umi aty nemba'éva avave ambue ndaipórihápe. Peteĩ vore idatokuéragui oñembogue 30 ára rire."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी वे टीमें जिनमें और कोई सदस्य नहीं है। उनका कुछ डेटा 30 दिन बाद मिटाया जाता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tim milik Anda yang tidak memiliki anggota lain. Sebagian datanya dihapus 30 hari kemudian."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I team di tua proprietà in cui non c’è nessun altro. Parte dei loro dati viene cancellata 30 giorni dopo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたがオーナーで、ほかに誰もいないチーム。データの一部は30日後に消去されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내가 소유하고 다른 멤버가 없는 팀. 데이터 일부는 30일 후에 삭제됩니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zespoły należące do Ciebie, w których nie ma nikogo innego. Część ich danych zostanie usunięta 30 dni później."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As equipes suas em que não há mais ninguém. Uma parte dos dados delas é apagada 30 dias depois."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As equipas suas em que não há mais ninguém. Uma parte dos dados delas é apagada 30 dias depois."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваши команды, в которых больше никого нет. Часть их данных удаляется через 30 дней."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทีมที่คุณเป็นเจ้าของและไม่มีสมาชิกคนอื่น ข้อมูลบางส่วนของทีมจะถูกลบในอีก 30 วันต่อมา"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваші команди, у яких більше нікого немає. Частина їхніх даних видаляється через 30 днів."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کی وہ ٹیمیں جن میں کوئی اور رکن نہیں۔ ان کا کچھ ڈیٹا 30 دن بعد مٹایا جاتا ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您拥有且没有其他成员的团队。其中部分数据会在 30 天后删除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您擁有且沒有其他成員的團隊。其中部分資料會在 30 天後刪除。"
+          }
+        }
+      }
+    },
+    "What can stay" : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "যা থেকে যেতে পারে"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was bleiben kann"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué puede quedar"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué puede quedar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qui peut rester"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mba'épa ikatu opyta"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "क्या रह सकता है"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yang mungkin tetap ada"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa può restare"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "残る可能性があるもの"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "남을 수 있는 항목"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Co może pozostać"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que pode ficar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que pode ficar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что может остаться"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิ่งที่อาจยังคงอยู่"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Що може залишитися"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کیا باقی رہ سکتا ہے"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能保留的内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能保留的內容"
+          }
+        }
+      }
+    },
+    "What you did on someone else’s computer stays in its history for up to 90 days, shown as “Removed person”. A command you ran there is kept as it was written." : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অন্য কারও কম্পিউটারে আপনি যা করেছেন তা “অপসারিত ব্যক্তি” হিসেবে সেটির ইতিহাসে সর্বোচ্চ ৯০ দিন থাকে। সেখানে চালানো কমান্ড যেমন লেখা হয়েছিল তেমনই থাকে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was du auf dem Computer einer anderen Person getan hast, bleibt bis zu 90 Tage in dessen Verlauf, als „Person entfernt“. Dort ausgeführte Befehle bleiben so, wie sie geschrieben wurden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que hiciste en la computadora de otra persona queda en su historial hasta 90 días, como “Persona eliminada”. Los comandos que ejecutaste ahí quedan tal como se escribieron."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que hiciste en la computadora de otra persona queda en su historial hasta 90 días, como “Persona eliminada”. Los comandos que ejecutaste ahí quedan tal como se escribieron."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que vous avez fait sur l’ordinateur de quelqu’un d’autre reste dans son historique jusqu’à 90 jours, sous « Personne supprimée ». Une commande que vous y avez exécutée est conservée telle quelle."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pe rejapova'ekue ambue tapicha komputadórape opyta hembiasakuépe 90 ára peve, “Tapicha ojeipe’áva” ramo. Pe comando remomba'apova'ekue upépe opyta ojehai haguéicha."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "किसी और के कंप्यूटर पर आपने जो किया, वह उसके इतिहास में 90 दिनों तक “हटाया गया व्यक्ति” के रूप में रहता है। वहाँ चलाई गई कमांड जैसी लिखी गई थी, वैसी ही रहती है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yang Anda lakukan di komputer orang lain tetap ada di riwayatnya hingga 90 hari, ditampilkan sebagai “Orang yang dihapus”. Perintah yang Anda jalankan di sana disimpan sebagaimana ditulis."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciò che hai fatto sul computer di un’altra persona resta nella sua cronologia fino a 90 giorni, come “Persona rimossa”. I comandi che hai eseguito lì restano come sono stati scritti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかの人のパソコンで行った操作は、「削除されたユーザー」として最長90日間そのパソコンの履歴に残ります。そこで実行したコマンドは、書かれたまま保存されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 사람의 컴퓨터에서 한 작업은 최대 90일 동안 “삭제된 사용자”로 해당 기록에 남습니다. 거기서 실행한 명령은 작성된 그대로 보관됩니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To, co robisz na komputerze innej osoby, pozostaje w jego historii do 90 dni jako „Usunięta osoba”. Uruchomione tam polecenie jest przechowywane w oryginalnej postaci."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que você fez no computador de outra pessoa fica no histórico dele por até 90 dias, como “Pessoa removida”. O comando que você executou lá fica como foi escrito."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que fez no computador de outra pessoa fica no histórico dele até 90 dias, como “Pessoa removida”. O comando que executou lá fica como foi escrito."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "То, что вы делали на чужом компьютере, остаётся в его истории до 90 дней с пометкой «Удаленный человек». Выполненная там команда хранится в том виде, в каком была написана."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิ่งที่คุณทำบนคอมพิวเตอร์ของคนอื่นจะอยู่ในประวัติของเครื่องนั้นได้นานสุด 90 วัน โดยแสดงเป็น “บุคคลที่ถูกลบ” คำสั่งที่คุณเรียกใช้ที่นั่นจะถูกเก็บไว้ตามที่เขียน"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Те, що ви робили на чужому комп’ютері, залишається в його історії до 90 днів із позначкою «Видалена особа». Виконана там команда зберігається так, як була написана."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کسی اور کے کمپیوٹر پر آپ نے جو کیا وہ اس کی ہسٹری میں 90 دن تک “ہٹایا ہوا شخص” کے طور پر رہتا ہے۔ وہاں چلائی گئی کمانڈ ویسی ہی رہتی ہے جیسی لکھی گئی تھی۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您在他人电脑上的操作会以“已删除的用户”的名义在其历史记录中保留最多 90 天。您在那里运行的命令会按原样保留。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您在他人電腦上的操作會以「已刪除的使用者」的名義在其歷程記錄中保留最多 90 天。您在那裡執行的指令會按原樣保留。"
+          }
+        }
+      }
+    },
+    "Records your teams need, such as AI usage, database requests and plans, stay without your name. A plan’s text, or a message from someone else, may still mention you." : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার দলের প্রয়োজনীয় রেকর্ড, যেমন AI ব্যবহার, ডেটাবেস অনুরোধ ও পরিকল্পনা, আপনার নাম ছাড়া থেকে যায়। কোনো পরিকল্পনার লেখা বা অন্য কারও বার্তায় এখনও আপনার উল্লেখ থাকতে পারে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einträge, die deine Teams brauchen, etwa KI-Nutzung, Datenbankanfragen und Pläne, bleiben ohne deinen Namen. Der Text eines Plans oder die Nachricht einer anderen Person kann dich noch erwähnen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los registros que tus equipos necesitan, como el uso de IA, las solicitudes de base de datos y los planes, quedan sin tu nombre. El texto de un plan, o un mensaje de otra persona, aún puede mencionarte."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los registros que tus equipos necesitan, como el uso de IA, los pedidos de base de datos y los planes, quedan sin tu nombre. El texto de un plan, o un mensaje de otra persona, todavía puede mencionarte."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les données dont vos équipes ont besoin, comme l’usage de l’IA, les demandes de base de données et les plans, restent sans votre nom. Le texte d’un plan, ou le message d’une autre personne, peut encore vous mentionner."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umi registro ne aty oikotevẽva, IA jeporu, base de datos jerure ha plan-kuéra, opyta nde réra'ỹre. Peteĩ plan jehaipyre, térã ambue tapicha ñe'ẽmondo, ikatu gueteri nde rérare oñe'ẽ."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी टीमों के लिए ज़रूरी रिकॉर्ड, जैसे AI का उपयोग, डेटाबेस अनुरोध और योजनाएँ, आपके नाम के बिना रहते हैं। किसी योजना के टेक्स्ट या किसी और के संदेश में अब भी आपका ज़िक्र हो सकता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catatan yang dibutuhkan tim Anda, seperti penggunaan AI, permintaan database, dan rencana, tetap ada tanpa nama Anda. Teks rencana, atau pesan dari orang lain, mungkin masih menyebut Anda."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I dati di cui i tuoi team hanno bisogno, come l’uso dell’IA, le richieste al database e i piani, restano senza il tuo nome. Il testo di un piano, o il messaggio di un’altra persona, può ancora menzionarti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI の利用量、データベースへのリクエスト、プランなど、チームに必要な記録は、あなたの名前なしで残ります。プランの本文やほかの人のメッセージに、あなたのことが書かれている場合があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 사용량, 데이터베이스 요청, 계획처럼 팀에 필요한 기록은 이름 없이 남습니다. 계획의 본문이나 다른 사람의 메시지에는 여전히 회원님이 언급될 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dane potrzebne Twoim zespołom, takie jak użycie AI, zapytania do baz danych i plany, pozostają bez Twojego nazwiska. Treść planu lub wiadomość innej osoby może nadal o Tobie wspominać."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registros de que as suas equipes precisam, como uso de IA, pedidos de banco de dados e planos, ficam sem o seu nome. O texto de um plano, ou a mensagem de outra pessoa, ainda pode citar você."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registos de que as suas equipas precisam, como uso de IA, pedidos de base de dados e planos, ficam sem o seu nome. O texto de um plano, ou a mensagem de outra pessoa, ainda pode mencioná-lo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записи, нужные вашим командам, такие как использование ИИ, запросы к базам данных и планы, остаются без вашего имени. Текст плана или сообщение другого человека всё ещё может упоминать вас."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บันทึกที่ทีมของคุณจำเป็นต้องใช้ เช่น การใช้งาน AI คำขอฐานข้อมูล และแผน จะยังอยู่โดยไม่มีชื่อของคุณ เนื้อหาของแผนหรือข้อความจากคนอื่นอาจยังกล่าวถึงคุณ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Записи, потрібні вашим командам, як-от використання ШІ, запити до баз даних і плани, залишаються без вашого імені. Текст плану або повідомлення іншої людини все ще може згадувати вас."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کی ٹیموں کو درکار ریکارڈ، جیسے AI کا استعمال، ڈیٹابیس کی درخواستیں اور منصوبے، آپ کے نام کے بغیر رہتے ہیں۔ کسی منصوبے کے متن یا کسی اور کے پیغام میں اب بھی آپ کا ذکر ہو سکتا ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您的团队需要的记录，例如 AI 用量、数据库请求和计划，会在去除您姓名后保留。计划的正文或其他人的消息仍可能提到您。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您的團隊需要的記錄，例如 AI 用量、資料庫要求和計畫，會在移除您的姓名後保留。計畫的內文或其他人的訊息仍可能提到您。"
+          }
+        }
+      }
+    },
+    "Mexerica’s backups may keep your data for up to 30 days after it is deleted. If you used Mexerica Plugins, the company that provides those connections may keep records of that use for up to one year." : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "মুছে ফেলার পরেও Mexerica-র ব্যাকআপে আপনার ডেটা ৩০ দিন পর্যন্ত থাকতে পারে। আপনি Mexerica Plugins ব্যবহার করে থাকলে, যে কোম্পানি এই সংযোগগুলো দেয় সেটি সেই ব্যবহারের রেকর্ড এক বছর পর্যন্ত রাখতে পারে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherungskopien von Mexerica können deine Daten bis zu 30 Tage nach dem Löschen enthalten. Wenn du Mexerica Plugins genutzt hast, kann das Unternehmen, das diese Verbindungen bereitstellt, Aufzeichnungen darüber bis zu ein Jahr behalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las copias de seguridad de Mexerica pueden conservar tus datos hasta 30 días después de borrarlos. Si usaste Mexerica Plugins, la empresa que ofrece esas conexiones puede conservar registros de ese uso hasta un año."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las copias de seguridad de Mexerica pueden conservar tus datos hasta 30 días después de borrarlos. Si usaste Mexerica Plugins, la empresa que ofrece esas conexiones puede conservar registros de ese uso hasta un año."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les sauvegardes de Mexerica peuvent conserver vos données jusqu’à 30 jours après leur suppression. Si vous avez utilisé Mexerica Plugins, l’entreprise qui fournit ces connexions peut conserver des traces de cet usage jusqu’à un an."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica copia de seguridad ikatu oñongatu ne dáto 30 ára rupi peve oñembogue rire. Reiporúramo Mexerica Plugins, pe empresa ome'ẽva umi joaju ikatu oñongatu upe jeporu registro peteĩ ary peve."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica के बैकअप में आपका डेटा हटाए जाने के बाद 30 दिनों तक रह सकता है। अगर आपने Mexerica Plugins इस्तेमाल किया है, तो ये कनेक्शन देने वाली कंपनी उस उपयोग के रिकॉर्ड एक साल तक रख सकती है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cadangan Mexerica dapat menyimpan data Anda hingga 30 hari setelah dihapus. Jika Anda menggunakan Mexerica Plugins, perusahaan yang menyediakan koneksi tersebut dapat menyimpan catatan penggunaan itu hingga satu tahun."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I backup di Mexerica possono conservare i tuoi dati fino a 30 giorni dopo l’eliminazione. Se hai usato Mexerica Plugins, l’azienda che fornisce quei collegamenti può conservare i registri di tale uso fino a un anno."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica のバックアップには、削除後も最長で30日間データが残ることがあります。Mexerica Plugins を使った場合、その接続を提供する会社が利用記録を最長1年間保持することがあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica의 백업에는 삭제 후 최대 30일 동안 데이터가 남을 수 있습니다. Mexerica Plugins를 사용했다면 해당 연결을 제공하는 회사가 사용 기록을 최대 1년 동안 보관할 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopie zapasowe Mexerica mogą przechowywać Twoje dane do 30 dni po usunięciu. Jeśli korzystasz z Mexerica Plugins, firma zapewniająca te połączenia może przechowywać zapisy ich użycia do roku."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As cópias de segurança do Mexerica podem manter seus dados por até 30 dias depois de apagados. Se você usou o Mexerica Plugins, a empresa que fornece essas conexões pode manter registros desse uso por até um ano."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As cópias de segurança do Mexerica podem manter os seus dados até 30 dias depois de apagados. Se usou o Mexerica Plugins, a empresa que fornece essas ligações pode manter registos desse uso até um ano."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Резервные копии Mexerica могут хранить ваши данные до 30 дней после удаления. Если вы пользовались Mexerica Plugins, компания, которая предоставляет эти подключения, может хранить записи об этом до одного года."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้อมูลสำรองของ Mexerica อาจเก็บข้อมูลของคุณไว้ได้ถึง 30 วันหลังจากลบ หากคุณเคยใช้ Mexerica Plugins บริษัทที่ให้บริการการเชื่อมต่อเหล่านั้นอาจเก็บบันทึกการใช้งานไว้ได้ถึงหนึ่งปี"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Резервні копії Mexerica можуть зберігати ваші дані до 30 днів після видалення. Якщо ви користувалися Mexerica Plugins, компанія, яка надає ці підключення, може зберігати записи про це до одного року."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حذف ہونے کے بعد بھی Mexerica کے بیک اپ میں آپ کا ڈیٹا 30 دن تک رہ سکتا ہے۔ اگر آپ نے Mexerica Plugins استعمال کیا ہے تو یہ کنکشن فراہم کرنے والی کمپنی اس استعمال کا ریکارڈ ایک سال تک رکھ سکتی ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica 的备份可能会在数据删除后继续保留最多 30 天。如果您使用过 Mexerica Plugins，提供这些连接的公司可能会将使用记录保留最多一年。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica 的備份可能會在資料刪除後繼續保留最多 30 天。如果您使用過 Mexerica Plugins，提供這些連線的公司可能會將使用記錄保留最多一年。"
+          }
+        }
+      }
+    },
+    "If you own a team that has other people in it, first remove them in Members, or delete the team in Settings → General on a computer." : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার মালিকানাধীন দলে অন্য কেউ থাকলে, আগে সদস্যরা থেকে তাদের সরান, অথবা কম্পিউটারে সেটিংস → সাধারণ থেকে দলটি মুছুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn dir ein Team gehört, in dem noch andere Personen sind, entferne sie zuerst unter Mitglieder oder lösche das Team am Computer unter Einstellungen → Allgemein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si eres dueño de un equipo con otras personas, primero quítalas en Miembros o elimina el equipo en Configuración → General, en una computadora."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si sos dueño de un equipo con otras personas, primero sacalas en Miembros o eliminá el equipo en Configuración → General, en una computadora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous êtes propriétaire d’une équipe où se trouvent d’autres personnes, retirez-les d’abord dans Membres, ou supprimez l’équipe dans Réglages → Général sur un ordinateur."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nde ha'éramo peteĩ aty jára ha upépe oĩ ambue tapicha, eipe'a raẽ chupekuéra Miembro-kuéra-pe, térã embogue aty Ñemboheko → General-pe, komputadórape."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अगर आप ऐसी टीम के मालिक हैं जिसमें और लोग हैं, तो पहले उन्हें सदस्य में जाकर हटाएँ, या कंप्यूटर पर सेटिंग्स → सामान्य में टीम हटाएँ।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jika Anda memiliki tim yang berisi orang lain, keluarkan mereka dulu di Anggota, atau hapus tim di Pengaturan → Umum pada komputer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se possiedi un team con altre persone, prima rimuovile in Membri oppure elimina il team in Impostazioni → Generali su un computer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかの人がいるチームのオーナーである場合は、先に「メンバー」でその人たちを外すか、パソコンの「設定 → 一般」でチームを削除してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 사람이 있는 팀을 소유하고 있다면 먼저 ‘멤버’에서 내보내거나 컴퓨터의 ‘설정 → 일반’에서 팀을 삭제하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeśli jesteś właścicielem zespołu, w którym są inne osoby, najpierw usuń je w sekcji Członkowie lub usuń zespół na komputerze w Ustawienia → Ogólne."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se você é dono de uma equipe com outras pessoas, primeiro remova essas pessoas em Membros ou exclua a equipe em Configurações → Geral, no computador."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se é proprietário de uma equipa com outras pessoas, primeiro remova essas pessoas em Membros ou elimine a equipa em Definições → Geral, no computador."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если вы владеете командой, в которой есть другие люди, сначала удалите их в разделе «Члены» или удалите команду на компьютере в разделе «Настройки → Общие»."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หากคุณเป็นเจ้าของทีมที่มีคนอื่นอยู่ ให้นำพวกเขาออกในสมาชิกก่อน หรือลบทีมในการตั้งค่า → ทั่วไปบนคอมพิวเตอร์"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Якщо ви володієте командою, у якій є інші люди, спершу вилучіть їх у розділі «Члени» або видаліть команду на комп’ютері в розділі «Налаштування → Загальні»."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اگر آپ ایسی ٹیم کے مالک ہیں جس میں اور لوگ ہیں تو پہلے انہیں ممبران میں جا کر ہٹائیں، یا کمپیوٹر پر ترتیبات → عمومی میں ٹیم حذف کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果您拥有的团队中还有其他人，请先在“成员”中移除他们，或在电脑上的“设置 → 通用”中删除团队。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果您擁有的團隊中還有其他人，請先在「成員」中移除他們，或在電腦上的「設定 → 一般」中刪除團隊。"
+          }
+        }
+      }
+    },
+    "End Mexerica’s access in your Apple Account" : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার Apple অ্যাকাউন্টে Mexerica-র অ্যাক্সেস শেষ করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beende den Zugriff von Mexerica in deinem Apple Account"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termina el acceso de Mexerica en tu cuenta de Apple"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminá el acceso de Mexerica en tu cuenta de Apple"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettez fin à l’accès de Mexerica dans votre compte Apple"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emohu'ã Mexerica jeike ne Cuenta Apple-pe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपने Apple खाते में Mexerica का ऐक्सेस खत्म करें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akhiri akses Mexerica di Akun Apple Anda"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termina l’accesso di Mexerica nel tuo Apple Account"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Account で Mexerica のアクセスを終了する"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 계정에서 Mexerica의 접근 권한 종료하기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zakończ dostęp Mexerica na swoim koncie Apple"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encerre o acesso do Mexerica na sua Conta Apple"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termine o acesso do Mexerica na sua Conta Apple"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завершите доступ Mexerica в своём Аккаунте Apple"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยุติการเข้าถึงของ Mexerica ในบัญชี Apple ของคุณ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завершіть доступ Mexerica у своєму обліковому записі Apple"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اپنے Apple اکاؤنٹ میں Mexerica کی رسائی ختم کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在您的 Apple 账户中结束 Mexerica 的访问权限"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在您的 Apple 帳號中結束 Mexerica 的存取權"
+          }
+        }
+      }
+    },
+    "Deleting your account does not do this for you. On your iPhone or iPad, open Settings, tap your name, then Sign in with Apple, choose Mexerica and delete it. Do it once you no longer need to sign in here." : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অ্যাকাউন্ট মুছলে এটি নিজে থেকে হয় না। আপনার iPhone বা iPad-এ সেটিংস খুলুন, আপনার নামে ট্যাপ করুন, তারপর Apple দিয়ে সাইন ইন-এ, Mexerica বেছে নিয়ে মুছে দিন। এখানে আর সাইন ইন করার দরকার না থাকলে তবেই এটি করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Löschen deines Kontos erledigt das nicht für dich. Öffne auf deinem iPhone oder iPad die Einstellungen, tippe auf deinen Namen, dann auf „Mit Apple anmelden“, wähle Mexerica und lösche den Eintrag. Tu das, sobald du dich hier nicht mehr anmelden musst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar tu cuenta no hace esto por ti. En tu iPhone o iPad, abre Ajustes, toca tu nombre, luego Iniciar sesión con Apple, elige Mexerica y elimínala. Hazlo cuando ya no necesites entrar aquí."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar tu cuenta no hace esto por vos. En tu iPhone o iPad, abrí Configuración, tocá tu nombre, después Iniciar sesión con Apple, elegí Mexerica y eliminala. Hacelo cuando ya no necesites entrar acá."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La suppression de votre compte ne le fait pas pour vous. Sur votre iPhone ou iPad, ouvrez Réglages, touchez votre nom, puis Se connecter avec Apple, choisissez Mexerica et supprimez-la. Faites-le quand vous n’aurez plus besoin de vous connecter ici."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne kuénta ñembogue ndojapói kóva nderehe. Ne iPhone térã iPad-pe, eipe'a Ajustes, epoko nde réra rehe, upéi Iniciar sesión con Apple, eiporavo Mexerica ha embogue. Ejapo nereikotevẽvéima vove reike ko'ápe."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खाता हटाने से यह अपने आप नहीं होता। अपने iPhone या iPad पर सेटिंग्स खोलें, अपने नाम पर टैप करें, फिर Apple से साइन इन पर, Mexerica चुनें और उसे हटाएँ। यह तब करें जब आपको यहाँ साइन इन करने की ज़रूरत न रहे।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menghapus akun tidak melakukan ini untuk Anda. Di iPhone atau iPad, buka Pengaturan, ketuk nama Anda, lalu Masuk dengan Apple, pilih Mexerica dan hapus. Lakukan setelah Anda tidak perlu lagi masuk di sini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’eliminazione dell’account non lo fa per te. Su iPhone o iPad apri Impostazioni, tocca il tuo nome, poi Accedi con Apple, scegli Mexerica ed eliminala. Fallo quando non avrai più bisogno di accedere qui."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アカウントを削除しても、これは自動では行われません。iPhone または iPad で「設定」を開き、自分の名前、「Appleでサインイン」の順にタップし、Mexerica を選んで削除してください。ここにサインインする必要がなくなってから行ってください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계정을 삭제해도 이 작업은 자동으로 되지 않습니다. iPhone 또는 iPad에서 설정을 열고 이름을 탭한 다음 ‘Apple로 로그인’에서 Mexerica를 선택해 삭제하세요. 더 이상 여기에 로그인할 필요가 없을 때 하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usunięcie konta nie zrobi tego za Ciebie. Na iPhonie lub iPadzie otwórz Ustawienia, stuknij swoje imię i nazwisko, potem Zaloguj się przez Apple, wybierz Mexerica i usuń. Zrób to, gdy nie będziesz już musieć się tu logować."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A exclusão da conta não faz isso por você. No iPhone ou iPad, abra Ajustes, toque no seu nome, depois em Iniciar sessão com a Apple, escolha Mexerica e apague. Faça isso quando não precisar mais entrar aqui."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A eliminação da conta não faz isto por si. No iPhone ou iPad, abra Definições, toque no seu nome, depois em Iniciar sessão com a Apple, escolha Mexerica e apague. Faça-o quando já não precisar de entrar aqui."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удаление аккаунта не сделает это за вас. На iPhone или iPad откройте «Настройки», коснитесь своего имени, затем «Вход с Apple», выберите Mexerica и удалите. Сделайте это, когда вам больше не нужно будет входить сюда."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การลบบัญชีไม่ได้ทำสิ่งนี้ให้คุณ บน iPhone หรือ iPad ให้เปิดการตั้งค่า แตะชื่อของคุณ แล้วแตะลงชื่อเข้าด้วย Apple เลือก Mexerica แล้วลบออก ทำเมื่อคุณไม่จำเป็นต้องลงชื่อเข้าใช้ที่นี่อีกแล้ว"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видалення облікового запису не зробить цього за вас. На iPhone або iPad відкрийте «Параметри», торкніться свого імені, потім «Вхід з Apple», виберіть Mexerica та видаліть. Зробіть це, коли вам більше не потрібно буде сюди входити."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اکاؤنٹ حذف کرنے سے یہ خود بخود نہیں ہوتا۔ اپنے iPhone یا iPad پر سیٹنگز کھولیں، اپنے نام پر ٹیپ کریں، پھر Apple سے سائن ان پر، Mexerica منتخب کریں اور اسے حذف کریں۔ یہ تب کریں جب آپ کو یہاں سائن ان کرنے کی ضرورت نہ رہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除账户不会替您完成此操作。在 iPhone 或 iPad 上打开“设置”，轻点您的姓名，再轻点“通过 Apple 登录”，选择 Mexerica 并将其删除。请在不再需要登录此处之后再操作。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除帳號不會替您完成此操作。在 iPhone 或 iPad 上打開「設定」，點一下您的姓名，再點一下「使用 Apple 登入」，選擇 Mexerica 並將其刪除。請在不再需要登入此處之後再操作。"
+          }
+        }
+      }
+    },
+    "See Apple’s steps" : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple-এর ধাপগুলো দেখুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anleitung von Apple ansehen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver los pasos de Apple"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver los pasos de Apple"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir les étapes d’Apple"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ehecha Apple rapykuere"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple के चरण देखें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lihat langkah-langkah dari Apple"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vedi i passaggi di Apple"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple の手順を見る"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple의 안내 보기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobacz instrukcje Apple"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver os passos da Apple"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver os passos da Apple"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Посмотреть инструкцию Apple"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูขั้นตอนของ Apple"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переглянути інструкцію Apple"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple کے مراحل دیکھیں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看 Apple 的步骤"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看 Apple 的步驟"
+          }
+        }
+      }
+    },
     "Notes and decisions you wrote in projects are deleted with your account, including the ones your team uses. To keep one for the team, ask a teammate to write it again before you delete your account." : {
       "comment" : "Legal text",
       "localizations" : {
