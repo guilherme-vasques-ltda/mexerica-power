@@ -11,6 +11,7 @@ export function triggerAnomalyLabel(
   if (reason === 'did-not-run' && readsDrop === 'check_not_standing')
     return t('Did not start. The check or permission was no longer valid.')
   if (reason === 'did-not-run') return t('Did not start')
+  if (reason === 'late-window-expired') return t('The report was too late to start.')
   if (reason === 'timed-out') return t('Time limit reached')
   if (reason === 'cut-off-after-tools')
     return t('Stopped after using tools. Check what it did before running it again.')

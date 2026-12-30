@@ -18,7 +18,12 @@ import { agentTriggers, isRetiredTriggerShape, triggerConfigRevisionFilter } fro
 import { resolveExecutionAuthorization } from './trigger-executor-authorization'
 import { renderTriggerMessage } from './trigger-executor-context'
 import type { TriggerFireOptions } from './trigger-executor-context'
-import { TRIGGER_SENDER_PREFIX, recordTriggerRan, runDeps } from './trigger-missed-runs'
+import {
+  TRIGGER_SENDER_PREFIX,
+  recordDroppedFire,
+  recordTriggerRan,
+  runDeps,
+} from './trigger-missed-runs'
 
 import type { ConversationTriggerRun, ConversationTriggerRunKind } from './conversation-trigger-run'
 import type { AgentConversation } from './db'
@@ -73,6 +78,13 @@ export async function fireTrigger(
                   503,
                   'personal_read_failed',
                   'Private automation could not finish',
+                )
+              if (outcome === 'expired')
+                await recordDroppedFire(
+                  triggerId,
+                  { firedAt: new Date(), dueAt: slot, scheduled: true },
+                  runDeps(),
+                  'late-window-expired',
                 )
               if (outcome === 'read') {
                 await recordTriggerRan(triggerId, runDeps(), slot)

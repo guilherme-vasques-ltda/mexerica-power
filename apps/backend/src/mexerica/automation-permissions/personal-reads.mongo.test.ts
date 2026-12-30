@@ -344,6 +344,41 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('isolated scheduled personal read
     expect((await app().request(`${path}/result/${history!._id}`)).status).toBe(404)
   })
 
+  test('only the owner can set a limit and an old slot expires without a model call', async () => {
+    await allow(notes)
+    const trigger = (await agentTriggers().findOne({ _id }))!
+    const revision = trigger.configRevision ?? 0
+    const settings = () => post({ minutes: 30, editorRevision: revision })
+
+    expect((await app(other).request(`${path}/late`, settings())).status).toBe(404)
+    expect((await app(userId, teamId, true).request(`${path}/late`, settings())).status).toBe(404)
+    expect((await app().request(`${path}/late`, settings())).status).toBe(200)
+    expect((await app().request(`${path}/late`, settings())).status).toBe(409)
+    const grant = (await personalGrants(owner))[0]!
+    const slot = new Date(Date.now() - 31 * 60_000)
+
+    await automationPermissions().updateOne(
+      { _id: grant._id },
+      { $set: { approvedAt: new Date(slot.getTime() - 1) } },
+    )
+    expect(
+      await run(
+        {
+          model: async () => {
+            throw new Error('No model call expected')
+          },
+        },
+        slot,
+      ),
+    ).toBe('expired')
+    expect(await run({}, slot)).toBe('duplicate')
+    expect((await recentPersonalRuns(owner))[0]?.outcome).toBe('expired')
+    expect(await (await app().request(path)).json()).toMatchObject({
+      maxDelayMinutes: 30,
+      history: [{ skippedForDelay: true, outcome: 'denied' }],
+    })
+  })
+
   test('withdrawal during a query and reapproval discard the whole report', async () => {
     await allow(notes)
     const slot = now()

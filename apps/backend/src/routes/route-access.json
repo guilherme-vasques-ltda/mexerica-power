@@ -988,6 +988,7 @@
   "POST /teams/:teamId/mexerica-home/personal-reads/:triggerId/preview": "member",
   "POST /teams/:teamId/mexerica-home/personal-reads/:triggerId": "member",
   "POST /teams/:teamId/mexerica-home/personal-reads/:triggerId/ordinary": "member",
+  "POST /teams/:teamId/mexerica-home/personal-reads/:triggerId/late": "member",
   "DELETE /teams/:teamId/mexerica-home/personal-reads": "member",
   "DELETE /teams/:teamId/mexerica-home/personal-reads/:triggerId": "member",
   "DELETE /teams/:teamId/mexerica-home/personal-reads/:triggerId/area/:area": "member",

@@ -30,7 +30,7 @@ export type ReadGrant = PermissionScope & {
   fence?: number
 }
 
-export type ReadOutcome = 'pending' | 'read' | 'denied' | 'failed'
+export type ReadOutcome = 'pending' | 'read' | 'denied' | 'failed' | 'expired'
 export type ReadRun = PermissionScope & {
   _id: ObjectId
   kind: 'personal_read_run'

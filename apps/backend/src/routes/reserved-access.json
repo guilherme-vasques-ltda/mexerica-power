@@ -701,6 +701,7 @@
     "POST /teams/:teamId/mexerica-home/personal-reads/:triggerId/preview",
     "POST /teams/:teamId/mexerica-home/personal-reads/:triggerId",
     "POST /teams/:teamId/mexerica-home/personal-reads/:triggerId/ordinary",
+    "POST /teams/:teamId/mexerica-home/personal-reads/:triggerId/late",
     "DELETE /teams/:teamId/mexerica-home/personal-reads",
     "DELETE /teams/:teamId/mexerica-home/personal-reads/:triggerId",
     "DELETE /teams/:teamId/mexerica-home/personal-reads/:triggerId/area/:area",

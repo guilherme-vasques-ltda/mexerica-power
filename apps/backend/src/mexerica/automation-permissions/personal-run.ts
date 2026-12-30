@@ -11,6 +11,7 @@ import { shouldRunScheduledTrigger } from '../scheduled-gate'
 import { fenceRow } from '../team-data/fence'
 
 import { activeAccountFilter, currentPersonalGrants, personalContext } from './personal-context'
+import { privateDelayExpired } from './personal-delay'
 import { MAX_PERSONAL_INPUT, MAX_PERSONAL_OUTPUT, readPersonalData } from './personal-data'
 import { personalRunSealer } from './personal-sealing'
 import {
@@ -41,7 +42,7 @@ export const privateReadDeps = {
   check: shouldRunScheduledTrigger,
 }
 type Deps = typeof privateReadDeps
-export type PrivateFireOutcome = 'read' | 'failed' | 'denied' | 'duplicate'
+export type PrivateFireOutcome = 'read' | 'failed' | 'denied' | 'duplicate' | 'expired'
 
 /** There is no fallback to a normal Bot turn for schedules put into this mode. */
 export async function runPrivatePersonalFire(
@@ -86,11 +87,12 @@ export async function runPrivatePersonalFire(
     snapshot.filter(({ approvedAt }) => approvedAt <= slot),
     initial,
   )
-  const runId = await claimPersonalRun(owner, slot, granted.length ? granted : snapshot, new Date())
+  const started = new Date()
+  const runId = await claimPersonalRun(owner, slot, granted.length ? granted : snapshot, started)
 
   if (!runId) return snapshot.length ? 'duplicate' : 'denied'
 
-  const stop = async (outcome: 'denied' | 'failed') => {
+  const stop = async (outcome: 'denied' | 'failed' | 'expired') => {
     await finishPersonalRun(runId, outcome)
 
     return outcome
@@ -114,6 +116,8 @@ export async function runPrivatePersonalFire(
     const live = initial
 
     if (!live || !granted.length || !(await current(live))) return await stop('denied')
+    if (privateDelayExpired(trigger.personalReadMaxDelayMinutes, slot, started))
+      return await stop('expired')
     const gate = await deps.check(trigger, 'scheduled')
 
     if (!gate.run) return await stop('denied')

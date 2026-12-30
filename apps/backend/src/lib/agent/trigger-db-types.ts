@@ -45,7 +45,8 @@ export type TriggerSourceContext = {
 }
 
 /** Why a run went wrong: it never started, or a restart cut it off after it ran a tool. */
-export type TriggerRunAnomalyReason = 'did-not-run' | 'cut-off-after-tools' | 'timed-out'
+export type TriggerRunAnomalyReason =
+  'did-not-run' | 'cut-off-after-tools' | 'timed-out' | 'late-window-expired'
 
 /**
  * Mexerica (MEP-781): one run of a cron Trigger that went wrong, kept after the next good run.
@@ -155,6 +156,7 @@ export type AgentTrigger = {
   personalReadRevision?: string
   /** Mexerica (MEP-1660): this schedule runs in the private reader, even after access is withdrawn. */
   personalReads?: true
+  personalReadMaxDelayMinutes?: import('@/mexerica/automation-permissions/personal-delay').PersonalDelayMinutes
   lastRunAt?: Date
   /** Task archive epoch in which this Trigger was created. */
   archiveEpoch?: number
