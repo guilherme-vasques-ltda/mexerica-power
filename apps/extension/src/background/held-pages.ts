@@ -1,4 +1,4 @@
-import { isWebUrl } from '../shared/protocol'
+import { isWebUrl, parseUrl } from '../shared/protocol'
 
 /**
  * The pages the person took over, kept on this computer while they hold them. Chrome clears its
@@ -43,7 +43,7 @@ export function pageOf(tab: chrome.tabs.Tab): string | undefined {
   return !tab.incognito && isWebUrl(url) ? url : undefined
 }
 
-export const siteOf = (url: string) => URL.parse(url)?.origin
+export const siteOf = (url: string) => parseUrl(url)?.origin
 
 /** Finds a page that comes back in a tab opened after the start. */
 export function claimPage(waiting: WaitingPage[], url: string): HeldPage | undefined {

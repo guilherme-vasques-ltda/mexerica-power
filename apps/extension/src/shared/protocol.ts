@@ -216,6 +216,15 @@ export type DiagnosticsSnapshot = {
   events: { at: number; level: 'info' | 'warn' | 'error'; message: string }[]
 }
 
+/** `URL.parse` only exists from Chrome 126, and the extension runs from 120. */
+export function parseUrl(raw: string): URL | null {
+  try {
+    return new URL(raw)
+  } catch {
+    return null
+  }
+}
+
 export function isWebUrl(raw: unknown): raw is string {
   if (typeof raw !== 'string') return false
   try {

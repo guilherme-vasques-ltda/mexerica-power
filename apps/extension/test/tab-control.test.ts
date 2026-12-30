@@ -21,6 +21,9 @@ const manager = () =>
     typeof import('../src/background/tab-manager')
   >
 
+// Chrome 120, the oldest the extension runs on, has no `URL.parse`.
+Object.defineProperty(URL, 'parse', { configurable: true, value: undefined })
+
 beforeEach(() => {
   failWrite = false
   failRead = false
