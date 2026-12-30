@@ -495,6 +495,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "In the updated Mexerica for Chrome, open the tab list in the side panel and choose **Take control** to keep a page to yourself. The Agent goes on in the other tabs until you choose **Return to Agent**.",
+        "pt-BR": "No Mexerica para Chrome atualizado, abra a lista de abas no painel lateral e escolha **Assumir** para ficar com uma página só para você. O Agente segue nas outras abas até você escolher **Devolver ao Agente**.",
+        "pt-PT": "No Mexerica para Chrome atualizado, abra a lista de separadores no painel lateral e escolha **Assumir** para ficar com uma página só para si. O Agente continua nos outros separadores até escolher **Devolver ao Agente**.",
+        "es": "En Mexerica para Chrome actualizado, abre la lista de pestañas en el panel lateral y elige **Tomar el control** para quedarte con una página. El Agente sigue en las otras pestañas hasta que elijas **Devolver al agente**.",
+        "es-AR": "En Mexerica para Chrome actualizado, abrí la lista de pestañas en el panel lateral y elegí **Tomar el control** para quedarte con una página. El Agente sigue en las otras pestañas hasta que elijas **Devolver al agente**.",
+        "fr": "Dans Mexerica pour Chrome à jour, ouvrez la liste des onglets du panneau latéral et choisissez **Prendre la main** pour garder une page pour vous. L’Agent continue dans les autres onglets jusqu’à ce que vous choisissiez **Rendre la main à l’agent**.",
+        "it": "In Mexerica per Chrome aggiornato, apri l’elenco delle schede nel pannello laterale e scegli **Prendi il controllo** per tenere una pagina per te. L’Agente continua nelle altre schede finché non scegli **Restituisci all’agente**.",
+        "de": "Öffne im aktualisierten Mexerica für Chrome die Tab-Liste in der Seitenleiste und wähle **Übernehmen**, um eine Seite für dich zu behalten. Der Agent arbeitet in den anderen Tabs weiter, bis du **An Agenten zurückgeben** wählst.",
+        "pl": "W zaktualizowanym Mexerica dla Chrome otwórz listę kart w panelu bocznym i wybierz **Przejmij kontrolę**, aby zachować stronę dla siebie. Agent pracuje dalej w innych kartach, dopóki nie wybierzesz **Oddaj agentowi**.",
+        "ru": "В обновлённом Mexerica для Chrome откройте список вкладок на боковой панели и выберите **Взять управление**, чтобы оставить страницу себе. Агент продолжит работу в других вкладках, пока вы не выберете **Вернуть агенту**.",
+        "uk": "В оновленому Mexerica для Chrome відкрийте список вкладок на бічній панелі та виберіть **Перебрати керування**, щоб залишити сторінку собі. Агент працюватиме далі в інших вкладках, доки ви не виберете **Повернути агенту**.",
+        "id": "Di Mexerica untuk Chrome yang sudah diperbarui, buka daftar tab di panel samping dan pilih **Ambil alih** agar sebuah halaman hanya Anda yang pakai. Agen tetap bekerja di tab lain sampai Anda memilih **Kembalikan ke Agen**.",
+        "ja": "更新した Mexerica for Chrome で、サイドパネルのタブ一覧を開いて**操作を引き継ぐ**を選ぶと、そのページを自分だけで操作できます。**エージェントに戻す**を選ぶまで、エージェントはほかのタブで作業を続けます。",
+        "ko": "업데이트한 Mexerica for Chrome의 사이드 패널에서 탭 목록을 열고 **제어권 가져오기**를 선택하면 그 페이지를 혼자 사용할 수 있습니다. **에이전트에게 돌려주기**를 선택할 때까지 에이전트는 다른 탭에서 계속 작업합니다.",
+        "zh-CN": "在更新后的 Mexerica Chrome 扩展中，打开侧边栏的标签页列表并选择**接管**，即可独自使用某个页面。在您选择**交还给智能体**之前，智能体会继续在其他标签页中工作。",
+        "zh-TW": "在更新後的 Mexerica Chrome 擴充功能中，開啟側邊面板的分頁清單並選擇**接管**，即可獨自使用某個頁面。在您選擇**交還給智慧體**之前，智慧體會繼續在其他分頁中工作。",
+        "th": "ใน Mexerica สำหรับ Chrome ที่อัปเดตแล้ว เปิดรายการแท็บในแผงด้านข้างแล้วเลือก **เข้าควบคุม** เพื่อใช้หน้านั้นคนเดียว เอเจนต์จะทำงานต่อในแท็บอื่นจนกว่าคุณจะเลือก **คืนให้เอเจนต์**",
+        "hi": "अपडेट किए गए Mexerica for Chrome में साइड पैनल की टैब सूची खोलें और किसी पेज को अपने पास रखने के लिए **नियंत्रण लें** चुनें। जब तक आप **एजेंट को लौटाएँ** नहीं चुनते, एजेंट दूसरे टैब में काम जारी रखता है।",
+        "bn": "আপডেট করা Mexerica for Chrome-এ সাইড প্যানেলের ট্যাব তালিকা খুলে একটি পৃষ্ঠা নিজের কাছে রাখতে **নিয়ন্ত্রণ নিন** বেছে নিন। আপনি **এজেন্টকে ফেরত দিন** না বেছে নেওয়া পর্যন্ত এজেন্ট অন্য ট্যাবে কাজ চালিয়ে যায়।",
+        "ur": "اپ ڈیٹ شدہ Mexerica for Chrome میں سائیڈ پینل کی ٹیب فہرست کھولیں اور کسی صفحے کو اپنے پاس رکھنے کے لیے **اختیار سنبھالیں** چنیں۔ جب تک آپ **ایجنٹ کو واپس دیں** نہیں چنتے، ایجنٹ دوسرے ٹیبز میں کام جاری رکھتا ہے۔",
+        "gn": "Mexerica Chrome-pe g̃uarã oñembopyahúvape, eipe’a pestaña-kuéra lista panel ykepeguápe ha eiporavo **Ejagarra** reguereko haguã peteĩ página ndéve g̃uarã. Agente omba’apo ambue pestaña-pe reiporavo peve **Eme’ẽjey agente-pe**."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "When a new message cancels a command that was waiting for your approval, the conversation now shows which command did not run.",
@@ -596,32 +622,6 @@
         "bn": "উত্তর শুরু হওয়ার ঠিক মুহূর্তে মডেল, প্রচেষ্টা বা দ্রুত মোড বদলালে এখন আপনার পছন্দ রাখা থাকে এবং উত্তর শেষ হলে প্রয়োগ হয়। আগে সেটি হারিয়ে যেতে পারত।",
         "ur": "اگر آپ جواب شروع ہوتے ہی ماڈل، کوشش یا تیز موڈ بدلیں، تو اب آپ کا انتخاب محفوظ رہتا ہے اور جواب ختم ہونے پر لاگو ہوتا ہے۔ پہلے یہ ضائع ہو سکتا تھا۔",
         "gn": "Remoambuérõ modelo, esfuerzo térã modo pya'e oñepyrũ jave peteĩ mbohovái, ko'ág̃a ne rembiporavo oñeñongatu ha ojeporu opa vove pe mbohovái. Yma ikatu okañy."
-      }
-    },
-    {
-      "kind": "new",
-      "text": {
-        "en": "In the updated Mexerica for Chrome, open the tab list in the side panel and choose **Take control** to keep a page to yourself. The Agent goes on in the other tabs until you choose **Return to Agent**.",
-        "pt-BR": "No Mexerica para Chrome atualizado, abra a lista de abas no painel lateral e escolha **Assumir** para ficar com uma página só para você. O Agente segue nas outras abas até você escolher **Devolver ao Agente**.",
-        "pt-PT": "No Mexerica para Chrome atualizado, abra a lista de separadores no painel lateral e escolha **Assumir** para ficar com uma página só para si. O Agente continua nos outros separadores até escolher **Devolver ao Agente**.",
-        "es": "En Mexerica para Chrome actualizado, abre la lista de pestañas en el panel lateral y elige **Tomar el control** para quedarte con una página. El Agente sigue en las otras pestañas hasta que elijas **Devolver al agente**.",
-        "es-AR": "En Mexerica para Chrome actualizado, abrí la lista de pestañas en el panel lateral y elegí **Tomar el control** para quedarte con una página. El Agente sigue en las otras pestañas hasta que elijas **Devolver al agente**.",
-        "fr": "Dans Mexerica pour Chrome à jour, ouvrez la liste des onglets du panneau latéral et choisissez **Prendre la main** pour garder une page pour vous. L’Agent continue dans les autres onglets jusqu’à ce que vous choisissiez **Rendre la main à l’agent**.",
-        "it": "In Mexerica per Chrome aggiornato, apri l’elenco delle schede nel pannello laterale e scegli **Prendi il controllo** per tenere una pagina per te. L’Agente continua nelle altre schede finché non scegli **Restituisci all’agente**.",
-        "de": "Öffne im aktualisierten Mexerica für Chrome die Tab-Liste in der Seitenleiste und wähle **Übernehmen**, um eine Seite für dich zu behalten. Der Agent arbeitet in den anderen Tabs weiter, bis du **An Agenten zurückgeben** wählst.",
-        "pl": "W zaktualizowanym Mexerica dla Chrome otwórz listę kart w panelu bocznym i wybierz **Przejmij kontrolę**, aby zachować stronę dla siebie. Agent pracuje dalej w innych kartach, dopóki nie wybierzesz **Oddaj agentowi**.",
-        "ru": "В обновлённом Mexerica для Chrome откройте список вкладок на боковой панели и выберите **Взять управление**, чтобы оставить страницу себе. Агент продолжит работу в других вкладках, пока вы не выберете **Вернуть агенту**.",
-        "uk": "В оновленому Mexerica для Chrome відкрийте список вкладок на бічній панелі та виберіть **Перебрати керування**, щоб залишити сторінку собі. Агент працюватиме далі в інших вкладках, доки ви не виберете **Повернути агенту**.",
-        "id": "Di Mexerica untuk Chrome yang sudah diperbarui, buka daftar tab di panel samping dan pilih **Ambil alih** agar sebuah halaman hanya Anda yang pakai. Agen tetap bekerja di tab lain sampai Anda memilih **Kembalikan ke Agen**.",
-        "ja": "更新した Mexerica for Chrome で、サイドパネルのタブ一覧を開いて**操作を引き継ぐ**を選ぶと、そのページを自分だけで操作できます。**エージェントに戻す**を選ぶまで、エージェントはほかのタブで作業を続けます。",
-        "ko": "업데이트한 Mexerica for Chrome의 사이드 패널에서 탭 목록을 열고 **제어권 가져오기**를 선택하면 그 페이지를 혼자 사용할 수 있습니다. **에이전트에게 돌려주기**를 선택할 때까지 에이전트는 다른 탭에서 계속 작업합니다.",
-        "zh-CN": "在更新后的 Mexerica Chrome 扩展中，打开侧边栏的标签页列表并选择**接管**，即可独自使用某个页面。在您选择**交还给智能体**之前，智能体会继续在其他标签页中工作。",
-        "zh-TW": "在更新後的 Mexerica Chrome 擴充功能中，開啟側邊面板的分頁清單並選擇**接管**，即可獨自使用某個頁面。在您選擇**交還給智慧體**之前，智慧體會繼續在其他分頁中工作。",
-        "th": "ใน Mexerica สำหรับ Chrome ที่อัปเดตแล้ว เปิดรายการแท็บในแผงด้านข้างแล้วเลือก **เข้าควบคุม** เพื่อใช้หน้านั้นคนเดียว เอเจนต์จะทำงานต่อในแท็บอื่นจนกว่าคุณจะเลือก **คืนให้เอเจนต์**",
-        "hi": "अपडेट किए गए Mexerica for Chrome में साइड पैनल की टैब सूची खोलें और किसी पेज को अपने पास रखने के लिए **नियंत्रण लें** चुनें। जब तक आप **एजेंट को लौटाएँ** नहीं चुनते, एजेंट दूसरे टैब में काम जारी रखता है।",
-        "bn": "আপডেট করা Mexerica for Chrome-এ সাইড প্যানেলের ট্যাব তালিকা খুলে একটি পৃষ্ঠা নিজের কাছে রাখতে **নিয়ন্ত্রণ নিন** বেছে নিন। আপনি **এজেন্টকে ফেরত দিন** না বেছে নেওয়া পর্যন্ত এজেন্ট অন্য ট্যাবে কাজ চালিয়ে যায়।",
-        "ur": "اپ ڈیٹ شدہ Mexerica for Chrome میں سائیڈ پینل کی ٹیب فہرست کھولیں اور کسی صفحے کو اپنے پاس رکھنے کے لیے **اختیار سنبھالیں** چنیں۔ جب تک آپ **ایجنٹ کو واپس دیں** نہیں چنتے، ایجنٹ دوسرے ٹیبز میں کام جاری رکھتا ہے۔",
-        "gn": "Mexerica Chrome-pe g̃uarã oñembopyahúvape, eipe’a pestaña-kuéra lista panel ykepeguápe ha eiporavo **Ejagarra** reguereko haguã peteĩ página ndéve g̃uarã. Agente omba’apo ambue pestaña-pe reiporavo peve **Eme’ẽjey agente-pe**."
       }
     },
     {
