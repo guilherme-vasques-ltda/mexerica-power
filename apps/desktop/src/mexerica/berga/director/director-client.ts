@@ -37,8 +37,15 @@ export const readDirectorLessons = async (teamId: string) =>
 export const addDirectorLesson = async (teamId: string, lesson: DirectorLessonInput) =>
   parseDirectorLessonAnswer(await request(teamId, { kind: 'directorAddLesson', lesson }))
 
-export const editDirectorLesson = async (teamId: string, id: string, lesson: DirectorLessonPatch) =>
-  parseDirectorLessonAnswer(await request(teamId, { kind: 'directorEditLesson', id, lesson }))
+export const editDirectorLesson = async (
+  teamId: string,
+  id: string,
+  lesson: DirectorLessonPatch,
+  expected?: string,
+) =>
+  parseDirectorLessonAnswer(
+    await request(teamId, { kind: 'directorEditLesson', id, lesson, expected }),
+  )
 
-export const removeDirectorLesson = (teamId: string, id: string) =>
-  request(teamId, { kind: 'directorRemoveLesson', id })
+export const removeDirectorLesson = (teamId: string, id: string, expected?: string) =>
+  request(teamId, { kind: 'directorRemoveLesson', id, expected })

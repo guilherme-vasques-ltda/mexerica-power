@@ -1,3 +1,5 @@
+import { councilRequest } from '../../../shared/mexerica/council-request.ts'
+
 import { aloneRequest } from '../act-alone/request.ts'
 import { delegationGuideRequest } from '../delegation-guide/contract.ts'
 
@@ -183,6 +185,7 @@ const HANDLERS: {
     body: op.change,
   }),
   brief: (base) => ({ method: 'GET', path: `${base}/brief` }),
+  council: (base, op) => councilRequest(base, op.command),
   attention: (base) => ({ method: 'GET', path: `${base}/attention` }),
   chat: chatRequest,
   tower: towerRequest,

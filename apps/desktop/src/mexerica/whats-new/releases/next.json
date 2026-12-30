@@ -235,6 +235,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "In your private Berga chat, **Ask for advice** compares two to five options from two of your Agents’ perspectives. You review what is sent, get a recommendation with its objections, and record your own decision. Berga can remind you to look at it again.",
+        "pt-BR": "Na conversa privada com o Berga, **Pedir conselho** compara de duas a cinco alternativas pelas perspectivas de dois Agentes seus. Você revisa o que é enviado, recebe uma recomendação com as objeções e registra a sua decisão. O Berga pode lembrar você de revê-la.",
+        "pt-PT": "Na conversa privada com o Berga, **Pedir conselho** compara de duas a cinco alternativas pelas perspetivas de dois Agentes seus. Revê o que é enviado, recebe uma recomendação com as objeções e regista a sua decisão. O Berga pode lembrá-lo de a rever.",
+        "es": "En tu conversación privada con Berga, **Pedir consejo** compara de dos a cinco alternativas desde las perspectivas de dos de tus Agentes. Revisas lo que se envía, recibes una recomendación con sus objeciones y registras tu propia decisión. Berga puede recordarte que la revises.",
+        "es-AR": "En tu conversación privada con Berga, **Pedir consejo** compara de dos a cinco alternativas desde las perspectivas de dos de tus Agentes. Revisás lo que se envía, recibís una recomendación con sus objeciones y registrás tu propia decisión. Berga puede recordarte que la revises.",
+        "fr": "Dans votre conversation privée avec Berga, **Demander conseil** compare de deux à cinq options selon les perspectives de deux de vos Agents. Vous relisez ce qui est envoyé, recevez une recommandation avec ses objections et notez votre propre décision. Berga peut vous rappeler d’y revenir.",
+        "it": "Nella chat privata con Berga, **Chiedi un parere** confronta da due a cinque alternative dalle prospettive di due tuoi Agenti. Rivedi ciò che viene inviato, ricevi una raccomandazione con le obiezioni e registri la tua decisione. Berga può ricordarti di riesaminarla.",
+        "de": "In deinem privaten Chat mit Berga vergleicht **Rat einholen** zwei bis fünf Optionen aus den Perspektiven von zwei deiner Agenten. Du prüfst, was gesendet wird, erhältst eine Empfehlung mit Einwänden und hältst deine eigene Entscheidung fest. Berga kann dich an eine erneute Prüfung erinnern.",
+        "pl": "W prywatnej rozmowie z Berga **Poproś o poradę** porównuje od dwóch do pięciu opcji z perspektyw dwóch twoich Agentów. Sprawdzasz, co zostanie wysłane, dostajesz rekomendację z zastrzeżeniami i zapisujesz własną decyzję. Berga może przypomnieć o ponownym sprawdzeniu.",
+        "ru": "В личном чате с Berga **Попросить совета** сравнивает от двух до пяти вариантов с точек зрения двух ваших Агентов. Вы проверяете, что отправляется, получаете рекомендацию с возражениями и записываете своё решение. Berga может напомнить вернуться к нему.",
+        "uk": "У приватній розмові з Berga **Попросити поради** порівнює від двох до п’яти варіантів із погляду двох ваших Агентів. Ви перевіряєте, що надсилається, отримуєте рекомендацію із запереченнями та записуєте власне рішення. Berga може нагадати переглянути його.",
+        "id": "Di percakapan pribadi dengan Berga, **Minta saran** membandingkan dua sampai lima pilihan dari sudut pandang dua Agen Anda. Anda meninjau yang dikirim, menerima rekomendasi beserta keberatannya, dan mencatat keputusan Anda sendiri. Berga dapat mengingatkan Anda untuk meninjaunya lagi.",
+        "ja": "Berga との個人チャットで **意見を求める** を使うと、2～5個の選択肢をあなたの2つのエージェントの視点から比べられます。送信内容を確認し、反対意見付きの提案を受け取り、自分の決定を記録できます。Berga が見直しの時期を知らせることもできます。",
+        "ko": "Berga와의 비공개 대화에서 **의견 요청**을(를) 사용하면 두 개에서 다섯 개의 선택지를 내 에이전트 두 개의 관점으로 비교합니다. 보낼 내용을 검토하고, 반론이 담긴 추천을 받고, 내 결정을 기록하세요. Berga가 다시 검토하도록 알려 줄 수도 있습니다.",
+        "zh-CN": "在与 Berga 的私聊中，**征求意见** 会从你的两个智能体的视角比较两到五个选项。你可以检查发送的内容，收到附带反对意见的建议，并记录自己的决定。Berga 还可以提醒你重新查看。",
+        "zh-TW": "在與 Berga 的私人對話中，**徵求意見** 會從你的兩個智慧體的觀點比較兩到五個選項。你可以檢查傳送的內容，收到附帶反對意見的建議，並記錄自己的決定。Berga 還可以提醒你重新檢視。",
+        "th": "ในแชทส่วนตัวกับ Berga **ขอคำแนะนำ** จะเปรียบเทียบสองถึงห้าทางเลือกจากมุมมองของเอเจนต์สองตัวของคุณ คุณตรวจทานสิ่งที่จะส่ง รับคำแนะนำพร้อมข้อโต้แย้ง และบันทึกการตัดสินใจของคุณเอง Berga เตือนให้คุณกลับมาทบทวนได้",
+        "hi": "Berga के साथ अपनी निजी चैट में **सलाह माँगें** दो से पाँच विकल्पों की तुलना आपके दो एजेंटों के नज़रिए से करता है। आप भेजी जाने वाली सामग्री जाँचते हैं, आपत्तियों सहित सुझाव पाते हैं और अपना निर्णय दर्ज करते हैं। Berga उसे फिर से देखने की याद दिला सकता है।",
+        "bn": "Berga-র সঙ্গে ব্যক্তিগত চ্যাটে **পরামর্শ চান** আপনার দুটি এজেন্টের দৃষ্টিকোণ থেকে দুই থেকে পাঁচটি বিকল্প তুলনা করে। কী পাঠানো হবে তা আপনি পর্যালোচনা করেন, আপত্তিসহ সুপারিশ পান এবং নিজের সিদ্ধান্ত নথিভুক্ত করেন। Berga আবার দেখার কথা মনে করিয়ে দিতে পারে।",
+        "ur": "Berga کے ساتھ نجی گفتگو میں **مشورہ مانگیں** دو سے پانچ متبادلات کا موازنہ آپ کے دو ایجنٹوں کے نقطۂ نظر سے کرتا ہے۔ آپ بھیجے جانے والے مواد کا جائزہ لیتے ہیں، اعتراضات سمیت سفارش پاتے ہیں اور اپنا فیصلہ درج کرتے ہیں۔ Berga آپ کو اسے دوبارہ دیکھنے کی یاد دلا سکتا ہے۔",
+        "gn": "Nde ñomongeta ñemigua Berga ndive, **Ejerure ñemoñe’ẽ** ombojoja mokõi guive po peve jeporavorã mokõi nde Agente rechaha rupive. Ehecha mba’épa ojeguerahaukáta, ehupyty peteĩ ñemoñe’ẽ iñobjeción-kuéra reheve ha ehai nde decisión tee. Berga ikatu nemomandu’a ehecha jey hag̃ua."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "Notifications from Agents arrive sooner, even with the window hidden, and the app uses less battery while it is idle.",

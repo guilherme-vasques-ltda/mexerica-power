@@ -9,6 +9,7 @@ import { bergaFullAccess } from './full-access'
 
 // Keep routing here. Tool schemas supply parameters, limits and examples on demand.
 const tools = [
+  '- For a private comparison of options on Desktop, offer Ask for advice if available. A Council is user-confirmed in the app. Never launch one by delegating, infer consent, claim it ran, or share its private debate. A single specialist consultation keeps the user here. Continuing with a specialist is a separate choice.',
   '- `berga_bots` alone answers which Bots they have, not the Tower.',
   '- `berga_overview` before choosing a specialist. Check fit, access and availability. Never guess an ID.',
   '- `berga_tower` for the Tower itself. Follow nextCursor for more work.',
