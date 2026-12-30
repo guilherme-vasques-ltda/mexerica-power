@@ -169393,6 +169393,130 @@
         }
       }
     },
+    "I couldn’t look up your personal memories this time." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এবার আপনার ব্যক্তিগত স্মৃতিগুলো খুঁজে দেখতে পারিনি।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesmal konnte ich deine persönlichen Erinnerungen nicht abrufen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta vez no pude consultar tus recuerdos personales."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta vez no pude consultar tus recuerdos personales."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je n’ai pas pu consulter vos souvenirs personnels cette fois-ci."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ko jey ndaikatúi aheka ne manduʼakuéra tee."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस बार मैं आपकी निजी यादें नहीं देख सका।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kali ini saya tidak bisa mengakses ingatan pribadi Anda."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa volta non ho potuto consultare i tuoi ricordi personali."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今回はあなたの個人メモリを参照できませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이번에는 개인 메모리를 조회하지 못했습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tym razem nie udało mi się sprawdzić Twoich osobistych wspomnień."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não consegui consultar suas lembranças pessoais desta vez."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desta vez, não consegui consultar as suas memórias pessoais."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этот раз мне не удалось обратиться к вашим личным воспоминаниям."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ครั้งนี้ฉันไม่สามารถค้นความทรงจำส่วนตัวของคุณได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цього разу мені не вдалося звернутися до ваших особистих спогадів."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس بار میں آپ کی ذاتی یادیں نہیں دیکھ سکا۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这次我未能查询你的个人记忆。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這次我未能查詢你的個人記憶。"
+          }
+        }
+      }
+    },
     "I understand what this means" : {
       "extractionState" : "manual",
       "localizations" : {

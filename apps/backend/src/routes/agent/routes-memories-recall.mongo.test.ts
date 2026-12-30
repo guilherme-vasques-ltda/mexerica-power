@@ -94,10 +94,6 @@ const subjects = [
 const situations = ['follow-up', 'switch', 'ambiguous', 'changed', 'private'] as const
 const shortQuestion = 'E quem aprova?'
 
-type RecallLoader = (session: TeamSession) => Promise<string | undefined>
-const loadRecall = (turn: RecallLoader | { load: RecallLoader }, session: TeamSession) =>
-  (typeof turn === 'function' ? turn : turn.load)(session)
-
 const directAuthor = (at: Date) => ({
   version: 1 as const,
   source: 'nuphos' as const,
@@ -487,12 +483,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Personal task memory', () => {
 
               queries.length = 0
               const at = performance.now()
-              const result = await loadRecall(
-                personalMemoryForTurn(turns, requestId, 0, resolution)!,
-                { ...sent },
-              )
+              const recallTurn = personalMemoryForTurn(turns, requestId, 0, resolution)!
+              const result = await recallTurn.load({ ...sent })
 
               durations[mode][variant]! += performance.now() - at
+              expect(await recallTurn.failureNotice()).toBeUndefined()
               results.push(result)
               if (situation === 'private') {
                 expect(request).toEqual([])
@@ -853,6 +848,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Personal task memory', () => {
 
   test('a second admitted turn follows the stored subject and never substitutes a corrected or removed record', async () => {
     const flags = [config.memoryRecallSubject, config.memoryEncoderDir] as const
+
     config.memoryRecallSubject = true
     config.memoryEncoderDir = undefined
     const provider = getMemoryProvider('native')!
@@ -927,8 +923,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Personal task memory', () => {
         0,
         resolution,
       )!
-      const block = await loadRecall(read, attached)
+      const block = await read.load(attached)
 
+      expect(await read.failureNotice()).toBeUndefined()
       admitDelta(attached, block)
       await persist(message)
 

@@ -2,13 +2,15 @@ import { z } from 'zod'
 
 import { agentMessages } from '@/lib/agent/db/shared'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
-import type { MessageMetadata } from '@/lib/agent/message-metadata'
 
 import {
   recallFollowUpWords,
   subjectFromTurn,
   UNRESOLVED_RECALL_SUBJECT,
 } from './memory-recall-language'
+
+import type { MessageMetadata } from '@/lib/agent/message-metadata'
+
 
 type Message = { role: string; metadata?: unknown; parts: unknown[] }
 
