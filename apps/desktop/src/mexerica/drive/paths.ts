@@ -35,6 +35,24 @@ function spacePath(
   return `${prefix}/mexerica-storage/${rest}${search}`
 }
 
+function wikiSuggestionRequest(
+  base: string,
+  op: Extract<DriveOperation, { kind: 'wikiSuggestions' | 'suggestWiki' | 'decideWikiSuggestion' }>,
+): Request {
+  switch (op.kind) {
+    case 'wikiSuggestions':
+      return { method: 'GET', path: `${base}/wiki-suggestions` }
+    case 'suggestWiki':
+      return { method: 'POST', path: `${base}/wiki-suggestions`, body: op.draft }
+    case 'decideWikiSuggestion':
+      return {
+        method: 'POST',
+        path: `${base}/wiki-suggestions/${safeId(op.id)}`,
+        body: op.change,
+      }
+  }
+}
+
 /** Only main maps renderer operations to authenticated routes. */
 export function driveRequest(teamId: string, op: DriveOperation): Request {
   if (op.kind === 'capabilities')
@@ -43,6 +61,12 @@ export function driveRequest(teamId: string, op: DriveOperation): Request {
   const base = `/agent/teams/${team}/drive`
   const docs = `${base}/documents`
 
+  if (
+    op.kind === 'wikiSuggestions' ||
+    op.kind === 'suggestWiki' ||
+    op.kind === 'decideWikiSuggestion'
+  )
+    return wikiSuggestionRequest(base, op)
   switch (op.kind) {
     case 'reviewRequests':
       return { method: 'GET', path: `${base}/reviews` }
@@ -85,6 +109,7 @@ export function driveRequest(teamId: string, op: DriveOperation): Request {
       if (!op.wiki) return { method: 'GET', path: docs }
       const search = new URLSearchParams({ wiki: 'true' })
 
+      if (op.coverage === true) search.set('coverage', 'true')
       if (op.query) search.set('q', op.query)
 
       return { method: 'GET', path: `${docs}?${search.toString()}` }

@@ -50,7 +50,12 @@ const schemas = {
 
 type Copy = typeof copy.en
 type DriveService = {
-  listBotDocuments(bot: StorageBot, wiki: boolean, query?: string): Promise<DriveEntry[]>
+  listBotDocuments(
+    bot: StorageBot,
+    wiki: boolean,
+    query?: string,
+    coverage?: { unread: number },
+  ): Promise<DriveEntry[]>
   readBotDocument(bot: StorageBot, id: string, wiki: boolean): Promise<DriveDoc>
   createBotDocument(
     bot: StorageBot,
@@ -208,9 +213,16 @@ function handlers(
     }
   const listing = (wiki: boolean) =>
     run(list, async ({ query }) => {
-      const docs = await drive.listBotDocuments(bot, wiki, query)
+      const coverage = { unread: 0 }
+      const docs = wiki
+        ? await drive.listBotDocuments(bot, true, query, coverage)
+        : await drive.listBotDocuments(bot, false, query)
 
-      return toolResult({ documents: docs.map((doc) => summary(doc, wiki)), note: t.note })
+      return toolResult({
+        ...(wiki && query ? coverage : {}),
+        documents: docs.map((doc) => summary(doc, wiki)),
+        note: t.note,
+      })
     })
   const reading = (wiki: boolean) =>
     run(read, async ({ id }) => {
@@ -242,10 +254,16 @@ export async function driveToolModule(
   const deps = { ...defaults, ...overrides }
   const currentAudience = await audience(ctx, deps).catch(() => null)
 
-  if (!currentAudience) return EMPTY
+  const t = normalizeLanguage(ctx.locale) === 'pt-BR' ? copy['pt-BR'] : copy.en
+
+  if (!currentAudience) {
+    if (!ctx.turnHuman || ctx.turnOrigin !== 'user' || ctx.browserBotId) return EMPTY
+    const { taskWikis } = await import('./task-wikis')
+
+    return (await taskWikis(ctx, deps, t, list, read).catch(() => null)) ?? EMPTY
+  }
   const { bot, room } = currentAudience
   const drive: DriveService = deps.service ?? (await import('./service'))
-  const t = normalizeLanguage(ctx.locale) === 'pt-BR' ? copy['pt-BR'] : copy.en
 
   return {
     definitions: (Object.keys(schemas) as (keyof typeof schemas)[])

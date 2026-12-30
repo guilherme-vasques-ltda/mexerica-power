@@ -49,4 +49,5 @@
     <string name="mexerica_look_move_down">Sposta giù</string>
     <string name="mexerica_look_security">Sicurezza</string>
     <string name="mexerica_look_remove">Rimuovi %1$s</string>
+    <string name="mexerica_search_add_draft_title">Aggiungere la ricerca alla bozza?</string>
 </resources>

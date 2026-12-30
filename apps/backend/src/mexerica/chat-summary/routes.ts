@@ -4,6 +4,8 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 
+import { answerExcerpt } from '../excerpt-question/service'
+
 import { readableSources, summarizeChat } from './service'
 
 import type { MiddlewareHandler } from 'hono'
@@ -20,14 +22,20 @@ const sourcesBody = z
   .object({ teamId: id, sessionId: id, sources: z.array(source).min(1).max(30) })
   .strict()
 
-const live = { summarize: summarizeChat, sources: readableSources }
+const excerptBody = askBody.extend({
+  messageId: id,
+  excerpt: z.string().trim().min(1).max(1000),
+  question: z.string().trim().min(1).max(600),
+})
+
+const live = { summarize: summarizeChat, sources: readableSources, excerpt: answerExcerpt }
 
 const invalid = () => new AppError(400, 'invalid_request', 'Invalid summary request.')
 
 /** `signedIn` is the server's own sign-in check, handed in where the routes are mounted. */
 export function createChatSummaryRoutes<E extends Env>(
   signedIn: MiddlewareHandler<E>,
-  deps: typeof live = live,
+  deps: Omit<typeof live, 'excerpt'> & Partial<Pick<typeof live, 'excerpt'>> = live,
 ) {
   const app = new Hono<E>()
 
@@ -39,7 +47,7 @@ export function createChatSummaryRoutes<E extends Env>(
       throw new AppError(404, 'not_found', 'Not found')
     await next()
   })
-  app.get('/', (c) => c.json({ version: 1 }))
+  app.get('/', (c) => c.json({ version: 1, excerptQuestion: true }))
   app.post('/', async (c) => {
     const parsed = askBody.safeParse(await c.req.json().catch(() => null))
 
@@ -52,6 +60,20 @@ export function createChatSummaryRoutes<E extends Env>(
     )
 
     return c.json({ version: 1, sessionId, ...summary })
+  })
+  app.post('/excerpt-question', async (c) => {
+    const parsed = excerptBody.safeParse(await c.req.json().catch(() => null))
+
+    if (!parsed.success) throw invalid()
+    const { teamId, sessionId, ...request } = parsed.data
+
+    return c.json(
+      await (deps.excerpt ?? answerExcerpt)(
+        { userId: c.get('userId'), teamId, sessionId },
+        request,
+        c.req.raw.signal,
+      ),
+    )
   })
   app.post('/sources', async (c) => {
     const parsed = sourcesBody.safeParse(await c.req.json().catch(() => null))

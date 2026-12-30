@@ -1,35 +1,23 @@
 import { Tabs } from '@base-ui/react/tabs'
-import { useQuery } from '@tanstack/react-query'
-import {
-  BookOpen,
-  ChevronRight,
-  FileText,
-  FolderGit2,
-  ListChecks,
-  Plus,
-  RefreshCw,
-  UsersRound,
-} from 'lucide-react'
+import { BookOpen, ChevronRight, FolderGit2, ListChecks, Plus, UsersRound } from 'lucide-react'
 import { useState } from 'react'
 
 import { PageMetaContext } from '../../app/pageMetaContext'
-import { useDebouncedValue } from '../../components/agent/panel/historyPageHooks'
 import { Button } from '../../components/ui/button'
-import { IconButton } from '../../components/ui/icon-button'
 import { useInstructions } from '../../hooks/useInstructions'
-import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { t } from '../../i18n'
 import { LoadFailed } from '../../views/settings/shared'
 import { memoryTabTarget } from '../memory-center/settings-route'
 import { useProjectManagementEnabled, useServerProjects } from '../projects/queries'
 import { PROJECTS_SECTION } from '../settings/catalog'
 
-import { DRIVE_RECHECK_MS } from './browser'
-import { listDocuments } from './client'
 import { CreateDocument } from './CreateDocument'
+import { WikiList } from './WikiList'
 import { DriveView } from './DriveView'
 import { useDriveEnabled } from './useDriveEnabled'
+import { WikiSuggestions } from './WikiSuggestions'
 
 import type { AtlasTeam } from '../../types'
 
@@ -94,106 +82,6 @@ function TeamSources({ team, onSelect }: Pick<Props, 'team' | 'onSelect'>) {
             </div>
           ))}
         </section>
-      )}
-    </div>
-  )
-}
-
-function WikiList({
-  teamId,
-  userId,
-  wiki,
-  open,
-}: {
-  teamId: string
-  userId: string
-  wiki: boolean
-  open: (id: string) => void
-}) {
-  const [search, setSearch] = useState('')
-  const query = useDebouncedValue(wiki ? search.trim() : '', 220)
-  const docs = useQuery(
-    {
-      queryKey: [...queryKeys.team(teamId), 'drive', userId, 'list', wiki, query],
-      queryFn: () => listDocuments(teamId, wiki, query),
-      staleTime: 0,
-      refetchInterval: query ? false : DRIVE_RECHECK_MS,
-      gcTime: 0,
-      retry: false,
-    },
-    queryClient,
-  )
-  const entries = docs.data?.filter(
-    (doc) =>
-      doc.scope === 'team' &&
-      !doc.archived &&
-      (wiki ||
-        (!doc.template &&
-          `${doc.title} ${doc.folder}`
-            .toLocaleLowerCase()
-            .includes(search.trim().toLocaleLowerCase()))),
-  )
-  const Icon = wiki ? BookOpen : FileText
-
-  return (
-    <div className="pt-4">
-      <div className="mb-3 flex items-center gap-2">
-        <input
-          type="search"
-          aria-label={t('Search')}
-          placeholder={t('Search')}
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className="h-9 min-w-0 flex-1 rounded-lg border border-line-control bg-surface-sheet px-3 focus:border-line-focus"
-        />
-        <IconButton label={t('Refresh')} icon={<RefreshCw />} onClick={() => void docs.refetch()} />
-      </div>
-      {docs.isError ? (
-        <LoadFailed
-          message={t('Some items could not be loaded.')}
-          onRetry={() => void docs.refetch()}
-        />
-      ) : docs.isPending ? (
-        <p>{t('Loading…')}</p>
-      ) : !entries?.length ? (
-        <p className="py-10 text-center text-secondary">
-          {search ? t('No results') : t('Nothing here yet')}
-        </p>
-      ) : (
-        <ul className="divide-y divide-line-control">
-          {entries.map((doc) => (
-            <li key={doc.id}>
-              <button className={row} onClick={() => open(doc.id)}>
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-action-primary/10 text-action-primary">
-                  <Icon aria-hidden className="size-4" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{doc.title}</span>
-                  <span className="block truncate text-xs text-secondary">
-                    {doc.folder && `${doc.folder} · `}
-                    {new Date(doc.updatedAt).toLocaleDateString(locale, {
-                      dateStyle: 'medium',
-                    })}{' '}
-                    · {t('Version')} {doc.version}
-                  </span>
-                </span>
-                {!wiki && (
-                  <span className="text-xs text-secondary">
-                    {doc.publishedVersion === doc.version
-                      ? t('Published')
-                      : doc.publishedVersion
-                        ? t('Changes')
-                        : t('Draft')}
-                  </span>
-                )}
-                <ChevronRight
-                  aria-hidden
-                  className="size-4 shrink-0 text-tertiary rtl:rotate-180"
-                />
-              </button>
-            </li>
-          ))}
-        </ul>
       )}
     </div>
   )
@@ -264,6 +152,11 @@ export function TeamWiki({ team, userId, onSelect, onOpenConversation }: Props) 
             <p className="pt-4 text-secondary">
               {t('Published pages your team can use as a reference.')}
             </p>
+            <WikiSuggestions
+              key={`${team.id}:${userId}:${team.role}`}
+              teamId={team.id}
+              userId={userId}
+            />
             <WikiList wiki teamId={team.id} userId={userId} open={setDoc} />
           </Tabs.Panel>
           <Tabs.Panel value="documents">

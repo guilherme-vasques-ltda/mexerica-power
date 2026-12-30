@@ -18,7 +18,7 @@ import {
 } from './dispatch-deps'
 import { hasStopped } from './dispatch-idle'
 import { ingestReport } from './dispatch-report'
-import { activeDispatch, bergaRequests } from './dispatch-store'
+import { activeDispatch, bergaRequests, dependenciesOf } from './dispatch-store'
 import { crashedStepNext, isCrashed, resumeCrashedStep } from './run-crash'
 import { checkRepeat, firstAttempt } from './until/run'
 
@@ -27,9 +27,16 @@ import type { AgentConversation } from '@/lib/agent/db'
 
 export { ingestReport }
 
-/** The steps a step waits on, as stored in the same request. */
-export const dependenciesOf = (doc: BergaRequestDoc, step: StoredStep) =>
-  step.dependsOn.flatMap((index) => doc.steps[index] ?? [])
+async function activeDeadline(doc: BergaRequestDoc, step: StoredStep) {
+  if (!step.deadlineCheckId) throw refuseStep('Check the current deadline again.')
+  const scope = scopeOf(doc)
+  const { deadlineBrief } = await import('./deadline-brief')
+  const authors = await Promise.all(
+    doc.steps.map((item) => eligibleBot(scope, item.botId, doc.originSessionId)),
+  )
+
+  return deadlineBrief(scope, doc.steps, authors, step.deadlineCheckId)
+}
 
 /** Routes, prepares and starts the step's Task under its Bot; returns whether the Task exists. */
 async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { done: boolean }) {
@@ -52,7 +59,14 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
     throw refuseStep(
       'The route changed during recovery. Check the original job before trying again.',
     )
-  const brief = step.brief ?? stepBrief(bot, step, dependenciesOf(doc, step))
+  let brief = step.brief ?? stepBrief(bot, step, dependenciesOf(doc, step))
+
+  if (step.projectDeadline) {
+    const field = await activeDeadline(doc, step)
+
+    brief = stepBrief(bot, { ...step, prompt: step.prompt + '\n\n' + field.instruction }, [])
+    if (step.brief && step.brief !== brief) throw refuseStep('The deadline request changed.')
+  }
 
   if (!(await setStep(doc, step, ['starting'], { route, brief, ...firstAttempt(step) })))
     throw refuseStep('The request ended before preparation.')
@@ -76,6 +90,7 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
   prepared.done = true
   if (!(await setStep(doc, step, ['starting'], { prepared: true })))
     throw refuseStep('The request ended before launch.')
+  if (step.projectDeadline) await activeDeadline(doc, step)
   await bergaDispatchDeps.startTurn({
     ...actor,
     targetSessionId: threadId,
@@ -162,6 +177,7 @@ async function retryStep(doc: BergaRequestDoc, step: StoredStep) {
     if (!(await getTeamMembership(doc.userId, doc.teamId)))
       throw refuseStep('You no longer belong to this team.')
     await eligibleBot(scopeOf(doc), step.botId, doc.originSessionId)
+    if (step.projectDeadline) await activeDeadline(doc, step)
     await bergaDispatchDeps.startTurn({
       ...botActor(doc, step.botId),
       targetSessionId: step.sessionId,

@@ -2,6 +2,8 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
+Em **Este computador → Aparência**, **Testar sugestões de especialistas** fica junto dos ajustes de conversa. O interruptor começa desligado e vale para a conta e equipe atuais neste computador. Desligar fecha a revisão em andamento.
+
 Em **Dispositivo → Atualizações**, **Instalar atualizações automaticamente** é um `Switch` ligado por padrão quando o instalador permite revalidar e reiniciar em segundo plano. Onde isso não é possível, a tela pede reinício manual em vez de mostrar uma opção que não funciona.
 
 **Análise prévia (quando o servidor oferece):** o perfil e **Minhas páginas** mostram o estado em texto secundário: **Em análise**, **Aprovada** ou **Recusada**, com motivo da recusa. A foto pendente usa o avatar padrão e pode ser removida. Em **Compartilhar**, o aviso separa o pedido de análise do acesso que já vale. O botão para copiar ou compartilhar aparece quando o link já pode ser aberto sem entrar.
@@ -81,11 +83,15 @@ Em **Ajustes dos Agentes**, o Berga aparece no topo de **Seus Agentes**, com seu
 
 Com o Drive ativo, **Configurações → Equipe → Wiki da equipe** reúne **Páginas** publicadas, **Documentos** originais da equipe e a aba **Equipe** com instruções ativas e projetos compartilhados. As informações vêm da origem. A Wiki usa o editor e o histórico do Drive. Os Agentes autorizados leem só a versão publicada pela equipe.
 
+Em **Páginas**, **Sugestões para a Wiki** abre a lista privada. **Sugerir orientação** começa com título e texto vazios. Uma prévia permite voltar e editar antes de enviar. Quem escreveu pode retirar a sugestão. Quem está habilitado a publicar vê as sugestões de outras pessoas e pode **Recusar** ou revisar a prévia antes de **Publicar na Wiki**. A ação principal indica a próxima etapa. A folha usa superfícies da Wiki, destaque laranja na ação e quebra de linha também em texto longo. Se o servidor ainda não oferecer o recurso, a ação fica oculta.
+
 ## Estilo de resposta da equipe
 
 No Desktop, **Memórias e instruções › Equipe › Instruções da equipe** tem um cartão no topo (`mexerica/response-style/ResponseStyleCard.tsx`), só na aba da equipe e só quando o servidor devolve o estilo na listagem de instruções; com servidor mais antigo o cartão não aparece e nada quebra. O cartão tem título **Estilo de resposta**, uma frase de explicação, uma etiqueta de estado (**Usando o padrão** ou **Editado**), um campo de texto com contador `usado / limite` e dois botões: **Restaurar padrão** (`ghost`) e **Salvar** (único botão primário). **Salvar** só habilita com texto alterado; **Restaurar padrão** só habilita quando há texto salvo ou edição pendente. Quem não gerencia instruções vê o campo somente leitura, sem botões, e a frase de quem pode mudar. Carregar e falhar ao carregar seguem a lista de instruções (esqueleto e `LoadFailed`); falha ao salvar vai pelo `toast.apiError` e mantém o texto digitado. O estilo é a base: instruções da equipe e pessoais mandam sobre tom e formato, e o cartão diz isso em uma linha.
 
 ## Entrada em equipes no primeiro uso
+
+Enquanto a primeira equipe está sendo criada, a tela aguarda a mesma resposta mesmo que a inicialização se repita.
 
 No primeiro uso do Desktop, a conta que já tem convite, ou uma equipe aberta ao domínio dela, vê **Join a team** (`views/onboarding/JoinTeamsStep.tsx`) antes de ganhar uma equipe própria. Reuse o `InvitationList` no modo de seleção: **Join** só marca, e a única ação primária, **Continue**, entra em tudo de uma vez; **Create a new team instead** fica em `ghost`. O que falhar avisa e continua marcado.
 
@@ -110,3 +116,13 @@ Na aba de instruções da equipe, os interruptores de memória e de instruções
 ## Suporte
 
 - **Suporte (só Desktop, `mexerica/support-chat/`):** em Configurações → Ajuda, só quando o servidor anuncia `supportChat`; perder a conexão não a esconde. O ponto laranja (`StatusDot` `unread`) com "Resposta nova" aparece ao lado do nome e na lista até a pessoa abrir a resposta. "Abrir" (`secondary`) leva a uma subpágina da própria Ajuda com `PageCrumbs` (Ajuda › Suporte › assunto): a lista traz só as conversas da pessoa, com situação (Recebida, Em andamento, Resolvida) e data; "Nova conversa" é a ação primária da lista e "Enviar mensagem" (também Cmd/Ctrl+Enter), a da conversa. Os balões e a hora são os do resto do app: pessoa em `.user-message-bubble`, equipe em `state.selected`. Embaixo do campo, uma linha diz que o Mexerica oculta o que reconhece e pede para não enviar senhas de propósito. O texto não enviado fica guardado enquanto o app está aberto, também ao sair da página; falha ao enviar vira toast mesmo depois de sair. O foco entra no campo ao abrir uma conversa e volta à ação principal ao retornar. Vazio, carregando e erro com "Tentar de novo" previstos.
+
+## Wiki da equipe
+
+- Em **Wiki da equipe**, a busca parcial mostra a quantidade de páginas verificadas só pelo título e oferece nova tentativa. No original, **Citações** compara rascunho e publicação. Só a publicação explícita altera a leitura da equipe.
+- Mesmo com uma busca aberta na Wiki, conferir a lista de publicações a cada 15 segundos com a janela ativa. Uma retirada tira o título da tela. Só repetir a busca no conteúdo quando a lista de edições mudar ou a pessoa pedir.
+- Confira o acesso ao original da equipe a cada 15 segundos com a janela ativa, inclusive depois de fechar a comparação. Se a permissão voltar, atualize os controles sem reabrir a comparação. Se a pessoa perder permissão de publicar, feche a comparação e retire os controles de publicação. Mostre o original apenas se ela ainda puder lê-lo.
+
+## Apps conectados
+
+Em **Privacidade e segurança → Apps conectados**, cada cartão de cliente OAuth de `/mcp` mostra o aplicativo, o destino quando conhecido, as decisões que pode tomar e o último uso. Ao revogar, o diálogo avisa que encerra todas as sessões desse cadastro. A lista de leitura mantém equipe, Agentes e prazo separados.
