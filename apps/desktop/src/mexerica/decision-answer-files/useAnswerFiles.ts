@@ -1,13 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-import { newFile } from './answerFile'
+import { expires, newFile, ready } from './answerFile'
 import {
+  followFiles,
+  forgetOlderFiles,
   interruptDraftUploads,
   savedDraft,
-  forgetOlderFiles,
   touchDraft,
-  deleteDraft,
 } from './drafts.ts'
 import { orderAnswerFiles } from './photoText.ts'
 
@@ -19,7 +19,7 @@ import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 
-import type { AnswerFile } from './answerFile'
+import type { AnswerFile, AnswerFilesPlace } from './answerFile'
 import type { AttachmentProgress } from '../files/attachment-upload'
 import type { DecisionAnswer } from '../../api/agent-chat-types'
 import type {
@@ -27,20 +27,11 @@ import type {
   QuestionState,
 } from '../../components/agent/panel/decisionFormModel'
 
-export type AnswerFilesPlace = {
-  teamId: string
-  sessionId: string
-  requestId: string
-  revision: number
-}
-export type { AnswerFile } from './answerFile'
+export type { AnswerFile, AnswerFilesPlace } from './answerFile'
 
 type Draft = { key: string; files: AnswerFile[]; restored: boolean }
 
 const MAX_FILES = 20
-
-const expires = (file: AnswerFile) => Date.parse(file.reference?.expiresAt ?? '')
-const ready = (file: AnswerFile, now: number) => file.state === 'ready' && expires(file) > now
 
 /** A ready file belongs to the specific question and revision that opened its upload. */
 export function useAnswerFiles(place?: AnswerFilesPlace) {
@@ -73,9 +64,18 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
   useLayoutEffect(() => {
     lifetime.current = key ? Symbol('answer file editor') : undefined
     if (place) forgetOlderFiles(place)
+    const files = () => state.current.files
+    const unfollow = followFiles(key, files, (next) => {
+      for (const id of active.current)
+        if (!next.some((file) => file.transferId === id)) active.current.delete(id)
+      state.current = { key, files: next, restored: false }
+      setDraft(state.current)
+    })
 
     return () => {
+      unfollow()
       lifetime.current = undefined
+      interruptDraftUploads(key, active.current)
     }
   }, [key])
 
@@ -101,7 +101,6 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
 
     return () => {
       unsubscribe()
-      interruptDraftUploads(key, active.current)
       for (const id of active.current.keys()) cancel(id)
       active.current.clear()
     }
@@ -288,7 +287,6 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
     discard: () => {
       for (const file of files) remove(file.id)
       if (lifetime.current) lifetime.current = Symbol('answer file editor')
-      deleteDraft(key)
     },
     retry: (file: AnswerFile) => replace(file, file.path),
     isAnswered,

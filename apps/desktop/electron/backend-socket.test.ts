@@ -64,23 +64,52 @@ test('a server that answers without upgrading reports a rejected handshake', asy
   ])
 })
 
-test('a refused dial tells its caller the status the server answered with', async () => {
-  const server = createServer((_req, res) => res.writeHead(404).end()).listen(0, '127.0.0.1')
+test('a refused dial tells its caller the status and reason the server answered with', async () => {
+  const server = createServer((_req, res) =>
+    res.writeHead(409, { 'X-Mexerica-Desktop-Refusal': 'mac_sharing_stopped' }).end(),
+  ).listen(0, '127.0.0.1')
 
   await new Promise((resolve) => server.once('listening', resolve))
   const { port } = server.address() as AddressInfo
-  const statuses: number[] = []
+  const refused: unknown[] = []
 
   await new Promise<void>((resolve) => {
     dialBackend(
       `http://127.0.0.1:${String(port)}/agent/devices/d/runtime-tunnel?reclaim=1`,
       { authorization: 'Bearer t' },
-      (status) => statuses.push(status),
+      (...refusal) => refused.push(refusal),
     ).addEventListener('error', () => resolve())
   })
   server.close()
 
-  assert.deepEqual(statuses, [404])
+  assert.deepEqual(refused, [[409, 'mac_sharing_stopped']])
+})
+
+test('two views of the same desktop receive their own refusal', async () => {
+  const server = createServer((req, res) => {
+    if (req.headers.authorization === 'second') res.writeHead(403).end()
+    else res.writeHead(409, { 'X-Mexerica-Desktop-Refusal': 'mac_sharing_stopped' }).end()
+  }).listen(0, '127.0.0.1')
+
+  await new Promise((resolve) => server.once('listening', resolve))
+  const { port } = server.address() as AddressInfo
+  const url = `http://127.0.0.1:${String(port)}/runtime-desktop/chat/0?binary=1`
+  const dialView = (authorization: string) =>
+    new Promise<unknown>((resolve) => {
+      dialBackend(url, { authorization }, (...failure) => resolve(failure)).addEventListener(
+        'error',
+        () => resolve(null),
+      )
+    })
+
+  try {
+    assert.deepEqual(await Promise.all([dialView('first'), dialView('second')]), [
+      [409, 'mac_sharing_stopped'],
+      [403, undefined],
+    ])
+  } finally {
+    server.close()
+  }
 })
 
 /** A session whose proxy config answers `rule` for every URL. */

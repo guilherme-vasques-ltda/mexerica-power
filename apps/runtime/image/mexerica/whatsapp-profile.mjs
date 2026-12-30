@@ -84,12 +84,14 @@ export function mexericaWhatsappProfile(options, params, resolvedProvider) {
 export function patchClaudeWhatsappProfile(source) {
   // Nothing the session passes as Claude options (env, executable, hooks, settings,
   // tools, MCP servers) reaches the query: the adapter builds them from the runtime alone.
-  const sessionOptions = '        const userProvidedOptions = sessionMeta?.claudeCode?.options;\n'
-  const query = '        const q = query({\n            prompt: input,\n            options,\n'
-  // Runtime defaults that act on session metadata outside any tool: syncing skills to
-  // disk, and uploading local images the reply names. Neither runs here.
-  const skills = 'async function nuphosSyncRuntimeSkills(params, run) {\n'
-  const images = 'function nuphosReplyImages(agent, params, response) {\n'
+  const sessionOptions = source.includes('const userProvidedOptions = mexericaVoiceTurnOwnOptions(')
+    ? '        const userProvidedOptions = mexericaVoiceTurnOwnOptions(sessionMeta?.claudeCode?.options);\n'
+    : '        const userProvidedOptions = sessionMeta?.claudeCode?.options;\n'
+  const query = '        let q, nuphosMcp;\n'
+  // The shared session wrapper syncs skills and installs reply-image uploads.
+  // This variant only applies the selected model defaults to a fresh session.
+  const start =
+    "        return nuphosRunSession(this, params, 'newSession', nuphosSessionSkills);\n"
   // The directory's CLAUDE.md is never read: the prompt is fixed below anyway.
   const instructions = 'export async function nuphosWithProjectInstructions(systemPrompt, cwd) {\n'
   const newSession = '    async newSession(params) {\n'
@@ -99,15 +101,19 @@ export function patchClaudeWhatsappProfile(source) {
     '    async resumeSession(params) {\n',
     '    async unstable_forkSession(params) {\n',
   ]
-  for (const anchor of [sessionOptions, query, skills, images, instructions, newSession, ...reopen])
+  for (const anchor of [sessionOptions, query, start, instructions, newSession, ...reopen])
     if (source.split(anchor).length !== 2)
       throw new Error(`Expected one ${anchor.trim()} in the Claude adapter.`)
 
   const functions = [mexericaWhatsappSessionParams, mexericaWhatsappServer, mexericaWhatsappProfile]
   let patched = source
     .replace(sessionOptions, () => '        const userProvidedOptions = undefined;\n')
-    .replace(skills, () => `${skills}  return { synced: Promise.resolve(false) }\n`)
-    .replace(images, () => `${images}  return response\n`)
+    .replace(
+      start,
+      () =>
+        '        const response = await this.nuphos_newSession(params);\n' +
+        '        return nuphosApplyRuntimeDefaults(this, params, response);\n',
+    )
     .replace(instructions, () => `${instructions}  return systemPrompt\n`)
     .replace(newSession, () => `${newSession}    params = mexericaWhatsappSessionParams(params);\n`)
   for (const anchor of reopen)
@@ -117,7 +123,7 @@ export function patchClaudeWhatsappProfile(source) {
         `${anchor}    throw new Error('The WhatsApp runtime starts a new session for every turn.');\n`,
     )
 
-  return `${functions.join('\n')}\nconst WHATSAPP_MCP_SERVER = ${JSON.stringify(
+  return `import { nuphosApplyRuntimeDefaults } from "./nuphos-session/runtime-defaults.mjs";\n${functions.join('\n')}\nconst WHATSAPP_MCP_SERVER = ${JSON.stringify(
     WHATSAPP_MCP_SERVER,
   )};\n${patched.replace(
     query,

@@ -74,7 +74,10 @@ export function DecisionExplorer({
               ariaLabel={t('Decision')}
               placeholder={t('Choose a decision')}
               options={options}
-              onValueChange={select}
+              // The list empties while it is read again, and the select then answers with no choice.
+              onValueChange={(id) => {
+                if (id) select(id)
+              }}
             />
             {writes && project?.canEdit && (
               <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>

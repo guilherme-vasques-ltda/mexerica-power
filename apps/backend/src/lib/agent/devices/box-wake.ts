@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { isPausing } from '@/mexerica/box-idle/pausing'
+
 import { healBox } from './box-instabox'
 import { boxesReachable, requireBoxesAvailable } from './box-instabox-client'
 import { assertCanResume } from './box-instabox-limit'
@@ -22,8 +24,12 @@ export async function wakeOfflineBox(
 ): Promise<boolean> {
   const ref = runtimeId ? parseLocalRuntimeId(runtimeId) : undefined
 
-  if (!ref || (await isDevicePresent(ref.userId, ref.deviceId))) return false
+  if (!ref) return false
   const box = (await getAgentDevice(ref.userId, ref.deviceId))?.box
+
+  // Whoever is pausing it finds what waits here and wakes it; the queue asks again meanwhile.
+  if (isPausing(box)) return true
+  if (await isDevicePresent(ref.userId, ref.deviceId)) return false
 
   if (!box?.sandboxId) return false
   requireBoxesAvailable(boxesReachable())

@@ -9,6 +9,16 @@ import UIKit
 struct VoiceSettingsLink: View {
     @Environment(AuthSession.self) private var session
 
+    /// Whether this link shows: a page that holds only the link hides with it, never before it.
+    @MainActor static func leadsSomewhere(_ session: AuthSession) -> Bool {
+        let voice = VoiceOffer.shared, token = session.token
+        return voice.capabilities(for: token, consent: session.aiConsentAccepted) != nil || CarPlayVoiceSettings.report(for: token) != nil
+            || TranscriptionCapabilities.opensVoiceEntry(
+                savedVoice: !VoiceKey.onlyToRemove(offer: nil, saved: voice.savedKeys(for: token)).isEmpty || voice.savedKeysOffline(for: token)
+                    || VoiceToText.pickedProvider(for: VoiceToText.account(session.user?.id, token: token)),
+                transcription: voice.transcription(for: token), keyToRemove: voice.transcriptionKeyToRemove(for: token))
+    }
+
     var body: some View {
         let offer = VoiceOffer.shared.capabilities(for: session.token, consent: session.aiConsentAccepted)
         let transcription = VoiceOffer.shared.transcription(for: session.token)
@@ -18,10 +28,7 @@ struct VoiceSettingsLink: View {
             } label: {
                 Label { Text("Voice") } icon: { Image(systemName: "waveform") }
             }
-        } else if CarPlayVoiceSettings.report(for: session.token) != nil || TranscriptionCapabilities.opensVoiceEntry(
-                    savedVoice: !VoiceKey.onlyToRemove(offer: nil, saved: VoiceOffer.shared.savedKeys(for: session.token)).isEmpty
-                        || VoiceOffer.shared.savedKeysOffline(for: session.token) || VoiceToText.pickedProvider(for: VoiceToText.account(session.user?.id, token: session.token)),
-                    transcription: transcription, keyToRemove: VoiceOffer.shared.transcriptionKeyToRemove(for: session.token)) {
+        } else if Self.leadsSomewhere(session) {
             NavigationLink {
                 VoiceSettingsList {
                     if let transcription { TranscriptionSettingsSection(offer: transcription) }

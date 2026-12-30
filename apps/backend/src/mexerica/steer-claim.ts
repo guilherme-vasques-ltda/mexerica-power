@@ -37,9 +37,10 @@ export async function reserveForSteer(
   userId: string,
   queuedId: string,
   groupId: string,
+  token?: string | null,
 ) {
   const { userId: owner, sessionId } = conversation
-  const waiting = await ownQueued(conversation, userId, queuedId)
+  const waiting = await ownQueued(conversation, userId, queuedId, token)
 
   if (hasRequiredReviewer(waiting)) throw reviewWaits()
 

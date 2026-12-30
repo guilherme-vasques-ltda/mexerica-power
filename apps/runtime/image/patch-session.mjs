@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 import { copyFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -20,11 +21,13 @@ export function verifyAdapterBundle(source, adapter, expected) {
 // beside the adapter entry so it can move intact with the cloud or desktop build.
 export function installSessionModules(target) {
   const dir = join(dirname(target), 'nuphos-session')
-  mkdirSync(dir, { recursive: true })
+  mkdirSync(join(dir, 'mexerica'), { recursive: true })
   for (const file of [
     'runtime-defaults.mjs',
     'session-home.mjs',
     'team-skills.mjs',
+    'mcp-bridge-config.mjs',
+    'mexerica/upload-fetch.mjs',
     'reply-images.mjs',
     'reply-image-stream.mjs',
   ])

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.model
 
 /** A display projection only. The original parts and wire payload are never rewritten. */
@@ -20,9 +21,41 @@ data class TransferUpload(val groupId: String, val names: List<String>) {
             return TransferUpload(group, names)
         }
 
-        data class Display(val text: String, val uploads: List<TransferUpload>)
+        data class Display(
+            val text: String,
+            val uploads: List<TransferUpload>,
+            private val joinedLabels: Set<String> = emptySet(),
+        ) {
+            /**
+             * The photos inside the message that [uploads] does not already show: a phone sends one both
+             * ways. Each upload hides one photo of its name; a photo saved without a file name is taken
+             * for an upload that is an image and has no photo of its own name.
+             */
+            fun inlineImages(parts: List<ChatPart>): List<ChatPart.File> {
+                val images = parts.filterIsInstance<ChatPart.File>().filter { it.mediaType.startsWith("image/") }
+                // Only ambiguous legacy labels join several names. Structured names can contain commas.
+                val names = uploads.flatMap { upload ->
+                    if (upload.groupId in joinedLabels) upload.names.single().split(", ") else upload.names
+                }.map { it.trim() }.groupingBy { it }.eachCount().toMutableMap()
+                // Match named photos first, so a nameless photo cannot take their slot.
+                val unmatched = images.filterNot { image ->
+                    val name = image.filename?.trim() ?: return@filterNot false
+                    val count = names[name] ?: return@filterNot false
+                    if (count == 1) names.remove(name) else names[name] = count - 1
+                    true
+                }
+                var remaining = names.entries.sumOf { (name, count) -> if (refKind(name) == RefKind.Image) count else 0 }
+                return unmatched.filterNot { image ->
+                    val name = image.filename?.trim()
+                    val duplicate = remaining > 0 && (name.isNullOrEmpty() || name == "Image")
+                    if (duplicate) remaining--
+                    duplicate
+                }
+            }
+        }
 
         fun display(parts: List<ChatPart>): Display {
+            val joinedLabels = mutableSetOf<String>()
             val uploads = linkedMapOf<String, TransferUpload>()
             parts.mapNotNull(::structured).forEach { uploads[it.groupId] = it }
             val text = parts.filterIsInstance<ChatPart.Text>().joinToString("") { part ->
@@ -39,10 +72,11 @@ data class TransferUpload(val groupId: String, val names: List<String>) {
                     if (it.size == count) it else listOf(match.groupValues[3])
                 }
                 if (count !in 1..20 || names.any { it.isBlank() || it.length > 10_240 }) return@joinToString part.text
+                if (group !in uploads && count > 1 && names.size == 1) joinedLabels += group
                 uploads.putIfAbsent(group, TransferUpload(group, names))
                 part.text.substring(0, match.range.first).trimEnd()
             }.trim()
-            return Display(text, uploads.values.toList())
+            return Display(text, uploads.values.toList(), joinedLabels)
         }
     }
 }

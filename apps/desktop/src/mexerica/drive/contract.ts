@@ -142,9 +142,16 @@ export type DriveRecovery = { id: string; title: string } & (
 export type LinkedItem = { kind: 'file' | 'document' | 'folder'; item: string }
 /** Without `id` and `url`, the person only sees that the item is public. */
 export type PublicLink = LinkedItem & { id?: string; url?: string }
+export type PublicLinkInventoryItem = PublicLink & {
+  name: string
+  folder: string
+  direct: boolean
+  via: string[]
+}
 
 export type ReviewAction =
-  { action: 'invite'; version: number } | { action: 'revoke' | 'accept' | 'decline'; id: string }
+  | { action: 'invite'; version: number }
+  | { action: 'revoke' | 'accept' | 'decline' | 'recover' | 'prepared'; id: string }
 export type DriveRequest = ReviewRecord & {
   id: string
   documentId: string
@@ -154,6 +161,7 @@ export type DriveRequest = ReviewRecord & {
   text: string
   createdAt: string
   unavailable: boolean
+  accepted?: true
 }
 export type DriveReview = ReviewRecord & {
   id: string
@@ -166,6 +174,7 @@ export type ReviewDraft = ReviewRecord & {
   version: number
   text: string
   content: string
+  recoverable?: true
 }
 
 export type WikiSuggestionDraft = { title: string; text: string }
@@ -206,7 +215,7 @@ export type DriveOperation =
   | { kind: 'trashFile' | 'restoreFile'; target: DriveTarget; id: string }
   | { kind: 'createFolder' | 'deleteFolder'; target: DriveTarget; folder: string }
   | { kind: 'renameFolder'; target: DriveTarget; folder: string; to: string }
-  | { kind: 'publicLinks'; target: DriveTarget }
+  | { kind: 'publicLinks'; target: DriveTarget; inventory?: true }
   | { kind: 'createPublicLink'; target: DriveTarget; link: LinkedItem }
   | { kind: 'deletePublicLink'; target: DriveTarget; id: string }
   | { kind: 'browser' }

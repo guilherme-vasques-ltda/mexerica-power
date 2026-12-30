@@ -14,8 +14,9 @@ import { assertMember } from './dispatch-reads'
 import { advance, ADVANCING } from './dispatch-run'
 import { ingestReport } from './dispatch-step'
 import { stopRequest } from './dispatch-stop'
-import { bergaRequests, LIMITS, requestView, reserveRequest } from './dispatch-store'
+import { bergaRequests, LIMITS, requestView } from './dispatch-store'
 import { isBerga } from './marker'
+import { reserveRequest } from './request-slots'
 import { assertDispatchReviewer } from './reviewer-dispatch'
 import { reviewerOfOwnerTurn, reviewerTurnRefused } from './reviewer-pick'
 import { BERGA_STEP_KEY_PREFIX } from './step-key'
@@ -67,14 +68,19 @@ async function originOf(
   return origin
 }
 
-async function resume(existing: BergaRequestDoc, origin: AgentConversation, stepsHash: string) {
+async function resume(
+  existing: BergaRequestDoc,
+  origin: AgentConversation,
+  stepsHash: string,
+  inline: boolean,
+) {
   if (existing.originSessionId !== origin.sessionId || existing.stepsHash !== stepsHash)
     throw new AppError(
       409,
       'berga_request_conflict',
       'This turn already delegated different steps. Check it with berga_overview; send changed work from a new turn.',
     )
-  await advance(existing._id, { inline: isBerga(origin) })
+  await advance(existing._id, { inline })
 
   return view(existing._id, 'model')
 }
@@ -99,6 +105,7 @@ export async function dispatchBerga(
   steps: BergaStep[],
   /** Kept with a proposal its owner answers later; without them, those the origin is under now. */
   keptStopPoints?: string[],
+  delivery?: { returnToOrigin: true },
 ): Promise<BergaRequestView> {
   // Reports reach a request through the native report queue; without it nothing would come back.
   if (!redisEnabled())
@@ -118,7 +125,9 @@ export async function dispatchBerga(
   const stepsHash = hash(reviewer ? [parsed, reviewer] : parsed)
   const existing = await bergaRequests().findOne({ _id: id })
 
-  if (existing) return resume(existing, origin, stepsHash)
+  const inline = !delivery?.returnToOrigin && isBerga(origin)
+
+  if (existing) return resume(existing, origin, stepsHash, inline)
   const bots = new Map<string, AgentConversation>()
 
   for (const botId of new Set(parsed.map((step) => step.botId)))
@@ -176,8 +185,8 @@ export async function dispatchBerga(
     deadlineAt: new Date(now.getTime() + LIMITS.deadlineMs),
   })
 
-  if (raced) return resume(raced, origin, stepsHash)
-  await advance(id, { inline: isBerga(origin) })
+  if (raced) return resume(raced, origin, stepsHash, inline)
+  await advance(id, { inline })
 
   return view(id, 'model')
 }

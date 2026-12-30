@@ -35,6 +35,55 @@ export function outcomeLabel(outcome: DirectorOutcome | undefined): string {
   }
 }
 
+/** `listed` when the check still showed jobs: a limit then only cost them the AI's look. */
+export function wakeNoteLabel(note: string, listed: boolean): string {
+  switch (note) {
+    case 'quiet_hours':
+      return t('Quiet hours were active.')
+    case 'focus':
+      return t('Focus mode was on.')
+    case 'daily_limit':
+      return listed
+        ? t(
+            'The Director reached its daily limit for model checks, so these jobs have no AI analysis.',
+          )
+        : t('The Director reached its daily limit for model checks.')
+    case 'usage_limit':
+      return listed
+        ? t('AI usage reached the limit set for the Director, so these jobs have no AI analysis.')
+        : t('AI usage reached the limit set for the Director.')
+    case 'no_model':
+      return t('No AI model was available for this check.')
+    case 'error':
+      return t('An error kept the Director from finishing the check.')
+    default:
+      return note
+  }
+}
+
+/** Why a job is on the list, or nothing when the verdict beside it already says it. */
+export function reasonLabel(reason: string): string {
+  switch (reason) {
+    case 'decision':
+      return t('Waiting for your answer')
+    case 'failed':
+      return t('Finished with an error')
+    case 'blocked':
+      return t('Blocked')
+    case 'stalled':
+      return t('Stopped')
+    case 'model_needs_you':
+      return t('Needs your decision')
+    case 'proposal':
+      return t('proposed a next step')
+    case 'finished':
+    case 'checked':
+      return ''
+    default:
+      return reason
+  }
+}
+
 export function verdictLabel(verdict: DirectorVerdict): string {
   switch (verdict) {
     case 'unblocked':

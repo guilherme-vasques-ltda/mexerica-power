@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { KeptMessage } from '../../../../shared/mexerica/kept-chats.ts'
 import type { StopNotification } from '../../../lib/agentStopNotification.ts'
 import type {
   AgentConversation,
@@ -234,7 +235,13 @@ export type PanelCtx = {
   ) => Promise<void>
 }
 
-export type OpeningConversation = { sessionId: string; title: string; unavailable?: true }
+export type OpeningConversation = {
+  sessionId: string
+  title: string
+  unavailable?: true
+  /** What this computer kept of it, to read until the server answers. */
+  kept?: KeptMessage[]
+}
 
 export type PanelRenderState = {
   showingConversationPage: boolean

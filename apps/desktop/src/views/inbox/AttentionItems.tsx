@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import {
   CalendarCheck,
@@ -59,6 +59,7 @@ export function AttentionItems({
   onDismiss: (item: BergaAttentionItem) => void
 }) {
   const userId = useCurrentUser()?.id ?? ''
+  const noticePrefix = useId()
   const [routine, openRoutine] = useState<BergaAttentionItem>()
   const approve = useMutation(
     {
@@ -93,6 +94,10 @@ export function AttentionItems({
         {items.map((item) => {
           const detail = attentionDetail(item)
           const { projectId, runId, sessionId } = item
+          const withheldNotice =
+            item.kind === 'workflow_waiting' && item.resultWithheld && runId
+              ? `${noticePrefix}-${runId}`
+              : undefined
           const canOpenRoutine = item.kind === 'routine_paused' && item.triggerId !== undefined
           const repair = item.kind === 'workflow_repair'
           const stepFailed = item.kind === 'workflow_failed'
@@ -114,6 +119,11 @@ export function AttentionItems({
                 <span className={`block text-main ${review ? '' : 'truncate'}`}>
                   {attentionHeadline(item)}
                 </span>
+                {withheldNotice && (
+                  <span id={withheldNotice} className="block text-secondary">
+                    {t('Result withheld')}
+                  </span>
+                )}
                 {detail && (
                   <span className={`block text-tertiary ${review ? '' : 'truncate'}`}>
                     {detail}
@@ -126,6 +136,7 @@ export function AttentionItems({
                     <Button
                       size="xs"
                       variant="primary"
+                      aria-describedby={withheldNotice}
                       disabled={approve.isPending}
                       onClick={() => approve.mutate(item)}
                     >

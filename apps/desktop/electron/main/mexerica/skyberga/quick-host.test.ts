@@ -51,7 +51,7 @@ test('production host refuses to open a link when the grant, the window or the r
           grant: () => current,
           snapshot: () => ({ state: 'idle' }),
         },
-        driver: { surface: () => ({ windowId, appPid: 7, identity: 'fixture-window' }) },
+        driver: { probe: async () => ({ windowId, appPid: 7, identity: 'fixture-window' }) },
         runtime: { checkOpen: () => ({ kind: gate }) },
       }),
       async () => {
@@ -118,7 +118,7 @@ function openAppHost(fixture: Fixture = {}) {
         snapshot: () => ({ state: 'idle' }),
       },
       driver: {
-        surface: () =>
+        probe: async () =>
           fixture.emptyDesk ? null : { windowId: 1, appPid: 7, identity: 'fixture-window' },
       },
       runtime: { checkOpen: () => ({ kind: fixture.gate ?? 'allowed' }) },
@@ -289,17 +289,16 @@ function inputHost(fixture: InputFixture = {}) {
       controller: {
         grant: () => (fixture.session === false ? null : grant),
         snapshot: () => ({ state: 'idle' }),
+        signalFor: () => new AbortController().signal,
       },
-      driver: {
-        surface: () => ({
-          ...window,
-          bundleId: 'com.apple.Safari',
-          appName: 'Safari',
-          windowTitle: 'Fixture',
-          focused: true,
-          category: 'ordinary',
-        }),
-      },
+      lookInFront: async () => ({
+        ...window,
+        bundleId: 'com.apple.Safari',
+        appName: 'Safari',
+        windowTitle: 'Fixture',
+        focused: true,
+        category: 'ordinary',
+      }),
       runtime: {
         checkCapture: () =>
           fixture.gate ? { kind: fixture.gate } : { kind: 'allowed', surface: window },

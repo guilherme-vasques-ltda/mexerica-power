@@ -6,6 +6,8 @@ import { useEffect, useSyncExternalStore } from 'react'
 
 import { queryKeys } from '../../lib/query/keys.ts'
 import { readAgain } from '../../lib/query/readAgain.ts'
+import { followPace, leavePace, wakeList } from '../../mexerica/chat-relist/listPace.ts'
+import { readNews } from '../../mexerica/chat-relist/readNews.ts'
 import { relistRow } from '../../mexerica/chat-relist/relistChat.ts'
 
 import type { QueryClient, QueryFilters, QueryKey } from '@tanstack/react-query'
@@ -53,10 +55,16 @@ export function applyChange(
   if (up !== undefined) {
     // Told again what it already knows (every view that asks to follow hears it): nothing to read.
     if (up === connected.has(teamId)) return
-    if (up) connected.add(teamId)
-    else connected.delete(teamId)
+    if (up) {
+      connected.add(teamId)
+      followPace(teamId)
+    } else {
+      connected.delete(teamId)
+      leavePace(teamId)
+    }
     for (const changed of watchers) changed()
   }
+  if (sessionId && wakeList(teamId)) void readNews(client, queryKeys.agentSessions(teamId))
   // Older rows beyond the first page also need to catch up after a photo change.
   if (groupPhotoChanged)
     void client.invalidateQueries({ queryKey: queryKeys.agentSessions(teamId) })

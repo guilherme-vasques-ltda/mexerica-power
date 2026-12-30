@@ -166,7 +166,7 @@ export function patchClaudeWhatsappTurnProfile(source) {
   const newSession = '    async newSession(params) {\n'
   const instructions =
     '        systemPrompt = await nuphosWithProjectInstructions(systemPrompt, params.cwd);\n'
-  const query = '        const q = query({\n            prompt: input,\n            options,\n'
+  const query = '        let q, nuphosMcp;\n'
   const reopen = [
     '    async loadSession(params) {\n',
     '    async resumeSession(params) {\n',

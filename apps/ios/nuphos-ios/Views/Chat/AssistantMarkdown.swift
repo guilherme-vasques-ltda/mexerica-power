@@ -486,7 +486,7 @@ private struct MarkdownTextRepresentable: UIViewRepresentable {
 
 /// Offers Add reaction first in the selection menu where the message can take
 /// one, as a channel post's menu offers it.
-private final class ReactionMenuMarkdownTextView: MarkdownTextView {
+private final class ReactionMenuMarkdownTextView: AccessibleMarkdownTextView {
     var addReaction: (() -> Void)?
     var rewind: RewindMenu?
     var report: ModerationActions?

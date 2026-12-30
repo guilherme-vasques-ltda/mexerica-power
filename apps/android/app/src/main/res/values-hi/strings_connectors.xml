@@ -80,8 +80,8 @@
     <string name="connectors_personal_connect_another">दूसरा खाता कनेक्ट करें</string>
     <string name="connectors_personal_disconnect_failed">%1$s को डिस्कनेक्ट नहीं किया जा सका</string>
     <string name="connectors_personal_google_client">टीम सेटिंग में Google OAuth क्लाइंट की आवश्यकता है।</string>
-    <string name="connectors_personal_disconnect_account">%1$s डिस्कनेक्ट हो गया है और इसकी अनुमति प्रदाता पर रद्द कर दी गई है। अन्य खाते जुड़े रहेंगे। %1$s उपयोग करने वाले एजेंट और कामों को दूसरा खाता चुनना पड़ सकता है।</string>
-    <string name="connectors_personal_disconnect_google">आपके एजेंट और कामों के पास अब पहुंच नहीं होगी। Gmail और Google Drive दोनों के डिस्कनेक्ट हो जाने पर Google अनुदान रद्द कर देता है।</string>
+    <string name="connectors_personal_disconnect_account">%1$s डिस्कनेक्ट हो गया है और इसकी अनुमति प्रदाता पर रद्द कर दी गई है। अन्य खाते जुड़े रहेंगे। %1$s उपयोग करने वाले एजेंटों और कामों को दूसरा खाता चुनना पड़ सकता है।</string>
+    <string name="connectors_personal_disconnect_google">आपके एजेंटों और कामों के पास अब पहुंच नहीं होगी। Gmail और Google Drive दोनों के डिस्कनेक्ट हो जाने पर Google अनुदान रद्द कर देता है।</string>
     <string name="connectors_personal_disconnect_neutral">%1$s डिस्कनेक्ट हो गया है. इसका उपयोग करने वाले एजेंट और काम पहुंच खो देते हैं।</string>
     <string name="connectors_category_all">सब</string>
     <string name="connectors_status_connected">जुड़ा हुआ</string>

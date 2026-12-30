@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 import { Ellipsis, ExternalLink, Link2, Lock, Pencil, Search, Trash2, Users } from 'lucide-react'
 import { useState } from 'react'
 
@@ -11,11 +10,11 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui/me
 import { AppSelect } from '../../components/ui/select'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
-import { queryClient } from '../../lib/query/client'
 import { LoadFailed, SectionHeader } from '../../views/settings/shared'
 
 import { newestFile, pageExpired } from '../../../shared/mexerica/pages'
 
+import { PublicLinksButton } from '../public-links/PublicLinksButton'
 import { useClock } from '../skyberga/useClock'
 import { MonthUsage } from './MonthUsage'
 import { PageOutcomes } from './outcomes/PageOutcomes'
@@ -23,10 +22,11 @@ import { showPage } from './openPage'
 import { PageDeadline } from './PageDeadline'
 import { matchingPages } from './page-search'
 import { PageThumbnail } from './PageThumbnail'
-import { PAGES_KEY, refreshPages } from './refreshPages'
+import { refreshPages } from './refreshPages'
 import { ReviewNotice } from './ReviewNotice'
 import { SharePageDialog } from './SharePageDialog'
 import { TalkToBot } from './TalkToBot'
+import { usePagesList } from './usePagesList'
 
 import type { OpenConversation } from './TalkToBot'
 import type { ListedPage, PageVisibility } from '../../../shared/mexerica/pages'
@@ -38,37 +38,37 @@ const openOutside = (url: string) => {
 }
 
 /** Settings › You › My pages: what the person has online, who opens it and the month's usage. */
-export function MyPages({ onOpenConversation }: { onOpenConversation?: OpenConversation }) {
+export function MyPages({
+  teamId,
+  onOpenConversation,
+}: {
+  teamId?: string
+  onOpenConversation?: OpenConversation
+}) {
   const user = useCurrentUser()
   const now = useClock(Date.now, 30_000)
   const [query, setQuery] = useState('')
   const [access, setAccess] = useState<PageVisibility | 'all'>('all')
-  const queryKey = ['user', user?.id, PAGES_KEY] as const
-  const list = useQuery(
-    {
-      queryKey,
-      queryFn: () => window.api.mexericaPages({ kind: 'list' }),
-      enabled: Boolean(user?.id),
-      retry: false,
-    },
-    queryClient,
-  )
+  const list = usePagesList(user?.id)
   const pages = list.data?.pages ?? []
   const shown = matchingPages(pages, query, access)
 
   return (
     <div className="space-y-5">
-      <SectionHeader
-        title={t('My pages')}
-        description={t('Pages your Bots made and you published on the web.')}
-      />
+      <div className="flex flex-wrap items-start justify-between gap-x-4">
+        <SectionHeader
+          title={t('My pages')}
+          description={t('Pages your Bots made and you published on the web.')}
+        />
+        {user?.id && <PublicLinksButton teamId={teamId} userId={user.id} fromPages />}
+      </div>
       {list.isPending && (
         <p role="status" className="text-[13px] text-secondary">
           {t('Loading…')}
         </p>
       )}
       {list.isError && (
-        <LoadFailed message={t('Could not load your pages.')} onRetry={() => void refreshPages()} />
+        <LoadFailed message={t('Could not load your pages.')} onRetry={() => void list.refetch()} />
       )}
       {list.data && <MonthUsage {...list.data} />}
       {list.data?.pageOutcomes && user?.id && (

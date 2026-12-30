@@ -46,6 +46,8 @@ export type BergaAttentionItem = {
   projectId?: string
   /** The workflow run that waits for a person. */
   runId?: string
+  /** The Agent step feeding this approval has a verified receipt for a withheld result. */
+  resultWithheld?: true
   triggerId?: string
   configRevision?: number
   at: string

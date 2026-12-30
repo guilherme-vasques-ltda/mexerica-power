@@ -134,8 +134,8 @@ export const teamApi = {
     ipcRenderer.invoke('teamSkills:deleteSkill', teamId, name, scope),
   teamSkillsPromote: (teamId: string, name: string) =>
     ipcRenderer.invoke('teamSkills:promote', teamId, name),
-  teamSkillsGithubUpdates: (teamId: string, scope?: string) =>
-    ipcRenderer.invoke('teamSkills:githubUpdates', teamId, scope),
+  teamSkillsGithubUpdates: (teamId: string, scope?: string, review?: string) =>
+    ipcRenderer.invoke('teamSkills:githubUpdates', teamId, scope, review),
   teamSkillsGithubUpdate: (teamId: string, input: unknown, scope?: string) =>
     ipcRenderer.invoke('teamSkills:githubUpdate', teamId, input, scope),
   teamSkillsGithubPreview: (teamId: string, source: string, scope?: string) =>

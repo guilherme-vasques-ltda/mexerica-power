@@ -302,7 +302,7 @@ export type PreparedPreviewTurn = {
   ownRequest?: string
   openingProjectRequest?: string
   memory: PreviewTurnMemory | null
-  personalMemory?: ReturnType<typeof personalMemoryForTurn>
+  personalMemory?: NonNullable<ReturnType<typeof personalMemoryForTurn>>['load']
   systemPrompt: string | undefined
   accessOptions: PreviewSessionAccessOptions
   /** Everything but the user's own words, prompted ahead of them. */
@@ -565,17 +565,21 @@ export async function preparePreviewTurn(
     language,
   })
 
+  const personalMemory = personalMemoryForTurn(
+    args,
+    requestId,
+    carried.length,
+    memory?.turnMemory.resolution,
+  )
+
+  if (memory && personalMemory) memory.personalRecallNotice = personalMemory.failureNotice
+
   return {
     ...(newsTurn ? { newsTurn } : {}),
     ownRequest: ownRequestOf(args, delivered),
     openingProjectRequest,
     memory,
-    personalMemory: personalMemoryForTurn(
-      args,
-      requestId,
-      carried.length,
-      memory?.turnMemory.resolution,
-    ),
+    personalMemory: personalMemory?.load,
     attachments,
     systemPrompt,
     accessOptions: {

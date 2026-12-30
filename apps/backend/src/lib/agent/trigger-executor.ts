@@ -6,8 +6,9 @@ import { withRedisLogContext } from '@/lib/redis-op-log'
 import { withAskedBy } from '@/mexerica/own-request/mark'
 import { shouldRunScheduledTrigger } from '@/mexerica/scheduled-gate'
 import { dropOutsideFire } from '@/mexerica/scheduled-gate/reads/drop'
-import { openNewsRun } from '@/mexerica/news-only/runs'
+import { openDeliveryNewsRun } from '@/mexerica/news-only/runs'
 import { withTriggerEventSpans } from '@/mexerica/trigger-event-values'
+import { enqueueCompletionNotice } from '@/mexerica/routine-notices/completed'
 import { recordGoodRun } from '@/mexerica/trigger-good-run'
 
 import { postChannelMessage } from './channel-chat'
@@ -89,6 +90,7 @@ export async function fireTrigger(
               if (outcome === 'read') {
                 await recordTriggerRan(triggerId, runDeps(), slot)
                 await recordGoodRun(triggerId, slot)
+                await enqueueCompletionNotice(triggerId, target.sessionId, slot)
               }
             },
           )
@@ -242,11 +244,7 @@ export async function deliverToTargetSession(
   if (delivery.gateConsent && (target.kind === 'channel' || target.botTopicOf))
     return dropOutsideFire(triggerId, messageId, delivery.scheduledFor)
   const open = () =>
-    openNewsRun(trigger, {
-      id: messageId,
-      at: delivery.scheduledFor ?? new Date(),
-      ...(delivery.trigger.kind ? { kind: delivery.trigger.kind } : {}),
-    })
+    openDeliveryNewsRun(trigger, messageId, delivery.trigger.kind, delivery.scheduledFor)
 
   if (!delivery.gateConsent) await open()
   if (target.kind === 'channel') {

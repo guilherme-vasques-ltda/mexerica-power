@@ -5,6 +5,11 @@ export type ImageOp =
   | { kind: 'bot'; botId: string; allowed: boolean }
   | { kind: 'order' | 'cancel'; orderId: string }
   | { kind: 'confirm'; orderId: string; digest: string }
+  | { kind: 'grants' }
+  | { kind: 'grant'; teamId: string; sessionId: string }
+  | { kind: 'setGrant'; teamId: string; sessionId: string; allowed: boolean }
+  | { kind: 'batch' | 'refuseBatch'; batchId: string }
+  | { kind: 'approveBatch'; batchId: string; digest: string }
 
 /** One image from a text on the person's own fal.ai key (MEP-1599). Answers are parsed by the app. */
 export type ImagesWindowApi = {
