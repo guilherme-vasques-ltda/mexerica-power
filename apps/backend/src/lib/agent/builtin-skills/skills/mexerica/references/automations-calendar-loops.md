@@ -23,10 +23,6 @@ In **Month** on Desktop, a day shows four or more upcoming times of the same aut
 
 Switch from **Week** to **Next 7 days** to see what your Agents and Berga will run from now through the end of the sixth day after today. Choose which Agents to show in the sidebar, including Berga when she has a routine. A routine that runs more than once on a day shows the remaining count and next time in one row. Select a row for the same details as in Week or Day. Paused and past runs are omitted. A Loop shows only its next scheduled check.
 
-### Drafting a new automation with an Agent
-
-On Desktop, open a new automation from Calendar, select the conversation and use **Ask the Bot** with a goal. Name and instructions can fill the draft. If the Agent proposes a different schedule, check the preview and select **Apply** to replace the time picked in Calendar. For example, asking for Friday updates only when an order is late puts Friday in the schedule and the condition in the instructions. An edited field keeps the person's value. Switching the conversation or time zone discards a suggestion still writing. Review the destination and the next run, then select **Create automation**. Suggestions use the selected conversation's AI in a session without tools and are available when the server enables the feature.
-
 ## Triggers (Automations)
 
 On Desktop, when People and checks by reads are available, edit a scheduled automation in your own private task. In **Check before waking**, choose **A date in People is today**. Enter the exact label, choose one person or everyone, allow the check and test it. It compares the day and month in the schedule's time zone. The Agent receives only a signal, at most once per matching day for this step. It cannot read a contact or the year through this check. A changed schedule or instruction needs fresh permission. To stop the check from reading and waking the Agent, withdraw consent. Removing the check instead lets the automation run unconditionally.
@@ -110,6 +106,10 @@ On **Desktop**, open the **Automation calendar** in **Week** or **Day** view and
 - In **Month** view, clicking a day opens that day.
 - **Limit:** each team has a maximum number of active automations. When it is reached, pause or delete one first.
 - On **iPhone**, use **Areas → Automations** (below). On **Android**, ask an Agent in chat to create the automation. This form is only for schedules; webhooks and account events are also set up in chat.
+
+### Drafting a new automation with an Agent
+
+On Desktop, open a new automation from Calendar, select the conversation and use **Ask the Bot** with a goal. Name and instructions can fill the draft. If the Agent proposes a different schedule, check the preview and select **Apply** to replace the time picked in Calendar. For example, asking for Friday updates only when an order is late puts Friday in the schedule and the condition in the instructions. An edited field keeps the person's value. Switching the conversation or time zone discards a suggestion still writing. Review the destination and the next run, then select **Create automation**. Suggestions use the selected conversation's AI in a session without tools and are available when the server enables the feature.
 
 ### Copy a scheduled automation on Desktop
 
