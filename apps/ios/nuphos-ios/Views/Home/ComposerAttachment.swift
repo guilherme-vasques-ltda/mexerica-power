@@ -87,6 +87,12 @@ struct ComposerSubmission: Sendable {
     var attachments: [ComposerAttachment]
     var queueOnly = false
     var botMentions: [String: ChannelAgent.Mention] = [:]
+    var mentions: [ComposerMention] = []
+}
+
+struct ComposerMention: Sendable, Equatable {
+    let id: String
+    let name: String
 }
 
 /// A photo's thumbnail, or a file's extension on a plain card.

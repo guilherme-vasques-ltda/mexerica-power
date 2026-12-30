@@ -16,6 +16,12 @@ export const shelfLife = () => resolveRecordsProvider()?.provider.records?.shelf
 export const checks = (owner: { userId: string; teamId: string }) =>
   resolveRecordsProvider()?.provider.records?.controls?.checks(owner)
 
+export function personalMessageMemory() {
+  const resolved = resolveRecordsProvider()
+
+  if (resolved?.providerId === 'native') return resolved.provider.records?.personalMessage
+}
+
 export function controls() {
   const surface = resolveRecordsProvider()?.provider.records?.controls
 

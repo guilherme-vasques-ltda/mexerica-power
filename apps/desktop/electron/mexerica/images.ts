@@ -7,9 +7,17 @@ export type ImageOp =
   | { kind: 'bot'; botId: string; allowed: boolean }
   | { kind: 'order' | 'cancel'; orderId: string }
   | { kind: 'confirm'; orderId: string; digest: string }
+  | { kind: 'grants' }
+  | { kind: 'grant'; teamId: string; sessionId: string }
+  | { kind: 'setGrant'; teamId: string; sessionId: string; allowed: boolean }
 
 const ROOT = '/mexerica-images'
 const orderPath = (orderId: string) => `${ROOT}/orders/${encodeURIComponent(orderId)}`
+
+/** Which Bots may send requests of their own to fal.ai on the saved key. */
+const GRANTS = '/mexerica-fal/grants'
+const grantPath = (op: { teamId: string; sessionId: string }) =>
+  `${GRANTS}/${encodeURIComponent(op.teamId)}/${encodeURIComponent(op.sessionId)}`
 
 /** Null when the server has none: images switched off or older, or a request not this person's. */
 async function readOrNone(path: string): Promise<unknown> {
@@ -44,6 +52,12 @@ function ask(op: ImageOp): Promise<unknown> {
       )
     case 'confirm':
       return voiceRequest('POST', `${orderPath(op.orderId)}/confirm`, { digest: op.digest }, 200)
+    case 'grants':
+      return readOrNone(GRANTS)
+    case 'grant':
+      return readOrNone(grantPath(op))
+    case 'setGrant':
+      return voiceRequest('PUT', grantPath(op), { allowed: op.allowed }, 200)
     case 'cancel':
       return voiceRequest('POST', `${orderPath(op.orderId)}/cancel`, undefined, 200)
   }

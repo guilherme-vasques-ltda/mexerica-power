@@ -54,6 +54,7 @@ import {
 import { mexericaHeldMessagesEnabled } from './config/mexerica-held-messages'
 import { mexericaLoopsEnabled } from './config/mexerica-loops'
 import {
+  automationDraftEnabled,
   mexericaWorkflowRepairsEnabled,
   mexericaWorkflowsEnabled,
 } from './config/mexerica-workflows'
@@ -97,7 +98,7 @@ import { mexericaPluginPlatformConfig } from './config/mexerica-plugin-platform'
 import { mexericaTranscriptionConfig } from './config/mexerica-transcription'
 import { mexericaVaultEntriesConfig } from './config/mexerica-vault-entries'
 import { mexericaOutsideCheckConfig } from './config/mexerica-outside-check'
-import { mexericaImagesConfig } from './config/mexerica-images'
+import { falRequestsPerDay, mexericaImagesConfig } from './config/mexerica-images'
 import { mexericaPagesConfig } from './config/mexerica-pages'
 import { mexericaResearchConfig } from './config/mexerica-research'
 import { mexericaVoiceConfig } from './config/mexerica-voice'
@@ -135,13 +136,17 @@ export const config = {
   mexericaBergaAutopilot: mexericaBergaAutopilotConfig(),
   mexericaBergaFullAccess: bool('MEXERICA_BERGA_FULL_ACCESS', true),
   mexericaBergaAlwaysLoaded: bool('MEXERICA_BERGA_ALWAYS_LOADED', true),
+  mexericaBergaRequiredReviewer: bool('MEXERICA_BERGA_REQUIRED_REVIEWER', true),
   mexericaBergaOutcomes: bool('MEXERICA_BERGA_OUTCOMES', true),
   mexericaBergaStepAdjustments: bool('MEXERICA_BERGA_STEP_ADJUSTMENTS', true),
   mexericaBergaUntil: bool('MEXERICA_BERGA_UNTIL', true),
+  mexericaBergaNoticeReplies: bool('MEXERICA_BERGA_NOTICE_REPLIES', true),
   mexericaBotStorage: mexericaBotStorageConfig(),
   mexericaWorkImages: bool('MEXERICA_WORK_IMAGES', true),
   mexericaPages: mexericaPagesConfig(),
+  mexericaPageOutcomes: bool('MEXERICA_PAGE_OUTCOMES', true),
   mexericaChannelRouter: mexericaChannelRouterConfig(),
+  mexericaGroupBotPauseEnabled: bool('MEXERICA_GROUP_BOT_PAUSE_ENABLED', true),
   mexericaSkyberga: mexericaSkybergaConfig(),
   mexericaComputerUse: mexericaComputerUseConfig(),
   mexericaWebrtc: mexericaWebrtcConfig(),
@@ -173,6 +178,7 @@ export const config = {
   mexericaWorkflows: mexericaWorkflowsEnabled(),
   mexericaWorkflowConfirmations: bool('MEXERICA_WORKFLOW_CONFIRMATIONS', true),
   mexericaWorkflowRepairs: mexericaWorkflowRepairsEnabled(),
+  mexericaAutomationDraft: automationDraftEnabled(),
   mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),
   mexericaMcpCallAudit: mexericaMcpCallAuditConfig(),
   mexericaConnectorUsage: mexericaConnectorUsageConfig(),
@@ -229,6 +235,7 @@ export const config = {
   mexericaResearch: mexericaResearchConfig(),
   mexericaOutsideCheck: mexericaOutsideCheckConfig(),
   mexericaImages: mexericaImagesConfig(),
+  mexericaFalRequestsPerDay: falRequestsPerDay(),
   mexericaDirectSearch: mexericaDirectSearchConfig(),
   codingPlugins: {
     // All teams with the credential key by default. Allow an incremental rollout and a per-provider kill switch.

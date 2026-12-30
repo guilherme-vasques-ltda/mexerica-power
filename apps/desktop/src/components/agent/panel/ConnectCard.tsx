@@ -7,9 +7,9 @@ import { useTeamRole } from '../../../hooks/useTeamRole'
 import { ChatConnectOr } from '../../../mexerica/chat-connect/ChatConnectOr'
 import { isMexericaConnectorAvailable } from '../../../mexerica/connector-availability'
 import { transcriptChoice } from '../../../mexerica/decision-files'
+import { KeyRequestCard } from '../../../mexerica/images/FalKeyCard'
 import { AgentReason } from '../../../mexerica/pocket/AgentReason'
 import { PocketCard } from '../../../mexerica/pocket/PocketCard'
-import { VaultSecretCard } from '../../../mexerica/vault-card/VaultSecretCard'
 import { savesToVault } from '../../../mexerica/vault-card/vaultSecretModel'
 
 import { ChoiceCard, WhyNotOpen } from './ChoiceCard'
@@ -254,7 +254,7 @@ export function DecisionToolPart({
     }
 
     return !secret.fields && savesToVault(part.input, part.output) ? (
-      <VaultSecretCard {...card} name={secret.name} reason={secret.reason} />
+      <KeyRequestCard {...card} name={secret.name} reason={secret.reason} />
     ) : (
       <SecretCard {...secret} {...card} />
     )

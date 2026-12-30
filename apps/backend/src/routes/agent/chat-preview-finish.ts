@@ -91,6 +91,11 @@ export async function finishPreviewTurn(args: {
   const { parts, steered } = completedTurnOutput(args.orderedParts ?? fallbackParts, args.steered)
 
   const replyId = replyMessageId(run.streamId, [...args.messages, ...steered])
+  const decorated = await withTurnSticker(
+    { sessionId, ownerUserId: userId, turnKey: args.requestId, channelIds: run.channelIds },
+    parts,
+  ).catch(() => parts)
+  const recallNotice = await args.memory?.personalRecallNotice?.()
   const tail = [
     ...steered,
     // Preserve the completion boundary even when there is no visible output:
@@ -98,10 +103,7 @@ export async function finishPreviewTurn(args: {
     {
       id: replyId,
       role: 'assistant' as const,
-      parts: await withTurnSticker(
-        { sessionId, ownerUserId: userId, turnKey: args.requestId, channelIds: run.channelIds },
-        parts,
-      ).catch(() => parts),
+      parts: recallNotice ? [recallNotice, ...decorated] : decorated,
     },
   ]
   const transcript = uiMessagesToTranscript([...args.messages, ...tail])

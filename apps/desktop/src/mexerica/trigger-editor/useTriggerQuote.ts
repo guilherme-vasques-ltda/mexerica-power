@@ -9,7 +9,7 @@ import { triggerQuoteQuery } from './queries'
 
 import type { AgentTriggerQuote } from '../../api/agent-trigger-types'
 
-export function useTriggerQuote(teamId: string, triggerId: string) {
+export function useTriggerQuote(teamId: string, triggerId: string, userId: string) {
   const client = useQueryClient()
   const latest = useRef(0)
   const [opening, setOpening] = useState<string>()
@@ -23,7 +23,7 @@ export function useTriggerQuote(teamId: string, triggerId: string) {
     const request = ++latest.current
 
     setOpening(itemId)
-    const query = triggerQuoteQuery(teamId, triggerId, itemId, versionId)
+    const query = triggerQuoteQuery(teamId, triggerId, userId, itemId, versionId)
 
     try {
       const quote = await client.fetchQuery(query)
@@ -35,7 +35,7 @@ export function useTriggerQuote(teamId: string, triggerId: string) {
           fallback: t('Try again or check the job.'),
         })
       void client.invalidateQueries({
-        queryKey: queryKeys.triggerItems(teamId, triggerId),
+        queryKey: queryKeys.triggerItems(teamId, triggerId, userId),
         exact: true,
       })
     } finally {
