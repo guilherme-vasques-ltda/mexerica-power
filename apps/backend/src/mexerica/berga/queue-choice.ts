@@ -27,8 +27,7 @@ export type QueueCheck = z.output<typeof checkQueue>
 const overviewWithQueue = noEdit.extend({ checkQueue: checkQueue.optional() })
 export type OverviewInput = z.output<typeof overviewWithQueue>
 
-export const overviewInput = () =>
-  config.mexericaBergaQueueChoice ? overviewWithQueue : noEdit
+export const overviewInput = () => (config.mexericaBergaQueueChoice ? overviewWithQueue : noEdit)
 
 export function overviewDescription() {
   const overview =
