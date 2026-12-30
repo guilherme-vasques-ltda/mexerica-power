@@ -179,6 +179,22 @@ test('a chat that comes or goes is in the list at once', async () => {
   }
 })
 
+test('a chat opened before it is listed is kept once the list brings it', async () => {
+  kept.keepListing(account(), 't1', sidebar, page('a'))
+  await settle()
+  kept.keepChat(account(), 't1', { tail: 30 }, detail('new'))
+  open({}, 't1', 'new')
+  await settle()
+  kept.keepListing(account(), 't1', sidebar, page('a', 'new'))
+  await settle()
+  const messages = await read['mexerica:keptChat']({}, 't1', 'new')
+
+  assert.deepEqual(
+    messages?.map((m) => m.text),
+    ['oi new'],
+  )
+})
+
 test('with the switch off nothing is written, and turning it off erases what there was', async () => {
   on = false
   await keepOne()

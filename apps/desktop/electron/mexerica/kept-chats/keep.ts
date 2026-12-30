@@ -50,7 +50,9 @@ export function keepListing(
     const rows = JSON.stringify(all.map((row) => [row.sessionId, row.title, row.lastActiveAt]))
     const last = state.written.get(key)
     // One that came, left or turned reserved is written at once; new activity can wait.
-    const who = JSON.stringify(all.map((row) => [row.sessionId, closed(row)]).sort())
+    const who = JSON.stringify(
+      all.map((row) => `${row.sessionId} ${closed(row)}`).sort((a, b) => a.localeCompare(b)),
+    )
 
     if (last?.who === who && Date.now() - last.at < (last.rows === rows ? SWITCH_MS : LIST_MS)) {
       if (state.confirm && (await switchedOn(account))) confirmSoon(account)
@@ -59,13 +61,16 @@ export function keepListing(
     }
     if (!(await switchedOn(account))) return
     state.written.set(key, { teamId, kind, at: Date.now(), who, rows, all })
+    let shut = new Set<string>()
+
     await change(account, (record) => {
       // Agents and their chats are listed apart, in any order: neither is judged without the other.
       const listed = [...state.written.values()].filter((list) => list.teamId === teamId)
       const every = listed.flatMap((list) => list.all)
       const known = listedRows(record, teamId, Date.now())
       const kept = new Map(rowsToKeep(every, known).map((row) => [row.sessionId, row]))
-      const shut = new Set(every.map((row) => row.sessionId).filter((id) => !kept.has(id)))
+
+      shut = new Set(every.map((row) => row.sessionId).filter((id) => !kept.has(id)))
       const lists = listed.map((list) => [
         list.kind,
         { at: list.at, rows: list.all.flatMap((row) => kept.get(row.sessionId) ?? []) },
@@ -80,11 +85,11 @@ export function keepListing(
       }
     })
     // A chat opened before the list was known could not be told to be the person's.
-    if (!last)
+    if (last?.who !== who)
       for (const [sessionId, at] of state.opened) {
         const entry = state.read.get(sessionId)
 
-        if (entry) await writeChat(account, entry.row, entry.read, at)
+        if (entry && !shut.has(sessionId)) await writeChat(account, entry.row, entry.read, at)
       }
     confirmSoon(account)
   })
