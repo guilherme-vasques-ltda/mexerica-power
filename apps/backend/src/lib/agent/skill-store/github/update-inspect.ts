@@ -7,6 +7,7 @@ import { skillContentHash, skillFileHashes } from './origin'
 import type { DiscoveredSkill } from './discover'
 import type { GithubSkillCandidate } from './install'
 import type { SkillOrigin } from './origin'
+import type { UpdateImpact } from './update-impact'
 import type { InstructionComparison } from './update-review'
 
 export type GithubSkillUpdate = {
@@ -26,6 +27,7 @@ export type GithubSkillUpdate = {
   skipped?: boolean
   reviewKey?: string
   instructions?: InstructionComparison | null
+  impact?: UpdateImpact
   pendingApproval?: boolean
 }
 
