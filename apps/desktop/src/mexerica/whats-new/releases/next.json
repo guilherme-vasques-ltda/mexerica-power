@@ -547,6 +547,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "**Incognito** no longer shows an error on its own when you come back to the app. It speaks only when you open it.",
+        "pt-BR": "O **Incógnito** não mostra mais um erro sozinho quando você volta ao app. Ele só avisa quando você o abre.",
+        "pt-PT": "O **Incógnito** já não mostra um erro sozinho quando volta à app. Só avisa quando o abre.",
+        "es": "El modo **Incógnito** ya no muestra un error por su cuenta cuando vuelves a la app. Solo avisa cuando lo abres.",
+        "es-AR": "El modo **Incógnito** ya no muestra un error por su cuenta cuando volvés a la app. Solo avisa cuando lo abrís.",
+        "fr": "Le mode **Incognito** n’affiche plus d’erreur tout seul quand vous revenez dans l’app. Il ne vous prévient que lorsque vous l’ouvrez.",
+        "it": "La modalità **Incognito** non mostra più un errore da sola quando torni nell’app. Ti avvisa solo quando la apri.",
+        "de": "**Inkognito** zeigt nicht mehr von selbst einen Fehler, wenn du zur App zurückkehrst. Es meldet sich nur, wenn du es öffnest.",
+        "pl": "**Incognito** nie pokazuje już samo błędu, gdy wracasz do aplikacji. Informuje tylko wtedy, gdy je otworzysz.",
+        "ru": "**Инкогнито** больше не показывает ошибку само по себе, когда вы возвращаетесь в приложение. Оно сообщает о ней, только когда вы его открываете.",
+        "uk": "**Інкогніто** більше не показує помилку саме по собі, коли ви повертаєтеся до застосунку. Воно повідомляє про неї, лише коли ви його відкриваєте.",
+        "id": "**Penyamaran** tidak lagi menampilkan kesalahan sendiri saat Anda kembali ke aplikasi. Pesannya hanya muncul saat Anda membukanya.",
+        "ja": "アプリに戻ったときに、**シークレット** が勝手にエラーを表示しなくなりました。お知らせするのは、開いたときだけです。",
+        "ko": "앱으로 돌아왔을 때 **시크릿**이 저절로 오류를 표시하지 않습니다. 직접 열 때만 알려 줍니다.",
+        "zh-CN": "回到应用时，**无痕** 不再自行显示错误。只有在您打开它时才会提示。",
+        "zh-TW": "回到應用程式時，**無痕** 不再自行顯示錯誤。只有在您開啟它時才會提示。",
+        "th": "**โหมดไม่ระบุตัวตน** จะไม่แสดงข้อผิดพลาดเองเมื่อคุณกลับมาที่แอปอีกต่อไป และจะแจ้งเฉพาะเมื่อคุณเปิดใช้เท่านั้น",
+        "hi": "ऐप पर लौटने पर **गुप्त** अब अपने आप त्रुटि नहीं दिखाता। यह तभी बताता है जब आप इसे खोलते हैं।",
+        "bn": "অ্যাপে ফিরে এলে **ছদ্মবেশ** আর নিজে থেকে ত্রুটি দেখায় না। আপনি এটি খুললেই শুধু জানায়।",
+        "ur": "ایپ پر واپس آنے پر **Incognito** اب خود سے خرابی نہیں دکھاتا۔ یہ صرف تب بتاتا ہے جب آپ اسے کھولتے ہیں۔",
+        "gn": "**Incognito** ndohechaukavéima jejavy ijeheguiete rejujey jave app-pe. Oikuaauka reipe’a jave añoite."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "The app opens faster: it no longer waits for the server to confirm the Terms and your teams before showing your conversations, and this computer’s Agents start right after.",

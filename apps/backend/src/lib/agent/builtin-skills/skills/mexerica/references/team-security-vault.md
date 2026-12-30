@@ -102,7 +102,7 @@ The team Vault is a different thing: it shares items with people, and it does no
 ## Incognito (Private E2E Conversation)
 Parallel side chat between you and one Agent (**New incognito conversation**, also `mexerica private` in CLI).
 - End-to-end encrypted with **HPKE** between your device and the Agent's computer (requires verifying the Vault fingerprint the first time).
-- On Desktop, if Incognito cannot verify the Agent's computer, check **Where it runs** in the Agent's details. The message does not prove the computer is offline or that it needs to be added. If the current computer needs Vault setup, go to **Settings → Privacy and security → Vault** on that computer. Incognito does not open Settings, enroll or switch devices, or make a Box a supported host.
+- On Desktop, if Incognito cannot verify the Agent's computer, check **Where it runs** in the Agent's details. The message does not prove the computer is offline or that it needs to be added. If the current computer needs Vault setup, go to **Settings → Privacy and security → Vault** on that computer. If the message says Mexerica couldn't read this computer's Vault key, the computer may already be in the Vault: unlock the system's password store (Keychain on a Mac) and try again, and do not add or restart anything because of it. Incognito opens only from its button in the chat; if the person leaves while it is opening, a later attempt that fails says nothing. Incognito does not open Settings, enroll or switch devices, or make a Box a supported host.
 - **Text-only, zero tools, outside history:** the server never opens it, nothing enters Memory, and the Agent runs no tools.
 
 ## Privacy, Audit Log, Billing & Server Administration
