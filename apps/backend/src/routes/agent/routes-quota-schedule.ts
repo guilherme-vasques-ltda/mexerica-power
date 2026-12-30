@@ -16,6 +16,7 @@ import {
   addQuotaSchedule,
   assertSameQuotaText,
   cancelQuotaSchedule,
+  dismissQuotaSchedule,
   quotaScheduleId,
   quotaSchedules,
   scheduleView,
@@ -30,6 +31,7 @@ import type { Context } from 'hono'
 
 const path = '/conversations/:sessionId/quota-schedules'
 const id = z.string().regex(/^[\w-]{1,128}$/)
+const dismissable = z.enum(['sent', 'failed', 'uncertain']).optional()
 const request = z
   .object({
     messageId: id,
@@ -138,9 +140,17 @@ quotaScheduleRoutes.post(path, async (c) => {
 quotaScheduleRoutes.delete(`${path}/:messageId`, async (c) => {
   const scope = await scopeOf(c)
   const messageId = parseWithSchema(id, c.req.param('messageId'), 'invalid_request')
+  const status = parseWithSchema(dismissable, c.req.query('dismiss'), 'invalid_request')
+  const changed = status
+    ? await dismissQuotaSchedule(scope, messageId, status)
+    : await cancelQuotaSchedule(scope, messageId)
 
-  if (!(await cancelQuotaSchedule(scope, messageId)))
-    throw new AppError(409, 'quota_schedule_dispatching', 'The message is already being sent.')
+  if (!changed)
+    throw new AppError(
+      409,
+      'quota_schedule_changed',
+      'The scheduled message changed. Check its status.',
+    )
 
   return c.json({ ok: true })
 })

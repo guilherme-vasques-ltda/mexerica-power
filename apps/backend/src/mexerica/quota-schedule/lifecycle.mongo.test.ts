@@ -14,6 +14,7 @@ import {
   addQuotaSchedule,
   cancelQuotaSchedule,
   claimQuotaSchedule,
+  dismissQuotaSchedule,
   markQuotaDispatching,
   quotaSchedules,
 } from './store'
@@ -186,8 +187,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('quota schedule persistence', () 
     )
     expect(attempts).toBe(1)
     expect((await lookup(first))?.status).toBe('uncertain')
+    expect(await cancelQuotaSchedule(target, input.messageId)).toBe(false)
+    expect((await lookup(first))?.text).toBe(input.text)
     await confirm?.()
     expect((await lookup(first))?.status).toBe('sent')
     expect((await lookup(first))?.text).toBeUndefined()
+    expect(await cancelQuotaSchedule(target, input.messageId)).toBe(false)
+    expect(await dismissQuotaSchedule(target, input.messageId, 'uncertain')).toBe(false)
+    expect(await dismissQuotaSchedule(target, input.messageId, 'sent')).toBe(true)
   })
 })

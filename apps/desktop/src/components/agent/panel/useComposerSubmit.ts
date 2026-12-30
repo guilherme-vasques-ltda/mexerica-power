@@ -3,7 +3,7 @@ import { useRef } from 'react'
 
 import { readReviewDraft } from '../../../mexerica/mention/reviewerDraft.ts'
 import { useStableCallback } from '../../../hooks/useStableCallback.ts'
-import { confirmPlainScheduleText } from '../../../mexerica/quota-schedule/draft'
+import { submitQuotaDraft } from '../../../mexerica/quota-schedule/draft'
 
 import { loadComposerDraft, saveComposerDraft } from './composerDrafts.ts'
 import { mentionedChipOffsets } from './draftMentionSpans.ts'
@@ -121,6 +121,7 @@ export function useComposerSubmit({
       v: string,
       sentMentions: readonly DraftMentionSpan[],
       attached: readonly string[],
+      textOnly = false,
     ) => {
       if (
         draftKey === sentFromKey &&
@@ -128,7 +129,7 @@ export function useComposerSubmit({
         sameMentionSpans(mentionedChipOffsets(state.ref.current), sentMentions)
       )
         state.clearEditor()
-      if (draftKey === sentFromKey) {
+      if (!textOnly && draftKey === sentFromKey) {
         state.setFilePaths((paths) => paths.filter((file) => !attached.includes(file)))
         state.setFolderPaths(
           (paths) => new Set([...paths].filter((file) => !attached.includes(file))),
@@ -211,41 +212,15 @@ export function useComposerSubmit({
   function submit(mode?: ComposerSubmitMode, anyway = false): boolean | Promise<boolean> {
     if (pendingSubmit.current) return false
     if (readOnly || state.composingRef.current) return false
-    if (mode === 'quotaSchedule') {
-      const text = state.readText().trim()
-
-      const fromKey = draftKey
-      const mentions = mentionedChipOffsets(state.ref.current)
-
-      if (!onSchedule || !text) return false
-      if (
-        !confirmPlainScheduleText(
-          text,
-          Boolean(
-            mentions.length || state.readFilePaths().length || state.hasPendingAttachmentEdit(),
-          ),
-        )
-      )
-        return false
-      if (
-        !anyway &&
-        hold(text, () => {
-          Promise.resolve(submit(mode, true)).catch(() => {})
-        })
-      )
-        return false
-      pendingSubmit.current = true
-
-      return onSchedule(text)
-        .then((accepted) => {
-          if (accepted) clearAsyncDraft(fromKey, text, mentions, [])
-
-          return accepted
-        })
-        .finally(() => {
-          pendingSubmit.current = false
-        })
-    }
+    if (mode === 'quotaSchedule')
+      return submitQuotaDraft({
+        state,
+        draftKey,
+        pending: pendingSubmit,
+        schedule: onSchedule,
+        guard: anyway ? undefined : hold,
+        clear: clearAsyncDraft,
+      })
     if (sendBlocked && mode !== 'computerWait' && !onLocalCommand) return false
     const waiting = waitForPaste(mode)
 

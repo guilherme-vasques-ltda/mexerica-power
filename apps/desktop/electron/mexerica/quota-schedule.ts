@@ -29,6 +29,14 @@ const quotaSchedule: QuotaScheduleAPI = async ({ teamId, sessionId, userId }, op
         10_000,
         account,
       )
+    case 'dismiss':
+      return callJson(
+        'DELETE',
+        `${path}/${encodeURIComponent(op.messageId)}${query}&dismiss=${encodeURIComponent(op.status)}`,
+        undefined,
+        10_000,
+        account,
+      )
   }
 }
 

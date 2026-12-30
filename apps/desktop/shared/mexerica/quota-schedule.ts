@@ -9,10 +9,13 @@ export type QuotaScheduleView = {
   items: QuotaScheduleItem[]
   offer: { token: string; resetAt: string } | null
 }
+export type QuotaScheduleRemoval =
+  | { kind: 'cancel'; messageId: string }
+  | { kind: 'dismiss'; messageId: string; status: 'sent' | 'failed' | 'uncertain' }
 export type QuotaScheduleOperation =
   | { kind: 'list' }
   | { kind: 'schedule'; messageId: string; offer: string; text: string }
-  | { kind: 'cancel'; messageId: string }
+  | QuotaScheduleRemoval
 
 export type QuotaScheduleAPI = (
   scope: QuotaScheduleScope,

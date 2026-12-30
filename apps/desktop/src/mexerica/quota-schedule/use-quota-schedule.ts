@@ -8,6 +8,7 @@ import { queryKeys } from '../../lib/query/keys'
 
 import type {
   QuotaScheduleItem,
+  QuotaScheduleRemoval,
   QuotaScheduleScope,
   QuotaScheduleView,
 } from '../../../shared/mexerica/quota-schedule'
@@ -64,8 +65,8 @@ export function useQuotaSchedule(scope?: Scope) {
   const cancel = useMutation(
     {
       networkMode: 'always',
-      mutationFn: async (messageId: string) => {
-        if (scope) await window.api.mexericaQuotaSchedule(scope, { kind: 'cancel', messageId })
+      mutationFn: async (operation: QuotaScheduleRemoval) => {
+        if (scope) await window.api.mexericaQuotaSchedule(scope, operation)
       },
       onError: (error) =>
         toast.apiError(t('Could not cancel'), error, {

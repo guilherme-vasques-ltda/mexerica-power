@@ -110,7 +110,14 @@ export function QuotaScheduleStrip({
               size="xs"
               variant="ghost"
               disabled={cancel.isPending}
-              onClick={() => cancel.mutate(item.messageId)}
+              onClick={() => {
+                const { status, messageId } = item
+
+                if (status === 'waiting' || status === 'starting')
+                  cancel.mutate({ kind: 'cancel', messageId })
+                else if (status === 'sent' || status === 'failed' || status === 'uncertain')
+                  cancel.mutate({ kind: 'dismiss', status, messageId })
+              }}
             >
               {item.status === 'waiting' || item.status === 'starting' ? t('Cancel') : t('Dismiss')}
             </Button>

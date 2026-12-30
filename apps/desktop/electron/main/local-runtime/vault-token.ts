@@ -181,10 +181,10 @@ export function withVaultToken(
 
   return {
     ...deps,
-    readUsage: (provider, env) =>
+    readUsage: (provider, env, bindAccount) =>
       provider === 'claude-code' && ref()
         ? Promise.resolve(CLAUDE_USAGE_UNSUPPORTED)
-        : deps.readUsage(provider, env),
+        : deps.readUsage(provider, env, bindAccount),
     // Signed in while the chosen token is shared with this computer. Only a started adapter reads
     // it: the probe is handed no socket.
     probeCli: async (provider, env, home) => {

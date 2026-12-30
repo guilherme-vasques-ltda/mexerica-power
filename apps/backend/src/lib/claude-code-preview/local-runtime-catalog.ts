@@ -29,6 +29,7 @@ import {
 } from '@/mexerica/engine/report'
 
 import { localAgentSignIn, requireLocalAgentAccess } from './local-agent-access'
+import { reportedRuntimeUsage } from './local-runtime-usage-report'
 import { runtimeLabel } from './runtime-provider'
 import { localRuntimeKind, runtimeGone } from './runtime-refusal'
 
@@ -198,16 +199,7 @@ export async function listOwnLocalRuntimes(
               online: reported !== undefined,
               ...localAgentSignIn(device, agent, reported ? reported.cli.loggedIn : agent.signedIn),
               ...(reported?.cli.probeError ? { probeError: reported.cli.probeError } : {}),
-              ...(reported?.accountKey ? { accountKey: reported.accountKey } : {}),
-              ...(reported?.usage !== undefined
-                ? {
-                    usage: reported.usage,
-                    ...(reported.usageAt ? { usageAt: reported.usageAt } : {}),
-                    ...(reported.usageAccountKey
-                      ? { usageAccountKey: reported.usageAccountKey }
-                      : {}),
-                  }
-                : {}),
+              ...reportedRuntimeUsage(reported),
             },
           }
         }),

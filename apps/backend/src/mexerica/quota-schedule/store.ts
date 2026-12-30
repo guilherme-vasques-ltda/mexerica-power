@@ -15,6 +15,7 @@ const LAUNCH_LEASE_MS = 2 * 60_000
 export type Scope = { teamId: string; sessionId: string; actorUserId: string }
 export type ScheduleStatus =
   'waiting' | 'starting' | 'dispatching' | 'sent' | 'cancelled' | 'failed' | 'uncertain'
+export type DismissableQuotaStatus = Extract<ScheduleStatus, 'sent' | 'failed' | 'uncertain'>
 export type Schedule = Scope & {
   _id: string
   messageId: string
@@ -133,8 +134,18 @@ export async function cancelQuotaSchedule(scope: Scope, messageId: string) {
   )
 
   if (cancelled.modifiedCount) return true
+  return Boolean(
+    await quotaSchedules().findOne({ _id, status: 'cancelled' }, { projection: { _id: 1 } }),
+  )
+}
+
+export async function dismissQuotaSchedule(
+  scope: Scope,
+  messageId: string,
+  status: DismissableQuotaStatus,
+) {
   const dismissed = await quotaSchedules().updateOne(
-    { _id, status: { $in: ['cancelled', 'failed', 'uncertain', 'sent'] } },
+    { _id: quotaScheduleId(scope, messageId), status },
     { $set: { hidden: true }, $unset: { text: '' } },
   )
 

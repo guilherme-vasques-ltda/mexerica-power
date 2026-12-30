@@ -525,7 +525,13 @@ test('the CLI vault tells an item that is gone from a read that failed', async (
 test('a selected Vault token never reads the secret or falls back to other usage', async (t) => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'vault-usage-'))
   const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({}))
-  const readUsage = t.mock.fn(async () => 'default')
+  const readUsage = t.mock.fn<LocalRuntimeControllerDeps['readUsage']>(
+    async (provider, _env, bindAccount) => {
+      if (provider === 'codex') bindAccount?.('bound-account')
+
+      return 'default'
+    },
+  )
   const readVault = t.mock.fn(async () => 'sk-ant-oat01-fictional')
 
   try {
@@ -544,7 +550,10 @@ test('a selected Vault token never reads the secret or falls back to other usage
 
     assert.equal(await deps.readUsage('claude-code', {}), 'default')
     writeVaultRef(dir, { owner: 'test-owner', item: 'claude' })
-    assert.equal(await deps.readUsage('codex', {}), 'default')
+    const accounts: string[] = []
+
+    assert.equal(await deps.readUsage('codex', {}, (account) => accounts.push(account)), 'default')
+    assert.deepEqual(accounts, ['bound-account'])
     assert.deepEqual(await deps.readUsage('claude-code', {}), {
       usageUnavailable: 'unsupported-credential',
     })
