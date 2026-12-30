@@ -607,9 +607,42 @@ test('in an ordinary field, shell-like text is typed unless it plainly carries a
   const type = (text: string): ActionIntent => ({ ...intent, action: 'type_text', args: { text } })
 
   f.setSurface({ bundleId: 'com.exemplo.notas', appName: 'Notas', windowTitle: 'Rascunho' })
-  for (const text of ['Preço: ${valor}', 'use `npm test` antes', "$'texto'", 'total $(a+b)'])
+  for (const text of [
+    'R$10',
+    'US$5',
+    'Preço: ${valor}',
+    'use `npm test` antes',
+    "$'texto'",
+    'total $(a+b)',
+    'function exemplo(a,b) {}',
+    'import {a,b} from "exemplo"',
+    'const {a,b} = exemplo',
+    'exemplo={a:1,b:2}',
+    '{"a":1,"b":2}',
+  ])
     assert.deepEqual(f.gate.action(type(text)), { kind: 'allowed' }, text)
   assert.deepEqual(f.gate.action(type('cl${X}aude --dangerously-skip-permissions')), denied)
+})
+
+test('two ordinary text fields can be filled without sending either field', () => {
+  const f = fixture()
+  const first = typeText('a'.repeat(1400))
+  const second = { ...typeText('b'.repeat(1400)), requestId: 'req-2' }
+
+  assert.equal(f.gate.action(first).kind, 'allowed')
+  f.gate.typedLine.recordDispatched(first)
+  f.gate.typedLine.recordDispatched(intent)
+  assert.equal(f.gate.action(second).kind, 'allowed')
+})
+
+test('an empty ordinary field accepts a single text action at its size limit', () => {
+  const f = fixture()
+  const text = 'a'.repeat(8192)
+
+  assert.equal(f.gate.action(typeText(text)).kind, 'allowed')
+  assert.deepEqual(f.gate.action(typeText(text + 'a')), denied)
+  f.gate.typedLine.recordDispatched(typeText(text))
+  assert.deepEqual(f.gate.action(typeText('b')), denied)
 })
 
 const window = { appPid: intent.target.appPid, windowId: intent.target.windowId }
