@@ -12084,6 +12084,7 @@
   "This link is not a calendar (.ics).": "このリンクはカレンダー (.ics) ではありません。",
   "This link points to a private network address. Use a public calendar link.": "このリンクはプライベートネットワークのアドレスを指しています。公開カレンダーのリンクを使ってください。",
   "This linked resource deliberately does not reuse the provider page's unrestricted SQL endpoint. A bounded read-only D1 gateway must be added before queries are enabled here.": "このリンク済みリソースは、プロバイダーページの制限のない SQL エンドポイントを意図的に再利用しません。ここでクエリを有効にするには、範囲を限定した読み取り専用の D1 ゲートウェイを追加する必要があります。",
+  "This links the tool to your terminal account. Changes to the sign-in can affect both.": "ツールはターミナルのアカウントを使用します。ログイン設定の変更は両方に影響することがあります。",
   "This list adds up to {size} and the ZIP takes up to 50 MB. Filter or select fewer.": "このリストは合計 {size} で、ZIP は 50 MB までです。絞り込むか、選択を減らしてください。",
   "This list has tasks. Move them to Inbox before deleting the list.": "このリストにはタスクがあります。リストを削除する前にリストなしへ移動してください。",
   "This list has {count} deliverables and the ZIP takes up to 200. Filter or select fewer.": "このリストには成果物が {count} 件あり、ZIP には 200 件までしか入りません。絞り込むか、選択を減らしてください。",

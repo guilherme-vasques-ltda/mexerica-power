@@ -12084,6 +12084,7 @@
   "This link is not a calendar (.ics).": "此链接不是日历（.ics）。",
   "This link points to a private network address. Use a public calendar link.": "此链接指向私有网络地址。请使用公开的日历链接。",
   "This linked resource deliberately does not reuse the provider page's unrestricted SQL endpoint. A bounded read-only D1 gateway must be added before queries are enabled here.": "此关联资源特意不复用提供方页面上不受限制的 SQL 端点。必须先添加有范围限制的只读 D1 网关，才能在此启用查询。",
+  "This links the tool to your terminal account. Changes to the sign-in can affect both.": "此工具将使用你的终端账号。登录信息的更改可能会影响两者。",
   "This list adds up to {size} and the ZIP takes up to 50 MB. Filter or select fewer.": "此列表共 {size}，ZIP 最多 50 MB。请筛选或少选一些。",
   "This list has tasks. Move them to Inbox before deleting the list.": "此列表中有任务。删除列表前请先移到无列表。",
   "This list has {count} deliverables and the ZIP takes up to 200. Filter or select fewer.": "此列表有 {count} 个交付物，ZIP 最多容纳 200 个。请筛选或少选一些。",

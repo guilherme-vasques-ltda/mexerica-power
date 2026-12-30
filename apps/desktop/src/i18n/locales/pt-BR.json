@@ -12084,6 +12084,7 @@
   "This link is not a calendar (.ics).": "Este link não é de uma agenda (.ics).",
   "This link points to a private network address. Use a public calendar link.": "Este link aponta para um endereço de rede privada. Use um link público de agenda.",
   "This linked resource deliberately does not reuse the provider page's unrestricted SQL endpoint. A bounded read-only D1 gateway must be added before queries are enabled here.": "Este recurso vinculado não reutiliza de propósito o endpoint SQL irrestrito da página do provedor. Um gateway D1 somente leitura e limitado precisa ser adicionado antes de as consultas serem ativadas aqui.",
+  "This links the tool to your terminal account. Changes to the sign-in can affect both.": "A ferramenta usará a conta do terminal. Alterações no login podem afetar os dois.",
   "This list adds up to {size} and the ZIP takes up to 50 MB. Filter or select fewer.": "Esta lista soma {size} e o ZIP aceita até 50 MB. Filtre ou selecione menos.",
   "This list has tasks. Move them to Inbox before deleting the list.": "Esta lista tem tarefas. Mova-as para Caixa de entrada antes de excluir a lista.",
   "This list has {count} deliverables and the ZIP takes up to 200. Filter or select fewer.": "Esta lista tem {count} entregáveis e o ZIP aceita até 200. Filtre ou selecione menos.",

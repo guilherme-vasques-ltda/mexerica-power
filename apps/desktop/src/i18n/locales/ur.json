@@ -12084,6 +12084,7 @@
   "This link is not a calendar (.ics).": "یہ لنک کیلنڈر (.ics) نہیں ہے۔",
   "This link points to a private network address. Use a public calendar link.": "یہ لنک ایک نجی نیٹ ورک ایڈریس کی طرف اشارہ کرتا ہے۔ عوامی کیلنڈر کا لنک استعمال کریں۔",
   "This linked resource deliberately does not reuse the provider page's unrestricted SQL endpoint. A bounded read-only D1 gateway must be added before queries are enabled here.": "یہ منسلک وسیلہ جان بوجھ کر فراہم کنندہ کے صفحہ کے غیر محدود SQL اختتامی نقطہ کو دوبارہ استعمال نہیں کرتا ہے۔ یہاں استفسارات کو فعال کرنے سے پہلے ایک باؤنڈڈ صرف پڑھنے کے لیے D1 گیٹ وے کو شامل کرنا ضروری ہے۔",
+  "This links the tool to your terminal account. Changes to the sign-in can affect both.": "یہ ٹول آپ کے ٹرمینل کا اکاؤنٹ استعمال کرے گا۔ سائن ان کی تبدیلیوں سے دونوں متاثر ہو سکتے ہیں۔",
   "This list adds up to {size} and the ZIP takes up to 50 MB. Filter or select fewer.": "یہ فہرست کل {size} کی ہے اور ZIP میں زیادہ سے زیادہ 50 MB آتے ہیں۔ فلٹر کریں یا کم منتخب کریں۔",
   "This list has tasks. Move them to Inbox before deleting the list.": "اس فہرست میں کام ہیں۔ فہرست کو حذف کرنے سے پہلے انہیں ان باکس میں منتقل کریں۔",
   "This list has {count} deliverables and the ZIP takes up to 200. Filter or select fewer.": "اس فہرست میں {count} ڈیلیوریبلز ہیں اور ZIP میں زیادہ سے زیادہ 200 آتے ہیں۔ فلٹر کریں یا کم منتخب کریں۔",

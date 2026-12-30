@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { lstatSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { locateAgentCli, run } from './agent-cli.ts'
@@ -74,6 +74,12 @@ function dropJsonKeys(file: string, at: readonly string[], keys: readonly string
  * file here: the caller deletes it.
  */
 export function deleteAgentCredentials(provider: LocalAgentProvider, home: string): void {
+  if (provider === 'minimax') {
+    const companion = path.join(home, '.minimax/auth/prod/en/mcode-public/auth.json')
+
+    if (lstatSync(companion, { throwIfNoEntry: false })?.isSymbolicLink())
+      rmSync(companion, { force: true })
+  }
   const files = [...(CREDENTIAL_FILES[provider] ?? []), LOGIN_FILE[provider] ?? []].flat()
   // Each conversation's home mirrors this one, and Pi copies its login into it.
   const homes = [home, ...homesIn(sessionHomesRoot(home))]

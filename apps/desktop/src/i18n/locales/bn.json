@@ -12084,6 +12084,7 @@
   "This link is not a calendar (.ics).": "এই লিঙ্কটি একটি ক্যালেন্ডার (.ics) নয়।",
   "This link points to a private network address. Use a public calendar link.": "এই লিঙ্কটি একটি ব্যক্তিগত নেটওয়ার্ক ঠিকানা নির্দেশ করে৷ একটি পাবলিক ক্যালেন্ডার লিঙ্ক ব্যবহার করুন.",
   "This linked resource deliberately does not reuse the provider page's unrestricted SQL endpoint. A bounded read-only D1 gateway must be added before queries are enabled here.": "এই লিঙ্ক করা সম্পদ ইচ্ছাকৃতভাবে প্রদানকারী পৃষ্ঠার অবাধ SQL এন্ডপয়েন্ট পুনরায় ব্যবহার করে না। এখানে ক্যোয়ারী চালু করার আগে একটি বাউন্ডেড রিড-ওনলি D1 গেটওয়ে যোগ করতে হবে।",
+  "This links the tool to your terminal account. Changes to the sign-in can affect both.": "টুলটি আপনার টার্মিনালের অ্যাকাউন্ট ব্যবহার করবে। সাইন-ইনে পরিবর্তন দুটিকেই প্রভাবিত করতে পারে।",
   "This list adds up to {size} and the ZIP takes up to 50 MB. Filter or select fewer.": "এই তালিকার মোট আকার {size}, আর একটি ZIP সর্বোচ্চ 50 MB নিতে পারে। ফিল্টার করুন বা কম নির্বাচন করুন।",
   "This list has tasks. Move them to Inbox before deleting the list.": "এই তালিকা টাস্ক আছে. তালিকা মুছে ফেলার আগে তাদের ইনবক্সে সরান।",
   "This list has {count} deliverables and the ZIP takes up to 200. Filter or select fewer.": "এই তালিকায় {count}টি ডেলিভারেবল আছে, আর একটি ZIP-এ সর্বোচ্চ 200টি রাখা যায়। ফিল্টার করুন বা কম নির্বাচন করুন।",
