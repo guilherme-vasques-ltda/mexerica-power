@@ -1117,6 +1117,32 @@
         "ur": "Skyberga سے کچھ دکھانے کے بعد سوال لکھیں اور کراپ کے ساتھ بھیجنے کے لیے ایک بار Enter دبائیں۔ آپ متن کی ایک سطر پر بھی گھسیٹ سکتے ہیں۔",
         "gn": "Rehechauka rire Skyberga ndive, ehai pe porandu ha ejopy Enter peteĩ jey emondo hag̃ua pe ta’anga ndive. Ikatu avei rembotyryry peteĩ líneante ári."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "With a conversation open and nothing happening in it, the app now uses much less of the computer’s processor.",
+        "pt-BR": "Com uma conversa aberta e nada acontecendo nela, o app agora usa bem menos o processador do computador.",
+        "pt-PT": "Com uma conversa aberta e nada a acontecer nela, a aplicação usa agora muito menos o processador do computador.",
+        "es": "Con una conversación abierta y sin actividad, la aplicación ahora usa mucho menos el procesador del equipo.",
+        "es-AR": "Con una conversación abierta y sin actividad, la aplicación ahora usa mucho menos el procesador de la computadora.",
+        "fr": "Quand une conversation est ouverte et qu’il ne s’y passe rien, l’application sollicite maintenant beaucoup moins le processeur de l’ordinateur.",
+        "it": "Con una conversazione aperta e nessuna attività, l’app ora usa molto meno il processore del computer.",
+        "de": "Wenn eine Unterhaltung offen ist und nichts darin passiert, beansprucht die App den Prozessor des Computers jetzt deutlich weniger.",
+        "pl": "Gdy rozmowa jest otwarta i nic się w niej nie dzieje, aplikacja znacznie mniej obciąża teraz procesor komputera.",
+        "ru": "Когда беседа открыта и в ней ничего не происходит, приложение теперь гораздо меньше нагружает процессор компьютера.",
+        "uk": "Коли розмову відкрито й у ній нічого не відбувається, застосунок тепер значно менше навантажує процесор комп’ютера.",
+        "id": "Saat percakapan terbuka dan tidak ada aktivitas, aplikasi kini jauh lebih sedikit memakai prosesor komputer.",
+        "ja": "会話を開いたまま何も動いていないとき、アプリがコンピューターのプロセッサを使う量が大幅に減りました。",
+        "ko": "대화를 열어 두고 아무 일도 없을 때 앱이 컴퓨터 프로세서를 훨씬 적게 사용합니다.",
+        "zh-CN": "打开对话但没有任何活动时，应用现在占用的电脑处理器资源少了很多。",
+        "zh-TW": "開啟對話但沒有任何活動時，應用程式現在占用的電腦處理器資源少了很多。",
+        "th": "เมื่อเปิดการสนทนาไว้โดยไม่มีอะไรเกิดขึ้น ตอนนี้แอปใช้โปรเซสเซอร์ของคอมพิวเตอร์น้อยลงมาก",
+        "hi": "जब कोई बातचीत खुली हो और उसमें कुछ न हो रहा हो, तो ऐप अब कंप्यूटर के प्रोसेसर का बहुत कम इस्तेमाल करता है।",
+        "bn": "কোনো কথোপকথন খোলা থাকলে এবং তাতে কিছু না ঘটলে অ্যাপ এখন কম্পিউটারের প্রসেসর অনেক কম ব্যবহার করে।",
+        "ur": "جب کوئی گفتگو کھلی ہو اور اس میں کچھ نہ ہو رہا ہو تو ایپ اب کمپیوٹر کا پروسیسر بہت کم استعمال کرتی ہے۔",
+        "gn": "Peteĩ ñemongeta ojepe’a jave ha mba’eve ndoikói ipype, pe aplicación oipuru sa’ive ko’ág̃a computadora procesador."
+      }
     }
   ]
 }
