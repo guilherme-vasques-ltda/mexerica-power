@@ -49,6 +49,8 @@ export function keepListing(
     const all = [...page.conversations, ...(page.parents ?? [])]
     const rows = JSON.stringify(all.map((row) => [row.sessionId, row.title, row.lastActiveAt]))
     const last = state.written.get(key)
+
+    for (const row of all) if (closed(row)) state.read.delete(row.sessionId)
     // One that came, left or turned reserved is written at once; new activity can wait.
     const who = JSON.stringify(
       all.map((row) => `${row.sessionId} ${closed(row)}`).sort((a, b) => a.localeCompare(b)),
@@ -181,6 +183,8 @@ async function confirmChats(account: SignedIn) {
         runtimeState: 'omit',
       })
 
+      // What was read earlier is older than this answer, and is never written over it.
+      state.read.delete(sessionId)
       if ((head.transcriptUpdatedAt ?? null) !== revision) {
         const detail = await getConversation(sessionId, teamId, {
           tail: KEPT_MESSAGES,
@@ -201,7 +205,10 @@ async function confirmChats(account: SignedIn) {
         )
     } catch (error) {
       stillCurrent(account)
-      if (refused(error)) await change(account, (record) => without(record, sessionId))
+      if (refused(error)) {
+        state.read.delete(sessionId)
+        await change(account, (record) => without(record, sessionId))
+      }
       // No answer: the next listing that arrives asks again.
       else state.confirm = true
     }
@@ -217,9 +224,10 @@ export function confirmLater(account: SignedIn | null) {
 export function keepOnlyTeams(account: SignedIn | null, teamIds: string[]) {
   if (!account) return
   aside(async () => {
-    const { written } = sessionOf(account)
+    const { written, read } = sessionOf(account)
 
     for (const [key, list] of written) if (!teamIds.includes(list.teamId)) written.delete(key)
+    for (const [id, entry] of read) if (!teamIds.includes(entry.read.teamId)) read.delete(id)
     await change(account, (record) => {
       const gone = (teamId: string) => !teamIds.includes(teamId)
 
