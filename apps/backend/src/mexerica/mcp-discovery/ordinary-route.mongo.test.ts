@@ -569,14 +569,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         expect(card.arguments).toEqual(args)
         expect((await answer(card)).status).toBe(204)
         const preview = await pending
-        const saved = preview.structuredContent as { resultRef: string }
+        const { resultRef } = preview.structuredContent as { resultRef: string }
 
         expect(preview.content.slice(0, 1 + outsideOutputBlocks().length)).toEqual([
           { type: 'text', text: MODEL_CHECK_WARNING },
           ...outsideOutputBlocks(),
         ])
-        expect(saved).toMatchObject({
-          resultRef: expect.any(String),
+        expect(typeof resultRef).toBe('string')
+        expect(preview.structuredContent).toMatchObject({
           source: 'one_remote_response',
           shown: 2,
           total: 1000,
@@ -587,7 +587,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         expect(JSON.stringify(preview)).not.toContain('fixture-next-page')
         const stepsAfterCall = [...steps]
         const view = (query: object) =>
-          rpc('mcp_call', { resultRef: saved.resultRef, view: { path: listPath, ...query } })
+          rpc('mcp_call', { resultRef, view: { path: listPath, ...query } })
 
         const middle = await view({ offset: 499, limit: 1 })
 
@@ -635,7 +635,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
             method: 'tools/call',
             params: {
               name: 'mcp_call',
-              arguments: { resultRef: saved.resultRef, view: { path: listPath } },
+              arguments: { resultRef, view: { path: listPath } },
             },
           }),
         })
