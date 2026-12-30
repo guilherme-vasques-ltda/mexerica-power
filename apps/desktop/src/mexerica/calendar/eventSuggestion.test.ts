@@ -54,6 +54,32 @@ test('a written date keeps the day it names, in this year or the next', () => {
   ])
     assert.equal(read(text), null, text)
 })
+test('the half of the day goes with both hours, and is never left in the title', () => {
+  const hours = (text: string) => {
+    const found = read(text)
+
+    return found && [found.title, found.startTime, found.endTime]
+  }
+
+  assert.deepEqual(hours('Jantar amanhã das 7h às 9h da noite'), ['Jantar', '19:00', '21:00'])
+  assert.deepEqual(hours('Jantar 15/01 das 7 às 9h30 da noite'), ['Jantar', '19:00', '21:30'])
+  assert.deepEqual(hours('Reunião amanhã das 2h às 4h da tarde'), ['Reunião', '14:00', '16:00'])
+  assert.deepEqual(hours('Reunião amanhã das 9h às 11h da manhã'), ['Reunião', '09:00', '11:00'])
+  assert.deepEqual(hours('Jantar amanhã das 19h às 21h da noite'), ['Jantar', '19:00', '21:00'])
+  assert.deepEqual(hours('Festa da noite amanhã das 19h às 21h'), [
+    'Festa da noite',
+    '19:00',
+    '21:00',
+  ])
+  for (const text of [
+    'Festa da noite amanhã das 7h às 9h',
+    'Jantar amanhã à noite das 7h às 9h',
+    'Jantar amanhã das 7h às 9h pm',
+    'Reunião amanhã das 11h às 2h da tarde',
+    'Festa amanhã das 10h às 12h da noite',
+  ])
+    assert.equal(read(text), null, text)
+})
 test('the range may come first, sit in the middle, or leave out the first unit', () => {
   const january = { startDate: '2027-01-01', endDate: '2027-01-01' }
 

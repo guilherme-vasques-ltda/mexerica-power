@@ -18,11 +18,14 @@ const MONTHS = [
 ]
 const clock = (name: string, unit = '') =>
   String.raw`(?<${name}Hour>\d{1,2})(?:h(?<${name}Half>\d{2})?|:(?<${name}Minute>\d{2}))${unit}`
-/** "das 14h às 15h", "das 14 às 15h30" or "de 14:00 até 15:00": the last hour says it is a time. */
+/** "das 14h às 15h", "das 14 às 15h30" or "de 14:00 até 15:00": the last hour says it is a time.
+ * "das 7h às 9h da noite" says the half of the day for both hours. */
 const RANGE = new RegExp(
-  String.raw`(?<=^|\s)d(?:as|e|a) ${clock('from', '?')} (?:às|as|à|até(?: às| as| à)?) ${clock('to')}(?=$|[\s,;.])`,
+  String.raw`(?<=^|\s)d(?:as|e|a) ${clock('from', '?')} (?:às|as|à|até(?: às| as| à)?) ${clock('to')}(?:\s(?:da|de|à|na|pela) (?:(?<early>manhã|madrugada)|(?<late>tarde|noite)))?(?=$|[\s,;.])`,
   'giu',
 )
+/** Words that may move a morning hour to the evening. */
+const LATE = /(?<!\p{L})(?:tarde|noite|p\.?m)(?!\p{L})/iu
 /** "15/01", "dia 15/01/2027" or "15 de janeiro". A lone "dia 15" does not say the month. */
 const DATE = new RegExp(
   String.raw`(?<=^|\s)(?:(?:no |em )?dia |em )?(?<day>\d{1,2})(?:/(?<month>\d{1,2})(?:/(?<year>\d{4}))?| de (?<name>${MONTHS.join('|').replace('ç', '[çc]')})(?: de (?<of>\d{4}))?)(?=$|[\s,;.])`,
@@ -37,7 +40,8 @@ type Groups = Record<string, string | undefined>
 const pad = (value: number) => String(value).padStart(2, '0')
 
 function timeOf(groups: Groups, side: 'from' | 'to'): string | null {
-  const hour = Number(groups[`${side}Hour`])
+  const written = Number(groups[`${side}Hour`])
+  const hour = groups.late && written <= 12 ? written + 12 : written
   const minute = Number(groups[`${side}Half`] ?? groups[`${side}Minute`] ?? 0)
 
   return hour > 23 || minute > 59 ? null : `${pad(hour)}:${pad(minute)}`
@@ -97,6 +101,9 @@ export function eventSuggestion(text: string, now: Date, locale: Locale, zone: s
   if (!startTime || !endTime || endTime <= startTime) return null
   const before = input.slice(0, range.index)
   const after = input.slice(range.index + range[0].length)
+
+  // "Festa da noite das 7h às 9h" does not say which seven.
+  if (startTime < '12:00' && LATE.test(`${before} ${after}`)) return null
   const dates = [...`${before} ${after}`.matchAll(DATE)]
   const written = dates.at(0)
 
