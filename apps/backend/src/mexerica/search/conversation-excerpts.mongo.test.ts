@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { createSessionTools } from '@/lib/agent/tools-sessions'
 import { toolModuleFromAiSdkTools } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
@@ -20,6 +21,7 @@ const VIEWER = id()
 const SOURCE = id()
 const TARGET = id()
 const ROOM = id()
+const PRIVATE_ITEM = id()
 const NOW = new Date()
 const TEXT =
   'O frete é de R$ 80.\n\n' +
@@ -61,20 +63,30 @@ const message = (index: number, text: string, extra: Partial<AgentMessage> = {})
   ...extra,
 })
 
-const run = async (input: Record<string, unknown>, team = TEAM) => {
-  const read_conversation = createSessionTools(VIEWER, SOURCE, team, audience).read_conversation!
-  const tool = toolModuleFromAiSdkTools({ read_conversation }, { publish: async () => {} })
-  const execute = tool.handlers({
+const invoke = async (name: string, input: Record<string, unknown>, team = TEAM) => {
+  const tools = createSessionTools(VIEWER, SOURCE, team, audience)
+  const tool = toolModuleFromAiSdkTools({ [name]: tools[name] }, { publish: async () => {} })
+  const handler = tool.handlers({
     teamId: team,
     userId: VIEWER,
     sessionId: SOURCE,
     locale: 'pt-BR',
-  }).read_conversation!
-  const result = await execute({ label: 'Conferir o frete', session_id: TARGET, ...input })
+  })[name]!
+  const result = await handler({ label: 'Conferir o frete', session_id: TARGET, ...input })
 
   expect(result.isError).toBeUndefined()
 
-  return result.structuredContent as {
+  return result.structuredContent
+}
+
+const list = async (input: Record<string, unknown>) =>
+  (await invoke('list_recent_conversations', input)) as {
+    conversations: { session_id: string; title: string; checkpoint?: { summary: string } }[]
+    next_cursor: string | null
+  }
+
+const run = async (input: Record<string, unknown>, team = TEAM) =>
+  (await invoke('read_conversation', input, team)) as {
     error?: string
     transcript?: string
     hits?: {
@@ -89,7 +101,6 @@ const run = async (input: Record<string, unknown>, team = TEAM) => {
     next_index?: number | null
     next_cursor?: string | null
   }
-}
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)(
   'Conversation matches through the Agent transcript tool',
@@ -98,15 +109,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await connectDb()
     })
     afterAll(async () => {
-      await agentConversations().deleteMany({ sessionId: { $in: [SOURCE, TARGET, ROOM] } })
-      await messages().deleteMany({ sessionId: { $in: [TARGET, ROOM] } })
+      await agentConversations().deleteMany({
+        sessionId: { $in: [SOURCE, TARGET, ROOM, PRIVATE_ITEM] },
+      })
+      await messages().deleteMany({ sessionId: { $in: [SOURCE, TARGET, ROOM] } })
       await closeDb()
     })
     beforeEach(async () => {
       permitted = true
       audience = async () => ({ kind: 'private' })
-      await agentConversations().deleteMany({ sessionId: { $in: [SOURCE, TARGET, ROOM] } })
-      await messages().deleteMany({ sessionId: { $in: [TARGET, ROOM] } })
+      await agentConversations().deleteMany({
+        sessionId: { $in: [SOURCE, TARGET, ROOM, PRIVATE_ITEM] },
+      })
+      await messages().deleteMany({ sessionId: { $in: [SOURCE, TARGET, ROOM] } })
       await agentConversations().insertMany([
         conversation(SOURCE, { userId: VIEWER, participantIds: [] }),
         conversation(TARGET),
@@ -212,6 +227,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         message(5, 'Somente no plano anual.', date(sameTime)),
         message(6, 'Frete do período seguinte.', date('2026-12-28T03:00:00Z')),
         message(7, 'Outra fala escondida.', date(sameTime)),
+        message(8, 'Frete em recado de assunto.', {
+          ...date(sameTime),
+          metadata: {
+            version: 1,
+            source: 'agent.thread',
+            sourceSessionId: SOURCE,
+            sender: { type: 'agent', id: SOURCE, displayName: 'Assunto' },
+            sentAt: sameTime,
+            botTopicRelay: { kind: 'result' },
+          },
+        }),
       ])
       await agentConversations().updateOne(
         { sessionId: TARGET },
@@ -228,7 +254,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(opened.after?.map((row) => row.message_index)).toEqual([5, 6])
       expect(opened.after?.[0]?.passages[0]?.text).toBe('Somente no plano anual.')
       expect(JSON.stringify(opened)).not.toContain('escondida')
-      await messages().insertOne(message(8, 'Frete registrado depois.', date(sameTime)))
+      expect(JSON.stringify(first)).not.toContain('recado de assunto')
+      expect(JSON.stringify(opened)).not.toContain('recado de assunto')
+      await messages().insertOne(message(9, 'Frete registrado depois.', date(sameTime)))
       const second = await run({ ...input, cursor: first.next_cursor })
       const third = await run({ ...input, cursor: second.next_cursor })
 
@@ -261,6 +289,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           agentSessionIds: [SOURCE],
         }),
       )
+      await agentConversations().insertOne(
+        conversation(PRIVATE_ITEM, {
+          userId: VIEWER,
+          title: 'Frete particular',
+          firstMessage: 'Bilhete pessoal',
+          lastActiveAt: new Date(NOW.getTime() + 10_000),
+          checkpoint: {
+            status: 'working',
+            summary: 'Conferindo informação pessoal.',
+            updatedAt: NOW,
+          },
+        }),
+      )
+      expect((await list({ search: 'Bilhete pessoal' })).conversations[0]).toMatchObject({
+        session_id: PRIVATE_ITEM,
+        checkpoint: { summary: 'Conferindo informação pessoal.' },
+      })
       await messages().insertOne(
         message(0, 'Frete discutido no grupo.', { sessionId: ROOM, userId: VIEWER }),
       )
@@ -279,20 +324,105 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         expect((await run({ find: 'frete' })).error).toContain('not readable')
         expect((await run({ passage })).error).toContain('not readable')
         expect((await run({})).error).toContain('not readable')
+        expect((await list({ search: 'Bilhete pessoal' })).conversations).toEqual([])
+        expect((await list({ search: 'Frete particular' })).conversations).toEqual([])
+        expect((await list({})).conversations).toEqual([])
         const group = await run({ find: 'frete', session_id: ROOM })
 
         expect(group.hits?.[0]?.passages[0]?.text).toBe('Frete discutido no grupo.')
         await agentConversations().updateOne(
           { sessionId: TARGET },
-          { $set: { generalAccess: 'view' } },
+          {
+            $set: {
+              generalAccess: 'view',
+              parentSessionId: PRIVATE_ITEM,
+              checkpoint: { status: 'done', summary: 'Calculado com a equipe.', updatedAt: NOW },
+            },
+          },
         )
         expect((await run({ find: 'frete' })).hits).toHaveLength(1)
+        const shared = await list({ search: 'Frete', scope: 'team', limit: 1 })
+
+        expect(shared.conversations).toMatchObject([
+          {
+            session_id: TARGET,
+            checkpoint: { summary: 'Calculado com a equipe.' },
+          },
+        ])
+        expect(shared.next_cursor).toBeNull()
+        expect(shared.conversations[0]).not.toHaveProperty('parent_session_id')
         await agentConversations().updateOne(
           { sessionId: ROOM },
           { $push: { participantIds: id() } },
         )
         expect((await run({ find: 'frete' })).error).toContain('not readable')
       } finally {
+        agentRuns.delete(live.key)
+        await live.releaseOwnership()
+      }
+    })
+
+    test('keeps compact reads for an isolated topic, delegated task, and a parent’s internal wake', async () => {
+      const turnKey = 'direct-turn'
+      const flag = config.mexericaSearch.conversationExcerpts
+      const happened = (activeTurnOrigin: 'user' | 'trigger') => ({
+        activeTurnKey: turnKey,
+        activeTurnOrigin,
+      })
+      const live = createAgentRun(VIEWER, SOURCE, id())
+
+      registerAgentRun(live)
+      audience = () =>
+        excerptTurnAudience({
+          userId: VIEWER,
+          teamId: TEAM,
+          sessionId: SOURCE,
+          turnKey,
+          locale: 'pt-BR',
+        })
+      try {
+        config.mexericaSearch.conversationExcerpts = false
+        await messages().insertOne(
+          message(0, 'Texto da própria conversa.', {
+            sessionId: SOURCE,
+            userId: VIEWER,
+          }),
+        )
+        for (const fields of [{ botTopicOf: TARGET }, { metadata: { source: 'agent.thread' } }]) {
+          await agentConversations().replaceOne(
+            { sessionId: SOURCE },
+            conversation(SOURCE, {
+              userId: VIEWER,
+              participantIds: [],
+              claudeCodePreviewContext: happened('user'),
+              ...fields,
+            }),
+          )
+          expect((await run({ session_id: SOURCE })).transcript).toContain(
+            'Texto da própria conversa.',
+          )
+          expect((await run({})).error).toContain('not readable')
+        }
+        await agentConversations().replaceOne(
+          { sessionId: SOURCE },
+          conversation(SOURCE, {
+            userId: VIEWER,
+            participantIds: [],
+            claudeCodePreviewContext: happened('trigger'),
+          }),
+        )
+        await agentConversations().updateOne(
+          { sessionId: TARGET },
+          {
+            $set: { userId: VIEWER, participantIds: [], parentSessionId: SOURCE },
+          },
+        )
+        await messages().updateOne({ sessionId: TARGET }, { $set: { userId: VIEWER } })
+        expect((await run({})).transcript).toContain('O frete')
+        config.mexericaSearch.conversationExcerpts = true
+        expect((await run({ find: 'frete' })).error).toContain('not readable')
+      } finally {
+        config.mexericaSearch.conversationExcerpts = flag
         agentRuns.delete(live.key)
         await live.releaseOwnership()
       }

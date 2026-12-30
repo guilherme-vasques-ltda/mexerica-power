@@ -11,7 +11,9 @@ const CONTEXT_LIMIT = 600
 const PASSAGE_LIMIT = 6
 
 export function visibleExcerptText(message: AgentMessage) {
-  return carriesOutsideSpans(message.metadata) ? null : conversationSearchText(message.parts)
+  return message.metadata?.botTopicRelay || carriesOutsideSpans(message.metadata)
+    ? null
+    : conversationSearchText(message.parts)
 }
 
 function mergeMatchWindows(

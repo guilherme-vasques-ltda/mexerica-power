@@ -12,7 +12,12 @@ import { isReserved, projectBotOfSession, reservedRootOf } from '@/mexerica/rese
 import { reservedStub } from '@/mexerica/reserved-bots/stub'
 import { updateSelfUnderCard } from '@/mexerica/chat-settings/self-edit'
 import { ownersWordMissing } from '@/mexerica/owners-word'
-import { discloseConversation } from '@/mexerica/search/conversation-excerpt-audience'
+import {
+  confirmConversationListing,
+  conversationAudienceFilter,
+  discloseCompactConversation,
+  discloseConversation,
+} from '@/mexerica/search/conversation-excerpt-audience'
 import { excerptArguments } from '@/mexerica/search/conversation-excerpt-page'
 
 import { getSessionBypass } from './auto-mode/store'
@@ -101,6 +106,9 @@ export function createSessionTools(
       inputSchema: z.object(listShape),
       execute: async ({ limit, search, scope, cursor, children, bots }) => {
         if (await isBotTopicSession(conversationId)) return { conversations: [], next_cursor: null }
+        const audience = await readAudience?.()
+
+        if (audience === null) return { conversations: [], next_cursor: null }
         const { conversations, nextCursor } = await getConversations(userId, {
           teamId,
           limit: limit ?? 15,
@@ -112,16 +120,35 @@ export function createSessionTools(
           ...(children ? { parentSessionId: conversationId } : {}),
           // Mexerica (MEP-1574): what is inside another Bot's reserved boundary is not listed.
           reservedFrom: conversationId,
+          ...(audience ? { audienceFilter: conversationAudienceFilter(audience) } : {}),
         })
-        const own = conversations.some(isReserved) ? await reservedRootOf(conversationId) : null
+        const confirmed = audience
+          ? await confirmConversationListing(
+              conversations,
+              userId,
+              teamId,
+              conversationId,
+              audience,
+              Boolean(search?.trim()),
+            )
+          : conversations
+        const own = confirmed.some(isReserved) ? await reservedRootOf(conversationId) : null
+        const latest = await readAudience?.()
+        const visible =
+          latest === undefined
+            ? confirmed
+            : confirmed.filter((row) => discloseConversation(row, latest))
 
         return {
-          conversations: conversations.map((c) =>
+          conversations: visible.map((c) =>
             isReserved(c) && c.sessionId !== own
               ? reservedStub(c)
-              : conversationSummary(c, userId, conversationId),
+              : conversationSummary(c, userId, conversationId, latest?.kind !== 'shared'),
           ),
-          next_cursor: nextCursor,
+          next_cursor:
+            visible.length === conversations.length && latest?.kind === audience?.kind
+              ? nextCursor
+              : null,
         }
       },
     }),
@@ -192,7 +219,10 @@ export function createSessionTools(
           limit: limit ?? 40,
           includeToolDetails: include_tool_details,
           ...(readAudience
-            ? { canDisclose: async (target) => discloseConversation(target, await readAudience()) }
+            ? {
+                canDisclose: async (target) =>
+                  discloseCompactConversation(target, await readAudience()),
+              }
             : {}),
         })
 
