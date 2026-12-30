@@ -94,6 +94,10 @@ export function reminderStore(path: string, now = Date.now) {
 
   return {
     read: (address: Address) => change(address, (note) => [note, note]),
+    conversations: (account: string, teamId: string) =>
+      read().flatMap(([[owner, team, sessionId]]) =>
+        owner === account && team === teamId ? [sessionId] : [],
+      ),
     save: (address: Address, text: string, expected: string | null) =>
       change(address, (note) => {
         const content = text.trim()

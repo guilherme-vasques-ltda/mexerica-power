@@ -92,6 +92,9 @@ test('deleting a conversation erases its note, without affecting another scope',
   store.save(scope, 'Local catalog', null)
   store.save(onAnotherServer, 'Remote catalog', null)
   store.save(anotherConversation, 'Other catalog', null)
+  assert.deepEqual(store.conversations(scope[0], scope[1]), ['s', 'second'])
+  assert.deepEqual(store.conversations(scope[0], 'not-the-team'), [])
+  assert.deepEqual(store.conversations(onAnotherServer[0], scope[1]), ['s'])
   store.forgetConversation(scope[0], scope[2], scope[1])
 
   assert.equal(store.read(scope), null)

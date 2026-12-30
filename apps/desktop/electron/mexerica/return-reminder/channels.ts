@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { app, BrowserWindow } from 'electron'
 
 import { stillCurrent } from '../../account-request.ts'
+import { callJson, teamQuery } from '../../agent/http.ts'
 import { normalizedApi } from '../../auth/accounts.ts'
 import { listAccountConfigs } from '../../auth/config.ts'
 import { requestContext } from '../../auth/request-context.ts'
@@ -13,6 +14,7 @@ import { appWindow } from '../app-window.ts'
 
 import { reminderStore } from './store.ts'
 
+import type { SignedIn } from '../../account-request.ts'
 import type { AccountContext } from '../../auth-session.ts'
 import type { ReminderRequest, ReminderScope } from '../../../shared/mexerica/return-reminder.ts'
 import type { IpcMainInvokeEvent } from 'electron'
@@ -66,6 +68,40 @@ export function forgetConversationReminder(
     // The conversation is unavailable regardless of local storage.
   }
   notify(key, sessionId, true)
+}
+
+export const refusesReminderConversation = (error: unknown) =>
+  ['forbidden', 'not_found'].includes(String((error as { code?: unknown } | null)?.code))
+
+const confirmed = new WeakMap<AbortSignal, Map<string, number>>()
+
+export async function confirmReminderConversations(account: SignedIn, teamId: string) {
+  if (!account.userId || account.signal.aborted || !validId(teamId)) return
+  const at = Date.now()
+  const times = confirmed.get(account.signal) ?? new Map<string, number>()
+
+  if (at - (times.get(teamId) ?? 0) < 60_000) return
+  const pending = store().conversations(accountKey(account), teamId)
+
+  if (pending.length === 0) return
+  times.set(teamId, at)
+  confirmed.set(account.signal, times)
+
+  for (const sessionId of pending) {
+    if (account.signal.aborted) return
+    try {
+      await callJson(
+        'GET',
+        `/agent/conversations/${encodeURIComponent(sessionId)}${teamQuery(teamId)}&messages=omit&runtimeState=omit`,
+        undefined,
+        5_000,
+        account,
+      )
+    } catch (error) {
+      if (!account.signal.aborted && refusesReminderConversation(error))
+        forgetConversationReminder(account, sessionId, teamId)
+    }
+  }
 }
 
 export const returnReminderChannels = {
