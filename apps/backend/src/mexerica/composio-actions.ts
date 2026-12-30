@@ -11,11 +11,13 @@ import {
   fetchCatalogTool,
   handleCatalogDispatchError,
   recheck,
+  resolveVisibleConnection,
+  routineAllowsConnection,
 } from './composio-action-parts'
-import { PERSONAL_ROWS, composioConnections, ownedComposioConnection } from './composio-connections'
+import { PERSONAL_ROWS, composioConnections } from './composio-connections'
 import { catalogOutcomeUnknown, diagnosedCatalogError } from './composio-diagnostics'
 import { isLiveConnection, redactGenericKeyResult } from './composio-generic-keys'
-import { liveCatalogRow, liveCatalogRows } from './composio-google-live'
+import { liveCatalogRows } from './composio-google-live'
 import { assertCurrentConnection } from './composio-google-migrated'
 import { allowedCatalogAction } from './composio-google-toolkits'
 import { catalogOwner } from './composio-id-case'
@@ -25,11 +27,7 @@ import {
   restrictedCatalogAction,
   verifyCatalogAccount,
 } from './composio-restricted-tools'
-import {
-  leavingAmong,
-  listedTeamConnection,
-  listedTeamConnections,
-} from './composio-team-connections'
+import { leavingAmong, listedTeamConnections } from './composio-team-connections'
 import { authorizeConnectionDispatch, mongoConnectionPolicyStore } from './connection-policy-store'
 import { enforceCatalogActionProvenance } from './connector-provenance-catalog'
 import { composioThreadReader } from './gmail-reply-source'
@@ -50,19 +48,6 @@ export {
 export type { CatalogBot } from './composio-action-parts'
 
 export const RATE_LIMIT_PER_MINUTE = 60
-
-async function resolveVisibleConnection(
-  teamId: string,
-  userId: string,
-  owns: (row: ComposioConnection) => boolean,
-  id: string,
-) {
-  const own = await liveCatalogRow(await ownedComposioConnection(teamId, userId, id))
-
-  if (own) return owns(own) ? own : null
-
-  return listedTeamConnection(teamId, userId, id)
-}
 
 async function runAuthorizedCatalogAction(params: {
   request: Request
@@ -220,7 +205,7 @@ export function createCatalogActions(
     const { teamId, userId, owns } = await catalogOwner(bot.teamId, bot.ownerUserId)
     const connection = await resolveVisibleConnection(teamId, userId, owns, id)
     const policy =
-      connection && reachableToolkit(connection)
+      connection && reachableToolkit(connection) && routineAllowsConnection(bot, connection.toolkit)
         ? await store.read({
             teamId: bot.teamId,
             botId: bot.botId,
@@ -266,7 +251,9 @@ export function createCatalogActions(
 
   async function granted(bot: Omit<CatalogBot, 'stillAllowed'>, toolkit?: string) {
     const open = await offered(bot, toolkit)
-    const enabled = open.flatMap(({ row, given }) => (given ? [row] : []))
+    const enabled = open.flatMap(({ row, given }) =>
+      given && routineAllowsConnection(bot, row.toolkit) ? [row] : [],
+    )
     const allowed = await bot.packGate?.()
 
     return allowed ? enabled.filter((row) => allowed(row._id.toHexString())) : enabled

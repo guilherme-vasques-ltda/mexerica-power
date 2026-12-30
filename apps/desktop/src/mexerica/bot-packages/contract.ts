@@ -17,7 +17,7 @@ export type BotPackageCard = {
   skills: PackageItem[]
   commands: PackageItem[]
   memories: string[]
-  routines: { key: string; name: string }[]
+  routines: { key: string; name: string; connections?: string[] }[]
   requirements: PackageRequirement[]
 }
 
@@ -55,6 +55,13 @@ export const parsePackagesOffer = (value: unknown) =>
 
 export const parseRoutineReviewOffer = (value: unknown) =>
   parsePackagesOffer(value) && record(record(value).botPackages).routineReview === true
+
+export const cardsCompatibleWithOffer = (cards: BotPackageCard[], value: unknown) =>
+  record(record(value).botPackages).routineConnections === true
+    ? cards
+    : cards.filter(
+        (card) => !list(card.routines).some((routine) => routine.connections !== undefined),
+      )
 
 export const parseInstalledBots = (value: unknown): InstalledBot[] =>
   list(record(value).bots)

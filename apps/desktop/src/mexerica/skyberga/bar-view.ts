@@ -172,7 +172,7 @@ function partOf(input: BarInput, say: (key: SkyKey) => string): Part {
     snapshot?.state === 'paused_human' &&
     snapshot.pauseReason === 'pointingEnded'
   )
-    return { ...working, title: say('Thinking'), action: null }
+    return { ...working, title: say('Sending the crop'), action: null }
   if (!snapshot)
     return { ...(refused ? failed : idlePart(input, null, say)), action: null, end: 'close' }
   switch (snapshot.state) {

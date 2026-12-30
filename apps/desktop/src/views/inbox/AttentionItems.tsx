@@ -29,6 +29,7 @@ import { PAGES_SECTION } from '../../mexerica/settings/catalog'
 import { requestSettingsSection } from '../../mexerica/settings-link/openSettings'
 
 import { RoutinePausedDialog } from '../../mexerica/routine-investigation/RoutinePausedDialog'
+import { RoutineReconnectItem } from '../../mexerica/routine-reconnect/RoutineReconnectItem'
 
 import type { BergaAttentionItem } from '../../mexerica/berga/contract'
 
@@ -92,6 +93,9 @@ export function AttentionItems({
       </div>
       <ul>
         {items.map((item) => {
+          if (item.kind === 'routine_reconnect')
+            return <RoutineReconnectItem key={item.key} {...{ item, teamId, userId }} />
+
           const detail = attentionDetail(item)
           const { projectId, runId, sessionId } = item
           const withheldNotice =
