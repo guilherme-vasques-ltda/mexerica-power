@@ -2,16 +2,21 @@ import { useContext, useImperativeHandle, useRef, useState } from 'react'
 
 import { VisualizePromptContext } from '../../components/agent/visualize/visualizePromptContext'
 import { t } from '../../i18n'
+import { reviewKey } from '../video-review/reviewStore'
+import { shownFrame } from '../video-review/shownFrame'
 import { VideoReview } from '../video-review/VideoReview'
 
 import type { ReviewPlayback } from '../video-review/frames'
 
 /** Keep native playback and the viewer's existing, permission-aware download control. */
 export function PreviewVideo({
+  id,
   src,
   name,
   onReviewed,
 }: {
+  /** The same for one file, however often its link is signed again. */
+  id: string
   src: string
   name?: string
   onReviewed?: () => void
@@ -26,7 +31,7 @@ export function PreviewVideo({
     const hasPicture = video.videoWidth > 0 && video.videoHeight > 0
 
     setMissing(video.readyState >= 2 && !hasPicture)
-    setReady(video.readyState >= 1 && Number.isFinite(video.duration) && video.duration > 0)
+    setReady(video.readyState >= 1)
     setPicture(hasPicture)
   }
 
@@ -47,6 +52,11 @@ export function PreviewVideo({
         video.current && video.current.readyState >= 2 && !video.current.seeking
           ? video.current
           : null,
+      capture: async () => {
+        if (!video.current) throw new Error('No video frame')
+
+        return shownFrame(video.current)
+      },
     }),
     [],
   )
@@ -71,14 +81,17 @@ export function PreviewVideo({
         </p>
       )}
       {draft && name && onReviewed && (
-        <VideoReview
-          name={name}
-          playback={playback}
-          append={draft.insert}
-          onAdded={onReviewed}
-          ready={ready}
-          canCapture={picture}
-        />
+        <div className="flex max-h-[45vh] shrink-0 flex-col">
+          <VideoReview
+            review={reviewKey(draft.scope, id)}
+            name={name}
+            playback={playback}
+            append={draft.insert}
+            onAdded={onReviewed}
+            ready={ready}
+            canCapture={picture}
+          />
+        </div>
       )}
     </div>
   )

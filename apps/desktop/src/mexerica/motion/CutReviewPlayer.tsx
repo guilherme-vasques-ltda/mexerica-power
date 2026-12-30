@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 
-import { t } from '../../i18n'
+import { versionLabel } from '../video-review/reviewStore'
 import { VideoReview } from '../video-review/VideoReview'
 
 import { ComparePlayer } from './ComparePlayer'
@@ -10,17 +10,16 @@ import type { ReviewPlayback } from '../video-review/frames'
 import type { ComponentProps } from 'react'
 
 export function CutReviewPlayer({
+  review,
   append,
   jump,
   ...player
 }: ComponentProps<typeof ComparePlayer> & {
+  review: string
   append: VisualizePromptActions['insert']
   jump: { key: number; at: number }
 }) {
   const playback = useRef<ReviewPlayback>(null)
-  const [revision, setRevision] = useState({ plan: player.plan, number: 1 })
-
-  if (revision.plan !== player.plan) setRevision({ plan: player.plan, number: revision.number + 1 })
 
   return (
     <div className="space-y-2">
@@ -29,9 +28,15 @@ export function CutReviewPlayer({
         key={jump.key}
         jump={jump}
         playback={playback}
-        reviewVersion={`${t('Version')} ${revision.number}`}
+        reviewVersion={(plan) => versionLabel(review, plan)}
       />
-      <VideoReview name={player.plan.objetivo} playback={playback} append={append} canCapture />
+      <VideoReview
+        review={review}
+        name={player.plan.objetivo}
+        playback={playback}
+        append={append}
+        canCapture
+      />
     </div>
   )
 }

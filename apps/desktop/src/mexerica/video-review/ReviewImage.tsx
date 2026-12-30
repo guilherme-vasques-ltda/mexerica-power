@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { fieldClass } from '../../components/ui/input-group'
 import { t } from '../../i18n'
@@ -35,6 +35,49 @@ function point(event: PointerEvent<HTMLDivElement>): Point {
   }
 }
 
+/** A percentage applied while it is valid; what is not yet a valid number waits until the field is left. */
+function CropField({
+  label,
+  value,
+  min,
+  max,
+  change,
+  disabled,
+}: {
+  label: string
+  value: number
+  min: number
+  max: number
+  change: (value: number) => void
+  disabled: boolean
+}) {
+  const [typed, setTyped] = useState<string>()
+
+  return (
+    <label>
+      {label} (%)
+      <input
+        type="number"
+        min={Math.round(min * 100)}
+        max={Math.round(max * 100)}
+        value={typed ?? Math.round(value * 100)}
+        onChange={(event) => {
+          const next = Number(event.target.value) / 100
+
+          setTyped(event.target.value)
+          if (event.target.value && clamp(next, min, max) === next) change(next)
+        }}
+        onBlur={() => {
+          if (typed) change(clamp(Number(typed) / 100, min, max))
+          setTyped(undefined)
+        }}
+        disabled={disabled}
+        className={`${fieldClass} h-7`}
+      />
+    </label>
+  )
+}
+
 export function ReviewImage({
   image,
   crop,
@@ -64,8 +107,8 @@ export function ReviewImage({
 
   if (!crop) return imageElement
   const fields = [
-    ['left', t('Left'), 0, 1 - crop.width],
-    ['top', t('Top'), 0, 1 - crop.height],
+    ['left', t('Left'), 0, 0.99],
+    ['top', t('Top'), 0, 0.99],
     ['width', t('Width'), 0.01, 1 - crop.left],
     ['height', t('Height'), 0.01, 1 - crop.top],
   ] as const
@@ -102,20 +145,24 @@ export function ReviewImage({
       </div>
       <div className="grid grid-cols-2 gap-2 text-xs text-secondary sm:grid-cols-4">
         {fields.map(([key, label, min, max]) => (
-          <label key={key}>
-            {label} (%)
-            <input
-              type="number"
-              min={Math.round(min * 100)}
-              max={Math.round(max * 100)}
-              value={Math.round(crop[key] * 100)}
-              onChange={(event) =>
-                change({ ...crop, [key]: clamp(Number(event.target.value) / 100, min, max) })
-              }
-              disabled={disabled}
-              className={`${fieldClass} h-7`}
-            />
-          </label>
+          <CropField
+            key={key}
+            label={label}
+            value={crop[key]}
+            min={min}
+            max={max}
+            disabled={disabled}
+            change={(value) => {
+              const next = { ...crop, [key]: value }
+
+              // Moving the start keeps the region inside the picture by narrowing it.
+              change({
+                ...next,
+                width: Math.min(next.width, 1 - next.left),
+                height: Math.min(next.height, 1 - next.top),
+              })
+            }}
+          />
         ))}
       </div>
     </>

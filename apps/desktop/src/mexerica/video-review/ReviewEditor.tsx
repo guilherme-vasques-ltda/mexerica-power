@@ -8,18 +8,21 @@ import { ReviewImage } from './ReviewImage'
 import type { Crop } from './frames'
 import type { Note } from './reviewNotes'
 
-export type Edit = Note & { frame?: HTMLCanvasElement; crop?: Crop }
+export type Edit = Note & { crop?: Crop }
 
 export function ReviewEditor({
   edit,
   change,
   onSave,
   busy,
+  focus,
 }: {
   edit: Edit
   change: (edit?: Edit) => void
   onSave: () => void
   busy: boolean
+  /** Opened by the person just now, not brought back with the panel. */
+  focus: boolean
 }) {
   return (
     <form
@@ -34,7 +37,7 @@ export function ReviewEditor({
           {t('Comment')} <bdi dir="ltr">{reviewTime(edit.time)}</bdi>
         </span>
         <textarea
-          autoFocus
+          autoFocus={focus}
           rows={2}
           className={`${fieldClass} resize-y py-1.5`}
           maxLength={2000}
@@ -52,7 +55,7 @@ export function ReviewEditor({
           disabled={busy}
         />
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="sticky -bottom-2 flex flex-wrap gap-2 bg-surface-raised py-2">
         <Button
           size="sm"
           variant="secondary"
@@ -70,7 +73,7 @@ export function ReviewEditor({
         >
           {t('Cancel')}
         </Button>
-        {edit.frame && (
+        {edit.image && (
           <Button
             size="sm"
             variant="ghost"

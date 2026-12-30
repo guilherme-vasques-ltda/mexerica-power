@@ -597,6 +597,32 @@
         "ur": "پرانے ریکارڈ حذف ہونے کی صورت میں، **آڈٹ لاگ** اب بتاتا ہے کہ سرور ایجنٹوں کی سرگرمی کتنے دن رکھتا ہے۔",
         "gn": "**Registro auditoría rehegua** ohechauka ko’ág̃a mboy ára Agente-kuéra rembiapo oñongatu pe servidor, oñemboguekuévo umi registro itujavéva."
       }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "Open a video in a conversation or in **Video studio** and choose **Video review** to comment on a moment, with a screenshot if you want. **Add to draft** puts it all in the message, for you to send.",
+        "pt-BR": "Abra um vídeo na conversa ou no **Estúdio de vídeo** e escolha **Revisão de vídeo** para comentar um momento, com captura de tela se quiser. **Juntar ao rascunho** põe tudo na mensagem, para você enviar.",
+        "pt-PT": "Abra um vídeo na conversa ou no **Estúdio de vídeo** e escolha **Revisão de vídeo** para comentar um momento, com captura de ecrã se quiser. **Juntar ao rascunho** põe tudo na mensagem, para enviar quando quiser.",
+        "es": "Abre un vídeo en la conversación o en **Estudio de video** y elige **Revisión de vídeo** para comentar un momento, con una captura si quieres. **Añadir al borrador** lo pone todo en el mensaje, listo para que lo envíes.",
+        "es-AR": "Abrí un video en la conversación o en **Estudio de video** y elegí **Revisión de video** para comentar un momento, con una captura si querés. **Sumar al borrador** pone todo en el mensaje, listo para que lo envíes.",
+        "fr": "Ouvrez une vidéo dans la conversation ou dans **Studio vidéo** et choisissez **Révision vidéo** pour commenter un moment, avec une capture si vous voulez. **Ajouter au brouillon** place le tout dans le message, que vous envoyez.",
+        "it": "Apri un video nella conversazione o in **Studio video** e scegli **Revisione video** per commentare un momento, con una schermata se vuoi. **Aggiungi alla bozza** mette tutto nel messaggio, che invii tu.",
+        "de": "Öffne ein Video in der Unterhaltung oder im **Videostudio** und wähle **Video-Review**, um einen Moment zu kommentieren, auf Wunsch mit Screenshot. **Zum Entwurf hinzufügen** legt alles in die Nachricht, die du dann sendest.",
+        "pl": "Otwórz film w rozmowie lub w **Studio wideo** i wybierz **Przegląd wideo**, aby skomentować dany moment, w razie potrzeby ze zrzutem ekranu. **Dodaj do szkicu** umieszcza wszystko w wiadomości, którą wysyłasz samodzielnie.",
+        "ru": "Откройте видео в беседе или в разделе **Видеостудия** и выберите **Просмотр видео с комментариями**, чтобы прокомментировать момент, при желании со снимком экрана. **Добавить в черновик** переносит всё в сообщение, а отправляете его вы.",
+        "uk": "Відкрийте відео в розмові або в розділі **Відеостудія** і виберіть **Перегляд відео з коментарями**, щоб прокоментувати момент, за бажання зі знімком екрана. **Додати до чернетки** переносить усе в повідомлення, а надсилаєте його ви.",
+        "id": "Buka video di percakapan atau di **Studio video**, lalu pilih **Tinjauan video** untuk mengomentari satu momen, dengan tangkapan layar bila perlu. **Tambahkan ke draf** memasukkan semuanya ke pesan untuk Anda kirim.",
+        "ja": "会話または**動画スタジオ**で動画を開いて**動画レビュー**を選ぶと、気になる場面にコメントを付けられます。スクリーンショットも添えられます。**下書きに追加**を押すとすべてメッセージに入り、送信は自分で行います。",
+        "ko": "대화나 **동영상 스튜디오**에서 동영상을 열고 **동영상 검토**를 선택하면 원하는 순간에 댓글을 달 수 있습니다. 스크린샷도 넣을 수 있습니다. **초안에 추가**를 누르면 모두 메시지에 들어가고, 전송은 직접 합니다.",
+        "zh-CN": "在对话或**视频工作室**中打开视频，选择**视频审阅**，即可为某个时刻添加评论，也可以附上截图。**加到草稿**会把全部内容放进消息，由你来发送。",
+        "zh-TW": "在對話或**影片工作室**中開啟影片，選擇**影片審閱**，即可為某個時刻新增評論，也可以附上截圖。**加到草稿**會把全部內容放進訊息，由你來傳送。",
+        "th": "เปิดวิดีโอในการสนทนาหรือใน**สตูดิโอวิดีโอ** แล้วเลือก**ตรวจทานวิดีโอ**เพื่อแสดงความคิดเห็นในช่วงที่ต้องการ และแนบภาพหน้าจอได้ **เพิ่มลงในฉบับร่าง**จะใส่ทุกอย่างลงในข้อความให้คุณส่งเอง",
+        "hi": "बातचीत में या **वीडियो स्टूडियो** में कोई वीडियो खोलें और किसी पल पर टिप्पणी करने के लिए **वीडियो समीक्षा** चुनें, चाहें तो स्क्रीनशॉट के साथ। **ड्राफ़्ट में जोड़ें** सब कुछ संदेश में रख देता है, जिसे आप भेजते हैं।",
+        "bn": "কথোপকথনে বা **ভিডিও স্টুডিও**-তে একটি ভিডিও খুলে কোনো মুহূর্তে মন্তব্য করতে **ভিডিও পর্যালোচনা** বেছে নিন, চাইলে স্ক্রিনশটসহ। **খসড়ায় যোগ করুন** সবকিছু বার্তায় রাখে, পাঠাবেন আপনি।",
+        "ur": "گفتگو میں یا **ویڈیو اسٹوڈیو** میں ویڈیو کھولیں اور کسی لمحے پر تبصرہ کرنے کے لیے **ویڈیو کا جائزہ** منتخب کریں، چاہیں تو اسکرین شاٹ کے ساتھ۔ **ڈرافٹ میں شامل کریں** سب کچھ پیغام میں رکھ دیتا ہے، بھیجتے آپ خود ہیں۔",
+        "gn": "Embojuruja peteĩ video ñemongetápe térã **Video apoha**-pe ha eiporavo **Ta’angambyry jehechajey** ehai hag̃ua ne remiandu peteĩ hendápe, reipotárõ ta’ãnga pantalla-gua reheve. **Embojoaju borrador-pe** omoĩ opaite mba’e ne marandúpe, ha nde remondo."
+      }
     }
   ]
 }

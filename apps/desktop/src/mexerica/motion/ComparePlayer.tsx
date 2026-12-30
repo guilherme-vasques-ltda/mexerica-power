@@ -28,7 +28,7 @@ export function CompareScene({
   scene: number
   close?: () => void
   playback?: ComponentProps<typeof CutPlayer>['playback']
-  reviewVersion?: string
+  reviewVersion?: ComponentProps<typeof CutPlayer>['reviewVersion']
 }) {
   const [after, setAfter] = useState(true)
   const [blending, blend] = useState(false)
@@ -63,9 +63,9 @@ export function CompareScene({
         range={range}
         jump={range}
         playback={playback}
-        reviewVersion={[reviewVersion, after ? t('After') : t('Before')]
-          .filter(Boolean)
-          .join(' · ')}
+        reviewVersion={(shown) =>
+          [reviewVersion?.(shown), after ? t('After') : t('Before')].filter(Boolean).join(' · ')
+        }
         compare={
           before.formato === plan.formato
             ? { other: after ? before : plan, blending, blend }

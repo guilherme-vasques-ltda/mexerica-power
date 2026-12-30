@@ -14,6 +14,7 @@ import { Timing } from './Timing'
 import { cleanTemplateText, copyLimits } from './launch'
 import { Aspect, EventFields } from './LaunchControls'
 import { materials, productionRequest } from './production'
+import { reviewKey } from '../video-review/reviewStore'
 import { ScenePicker } from './ScenePicker'
 import { SambaFields } from './SambaFields'
 import { useCut } from './useCut'
@@ -23,6 +24,7 @@ import type { Project } from './production'
 import type { WorkingCut } from './revision'
 
 export function CutStudio({
+  scope,
   sync,
   onBusy,
   project,
@@ -32,6 +34,7 @@ export function CutStudio({
   back,
   active,
 }: {
+  scope: string
   active: boolean
   project: WorkingCut
   sync: (snapshot: WorkingCut) => void
@@ -110,6 +113,7 @@ export function CutStudio({
             )}
             {active && !recording && step !== 3 && (
               <CutReviewPlayer
+                review={reviewKey(scope, 'cut')}
                 scene={scene}
                 before={step === 0 ? project.plan : undefined}
                 cut={cut}

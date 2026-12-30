@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { Switch } from '../../components/ui/Switch'
 import { t } from '../../i18n'
+import { reviewKey, versionLabel } from '../video-review/reviewStore'
 import { VideoReview } from '../video-review/VideoReview'
 
 import { EditFields, ProjectFile } from './EditFields'
@@ -19,6 +20,7 @@ import type { ReviewPlayback } from '../video-review/frames'
 import type { MotionPlan, RequestKind } from './script'
 
 type Props = {
+  scope: string
   projects?: React.ReactNode
   selected?: string
   clearSelection: () => void
@@ -36,7 +38,6 @@ export default function MotionStudio(props: Props) {
   const [plan, setPlan] = useState(example)
   const [draft, setDraft] = useState<MotionPlan>()
   const [prior, setPrior] = useState<MotionPlan>()
-  const [revision, setRevision] = useState({ current: 1, prior: 1 })
   const [before, setBefore] = useState(false)
   const [step, setStep] = useState(0)
   const [scene, setScene] = useState(0)
@@ -44,6 +45,7 @@ export default function MotionStudio(props: Props) {
   const [audio, setAudio] = useState<File>()
   const [enabled, setEnabled] = useState(false)
   const playback = useRef<ReviewPlayback>(null)
+  const review = reviewKey(props.scope, 'motion')
   const current = step === 2 && before && prior ? prior : plan
   const offered = proposal && (selected || proposal.id !== applied) ? proposal : null
   const sound = useMemo(
@@ -60,10 +62,6 @@ export default function MotionStudio(props: Props) {
     if (changedScene !== -1) setScene(changedScene)
     setDraft(undefined)
     setPrior(current)
-    setRevision({
-      current: revision.current + 1,
-      prior: before ? revision.prior : revision.current,
-    })
     setPlan(next)
     setBefore(false)
   }
@@ -204,9 +202,10 @@ export default function MotionStudio(props: Props) {
               {...film}
               start={scene}
               playback={playback}
-              reviewVersion={`${t('Version')} ${before ? revision.prior : revision.current}`}
+              reviewVersion={(shown) => versionLabel(review, shown)}
             />
             <VideoReview
+              review={review}
               name={current.marca}
               playback={playback}
               append={insert}

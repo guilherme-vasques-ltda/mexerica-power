@@ -32,6 +32,7 @@ const { insertTextIntoEditor, readEditorText } =
 const { VideoReview } = await import('./VideoReview')
 const { videoReview } = await import('./preference')
 const { reviewDraft } = await import('./reviewNotes')
+const { changeReview, reviewKey, versionLabel } = await import('./reviewStore')
 
 async function mount(playback: ReviewPlayback, capture = false) {
   const host = document.createElement('div')
@@ -80,6 +81,7 @@ async function mount(playback: ReviewPlayback, capture = false) {
     return prompt.actions ? (
       <VideoReview
         key={scope}
+        review={reviewKey(scope, 'cut')}
         name="Cut.webm"
         playback={ref}
         append={prompt.actions.insert}
@@ -117,7 +119,7 @@ async function mount(playback: ReviewPlayback, capture = false) {
 
   await show()
 
-  return { host, draft, send, show, click, write, close }
+  return { host, editor, draft, send, show, click, write, close }
 }
 
 const waitForSeed = () =>
@@ -203,6 +205,9 @@ test('the selected region is saved as a local attachment only when added to the 
     getContext: () => ({ drawImage }),
     toBlob: (done: BlobCallback) => done(new Blob(['frame'], { type: 'image/png' })),
   })
+  Object.assign(globalThis, {
+    createImageBitmap: async () => ({ width: 200, height: 100, close() {} }),
+  })
   const view = await mount({ mark: () => 10, seek: () => {}, frame: () => canvas }, true)
 
   try {
@@ -283,4 +288,200 @@ test('distinct cuts with the same label stay separate and missing frames cannot 
   assert.match(draft, /Cut · Version 1\n\[00:01\.000\] First trim/u)
   assert.match(draft, /Cut · Version 2\n\[00:02\.000\] Second trim \(frame\.png\)/u)
   assert.throws(() => reviewDraft([first, second], []), /Incomplete frame attachments/u)
+})
+
+test('comments and an unsaved one wait for their own conversation until added to the draft', async () => {
+  const playback = { mark: () => 2, seek: () => {} }
+  let view = await mount(playback)
+
+  try {
+    await view.click('Video review')
+    await view.click('Add comment')
+    await view.write('Kept')
+    await view.click('Save')
+    await view.click('Add comment')
+    await view.write('Still typing')
+    await view.close()
+
+    view = await mount(playback)
+    assert.equal(view.host.querySelectorAll('li').length, 1)
+    assert.equal(view.host.querySelector('textarea')?.value, 'Still typing')
+    assert.notEqual(document.activeElement, view.host.querySelector('textarea'))
+    assert.match(view.host.querySelector('button')?.textContent ?? '', /Video review1$/u)
+
+    await view.show('second')
+    assert.equal(view.host.querySelector('li'), null)
+    assert.equal(view.host.querySelector('textarea'), null)
+    await view.show('first')
+    assert.equal(view.host.querySelectorAll('li').length, 1)
+
+    await view.click('Save')
+    await view.click('Add to draft')
+    await waitForSeed()
+    assert.match(view.draft.text, /Kept\n\[00:02\.000\] Still typing$/u)
+    await view.close()
+    view = await mount(playback)
+    await view.click('Video review')
+    assert.equal(view.host.querySelector('li'), null)
+  } finally {
+    await view.click('Video review')
+    await view.close()
+  }
+})
+
+test('saving, cancelling and removing hand the focus to the next comment', async () => {
+  const view = await mount({ mark: () => 1, seek: () => {} })
+  const focused = () => document.activeElement?.textContent
+
+  try {
+    await view.click('Video review')
+    await view.click('Add comment')
+    assert.equal(document.activeElement, view.host.querySelector('textarea'))
+    await view.write('One')
+    await view.click('Save')
+    assert.equal(focused(), 'Add comment')
+    ;(document.activeElement as HTMLElement).blur()
+    await view.click('Add comment')
+    await view.click('Cancel')
+    assert.equal(focused(), 'Add comment')
+    ;(document.activeElement as HTMLElement).blur()
+    await view.click('Remove 00:01.000')
+    assert.equal(focused(), 'Add comment')
+  } finally {
+    await view.click('Video review')
+    await view.close()
+  }
+})
+
+test('a protected video is captured from the window, and a late capture stays in its conversation', async () => {
+  const canvas = document.createElement('canvas')
+  const context = dom.HTMLCanvasElement.prototype.getContext
+  const toBlob = dom.HTMLCanvasElement.prototype.toBlob
+  let finish = (_image: Blob) => {}
+  const capture = mock(
+    () =>
+      new Promise<Blob>((done) => {
+        finish = done
+      }),
+  )
+
+  canvas.width = 20
+  canvas.height = 10
+  Object.assign(dom.HTMLCanvasElement.prototype, {
+    getContext: () => ({ drawImage() {} }),
+    toBlob: () => {
+      throw new DOMException('Protected', 'SecurityError')
+    },
+  })
+  const view = await mount({ mark: () => 6, seek: () => {}, frame: () => canvas, capture }, true)
+
+  try {
+    await view.click('Video review')
+    await view.click('Screenshot')
+    assert.equal(capture.mock.calls.length, 1)
+    await view.show('second')
+    await act(async () => finish(new Blob(['shown'], { type: 'image/png' })))
+    assert.equal(view.host.querySelector('textarea'), null)
+    await view.show('first')
+    assert.ok(view.host.querySelector('textarea'))
+    assert.ok(view.host.querySelector('img'))
+    await view.click('Cancel')
+  } finally {
+    await view.click('Video review')
+    await view.close()
+    Object.assign(dom.HTMLCanvasElement.prototype, { getContext: context, toBlob })
+  }
+})
+
+test('a region field waits for a whole number and keeps the region inside the picture', async () => {
+  const key = reviewKey('first', 'cut')
+  const source = { key: 'Cut.webm', label: 'Cut.webm' }
+  const crop = { left: 0, top: 0, width: 1, height: 1 }
+
+  changeReview(key, () => ({
+    notes: [],
+    edit: { id: 1, time: 1, text: '', source, image: new Blob(['frame']), crop },
+    expanded: true,
+    versions: [],
+  }))
+  const view = await mount({ mark: () => 1, seek: () => {} })
+  const field = (name: string) =>
+    Array.from(view.host.querySelectorAll('label'))
+      .find((label) => label.textContent?.startsWith(name))!
+      .querySelector('input')!
+  const type = (input: HTMLInputElement, value: string) =>
+    act(() => {
+      Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')!.set!.call(
+        input,
+        value,
+      )
+      input.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+    })
+  const leave = (input: HTMLInputElement) =>
+    act(() => {
+      input.dispatchEvent(new dom.FocusEvent('focusout', { bubbles: true }) as unknown as Event)
+    })
+
+  try {
+    await type(field('Width'), '')
+    assert.equal(field('Width').value, '')
+    await type(field('Width'), '50')
+    assert.equal(field('Width').value, '50')
+    await type(field('Width'), '500')
+    assert.equal(field('Width').value, '500')
+    await leave(field('Width'))
+    assert.equal(field('Width').value, '100')
+    await type(field('Left'), '30')
+    await leave(field('Left'))
+    assert.equal(field('Left').value, '30')
+    assert.equal(field('Width').value, '70')
+    await type(field('Width'), '')
+    await leave(field('Width'))
+    assert.equal(field('Width').value, '70')
+  } finally {
+    await view.close()
+    changeReview(key, () => ({ notes: [], expanded: false, versions: [] }))
+  }
+})
+
+test('a version opens only after a comment on another one, and undoing a change returns to it', async () => {
+  let plan = { title: 'Launch' }
+  const label = () => versionLabel(reviewKey('first', 'cut'), { ...plan })
+  const seek = mock()
+  const view = await mount({
+    mark: () => 1,
+    seek,
+    source: () => ({ key: { ...plan }, label: `Cut · ${label()}` }),
+  })
+  const comment = async (text: string) => {
+    await view.click('Add comment')
+    await view.write(text)
+    await view.click('Save')
+  }
+
+  try {
+    for (const title of ['L', 'La', 'Launch']) {
+      plan = { title }
+      assert.equal(label(), 'Version 1')
+    }
+    await view.click('Video review')
+    await comment('First')
+    plan = { title: 'Launc' }
+    plan = { title: 'Laun' }
+    assert.equal(label(), 'Version 2')
+    await comment('Second')
+    plan = { title: 'Launch' }
+    assert.equal(label(), 'Version 1')
+    await comment('Third')
+    await view.click('00:01.000')
+    assert.deepEqual(seek.mock.calls, [[1]])
+    await view.click('Add to draft')
+    await waitForSeed()
+    assert.match(
+      view.draft.text,
+      /Cut · Version 1\n\[00:01\.000\] First\n\[00:01\.000\] Third\n\nVideo review — Cut · Version 2\n\[00:01\.000\] Second$/u,
+    )
+  } finally {
+    await view.close()
+  }
 })

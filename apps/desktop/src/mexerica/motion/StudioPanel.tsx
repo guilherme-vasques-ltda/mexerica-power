@@ -20,9 +20,7 @@ import type { WorkingCut } from './revision'
 import type { Draft } from './useCutDraft'
 import type { ComponentProps } from 'react'
 
-export default function StudioPanel(
-  props: ComponentProps<typeof MotionStudio> & { scope: string },
-) {
+export default function StudioPanel(props: ComponentProps<typeof MotionStudio>) {
   const { selected, clearSelection, active, bot, messages, close } = props
   const [project, change] = useState<WorkingCut>()
   const [working, edit] = useState<Draft>()
@@ -244,6 +242,7 @@ export default function StudioPanel(
             >
               <CutStudio
                 key={version}
+                scope={props.scope}
                 active={Boolean(active && show && !comparing)}
                 project={project}
                 sync={sync}

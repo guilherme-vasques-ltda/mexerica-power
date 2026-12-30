@@ -102,7 +102,7 @@ export function Preview({
   start?: number
   compact?: boolean
   playback?: RefObject<ReviewPlayback | null>
-  reviewVersion?: string
+  reviewVersion?: (plan: MotionPlan) => string
 }) {
   const [playing, setPlaying] = useState(false)
   const [position, setPosition] = useState(poster[start])
@@ -180,7 +180,7 @@ export function Preview({
     frame: () => canvas.current,
     source: () => ({
       key: plan,
-      label: [plan.marca, plan.versao, reviewVersion].filter(Boolean).join(' · '),
+      label: [plan.marca, plan.versao, reviewVersion?.(plan)].filter(Boolean).join(' · '),
     }),
   }))
 

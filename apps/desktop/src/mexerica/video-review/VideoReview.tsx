@@ -1,5 +1,5 @@
 import { MessageSquare } from 'lucide-react'
-import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { accountLeft } from '../../app/accountStorage'
 import { saveClipboardFiles } from '../../components/agent/panel/composerClipboard'
@@ -7,11 +7,12 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
-import { copyFrame, frameImage } from './frames'
+import { captureFrame, cropImage } from './frames'
 import { videoReview } from './preference'
 import { ReviewEditor } from './ReviewEditor'
 import { ReviewNote } from './ReviewNote'
 import { reviewDraft } from './reviewNotes'
+import { changeReview, useReview } from './reviewStore'
 
 import type { Note } from './reviewNotes'
 import type { ReviewPlayback, ReviewSource } from './frames'
@@ -19,37 +20,30 @@ import type { Edit } from './ReviewEditor'
 import type { VisualizePromptActions } from '../../components/agent/visualize/visualizePromptContext'
 import type { RefObject } from 'react'
 
-export function VideoReview(props: {
+let lastNote = 0
+
+type Props = {
+  /** Where the comments wait, from `reviewKey`: they outlive this panel. */
+  review: string
   name: string
   playback: RefObject<ReviewPlayback | null>
   append: VisualizePromptActions['insert']
   onAdded?: () => void
   ready?: boolean
   canCapture?: boolean
-}) {
-  const enabled = videoReview.use()
-  const [destination, setDestination] = useState({ append: props.append, generation: 0 })
-
-  if (destination.append !== props.append)
-    setDestination({ append: props.append, generation: destination.generation + 1 })
-
-  return enabled ? <ReviewPanel key={destination.generation} {...props} /> : null
 }
 
-function ReviewPanel({
-  name,
-  playback,
-  append,
-  onAdded,
-  ready = true,
-  canCapture,
-}: Parameters<typeof VideoReview>[0]) {
-  const nextId = useRef(0)
+export function VideoReview(props: Props) {
+  return videoReview.use() ? <ReviewPanel key={props.review} {...props} /> : null
+}
+
+function ReviewPanel({ review, name, playback, append, onAdded, ready = true, canCapture }: Props) {
   const id = useId()
   const active = useRef(false)
-  const [expanded, setExpanded] = useState(false)
-  const [notes, setNotes] = useState<Note[]>([])
-  const [edit, setEdit] = useState<Edit>()
+  const add = useRef<HTMLButtonElement>(null)
+  const refocus = useRef(false)
+  const { notes, edit, expanded } = useReview(review)
+  const [opened, setOpened] = useState<number>()
   const [busy, setBusy] = useState(false)
 
   useLayoutEffect(() => {
@@ -60,67 +54,78 @@ function ReviewPanel({
     }
   }, [])
 
+  // The field or button that had the focus is gone: go on from here, not from the whole viewer.
+  useEffect(() => {
+    if (!refocus.current || busy || edit) return
+    refocus.current = false
+    add.current?.focus()
+  }, [busy, edit, notes])
+
   const canContinue = () => active.current && !accountLeft()
-  const sourceOf = (): ReviewSource => playback.current?.source?.() ?? { key: name, label: name }
+  const setEdit = (next?: Edit) => changeReview(review, (saved) => ({ ...saved, edit: next }))
+  const sourceOf = () => {
+    const { key, ...source }: ReviewSource = playback.current?.source?.() ?? {
+      key: name,
+      label: name,
+    }
+
+    // The content, not the object: undoing a change brings back the version it was.
+    return { ...source, key: typeof key === 'string' ? key : JSON.stringify(key) }
+  }
 
   async function start(capture: boolean) {
     const player = playback.current
     const time = player?.mark()
 
-    if (time === undefined || !Number.isFinite(time) || time < 0) return
-    const note = { id: ++nextId.current, time, text: '', source: sourceOf() }
+    if (!player || time === undefined || !Number.isFinite(time) || time < 0) return
+    const source = sourceOf()
+    const versioned = Boolean(player.source)
+    const note: Edit = { id: ++lastNote, time, text: '', source }
 
-    if (!capture) {
-      setEdit(note)
-
-      return
-    }
-    setBusy(true)
-    try {
-      const source = player?.frame?.()
-
-      if (!source) throw new Error('No video frame')
-      const frame = copyFrame(source)
-      const image = await frameImage(frame)
-
-      if (canContinue()) setEdit({ ...note, frame, image })
-    } catch {
-      if (canContinue()) {
-        toast.error(t('This frame could not be captured.'))
-        setEdit(note)
+    setOpened(note.id)
+    if (capture) {
+      setBusy(true)
+      try {
+        note.image = await captureFrame(player)
+      } catch {
+        if (canContinue()) toast.error(t('This frame could not be captured.'))
       }
-    } finally {
-      if (canContinue()) setBusy(false)
+      setBusy(false)
     }
+    changeReview(review, (saved) => ({
+      ...saved,
+      edit: saved.edit ?? note,
+      versions:
+        versioned && !saved.versions.includes(source.key)
+          ? [...saved.versions, source.key]
+          : saved.versions,
+    }))
   }
 
   async function save() {
     if (!edit) return
-    const { id, time, source, frame, crop, image } = edit
-    const text = edit.text.trim()
+    const { crop, ...note } = edit
 
     setBusy(true)
     try {
-      const note = {
-        id,
-        time,
-        text,
-        source,
-        image: frame && crop ? await frameImage(frame, crop) : image,
+      const saved: Note = {
+        ...note,
+        text: note.text.trim(),
+        image: note.image && crop ? await cropImage(note.image, crop) : note.image,
       }
 
-      if (!canContinue()) return
-      setNotes((previous) =>
-        [...previous.filter((entry) => entry.id !== id), note].sort(
+      refocus.current = true
+      changeReview(review, (current) => ({
+        ...current,
+        edit: undefined,
+        notes: [...current.notes.filter((entry) => entry.id !== saved.id), saved].sort(
           (a, b) => a.time - b.time || a.id - b.id,
         ),
-      )
-      setEdit(undefined)
+      }))
     } catch {
       if (canContinue()) toast.error(t('This frame could not be captured.'))
-    } finally {
-      if (canContinue()) setBusy(false)
     }
+    setBusy(false)
   }
 
   async function addToDraft() {
@@ -139,14 +144,13 @@ function ReviewPanel({
 
       if (!canContinue()) return
       append(reviewDraft(notes, paths), paths)
-      setNotes([])
-      setExpanded(false)
+      changeReview(review, (saved) => ({ ...saved, notes: [], expanded: false }))
       onAdded?.()
     } catch (error) {
       if (canContinue())
         toast.apiError(t('Could not attach files'), error, { fallback: t('Try again.') })
     } finally {
-      if (canContinue()) setBusy(false)
+      setBusy(false)
     }
   }
 
@@ -177,7 +181,7 @@ function ReviewPanel({
         aria-controls={id}
         aria-expanded={expanded}
         disabled={busy}
-        onClick={() => setExpanded(!expanded)}
+        onClick={() => changeReview(review, (saved) => ({ ...saved, expanded: !expanded }))}
       >
         <MessageSquare size={15} className="text-link" aria-hidden />
         {t('Video review')}
@@ -187,6 +191,7 @@ function ReviewPanel({
         <div id={id} className="space-y-2 p-1">
           <div className="flex flex-wrap gap-2">
             <Button
+              ref={add}
               size="sm"
               variant="secondary"
               disabled={busy || !!edit || !ready}
@@ -206,7 +211,16 @@ function ReviewPanel({
             )}
           </div>
           {edit && (
-            <ReviewEditor edit={edit} change={setEdit} onSave={() => void save()} busy={busy} />
+            <ReviewEditor
+              edit={edit}
+              change={(next) => {
+                refocus.current = !next
+                setEdit(next)
+              }}
+              onSave={() => void save()}
+              busy={busy}
+              focus={opened === edit.id}
+            />
           )}
           {notes.length > 0 && (
             <>
@@ -216,8 +230,17 @@ function ReviewPanel({
                     key={note.id}
                     note={note}
                     seek={() => seekNote(note)}
-                    edit={() => setEdit(note)}
-                    remove={() => setNotes(notes.filter((entry) => entry.id !== note.id))}
+                    edit={() => {
+                      setOpened(note.id)
+                      setEdit(note)
+                    }}
+                    remove={() => {
+                      refocus.current = true
+                      changeReview(review, (saved) => ({
+                        ...saved,
+                        notes: saved.notes.filter((entry) => entry.id !== note.id),
+                      }))
+                    }}
                     disabled={busy || !!edit}
                     showSource={note.source.label !== name}
                   />

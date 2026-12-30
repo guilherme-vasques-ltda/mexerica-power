@@ -72,7 +72,7 @@ function stillOf(image: LightboxImage | undefined) {
 /** How far an unmodified arrow key steps through a group of `count`. */
 function stepOf(event: KeyboardEvent, count: number) {
   if (count < 2 || event.metaKey || event.ctrlKey || event.altKey) return 0
-  if ((event.target as Element).closest('video, [data-video-review]')) return 0
+  if ((event.target as Element).closest('[data-video-review]')) return 0
 
   return STEP_KEYS[event.key] ?? 0
 }
@@ -107,7 +107,8 @@ function ViewerMedia({
   if (image.video)
     return (
       <PreviewVideo
-        key={`${visit.id}:${image.url}`}
+        key={image.id ?? image.url}
+        id={image.id ?? image.url}
         src={image.url}
         name={image.fileName}
         onReviewed={visit.open ? onClose : undefined}
