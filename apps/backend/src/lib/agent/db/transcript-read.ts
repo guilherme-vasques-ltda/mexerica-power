@@ -11,7 +11,7 @@ import { agentMessages } from './shared'
 import { transcriptTurnDiagnostics } from './transcript-diagnostics'
 import { toolNameOf, withoutStoredInstructions } from './transcript-tool-output'
 
-import type { AgentMessage } from './shared'
+import type { AgentConversation, AgentMessage } from './shared'
 import type { LiveTurn } from '../live-turn'
 
 const TRANSCRIPT_MESSAGE_MAX_CHARS = 4_000
@@ -106,6 +106,7 @@ export async function getConversationTranscriptForAgent(
     fromIndex?: number
     limit?: number
     includeToolDetails?: boolean
+    canDisclose?: (conversation: AgentConversation) => Promise<boolean>
   },
 ): Promise<{
   conversation: {
@@ -130,6 +131,7 @@ export async function getConversationTranscriptForAgent(
 
   if (
     !conversation ||
+    (options.canDisclose && !(await options.canDisclose(conversation))) ||
     (conversation.botTopicOf && options.requestingSessionId !== options.sessionId) ||
     // Mexerica (MEP-1574): no Bot reads inside another Bot's reserved boundary.
     !(await observerMayReach(options.requestingSessionId ?? null, options.sessionId))
@@ -144,12 +146,33 @@ export async function getConversationTranscriptForAgent(
         userId: conversation.userId,
         index: { $gte: fromIndex, $lt: fromIndex + limit + 1 },
       },
-      { projection: { index: 1, role: 1, parts: 1, messageId: 1, metadata: 1, createdAt: 1 } },
+      {
+        projection: {
+          index: 1,
+          role: 1,
+          parts: 1,
+          messageId: 1,
+          metadata: 1,
+          createdAt: 1,
+          moderationRemovedAt: 1,
+        },
+      },
     )
     .sort({ index: 1 })
     .toArray()
+  let moderated = conversation.moderatedMessageIds
+
+  if (options.canDisclose) {
+    const current = await getReadableConversation(options.sessionId, viewerUserId, options.teamId)
+
+    if (current?.userId !== conversation.userId || !(await options.canDisclose(current)))
+      return null
+    moderated = current.moderatedMessageIds
+  }
   const page = messages.slice(0, limit)
   const last = page[page.length - 1]
+  const removed = new Set(moderated)
+  const visible = page.filter((row) => !row.moderationRemovedAt && !removed.has(row.messageId))
 
   return {
     conversation: {
@@ -160,12 +183,12 @@ export async function getConversationTranscriptForAgent(
       messageCount: conversation.messageCount,
       instructions: instructionsShownTo(conversation, viewerUserId),
     },
-    lines: page.map((message) =>
+    lines: visible.map((message) =>
       compactTranscriptLine(withoutStoredInstructions(message), {
         includeToolDetails: options.includeToolDetails,
       }),
     ),
-    turnDiagnostics: (await Promise.all(page.map(transcriptTurnDiagnostics))).flat(),
+    turnDiagnostics: (await Promise.all(visible.map(transcriptTurnDiagnostics))).flat(),
     nextIndex: messages.length > limit && last ? last.index + 1 : null,
     lastAssistantAt: last?.role === 'assistant' ? last.createdAt : null,
   }

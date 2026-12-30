@@ -29,6 +29,7 @@ test('only allowlisted routes and bodies reach authenticated HTTP', async () => 
   await request({ op: 'reviews' })
   await request({ op: 'decide', id: 'r/1', revision: 8, action: 'dismiss' })
   await request({ op: 'history', ...record })
+  await request({ op: 'reviewConsultation', id: record.id, revision: 4, sessionId: 's/?' })
   await request({
     op: 'manage',
     ...record,
@@ -75,6 +76,11 @@ test('only allowlisted routes and bodies reach authenticated HTTP', async () => 
     ['GET', '/agent/memory-reviews?teamId=a%2Fb'],
     ['POST', '/agent/memory-reviews/r%2F1?teamId=a%2Fb', { revision: 8, action: 'dismiss' }],
     ['GET', '/agent/memories/m%2F%3F/history?teamId=a%2Fb&scope=team'],
+    [
+      'POST',
+      '/agent/memories/m%2F%3F/history/review?teamId=a%2Fb&scope=personal',
+      { revision: 4, sessionId: 's/?' },
+    ],
     [
       'POST',
       '/agent/memories/m%2F%3F/manage?teamId=a%2Fb&scope=team',

@@ -107,7 +107,15 @@ export type AgentTeamMemoryProposal = {
 // served through /memories* routes as AgentMemoryItem.
 export type AgentMemoryRecordType = 'fact' | 'artifact' | 'episode'
 export type MemoryOrigin = 'saved' | 'legacy' | 'human' | 'review'
-export type PriorRecord = { revision: number; text: string; at: Date; origin: MemoryOrigin }
+export type PriorRecord = {
+  revision: number
+  text: string
+  at: Date
+  origin: MemoryOrigin
+  /** The correction itself. Historical `at` describes the old record's update. */
+  correctedAt?: Date
+  consultationsSince?: Date
+}
 
 export type AgentMemoryRecord = {
   _id: ObjectId
