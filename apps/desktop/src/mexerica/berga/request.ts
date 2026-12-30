@@ -161,6 +161,10 @@ const HANDLERS: {
       body: { index: op.index, sessionId: checked(op.sessionId, ID) },
     }
   },
+  deliveryRequest: (base, op) => ({
+    method: 'GET',
+    path: `${base}/requests/${segment(op.id)}?${new URLSearchParams({ origin: checked(op.origin, ID) })}`,
+  }),
   pause: pauseRequest,
   resume: pauseRequest,
   stop: (base, op) => ({

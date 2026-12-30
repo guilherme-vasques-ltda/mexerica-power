@@ -6,6 +6,8 @@ import { Fragment, useContext, useMemo } from 'react'
 
 import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
+import { BergaRequestCard } from '../../../mexerica/berga/BergaRequestCard'
+import { deliveryMessages } from '../../../mexerica/berga/chat-deliveries'
 import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
 import { BrowserLive } from '../../../mexerica/browser-live/BrowserLive'
 import { UndoGate } from '../../../mexerica/chat/checkpoints'
@@ -59,6 +61,8 @@ const proposesPermission = (message: Message) =>
 
 function MessageList({
   visible,
+  userId,
+  onOpenBergaStep,
   tab,
   teamId,
   currentUrl,
@@ -89,6 +93,8 @@ function MessageList({
   | 'onEditMessage'
   | 'onMessageFeedback'
 > & {
+  userId?: string
+  onOpenBergaStep?: (id: string) => void
   tab: Tab
   lastMsg: Message | undefined
   now: number
@@ -128,13 +134,22 @@ function MessageList({
   // Whoever may reply may react, to any message (the rating stays the owner's).
   const reactTo = useReactionTarget(teamId, tab.sessionId, !tab.readOnly)
   const messages = useMemo(() => collapseRepeatedFailures(tab.messages), [tab.messages])
+  const hasPrivateBerga = Boolean(
+    tab.berga && !tab.foreign && !tab.readOnly && !tab.slackThread && teamId && userId,
+  )
+  const deliveryCards = useMemo(
+    () =>
+      hasPrivateBerga ? deliveryMessages(messages, tab.sessionId) : new Map<string, string[]>(),
+    [hasPrivateBerga, messages, tab.sessionId],
+  )
   const timeline = placeTimelineEvents(messages, tab.timelineEvents, hasEarlier)
   // Events newer than the moment this session was opened animate in; the ones
   // it opened with do not.
   const openedAt = tab.openedAt ?? 0
-  const protectedIds = new Set(
-    [...downloadsByMessage].filter(([, groups]) => groups.length > 0).map(([id]) => id),
-  )
+  const protectedIds = new Set([
+    ...deliveryCards.keys(),
+    ...[...downloadsByMessage].filter(([, groups]) => groups.length > 0).map(([id]) => id),
+  ])
   const boundaryIds = new Set(
     [...timeline.before].filter(([, events]) => events.length > 0).map(([id]) => id),
   )
@@ -190,6 +205,22 @@ function MessageList({
         reactTo={isStreamingMessage ? undefined : reactTo}
       />
       {!history && <ReplyFooter tab={tab} message={m} all={messages} live={isStreamingMessage} />}
+      {!history &&
+        teamId &&
+        userId &&
+        deliveryCards
+          .get(m.id)
+          ?.map((id) => (
+            <BergaRequestCard
+              key={id}
+              requestId={id}
+              teamId={teamId}
+              userId={userId}
+              origin={tab.sessionId}
+              visible={visible === true}
+              onOpenSession={onOpenBergaStep}
+            />
+          ))}
       <RewindNotice messageId={m.id} />
     </div>
   )

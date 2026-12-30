@@ -135,6 +135,7 @@ export const config = {
   mexericaBergaAutopilot: mexericaBergaAutopilotConfig(),
   mexericaBergaFullAccess: bool('MEXERICA_BERGA_FULL_ACCESS', true),
   mexericaBergaAlwaysLoaded: bool('MEXERICA_BERGA_ALWAYS_LOADED', true),
+  mexericaBergaDeliveryGroups: bool('MEXERICA_BERGA_DELIVERY_GROUPS', true),
   mexericaBergaOutcomes: bool('MEXERICA_BERGA_OUTCOMES', true),
   mexericaBergaStepAdjustments: bool('MEXERICA_BERGA_STEP_ADJUSTMENTS', true),
   mexericaBergaUntil: bool('MEXERICA_BERGA_UNTIL', true),

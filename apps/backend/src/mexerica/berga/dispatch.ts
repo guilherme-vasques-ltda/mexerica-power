@@ -1,17 +1,15 @@
 import { createHash, randomBytes } from 'node:crypto'
 
-import { z } from 'zod'
-
 import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { redisEnabled } from '@/lib/redis'
 import { stopPointsForJob } from '@/mexerica/stop-points/job'
 
-import { deadlineRef } from './deadline-reference'
 import { assertDelegatedModels } from './delegation-model'
 import { deliverLate, deliverResult } from './dispatch-deliver'
 import { eligibleBot, isBergaOrigin } from './dispatch-deps'
+import { parseSteps } from './dispatch-input'
 import { assertMember } from './dispatch-reads'
 import { advance, ADVANCING } from './dispatch-run'
 import { ingestReport } from './dispatch-step'
@@ -20,7 +18,6 @@ import { bergaRequests, LIMITS, requestView, reserveRequest } from './dispatch-s
 import { isBerga } from './marker'
 import { BERGA_STEP_KEY_PREFIX } from './step-key'
 import { openRepeats } from './until/request'
-import { untilShape } from './until/types'
 
 import type {
   BergaRequestDoc,
@@ -39,52 +36,7 @@ export { bergaDispatchDeps } from './dispatch-deps'
 export { listBergaRequests, listBergaOpenWork, listBergaOverviewRequests } from './dispatch-reads'
 export type { BergaRequestView, BergaScope, BergaStep } from './dispatch-store'
 
-const option = z.string().trim().min(1).max(200).optional()
-const stepsShape = z
-  .array(
-    z
-      .object({
-        botId: z.string().trim().min(1).max(100),
-        title: z.string().trim().min(1).max(LIMITS.title),
-        prompt: z.string().trim().min(1).max(LIMITS.prompt),
-        runtimeId: option,
-        model: option,
-        effort: option,
-        dependsOn: z.array(z.number().int().min(0)).max(LIMITS.steps).optional(),
-        until: untilShape.optional(),
-        projectDeadline: deadlineRef.optional(),
-      })
-      .strict(),
-  )
-  .min(1)
-  .max(LIMITS.steps)
-
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
-
-function parseSteps(steps: unknown) {
-  const parsed = stepsShape.safeParse(steps)
-
-  if (!parsed.success)
-    throw new AppError(
-      400,
-      'berga_steps_invalid',
-      `Give 1 to ${String(LIMITS.steps)} steps, each with botId, a title up to ${String(LIMITS.title)} characters and a prompt up to ${String(LIMITS.prompt)}.`,
-    )
-
-  return parsed.data.map((step, index) => {
-    const dependsOn = [...new Set(step.dependsOn ?? [])].sort((a, b) => a - b)
-
-    // Only earlier steps, so the plan can never wait on itself.
-    if (dependsOn.some((dep) => dep >= index))
-      throw new AppError(
-        400,
-        'berga_steps_invalid',
-        `Step ${String(index)} may depend only on earlier steps (indexes below ${String(index)}).`,
-      )
-
-    return { ...step, dependsOn }
-  })
-}
 
 async function originOf(
   actor: ThreadActor & { originChannelId?: string },

@@ -204,7 +204,7 @@ export function leaderTools() {
     manual(),
     tool(
       'berga_delegate',
-      'Start one durable request per user turn. Group up to six independent or dependent steps. Use only owned bots. The combined result returns here in the background. Never infer approval.',
+      'Start one durable request per user turn. Group up to six independent or dependent steps. When delivery metadata is supported, reuse a stable delivery.id for every step of the same requested result and give it a short name. Use a different id for each distinct deliverable. Use only owned bots. The combined result returns here in the background. Never infer approval.',
       request(),
       ({ actor, turnKey }, { steps }) => berga().dispatchBerga(actor, turnKey, steps),
     ),

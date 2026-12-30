@@ -1,31 +1,20 @@
-import { CircleAlert, MessageSquare } from 'lucide-react'
+import { MessageSquare } from 'lucide-react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
-import {
-  deliveryLabel,
-  requestMeta,
-  requestRowLabel,
-  shortTime,
-  statusLabel,
-  stepLabel,
-  stepReason,
-  stepTone,
-} from './labels'
-import { OutcomeDetails } from './OutcomeDetails'
+import { deliveryLabel, requestMeta, requestRowLabel, shortTime, statusLabel } from './labels'
+import { RequestStepRow } from './RequestStepRow'
+import { RequestWork } from './RequestWork'
 import { PauseStatus, RequestActions } from './RequestActions'
-import { StepWait } from './StepWait'
-import { StatusIcon } from './StatusIcon'
 import { useStepAdjustment } from './useStepAdjustment'
 import { requestDisplayStatus } from './tower-model'
 import { DetailHeader } from './TowerDetailHeader'
-import { UntilDetails } from './UntilDetails'
 
 import type { OpenAdjustmentDraft } from './useStepAdjustment'
 import type { BergaRequest } from './contract'
 import type { TowerRow } from './tower-model'
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 
 type Common = {
   botName: (botId: string) => string | undefined
@@ -141,6 +130,19 @@ export function ItemDetail({
             row={row}
             onOpenInbox={onOpenInbox}
             onOpenSession={common.onOpenSession}
+            action={
+              adjustment.canOpen(step) && (
+                <Button
+                  className="mt-2"
+                  variant="secondary"
+                  size="sm"
+                  disabled={adjustment.pending}
+                  onClick={() => adjustment.open(step)}
+                >
+                  {t('Request adjustment')}
+                </Button>
+              )
+            }
             onAskBerga={common.onAskBerga}
           />
         }
@@ -168,6 +170,7 @@ export function RequestDetail({
   onOpenAdjustment?: OpenAdjustmentDraft
 }) {
   const adjustment = useStepAdjustment(teamId, userId, request, onOpenAdjustment)
+  const identity = JSON.stringify([teamId, userId, request.id])
 
   return (
     <article aria-labelledby="berga-detail-title" className="flex flex-col gap-6">
@@ -200,97 +203,56 @@ export function RequestDetail({
         onClose={common.onClose}
       />
       <PauseStatus request={request} />
-      <section aria-labelledby="berga-detail-steps">
-        <h3 id="berga-detail-steps" className="text-[13px] font-semibold text-primary">
-          {t('Steps')}
-        </h3>
-        {adjustment.failed && (
-          <Button size="sm" variant="ghost" onClick={adjustment.retry}>
-            {t('Retry')}
-          </Button>
+      {adjustment.failed && (
+        <Button size="sm" variant="ghost" onClick={adjustment.retry}>
+          {t('Retry')}
+        </Button>
+      )}
+      <RequestWork
+        key={identity}
+        request={request}
+        identity={identity}
+        focusEnabled={request.focusPending === true}
+        renderStep={({ step, index }, focusable, onFocusDependency) => (
+          <RequestStepRow
+            key={index}
+            {...{ step, index, focusable, onFocusDependency }}
+            steps={request.steps}
+            botName={common.botName}
+            onOpenSession={common.onOpenSession}
+            action={
+              adjustment.canOpen(step) && (
+                <Button
+                  className="mt-2"
+                  variant="secondary"
+                  size="sm"
+                  disabled={adjustment.pending}
+                  onClick={() => adjustment.open(step)}
+                >
+                  {t('Request adjustment')}
+                </Button>
+              )
+            }
+          />
         )}
-        <ol className="mt-3 flex flex-col divide-y divide-line-control/60">
-          {request.steps.map((step, index) => {
-            const { sessionId } = step
-            const bot = common.botName(step.botId)
-
-            return (
-              <li
-                key={`${String(index)}-${step.sessionId ?? step.title}`}
-                data-request-step={step.index}
-                tabIndex={step.index === undefined ? undefined : -1}
-                className="flex gap-3 py-4 first:pt-0 last:pb-0"
-              >
-                <StatusIcon
-                  status={step.status}
-                  outcome={step.outcome?.kind}
-                  label={stepLabel(step)}
-                  className="mt-0.5"
-                  labelled
-                />
-                <div className="min-w-0 flex-1 text-[13px]">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="text-[14px] font-semibold text-primary">
-                      {step.title || t('Untitled')}
-                    </p>
-                    {sessionId && (
-                      <button
-                        type="button"
-                        onClick={() => common.onOpenSession(sessionId)}
-                        className="-mr-1.5 shrink-0 cursor-pointer rounded px-1.5 py-0.5 text-[12px] font-medium text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-line-focus"
-                      >
-                        {t('Open conversation')}
-                      </button>
-                    )}
-                  </div>
-                  <p className="mt-0.5 text-[12.5px]">
-                    <span className={`font-medium ${stepTone(step)}`}>{stepLabel(step)}</span>
-                    {bot && (
-                      <span className="text-secondary"> · {t('Bot {name}', { name: bot })}</span>
-                    )}
-                  </p>
-                  {step.routingReason && (
-                    <p className="mt-0.5 text-secondary">{step.routingReason}</p>
-                  )}
-                  {step.summary && !step.outcome && (
-                    <p className="mt-1 whitespace-pre-wrap break-words text-primary">
-                      {step.summary}
-                    </p>
-                  )}
-                  {step.outcome && <OutcomeDetails outcome={step.outcome} />}
-                  {!stepReason(step) && <StepWait step={step} steps={request.steps} />}
-                  {stepReason(step) && <p className="mt-0.5 text-secondary">{stepReason(step)}</p>}
-                  {step.until && <UntilDetails until={step.until} />}
-                  {adjustment.canOpen(step) && (
-                    <Button
-                      className="mt-2"
-                      variant="secondary"
-                      size="sm"
-                      disabled={adjustment.pending}
-                      onClick={() => adjustment.open(step)}
-                    >
-                      {t('Request adjustment')}
-                    </Button>
-                  )}
-                  {step.held && (
-                    <p className="mt-1 flex items-start gap-1.5 text-[12px] text-secondary">
-                      <CircleAlert
-                        aria-hidden
-                        className="mt-0.5 size-3.5 shrink-0 text-status-attention"
-                      />
-                      <span>
-                        {t(
-                          'A newer reply arrived after the outcome. Open the conversation to review it.',
-                        )}
-                      </span>
-                    </p>
-                  )}
-                </div>
-              </li>
-            )
-          })}
-        </ol>
-      </section>
+      />
     </article>
+  )
+}
+
+export function FeedRequestDetail(props: ComponentProps<typeof RequestDetail>) {
+  return (
+    <div
+      data-berga-detail-scroll=""
+      className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4"
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented) return
+        event.preventDefault()
+        event.stopPropagation()
+        props.onClose()
+      }}
+    >
+      <RequestDetail {...props} />
+    </div>
   )
 }

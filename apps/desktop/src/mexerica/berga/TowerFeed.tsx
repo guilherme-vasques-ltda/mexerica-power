@@ -10,11 +10,12 @@ import { botPresence } from './bot-presence'
 import { statusLabel, tabLabel } from './labels'
 import { hasUsageHold } from './request-status'
 import { useBergaEnabled } from './queries'
-import { GROUP_ORDER, TOWER_TABS, stepProgress, towerStatusOf } from './tower-model'
+import { GROUP_ORDER, TOWER_TABS, requestDisplayStatus, stepProgress } from './tower-model'
 import { TowerLoadMore, TowerNotice, TowerUnavailable } from './TowerChrome'
-import { RequestDetail } from './TowerDetail'
+import { FeedRequestDetail } from './TowerDetail'
 import { TowerFeedRow } from './TowerFeedRow'
 import { ProposalCard, TowerOverview } from './TowerOverview'
+import { useRequestReturnFocus } from './useRequestReturnFocus'
 import { useTower } from './useTower'
 
 import type { TowerStatus } from './contract'
@@ -56,6 +57,7 @@ function Feed({
   const [more, setMore] = useState<ReadonlySet<TowerStatus>>(new Set())
   const [extras, setExtras] = useState(false)
   const [inspecting, setInspecting] = useState<string>()
+  const focusRoot = useRequestReturnFocus(inspecting)
   const { tower, page, filter } = state
   const refresh = () => tower.refetch()
 
@@ -84,19 +86,17 @@ function Feed({
 
   if (request)
     return (
-      <div className="min-h-0 min-w-0 flex-1 overflow-auto px-4 py-3">
-        <RequestDetail
-          key={request.id}
-          request={request}
-          teamId={teamId}
-          userId={userId}
-          botName={(botId) => state.names.get(botId)}
-          onOpenSession={onOpenConversation}
-          onOpenAdjustment={onOpenAdjustment}
-          onClose={() => setInspecting(undefined)}
-          refresh={refresh}
-        />
-      </div>
+      <FeedRequestDetail
+        key={request.id}
+        request={request}
+        teamId={teamId}
+        userId={userId}
+        botName={(botId) => state.names.get(botId)}
+        onOpenSession={onOpenConversation}
+        onOpenAdjustment={onOpenAdjustment}
+        onClose={() => setInspecting(undefined)}
+        refresh={refresh}
+      />
     )
 
   const rows: FeedRow[] = [
@@ -117,15 +117,16 @@ function Feed({
     ),
     ...state.requests.map((request) => ({
       key: `request:${request.id}`,
-      status: towerStatusOf(request.status),
+      status: requestDisplayStatus(request),
+
       title: request.title,
       note: hasUsageHold(request)
         ? t('Usage limit reached')
         : t('{done} of {total} steps', stepProgress(request)),
       updatedAt: request.createdAt,
       onOpen: () => onOpenConversation(request.originSessionId),
-      ...(onOpenAdjustment && request.canInspectAdjustments
-        ? { onInspect: () => setInspecting(request.id) }
+      ...(request.focusPending || (onOpenAdjustment && request.canInspectAdjustments)
+        ? { requestId: request.id, onInspect: () => setInspecting(request.id) }
         : {}),
     })),
   ]
@@ -158,7 +159,7 @@ function Feed({
   )
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1">
+    <div ref={focusRoot} className="flex min-h-0 min-w-0 flex-1">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex flex-shrink-0 flex-wrap items-center gap-1 px-3 pt-2.5">
           {TOWER_TABS.map((tab) => (

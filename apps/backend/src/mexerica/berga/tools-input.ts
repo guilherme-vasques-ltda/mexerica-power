@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 import { config } from '@/config'
 
+import { deliveryShape } from './delivery-link'
 import { deadlineRef } from './deadline-reference'
 import { validTimeZone } from './brief-policy'
 import { untilShape } from './until/types'
@@ -17,6 +18,7 @@ const step = z
   })
   .strict()
 const delegation = step.extend({
+  ...(config.mexericaBergaDeliveryGroups ? { delivery: deliveryShape.optional() } : {}),
   projectDeadline: deadlineRef
     .optional()
     .describe(

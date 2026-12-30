@@ -203,6 +203,12 @@ export function Conversation({
             )}
             <ConversationMessageList
               visible={visible}
+              userId={berga?.userId}
+              onOpenBergaStep={
+                berga && onOpenNuphosLink
+                  ? (id) => onOpenNuphosLink(sessionHref(berga.teamId, id))
+                  : undefined
+              }
               tab={tab}
               teamId={teamId}
               currentUrl={currentUrl}

@@ -15,6 +15,7 @@ export type FeedRow = {
   key: string
   status: TowerStatus
   title: string
+  requestId?: string
   /** Who works on it: a Bot's name, its model. */
   who?: string
   model?: string
@@ -99,6 +100,7 @@ export function TowerFeedRow({ row }: { row: FeedRow }) {
         <IconButton
           size="sm"
           label={t('View details')}
+          data-berga-request-trigger={row.requestId}
           icon={<ListTree aria-hidden />}
           onClick={row.onInspect}
         />

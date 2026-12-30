@@ -60,6 +60,7 @@ export type TowerPullRequest = {
 }
 
 export type BergaRequest = {
+  focusPending?: true
   pause?: {
     id: string
     revision: number
@@ -191,6 +192,7 @@ export type BergaOperation =
   | { kind: 'attention' }
   | { kind: 'readAdjustments'; id: string }
   | { kind: 'confirmAdjustment'; id: string; index: number; sessionId: string }
+  | { kind: 'deliveryRequest'; id: string; origin: string }
   | { kind: 'stop'; id: string }
   | { kind: 'pause'; id: string; expectedRevision: number }
   | { kind: 'resume'; id: string; expectedRevision: number }

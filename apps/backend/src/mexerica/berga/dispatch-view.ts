@@ -1,3 +1,4 @@
+import type { DeliveryLink } from './delivery-link'
 import type {
   BergaReasonCode,
   BergaRequestStatus,
@@ -24,11 +25,13 @@ export type BergaRequestView = {
   originSessionId: string
   canStop: boolean
   canInspectAdjustments?: true
+  focusPending?: true
   steps: {
     index: number
     botId: string
     title: string
     status: BergaStepStatus
+    delivery?: DeliveryLink
     blockedBy?: number[]
     sessionId?: string
     canOpenInterruptedTask?: true

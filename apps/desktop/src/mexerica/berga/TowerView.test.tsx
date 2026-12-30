@@ -2398,3 +2398,102 @@ test('the history opens from the Tower and leads back to the conversation', asyn
   assert.deepEqual(view.opened, ['step-9'])
   await act(() => view.root.unmount())
 })
+
+test('opens at the confirmed question, keeps manual focus on refresh, and advances on request', async () => {
+  const original = tower.requests[0]!
+  let steps = [
+    ...Array.from({ length: 12 }, (_, index) => ({
+      botId: 'inbox',
+      title: `Etapa ${String(index)}`,
+      status: 'waiting',
+    })),
+    { botId: 'inbox', title: 'Revisar texto', status: 'ready' },
+    { botId: 'inbox', title: 'Responder pergunta', status: 'waiting', sessionId: 'needs-1' },
+  ]
+  answer = (op) =>
+    op.kind === 'tower'
+      ? { ok: true, value: { ...tower, requests: [{ ...original, focusPending: true, steps }] } }
+      : serve(op)
+
+  const ui = await render()
+
+  await ui.click('Contrato da Aurora')
+  assert.match(dom.document.activeElement?.textContent ?? '', /Responder pergunta/)
+  await ui.click('Go to pending step')
+  assert.match(dom.document.activeElement?.textContent ?? '', /Revisar texto/)
+  const manual = ui.container.querySelector<HTMLElement>('[data-berga-focus-step="2"]')!
+
+  manual.focus()
+  steps = steps.map((step, index) => (index === 0 ? { ...step, status: 'attention' } : step))
+  await act(() => queryClient.invalidateQueries({ queryKey: bergaKeys.tower('team1', 'u1') }))
+  await settle()
+  assert.equal(dom.document.activeElement, manual)
+  await ui.click('Go to pending step')
+  assert.match(dom.document.activeElement?.textContent ?? '', /Etapa 0/)
+  await act(async () => {
+    dom.document.activeElement?.dispatchEvent(
+      new dom.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    )
+  })
+  assert.match(dom.document.activeElement?.textContent ?? '', /Contrato da Aurora/)
+  await act(() => ui.root.unmount())
+})
+
+test('the narrow feed uses the same delivery detail and keyboard return as the full tower', async () => {
+  const original = tower.requests[0]!
+  answer = (op) =>
+    op.kind === 'tower'
+      ? {
+          ok: true,
+          value: {
+            ...tower,
+            requests: [
+              {
+                ...original,
+                focusPending: true,
+                steps: [
+                  {
+                    botId: 'inbox',
+                    title: 'Capa do vídeo',
+                    status: 'ready',
+                    delivery: { id: 'a', name: 'Vídeo A' },
+                  },
+                  {
+                    botId: 'agenda',
+                    title: 'Roteiro do vídeo',
+                    status: 'waiting',
+                    sessionId: 'needs-1',
+                    delivery: { id: 'b', name: 'Vídeo B' },
+                  },
+                ],
+              },
+            ],
+          },
+        }
+      : serve(op)
+  const ui = await render(true)
+
+  await ui.click('View details')
+  assert.ok(dom.document.activeElement?.textContent?.includes('Deliveries'))
+  const delivery = [...ui.container.querySelectorAll('button')].find((button) =>
+    button.textContent?.includes('Vídeo A'),
+  )!
+
+  await act(async () => delivery.click())
+  assert.match(dom.document.activeElement?.textContent ?? '', /Capa do vídeo/)
+  await ui.click('Next delivery')
+  assert.match(dom.document.activeElement?.textContent ?? '', /Roteiro do vídeo/)
+  await act(async () => {
+    dom.document.activeElement?.dispatchEvent(
+      new dom.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    )
+  })
+  assert.ok(dom.document.activeElement?.textContent?.includes('Deliveries'))
+  await act(async () => {
+    dom.document.activeElement?.dispatchEvent(
+      new dom.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    )
+  })
+  assert.equal(dom.document.activeElement?.getAttribute('aria-label'), 'View details')
+  await act(() => ui.root.unmount())
+})

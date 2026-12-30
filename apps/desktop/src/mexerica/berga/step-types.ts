@@ -44,7 +44,10 @@ export type BergaUntil = {
   attempts: BergaAttempt[]
 }
 
+export type BergaDeliveryLink = { id: string; name?: string; part?: string }
+
 export type BergaStep = {
+  delivery?: BergaDeliveryLink
   index?: number
   blockedBy?: number[]
   sessionId?: string

@@ -23,6 +23,7 @@ import {
   updateAutopilotSettings,
 } from './autopilot-settings'
 import { bergaBrief, briefView, updateBergaBrief } from './brief'
+import { createRequestDetailsRoutes } from './delivery-routes'
 import { createDirectorRoutes, directorCapabilities } from './director-routes'
 import {
   deliverBergaReport,
@@ -44,7 +45,6 @@ import {
   answerBergaProposal,
   listTowerProposals,
 } from './proposals'
-import { createStepAdjustmentRoutes } from './step-adjustment-routes'
 import { catalogBerga, readBergaRoutePolicy, updateBergaRoutePolicy } from './routing'
 import { appTowerPage, towerCursor, towerPage } from './tower'
 
@@ -67,13 +67,13 @@ const chat = z.object({ locale }).strict()
 const autopilotSendBody = z
   .object({ reply: z.string().max(MAX_REPLY_CHARS).optional(), locale })
   .strict()
-const page = z.object({ cursor: towerCursor.optional() }).strict()
 const ruleAnswer = z
   .object({
     revision: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
     decision: z.enum(['enable', 'dismiss', 'revoke']),
   })
   .strict()
+const page = z.object({ cursor: towerCursor.optional() }).strict()
 const answer = z.object({ accept: z.union([z.boolean(), z.literal('draft')]) }).strict()
 const record = z.record(z.string(), z.unknown())
 const id = z.string().regex(/^[\w.:-]{1,128}$/u)
@@ -143,7 +143,7 @@ export function createBergaRoutes(options?: {
     }),
   )
   app.route('/', createDirectorRoutes())
-  app.route('/', createStepAdjustmentRoutes())
+  app.route('/', createRequestDetailsRoutes(canResume, canPause))
   app.route('/', createActionHistoryRoutes())
   app.route('/delegation-guide', delegationGuide.createDelegationGuideRoutes())
   app.post('/chat', zv('json', chat), async (c) =>

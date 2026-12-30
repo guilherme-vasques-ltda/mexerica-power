@@ -21,6 +21,7 @@ import {
 import { ItemDetail, RequestDetail } from './TowerDetail'
 import { TowerList } from './TowerList'
 import { TowerOverview } from './TowerOverview'
+import { useRequestReturnFocus } from './useRequestReturnFocus'
 import { useTower } from './useTower'
 
 import type { TowerPage } from './contract'
@@ -113,6 +114,8 @@ function Tower({
   const refresh = () => tower.refetch()
   const openChat = () => void chat.open()
 
+  const focusRoot = useRequestReturnFocus(selected?.kind === 'request' ? selected.id : undefined)
+
   if (tower.isPending)
     return (
       <TowerNotice>
@@ -149,7 +152,10 @@ function Tower({
   }
 
   return (
-    <div className="@container flex h-full min-h-0 min-w-0 flex-1 flex-col bg-surface-sheet text-main">
+    <div
+      ref={focusRoot}
+      className="@container flex h-full min-h-0 min-w-0 flex-1 flex-col bg-surface-sheet text-main"
+    >
       <TowerHeader
         counts={state.counts}
         asOf={page.asOf}
@@ -202,6 +208,13 @@ function Tower({
           <section
             aria-label={t('Details')}
             data-tower-detail=""
+            data-berga-detail-scroll=""
+            onKeyDown={(event) => {
+              if (request?.focusPending && event.key === 'Escape' && !event.defaultPrevented) {
+                event.preventDefault()
+                common.onClose()
+              }
+            }}
             className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-surface-sheet"
           >
             <div

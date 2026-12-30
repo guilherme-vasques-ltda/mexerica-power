@@ -6,6 +6,7 @@ import { LIMITS } from './dispatch-limits'
 import { adjustmentCandidate } from './step-adjustment-candidate'
 import { untilView } from './until/view'
 
+import type { DeliveryLink } from './delivery-link'
 import type { DeadlineRef } from './deadline-reference'
 import type { BergaRequestView } from './dispatch-view'
 import type { RequestSource } from './request-source'
@@ -26,6 +27,7 @@ export type BergaStep = {
   model?: string
   effort?: string
   dependsOn?: number[]
+  delivery?: DeliveryLink
   projectDeadline?: DeadlineRef
   /** Repeats the step until this is met or a limit is reached (MEP-1577). */
   until?: BergaUntil
@@ -69,7 +71,7 @@ export type StoredHeldReport = Pick<StoredOutcome, 'summary' | 'reportId' | 'at'
 }
 
 export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' | 'dependsOn'>> &
-  Pick<BergaStep, 'runtimeId' | 'model' | 'effort' | 'until' | 'projectDeadline'> & {
+  Pick<BergaStep, 'runtimeId' | 'model' | 'effort' | 'until' | 'projectDeadline' | 'delivery'> & {
     deadlineCheckId?: string
     index: number
     /** The native delegation request id: unguessable, so no agent can claim the Task first. */
@@ -256,11 +258,13 @@ export function requestView(
     doc.steps.some((step) => adjustmentCandidate(doc, step))
       ? { canInspectAdjustments: true as const }
       : {}),
+    ...(!model && config.mexericaBergaDeliveryGroups ? { focusPending: true as const } : {}),
     steps: doc.steps.map((step) => ({
       index: step.index,
       botId: step.botId,
       title: step.title,
       status: step.status,
+      ...(config.mexericaBergaDeliveryGroups && step.delivery ? { delivery: step.delivery } : {}),
       ...(step.prepared ? { sessionId: step.sessionId } : {}),
       ...(open && step.prepared && step.status === 'failed' && step.reasonCode === RUN_CRASHED
         ? { canOpenInterruptedTask: true as const }

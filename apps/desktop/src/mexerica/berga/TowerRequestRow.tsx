@@ -26,6 +26,7 @@ function CompactRequestRow({
       <button
         type="button"
         data-tower-row=""
+        data-berga-request-trigger={request.focusPending ? request.id : undefined}
         aria-current={selected || undefined}
         onClick={onSelect}
         className={clsx(rowClass(selected), 'gap-2')}
@@ -62,7 +63,8 @@ export function RequestRow({
   const stepsId = `berga-request-steps-${request.id}`
   const display = requestDisplayStatus(request)
   const label = requestRowLabel(request)
-  const expanded = open && !selected
+  const grouped = request.steps.some((step) => step.delivery)
+  const expanded = open && !selected && !grouped
 
   if (compact)
     return <CompactRequestRow request={request} selected={selected} onSelect={onSelect} />
@@ -70,7 +72,7 @@ export function RequestRow({
   return (
     <li>
       <div className="flex items-center gap-1">
-        {selected ? (
+        {selected || grouped ? (
           <span aria-hidden className="size-7 shrink-0" />
         ) : (
           <button
@@ -91,6 +93,7 @@ export function RequestRow({
         <button
           type="button"
           data-tower-row=""
+          data-berga-request-trigger={request.focusPending ? request.id : undefined}
           aria-current={selected || undefined}
           onClick={onSelect}
           className={rowClass(selected)}

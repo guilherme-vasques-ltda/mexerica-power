@@ -2,7 +2,15 @@ import { t } from '../../i18n'
 
 import type { BergaStep } from './step-types'
 
-export function StepWait({ step, steps }: { step: BergaStep; steps: BergaStep[] }) {
+export function StepWait({
+  step,
+  steps,
+  onFocusDependency,
+}: {
+  step: BergaStep
+  steps: BergaStep[]
+  onFocusDependency?: (index: number) => void
+}) {
   const pending = step.blockedBy?.flatMap((index) => {
     const target = steps.find((candidate) => candidate.index === index)
 
@@ -21,6 +29,11 @@ export function StepWait({ step, steps }: { step: BergaStep; steps: BergaStep[] 
       type="button"
       className="mt-0.5 block max-w-full cursor-pointer rounded text-start text-[12px] text-link hover:underline focus-visible:ring-2 focus-visible:ring-line-focus"
       onClick={(event) => {
+        if (onFocusDependency) {
+          onFocusDependency(first.index)
+
+          return
+        }
         const list = event.currentTarget.closest('ol')
         const target = list?.querySelector<HTMLElement>(
           `[data-request-step="${String(first.index)}"]`,

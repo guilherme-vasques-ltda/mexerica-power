@@ -126,22 +126,28 @@ export function withRequestAttention(
 
   for (const item of page.items)
     if (item.owned && item.status === 'attention') waiting.add(item.sessionId)
-  const requests = page.requests.map((request) => {
-    if (!request.canStop) return request
-    const steps = request.steps.map((step) => {
-      const id = step.sessionId
-
-      if (!id || !(waiting.has(id) || hasApproval(runtimes.get(id)))) return step
-
-      return { ...step, status: 'attention' }
-    })
-
-    return steps.some((step) => step.status === 'attention')
-      ? { ...request, status: 'attention', steps }
-      : request
-  })
+  const requests = page.requests.map((request) => annotateRequestAttention(request, runtimes, waiting))
 
   return { ...page, requests }
+}
+
+export function annotateRequestAttention(
+  request: BergaRequest,
+  runtimes: ReadonlyMap<string, RuntimeExecution>,
+  waiting: ReadonlySet<string>,
+): BergaRequest {
+  if (!request.canStop) return request
+  const steps = request.steps.map((step) => {
+    const id = step.sessionId
+
+    if (!id || !(waiting.has(id) || hasApproval(runtimes.get(id)))) return step
+
+    return { ...step, status: 'attention' }
+  })
+
+  return steps.some((step) => step.status === 'attention')
+    ? { ...request, status: 'attention', steps }
+    : request
 }
 
 export type TowerFilter = {

@@ -23,6 +23,7 @@ import { deliverables } from '../projects/deliverables/store'
 import { projects } from '../projects/store'
 
 import { freshHandoff } from './autonomy-handoff'
+import { readDeliveryRequest } from './delivery-routes'
 import { defaultGateDeps } from './autopilot-gate'
 import {
   bergaDispatchDeps,
@@ -696,7 +697,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
       { sessionId: INBOX },
       { $set: { generalAccess: 'view', participantIds: [OTHER] } },
     )
-    const view = await dispatchBerga(actor, 'turn-1', steps)
+    const grouped = steps.map((step, index) => ({
+      ...step,
+      delivery: { id: 'video', name: 'Vídeo da equipe', part: `parte-${String(index)}` },
+    }))
+    const view = await dispatchBerga(actor, 'turn-1', grouped)
     const doc = await requestOf()
 
     expect(view.status).toBe('running')
@@ -714,9 +719,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
     expect(task.generalAccess).toBe('none')
     expect(task.participantIds).toBeUndefined()
     expect(task.delegation?.requestId).toBe(doc.steps[0]!.key)
-    expect((await dispatchBerga(actor, 'turn-1', steps)).id).toBe(view.id)
+    expect((await dispatchBerga(actor, 'turn-1', grouped)).id).toBe(view.id)
     expect(started).toHaveLength(1)
-    await expect(dispatchBerga(actor, 'turn-1', steps.slice(0, 1))).rejects.toThrow(
+    await expect(dispatchBerga(actor, 'turn-1', grouped.slice(0, 1))).rejects.toThrow(
       'different steps',
     )
 
@@ -739,7 +744,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
       expect.objectContaining({ sessionId: BERGA, messageId: `berga-result-${view.id}` }),
     ])
     expect(turns[0]!.text).toContain('Meeting booked.')
+    expect(turns[0]!.text).toContain(
+      '"delivery":{"id":"video","name":"Vídeo da equipe","part":"parte-1"}',
+    )
     expect((await requestOf()).status).toBe('done')
+    const reread = await readDeliveryRequest(scope, view.id, BERGA)
+
+    expect(reread?.steps.map((step) => step.delivery)).toEqual(grouped.map((step) => step.delivery))
+    expect(reread?.status).toBe('done')
+    expect(await readDeliveryRequest({ ...scope, teamId: id() }, view.id, BERGA)).toBeUndefined()
+    expect(await readDeliveryRequest({ ...scope, userId: OTHER }, view.id, BERGA)).toBeUndefined()
+    expect(await readDeliveryRequest(scope, view.id, INBOX)).toBeUndefined()
   })
 
   test('a standard Full Access Bot takes a step without passing that mode to its Task or descendants', async () => {
