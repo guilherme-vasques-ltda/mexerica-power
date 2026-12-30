@@ -21,6 +21,7 @@ import Foundation
             ("a kept acceptance opens Home offline and is confirmed later", aKeptAcceptanceOpensHomeOffline),
             ("Terms asked for cover Home though the user cannot be read", refusedTermsCoverHomeWithoutTheUser),
             ("AI consent withdrawn covers Home though the user cannot be read", withdrawnAIConsentCoversHomeWithoutTheUser),
+            ("AI consent withdrawn stays known on the next launch", withdrawnAIConsentIsKnownOnTheNextLaunch),
             ("a refusal with Home open from the device covers it offline", aRefusalCoversHomeOpenedFromTheDevice),
             ("a kept acceptance needs lists to show, its account and a server that asks", aKeptAcceptanceIsNarrow),
             ("only the server's yes is kept", onlyTheServersYesIsKept),
@@ -361,6 +362,20 @@ import Foundation
         try await fail(legal, offline); try await fail(me, offline)
         await restoring.value
         try check(!session.aiConsentAccepted && LaunchCache.user == nil && LaunchCache.kept == nil, "what was kept stayed")
+    }
+
+    private static func withdrawnAIConsentIsKnownOnTheNextLaunch() async throws {
+        let (_, restoring) = try await launch()
+        try await answer(ai, aiConsent(false))
+        try await answer(legal, legalConsent(true))
+        try await answer(me, user("u-alice"))
+        await restoring.value
+        asked = []
+        let later = AuthSession()
+        let again = Task { await later.restore() }
+        try await fail(ai, offline); try await fail(legal, offline); try await fail(me, offline)
+        await again.value
+        try check(!home(later), "Home opened on a consent the server had said was withdrawn")
     }
 
     private static func aRefusalCoversHomeOpenedFromTheDevice() async throws {

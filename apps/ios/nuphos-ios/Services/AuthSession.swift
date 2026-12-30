@@ -535,6 +535,7 @@ final class AuthSession {
             AccountAPI.keepConsentVersion(server: result.version)
             aiConsentVersion = result.version
             aiConsentAccepted = result.accepted
+            if !result.accepted { LaunchCache.forgetUser() }
         } catch { if generation == expected, !Task.isCancelled { aiConsentError = error.localizedDescription } }
     }
 

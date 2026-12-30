@@ -47,6 +47,12 @@ enum LaunchCache {
         write(Terms(accountKey: accountKey(token), userId: userId, server: NuphosAPI.baseURL(for: token).absoluteString, asked: asked))
     }
 
+    /// The server has no AI consent for this account: a later launch waits for its answer.
+    static func forgetUser() {
+        guard let directory else { return }
+        try? FileManager.default.removeItem(at: directory.appending(path: "\(User.self).json"))
+    }
+
     static func forgetTerms() {
         guard let directory else { return }
         try? FileManager.default.removeItem(at: directory.appending(path: "\(Terms.self).json"))

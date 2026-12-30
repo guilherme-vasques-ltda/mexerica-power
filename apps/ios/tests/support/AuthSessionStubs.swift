@@ -85,6 +85,7 @@ enum LaunchCache {
     nonisolated(unsafe) static var user: User?
     static func read(_ type: User.Type) -> User? { user }
     static func write(_ value: User) { user = value }
+    static func forgetUser() { user = nil }
     static func clear() { user = nil; kept = nil; clears += 1 }
     nonisolated(unsafe) static var clears = 0
     static func dropExpired() {}
