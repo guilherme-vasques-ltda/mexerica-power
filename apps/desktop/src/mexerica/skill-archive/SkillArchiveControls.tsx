@@ -56,9 +56,9 @@ export function SkillArchiveControls({
           description={
             archive.confirmation.archived
               ? t(
-                  'Bots stop receiving these Skills on new runs. Files and links stay in your library.',
+                  'Agents stop receiving these Skills on new runs. Files and links stay in your library.',
                 )
-              : t('These Skills return to the library with their files and Bot settings.')
+              : t('These Skills return to the library with their files and Agent settings.')
           }
           confirmLabel={action}
           onClose={archive.close}

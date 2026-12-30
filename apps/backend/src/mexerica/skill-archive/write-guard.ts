@@ -10,7 +10,7 @@ const managedScope = /^teams\/[a-f0-9]{24}(?:\/users\/[a-f0-9]{24})?$/u
 
 /**
  * The outer pack lock covers GitHub lineage and pack management. The content
- * lock also covers low-level writers such as approval, admin and Bot imports.
+ * lock also covers low-level writers such as approval, admin and Agent imports.
  * When both are necessary they are always taken in that order.
  */
 export function holdSkillContent(scope: string, name: string): Promise<AsyncDisposable> {
