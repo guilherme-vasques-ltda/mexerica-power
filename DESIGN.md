@@ -40,8 +40,6 @@ No Desktop, a [atividade do Berga](design/berga.md) explica um bloqueio repetido
 
 Em [Contexto → Regras](design/projetos.md), a data de término de uma regra vem com o fuso em que ela vale. O primeiro pedido de um Trabalho privado tem uma prévia das regras e um registro consultável após o envio. A lista de Trabalhos retoma a posição ao voltar ao projeto.
 
-No [Calendário](design/automacoes.md), a pessoa pode partir de uma rotina financeira pronta, escolher a conversa particular e salvar desligada.
-
 No [chat](design/chat.md) do Mexerica Games, experimente uma proposta no Estúdio de jogos e compare roteiro, mapa e regras antes de aplicar. Envie o resultado de um teste ao Agente só quando quiser. As mídias ficam no dispositivo. Em janelas estreitas o Estúdio ocupa o painel. O botão Fechar volta à conversa.
 
 No [chat direto](design/chat.md) do [Agente Mexerica Motion](design/bots.md), o Estúdio de vídeo abre ao lado da conversa ou ocupa o painel em janelas estreitas. A pessoa escolhe quando aplicar cada roteiro. Projetos de várias cenas exibem os tempos e as mídias necessárias antes da exportação. Ao revisar, a pessoa compara cada mudança e pode desfazer a aplicação. Nos filmes do Mexerica e da livraria Vira Página, trocar a proporção preserva o conteúdo e a mixagem. No comercial SAMBA, a pessoa altera cada título no instante em que ele aparece e pode trocar clipes, voz, música e efeitos separadamente. No SAMBA e em projetos gerais sem estilo, a pessoa sincroniza palavras com o áudio local e escolhe uma transição de saída. A comparação de versões visuais mantém o som e a posição da prévia. A aba Plano mostra os três quadros da cena escolhida. As marcações de foco e as sobreposições de inspeção ficam fora do vídeo exportado.
@@ -51,6 +49,8 @@ Em uma instalação nova, o tema inicial é Claro. Uma atualização preserva a 
 O centro é para a conversa ou o app em uso. Escolher o [Berga](design/berga.md) na [lista de Conversas](design/barra-lateral.md) ou pelo atalho da barra superior abre a conversa na área principal, com um único [campo de mensagem](design/chat-compositor.md).
 
 Em [Notas](design/pessoal.md), o mural dá prioridade ao texto e às cores escolhidas pela pessoa. No [Calendário](design/automacoes.md), a semana ocupa a folha. A cor identifica a origem de cada evento e o ícone indica o estado.
+
+No [Calendário](design/automacoes.md), a pessoa pode partir de uma rotina financeira pronta, escolher a conversa particular e salvar desligada.
 
 A [leitura de dados pessoais](design/pessoal.md) por uma rotina com horário exige uma revisão separada em [Editar automação](design/automacoes.md). O resultado aparece no histórico privado da própria rotina.
 
