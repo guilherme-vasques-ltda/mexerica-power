@@ -8,6 +8,8 @@ import type { AtlasTeam } from '../../types'
 const PREFIX = 'mexerica.kept.'
 const CONSENT = `${PREFIX}consent`
 const TEAMS = `${PREFIX}teams`
+const KINDS = `${PREFIX}chat-kinds`
+const MAX_KINDS = 30
 
 const KEPT_MS = 14 * 24 * 60 * 60 * 1000
 
@@ -83,6 +85,29 @@ export function keepTeams(teams: readonly AtlasTeam[]) {
   }))
 
   write(TEAMS, shown.length ? shown : null)
+}
+
+function keptKinds(): [sessionId: string, channel: boolean][] {
+  const kinds = read(KINDS)
+
+  return Array.isArray(kinds) ? (kinds as [string, boolean][]) : []
+}
+
+/** Whether a chat opened before is a Bot's own; a chat never changes that. */
+export const keptKind = (sessionId: string): boolean | undefined =>
+  keptKinds().find(([id]) => id === sessionId)?.[1]
+
+export function keepKind(sessionId: string, channel: boolean) {
+  const others = keptKinds().filter(([id]) => id !== sessionId)
+
+  write(KINDS, [[sessionId, channel], ...others].slice(0, MAX_KINDS))
+}
+
+/** The server refused the chat: the next opening asks about it as about one never seen. */
+export function forgetKind(sessionId: string) {
+  const others = keptKinds().filter(([id]) => id !== sessionId)
+
+  write(KINDS, others.length ? others : null)
 }
 
 /** Signing out leaves nothing kept. Returns how to put it back if the sign-out fails. */
