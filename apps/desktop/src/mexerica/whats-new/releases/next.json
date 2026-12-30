@@ -107,6 +107,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "Skyberga is better at finding the buttons you ask it to use.",
+        "pt-BR": "A Skyberga identifica melhor os botões que você pede para usar.",
+        "pt-PT": "A Skyberga identifica melhor os botões que lhe pede para usar.",
+        "es": "Skyberga identifica mejor los botones que le pides que use.",
+        "es-AR": "Skyberga identifica mejor los botones que le pedís que use.",
+        "fr": "Skyberga repère mieux les boutons que vous lui demandez d’utiliser.",
+        "it": "Skyberga individua meglio i pulsanti che gli chiedi di usare.",
+        "de": "Skyberga findet besser die Schaltflächen, die es für dich nutzen soll.",
+        "pl": "Skyberga lepiej rozpoznaje przyciski, o których użycie prosisz.",
+        "ru": "Skyberga точнее находит кнопки, которые вы просите нажать.",
+        "uk": "Skyberga точніше знаходить кнопки, які ви просите натиснути.",
+        "id": "Skyberga lebih mudah menemukan tombol yang Anda minta untuk digunakan.",
+        "ja": "Skyberga が、指定されたボタンをより正確に見つけられるようになりました。",
+        "ko": "Skyberga가 사용해 달라고 요청한 버튼을 더 정확하게 찾습니다.",
+        "zh-CN": "Skyberga 能更准确地找到你让它使用的按钮。",
+        "zh-TW": "Skyberga 能更準確地找到你請它使用的按鈕。",
+        "th": "Skyberga หาปุ่มที่คุณขอให้ใช้ได้แม่นยำขึ้น",
+        "hi": "Skyberga अब उन बटनों को बेहतर पहचानता है जिन्हें आप इस्तेमाल करने को कहते हैं।",
+        "bn": "Skyberga এখন আপনি যে বোতামগুলো ব্যবহার করতে বলেন, সেগুলো আরও ভালোভাবে চিনতে পারে।",
+        "ur": "Skyberga اب ان بٹنوں کو زیادہ درستگی سے ڈھونڈتا ہے جنہیں استعمال کرنے کو آپ کہتے ہیں۔",
+        "gn": "Skyberga ohechakuaa porãve umi votõ reipotáva oipuru."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "Skyberga shows progress on long requests below the bar.",
         "pt-BR": "A Skyberga mostra o andamento de um pedido longo abaixo da barra.",
         "pt-PT": "O Skyberga mostra o andamento de um pedido demorado por baixo da barra.",
