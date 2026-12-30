@@ -222,7 +222,7 @@ final class AuthSession {
                       generation == expected, token == saved, changes == consentChanges else { return }
                 aiConsentVersion = answer.version
                 aiConsentAccepted = false
-                LaunchCache.clear()
+                eraseKept()
             },
         ] : []
         do {
@@ -234,7 +234,7 @@ final class AuthSession {
             // The AI consent first: the legal one opens Home, and a withdrawn consent must not see it.
             await loadAIConsent { token in try await early(aiConsent, changes) { try await readAIConsent(token) } }
             guard generation == expected, token == saved else { return }
-            await loadLegalConsent { token in try await early(legalConsent, changes) { try await LegalConsentAPI.read(token: token) } }
+            await loadLegalConsent(userAnswered: true) { token in try await early(legalConsent, changes) { try await LegalConsentAPI.read(token: token) } }
             // Home may already be open from the cache, so the user can sign
             // out, or in again, before this answers. That session wins.
             guard generation == expected, token == saved else { return }
@@ -322,7 +322,8 @@ final class AuthSession {
         addingAccount = false
         returnAccountID = nil
         await loadAIConsent()
-        await loadLegalConsent()
+        consentChanges += 1
+        await loadLegalConsent(userAnswered: true) { try await LegalConsentAPI.read(token: $0) }
         guard generation == expected, self.token == token else { return }
         sharingLoginID = try? SharedShareSession.publishLogin(token: token, accountID: user.id, backend: NuphosAPI.baseURL(for: token))
         state = .signedIn(user)
@@ -548,10 +549,7 @@ final class AuthSession {
         guard generation == expected, self.token == token else { return }
         consentChanges += 1
         aiConsentAccepted = result.accepted
-        if !accepted {
-            ComposerDrafts.clear()
-            LaunchCache.clear()
-        }
+        if !accepted { eraseKept() }
     }
 
     /// What a launch asked for beside its user. After a change since then that answer is older, so the server is asked again.
@@ -578,14 +576,14 @@ final class AuthSession {
         await loadLegalConsent { try await LegalConsentAPI.read(token: $0) }
     }
 
-    private func loadLegalConsent(_ read: (String) async throws -> LegalConsentStatus?) async {
+    private func loadLegalConsent(userAnswered: Bool = false, _ read: (String) async throws -> LegalConsentStatus?) async {
         legalConsentError = nil
         guard let token else { return }
         let expected = generation
         do {
             let result = try await read(token)
             guard generation == expected, self.token == token else { return }
-            adopt(legalConsent: result)
+            adopt(legalConsent: result, userAnswered: userAnswered)
         } catch {
             if generation == expected, self.token == token, !Task.isCancelled {
                 // Home opened from this device stays, and is asked about again.
@@ -595,7 +593,9 @@ final class AuthSession {
         }
     }
 
-    private func adopt(legalConsent result: LegalConsentStatus?) {
+    /// Nil is a server that asks for no Terms, kept only if it also answered for the user just now:
+    /// a network that answers for everything, such as a hotel's, does not count.
+    private func adopt(legalConsent result: LegalConsentStatus?, userAnswered: Bool = false) {
         legalConsentSupported = result != nil
         legalConsentStatus = result
         legalConsentFromDevice = false
@@ -604,7 +604,7 @@ final class AuthSession {
         if let result, !result.allAccepted {
             termsToRemember = nil
             LaunchCache.forgetTerms()
-        } else {
+        } else if result != nil || userAnswered {
             termsToRemember = (token, result != nil)
             rememberTerms()
         }

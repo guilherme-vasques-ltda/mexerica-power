@@ -24,6 +24,9 @@ import Foundation
             ("a refusal with Home open from the device covers it offline", aRefusalCoversHomeOpenedFromTheDevice),
             ("a kept acceptance needs lists to show, its account and a server that asks", aKeptAcceptanceIsNarrow),
             ("only the server's yes is kept", onlyTheServersYesIsKept),
+            ("a server without Terms is noted only beside its user", aServerWithoutTermsIsNotedOnlyBesideItsUser),
+            ("a refused session leaves nothing on the device", aRefusedSessionLeavesNothing),
+            ("a launch without an account leaves nothing, unless accounts cannot be read", aLaunchWithoutAnAccountLeavesNothing),
             ("an offline launch without a cached user asks to retry", anOfflineLaunchWithoutACachedUserAsksToRetry),
             ("withdrawn AI consent known first never shows Home", withdrawnAIConsentKnownFirstNeverShowsHome),
             ("withdrawn AI consent that answers last never shows Home", withdrawnAIConsentThatAnswersLastNeverShowsHome),
@@ -390,6 +393,44 @@ import Foundation
             try await answer(me, user("u-alice"))
             await restoring.value
             try check((LaunchCache.kept?.asked == true) == accepted, "an answer of \(accepted) was kept as \(String(describing: LaunchCache.kept))")
+        }
+    }
+
+    private static func aServerWithoutTermsIsNotedOnlyBesideItsUser() async throws {
+        let missing = NuphosAPI.Failure.http(404, message: nil, serverCode: nil)
+        let (session, restoring) = try await launch()
+        try await answer(ai, aiConsent(true))
+        try await fail(legal, missing)
+        try await answer(me, user("u-alice"))
+        await restoring.value
+        try check(LaunchCache.kept?.asked == false, "the car would never open on this server")
+        LaunchCache.kept = nil
+        let again = Task { await session.loadLegalConsent() }
+        try await request(legal, 2).answer(.failure(missing))
+        await again.value
+        try check(LaunchCache.kept == nil, "a 404 without the user was noted")
+    }
+
+    private static func aRefusedSessionLeavesNothing() async throws {
+        let (_, restoring) = try await launchKept()
+        let before = (LaunchCache.clears, ResponseCache.clears)
+        try await fail(me, refused)
+        await restoring.value
+        try check(LaunchCache.clears > before.0 && ResponseCache.clears > before.1 && LaunchCache.kept == nil, "copies stayed after a refused session")
+    }
+
+    private static func aLaunchWithoutAnAccountLeavesNothing() async throws {
+        for readable in [true, false] {
+            let (_, restoring) = try await launch()
+            asked.forEach { $0.answer(.failure(offline)) }
+            await restoring.value
+            Keychain.items = [:]
+            if !readable { Keychain.loadFailure = offline }
+            defer { Keychain.loadFailure = nil }
+            let before = (LaunchCache.clears, ResponseCache.clears)
+            await AuthSession().restore()
+            try check((LaunchCache.clears > before.0) == readable && (ResponseCache.clears > before.1) == readable,
+                      readable ? "copies stayed with nobody signed in" : "accounts that could not be read cost the copies")
         }
     }
 

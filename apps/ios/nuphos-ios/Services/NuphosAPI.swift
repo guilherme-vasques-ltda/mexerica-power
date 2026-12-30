@@ -135,10 +135,7 @@ extension NuphosAPI {
                 timeout: 20
             )
         } catch let error as Failure {
-            switch error {
-            case .unauthorized, .http(404, _, _): LaunchCache.forgetChat(sessionId, token: token)
-            default: break
-            }
+            if refusesChat(error) { LaunchCache.forgetChat(sessionId, token: token) }
             throw error
         }
         guard let detail = try? await decode(AgentConversationDetail.self, from: data) else { throw Failure.invalidResponse }
@@ -156,6 +153,14 @@ extension NuphosAPI {
                     URLQueryItem(name: "limit", value: String(limit))],
             token: token, timeout: 20)
         return (page.messages, page.firstIndex)
+    }
+
+    /// The server does not give this chat to the account any more.
+    static func refusesChat(_ error: Error) -> Bool {
+        switch error as? Failure {
+        case .unauthorized, .http(404, _, _): true
+        default: false
+        }
     }
 
     /// The last full read of a conversation on this device, to show while it is read again.

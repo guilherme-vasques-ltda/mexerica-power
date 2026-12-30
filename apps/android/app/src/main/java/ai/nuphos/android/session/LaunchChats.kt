@@ -53,10 +53,13 @@ class LaunchChats(private val dir: File, private val clock: () -> Long = System:
     fun forgetChat(token: String, sessionId: String) =
         listOf(sessionId, agentsName(sessionId), "$sessionId.model").forEach { remove(token, it) }
 
-    /** The login's teams as the server lists them. Leaving one drops the chats kept while in it. */
+    /**
+     * The login's teams as the server lists them. Leaving one drops the chats kept while in it, and so
+     * does not knowing which teams the kept chats came from.
+     */
     fun keepTeams(token: String, ids: List<String>) {
-        val known = read(token, TEAMS)?.let { runCatching { Http.json.decodeFromString(IDS, it) }.getOrNull() }.orEmpty()
-        if (!ids.containsAll(known)) erase(token)
+        val known = read(token, TEAMS)?.let { runCatching { Http.json.decodeFromString(IDS, it) }.getOrNull() }
+        if (known == null || !ids.containsAll(known)) erase(token)
         write(token, TEAMS, Http.json.encodeToString(IDS, ids))
     }
 
@@ -94,7 +97,7 @@ class LaunchChats(private val dir: File, private val clock: () -> Long = System:
             }
             target.setLastModified(clock())
             // Only the chats opened last keep their read, whichever login opened them.
-            dir.listFiles { file -> file.name.endsWith(SUFFIX) }?.sortedByDescending { it.lastModified() }
+            dir.listFiles { file -> file.name.endsWith(SUFFIX) && !file.name.endsWith("-$TEAMS$SUFFIX") }?.sortedByDescending { it.lastModified() }
                 ?.drop(CHAT_LIMIT)?.forEach { it.delete() }
         }
     }

@@ -237,6 +237,14 @@ final class ChannelSession {
         } catch {
             // Cancelled (the chat closed, the app left the foreground): not a
             // failure, and not loaded, so the next poll reads it (#3620).
+            if !fresh, NuphosAPI.refusesChat(error) {
+                // On screen is only what this device kept of a chat the server refuses.
+                loaded = false
+                lastRead = ([], 0)
+                stored = []
+                events = []
+                agents = []
+            }
             if !loaded, !Task.isCancelled { loadError = error.localizedDescription; loaded = true }
         }
     }

@@ -174,10 +174,13 @@ class LaunchChatsTest {
     }
 
     @Test fun dropsWhatTheLoginCanNoLongerOpen() {
+        chats.keep("token-a", "ses_1", detail("m-1"))
+        chats.keepTeams("token-a", listOf("one", "two"))
+        assertNull("chats of unknown teams stayed", chats.detail("token-a", "ses_1"))
+        (1..LaunchChats.CHAT_LIMIT).forEach { chats.keep("token-a", "more_$it", detail("m-1")) }
         listOf("ses_1", "ses_2").forEach { chats.keep("token-a", it, detail("m-1")) }
         chats.forgetChat("token-a", "ses_1")
         assertNull(chats.detail("token-a", "ses_1"))
-        chats.keepTeams("token-a", listOf("one", "two"))
         chats.keepTeams("token-a", listOf("one", "two", "three"))
         assertNotNull(chats.detail("token-a", "ses_2"))
         chats.keepTeams("token-a", listOf("one"))
@@ -198,7 +201,10 @@ class LaunchChatsTest {
 
     @Test fun aRefusedChatIsForgotten() = runTest {
         chats.keep("token-a", "ses_kept", detail("m-1"))
-        session({ throw ai.nuphos.android.data.NuphosApi.Failure.Http(404, "not found", "not_found") }).load()
+        val chat = session({ throw ai.nuphos.android.data.NuphosApi.Failure.Http(404, "not found", "not_found") })
+        assertTrue(chat.fromDevice)
+        chat.load()
+        assertTrue("a refused chat stayed on screen", chat.messages.isEmpty() && chat.loadError != null && !chat.fromDevice)
         assertNull(chats.detail("token-a", "ses_kept"))
     }
 }

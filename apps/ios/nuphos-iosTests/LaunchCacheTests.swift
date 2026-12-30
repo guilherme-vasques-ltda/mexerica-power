@@ -113,15 +113,17 @@ enum LaunchCacheTests {
     private static func dropsWhatTheAccountCanNoLongerOpen() {
         defer { LaunchCache.clear() }
         keepOne()
-        LaunchCache.storeChat(Data("[]".utf8), as: "ses_1.agents", token: "alice")
-        LaunchCache.storeChat(Data("{}".utf8), as: "ses_2", token: "alice")
-        LaunchCache.forgetChat("ses_1", token: "alice")
-        #expect(!LaunchCache.hasChat("ses_1", token: "alice") && !LaunchCache.hasChat("ses_1.agents", token: "alice"))
-        #expect(LaunchCache.hasChat("ses_2", token: "alice"))
         LaunchCache.keepTeams(["team-1", "team-2"], token: "alice")
-        #expect(LaunchCache.hasChat("ses_2", token: "alice"), "a team gained dropped the chats")
+        #expect(!LaunchCache.hasChat("ses_1", token: "alice"), "chats of unknown teams stayed")
+        for i in 0...LaunchCache.chatLimit { LaunchCache.storeChat(Data("{}".utf8), as: "ses_\(i)", token: "alice") }
+        let last = "ses_\(LaunchCache.chatLimit)"
+        LaunchCache.storeChat(Data("[]".utf8), as: "\(last).agents", token: "alice")
+        LaunchCache.keepTeams(["team-1", "team-2", "team-3"], token: "alice")
+        #expect(LaunchCache.hasChat(last, token: "alice"), "a team gained dropped the chats")
+        LaunchCache.forgetChat(last, token: "alice")
+        #expect(!LaunchCache.hasChat(last, token: "alice") && !LaunchCache.hasChat("\(last).agents", token: "alice"))
         LaunchCache.keepTeams(["team-1"], token: "alice")
-        #expect(!LaunchCache.hasChat("ses_2", token: "alice"), "the chats of a team left stayed")
+        #expect(((try? FileManager.default.contentsOfDirectory(atPath: chats.path)) ?? []).isEmpty, "the chats of a team left stayed")
         #expect(LaunchCache.read(LaunchCache.Agents.self) != nil, "the lists of the team that stayed were dropped")
         LaunchCache.keepTeams([], token: "alice")
         #expect(LaunchCache.read(LaunchCache.Agents.self) == nil)

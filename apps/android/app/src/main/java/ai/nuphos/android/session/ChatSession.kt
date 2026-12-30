@@ -545,7 +545,11 @@ class ChatSession(
             if (!hasAiAccess || detailGeneration != detailLoadGeneration) return
             if (fromDevice && offline?.supported == true && connectionLost(e)) { readLost = true; return }
             val refused = e is NuphosApi.Failure.Http && e.code in setOf(403, 404)
-            if (refused) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { kept?.forgetChat(token, sessionId) }
+            if (refused) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { kept?.forgetChat(token, sessionId) }
+                // On screen is only what this device kept of a chat the server refuses.
+                if (fromDevice) { fromDevice = false; messages = emptyList(); lastSyncedSignature = signature() }
+            }
             draftAccessInvalidated = e is NuphosApi.Failure.Unauthorized || refused
             loadError = e.message
             loaded = true

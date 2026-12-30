@@ -460,8 +460,18 @@ class ChannelSession(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (e is NuphosApi.Failure.Http && e.code in setOf(403, 404))
+            if (e is NuphosApi.Failure.Http && e.code in setOf(403, 404)) {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { kept?.forgetChat(channelId) }
+                // On screen is only what this device kept of a chat the server refuses.
+                if (fromDevice) {
+                    fromDevice = false
+                    loaded = false
+                    tail = emptyList<ai.nuphos.android.model.ChatMessage>() to 0
+                    stored = emptyList()
+                    events = emptyList()
+                    agents = emptyList()
+                }
+            }
             if (!loaded) { loadError = Words(R.string.mexerica_compact_connection); loaded = true }
             return false
         } finally {
