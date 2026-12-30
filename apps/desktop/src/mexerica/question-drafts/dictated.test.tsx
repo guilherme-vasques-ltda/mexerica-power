@@ -218,6 +218,21 @@ test('words dictated for a question that is gone enter no other, and wait to be 
   assert.deepEqual(copied, ['dark blue'])
 })
 
+test('new dictation under the revised question confirms its words', async () => {
+  await ask(COLOR, DEADLINE)
+  await type('blue', 0)
+  await ask(FORMAT, DEADLINE)
+  await type('friday', 1)
+  assert.equal(named('Send').length, 0)
+  await press('Voice input')
+  said = 'and square'
+  await press('Stop and insert text')
+  assert.equal(warned(), false)
+  assert.deepEqual(sent, [])
+  await press('Send')
+  assert.deepEqual(sent, [{ questions: [{ text: 'blue and square' }, { text: 'friday' }] }])
+})
+
 test('trying a failed recording again follows the question it was made for', async () => {
   await ask(COLOR, DEADLINE)
   await press('Voice input')

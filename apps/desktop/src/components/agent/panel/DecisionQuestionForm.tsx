@@ -20,6 +20,7 @@ import { QuestionChanged } from './QuestionChanged'
 import { QuestionMarker } from './QuestionMarker'
 
 import type { AnswerFiles } from '../../../mexerica/decision-answer-files/useAnswerFiles'
+import type { ReviewAction } from '../../../mexerica/question-drafts/review'
 import type { DecisionFormProps } from './DecisionOptions'
 import type { QuestionState } from './decisionFormModel'
 
@@ -41,11 +42,13 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
   const states = values.map((state, index) =>
     upload.available && !questions[index]?.options.length ? { ...state, other: true } : state,
   )
-  const update = useStableCallback((index: number, state: QuestionState, earlier?: boolean) =>
-    setStates(replaceAt(states, index, state), index, earlier),
+  const update = useStableCallback((index: number, state: QuestionState, action?: ReviewAction) =>
+    setStates(replaceAt(states, index, state), index, action),
   )
+  const needsReview = (state: QuestionState, index: number) =>
+    state.other && review[index] === 'confirm'
   const answered = (state: QuestionState, index: number) =>
-    review[index] !== 'confirm' &&
+    !needsReview(state, index) &&
     !upload.missing(index) &&
     (isAnswered({ ...state, words: stripPhotoMarkers(state.words) }) || upload.isAnswered(index))
   const left = states.filter((state, index) => !answered(state, index)).length
@@ -104,7 +107,7 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
                 )}
               </legend>
             )}
-            {review[index] && <QuestionChanged />}
+            {(review[index] === 'notice' || needsReview(state, index)) && <QuestionChanged />}
             <div className="flex flex-col gap-1.5">
               {q.options.map((option) => (
                 <Pick
@@ -112,7 +115,7 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
                   role={role}
                   on={state.picked.includes(option)}
                   disabled={disabled}
-                  onClick={() => update(index, pickOption(state, option, q.multiSelect))}
+                  onClick={() => update(index, pickOption(state, option, q.multiSelect), 'option')}
                 >
                   {option}
                 </Pick>
@@ -134,7 +137,9 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
                 <AnswerField
                   photos={reply && upload.available ? { ...upload, index } : undefined}
                   text={state.words}
-                  onText={(words, earlier) => update(index, { ...state, words }, earlier)}
+                  onText={(words, earlier) =>
+                    update(index, { ...state, words }, earlier ? 'earlier' : 'words')
+                  }
                   onSend={(words) => send(replaceAt(states, index, { ...state, words }))}
                   onClose={() => !reply && update(index, toggleOther(state))}
                   action={null}

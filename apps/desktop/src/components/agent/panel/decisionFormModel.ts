@@ -70,15 +70,6 @@ export function ownBody(
 
 /** Where a form stands on one question: its picked options, or "Other" picked and the words under it. */
 export type QuestionState = { picked: string[]; other: boolean; words: string }
-export type FieldReview = 'notice' | 'confirm' | null
-
-export function sameAnswerContent(before?: QuestionState, after?: QuestionState) {
-  return (
-    before?.words === after?.words &&
-    before?.picked.length === after?.picked.length &&
-    !after?.picked.some((option, index) => option !== before?.picked[index])
-  )
-}
 
 /** A form's state before anything is picked: a question with nothing to pick shows its field, when it takes words. */
 export function initialStates(

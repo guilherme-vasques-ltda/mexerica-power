@@ -2,6 +2,8 @@ import { questionChangedText } from '../../components/agent/panel/useQuestionCha
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
+import type { UnsentPlace } from '../../views/inbox/unsentAnswers'
+
 /** The question a field answers, as its card asks it at that moment. */
 export type Asked = {
   question: string
@@ -26,6 +28,21 @@ export function offerSpoken(text: string) {
     action: { label: t('Copy'), onClick: () => void copySpoken(text) },
     timeoutMs: 0,
     dedupe: false,
+  })
+}
+
+const offered = new Set<string>()
+
+export function offerRemovedWords(place: UnsentPlace | undefined, words: readonly string[]) {
+  if (!place) return
+  words.forEach((text, index) => {
+    if (!text) return
+    const key = JSON.stringify([place.scope, place.of, index])
+
+    if (offered.has(key)) return
+    offered.add(key)
+    if (offered.size > 64) offered.delete(offered.keys().next().value!)
+    offerSpoken(text)
   })
 }
 

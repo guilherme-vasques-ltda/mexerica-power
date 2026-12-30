@@ -11,7 +11,8 @@ import {
   settleRevisedDraft,
   subscribeDrafts,
 } from '../../../mexerica/question-drafts/drafts'
-import { offerSpoken, tellDictationStopped } from '../../../mexerica/question-drafts/dictated'
+import { offerRemovedWords, tellDictationStopped } from '../../../mexerica/question-drafts/dictated'
+import { reviewAfterEdit, reviewWords } from '../../../mexerica/question-drafts/review'
 import { stripPhotoMarkers } from '../../../mexerica/decision-answer-files/photoText'
 import { holdAnswer, sentStates, unsentStates } from '../../../views/inbox/unsentAnswers'
 
@@ -21,14 +22,14 @@ import {
   keepWords,
   matchingPlaces,
   placesBefore,
-  sameAnswerContent,
 } from './decisionFormModel'
 import { useChangeNotice } from './useQuestionChange'
 
 import type { DecisionAnswer } from '../../../api/agent-chat-types'
 import type { Asked } from '../../../mexerica/question-drafts/dictated'
+import type { FieldReview, ReviewAction } from '../../../mexerica/question-drafts/review'
 import type { UnsentPlace } from '../../../views/inbox/unsentAnswers'
-import type { DecisionQuestion, FieldReview, QuestionState } from './decisionFormModel'
+import type { DecisionQuestion, QuestionState } from './decisionFormModel'
 
 /**
  * Where a question's form stands, and `onSubmit`, which holds the form as it is sent. It opens with
@@ -72,12 +73,13 @@ export function useUnsentForm({
       place: unsent?.of,
       scope: unsent?.scope,
       restored: Boolean(draft && (hasAnswer(first) || draft.review?.some(Boolean))),
-      review: draft?.review ?? ([] as FieldReview[]),
+      review:
+        (current?.place.of === unsent?.of ? current?.review : undefined) ?? ([] as FieldReview[]),
       kept: kept && unsent?.of,
       // The newest draft it has seen: another card's correction is a different one.
       draft: current?.states,
       revisedFrom: undefined as { draft: typeof current } | undefined,
-      removed: '',
+      removed: [] as string[],
       first,
       states: first,
       opened,
@@ -120,7 +122,7 @@ export function useUnsentForm({
 
         if (
           questions.length > 1 &&
-          first[index]?.words.trim() &&
+          reviewWords(first[index]?.words) &&
           (matching[index] < 0 || previousReview?.[from] === 'confirm')
         )
           return 'confirm'
@@ -155,13 +157,10 @@ export function useUnsentForm({
           : undefined,
       removed:
         unsent && !written && canCarry && form.questions.length > 1
-          ? states
-              .flatMap(({ words }, index) =>
-                places.includes(index) ? [] : [stripPhotoMarkers(words).trim()],
-              )
-              .filter(Boolean)
-              .join('\n\n')
-          : '',
+          ? states.map(({ words }, index) =>
+              places.includes(index) ? '' : stripPhotoMarkers(words).trim(),
+            )
+          : [],
       first,
       states: first,
       opened: form.opened + 1,
@@ -209,12 +208,37 @@ export function useUnsentForm({
     if (asked.scope === form.scope && asked.times !== form.opened) tellDictationStopped()
   })
   const draftPlace = useStableCallback(() => {
-    if (form.removed) offerSpoken(form.removed)
+    offerRemovedWords(unsent, form.removed)
     if (settleRevisedDraft(unsent, form.revisedFrom, form.first, catchUp, form.review))
-      setForm((now) => ({ ...now, draft: form.first, revisedFrom: undefined, removed: '' }))
+      setForm((now) => ({ ...now, draft: form.first, revisedFrom: undefined, removed: [] }))
   })
 
   useLayoutEffect(() => draftPlace(), [form.place, draftPlace])
+
+  function setStates(states: QuestionState[], index: number, action?: ReviewAction) {
+    const before = form.review[index] ?? null
+    const after = reviewAfterEdit(
+      before,
+      action,
+      form.states[index]?.words,
+      states[index]?.words,
+      changed,
+    )
+    const review = states.map((_, at) => (at === index ? after : (form.review[at] ?? null)))
+
+    if ((before && !after) || (action !== 'earlier' && !review.some(Boolean))) onAnswering()
+    if (action !== 'click') holdAnswer(unsent)
+    rememberDraft(unsent, states, catchUp, states, review)
+    setForm((now) => ({
+      ...now,
+      draft: states,
+      states,
+      first: action === 'click' ? states : now.first,
+      restored: action === 'click' && now.restored,
+      review,
+      kept: action === 'click' ? now.kept : undefined,
+    }))
+  }
 
   return {
     restored: form.restored,
@@ -249,42 +273,13 @@ export function useUnsentForm({
       onDictating: (on: boolean) => setDictating(on ? form.slots[index] : undefined),
       onCutOff,
       onReview: () => {
-        if (!form.review[index]) return
-        const review = form.review.map((item, at) => (at === index ? null : item))
-        const states = [...form.states]
-
-        onAnswering()
-        rememberDraft(unsent, states, catchUp, states, review)
-        setForm((now) => ({ ...now, draft: states, states, first: states, review }))
+        if (form.review[index]) setStates([...form.states], index, 'click')
       },
     }),
     slots: form.slots,
     first: form.first,
     states: form.states,
-    /** `earlier` for words dictated before the last change, which are no new look at it. */
-    setStates: (states: QuestionState[], index: number, earlier = false) => {
-      const reviewed = !earlier && !sameAnswerContent(form.states[index], states[index])
-      const review = states.map((_, at): FieldReview => {
-        if (at !== index) return form.review[at] ?? null
-        if (reviewed) return null
-
-        return form.review[at] ?? (earlier && changed ? 'notice' : null)
-      })
-
-      if (reviewed || (!earlier && !review.some(Boolean))) onAnswering()
-      // What failed to send gives way to the correction, the one copy to come back to.
-      holdAnswer(unsent)
-
-      rememberDraft(unsent, states, catchUp, states, review)
-      setForm((now) => ({
-        ...now,
-        draft: states,
-        states,
-        restored: false,
-        review,
-        kept: undefined,
-      }))
-    },
+    setStates,
     onSubmit: (answer: DecisionAnswer, states?: QuestionState[]) => {
       holdAnswer(unsent, states)
       rememberDraft(unsent, OUTDATED, catchUp, states, form.review)

@@ -87,7 +87,7 @@ function ClickRow({
   children,
 }: DecisionFormProps & { question: DecisionQuestion }) {
   const state = states[0]
-  const setState = (next: QuestionState, earlier?: boolean) => setStates([next], 0, earlier)
+  const setState = (next: QuestionState) => setStates([next], 0)
   // Put away while another field takes the words' place, and back as it was after.
   const open = state.other && !closesWords
   const toggleField = (value: boolean) => {
@@ -147,7 +147,9 @@ function ClickRow({
             <AnswerField
               key={slots[0]}
               text={state.words}
-              onText={(words, earlier) => setState({ ...state, words }, earlier)}
+              onText={(words, earlier) =>
+                setStates([{ ...state, words }], 0, earlier ? 'earlier' : 'words')
+              }
               onSend={(text) => onSubmit({ text }, [{ ...state, words: text }])}
               onClose={() => toggleField(false)}
               // Words that come back leave the caret where it is.

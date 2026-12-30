@@ -20,6 +20,7 @@ let lastUpload: AttachmentUpload['answer']
 Object.assign(dom, {
   api: {
     selectLocalFile: async () => selection,
+    getPathForFile: (file: { name: string }) => file.name,
     readImageAttachment: async () => null,
     mexericaDictationAccount: async () => null,
     mexericaAttachmentScope: async () => 'session',
@@ -210,8 +211,15 @@ const text = (at = 0) => {
 }
 const write = (words: string, at = 0) =>
   act(async () => {
-    editor(at).textContent = words
-    editor(at).dispatchEvent(new dom.Event('input', { bubbles: true }))
+    const field = editor(at)
+
+    if (field instanceof dom.HTMLInputElement)
+      Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set?.call(
+        field,
+        words,
+      )
+    else field.textContent = words
+    field.dispatchEvent(new dom.Event('input', { bubbles: true }))
   })
 const click = (label: string, at = 0) =>
   act(async () => {
@@ -334,18 +342,132 @@ test('a question the Agent changed meanwhile opens empty', async () => {
 const deadline = { question: 'Which deadline?', options: [], multiSelect: false }
 const format = { question: 'Which format?', options: ['PDF', 'Slides'], multiSelect: false }
 const warning = /The Agent changed this question/
+const nameWarned = () =>
+  warning.test(screen().querySelector('fieldset [data-question-changed]')?.textContent ?? '')
 const canSend = () =>
   [...screen().querySelectorAll('button')].some(
     (button) => button.textContent === 'Send' && !button.disabled,
   )
 
+const paste = (words?: string) =>
+  act(async () => {
+    const field = editor()
+    const data = new dom.DataTransfer()
+
+    if (words === undefined)
+      data.items.add(new dom.File(['pixels'], 'proof.png', { type: 'image/png' }))
+    else data.setData('text/plain', words)
+    field.focus()
+    dom.getSelection()!.collapse(field, field.childNodes.length)
+    field.dispatchEvent(new dom.ClipboardEvent('paste', { bubbles: true, clipboardData: data }))
+  })
+
 for (const inbox of [false, true]) {
+  const here = { inbox, conversation: !inbox }
+  const surfaceName = inbox ? 'Inbox' : 'conversation'
+  const revised = async (options: string[] = []) => {
+    await quit()
+    await open()
+    realCards = true
+    questions = [deadline, format]
+    await show(here)
+    await write('friday morning')
+    revision = 2
+    questions = [{ ...deadline, question: 'What is the client’s name?', options }, format]
+    await show(here)
+    await click('Slides')
+  }
+  const restart = async () => {
+    await quit()
+    await open()
+    await show(here)
+  }
+  const trySending = async () => {
+    await act(async () => editor().closest('form')?.requestSubmit())
+    if (canSend()) await click('Send')
+  }
+
+  test(`an option never reviews the words hidden by it (${surfaceName})`, async () => {
+    await revised(['Client X', 'Client Y'])
+    await click('Client X')
+    const withOption = canSend()
+
+    await click('Other…')
+    const beforeRestart = nameWarned()
+
+    await restart()
+    const afterRestart = nameWarned()
+
+    await trySending()
+    assert.deepEqual(
+      { sent, withOption, beforeRestart, afterRestart, canSend: canSend() },
+      {
+        sent: [],
+        withOption: true,
+        beforeRestart: true,
+        afterRestart: true,
+        canSend: false,
+      },
+    )
+    await click('Client Y')
+    await click('Send')
+    assert.deepEqual(sent, [{ questions: [{ choices: ['Client Y'] }, { choices: ['Slides'] }] }])
+
+    await act(async () => answerFailed('request', undefined))
+    await show({ inbox: !inbox, conversation: inbox })
+    await click('Other…')
+    assert.ok(nameWarned())
+    assert.equal(canSend(), false)
+    await restart()
+    assert.ok(nameWarned())
+    await write('Ada')
+    await click('Send')
+    assert.deepEqual(sent.at(-1), { questions: [{ text: 'Ada' }, { choices: ['Slides'] }] })
+  })
+
+  test(`pasting and removing a photo never reviews the words (${surfaceName})`, async () => {
+    await revised()
+    await paste()
+    assert.match(page(), /proof\.png.*Ready/)
+    const withPhoto = nameWarned()
+
+    await act(async () => editor().querySelector<HTMLElement>('[data-answer-photo]')?.click())
+    const afterPhotoClick = nameWarned()
+
+    await click('Remove')
+    const withoutPhoto = nameWarned()
+
+    await restart()
+    const afterRestart = nameWarned()
+
+    await trySending()
+    assert.deepEqual(
+      { sent, withPhoto, afterPhotoClick, withoutPhoto, afterRestart, canSend: canSend() },
+      {
+        sent: [],
+        withPhoto: true,
+        afterPhotoClick: true,
+        withoutPhoto: true,
+        afterRestart: true,
+        canSend: false,
+      },
+    )
+    await paste(' for Ada')
+    assert.equal(nameWarned(), false)
+    await write('friday morning')
+    assert.equal(nameWarned(), false, 'undoing the change does not undo the review')
+    await paste(' for Ada')
+    await click('Send')
+    assert.deepEqual(sent, [
+      { questions: [{ text: 'friday morning for Ada' }, { choices: ['Slides'] }] },
+    ])
+  })
+
   test(`a replaced question needs its own review before sending (${inbox ? 'Inbox' : 'conversation'})`, async () => {
     await quit()
     await open()
     realCards = true
     questions = [deadline, format]
-    const here = { inbox, conversation: !inbox }
     const there = { inbox: !inbox, conversation: inbox }
 
     await show(here)
@@ -406,6 +528,32 @@ test('the warning stays when another window answers a different field', async ()
     warning,
   )
   assert.equal(canSend(), false)
+})
+
+test('another reorder keeps the warning, and discarding removes it with the words', async () => {
+  const renamed = { ...deadline, question: 'What is the client’s name?' }
+
+  questions = [deadline, format]
+  await show()
+  await write('friday')
+  revision = 2
+  questions = [renamed, format]
+  await show()
+  revision = 3
+  questions = [format, renamed]
+  await show()
+  await reopen()
+  await click('PDF')
+  assert.equal(fields()[1].words, 'friday')
+  assert.match(fields()[1].files ?? '', warning)
+  assert.equal(canSend(), false)
+
+  await reopen()
+  await click('Discard draft')
+  await reopen()
+  assert.equal(fields()[1].words, '')
+  assert.doesNotMatch(page(), warning)
+  assert.deepEqual(sent, [])
 })
 
 test('identical questions do not share an answer after a revision', async () => {
@@ -551,6 +699,47 @@ test('a question removed from a card leaves text to copy, never an answer to the
     await reopen()
     assert.equal(screen().querySelector('[contenteditable], input'), null)
     assert.deepEqual(sent, [])
+  } finally {
+    info.mockRestore()
+  }
+})
+
+test('both cards show only one Copy notice per removed question and revision', async () => {
+  const info = spyOn(toast, 'info')
+  const place = { ...deadline, question: 'Which venue?' }
+  const showBoth = () => show({ inbox: true })
+  const notices = () =>
+    info.mock.calls
+      .filter(([, , options]) => options?.action?.label === 'Copy')
+      .map(([, description]) => description)
+  const writeTwo = async () => {
+    await write('same words')
+    await act(async () => {
+      const second = screen().querySelectorAll('[contenteditable]')[1]!
+
+      second.textContent = 'same words'
+      second.dispatchEvent(new dom.Event('input', { bubbles: true }))
+    })
+  }
+
+  try {
+    revision = 70
+    questions = [deadline, place, format]
+    await showBoth()
+    await writeTwo()
+    revision = 71
+    questions = [format]
+    await showBoth()
+    assert.deepEqual(notices(), ['same words', 'same words'])
+
+    revision = 72
+    questions = [deadline, place, format]
+    await showBoth()
+    await writeTwo()
+    revision = 73
+    questions = [format]
+    await showBoth()
+    assert.deepEqual(notices(), ['same words', 'same words', 'same words', 'same words'])
   } finally {
     info.mockRestore()
   }

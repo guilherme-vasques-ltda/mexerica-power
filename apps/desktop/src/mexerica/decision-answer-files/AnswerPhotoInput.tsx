@@ -180,13 +180,13 @@ export function AnswerPhotoInput({
     if (next !== text) onText(next, true)
   })
 
-  function changed(el: HTMLElement) {
+  function changed(el: HTMLElement, automatic?: boolean) {
     const next = read(el)
     const kept = new Set(photoIds(next))
 
     for (const id of photoIds(handled.current)) if (!kept.has(id)) remove(id)
     handled.current = next
-    updateText(next)
+    updateText(next, automatic)
   }
 
   return (
@@ -198,7 +198,13 @@ export function AnswerPhotoInput({
       suppressContentEditableWarning
       data-placeholder={label}
       className="atlas-composer min-w-0 flex-1 whitespace-pre-wrap break-words text-[14.5px] text-main outline-none"
-      onClick={onClick}
+      onClick={(event) => {
+        if (
+          event.target instanceof Element &&
+          !event.target.closest('[data-answer-photo], [data-pasting]')
+        )
+          onClick?.()
+      }}
       onInput={(event) => changed(event.currentTarget)}
       onKeyDown={(event) => {
         if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
@@ -233,7 +239,7 @@ export function AnswerPhotoInput({
         marker.contentEditable = 'false'
         marker.textContent = t('Uploading…')
         reservePosition(el, marker)
-        changed(el)
+        changed(el, true)
         void pending.then((added) => {
           if (!el.isConnected || !el.contains(marker)) return
           const before = marker.previousSibling?.textContent ?? ''
@@ -248,7 +254,7 @@ export function AnswerPhotoInput({
           marker.replaceWith(...nodes)
           // Replacing the marker leaves the caret before the photo, and the next words with it.
           if (waits && nodes.length) putCaretAfter(nodes.at(-1)!)
-          changed(el)
+          changed(el, true)
         })
       }}
     />

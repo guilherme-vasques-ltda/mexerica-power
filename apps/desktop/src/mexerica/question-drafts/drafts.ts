@@ -2,8 +2,10 @@
 import { accountLeft, accountScoped } from '../../app/accountStorage.ts'
 
 import { dropKeptAnswers, keepAnswer, keptChanges, keptSnapshot, onKeptElsewhere } from './kept.ts'
+import { reviewWords } from './review.ts'
 
-import type { FieldReview, QuestionState } from '../../components/agent/panel/decisionFormModel.ts'
+import type { FieldReview } from './review.ts'
+import type { QuestionState } from '../../components/agent/panel/decisionFormModel.ts'
 import type { UnsentPlace } from '../../views/inbox/unsentAnswers.ts'
 
 const limit = 24
@@ -75,7 +77,8 @@ function readKeptDraft(kept: unknown): Draft | undefined {
       const value: unknown = Array.isArray(review) ? review[index] : undefined
 
       if (value === 'notice' || value === 'confirm') return value
-      if (review === true && state.words.trim()) return answers.length > 1 ? 'confirm' : 'notice'
+      if (review === true && reviewWords(state.words))
+        return answers.length > 1 ? 'confirm' : 'notice'
 
       return null
     })
