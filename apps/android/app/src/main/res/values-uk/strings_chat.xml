@@ -93,7 +93,7 @@
     <string name="chat_share_copied">Скопійовано</string>
     <string name="chat_share_copy_link">Копіювати посилання</string>
     <string name="chat_menu_copy_task_id">Копіювати ідентифікатор доручення</string>
-    <string name="chat_menu_copy_bot_id">Скопіюйте ідентифікатор Агент</string>
+    <string name="chat_menu_copy_bot_id">Скопіювати ID Агента</string>
     <string name="chat_share_link">Поділитися посиланням</string>
     <string name="chat_share_retry">Повторити доступ</string>
     <string name="chat_share_general_access">Загальний доступ</string>

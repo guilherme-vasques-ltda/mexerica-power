@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_my_storage_title">मेरा संग्रहण कनेक्ट करें</string>
-    <string name="mexerica_my_storage_intro">अपनी एजेंट की नई फ़ाइलें अपनी बाल्टी में रखें। Mexerica सहेजने से पहले बकेट का परीक्षण करता है, और आपकी गुप्त कुंजी कभी भी ऐप पर वापस नहीं आती है।</string>
+    <string name="mexerica_my_storage_intro">अपने एजेंटों की नई फ़ाइलें अपने बकेट में रखें। Mexerica सहेजने से पहले बकेट का परीक्षण करता है, और आपकी गुप्त कुंजी कभी भी ऐप पर वापस नहीं आती है।</string>
     <string name="mexerica_my_storage_choose">सेवा चुनें</string>
     <string name="mexerica_my_storage_testing">परीक्षण किया जा रहा है</string>
     <string name="mexerica_my_storage_bucket">बाल्टी का नाम</string>
