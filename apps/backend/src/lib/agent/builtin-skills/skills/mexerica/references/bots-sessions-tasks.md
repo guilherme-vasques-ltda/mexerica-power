@@ -97,7 +97,7 @@ On Desktop, a dashboard indicator can show the change from a comparison period. 
 
 Sometimes an Agent does the work in a job and stops without writing anything. When that happens after a message of yours, Mexerica asks the Agent, once, to write the answer. A short line in the job says so, in your language. The Agent is told to answer from what it already did and not to run, repeat or undo any action.
 
-A short promise such as “I’ll check” followed by a completed lookup and no result also counts as missing an answer. This extra check recognizes common phrases in English, Portuguese and Spanish. It asks for a summary of existing results only.
+A short promise such as “I’ll check the sales” also counts as missing an answer when the Agent then works, successfully or not, and says nothing else. This extra check recognizes common phrases in English, Portuguese and Spanish. A sentence that names a time or already gives a finding is left alone. Mexerica asks only for a summary of what the Agent already has.
 
 If it still writes nothing, the job shows that there is no answer and, if notifications are on, your phone gets one. The work already done stays as it is: open the steps above the notice to see it, or send a message asking for the result.
 

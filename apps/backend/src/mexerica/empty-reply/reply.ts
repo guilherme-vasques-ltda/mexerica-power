@@ -3,6 +3,8 @@ import { toolNameOf } from '@/lib/agent/db/transcript-tool-output'
 import { isEmptyTurnText } from '@/lib/claude-code-preview/empty-turn'
 import { isRestartedToolText } from '@/mexerica/turn-restart/tool-text'
 
+import { onlyPromises } from './promise'
+
 type ToolCall = { state?: string; input?: unknown; errorText?: string }
 
 /** Tools that already put something before someone, or leave the turn waiting for what comes back. */
@@ -40,38 +42,32 @@ const callsOf = (parts: readonly unknown[]) =>
     return name === null ? [] : [{ name, call: part as ToolCall }]
   })
 
-// Only standalone acknowledgements. A time, a result, or an extra sentence may be the answer.
-const checking = [
-  /^vou (?:conferir|verificar|checar)(?: e (?:te aviso|volto|trago o resultado))?[.!…]*$/iu,
-  /^i(?:['’]ll| will) (?:check|take a look)(?: and (?:get back to you|report back))?[.!…]*$/iu,
-  /^voy a (?:revisar|comprobar|verificar)(?: y te aviso)?[.!…]*$/iu,
-]
+/** Work that ended, well or badly, and that nobody else was told about. */
+function finishedWork(part: Record<string, unknown>): boolean {
+  const name = toolNameOf(part)
 
-/** Whether the turn wrote an answer. What Codex marks as progress along the way is not one. */
-export function wroteReply(parts: readonly unknown[], requireResult = false): boolean {
-  let lookupFinished = false
+  return (
+    name !== null &&
+    (part.state === 'output-available' || part.state === 'output-error') &&
+    !BOOKKEEPING.test(name) &&
+    !HANDS_OVER.test(name)
+  )
+}
 
-  for (let i = parts.length - 1; i >= 0; i--) {
-    const part = parts[i]
+/**
+ * Whether the turn wrote an answer. What Codex marks as progress along the way is not one, and
+ * neither is a promise to check that the work outlived. `promised` refuses a promise by itself too.
+ */
+export function wroteReply(parts: readonly unknown[], promised = false): boolean {
+  let worked = promised
 
+  for (const part of parts.toReversed()) {
     if (!part || typeof part !== 'object') continue
-    const { type, text, phase, state } = part as Record<string, unknown>
+    const { type, text, phase } = part as { type?: string; text?: string; phase?: string }
 
-    if (
-      type === 'text' &&
-      typeof text === 'string' &&
-      phase !== 'commentary' &&
-      !isEmptyTurnText(text)
-    ) {
-      if (
-        (!requireResult && !lookupFinished) ||
-        !checking.some((pattern) => pattern.test(text.trim()))
-      )
-        return true
-    } else if (state === 'output-available') {
-      const name = toolNameOf(part as Record<string, unknown>)
-
-      if (name && /^(?:Read|Grep|Glob|WebSearch|WebFetch)$/iu.test(name)) lookupFinished = true
+    if (type !== 'text') worked ||= finishedWork(part as Record<string, unknown>)
+    else if (phase !== 'commentary' && !isEmptyTurnText(text ?? '')) {
+      if (!worked || !onlyPromises(text ?? '')) return true
     }
   }
 

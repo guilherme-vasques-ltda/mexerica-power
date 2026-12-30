@@ -83,3 +83,41 @@ test('a bare promise followed by a completed lookup still owes an answer', () =>
   expect(wroteReply([text('Vou conferir amanhã.'), tool('Read')])).toBe(true)
   expect(wroteReply([text('Vou conferir.'), tool('send_chat_message')])).toBe(true)
 })
+
+test.each([
+  'Vou conferir as vendas de ontem.',
+  'Deixa eu ver.',
+  'Deixa eu ver isso, um momento.',
+  'Claro! Vou dar uma olhada no pedido 123.',
+  'Certo, já vou verificar o arquivo vendas.csv…',
+  'Estou verificando os pagamentos.',
+  'Let me check.',
+  'Sure, let me take a quick look at the invoices.',
+  'I’m checking the logs now.',
+  'Déjame revisar el informe.',
+  'Voy a consultar las ventas.',
+])('"%s" and then silence still owes the result', (promise) => {
+  expect(wroteReply([text(promise), tool('Bash')])).toBe(false)
+  expect(wroteReply([text(promise), tool('mcp__mexerica-plugins__run')])).toBe(false)
+  expect(wroteReply([text(promise), tool('Read', { state: 'output-error' })])).toBe(false)
+  expect(wroteReply([text(promise), tool('Read'), text('São doze, todas pagas.')])).toBe(true)
+  expect(wroteReply([text(promise)])).toBe(true)
+  expect(wroteReply([text(promise)], true)).toBe(false)
+})
+
+test.each([
+  'Vou conferir amanhã às 9h.',
+  'Vou verificar todos os dias e te aviso.',
+  'Vou conferir, mas já vi duas em atraso.',
+  'Vou verificar com você depois da reunião.',
+  'Vou conferir: faltam duas notas.',
+  'Vou ver isso quando o relatório chegar.',
+  'Let me check with you: which month?',
+  'Let me know if you need anything else.',
+  'I’ll check again when the payment clears.',
+  'Voy a revisar mañana.',
+  'Conferi as vendas de ontem.',
+  'Vou-me embora.',
+])('"%s" may be the whole answer', (answer) => {
+  expect(wroteReply([text(answer), tool('Read')])).toBe(true)
+})
