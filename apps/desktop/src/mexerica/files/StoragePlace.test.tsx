@@ -35,6 +35,7 @@ const OFF = new Error(
 
 let capabilities: StorageCapabilities = { botStorage: true, shared: false, quota: false }
 let failSave = false
+let failConversationCopy = false
 const uploads: string[] = []
 const places: StoragePlaceOp[] = []
 const toasts: string[] = []
@@ -73,6 +74,16 @@ Object.defineProperty(dom, 'api', {
       if (op.kind === 'moves') return [MOVE]
       if (failSave) throw OFF
 
+      if (op.kind === 'exportConversations' && op.conversationId) {
+        if (failConversationCopy) throw new Error('offline')
+
+        return {
+          file: { ...FILE, folder: 'conversas', name: 'conversas.json' },
+          left: 12,
+          leftMessages: 12,
+        }
+      }
+
       return { file: FILE, left: 2 }
     },
   },
@@ -80,16 +91,22 @@ Object.defineProperty(dom, 'api', {
 mock.module('posthog-js', () => ({ default: {} }))
 mock.module('../../components/ui/toast', () => ({
   toast: {
-    info: (title: string) => toasts.push(`info:${title}`),
+    info: (title: string, description?: string) => {
+      toasts.push(`info:${title}${title === 'Partial conversation copy' ? description : ''}`)
+
+      return 'test-notice'
+    },
     success: (title: string) => toasts.push(`success:${title}`),
     apiError: (title: string) => toasts.push(`error:${title}`),
   },
+  toastManager: { close: () => {} },
 }))
 
 for (const [key, value] of Object.entries({
   window: dom,
   document: dom.document,
   navigator: dom.navigator,
+  localStorage: dom.localStorage,
   HTMLElement: dom.HTMLElement,
   Element: dom.Element,
   Node: dom.Node,
@@ -106,6 +123,8 @@ for (const [key, value] of Object.entries({
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
 const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
+const { ConversationExportMenu } = await import('./ConversationExportMenu')
+const { conversationExport } = await import('./conversation-export-preference')
 const { BotFilesView } = await import('./BotFiles')
 const { downloadBotFile } = await import('./use-bot-files')
 
@@ -130,6 +149,7 @@ async function render(node: ReactNode) {
       places.length = 0
       toasts.length = 0
       failSave = false
+      failConversationCopy = false
     },
   }
 }
@@ -224,6 +244,84 @@ test('Upload file sends into the open folder, says so, and is not offered in the
     await act(async () => button(view.container, 'Trash')?.click())
     await settle()
     assert.equal(button(view.container, 'Upload file'), undefined)
+  } finally {
+    await view.unmount()
+  }
+})
+
+async function clickCopyAction() {
+  const trigger = dom.document.querySelector<HTMLElement>('button[aria-label="More actions"]')
+
+  assert.ok(trigger)
+  await act(async () => trigger.click())
+  await settle()
+  const option = [...dom.document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+    (node) => node.textContent === 'Export this conversation',
+  )
+
+  assert.ok(option)
+  await act(async () => option.click())
+  await settle()
+}
+
+test('the open conversation is exported only after confirming the scope and destination', async () => {
+  capabilities = { botStorage: true, shared: false, quota: false, backup: true }
+  const view = await render(<ConversationExportMenu teamId="team" bot="bot" conversationId="c7" />)
+
+  try {
+    await clickCopyAction()
+    assert.match(dom.document.body.textContent ?? '', /Files \/ Conversations/u)
+    assert.deepEqual(places, [])
+    const cancel = button(dom.document.body, 'Cancel')
+
+    assert.ok(cancel)
+    await act(async () => cancel.click())
+    await settle()
+    assert.deepEqual(places, [])
+
+    await clickCopyAction()
+    const submit = button(dom.document.body, 'Export')
+
+    assert.ok(submit)
+    await act(async () => submit.click())
+    await settle()
+    assert.deepEqual(places, [{ kind: 'exportConversations', bot: 'bot', conversationId: 'c7' }])
+    assert.match(toasts.at(-1) ?? '', /Partial conversation copy.+Messages left out \(12\)/u)
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('the conversation export honors the device switch and the server capability', async () => {
+  for (const backup of [undefined, true] as const) {
+    capabilities = { botStorage: true, shared: false, quota: false, backup }
+    conversationExport.set(!backup)
+    const view = await render(
+      <ConversationExportMenu teamId="team" bot="bot" conversationId="c7" />,
+    )
+
+    try {
+      assert.equal(view.container.querySelector('button[aria-label="More actions"]'), null)
+    } finally {
+      await view.unmount()
+      conversationExport.set(true)
+    }
+  }
+})
+
+test('the conversation export reports failure without claiming that the file was saved', async () => {
+  capabilities = { botStorage: true, shared: false, quota: false, backup: true }
+  failConversationCopy = true
+  const view = await render(<ConversationExportMenu teamId="team" bot="bot" conversationId="c7" />)
+
+  try {
+    await clickCopyAction()
+    const submit = button(dom.document.body, 'Export')
+
+    assert.ok(submit)
+    await act(async () => submit.click())
+    await settle()
+    assert.deepEqual(toasts, ['info:Saving the copy…', 'error:Could not save the copy'])
   } finally {
     await view.unmount()
   }
