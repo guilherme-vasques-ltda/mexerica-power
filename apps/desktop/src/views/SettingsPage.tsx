@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '../components/ui/button'
 import { HeaderEdge } from '../components/ui/header-edge'
 import { t } from '../i18n'
+import { isImeEscape } from '../lib/imeEscape'
 import { ManagementSection } from '../mexerica/admin/ManagementSection'
 import { MANAGEMENT_SECTION } from '../mexerica/admin/settings-nav'
 import { TeamWiki } from '../mexerica/drive/TeamWiki'
@@ -116,7 +117,7 @@ export function SettingsPage({
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.defaultPrevented) return
-      if (e.key === 'Escape') leaveSettings(onClose)
+      if (e.key === 'Escape' && !isImeEscape(e)) leaveSettings(onClose)
     }
     window.addEventListener('keydown', onKeyDown)
 

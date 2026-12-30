@@ -69,8 +69,7 @@ import { setupTriggerItemIndexes } from '@/mexerica/item-jobs/store'
 import { setupTurnPauseIndexes } from '@/mexerica/turn-pause/store'
 import { setupHeldMessageIndexes } from '@/mexerica/held-messages/store'
 import { setupInitiativeIndexes } from '@/mexerica/bot-initiative/store'
-import { setupLoopIndexes } from '@/mexerica/loops/store'
-import { setupScheduledCheckIndexes } from '@/mexerica/scheduled-gate/once/store'
+import { scheduledCheckGroups } from '@/mexerica/scheduled-check-indexes'
 import { setupConversationRewindIndexes } from '@/mexerica/rewind/store'
 import { setupAutomationPermissionIndexes } from '@/mexerica/automation-permissions/store'
 import { setupGateReadsStateIndexes } from '@/mexerica/scheduled-gate/reads/state'
@@ -142,10 +141,9 @@ export async function setupIndexes(): Promise<void> {
     ['mexerica-idle-compactions', setupIdleCompactionIndexes],
     ['mexerica-turn-pauses', setupTurnPauseIndexes],
     ['mexerica-trigger-items', setupTriggerItemIndexes],
-    ['mexerica-loops', setupLoopIndexes],
+    ...scheduledCheckGroups,
     ['mexerica-bot-initiative', setupInitiativeIndexes],
     ['mexerica-held-messages', setupHeldMessageIndexes],
-    ['mexerica-scheduled-checks', setupScheduledCheckIndexes],
     ['mexerica-gate-reads-state', setupGateReadsStateIndexes],
     ['mexerica-automation-permissions', setupAutomationPermissionIndexes],
     ['mexerica-workflows', setupWorkflowIndexes],

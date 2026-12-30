@@ -225,6 +225,7 @@ export function parseWorkflowList(value: unknown): WorkflowList | null {
   return {
     workflows,
     unreadableWorkflows: data.workflows.length - workflows.length,
+    ...(data?.library === 1 ? { library: { canEdit: data.canEdit === true } } : {}),
     runs: runs.flatMap((entry: unknown) => {
       const run = parseWorkflowRun(entry)
 
