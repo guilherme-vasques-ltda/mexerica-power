@@ -1,7 +1,7 @@
 {
   "items": [
     {
-      "kind": "fix",
+      "kind": "fixed",
       "text": {
         "en": "In narrow Desktop windows, draft recovery buttons no longer cover the expired-wait notice.",
         "pt-BR": "Em janelas estreitas do Desktop, os botões de recuperar o rascunho não cobrem mais o aviso de espera vencida.",
