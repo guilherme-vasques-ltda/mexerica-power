@@ -14,11 +14,13 @@ import {
   startAutopilotScheduler,
   stopAutopilotScheduler,
 } from '@/mexerica/berga/autopilot-scheduler'
+import { startCouncilWorker, stopCouncilWorker } from '@/mexerica/berga/council/worker'
 import { noteBergaRunEnd } from '@/mexerica/berga/run-crash-hook'
 import { createBotBridge, GROK_BRIDGE_PATH } from '@/mexerica/bot-bridge/routes'
 import { retryBridgeStartup, startBridgeSweeps } from '@/mexerica/bot-bridge/sweeps'
 import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { createPageOpenerRoutes } from '@/mexerica/pages/opener'
+import { startPlanBoxSweep } from '@/mexerica/box-idle/plan-sweep'
 import { startIdleBoxSweep } from '@/mexerica/box-idle/sweep'
 import { calendlyHookRoutes, createCalendlyNoticeRoutes } from '@/mexerica/calendly/hook-routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
@@ -92,7 +94,8 @@ import { createVaultEntryRoutes } from '@/mexerica/vault-entries/routes'
 import { createOutsideCheckRoutes } from '@/mexerica/outside-check/routes'
 import { outsideCheckRouteDeps } from '@/mexerica/outside-check/wiring'
 import { createImageRoutes } from '@/mexerica/images/routes'
-import { imageRouteDeps, startImageSweep } from '@/mexerica/images/wiring'
+import { createFalRelayRoutes } from '@/mexerica/images/relay-routes'
+import { falRelayDeps, imageRouteDeps, startImageSweep } from '@/mexerica/images/wiring'
 import { createReplySuggestionRoutes } from '@/mexerica/next-prompt/replies/routes'
 import { createResearchRoutes } from '@/mexerica/research/routes'
 import { researchRouteDeps } from '@/mexerica/research/wiring'
@@ -132,6 +135,7 @@ import { gitlabAppRoutes } from '@/routes/gitlab-app'
 import { health } from '@/routes/health'
 import { invitationsRoutes } from '@/routes/invitations'
 import { inviteLandingRoutes } from '@/routes/invite-landing'
+import { conversationLandingRoutes } from '@/mexerica/routine-notices/landing'
 import { jiraAppRoutes } from '@/routes/jira-app'
 import { larkRoutes } from '@/routes/lark'
 import { linearAppRoutes } from '@/routes/linear-app'
@@ -256,6 +260,7 @@ app.route('/mexerica-voice', createMexericaVoiceRoutes())
 app.route('/mexerica-research', createResearchRoutes(researchRouteDeps(), requireAuth))
 app.route('/mexerica-outside-check', createOutsideCheckRoutes(outsideCheckRouteDeps(), requireAuth))
 app.route('/mexerica-images', createImageRoutes(imageRouteDeps(), requireAuth))
+app.route('/mexerica-fal', createFalRelayRoutes(falRelayDeps(), requireAuth))
 app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route('/mexerica-pages', createPageOpenerRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())
@@ -324,6 +329,7 @@ app.route('/oauth', oauthRoutes)
 // Team-invitation email landing page (deep-links into the app, download
 // fallback). Unauthenticated by design — reached from an email click.
 app.route('/invite', inviteLandingRoutes)
+app.route('/open', conversationLandingRoutes)
 app.route('/github-app', githubAppRoutes)
 app.route('/gitlab-app', gitlabAppRoutes)
 app.route('/cloudflare-app', cloudflareAppRoutes)
@@ -358,8 +364,10 @@ let stopBellSweep: (() => void) | undefined
 let stopSlackDecisionReconcileSweep: (() => Promise<void>) | undefined
 let stopIdleReplaySweep: (() => void) | undefined
 let stopIdleBoxSweep: (() => void) | undefined
+let stopPlanBoxSweep: (() => void) | undefined
 let stopImageSweep: (() => void) | undefined
 let stopUnfinishedUploadSweep: (() => void) | undefined
+let stopCompletionNoticeSweep: (() => Promise<void>) | undefined
 let stopModelCatalogRefresh: (() => void) | undefined
 
 export async function startMexericaJobs(): Promise<void> {
@@ -371,9 +379,13 @@ export async function startMexericaJobs(): Promise<void> {
   startMexericaDataErasure()
   startPluginWorker()
   startPublicBotsSweep()
+  const { startRoutineNoticeSweep } = await import('@/mexerica/routine-notices/sweep')
+
+  stopCompletionNoticeSweep ??= startRoutineNoticeSweep()
   startGmailReviewSweep()
   startGoogleRevocationSweep()
   startAutopilotScheduler()
+  startCouncilWorker()
   startLoopSweeper()
   startFollowUpSweeper()
   startInitiativeSweeper()
@@ -386,6 +398,7 @@ export async function startMexericaJobs(): Promise<void> {
   stopIdleReplaySweep ??= startIdleReplaySweeper()
   startComposioCatalogRefresh()
   stopIdleBoxSweep = startIdleBoxSweep()
+  stopPlanBoxSweep = startPlanBoxSweep()
   stopModelCatalogRefresh = startModelCatalogRefresh()
   startMessageSearchBackfill()
   startPdfReading()
@@ -406,6 +419,7 @@ export async function stopMexericaJobs(): Promise<void> {
   stopIdleReplaySweep?.()
   stopIdleReplaySweep = undefined
   stopIdleBoxSweep?.()
+  stopPlanBoxSweep?.()
   stopImageSweep?.()
   stopImageSweep = undefined
   stopUnfinishedUploadSweep?.()
@@ -416,5 +430,7 @@ export async function stopMexericaJobs(): Promise<void> {
     stopPdfReading(),
     stopSlackDecisionReconcileSweep?.(),
     stopAutopilotScheduler(),
+    stopCompletionNoticeSweep?.(),
+    stopCouncilWorker(),
   ])
 }

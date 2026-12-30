@@ -87,8 +87,19 @@ describe('same id in one process', cases)
 
 const client = REDIS_URL ? new Redis(REDIS_URL) : null
 
+// Drop replies after Redis executes the command, so the retry runs the real script.
+let lostReplies = 0
+
 useRedis({
-  withRedis: (async (op: (connection: Redis) => unknown) => (client ? op(client) : null)) as never,
+  withRedis: async (op) => {
+    if (!client) return null
+    const result = await op(client)
+
+    if (!lostReplies) return result
+    lostReplies--
+
+    return null
+  },
   claimRun: async () => true,
 })
 describe.skipIf(!client)('same id in Redis', () => {
@@ -104,6 +115,17 @@ describe.skipIf(!client)('same id in Redis', () => {
       config.redis.enabled = saved
       client?.disconnect()
     }
+  })
+  test('a refused copy cannot withdraw the waiting message even if every enqueue reply is lost', async () => {
+    expect(await enqueue(send('first'))).toBe(true)
+    lostReplies = 3
+    try {
+      expect(await enqueue(send('second'))).toBe(false)
+      expect(lostReplies).toBe(0)
+    } finally {
+      lostReplies = 0
+    }
+    expect(await waiting()).toEqual(['first'])
   })
   cases()
 })

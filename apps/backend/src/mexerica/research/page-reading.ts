@@ -124,3 +124,12 @@ export function recentPages(now: () => number = Date.now) {
 }
 
 export type RecentPages = ReturnType<typeof recentPages>
+
+/** Internal consumers get the same cleaned text without a turn-scoped continuation or extra I/O. */
+export function fullPageAnswer(reading: Reading): ResearchAnswer {
+  return {
+    ...excerpt(reading, '', reading.parts.length - 1),
+    text: reading.parts.join(''),
+    truncated: reading.incomplete || Boolean(reading.pdfLimit),
+  }
+}

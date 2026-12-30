@@ -39,7 +39,7 @@
     <string name="mexerica_bot_interview_status_improve">درستگی کی ضرورت ہے</string>
     <string name="mexerica_bot_interview_status_old">ہدایات بدلنے سے پہلے پاس ہوا</string>
     <string name="mexerica_bot_interview_unsupported_title">اس ایجنٹ کے AI کا ابھی انٹرویو نہیں ہو سکتا</string>
-    <string name="mexerica_bot_interview_unsupported">فی الحال، انٹرویو ان ایجنٹ کے ساتھ کام کرتا ہے جو Claude Code یا Mexerica میں کلید سے منسلک AI استعمال کرتے ہیں۔</string>
+    <string name="mexerica_bot_interview_unsupported">فی الحال، انٹرویو ان ایجنٹوں کے ساتھ کام کرتا ہے جو Claude Code یا Mexerica میں کلید سے منسلک AI استعمال کرتے ہیں۔</string>
     <string name="mexerica_bot_interview_failure_unsupported">انٹرویو سے پہلے اس ایجنٹ کے کمپیوٹر کو اپ ڈیٹ کی ضرورت ہے۔</string>
     <string name="mexerica_bot_interview_failure_offline">اس ایجنٹ کو چلانے والا کمپیوٹر آف لائن ہے۔ اسے آن کریں اور دوبارہ کوشش کریں۔</string>
     <string name="mexerica_bot_interview_failure_sign_in">اس ایجنٹ کا AI آپ سے دوبارہ سائن ان کرنے کو کہہ رہا ہے۔</string>

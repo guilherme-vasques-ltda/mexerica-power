@@ -63,7 +63,7 @@ const translations = {
     'Quem paga: a conta OpenAI vinculada a essa conexão de Voz.',
     'Só o áudio vai direto entre este Mac e a OpenAI. A tela não é compartilhada.',
     'Abrir ajustes de Voz',
-    'Confira a conexão OpenAI em Ajustes › Voz.',
+    'Confira a conexão OpenAI em Configurações › Voz.',
   ],
   'pt-PT': [
     'Ligação de Voz guardada',
@@ -85,7 +85,7 @@ const translations = {
     'Paga la cuenta de OpenAI vinculada a esta conexión de Voz.',
     'Solo el audio va directamente entre este Mac y OpenAI. No se comparte la pantalla.',
     'Abrir ajustes de Voz',
-    'Revisa la conexión de OpenAI en Ajustes › Voz.',
+    'Revisa la conexión de OpenAI en Configuración › Voz.',
   ],
   'es-AR': [
     'Conexión de Voz guardada',
@@ -96,7 +96,7 @@ const translations = {
     'Paga la cuenta de OpenAI vinculada a esta conexión de Voz.',
     'Solo el audio va directo entre esta Mac y OpenAI. No se comparte la pantalla.',
     'Abrir ajustes de Voz',
-    'Revisá la conexión de OpenAI en Ajustes › Voz.',
+    'Revisá la conexión de OpenAI en Configuración › Voz.',
   ],
   fr: [
     'Connexion Voix enregistrée',
@@ -107,7 +107,7 @@ const translations = {
     'Facturé au compte OpenAI lié à cette connexion Voix.',
     'Seul l’audio circule directement entre ce Mac et OpenAI. Votre écran n’est pas partagé.',
     'Ouvrir les réglages Voix',
-    'Vérifiez la connexion OpenAI dans Réglages › Voix.',
+    'Vérifiez la connexion OpenAI dans Paramètres › Voix.',
   ],
   de: [
     'Gespeicherte Sprachverbindung',

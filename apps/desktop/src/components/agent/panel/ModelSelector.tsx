@@ -3,14 +3,14 @@ import clsx from 'clsx'
 import { Cpu, Loader2 } from 'lucide-react'
 
 import { t } from '../../../i18n'
-import { useModelShortcut } from '../../../mexerica/chat/useModelShortcut'
-import { QuickEffort } from '../../../mexerica/chat/QuickEffort'
 import { ChatModelPicker } from '../../../mexerica/chat/ChatModelPicker'
 import { chatSpeedMode } from '../../../mexerica/chat/chatSpeedMode'
 import { ModelPickerChip } from '../../../mexerica/chat/ModelPickerChip'
 import { NO_MODELS } from '../../../mexerica/chat/noModels'
 import { useApplyEnginePick } from '../../../mexerica/chat/pendingEnginePick'
+import { QuickEffort } from '../../../mexerica/chat/QuickEffort'
 import { useEffortStepShortcut } from '../../../mexerica/chat/useEffortStepShortcut'
+import { useModelShortcut } from '../../../mexerica/chat/useModelShortcut'
 import { Menu, MenuPanel } from '../../ui/menu'
 import { SummaryMenuNote, SummaryMenuRow, SummaryRow } from '../summary/ChatSummaryRows'
 
@@ -235,6 +235,7 @@ export function ModelSelector({
           onSelectEffort={select}
           teamId={control.teamId}
           runtimeId={control.runtimeId}
+          provider={provider}
           engine={control.engine}
         />
         {quick}

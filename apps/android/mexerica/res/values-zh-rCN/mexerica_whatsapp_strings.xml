@@ -56,8 +56,8 @@
     <string name="mexerica_whatsapp_refusal_bot_gone">此智能体已不存在</string>
     <string name="mexerica_whatsapp_refusal_runtime_unpinned">选择此智能体的运行位置</string>
     <string name="mexerica_whatsapp_refusal_runtime_unavailable">运行此智能体的电脑不可用</string>
-    <string name="mexerica_whatsapp_refusal_runtime_device">要用于 WhatsApp，此智能体需要在云端运行，而不是在你的电脑上</string>
-    <string name="mexerica_whatsapp_refusal_runtime_not_claude">要用于 WhatsApp，此智能体需要使用 Claude Code 运行</string>
+    <string name="mexerica_whatsapp_refusal_runtime_device">要使用 WhatsApp，此智能体必须在云端运行，而不是在你的电脑上</string>
+    <string name="mexerica_whatsapp_refusal_runtime_not_claude">要使用 WhatsApp，此智能体必须使用 Claude Code 运行</string>
     <string name="mexerica_whatsapp_refusal_runtime_transport">运行此智能体的电脑不可用</string>
     <string name="mexerica_whatsapp_refusal_runtime_signed_out">在运行此智能体的电脑上登录你的 Claude 账号</string>
     <string name="mexerica_whatsapp_refusal_runtime_outdated">更新运行此智能体的电脑</string>

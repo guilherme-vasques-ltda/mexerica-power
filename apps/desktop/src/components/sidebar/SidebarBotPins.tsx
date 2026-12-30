@@ -180,6 +180,7 @@ export function SidebarBotPins({
                 trigger={
                   <button
                     data-bot-pin-key={bot.key}
+                    data-unread-target={bot.dot === 'unread' ? '' : undefined}
                     draggable
                     aria-label={bot.label}
                     onPointerDown={() => {

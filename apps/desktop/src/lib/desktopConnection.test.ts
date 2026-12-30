@@ -39,7 +39,8 @@ function fakeTimers() {
 function harness() {
   const clock = fakeTimers()
   const phases: DesktopPhase[] = []
-  let events: { opened: () => void; closed: (refused?: number) => void } | undefined
+  let events:
+    { opened: () => void; closed: (refused?: number, reason?: string) => void } | undefined
   let attached = 0
   let detached = 0
   const connection = keepDesktopConnected({
@@ -63,7 +64,7 @@ function harness() {
     attached: () => attached,
     detached: () => detached,
     open: () => events?.opened(),
-    drop: (refused?: number) => events?.closed(refused),
+    drop: (refused?: number, reason?: string) => events?.closed(refused, reason),
   }
 }
 
@@ -97,6 +98,25 @@ test('the backend refusing the desktop says why and stops without retrying', () 
   })
   assert.equal(desktop.fire(), false)
   assert.equal(desktop.attached(), 1)
+})
+
+test('the computer’s own reason is shown, also once the desktop was live', () => {
+  const desktop = harness()
+  const reason = 'mac_sharing_stopped'
+
+  assert.equal(refusalMessage(409, 'private text'), refusalMessage(409))
+  assert.equal(refusalMessage(403, reason), refusalMessage(403))
+  assert.equal(refusalMessage(504, reason), undefined)
+  assert.match(refusalMessage(409, 'mac_accessibility_required') ?? '', /Accessibility/u)
+
+  desktop.open()
+  desktop.drop(409, reason)
+  assert.deepEqual(desktop.last(), {
+    kind: 'stopped',
+    reason: 'denied',
+    message:
+      'Screen sharing was stopped on this Mac. Wait two minutes before opening the screen again.',
+  })
 })
 
 test('a desktop that was shown and is then not found reconnects until its computer is back', () => {

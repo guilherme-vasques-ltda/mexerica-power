@@ -2,6 +2,7 @@
 import { BrowserWindow, dialog } from 'electron'
 
 import * as agent from '../agent'
+import { getConversationKept, listConversationsKept } from '../mexerica/kept-chats/requests'
 import { writeComplianceExportZip } from '../complianceExport'
 import { deleteConversationWithImages } from '../mexerica/chat-images'
 import { catalogApproval } from '../mexerica/mcp-catalog'
@@ -120,7 +121,7 @@ export const agentChannels = {
       sort?: agent.ConversationsSort
       pendingDecision?: boolean
     },
-  ) => agent.listConversations(teamId, options),
+  ) => listConversationsKept(teamId, options),
   'agent:moveConversationRuntime': (
     _e: unknown,
     sessionId: string,
@@ -175,12 +176,8 @@ export const agentChannels = {
     agent.reorderQueue(...args),
   'agent:slackPickup': (_e: unknown, sessionId: string, teamId?: string) =>
     agent.pickUpConversationInSlack(sessionId, teamId),
-  'agent:getConversation': (
-    _e: unknown,
-    sessionId: string,
-    teamId?: string,
-    options?: { tail?: number; runtimeState?: 'omit'; messages?: 'omit' },
-  ) => agent.getConversation(sessionId, teamId, options),
+  'agent:getConversation': (_e: unknown, ...args: Parameters<typeof getConversationKept>) =>
+    getConversationKept(...args),
   'agent:getConversationMessages': (
     _e: unknown,
     sessionId: string,

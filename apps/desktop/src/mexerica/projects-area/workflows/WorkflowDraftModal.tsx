@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { Modal } from '../../../components/Modal'
 import { Button } from '../../../components/ui/button'
@@ -12,7 +12,8 @@ import { ModalBody, ModalFooter } from '../../dialog/ModalLayout'
 import { useTeamConversations } from '../useTeamConversations'
 
 import { createWorkflow, isWorkflowConflict, saveWorkflowDraft } from './client'
-import { canEditStages, newAgentStep, stepText, validDraft } from './draft-steps'
+import { canEditStages, newAgentStep, newApprovalStep, stepText, validDraft } from './draft-steps'
+import { DraftApprovalCheck } from './DraftApprovalCheck'
 import { DraftBoard } from './DraftBoard'
 import { notifyWorkflowError } from './errors'
 import { WORKFLOW_LIMITS } from './model'
@@ -61,6 +62,7 @@ export function WorkflowDraftModal({
   const [review, setReview] = useState(false)
   const [conflict, setConflict] = useState(false)
   const [example, setExample] = useState('')
+  const board = useRef<HTMLDivElement>(null)
   const editing = Boolean(base && !copying)
   const conversations = workflowConversations(
     useTeamConversations(teamId, !editing),
@@ -68,6 +70,11 @@ export function WorkflowDraftModal({
     userId,
   )
   const selectedSession = editing ? base?.sessionId : sessionId
+  const changeSteps = (next: DraftStep[]) => {
+    setUndo((history) => [...history.slice(-19), steps])
+    setSteps(next)
+  }
+  const focusBoard = () => board.current?.focus()
   const save = useMutation(
     {
       mutationFn: async () => {
@@ -139,22 +146,29 @@ export function WorkflowDraftModal({
             }))}
           />
         )}
-        <DraftBoard
-          steps={steps}
-          onChange={(next) => {
-            setUndo((history) => [...history.slice(-19), steps])
-            setSteps(next)
-          }}
-          onUndo={
-            undo.length
-              ? () => {
-                  const previous = undo.at(-1)
+        <div ref={board} tabIndex={-1} role="region" aria-label={t('Steps')}>
+          <DraftBoard
+            steps={steps}
+            onChange={changeSteps}
+            onUndo={
+              undo.length
+                ? () => {
+                    const previous = undo.at(-1)
 
-                  if (previous) setSteps(previous)
-                  setUndo(undo.slice(0, -1))
-                }
-              : undefined
-          }
+                    if (previous) setSteps(previous)
+                    setUndo(undo.slice(0, -1))
+                  }
+                : undefined
+            }
+          />
+        </div>
+        <DraftApprovalCheck
+          steps={steps}
+          onEditSteps={focusBoard}
+          onAddApproval={() => {
+            changeSteps([...steps, newApprovalStep()])
+            focusBoard()
+          }}
         />
         <Button
           size="sm"

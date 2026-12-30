@@ -39,6 +39,7 @@ const scalarOutput = z.object({
   value: z.number().finite(),
   unit: z.enum(['usd', 'count', 'percent']).default('usd'),
   deltaPct: z.number().finite().optional(),
+  betterWhen: z.enum(['higher', 'lower']).optional(),
   sublabel: z.string().max(200).optional(),
 })
 

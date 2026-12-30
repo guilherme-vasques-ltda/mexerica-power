@@ -57,7 +57,7 @@ export async function runningBoxes(): Promise<RunningBox[]> {
   )
 }
 
-async function subscribedTeams(teamIds: string[]): Promise<Set<string>> {
+export async function subscribedTeams(teamIds: string[]): Promise<Set<string>> {
   const found = await teams()
     .find(
       {
