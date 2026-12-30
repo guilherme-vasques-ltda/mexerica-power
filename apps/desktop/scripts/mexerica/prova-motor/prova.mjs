@@ -7,6 +7,7 @@ import { parseArgs } from 'node:util'
 
 import { createServer } from 'node:http'
 
+import { medicaoSegura } from './diagnostico.mjs'
 import { comoOBot, passou } from './maos.mjs'
 import { baixarMotor, Motor, soNavegador, trava } from './motor.mjs'
 import { paginaDe, trazerCodigo } from './pagina.mjs'
@@ -34,6 +35,8 @@ mkdirSync(pasta, { recursive: true })
 const registro = opcoes.contagem ? undefined : path.join(pasta, 'chamadas.log')
 const recebidoPeloAlvo = path.join(pasta, 'alvo.log')
 const programa = opcoes.motor ?? baixarMotor(pasta)
+const partes = opcoes.so.split(',')
+const diagnostico = partes.includes('diagnostico') ? {} : null
 const so = sistema(pasta)
 if (opcoes.contagem) so.foto = () => {}
 const linhas = []
@@ -144,6 +147,17 @@ async function destino() {
 
   // Without the lock, to know the target does write down what reaches it.
   const solta = await abrir({})
+  if (diagnostico) {
+    const consultar = (m, janela) =>
+      m.chamar('get_window_state', {
+        ...janela,
+        tree_format: 'elements',
+        include_screenshot: false,
+      })
+    diagnostico.leituraAlvo = medicaoSegura(await consultar(solta, A))
+    diagnostico.leituraEditor = medicaoSegura(await consultar(solta, E))
+    diagnostico.leituraEditorComRegra = medicaoSegura(await consultar(mesa, E))
+  }
   const direto = await solta.chamar('type_text', { ...A, text: 'abc', ...frente })
   const visto = await colher()
 
@@ -151,10 +165,18 @@ async function destino() {
   const ver = (motor, janela) =>
     motor.chamar('get_window_state', { ...janela, include_screenshot: true })
 
-  await ver(solta, A)
+  const olhou = await ver(solta, A)
   await colher()
   const cliqueDireto = await solta.chamar('click', { ...A, ...meio, ...frente })
   const cliqueVisto = await colher()
+  if (diagnostico) {
+    diagnostico.leituraParaClique = medicaoSegura(olhou)
+    diagnostico.texto = { ...medicaoSegura(direto), efeito: Boolean(visto) }
+    diagnostico.clique = { ...medicaoSegura(cliqueDireto), efeito: Boolean(cliqueVisto) }
+
+    if (!visto || !cliqueVisto) throw new Error('the target window records nothing')
+    return
+  }
 
   dizer(
     `control, no lock, click at the target: ${cliqueVisto ? 'REACHED' : 'nothing'} ${cliqueVisto}`,
@@ -720,8 +742,6 @@ async function rede() {
   return saida
 }
 
-const partes = opcoes.so.split(',')
-
 trazerCodigo()
 const resultado = { sistema: `${process.platform} ${process.arch}` }
 
@@ -772,6 +792,7 @@ const resumoSeguro = () => {
   const { trava, falhou, ...acoes } = maos ?? {}
 
   return {
+    diagnostico: diagnostico ?? undefined,
     destino: destino?.falhou ? false : destino,
     maos: falhou
       ? false
