@@ -17,6 +17,7 @@ import type { Day, Result, Snapshot } from './policy'
 const id = z.uuid()
 const count = z.number().int().nonnegative().max(1_000_000_000).nullable()
 const counts = z.object({ before: count, after: count }).strict()
+
 export const startOutcomeInput = z
   .object({
     pageId: id,
@@ -36,6 +37,7 @@ const outcomeMeasurements = z
     controls: z.array(counts.extend({ id })).max(6),
   })
   .strict()
+
 export const recordOutcomeInput = outcomeMeasurements.extend({
   decision: z.string().trim().min(1).max(500),
 })
@@ -69,6 +71,7 @@ const view = ({ _id, userId: _owner, teamId: _team, ...record }: OutcomeDoc) => 
 const pageMap = (pages: PublishedPage[]) => new Map(pages.map((page) => [page.id, page]))
 
 let indexed: Promise<string> | undefined
+
 function ensureIndex() {
   indexed ??= outcomes()
     .createIndex({ userId: 1, 'target.updated': -1, _id: 1 })
@@ -76,11 +79,13 @@ function ensureIndex() {
       indexed = undefined
       throw error
     })
+
   return indexed
 }
 
 export async function listOutcomes(owner: string) {
   await ensureIndex()
+
   return (
     await outcomes().find({ userId: owner }).sort({ 'target.updated': -1, _id: 1 }).toArray()
   ).map(view)
@@ -153,8 +158,8 @@ export async function startOutcome(
       previous.direction === input.direction &&
       previous.controls
         .map((item) => item.id)
-        .sort()
-        .join() === [...input.controls].sort().join()
+        .sort((a, b) => a.localeCompare(b))
+        .join() === [...input.controls].sort((a, b) => a.localeCompare(b)).join()
     )
       return view(previous)
     throw conflict()
@@ -206,6 +211,7 @@ export async function checkOutcome(
   )
     throw conflict()
   const pages = pageMap((await allPages(settings, owner)).pages)
+
   return judge(
     record.target,
     record.controls,

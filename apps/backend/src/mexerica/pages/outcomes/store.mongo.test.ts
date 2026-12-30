@@ -35,12 +35,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private page checks in Mongo', (
     async fetch(request) {
       operations.add(new URL(request.url).pathname)
       const input = (await request.json()) as { owner: string }
+
       return Response.json({
         result: { stats: { used: 4, limit: 10 }, pages: input.owner === owner ? pages : [] },
       })
     },
   })
   const settings = { url: `http://127.0.0.1:${gateway.port}`, key: 'fixture' }
+
   beforeAll(async () => {
     await connectDb()
     await briefPreferences().insertOne({
@@ -84,10 +86,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private page checks in Mongo', (
       direction: 'higher' as const,
       controls: controls.map(({ id }) => id),
     }
+
     await expect(startOutcome(settings, owner, { ...input, version: 8 }, at)).rejects.toThrow(
       'changed',
     )
     const row = await startOutcome(settings, owner, input, at)
+
     expect(await startOutcome(settings, owner, input, at)).toEqual(row)
     expect(await listOutcomes('another person')).toEqual([])
     const data = {
@@ -100,6 +104,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private page checks in Mongo', (
     const end = windows(at, 14).end
     const scope = { userId: owner, teamId }
     const reminders = (time: number) => pageOutcomeReminders(scope, new Date(time * 1000), settings)
+
     expect(await reminders(end - 1)).toEqual([])
     expect(
       await pageOutcomeReminders(
@@ -109,6 +114,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private page checks in Mongo', (
       ),
     ).toEqual([])
     const first = await reminders(end)
+
     expect(first).toEqual([
       {
         kind: 'page_check',
@@ -130,14 +136,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private page checks in Mongo', (
     expect((await listOutcomes(owner))[0]?.reviews).toBeUndefined()
     pages = pages.map((page) => (page.id === controls[0]!.id ? { ...page, version: 10 } : page))
     const saved = await saveOutcome(settings, owner, row.id, data, end)
+
     expect(saved.reviews?.[14]?.result.excluded).toEqual([controls[0]!.id])
     expect(await reminders(end)).toEqual([])
     await expect(saveOutcome(settings, owner, row.id, data, end)).rejects.toThrow('changed')
     const secondEnd = windows(at, 28).end
+
     expect(await reminders(secondEnd)).toMatchObject([{ checkDay: 28 }])
     pages = pages.map((page) => (page.id === target.id ? { ...page, version: 10 } : page))
     expect(await reminders(secondEnd)).toEqual([])
     const later = await saveOutcome(settings, owner, row.id, { ...data, day: 28 }, secondEnd)
+
     expect(later.reviews?.[28]?.result.state).toBe('page_changed')
     expect(later.reviews?.[14]?.decision).toBe('Keep observing.')
     expect(operations).toEqual(new Set(['/v1/list']))

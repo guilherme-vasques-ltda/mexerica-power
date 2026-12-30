@@ -22,6 +22,7 @@ const end = windows(at, 14).end
 test('windows are equal and the controls must precede even the 28-day baseline', () => {
   for (const day of [14, 28] as const) {
     const range = windows(at, day)
+
     expect(at - range.start).toBe(day * 86_400)
     expect(range.end - at).toBe(day * 86_400)
   }
@@ -42,8 +43,10 @@ test('only an improvement beyond the comparison group counts, in the chosen dire
       entries,
       end,
     )
+
   expect(assess(110).state).toBe('no_improvement')
   const improved = assess(120)
+
   expect(improved).toMatchObject({ state: 'improved', targetChange: 0.2 })
   expect(improved.controlChange).toBeCloseTo(0.1)
   expect(assess(0, 'lower').state).toBe('improved')
@@ -53,6 +56,7 @@ test('missing and zero baseline, incomplete windows, and changed controls withho
   const pages = new Map(current)
   const assess = (before: number | null, after: number | null, full = true) =>
     judge(target, controls, pages, 14, full, 'higher', { before, after }, entries, end)
+
   expect(assess(0, 120).state).toBe('insufficient')
   expect(assess(null, 120).state).toBe('insufficient')
   expect(assess(100, null).state).toBe('insufficient')

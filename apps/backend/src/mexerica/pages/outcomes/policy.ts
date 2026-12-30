@@ -3,6 +3,7 @@ import type { PublishedPage } from '../gateway'
 export const DAYS = [14, 28] as const
 export type Day = (typeof DAYS)[number]
 const DAY_SECONDS = 24 * 60 * 60
+
 export type Snapshot = Pick<PublishedPage, 'id' | 'title' | 'version' | 'updated' | 'expiresAt'>
 export type Counts = { before: number | null; after: number | null }
 export type Entry = { id: string } & Counts

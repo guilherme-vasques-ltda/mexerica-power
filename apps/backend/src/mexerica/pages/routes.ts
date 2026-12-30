@@ -93,6 +93,7 @@ export function createPagesRoutes(
     const { owner } = ready(c)
 
     if (!config.mexericaPageOutcomes) return unavailable()
+
     return c.json({ outcomes: await listOutcomes(owner) })
   })
 
@@ -100,6 +101,7 @@ export function createPagesRoutes(
     const { current, owner } = ready(c)
 
     if (!config.mexericaPageOutcomes) return unavailable()
+
     return c.json(await startOutcome(current, owner, parsed(startOutcomeInput, await json(c))), 201)
   })
 

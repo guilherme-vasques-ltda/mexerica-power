@@ -46,6 +46,7 @@ test('page checks send only private review requests and older servers hide the c
     controls: [],
   } as const
   const draft = { ...input, controls: [] }
+
   await runPages(request, SERVER, { kind: 'previewOutcome', id, input: draft })
   await runPages(request, SERVER, {
     kind: 'saveOutcome',
@@ -57,6 +58,7 @@ test('page checks send only private review requests and older servers hide the c
     ['POST', `/agent/mexerica-pages/outcomes/${id}`, { ...draft, decision: 'Observe.' }],
   ])
   const response = { used: 1, limit: 10, pages: [] }
+
   assert.equal(
     (await runPages(answering(response), SERVER, { kind: 'list' })).pageOutcomes,
     undefined,
