@@ -20,6 +20,7 @@ import { NoteList } from './NoteList'
 import { PrivateNotes } from './PrivateNotes'
 import { refreshProjectWiki } from './decision-queries'
 import { useCapability, projectNotesQuery, usePrivateNotesEnabled } from './queries'
+import { projectGone } from './save-error'
 
 import type { NoteDraft, NoteKind, ProjectNote } from './contract'
 import type { PrivateNote } from './private-contract'
@@ -96,7 +97,8 @@ function ScopedNotes({ teamId, projectId, ref, userId }: Props & { userId: strin
         setEditing(undefined)
         await refresh()
       },
-      onError: (error: unknown) => toast.apiError(t('Could not save the note'), error),
+      onError: (error: unknown) =>
+        toast.apiError(t('Could not save the note'), editing ? error : projectGone(error)),
     },
     queryClient,
   )
