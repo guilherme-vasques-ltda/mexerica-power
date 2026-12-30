@@ -58,7 +58,7 @@ import { assertTopicPickCurrent } from './repick'
 import { resolveBotTopicRoot } from './root'
 
 import type { InputRequest } from '@/lib/agent/db/pending-decision'
-import type { AgentConversation } from '@/lib/agent/db/shared'
+import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
 import type { QueuedChatTurn } from '@/lib/agent/pending-message-types'
 import type { ClaimOrEnqueueArgs, TriggerRunParams } from '@/lib/agent/turn-runner'
@@ -560,7 +560,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
       expect((await list()).status).toBe(404)
       await report(1)
       expect(await (await list()).json()).toMatchObject({
-        capabilities: ['model', 'instructions', 'repick_model', 'native_model'],
+        capabilities: ['model', 'instructions', 'repick_model', 'quote_results', 'native_model'],
         nativeRuntimeId: runtimeId,
       })
       expect((await call(`${path}?teamId=${teamId}`, { token: teammateToken })).status).toBe(404)
@@ -775,13 +775,147 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
     }
   })
 
+  test('reads only verified result posts from the owner’s main room', async () => {
+    const fresh = crypto.randomUUID()
+    const roomId = crypto.randomUUID()
+    const wrongRoom = crypto.randomUUID()
+    const sourceId = crypto.randomUUID()
+    const secondId = crypto.randomUUID()
+    const foreignId = crypto.randomUUID()
+    const bot: AgentConversation = { ...root, _id: new ObjectId(), sessionId: fresh }
+    const topic = {
+      userId,
+      teamId,
+      title: 'Prices',
+      firstMessage: 'Private topic history',
+      messageCount: 1,
+      createdAt: date,
+      lastActiveAt: date,
+      generalAccess: 'none',
+      agentRuntime: 'codex',
+      botTopicOf: fresh,
+      sessionId: sourceId,
+    } satisfies AgentConversation
+    const room: AgentConversation = {
+      userId,
+      teamId,
+      title: 'Main',
+      firstMessage: '',
+      messageCount: 0,
+      sessionId: roomId,
+      kind: 'channel',
+      generalAccess: 'none',
+      agentSessionIds: [fresh],
+      createdAt: date,
+      lastActiveAt: date,
+    }
+
+    await agentConversations().insertMany([
+      bot,
+      topic,
+      { ...topic, sessionId: secondId, title: 'Contracts' },
+      { ...topic, sessionId: foreignId, botTopicOf: botId },
+      room,
+      { ...room, sessionId: wrongRoom, group: true },
+    ])
+    const post = (
+      index: number,
+      from: string,
+      text: string,
+      relay: 'result' | 'question' | 'answer' = 'result',
+      sender = from,
+    ): AgentMessage => {
+      const messageId = topicRelayId('outbound', from, String(index))
+
+      return {
+        userId,
+        sessionId: roomId,
+        messageId,
+        index,
+        role: 'user',
+        parts: [{ type: 'text', text }],
+        createdAt: date,
+        updatedAt: date,
+        metadata: {
+          version: 1,
+          source: 'agent.thread',
+          sourceSessionId: from,
+          sender: { type: 'agent', id: sender, displayName: 'Old title' },
+          sentAt: date.toISOString(),
+          botTopicRelay:
+            relay === 'result' ? { kind: relay } : { kind: relay, questionId: messageId },
+        },
+      }
+    }
+    const prices = post(0, sourceId, 'Quote ready.')
+    const contracts = post(1, secondId, 'Renewal reviewed.')
+    const unselected = post(2, sourceId, 'Do not select this result.')
+    const question = post(3, sourceId, 'Which version?', 'question')
+    const answer = post(4, sourceId, 'Version one.', 'answer')
+    const wrongAgent = post(5, sourceId, 'Wrong sender.', 'result', secondId)
+    const foreign = post(6, foreignId, 'Another Agent’s result.')
+    const removed = { ...post(7, sourceId, 'Hidden result.'), moderationRemovedAt: date }
+    const outside = [question, answer, wrongAgent, foreign, removed]
+    const fixtures = [prices, contracts, unselected, ...outside]
+    const messageIds = [contracts, prices, prices, ...outside].map((row) => row.messageId)
+    const request = { teamId, channelId: roomId, messageIds }
+    const read = (body = request, token?: string) =>
+      call(`/${fresh}/topics/results`, { method: 'POST', body, token })
+
+    await agentMessages().insertMany(fixtures)
+    try {
+      const response = await read()
+
+      expect(response.status).toBe(200)
+      expect(response.headers.get('Cache-Control')).toBe('private, no-store')
+      expect(await response.json()).toEqual({
+        results: [
+          { messageId: contracts.messageId, title: 'Contracts', text: 'Renewal reviewed.' },
+          { messageId: prices.messageId, title: 'Prices', text: 'Quote ready.' },
+        ],
+      })
+      expect((await read({ ...request, channelId: wrongRoom })).status).toBe(404)
+      expect((await read({ ...request, teamId: otherTeam })).status).toBe(404)
+      expect((await read(request, teammateToken)).status).toBe(404)
+      expect((await read({ ...request, messageIds: ['client-written-text'] })).status).toBe(400)
+      await agentConversations().updateOne({ sessionId: sourceId }, { $set: { archivedAt: date } })
+      expect(await (await read()).json()).toEqual({
+        results: [
+          { messageId: contracts.messageId, title: 'Contracts', text: 'Renewal reviewed.' },
+        ],
+      })
+      expect(await agentMessages().countDocuments({ sessionId: roomId })).toBe(fixtures.length)
+      expect(await listPendingUserMessages(userId, fresh)).toEqual([])
+      const enabled = config.mexericaTopicResults
+
+      try {
+        config.mexericaTopicResults = false
+        expect((await read()).status).toBe(404)
+        const listed = await call(`/${fresh}/topics?teamId=${teamId}`)
+
+        expect(await listed.json()).toMatchObject({
+          capabilities: ['model', 'instructions', 'repick_model'],
+        })
+      } finally {
+        config.mexericaTopicResults = enabled
+      }
+    } finally {
+      await agentMessages().deleteMany({ sessionId: roomId, userId })
+      await agentConversations().deleteMany({
+        userId,
+        teamId,
+        sessionId: { $in: [fresh, roomId, wrongRoom, sourceId, secondId, foreignId] },
+      })
+    }
+  })
+
   test('creates separate empty sessions and lists them only through the Bot', async () => {
     const topics = `/${botId}/topics`
     const list = () => call(`${topics}?teamId=${teamId}`)
     const open = () => call(topics, { method: 'POST', body: { teamId } })
 
     expect(await (await list()).json()).toEqual({
-      capabilities: ['model', 'instructions', 'repick_model'],
+      capabilities: ['model', 'instructions', 'repick_model', 'quote_results'],
       topics: [],
     })
     const first = await open()
@@ -797,7 +931,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private Bot topic contract', () 
     expect(new Set([a.sessionId, b.sessionId, botId]).size).toBe(3)
     expect((await list()).headers.get('Cache-Control')).toBe('private, no-store')
     expect(await (await list()).json()).toEqual({
-      capabilities: ['model', 'instructions', 'repick_model'],
+      capabilities: ['model', 'instructions', 'repick_model', 'quote_results'],
       topics: [a, b],
     })
     const global = await call(`?teamId=${teamId}`)

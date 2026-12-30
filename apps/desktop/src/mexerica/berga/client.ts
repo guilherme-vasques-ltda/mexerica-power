@@ -155,7 +155,7 @@ export async function changeRequestPause(
 export async function answerProposal(
   teamId: string,
   id: string,
-  accept: boolean,
+  accept: boolean | 'draft',
 ): Promise<ProposalAnswer> {
   const value = (await request(teamId, { kind: 'answer', id, accept })) as Record<
     string,

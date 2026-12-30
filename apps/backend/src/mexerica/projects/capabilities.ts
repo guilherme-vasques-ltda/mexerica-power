@@ -37,6 +37,7 @@ export const projectCapabilities = (
     : {}),
   ...(management ? { projectManagement: 1, projectFolders: 1 } : {}),
   ...(deliverables ? { deliverables: 1, deliverableMentions: 1, deliverableHistory: 1 } : {}),
+  ...(notes && deliverables ? { decisionDeliveryChecks: 1 } : {}),
   ...(deliverables && deliverableApprovals ? { deliverableApprovals: 1 } : {}),
   ...(deliverables && deliverableComments ? { deliverableComments: 1 } : {}),
   ...(workflows ? { projectWorkflows: 1 } : {}),

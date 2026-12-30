@@ -48,6 +48,7 @@ const doc: DriveDoc = {
 }
 const snapshot = {
   ...doc,
+  edition: 'first',
   sequence: undefined,
   scope: 'team',
   title: 'Published text',
@@ -1652,4 +1653,30 @@ test('creating a document says when the computer that keeps it is off', async ()
   await click('Create')
   assert.match(container.textContent, /Could not create the document/)
   assert.doesNotMatch(container.textContent, /The computer that keeps this document is off/)
+})
+
+test('an open Wiki page rechecks the publication without downloading an unchanged body or reading the draft', async () => {
+  await render('team.wiki')
+  await click('Published text')
+  const refresh = async () => {
+    await act(async () => {
+      await queryClient.refetchQueries({
+        queryKey: [...queryKeys.team('team'), 'drive', 'owner', 'document', true, 'doc'],
+      })
+    })
+  }
+
+  await refresh()
+  assert.equal(calls.filter((op) => op.kind === 'read').length, 1)
+  const previous = { ...snapshot }
+
+  try {
+    Object.assign(snapshot, { edition: 'second', title: 'Changed page', version: 2 })
+    await refresh()
+    assert.match(container.textContent, /Changed page/)
+    assert.equal(calls.filter((op) => op.kind === 'read').length, 2)
+    assert.ok(calls.filter((op) => op.kind === 'read').every((op) => op.version === 'wiki'))
+  } finally {
+    Object.assign(snapshot, previous)
+  }
 })

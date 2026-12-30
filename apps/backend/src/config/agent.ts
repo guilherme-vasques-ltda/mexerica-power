@@ -51,6 +51,7 @@ export function agentConfig() {
     cliInstallUrl: optional('MEXERICA_CLI_INSTALL_URL'),
     triggers: {
       maxPerTeam: 500,
+      allowCopy: bool('MEXERICA_AUTOMATION_COPY', true),
     },
     // Conversations idle this many days are archived by an hourly sweep; 0 = off.
     autoArchiveIdleDays: boundedInt('AGENT_AUTO_ARCHIVE_IDLE_DAYS', 7, { min: 0, max: 365 }),

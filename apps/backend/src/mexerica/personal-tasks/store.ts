@@ -111,11 +111,12 @@ export const mongoPersonalTasks: PersonalTasksRepository = {
 }
 
 /** What the person may read of their stored list: never its receipts. */
-const visible = ({ items, lists, revision, blocks }: Snapshot): Snapshot => ({
+const visible = ({ items, lists, revision, blocks, completionNotices }: Snapshot): Snapshot => ({
   items,
   lists,
   revision,
   ...(blocks?.length ? { blocks } : {}),
+  ...(completionNotices?.length ? { completionNotices } : {}),
 })
 
 const issuedAt = (opId: string) => Number(opId.slice(0, 13))

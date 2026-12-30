@@ -132,6 +132,9 @@ export const projectNotesQuery = (
   queryOptions({
     queryKey: [...projectKeys.all(teamId, userId), 'notes', projectId, state] as const,
     queryFn: () => listNotes(teamId, projectId, state),
+    gcTime: 0,
+    refetchInterval: 30000,
+    retry: false,
   })
 
 export function refreshProjects(teamId: string, userId: string) {

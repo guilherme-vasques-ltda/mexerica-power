@@ -44,6 +44,7 @@ function matches(doc: Doc, filter: Doc): boolean {
       .split('.')
       .reduce<unknown>((entry, part) => (entry as Doc | undefined)?.[part], doc)
 
+    if (value instanceof ObjectId) return value.equals(current as ObjectId)
     if (value && typeof value === 'object' && !(value instanceof Date)) {
       if ('$exists' in value) return (current !== undefined) === value.$exists
       if ('$gt' in value) return (current as Date) > (value.$gt as Date)
@@ -87,6 +88,8 @@ const OTHER_TEAM = new ObjectId().toHexString()
 let teamClient: Doc | null = null
 
 const policies: Doc[] = []
+const uses: Doc[] = []
+let duringSchema: (() => void) | undefined
 
 useDb({
   db: () => ({
@@ -232,6 +235,7 @@ fetchSpy.mockImplementation(((input: string | URL | Request, init?: RequestInit)
     )
   }
   if (method === 'GET' && path.startsWith('/tools/')) {
+    duringSchema?.()
     const toolName = path.slice('/tools/'.length)
 
     if (toolSchemas.has(toolName)) {
@@ -372,6 +376,8 @@ beforeEach(() => {
   pending.length = 0
   saved.length = 0
   policies.length = 0
+  uses.length = 0
+  duringSchema = undefined
   requests.length = 0
   toolAnswers.clear()
   users.clear()
@@ -574,6 +580,13 @@ let gmailGrant: { ids: string[]; activeId: string | null; revision: number } | u
 let conversationExtra: Doc = {}
 
 useAgentDb({
+  agentConversations: () => ({
+    updateOne: async (_filter: Doc, update: { $set: Doc }) => {
+      uses.push(update.$set)
+
+      return { matchedCount: 1 }
+    },
+  }),
   getConversationBySessionId: (async () => ({
     userId: 'owner',
     teamId: TEAM,
@@ -1108,6 +1121,21 @@ describe('connecting a Microsoft account through Composio', () => {
     expect(saved[0]).not.toHaveProperty('encryptedAccessToken')
   })
 
+  // The stand-in's Teams profile answers without an email, so that login is the placeholder.
+  test.each([
+    { provider: 'outlook', existing: 'work@contoso.test', added: 'alice@outlook.test' },
+    { provider: 'microsoft-teams', existing: 'Microsoft account', added: 'Microsoft account' },
+  ])('adding a second $provider account keeps the first', async (row) => {
+    saved.push({ ...connection('alice', row.provider, 'ca_old'), login: row.existing })
+
+    expect((await connect(row.provider)).status).toBe(200)
+    expect(saved).toEqual([
+      expect.objectContaining({ login: row.existing, composioAccountId: 'ca_old' }),
+      expect.objectContaining({ login: row.added, composioAccountId: 'ca_new' }),
+    ])
+    expect(requests.filter((r) => r.method === 'DELETE')).toHaveLength(0)
+  })
+
   test('a OneDrive connection is labelled with the owner of its drive', async () => {
     expect((await connect('onedrive')).status).toBe(200)
     expect(saved).toEqual([
@@ -1129,6 +1157,24 @@ describe('connecting a Microsoft account through Composio', () => {
     expect(saved).toEqual([expect.objectContaining({ composioAccountId: 'ca_new' })])
     expect(requests.filter((r) => r.method === 'DELETE').map((r) => r.path)).toEqual([
       '/connected_accounts/ca_old',
+    ])
+  })
+
+  test('disconnect by id keeps a sibling in the same team and rejects a blank choice', async () => {
+    const other = connection('alice', 'outlook', 'ca_other')
+
+    saved.push(outlookAccount('ca_first'), other)
+    const remove = (id: string) =>
+      app.request(`/personal-credentials/outlook?teamId=${TEAM}&connectionId=${id}`, {
+        method: 'DELETE',
+        headers: as('alice'),
+      })
+
+    expect((await remove(String(other._id))).status).toBe(204)
+    expect((await remove('')).status).toBe(404)
+    expect(saved.map((doc) => doc.composioAccountId)).toEqual(['ca_first'])
+    expect(requests.filter((r) => r.method === 'DELETE').map((r) => r.path)).toEqual([
+      '/connected_accounts/ca_other',
     ])
   })
 
@@ -1154,6 +1200,73 @@ describe('agents running Microsoft tools through Composio', () => {
   beforeEach(() => {
     saved.push(connection('owner', 'outlook', 'ca_mail'))
     selected = MICROSOFT
+  })
+
+  test('several accounts need a choice and a removed choice never falls through', async () => {
+    const other = connection('owner', 'outlook', 'ca_second')
+    const foreign = connection('owner', 'outlook', 'ca_foreign', OTHER_TEAM)
+
+    saved.push(other, foreign)
+    const token = await turn('owner', true)
+    const tool = 'OUTLOOK_LIST_MESSAGES'
+
+    expect((await execute(token, { tool })).status).toBe(409)
+    expect((await execute(token, { tool, connectionId: String(foreign._id) })).status).toBe(404)
+    expect(uses).toHaveLength(0)
+    const named = { tool, connectionId: String(other._id) }
+
+    expect((await execute(token, named)).status).toBe(200)
+    saved.splice(saved.indexOf(other), 1)
+    expect((await execute(token, named)).status).toBe(404)
+    expect(
+      requests.filter((r) => r.method === 'POST').map((r) => r.body?.connected_account_id),
+    ).toEqual(['ca_second'])
+    expect(uses).toEqual([
+      expect.objectContaining({
+        'mexericaMicrosoftUse.outlook': expect.objectContaining({
+          connectionId: named.connectionId,
+        }),
+      }),
+    ])
+  })
+
+  test('an automation must name a connection even with only one left', async () => {
+    const token = await turn('owner', false)
+    const tool = 'OUTLOOK_LIST_MESSAGES'
+
+    expect((await execute(token, { tool })).status).toBe(409)
+    expect(requests.some((r) => r.method === 'POST')).toBe(false)
+    expect((await execute(token, { tool, connectionId: String(saved[0]!._id) })).status).toBe(200)
+  })
+
+  test('a conversation in a different team cannot use the owner account', async () => {
+    conversationExtra = { teamId: OTHER_TEAM }
+    expect(
+      (await execute(await turn('owner', true), { tool: 'OUTLOOK_LIST_MESSAGES' })).status,
+    ).toBe(403)
+    expect(requests).toHaveLength(0)
+  })
+
+  test('a connection removed during schema lookup never reaches execution', async () => {
+    duringSchema = () => {
+      saved.length = 0
+    }
+    const res = await execute(await turn('owner', true), {
+      tool: 'OUTLOOK_LIST_MAIL_FOLDER_MESSAGES',
+      connectionId: String(saved[0]!._id),
+    })
+
+    expect(res.status).toBe(404)
+    expect(requests.some((r) => r.method === 'POST')).toBe(false)
+    expect(uses).toHaveLength(0)
+  })
+
+  test('an unsuccessful tool response does not mark the account used', async () => {
+    toolAnswers.set('OUTLOOK_LIST_MESSAGES', { body: { successful: false, error: 'failed' } })
+    expect(
+      (await execute(await turn('owner', true), { tool: 'OUTLOOK_LIST_MESSAGES' })).status,
+    ).toBe(200)
+    expect(uses).toHaveLength(0)
   })
 
   test('runs an Outlook tool through the session owner’s own Outlook connection', async () => {
@@ -1537,6 +1650,7 @@ describe('deterministic provenance stamps on external writes (MEP-900)', () => {
       (
         await execute(triggerToken, {
           tool: 'OUTLOOK_CREATE_DRAFT',
+          connectionId: String(saved.find((row) => row.provider === 'outlook')!._id),
           arguments: { subject: 'Flat', body: '<p>Spike</p>', is_html: true },
         })
       ).status,
@@ -1563,6 +1677,7 @@ describe('deterministic provenance stamps on external writes (MEP-900)', () => {
       (
         await execute(triggerToken, {
           tool: 'OUTLOOK_CREATE_CALENDAR_EVENT',
+          connectionId: String(saved.find((row) => row.provider === 'outlook-calendar')!._id),
           arguments: {
             subject: 'Incident sync',
             body: { contentType: 'HTML', content: '<p>Spike detected</p>' },
@@ -1655,6 +1770,7 @@ describe('deterministic provenance stamps on external writes (MEP-900)', () => {
       (
         await execute(triggerToken, {
           tool: 'MICROSOFT_TEAMS_TEAMS_POST_CHANNEL_MESSAGE',
+          connectionId: String(saved.find((row) => row.provider === 'microsoft-teams')!._id),
           arguments: { content: 'Deploy finished' },
         })
       ).status,
