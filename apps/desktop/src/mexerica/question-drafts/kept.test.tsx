@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { beforeEach, afterEach, mock, test } from 'bun:test'
+import { beforeEach, afterEach, mock, spyOn, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 
 import type { DecisionAnswer } from '../../api/agent-chat-types'
+import type { DecisionQuestion } from '../../components/agent/panel/decisionFormModel'
 import type { UserInfo } from '../../types'
 import type { AttachmentReference, AttachmentUpload } from '../files/attachment-upload'
 
@@ -14,6 +15,7 @@ const HOUR = 3_600_000
 let selection: string[] = []
 let expiresIn = HOUR
 let onDisk = true
+let lastUpload: AttachmentUpload['answer']
 
 Object.assign(dom, {
   api: {
@@ -21,8 +23,9 @@ Object.assign(dom, {
     readImageAttachment: async () => null,
     mexericaDictationAccount: async () => null,
     mexericaAttachmentScope: async () => 'session',
-    mexericaUploadAttachment: ({ path }: AttachmentUpload) =>
+    mexericaUploadAttachment: ({ path, answer }: AttachmentUpload) =>
       new Promise<AttachmentReference>((resolve) => {
+        lastUpload = answer
         if (path !== 'slow.pdf')
           resolve({
             groupId: `uploaded-${path}`,
@@ -70,6 +73,7 @@ const { setStorageAccount } = await import('../../app/accountStorage')
 const { signOutLocally } = await import('../../app/signOutLocally')
 const { DecisionOptions } = await import('../../components/agent/panel/DecisionOptions')
 const { requestQuestion } = await import('../../components/agent/panel/replyTarget')
+const { toast } = await import('../../components/ui/toast')
 const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { answerFailed, dropUnsent, holdAnswer, unsentPlace } =
   await import('../../views/inbox/unsentAnswers')
@@ -85,12 +89,14 @@ let user: string
 let revision: number
 let category: 'preference' | 'approval'
 let sent: DecisionAnswer[]
+let questions: DecisionQuestion[] | undefined
 
 const request = () =>
   ({
     id: 'request',
     category,
     question: 'Which deadline?',
+    questions,
     revision,
     status: 'open',
     askedAt: '2026-12-20T12:00:00Z',
@@ -100,7 +106,7 @@ const client = new QueryClient()
 
 const card = (listed: boolean) => (
   <DecisionOptions
-    questions={[{ question: 'Which deadline?', options: [], multiSelect: false }]}
+    questions={questions ?? [{ question: 'Which deadline?', options: [], multiSelect: false }]}
     disabled={!listed}
     typeable
     revision={listed ? revision : undefined}
@@ -114,14 +120,14 @@ const card = (listed: boolean) => (
   />
 )
 /** The question in the conversation and, with `inbox`, there too. */
-const show = ({ listed = true, inbox = false } = {}) =>
+const show = ({ listed = true, inbox = false, conversation = true } = {}) =>
   act(async () => {
     root ??= createRoot(box as unknown as HTMLElement)
     root.render(
       <QueryClientProvider client={client}>
         <CurrentUserContext.Provider value={{ id: user } as UserInfo}>
-          <section>{card(listed)}</section>
-          {inbox && <section>{card(listed)}</section>}
+          {conversation && <section key="conversation">{card(listed)}</section>}
+          {inbox && <section key="inbox">{card(listed)}</section>}
         </CurrentUserContext.Provider>
       </QueryClientProvider>,
     )
@@ -184,9 +190,11 @@ beforeEach(async () => {
   dom.localStorage.clear()
   sent = []
   revision = 1
+  questions = undefined
   category = 'preference'
   expiresIn = HOUR
   onDisk = true
+  lastUpload = undefined
   await open('ana')
   await show()
 })
@@ -279,6 +287,87 @@ test('a question the Agent changed meanwhile opens empty', async () => {
   assert.doesNotMatch(page(), /plan\.pdf|restored/)
 })
 
+const deadline = { question: 'Which deadline?', options: [], multiSelect: false }
+const format = { question: 'Which format?', options: ['PDF', 'Slides'], multiSelect: false }
+const warning = /The Agent changed this question/
+
+const fields = () =>
+  [...screen().querySelectorAll('fieldset')].map((field) => ({
+    question: field.querySelector('legend > span.flex-1')?.textContent,
+    words: field.querySelector('[contenteditable]')?.textContent,
+    picked: field.querySelector('[aria-checked="true"]')?.textContent,
+    files: field.textContent,
+  }))
+
+for (const change of ['reordered', 'reworded'] as const) {
+  test(`the ${change} card restores what was on screen, with the warning, without another edit`, async () => {
+    await quit()
+    await open()
+    questions = [deadline, format]
+    await show({ inbox: true, conversation: false })
+    await write('friday')
+    await attach('plan.pdf')
+    await click('PDF')
+
+    const next = { ...deadline, question: 'Which delivery date?' }
+
+    revision = 2
+    questions = change === 'reordered' ? [format, deadline] : [next, format]
+    await show({ inbox: true, conversation: false })
+    assert.match(page(), warning)
+    assert.equal(text(), 'friday')
+
+    await reopen()
+    assert.equal(text(), 'friday')
+    assert.match(page(), warning)
+    await show({ inbox: true, conversation: false })
+    const answer = fields().find(
+      (field) => field.question === questions?.find((q) => !q.options.length)?.question,
+    )
+
+    assert.equal(answer?.words, 'friday')
+    assert.match(page(), warning)
+    assert.equal(fields().find((field) => field.question === format.question)?.picked, undefined)
+    if (change === 'reordered') {
+      assert.doesNotMatch(fields()[0]?.files ?? '', /plan\.pdf/)
+      assert.match(answer?.files ?? '', /plan\.pdf.*Retry/)
+      assert.deepEqual(lastUpload, { requestId: 'request', revision: 1, index: 0 })
+      await click('Retry')
+      assert.deepEqual(lastUpload, { requestId: 'request', revision: 2, index: 1 })
+    } else {
+      assert.doesNotMatch(page(), /plan\.pdf.*Ready/)
+    }
+    assert.deepEqual(sent, [])
+  })
+}
+
+test('a question removed from a card leaves text to copy, never an answer to the other question', async () => {
+  const info = spyOn(toast, 'info')
+
+  try {
+    await quit()
+    await open()
+    questions = [deadline, format]
+    await show()
+    await write('friday')
+    revision = 2
+    questions = [format]
+    await show()
+    assert.match(page(), warning)
+    assert.equal(screen().querySelector('[contenteditable], input'), null)
+    assert.deepEqual(sent, [])
+    assert.equal(info.mock.calls[0]?.[1], 'friday')
+    assert.equal(info.mock.calls[0]?.[2]?.action?.label, 'Copy')
+
+    await reopen()
+    assert.match(page(), warning)
+    assert.equal(screen().querySelector('[contenteditable], input'), null)
+    assert.deepEqual(sent, [])
+  } finally {
+    info.mockRestore()
+  }
+})
+
 test('a card still at the version before does not lose the answer to the newer one', async () => {
   revision = 2
   await show()
@@ -293,6 +382,23 @@ test('a card still at the version before does not lose the answer to the newer o
   revision = 2
   await show()
   assert.equal(text(), 'friday')
+})
+
+test('an edit in an older card does not overwrite the revised copy', async () => {
+  await write('friday')
+  revision = 2
+  await show()
+  await quit()
+  await open()
+  revision = 1
+  await show()
+  await write('monday')
+  await quit()
+  await open()
+  revision = 2
+  await show()
+  assert.equal(text(), 'friday')
+  assert.match(page(), warning)
 })
 
 test('both cards write the same copy, and the last words win', async () => {

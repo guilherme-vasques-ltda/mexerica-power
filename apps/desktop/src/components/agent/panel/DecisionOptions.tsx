@@ -48,8 +48,11 @@ export type DecisionFormProps = Omit<Props, 'onSubmit'> & ReturnType<typeof useU
 
 /** A question card's options as vertical numbered rows (`OPTION_ROW`) with `PILL` actions below. */
 export function DecisionOptions(props: Props) {
-  const form = useUnsentForm(props)
-  const upload = useAnswerFiles(props.typeable && !props.disabled ? props.files : undefined)
+  const upload = useAnswerFiles(
+    props.typeable && !props.disabled ? props.files : undefined,
+    props.questions,
+  )
+  const form = useUnsentForm({ ...props, carriedFiles: upload.carried })
   const singleFreeAnswerWithFiles = upload.available && props.questions[0]?.options.length === 0
 
   return clickOptions(props.questions) && !singleFreeAnswerWithFiles ? (

@@ -7,7 +7,8 @@ import type { QuestionState } from '../../components/agent/panel/decisionFormMod
 import type { UnsentPlace } from '../../views/inbox/unsentAnswers.ts'
 
 const limit = 24
-const drafts = new Map<string, { place: UnsentPlace; states: QuestionState[] }>()
+type Draft = { place: UnsentPlace; states: QuestionState[]; review?: boolean }
+const drafts = new Map<string, Draft>()
 let owner: string | undefined
 
 // The conversation and the Inbox may both have the question open, one of them off screen.
@@ -39,7 +40,7 @@ function scopedDrafts() {
     const held = drafts.get(scope)
 
     if (isDraft(kept)) drafts.set(scope, kept)
-    else if (held) drafts.set(scope, { ...held, states: OUTDATED })
+    else if (held) drafts.set(scope, { place: held.place, states: OUTDATED })
   }
 
   return drafts
@@ -48,14 +49,16 @@ function scopedDrafts() {
 const isText = (value: unknown) => typeof value === 'string'
 
 /** Whether what was kept still reads as a draft. */
-function isDraft(kept: unknown): kept is { place: UnsentPlace; states: QuestionState[] } {
-  const { place, states } = (kept ?? {}) as {
+function isDraft(kept: unknown): kept is Draft {
+  const { place, states, review } = (kept ?? {}) as {
     place?: Partial<UnsentPlace>
     states?: (Partial<QuestionState> | null)[]
+    review?: unknown
   }
 
   return (
     [place?.id, place?.of, place?.scope].every(isText) &&
+    (review === undefined || typeof review === 'boolean') &&
     Array.isArray(states) &&
     states.every(
       (state) =>
@@ -93,18 +96,32 @@ export function rememberDraft(
   own?: () => void,
   /** What the next opening gets: an answer on its way is kept until the server takes it. */
   next = states,
+  review = false,
 ) {
   if (!place) return
-  putDraft(place, states, own)
-  keepAnswer('words', place.scope, hasAnswer(next) ? { place, states: next } : undefined)
+  const held = latestDraft(place)
+
+  if (
+    place.revision !== undefined &&
+    held?.place.revision !== undefined &&
+    held.place.revision > place.revision
+  )
+    return
+  putDraft({ place, states, review }, own)
+  keepAnswer(
+    'words',
+    place.scope,
+    review || hasAnswer(next) ? { place, states: next, review } : undefined,
+  )
 }
 
-function putDraft(place: UnsentPlace, states: QuestionState[], own?: () => void) {
+function putDraft(draft: Draft, own?: () => void) {
   const store = scopedDrafts()
+  const { scope } = draft.place
 
   if (!store) return
-  store.delete(place.scope)
-  store.set(place.scope, { place, states })
+  store.delete(scope)
+  store.set(scope, draft)
   if (store.size > limit) {
     const oldest = store.keys().next().value
 
@@ -122,12 +139,23 @@ export function forgetDraftsFor(requestId: string) {
   for (const [key, held] of store) if (held.place.id === requestId) store.delete(key)
 }
 
-/**
- * Only in memory: a card may still show the version before the one the draft was written for. On disk
- * it waits under its own version, which no other restores.
- */
-export function forgetOutdatedDraft(place?: UnsentPlace) {
+export function settleRevisedDraft(
+  place: UnsentPlace | undefined,
+  from: { draft: Draft | undefined } | undefined,
+  states: QuestionState[],
+  own: () => void,
+  review: boolean,
+) {
   const held = latestDraft(place)
 
-  if (place && held && held.place.of !== place.of) putDraft(place, OUTDATED)
+  if (!place || held?.place.of === place.of) return false
+  if (!accountScoped('')) {
+    if (held) putDraft({ place, states: OUTDATED })
+
+    return false
+  }
+  if (!from || from.draft !== held) return false
+  rememberDraft(place, states, own, states, review)
+
+  return true
 }

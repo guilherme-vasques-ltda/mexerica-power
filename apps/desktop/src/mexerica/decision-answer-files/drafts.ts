@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { accountLeft, accountScoped } from '../../app/accountStorage.ts'
+import { reorderedFrom } from '../../components/agent/panel/decisionFormModel.ts'
 
 import {
   dropKeptAnswers,
@@ -9,6 +10,54 @@ import {
 } from '../question-drafts/kept.ts'
 
 import type { AnswerFile, AnswerFilesPlace } from './answerFile'
+import type { DecisionQuestion } from '../../components/agent/panel/decisionFormModel'
+
+export type AnswerFilesDraft = {
+  key: string
+  files: AnswerFile[]
+  restored: boolean
+  place?: AnswerFilesPlace
+  questions?: readonly DecisionQuestion[]
+  carried?: boolean
+}
+
+export function draftKey(place?: AnswerFilesPlace, userId?: string) {
+  return place && userId
+    ? accountScoped(
+        JSON.stringify([userId, place.teamId, place.sessionId, place.requestId, place.revision]),
+      )
+    : ''
+}
+
+export function carryReorderedFiles(
+  next: AnswerFilesDraft,
+  prior: AnswerFilesDraft,
+  userId?: string,
+): AnswerFilesDraft {
+  const { place } = next
+
+  if (
+    !place ||
+    !next.key ||
+    !prior.place ||
+    !prior.questions ||
+    !next.questions ||
+    prior.place.revision >= place.revision ||
+    prior.key !== draftKey({ ...place, revision: prior.place.revision }, userId) ||
+    savedDraft(next.key) !== undefined
+  )
+    return next
+  const order = reorderedFrom(prior.questions, next.questions)
+
+  if (!order) return next
+  const files = (savedDraft(prior.key) ?? []).flatMap((file): AnswerFile[] => {
+    const index = order.indexOf(file.index)
+
+    return index < 0 ? [] : [{ ...file, index, state: 'failed', reference: undefined }]
+  })
+
+  return files.length ? { ...next, files, restored: true, carried: true } : next
+}
 
 // Scoped by the same account, conversation, question and revision as the form.
 const sentDrafts = new Map<string, { place: AnswerFilesPlace; files: AnswerFile[] }>()

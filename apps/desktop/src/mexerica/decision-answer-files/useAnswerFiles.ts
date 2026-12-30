@@ -3,6 +3,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { ANSWER_FILE_LIMIT, chooseAnswerFilePaths, expires, newFile, ready } from './answerFile'
 import {
+  carryReorderedFiles,
+  draftKey,
   followFiles,
   forgetOlderFiles,
   interruptDraftUploads,
@@ -12,7 +14,6 @@ import {
 import { orderAnswerFiles } from './photoText.ts'
 
 import { api } from '../../api'
-import { accountScoped } from '../../app/accountStorage'
 import { isImageAttachmentPath } from '../../components/agent/panel/attachments'
 import { clipboardFiles, saveClipboardFiles } from '../../components/agent/panel/composerClipboard'
 import { toast } from '../../components/ui/toast'
@@ -20,6 +21,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 
 import type { AnswerFile, AnswerFilesPlace } from './answerFile'
+import type { AnswerFilesDraft } from './drafts.ts'
 import type { AttachmentProgress } from '../files/attachment-upload'
 import type { DecisionAnswer } from '../../api/agent-chat-types'
 import type {
@@ -29,29 +31,22 @@ import type {
 
 export type { AnswerFile, AnswerFilesPlace } from './answerFile'
 
-type Draft = { key: string; files: AnswerFile[]; restored: boolean }
-
 /** A ready file belongs to the specific question and revision that opened its upload. */
-export function useAnswerFiles(place?: AnswerFilesPlace) {
+export function useAnswerFiles(place?: AnswerFilesPlace, questions?: readonly DecisionQuestion[]) {
   const userId = useCurrentUser()?.id
-  const key =
-    place && userId
-      ? accountScoped(
-          JSON.stringify([userId, place.teamId, place.sessionId, place.requestId, place.revision]),
-        )
-      : ''
+  const key = draftKey(place, userId)
   const restore = () => {
     const files = savedDraft(key) ?? []
 
-    return { key, files, restored: files.length > 0 }
+    return { key, files, restored: files.length > 0, place, questions }
   }
-  const [draft, setDraft] = useState<Draft>(restore)
+  const [draft, setDraft] = useState<AnswerFilesDraft>(restore)
   const [now, setNow] = useState(Date.now)
-  const current = draft.key === key ? draft : restore()
+  const current = draft.key === key ? draft : carryReorderedFiles(restore(), draft, userId)
 
   if (draft.key !== key) setDraft(current)
   const { files, restored } = current
-  const state = useRef<Draft>(current)
+  const state = useRef<AnswerFilesDraft>(current)
   const lifetime = useRef<symbol>(undefined)
   const active = useRef(new Set<string>())
   const [preparing, setPreparing] = useState<readonly { key: string; index: number }[]>([])
@@ -61,12 +56,14 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
 
   useLayoutEffect(() => {
     lifetime.current = key ? Symbol('answer file editor') : undefined
+    if (place && current.carried && savedDraft(key) === undefined)
+      touchDraft(key, place, current.files)
     if (place) forgetOlderFiles(place)
     const files = () => state.current.files
     const unfollow = followFiles(key, files, (next) => {
       for (const id of active.current)
         if (!next.some((file) => file.transferId === id)) active.current.delete(id)
-      state.current = { key, files: next, restored: false }
+      state.current = { key, files: next, restored: false, place, questions }
       setDraft(state.current)
     })
 
@@ -106,7 +103,7 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
 
   function change(update: (files: readonly AnswerFile[]) => AnswerFile[]) {
     if (state.current.key !== key) return
-    const next = { key, files: update(state.current.files), restored: false }
+    const next = { key, files: update(state.current.files), restored: false, place, questions }
 
     state.current = next
     if (place) touchDraft(key, place, next.files)
@@ -279,6 +276,7 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
     expired: (file: AnswerFile) => file.state === 'ready' && !ready(file, now),
     files,
     restored,
+    carried: current.carried,
     total: files.length,
     limit: ANSWER_FILE_LIMIT,
     choose,

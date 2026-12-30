@@ -8,7 +8,7 @@ import type { QuestionState } from '../../components/agent/panel/decisionFormMod
 import type { ReplyQuestion } from '../../components/agent/panel/replyTarget.ts'
 
 /** Where a form keeps its answer: under the id it is sent with, for that very wording of the question. */
-export type UnsentPlace = { id: string; of: string; scope: string }
+export type UnsentPlace = { id: string; of: string; scope: string; revision?: number }
 
 // Answers this window could not send, so their question opens with them again. In memory alone,
 // never an approval's or a secret's, and `failed` only once the send was refused.
@@ -28,6 +28,7 @@ export function unsentPlace(
     id,
     of: accountScoped(JSON.stringify([teamId, sessionId, asked])),
     scope: accountScoped(JSON.stringify([teamId, sessionId, id])),
+    revision: question.revision,
   }
 }
 

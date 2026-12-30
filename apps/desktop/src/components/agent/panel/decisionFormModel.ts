@@ -105,6 +105,27 @@ export function placesBefore(
   })
 }
 
+export function reorderedFrom(
+  before: readonly DecisionQuestion[],
+  after: readonly DecisionQuestion[],
+) {
+  if (before.length !== after.length) return
+  const places = placesBefore(before, after)
+  const same = after.every(({ question, options, multiSelect }, index) => {
+    const prior = before[places[index]]
+
+    return (
+      prior?.question === question &&
+      prior.multiSelect === multiSelect &&
+      prior.options.length === options.length &&
+      prior.options.every((option, at) => options[at] === option)
+    )
+  })
+
+  if (same && new Set(places).size === after.length && places.some((from, at) => from !== at))
+    return places
+}
+
 /**
  * A form's state once the Bot changed what it asks: nothing is picked, and the words typed stay
  * with their question, or in their place when that question is worded in another way. A field that
@@ -117,6 +138,7 @@ export function keepWords(
   after: readonly DecisionQuestion[],
   typeable: boolean,
   dictating?: number,
+  keepPhotos = false,
 ): QuestionState[] {
   const places = placesBefore(before, after)
 
@@ -130,7 +152,7 @@ export function keepWords(
     return {
       picked: [],
       other: typeable && (blank.other || (typed.other && Boolean(chosen))),
-      words: stripPhotoMarkers(typed.words),
+      words: keepPhotos ? typed.words : stripPhotoMarkers(typed.words),
     }
   })
 }
