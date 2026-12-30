@@ -9,6 +9,8 @@ import { AppError } from '@/lib/errors'
 import { countedUpsert } from '@/mexerica/counted-upsert'
 import { accountDeletionRequested, mongoVoiceKeyStore } from '@/mexerica/voice/key-store'
 
+import { researchSources } from './sources/store'
+
 import { researchService } from './services'
 
 import type { ResearchService } from './services'
@@ -20,6 +22,8 @@ export type ResearchChoice = {
   active: ResearchService | null
   /** Made anew each time `active` changes, so a change and a change back are both seen. */
   revision: string
+  /** Rotated on removal so regranting cannot revive prior excerpts. */
+  grantRevision?: string
   /** The Bots let into each service. */
   bots: Record<ResearchService, string[]>
 }
@@ -29,6 +33,7 @@ type ChoiceDoc = {
   _id: string
   active?: ResearchService | null
   revision?: string
+  grantRevision?: string
   bots?: Partial<Record<ResearchService, string[]>>
   updatedAt: Date
 }
@@ -103,6 +108,7 @@ export async function eraseAccountResearch(userId: string): Promise<void> {
   await researchChoiceCollection().deleteOne({ _id: userId })
   await researchTurnCollection().deleteMany({ payerUserId: userId })
   await researchUsageCollection().deleteMany({ payerUserId: userId })
+  await researchSources().deleteMany({ userId })
 }
 
 export const NO_RESEARCH: ResearchChoice = {
@@ -114,6 +120,7 @@ export const NO_RESEARCH: ResearchChoice = {
 const choiceOf = (doc: ChoiceDoc | null): ResearchChoice => ({
   active: doc?.active && researchService(doc.active) ? doc.active : null,
   revision: doc?.revision ?? '',
+  ...(doc?.grantRevision && { grantRevision: doc.grantRevision }),
   bots: { exa: doc?.bots?.exa ?? [], firecrawl: doc?.bots?.firecrawl ?? [] },
 })
 
@@ -153,8 +160,11 @@ export function mongoResearchChoiceStore(
 
       if (!allowed) {
         await researchChoiceCollection().updateOne(
-          { _id: userId },
-          { $pull: { [field]: botId }, $set: { updatedAt: new Date() } },
+          { _id: userId, [field]: botId },
+          {
+            $pull: { [field]: botId },
+            $set: { grantRevision: randomUUID(), updatedAt: new Date() },
+          },
         )
 
         return

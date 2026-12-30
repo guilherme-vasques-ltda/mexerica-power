@@ -8,6 +8,7 @@ import { canEditProject } from '@/mexerica/projects/access'
 import { readProject } from '@/mexerica/projects/service'
 import { agentCallerOf } from '@/mexerica/trigger-guard'
 
+import { saveWorkflowDraft } from './library'
 import {
   canDecideOnRun,
   deleteWorkflow,
@@ -15,7 +16,7 @@ import {
   listProjectWorkflows,
   setWorkflowEnabled,
 } from './management'
-import { presentRun, presentWorkflow } from './present'
+import { presentLiveRun, presentWorkflow } from './present'
 import { queueWaits } from './queue-capacity'
 import { mayGuide, recover } from './recovery'
 import { stoppedAutomations } from './repair/automation-resume'
@@ -80,7 +81,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     return workflowRun
   }
   const present = (c: Context<Env>, workflowRun: WorkflowRun) =>
-    presentRun(workflowRun, live.now(), { userId: c.get('userId'), canDecide: true })
+    presentLiveRun(workflowRun, live.now(), { userId: c.get('userId'), canDecide: true })
   const app = new Hono<Env>()
 
   app.get('/:projectId/workflows', workflowOnly, project, async (c) => {
@@ -92,10 +93,12 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     const waits = await queueWaits(who.teamId, list)
 
     return c.json({
+      library: 1,
+      canEdit: canEditProject(doc, who.userId, who.role),
       workflows: list.workflows.map(presentWorkflow),
       runs: await Promise.all(
         list.runs.map(async (row) =>
-          presentRun(
+          presentLiveRun(
             row,
             now,
             {
@@ -122,7 +125,12 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
   app.get('/:projectId/workflows/workflow-templates', workflowOnly, project, async (c) => {
     await visible(c, c.req.valid('param').projectId)
 
-    return c.json({ templates: workflowTemplates(config.mexericaWorkflowRepairs) })
+    const confirmationWait = config.mexericaWorkflowConfirmations
+
+    return c.json({
+      templates: workflowTemplates(config.mexericaWorkflowRepairs, confirmationWait),
+      ...(confirmationWait ? { confirmationWait } : {}),
+    })
   })
   app.get('/:projectId/workflows/stopped-automations', workflowOnly, project, async (c) => {
     const projectId = c.req.valid('param').projectId
@@ -142,15 +150,21 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     const { projectId, workflowId } = c.req.valid('param')
     const who = await editable(c, projectId)
 
+    const body = c.req.valid('json')
+    const now = live.now()
+
     return c.json(
       presentWorkflow(
-        await setWorkflowEnabled(
-          who.teamId,
-          projectId,
-          workflowId,
-          c.req.valid('json').enabled,
-          live.now(),
-        ),
+        'enabled' in body
+          ? await setWorkflowEnabled(
+              who.teamId,
+              projectId,
+              workflowId,
+              body.enabled,
+              now,
+              body.expectedRevision,
+            )
+          : await saveWorkflowDraft(who.teamId, projectId, workflowId, who.userId, body, now),
       ),
     )
   })
@@ -170,10 +184,10 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     async (c) => {
       const { projectId, workflowId } = c.req.valid('param')
       const who = await decideable(c, projectId)
-      const { input, automationId } = c.req.valid('json')
+      const { input, automationId, confirmationRequest, expectedRevision } = c.req.valid('json')
 
       return c.json(
-        present(
+        await present(
           c,
           await startRun(
             {
@@ -181,7 +195,9 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
               projectId,
               workflowId,
               startedBy: who.userId,
+              expectedRevision,
               ...(input === undefined ? {} : { input }),
+              ...(confirmationRequest === undefined ? {} : { confirmationRequest }),
               ...(automationId === undefined ? {} : { automationId }),
             },
             live.now(),
@@ -200,7 +216,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     await runInProject(c, projectId, runId)
 
     return c.json(
-      present(
+      await present(
         c,
         await decide(who.teamId, runId, who.userId, decision, true, live.now(), {
           ...agentCallerOf(c as never),
@@ -215,7 +231,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
 
     await runInProject(c, projectId, runId)
 
-    return c.json(present(c, await pauseRun(who.teamId, runId, live.now(), who.userId)))
+    return c.json(await present(c, await pauseRun(who.teamId, runId, live.now(), who.userId)))
   })
   app.post('/:projectId/workflows/runs/:runId/resume', workflowOnly, run, async (c) => {
     const { projectId, runId } = c.req.valid('param')
@@ -223,7 +239,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
 
     await runInProject(c, projectId, runId)
 
-    return c.json(present(c, await resumeRun(who.teamId, runId, live.now(), who.userId)))
+    return c.json(await present(c, await resumeRun(who.teamId, runId, live.now(), who.userId)))
   })
   app.post(
     '/:projectId/workflows/runs/:runId/recover',
@@ -237,7 +253,10 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
       await runInProject(c, projectId, runId)
 
       return c.json(
-        present(c, await recover(who.teamId, runId, who.userId, c.req.valid('json'), live.now())),
+        await present(
+          c,
+          await recover(who.teamId, runId, who.userId, c.req.valid('json'), live.now()),
+        ),
       )
     },
   )
@@ -247,7 +266,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
 
     await runInProject(c, projectId, runId)
 
-    return c.json(present(c, await cancelRun(who.teamId, runId, live.now(), who.userId)))
+    return c.json(await present(c, await cancelRun(who.teamId, runId, live.now(), who.userId)))
   })
 
   return app

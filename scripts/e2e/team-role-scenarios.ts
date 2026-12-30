@@ -2,7 +2,7 @@
 // #6839: the members screens say what each role can and can't do, from one capability table.
 import { client, must } from './binding-access-scenarios.ts'
 import { joinTeam } from './dashboard-scenarios.ts'
-import { shootBothThemes } from './ui.ts'
+import { openFromSearch, shootBothThemes } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 import type { Locator, Page } from 'playwright-core'
@@ -15,12 +15,7 @@ const QUERIES = 'Run read-only queries on the team’s databases'
 
 /** Team settings › Members, through ⌘K. */
 async function openMembers(page: Page) {
-  await page
-    .getByRole('button', { name: /^Search/ })
-    .first()
-    .click()
-  await page.getByRole('combobox', { name: 'Search Agents and jobs' }).fill('Team settings')
-  await page.getByRole('option', { name: 'Team settings' }).first().click()
+  await openFromSearch(page, 'Team settings')
   await page.getByRole('searchbox', { name: 'Search settings' }).fill('Members')
   await page.keyboard.press('Enter')
   await page.getByText('Invite teammates and review team access', { exact: true }).waitFor()

@@ -34,6 +34,7 @@ const userId = new ObjectId().toHexString()
 const sessionId = randomUUID()
 const _id = new ObjectId()
 const triggerId = _id.toHexString()
+const itemScope = { triggerId, sessionId, userId, teamId }
 const other = new ObjectId()
 
 const opened: Record<string, unknown>[] = []
@@ -51,7 +52,11 @@ const jobs: PreviewToolModule = {
         ? delegationThreadId({ userId, teamId, sessionId, locale: 'pt-BR' }, requestId)
         : randomUUID()
 
-      await agentConversations().insertOne({ ...conversation, sessionId: threadId })
+      await agentConversations().insertOne({
+        ...conversation,
+        sessionId: threadId,
+        parentSessionId: sessionId,
+      })
 
       return toolResult({ status: 'started', threadId })
     },
@@ -168,7 +173,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('one job per item', () => {
     })
     expect(opened).toHaveLength(6)
     expect(new Set(opened.map(({ requestId }) => requestId)).size).toBe(6)
-    expect(await listItems(triggerId)).toMatchObject({
+    expect(await listItems(itemScope)).toMatchObject({
       total: 5,
       lastRun: { new: 0, redone: 1, already: 4, failed: 0, left: 0 },
     })
@@ -210,7 +215,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('one job per item', () => {
     expect(answer.leftForNextRun).toBe(3)
     await Promise.all(items.map((item) => first.open(item)))
     expect(opened).toHaveLength(MAX_JOBS_PER_RUN)
-    expect((await listItems(triggerId)).lastRun).toMatchObject({ new: MAX_JOBS_PER_RUN, left: 3 })
+    expect((await listItems(itemScope)).lastRun).toMatchObject({ new: MAX_JOBS_PER_RUN, left: 3 })
     const next = (await (await run()).check(items)).last
 
     expect(next.open).toHaveLength(3)
@@ -233,7 +238,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('one job per item', () => {
     const first = await run()
 
     for (let i = 0; i < 5; i++) expect((await first.open(orders(1)[0])).text).toContain('offline')
-    expect(await listItems(triggerId)).toMatchObject({
+    expect(await listItems(itemScope)).toMatchObject({
       lastRun: { new: 0, failed: 1 },
       items: [{ status: 'waiting' }],
     })
@@ -247,7 +252,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('one job per item', () => {
       const { jobId } = (await triggerItems().findOne({ triggerId }))!
 
       await noteItemJobFailed(jobId!, ['a-later-message'])
-      expect((await listItems(triggerId)).items[0]!.status).toBe(i < 3 ? 'handled' : 'failed')
+      expect((await listItems(itemScope)).items[0]!.status).toBe(i < 3 ? 'handled' : 'failed')
       await noteItemJobFailed(jobId!, [`delegation-${jobId!}`])
     }
     expect(opened).toHaveLength(3)
@@ -274,16 +279,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('one job per item', () => {
     await (await run()).open(orders(1)[0])
     const id = itemId(triggerId, 'order:0')
 
-    await askAgain(triggerId, id, true)
-    await askAgain(triggerId, id, false)
+    await askAgain(itemScope, id, true)
+    await askAgain(itemScope, id, false)
     await (await run()).open(orders(1)[0])
     expect(opened).toHaveLength(1)
-    await askAgain(triggerId, id, true)
-    expect((await listItems(triggerId)).items[0]!.status).toBe('again')
+    await askAgain(itemScope, id, true)
+    expect((await listItems(itemScope)).items[0]!.status).toBe('again')
     await (await run()).open(orders(1)[0])
     await (await run()).open(orders(1)[0])
     expect(opened).toHaveLength(2)
-    await expect(askAgain(other.toHexString(), id, true)).rejects.toMatchObject({
+    await expect(
+      askAgain({ ...itemScope, triggerId: other.toHexString() }, id, true),
+    ).rejects.toMatchObject({
       code: 'item_not_handled',
     })
   })

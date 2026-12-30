@@ -42,6 +42,7 @@ export type WorkspaceTabPaneProps = {
   onOpenNodeLink: (url: string) => void
   onOpenPlanInChat: (planId: string) => void
   onOpenConversation: (sessionId: string) => void
+  onOpenConversationWithDraft?: (sessionId: string, teamId: string, text: string) => void
   onOpenAuditConversation: (sessionId: string, locate?: JournalChatTarget) => void
   copyLink: (href: string) => Promise<void>
   openInChat: (href: string, options?: { mode?: 'mention' | 'text'; filePaths?: string[] }) => void

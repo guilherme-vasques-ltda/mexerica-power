@@ -43,6 +43,7 @@ export function botStorageCapabilities(
     botDeletion?: boolean
     publicLinks?: boolean
     reviews?: boolean
+    wikiSuggestions?: boolean
     approvedCopies?: boolean
     pages?: boolean
   },
@@ -64,6 +65,7 @@ export function botStorageCapabilities(
           driveFolders: true,
           // The server copies a file, beside the original or into another folder of its space.
           driveCopy: true,
+          ...(settings.wikiSuggestions ? { driveWikiSuggestions: true } : {}),
           ...(settings.approvedCopies ? { driveApprovedCopies: true } : {}),
           ...(settings.publicLinks && settings.reviews ? { driveReviews: true } : {}),
           ...(settings.publicLinks ? { drivePublicLinks: true } : {}),
@@ -142,10 +144,19 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
 
   registerPublicLinks(app, '/channels/:sessionId', groupAccess, linksOn)
   registerPublicLinks(app, '/teams/:teamId', teamAccess, linksOn)
-  registerDrive(app, shared, requireShared, linksOn, () => {
-    linksOn()
-    if (!settings().reviews) unavailable()
-  })
+  registerDrive(
+    app,
+    shared,
+    requireShared,
+    linksOn,
+    () => {
+      linksOn()
+      if (!settings().reviews) unavailable()
+    },
+    () => {
+      if (!settings().wikiSuggestions) unavailable()
+    },
+  )
   registerPrototypeRoutes(app, ready, () => settings().pageComments !== false)
   registerBackupRoutes(app, ready)
   registerBotDeletionRoutes(app, () => {

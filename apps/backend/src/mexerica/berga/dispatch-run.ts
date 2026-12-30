@@ -4,10 +4,11 @@ import { setStep } from './dispatch-claims'
 import { deliverResult, finalStatus } from './dispatch-deliver'
 import { stopTask } from './dispatch-deps'
 import { parkPaused } from './dispatch-slots'
-import { checkProgress, dependenciesOf, startStep } from './dispatch-step'
+import { checkProgress, startStep } from './dispatch-step'
 import {
   activeDispatch,
   bergaRequests,
+  dependenciesOf,
   isLive,
   isSatisfied,
   isTerminal,

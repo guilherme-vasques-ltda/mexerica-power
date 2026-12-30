@@ -17,26 +17,19 @@ struct ConversationView: View {
     var topicPicker: AgentTopicButton? = nil
     @State private var composerFocus = 0
 
-    @State private var editedDraft: (scope: DraftPhotos.Scope, text: String)?
+    @State private var editedDraft = MexericaComposerDraft()
     private var draftScope: DraftPhotos.Scope {
         DraftPhotos.shared.scope(identity: store.token, team: session.teamId, conversation: session.sessionId)
     }
     // The iOS editor lives in its own hosting controller. Read the saved text
     // on its first render and persist edits before Back can remove the page.
     private var draft: String {
-        get { draftBinding(draftScope).wrappedValue }
-        nonmutating set { draftBinding(draftScope).wrappedValue = newValue }
+        get { editedDraft.text(in: draftScope) }
+        nonmutating set { editedDraft.set(newValue, in: draftScope) }
     }
 
     private func draftBinding(_ scope: DraftPhotos.Scope) -> Binding<String> {
-        Binding(get: {
-            if editedDraft?.scope == scope { return editedDraft?.text ?? "" }
-            return ComposerDrafts.text(team: scope.team, session: scope.conversation, identity: scope.identity)
-        }, set: { value in
-            guard DraftPhotos.shared.isCurrent(scope) else { return }
-            editedDraft = (scope, value)
-            ComposerDrafts.set(value, team: scope.team, session: scope.conversation, identity: scope.identity)
-        })
+        Binding(get: { editedDraft.text(in: scope) }, set: { editedDraft.set($0, in: scope) })
     }
     @State private var moderation = ModerationState()
     @State private var reactingTo: ReactionTarget?

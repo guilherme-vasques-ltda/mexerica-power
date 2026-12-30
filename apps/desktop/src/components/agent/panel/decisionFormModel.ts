@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { DecisionAnswer } from '../../../api/agent-chat-types.ts'
 
 /** One question of a decision card: its choices, and whether several may be picked. */
@@ -116,15 +117,6 @@ export function keepWords(
       words: typed.words,
     }
   })
-}
-
-/** Whether something picked or typed in `states` is not in `next`. */
-export function dropsAnswer(states: readonly QuestionState[], next: readonly QuestionState[]) {
-  return states.some(
-    ({ picked, words }) =>
-      picked.some((option) => !next.some((state) => state.picked.includes(option))) ||
-      (words.trim() !== '' && !next.some((state) => state.words === words)),
-  )
 }
 
 /** A question is answered by its words when "Other" is picked, by its picks otherwise. */

@@ -5,7 +5,7 @@ import { afterEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 
-import type { ProjectOperation, ServerProject } from './contract'
+import type { ProjectOperation } from './contract'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -46,7 +46,25 @@ Object.assign(dom, {
           ok: true,
           value: {
             items: [
+              ...(capabilities.projectWiki && !capabilities.legacyRows
+                ? [
+                    {
+                      id: '00000000-0000-4000-8000-000000000003',
+                      kind: 'note',
+                      text: 'Manual de devolução',
+                      version: 1,
+                      contentRevision: 1,
+                      references: [{ id: noteId, revision: 1 }],
+                      updatedAt: '2026-12-27',
+                      canManage: true,
+                    },
+                  ]
+                : []),
               {
+                ...(capabilities.projectWiki && !capabilities.legacyRows
+                  ? { contentRevision: 2, updatedAt: '2026-12-28', references: [] }
+                  : {}),
+                structured: Boolean(capabilities.structured),
                 id: noteId,
                 kind: 'decision',
                 text: 'A API calcula o desconto.',
@@ -62,6 +80,11 @@ Object.assign(dom, {
   },
 })
 
+let viewer = false
+
+mock.module('../../hooks/useTeamRole', () => ({
+  useTeamRole: () => (viewer ? 'VIEWER' : 'EDITOR'),
+}))
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'owner' }) }))
 const notify = (text: string) => messages.push(text)
 
@@ -71,6 +94,7 @@ mock.module('../../components/ui/toast', () => ({
 
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
+const { decisionKey } = await import('./decision-queries')
 const { ProjectNotes } = await import('./ProjectNotes')
 const container = dom.document.createElement('div')
 const body = dom.document.body
@@ -88,6 +112,7 @@ afterEach(async () => {
   await act(async () => root.unmount())
   queryClient.clear()
   capabilities = { projects: 1, projectNotes: 1 }
+  viewer = false
   calls.length = 0
   messages.length = 0
 })
@@ -183,9 +208,22 @@ test('with nothing written, a note opens to be edited at once', async () => {
   assert.equal(written(), 'A API calcula o desconto.')
 })
 
-test('forgetting sends the version it was read at', async () => {
+test('forgetting checks the version and refreshes the same project in the decision explorer', async () => {
+  const key = [...decisionKey({ teamId: team, projectId, userId: 'owner' }), 'list']
+
+  queryClient.setQueryData(key, [{ id: noteId }])
   await render()
-  await act(async () => button('Forget').click())
+  await press('Forget')
+  assert.match(asked(), /A API calcula o desconto/)
+  await press('Cancel')
+  assert.ok(!calls.some((op) => op.kind === 'dropNote'))
+  assert.equal(queryClient.getQueryState(key)?.isInvalidated, false)
+  await press('Forget')
+  const confirm = body.querySelector('[role=alertdialog] button:last-child')
+
+  assert.ok(confirm)
+  await act(async () => (confirm as unknown as HTMLElement).click())
+  assert.equal(queryClient.getQueryState(key)?.isInvalidated, true)
   assert.deepEqual(
     calls.find((op) => op.kind === 'dropNote'),
     {
@@ -196,4 +234,60 @@ test('forgetting sends the version it was read at', async () => {
       purge: false,
     },
   )
+})
+
+test('the Wiki filters active notes without losing a draft, then reviews a changed decision', async () => {
+  capabilities = { projects: 1, projectNotes: 1, projectWiki: 1 }
+  await render()
+  const search = body.querySelector('input[type=search]')
+  const field = body.querySelector('textarea')
+
+  assert.ok(search && field)
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(dom.HTMLTextAreaElement.prototype, 'value')?.set?.call(
+      field,
+      'Keep this draft',
+    )
+    field.dispatchEvent(new dom.Event('input', { bubbles: true }))
+    Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set?.call(
+      search,
+      'DEVOLUCAO',
+    )
+    search.dispatchEvent(new dom.Event('input', { bubbles: true }))
+  })
+  assert.ok(body.textContent.includes('Manual de devolução'))
+  assert.ok(body.textContent.includes('Needs review'))
+  await act(async () => button('Mark as reviewed').click())
+  const op = calls.find((o) => o.kind === 'editNote')
+
+  assert.deepEqual(op?.note.references, [{ id: noteId, revision: 2 }])
+  assert.equal(field.value, 'Keep this draft')
+})
+
+test('a structured decision can be cited or forgotten but only edited with its conditions', async () => {
+  capabilities = { projects: 1, projectNotes: 1, projectWiki: 1, structured: 1 }
+  await render()
+  assert.ok(body.textContent?.includes('A API calcula o desconto.'))
+  assert.equal(body.querySelectorAll('[aria-label="Edit"]').length, 1)
+  assert.equal(body.querySelectorAll('[aria-label="Forget"]').length, 2)
+  assert.ok(body.textContent.includes('Needs review'))
+})
+
+test('cached capabilities do not offer unsupported citations after a server downgrade', async () => {
+  capabilities = { projects: 1, projectNotes: 1, projectWiki: 1, legacyRows: 1 }
+  await render()
+  await press('Edit')
+  assert.equal(written(), 'A API calcula o desconto.')
+  assert.ok(!body.textContent?.includes('Citations'))
+  assert.equal(body.querySelector('input[type=search]'), null)
+})
+
+test('the team role keeps shared notes read-only even when a legacy server reports authorship', async () => {
+  viewer = true
+  await render()
+  assert.equal(body.querySelector('textarea')?.disabled, true)
+  assert.equal(button('Add').disabled, true)
+  assert.equal(body.querySelector('button[aria-label="Kind"]')?.hasAttribute('disabled'), true)
+  assert.equal(body.querySelector('[aria-label="Edit"]'), null)
+  assert.equal(body.querySelector('[aria-label="Forget"]'), null)
 })

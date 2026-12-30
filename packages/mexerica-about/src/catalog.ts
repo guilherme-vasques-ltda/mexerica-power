@@ -26,6 +26,7 @@ export const aboutWebsitePaths = {
     privacy: '/privacy/',
     security: '/security/',
     subprocessors: '/subprocessors/',
+    support: '/support/',
     download: '/download/',
   },
   pt: {
@@ -34,6 +35,7 @@ export const aboutWebsitePaths = {
     privacy: '/privacidade/',
     security: '/seguranca/',
     subprocessors: '/subprocessadores/',
+    support: '/suporte/',
     download: '/pt/download/',
   },
   es: {
@@ -42,6 +44,7 @@ export const aboutWebsitePaths = {
     privacy: '/es/privacy/',
     security: '/es/security/',
     subprocessors: '/es/subprocessors/',
+    support: '/es/support/',
     download: '/es/download/',
   },
 } as const
@@ -49,6 +52,7 @@ export const aboutWebsitePaths = {
 export const aboutLinks = [
   { id: 'documentation', group: 'help', href: `${docs}/en/introduction` },
   { id: 'website', group: 'help', href: site },
+  { id: 'support', group: 'help', href: site },
   { id: 'terms', group: 'legal', href: site },
   { id: 'privacy', group: 'legal', href: site },
   { id: 'security', group: 'legal', href: site },
@@ -91,6 +95,7 @@ export function getAboutLinks(locale: string): AboutLink[] {
       case 'documentation':
         return { id, group, href: `${docs}/${docsLanguage}/introduction` }
       case 'website':
+      case 'support':
       case 'terms':
       case 'privacy':
       case 'security':

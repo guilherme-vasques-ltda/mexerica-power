@@ -85,6 +85,7 @@ describe('T3 native adapter', () => {
         projectId: t3Target.project,
         status: 'completed',
         latestRunId: 'run-1',
+        runCount: 1,
       },
       items: [
         { type: 'assistant_message', text: `Done ${token} sk_live_secret` },
@@ -123,14 +124,20 @@ describe('T3 native adapter', () => {
     expect(h.calls.at(-1)?.arguments).toEqual({ threadId, runId })
   })
   test('follow-up and stop use explicit message/interrupt tools', async () => {
-    const h = harness(() => ({
+    const h = harness((call) => ({
       threadId: remote.id,
-      runId: remote.runId,
-      status: 'interrupt_requested',
+      runId: call.name === 't3_thread_send' ? 'run-2' : remote.runId,
+      status: call.name === 't3_thread_send' ? 'queued' : 'interrupt_requested',
     }))
     const adapter = createT3Adapter(h.transport)
+    const sent = await adapter.followUp!(t3Target, token, remote, 'Continue', 'request-2')
 
-    await adapter.followUp!(t3Target, token, remote, 'Continue', 'request-2')
+    expect(sent).toEqual({
+      id: remote.id,
+      runId: 'run-2',
+      status: 'running',
+      remoteQueued: true,
+    })
     const stopped = await adapter.stop!(t3Target, token, remote)
 
     expect(stopped.status).toBe('unknown')
@@ -140,10 +147,35 @@ describe('T3 native adapter', () => {
         arguments: {
           threadId: remote.id,
           message: 'Continue',
-          mode: 'auto',
+          mode: 'queue',
           clientRequestId: 'request-2',
         },
       },
+      { name: 't3_thread_interrupt', arguments: { threadId: remote.id, runId: remote.runId } },
+    ])
+  })
+  test('a follow-up with no new run id stays unconfirmed', async () => {
+    for (const runId of [undefined, remote.runId]) {
+      const h = harness(() => ({ threadId: remote.id, runId, status: 'running' }))
+      const adapter = createT3Adapter(h.transport)
+      const outcome = await adapter.followUp!(t3Target, token, remote, 'Continue', 'request-2')
+
+      expect(outcome).toMatchObject({ id: remote.id, runId: remote.runId, status: 'unknown' })
+      expect(h.calls).toHaveLength(1)
+    }
+  })
+  test('interrupts only a known run and keeps its receipt in an ambiguous response', async () => {
+    const h = harness(() => ({ threadId: remote.id, runId: 'other-run', status: 'interrupted' }))
+    const adapter = createT3Adapter(h.transport)
+
+    await expect(adapter.stop!(t3Target, token, { ...remote, runId: undefined })).rejects.toThrow(
+      'Invalid run identifier',
+    )
+    expect(h.calls).toHaveLength(0)
+    const stopped = await adapter.stop!(t3Target, token, remote)
+
+    expect(stopped).toMatchObject({ id: remote.id, runId: remote.runId, status: 'unknown' })
+    expect(h.calls).toEqual([
       { name: 't3_thread_interrupt', arguments: { threadId: remote.id, runId: remote.runId } },
     ])
   })

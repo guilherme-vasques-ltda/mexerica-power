@@ -2,6 +2,7 @@
 import { boundedInput, draftValue, fail } from './input.ts'
 import {
   GUIDANCE_LIMIT,
+  isConfirmationReference,
   isRecoverChoice,
   isRunDecision,
   isWorkflowsOperation,
@@ -34,6 +35,13 @@ const baseOf = (teamId: string, projectId: string) =>
 const workflowPath = (base: string, workflowId: string) => `${base}/${objectId(workflowId)}`
 const runPath = (base: string, runId: string) => `${base}/runs/${objectId(runId)}`
 
+function reviewedVersion(expectedRevision?: number) {
+  if (expectedRevision === undefined) return {}
+  if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1) fail('Invalid revision')
+
+  return { expectedRevision }
+}
+
 /** The authenticated route for a workflow operation; the renderer's value is checked. */
 export function workflowsRequest(
   teamId: string,
@@ -51,25 +59,45 @@ export function workflowsRequest(
     return { method: 'GET', path: `${base}/stopped-automations` }
   if (unchecked.kind === 'createWorkflow')
     return { method: 'POST', path: base, body: draftValue(unchecked.draft) }
+  if (unchecked.kind === 'saveWorkflowDraft') {
+    const { revision } = unchecked
+
+    if (!Number.isSafeInteger(revision) || revision < 1) fail('Invalid revision')
+    const { name, stages } = draftValue(unchecked.draft)
+
+    return {
+      method: 'PATCH',
+      path: workflowPath(base, unchecked.workflowId),
+      body: { revision, name, stages },
+    }
+  }
   if (unchecked.kind === 'setWorkflowEnabled') {
     if (typeof unchecked.enabled !== 'boolean') fail('Invalid enabled')
 
     return {
       method: 'PATCH',
       path: workflowPath(base, unchecked.workflowId),
-      body: { enabled: unchecked.enabled },
+      body: {
+        enabled: unchecked.enabled,
+        ...reviewedVersion(unchecked.expectedRevision),
+      },
     }
   }
   if (unchecked.kind === 'removeWorkflow')
     return { method: 'DELETE', path: workflowPath(base, unchecked.workflowId) }
   if (unchecked.kind === 'startWorkflowRun') {
-    const { input, automationId } = unchecked
+    const { input, automationId, confirmationRequest, expectedRevision } = unchecked
+
+    if (confirmationRequest !== undefined && !isConfirmationReference(confirmationRequest))
+      fail('Invalid confirmation request')
 
     return {
       method: 'POST',
       path: `${workflowPath(base, unchecked.workflowId)}/runs`,
       body: {
+        ...reviewedVersion(expectedRevision),
         ...(input === undefined ? {} : { input: boundedInput(input) }),
+        ...(confirmationRequest === undefined ? {} : { confirmationRequest }),
         ...(automationId === undefined ? {} : { automationId: objectId(automationId) }),
       },
     }

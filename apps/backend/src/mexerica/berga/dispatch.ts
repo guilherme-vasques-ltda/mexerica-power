@@ -8,6 +8,7 @@ import { logError } from '@/lib/observability'
 import { redisEnabled } from '@/lib/redis'
 import { stopPointsForJob } from '@/mexerica/stop-points/job'
 
+import { deadlineRef } from './deadline-reference'
 import { assertDelegatedModels } from './delegation-model'
 import { deliverLate, deliverResult } from './dispatch-deliver'
 import { eligibleBot, isBergaOrigin } from './dispatch-deps'
@@ -28,6 +29,7 @@ import type {
   BergaStep,
   StoredStep,
 } from './dispatch-store'
+import type { RequestSource } from './request-source'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { TaskReport } from '@/lib/agent/task-reports'
 import type { ThreadActor } from '@/lib/agent/thread-bridge'
@@ -50,6 +52,7 @@ const stepsShape = z
         effort: option,
         dependsOn: z.array(z.number().int().min(0)).max(LIMITS.steps).optional(),
         until: untilShape.optional(),
+        projectDeadline: deadlineRef.optional(),
       })
       .strict(),
   )
@@ -132,7 +135,11 @@ async function view(id: string, audience: 'person' | 'model' = 'person') {
 
 /** A turn key identifies one request across retries. The server verifies all identities. */
 export async function dispatchBerga(
-  actor: ThreadActor & { originChannelId?: string },
+  actor: ThreadActor & {
+    originChannelId?: string
+    requestSource?: RequestSource
+    ownerRequestId?: string
+  },
   turnKey: string,
   steps: BergaStep[],
   /** Kept with a proposal its owner answers later; without them, those the origin is under now. */
@@ -160,6 +167,15 @@ export async function dispatchBerga(
 
   for (const botId of new Set(parsed.map((step) => step.botId)))
     bots.set(botId, await eligibleBot(scope, botId, origin.sessionId))
+  let deadlineCheckId: string | undefined
+
+  if (parsed.some((step) => step.projectDeadline)) {
+    if (!isBerga(origin) || actor.originChannelId || !actor.ownerRequestId)
+      throw new AppError(403, 'forbidden', 'Ask Berga in a private turn.')
+    const { deadlineBrief } = await import('./deadline-brief')
+
+    deadlineCheckId = (await deadlineBrief(scope, parsed, [...bots.values()])).checkId
+  }
   await assertDelegatedModels(scope, actor.locale, parsed, (botId) => bots.get(botId)?.title)
   const repeats = await openRepeats(parsed, bots)
   const { delegationThreadId } = await import('@/lib/agent/delegation-thread-id')
@@ -170,6 +186,7 @@ export async function dispatchBerga(
 
     return {
       ...step,
+      ...(deadlineCheckId ? { deadlineCheckId } : {}),
       ...(repeats[index] ? { repeat: repeats[index] } : {}),
       index,
       key,
@@ -185,6 +202,7 @@ export async function dispatchBerga(
     teamId: actor.teamId,
     originSessionId: origin.sessionId,
     ...(actor.originChannelId ? { originChannelId: actor.originChannelId } : {}),
+    ...(actor.requestSource ? { requestSource: actor.requestSource } : {}),
     turnKey,
     stepsHash,
     locale: actor.locale,

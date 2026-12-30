@@ -69,3 +69,9 @@ Um agendamento individual do dono pode consultar a memória da equipe enquanto e
 O número da versão aumenta em toda gravação. Para evitar uma cópia permanente a cada pausa, salvamentos automáticos pessoais do mesmo autor substituem o rascunho automático anterior por até 15 minutos a partir do início da janela. A numeração do histórico pode pular. Mantêm-se até 20 revisões automáticas anteriores. Publicar ou comentar protege a versão. Gravações manuais e edições de bot também são preservadas. Ao atingir o limite de 1.000 revisões anteriores, duplique o documento para continuar. Essa proteção evita descartar decisões humanas por falta de espaço na linha do MongoDB.
 
 Consulte a [arquitetura, contratos, decisões e guia de testes](drive-arquitetura.md).
+
+## Comparar duas propostas de Página no Desktop
+
+Quando seu Agente oferecer duas propostas privadas para a mesma Página, clique em **Comparar propostas** no cartão. Abra A e B e escolha a opção que quer aproveitar. Por exemplo, escolha B, volte a ver A e escreva “Use B com a foto de A”. Se nenhuma servir, deixe a escolha em branco e diga o que deve mudar.
+
+Clique em **Preparar resposta privada** para conferir o rascunho com as duas versões na conversa com o Agente. Você decide quando enviá-lo. Se o preparo falhar e surgir uma terceira versão, tente novamente no mesmo cartão para continuar com A e B e sua observação. Se uma versão ficar indisponível, peça um novo par ao Agente. Publicar continua sendo um passo separado. A comparação depende dos comentários privados de Páginas estarem ativos no servidor.

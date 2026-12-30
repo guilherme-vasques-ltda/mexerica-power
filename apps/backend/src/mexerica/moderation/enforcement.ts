@@ -4,6 +4,7 @@ import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { withTranscriptWriteLock } from '@/lib/agent/db/transcript-write-lock'
 import { AppError } from '@/lib/errors'
+import { eraseVoiceRequestPreviews } from '@/mexerica/voice/relay/call-requests'
 
 import { callPages } from '../pages/gateway'
 import { deleteIndexedMessages } from '../search/forget-texts'
@@ -74,6 +75,7 @@ async function removeMessage(target: Extract<ModerationTarget, { kind: 'message'
     await agentConversations().updateOne(scope, {
       $addToSet: { moderatedMessageIds: target.messageId },
     })
+    await eraseVoiceRequestPreviews(scope.userId, scope.sessionId, [target.messageId])
     await agentMessages().updateOne(filter, {
       $set: { parts: [], moderationRemovedAt: at, updatedAt: at },
       $unset: { metadata: '', reactions: '', feedback: '', replyOrigin: '' },

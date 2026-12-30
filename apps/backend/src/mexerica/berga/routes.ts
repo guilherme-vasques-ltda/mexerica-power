@@ -44,6 +44,7 @@ import {
   answerBergaProposal,
   listTowerProposals,
 } from './proposals'
+import { createStepAdjustmentRoutes } from './step-adjustment-routes'
 import { catalogBerga, readBergaRoutePolicy, updateBergaRoutePolicy } from './routing'
 import { appTowerPage, towerCursor, towerPage } from './tower'
 
@@ -73,7 +74,7 @@ const ruleAnswer = z
     decision: z.enum(['enable', 'dismiss', 'revoke']),
   })
   .strict()
-const answer = z.object({ accept: z.boolean() }).strict()
+const answer = z.object({ accept: z.union([z.boolean(), z.literal('draft')]) }).strict()
 const record = z.record(z.string(), z.unknown())
 const id = z.string().regex(/^[\w.:-]{1,128}$/u)
 const resource = zv('param', z.object({ id }))
@@ -109,7 +110,6 @@ export function createBergaRoutes(options?: {
 }) {
   registerBerga()
   const app = new Hono<Env>()
-
   const canPause = options?.requestPause === true
   const canResume = canPause || options?.requestPause === 'resume-only'
   const pauseCapability = canResume ? { requestPause: 1 } : {}
@@ -127,7 +127,6 @@ export function createBergaRoutes(options?: {
     await next()
   })
   app.use('*', bodyLimit({ maxSize: 32_768 }))
-
   app.get('/capabilities', (c) =>
     c.json({
       berga: 1,
@@ -144,6 +143,7 @@ export function createBergaRoutes(options?: {
     }),
   )
   app.route('/', createDirectorRoutes())
+  app.route('/', createStepAdjustmentRoutes())
   app.route('/', createActionHistoryRoutes())
   app.route('/delegation-guide', delegationGuide.createDelegationGuideRoutes())
   app.post('/chat', zv('json', chat), async (c) =>

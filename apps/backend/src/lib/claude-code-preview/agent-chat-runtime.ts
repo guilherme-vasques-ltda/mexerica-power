@@ -4,6 +4,8 @@ import { getConversationPreviewAttachment } from '@/lib/agent/db'
 import { loadRefreshResumeFence, setSessionResumeFence } from '@/mexerica/handoff-admission'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { admitDelta } from '@/lib/agent/memory-slots/delta'
+import { AppError } from '@/lib/errors'
+import { OpenAbConnectionLostError } from './openab-acp-errors'
 import { RunHandoff } from '@/lib/lifecycle'
 import { matchesCompactionTarget } from '@/mexerica/auto-compaction/policy'
 import { compactionBlocksPrompt, finishRuntimePrompt } from '@/mexerica/auto-compaction/runtime'
@@ -81,11 +83,31 @@ export {
 } from './session-context'
 
 /** One active turn per OpenAB session. `unsent` means the agent never received it. */
-export const runClaudeCodePreviewPrompt = (args: Parameters<typeof promptTurn>[0]) =>
-  noteTurnSignIn(args.teamId, args.endpoint.runtimeId, promptTurn(args))
+export const runClaudeCodePreviewPrompt = (args: PromptTurnArgs) => {
+  let sent = false
+  const turn = promptTurn(args, () => {
+    sent = true
+  }).catch((error: unknown) => {
+    if (!sent && !cancels(args.signal) && error instanceof OpenAbConnectionLostError)
+      throw new AppError(
+        409,
+        'runtime_offline',
+        'The connection closed before the agent received the message.',
+        undefined,
+        { cause: error },
+      )
+    throw error
+  })
+
+  return noteTurnSignIn(args.teamId, args.endpoint.runtimeId, turn)
+}
 
 /** `reopened`: an earlier pass of this turn made the session and lost its connection. */
-async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<PreviewPromptResult> {
+async function promptTurn(
+  args: PromptTurnArgs,
+  sending: () => void,
+  reopened = false,
+): Promise<PreviewPromptResult> {
   if (args.conversationId.length > MAX_PREVIEW_CONVERSATION_ID_LENGTH) {
     throw new Error('Conversation id is invalid.')
   }
@@ -254,12 +276,6 @@ async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<Previ
     )
 
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
-    const { lead, given, instructions } = await promptLead(
-      session,
-      args,
-      fresh,
-      attachments.length > 0,
-    )
     const target = credentialPushTarget(session)
     const text = redactedPromptUpdates(args.onTextDelta, args.onAgentUpdate, target)
 
@@ -283,7 +299,7 @@ async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<Previ
     if (created && (await registry.acquire(session.teamId, session.endpoint)) !== client) {
       renewal?.stop()
 
-      return await promptTurn(args, true)
+      return await promptTurn(args, sending, true)
     }
     const computerWaitDelivery = args.authorizeComputerWait
       ? await computerWaitDeliveryFor(client.supportsComputerWait, args.authorizeComputerWait)
@@ -325,8 +341,19 @@ async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<Previ
       ).catch(() => {})
       if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     }
+    const { lead, given, instructions } = await promptLead(
+      session,
+      args,
+      fresh,
+      attachments.length > 0,
+    )
+
+    if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     if (args.beforePrompt && !(await args.beforePrompt()))
       return { stopReason: 'cancelled', unsent: true }
+    let acceptedRules: Promise<void> | undefined
+
+    sending()
     const result = await client
       .prompt(
         session.openabSessionId,
@@ -338,7 +365,10 @@ async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<Previ
           args.onPromptAccepted?.()
           if (!activeTurn.cancelled) admitDelta(session, personal)
           Object.assign(session, nextContext)
-          void given?.()
+          const recorded = given?.()
+
+          if (args.openingProjectRequest) acceptedRules = recorded
+          else void recorded
           session.turnKey = args.turnKey
           session.nextPromptExecutionId = args.executionId
           session.turnOrigin = args.turnOrigin
@@ -362,7 +392,10 @@ async function promptTurn(args: PromptTurnArgs, reopened = false): Promise<Previ
         if (isClaudeCut(error)) return { stopReason: CUT_STOP_REASON }
         throw await promptFailure(error, session, nextContext.runtime.defaults)
       })
-      .finally(() => text.flush())
+      .finally(async () => {
+        text.flush()
+        await acceptedRules
+      })
 
     return await finishRuntimePrompt(client, session, result, text.last(), capture)
   } finally {

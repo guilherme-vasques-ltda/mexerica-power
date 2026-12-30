@@ -32,15 +32,20 @@ mock.module('../../components/channels/ChannelFiles', () => ({
 }))
 
 const { DecisionCard } = await import('./DecisionCard')
-const { QueryClientProvider } = await import('@tanstack/react-query')
+const { focusManager, onlineManager, QueryClientProvider } = await import('@tanstack/react-query')
 const { queryClient } = await import('../../lib/query/client')
+const { queryKeys } = await import('../../lib/query/keys')
 
 function setUpDom() {
   const dom = new Window()
+
+  Object.defineProperty(dom.navigator, 'onLine', { configurable: true, value: true })
   const values = {
     window: dom,
+    navigator: dom.navigator,
     document: dom.document,
     HTMLElement: dom.HTMLElement,
+    HTMLInputElement: dom.HTMLInputElement,
     Element: dom.Element,
     Node: dom.Node,
     ResizeObserver: dom.ResizeObserver,
@@ -202,11 +207,17 @@ const suggestion = {
 async function openPreference(
   api: Record<string, unknown> | undefined,
   fields: Partial<AgentInputRequest> = {},
+  cached?: typeof suggestion,
 ) {
   const dom = setUpDom()
 
   Object.assign(dom, { api })
   queryClient.clear()
+  if (cached)
+    queryClient.setQueryData(
+      queryKeys.answerSuggestion('team', conversation.sessionId, 'call-3', fields.updatedAt),
+      cached,
+    )
   const { createRoot } = await import('react-dom/client')
   const container = dom.document.createElement('div')
 
@@ -256,7 +267,7 @@ async function openPreference(
     await settle()
   }
 
-  return { container, answers, click, close: () => act(() => root.unmount()) }
+  return { dom, container, answers, click, settle, close: () => act(() => root.unmount()) }
 }
 
 test('a suggested answer shows where it comes from and is sent only once confirmed', async () => {
@@ -329,4 +340,133 @@ test('an approval never asks for a suggestion', async () => {
   assert.equal(asked, 0)
   assert.doesNotMatch(card.container.textContent ?? '', /Berga suggests/)
   await card.close()
+})
+
+test('a recovered period shows the original words and editing needs a separate confirmation', async () => {
+  const card = await openPreference(
+    {
+      agentAnswerSuggestion: async () => ({
+        requestId: 'request-period:version',
+        source: 'request',
+        citation: 'Compare outubro e novembro por região.',
+        answeredAt: '2026-12-21T09:00:00Z',
+        text: 'outubro e novembro',
+      }),
+    },
+    {
+      question: 'Quais meses devo comparar?',
+      options: undefined,
+      revision: 3,
+    },
+  )
+
+  assert.match(card.container.textContent ?? '', /From your request on .*2026/)
+  assert.equal(
+    card.container.querySelector('blockquote')?.textContent,
+    'Compare outubro e novembro por região.',
+  )
+  assert.deepEqual(card.answers, [])
+  await card.click('Edit answer')
+  assert.equal(card.container.querySelector('input')?.value, 'outubro e novembro')
+  assert.deepEqual(card.answers, [])
+  await card.click('Cancel')
+  assert.deepEqual(card.answers, [])
+  await card.click('Edit answer')
+  await card.click('Send answer')
+  assert.deepEqual(card.answers, [
+    {
+      text: 'outubro e novembro',
+      editedSuggestion: true,
+      suggestedFrom: 'request-period:version',
+      revision: 3,
+    },
+  ])
+  await card.close()
+})
+
+test('reopening with a stale private suggestion hides it while offline or while a new read is pending', async () => {
+  const cached = {
+    ...suggestion,
+    source: 'request',
+    citation: 'Compare outubro e novembro.',
+  }
+  const read = async () => new Promise<null>(() => {})
+
+  await act(async () => onlineManager.setOnline(false))
+  try {
+    const offline = await openPreference({ agentAnswerSuggestion: read }, {}, cached)
+
+    assert.doesNotMatch(offline.container.textContent ?? '', /Compare outubro/)
+    assert.doesNotMatch(offline.container.textContent ?? '', /Berga suggests/)
+    await offline.close()
+  } finally {
+    queryClient.clear()
+    await act(async () => onlineManager.setOnline(true))
+  }
+  const pending = await openPreference({ agentAnswerSuggestion: read }, {}, cached)
+
+  assert.doesNotMatch(pending.container.textContent ?? '', /Compare outubro/)
+  assert.doesNotMatch(pending.container.textContent ?? '', /Berga suggests/)
+  await pending.close()
+})
+
+test('a slow focus refresh preserves the edit only when the same source is revalidated', async () => {
+  const original = {
+    requestId: 'request-period:version',
+    source: 'request',
+    citation: 'Compare outubro e novembro por região.',
+    answeredAt: '2026-12-21T09:00:00Z',
+    text: 'outubro e novembro',
+  }
+  let response = Promise.resolve(original)
+  const card = await openPreference(
+    { agentAnswerSuggestion: () => response },
+    { question: 'Quais meses devo comparar?', options: undefined },
+  )
+  const field = () =>
+    [...card.container.querySelectorAll('input')].find(
+      (input) => input.getAttribute('aria-label') === 'Edit answer',
+    )
+  const refresh = async (result: typeof original) => {
+    const next = Promise.withResolvers<typeof original>()
+
+    response = next.promise
+    await act(async () => {
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+    })
+    await card.settle()
+    assert.equal(field(), undefined)
+    assert.equal(card.container.querySelector('blockquote'), null)
+    assert.deepEqual(card.answers, [])
+    await act(async () => next.resolve(result))
+    await card.settle()
+  }
+
+  try {
+    await card.click('Edit answer')
+    await act(async () => {
+      const input = field()!
+
+      Object.getOwnPropertyDescriptor(card.dom.HTMLInputElement.prototype, 'value')!.set!.call(
+        input,
+        'dezembro e janeiro',
+      )
+      input.dispatchEvent(new card.dom.Event('input', { bubbles: true }))
+    })
+    assert.equal(field()?.value, 'dezembro e janeiro')
+    await refresh(original)
+    assert.equal(field()?.value, 'dezembro e janeiro')
+
+    await refresh({ ...original, requestId: 'request-period:next', text: 'março e abril' })
+    assert.equal(field(), undefined)
+    await refresh(original)
+    assert.equal(field(), undefined)
+    await card.click('Edit answer')
+    assert.equal(field()?.value, original.text)
+    assert.deepEqual(card.answers, [])
+  } finally {
+    await card.close()
+    focusManager.setFocused(undefined)
+  }
 })

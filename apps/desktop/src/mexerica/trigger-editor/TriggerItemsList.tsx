@@ -5,6 +5,8 @@ import { t } from '../../i18n'
 import { clockLabel } from '../clock-format/preference'
 
 import { triggerItemsQuery, useItemAgain } from './queries'
+import { TriggerQuoteDialog } from './TriggerQuoteDialog'
+import { useTriggerQuote } from './useTriggerQuote'
 
 import type { AgentTriggerItem, AgentTriggerItems } from '../../api/agent-trigger-types'
 
@@ -32,9 +34,25 @@ function statusLine(item: AgentTriggerItem): string {
     case 'failed':
       return t('The job failed')
     case 'handled':
+      if (item.jobPhase === 'completed') return t('Job completed|quote')
+      if (item.jobPhase === 'working') return t('Job in progress|quote')
+
       return item.handledAt
         ? t('Job opened {when}', { when: clockLabel(item.handledAt, dateTime) })
         : t('Opening the job…')
+  }
+}
+
+function quoteLine(quote: NonNullable<AgentTriggerItem['quote']>) {
+  switch (quote.status) {
+    case 'pending':
+      return t('Waiting|quote')
+    case 'missing':
+      return t('Quote missing')
+    case 'unconfirmed':
+      return t('Unconfirmed|quote')
+    case 'delivered':
+      return t('Delivered|quote')
   }
 }
 
@@ -43,14 +61,25 @@ function ItemRow({
   busy,
   onAgain,
   onOpen,
+  onQuote,
+  openingQuote,
 }: {
   item: AgentTriggerItem
   busy: boolean
   onAgain: (again: boolean) => void
   onOpen?: (sessionId: string) => void
+  openingQuote: boolean
+  onQuote: (itemId: string, versionId: string) => void
 }) {
-  const { job } = item
+  const { job, quote } = item
   const title = job?.title || item.key
+  const quoteTone =
+    quote?.status === 'delivered'
+      ? 'text-status-success'
+      : quote?.status === 'missing'
+        ? 'text-status-warning'
+        : undefined
+  const needsCheck = quote?.status === 'missing' || quote?.status === 'unconfirmed'
   const again = item.status !== 'again'
 
   return (
@@ -68,17 +97,39 @@ function ItemRow({
             </>
           )}
         </p>
+        {quote && (
+          <p className="mt-1 break-words text-xs text-secondary">
+            {t('Quote|quote')} · <span className={quoteTone}>{quoteLine(quote)}</span>
+          </p>
+        )}
       </div>
-      <div className="flex shrink-0 gap-1">
+      <div className="flex flex-wrap gap-1">
+        {quote?.status === 'delivered' && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            className="text-link"
+            aria-busy={openingQuote || undefined}
+            aria-label={t('Open quote for {item}', { item: item.key })}
+            onClick={() => onQuote(item.id, quote.versionId)}
+          >
+            {openingQuote ? t('Loading…') : t('Open quote')}
+          </Button>
+        )}
         {job && onOpen && (
           <Button
             type="button"
             variant="ghost"
             size="xs"
-            aria-label={t('Open the job of {item}', { item: title })}
+            aria-label={
+              needsCheck
+                ? `${t('Check job')} · ${item.key}`
+                : t('Open the job of {item}', { item: title })
+            }
             onClick={() => onOpen(job.sessionId)}
           >
-            {t('Open')}
+            {needsCheck ? t('Check job') : t('Open')}
           </Button>
         )}
         {item.status !== 'waiting' && (
@@ -114,6 +165,7 @@ export function TriggerItemsList({
 }) {
   const { data, isError, refetch } = useQuery(triggerItemsQuery(teamId, triggerId))
   const again = useItemAgain(teamId, triggerId)
+  const quote = useTriggerQuote(teamId, triggerId)
 
   if (!data)
     return isError ? (
@@ -153,9 +205,12 @@ export function TriggerItemsList({
             busy={again.isPending}
             onAgain={(next) => again.mutate({ itemId: item.id, again: next })}
             onOpen={onOpenConversation}
+            openingQuote={quote.opening === item.id}
+            onQuote={(id, version) => void quote.open(id, version)}
           />
         ))}
       </ul>
+      <TriggerQuoteDialog quote={quote.quote} onClose={quote.close} />
       {data.total > data.items.length && (
         <p className="text-xs text-secondary">
           {t('Showing the latest {count} of {total} items.', {

@@ -535,6 +535,7 @@ enum AgentChatAPI {
         case runtimeDisabled
         case runtimeNotFound
         case runtimeOffline
+        case modelNotOnIOS
         case runtimeUnavailable(String)
         case runtimeBusy
         case conversationNotRunning
@@ -552,6 +553,7 @@ enum AgentChatAPI {
             case .runtimeDisabled: String(localized: "This task's runtime is disabled. Switch to another runtime to continue.")
             case .runtimeNotFound: String(localized: "This runtime is no longer available in this team. Switch to another runtime to continue.")
             case .runtimeOffline: String(localized: "The computer running this runtime is offline. Open Mexerica on it, or switch to another runtime.")
+            case .modelNotOnIOS: String(localized: "This AI model is not available on iPhone and iPad. Choose another model, or continue on a computer.")
             case .runtimeUnavailable(let message): message
             case .runtimeBusy: String(localized: "Wait for the current reply to finish before changing model settings.")
             case .conversationNotRunning: String(localized: "This task is no longer running.")
@@ -589,6 +591,7 @@ enum AgentChatAPI {
         case "runtime_disabled": return .runtimeDisabled
         case "runtime_not_found": return .runtimeNotFound
         case "runtime_offline": return .runtimeOffline
+        case "model_not_on_ios": return .modelNotOnIOS
         case "runtime_unavailable": return .runtimeUnavailable(message)
         case "runtime_busy": return .runtimeBusy
         case "conversation_not_running": return .conversationNotRunning

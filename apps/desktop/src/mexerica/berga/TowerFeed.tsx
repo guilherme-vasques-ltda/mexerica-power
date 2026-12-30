@@ -12,11 +12,13 @@ import { hasUsageHold } from './request-status'
 import { useBergaEnabled } from './queries'
 import { GROUP_ORDER, TOWER_TABS, stepProgress, towerStatusOf } from './tower-model'
 import { TowerLoadMore, TowerNotice, TowerUnavailable } from './TowerChrome'
+import { RequestDetail } from './TowerDetail'
 import { TowerFeedRow } from './TowerFeedRow'
 import { ProposalCard, TowerOverview } from './TowerOverview'
 import { useTower } from './useTower'
 
 import type { TowerStatus } from './contract'
+import type { OpenAdjustmentDraft } from './useStepAdjustment'
 import type { FeedRow } from './TowerFeedRow'
 
 export type TowerFeedProps = {
@@ -26,6 +28,7 @@ export type TowerFeedProps = {
   expanded: boolean
   onOpenConversation: (sessionId: string) => void
   onOpenInbox: () => void
+  onOpenAdjustment?: OpenAdjustmentDraft
 }
 
 /** How many rows a group shows before "Show more". */
@@ -40,11 +43,19 @@ export function TowerFeed(props: TowerFeedProps) {
   return <Feed key={`${props.teamId}:${props.userId}`} {...props} />
 }
 
-function Feed({ teamId, userId, expanded, onOpenConversation, onOpenInbox }: TowerFeedProps) {
+function Feed({
+  teamId,
+  userId,
+  expanded,
+  onOpenConversation,
+  onOpenInbox,
+  onOpenAdjustment,
+}: TowerFeedProps) {
   const state = useTower(teamId, userId, onOpenInbox)
   const [folded, setFolded] = useState<ReadonlySet<TowerStatus>>(new Set())
   const [more, setMore] = useState<ReadonlySet<TowerStatus>>(new Set())
   const [extras, setExtras] = useState(false)
+  const [inspecting, setInspecting] = useState<string>()
   const { tower, page, filter } = state
   const refresh = () => tower.refetch()
 
@@ -67,6 +78,25 @@ function Feed({ teamId, userId, expanded, onOpenConversation, onOpenInbox }: Tow
           {t('Retry')}
         </Button>
       </TowerNotice>
+    )
+
+  const request = page.requests.find(({ id }) => id === inspecting)
+
+  if (request)
+    return (
+      <div className="min-h-0 min-w-0 flex-1 overflow-auto px-4 py-3">
+        <RequestDetail
+          key={request.id}
+          request={request}
+          teamId={teamId}
+          userId={userId}
+          botName={(botId) => state.names.get(botId)}
+          onOpenSession={onOpenConversation}
+          onOpenAdjustment={onOpenAdjustment}
+          onClose={() => setInspecting(undefined)}
+          refresh={refresh}
+        />
+      </div>
     )
 
   const rows: FeedRow[] = [
@@ -94,6 +124,9 @@ function Feed({ teamId, userId, expanded, onOpenConversation, onOpenInbox }: Tow
         : t('{done} of {total} steps', stepProgress(request)),
       updatedAt: request.createdAt,
       onOpen: () => onOpenConversation(request.originSessionId),
+      ...(onOpenAdjustment && request.canInspectAdjustments
+        ? { onInspect: () => setInspecting(request.id) }
+        : {}),
     })),
   ]
   const proposals = filter.tab === 'all' || filter.tab === 'needs' ? page.proposals : []

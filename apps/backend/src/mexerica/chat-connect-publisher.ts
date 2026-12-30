@@ -119,6 +119,7 @@ export async function closeAnswer(
     verifiedChatConnect?: VerifiedChatConnect
     expectedRevision?: number
     requireUnarchived?: boolean
+    privateTeamId?: string
     activeTopic?: NonNullable<ResolveInputRequestOptions['activeTopic']>
     resolution?: DecisionClosureMeta
   },
@@ -147,6 +148,7 @@ export async function closeAnswer(
   const closed = await resolveInputRequestRecord(sessionId, userId, args.requestId, {
     expectedRevision: args.expectedRevision,
     requireUnarchived: args.requireUnarchived,
+    privateTeamId: args.privateTeamId,
     activeTopic: args.activeTopic,
     resolution: args.resolution ?? { source: 'mexerica', kind: 'answered' },
     skipSlackReconcile: true,

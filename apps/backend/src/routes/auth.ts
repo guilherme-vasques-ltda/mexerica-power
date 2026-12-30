@@ -8,6 +8,7 @@ import { redeemDeviceJoinToken } from '@/lib/agent/devices/join-tokens'
 import { emailOtpDeliveryAvailable, requestEmailOtp, verifyEmailOtp } from '@/lib/email-otp'
 import { AppError } from '@/lib/errors'
 import { signInWithGoogleCode } from '@/lib/identity'
+import { appleEndsByHand } from '@/mexerica/apple-grants'
 import { getDeletionRequest, requestAccountDeletion } from '@/lib/identity/account-deletion'
 import { MAX_AVATAR_UPLOAD_BYTES, removeAvatar, uploadAvatar } from '@/lib/identity/avatar-upload'
 import { setPasswordWithEmailCode, signInFromRequest } from '@/lib/identity/password'
@@ -31,6 +32,7 @@ import * as authMiddleware from '@/middleware/auth' // per request: see auth.lat
 import { authAIConsent } from '@/routes/auth-ai-consent'
 import { authLegalConsent } from '@/routes/auth-legal-consent'
 import { authMfa } from '@/routes/auth-mfa'
+import { authMcpConnections } from '@/routes/auth-mcp-connections'
 import { authSessions } from '@/routes/auth-sessions'
 
 import { socialAuth } from './auth-social'
@@ -42,6 +44,7 @@ const requireAuth: typeof authMiddleware.requireAuth = (c, n) => authMiddleware.
 
 export const auth = new Hono<{ Variables: AuthVariables }>()
 auth.route('/social', socialAuth)
+auth.route('/mcp-connections', authMcpConnections)
 auth.route('/sessions', authSessions)
 auth.route('/mfa', authMfa)
 auth.route('/ai-consent', authAIConsent)
@@ -56,7 +59,11 @@ auth.get('/me', requireAuth, async (c) => {
 })
 
 auth.get('/account-deletion', requireAuth, async (c) =>
-  c.json(await getDeletionRequest(c.get('userId'))),
+  c.json({
+    ...(await getDeletionRequest(c.get('userId'))),
+    // The app then says how to end Sign in with Apple in the Apple Account settings.
+    appleEndsByHand: await appleEndsByHand(c.get('userId')),
+  }),
 )
 
 auth.post('/account-deletion', requireAuth, async (c) =>

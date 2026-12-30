@@ -24,6 +24,7 @@ import { channelUploadPart, resolveChannelFiles } from '@/lib/agent/channel-atta
 import { greetFromTask } from '@/lib/agent/bot-onboarding'
 import { withPresence } from '@/lib/agent/channel-agent-presence'
 import { channelFacesField } from '@/lib/agent/channel-faces'
+import { assertChannelModels } from '@/mexerica/ios-model-limits/guard'
 import { postChannelMessage } from '@/lib/agent/channel-chat'
 import { steerMembershipNotice } from '@/lib/agent/channel-membership-notice'
 import { replyQuote } from '@/lib/agent/channel-reply'
@@ -273,6 +274,7 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
   if (channel.externalBotDirectLink)
     throw new AppError(403, 'bridge_direct', 'Send through the linked external Bot.')
   await assertDirectChannelContact(channel)
+  await assertChannelModels(c, channel, body.botMentions, userId)
   // A file may go without words, as in any chat.
   const upload =
     typeof body.upload === 'string' && body.upload

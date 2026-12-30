@@ -85,6 +85,7 @@ const PERSONAL: Record<string, string[]> = {
     'No task is deleted. Each side keeps its own and stops following the other.',
     'No tasks in this view.',
     'Notes or Tasks are turned off for you.',
+    'Notify me when this task is done',
     'Only you and the person you choose can see this task.',
     'Projects & tasks',
     'Read Todoist tasks',

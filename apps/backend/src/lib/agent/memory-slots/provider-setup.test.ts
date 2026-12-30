@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Phase 2 PR 2 (A): the per-provider setup loop that replaces the models index
 // table's direct ['memory-native', setupTeamMemoryIndexes] entry. Under test:
 // a throwing provider.setup() marks THAT provider {state:'error'} and never
@@ -121,6 +122,27 @@ describe('runMemoryProviderSetup', () => {
     expect((await providerAvailability(flaky, { teamId: null })).state).toBe('error')
     await runMemoryProviderSetup([flaky])
     expect(await providerAvailability(flaky, { teamId: null })).toEqual({ state: 'ready' })
+  })
+
+  test('a setup slower than the deadline is unavailable only until it ends', async () => {
+    const { promise, resolve } = Promise.withResolvers<void>()
+    const slow = makeProvider('slow', { setup: () => promise })
+
+    await runMemoryProviderSetup([slow], 1)
+    expect((await providerAvailability(slow, { teamId: null })).state).toBe('error')
+    resolve()
+    await new Promise((done) => setTimeout(done, 0))
+    expect(await providerAvailability(slow, { teamId: null })).toEqual({ state: 'ready' })
+  })
+
+  test('a setup that fails after the deadline stays unavailable', async () => {
+    const { promise, reject } = Promise.withResolvers<void>()
+    const slow = makeProvider('slow', { setup: () => promise })
+
+    await runMemoryProviderSetup([slow], 1)
+    reject(new Error('index build died'))
+    await new Promise((done) => setTimeout(done, 0))
+    expect((await providerAvailability(slow, { teamId: null })).state).toBe('error')
   })
 
   test("default run covers the real registry: native's indexes are created", async () => {

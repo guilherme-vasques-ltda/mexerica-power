@@ -6,6 +6,7 @@ import { dialog } from 'electron'
 import { brandText } from '../../src/mexerica/brand.ts'
 import { accountSignal, stillCurrent } from '../account-request.ts'
 
+import { t } from '../main/i18n.ts'
 import { botTemplateBundle } from './bot-templates.ts'
 import { agentAccount, callJson } from './http.ts'
 
@@ -90,8 +91,30 @@ export async function previewBotImport(
         brandText('This Nuphos server does not support Bot imports. Update it before importing.'),
       )
     const failure = (await response.json().catch(() => null)) as {
-      error?: { message?: string }
+      error?: {
+        code?: string
+        message?: string
+        details?: { version?: number; supported?: number }
+      }
     } | null
+
+    const { version, supported } = failure?.error?.details ?? {}
+
+    if (
+      failure?.error?.code === 'unsupported_bundle_version' &&
+      typeof version === 'number' &&
+      typeof supported === 'number' &&
+      Number.isSafeInteger(version) &&
+      Number.isSafeInteger(supported) &&
+      version > supported &&
+      supported > 0
+    )
+      throw new Error(
+        t(
+          'This file uses version {version}. The server reads version {supported}. Update the server and try again.',
+          { version, supported },
+        ),
+      )
 
     // A proxy in front of the server (an ingress body limit, a gateway) answers without the
     // backend's JSON, so name what it refused instead of blaming the export.

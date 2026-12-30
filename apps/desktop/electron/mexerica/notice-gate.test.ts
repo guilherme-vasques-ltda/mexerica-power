@@ -11,7 +11,10 @@ let calendly: typeof import('./calendly-notices.ts')
 class FakeNotification {
   static readonly isSupported = () => true
   readonly title: string
-  constructor({ title }: { title: string }) {
+  constructor(options: { title: string }) {
+    Object.assign(this, options)
+    const { title } = options
+
     this.title = title
   }
   on() {}
@@ -109,4 +112,18 @@ test('no system notification is raised outside the gate', () => {
     )
 
   assert.deepEqual(raising.sort(), allowed.sort())
+})
+
+test('system notices keep the language and hide credentials and email', () => {
+  const options = {
+    title: 'Reunião com ana@example.com',
+    body: 'Bearer abcdef123456',
+    subtitle: 'token ghp_ABCdef0123456789',
+  }
+  const notice = gate.openNotice('other', options)
+
+  assert.equal(notice?.title, 'Reunião com [redacted_email]')
+  assert.equal(notice?.body, 'Bearer [redacted]')
+  assert.equal(notice?.subtitle, 'token [redacted_key]')
+  assert.equal(options.title, 'Reunião com ana@example.com')
 })

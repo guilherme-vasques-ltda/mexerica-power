@@ -13,4 +13,5 @@
     <string name="berga_follow_up_busy">Почта сейчас занята. Повторите через минуту.</string>
     <string name="berga_next_check">Следующая проверка</string>
     <string name="berga_last_check">Проверено</string>
+    <string name="berga_check_deadline">Проверить срок</string>
 </resources>

@@ -3,15 +3,13 @@
 import { randomUUID } from 'node:crypto'
 
 import { redactSecretsSync } from '@/lib/secrets/scan'
-import {
-  sanitizeFetchedPage,
-  sanitizeSearchItems,
-  WEB_OUTSIDE_WARNING,
-} from '@/mexerica/websearch/sanitize'
+import { sanitizeSearchItems, WEB_OUTSIDE_WARNING } from '@/mexerica/websearch/sanitize'
 
+import { preparePage } from './page-reading'
 import { publicSource, RESEARCH_ADAPTERS, RESEARCH_SERVICE_NAMES } from './services'
 
-import type { ResearchPage, ResearchRequest, ResearchSearch, ResearchService } from './services'
+import type { RecentPages } from './page-reading'
+import type { ResearchRequest, ResearchSearch, ResearchService } from './services'
 import type { ResearchChoiceStore, ResearchTurn, ResearchUsageStore } from './store'
 import type { MexericaResearchSettings } from '@/config/mexerica-research'
 import type { StorageBot } from '@/mexerica/bot-storage/bots'
@@ -33,6 +31,7 @@ export type ResearchRunDeps = {
   http: ResearchHttp
   /** The server's own domain rules, applied to every address asked for or brought back. */
   policy: () => DomainPolicy
+  pages: RecentPages
   meter: typeof meterWebSearch
   now: () => Date
 }
@@ -43,6 +42,9 @@ export type ResearchSourceView = {
   domain: string
   snippet?: string
   date?: string
+  readAt?: string
+  validUntil?: string
+  refreshFailed?: true
 }
 
 export type ResearchAnswer = {
@@ -51,10 +53,12 @@ export type ResearchAnswer = {
   query?: string
   text?: string
   truncated?: boolean
+  next?: { url: string; continuation: string }
   note: string
 }
 
-export type ResearchCall = ({ kind: 'search' } & ResearchSearch) | { kind: 'read'; url: string }
+export type ResearchCall =
+  ({ kind: 'search' } & ResearchSearch) | { kind: 'read'; url: string; continuation?: string }
 
 const REFUSALS = {
   research_off: 'The person has no research service in use. Tell them to pick one in Settings.',
@@ -71,6 +75,8 @@ const REFUSALS = {
   research_limited: 'The research service is limiting requests. Tell the person to try later.',
   research_refused: 'The research service refused this request.',
   research_page_unreadable: 'The research service could not read this page.',
+  research_continuation_unavailable:
+    'This part is no longer available in this turn. State that the reading is incomplete. Do not fetch the page again just to recover the rest.',
   research_unavailable:
     'The research service did not answer. Tell the person; do not look for another way.',
 } as const
@@ -129,36 +135,6 @@ function searchAnswer(
   }
 }
 
-function pageAnswer(
-  service: ResearchService,
-  page: ResearchPage | null,
-  policy: DomainPolicy,
-): ResearchOutcome {
-  if (!page) return refused('research_page_unreadable')
-  const source = publicSource(page.url, policy)
-
-  if (!source) return refused('research_url_blocked')
-  const { page: clean } = sanitizeFetchedPage({
-    url: source.url,
-    finalUrl: source.url,
-    title: page.title,
-    text: page.text,
-    contentType: 'text/markdown',
-    streamTruncated: false,
-  })
-
-  return {
-    ok: true,
-    answer: {
-      service: RESEARCH_SERVICE_NAMES[service],
-      sources: [{ title: clean.title, ...source, ...(page.date ? { date: page.date } : {}) }],
-      text: clean.text,
-      truncated: clean.truncated,
-      note: `${WEB_OUTSIDE_WARNING} Cite the page, with its link.`,
-    },
-  }
-}
-
 /** Refuses an address or a query before anything is taken or sent. */
 function inputRefusal(call: ResearchCall, policy: DomainPolicy): ResearchRefusal | null {
   const sent = call.kind === 'search' ? call.query : call.url
@@ -183,7 +159,30 @@ export async function researchAccess(
   // Asked last, so a request that lands while the key is read still stops the call.
   if (await deps.deletionPending(bot.userId)) return 'research_off'
 
-  return { service: choice.active, revision: choice.revision, key }
+  return {
+    service: choice.active,
+    revision: choice.revision,
+    grantRevision: choice.grantRevision,
+    key,
+  }
+}
+
+type ResearchAccess = Exclude<Awaited<ReturnType<typeof researchAccess>>, string>
+
+/** A continuation belongs to one authorized request, including its exact address and key revision. */
+function readScope(bot: StorageBot, turn: ResearchTurn, access: ResearchAccess, url: string) {
+  return JSON.stringify([
+    bot.teamId,
+    bot.userId,
+    bot.sessionId,
+    turn.sessionId,
+    turn.turnKey,
+    access.service,
+    access.revision,
+    access.grantRevision,
+    access.key.revision,
+    url,
+  ])
 }
 
 export async function runResearch(
@@ -192,7 +191,9 @@ export async function runResearch(
   turn: ResearchTurn,
   call: ResearchCall,
 ): Promise<ResearchOutcome> {
-  const { callsPerTurn, callsPerDay } = deps.settings()
+  const { enabled, callsPerTurn, callsPerDay } = deps.settings()
+
+  if (!enabled) return refused('research_off')
   const policy = deps.policy()
   const invalid = inputRefusal(call, policy)
 
@@ -201,6 +202,20 @@ export async function runResearch(
 
   if (typeof access === 'string') return refused(access)
   const { service, revision, key } = access
+
+  if (call.kind === 'read' && call.continuation) {
+    const scope = readScope(bot, turn, access, call.url)
+    const livePolicy = deps.policy()
+
+    if (!publicSource(call.url, livePolicy)) return refused('research_url_blocked')
+    const answer = deps.pages.next(scope, call.continuation, livePolicy)
+
+    return answer ? { ok: true, answer } : refused('research_continuation_unavailable')
+  }
+  const secret = deps.sealer.open(key.secret)
+
+  if (secret && (call.kind === 'search' ? call.query : call.url).includes(secret))
+    return refused('research_secret')
   const admitted = await deps.usage.admit(bot, turn, revision, callsPerTurn)
 
   if (admitted !== 'ok')
@@ -210,7 +225,6 @@ export async function runResearch(
 
   if (!(await deps.usage.reserve(bot, day, callsPerDay))) return refused('research_daily_limit')
   const adapter = RESEARCH_ADAPTERS[service]
-  const secret = deps.sealer.open(key.secret)
   const res = await deps.http(
     call.kind === 'search' ? adapter.search(secret, call, at) : adapter.read(secret, call.url),
   )
@@ -238,7 +252,25 @@ export async function runResearch(
   if (refusal || !res.ok) return refused(refusal ?? 'research_unavailable')
   const body = json(res.body)
 
-  return call.kind === 'search'
-    ? searchAnswer(service, call, body, policy)
-    : pageAnswer(service, adapter.page(body, call.url), policy)
+  if (call.kind === 'search') return searchAnswer(service, call, body, policy)
+  const page = adapter.page(body, call.url)
+
+  if (!page) return refused('research_page_unreadable')
+  const livePolicy = deps.policy()
+  const source = publicSource(page.url, livePolicy)
+
+  if (!source || !publicSource(call.url, livePolicy)) return refused('research_url_blocked')
+  if ((secret && source.url.includes(secret)) || redactSecretsSync(source.url) !== source.url)
+    return refused('research_secret')
+
+  const reading = preparePage(service, page, source, call.url, secret, res.truncated)
+  const scope = readScope(bot, turn, access, call.url)
+
+  if (!deps.settings().enabled) return refused('research_off')
+  const current = await researchAccess(deps, bot)
+
+  if (typeof current === 'string') return refused(current)
+  if (readScope(bot, turn, current, call.url) !== scope) return refused('research_changed')
+
+  return { ok: true, answer: deps.pages.first(scope, reading) }
 }

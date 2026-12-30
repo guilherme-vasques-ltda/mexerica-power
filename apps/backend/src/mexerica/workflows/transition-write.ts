@@ -3,6 +3,7 @@ import { AppError } from '@/lib/errors'
 
 import { workflowRuns } from './store'
 
+import type { ConfirmationReceipt } from './confirmation/model'
 import type { RunState } from './machine'
 import type { StageReceipt } from './receipts'
 import type { RepairState } from './repair/types'
@@ -15,6 +16,7 @@ type TransitionExtra = {
   lastOutput?: string
   lastOutputStage?: string
   receipts?: StageReceipt[]
+  confirmationReceipts?: ConfirmationReceipt[]
   lastVerdict?: LoopVerdictRecord | null
   repair?: RepairState
   askedByOthers?: true
@@ -54,6 +56,7 @@ export function transitionUpdate(
     ...(extra.lastOutput === undefined ? {} : { lastOutput: extra.lastOutput }),
     ...(extra.lastOutputStage === undefined ? {} : { lastOutputStage: extra.lastOutputStage }),
     ...(extra.receipts ? { receipts: extra.receipts } : {}),
+    ...(extra.confirmationReceipts ? { confirmationReceipts: extra.confirmationReceipts } : {}),
     ...(extra.lastVerdict ? { lastVerdict: extra.lastVerdict } : {}),
     ...(extra.repair === undefined ? {} : { repair: extra.repair }),
     ...(extra.askedByOthers ? { askedByOthers: true } : {}),

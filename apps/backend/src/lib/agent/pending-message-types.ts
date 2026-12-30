@@ -5,6 +5,7 @@ import type { InputRequest } from './db/pending-decision'
 import type { AgentCredentialAccess } from './db/shared'
 import type { MessageMetadata } from './message-metadata'
 import type { RuntimeDefaults } from '@/lib/claude-code-preview/openab-acp-session'
+import type { ReservedFire } from '@/mexerica/reserve-policy'
 import type { UIMessage } from 'ai'
 
 /** An app send the backend queued. It runs later as its sender's own chat turn,
@@ -49,6 +50,8 @@ export type PendingUserMessage = {
    * minute). Absent on messages queued before it existed; `receivedAt` stays its arrival.
    */
   scheduledFor?: string
+  /** A reserved fire must still be within its reviewed limits when its Agent starts. */
+  reservedFire?: ReservedFire
   /** Mexerica (MEP-1574): the consent a reads check passed under; checked again before the turn runs. */
   gateConsent?: string
   id: string
@@ -57,6 +60,7 @@ export type PendingUserMessage = {
   metadata?: MessageMetadata
   /** Fully rendered for the model by the bridge that received it, so draining
    *  never has to know which channel the message came from. */
+  contentHash?: string
   renderedText: string
   source: string
   receivedAt: string

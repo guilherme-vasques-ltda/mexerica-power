@@ -4,11 +4,20 @@ import { accountScoped } from '../../app/accountStorage.ts'
 /** Every query key starts with its scope, so one `invalidateQueries` on a prefix refreshes all
  *  of it. Build keys here, never inline. */
 export const queryKeys = {
+  topicResults: (
+    teamId: string,
+    userId: string,
+    channelId: string,
+    bot: string,
+    messageIds: readonly string[],
+  ) => [...queryKeys.team(teamId), 'topic-results', userId, channelId, bot, messageIds] as const,
   /** The public Bot template catalog: the same for every team. */
   engineEnabled: (userId: string | undefined) => ['user', userId, 'engine-enabled'] as const,
   engineOffer: (userId: string | undefined) => ['user', userId, 'engine-offer'] as const,
   botTemplates: () => ['bot-templates'] as const,
   team: (teamId: string) => ['team', teamId] as const,
+  voiceRequests: (teamId: string | undefined, userId: string, sessionId: string) =>
+    [...queryKeys.team(teamId ?? ''), 'voice-requests', userId, sessionId] as const,
   teamResources: (teamId: string) =>
     [...queryKeys.team(teamId), accountScoped('resources')] as const,
   teamConnectors: (teamId: string) => [...queryKeys.teamResources(teamId), 'connectors'] as const,
@@ -27,6 +36,8 @@ export const queryKeys = {
   /** Whether the server can summarize a conversation. */
   chatSummaryAvailable: (userId: string | undefined) =>
     ['user', userId, 'chat-summary-available'] as const,
+  excerptQuestionAvailable: (userId: string | undefined) =>
+    ['user', userId, 'excerpt-question-available'] as const,
   replySwitch: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'reply-switch', userId] as const,
   replySuggestions: (
@@ -55,6 +66,8 @@ export const queryKeys = {
     [...queryKeys.triggers(teamId), 'detail', triggerId] as const,
   triggerItems: (teamId: string, triggerId: string) =>
     [...queryKeys.triggers(teamId), 'items', triggerId] as const,
+  triggerQuote: (teamId: string, triggerId: string, itemId: string, versionId: string) =>
+    [...queryKeys.triggerItems(teamId, triggerId), 'quote', itemId, versionId] as const,
   visualDesigns: (teamId: string) => [...queryKeys.team(teamId), 'designs'] as const,
   visualDesign: (teamId: string, id: string) => [...queryKeys.visualDesigns(teamId), id] as const,
   visualMap: (teamId: string, id: string) =>
@@ -65,6 +78,19 @@ export const queryKeys = {
     [...queryKeys.team(teamId), 'drive', userId, 'list', true, query] as const,
   wikiSnapshot: (teamId: string, userId: string, id: string) =>
     [...queryKeys.team(teamId), 'drive', userId, 'document', true, id] as const,
+  initialWorkRequest: (teamId: string, userId: string, sessionId: string) =>
+    [...queryKeys.team(teamId), 'initial-work-request', userId, sessionId] as const,
+  workAlbum: (teamId: string, userId: string, sessionId: string) =>
+    [...queryKeys.team(teamId), 'work-album', userId, sessionId] as const,
+  workImage: (
+    teamId: string,
+    sessionId: string,
+    groupId: string,
+    fileId: string,
+    preview?: 'thumbnail',
+  ) => [...queryKeys.team(teamId), 'work-image', sessionId, groupId, fileId, preview] as const,
+  pageProposals: (teamId: string, ...scope: readonly (string | number)[]) =>
+    [...queryKeys.team(teamId), 'page-proposals', ...scope] as const,
   teamGoogleClient: (teamId: string) => ['team', teamId, 'google-oauth-client'] as const,
   /** The people and Bots a chat can bring in. Under the team, so a Bot made public refreshes it. */
   teamDirectory: (teamId: string) => [...queryKeys.team(teamId), 'directory'] as const,

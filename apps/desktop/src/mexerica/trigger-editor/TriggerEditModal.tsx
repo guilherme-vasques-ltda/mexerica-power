@@ -14,6 +14,7 @@ import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { triggerAnomalyLabel } from './anomalyLabel'
 import { AutomationPermissions } from './AutomationPermissions'
+import { CopyAutomationButton } from './CopyAutomationButton'
 import {
   canEditItemJobs,
   canEditStopPoints,
@@ -27,8 +28,10 @@ import {
   TIMEOUT_PRESETS,
   triggerEditPatch,
 } from './editorState'
+import { PersonalReadPermissions } from './PersonalReadPermissions'
 import { triggerQuery, useUpdateTrigger } from './queries'
 import { RehearseButton } from './RehearseButton'
+import { ReserveField } from './ReserveField'
 import { RunTriggerButton } from './RunTriggerButton'
 import { TriggerExpiryFields } from './TriggerExpiryFields'
 import { TriggerInstructions } from './TriggerInstructions'
@@ -82,7 +85,9 @@ export function TriggerEditModal({
   onOpenConversation?: (sessionId: string) => void
   onClose: () => void
 }) {
-  const query = useQuery(triggerQuery(teamId, triggerId))
+  const [viewedId, setViewedId] = useState(triggerId)
+  const query = useQuery(triggerQuery(teamId, viewedId))
+  const [edition, setEdition] = useState(0)
 
   useEffect(() => {
     if (query.error) toast.apiError(t('Could not load automations'), query.error)
@@ -91,8 +96,15 @@ export function TriggerEditModal({
   if (query.isFetchedAfterMount && query.data?.canManage) {
     return (
       <TriggerEditForm
+        key={`${viewedId}:${String(edition)}`}
         teamId={teamId}
+        onReload={async () => {
+          const refreshed = await query.refetch()
+
+          if (refreshed.isSuccess) setEdition((version) => version + 1)
+        }}
         initial={query.data}
+        onCopied={setViewedId}
         onOpenConversation={onOpenConversation}
         onClose={onClose}
       />
@@ -118,12 +130,16 @@ export function TriggerEditModal({
 
 function TriggerEditForm({
   teamId,
+  onReload,
   initial,
+  onCopied,
   onOpenConversation,
   onClose,
 }: {
   teamId: string
   initial: AgentTrigger
+  onCopied: (id: string) => void
+  onReload: () => Promise<void>
   onOpenConversation?: (sessionId: string) => void
   onClose: () => void
 }) {
@@ -270,6 +286,15 @@ function TriggerEditForm({
                 saved={trigger.itemJobs === true}
                 disabled={mutation.isPending}
                 onChange={(itemJobs) => setDraft({ ...draft, itemJobs })}
+                quote={
+                  trigger.quoteEditable || trigger.requireQuote
+                    ? {
+                        value: draft.requireQuote,
+                        canEnable: trigger.quoteEditable === true,
+                        onChange: (requireQuote) => setDraft({ ...draft, requireQuote }),
+                      }
+                    : undefined
+                }
                 onOpenConversation={onOpenConversation}
               />
             )}
@@ -337,7 +362,25 @@ function TriggerEditForm({
                 onChange={(newsOnly) => setDraft({ ...draft, newsOnly })}
               />
             )}
+            {trigger.reserve !== undefined && !draft.itemJobs && (
+              <ReserveField
+                value={draft.reserve}
+                disabled={mutation.isPending}
+                until={trigger.reserveUntil}
+                outcome={trigger.reserveOutcome}
+                onChange={(reserve) => setDraft({ ...draft, reserve })}
+              />
+            )}
             {gate.fields}
+            {trigger.triggerType === 'cron' && (
+              <PersonalReadPermissions
+                teamId={teamId}
+                triggerId={trigger.id}
+                unsaved={changed}
+                editorRevision={trigger.configRevision ?? 0}
+                onReload={onReload}
+              />
+            )}
             {(trigger.triggerType === 'cron' || trigger.triggerType === 'place') && (
               <AutomationPermissions teamId={teamId} triggerId={trigger.id} unsaved={changed} />
             )}
@@ -372,6 +415,14 @@ function TriggerEditForm({
                         onClose()
                         if (sessionId) onOpenConversation?.(sessionId)
                       }}
+                    />
+                  )}
+                  {trigger.canCopy && (
+                    <CopyAutomationButton
+                      teamId={teamId}
+                      trigger={trigger}
+                      disabled={changed || mutation.isPending}
+                      onSaved={onCopied}
                     />
                   )}
                   {changed && <span role="status">{t('Save before running.')}</span>}

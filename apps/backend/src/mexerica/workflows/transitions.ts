@@ -96,11 +96,12 @@ export function applyDecision(
 
   if (!target) return fail('unknown_stage')
   const status = statusForStage(target, run.status)
-  const used = rules.stages
-    .slice(targetIndex, run.stageIndex)
-    .some((row) =>
+  const used = rules.stages.slice(targetIndex, run.stageIndex).some(
+    (row) =>
+      // Returning to a confirmation always opens a new attempt, including after a manual skip.
+      row.kind === 'confirmation_wait' ||
       run.completedEffects.includes(idempotencyKeyFor(runIdOf(run), row.key, 0, run.round)),
-    )
+  )
 
   const behind = new Set(rules.stages.slice(0, targetIndex).map((row) => row.key))
 

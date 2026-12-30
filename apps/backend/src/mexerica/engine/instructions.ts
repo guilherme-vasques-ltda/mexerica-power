@@ -13,6 +13,7 @@ export async function enginePrompt(args: {
   teamId: string
   userId: string
   sessionId: string
+  captureOpeningRules?: boolean
   engineTopicRelay?: EngineTopicRelay
 }) {
   const scope = args.engineTopicRelay?.scope
@@ -22,6 +23,7 @@ export async function enginePrompt(args: {
     scope === 'answer' ? undefined : args.sessionId,
     undefined,
     true,
+    args.captureOpeningRules,
   )
   const core =
     scope === 'answer'

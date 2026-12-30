@@ -193,6 +193,7 @@ export const PT_PT: Record<MessageKey, string> = {
   aboutOpensInBrowser: 'Abre no navegador',
   aboutLinkDocumentation: 'Documentação',
   aboutLinkWebsite: 'Site',
+  aboutLinkSupport: 'Contactar o suporte',
   aboutLinkTerms: 'Termos de utilização',
   aboutLinkPrivacy: 'Política de privacidade',
   aboutLinkSecurity: 'Segurança',

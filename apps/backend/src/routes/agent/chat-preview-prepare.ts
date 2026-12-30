@@ -5,6 +5,7 @@
 
 import { randomUUID } from 'node:crypto'
 
+import { config } from '@/config'
 import { wakeAfterTurn } from '@/lib/agent/channel-chat'
 import {
   agentConversations,
@@ -217,7 +218,11 @@ export async function persistPreviewTurnContext(
       })
     const fromResource =
       channelId && source?.channelPost?.id
-        ? { channelId, messageId: source.channelPost.id }
+        ? {
+            channelId,
+            messageId: source.channelPost.id,
+            ...(source.channelPost.more === 0 ? { singlePost: true as const } : {}),
+          }
         : await continuedChatPost(args, incoming)
     const notebookSource =
       ownerRequestId && isDirectTaskTurn(args, 0)
@@ -276,6 +281,7 @@ export type PreparedPreviewTurn = {
   newsTurn?: boolean
   /** Mexerica: the owner, when this turn is their own request (own-request.ts). */
   ownRequest?: string
+  openingProjectRequest?: string
   memory: PreviewTurnMemory | null
   personalMemory?: ReturnType<typeof personalMemoryForTurn>
   systemPrompt: string | undefined
@@ -356,51 +362,80 @@ export async function preparePreviewTurn(
   // If the full read failed, check the marker separately before allowing ordinary tools.
   const berga = conversation ? isBerga(conversation) : await isBergaSession(sessionId)
   const coordinationOnly = coordinationOnlyFor(berga)
-  const [memory, systemPrompt, compactionSummary, drained, toolsVersion, language] =
-    await Promise.all([
-      topic || answerOnly
-        ? null
-        : resolvePreviewTurnMemory({
-            sessionId,
-            userId: actorUserId,
-            teamId,
-            requestId,
-          }).catch((err: unknown): PreviewTurnMemory | null => {
-            traceAgentChatError('agent.chat.preview_memory.error', err, args.run.trace, {})
+  const opening = conversation?.openingProjectRules?.messageId
+  const pending =
+    args.turnSource === IDLE_COMPACTION_SOURCE
+      ? Promise.resolve([])
+      : turnQueue(args, actorUserId).then(reply(requestId, args))
+  const candidate =
+    config.projectsArea &&
+    opening &&
+    messages.length === 1 &&
+    inputs[0]?.id === opening &&
+    isDirectTaskTurn(args, 0)
+  const openingRulesInput = candidate
+    ? pending.then((entries) =>
+        entries.every((entry) => args.messages.some((message) => message.id === entry.id))
+          ? opening
+          : undefined,
+      )
+    : Promise.resolve(undefined)
+  const [
+    memory,
+    systemPrompt,
+    compactionSummary,
+    drained,
+    toolsVersion,
+    language,
+    openingProjectRequest,
+  ] = await Promise.all([
+    topic || answerOnly
+      ? null
+      : resolvePreviewTurnMemory({
+          sessionId,
+          userId: actorUserId,
+          teamId,
+          requestId,
+        }).catch((err: unknown): PreviewTurnMemory | null => {
+          traceAgentChatError('agent.chat.preview_memory.error', err, args.run.trace, {})
 
-            return null
-          }),
-      buildPreviewSystemPrompt({
-        ...(coordinationOnly ? { coordinationOnly } : {}),
-        provider: args.endpoint.provider,
-        runtimeId: args.endpoint.runtimeId,
-        engineTopicRelay: engine?.botTopicRelay,
-        userId: actorUserId,
-        conversationOwnerUserId: userId,
-        teamId,
-        sessionId,
-        ...(conversation ? { conversation } : {}),
-        locale: args.locale,
-        turnKey: requestId,
-        ...(args.slackThread ? { slackThread: args.slackThread } : {}),
-      }).catch((err: unknown): string | undefined => {
+          return null
+        }),
+    openingRulesInput
+      .then((messageId) =>
+        buildPreviewSystemPrompt({
+          captureOpeningRules: Boolean(messageId),
+          ...(coordinationOnly ? { coordinationOnly } : {}),
+          provider: args.endpoint.provider,
+          runtimeId: args.endpoint.runtimeId,
+          engineTopicRelay: engine?.botTopicRelay,
+          userId: actorUserId,
+          conversationOwnerUserId: userId,
+          teamId,
+          sessionId,
+          ...(conversation ? { conversation } : {}),
+          locale: args.locale,
+          turnKey: requestId,
+          ...(args.slackThread ? { slackThread: args.slackThread } : {}),
+        }),
+      )
+      .catch((err: unknown): string | undefined => {
         if (topic || err instanceof BotTopicPromptUnavailable) throw err
         traceAgentChatError('agent.chat.preview_prompt.error', err, args.run.trace, {})
 
         return undefined
       }),
-      previewCompactionSummary(sessionId, userId),
-      args.turnSource === IDLE_COMPACTION_SOURCE
-        ? Promise.resolve([])
-        : turnQueue(args, actorUserId).then(reply(requestId, args)),
-      nuphosToolsVersion({
-        userId: actorUserId,
-        conversationOwnerUserId: userId,
-        teamId,
-        sessionId,
-      }),
-      turnLanguage(sessionId, userTexts, args.locale),
-    ])
+    previewCompactionSummary(sessionId, userId),
+    pending,
+    nuphosToolsVersion({
+      userId: actorUserId,
+      conversationOwnerUserId: userId,
+      teamId,
+      sessionId,
+    }),
+    turnLanguage(sessionId, userTexts, args.locale),
+    openingRulesInput,
+  ])
   // A channel that syncs its thread into the transcript may already hold a queued message.
   const carried = drained.filter((entry) => !args.messages.some((m) => m.id === entry.id))
 
@@ -505,6 +540,7 @@ export async function preparePreviewTurn(
   return {
     ...(newsTurn ? { newsTurn } : {}),
     ownRequest: ownRequestOf(args, delivered),
+    openingProjectRequest,
     memory,
     personalMemory: personalMemoryForTurn(
       args,

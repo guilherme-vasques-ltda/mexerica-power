@@ -108,6 +108,8 @@ export type MexericaVoiceSettings = {
    * default with the voice area; off, the Berga only takes typed requests.
    */
   berga?: boolean
+  /** Keep private receipts for voice requests. */
+  requests?: boolean
   /**
    * Shows each person their month of voice use on their own keys, its approximate cost at the
    * providers' list prices, and an optional monthly cap. On by default; off, the apps show none of
@@ -162,6 +164,7 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
       max: 1000,
     }),
     berga: enabled && bool('MEXERICA_VOICE_BERGA', true),
+    requests: enabled && bool('MEXERICA_VOICE_REQUESTS', true),
     cost: enabled && bool('MEXERICA_VOICE_COST', true),
     places: enabled && mexericaPlaceAutomationsEnabled(),
   }

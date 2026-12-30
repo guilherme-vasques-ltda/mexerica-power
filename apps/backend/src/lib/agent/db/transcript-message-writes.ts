@@ -5,7 +5,7 @@ import { redactSignedTokens } from '@/lib/claude-code-preview/mcp-token'
 import { findSecrets, redactTokenShapes } from '@/lib/secrets/scan'
 import { withStoredUiBlocks } from '@/mexerica/chat-ui/stored-ui-blocks'
 import { keepOutsideSignals, storedOutsideSignals } from '@/mexerica/outside-signals/tool-result'
-import { decodedText } from '@/mexerica/secrets/decoded-text'
+import { decodedText, fieldPrefix, maskedObject } from '@/mexerica/secrets/decoded-text'
 
 import { preserveRuntimeToolResults, runtimeToolResults } from './transcript-runtime-tool-results'
 import { withoutToolOutputs } from './transcript-tool-output'
@@ -45,7 +45,7 @@ function alreadyStored(stored: AgentMessage | undefined, fields: Record<string, 
 // Agent output arrives in chunks that can split a token, so redact once the
 // message is assembled. Token characters are never JSON-escaped. Well-known
 // key shapes are a safety net for a secret an agent printed by mistake.
-async function redacted(parts: unknown[]): Promise<unknown[]> {
+export async function redacted<T>(parts: T): Promise<T> {
   const json = JSON.stringify(parts)
   const clean = redactSignedTokens(json)
 
@@ -54,22 +54,23 @@ async function redacted(parts: unknown[]): Promise<unknown[]> {
   }
 
   // Per string, so a match can never span two JSON values.
-  return (await mapStrings(JSON.parse(clean), redactTokenShapes)) as unknown[]
+  return (await mapStrings(JSON.parse(clean), redactTokenShapes)) as T
 }
 
 async function mapStrings(
   value: unknown,
   map: (text: string) => Promise<string>,
+  prefix = '',
 ): Promise<unknown> {
-  if (typeof value === 'string') return map(value)
-  if (Array.isArray(value)) return Promise.all(value.map((item) => mapStrings(item, map)))
+  if (typeof value === 'string') return (await map(prefix + value)).slice(prefix.length)
+  if (Array.isArray(value)) return Promise.all(value.map((item) => mapStrings(item, map, prefix)))
   if (value && typeof value === 'object') {
-    const entries = Object.entries(value).map(async ([key, item]) => [
-      key,
-      await mapStrings(item, map),
+    const entries = Object.entries(value).map(async ([key, item]): Promise<[string, unknown]> => [
+      await map(key),
+      await mapStrings(item, map, fieldPrefix(key)),
     ])
 
-    return Object.fromEntries(await Promise.all(entries))
+    return maskedObject(await Promise.all(entries))
   }
 
   return value
@@ -104,10 +105,9 @@ export async function messageWrites(
 
   for (const [position, message] of data.messages.entries()) {
     const index = offset + position
+    const metadata = attribution.get(message.id)?.metadata ?? message.metadata
     const fields = {
-      ...(attribution.get(message.id) || message.metadata
-        ? { metadata: attribution.get(message.id)?.metadata ?? message.metadata }
-        : {}),
+      ...(metadata ? { metadata: await redacted(metadata) } : {}),
       messageId: message.id,
       role: attribution.get(message.id)?.role ?? message.role,
       parts: await redacted(

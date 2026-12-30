@@ -66,7 +66,7 @@ class BotInitiativeCardTest {
     @Test fun startsOffAndTurnsOnAndOff() {
         open()
         switch().assertIsOff()
-        compose.onNodeWithText("Até 4 mensagens por dia, e 6 por dia somando todos os seus Bots.", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Até 4 mensagens por dia, e 6 por dia somando todos os seus Agentes.", useUnmergedTree = true).assertIsDisplayed()
         save("desligado-claro")
         switch().performClick().assertIsOn()
         compose.onNodeWithTag("mexerica-bot-initiative-quiet").assertIsDisplayed()
@@ -114,7 +114,7 @@ class BotInitiativeCardTest {
         deletionPending = true
         enabled = true
         open()
-        compose.onNodeWithText("Sua conta está sendo excluída, então este Bot não escreve para você.", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Sua conta está sendo excluída, então este Agente não escreve para você.", useUnmergedTree = true).assertIsDisplayed()
         save("conta-em-exclusao-claro")
         switch().assertIsEnabled().performClick().assertIsOff().assertIsNotEnabled()
     }

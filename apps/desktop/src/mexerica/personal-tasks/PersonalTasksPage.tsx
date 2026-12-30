@@ -5,6 +5,7 @@ import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 
 import { ChangesNotice, TasksPlaceholder } from './ChangesNotice'
+import { CompletionNotices } from './CompletionNotices'
 import { INBOX } from './contract'
 import { dayIn, groupTasks, todayProgress } from './groups'
 import { ListActions } from './ListActions'
@@ -24,7 +25,6 @@ import './personal-tasks.css'
 import './task-view.css'
 
 type Modal = { kind: 'editor'; item?: Item } | ListModal
-
 type PageProps = {
   scope: TaskScope
   teamName?: string
@@ -59,11 +59,9 @@ function PersonalTasksContent({
   load,
   teamName,
   beforeLeave,
-}: {
+}: Pick<PageProps, 'teamName' | 'beforeLeave'> & {
   tasks: Tasks
   load: Extract<Tasks['load'], { kind: 'ready' }>
-  teamName?: string
-  beforeLeave?: PageProps['beforeLeave']
 }) {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('today')
@@ -127,6 +125,7 @@ function PersonalTasksContent({
     replace(next, same && dirty)
   }
   const finish = (command: Command) => {
+    if (command.kind === 'item.completion_notice') return
     const typedInField = quick.confirm(command.id)
 
     if (command.kind === 'item.create') {
@@ -169,8 +168,13 @@ function PersonalTasksContent({
     } else if (to) open(task && item ? { ...task, item } : to, true)
     else close()
   }
-  const notice = <ChangesNotice tasks={tasks} closeAfterRetry={finish} />
-  const contextName = teamName ?? load.teamName
+  const completion = { tasks, blocked, task: editing, onOpen: modal ? undefined : openItem }
+  const notice = (
+    <>
+      <ChangesNotice tasks={tasks} closeAfterRetry={finish} />
+      <CompletionNotices {...completion} />
+    </>
+  )
 
   return (
     <div className="personal-tasks" data-detail={modal?.kind === 'editor' ? '' : undefined}>
@@ -183,7 +187,7 @@ function PersonalTasksContent({
         items={items}
         lists={lists}
         features={features}
-        contextName={contextName}
+        contextName={teamName ?? load.teamName}
         blocked={blocked}
         setFilter={setFilter}
         newList={() => open({ kind: 'list' })}

@@ -10,10 +10,13 @@ import { AppError } from '@/lib/errors'
 import { requireKeyOwner } from '@/mexerica/voice/key-owner'
 import { canSeal, voiceKeyText, voiceKeyView } from '@/mexerica/voice/keys'
 
+import { sourceRoutes } from './sources/routes'
+
 import { RESEARCH_ADAPTERS, RESEARCH_SERVICES, researchService } from './services'
 
 import type { ResearchHttp } from './run'
 import type { ResearchService } from './services'
+import type { ManagedSourceDeps } from './sources/refresh'
 import type { ResearchChoiceStore } from './store'
 import type { MexericaResearchSettings } from '@/config/mexerica-research'
 import type { AuthedEnv, OwnedBot } from '@/mexerica/bot-storage/access'
@@ -33,6 +36,7 @@ export type ResearchRouteDeps = {
   deletionPending: (userId: string) => Promise<boolean>
   removeAll: (userId: string) => Promise<void>
   now: () => Date
+  sources?: ManagedSourceDeps
 }
 
 export const RESEARCH_KEY_CHECKS_PER_HOUR = 30
@@ -116,7 +120,14 @@ export function createResearchRoutes(
 
     return c.json(
       enabled && canSeal(deps.sealer)
-        ? { research: { services: RESEARCH_SERVICES, callsPerTurn, callsPerDay } }
+        ? {
+            research: {
+              services: RESEARCH_SERVICES,
+              callsPerTurn,
+              callsPerDay,
+              ...(deps.sources ? { managedSources: true } : {}),
+            },
+          }
         : {},
     )
   })
@@ -205,6 +216,8 @@ export function createResearchRoutes(
 
     return c.json(await view(bot.userId))
   })
+
+  if (deps.sources) app.route('/', sourceRoutes(deps, deps.sources))
 
   return app
 }

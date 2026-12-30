@@ -23,6 +23,7 @@ export function driveBrowserIntent(filter: string): {
 export type DriveScope = 'personal' | 'team' | 'group' | 'bot'
 export type DriveTarget = { scope: DriveScope; ref?: string }
 export type DriveGrant = { kind: 'user' | 'bot'; id: string; role: 'reader' | 'editor' }
+export type WikiLink = { id: string; revision: string }
 export type DriveEntry = DriveTarget & {
   id: string
   title: string
@@ -32,6 +33,9 @@ export type DriveEntry = DriveTarget & {
   ownerId: string
   template: boolean
   publishedVersion?: number
+  needsReview?: boolean
+  edition?: string
+  references?: WikiLink[]
   archived: boolean
   canEdit: boolean
   canManage: boolean
@@ -89,6 +93,7 @@ export type ReviewRecord = {
 }
 export type DriveInput = DriveTarget & {
   approvedSource?: ApprovedSource
+  capture?: import('../projects/note-contract').Capture
   title: string
   content: string
   folder: string
@@ -99,12 +104,14 @@ export type DriveInput = DriveTarget & {
 export type DriveAction =
   | {
       action: 'edit'
+      references?: WikiLink[]
       title: string
       content: string
       folder: string
       template: boolean
       automatic?: boolean
     }
+  | { action: 'review'; expectedSequence: number; references: WikiLink[] }
   | { action: 'comment'; text: string; quote?: string }
   | { action: 'share'; grants: DriveGrant[]; expectedSequence: number }
   | { action: 'publish' | 'unpublish' | 'archive' | 'restore'; expectedSequence: number }
@@ -159,7 +166,20 @@ export type ReviewDraft = ReviewRecord & {
   content: string
 }
 
+export type WikiSuggestionDraft = { title: string; text: string }
+export type WikiSuggestion = WikiSuggestionDraft & {
+  id: string
+  expiresAt: string
+  mine: boolean
+  canReview: boolean
+}
+export type WikiSuggestionDecision =
+  ({ action: 'publish' } & WikiSuggestionDraft) | { action: 'decline' | 'withdraw' }
+
 export type DriveOperation =
+  | { kind: 'wikiSuggestions' }
+  | { kind: 'suggestWiki'; draft: WikiSuggestionDraft & { id: string } }
+  | { kind: 'decideWikiSuggestion'; id: string; change: WikiSuggestionDecision }
   | { kind: 'review'; id: string }
   | { kind: 'reviewRequests' }
   | { kind: 'reviewAction'; id: string; change: ReviewAction }
@@ -167,7 +187,7 @@ export type DriveOperation =
   | { kind: 'capabilities' }
   | { kind: 'choices' }
   | { kind: 'hosts' }
-  | { kind: 'list'; wiki: boolean; query?: string }
+  | { kind: 'list'; wiki: boolean; coverage?: boolean; query?: string }
   | { kind: 'search'; wiki: boolean; query: string }
   | { kind: 'read'; id: string; version?: number | 'wiki' }
   | { kind: 'create'; input: DriveInput }

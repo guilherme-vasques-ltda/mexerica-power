@@ -23,6 +23,7 @@ import {
   setPersonalRecall,
 } from '../memory-native/store/personal-recall'
 import { retiredPlaybooks } from '../memory-native/store/playbook-lifecycle'
+import { listPublishedGuidance } from '../memory-native/store/reads'
 import { controls } from '../memory-native/store/reviews'
 import { searchMemoryRows } from '../memory-native/store/word-search'
 import { createTeamMemoryTools } from '../memory-native/tools'
@@ -180,6 +181,7 @@ export const nativeMemoryProvider: MemoryProvider = {
     shelfLifeDays: DEFAULT_SHELF_LIFE_DAYS,
     hasPersonalRecall,
     personalRecall,
+    publishedGuidance: listPublishedGuidance,
     retiredPlaybooks,
     search: searchMemoryRows,
     setPersonalRecall,

@@ -1,6 +1,7 @@
 export type DriveScope = 'personal' | 'team' | 'group' | 'bot'
 export type DriveTarget = { scope: DriveScope; ref?: string }
 export type DriveGrant = { kind: 'user' | 'bot'; id: string; role: 'reader' | 'editor' }
+export type WikiLink = { id: string; revision: string }
 export type DriveEntry = DriveTarget & {
   id: string
   title: string
@@ -10,6 +11,9 @@ export type DriveEntry = DriveTarget & {
   ownerId: string
   template: boolean
   publishedVersion?: number
+  needsReview?: boolean
+  edition?: string
+  references?: WikiLink[]
   archived: boolean
   /** The group's owner left the team: read-only until its documents move to the team owner. */
   payerLeft?: boolean
@@ -60,12 +64,14 @@ export type DriveInput = DriveTarget & {
 export type DriveAction =
   | {
       action: 'edit'
+      references?: WikiLink[]
       automatic?: boolean
       title: string
       content: string
       folder: string
       template: boolean
     }
+  | { action: 'review'; expectedSequence: number; references: WikiLink[] }
   | { action: 'comment'; text: string; quote?: string }
   | { action: 'share'; expectedSequence: number; grants: DriveGrant[] }
   | { expectedSequence: number; action: 'publish' | 'unpublish' | 'archive' | 'restore' }

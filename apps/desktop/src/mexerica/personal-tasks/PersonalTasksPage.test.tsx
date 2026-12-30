@@ -101,6 +101,81 @@ const button = (container: ReturnType<typeof dom.document.createElement>, label:
 }
 const focus = () => act(() => void dom.dispatchEvent(new dom.Event('focus')))
 
+test('starts a private completion notice from the editor and can open or dismiss it', async () => {
+  const id = 'synthetic-id'
+  const item = { ...saved.value.items[0], rev: 1, completedAt: null as string | null }
+  const requests: unknown[] = []
+  let watched = false
+  const view = await mount(async (_, op) => {
+    if (op.kind === 'capability')
+      return { ...ready, value: { ...ready.value, features: ['completionNotices'] } }
+    if (op.kind === 'apply') {
+      const body = (op as { operation?: { enabled: boolean } }).operation
+
+      assert.ok(body)
+      requests.push(body)
+      watched = body.enabled
+    }
+
+    return {
+      ok: true,
+      value: {
+        ...saved.value,
+        items: [{ ...item }],
+        completionNotices: watched
+          ? [{ taskId: id, ...(item.completedAt ? { completedAt: item.completedAt } : {}) }]
+          : [],
+      },
+    }
+  })
+
+  try {
+    await act(() => button(view.container, 'No date').click())
+    const edit = view.container.querySelector<HTMLButtonElement>(
+      '[aria-label="Edit Saved private task"]',
+    )
+
+    assert.ok(edit)
+    await act(() => edit.click())
+    const check = view.container.querySelector<HTMLButtonElement>(
+      '[aria-label="Notify me when this task is done"]',
+    )
+
+    assert.ok(check)
+    assert.equal(check.getAttribute('aria-checked'), 'false')
+    await act(() => check.click())
+    assert.equal(check.getAttribute('aria-checked'), 'true')
+    assert.equal(requests.length, 1)
+    assert.deepEqual(
+      (({ opId: _opId, ...operation }) => operation)(requests[0] as { opId: string }),
+      { id, baseRev: 1, kind: 'item.completion_notice', enabled: true },
+    )
+    const close = async () => {
+      const control = view.container.querySelector<HTMLButtonElement>('button[aria-label="Close"]')
+
+      assert.ok(control)
+      await act(() => control.click())
+    }
+
+    await close()
+    item.completedAt = '2026-12-29T12:00:00Z'
+    item.rev = 3
+    await focus()
+    assert.match(view.container.textContent, /Task completed · Saved private task/u)
+    await act(() => button(view.container, 'Open').click())
+    assert.equal(
+      view.container.querySelector<HTMLInputElement>('input[name="title"]')?.value,
+      item.title,
+    )
+    await close()
+    await act(() => button(view.container, 'Dismiss').click())
+    assert.equal(requests.length, 2)
+    assert.doesNotMatch(view.container.textContent, /Task completed · Saved private task/u)
+  } finally {
+    await view.close()
+  }
+})
+
 async function openEditor(container: ReturnType<typeof dom.document.createElement>) {
   await act(() => button(container, 'New task').click())
   const title = container.querySelector<HTMLInputElement>('dialog[open] input[name="title"]')

@@ -43,12 +43,7 @@ async function assertMayHandOver(run: WorkflowRun, userId: string, sessionId = '
   const room = { teamId: run.teamId, userId, sessionId }
   const conversation = await ownInProject(run.projectId, room)
 
-  if (
-    !conversation ||
-    conversation.kind === 'channel' ||
-    conversation.archivedAt ||
-    sessionId === stepRoom(run).sessionId
-  )
+  if (!conversation || sessionId === stepRoom(run).sessionId)
     throw new AppError(400, 'invalid_session', 'Choose another conversation of yours here')
   if (!(await canReplyIn(conversation, userId)))
     throw new AppError(403, 'conversation_read_only', 'You cannot write to this Bot')

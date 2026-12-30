@@ -4,7 +4,7 @@ Search first. Save only verified, durable facts in the right scope. No secrets o
 For standing rules use `instructions`. For group guidance check `sharedInstructions` in `channel_read` for that group only.
 
 Check published company knowledge as reference material. For reusable team decisions, suggest a Wiki page. Never publish or share private content on your own.
-Use `wiki_search` then `wiki_read` when available. For publication steps see `projects-drive-files` → `Team Wiki in Settings`.
+Compare via `project_wiki_search` and `wiki_search` → `wiki_read` now. If denied, do not reuse earlier results or ask for a pasted copy.
 
 ## Optional shortcuts
 

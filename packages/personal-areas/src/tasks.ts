@@ -11,7 +11,7 @@ export type TaskType = 'task' | 'appointment'
 export type Area = 'personal' | 'work'
 export type RepeatInput = { every: 'day' | 'week' | 'month'; interval: number; until?: string }
 export type Repeat = RepeatInput & { day?: number }
-export type Feature = 'details' | 'repeat' | 'archive' | 'blocks'
+export type Feature = 'details' | 'repeat' | 'archive' | 'blocks' | 'completionNotices'
 export type Fields = {
   title: string
   notes?: string
@@ -50,7 +50,14 @@ export type BlockTime = {
   minutes: number
 }
 /** `blocks` is absent when nothing was set aside or the server does not offer it. */
-export type Snapshot = { revision: number; items: Item[]; lists: List[]; blocks?: Block[] }
+export type CompletionNotice = { taskId: string; completedAt?: string }
+export type Snapshot = {
+  revision: number
+  items: Item[]
+  lists: List[]
+  blocks?: Block[]
+  completionNotices?: CompletionNotice[]
+}
 export type BlockCommand =
   | ({ kind: 'block.create'; id: string; taskId: string } & BlockTime)
   | ({ kind: 'block.move'; id: string; baseRev: number } & BlockTime)
@@ -59,6 +66,7 @@ export type Command =
   | BlockCommand
   | { kind: 'item.create'; id: string; fields: Fields }
   | { kind: 'item.edit'; id: string; baseRev: number; fields: Fields }
+  | { kind: 'item.completion_notice'; id: string; baseRev: number; enabled: boolean }
   | {
       kind: 'item.complete' | 'item.reopen' | 'item.delete' | 'item.archive' | 'item.unarchive'
       id: string

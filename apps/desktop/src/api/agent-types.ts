@@ -259,6 +259,8 @@ export type AgentMessageMetadata = {
   sentAt: string
   /** The session an agent.thread message came from. */
   sourceSessionId?: string
+  /** Marks a relayed topic post. The server verifies result eligibility separately. */
+  botTopicRelay?: { kind: 'result' | 'question' | 'answer' }
   /** The message this one replies to. */
   replyTo?: AgentMessageReply
   /** A person's answer to question card `requestId`, posted for them; `answeredIn` if in the Inbox. */

@@ -7,6 +7,7 @@ import { fieldClass } from '../../components/ui/input-group'
 import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { scheduleSummary } from '../../views/triggers/cron'
 import { viewerTimeZone } from '../../views/triggers/cronTime'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { useCreateTrigger } from '../trigger-editor/queries'
@@ -39,6 +40,8 @@ function reportRefusal(error: unknown) {
     )
   else if (code === 'invalid_target_session')
     toast.error(title, t('This conversation cannot be used. Choose another one.'))
+  else if (code === 'automation_copy_stale' || code === 'automation_copy_unavailable')
+    toast.error(title, t('Reopen the automation and check whether it can still be copied.'))
   else toast.apiError(title, error, { fallback: t('Check your connection and try again.') })
 }
 
@@ -53,17 +56,26 @@ type SuggestedAutomation = {
   onSaved: () => void
 }
 
+type CopyAutomation = {
+  source: AgentTrigger
+  onSaved: (id: string) => void
+  destinationsLoading: boolean
+  retryDestinations?: () => void
+}
+
 export function NewAutomationDialog({
   teamId,
   expression,
   conversations,
   suggested,
+  copy,
   onClose,
 }: {
   teamId: string
   expression: string
   conversations: { sessionId: string; title: string }[]
   suggested?: SuggestedAutomation
+  copy?: CopyAutomation
   onClose: () => void
 }) {
   const id = useId()
@@ -71,12 +83,14 @@ export function NewAutomationDialog({
   const [keyOf] = useState(() => dedupeKeys())
   const [problem, setProblem] = useState<NewAutomationProblem>()
   const [draft, setDraft] = useState<NewAutomationDraft>(() => ({
-    name: suggested?.name ?? '',
-    instructions: suggested?.instructions ?? '',
+    name: copy
+      ? t('Copy of {title}', { title: copy.source.name }).slice(0, 100)
+      : (suggested?.name ?? ''),
+    instructions: copy?.source.messageTemplate ?? suggested?.instructions ?? '',
     // With several, the person says which: it will write there on its own.
-    sessionId: conversations.length === 1 ? conversations[0].sessionId : '',
+    sessionId: !copy && conversations.length === 1 ? conversations[0].sessionId : '',
     expression,
-    zone: viewerTimeZone(),
+    zone: copy ? (copy.source.timeZone ?? 'UTC') : viewerTimeZone(),
   }))
   const saving = useRef(false)
   const present = useRef(false)
@@ -114,19 +128,28 @@ export function NewAutomationDialog({
     saving.current = true
 
     try {
+      const input = copy
+        ? {
+            ...result.input,
+            copyFrom: { id: copy.source.id, configRevision: copy.source.configRevision ?? 0 },
+          }
+        : result.input
+
       if (suggested) setPreparing(true)
       const { dedupeKey, existing } = suggested
-        ? await suggested.prepare(result.input)
-        : { dedupeKey: keyOf(result.input), existing: undefined }
+        ? await suggested.prepare(input)
+        : { dedupeKey: keyOf(input), existing: undefined }
 
       if (!present.current) return
-      const made = existing ?? (await create.mutateAsync({ ...result.input, dedupeKey }))
+      const made = existing ?? (await create.mutateAsync({ ...input, dedupeKey }))
 
       if (!present.current) return
       if (existing) suggested?.onOpen(existing.id)
+      else if (copy) toast.success(t('Copy saved.'))
       else toast.success(t('Automation created'), nextRunLine(made))
       onClose()
       suggested?.onSaved()
+      if (copy) copy.onSaved(made.id)
     } catch (error) {
       if (present.current) reportRefusal(error)
     } finally {
@@ -144,7 +167,7 @@ export function NewAutomationDialog({
   return (
     <Modal
       open
-      title={t('New automation')}
+      title={copy ? t('Duplicate automation') : t('New automation')}
       width={540}
       onClose={busy ? undefined : onClose}
       footer={
@@ -153,7 +176,7 @@ export function NewAutomationDialog({
             {t('Cancel')}
           </Button>
           <Button type="submit" form={`${id}-form`} disabled={busy}>
-            {busy ? t('Creating…') : t('Create automation')}
+            {busy ? t('Creating…') : copy ? t('Save draft') : t('Create automation')}
           </Button>
         </ModalFooter>
       }
@@ -195,19 +218,41 @@ export function NewAutomationDialog({
                 value={draft.sessionId}
                 disabled={!conversations.length}
                 placeholder={
-                  conversations.length ? t('Choose a conversation') : t('No conversations to show.')
+                  conversations.length
+                    ? t('Choose a conversation')
+                    : copy?.destinationsLoading
+                      ? t('Loading…')
+                      : t('No conversations to show.')
                 }
                 options={conversations.map((row) => ({ value: row.sessionId, label: row.title }))}
                 onValueChange={(sessionId) => change({ sessionId })}
               />
+              {copy?.retryDestinations && (
+                <Button type="button" variant="secondary" onClick={copy.retryDestinations}>
+                  {t('Try again')}
+                </Button>
+              )}
             </div>
-            <TriggerScheduleFields
-              expression={draft.expression}
-              zone={draft.zone}
-              invalid={problem === 'schedule'}
-              onChange={(next, zone) => change({ expression: next, zone })}
-            />
-            {next && <p className="text-xs text-secondary">{next}</p>}
+            {copy ? (
+              <div className="space-y-1 text-xs text-secondary">
+                <p>{scheduleSummary(copy.source)}</p>
+                <p>
+                  {t(
+                    'Review the instructions and choose a private conversation. The copy uses that conversation’s connections and stays paused.',
+                  )}
+                </p>
+              </div>
+            ) : (
+              <>
+                <TriggerScheduleFields
+                  expression={draft.expression}
+                  zone={draft.zone}
+                  invalid={problem === 'schedule'}
+                  onChange={(next, zone) => change({ expression: next, zone })}
+                />
+                {next && <p className="text-xs text-secondary">{next}</p>}
+              </>
+            )}
             {suggested && (
               <p className="text-xs text-secondary">
                 {t('Scheduled runs can use your Bot balance.')}

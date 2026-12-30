@@ -2,12 +2,14 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { getConversationMessages } from '@/lib/agent/db/conversations'
 import { agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError, errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
+import { replyMessageId } from './reply-id'
 import { sendOnce } from './send-once'
 import { chatReceipts, RECEIVING_LEASE_MS, takeDelivery } from './store'
 
@@ -51,7 +53,11 @@ function server(turn: { now: Turn }, enabled = true) {
     }),
   )
   app.post('/chat', async (c) => {
-    const body = await c.req.json<{ id: string; messages: { id: string }[] }>()
+    const body = await c.req.json<{
+      id: string
+      streamId?: string
+      messages: { id: string; role: 'user'; parts: unknown[] }[]
+    }>()
     const { id } = body.messages[0]!
 
     if (turn.now === 'refuse') throw new AppError(409, 'runtime_offline', 'offline')
@@ -67,8 +73,18 @@ function server(turn: { now: Turn }, enabled = true) {
       parts: [],
       metadata: { sender: { id: c.get('userId') } },
     } as never)
-    // The message is kept, and the answer never reaches the app.
-    if (turn.now === 'lose') throw new Error('connection reset')
+    // The turn's reply is kept, but the first connection drops before the device sees it.
+    if (turn.now === 'lose') {
+      await agentMessages().insertOne({
+        sessionId: body.id,
+        userId: owner,
+        messageId: replyMessageId(body.streamId!, body.messages),
+        index: ran.length + 1,
+        role: 'assistant',
+        parts: [{ type: 'text', text: 'The budget is ready.' }],
+      } as never)
+      throw new Error('connection reset')
+    }
 
     return new Response('data: x\n\n')
   })
@@ -95,20 +111,29 @@ function server(turn: { now: Turn }, enabled = true) {
 }
 
 test.skipIf(!process.env.TEST_MONGODB_URI)(
-  'a message sent again after its answer was lost runs once',
+  'a message sent again after its connection was lost runs once and keeps one visible reply',
   async () => {
     const turn: { now: Turn } = { now: 'lose' }
     const { ran, send } = server(turn)
-    const first = await send('lost-answer')
+    const id = 'lost-answer'
+    const streamId = `${id}-turn`
+    const first = await send(id, { streamId })
 
     expect(first.status).toBe(500)
     turn.now = 'store'
-    const again = await send('lost-answer')
+    const again = await send(id, { streamId })
 
     expect(again.status).toBe(202)
-    expect(await again.json()).toEqual({ status: 'accepted', messageId: 'lost-answer' })
-    expect((await send('lost-answer')).status).toBe(202)
-    expect(ran).toEqual(['lost-answer'])
+    expect(await again.json()).toEqual({ status: 'accepted', messageId: id })
+    expect((await send(id, { streamId })).status).toBe(202)
+    expect(ran).toEqual([id])
+    const messages = await getConversationMessages(`chat-${teamId}`, owner)
+
+    expect(messages.map(({ messageId, role }) => [messageId, role])).toEqual([
+      [id, 'user'],
+      [streamId, 'assistant'],
+    ])
+    expect(messages[1]?.parts).toEqual([{ type: 'text', text: 'The budget is ready.' }])
   },
 )
 
@@ -207,5 +232,22 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
 
     expect((await off.send('off')).status).toBe(409)
     expect(off.ran).toEqual([])
+  },
+)
+
+test.skipIf(!process.env.TEST_MONGODB_URI)(
+  'a receipt never acknowledges a different message',
+  async () => {
+    const { send, ran } = server({ now: 'queue' })
+    const id = 'changed-content'
+
+    expect((await send(id)).status).toBe(202)
+    const changed = await send(id, {
+      messages: [{ id, role: 'user', parts: [{ type: 'text', text: 'Another request' }] }],
+    })
+
+    expect(changed.status).toBe(409)
+    expect((await send(id)).status).toBe(202)
+    expect(ran).toEqual([id])
   },
 )

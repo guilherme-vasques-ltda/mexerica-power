@@ -1,7 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { getNuphosUserForCredential } from '@/lib/identity'
+import { openConnection, renewConnection } from '@/lib/oauth/connections'
 import {
-  authCodeIssuedAt,
+  authCodeApprovedAt,
+  getGrantUser,
+  refreshTokenApprovedAt,
   consumeAuthCode,
   consumeRefreshToken,
   issueRefreshToken,
@@ -24,9 +26,11 @@ function tokenError(c: Context, error: string, description: string) {
 
 type Grant = { userId: string; clientId: string; resource: string; scope: string }
 
-async function issueTokens(c: Context, record: Grant) {
+async function issueTokens(c: Context, record: Grant, grantId: string, approvedAt: Date) {
   const accessToken = signAccessToken({
     userId: record.userId,
+    grantId,
+    approvedAt,
     clientId: record.clientId,
     resource: record.resource,
     issuer: baseUrl(),
@@ -36,6 +40,8 @@ async function issueTokens(c: Context, record: Grant) {
   const refreshToken = await issueRefreshToken({
     clientId: record.clientId,
     userId: record.userId,
+    grantId,
+    approvedAt,
     scope: record.scope,
     resource: record.resource,
   })
@@ -117,13 +123,23 @@ export function registerOauthTokenRoute(oauthRoutes: Hono) {
       }
       // Like a session, a grant ends with its account: deleted, or signed out
       // everywhere (a password or two-factor reset) since it was issued.
-      const account = await getNuphosUserForCredential(record.userId, authCodeIssuedAt(record))
+      const account = await getGrantUser(record.userId, authCodeApprovedAt(record))
 
       if (!account) return tokenError(c, 'invalid_grant', 'Authorization code is no longer valid')
       if (isMexericaDisposableEmail(account.email))
         return tokenError(c, 'invalid_grant', 'This account is not allowed')
 
-      return issueTokens(c, record)
+      const approvedAt = authCodeApprovedAt(record)
+      const grantId = await openConnection({
+        userId: record.userId,
+        clientId,
+        redirectUri,
+        approvedAt,
+      })
+
+      if (!grantId) return tokenError(c, 'invalid_grant', 'Authorization code is no longer valid')
+
+      return issueTokens(c, record, grantId, approvedAt)
     }
 
     if (grantType === 'refresh_token') {
@@ -137,14 +153,23 @@ export function registerOauthTokenRoute(oauthRoutes: Hono) {
 
       if (!record) return tokenError(c, 'invalid_grant', 'Refresh token is invalid or expired')
       if (record.clientId !== clientId) return tokenError(c, 'invalid_grant', 'client_id mismatch')
-      const account = await getNuphosUserForCredential(record.userId, refreshTokenIssuedAt(record))
+      const account = await getGrantUser(record.userId, refreshTokenApprovedAt(record))
 
       if (!account) return tokenError(c, 'invalid_grant', 'Refresh token is no longer valid')
       if (isMexericaDisposableEmail(account.email))
         return tokenError(c, 'invalid_grant', 'This account is not allowed')
 
       // Rotate: issue a fresh refresh token, invalidating the consumed one.
-      return issueTokens(c, record)
+      const grantId = await renewConnection({
+        userId: record.userId,
+        clientId,
+        grantId: record.grantId,
+        issuedAt: refreshTokenIssuedAt(record),
+      })
+
+      if (!grantId) return tokenError(c, 'invalid_grant', 'Refresh token is no longer valid')
+
+      return issueTokens(c, record, grantId, refreshTokenApprovedAt(record))
     }
 
     return tokenError(c, 'unsupported_grant_type', `Unsupported grant_type: ${grantType}`)

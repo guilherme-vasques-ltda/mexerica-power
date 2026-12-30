@@ -24,7 +24,11 @@ import type {
 } from './contract.ts'
 
 export async function listWorkflows(teamId: string, projectId: string): Promise<WorkflowList> {
-  return parseWorkflowList(await request(teamId, { kind: 'workflows', projectId }))
+  const list = parseWorkflowList(await request(teamId, { kind: 'workflows', projectId }))
+
+  if (!list) throw new Error('Invalid workflows response')
+
+  return list
 }
 
 export async function listWorkflowTemplates(
@@ -72,11 +76,30 @@ export async function createWorkflow(
   return workflowAnswer(await request(teamId, { kind: 'createWorkflow', projectId, draft }))
 }
 
+export async function saveWorkflowDraft(
+  teamId: string,
+  projectId: string,
+  workflowId: string,
+  revision: number,
+  draft: WorkflowDraft,
+): Promise<Workflow> {
+  return workflowAnswer(
+    await request(teamId, {
+      kind: 'saveWorkflowDraft',
+      projectId,
+      workflowId: checkedId(workflowId),
+      revision,
+      draft,
+    }),
+  )
+}
+
 export async function setWorkflowEnabled(
   teamId: string,
   projectId: string,
   workflowId: string,
   enabled: boolean,
+  expectedRevision?: number,
 ): Promise<Workflow> {
   return workflowAnswer(
     await request(teamId, {
@@ -84,6 +107,7 @@ export async function setWorkflowEnabled(
       projectId,
       workflowId: checkedId(workflowId),
       enabled,
+      ...(expectedRevision !== undefined ? { expectedRevision } : {}),
     }),
   )
 }
@@ -104,7 +128,12 @@ export async function startWorkflowRun(
   teamId: string,
   projectId: string,
   workflowId: string,
-  options: { automationId?: string } = {},
+  options: {
+    expectedRevision?: number
+    automationId?: string
+    confirmationRequest?: string
+    input?: string
+  } = {},
 ): Promise<WorkflowRun> {
   return runAnswer(
     await request(teamId, {
@@ -202,6 +231,10 @@ export const isRepairOff = hasCode('repair_off')
 export const isRepairBusy = hasCode('repair_busy')
 export const isAutomationNotStopped = hasCode('automation_not_stopped')
 
+export const isConfirmationSourceInvalid = hasCode('invalid_confirmation_source')
+export const isConfirmationRequestInvalid = hasCode('invalid_confirmation_request')
+export const isConfirmationOff = hasCode('confirmations_off')
+
 export const isWorkflowCreatorGone = hasCode('workflow_creator_without_access')
 
 export const isWorkflowDisabled = (error: unknown): boolean =>
@@ -231,3 +264,6 @@ export const isWorkflowMissing = (error: unknown): boolean =>
     error.code === 'project_not_found' ||
     error.code === 'workflow_not_found' ||
     error.code === 'run_not_found')
+
+export const isWorkflowAccessDenied = (error: unknown): boolean =>
+  isWorkflowForbidden(error) || isWorkflowMissing(error)

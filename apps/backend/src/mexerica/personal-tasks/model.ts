@@ -4,17 +4,24 @@ import { AppError } from '@/lib/errors'
 
 import { applyBlock, blockCommands, followOccurrence, followTask } from './blocks'
 import { base, id, update } from './command'
+import {
+  completionNoticeCommand,
+  recordTaskCompletion,
+  removeCompletionNotice,
+  setCompletionNotice,
+} from './completion-notices'
 import { advanceDue, civilDay, due, resolveDue } from './due'
 import { capacity, conflict, notFound } from './errors'
 import { nextDay, occurrenceId } from './recurrence'
 
-import type { Block } from './blocks'
 import type { Due } from './due'
 import type { Repeat } from './recurrence'
+import type { Snapshot } from './snapshot'
+
+export { emptySnapshot, MAX_RECEIPTS, RECEIPT_WINDOW_MS } from './snapshot'
+export type { RecordState, Result, Snapshot } from './snapshot'
 
 export const INBOX = 'inbox'
-export const RECEIPT_WINDOW_MS = 86_400_000
-export const MAX_RECEIPTS = 4_000
 const MAX_LISTS = 50
 const MAX_ITEMS = 500
 
@@ -47,6 +54,7 @@ export const operation = z.discriminatedUnion('kind', [
   z.object({ ...update, kind: z.literal('item.delete') }).strict(),
   z.object({ ...update, kind: z.literal('item.archive') }).strict(),
   z.object({ ...update, kind: z.literal('item.unarchive') }).strict(),
+  completionNoticeCommand,
   ...blockCommands,
   z.object({ ...base, kind: z.literal('list.create'), name }).strict(),
   z.object({ ...update, kind: z.literal('list.rename'), name }).strict(),
@@ -66,13 +74,8 @@ export type Item = Fields & {
 /** Puts a task back as it was; only the undo of a Bot's edit sends it, never a request (MEP-1983). */
 type Restore = { kind: 'item.restore'; id: string; opId: string; baseRev: number; item: Item }
 export type Operation = z.infer<typeof operation> | Restore
-export type List = { id: string; rev: number; name: string }
-/** `blocks` is absent on a list that never set time aside, as in every one saved before it existed. */
-export type Snapshot = { revision: number; lists: List[]; items: Item[]; blocks?: Block[] }
-export type Result = { revision: number }
-export type Receipt = { opId: string; fingerprint: string; result: Result }
-export type RecordState = Snapshot & { receipts: Receipt[] }
-export const emptySnapshot = (): Snapshot => ({ revision: 0, lists: [], items: [] })
+type ItemOperation = Extract<Operation, { kind: `item.${string}` }>
+export type List = { id: string; rev: number; name: string; createdRev?: number }
 
 /** A monthly series keeps its anchor day (31 stays 31 through February) unless its date or frequency changes. */
 function anchorDay(resolved: NonNullable<Due>, next: Omit<Repeat, 'day'>, previous?: Item) {
@@ -146,6 +149,7 @@ function completeSeries(snapshot: Snapshot, index: number, now: number) {
   }
 
   items.push(done)
+  recordTaskCompletion(snapshot, item.id, done.id, done.completedAt)
   if (snapshot.blocks)
     snapshot.blocks = followOccurrence(snapshot.blocks, item.id, done, next, now, rev)
   items[index] = { ...item, due: advanceDue(current, next), rev }
@@ -155,7 +159,7 @@ function completeSeries(snapshot: Snapshot, index: number, now: number) {
 
 function applyItem(
   snapshot: Snapshot,
-  command: Extract<Operation, { kind: `item.${string}` }>,
+  command: Exclude<ItemOperation, { kind: 'item.completion_notice' }>,
   now: number,
 ) {
   const { items, revision: rev } = snapshot
@@ -186,12 +190,18 @@ function applyItem(
     case 'item.restore':
       items[index] = { ...command.item, id: item.id, rev }
       break
-    case 'item.complete':
+    case 'item.complete': {
       if (!item.completedAt && completeSeries(snapshot, index, now)) break
-      items[index] = { ...item, completedAt: item.completedAt ?? new Date(now).toISOString(), rev }
+      const completedAt = item.completedAt ?? new Date(now).toISOString()
+
+      items[index] = { ...item, completedAt, rev }
+      if (!item.completedAt && !item.archivedAt)
+        recordTaskCompletion(snapshot, item.id, item.id, completedAt)
       break
+    }
     case 'item.archive':
       items[index] = { ...item, archivedAt: item.archivedAt ?? new Date(now).toISOString(), rev }
+      removeCompletionNotice(snapshot, item.id, true)
       break
     case 'item.unarchive':
       items[index] = { ...item, archivedAt: null, rev }
@@ -201,6 +211,7 @@ function applyItem(
       break
     case 'item.delete':
       items.splice(index, 1)
+      removeCompletionNotice(snapshot, item.id)
       if (snapshot.blocks)
         snapshot.blocks = snapshot.blocks.filter((block) => block.taskId !== item.id)
 
@@ -219,7 +230,7 @@ function applyList(snapshot: Snapshot, command: Extract<Operation, { kind: `list
   if (command.kind === 'list.create') {
     if (list) conflict()
     if (lists.length >= MAX_LISTS) capacity()
-    lists.push({ name: command.name, id: command.id, rev })
+    lists.push({ name: command.name, id: command.id, rev, createdRev: rev })
 
     return
   }
@@ -228,15 +239,15 @@ function applyList(snapshot: Snapshot, command: Extract<Operation, { kind: `list
 
   switch (command.kind) {
     case 'list.rename':
-      lists[index] = { ...list, name: command.name, rev }
+      lists[index] = { ...list, name: command.name, rev, createdRev: list.createdRev ?? list.rev }
       break
     case 'list.move': {
       const siblingIndex = index + (command.direction === 'up' ? -1 : 1)
       const sibling = lists[siblingIndex]
 
       if (!sibling) return conflict()
-      lists[index] = { ...sibling, rev }
-      lists[siblingIndex] = { ...list, rev }
+      lists[index] = { ...sibling, rev, createdRev: sibling.createdRev ?? sibling.rev }
+      lists[siblingIndex] = { ...list, rev, createdRev: list.createdRev ?? list.rev }
       break
     }
     case 'list.delete':
@@ -256,6 +267,7 @@ export function apply(snapshot: Snapshot, command: Operation, now: number): Snap
     lists: [...snapshot.lists],
     items: [...snapshot.items],
     ...(snapshot.blocks ? { blocks: snapshot.blocks } : {}),
+    ...(snapshot.completionNotices ? { completionNotices: snapshot.completionNotices } : {}),
   }
 
   switch (command.kind) {
@@ -269,6 +281,9 @@ export function apply(snapshot: Snapshot, command: Operation, now: number): Snap
     case 'block.move':
     case 'block.delete':
       applyBlock(next, command, now)
+      break
+    case 'item.completion_notice':
+      setCompletionNotice(next, command)
       break
     case 'item.create':
     case 'item.edit':

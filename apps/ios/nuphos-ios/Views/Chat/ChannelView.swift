@@ -34,7 +34,7 @@ struct ChannelView: View {
     #if os(iOS) && !NUPHOS_SHARE_EXTENSION
     @State private var liveCallControl = BotDirectCallControl()
     #endif
-    @State private var editedDraft: (scope: DraftPhotos.Scope, text: String)?
+    @State private var editedDraft = MexericaComposerDraft()
     private var draftScope: DraftPhotos.Scope {
         DraftPhotos.shared.scope(identity: store.token, team: channel.teamId, conversation: channel.channelId)
     }
@@ -655,15 +655,8 @@ struct ChannelView: View {
             }
             ChatComposerBar(
                 text: Binding(
-                    get: {
-                        if editedDraft?.scope == scope { return editedDraft?.text ?? "" }
-                        return ComposerDrafts.text(team: scope.team, session: scope.conversation, identity: scope.identity)
-                    },
-                    set: { text in
-                        guard DraftPhotos.shared.isCurrent(scope) else { return }
-                        editedDraft = (scope, text)
-                        ComposerDrafts.set(text, team: scope.team, session: scope.conversation, identity: scope.identity)
-                    }),
+                    get: { editedDraft.text(in: scope) },
+                    set: { editedDraft.set($0, in: scope) }),
                 canSend: canSend,
                 photoDraftScope: scope,
                 maySendPreparedDraft: { _ in canSend },
