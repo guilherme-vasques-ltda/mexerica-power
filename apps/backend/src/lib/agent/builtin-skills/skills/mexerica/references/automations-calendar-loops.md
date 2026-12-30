@@ -115,6 +115,8 @@ On **Desktop**, open the **Automation calendar** in **Week** or **Day** view and
 
 On Desktop, open a new automation from Calendar, select the conversation and use **Ask the Bot** with a goal. Name and instructions can fill the draft. If the Agent proposes a different schedule, check the preview and select **Apply** to replace the time picked in Calendar. For example, asking for Friday updates only when an order is late puts Friday in the schedule and the condition in the instructions. An edited field keeps the person's value. Switching the conversation or time zone discards a suggestion still writing. Review the destination and the next run, then select **Create automation**. Suggestions use the selected conversation's AI in a session without tools and are available when the server enables the feature.
 
+In Brazilian Portuguese, an explicit weekly request such as “Conferir os pedidos toda segunda às 9h” keeps Monday in the suggested schedule. Review the preview and choose **Apply** to use the suggestion.
+
 ### Copy a scheduled automation on Desktop
 
 Open **Edit** on a scheduled automation you own and choose **Duplicate** when offered. Review the instructions for the new destination, choose a private conversation, and **Save draft**. The copy keeps the schedule, time zone, any future end date, and limits. It starts paused with its own history and permissions. Review which connections its destination uses before you rehearse or turn it on. Routines with separate account restrictions, a check before waking, or private reads cannot be copied with this form.
