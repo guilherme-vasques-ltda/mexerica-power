@@ -109,12 +109,7 @@ export function SavingsTrialPanel({
                 onReview={onReview}
               />
             )}
-            <Button
-              type="button"
-              size="xs"
-              variant="ghost"
-              onClick={() => setDiscardId(trial.id)}
-            >
+            <Button type="button" size="xs" variant="ghost" onClick={() => setDiscardId(trial.id)}>
               {t('Discard test')}
             </Button>
           </>

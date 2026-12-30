@@ -80,7 +80,8 @@ async function readForTrial(
   teamId: string,
   taskId: string,
 ): Promise<boolean | 'access-lost' | undefined> {
-  if (trialReads >= resolveMaxConcurrent(config.mexericaScheduledGate.maxConcurrent)) return undefined
+  if (trialReads >= resolveMaxConcurrent(config.mexericaScheduledGate.maxConcurrent))
+    return undefined
   trialReads++
   const read = async () => {
     if (!(await agentTriggers().findOne(current, { projection: { _id: 1 } }))) return undefined

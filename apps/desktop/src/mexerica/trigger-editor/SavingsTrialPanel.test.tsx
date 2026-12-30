@@ -81,9 +81,9 @@ test('an answer the app cannot read is a failed load, not an empty trial', () =>
     eligible: true,
     trial: null,
   })
-  expect(parseSavingsTrial({ eligible: false, trial: { id: 'a', state: 'stopped' } }).trial).toEqual(
-    { id: 'a', state: 'stopped' },
-  )
+  expect(
+    parseSavingsTrial({ eligible: false, trial: { id: 'a', state: 'stopped' } }).trial,
+  ).toEqual({ id: 'a', state: 'stopped' })
   expect(() => parseSavingsTrial(null)).toThrow()
   expect(() => parseSavingsTrial({ eligible: true, trial: { id: 'a', state: 'later' } })).toThrow()
 })
