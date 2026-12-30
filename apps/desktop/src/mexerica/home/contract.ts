@@ -1,7 +1,7 @@
 import { personalReadRequest } from '../trigger-editor/personalReadContract.ts'
+import { savingsTrialRequest } from '../trigger-editor/savingsTrialRequest.ts'
 import { goalRequest } from '../goals/contract.ts'
 import { PERMISSION_KINDS } from '../trigger-editor/automationAction.ts'
-import { savingsTrialRequest } from '../trigger-editor/savingsTrialRequest.ts'
 import { checkedSections, SECTION_ID } from './checkedSections.ts'
 import { MAX_SESSION_ID } from './sections.ts'
 
