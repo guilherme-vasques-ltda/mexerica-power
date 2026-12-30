@@ -15,7 +15,19 @@ describe('visible text of a message', () => {
     expect(visibleText('![secret](https://example.com/p.png) end')).toBe(' end')
   })
 
-  test('a message made to break the parser reads as nothing', () => {
-    expect(visibleText('> '.repeat(50_000))).toBe('')
+  test('keeps the text inside HTML and drops its tags and comments', () => {
+    expect(visibleText('Item\n\n<div>not</div>\n\npaid <!-- hidden --> <b>now</b>')).toBe(
+      'Item\n\nnot\n\npaid  now',
+    )
+  })
+
+  test('limits how much Markdown is parsed at once', () => {
+    for (const mark of ['> ', '1. ', '*a_', '**_a', 'a\n-\n']) {
+      const start = performance.now()
+
+      visibleText(mark.repeat(20_000))
+      expect(performance.now() - start).toBeLessThan(2_000)
+    }
+    expect(visibleText('- **a** `b`\n'.repeat(90))).toContain('a b')
   })
 })
