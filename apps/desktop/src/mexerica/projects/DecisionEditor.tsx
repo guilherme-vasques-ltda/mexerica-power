@@ -8,10 +8,10 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
-import { ProjectError } from './client'
 import {
   confirmDecision,
   decisionKey,
+  decisionRefused,
   previewDecision,
   refreshProjectWiki,
 } from './decision-queries'
@@ -74,7 +74,7 @@ export function DecisionEditor({
         onClose()
       },
       onError: async (error: unknown) => {
-        if (error instanceof ProjectError && (error.status === 403 || error.status === 404)) {
+        if (decisionRefused(error)) {
           onClose()
           await queryClient.invalidateQueries({ queryKey: decisionKey(scope) })
         }

@@ -7,7 +7,7 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { DecisionCheck } from '../projects-area/deliverables/DecisionCheck'
 
-import { decisionQuery } from './decision-queries'
+import { decisionQuery, decisionRefused } from './decision-queries'
 import { DecisionEditor } from './DecisionEditor'
 import { DecisionAudience, Revision } from './DecisionRevision'
 import { useCapability } from './queries'
@@ -38,9 +38,10 @@ export function DecisionSource({
   const replaced = version !== undefined && version !== data?.current.version && !seeCurrent
 
   // Reading again, as on each return to the window, must not close an editor with typed text.
-  if (query.isPending || (query.isFetching && editor === undefined))
-    return <p role="status">{t('Loading…')}</p>
-  if (query.isError || !data)
+  const editing = editor !== undefined && !decisionRefused(query.error)
+
+  if (query.isPending || (query.isFetching && !editing)) return <p role="status">{t('Loading…')}</p>
+  if ((query.isError && !editing) || !data)
     return (
       <div className="space-y-2">
         <p>{t('This decision is unavailable.')}</p>
