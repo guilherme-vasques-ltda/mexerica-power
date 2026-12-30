@@ -9,8 +9,18 @@ const instantPattern = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,7})?(?:Z|[+-]\d
 const incomplete = (reason) => ({ state: 'incomplete', reason })
 const complete = (rows) => ({ state: 'complete', rows })
 const validId = (id) => typeof id === 'string' && id.length > 0 && id !== '.' && id !== '..'
-const instant = (value) =>
-  typeof value === 'string' && instantPattern.test(value) ? Date.parse(value) : NaN
+
+function instant(value) {
+  if (typeof value !== 'string' || !instantPattern.test(value)) return NaN
+  const civilDate = value.slice(0, 10)
+  // Validate the written date before applying the offset, since Date.parse normalizes overflow.
+  const midnight = new Date(`${civilDate}T00:00:00Z`)
+
+  if (Number.isNaN(midnight.getTime()) || midnight.toISOString().slice(0, 10) !== civilDate)
+    return NaN
+
+  return Date.parse(value)
+}
 
 function utcTime(value) {
   if (value?.timeZone !== 'UTC' || typeof value.dateTime !== 'string') return NaN

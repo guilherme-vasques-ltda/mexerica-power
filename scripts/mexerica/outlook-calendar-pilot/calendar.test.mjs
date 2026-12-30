@@ -177,6 +177,47 @@ test('rejects credential, selection and interval mismatches before fetching', as
   assert.equal(calls.length, 0)
 })
 
+test('rejects impossible civil dates in requests before fetching and accepts leap day', async () => {
+  const { reader, calls } = fixture(() => page([]))
+
+  for (const [start, end] of [
+    ['2026-02-30T00:00:00-05:00', '2026-03-03T00:00:00-05:00'],
+    ['2026-02-28T00:00:00Z', '2026-02-29T00:00:00Z'],
+    ['2026-04-30T00:00:00Z', '2026-04-31T00:00:00Z'],
+    ['2100-02-29T00:00:00Z', '2100-03-02T00:00:00Z'],
+  ]) {
+    assert.deepEqual(await reader.availability({ ...selectedRange, start, end }), {
+      state: 'incomplete',
+      reason: 'invalid_range',
+    })
+  }
+  assert.equal(calls.length, 0)
+  assert.deepEqual(
+    await reader.availability({
+      ...selectedRange,
+      start: '2028-02-29T00:00:00-05:00',
+      end: '2028-03-01T00:00:00-05:00',
+    }),
+    { state: 'complete', conflicts: [] },
+  )
+  assert.equal(calls.length, 1)
+})
+
+test('an impossible civil date in a returned appointment leaves availability incomplete', async () => {
+  const { reader } = fixture(() =>
+    page([occupied('invalid-date', '2026-02-30T13:00:00.0000000', '2026-03-03T14:00:00.0000000')]),
+  )
+
+  assert.deepEqual(
+    await reader.availability({
+      ...selectedRange,
+      start: '2026-03-01T00:00:00Z',
+      end: '2026-03-04T00:00:00Z',
+    }),
+    { state: 'incomplete', reason: 'invalid_response' },
+  )
+})
+
 test('reports no availability after a refused, malformed, failed or incomplete page', async () => {
   for (const [response, reason] of [
     [() => new Response(null, { status: 403 }), 'permission_denied'],
