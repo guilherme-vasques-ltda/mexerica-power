@@ -852,3 +852,13 @@ test('a request nobody answered asks for the person, and says the step was not d
   assert.deepEqual(r.commands, [], 'nothing goes on by itself')
   assert.equal(r.bar().querySelector('.line-clamp-2'), null, 'what to do is never cut short')
 })
+
+test('the hold while a crop goes out is not said to be a pause, and any other pause is', () => {
+  const held = { ...fixtures.paused_human!, pauseReason: 'pointingEnded' } as const
+  const title = (snapshot: typeof held | typeof fixtures.paused_human, sending: boolean) =>
+    barView({ snapshot: snapshot!, sending, language: 'pt-BR' }).title
+
+  assert.equal(title(held, true), 'Pensando')
+  assert.equal(title(held, false), 'Pausado')
+  assert.equal(title(fixtures.paused_human, true), 'Pausado')
+})

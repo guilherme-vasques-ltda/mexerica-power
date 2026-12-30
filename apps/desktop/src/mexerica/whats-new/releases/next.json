@@ -1065,6 +1065,32 @@
         "ur": "Mac پر Skyberga سے دکھانا اب کافی تیز ہے: گھسیٹتے وقت حصہ ماؤس کے ساتھ چلتا ہے اور چھوڑنے کے تھوڑی دیر بعد کراپ نظر آتا ہے۔",
         "gn": "Rehechaukávo Skyberga ndive ipya’eve Mac-pe: pe vore oho mouse ndive rembotyryry aja, ha pe ta’anga ojehechauka repoi riremi."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "After you point at something with Skyberga, write the question and press Return once to send it with the crop. You can also drag along a single line of text.",
+        "pt-BR": "Depois de apontar com a Skyberga, escreva a pergunta e aperte Enter uma vez para enviar com o recorte. Também dá para arrastar sobre uma única linha de texto.",
+        "pt-PT": "Depois de apontar com a Skyberga, escreva a pergunta e prima Enter uma vez para a enviar com o recorte. Também pode arrastar sobre uma única linha de texto.",
+        "es": "Después de señalar con Skyberga, escribe la pregunta y pulsa Intro una vez para enviarla con el recorte. También puedes arrastrar sobre una sola línea de texto.",
+        "es-AR": "Después de señalar con Skyberga, escribí la pregunta y apretá Enter una vez para enviarla con el recorte. También podés arrastrar sobre una sola línea de texto.",
+        "fr": "Après avoir pointé avec Skyberga, écrivez la question et appuyez une fois sur Entrée pour l’envoyer avec l’extrait. Vous pouvez aussi faire glisser sur une seule ligne de texte.",
+        "it": "Dopo aver indicato con Skyberga, scrivi la domanda e premi Invio una volta per inviarla con il ritaglio. Puoi anche trascinare su una sola riga di testo.",
+        "de": "Nachdem du mit Skyberga auf etwas gezeigt hast, schreibe die Frage und drücke einmal die Eingabetaste, um sie mit dem Ausschnitt zu senden. Du kannst auch über eine einzelne Textzeile ziehen.",
+        "pl": "Po wskazaniu czegoś ze Skybergą napisz pytanie i naciśnij raz Enter, aby wysłać je z wycinkiem. Możesz też przeciągnąć po jednym wierszu tekstu.",
+        "ru": "Указав на что-то со Skyberga, напишите вопрос и один раз нажмите Enter, чтобы отправить его вместе с фрагментом. Можно также провести по одной строке текста.",
+        "uk": "Вказавши на щось зі Skyberga, напишіть запитання й один раз натисніть Enter, щоб надіслати його разом із фрагментом. Можна також провести по одному рядку тексту.",
+        "id": "Setelah menunjuk dengan Skyberga, tulis pertanyaan dan tekan Enter sekali untuk mengirimnya bersama potongan gambar. Anda juga bisa menyeret di satu baris teks.",
+        "ja": "Skyberga で指し示したら、質問を書いて Enter を 1 回押すだけで切り抜きと一緒に送信できます。1 行のテキストに沿ってドラッグすることもできます。",
+        "ko": "Skyberga로 가리킨 뒤 질문을 쓰고 Enter를 한 번 누르면 잘라낸 이미지와 함께 보냅니다. 텍스트 한 줄만 따라 드래그할 수도 있습니다.",
+        "zh-CN": "用 Skyberga 指向内容后，写下问题并按一次回车，即可连同截图一起发送。也可以沿着一行文字拖动。",
+        "zh-TW": "用 Skyberga 指向內容後，寫下問題並按一次 Enter，即可連同截圖一起傳送。也可以沿著一行文字拖曳。",
+        "th": "หลังจากชี้ด้วย Skyberga ให้เขียนคำถามแล้วกด Enter ครั้งเดียวเพื่อส่งพร้อมภาพที่ตัด คุณยังลากตามข้อความบรรทัดเดียวได้ด้วย",
+        "hi": "Skyberga से कुछ दिखाने के बाद सवाल लिखें और क्रॉप के साथ भेजने के लिए एक बार Enter दबाएँ। आप पाठ की एक ही पंक्ति पर भी खींच सकते हैं।",
+        "bn": "Skyberga দিয়ে কিছু দেখানোর পর প্রশ্ন লিখুন এবং ক্রপসহ পাঠাতে একবার Enter চাপুন। লেখার একটিমাত্র লাইনের ওপরও টানতে পারেন।",
+        "ur": "Skyberga سے کچھ دکھانے کے بعد سوال لکھیں اور کراپ کے ساتھ بھیجنے کے لیے ایک بار Enter دبائیں۔ آپ متن کی ایک سطر پر بھی گھسیٹ سکتے ہیں۔",
+        "gn": "Rehechauka rire Skyberga ndive, ehai pe porandu ha ejopy Enter peteĩ jey emondo hag̃ua pe ta’anga ndive. Ikatu avei rembotyryry peteĩ líneante ári."
+      }
     }
   ]
 }

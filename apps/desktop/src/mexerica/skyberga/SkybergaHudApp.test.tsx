@@ -834,6 +834,25 @@ test('a late answer about crop A changes nothing of crop B after B was discarded
   }
 })
 
+test('while the question and its crop are on their way the panel says it is thinking', async () => {
+  for (const reply of [{ ok: true, snapshot: fixtures.confirming_crop }, null]) {
+    const side = main(fixtures.confirming_crop, { previews: [PNG] })
+    const { image, button, click, later, type, container } = await mount(side)
+    const out = slowCommands(side)
+    const thinking = () => container.querySelector('[data-skyberga-reply="working"]')?.textContent
+
+    await later(() => image()?.dispatchEvent(LOADED()))
+    await type(questionOf(container), 'o que é isso?')
+    assert.equal(thinking(), undefined)
+    await click(button('Send with the crop'))
+    assert.equal(thinking(), 'Thinking')
+    await later(() =>
+      reply ? out[0]?.answer(reply) : out[0]?.answer(Promise.reject(new Error('transport'))),
+    )
+    assert.equal(thinking(), undefined)
+  }
+})
+
 test('a late refusal about crop A leaves B on the page as it was: card, preview and what is typed', async () => {
   const side = main(fixtures.confirming_crop, { previews: [PNG, BLOB] })
   const { image, button, click, later, sent, type, container, composer } = await mount(side)
