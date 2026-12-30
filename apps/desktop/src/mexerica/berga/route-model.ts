@@ -6,6 +6,7 @@ export type RouteDraft = {
   maxRuns: string
   maxCost: string
   summary: string
+  capabilities: string
 }
 
 export type SetDraft = (draft: RouteDraft) => void
@@ -21,6 +22,7 @@ export function draftOf(view: RouteView): RouteDraft {
     maxRuns: numberText(policy?.maxRunsPerMonth),
     maxCost: numberText(policy?.maxCostUsdPerMonth),
     summary: policy?.summary ?? '',
+    capabilities: policy?.capabilities?.join('\n') ?? '',
   }
 }
 
@@ -46,9 +48,21 @@ function carried(previous: RouteView['policy']): RoutePolicy {
 
   if (previous?.models?.length) policy.models = previous.models
   if (previous?.effort) policy.effort = previous.effort
-  if (previous?.capabilities?.length) policy.capabilities = previous.capabilities
 
   return policy
+}
+
+export function routeCapabilities(value: string): string[] | null {
+  const tags = [
+    ...new Set(
+      value
+        .split(/\r?\n/u)
+        .map((tag) => tag.trim())
+        .filter(Boolean),
+    ),
+  ]
+
+  return tags.length <= 12 && tags.every((tag) => tag.length <= 40) ? tags : null
 }
 
 /** The policy a draft writes; fields left empty are left out, so the Bot's own setting holds. */
@@ -58,12 +72,17 @@ export function policyOf(draft: RouteDraft, previous: RouteView['policy']): Rout
   const summary = draft.summary.trim()
   const maxRunsPerMonth = runLimit(draft.maxRuns)
   const maxCostUsdPerMonth = costLimit(draft.maxCost)
+  const tags =
+    draft.capabilities === (previous?.capabilities?.join('\n') ?? '')
+      ? previous?.capabilities
+      : routeCapabilities(draft.capabilities)
 
   if (draft.runtimeIds.length) policy.runtimeIds = draft.runtimeIds.slice(0, 8)
   if (model) policy.model = model
   if (maxRunsPerMonth !== undefined) policy.maxRunsPerMonth = maxRunsPerMonth
   if (maxCostUsdPerMonth !== undefined) policy.maxCostUsdPerMonth = maxCostUsdPerMonth
   if (summary) policy.summary = summary.slice(0, 200)
+  if (tags?.length) policy.capabilities = tags
 
   return policy
 }

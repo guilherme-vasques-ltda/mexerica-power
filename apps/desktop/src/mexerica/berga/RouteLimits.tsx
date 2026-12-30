@@ -1,11 +1,15 @@
+import { useId } from 'react'
+
 import { fieldClass } from '../../components/ui/input-group'
 import { t } from '../../i18n'
+
+import { routeCapabilities } from './route-model'
 
 import type { RouteDraft, SetDraft } from './route-model'
 import type { ReactNode } from 'react'
 
 function Field({ label, children }: { label: string; children: (id: string) => ReactNode }) {
-  const id = `berga-route-${label.replace(/\W+/gu, '-').toLowerCase()}`
+  const id = useId()
 
   return (
     <div className="flex flex-col gap-1">
@@ -72,6 +76,28 @@ export function RouteLimits({ draft, setDraft }: { draft: RouteDraft; setDraft: 
             value={draft.summary}
             onChange={(event) => setDraft({ ...draft, summary: event.target.value })}
           />
+        )}
+      </Field>
+      <Field label={t('Capabilities')}>
+        {(id) => (
+          <>
+            <textarea
+              id={id}
+              aria-describedby={`${id}-help`}
+              aria-invalid={routeCapabilities(draft.capabilities) === null || undefined}
+              className={`${fieldClass} resize-y py-1.5`}
+              dir="auto"
+              rows={3}
+              value={draft.capabilities}
+              onChange={(event) => setDraft({ ...draft, capabilities: event.target.value })}
+            />
+            <span id={`${id}-help`} className="text-tertiary">
+              {t('Write up to {count} lines, with up to {max} characters each.', {
+                count: 12,
+                max: 40,
+              })}
+            </span>
+          </>
         )}
       </Field>
     </div>

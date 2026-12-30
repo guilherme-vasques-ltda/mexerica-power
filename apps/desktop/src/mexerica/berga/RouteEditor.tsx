@@ -10,7 +10,7 @@ import { queryClient } from '../../lib/query/client'
 import { BergaError, saveRoute } from './client'
 import { shortTime } from './labels'
 import { bergaKeys, routeQuery } from './queries'
-import { draftOf, policyOf, runtimeName } from './route-model'
+import { draftOf, policyOf, routeCapabilities, runtimeName } from './route-model'
 import { RouteLimits } from './RouteLimits'
 
 import type { RoutePolicy, RouteRuntime, RouteView } from './contract'
@@ -155,6 +155,20 @@ function Editor({ view, teamId, userId }: { view: RouteView; teamId: string; use
       className="mt-3 flex flex-col gap-3 border-t border-line-control/70 pt-3"
       onSubmit={(event) => {
         event.preventDefault()
+        if (
+          draft.capabilities !== (view.policy?.capabilities?.join('\n') ?? '') &&
+          routeCapabilities(draft.capabilities) === null
+        ) {
+          toast.error(
+            t('Could not save the rule'),
+            t('Write up to {count} lines, with up to {max} characters each.', {
+              count: 12,
+              max: 40,
+            }),
+          )
+
+          return
+        }
         save.mutate(policyOf(draft, view.policy))
       }}
     >

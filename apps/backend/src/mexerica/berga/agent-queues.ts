@@ -44,6 +44,7 @@ export async function agentQueues(
   scope: BergaScope,
   botIds: readonly string[],
   requests: Pick<Collection<BergaRequestDoc>, 'find'> = bergaRequests(),
+  mode?: 'unpaused',
 ): Promise<BotQueue[]> {
   if (!botIds.length) return []
   const open = await requests
@@ -52,6 +53,9 @@ export async function agentQueues(
         userId: scope.userId,
         teamId: scope.teamId,
         status: 'running',
+        ...(mode === 'unpaused'
+          ? { pausedAt: { $exists: false }, expiringAt: { $exists: false } }
+          : {}),
         'steps.botId': { $in: [...botIds] },
       },
       {

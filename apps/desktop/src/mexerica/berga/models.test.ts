@@ -17,7 +17,7 @@ import {
   stepTone,
   tabLabel,
 } from './labels.ts'
-import { draftOf, policyOf, runtimeName } from './route-model.ts'
+import { draftOf, policyOf, routeCapabilities, runtimeName } from './route-model.ts'
 
 import type { BergaRequest, RouteView } from './types.ts'
 
@@ -57,13 +57,50 @@ test('policyOf writes only filled, valid fields and keeps what the editor does n
     summary: 'x'.repeat(200),
   })
   assert.deepEqual(
-    policyOf({ runtimeIds: [], model: ' ', maxRuns: '12', maxCost: '3.5', summary: '' }, null),
+    policyOf(
+      {
+        runtimeIds: [],
+        model: ' ',
+        maxRuns: '12',
+        maxCost: '3.5',
+        summary: '',
+        capabilities: '',
+      },
+      null,
+    ),
     { maxRunsPerMonth: 12, maxCostUsdPerMonth: 3.5 },
   )
   assert.deepEqual(
-    policyOf({ runtimeIds: [], model: '', maxRuns: '0', maxCost: 'abc', summary: '' }, null),
+    policyOf(
+      {
+        runtimeIds: [],
+        model: '',
+        maxRuns: '0',
+        maxCost: 'abc',
+        summary: '',
+        capabilities: '',
+      },
+      null,
+    ),
     {},
   )
+})
+
+test('the owner can add, edit or clear specific delegation skills', () => {
+  const previous = { capabilities: ['revisão de texto'] }
+  const draft = draftOf(view(previous))
+
+  assert.equal(draft.capabilities, 'revisão de texto')
+  assert.deepEqual(
+    policyOf(
+      { ...draft, capabilities: ' conferência de números\n\nconferência de números ' },
+      previous,
+    ),
+    { capabilities: ['conferência de números'] },
+  )
+  assert.deepEqual(policyOf({ ...draft, capabilities: '' }, previous), {})
+  assert.equal(routeCapabilities('x'.repeat(41)), null)
+  assert.equal(routeCapabilities(Array.from({ length: 13 }, (_, i) => String(i)).join('\n')), null)
 })
 
 test('draftOf shows a saved policy and leaves unset limits empty', () => {
@@ -73,6 +110,7 @@ test('draftOf shows a saved policy and leaves unset limits empty', () => {
     maxRuns: '',
     maxCost: '2',
     summary: '',
+    capabilities: '',
   })
   assert.equal(runtimeName({ label: '', runtimeId: 'rt-1' }), 'rt-1')
   assert.equal(runtimeName({ label: 'Mac', runtimeId: 'rt-1' }), 'Mac')

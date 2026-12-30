@@ -30,6 +30,8 @@ export type BergaBot = {
   ready: boolean
   busy: boolean
   capabilities: string[]
+  /** Exact tags saved by the owner for delegation, separate from avatar and connector tags. */
+  delegationCapabilities?: string[]
   /** `delegate`: one of the person's own Bots. `group`: a teammate's public Bot, reached in a group chat. */
   access: 'delegate' | 'group'
   owned: boolean
@@ -214,6 +216,7 @@ export async function catalogBerga(
       checkedAt,
       meetingJoin,
       teamId: scope.teamId,
+      forAgent: opts.forAgent,
     }),
   )
 }
@@ -227,6 +230,7 @@ type BotFacts = {
   checkedAt: string
   meetingJoin: MeetingJoinAvailability | undefined
   teamId: string
+  forAgent?: boolean
 }
 
 /** Where and how an own Bot runs; a teammate's Bot shows none of it. */
@@ -261,6 +265,9 @@ function bergaBotOf(bot: AgentConversation, facts: BotFacts): BergaBot {
     ready: !unavailable,
     busy: state?.busy ?? false,
     capabilities: capabilitiesOf(bot, facts.policy, facts.owned, facts.locale),
+    ...(facts.forAgent && facts.owned && facts.policy?.capabilities?.length
+      ? { delegationCapabilities: facts.policy.capabilities }
+      : {}),
     access: facts.owned ? 'delegate' : 'group',
     owned: facts.owned,
     ...(unavailable ? { unavailable } : {}),

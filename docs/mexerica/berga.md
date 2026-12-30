@@ -78,6 +78,16 @@ O servidor junta os registros que já existem (`GET /berga/history`), sem gravar
 - As tarefas coordenadas não herdam o acesso total do especialista. O servidor restringe as ferramentas de coordenação e recusa outros pedidos de execução que passam pela ponte de permissões. O provedor ainda controla o que seu processo pode acessar sem perguntar. Use uma máquina e uma conta adequadas ao trabalho.
 - A troca de provedor mantém a conversa no Mexerica. O novo modelo recebe um resumo e as mensagens recentes. Arquivos locais podem não estar disponíveis em outra máquina. A importação de históricos externos aceita sessões compatíveis do Claude Code e do Codex.
 
+### Escolher outro Agente quando houver fila
+
+Na Torre do Desktop, abra **Especialistas → Computador e regra**. Em **Capacidades**, escreva uma habilidade específica por linha, como “revisão de texto”. Use a mesma habilidade nos Agentes que podem fazer esse trabalho.
+
+Em um pedido privado de uma etapa, o Berga pode avisar que o Agente escolhido tem dois ou mais trabalhos na fila ou em andamento. Se houver um único Agente seu disponível com as habilidades necessárias e sem trabalho pendente, o Berga pergunta se você quer trocar ou manter a escolha inicial. A decisão acontece na própria conversa. Se você escolher a alternativa, o Berga consulta novamente a disponibilidade. A fila é um retrato do momento e pode mudar.
+
+Se você indicou um Agente ou revisor, ou o trabalho depende de acesso específico, mantenha essa escolha. A sugestão só ajuda a decidir antes de um novo envio. Quem quiser conversar sobre outro assunto no Desktop pode usar **Nova aba**. Abrir uma aba é uma forma de separar conversas, sem mudar a ordem de trabalho do Agente.
+
+Em instalações próprias, o administrador pode desativar a sugestão no servidor.
+
 ## Modo Diretor
 
 O **Modo Diretor** amplia as Tarefas paradas. Ele já vem ligado, em **Aprendizado**, e acorda a cada 60 minutos. Você pode trocar o intervalo (de 5 minutos a 1 dia) ou desligar o modo na janela **Modo Diretor**. O servidor ativa o Diretor na primeira vez que você abre a Torre ou os avisos. Ele continua funcionando com o app fechado.

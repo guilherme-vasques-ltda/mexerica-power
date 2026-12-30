@@ -81,4 +81,27 @@ describe('one summary of every eligible Bot’s queue (MEP-715)', () => {
 
     expect(await agentQueues({ userId: 'u', teamId: 't' }, [], requests as never)).toEqual([])
   })
+
+  test('the handoff suggestion checks live work and ignores paused requests', async () => {
+    const filters: object[] = []
+    const requests = {
+      find: (filter: object) => {
+        filters.push(filter)
+
+        return { toArray: async () => [] }
+      },
+    }
+
+    await agentQueues({ teamId: 'team', userId: 'owner' }, ['a'], requests as never, 'unpaused')
+    expect(filters).toEqual([
+      {
+        teamId: 'team',
+        userId: 'owner',
+        status: 'running',
+        pausedAt: { $exists: false },
+        expiringAt: { $exists: false },
+        'steps.botId': { $in: ['a'] },
+      },
+    ])
+  })
 })
