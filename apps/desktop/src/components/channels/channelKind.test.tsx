@@ -32,7 +32,7 @@ const { act } = await import('react')
 const { createRoot } = await import('react-dom/client')
 const { atlasError } = await import('../../api/errors')
 const { setStorageAccount } = await import('../../app/accountStorage')
-const { keepKind } = await import('../../mexerica/opening/kept')
+const { keepKind, keptKind } = await import('../../mexerica/opening/kept')
 const { useIsChannel } = await import('./channelKind')
 let root: Root | undefined
 
@@ -66,6 +66,29 @@ test('a kept kind shows at once, and only a refusal of the chat changes it', asy
   answer = () =>
     Promise.reject(atlasError({ code: 'not_found', message: 'Conversation not found' }))
   assert.deepEqual(await show('bot'), ['true', 'false'])
+  assert.equal(keptKind('bot'), undefined)
+})
+
+test('with no connection, a kept channel is asked about again until the server answers', async () => {
+  keepKind('later', true)
+  answer = () => Promise.reject(new Error('fetch failed'))
+  const later: (() => void)[] = []
+  const real = dom.setTimeout
+
+  dom.setTimeout = ((run: () => void) => later.push(run)) as unknown as typeof real
+  try {
+    const place = dom.document.createElement('div')
+
+    root = createRoot(place as unknown as HTMLElement)
+    await act(async () => root!.render(<Kind id="later" />))
+    assert.equal(place.textContent, 'true')
+    answer = () => Promise.reject(atlasError({ code: 'forbidden', message: 'No' }))
+    await act(async () => later.shift()?.())
+    await act(async () => later.shift()?.())
+    assert.equal(place.textContent, 'false')
+  } finally {
+    dom.setTimeout = real
+  }
 })
 
 test('a kept task is not asked about, and a chat never seen is', async () => {
