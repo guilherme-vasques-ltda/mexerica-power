@@ -37,6 +37,10 @@ A memory the Agent opened directly, or one from an older conversation or server,
 
 An experimental server setting, off by default, lets short Portuguese approval questions such as “E quem aprova?” give priority to memories about a single campaign you named in your immediately preceding message in the same private job. It uses the original question for search by meaning. If you name a different campaign in your question, the actual question guides the search. If more than one campaign could be meant, name the one you mean.
 
+### If personal memories could not be looked up
+
+In a private job on Desktop, iPhone or Android, **I couldn’t look up your personal memories this time.** appears above the affected reply when its authorized automatic lookup fails. It stays with that reply when you reopen the conversation. You can repeat an important detail in your next message. A successful search with no matches, a paused or disabled memory setting, or unavailable authorization leaves the reply without this notice.
+
 ### Memory governance
 On any memory entry you can mark it **Useful** or **Incorrect**, **Correct** its text (up to 2,000 chars — turns off automatic recall for corrected personal memories), set a future **Validity** date, view **Version history**, **Remove** reversibly (with optional reason up to 300 chars), or **Forget permanently** (erases memory + history and blocks automatic re-entry).
 - **Review earlier conversations** in the Desktop version history lists recorded consultations in the owner's active private app conversations, while memory is enabled and the owner still has access. Each correction has a separate review. Open a conversation to check what the reply says and mark it as reviewed. A consultation confirms a recorded lookup. Verify the wording and use in the original conversation. An absent list leaves the effect of the correction unknown.
