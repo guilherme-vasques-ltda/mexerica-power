@@ -73,17 +73,24 @@ export function serializeConversationDoc(
     rest.claudeCodePreviewContext = context
   }
   if (externalBotDirectLink) rest.externalBotDirect = true
-  const open = openInputRequests(conversation as ConversationInputRequests, answering).map(
-    ({
-      slackMessages: _slackMessages,
-      slackPublishPending: _slackPublishPending,
-      runStopPoints: _runStopPoints,
-      explain: _explain,
-      revision,
-      ...publicRequest
-      // Mexerica (MEP-1782): always sent, so an app knows this server takes it back with an answer.
-    }) => ({ ...publicRequest, revision: revision ?? 0 }),
-  )
+  const requests = openInputRequests(conversation as ConversationInputRequests)
+
+  rest.openAnswerRequestIds = requests
+    .filter((request) => request.category === 'preference')
+    .map((request) => request.id)
+  const open = requests
+    .filter((request) => !answering?.has(request.id))
+    .map(
+      ({
+        slackMessages: _slackMessages,
+        slackPublishPending: _slackPublishPending,
+        runStopPoints: _runStopPoints,
+        explain: _explain,
+        revision,
+        ...publicRequest
+        // Mexerica (MEP-1782): always sent, so an app knows this server takes it back with an answer.
+      }) => ({ ...publicRequest, revision: revision ?? 0 }),
+    )
 
   // Mexerica (MEP-1740): its presence tells an app this server can explain the question.
   for (const request of open) {

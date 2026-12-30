@@ -15,6 +15,7 @@ import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
 import type { UpdateFilter } from 'mongodb'
 
 type TransitionExtra = Pick<WorkflowRun, 'lastOutputOrigin' | 'lastVerdictOrigin'> & {
+  failureExcerpt?: NonNullable<WorkflowRun['failureExcerpt']>
   tokens?: number
   lastOutput?: string
   lastOutputStage?: string
@@ -57,6 +58,7 @@ export function transitionUpdate(
     ...(state.stepBots ? { stepBots: state.stepBots } : {}),
     ...(typeof state.guidance === 'string' ? { guidance: state.guidance } : {}),
     ...(extra.tokens === undefined ? {} : { tokens: extra.tokens }),
+    ...(extra.failureExcerpt ? { failureExcerpt: extra.failureExcerpt } : {}),
     ...(extra.lastOutput === undefined ? {} : { lastOutput: extra.lastOutput }),
     ...(extra.lastOutputStage === undefined ? {} : { lastOutputStage: extra.lastOutputStage }),
     ...(extra.lastOutputOrigin ? { lastOutputOrigin: extra.lastOutputOrigin } : {}),
@@ -85,6 +87,7 @@ export function transitionUpdate(
   if (state.notBefore === null) unset.notBefore = ''
   if (state.endedAt !== null) unset.openSlot = ''
   if (!state.failure) unset.failure = ''
+  if (!extra.failureExcerpt) unset.failureExcerpt = ''
   if (state.guidance === null) unset.guidance = ''
   if (state.status !== 'paused' || state.reason !== CONFIRMATION_REASON)
     unset.confirmationDeadlineNotices = ''

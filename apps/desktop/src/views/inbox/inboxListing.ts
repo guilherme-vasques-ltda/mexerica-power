@@ -6,6 +6,8 @@ import { onInputRequestsRefresh } from '../../lib/inputRequestRefresh.ts'
 import { queryClient } from '../../lib/query/client.ts'
 import { queryKeys } from '../../lib/query/keys.ts'
 import { readAgain } from '../../lib/query/readAgain.ts'
+import { pruneClosedDrafts } from '../../mexerica/question-drafts/closed.ts'
+import { keptSnapshot } from '../../mexerica/question-drafts/kept.ts'
 
 import type { AgentConversation } from '../../api/agent-types'
 
@@ -13,8 +15,9 @@ import type { AgentConversation } from '../../api/agent-types'
 const MAX_PAGES = 10
 
 /** Every page of the team's readable conversations with an open question. */
-async function listPending(teamId: string): Promise<AgentConversation[]> {
+async function listPending(teamId: string, signal: AbortSignal): Promise<AgentConversation[]> {
   const conversations: AgentConversation[] = []
+  const kept = keptSnapshot()
   let cursor: string | undefined
 
   for (let page = 0; page < MAX_PAGES; page++) {
@@ -31,7 +34,19 @@ async function listPending(teamId: string): Promise<AgentConversation[]> {
     conversations.push(...listed.conversations)
     const next = listed.nextCursor ?? undefined
 
-    if (!next || next === cursor) break
+    if (!next) {
+      if (kept && !listed.hasMore)
+        void pruneClosedDrafts(
+          kept,
+          teamId,
+          conversations,
+          (sessionId) =>
+            api.agentGetConversation(sessionId, teamId, { messages: 'omit', runtimeState: 'omit' }),
+          signal,
+        ).catch(() => {})
+      break
+    }
+    if (next === cursor || signal.aborted) break
     cursor = next
   }
 
@@ -41,7 +56,7 @@ async function listPending(teamId: string): Promise<AgentConversation[]> {
 export const inboxListingQuery = (teamId: string) =>
   queryOptions({
     queryKey: queryKeys.inbox(teamId),
-    queryFn: () => listPending(teamId),
+    queryFn: ({ signal }) => listPending(teamId, signal),
     staleTime: 0,
   })
 
