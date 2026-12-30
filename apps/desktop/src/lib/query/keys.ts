@@ -14,6 +14,7 @@ export const queryKeys = {
   /** The public Bot template catalog: the same for every team. */
   engineEnabled: (userId: string | undefined) => ['user', userId, 'engine-enabled'] as const,
   engineOffer: (userId: string | undefined) => ['user', userId, 'engine-offer'] as const,
+  pageOutcomes: (userId: string) => ['user', userId, 'page-outcomes'] as const,
   botTemplates: () => ['bot-templates'] as const,
   team: (teamId: string) => ['team', teamId] as const,
   voiceRequests: (teamId: string | undefined, userId: string, sessionId: string) =>
@@ -64,10 +65,15 @@ export const queryKeys = {
     [...queryKeys.triggers(teamId), 'list', ...scope] as const,
   trigger: (teamId: string, triggerId: string) =>
     [...queryKeys.triggers(teamId), 'detail', triggerId] as const,
-  triggerItems: (teamId: string, triggerId: string) =>
-    [...queryKeys.triggers(teamId), 'items', triggerId] as const,
-  triggerQuote: (teamId: string, triggerId: string, itemId: string, versionId: string) =>
-    [...queryKeys.triggerItems(teamId, triggerId), 'quote', itemId, versionId] as const,
+  triggerItems: (teamId: string, triggerId: string, userId: string) =>
+    [...queryKeys.triggers(teamId), 'items', triggerId, userId] as const,
+  triggerQuote: (
+    teamId: string,
+    triggerId: string,
+    userId: string,
+    itemId: string,
+    versionId: string,
+  ) => [...queryKeys.triggerItems(teamId, triggerId, userId), 'quote', itemId, versionId] as const,
   visualDesigns: (teamId: string) => [...queryKeys.team(teamId), 'designs'] as const,
   visualDesign: (teamId: string, id: string) => [...queryKeys.visualDesigns(teamId), id] as const,
   visualMap: (teamId: string, id: string) =>
@@ -128,6 +134,8 @@ export const queryKeys = {
   /** Whether the server lets teammates bring public Bots into chats. */
   publicBots: (userId: string | undefined) => ['user', userId, 'public-bots'] as const,
   boxCapability: (userId: string | undefined) => ['user', userId, 'box-capability'] as const,
+  groupBotPauseReview: (teamId: string, channelId: string, botId: string) =>
+    ['team', teamId, 'group-bot-pause-review', channelId, botId] as const,
   channel: (teamId: string, channelId: string) =>
     [...queryKeys.team(teamId), 'channel', channelId] as const,
   bridgeReceipts: (teamId: string, userId: string, channelId: string, requestIds: string[]) =>

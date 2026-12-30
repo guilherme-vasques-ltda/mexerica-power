@@ -180,7 +180,7 @@ export function serializeConversationForViewer(
   const triggerRun = normalizeConversationTriggerRun(metadata)
 
   return {
-    ...serializeConversationDoc(conversation, answering),
+    ...serializeConversationDoc(conversation, answering, viewer.id),
     approvalCards: grants.approvalCards?.map((card) => ({
       waitId: card.waitId,
       toolCallId: card.toolCallId,

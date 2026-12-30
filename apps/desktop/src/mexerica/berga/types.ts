@@ -167,6 +167,7 @@ export type BergaAttentionItem = {
     | 'routine_paused'
     | 'autopilot_paused'
     | 'autopilot_review'
+    | 'page_check'
     | 'workflow_waiting'
     | 'workflow_repair'
     | 'workflow_failed'
@@ -176,6 +177,7 @@ export type BergaAttentionItem = {
   /** Automatic checks run and notices opened in the period behind the monthly question. */
   scans?: number
   opened?: number
+  checkDay?: 14 | 28
   detail?: string
   reasonCode?: 'stalled_after_retry'
   sessionId?: string
