@@ -142,7 +142,8 @@ class KeptChatsTest {
         online = true
         val poll = backgroundScope.launch { chat.pollWhileIdle() }
         advanceTimeBy(3_100)
-        runCurrent()
+        // The read is written on a real disk thread before it shows.
+        repeat(100) { runCurrent(); if (chat.loadError != null) Thread.sleep(20) }
         assertNull("it did not open by itself", chat.loadError)
         assertEquals(3, chat.messages.size)
         poll.cancel()
