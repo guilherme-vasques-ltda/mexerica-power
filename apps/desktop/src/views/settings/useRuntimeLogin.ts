@@ -15,6 +15,7 @@ import type { SignInMethod } from './ApiKeyEntry'
 import type { RuntimeInstance, RuntimeLoginStatus } from '../../types/runtime'
 
 const activeStates = new Set(['starting', 'awaiting_authorization'])
+
 type CompletedMethod = 'account' | 'key' | 'unknown'
 
 /**

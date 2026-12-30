@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { Loader2 } from 'lucide-react'
+import { Check, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
@@ -23,6 +23,38 @@ import { vaultTokensKey } from './vaultTokens'
 import type { SignInMethod } from './ApiKeyEntry'
 import type { Answered } from './runtimeLogin'
 import type { RuntimeLogin } from './useRuntimeLogin'
+
+export function BoxAgentResult({
+  method,
+  name,
+  computer,
+}: {
+  method: 'account' | 'key' | 'unknown'
+  name: string
+  computer: string
+}) {
+  return (
+    <div className="flex flex-col items-center gap-2 px-5 py-8 text-center" role="status">
+      <span className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-success text-white">
+        <Check className="h-6 w-6" strokeWidth={3} />
+      </span>
+      <p className="text-[15px] font-medium text-main">
+        {method === 'key'
+          ? t('API key saved')
+          : method === 'account'
+            ? t('{name} is ready on {computer}', { name, computer })
+            : t('Done')}
+      </p>
+      <p className="text-[13px] text-secondary">
+        {method === 'key'
+          ? t('The connection is checked on the first request.')
+          : method === 'account'
+            ? t('Bots and tasks can now run on it.')
+            : null}
+      </p>
+    </div>
+  )
+}
 import type { AgentDevice } from '../../api/device-types'
 import type { RuntimeInstance } from '../../types/runtime'
 

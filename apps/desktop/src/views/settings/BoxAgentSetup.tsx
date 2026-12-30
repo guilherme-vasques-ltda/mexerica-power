@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
-import { Check, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { api } from '../../api'
@@ -22,7 +22,7 @@ import { Stepper } from './BoxAgentSetupParts'
 import { agentNameTaken, defaultAgentName } from './boxPresentation'
 import { draftIncomplete, draftValue, providerDraft } from './customProviderDraft'
 import { CustomProviderFields } from './CustomProviderFields'
-import { RuntimeLoginBody } from './RuntimeLoginBody'
+import { BoxAgentResult, RuntimeLoginBody } from './RuntimeLoginBody'
 import { RuntimeLoginActions } from './RuntimeLoginDialog'
 import { Field } from './shared'
 import { inputClasses } from './styles'
@@ -218,25 +218,7 @@ export function BoxAgentSetup({
     >
       {!ready && <Stepper step={created ? 1 : 0} />}
       {ready ? (
-        <div className="flex flex-col items-center gap-2 px-5 py-8 text-center" role="status">
-          <span className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-success text-white">
-            <Check className="h-6 w-6" strokeWidth={3} />
-          </span>
-          <p className="text-[15px] font-medium text-main">
-            {ready === 'key'
-              ? t('API key saved')
-              : ready === 'account'
-                ? t('{name} is ready on {computer}', { name: label, computer: device.label })
-                : t('Done')}
-          </p>
-          <p className="text-[13px] text-secondary">
-            {ready === 'key'
-              ? t('The connection is checked on the first request.')
-              : ready === 'account'
-                ? t('Bots and tasks can now run on it.')
-                : null}
-          </p>
-        </div>
+        <BoxAgentResult method={ready} name={label} computer={device.label} />
       ) : instance ? (
         <div
           ref={body}
