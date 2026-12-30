@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { makerTurn } from '@/mexerica/research/module'
+import { FAL_CARD } from '@/mexerica/turn-cards/kept'
 
 import { imageAccess } from './orders'
 import { giveFalPass, PASS_MAX_REQUESTS } from './relay'
@@ -19,8 +20,6 @@ import type {
 import type { StorageBot } from '@/mexerica/bot-storage/bots'
 
 export const FAL_TOOL = 'fal_key_use'
-/** The card of a batch, drawn in the chat by the server. */
-export const FAL_CARD = 'mexerica_fal_batch'
 
 export type FalModuleDeps = FalRelayDeps & {
   bot: (sessionId: string, teamId: string) => Promise<StorageBot | null>
