@@ -24,7 +24,8 @@ export async function groupBotPauseReceipt(
 ): Promise<GroupBotPauseReceipt> {
   const state = groupBotPause(channel, botId)
 
-  if (!state?.paused) throw new AppError(409, 'group_bot_active', 'This agent is active in the group.')
+  if (!state?.paused)
+    throw new AppError(409, 'group_bot_active', 'This agent is active in the group.')
 
   return {
     version: state.version,
@@ -48,7 +49,10 @@ export async function setGroupBotPause(
     archivedAt: { $exists: false },
     ...(channel.group
       ? { group: true as const, agentSessionIds: botId }
-      : { agentSessionIds: channel.agentSessionIds, participantIds: channel.participantIds ?? null }),
+      : {
+          agentSessionIds: channel.agentSessionIds,
+          participantIds: channel.participantIds ?? null,
+        }),
     leadAgentSessionId: channel.leadAgentSessionId ?? null,
   }
   const version = randomUUID()
@@ -104,5 +108,9 @@ export async function setGroupBotPause(
 }
 
 function reviewChanged() {
-  return new AppError(409, 'group_bot_pause_changed', 'The group changed. Review its messages again.')
+  return new AppError(
+    409,
+    'group_bot_pause_changed',
+    'The group changed. Review its messages again.',
+  )
 }

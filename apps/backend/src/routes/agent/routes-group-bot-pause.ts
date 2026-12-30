@@ -13,7 +13,11 @@ import { canPauseGroupBotIn } from '@/mexerica/group-bot-pause/view'
 import { isPublicBot } from '@/mexerica/public-bots'
 import { guestBotsOpen } from '@/mexerica/public-bots-state'
 
-import { assertConversationSendable, readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
+import {
+  assertConversationSendable,
+  readTeamIdCandidate,
+  resolveVerifiedTeamId,
+} from './team-scope'
 
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
@@ -79,7 +83,11 @@ groupBotPauseRoutes.patch(groupBotPath, async (c) => {
     throw new AppError(403, 'group_bot_pause_disabled', 'Pausing agents is disabled.')
   const { channel, bot } = await ownedGroupBot(c)
 
-  await setGroupBotPause(channel, bot.sessionId, parsed.data.paused ? undefined : parsed.data.receipt)
+  await setGroupBotPause(
+    channel,
+    bot.sessionId,
+    parsed.data.paused ? undefined : parsed.data.receipt,
+  )
 
   return c.body(null, 204)
 })

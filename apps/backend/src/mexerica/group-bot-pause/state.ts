@@ -53,11 +53,7 @@ export function groupBotWakeVersion(channel: WakeRoom, botId: string) {
   return membership ? `${membership}:${version ?? ''}` : version
 }
 
-export function groupBotWakeAllowed(
-  channel: WakeRoom,
-  botId: string,
-  version: string | undefined,
-) {
+export function groupBotWakeAllowed(channel: WakeRoom, botId: string, version: string | undefined) {
   return !groupBotPause(channel, botId)?.paused && groupBotWakeVersion(channel, botId) === version
 }
 

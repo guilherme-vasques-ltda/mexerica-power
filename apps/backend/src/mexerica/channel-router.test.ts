@@ -27,7 +27,11 @@ useDb({
     collection: (name: string) => ({
       ...memory.collection(name),
       ...(nameLookupUnavailable && name === 'agent_conversations'
-        ? { find: () => { throw new Error('name lookup unavailable') } }
+        ? {
+            find: () => {
+              throw new Error('name lookup unavailable')
+            },
+          }
         : {}),
     }),
   }),

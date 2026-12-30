@@ -9,7 +9,9 @@ type Group = Parameters<typeof isBotChat>[0] &
   Pick<AgentConversation, 'external' | 'externalBotDirectLink' | 'archivedAt' | 'groupBotPauses'>
 
 export function canPauseGroupBotIn(room: Group) {
-  return room.kind === 'channel' && !room.external && !room.externalBotDirectLink && !isBotChat(room)
+  return (
+    room.kind === 'channel' && !room.external && !room.externalBotDirectLink && !isBotChat(room)
+  )
 }
 
 export function groupBotPauseView(room: Group, botId: string) {

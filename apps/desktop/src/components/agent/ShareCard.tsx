@@ -146,9 +146,7 @@ export function ShareLink({ url, children }: { url: string; children: React.Reac
   )
 }
 
-/**
- * Participants and their reply access.
- */
+/** Participants and their reply access. */
 export function ParticipantList({
   participants,
   currentUserId,
@@ -170,7 +168,7 @@ export function ParticipantList({
   /** On the viewer's own row, this is leaving. */
   onRemove: (participant: AgentConversationParticipant) => void
   presenceNote?: (participant: AgentConversationParticipant) => string | undefined
-  extra?: (participant: AgentConversationParticipant) => ReactNode
+  extra?: (participant: AgentConversationParticipant) => React.ReactNode
 }) {
   return (
     <div className="flex flex-col gap-1">

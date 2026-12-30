@@ -117,7 +117,7 @@ export function GroupBotPauseReview({
       title={t('Review messages')}
       description={agent.title}
       footer={
-        <div className="flex justify-end gap-2">
+        <div className="flex justify-end gap-2 px-5 py-3">
           <Button variant="secondary" disabled={busy} onClick={onClose}>
             {t('Cancel')}
           </Button>
@@ -150,12 +150,16 @@ export function GroupBotPauseReview({
             {shown.messages.map((message) => (
               <li key={message.id} className="rounded-md bg-surface-muted p-2">
                 <div className="flex flex-wrap items-baseline justify-between gap-1">
-                  <span className="font-medium text-main" dir="auto">{message.author}</span>
+                  <span className="font-medium text-main" dir="auto">
+                    {message.author}
+                  </span>
                   <time className="text-xs text-tertiary" dateTime={message.sentAt}>
                     {new Date(message.sentAt).toLocaleString()}
                   </time>
                 </div>
-                <p className="whitespace-pre-wrap break-words" dir="auto">{message.text || t('Attachment')}</p>
+                <p className="whitespace-pre-wrap break-words" dir="auto">
+                  {message.text || t('Attachment')}
+                </p>
               </li>
             ))}
           </ul>
