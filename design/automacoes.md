@@ -2,6 +2,10 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
+## Prazo da confirmação em fluxos
+
+Quando o prazo de **Aguardar confirmação** vence, o fluxo pausa e a pessoa que o criou recebe um aviso com o nome da etapa. O aviso chega uma vez por tentativa na conversa privada do fluxo. Se a conversa for compartilhada, o aviso aguarda uma conversa particular com o Berga. A pessoa pode voltar ao histórico e decidir como continuar.
+
 ## Experimentar a agenda no chat privado
 
 Quando a pessoa repete um pedido sobre as próximas automações para o próprio Agente no Desktop, o Power pode oferecer a agenda da semana na conversa. **Experimentar uma vez** abre uma confirmação. **Consultar agenda** lê apenas a agenda de automações do Power para a conta e equipe da conversa. Mostra o próximo horário de cada automação dos próximos sete dias, sem usar a IA ou criar uma automação. Falhas permitem tentar de novo.

@@ -3,6 +3,7 @@ import { AppError } from '@/lib/errors'
 
 import { workflowRuns } from './store'
 
+import type { ConfirmationDeadlineNotice } from './confirmation/deadline'
 import type { ConfirmationReceipt } from './confirmation/model'
 import type { RunState } from './machine'
 import type { StageReceipt } from './receipts'
@@ -17,6 +18,7 @@ type TransitionExtra = {
   lastOutputStage?: string
   receipts?: StageReceipt[]
   confirmationReceipts?: ConfirmationReceipt[]
+  confirmationDeadlineNotice?: ConfirmationDeadlineNotice
   lastVerdict?: LoopVerdictRecord | null
   repair?: RepairState
   askedByOthers?: true
@@ -74,7 +76,14 @@ export function transitionUpdate(
   if (!state.failure) unset.failure = ''
   if (state.guidance === null) unset.guidance = ''
 
-  return { $set: set, $unset: unset, $inc: { version: 1 } }
+  return {
+    $set: set,
+    $unset: unset,
+    $inc: { version: 1 },
+    ...(extra.confirmationDeadlineNotice && {
+      $push: { confirmationDeadlineNotices: extra.confirmationDeadlineNotice },
+    }),
+  }
 }
 
 export async function applyTransition(

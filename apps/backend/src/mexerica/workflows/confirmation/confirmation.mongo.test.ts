@@ -1,6 +1,6 @@
 import { createHmac, randomBytes } from 'node:crypto'
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
@@ -9,6 +9,8 @@ import { agentConversations, agentMessages } from '@/lib/agent/db'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { teams } from '@/lib/identity/shared'
+import { BERGA_SOURCE } from '@/mexerica/berga/marker'
 import { webhooksRoutes } from '@/routes/webhooks'
 
 import { removeAccess, seedProject, seedTeam } from '../access-test-support'
@@ -20,6 +22,8 @@ import { cancelRun, createWorkflow, decide, pauseRun, resumeRun, startRun } from
 import { setupWorkflowIndexes, workflowRuns, workflows } from '../store'
 import { sweepWorkflows } from '../sweeper'
 
+import { runConfirmationWait } from './advance'
+import { deliverConfirmationDeadlines } from './deadline'
 import { CONFIRMATION_TYPE } from './model'
 
 import type { ConfirmationNotice } from './model'
@@ -35,7 +39,7 @@ const triggerId = new ObjectId()
 const wrongTrigger = new ObjectId()
 const foreignTrigger = new ObjectId()
 const key = randomBytes(32).toString('hex')
-const start = Date.now() - 5000
+let start = Date.now() - 5000
 const at = (offset: number) => new Date(start + offset)
 const status = (run: WorkflowRun) => workflowRuns().findOne({ _id: run._id })
 const app = new Hono().route('/webhooks', webhooksRoutes)
@@ -87,6 +91,7 @@ async function freshWorker(action: string) {
       import { connectDb, closeDb } from './src/lib/db.ts'
       import { setStageRunners } from './src/mexerica/workflows/ports.ts'
       import { workflowStageRunners } from './src/mexerica/workflows/runners.ts'
+      import { deliverConfirmationDeadlines } from './src/mexerica/workflows/confirmation/deadline.ts'
       import { resumeRun } from './src/mexerica/workflows/service.ts'
       import { sweepWorkflows } from './src/mexerica/workflows/sweeper.ts'
       await connectDb()
@@ -105,7 +110,7 @@ async function freshWorker(action: string) {
   expect(code, errors).toBe(0)
 }
 
-async function runFor(request: string, before = false, sendBack = false) {
+async function runFor(request: string, before = false, sendBack = false, timeoutMinutes = 1) {
   const notice = {
     key: 'notice',
     kind: 'notify',
@@ -128,7 +133,7 @@ async function runFor(request: string, before = false, sendBack = false) {
           title: 'Confirmation',
           triggerId: triggerId.toHexString(),
           event: 'order.confirmed',
-          timeoutMinutes: 1,
+          timeoutMinutes,
         },
         sendBack
           ? {
@@ -162,6 +167,10 @@ const workflowFlags = {
 }
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed workflow confirmations in MongoDB', () => {
+  beforeEach(() => {
+    start = Date.now() - 5000
+  })
+
   beforeAll(async () => {
     config.mexericaWorkflows = true
     config.mexericaWorkflowConfirmations = true
@@ -173,6 +182,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed workflow confirmations in
       sessionId,
       teamId,
       userId,
+      generalAccess: 'none',
       mexericaProjectId: projectId,
       title: 'Workflow',
       firstMessage: '',
@@ -216,7 +226,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed workflow confirmations in
   })
 
   test('reopening the same request ignores the old notice and uses the new one once after reconnect', async () => {
-    const run = await runFor('482')
+    // A fresh worker can take a full minute to load the application in CI.
+    const run = await runFor('482', false, false, 5)
     const other = await runFor('483')
 
     await sweepWorkflows(at(1000))
@@ -336,6 +347,96 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed workflow confirmations in
       'closed_attempt',
     )
     expect(await status(cancelled)).toMatchObject({ status: 'cancelled', stageIndex: 0 })
+  })
+
+  test('a deadline queues its own notice atomically and a restarted worker informs the owner once', async () => {
+    const run = await runFor('482')
+    const confirmed = await runFor('483')
+    const cancelled = await runFor('cancelled')
+
+    await sweepWorkflows(at(1000))
+    expect(
+      await reason(
+        await webhook(confirmed, {
+          deliveryId: 'deadline-test-483',
+          request: '483',
+        }),
+      ),
+    ).toBe('received')
+    await cancelRun(teamId, cancelled._id.toHexString(), at(2000), userId)
+    await sweepWorkflows(at(3000))
+    const open = (await status(run))!
+    const stage = open.definitionSnapshot.stages[open.stageIndex]
+
+    if (stage.kind !== 'confirmation_wait') throw new Error('Expected a confirmation wait')
+    const deadline = open.stageDeadlineAt!
+    const id = `workflow-confirmation-deadline:${teamId}:${open.idempotencyKey}`
+    const notice = { sessionId, userId, messageId: id }
+
+    await deliverConfirmationDeadlines(new Date(deadline.getTime() - 1))
+    expect(await agentMessages().countDocuments(notice)).toBe(0)
+    expect(
+      (
+        await Promise.all([
+          runConfirmationWait(open, stage, deadline),
+          runConfirmationWait(open, stage, deadline),
+        ])
+      ).filter(Boolean),
+    ).toHaveLength(1)
+    expect(await status(run)).toMatchObject({
+      status: 'paused',
+      reason: 'confirmation_deadline',
+      confirmationDeadlineNotices: [
+        { key: open.idempotencyKey, stageKey: stage.key, at: deadline },
+      ],
+    })
+    expect(await agentMessages().countDocuments(notice)).toBe(0)
+    expect((await status(confirmed))?.confirmationDeadlineNotices).toBeUndefined()
+    expect((await status(cancelled))?.confirmationDeadlineNotices).toBeUndefined()
+
+    await closeDb()
+    await freshWorker(`
+      const afterRestart = new Date(${deadline.getTime() + 1})
+      const noPush = () => {}
+      await Promise.all([
+        deliverConfirmationDeadlines(afterRestart, noPush),
+        deliverConfirmationDeadlines(afterRestart, noPush),
+      ])
+      await deliverConfirmationDeadlines(afterRestart, noPush)
+    `)
+    await connectDb()
+    const messages = await agentMessages().find(notice).toArray()
+
+    expect(messages).toHaveLength(1)
+    expect(JSON.stringify(messages[0].parts)).toContain('The confirmation deadline passed')
+    expect(JSON.stringify(messages[0].parts)).not.toContain('482')
+    expect((await status(run))?.confirmationDeadlineNotices).toEqual([])
+
+    await resumeRun(teamId, run._id.toHexString(), new Date(deadline.getTime() + 2), userId)
+    const reopened = (await status(run))!
+
+    expect(reopened).toMatchObject({ status: 'running', round: 1 })
+    expect(reopened.idempotencyKey).not.toBe(open.idempotencyKey)
+    const reopenedDeadline = reopened.stageDeadlineAt!
+
+    expect(await runConfirmationWait(reopened, stage, reopenedDeadline)).toBe(true)
+    const pushRecipients: string[][] = []
+    const recordPush = (ids: string[]) => pushRecipients.push(ids)
+
+    await Promise.all([
+      deliverConfirmationDeadlines(reopenedDeadline, recordPush),
+      deliverConfirmationDeadlines(reopenedDeadline, recordPush),
+    ])
+    expect(pushRecipients).toEqual([[userId]])
+    expect(await agentMessages().countDocuments(notice)).toBe(1)
+    expect(
+      await agentMessages().countDocuments({
+        sessionId,
+        userId,
+        messageId: `workflow-confirmation-deadline:${teamId}:${reopened.idempotencyKey}`,
+      }),
+    ).toBe(1)
+    await cancelRun(teamId, run._id.toHexString(), new Date(reopenedDeadline.getTime() + 1), userId)
   })
 
   test('an earlier receipt from a superseded source revision cannot hide its valid replacement', async () => {
@@ -520,5 +621,83 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed workflow confirmations in
     await sweepWorkflows(after)
     expect(await status(run)).toMatchObject({ status: 'running', stageIndex: 0 })
     await cancelRun(teamId, run._id.toHexString(), after, userId)
+  })
+
+  test('an owner who loses team access after the deadline receives no notice', async () => {
+    const run = await runFor('482')
+
+    await sweepWorkflows(at(1000))
+    const open = (await status(run))!
+    const stage = open.definitionSnapshot.stages[open.stageIndex]
+
+    if (stage.kind !== 'confirmation_wait') throw new Error('Expected a confirmation wait')
+    const deadline = open.stageDeadlineAt!
+
+    expect(await runConfirmationWait(open, stage, deadline)).toBe(true)
+    const team = await teams().findOneAndDelete({ _id: new ObjectId(teamId) })
+
+    if (!team) throw new Error('Expected a workflow team')
+    try {
+      const recipients: string[] = []
+
+      await deliverConfirmationDeadlines(deadline, (ids) => recipients.push(...ids))
+      expect(recipients).toEqual([])
+      expect(
+        await agentMessages().countDocuments({
+          sessionId,
+          userId,
+          messageId: `workflow-confirmation-deadline:${teamId}:${open.idempotencyKey}`,
+        }),
+      ).toBe(0)
+      expect((await status(run))?.confirmationDeadlineNotices).toEqual([])
+      expect((await status(run))?.status).toBe('paused')
+    } finally {
+      await teams().insertOne(team)
+    }
+  })
+
+  test('a shared conversation delivers the deadline only to the owner’s private Berga', async () => {
+    const run = await runFor('482')
+    const privateId = `${sessionId}-private`
+
+    await sweepWorkflows(at(1000))
+    const open = (await status(run))!
+    const stage = open.definitionSnapshot.stages[open.stageIndex]
+
+    if (stage.kind !== 'confirmation_wait') throw new Error('Expected a confirmation wait')
+    const deadline = open.stageDeadlineAt!
+    const messageId = `workflow-confirmation-deadline:${teamId}:${open.idempotencyKey}`
+
+    expect(await runConfirmationWait(open, stage, deadline)).toBe(true)
+    await agentConversations().updateOne({ sessionId }, { $set: { generalAccess: 'view' } })
+    try {
+      await deliverConfirmationDeadlines(deadline, () => {})
+      expect(await agentMessages().countDocuments({ userId, messageId })).toBe(0)
+      const queued = (await status(run))?.confirmationDeadlineNotices?.[0]
+
+      expect(queued?.at.getTime()).toBeGreaterThan(deadline.getTime())
+      await agentConversations().insertOne({
+        sessionId: privateId,
+        teamId,
+        userId,
+        generalAccess: 'none',
+        title: 'Berga',
+        metadata: { source: BERGA_SOURCE },
+        firstMessage: '',
+        messageCount: 0,
+        createdAt: at(0),
+        lastActiveAt: at(0),
+      })
+      await deliverConfirmationDeadlines(queued!.at, () => {})
+      expect(await agentMessages().countDocuments({ sessionId, userId, messageId })).toBe(0)
+      expect(
+        await agentMessages().countDocuments({ sessionId: privateId, userId, messageId }),
+      ).toBe(1)
+      await cancelRun(teamId, run._id.toHexString(), new Date(queued!.at.getTime() + 1), userId)
+    } finally {
+      await agentMessages().deleteMany({ sessionId: privateId, userId })
+      await agentConversations().deleteOne({ sessionId: privateId, userId })
+      await agentConversations().updateOne({ sessionId }, { $set: { generalAccess: 'none' } })
+    }
   })
 })
