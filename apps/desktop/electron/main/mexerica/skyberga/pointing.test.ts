@@ -188,11 +188,13 @@ async function rig(t: TestContext, { taken = true, mode = 'act' as 'act' | 'show
     pointing,
     looks: () => looks,
     holdLook() {
-      const { promise, resolve } = Promise.withResolvers<void>()
+      let finish!: () => void
 
-      lookDelay = promise
+      lookDelay = new Promise<void>((resolve) => {
+        finish = resolve
+      })
 
-      return resolve
+      return finish
     },
     /** Happens once, while the next picture is being taken. */
     during(change: () => void) {
