@@ -45,5 +45,5 @@ export async function correctionClaim(
   const content = await readContent(storageContext(), bot.teamId, row.head)
   const start = content.indexOf(claim)
 
-  return start >= 0 && content.indexOf(claim, start + 1) < 0
+  return start >= 0 && !content.includes(claim, start + 1)
 }

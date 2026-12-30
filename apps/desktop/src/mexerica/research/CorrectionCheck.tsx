@@ -54,8 +54,8 @@ function Evidence({ reading, claim }: { reading: CorrectionEvidence; claim: stri
   }[reading.status]
 
   const quantity = /\p{N}+(?:[.,]\p{N}+)*/u
-  const before = claim.match(quantity)?.[0]
-  const found = reading.excerpt?.match(quantity)?.[0]
+  const before = quantity.exec(claim)?.[0]
+  const found = quantity.exec(reading.excerpt ?? '')?.[0]
 
   return (
     <div className="min-w-0 space-y-1">

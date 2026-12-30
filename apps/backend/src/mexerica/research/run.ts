@@ -224,6 +224,7 @@ export async function runResearch(
   if (!(await deps.usage.reserve(bot, day, callsPerDay))) return refused('research_daily_limit')
   if (pinned && !(await allowsPinnedRead(deps, bot, pinned))) {
     await deps.usage.release(bot, day)
+
     return refused('research_changed')
   }
   const adapter = RESEARCH_ADAPTERS[service]
