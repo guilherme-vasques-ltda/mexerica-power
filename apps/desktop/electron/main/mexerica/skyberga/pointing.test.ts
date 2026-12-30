@@ -93,6 +93,7 @@ async function rig(t: TestContext, { taken = true, mode = 'act' as 'act' | 'show
   }
   const aims: (PointAim | undefined)[] = []
   let looks = 0
+  let during: (() => void) | undefined
   let readied = 0
   const asked: string[] = []
   const sent: Record<string, unknown>[] = []
@@ -112,9 +113,12 @@ async function rig(t: TestContext, { taken = true, mode = 'act' as 'act' | 'show
     },
     capturePointing: async (to, _signal, _surface, aim) => {
       aims.push(aim)
+      const { taken } = set
+
+      during?.()
       const createdAt = Date.now()
 
-      return set.taken
+      return taken
         ? {
             selection: {
               ...selection,
@@ -176,6 +180,13 @@ async function rig(t: TestContext, { taken = true, mode = 'act' as 'act' | 'show
     dir,
     pointing,
     looks: () => looks,
+    /** Happens once, while the next picture is being taken. */
+    during(change: () => void) {
+      during = () => {
+        during = undefined
+        change()
+      }
+    },
     readied: () => readied,
     preview: (ref: string) => controller.readCropPreview(owner, ref),
     now: () => controller.snapshot(owner)!,
@@ -356,6 +367,32 @@ test('a try that fails for an instant is made again, once, with nothing to click
   assert.equal(never.pointing.help().problem, 'failed')
 })
 
+test('only the same window, in the same gesture, is tried again', async (t) => {
+  const other = await rig(t, { taken: false })
+
+  await other.helper('begin')
+  other.during(() => {
+    other.set.front = { ...surface, windowId: 33, appPid: 22 }
+    other.set.taken = true
+  })
+  await other.helper('pick', { at: { x: 40, y: 50 } })
+  assert.equal(other.aims.length, 1)
+  assert.equal(other.now().state, 'idle')
+  assert.equal(other.pointing.help().problem, 'failed')
+  const again = await rig(t, { taken: false })
+
+  await again.helper('begin')
+  again.during(() => {
+    again.set.taken = true
+    again.pointing.onPointing('cancel', again.now())
+    again.pointing.onPointing('begin', again.now())
+  })
+  await again.helper('pick', { at: { x: 40, y: 50 } })
+  assert.equal(again.aims.length, 1)
+  assert.equal(again.now().state, 'pointing', 'the new gesture still waits for its own click')
+  assert.equal(again.pointing.help().problem, null)
+})
+
 test('nothing taken always says why, and leaves pointing', async (t) => {
   for (const [change, problem] of [
     [{ accessibility: false }, 'accessibility'],
@@ -413,6 +450,12 @@ test('a click on nothing in particular takes what is around it, inside the windo
     height: 130,
   })
   assert.equal(aimedArea({ x: 5000, y: 120 }, window), null)
+  // A line of text against the edge of the window keeps the least height a crop can have.
+  const line = { x: 120, width: 200, height: 16 }
+
+  assert.deepEqual(aimedArea({ ...line, y: 92 }, window), { ...line, y: 100 })
+  assert.deepEqual(aimedArea({ ...line, y: 494 }, window), { ...line, y: 484 })
+  assert.equal(aimedArea({ ...line, y: 500 }, window), null)
 })
 
 test('the panel and main accept what they say to each other about pointing', () => {

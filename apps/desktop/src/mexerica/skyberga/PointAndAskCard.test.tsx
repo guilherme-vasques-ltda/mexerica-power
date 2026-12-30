@@ -189,7 +189,7 @@ test('Enter in the question sends it with the crop, once there is a question', a
   assert.deepEqual(sent, [{ text: 'o que é isso?', withCrop: true }])
 })
 
-test('an Enter that was already on its way when the card opened sends nothing', async () => {
+test('an Enter that was already on its way when the crop appeared sends nothing', async () => {
   const { sent, clock, question, press } = await mount({ initialText: 'explica' })
 
   clock.now += ENTER_GUARD_MS - 1
@@ -210,6 +210,20 @@ test('the Enter that accepts a word still being composed sends nothing, the next
   }
   await press(question(), 'Enter')
   assert.deepEqual(sent, [{ text: 'これは何', withCrop: true }])
+})
+
+test('the wait before Enter counts from the crop on screen, not from the card', async () => {
+  const { sent, clock, question, press, draw } = await mount({ initialText: 'explica' }, false)
+
+  clock.now += 5000
+  await draw('load')
+  await press(question(), 'Enter')
+  clock.now += ENTER_GUARD_MS - 1
+  await press(question(), 'Enter')
+  assert.deepEqual(sent, [])
+  clock.now += 1
+  await press(question(), 'Enter')
+  assert.deepEqual(sent, [{ text: 'explica', withCrop: true }])
 })
 
 test('Enter sends nothing while the crop is not on screen', async () => {

@@ -515,7 +515,7 @@ Painel de 444 pt de largura, na posição que `cardBounds` dá.
 - **Confirmação explícita [congelada]:** o recorte só sai por clique em **Enviar com o recorte**,
   por `Enter` com a pergunta escrita, ou por `⌘↵` com ou sem pergunta. Antes de o recorte estar à
   vista, nada sai.
-  - `Enter` não envia nos primeiros 250 ms do cartão, em repetição, no meio de uma composição ou
+  - `Enter` não envia nos primeiros 250 ms do recorte à vista, em repetição, no meio de uma composição ou
     sem pergunta.
   - `Tab` segue para **Enviar com o recorte** e **Só o texto**.
 - **Só o texto** envia a pergunta e o rótulo redigido do alvo, sem imagem.

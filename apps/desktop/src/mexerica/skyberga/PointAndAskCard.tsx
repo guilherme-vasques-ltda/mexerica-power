@@ -18,7 +18,7 @@ import type { PointingSelection } from '../../../../../packages/skyberga/src/v1.
 import type { PointPinsProps } from './PointPins'
 import type { KeyboardEvent } from 'react'
 
-/** Enter counts only this long after the card opened: it may still belong to what was typed before. */
+/** Enter counts only this long after the crop is on screen: before that nobody has seen it. */
 export const ENTER_GUARD_MS = 250
 
 const sendModifier = (event: KeyboardEvent) => (isWindows ? event.ctrlKey : event.metaKey)
@@ -100,8 +100,7 @@ function CropReview({ selection, previewSrc = null, now = Date.now, ...props }: 
   const [typed, setText] = useState<string | null>(null)
   const text = typed ?? props.initialText ?? ''
   // Which address drew, or failed to. Another address starts unseen, whatever the last one did.
-  const [drawn, setDrawn] = useState<{ src: string; ok: boolean } | null>(null)
-  const [openedAt] = useState(() => now())
+  const [drawn, setDrawn] = useState<{ src: string; ok: boolean; at: number } | null>(null)
   const deadline = selection.createdAt + CROP_TTL_MS
   const expired = leftMs === 0
   const question = text.trim()
@@ -128,7 +127,9 @@ function CropReview({ selection, previewSrc = null, now = Date.now, ...props }: 
   function onQuestionKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key !== 'Enter' || sendModifier(event) || event.nativeEvent.isComposing) return
     event.preventDefault()
-    if (!event.repeat && question && now() - openedAt >= ENTER_GUARD_MS) sendWithCrop()
+    const settled = drawn !== null && now() - drawn.at >= ENTER_GUARD_MS
+
+    if (!event.repeat && question && settled) sendWithCrop()
   }
 
   return (
@@ -149,8 +150,8 @@ function CropReview({ selection, previewSrc = null, now = Date.now, ...props }: 
         failed={seen === false || (previewSrc === null && props.previewFailed === true)}
         expired={expired}
         secondsLeft={Math.ceil(leftMs / 1000)}
-        onLoad={(src) => setDrawn({ src, ok: true })}
-        onError={(src) => setDrawn({ src, ok: false })}
+        onLoad={(src) => setDrawn({ src, ok: true, at: now() })}
+        onError={(src) => setDrawn({ src, ok: false, at: now() })}
       />
       <input
         type="text"

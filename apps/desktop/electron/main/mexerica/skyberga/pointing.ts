@@ -167,16 +167,22 @@ export function createPointing(options: Options) {
   async function take(aim?: PointAim) {
     clearTimeout(aiming)
     if (state() !== 'pointing') return
+    const gesture = controller.grant()?.generation
+    let first: Sample | null = null
     let taken = false
 
-    // Each try makes every check. A window that changed for an instant, such as a new title, gets a
-    // second one instead of asking the person to click again.
+    // Each try makes every check. The same window, changed for an instant, such as by a new title,
+    // gets a second one instead of asking the person to click again. Another window never does.
     for (let tries = 0; !taken && tries < 2 && state() === 'pointing'; tries++) {
       const now = await (aim ? front(aim) : look())
 
+      if (controller.grant()?.generation !== gesture) return
+      if (first && (now?.windowId !== first.windowId || now.appPid !== first.appPid)) break
+      first = now
       taken = await controller.capturePointing({ aim, seen: now })
       if (!now) break
     }
+    if (!taken && controller.grant()?.generation !== gesture) return
     if (taken) {
       say(null)
       learned()
