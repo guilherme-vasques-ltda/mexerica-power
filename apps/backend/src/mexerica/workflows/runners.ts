@@ -6,6 +6,7 @@ import { createReminder } from '@/lib/agent/reminders'
 import { AppError } from '@/lib/errors'
 import { BRAND_NAME } from '@/mexerica/brand'
 
+import { preserveStepReads } from './after-read'
 import { workflowHasConfirmation } from './confirmation/source'
 import { MAX_STAGE_PROMPT } from './policy'
 import { defaultStageRunners } from './ports'
@@ -38,6 +39,7 @@ export function workflowStageRunners(): StageRunners {
       // Moved out of the project since, or its owner lost their access to it.
       if (!(await mayRunIn(run.projectId, room))) return { outcome: 'fail', reason: BOT_MISSING }
 
+      await preserveStepReads(run, room)
       try {
         await createReminder({
           userId,
