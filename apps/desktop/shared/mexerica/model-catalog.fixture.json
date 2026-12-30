@@ -41,6 +41,10 @@
             "cacheRead": 0.2,
             "cacheWrite": 5
           },
+          "prices": {
+            "direct": { "input": 4, "output": 20, "cacheRead": 0.2, "cacheWrite": 5 },
+            "openRouter": { "input": 4.4, "output": 22, "tiered": true }
+          },
           "isNew": false,
           "retired": false
         },

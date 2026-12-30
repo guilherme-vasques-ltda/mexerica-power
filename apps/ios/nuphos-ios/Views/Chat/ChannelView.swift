@@ -34,6 +34,8 @@ struct ChannelView: View {
     #if os(iOS) && !NUPHOS_SHARE_EXTENSION
     @State private var liveCallControl = BotDirectCallControl()
     #endif
+    @State private var mentionable: (scope: [String], people: [TeamMember])?
+    private var mentionScope: [String] { [channel.teamId, channel.channelId, channel.viewerId ?? ""] }
     @State private var editedDraft = MexericaComposerDraft()
     private var draftScope: DraftPhotos.Scope {
         DraftPhotos.shared.scope(identity: store.token, team: channel.teamId, conversation: channel.channelId)
@@ -662,14 +664,21 @@ struct ChannelView: View {
                 maySendPreparedDraft: { _ in canSend },
                 editRequest: $channel.unsent,
                 replies: replyChat,
-                // `@` offers the chat's own agents, by name, then the viewer's other Bots and tasks, as their links.
+                // `@` offers participants, then the chat's own agents, by name, then the viewer's other Bots and tasks, as their links.
                 mentions: MentionSource(
                     teamId: channel.teamId,
+                    people: mentionable?.scope == mentionScope ? mentionable?.people : nil,
                     sessions: SessionMention.offered(channel.agents,
                                                      then: store.mentionableSessions(teamId: channel.teamId, excluding: channel.botId),
                                                      excluding: channel.botId),
                     chatAgentIds: Set(channel.agents.map(\.sessionId)),
-                    refresh: { await store.loadMentionableSessions(teamId: channel.teamId) }
+                    refresh: {
+                        let scope = mentionScope
+                        async let sessions: Void = store.loadMentionableSessions(teamId: channel.teamId)
+                        let people = (try? await listMentionable()) ?? []
+                        if !Task.isCancelled, scope == mentionScope { mentionable = (scope, people) }
+                        await sessions
+                    }
                 ),
                 voiceTeamId: channel.teamId,
                 compactChat: channel.channelId,
@@ -682,10 +691,20 @@ struct ChannelView: View {
                 controls: { EmptyView() }
             )
             .id(scope)
+            .id(mentionScope)
             #if os(iOS) && !NUPHOS_SHARE_EXTENSION
             .environment(\.mexericaLiveCall, liveCallControl.entry { liveCallBot })
             #endif
         }
+    }
+
+    private func listMentionable() async throws -> [TeamMember] {
+        guard let viewer = channel.viewerId else { return [] }
+        let participants = try await channel.access("GET").participants
+        guard participants.contains(where: { $0.id != viewer && $0.removed != true && $0.deactivated != true }) else { return [] }
+        let members = try await channel.teamMembers()
+        guard channel.viewerId == viewer else { return [] }
+        return SessionMention.people(members, in: participants, excluding: viewer)
     }
 
     /// The same pin as in the list: it puts the chat among the squares over it.

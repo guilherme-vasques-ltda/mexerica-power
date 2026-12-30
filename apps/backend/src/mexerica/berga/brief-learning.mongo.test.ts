@@ -118,6 +118,203 @@ describe.skipIf(!mongoEnabled)('what the BERGA brief learned, in Mongo', () => {
     await closeDb()
   })
 
+  async function decline(scope: Scope, id: string, minutes: number) {
+    const revision = (await read(scope, minutes)).items.find(
+      (item) => item.id === id,
+    )?.replyRevision
+    const { noticeReply } = await change(
+      scope,
+      { noticeReply: { id, revision, text: 'Não quero.' } },
+      minutes,
+    )
+
+    if (noticeReply?.status !== 'confirm') throw new Error('Expected a confirmation offer')
+
+    return noticeReply
+  }
+
+  test('only a clear written reply to the current card changes anything, and a postponement teaches nothing', async () => {
+    const scope = await person()
+    const news = await triggerFor(scope, 'Boletins')
+
+    await mail(news, 1)
+    const { id, replyRevision: revision } = (await card(scope, 1, news.name))!
+
+    expect(revision).toMatch(/^[\da-f]{64}$/u)
+    for (const text of [
+      '',
+      'talvez não',
+      'A Ana disse: não quero',
+      '“não quero”',
+      'não quero?',
+      'não quero agora, mas depois sim',
+    ]) {
+      const reply = await change(scope, { noticeReply: { id, revision, text } }, 1)
+
+      expect(reply).toMatchObject({
+        learned: [],
+        noticeReply: { status: 'unclear' },
+      })
+      expect(reply.items.some((item) => item.id === id)).toBe(true)
+    }
+    const postponed = await change(
+      scope,
+      { noticeReply: { id, revision, text: 'Esta semana não.' } },
+      1,
+    )
+
+    expect(postponed).toMatchObject({
+      learned: [],
+      noticeReply: { status: 'postponed' },
+    })
+    expect(postponed.items.some((item) => item.id === id)).toBe(false)
+    await mail(news, 2)
+    const next = (await card(scope, 2, news.name))!
+
+    expect(next.id).not.toBe(id)
+    expect(
+      await change(
+        scope,
+        { noticeReply: { id: next.id, revision: next.replyRevision, text: 'Agora não' } },
+        2,
+      ),
+    ).toMatchObject({
+      learned: [],
+      noticeReply: { status: 'postponed' },
+    })
+    expect(await card(scope, 2, news.name)).toBeUndefined()
+    expect((await briefPreferences().findOne(scope))?.learning).toBeUndefined()
+  })
+
+  test('explicit confirmation applies once, only to its owner and subject, and its rule can be undone', async () => {
+    const [scope, other] = await Promise.all([person(), person()])
+    const news = await triggerFor(scope, 'Boletins')
+    const bills = await triggerFor(scope, 'Faturas')
+
+    await mail(news, 1)
+    await mail(bills, 1)
+    const id = (await card(scope, 1, news.name))!.id
+    const billsId = (await card(scope, 1, bills.name))!.id
+    const proposal = await decline(scope, id, 1)
+    const confirm = { confirmNoticeReply: { id, token: proposal.token, accept: true } }
+
+    expect(proposal.subject).toEqual({ kind: 'mail', name: news.name })
+    expect((await read(scope, 1)).learned).toEqual([])
+    expect((await read(scope, 1)).noticeReply).toBeUndefined()
+    await expect(change(other, confirm, 2)).rejects.toThrow('not found')
+    await expect(
+      change(scope, { confirmNoticeReply: { ...confirm.confirmNoticeReply, id: billsId } }, 2),
+    ).rejects.toThrow('not found')
+    const attempts = await Promise.allSettled([
+      change(scope, confirm, 2),
+      change(scope, confirm, 2),
+    ])
+
+    expect(attempts.filter((entry) => entry.status === 'fulfilled')).toHaveLength(1)
+    await mail(news, 3)
+    const after = await read(scope, 3)
+
+    expect(after.learned).toMatchObject([
+      { name: news.name, answer: 'never', confirmed: true, silenced: 1 },
+    ])
+    expect(after.items.filter(({ kind }) => kind === 'mail').map((item) => item.id)).toEqual([
+      billsId,
+    ])
+    expect((await change(scope, { undoRule: after.learned[0]!.id }, 3)).learned).toEqual([])
+    expect(await card(scope, 3, news.name)).toBeDefined()
+    await expect(change(scope, confirm, 3)).rejects.toThrow('not found')
+  })
+
+  test('cancel, expiry, a different source conversation, and a changed subject invalidate the offer', async () => {
+    const scope = await person()
+    const news = await triggerFor(scope, 'Boletins')
+
+    await mail(news, 1)
+    const id = (await card(scope, 1, news.name))!.id
+    const canceled = await decline(scope, id, 1)
+    const confirmation = (token: string, accept = true) => ({
+      confirmNoticeReply: { id, token, accept },
+    })
+
+    await change(scope, confirmation(canceled.token, false), 1)
+    await expect(change(scope, confirmation(canceled.token), 1)).rejects.toThrow('not found')
+    const expired = await decline(scope, id, 1)
+
+    await expect(change(scope, confirmation(expired.token), 16)).rejects.toThrow('not found')
+
+    const session = await decline(scope, id, 2)
+    const signalId = new ObjectId(id.split('.')[1])
+
+    await briefSignals().updateOne(
+      { ...scope, _id: signalId },
+      { $set: { sessionId: 'other-conversation' } },
+    )
+    await expect(
+      updateBergaBrief(scope, confirmation(session.token), {
+        language,
+        now: at(2),
+        deps: { ...deps, ownSessions: () => Promise.resolve(new Set(['other-conversation'])) },
+      }),
+    ).rejects.toThrow('not found')
+    await briefSignals().updateOne({ ...scope, _id: signalId }, { $unset: { sessionId: '' } })
+
+    const subject = await decline(scope, id, 3)
+    const stale = (await card(scope, 3, news.name))!.replyRevision
+
+    await agentTriggers().updateOne(
+      { _id: news._id },
+      { $set: { 'composio.config.query': 'label:Faturas' } },
+    )
+    await expect(change(scope, confirmation(subject.token), 3)).rejects.toThrow('not found')
+    await expect(
+      change(scope, { noticeReply: { id, revision: stale, text: 'Não quero' } }, 3),
+    ).rejects.toThrow('not found')
+    expect((await read(scope, 3)).learned).toEqual([])
+  })
+
+  test('a confirmed preference leaves imminent meetings and changes visible', async () => {
+    const scope = await person()
+    const soon = await triggerFor(scope, 'Agenda', 'google-calendar.event_starting_soon', {
+      minutesBeforeStart: 15,
+    })
+    const changed = await triggerFor(scope, 'Mudanças', 'google-calendar.event_updated', {})
+
+    await noteBergaComposioEvent(
+      soon,
+      { event: 'google-calendar.event_starting_soon', event_id: 'current' },
+      at(0),
+    )
+    const id = (await read(scope, 0)).items.find(({ kind }) => kind === 'meeting')!.id
+    const { token } = await decline(scope, id, 0)
+    const confirmed = await change(scope, { confirmNoticeReply: { id, token, accept: true } }, 1)
+
+    expect(confirmed.items.some(({ kind }) => kind === 'meeting')).toBe(false)
+    await noteBergaComposioEvent(
+      soon,
+      { event: 'google-calendar.event_starting_soon', event_id: 'another' },
+      at(2),
+    )
+    await noteBergaComposioEvent(
+      changed,
+      { event: 'google-calendar.event_updated', event_id: 'another' },
+      at(12),
+    )
+    const upcoming = (await read(scope, 12)).items
+
+    expect(upcoming.map(({ kind }) => kind)).toEqual(['meeting', 'meeting_changed', 'source_limit'])
+    expect(upcoming[0]).toMatchObject({ urgent: true })
+    for (const item of upcoming) {
+      expect(item.replyRevision).toBeUndefined()
+      await expect(
+        change(
+          scope,
+          { noticeReply: { id: item.id, revision: 'a'.repeat(64), text: 'Não quero' } },
+          12,
+        ),
+      ).rejects.toThrow('not found')
+    }
+  })
+
   test('two “never” silence that Trigger only, counted in the list, until undone', async () => {
     const scope = await person()
     const news = await triggerFor(scope, 'Boletins')
