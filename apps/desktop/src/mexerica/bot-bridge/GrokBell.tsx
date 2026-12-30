@@ -7,7 +7,9 @@ import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 import { inputClasses } from '../../views/settings/styles'
 
+import { ago, isDate } from './connectionState'
 import { grokRoutineInstruction, grokSetupMessage } from './grokSetup'
+import { useNow } from './stateText'
 import { CopyButton, Step } from './steps'
 import { bridgeCall } from './useExternalBots'
 
@@ -192,7 +194,8 @@ function BellOn({
 }
 
 function BellTestStatus({ test }: { test: NonNullable<Saved['test']> }) {
-  const time = isDate(test.completedAt) ? ago(test.completedAt, Date.now(), locale) : undefined
+  const now = useNow()
+  const time = isDate(test.completedAt) ? ago(test.completedAt, now, locale) : undefined
   const failed = test.status === 'rejected' || test.status === 'unreachable'
   const messages = {
     scheduled: () => t('Test scheduled'),
@@ -296,4 +299,3 @@ function BellForm({
     </form>
   )
 }
-import { ago, isDate } from './connectionState'

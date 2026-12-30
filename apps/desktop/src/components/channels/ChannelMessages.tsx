@@ -7,10 +7,7 @@ import { t } from '../../i18n'
 import { showBotTrigger } from '../../lib/botDetailsPanel'
 import { BridgeReceiptLine } from '../../mexerica/bot-bridge/BridgeReceiptLine'
 import { bridgeRequestId } from '../../mexerica/bot-bridge/receiptState'
-import {
-  useBridgeReceipts,
-  type BridgeReceiptSource,
-} from '../../mexerica/bot-bridge/useBridgeReceipts'
+import { useBridgeReceipts } from '../../mexerica/bot-bridge/useBridgeReceipts'
 import { usePostMarks } from '../../mexerica/chat/rewind/usePostMarks'
 import { useClockPresentation } from '../../mexerica/clock-format/preference'
 import { readableRefText } from '../../mexerica/entity-refs/text'
@@ -45,6 +42,7 @@ import type {
   AgentTimelineEvent,
   ChannelAgent,
 } from '../../api'
+import type { BridgeReceiptSource } from '../../mexerica/bot-bridge/useBridgeReceipts'
 import type { Entity } from './EntityRefs'
 import type { PostMenu } from './postMenu'
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react'
