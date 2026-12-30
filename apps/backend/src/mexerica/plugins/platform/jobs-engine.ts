@@ -64,6 +64,7 @@ export function createJobs(deps: JobsDeps) {
       }
       const nextRunAt = new Date(now + job.everySeconds * 1000)
       const staleGeneration = { $lt: ['$generation', row.generation] }
+
       await work().updateOne(
         { _id: id },
         {
@@ -111,6 +112,7 @@ export function createJobs(deps: JobsDeps) {
         .manifest(key.pluginId)
         ?.jobs.filter(({ id }) => deps.kind?.(key.pluginId, id) === 'read')
         .map(({ id }) => id) ?? []
+
     await work().updateMany(
       {
         ...scope,
@@ -161,6 +163,7 @@ export function createJobs(deps: JobsDeps) {
     const dispatched = await work().updateOne(fenced(claimed, epoch), {
       $set: { runKey, runKind: kind },
     })
+
     if (dispatched.matchedCount !== 1) return
     if (!isLive(await deps.instance(key), claimed.generation)) {
       await drop(claimed, epoch)
@@ -169,9 +172,7 @@ export function createJobs(deps: JobsDeps) {
       return
     }
     const controller = new AbortController()
-    const timer = setTimeout(() => {
-      controller.abort()
-    }, claimed.timeoutSeconds * 1000)
+    const timer = setTimeout(() => controller.abort(), claimed.timeoutSeconds * 1000)
     let failure: { cause: unknown } | undefined
 
     try {

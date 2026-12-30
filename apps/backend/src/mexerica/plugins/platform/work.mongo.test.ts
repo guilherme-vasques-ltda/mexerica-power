@@ -347,6 +347,7 @@ describe('jobs', () => {
     s.clock.at += 61_000
     const first = s.jobs().tick()
     const { runKey, signal } = await dispatched.promise
+
     expect(await row(s)).toMatchObject({ state: 'running', runKey })
     await first
     expect(signal.aborted).toBe(true)
@@ -449,6 +450,7 @@ describe('jobs', () => {
       manifest: () => manifest,
       instance: async (key) => {
         const snapshot = await instanceOf(key)
+
         checked.resolve()
         await finishCheck.promise
 
