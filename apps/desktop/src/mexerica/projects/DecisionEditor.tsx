@@ -116,6 +116,8 @@ export function DecisionEditor({
         }
       : edit
 
+  const replaced = current?.version !== opened?.version && !save.isPending
+
   const canPreview =
     Boolean(proposal.subject && proposal.reason) &&
     !operations.some(
@@ -156,6 +158,11 @@ export function DecisionEditor({
       }
     >
       <ModalBody className="space-y-3">
+        {replaced && (
+          <p role="status" className="text-warning">
+            {t('This decision was replaced.')}
+          </p>
+        )}
         {review ? (
           <DecisionReview
             scope={scope}

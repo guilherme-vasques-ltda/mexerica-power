@@ -19,6 +19,7 @@ import type {
   DriveTarget,
   LinkedItem,
   PublicLink,
+  PublicLinkInventoryItem,
   WikiSuggestion,
   WikiSuggestionDecision,
   WikiSuggestionDraft,
@@ -103,6 +104,18 @@ export const reviewRequests = async (teamId: string) =>
   (await request<{ items: DriveRequest[] }>(teamId, { kind: 'reviewRequests' })).items
 export function reviewAction(teamId: string, id: string, change: ReviewAction) {
   return request<ReviewDraft | { ok: true }>(teamId, { kind: 'reviewAction', id, change })
+}
+
+export async function publicLinkInventory(teamId: string, target: DriveTarget) {
+  const value = await request<{ items: PublicLinkInventoryItem[] }>(teamId, {
+    kind: 'publicLinks',
+    target,
+    inventory: true,
+  })
+
+  if (!Array.isArray(value?.items)) throw new Error('Invalid Drive link inventory')
+
+  return value.items
 }
 
 export async function listPublicLinks(teamId: string, target: DriveTarget) {

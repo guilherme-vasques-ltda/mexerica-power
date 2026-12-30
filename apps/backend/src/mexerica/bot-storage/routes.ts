@@ -71,7 +71,9 @@ export function botStorageCapabilities(
           ...(settings.wikiSuggestions ? { driveWikiSuggestions: true } : {}),
           ...(settings.approvedCopies ? { driveApprovedCopies: true } : {}),
           ...(settings.publicLinks && settings.reviews ? { driveReviews: true } : {}),
-          ...(settings.publicLinks ? { drivePublicLinks: true } : {}),
+          ...(settings.publicLinks
+            ? { drivePublicLinks: true, drivePublicLinkInventory: true }
+            : {}),
         }
       : {}),
     ...(settings.s3 ? { botStorageS3: true, botStorageMove: true } : {}),

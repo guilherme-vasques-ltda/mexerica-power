@@ -292,6 +292,26 @@ test('Back always changes something, whatever the panel beside the chat shows', 
   }
 })
 
+test('a rule being written stays when the person looks at the tasks or another part', async () => {
+  const view = await open(`${P}/context/rules/new`)
+
+  try {
+    await view.write('.project-home-side textarea', 'Ask before deleting.')
+    for (const away of ['Jobs', 'Overview']) {
+      await view.click(away, '.project-home-side')
+      assert.notEqual(view.at(), `${P}/context/rules/new`)
+      await view.click(away === 'Jobs' ? 'Context' : 'Rules', '.project-home-side .projects-switch')
+      assert.equal(view.at(), `${P}/context/rules/new`)
+      assert.equal(
+        view.container.querySelector<HTMLTextAreaElement>('.project-home-side textarea')?.value,
+        'Ask before deleting.',
+      )
+    }
+  } finally {
+    await view.close()
+  }
+})
+
 test('an open rule has a way back to the rules beside the chat', async () => {
   const view = await open(`${P}/context/rules/${RULE}`)
 

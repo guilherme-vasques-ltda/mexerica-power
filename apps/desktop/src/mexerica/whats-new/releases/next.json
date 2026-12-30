@@ -779,6 +779,58 @@
         "ur": "OpenCode 2 کے ساتھ، ایجنٹ اب کام صرف Mexerica کی آٹومیشنز سے شیڈول کرتا ہے، جہاں آپ اسے دیکھ اور روک سکتے ہیں۔ وہ اب OpenCode کی اپنی آٹومیشنز نہیں بناتا اور نہ اس میں الگ سیشن کھولتا ہے۔",
         "gn": "OpenCode 2 ndive, Agente omohenda tembiapo Mexerica automatización rupive añoite, upépe ikatu rehecha ha rejoko. Ndojapovéima OpenCode automatización tee ha ndoipe’avéima upépe ambue sesión."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "What you type in a decision or a document is kept when someone else changes or archives it.",
+        "pt-BR": "O que você escreve numa decisão ou num documento continua lá quando outra pessoa muda ou arquiva o original.",
+        "pt-PT": "O que escreve numa decisão ou num documento mantém-se quando outra pessoa altera ou arquiva o original.",
+        "es": "Lo que escribes en una decisión o en un documento se conserva cuando otra persona cambia o archiva el original.",
+        "es-AR": "Lo que escribís en una decisión o en un documento se conserva cuando otra persona cambia o archiva el original.",
+        "fr": "Ce que vous écrivez dans une décision ou un document est conservé quand une autre personne modifie ou archive l’original.",
+        "it": "Quello che scrivi in una decisione o in un documento resta quando un’altra persona modifica o archivia l’originale.",
+        "de": "Was du in einer Entscheidung oder einem Dokument schreibst, bleibt erhalten, wenn jemand anderes das Original ändert oder archiviert.",
+        "pl": "To, co piszesz w decyzji lub dokumencie, zostaje, gdy ktoś inny zmieni lub zarchiwizuje oryginał.",
+        "ru": "Текст, который вы пишете в решении или документе, сохраняется, если кто-то другой изменит или архивирует оригинал.",
+        "uk": "Текст, який ви пишете в рішенні чи документі, зберігається, якщо хтось інший змінить або архівує оригінал.",
+        "id": "Yang Anda tulis di keputusan atau dokumen tetap ada saat orang lain mengubah atau mengarsipkan aslinya.",
+        "ja": "決定やドキュメントに書いている内容は、ほかの人が元の内容を変更またはアーカイブしても残ります。",
+        "ko": "결정이나 문서에 쓰던 내용은 다른 사람이 원본을 바꾸거나 보관해도 그대로 남습니다.",
+        "zh-CN": "他人更改或归档原内容时，您在决定或文档中输入的文字会保留。",
+        "zh-TW": "他人變更或封存原內容時，您在決定或文件中輸入的文字會保留。",
+        "th": "ข้อความที่คุณเขียนในการตัดสินใจหรือเอกสารจะยังอยู่ แม้คนอื่นจะแก้ไขหรือเก็บต้นฉบับเข้าคลัง",
+        "hi": "किसी निर्णय या दस्तावेज़ में आप जो लिखते हैं, वह किसी और के मूल को बदलने या संग्रहित करने पर भी बना रहता है।",
+        "bn": "কোনো সিদ্ধান্ত বা নথিতে আপনি যা লেখেন, অন্য কেউ মূলটি বদলালে বা আর্কাইভ করলেও তা থেকে যায়।",
+        "ur": "کسی فیصلے یا دستاویز میں آپ جو لکھتے ہیں، وہ کسی اور کے اصل کو بدلنے یا آرکائیو کرنے پر بھی باقی رہتا ہے۔",
+        "gn": "Umi mba’e rehaíva peteĩ decisión térã kuatiápe opyta ambue tapicha omoambue térã oarchiva jave pe ypykue."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "A project rule you are writing stays while you look at the tasks. And when the projects cannot be loaded, the list says so instead of looking empty.",
+        "pt-BR": "A regra que você está escrevendo num projeto continua lá enquanto você olha os trabalhos. E, quando não dá para carregar os projetos, a lista avisa em vez de parecer vazia.",
+        "pt-PT": "A regra que está a escrever num projeto mantém-se enquanto vê os trabalhos. E, quando não é possível carregar os projetos, a lista avisa em vez de parecer vazia.",
+        "es": "La regla que estás escribiendo en un proyecto se conserva mientras miras los trabajos. Y, cuando no se pueden cargar los proyectos, la lista lo dice en vez de parecer vacía.",
+        "es-AR": "La regla que estás escribiendo en un proyecto se conserva mientras mirás los trabajos. Y, cuando no se pueden cargar los proyectos, la lista lo dice en vez de parecer vacía.",
+        "fr": "La règle que vous écrivez dans un projet reste en place pendant que vous consultez les tâches. Et quand les projets ne peuvent pas être chargés, la liste le dit au lieu de sembler vide.",
+        "it": "La regola che stai scrivendo in un progetto resta mentre guardi i lavori. E quando non è possibile caricare i progetti, l’elenco lo dice invece di sembrare vuoto.",
+        "de": "Eine Projektregel, die du gerade schreibst, bleibt erhalten, während du die Aufgaben ansiehst. Und wenn die Projekte nicht geladen werden können, sagt die Liste das, statt leer zu wirken.",
+        "pl": "Reguła, którą piszesz w projekcie, zostaje, gdy przeglądasz zadania. A gdy nie można wczytać projektów, lista to mówi, zamiast wyglądać na pustą.",
+        "ru": "Правило проекта, которое вы пишете, сохраняется, пока вы смотрите задачи. А если проекты не удалось загрузить, список сообщает об этом, а не кажется пустым.",
+        "uk": "Правило проєкту, яке ви пишете, зберігається, поки ви переглядаєте завдання. А якщо проєкти не вдалося завантажити, список повідомляє про це, а не здається порожнім.",
+        "id": "Aturan proyek yang sedang Anda tulis tetap ada saat Anda melihat tugas. Dan jika proyek tidak bisa dimuat, daftar memberi tahu, bukan tampak kosong.",
+        "ja": "書きかけのプロジェクトのルールは、タスクを見ている間も残ります。プロジェクトを読み込めないときは、空に見えるのではなく、その旨が一覧に表示されます。",
+        "ko": "작성 중인 프로젝트 규칙은 작업을 보는 동안에도 그대로 남습니다. 프로젝트를 불러올 수 없을 때는 목록이 비어 보이는 대신 그 사실을 알려 줍니다.",
+        "zh-CN": "查看任务时，您正在编写的项目规则会保留。无法加载项目时，列表会说明情况，而不是显示为空。",
+        "zh-TW": "查看任務時，您正在撰寫的專案規則會保留。無法載入專案時，清單會說明情況，而不是顯示為空白。",
+        "th": "กฎของโปรเจกต์ที่คุณกำลังเขียนจะยังอยู่ขณะที่คุณดูงาน และเมื่อโหลดโปรเจกต์ไม่ได้ รายการจะบอกให้ทราบแทนที่จะดูว่างเปล่า",
+        "hi": "प्रोजेक्ट का जो नियम आप लिख रहे हैं, वह काम देखते समय भी बना रहता है। और जब प्रोजेक्ट लोड नहीं हो पाते, तो सूची खाली दिखने के बजाय यह बताती है।",
+        "bn": "আপনি প্রকল্পের যে নিয়ম লিখছেন, কাজগুলো দেখার সময়ও তা থেকে যায়। আর প্রকল্পগুলো লোড করা না গেলে তালিকা খালি দেখানোর বদলে সেটি জানায়।",
+        "ur": "پروجیکٹ کا جو اصول آپ لکھ رہے ہیں، وہ کام دیکھتے وقت بھی باقی رہتا ہے۔ اور جب پروجیکٹس لوڈ نہ ہو سکیں تو فہرست خالی دکھنے کے بجائے یہ بتاتی ہے۔",
+        "gn": "Pe tembiaporã rembipota rehaíva opyta rehecha aja umi tembiapo. Ha ndaikatúiramo oñemyenyhẽ umi tembiaporã, pe lista he’i, ndojehechaukái nandi."
+      }
     }
   ]
 }
