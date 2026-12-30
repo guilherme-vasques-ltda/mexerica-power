@@ -8,12 +8,13 @@ import { showBotTrigger } from '../../lib/botDetailsPanel'
 import { usePostMarks } from '../../mexerica/chat/rewind/usePostMarks'
 import { useClockPresentation } from '../../mexerica/clock-format/preference'
 import { readableRefText } from '../../mexerica/entity-refs/text'
+import { GroupReplies } from '../../mexerica/group-replies/GroupReplies'
+import { groupReplyStatuses } from '../../mexerica/group-replies/status'
 import { UnreadFromHere } from '../../mexerica/mark-unread/UnreadFromHere'
 import { PassedTurnLine } from '../../mexerica/guest-bot/GuestBot'
 import { guestFailureRows } from '../../mexerica/guest-bot/guestFailure'
 import { useTakeHome } from '../../mexerica/notebooks/useTakeHome'
 import { useChannelLocalVideo } from '../../mexerica/video-attachments/useChannelLocalVideo'
-import { copyTransferImage } from '../agent/panel/copyTransferImage'
 import { renderAtlasMentionLink, renderMemberMentionLink } from '../agent/panel/messageInlineLinks'
 import { AGENT_MENTION } from '../agent/panel/messageMentionText'
 import { parseMessageMetadata } from '../agent/panel/messageMetadata'
@@ -29,7 +30,7 @@ import { entityRefOfHref } from './entityRefParts'
 import { EntityChip } from './EntityRefs'
 import { EntitySheet } from './EntitySheet'
 import { useOpenAtPost } from './postJump'
-import { postMenuItems } from './postMenu'
+import { copyImageAction, postMenuItems } from './postMenu'
 import { useRecentPosts } from './useRecentPosts'
 
 import type {
@@ -69,28 +70,6 @@ export type TimelineRow = { at: number; key: string; node: ReactNode }
 const stamp = (value: string | undefined) => Date.parse(value ?? '') || 0
 const postedAt = (message: AgentPersistedMessage) =>
   stamp(parseMessageMetadata(message.metadata)?.sentAt ?? message.createdAt)
-
-/** Copying the image under the pointer, when the right-click landed on a chat image. */
-function copyImageAction(
-  target: EventTarget,
-  teamId: string,
-  channelId: string,
-): (() => void) | undefined {
-  if (!(target instanceof Element)) return
-  const thumbnail = target.closest<HTMLElement>('[data-transfer-file-id]')
-
-  if (!thumbnail) return
-  const {
-    transferGroupId: groupId,
-    transferFileId: fileId,
-    transferContentType: contentType,
-  } = thumbnail.dataset
-
-  if (!groupId || !fileId) return
-  const fileName = thumbnail.querySelector('img')?.alt ?? ''
-
-  return () => void copyTransferImage({ teamId, channelId, groupId, fileId, fileName, contentType })
-}
 
 export function ChannelMessages({
   messages,
@@ -193,6 +172,7 @@ export function ChannelMessages({
     ? postMenuItems({ ...menu, takeHome: takeHome(menu.messageId) }, onReply)
     : []
   const { from, showEarlier } = useRecentPosts(messages, channelId)
+  const replyStatuses = useMemo(() => groupReplyStatuses(messages, agents), [messages, agents])
   const marks = usePostMarks(channelId, viewerId)
   const handleReply = useStableCallback((message: AgentPersistedMessage) => {
     const reply = replyTo(message)
@@ -222,6 +202,7 @@ export function ChannelMessages({
       const i = from + shown
       const at = postedAt(message)
       const isLast = i === messages.length - 1
+      const recipients = replyStatuses.get(message.id)
       // A time above the post starts a new run, as in iMessage.
       const gap = startsTimeGap(at, i > 0 ? postedAt(messages[i - 1]!) : undefined)
 
@@ -251,6 +232,9 @@ export function ChannelMessages({
                 onMenu={handleMenu}
                 onReply={onReply ? handleReply : undefined}
               />
+              {recipients && (
+                <GroupReplies recipients={recipients} mine={senderOf(message) === viewerId} />
+              )}
               {localVideo(message.id, senderOf(message))}
             </div>
             {marks.notice(message.id)}

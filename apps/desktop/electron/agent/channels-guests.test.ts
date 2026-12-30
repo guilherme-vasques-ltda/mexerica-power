@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 
@@ -6,7 +7,7 @@ mock.module('../client-version.ts', {
 })
 
 const { authSession } = await import('../auth-session.ts')
-const { addChannelAgent, getTeamDirectory } = await import('./channels.ts')
+const { addChannelAgent, getTeamDirectory, postChannelMessage } = await import('./channels.ts')
 
 const sent: { path: string; body: unknown }[] = []
 
@@ -36,4 +37,18 @@ test('only a teammate’s Bot says the person saw who can read the chat', async 
     sent.map(({ body }) => body),
     [{ sessionId: 'mine' }, { sessionId: 'theirs', ownerReadsNoticed: true }],
   )
+})
+
+test('the channel request transmits call and reference picks and keeps text-only sends valid', async () => {
+  sent.length = 0
+  await postChannelMessage('chat', 'team', '@Review @Review', 'explicit', undefined, [
+    'agent:wake:first',
+    'agent:reference:second',
+  ])
+  await postChannelMessage('chat', 'team', '@Review', 'legacy')
+  assert.deepEqual((sent[0]?.body as { botMentions: unknown }).botMentions, [
+    { id: 'first', mode: 'wake' },
+    { id: 'second', mode: 'reference' },
+  ])
+  assert.ok(!Object.hasOwn(sent[1]?.body as object, 'botMentions'))
 })

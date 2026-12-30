@@ -10,6 +10,7 @@ import { addressedAgents, withReplyRecipient } from '@/mexerica/channel-router'
 import { postMark } from '@/mexerica/chrome-extension/asker'
 import { stampReplyOrigin } from '@/mexerica/engine/reply-origin'
 import { GUEST_MARK } from '@/mexerica/guest-turn/mark'
+import { groupRequestFields, tracksGroupReplies } from '@/mexerica/group-replies/metadata'
 import { installGuestChat } from '@/mexerica/guest-turn/post'
 import { stampSignedInPost } from '@/mexerica/notebooks/post'
 import { ownerWroteInChat } from '@/mexerica/outside-check/suspect-turn'
@@ -74,7 +75,17 @@ export async function postChannelMessage(
     !duplicate && input.metadata.botMentions && input.metadata.replyTo
       ? { ...input, metadata: await withReplyRecipient(channel, input.metadata) }
       : input
-  const persist = () => persistChannelPost({ ...channel, teamId }, post)
+  const persist = () =>
+    persistChannelPost(
+      { ...channel, teamId },
+      {
+        ...post,
+        metadata: {
+          ...post.metadata,
+          ...(post.signedIn ? groupRequestFields(channel, post.metadata) : {}),
+        },
+      },
+    )
   const topicReply =
     !post.publicSearch &&
     !authorSessionId &&
@@ -229,6 +240,7 @@ export async function postAsAgent(
         sourceSessionId: via ?? agent.sessionId,
         sentAt: new Date().toISOString(),
         ...(shown ? { replyTo: quote } : {}),
+        ...(quote?.id && tracksGroupReplies(channel) ? { groupResponseTo: quote.id } : {}),
         ...(createdTriggers.length > 0 ? { createdTriggers } : {}),
         ...(cliTokenId ? { cliTokenId } : {}),
         ...(asGuest ? GUEST_MARK : {}),

@@ -1579,11 +1579,45 @@ describe('an agent speaks in a channel only with channel_post', () => {
     // Right under the post it answers, a quote of it only repeats it.
     await postAsAgent('channel', agent, 'Hi', [], await indexOf('m2'))
     await postAsAgent('channel', agent, 'About that', [], await indexOf('m1'))
+    await postAsAgent('channel', agent, 'Other topic', [], 9999)
+    await postAsAgent('channel', agent, 'Just an update')
 
-    const [plain, quoting] = await agentPosts()
+    const [plain, quoting, invalid, unrelated] = await agentPosts()
 
     expect(plain?.metadata).not.toHaveProperty('replyTo')
-    expect(quoting?.metadata).toMatchObject({ replyTo: { text: 'first' } })
+    expect(parseMessageMetadata(plain?.metadata)).toMatchObject({ groupResponseTo: 'm2' })
+    expect(quoting?.metadata).toMatchObject({
+      replyTo: { id: 'm1', text: 'first' },
+      groupResponseTo: 'm1',
+    })
+    expect(invalid?.metadata).not.toHaveProperty('groupResponseTo')
+    expect(unrelated?.metadata).not.toHaveProperty('groupResponseTo')
+  })
+
+  test('stores explicit recipients after adding the Agent the person replied to', async () => {
+    runTurns(async () => {})
+    await postAsAgent('channel', { sessionId: 'agent-b', title: 'B' }, 'Which sale?')
+    const [previous] = await agentPosts()
+
+    await postChannelMessage(await channel(), {
+      id: 'explicit',
+      text: 'The latest one',
+      signedIn: true,
+      metadata: {
+        ...person,
+        replyTo: await replyQuote(await channel(), previous!.messageId),
+        botMentions: [
+          { id: 'agent-a', mode: 'wake' },
+          { id: 'agent-b', mode: 'reference' },
+        ],
+      },
+    })
+
+    const stored = await agentMessages().findOne({ sessionId: 'channel', messageId: 'explicit' })
+
+    expect(parseMessageMetadata(stored?.metadata)).toMatchObject({
+      groupRequestAgentIds: ['agent-a', 'agent-b'],
+    })
   })
 })
 
