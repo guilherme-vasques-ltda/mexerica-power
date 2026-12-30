@@ -28,7 +28,8 @@ export function LocalAgentSignIn({
 }) {
   const [open, setOpen] = useState(initiallyOpen)
   const [method, setMethod] = useState<SignInMethod>('account')
-  const [keySaved, setKeySaved] = useState(false)
+  const [keyState, setKeyState] = useState<'saving' | 'saved' | null>(null)
+  const savingKey = keyState === 'saving'
   const { name, login, busy, retry, connected, start, applyApiKey, cancel, resume } =
     useLocalAgentLogin(provider, open)
 
@@ -51,10 +52,10 @@ export function LocalAgentSignIn({
   }, [open, closeFromEscape])
 
   async function close() {
-    if (!(await cancel())) return
+    if (savingKey || !(await cancel())) return
     setOpen(false)
     setMethod('account')
-    setKeySaved(false)
+    setKeyState(null)
     onClosed?.(connected)
   }
 
@@ -79,27 +80,34 @@ export function LocalAgentSignIn({
           closeOnBackdrop={false}
         >
           <div className="space-y-4 p-5" role="status" aria-live="polite">
-            {!connected && !busy && (
+            {!connected && !busy && !savingKey && (
               <MethodSwitch
                 account={agentProvider(provider).account}
                 value={method}
                 onChange={setMethod}
               />
             )}
-            {method === 'key' && !connected && !busy ? (
+            {savingKey && <p className="text-[13px] text-secondary">{t('Saving…')}</p>}
+            {savingKey || (method === 'key' && !connected && !busy) ? (
               <ApiKeyEntry
                 provider={provider}
                 onSubmit={async (key) => {
-                  await applyApiKey(key)
-                  setKeySaved(true)
-                  setMethod('account')
+                  setKeyState('saving')
+                  try {
+                    await applyApiKey(key)
+                    setKeyState('saved')
+                    setMethod('account')
+                  } catch (error) {
+                    setKeyState(null)
+                    throw error
+                  }
                 }}
               />
             ) : (
               <>
                 <p className="text-[13px] text-secondary">
                   {connected ? (
-                    keySaved ? (
+                    keyState === 'saved' ? (
                       <>
                         {t('API key saved')}
                         <br />

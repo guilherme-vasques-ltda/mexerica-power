@@ -186,7 +186,7 @@ export function BoxAgentSetup({
           <AgentProviderIcon provider={provider} className="h-5 w-5" />
         </span>
       }
-      headerDivider={ready}
+      headerDivider={Boolean(ready)}
       closeOnBackdrop={false}
       footer={
         ready ? (
