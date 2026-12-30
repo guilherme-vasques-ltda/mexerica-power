@@ -44,6 +44,7 @@ import { useMotionDock } from '../../mexerica/motion/useMotionDock'
 import { useReplySuggestions } from '../../mexerica/next-prompt/replies'
 import { useReopenChatAtMark } from '../../mexerica/mark-unread/useReopenChatAtMark'
 import { useMethodProposalDock } from '../../mexerica/method-proposal/useMethodProposalDock'
+import { ReturnReminderTrigger } from '../../mexerica/return-reminder/ReturnReminderTrigger'
 import { useAgendaSuggestion } from '../../mexerica/routine-suggestion/useAgendaSuggestion'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
 import { IncognitoSidePanel, IncognitoToggle } from '../../mexerica/private-room/Incognito'
@@ -488,7 +489,7 @@ export function ChannelPane({
     channelId,
     bot,
     userId: user.id,
-    visible,
+    visible: visible && !showConnection,
     detail,
     runtimeState: botState,
     questions: [...questions.rows, ...topicQuestions],
@@ -577,6 +578,12 @@ export function ChannelPane({
         }
         actions={
           <>
+            {visible && detail && !detail.readOnly && !detail.archivedAt && !showConnection && (
+              <ReturnReminderTrigger
+                key={JSON.stringify([user.id, teamId, channelId])}
+                scope={{ userId: user.id, teamId, sessionId: channelId }}
+              />
+            )}
             {games.trigger}
             {motion.trigger}
             <ChatSummaryButton

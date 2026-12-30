@@ -59,6 +59,47 @@ test('a tab that stops being allowed while attaching is released', async () => {
   expect(isAttached(903)).toBe(false)
 })
 
+test('recovers an attachment kept by this extension after the worker restarts', async () => {
+  onAttach = () => {
+    throw new Error('Another debugger is already attached to the tab with id: 905.')
+  }
+  await attachDebugger(905)
+  expect(isAttached(905)).toBe(true)
+  await detachDebugger(905)
+  expect(calls).toEqual(['attach', 'detach'])
+})
+
+test('does not claim a target when Chromium refuses to attach', async () => {
+  onAttach = () => {
+    throw new Error('Cannot attach to this target.')
+  }
+  await expect(attachDebugger(906)).rejects.toThrow('Cannot attach to this target.')
+  await detachDebugger(906)
+  expect(isAttached(906)).toBe(false)
+  expect(calls).toEqual(['attach'])
+})
+
+test('an ordinary detach failure does not satisfy a simultaneous confirmed detach', async () => {
+  const debug = (g.chrome as { debugger: Record<string, unknown> }).debugger
+  const native = Promise.withResolvers<void>()
+
+  await attachDebugger(907)
+  debug.detach = () => {
+    calls.push('detach')
+
+    return native.promise
+  }
+  debug.getTargets = async () => [{ tabId: 907, attached: true }]
+  const ordinary = detachDebugger(907)
+  const verified = detachDebugger(907, true).catch((error: unknown) => error)
+
+  native.reject(new Error('Injected detach failure.'))
+  await ordinary
+  expect(await verified).toMatchObject({ message: 'Injected detach failure.' })
+  expect(isAttached(907)).toBe(true)
+  expect(calls).toEqual(['attach', 'detach'])
+})
+
 test('the developer tools of the person do not keep a tab from being let go', async () => {
   const debug = (g.chrome as { debugger: Record<string, unknown> }).debugger
 

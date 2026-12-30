@@ -94,6 +94,7 @@ export type AgentTrigger = {
    * intersected with the principal's current access.
    */
   executionCredentialAccess?: AgentCredentialAccess
+  packageConnections?: string[]
   executionAuthorizationStatus?: TriggerExecutionAuthorizationStatus
   executionAuthorizationCheckedAt?: Date
   executionAuthorizationError?: string

@@ -93,6 +93,9 @@ export async function importedRoutines(
           targetSessionId: item.sessionId,
           messageTemplate,
           enabled: !shipsRoutinesOff(batch.manifest) && enabled && routine.requestedEnabled,
+          ...(isPackage(batch.manifest) && routine.connections
+            ? { packageConnections: routine.connections }
+            : {}),
           dedupeKey: `bot-import:${batch.id}:${item.kind}:${item.key}:${routine.key}`,
         },
         { userId: batch.userId, teamId: batch.teamId, source: 'user', via: 'bot_import' },

@@ -1,5 +1,7 @@
 # Client Surfaces: Desktop, Mobile, Chrome Extension & CLI
 
+For a simple preference question repeated during the same request in your private conversation, Mexerica keeps the already open card when the question, details and choices match. Reply to that card. A new request, a changed question or a question with an attachment can produce a new card. Permissions and approvals always stay separate. The server enables this by default and its administrator can turn it off.
+
 ## Find an Appearance setting on Desktop
 
 Ask Berga where to change the clock to 24 hours. Open **Settings → Appearance → Time format** and choose **System**, **12-hour** or **24-hour**. This changes only how times look: the time zone and scheduled times stay the same.
@@ -153,6 +155,8 @@ Desktop also notifies you when an Agent posts a new reply in a chat you watch, i
 **Keys and passwords in a conversation (Desktop):** for a well-known service, the request names it, such as “Nina needs your fal.ai key”, and keeps the technical name in **View details**. For any other, it shows the name the Agent asked for. A request for the fal.ai key uses the one saved in **Settings → Image creation** instead: **Allow use** lets that Agent in. **Save to the Vault** keeps the value encrypted on this computer, out of the chat and away from the AI. When the request has **Send securely** instead, the value goes to a file on the computer where the Agent works, for the Agent to use, and does not appear in the conversation.
 
 On the computer, clicking a Mexerica notification opens exactly what it was about and briefly outlines it: a mention opens the channel at that message; an Agent waiting for your approval or answer opens its card in the Inbox; a finished or failed job opens the conversation at its last reply or at the error. The click only works in the account and the team that are already open in the window that showed the notification: it never switches account or team, and it needs you to still have access to that conversation, which the app checks with the server before showing anything; if you change account or team while it is opening, it stops there. Otherwise nothing opens (the app tells you so when the team is not the open one). If the approval or question was already answered or expired, the app only tells you so, and the message that is gone is reported the same way. The click works while the app has a window open: with the app closed, it is not kept for later. When you click several notifications, the last click wins.
+
+In the Desktop Inbox, the command, file changes, input, and risk notice come before the Agent’s explanation. A long explanation can scroll on its own, with the choices still visible. If the command and details do not fit, the whole card scrolls and the choices come after them. Press Tab and use the arrow keys to read the explanation. Opening another request starts at the top.
 
 ### Coming back after a restart
 

@@ -14,6 +14,7 @@ import {
 } from '../composio/use-catalog'
 
 import {
+  cardsCompatibleWithOffer,
   parseBotPackage,
   parseInstalledBots,
   parsePackagesOffer,
@@ -51,7 +52,9 @@ function usePackageCatalog() {
         const offered = await request('GET', '/capabilities').catch(() => undefined)
 
         return {
-          cards: parsePackagesOffer(offered) ? await window.api.mexericaBotPackages() : [],
+          cards: parsePackagesOffer(offered)
+            ? cardsCompatibleWithOffer(await window.api.mexericaBotPackages(), offered)
+            : [],
           routineReview: parseRoutineReviewOffer(offered),
         }
       },

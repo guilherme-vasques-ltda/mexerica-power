@@ -2,7 +2,7 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
-No envio de uma cópia isolada, **Revisar alterações** lê a seleção no Git, as versões já salvas e as edições locais fora da seleção. É só uma conferência: o texto avisa que **Salvar e enviar** ainda inclui todas as mudanças da cópia. A lista nomeia até 30 arquivos selecionados e informa quantos ficaram de fora da lista.
+No envio de uma cópia isolada, a prévia separa a seleção no Git, as versões já salvas e o que fica no computador. Mostre o destino no GitHub, revalide a versão e recuse o envio quando o destino ou a seleção mudar. Sem seleção, só inclua o resto da pasta com a escolha explícita **Salvar todas as alterações desta pasta**.
 
 ## Projeto a partir de trechos
 
@@ -29,6 +29,8 @@ Se a atualização falhar por indisponibilidade, a última versão carregada e o
 ## No chat
 
 - **Vigia da revisão do PR** (`mexerica/pr-watch/`): no cartão que abre ao passar o mouse na etiqueta de um PR aberto, a linha de estado ganha o vigia em texto ("Vigiando a revisão…", "Corrigindo falha (1/3)", "Tudo verde · pronto para aprovar", "Vigia pausado · precisa de você", "Vigia da revisão desligado") e, só para o dono da conversa, o `Switch` "Vigiar revisão até ficar verde". Na janela do Trabalho (Projetos) a mesma linha aparece na seção "Revisão", com uma frase de explicação. Servidor sem vigia: nada aparece. Falha ao mudar: toast "Não foi possível mudar o vigia da revisão. Tente de novo." e o estado fica como estava.
+
+No envio de uma cópia, diferencie o bloqueio antes de salvar do bloqueio de um arquivo confidencial já salvo. Neste último caso, peça para conferir as versões salvas. Só apresente o link de revisão depois de conferir a versão enviada e a pasta e o destino no GitHub.
 
 ## 5.16 Painel "O que o Agente mudou"
 

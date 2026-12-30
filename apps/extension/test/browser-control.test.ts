@@ -37,6 +37,10 @@ const FRAME_STYLE = 'position:absolute;left:0;top:0;width:300px;height:100px;bor
 const PAY_BUTTON = '<button style=width:300px;height:100px>Pay now R$ 5,00</button>'
 const PAGES: Record<string, string> = {
   '/sent': '<title>Sent</title><p>Thanks</p>',
+  '/capture-green':
+    '<!doctype html><title>Capture fixture</title><style>html,body{margin:0;min-height:2600px;background:#0a4}</style>',
+  '/capture-blue':
+    '<!doctype html><title>Capture fixture</title><style>html,body{margin:0;min-height:2600px;background:#04b}</style>',
   '/login': `<title>Login</title><form><input name="user"><input type="password" name="p"></form>
     <script>for(const e of ["mousedown","contextmenu"])document.querySelector("[name=p]").addEventListener(e,(event)=>{event.target.value="saved-secret"})</script>`,
   '/loose': `<title>Loose</title><input name="user" placeholder="User"><input type="password" name="p">
@@ -132,6 +136,7 @@ type Reply = { id?: number; result?: unknown; error?: { message: string } }
 type Snapshot = {
   tabId: number
   url: string
+  viewport: { scrollY: number }
   elements: { ref: string; text: string }[]
   textExcerpt: string
   changes?: PageChanges
@@ -224,6 +229,24 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     )
   const fresh = (tabId = back) =>
     call('act', { tabId, action: { kind: 'navigate', url: `${server.url}?${nextId}` } })
+  const captureProof = (data: string | undefined, tabId: number) =>
+    inExtension<{ color: string; size: boolean; zoom: number }>(`
+      const expected = await chrome.scripting.executeScript({target:{tabId:${tabId}}, func: () =>
+        [Math.round(innerWidth * devicePixelRatio), Math.round(innerHeight * devicePixelRatio)]});
+      const jpeg = Uint8Array.from(atob(${JSON.stringify(data)}), c => c.charCodeAt(0));
+      const image = await createImageBitmap(new Blob([jpeg], { type: 'image/jpeg' }));
+      const canvas = new OffscreenCanvas(1, 1);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(image, Math.floor(image.width / 2), Math.floor(image.height / 2), 1, 1, 0, 0, 1, 1);
+      const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+      return {
+        color: r < 35 && g > 130 && g < 200 && b > 40 && b < 90 ? 'green' :
+          r < 35 && g > 40 && g < 95 && b > 155 ? 'blue' : 'other',
+        size: Math.abs(image.width - expected[0].result[0]) <= 1 &&
+          Math.abs(image.height - expected[0].result[1]) <= 1,
+        zoom: await chrome.tabs.getZoom(${tabId}),
+      };
+    `)
 
   beforeAll(async () => {
     const dist = join(folder, 'dist')
@@ -238,6 +261,17 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
       root: join(extRoot, 'src'),
       outdir: dist,
       target: 'browser',
+      banner: `if (typeof chrome !== 'undefined' && chrome.debugger) {
+        const original = chrome.debugger.sendCommand.bind(chrome.debugger);
+        chrome.debugger.sendCommand = async (target, method, params) => {
+          const result = await original(target, method, params);
+          if (method === 'Page.startScreencast' && (await chrome.storage.local.get('capture-test'))['capture-test'] === 'hold') {
+            await chrome.storage.local.set({'capture-test': 'started'});
+            await new Promise(resolve => setTimeout(resolve, 750));
+          }
+          return result;
+        };
+      }`,
     })
 
     expect(build.success).toBe(true)
@@ -472,6 +506,125 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
       await call('act', { tabId: back, action: { kind: 'scroll', pixels: 200 } }),
     ).toMatchObject({ ok: true })
     expect(Date.now() - started).toBeLessThan(3000)
+  }, 20_000)
+
+  test('captures the new background document after Stop, then scrolls it', async () => {
+    await setAccess(true)
+    await fresh()
+    await act('Name', { kind: 'fill', text: 'Fixture' })
+    const before = sent
+    await inExtension('globalThis.countdown = null; counted.length = 0')
+    const waiting = act('Send')
+    const start = Date.now() + 1500
+
+    while (!(await inExtension<boolean>('return counted.length > 0')) && Date.now() < start) {
+      await Bun.sleep(20)
+    }
+    expect(await inExtension<boolean>('return counted.length > 0')).toBe(true)
+    await inExtension("port.postMessage({ type: 'stop-session' }); globalThis.countdown = true")
+    expect(await waiting).toMatchObject({ ok: false })
+    expect(sent).toBe(before)
+    const url = `${server.url}capture-green`
+    expect(await call('act', { tabId: back, action: { kind: 'navigate', url } })).toMatchObject({
+      ok: true,
+      data: { url },
+    })
+
+    const result = await call('capture', { tabId: back })
+    expect(result.ok).toBe(true)
+    expect(result.data).toMatchObject({ url, tabId: back, background: true })
+    expect(result.screenshotMimeType).toBe('image/jpeg')
+
+    expect((await captureProof(result.screenshotBase64, back)).color).toBe('green')
+    expect(await activeTab()).toBe(front)
+    expect(
+      await call('act', { tabId: back, action: { kind: 'scroll', pixels: 300 } }),
+    ).toMatchObject({
+      ok: true,
+    })
+    const until = Date.now() + 1500
+
+    while ((await look(back)).viewport.scrollY === 0 && Date.now() < until) await Bun.sleep(30)
+    expect((await look(back)).viewport.scrollY).toBeGreaterThan(0)
+    expect(await activeTab()).toBe(front)
+    expect(sent).toBe(before)
+  }, 20_000)
+
+  test('Stop during a native background capture discards the frame and releases the debugger', async () => {
+    await setAccess(true)
+    await fresh()
+    await inExtension("await chrome.storage.local.set({'capture-test': 'hold'})")
+    const pendingCapture = call('capture', { tabId: back })
+    const until = Date.now() + 2000
+    const started = () =>
+      inExtension<boolean>(
+        "return (await chrome.storage.local.get('capture-test'))['capture-test'] === 'started'",
+      )
+
+    try {
+      while (!(await started()) && Date.now() < until) await Bun.sleep(15)
+      expect(await started()).toBe(true)
+      await inExtension("port.postMessage({ type: 'stop-session' })")
+      const result = await pendingCapture
+
+      expect(result.ok).toBe(false)
+      expect(result.screenshotBase64 === undefined).toBe(true)
+      await Bun.sleep(800)
+      expect(await attachedTabs()).not.toContain(back)
+      expect(await activeTab()).toBe(front)
+    } finally {
+      await inExtension("await chrome.storage.local.remove('capture-test')")
+    }
+  }, 20_000)
+
+  test('ten captures at 200 percent preserve the target document, raster and front tab', async () => {
+    await setAccess(true)
+    await inExtension(
+      `await chrome.tabs.setZoom(${front}, 2); await chrome.tabs.setZoom(${back}, 2)`,
+    )
+    try {
+      for (let n = 0; n < 10; n++) {
+        const tabId = n % 2 === 0 ? back : front
+        const color = n % 4 < 2 ? 'green' : 'blue'
+        const url = `${server.url}capture-${color}?${n}`
+        const other = tabId === back ? front : back
+        const otherUrl = `${server.url}capture-${color === 'green' ? 'blue' : 'green'}?other=${n}`
+
+        expect(
+          await call('act', { tabId: other, action: { kind: 'navigate', url: otherUrl } }),
+        ).toMatchObject({
+          ok: true,
+          data: { url: otherUrl },
+        })
+        expect(await call('act', { tabId, action: { kind: 'navigate', url } })).toMatchObject({
+          ok: true,
+          data: { url },
+        })
+        const result = await call('capture', { tabId })
+
+        expect(result.ok).toBe(true)
+        expect(result.data).toMatchObject({ tabId, url })
+        expect(await captureProof(result.screenshotBase64, tabId)).toEqual({
+          color,
+          size: true,
+          zoom: 2,
+        })
+        expect(await activeTab()).toBe(front)
+      }
+      await inExtension("port.postMessage({ type: 'stop-session' })")
+      const until = Date.now() + 1500
+      const stillAttached = async () =>
+        (await attachedTabs()).some((tabId) => tabId === front || tabId === back)
+
+      while ((await stillAttached()) && Date.now() < until) await Bun.sleep(20)
+      expect(await stillAttached()).toBe(false)
+    } finally {
+      await inExtension(
+        `await chrome.tabs.setZoom(${front}, 1); await chrome.tabs.setZoom(${back}, 1)`,
+      )
+      await fresh(front)
+      await fresh(back)
+    }
   }, 20_000)
 
   test('each step says what changed on the page', async () => {
