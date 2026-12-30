@@ -44,6 +44,7 @@ const skillMd = (name: string, body: string, description = 'Handles invoices') =
 // --- GitHub: each commit is every file of the repository; HEAD is the last one.
 const commits = new Map<string, Files>()
 let head = ''
+let duringDownload: () => Promise<void> = async () => {}
 
 function publish(files: Files) {
   head = createHash('sha256').update(randomUUID()).digest('hex').slice(0, 40)
@@ -58,6 +59,7 @@ const github = async (url: string | URL) => {
   const files = commits.get(sha)
 
   if (!files) return new Response('', { status: 404 })
+  await duringDownload()
   const entries = Object.entries(files).map(([path, content]) => ({ path, content }))
 
   return new Response(Buffer.from(repoTarball(entries, { commitSha: sha })))
@@ -238,6 +240,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('GitHub skill updates on Mongo', 
     commits.clear()
     beforePut = () => {}
     beforeRead = async () => {}
+    duringDownload = async () => {}
   })
   afterEach(async () => {
     for (const name of collections) {
@@ -583,5 +586,47 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('GitHub skill updates on Mongo', 
     expect((await apply(viewer, body, '?scope=personal')).status).toBe(200)
     expect(read('invoices/SKILL.md', own)).toContain('two')
     expect(read('invoices/SKILL.md')).toContain('one')
+  })
+
+  test('a download is saved with the access the person has when it ends', async () => {
+    const teams = db().collection('teams')
+    const team = { _id: new ObjectId(teamId) }
+    const members = (await teams.findOne(team))?.members as { userId: ObjectId; role: Role }[]
+    const others = members.filter(({ userId }) => userId.toHexString() !== editor)
+    const demoted = members.map((entry) =>
+      entry.userId.toHexString() === editor ? { ...entry, role: 'VIEWER' } : entry,
+    )
+
+    publish(repo('one'))
+    await install(['invoices'])
+    await install(['pdf'], editor, '?scope=personal')
+    const own = `${scope}/users/${editor}`
+
+    publish(repo('two', 'v2'))
+    const shown = await review('invoices', editor)
+    const mine = { names: ['pdf'], commits: { pdf: head } }
+    const added = { source: 'acme/skills', commitSha: head, names: ['docx'] }
+
+    try {
+      for (const left of [others, demoted]) {
+        await teams.updateOne(team, { $set: { members } })
+        duringDownload = async () => {
+          await teams.updateOne(team, { $set: { members: left } })
+        }
+        expect((await confirm(shown, editor)).status).toBe(403)
+        await teams.updateOne(team, { $set: { members } })
+        expect((await call(editor, 'POST', '/skills/github/install', added)).status).toBe(403)
+      }
+      duringDownload = async () => {}
+      await teams.updateOne(team, { $set: { members: others } })
+      expect((await apply(editor, mine, '?scope=personal')).status).toBe(403)
+    } finally {
+      duringDownload = async () => {}
+      await teams.updateOne(team, { $set: { members } })
+    }
+    expect(read('invoices/SKILL.md')).toContain('one')
+    expect(read('docx/SKILL.md')).toBeUndefined()
+    expect(read('pdf/SKILL.md', own)).toContain('v1')
+    expect((await apply(editor, mine, '?scope=personal')).status).toBe(200)
   })
 })
