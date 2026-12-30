@@ -388,6 +388,29 @@ describe('applyStageOutcome', () => {
     expect(state).toMatchObject({ status: 'failed', reason: 'rejected' })
   })
 
+  test('a guided return is only available for the simple new review template and keeps reject final', () => {
+    const stages = [agent('review'), approval('approve', { onReturn: 'review' }), notify('publish')]
+    const waiting = runAt(stages[1]!, { status: 'waiting_approval', stageIndex: 1 })
+
+    expect(validateWorkflowInput({ name: 'Review', stages }).ok).toBe(true)
+    expect(validateWorkflowInput({ name: 'Review', stages: [...stages, notify('extra')] }).ok).toBe(
+      false,
+    )
+    expect(applyDecision(waiting, rules(stages), 'return', NOW)).toMatchObject({ ok: false })
+    expect(
+      stateOf(applyDecision(waiting, rules(stages), 'return', NOW, 'ana', 'Adjust the draft')),
+    ).toMatchObject({
+      status: 'queued',
+      stageIndex: 0,
+      round: 1,
+      guidance: 'Adjust the draft',
+    })
+    expect(stateOf(applyDecision(waiting, rules(stages), 'reject', NOW))).toMatchObject({
+      status: 'failed',
+      reason: 'rejected',
+    })
+  })
+
   test('cancel ends an open run but cannot cancel a terminal one', () => {
     const stages = [agent()]
     const cancelled = applyDecision(runAt(stages[0]!), rules(stages), 'cancel', NOW)

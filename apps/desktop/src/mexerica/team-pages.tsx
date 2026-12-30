@@ -163,9 +163,10 @@ export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | und
   if (workflowsPage)
     return (
       <WorkflowsPage
-        key={`${scope.teamId}:${workflowsPage.projectId}`}
+        key={`${scope.teamId}:${currentUserId}:${workflowsPage.projectId}:${workflowsPage.runId ?? ''}`}
         teamId={scope.teamId}
         projectId={workflowsPage.projectId}
+        runId={workflowsPage.runId}
       />
     )
   if (active === 'team.projects')

@@ -62,9 +62,15 @@ function parseStage(value: unknown): WorkflowStage | null {
   if (stage.kind === 'human_approval') {
     if (!text(stage.prompt)) return null
 
-    return text(stage.onReject)
-      ? { ...base, kind: stage.kind, prompt: stage.prompt, onReject: stage.onReject }
-      : { ...base, kind: stage.kind, prompt: stage.prompt }
+    return {
+      ...base,
+      kind: stage.kind,
+      prompt: stage.prompt,
+      ...(nullableText(stage.onReject) ? { onReject: stage.onReject } : {}),
+      ...(text(stage.onReturn) && STAGE_KEY.test(stage.onReturn)
+        ? { onReturn: stage.onReturn }
+        : {}),
+    }
   }
   if (stage.kind === 'confirmation_wait')
     return isWorkflowId(stage.triggerId) && isConfirmationReference(stage.event)
@@ -162,7 +168,7 @@ export function parseWorkflowRun(value: unknown): WorkflowRun | null {
     !nonNegative(run.tokens) ||
     !nullableText(run.reason) ||
     !text(run.queuedAt) ||
-    !text(run.stageStartedAt) ||
+    (run.stageStartedAt != null && !text(run.stageStartedAt)) ||
     !nullableText(run.stageDeadlineAt) ||
     !nullableText(run.endedAt) ||
     !text(run.createdAt) ||
@@ -182,6 +188,9 @@ export function parseWorkflowRun(value: unknown): WorkflowRun | null {
     id: run.id,
     projectId: run.projectId,
     workflowId: run.workflowId,
+    ...(run.status === 'waiting_approval' && nonNegative(run.approvalVersion)
+      ? { approvalVersion: run.approvalVersion }
+      : {}),
     ...runDetails(run, repair?.mine === false),
     ...parseConfirmation(run),
     status: run.status,
@@ -202,7 +211,7 @@ export function parseWorkflowRun(value: unknown): WorkflowRun | null {
     ...(setAside.length > 0 ? { setAside } : {}),
     ...(stepBots.length > 0 ? { stepBots } : {}),
     queuedAt: run.queuedAt,
-    stageStartedAt: run.stageStartedAt,
+    stageStartedAt: run.stageStartedAt ?? '',
     stageDeadlineAt: run.stageDeadlineAt,
     endedAt: run.endedAt,
     createdAt: run.createdAt,
@@ -254,6 +263,9 @@ function parseTemplateStage(value: unknown): WorkflowTemplateStage | null {
     kind: stage.kind,
     timeoutMinutes: stage.timeoutMinutes,
     ...(isWorkflowRepairAction(stage.action) ? { action: stage.action } : {}),
+    ...(stage.kind === 'human_approval' && text(stage.onReturn) && STAGE_KEY.test(stage.onReturn)
+      ? { onReturn: stage.onReturn }
+      : {}),
   }
 }
 

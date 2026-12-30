@@ -12,6 +12,7 @@ import {
   terminal,
 } from './machine-shared'
 import { OPEN_RUN_STATUSES } from './policy'
+import { reviewReturnTarget } from './review-return'
 
 import type { MachineRun, TransitionResult, WorkflowRules } from './machine-shared'
 import type { CancelledStage, Decision, RecoverChoice, RunHistoryEntry, StageDef } from './policy'
@@ -40,13 +41,14 @@ function cancelledStage(run: MachineRun, stage?: StageDef): CancelledStage | und
 
 const nextRound = (run: MachineRun) => (run.round ?? 0) + 1
 
-/** Applies a human decision (approve, reject or cancel) to a run. */
+/** Applies a human decision to a run. A guided return can only repeat the single review step. */
 export function applyDecision(
   run: MachineRun,
   rules: WorkflowRules,
   decision: Decision,
   now: Date,
   by?: string,
+  guidance?: string,
 ): TransitionResult {
   const stage = rules.stages[run.stageIndex]
   const entry: Partial<RunHistoryEntry> = {
@@ -81,7 +83,9 @@ export function applyDecision(
       run.completedEffects,
       now,
     )
-  if (stage.onReject === undefined) {
+  if (decision === 'return' && (!guidance || !reviewReturnTarget(rules.stages, run.stageIndex)))
+    return fail('illegal_transition')
+  if (decision === 'reject' && stage.onReject === undefined) {
     return terminal(
       run,
       'failed',
@@ -91,7 +95,8 @@ export function applyDecision(
       push(run, { at: now, from: run.status, to: 'failed', ...entry }),
     )
   }
-  const targetIndex = rules.stages.findIndex((candidate) => candidate.key === stage.onReject)
+  const targetKey = decision === 'return' ? stage.onReturn : stage.onReject
+  const targetIndex = rules.stages.findIndex((candidate) => candidate.key === targetKey)
   const target = targetIndex === -1 ? undefined : rules.stages[targetIndex]
 
   if (!target) return fail('unknown_stage')
@@ -115,10 +120,11 @@ export function applyDecision(
       push(run, { at: now, from: run.status, to: status, ...entry }),
       now,
       run.status,
-      used ? nextRound(run) : run.round,
+      used || decision === 'return' ? nextRound(run) : run.round,
     ),
     // The steps from the target on run again, so what was skipped among them no longer is.
     ...(run.setAside ? { setAside: run.setAside.filter((row) => behind.has(row.stageKey)) } : {}),
+    ...(decision === 'return' ? { guidance } : {}),
   })
 }
 

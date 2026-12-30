@@ -1,11 +1,13 @@
 // Workflows (MEP-1389): what a viewer reads of a workflow and of its runs.
 import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
+import { config } from '@/config'
 
 import { cancelledStageView } from './cancel'
 import { presentConfirmation } from './confirmation/present'
 import { liveConfirmationSource } from './confirmation/source'
-import { failureView } from './recovery'
+import { failureView, mayGuide } from './recovery'
 import { isRepairPrivate, repairView } from './repair/view'
+import { reviewReturnTarget } from './review-return'
 
 import type { StageDef, WorkflowDefinition } from './policy'
 import type { QueueWait } from './queue-capacity'
@@ -37,13 +39,24 @@ export function presentWorkflow(definition: WorkflowDefinition) {
 }
 
 /** The labels and order of this run, never a newer definition or the raw configuration. */
-function runStage(stage: StageDef, showInstructions: boolean, showPrompt: boolean) {
+function runStage(
+  stage: StageDef,
+  showInstructions: boolean,
+  showPrompt: boolean,
+  onReturn?: string,
+) {
   const { key, title, timeoutMinutes, kind } = stage
   const base = { key, title, timeoutMinutes }
 
   switch (kind) {
     case 'human_approval':
-      return { ...base, kind, prompt: showPrompt ? stage.prompt : '' }
+      return {
+        ...base,
+        kind,
+        prompt: showPrompt ? stage.prompt : '',
+        onReject: stage.onReject ?? null,
+        ...(onReturn ? { onReturn } : {}),
+      }
     case 'agent_step':
       return { ...base, kind, instructions: showInstructions ? stage.instructions : '' }
     case 'gate_check':
@@ -68,14 +81,29 @@ export function presentRun(
   const hidden = isRepairPrivate(workflowRun, viewerId)
   const failure = failureView(workflowRun, viewer)
   const handoff = failure?.choices.includes('handoff') ? failure.stageKey : undefined
+  const { stages } = workflowRun.definitionSnapshot
+  const waitingApproval =
+    !hidden &&
+    workflowRun.status === 'waiting_approval' &&
+    stages[workflowRun.stageIndex]?.kind === 'human_approval'
+  const target =
+    waitingApproval && viewer.canDecide && viewer.canGuide && config.mexericaWorkflowReviewReturn
+      ? reviewReturnTarget(stages, workflowRun.stageIndex)
+      : undefined
 
   return {
     id: workflowRun._id.toHexString(),
     projectId: workflowRun.projectId,
     workflowId: workflowRun.workflowId.toHexString(),
     workflowRevision: workflowRun.workflowRevision,
-    stages: workflowRun.definitionSnapshot.stages.map((stage, index) =>
-      runStage(stage, stage.key === handoff, !hidden && index === workflowRun.stageIndex),
+    ...(waitingApproval ? { approvalVersion: workflowRun.version } : {}),
+    stages: stages.map((stage, index) =>
+      runStage(
+        stage,
+        stage.key === handoff,
+        !hidden && index === workflowRun.stageIndex,
+        index === workflowRun.stageIndex ? target?.key : undefined,
+      ),
     ),
     receipts: hidden
       ? []
@@ -120,6 +148,11 @@ export async function presentLiveRun(
   queueWait?: QueueWait,
 ) {
   const stage = run.definitionSnapshot.stages[run.stageIndex]
+  const guideReview =
+    config.mexericaWorkflowReviewReturn &&
+    viewer.canDecide &&
+    run.status === 'waiting_approval' &&
+    reviewReturnTarget(run.definitionSnapshot.stages, run.stageIndex)
   const source =
     stage?.kind === 'confirmation_wait' &&
     ['queued', 'running'].includes(run.status) &&
@@ -136,5 +169,15 @@ export async function presentLiveRun(
         )
       : null
 
-  return presentRun(run, now, viewer, queueWait, source ? (source.configRevision ?? 0) : undefined)
+  const permissions = guideReview
+    ? { ...viewer, canGuide: await mayGuide({ ...run, stageIndex: 0 }, viewer.userId) }
+    : viewer
+
+  return presentRun(
+    run,
+    now,
+    permissions,
+    queueWait,
+    source ? (source.configRevision ?? 0) : undefined,
+  )
 }

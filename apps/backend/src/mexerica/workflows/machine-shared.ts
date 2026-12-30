@@ -135,6 +135,7 @@ export function terminal(
       reason,
       endedAt: now,
       expireAt: new Date(now.getTime() + ENDED_RETENTION_MS),
+      guidance: null,
     }),
   )
 }

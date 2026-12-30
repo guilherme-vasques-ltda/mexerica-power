@@ -105,15 +105,26 @@ export function workflowsRequest(
   if (unchecked.kind === 'decideWorkflowRun') {
     const decision: unknown = unchecked.decision
     const version: unknown = unchecked.version
+    const guidance = typeof unchecked.guidance === 'string' ? unchecked.guidance.trim() : undefined
 
     if (!isRunDecision(decision)) fail('Invalid decision')
     if (version !== undefined && !(Number.isSafeInteger(version) && (version as number) >= 0))
       fail('Invalid version')
+    if (
+      decision === 'return'
+        ? version === undefined || !guidance || guidance.length > GUIDANCE_LIMIT
+        : unchecked.guidance !== undefined
+    )
+      fail('Invalid guidance')
 
     return {
       method: 'POST',
       path: `${runPath(base, unchecked.runId)}/decide`,
-      body: { decision, ...(version === undefined ? {} : { version }) },
+      body: {
+        decision,
+        ...(version === undefined ? {} : { version }),
+        ...(guidance ? { guidance } : {}),
+      },
     }
   }
   if (unchecked.kind === 'recoverWorkflowRun') {

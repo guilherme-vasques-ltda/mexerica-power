@@ -58,7 +58,9 @@ export function parseRepair(value: unknown): WorkflowRepair | undefined {
   return {
     mine: repair.mine === true,
     steps: repair.steps.flatMap(parseRepairStep),
-    choices: Array.isArray(repair.choices) ? repair.choices.filter(isRunDecision) : [],
+    choices: Array.isArray(repair.choices)
+      ? repair.choices.filter((choice: unknown) => isRunDecision(choice) && choice !== 'return')
+      : [],
   }
 }
 

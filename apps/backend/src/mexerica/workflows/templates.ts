@@ -9,6 +9,7 @@ export type WorkflowTemplateStage = {
   kind: StageKind
   timeoutMinutes: number
   action?: RepairActionCode
+  onReturn?: string
 }
 
 export type WorkflowTemplate = {
@@ -54,8 +55,18 @@ const CONFIRMATION_TEMPLATES: readonly WorkflowTemplate[] = [
 export const workflowTemplates = (
   repairs: boolean,
   confirmations = false,
+  guidedReturns = false,
 ): readonly WorkflowTemplate[] => [
-  ...WORKFLOW_TEMPLATES,
+  ...WORKFLOW_TEMPLATES.map((template) =>
+    guidedReturns && template.id === 'review-and-publish'
+      ? {
+          ...template,
+          stages: template.stages.map((stage) =>
+            stage.kind === 'human_approval' ? { ...stage, onReturn: 'review' } : stage,
+          ),
+        }
+      : template,
+  ),
   ...(repairs ? REPAIR_TEMPLATES : []),
   ...(confirmations ? CONFIRMATION_TEMPLATES : []),
 ]

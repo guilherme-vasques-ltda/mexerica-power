@@ -16,7 +16,7 @@ export type StagePromptInput = {
   instructions: string
   input?: string
   previousOutput?: string
-  /** What a person asked for when they sent the Bot over a failed step again. */
+  /** What a person asked for when they sent an Agent step back for another pass. */
   guidance?: string
   /** The steps before this one that no Bot finished. */
   notes?: string

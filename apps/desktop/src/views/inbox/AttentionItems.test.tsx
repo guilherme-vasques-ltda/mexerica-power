@@ -153,6 +153,7 @@ test('a workflow waiting for approval can be approved or opened from the Inbox',
     kind: 'workflow_waiting',
     title: 'Corrigir PR',
     detail: 'Aprovar o deploy?',
+    approvalVersion: 9,
     sessionId: 'bot-chat',
     projectId,
     runId,
@@ -185,6 +186,8 @@ test('a workflow waiting for approval can be approved or opened from the Inbox',
 
   assert.match(text, /Waiting for your approval: Corrigir PR/)
   assert.match(text, /Aprovar o deploy\?/)
+  assert.match(text, /Waiting for approval since/)
+  assert.equal(container.querySelector('time')?.dateTime, at)
   const icon = container.querySelector('svg')
 
   assert.ok(icon?.getAttribute('class')?.includes('text-status-attention'))
@@ -194,7 +197,9 @@ test('a workflow waiting for approval can be approved or opened from the Inbox',
   await act(async () => label('Approve')?.click())
   for (let attempt = 0; attempt < 100 && ops.length === 0; attempt += 1)
     await act(async () => new Promise((resolve) => setTimeout(resolve, 5)))
-  assert.deepEqual(ops, [{ kind: 'decideWorkflowRun', projectId, runId, decision: 'approve' }])
+  assert.deepEqual(ops, [
+    { kind: 'decideWorkflowRun', projectId, runId, decision: 'approve', version: 9 },
+  ])
   for (let attempt = 0; attempt < 100; attempt += 1) {
     const attention = queryClient.getQueryState(bergaKeys.attention(teamId, owner))
     const workflows = queryClient.getQueryState(workflowKeys.list(teamId, owner, projectId))
@@ -211,7 +216,7 @@ test('a workflow waiting for approval can be approved or opened from the Inbox',
   assert.equal(openedHrefs.length, 1)
   assert.match(
     openedHrefs[0] ?? '',
-    new RegExp(`/teams/${teamId}/projects/${projectId}/workflows$`),
+    new RegExp(`/teams/${teamId}/projects/${projectId}/workflows/${runId}$`),
   )
   await act(async () => label('Dismiss')?.click())
   assert.deepEqual(dismissed, [item.key])
@@ -287,7 +292,7 @@ test('a workflow whose step failed is opened from the Inbox to choose how to go 
 
   assert.deepEqual(labels, ['Open workflow', 'Dismiss'])
   await act(async () => container.querySelector('button')?.click())
-  assert.match(openedHrefs[0] ?? '', /\/workflows$/)
+  assert.equal(openedHrefs[0], `/teams/${teamId}/projects/${projectId}/workflows/${runId}`)
   await act(async () => root.unmount())
 })
 

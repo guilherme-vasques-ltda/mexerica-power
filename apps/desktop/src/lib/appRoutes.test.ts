@@ -1341,3 +1341,14 @@ test('route parsing keeps legitimate slash-bearing segments intact', () => {
     assert.ok(navigationFromAppPath(path), path)
   }
 })
+
+test('project workflow addresses reject segments after the run id', () => {
+  const base = `/teams/${T}/projects/12345678-1234-1234-1234-123456789abc/workflows`
+  const runId = '0123456789abcdef01234567'
+
+  assert.equal(
+    navigationFromAppPath(`${base}/${runId}`)?.filter,
+    `12345678-1234-1234-1234-123456789abc/workflows/${runId}`,
+  )
+  assert.equal(navigationFromAppPath(`${base}/${runId}/extra`), null)
+})

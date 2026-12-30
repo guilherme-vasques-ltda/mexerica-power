@@ -55,7 +55,7 @@ export const DEFAULT_TIMEOUT_MINUTES: Record<StageKind, number> = {
 }
 
 export type StageOutcome = 'advance' | 'retry' | 'block' | 'fail' | 'wait'
-export type Decision = 'approve' | 'reject' | 'cancel'
+export type Decision = 'approve' | 'reject' | 'cancel' | 'return'
 /** How a person goes on after a failed agent step; ending the run is the usual cancel. */
 export const RECOVER_CHOICES = ['retry', 'handoff', 'skip', 'confirm'] as const
 export type RecoverChoice = (typeof RECOVER_CHOICES)[number]
@@ -81,6 +81,7 @@ export type HumanApprovalStage = StageBase & {
   kind: 'human_approval'
   prompt: string
   onReject?: string
+  onReturn?: string
 }
 export type ConfirmationStage = StageBase & {
   kind: 'confirmation_wait'

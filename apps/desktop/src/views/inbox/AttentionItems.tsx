@@ -13,6 +13,7 @@ import {
 import { AutopilotReviewActions } from '../../mexerica/berga/AutopilotReviewActions'
 import { openControlTower } from '../../mexerica/berga/navigation'
 import { bergaKeys } from '../../mexerica/berga/queries'
+import { approvalWaitLabel } from '../../mexerica/projects-area/workflows/approval-wait'
 import { decideWorkflowRun } from '../../mexerica/projects-area/workflows/client'
 import { notifyWorkflowError } from '../../mexerica/projects-area/workflows/errors'
 import { openWorkflowsPage } from '../../mexerica/projects-area/workflows/navigation'
@@ -51,9 +52,15 @@ export function AttentionItems({
       mutationFn: (item: BergaAttentionItem) => {
         if (!item.projectId || !item.runId) throw new Error('Missing workflow reference')
 
-        return decideWorkflowRun(teamId, item.projectId, item.runId, 'approve')
+        return decideWorkflowRun(
+          teamId,
+          item.projectId,
+          item.runId,
+          'approve',
+          item.approvalVersion,
+        )
       },
-      onSuccess: async (_run, item) => {
+      onSettled: async (_run, _error, item) => {
         if (!item.projectId) return
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: bergaKeys.attention(teamId, userId) }),
@@ -78,6 +85,7 @@ export function AttentionItems({
       <ul>
         {items.map((item) => {
           const detail = attentionDetail(item)
+          const since = item.kind === 'workflow_waiting' && approvalWaitLabel(item.at)
           const { projectId, runId, sessionId } = item
           const repair = item.kind === 'workflow_repair'
           const stepFailed = item.kind === 'workflow_failed'
@@ -103,6 +111,11 @@ export function AttentionItems({
                     {detail}
                   </span>
                 )}
+                {since && (
+                  <time dateTime={item.at} className="block text-tertiary">
+                    {since}
+                  </time>
+                )}
               </span>
               {workflowWaiting ? (
                 <>
@@ -120,7 +133,7 @@ export function AttentionItems({
                     <Button
                       size="xs"
                       variant="secondary"
-                      onClick={() => openWorkflowsPage(teamId, projectId)}
+                      onClick={() => openWorkflowsPage(teamId, projectId, runId)}
                     >
                       {attentionOpenLabel(item.kind)}
                     </Button>

@@ -42,6 +42,7 @@ export type BergaAttentionItem = {
   projectId?: string
   /** The workflow run that waits for a person. */
   runId?: string
+  approvalVersion?: number
   at: string
 }
 

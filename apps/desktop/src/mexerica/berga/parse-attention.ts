@@ -50,6 +50,12 @@ export function parseAttention(raw: unknown): BergaAttentionItem[] {
             projectId,
             runId,
             at: text(entry.at) ?? '',
+            ...(entry.kind === 'workflow_waiting' &&
+            typeof entry.approvalVersion === 'number' &&
+            Number.isSafeInteger(entry.approvalVersion) &&
+            entry.approvalVersion >= 0
+              ? { approvalVersion: entry.approvalVersion }
+              : {}),
           },
           entry,
           ['detail', 'sessionId'],

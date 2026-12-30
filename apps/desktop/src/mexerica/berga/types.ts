@@ -181,6 +181,7 @@ export type BergaAttentionItem = {
   sessionId?: string
   projectId?: string
   runId?: string
+  approvalVersion?: number
   at: string
 }
 

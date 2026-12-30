@@ -6,19 +6,17 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { askMark } from '@/mexerica/chrome-extension/asker'
 
-import { cancelRun, recordLateResult } from './cancel'
+import { recordLateResult } from './cancel'
 import { confirmationReference } from './confirmation/model'
 import { checkConfirmationSources, workflowHasConfirmation } from './confirmation/source'
 import {
-  applyDecision,
   applyStageOutcome,
   pauseRun as pauseTransition,
   resumeRun as resumeTransition,
 } from './machine'
 import { getWorkflow, getWorkflowRun } from './management'
 import { MAX_INPUT, MAX_OUTPUT } from './policy'
-import { receiptsBefore, recordStep } from './receipts'
-import { decideRepair } from './repair/flow'
+import { recordStep } from './receipts'
 import { repairHolds } from './repair/machine'
 import { repairForRun } from './repair/start'
 import { mayRunIn, stepRoom } from './step-bot'
@@ -26,14 +24,14 @@ import { insertOpenRun, workflowRuns } from './store'
 import { movedBy, saveTransition, transitionUpdate } from './transition-write'
 import { withdrawStageReminder } from './withdraw'
 
-import type { Decision, StageOutcome } from './policy'
-import type { RepairDecision } from './repair/types'
+import type { StageOutcome } from './policy'
 import type { WorkflowRun, WorkflowSnapshot } from './store'
 import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
 
 export { cancelRun } from './cancel'
 
 export { createWorkflow } from './create-workflow'
+export { decide } from './decision'
 
 export type StartRunInput = {
   teamId: string
@@ -123,36 +121,6 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
   }
 
   return insertOpenRun(run)
-}
-
-export async function decide(
-  teamId: string,
-  runId: string,
-  userId: string,
-  decision: Decision | RepairDecision,
-  canDecide: boolean,
-  now = new Date(),
-  repair: { version?: number; agentCaller?: true } = {},
-): Promise<WorkflowRun> {
-  const run = await getWorkflowRun(teamId, runId)
-
-  if (!canDecide) throw new AppError(403, 'forbidden', 'You cannot decide this workflow run')
-  if (decision === 'cancel') return cancelRun(teamId, runId, now, userId)
-  if (run.definitionSnapshot.stages[run.stageIndex]?.kind === 'repair_action')
-    return decideRepair(run, { ...repair, userId, decision }, now)
-  if (decision === 'undo' || decision === 'keep')
-    throw new AppError(409, 'illegal_transition', 'Illegal transition')
-  const result = applyDecision(run, run.definitionSnapshot, decision, now, userId)
-
-  if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)
-
-  const { state } = result
-  const sentBack = state.stageIndex < run.stageIndex
-
-  return saveTransition(run, state, now, {
-    ...movedBy(run, userId),
-    ...(sentBack ? { receipts: receiptsBefore(run, state.stageIndex), lastVerdict: null } : {}),
-  })
 }
 
 export async function pauseRun(

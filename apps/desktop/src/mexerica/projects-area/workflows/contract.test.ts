@@ -2,7 +2,11 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
+import { navigationFromAppPath } from '../../../lib/appRoutes.ts'
+
 import { isOpenRun, isWorkflowsOperation, WORKFLOW_LIMITS, workflowsRequest } from './contract.ts'
+import { approvalWaitLabel } from './approval-wait.ts'
+import { workflowsFilter, workflowsPageOf } from './navigation.ts'
 import { parseRepair, parseStoppedAutomations } from './parse-repair.ts'
 import {
   parseWorkflow,
@@ -21,6 +25,50 @@ const automationId = 'abcdefabcdefabcdefabcdef'
 const base = `/teams/${team}/mexerica-projects/${projectId}/workflows`
 const create = (value: unknown) =>
   workflowsRequest(team, { kind: 'createWorkflow', projectId, draft: value } as never)
+
+test('workflow addresses retain an exact optional run, including old project-only links', () => {
+  const filter = workflowsFilter(projectId, runId)
+  const address = '/teams/' + team + '/projects/' + filter
+
+  assert.deepEqual(workflowsPageOf(navigationFromAppPath(address)?.filter), { projectId, runId })
+  assert.deepEqual(workflowsPageOf(workflowsFilter(projectId)), { projectId })
+  assert.deepEqual(workflowsPageOf(workflowsFilter(projectId, 'bad')), { projectId })
+  assert.equal(workflowsPageOf(workflowsFilter(projectId) + '/bad'), null)
+  assert.equal(workflowsPageOf('bad/workflows/' + runId), null)
+})
+
+test('a guided return needs the version displayed and bounded, nonblank guidance', () => {
+  const returnOp = { kind: 'decideWorkflowRun', projectId, runId, decision: 'return' } as const
+
+  assert.deepEqual(
+    workflowsRequest(team, { ...returnOp, version: 17, guidance: ' Make it shorter. ' }),
+    {
+      method: 'POST',
+      path: base + '/runs/' + runId + '/decide',
+      body: { decision: 'return', version: 17, guidance: 'Make it shorter.' },
+    },
+  )
+  assert.throws(() => workflowsRequest(team, { ...returnOp, guidance: 'Make it shorter.' }))
+  assert.throws(() => workflowsRequest(team, { ...returnOp, version: 17, guidance: '   ' }))
+  assert.throws(() =>
+    workflowsRequest(team, { ...returnOp, version: 17, guidance: 'a'.repeat(501) }),
+  )
+  assert.throws(() =>
+    workflowsRequest(team, { ...returnOp, decision: 'reject', version: 17, guidance: 'Change it' }),
+  )
+})
+
+test('the approval wait shows the local time, with the date when it began before today', () => {
+  const started = new Date(2026, 11, 20, 14)
+  const sameDay = new Date(2026, 11, 20, 16)
+  const nextDay = new Date(2026, 11, 21, 9)
+  const withinDay = approvalWaitLabel(started.toISOString(), sameDay)
+  const earlier = approvalWaitLabel(started.toISOString(), nextDay)
+
+  assert.match(withinDay, /since 2:00/)
+  assert.match(earlier, /Dec 20, 2026/)
+  assert.equal(approvalWaitLabel('', nextDay), '')
+})
 
 const agentStage = {
   key: 'build',

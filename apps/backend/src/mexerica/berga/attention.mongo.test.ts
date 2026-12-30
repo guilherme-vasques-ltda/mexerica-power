@@ -370,7 +370,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA attention', () => {
       sessionId: 'bot-chat',
       projectId: visibleProject._id,
       runId: visibleRun._id.toHexString(),
+      approvalVersion: visibleRun.version,
       at: visibleRun.stageStartedAt.toISOString(),
+    })
+    const resumedAt = new Date(visibleRun.stageStartedAt.getTime() + 2 * 60 * 60_000)
+
+    await workflowRuns().updateOne(
+      { _id: visibleRun._id },
+      {
+        $set: { stageStartedAt: resumedAt, round: 1 },
+        $inc: { version: 1 },
+      },
+    )
+    expect((await listBergaAttention(scope, 'EDITOR'))[0]).toMatchObject({
+      key: items[0]!.key + ':1',
+      approvalVersion: visibleRun.version + 1,
+      at: resumedAt.toISOString(),
     })
     expect(
       (await listBergaAttention(scope, 'VIEWER')).filter(
