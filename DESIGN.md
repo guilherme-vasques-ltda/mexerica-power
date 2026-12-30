@@ -14,7 +14,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Caixa de mensagem, menções no Android e no iPhone, fila, fotos salvas, tabelas e anexos numerados no Android, envio e anexos: [design/chat-compositor.md](design/chat-compositor.md)
 - Aprovações, revisão de respostas do WhatsApp (grupo, citação e contexto mais recente) e perguntas: [design/aprovacao.md](design/aprovacao.md)
 - Berga e Torre de controle: [design/berga.md](design/berga.md)
-- Agentes: criar, editar a foto no iPhone e Android, copiar instruções e configurar skills: [design/bots.md](design/bots.md)
+- Agentes: criar, editar a foto no iPhone e Android, copiar instruções, configurar skills e tentar carregar novamente: [design/bots.md](design/bots.md)
 - IA, modelos, conexões de IA, uso: [design/ia.md](design/ia.md)
 - Conectores, verificação de servidores MCP, contas Microsoft, consulta do Todoist e Mexerica Plugins: [design/conectores.md](design/conectores.md)
 - Capy, Devin, Grok, Muse, Dots e apps conectados: [design/agentes-externos.md](design/agentes-externos.md)

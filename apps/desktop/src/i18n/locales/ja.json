@@ -302,6 +302,7 @@
   "A team administrator adds MCP servers in Connectors.": "MCP サーバーはチーム管理者がコネクタで追加します。",
   "A team administrator adds this official endpoint in Settings → MCP servers.": "チーム管理者が「設定 → MCP サーバー」でこの公式エンドポイントを追加します。",
   "A team skill has this name, and Nuphos uses the team skill. Rename this one to use it.": "同じ名前のチームスキルがあり、Nuphos はチームスキルを使用します。これを使うには名前を変更してください。",
+  "A team skill set to On request is unavailable. Try again to refresh the list.": "リクエスト時に使うチームのスキルが利用できません。もう一度試して一覧を更新してください。",
   "A teammate's Bot, reached through a group": "チームメイトのエージェント(グループ経由)",
   "A teammate’s Bot. Only they can change it.": "チームメイトのエージェントです。変更できるのは本人だけです。",
   "A tool has been running with no output for {minutes} min. You can stop it.": "ツールが {minutes} 分間出力なしで実行中です。停止できます。",

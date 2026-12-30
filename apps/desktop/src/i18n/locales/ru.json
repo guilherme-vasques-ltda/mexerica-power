@@ -302,6 +302,7 @@
   "A team administrator adds MCP servers in Connectors.": "Администратор группы добавляет серверы MCP в Коннекторах.",
   "A team administrator adds this official endpoint in Settings → MCP servers.": "Администратор команды добавляет эту официальную конечную точку в «Настройки» → «Серверы MCP».",
   "A team skill has this name, and Nuphos uses the team skill. Rename this one to use it.": "Командный навык имеет это имя, и Nuphos использует командный навык. Переименуйте этот, чтобы использовать его.",
+  "A team skill set to On request is unavailable. Try again to refresh the list.": "Один из навыков команды по запросу недоступен. Повторите попытку, чтобы обновить список.",
   "A teammate's Bot, reached through a group": "Агент товарища по команде, доступный через группу",
   "A teammate’s Bot. Only they can change it.": "Агент товарища по команде. Изменить его может только владелец.",
   "A tool has been running with no output for {minutes} min. You can stop it.": "Инструмент работал без выходных данных в течение {minutes} мин. Ты можешь остановить это.",
