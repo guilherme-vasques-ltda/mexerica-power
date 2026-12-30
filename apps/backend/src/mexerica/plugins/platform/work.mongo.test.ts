@@ -301,16 +301,18 @@ describe('jobs', () => {
     await work().updateOne({ _id: jobRowId(s.key, 'sync') }, { $unset: { pendingId: '' } })
     const [old] = await firstWorker.pending(s.teamId)
 
+    if (!old) throw new Error('Missing first pending occurrence')
     expect(await secondWorker.pending(s.teamId)).toEqual([old])
-    expect(await secondWorker.resolvePending(s.key, 'sync', old!.pendingId)).toBe(true)
+    expect(await secondWorker.resolvePending(s.key, 'sync', old.pendingId)).toBe(true)
     s.clock.at += 60_000
     await secondWorker.tick()
     const [current] = await secondWorker.pending(s.teamId)
 
-    expect(current!.pendingId).not.toBe(old!.pendingId)
-    expect(await firstWorker.resolvePending(s.key, 'sync', old!.pendingId)).toBe(false)
+    if (!current) throw new Error('Missing second pending occurrence')
+    expect(current.pendingId).not.toBe(old.pendingId)
+    expect(await firstWorker.resolvePending(s.key, 'sync', old.pendingId)).toBe(false)
     expect(await firstWorker.pending(s.teamId)).toEqual([current])
-    expect(await firstWorker.resolvePending(s.key, 'sync', current!.pendingId)).toBe(true)
+    expect(await firstWorker.resolvePending(s.key, 'sync', current.pendingId)).toBe(true)
   })
 
   test('a failed lookup after an effect does not run the effect again', async () => {
