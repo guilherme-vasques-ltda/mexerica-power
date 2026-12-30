@@ -1,6 +1,136 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Screen sharing was stopped on this Mac. Wait two minutes before opening the screen again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen sharing was stopped on this Mac. Wait two minutes before opening the screen again."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O compartilhamento de tela foi encerrado neste Mac. Aguarde dois minutos para abrir a tela de novo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A partilha do ecrã foi interrompida neste Mac. Aguarde dois minutos antes de voltar a abrir o ecrã."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se dejó de compartir la pantalla en esta Mac. Esperá dos minutos para volver a abrirla."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se ha dejado de compartir la pantalla en este Mac. Espera dos minutos antes de volver a abrirla."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Bildschirmfreigabe auf diesem Mac wurde beendet. Warte zwei Minuten, bevor du den Bildschirm wieder öffnest."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le partage d’écran a été arrêté sur ce Mac. Attendez deux minutes avant de rouvrir l’écran."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La condivisione dello schermo è stata interrotta su questo Mac. Attendi due minuti prima di riaprire lo schermo."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Udostępnianie ekranu na tym Macu zostało zatrzymane. Poczekaj dwie minuty przed ponownym otwarciem ekranu."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На цьому Mac припинено показ екрана. Зачекайте дві хвилини, перш ніж знову відкрити екран."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На этом Mac остановлена демонстрация экрана. Подождите две минуты, прежде чем снова открыть экран."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस Mac पर स्क्रीन शेयर करना बंद कर दिया गया है। स्क्रीन दोबारा खोलने से पहले दो मिनट रुकें।"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই Mac-এ স্ক্রিন শেয়ার করা বন্ধ হয়েছে। আবার স্ক্রিন খোলার আগে দুই মিনিট অপেক্ষা করুন।"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس Mac پر اسکرین شیئر کرنا بند کر دیا گیا ہے۔ اسکرین دوبارہ کھولنے سے پہلے دو منٹ انتظار کریں۔"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ko Mac-pe ojejoko pe pantalla ñemboja’o. Eha’arõ mokõi aravo’i eipe’a jey hag̃ua pe pantalla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このMacで画面共有が停止されました。2分待ってから画面を開き直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac에서 화면 공유가 중지되었습니다. 2분 후에 화면을 다시 여세요."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berbagi layar dihentikan di Mac ini. Tunggu dua menit sebelum membuka layar lagi."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หยุดแชร์หน้าจอบน Mac เครื่องนี้แล้ว โปรดรอสองนาทีก่อนเปิดหน้าจออีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台 Mac 已停止屏幕共享。请等待两分钟后再重新打开屏幕。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這台 Mac 已停止螢幕共享。請等兩分鐘後再重新開啟螢幕。"
+          }
+        }
+      }
+    },
     "The Agent’s owner can read what is posted in this chat while the Agent is in it. Here it only replies and reacts, without its owner’s accounts, files or tools." : {
       "localizations" : {
         "bn" : {
