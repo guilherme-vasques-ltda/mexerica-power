@@ -23,7 +23,8 @@ const { BROADCAST_MODE_STORAGE_KEY, getBroadcastMode, setBroadcastMode, toggleBr
   await import('./broadcastStore')
 const { BroadcastModeSetting } = await import('./BroadcastModeSetting')
 const { BroadcastModeHost } = await import('./BroadcastModeHost')
-const { broadcastTermsKey, saveBroadcastTerms } = await import('./broadcastTermsStore')
+const { broadcastTermsKey, saveBroadcastTerms, setBroadcastTermsDraft } =
+  await import('./broadcastTermsStore')
 const { toastManager } = await import('../../components/ui/toast')
 const { signOutLocally } = await import('../../app/signOutLocally')
 
@@ -205,6 +206,23 @@ test('signing out erases the list, keeps it covering until the reload, and resto
   await act(() => undo(user))
   assert.equal(dom.localStorage.getItem(keyB), 'Oval South')
   await settings.close()
+})
+
+test('an unsaved list is not written back when the mode is turned on after signing out', async () => {
+  const user = { id: 'a' } as Parameters<ReturnType<typeof signOutLocally>>[0]
+
+  setStorageAccount('a@example.invalid')
+  const key = broadcastTermsKey()!
+
+  setBroadcastTermsDraft(key, 'Aster North')
+  const undo = signOutLocally()
+
+  setBroadcastMode(true)
+  assert.equal(dom.localStorage.getItem(key), null)
+  setBroadcastMode(false)
+  undo(user)
+  setBroadcastMode(true)
+  assert.equal(dom.localStorage.getItem(key), 'Aster North')
 })
 
 test('an open window refreshes the current profile masks when another window saves', async () => {

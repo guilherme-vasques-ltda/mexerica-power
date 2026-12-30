@@ -127,7 +127,10 @@ subscribeBroadcastMode(() => {
 /** Signing out leaves no list on the computer. Returns how to put it back if the sign-out fails. */
 export function clearBroadcastTerms(everyAccount: boolean): () => void {
   const kept: [string, string][] = []
+  const unsaved = draft
 
+  // Or turning the mode on before the reload would save the list again.
+  draft = null
   try {
     const own = broadcastTermsKey()
 
@@ -142,6 +145,7 @@ export function clearBroadcastTerms(everyAccount: boolean): () => void {
 
   return () => {
     for (const [key, value] of kept) writeLocalStorage(key, value)
+    draft = unsaved
     notify()
   }
 }
