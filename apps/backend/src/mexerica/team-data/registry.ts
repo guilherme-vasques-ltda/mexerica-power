@@ -20,6 +20,7 @@ import { eraseResponseStyle, RESPONSE_STYLE_COLLECTION } from '../response-style
 import { TEAM_NOTICE_TEAM_DATA } from '../team-notice/store'
 import { memberBlocks } from '../moderation/blocks'
 import { moderationReports } from '../moderation/queue'
+import { outcomes, PAGE_OUTCOMES_COLLECTION } from '../pages/outcomes/store'
 
 import { ADMIN_DATA } from './admin-data'
 import { APPROVAL_DATA } from './approval-data'
@@ -133,6 +134,14 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   },
   ...PERSONAL_WORK_TEAM_DATA,
   PROTOTYPES_TEAM_DATA,
+  {
+    collection: PAGE_OUTCOMES_COLLECTION,
+    holds: 'Private goals, manual measurements and decisions linked to a published page revision',
+    exported: false,
+    why: 'Private to the account that published the page',
+    eraseTeam: (teamId) => outcomes().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => outcomes().deleteMany({ userId }),
+  },
   ...SKYBERGA_TEAM_DATA,
   ...SPECIALISTS_TEAM_DATA,
   ...CHAT_RECEIPT_TEAM_DATA,

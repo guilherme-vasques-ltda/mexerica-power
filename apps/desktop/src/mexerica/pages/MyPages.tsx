@@ -18,6 +18,7 @@ import { newestFile, pageExpired } from '../../../shared/mexerica/pages'
 
 import { useClock } from '../skyberga/useClock'
 import { MonthUsage } from './MonthUsage'
+import { PageOutcomes } from './outcomes/PageOutcomes'
 import { showPage } from './openPage'
 import { PageDeadline } from './PageDeadline'
 import { matchingPages } from './page-search'
@@ -70,6 +71,9 @@ export function MyPages({ onOpenConversation }: { onOpenConversation?: OpenConve
         <LoadFailed message={t('Could not load your pages.')} onRetry={() => void refreshPages()} />
       )}
       {list.data && <MonthUsage {...list.data} />}
+      {list.data?.pageOutcomes && user?.id && (
+        <PageOutcomes key={user.id} userId={user.id} pages={pages} now={now} />
+      )}
       {list.data && pages.length === 0 && (
         <p className="rounded-lg border border-line-control px-5 py-8 text-center text-[13px] text-secondary">
           {t('Nothing published yet. Ask a Bot for a page and choose Publish on its card.')}
