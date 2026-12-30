@@ -15,7 +15,7 @@ import { approvalToolName, classifyTurn, conversationTitle, outcomeBody } from '
 import type { ApnsCredentials, ApnsRequest, ApnsResponse } from './apns'
 import type { PushDevice, PushDeviceStore } from './devices'
 import type { FcmRequest, FcmResponse } from './fcm'
-import type { SessionAps } from './live-activity-quiet'
+import type { Alert } from './alert'
 import type { NotifiableRun } from './notifiable-run'
 import type { PushConversation } from './notification-identity'
 import type { TurnOutcome } from './turn-outcome'
@@ -50,15 +50,7 @@ export type TurnNotifierDeps = {
 
 export const BADGE_DEBOUNCE_MS = 5_000
 
-export type Alert = {
-  title: string
-  body: string
-  subtitle?: string
-  sessionId?: string
-  teamId?: string
-  aps?: SessionAps
-  speaker?: ReturnType<typeof notificationIdentity> // Not the conversation it opens: a Bot in a channel.
-}
+export type { Alert } from './alert'
 
 type Content = { text: string; kind: NoticeKind; quiet?: boolean; completion?: boolean } | null // quiet: see splitByCard
 type Delivery = {
@@ -70,7 +62,9 @@ type Delivery = {
 }
 
 export function createTurnNotifier(deps: TurnNotifierDeps) {
-  const { admit, trackedKeys } = createPushAdmitter(deps.now)
+  const alerts = createPushAdmitter(deps.now)
+  const mentions = createPushAdmitter(deps.now)
+  const { admit } = alerts
   const badgePending = new Set<string>()
 
   const send = (devices: PushDevice[], payload: Record<string, unknown>, collapseId: string) =>
@@ -84,6 +78,7 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
     devices: PushDevice[],
     push: Alert,
     conversation?: PushConversation | null,
+    collapseId?: string,
   ): Promise<void> {
     const { sessionId, teamId, aps, speaker, ...alert } = push
     const projectId = deps.fcmProject?.()
@@ -98,7 +93,7 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
       await sendAndroidAlert(
         devices,
         projectId,
-        { userId, teamId, sessionId, ...alert, badge, ...(agentIdentity ? { agentIdentity } : {}) },
+        { userId, teamId, sessionId, ...alert, badge, collapseId, agentIdentity },
         deps.sendFcm,
         (token) => deps.devices.removeToken(token),
       )
@@ -119,7 +114,7 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
         ...(botId ? { botId } : {}),
         ...(teamId ? { teamId } : {}),
       },
-      sessionId ?? `nudge:${userId}`,
+      collapseId ?? sessionId ?? `nudge:${userId}`,
     )
   }
 
@@ -205,7 +200,7 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
   }
 
   return {
-    trackedKeys,
+    trackedKeys: () => alerts.trackedKeys() + mentions.trackedKeys(),
     async runEnded(run: NotifiableRun): Promise<void> {
       const outcome: TurnOutcome | null = classifyTurn({
         frames: run.frames,
@@ -271,15 +266,22 @@ export function createTurnNotifier(deps: TurnNotifierDeps) {
 
         return
       }
-      if (!admit(userId, `nudge:${push.sessionId}`)) return
+      const mention = kind === 'mention'
+      const allowed = mention
+        ? mentions.admit(userId, push.sessionId)
+        : admit(userId, `nudge:${push.sessionId}`)
+
+      if (!allowed) return
       const conversation = await deps.conversation(push.sessionId)
       const readable = conversation !== null && (await deps.canRead(conversation, userId))
 
+      if (mention && !readable) return
       await alertUser(
         userId,
         devices,
         readable ? push : { ...push, sessionId: undefined },
         readable ? conversation : null,
+        mention ? `mention:${push.sessionId}` : undefined,
       )
     },
     /** Reading on one device clears the badge on the others. Debounced per user. */

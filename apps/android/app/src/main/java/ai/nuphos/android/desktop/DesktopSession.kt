@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.desktop
 
+import ai.nuphos.android.mexerica.desktop.desktopRefusal
+import ai.nuphos.android.mexerica.desktop.socketRefusal
 import ai.nuphos.android.model.Words
 import ai.nuphos.android.R
 import ai.nuphos.android.data.Http
@@ -272,7 +275,11 @@ internal class DesktopSession(
                 if(frame==null || frame.size>RfbProtocol.MAX_BYTES || bufferedBytes.addAndGet(frame.size)>RfbProtocol.MAX_BYTES*2 || chunks.trySend(frame.toByteArray()).isFailure) { webSocket.cancel(); chunks.close(IOException("Desktop stream cannot keep up")) }
             }
             override fun onClosing(webSocket: WebSocket,code: Int,reason: String) { webSocket.close(code,null); chunks.close() }
-            override fun onFailure(webSocket: WebSocket,t: Throwable,response: Response?) { chunks.close(IOException("Desktop connection ended")) }
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                val reason = if (browserTab == null) socketRefusal(response) else null
+                if (reason != null) chunks.close(IllegalArgumentException(reason))
+                else chunks.close(IOException("Desktop connection ended"))
+            }
             override fun onClosed(webSocket: WebSocket,code: Int,reason: String) { chunks.close() }
         })
         if(!active(owner)) { ws.cancel(); throw CancellationException() }; socket=ws
@@ -329,8 +336,3 @@ internal class DesktopSession(
 internal data class DesktopTiming(val handshakeMillis: Long=10_000,val frameMillis: Long=20_000,val progressMillis: Long=10_000,val refreshMillis: Long=30_000,val maxFailures: Int=6)
 private class DesktopStalled : IOException()
 private fun desktopNow()=System.nanoTime()/1_000_000
-
-/** The backend's own reason, such as a Mac that has not allowed Accessibility for Nuphos. */
-internal fun desktopRefusal(response: Response): String=
-    runCatching { Json.parseToJsonElement(response.peekBody(4096).string()).jsonObject["error"]?.jsonObject?.get("message")?.jsonPrimitive?.contentOrNull }.getOrNull()
-        ?.takeIf { it.isNotBlank() } ?: "Desktop is not available to this account."

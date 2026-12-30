@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.viewinterop.AndroidView
-import java.io.ByteArrayInputStream
 
 /**
  * The document an email's HTML is shown as, with Desktop's rules (`message-frame.ts`). It comes from anyone, so
@@ -66,7 +65,10 @@ internal object MailFrame {
 }
 
 @SuppressLint("SetJavaScriptEnabled")
-internal fun mailWebView(context: android.content.Context, html: String, images: Boolean, open: (String) -> Unit, gone: () -> Unit) =
+internal fun mailWebView(
+    context: android.content.Context, html: String, images: Boolean, open: (String) -> Unit, gone: () -> Unit,
+    fetchImage: (String) -> WebResourceResponse = MailImages.shared::fetch,
+) =
     WebView(context).apply {
         settings.javaScriptEnabled = false
         settings.domStorageEnabled = false
@@ -86,9 +88,15 @@ internal fun mailWebView(context: android.content.Context, html: String, images:
         isSaveEnabled = false
         importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         webViewClient = object : WebViewClient() {
-            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                if (MailFrame.allows(request.url.scheme, request.url.host, images)) null
-                else WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                val url = request.url
+                if (!MailFrame.allows(url.scheme, url.host, images)) return MailImages.unavailable()
+                if (url.scheme.equals("https", ignoreCase = true)) {
+                    if (request.method != "GET" || request.isForMainFrame) return MailImages.unavailable()
+                    return fetchImage(url.toString())
+                }
+                return null
+            }
 
             // Nothing replaces the message: a tapped link opens outside, anything else goes nowhere.
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -118,10 +126,7 @@ internal fun MailMessageFrame(html: String, images: Boolean, modifier: Modifier,
         AndroidView(
             modifier = modifier.testTag("mail-frame"),
             factory = { context -> mailWebView(context, html, images, { runCatching { links.openUri(it) } }, { failed = true }) },
-            onRelease = { view ->
-                view.clearCache(true)
-                view.destroy()
-            },
+            onRelease = { view -> view.destroy() },
         )
     }
 }

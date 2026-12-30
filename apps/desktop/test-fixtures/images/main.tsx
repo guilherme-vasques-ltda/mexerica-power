@@ -1,6 +1,6 @@
 // Images with made-up data, for screenshots: vite --config vite.images-preview.config.mjs
-// ?theme=dark, ?lang=en, ?style=classic, ?screen=settings|bot|chat, and for the chat
-// ?state=waiting|running|uncertain|ready|failed|canceled. Nothing leaves this page.
+// ?screen=batch (?state=preparing|approved|refused|expired|unpriced). ?theme=dark, ?lang=en, ?style=classic, ?screen=settings|bot|chat|key (?state=empty for no key),
+// and for the chat ?state=waiting|running|uncertain|ready|failed|canceled. Nothing leaves this page.
 import '@fontsource-variable/nunito'
 
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -24,6 +24,7 @@ let state = {
       : [{ provider: 'fal', last4: 'k9q2', status: 'ok', checkedAt: '2026-12-21T00:00:00Z' }],
   bots: ['b1'],
 }
+let grants = ['b1']
 let order = {
   id: orderId,
   botId: 'b1',
@@ -77,8 +78,37 @@ async function drawing() {
   return new Uint8Array(await blob!.arrayBuffer())
 }
 
+const prompts = [
+  'Uma feira ao amanhecer. A câmera avança devagar entre as bancas de tangerina.',
+  'Close nas mãos do feirante, que descasca uma tangerina. Luz quente e lateral.',
+  'A feira vista de cima, com os toldos laranja se abrindo.',
+]
+let batch = {
+  id: orderId,
+  state: !shown || shown === 'unpriced' ? 'waiting' : shown,
+  count: 3,
+  digest: 'exemplo',
+  costUsd: shown === 'unpriced' ? null : 3.69,
+  items: prompts.map((prompt) => ({
+    model: 'kling/v4.5-preview/reference-to-video',
+    prompt,
+    settings: [
+      { name: 'duration', value: '5' },
+      { name: 'resolution', value: '1080p' },
+    ],
+    files: 1,
+  })),
+}
+
 function images(op: ImageOp) {
   switch (op.kind) {
+    case 'batch':
+      return batch
+    case 'approveBatch':
+    case 'refuseBatch':
+      batch = { ...batch, state: op.kind === 'approveBatch' ? 'approved' : 'refused' }
+
+      return batch
     case 'offer':
       return { images: { model: 'FLUX.1 [schnell]', sizes: ['square'], perDay: 10 } }
     case 'order':
@@ -102,6 +132,20 @@ function images(op: ImageOp) {
 
       return state
     }
+    case 'grants':
+      return { bots: grants, perDay: 50 }
+    case 'grant':
+      return {
+        botId: op.sessionId,
+        allowed: grants.includes(op.sessionId),
+        key: state.keys.length > 0,
+        perDay: 50,
+      }
+    case 'setGrant':
+      grants = grants.filter((id) => id !== op.sessionId)
+      if (op.allowed) grants.push(op.sessionId)
+
+      return { botId: op.sessionId, allowed: op.allowed, key: true, perDay: 50 }
     case 'state':
     case 'saveKey':
     case 'testKey':
@@ -131,6 +175,10 @@ const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
 const { ImageSettingsSection } = await import('../../src/mexerica/images/ImageSettingsSection')
 const { BotImagesSection } = await import('../../src/mexerica/images/BotImagesSection')
+const { KeyRequestCard } = await import('../../src/mexerica/images/FalKeyCard')
+const { CardConversationContext, ConnectCardContext } =
+  await import('../../src/components/agent/panel/connectCardContext')
+const { FalBatchToolPart } = await import('../../src/mexerica/images/FalBatchCard')
 const { ImageOrderToolPart } = await import('../../src/mexerica/images/ImageOrderCard')
 
 queryClient.setQueryDefaults(queryKeys.agentSessions('t1'), { staleTime: Infinity })
@@ -156,7 +204,31 @@ createRoot(root).render(
           <main className="m-2 min-w-0 flex-1 rounded-2xl border border-main bg-main">
             <div className="mx-auto max-w-[640px] px-8 py-10">
               {screen === 'bot' ? (
-                <BotImagesSection bot="b1" owned />
+                <BotImagesSection teamId="t1" bot="b1" owned />
+              ) : screen === 'key' ? (
+                <CardConversationContext.Provider
+                  value={{ teamId: 't1', sessionId: 'b2', name: 'Mexerica Motion' }}
+                >
+                  <ConnectCardContext.Provider
+                    value={{ send: () => true, dismiss: () => Promise.resolve(true) }}
+                  >
+                    <KeyRequestCard
+                      toolCallId="c1"
+                      name="FAL_KEY"
+                      reason="Para gerar o vídeo da abertura que você aprovou."
+                      state="open"
+                    />
+                  </ConnectCardContext.Provider>
+                </CardConversationContext.Provider>
+              ) : screen === 'batch' ? (
+                <ConnectCardContext.Provider value={{ send: () => true }}>
+                  <FalBatchToolPart
+                    part={{
+                      toolName: 'mexerica_fal_batch',
+                      input: { mexericaFalBatch: { batchId: orderId } },
+                    }}
+                  />
+                </ConnectCardContext.Provider>
               ) : screen === 'chat' ? (
                 <ImageOrderToolPart part={part} />
               ) : (

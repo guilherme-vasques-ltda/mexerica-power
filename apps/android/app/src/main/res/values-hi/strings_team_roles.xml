@@ -5,11 +5,11 @@
     <string name="team_role_viewer">दर्शक</string>
     <string name="team_role_summary_administrator">वह सब कुछ जो एक संपादक कर सकता है, साथ ही सदस्य, एकीकरण और टीम सेटिंग्स।</string>
     <string name="team_role_summary_editor">टीम के साझा कार्य को संपादित करता है और उसके क्रेडेंशियल्स का उपयोग करता है, लेकिन एकीकरण को कनेक्ट नहीं कर सकता या सदस्यों को प्रबंधित नहीं कर सकता।</string>
-    <string name="team_role_summary_viewer">टीम का काम देखता है, एजेंट के साथ चैट करता है और केवल-पढ़ने के लिए डेटाबेस क्वेरी चलाता है, लेकिन साझा कार्य को संपादित नहीं कर सकता या क्लाउड, Kubernetes या Git क्रेडेंशियल का उपयोग नहीं कर सकता।</string>
+    <string name="team_role_summary_viewer">टीम का काम देखता है, एजेंटों के साथ चैट करता है और केवल-पढ़ने के लिए डेटाबेस क्वेरी चलाता है, लेकिन साझा कार्य को संपादित नहीं कर सकता या क्लाउड, Kubernetes या Git क्रेडेंशियल का उपयोग नहीं कर सकता।</string>
     <string name="team_role_can">कर सकते हैं</string>
     <string name="team_role_cannot">नहीं कर सकते</string>
     <string name="team_capability_view_team">टीम के सदस्यों, बोर्डों, डैशबोर्ड और जुड़े खातों को देखें</string>
-    <string name="team_capability_chat">एजेंट के साथ चैट करें और कामों में काम आगे बढ़ाएँ</string>
+    <string name="team_capability_chat">एजेंटों के साथ चैट करें और कामों में काम आगे बढ़ाएँ</string>
     <string name="team_capability_query_databases">टीम के डेटाबेस पर केवल पढ़ने योग्य क्वेरी चलाएँ</string>
     <string name="team_capability_use_credentials">टीम के क्लाउड, Kubernetes और Git क्रेडेंशियल का उपयोग करें</string>
     <string name="team_capability_edit_shared_work">बोर्ड, डिज़ाइन, आर्किटेक्चर आरेख और टीम डैशबोर्ड बनाएं और संपादित करें</string>

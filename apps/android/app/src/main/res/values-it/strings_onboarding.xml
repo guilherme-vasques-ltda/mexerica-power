@@ -73,7 +73,7 @@
     <string name="onboarding_claim_title_naming">Assegna un nome al tuo primo Agente</string>
     <string name="onboarding_claim_title_created">Saluta %1$s</string>
     <string name="onboarding_claim_detail_offer">Mexerica è già pronto sopra, così i tuoi Agenti possono iniziare subito. Puoi anche collegare il tuo computer quando vuoi.</string>
-    <string name="onboarding_claim_detail_offer_opencode">OpenCode è già pronto sopra, così i tuoi Agenti possono iniziare subito. Puoi anche collegare il tuo computer quando vuoi.</string>
+    <string name="onboarding_claim_detail_offer_opencode">OpenCode è già pronto su di esso, così i tuoi Agenti possono iniziare subito. Puoi anche collegare il tuo computer quando vuoi.</string>
     <string name="onboarding_claim_detail_claimed">Preparazione del computer…</string>
     <string name="onboarding_claim_detail_starting">Mentre si avvia, scegli un volto per il primo Agente.</string>
     <string name="onboarding_claim_detail_slow">Puoi continuare ora. Il computer continua ad avviarsi in background.</string>
@@ -87,7 +87,7 @@
     <string name="onboarding_claim_skip">Userò il mio computer</string>
     <string name="onboarding_claim_computer">Il tuo computer Nuphos</string>
     <string name="onboarding_claim_powered_by">Offerto da [InstaBox](https://instabox.sh)</string>
-    <string name="onboarding_claim_face">Il tuo primo volto di Agente</string>
+    <string name="onboarding_claim_face">Il volto del tuo primo Agente</string>
     <string name="onboarding_claim_name_field">Dai un nome all’Agente</string>
     <string name="onboarding_claim_name_label">Nome dell’Agente</string>
     <string name="onboarding_claim_greeting">Ciao! Sono %1$s. Posso leggere le tue email, gestire il calendario e prendere appunti. Da cosa partiamo?</string>
@@ -100,7 +100,7 @@
     <string name="onboarding_claim_check_connecting">Connessione a Nuphos</string>
     <string name="onboarding_claim_slow">Ci sta mettendo più del solito</string>
     <string name="onboarding_claim_ready">Pronto</string>
-    <string name="onboarding_claim_instabox_body">InstaBox gestisce computer. Il tuo computer Nuphos è uno di questi, così gli Agenti continuano a lavorare anche con telefono bloccato.</string>
+    <string name="onboarding_claim_instabox_body">InstaBox gestisce computer. Il tuo computer Nuphos è uno di questi, così i tuoi Agenti tengono file e strumenti in un unico posto e continuano a lavorare quando il telefono è bloccato.</string>
     <string name="onboarding_claim_instabox_visit">Visita instabox.sh</string>
     <string name="onboarding_claim_failed">Il computer gratuito non si è avviato. Puoi usare il tuo.</string>
     <string name="onboarding_claim_nubie_failed">Impossibile configurare Mexeriquinha. Riprova.</string>
@@ -122,4 +122,19 @@
     <string name="onboarding_try_prompt_github">GitHub è collegato. Elenca fino a tre pull request o issue recenti che richiedono la mia attenzione.</string>
     <string name="onboarding_try_prompt_sentry">Sentry è collegato. Elenca fino a tre errori recenti non risolti.</string>
     <string name="my_workspace">Il mio spazio di lavoro</string>
+    <string name="onboarding_greeting_box">Ti diamo il benvenuto! Questa è la tua prima Box, un computer Mexerica. Include un credito IA di prova gratuito: affidami un piccolo lavoro e scopri cosa può fare un Agente.</string>
+    <string name="onboarding_greeting_trial">Questa Box è per una prova limitata. Quando vorrai continuare, posso aiutarti a collegare il tuo abbonamento IA o il tuo computer.</string>
+    <string name="onboarding_greeting_ask">Che cosa vuoi provare per prima cosa?</string>
+    <string name="onboarding_greeting_picked">Hai scelto: %1$s. Tocca Collega qui sotto e possiamo provare un piccolo lavoro con il tuo credito di prova, per esempio: %2$s.</string>
+    <string name="onboarding_greeting_google">Gli strumenti Google usano il tuo account Google.</string>
+    <string name="onboarding_task_gmail">riassumere le tue email recenti</string>
+    <string name="onboarding_task_google_drive">trovare i documenti su cui hai lavorato di recente</string>
+    <string name="onboarding_task_google_calendar">vedere i prossimi impegni nel tuo calendario</string>
+    <string name="onboarding_task_linear">vedere che cosa c’è nella tua lista di cose da fare</string>
+    <string name="onboarding_task_jira">vedere quali ticket ti sono assegnati</string>
+    <string name="onboarding_task_asana">vedere quali attività hai in carico</string>
+    <string name="onboarding_task_trello">riassumere il contenuto delle tue bacheche</string>
+    <string name="onboarding_task_plaud">riassumere le tue registrazioni recenti</string>
+    <string name="onboarding_task_github">aggiornarti sulle pull request e sulle issue recenti</string>
+    <string name="onboarding_task_sentry">vedere quali errori si sono verificati di recente</string>
 </resources>

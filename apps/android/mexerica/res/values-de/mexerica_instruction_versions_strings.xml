@@ -15,7 +15,7 @@
     <string name="mexerica_instruction_versions_unsaved">Speichere deine Änderungen oder mach sie rückgängig, bevor du eine Version wiederherstellst.</string>
     <string name="mexerica_instruction_versions_restore">Version wiederherstellen</string>
     <string name="mexerica_instruction_versions_confirm_title">Version %1$d wiederherstellen?</string>
-    <string name="mexerica_instruction_versions_confirm">Der Agent folgt diesem Text ab seiner nächsten Nachricht. Der aktuelle Text bleibt in den Versionen, und sonst ändert sich am Agent nichts.</string>
+    <string name="mexerica_instruction_versions_confirm">Der Agent folgt diesem Text ab seiner nächsten Nachricht. Der aktuelle Text bleibt in den Versionen, und sonst ändert sich am Agenten nichts.</string>
     <string name="mexerica_instruction_versions_confirm_action">Wiederherstellen</string>
     <string name="mexerica_instruction_versions_changed">Die Anweisungen wurden woanders geändert. Sieh dir die Versionen noch einmal an.</string>
     <string name="mexerica_instruction_versions_load_failed">Der Verlauf konnte nicht geladen werden</string>

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_berga_needs_computer">চ্যাট করার জন্য কম্পিউটার দরকার</string>
-    <string name="mexerica_berga_delegates">প্রতিনিধিরা আপনার এজেন্ট এ কাজ করে</string>
+    <string name="mexerica_berga_delegates">আপনার এজেন্টদের কাজ অর্পণ করে</string>
     <string name="mexerica_berga_chat">Berga এর সাথে চ্যাট করুন</string>
     <string name="mexerica_berga_handoff_approved">হ্যান্ডঅফ অনুমোদিত</string>
     <string name="mexerica_berga_bot_created">এজেন্ট তৈরি করা হয়েছে</string>
     <string name="mexerica_berga_create_title">%1$s তৈরি করবেন?</string>
-    <string name="mexerica_berga_create_body">এজেন্ট কোনো সংযোগ ছাড়াই তৈরি করা হয়েছে। আপনি এটির সেটিংস থেকে এটি পরে কী পৌঁছাতে পারে তা চয়ন করুন৷</string>
+    <string name="mexerica_berga_create_body">এজেন্ট কোনো সংযোগ ছাড়াই তৈরি হয়। পরে তার সেটিংসে আপনি বেছে নেন সে কীসে পৌঁছাতে পারবে।</string>
     <string name="mexerica_berga_cancel">বাতিল করুন</string>
     <string name="mexerica_berga_create_bot">এজেন্ট তৈরি করুন</string>
     <string name="mexerica_berga_needs_computer_title">Berga একটি কম্পিউটার প্রয়োজন</string>
@@ -14,7 +14,7 @@
     <string name="mexerica_berga_answer_failed">প্রস্তাবের উত্তর দিতে পারেননি</string>
     <string name="mexerica_berga_ok">ঠিক আছে</string>
     <string name="mexerica_berga_proposals">প্রস্তাব</string>
-    <string name="mexerica_berga_handoff_kind">এজেন্ট এর মধ্যে হ্যান্ডঅফ</string>
+    <string name="mexerica_berga_handoff_kind">এজেন্টের মধ্যে হ্যান্ডঅফ</string>
     <string name="mexerica_berga_specialist_kind">নতুন বিশেষজ্ঞ</string>
     <string name="mexerica_berga_pass_to">%1$s এ পাস</string>
     <string name="mexerica_berga_approve_handoff">হ্যান্ডঅফ অনুমোদন</string>
@@ -30,7 +30,7 @@
     </plurals>
     <string name="mexerica_berga_orders">অনুরোধ</string>
     <string name="mexerica_berga_delegated">অর্পিত অনুরোধ</string>
-    <string name="mexerica_berga_permissions">পরের ধাপগুলো প্রতিটি এজেন্ট-এর বর্তমান অনুমতি ব্যবহার করবে। এগিয়ে যাওয়া কোনো কাজের অনুমোদন নয়।</string>
+    <string name="mexerica_berga_permissions">পরের ধাপগুলো প্রতিটি এজেন্টের বর্তমান অনুমতি ব্যবহার করবে। এগিয়ে যাওয়া কোনো কাজের অনুমোদন নয়।</string>
     <string name="mexerica_berga_final">বাতিল করা চূড়ান্ত। শেষ হওয়া কাজ থাকবে।</string>
     <string name="mexerica_berga_progress">চলছে</string>
     <string name="mexerica_berga_pausing">বিরতি দেওয়া হচ্ছে</string>

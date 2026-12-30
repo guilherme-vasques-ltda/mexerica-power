@@ -43,6 +43,9 @@ import { DEFAULT_FOLDERS } from './default-folders'
 import { insertLink, publicLinks } from './public-link-store'
 import { createBotDocument, editBotDocument, listBotDocuments, readBotDocument } from './service'
 import { documents, sweepStagedDocuments } from './storage'
+import { watchDocuments } from './source-watch/documents'
+import { approveWatch, checkWatch, createWatch } from './source-watch/service'
+import { mongoSourceWatches, sourceWatches } from './source-watch/store'
 import { driveToolModule } from './tools'
 import { mongoProjectStore, projects } from '../projects/store'
 import { internalBot, internalChannel } from './turn-audience'
@@ -229,6 +232,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     const scope = { teamId: { $in: [team, otherTeam] } }
 
     await wikiSuggestions().deleteMany(scope)
+    await sourceWatches().deleteMany(scope)
     await correctionAttempts().deleteMany(scope)
     await publicLinks().deleteMany(scope)
     await documents().deleteMany(scope)
@@ -781,6 +785,63 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
 
     expect(empty.items).toHaveLength(0)
     expect(empty.unread).toBe(1)
+  })
+
+  test('a selection crossing bold, a link or a list matches the message it was read from', async () => {
+    const sessionId = crypto.randomUUID()
+    const messageId = crypto.randomUUID()
+    const who = { teamId: team, userId: editor }
+
+    await conversation(sessionId, { generalAccess: 'view' })
+    await agentMessages().insertOne({
+      sessionId,
+      messageId,
+      index: 0,
+      userId: editor,
+      role: 'assistant',
+      parts: [
+        {
+          type: 'text',
+          text: [
+            'Trocas em até **12 dias corridos**, segundo a [Política](https://example.com/p).',
+            '- Com *comprovante* e taxa de **1,5**%.\n- Use `troca_loja`.',
+            '1. Não, pode pagar **-500**.\n2. Fim.',
+            '| Regra | Prazo |\n| --- | --- |\n| **Troca** | 12 dias |',
+            '```ts\nconst prazo_dias = 12\n```',
+          ].join('\n\n'),
+        },
+      ],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    try {
+      const select = (text: string) => preview(who, { sessionId, messageId, text })
+
+      for (const text of [
+        'até 12 dias corridos',
+        'dias corridos, segundo a Política.',
+        'Política.\n\nCom comprovante e taxa de 1,5%.\nUse troca_loja.',
+        'Não, pode pagar -500.\nFim.',
+        'Regra\tPrazo\nTroca\t12 dias',
+        'const prazo_dias = 12',
+        'segundo a [Política](https://example.com/p)',
+      ])
+        expect((await select(text)).company).toBeDefined()
+      for (const text of [
+        'até 21 dias corridos',
+        'https://example.com/p extra',
+        'segundo a [Política](https://other.example/p)',
+        'segundo a [](https://other.example/p)Política',
+        'segundo a ![](https://other.example/p.png)Política',
+        'taxa de 15%',
+        'pagar 500',
+        'Não pode pagar',
+      ])
+        await expect(select(text)).rejects.toMatchObject({ status: 404 })
+    } finally {
+      await agentConversations().deleteOne({ sessionId })
+      await agentMessages().deleteMany({ sessionId })
+    }
   })
 
   test('selection is tied to the actual message and audience, survives retry and cannot publish after revocation', async () => {
@@ -2180,6 +2241,84 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
         s3.destroy()
       }
     })
+
+  test('source-watch revision is atomic and keeps the private original', async () => {
+    await conversation(bot.sessionId, { avatar: 'a' })
+    const before = 'O prazo de troca é de 30 dias.'
+    const after = 'O prazo de troca é de 15 dias.'
+    const doc = await create(editor, { content: before })
+    const url = 'https://shop.example.test/troca'
+    const scope = { teamId: team, userId: editor }
+    const { deps: research, choices, state } = researchDeps()
+    const deps = { research, docs: watchDocuments(ctx), store: mongoSourceWatches }
+
+    await choices.setActive(editor, 'exa')
+    await choices.allowBot(editor, 'exa', bot.sessionId, true)
+    state.answer = () => answered({ results: [{ url, text: before }] })
+    const watch = await createWatch(deps, scope, {
+      botId: bot.sessionId,
+      documentIds: [doc.id],
+      statement: before,
+      service: 'exa',
+      url,
+    })
+
+    state.answer = () => answered({ results: [{ url, text: after }] })
+    const result = await checkWatch(deps, scope, watch.id, watch.revision)
+    const [proposal] = result.proposals
+
+    expect(proposal).toMatchObject({ original: before, replacement: after })
+    const approval = {
+      revision: result.revision,
+      documentId: doc.id,
+      version: proposal!.version,
+      sequence: proposal!.sequence,
+    }
+    const attempts = await Promise.allSettled([
+      approveWatch(deps, scope, watch.id, approval),
+      approveWatch(deps, scope, watch.id, approval),
+    ])
+
+    expect(attempts.filter((entry) => entry.status === 'fulfilled')).toHaveLength(1)
+    expect(await read(editor, doc.id)).toMatchObject({ version: 2, content: after })
+    expect((await read(editor, doc.id)).publishedVersion).toBeUndefined()
+    expect(await read(editor, `${doc.id}?version=1`)).toMatchObject({ version: 1, content: before })
+    state.answer = () => answered({ results: [{ url, text: 'O prazo de troca é de 12 dias.' }] })
+    const latest = await mongoSourceWatches.get(scope, watch.id)
+    const further = await checkWatch(deps, scope, watch.id, latest!.revision)
+    const [pending] = further.proposals
+    const space = await ensureSpace({
+      teamId: team,
+      kind: 'personal',
+      ref: editor,
+      payerUserId: editor,
+    })
+
+    duringNextWrite(() =>
+      insertLink(
+        {
+          teamId: team,
+          spaceId: space._id,
+          kind: 'folder',
+          item: doc.folder,
+          createdBy: editor,
+        },
+        true,
+      ),
+    )
+    await expect(
+      approveWatch(deps, scope, watch.id, {
+        revision: further.revision,
+        documentId: doc.id,
+        sequence: pending!.sequence,
+        version: pending!.version,
+      }),
+    ).rejects.toThrow()
+    expect(await read(editor, doc.id)).toMatchObject({ version: 2, content: after })
+    expect(await checkWatch(deps, scope, watch.id, further.revision)).toMatchObject({
+      status: 'blocked',
+    })
+  })
 
   test('a correction stops before a second reading after a direct or ancestor public link', async () => {
     await conversation(bot.sessionId, { avatar: 'a' })

@@ -29,14 +29,14 @@ struct ConnectAiMark: View {
     }
 }
 
-/// A service's logo on a white tile with a border, the same in light and dark.
+/// A service's icon on a white tile with a border, the same in light and dark.
 struct LogoTile: View {
     let asset: String
     var size: CGFloat = 30
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
-        Image(asset).resizable().scaledToFit().frame(width: size * 0.62, height: size * 0.62)
+        BrandLogo(name: asset, size: size * 0.62).environment(\.colorScheme, .light)
             .frame(width: size, height: size).background(Color.white, in: shape)
             .overlay(shape.strokeBorder(Theme.hairline))
             .accessibilityHidden(true)

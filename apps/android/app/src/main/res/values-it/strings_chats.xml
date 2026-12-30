@@ -71,11 +71,12 @@
     <string name="chats_presence_usage">Fuori uso</string>
     <string name="chats_presence_unavailable">Non disponibile</string>
     <string name="chats_presence_note">%1$s %2$s</string>
-    <string name="chats_presence_why_computer">Il computer su cui viene eseguito Agente è inattivo o disconnesso.</string>
+    <string name="chats_presence_why_tool">Il computer è connesso, ma lo strumento non è disponibile.</string>
+    <string name="chats_presence_why_computer">Il computer su cui viene eseguito l’Agente è inattivo o disconnesso.</string>
     <string name="chats_presence_why_sign_in">Questo Agente è disconnesso sul suo computer.</string>
     <string name="chats_presence_why_usage">Questo Agente ha esaurito l\'utilizzo.</string>
-    <string name="chats_presence_why_deleted">lo strumento AI di questo Agente è stato eliminato.</string>
-    <string name="chats_presence_why_disabled">lo strumento AI di questo Agente è stato disattivato.</string>
+    <string name="chats_presence_why_deleted">Lo strumento AI di questo Agente è stato eliminato.</string>
+    <string name="chats_presence_why_disabled">Lo strumento AI di questo Agente è stato disattivato.</string>
     <string name="chats_presence_why_owner_left">Il proprietario di questo Agente ha lasciato la squadra.</string>
     <string name="chats_presence_next_new_owner">Ha bisogno di un nuovo proprietario prima di poter rispondere.</string>
     <string name="chats_presence_next_usage_in">Può rispondere nuovamente in %1$s.</string>
@@ -85,7 +86,7 @@
     <string name="chats_presence_next_switch">Passa questo Agente a un altro strumento AI.</string>
     <string name="chats_presence_next_ask_owner">Chiedi al proprietario dell’Agente di risolvere questo problema.</string>
     <string name="chats_presence_next_ask_reconnect">Chiedi a %1$s di ricollegare questo Agente.</string>
-    <string name="chats_presence_next_ask_sign_in">Chiedi a %1$s di firmare nuovamente questo Agente.</string>
+    <string name="chats_presence_next_ask_sign_in">Chiedi a %1$s di far accedere di nuovo questo Agente.</string>
     <string name="chats_presence_next_ask_switch">Chiedi a %1$s di passare questo Agente a un altro strumento AI.</string>
     <string name="chats_members">Membri</string>
     <string name="chats_members_people">Persone</string>
@@ -115,7 +116,7 @@
     <string name="chats_new_group_alone_body">Non c’è nessun altro in %1$s e non hai ancora Agenti. Crea la chat ora e aggiungi persone o Agenti dopo da Membri.</string>
     <string name="chats_new_group_failed_title">Impossibile creare la chat di gruppo</string>
     <string name="chats_new_group_failed_body">%1$s Non è stato creato nulla; nome e scelte sono stati conservati per riprovare.</string>
-    <string name="chats_new_group_partial">Alcune persone o Agenti non possono essere aggiunti. Aggiungili da Membri.</string>
+    <string name="chats_new_group_partial">Non è stato possibile aggiungere alcune persone o Agenti. Aggiungili da Membri.</string>
     <string name="chats_load_failed_title">Impossibile caricare questa chat</string>
     <string name="chats_empty_history">Vedi i messaggi precedenti con %1$s</string>
     <string name="chats_wake_starting">Avvio computer…</string>
