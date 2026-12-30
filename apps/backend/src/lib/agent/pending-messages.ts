@@ -162,6 +162,7 @@ export async function enqueuePendingUserMessage(
             and item.metadata.botTopicRelay and 'bot-topic ' .. tostring(item.id)
             or item.heldMessage and 'held ' .. tostring(item.id)
             or item.rehearsal and 'rehearsal ' .. tostring(item.id)
+            or item.routineRecovery and 'routine-recovery ' .. tostring(item.id)
             or item.source == 'agent.resource' and type(item.metadata) == 'table'
             and tostring(item.metadata.resourceUrl) .. ' ' ..
               (type(item.metadata.groupPauseVersion) == 'string' and item.metadata.groupPauseVersion .. ' ' or '') ..

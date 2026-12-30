@@ -4,6 +4,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db/shared'
+import { systemSender } from '@/lib/agent/message-metadata'
+import { SCHEDULED_WORK_SENDER } from '@/lib/agent/message-system-sender'
+import { taskMessageId, taskPrompt } from '@/lib/agent/reminder-task'
 import { reminders, setupReminderIndexes } from '@/lib/agent/reminders'
 import { closeDb, connectDb } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
@@ -12,6 +15,7 @@ import { projects } from '@/mexerica/projects/store'
 import { WORKFLOWS_TEAM_DATA } from '@/mexerica/team-data/workflows-data'
 
 import { stageEndAfterRead } from './after-read'
+import { workflowFailureLead } from './failure-excerpt'
 import { resetStageRunners, setStageRunners } from './ports'
 import { presentRun } from './present'
 import { HANDED_OVER_NOTE } from './recover'
@@ -61,6 +65,24 @@ const conversation = (sessionId: string, userId: string, over: Record<string, un
 const read = async (run: WorkflowRun) => (await workflowRuns().findOne({ _id: run._id }))!
 const wakeUp = async (run: WorkflowRun) =>
   reminders().findOne({ dedupeKey: `wf-${(await read(run)).pendingEffectKey ?? ''}` })
+
+async function excerptForWake(run: WorkflowRun) {
+  const wake = await wakeUp(run)
+
+  if (!wake) throw new Error('Expected a queued workflow wake')
+  const message = {
+    id: taskMessageId(wake),
+    metadata: systemSender(`${SCHEDULED_WORK_SENDER}${wake._id.toHexString()}`, 'Scheduled work'),
+  }
+
+  expect(taskPrompt(wake)).not.toContain(`${first} says fail`)
+
+  return workflowFailureLead([message], {
+    teamId: team,
+    userId: wake.userId,
+    sessionId: wake.sessionId,
+  })
+}
 
 /** The Bot of that conversation reports the step the run is on, through its own tool. */
 async function report(sessionId: string, userId: string, run: WorkflowRun, outcome: string) {
@@ -415,6 +437,53 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another
     await agentConversations().updateOne({ sessionId: second }, { $set: { participantIds: [] } })
     expect(await handOver(run, ana, second)).toMatchObject({ status: 'queued' })
   })
+
+  test('a confirmed handoff carries the excerpt only to the matched wake', async () => {
+    const run = await failedOnSecond()
+    const moved = await handOver(run, ana, second)
+
+    expect(moved.failureExcerpt).toMatchObject({ to: { sessionId: second, userId: ana } })
+    expect(
+      JSON.stringify(presentRun(moved, later(10), { userId: ana, canDecide: true })),
+    ).not.toContain(`${first} says fail`)
+    await sweepWorkflows(later(11))
+    expect(await excerptForWake(run)).toContain(`${first} says fail`)
+  })
+
+  test('an Agent in a private conversation that cannot read the earlier report gets no excerpt', async () => {
+    const run = await failedOnSecond()
+
+    expect((await handOver(run, bia, biaBot)).failureExcerpt).toBeUndefined()
+    await sweepWorkflows(later(11))
+    expect(await excerptForWake(run)).toBe('')
+  })
+
+  test.each(['source access', 'destination audience', 'destination session'] as const)(
+    'an already queued wake cannot prompt with the excerpt after a change to its %s',
+    async (change) => {
+      const run = await failedOnSecond()
+
+      expect((await handOver(run, ana, second)).failureExcerpt).toBeDefined()
+      await sweepWorkflows(later(11))
+      if (change === 'source access')
+        await agentConversations().updateOne(
+          { sessionId: first },
+          { $unset: { mexericaProjectId: '' } },
+        )
+      if (change === 'destination audience')
+        await agentConversations().updateOne(
+          { sessionId: second },
+          { $set: { participantIds: [bia] } },
+        )
+      if (change === 'destination session')
+        await workflowRuns().updateOne(
+          { _id: run._id, 'stepBots.sessionId': second },
+          { $set: { 'stepBots.$.sessionId': first } },
+        )
+      expect(await excerptForWake(run)).toBe('')
+      expect((await read(run)).failureExcerpt).toBeUndefined()
+    },
+  )
 
   test('a turn held after a plugin read ends the step only from the Bot that has it', async () => {
     const run = await failedOnSecond()

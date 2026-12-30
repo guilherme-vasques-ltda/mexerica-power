@@ -64,8 +64,12 @@ export async function validateAnswerAttachments(args: {
     throw unavailable()
 
   const claimed = new Set<string>()
-  const rows = answers.flatMap(({ attachments, choices }, index) => {
-    if (!attachments?.length) return []
+  const rows = answers.flatMap(({ attachments, choices, text }, index) => {
+    if (!attachments?.length) {
+      if (text?.trim() || choices?.some((choice) => choice.trim())) return []
+
+      throw new AppError(400, 'invalid_request', 'Answer every question before submitting')
+    }
     const question = questions[index]!
 
     if (choices?.length || question.options?.length) throw unavailable()

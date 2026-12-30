@@ -475,6 +475,27 @@ test('a bound channel Trigger posts once to the shared chat instead of running t
   }
 })
 
+test('a private reconnect cannot post if its bound destination has become a channel', async () => {
+  const sessionId = 'changed-channel'
+  const trigger = { ...legacyTrigger, targetSessionId: sessionId }
+
+  channelPosts.length = 0
+  runs.length = 0
+  conversation = { sessionId, userId: PRINCIPAL_ID, teamId: 'team-1', kind: 'channel' }
+  try {
+    await executeTrigger(trigger, undefined, {
+      runKind: 'manual',
+      fireId: 'prior-choice',
+      routineRecovery: 'prior-choice',
+    })
+    expect(channelPosts).toHaveLength(0)
+    expect(runs).toHaveLength(0)
+  } finally {
+    conversation = null
+    channelPosts.length = 0
+  }
+})
+
 describe('a fire a reads check let through', () => {
   const target = (extra: Record<string, unknown> = {}) =>
     ({
@@ -548,7 +569,7 @@ describe('a fire a reads check let through', () => {
 
     beforeEach(() => {
       runs.length = 0
-      conversation = { ...task } as never
+      conversation = { ...task }
       liveTrigger = live()
       linkedSessions = []
       onHistoryRead = undefined
