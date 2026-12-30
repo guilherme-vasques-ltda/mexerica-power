@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { api } from '../../../api'
 import { t } from '../../../i18n'
 import { nextRunLine } from '../../../mexerica/calendar/nextRunLine'
+import { TriggerHeldStatus } from '../../../mexerica/trigger-editor/TriggerHeldStatus'
 import { sourceScheduleRule, viewerSchedule } from '../../../views/triggers/scheduleDisplay'
 import { ConfirmDialog } from '../../ConfirmDialog'
 import { Switch } from '../../ui/Switch'
@@ -144,6 +145,7 @@ export function TriggerCard({
         }}
         onClose={() => setSwitching(null)}
       />
+      <TriggerHeldStatus trigger={trigger} className="px-3.5 pb-2.5" />
       {(trigger.triggerType === 'cron' || trigger.triggerType === 'webhook') && (
         <div className="border-t border-line-control px-3.5 py-2.5">
           <NextRuns trigger={trigger} />

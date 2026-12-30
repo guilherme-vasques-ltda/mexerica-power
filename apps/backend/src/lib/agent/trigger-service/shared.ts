@@ -5,6 +5,7 @@ import { AppError } from '@/lib/errors'
 import { isHiddenSession } from '@/lib/identity/token-team-scope'
 import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
 import { eventOnlyMessageField } from '@/mexerica/trigger-event-values'
+import { triggerHeldView } from '@/mexerica/trigger-held-view'
 import { reserveView } from '@/mexerica/reserve-policy'
 import { newsOnlyFields } from '@/mexerica/news-only/view'
 import { redactPrecheckForHistory } from '@/mexerica/trigger-precheck-http'
@@ -191,6 +192,7 @@ export type SerializeTriggerOptions = {
   exposePrecheckUrl?: boolean
   /** Mexerica (MEP-1574): the owner's own view shows what a check by reads watches. */
   exposeReadsGate?: boolean
+  exposeHeldView?: boolean
 }
 
 export function serializeTrigger(
@@ -210,6 +212,7 @@ export function serializeTrigger(
     webhookSecret,
     webhookSigningSecret,
     dedupeKey: _dedupeKey,
+    heldDeliveries: _heldDeliveries,
     archiveEpoch: _archiveEpoch,
     runNowRequests: _runNowRequests,
     executionCredentialAccess: _executionCredentialAccess,
@@ -223,6 +226,8 @@ export function serializeTrigger(
     rest.runAnomalies = rest.runAnomalies.map(({ readsDrop: _private, ...entry }) => entry)
 
   // Composio's own ids route events and stay server-side; clients see what it watches.
+  const heldView =
+    typeof options !== 'boolean' && options.exposeHeldView ? triggerHeldView(trigger) : undefined
   const composio = rest.composio && {
     event: rest.composio.event,
     credentialId: rest.composio.credentialId,
@@ -248,6 +253,7 @@ export function serializeTrigger(
     itemJobs: rest.itemJobs ?? false,
     ...newsOnlyFields(rest, exposeReadsGate),
     ...reserveView(trigger, exposeReadsGate),
+    ...(heldView ? { heldView } : {}),
     ...(rest.scheduledGate
       ? {
           scheduledGate: sanitizeScheduledGateForRead(rest.scheduledGate, {

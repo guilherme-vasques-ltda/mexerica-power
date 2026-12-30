@@ -6,6 +6,7 @@ import { clockLabel, useClockPresentation } from '../clock-format/preference'
 import { WebhookDeliveryStatus } from '../WebhookDeliveryStatus'
 import { EditTriggerButton } from '../trigger-editor/EditTriggerButton'
 import { RunTriggerButton } from '../trigger-editor/RunTriggerButton'
+import { TriggerHeldStatus } from '../trigger-editor/TriggerHeldStatus'
 
 import { anomalyReasonLabel, dayFormat, statusLabels } from './calendarData'
 
@@ -51,6 +52,7 @@ export function OccurrenceDetails({
       {row.trigger.triggerType === 'webhook' && row.trigger.lastWebhookDelivery && (
         <WebhookDeliveryStatus delivery={row.trigger.lastWebhookDelivery} />
       )}
+      <TriggerHeldStatus trigger={row.trigger} />
       {row.trigger.triggerType === 'place' ? (
         <p className="break-words">{scheduleSummary(row.trigger)}</p>
       ) : (

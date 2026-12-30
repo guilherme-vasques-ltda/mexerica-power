@@ -151,6 +151,7 @@ export const config = {
   mexericaAgentContentRule: bool('MEXERICA_AGENT_CONTENT_RULE', false),
   mexericaOutsideContentNotes: bool('MEXERICA_OUTSIDE_CONTENT_NOTES', true),
   mexericaTriggerEventValues: bool('MEXERICA_TRIGGER_EVENT_VALUES', true),
+  mexericaTriggerHeldView: bool('MEXERICA_TRIGGER_HELD_VIEW', true),
   mexericaFollowUpEndNote: bool('MEXERICA_FOLLOW_UP_END_NOTE', true),
   mexericaLeanToolsCodex: bool('MEXERICA_LEAN_TOOLS_CODEX', true),
   mexericaEngineEnabled: bool('MEXERICA_ENGINE_ENABLED', false),

@@ -6,6 +6,7 @@ import { WebhookDeliveryStatus } from '../../../mexerica/WebhookDeliveryStatus'
 import { useClockPresentation } from '../../../mexerica/clock-format/preference'
 import { EditTriggerButton } from '../../../mexerica/trigger-editor/EditTriggerButton'
 import { RunTriggerButton } from '../../../mexerica/trigger-editor/RunTriggerButton'
+import { TriggerHeldStatus } from '../../../mexerica/trigger-editor/TriggerHeldStatus'
 import { composioConditions } from '../../../views/triggers/composioEvent'
 import { viewerTimeZone } from '../../../views/triggers/cronTime'
 import { sourceScheduleRule } from '../../../views/triggers/scheduleDisplay'
@@ -103,6 +104,7 @@ export function TriggerRow({
           className="mt-0.5 pl-[26px]"
         />
       )}
+      <TriggerHeldStatus trigger={trigger} className="mt-0.5 ps-[26px]" />
       {open && (
         <div
           id={`trigger-details-${trigger.id}`}
