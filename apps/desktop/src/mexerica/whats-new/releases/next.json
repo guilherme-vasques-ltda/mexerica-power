@@ -341,27 +341,27 @@
     {
       "kind": "new",
       "text": {
-        "en": "With the app in Portuguese, write “Revisão sexta das 14h às 15h” as the title of a new Google Calendar event. Check the suggested day and times, then choose **Apply**. Nothing is saved until you save it.",
-        "pt-BR": "Escreva “Revisão sexta das 14h às 15h” no título de um novo evento do Google Agenda. Confira o dia e o horário sugeridos e escolha **Aplicar**. Nada é salvo antes de você salvar.",
-        "pt-PT": "Escreva “Revisão sexta das 14h às 15h” no título de um novo evento do Google Calendar. Confira o dia e as horas sugeridos e escolha **Aplicar**. Nada é guardado antes de o guardar.",
-        "es": "Con la app en portugués, escribe “Revisão sexta das 14h às 15h” como título de un evento nuevo de Google Calendar. Revisa el día y las horas sugeridos y elige **Aplicar**. No se guarda nada hasta que tú guardes.",
-        "es-AR": "Con la app en portugués, escribí “Revisão sexta das 14h às 15h” como título de un evento nuevo de Google Calendar. Revisá el día y las horas sugeridos y elegí **Aplicar**. No se guarda nada hasta que vos guardes.",
-        "fr": "Avec l’app en portugais, écrivez « Revisão sexta das 14h às 15h » comme titre d’un nouvel événement Google Agenda. Vérifiez le jour et les heures proposés, puis choisissez **Appliquer**. Rien n’est enregistré avant que vous enregistriez.",
-        "it": "Con l’app in portoghese, scrivi “Revisão sexta das 14h às 15h” come titolo di un nuovo evento di Google Calendar. Controlla il giorno e gli orari suggeriti, poi scegli **Applicare**. Nulla viene salvato finché non salvi tu.",
-        "de": "Ist die App auf Portugiesisch, schreibe „Revisão sexta das 14h às 15h“ als Titel eines neuen Google-Kalender-Termins. Prüfe den vorgeschlagenen Tag und die Uhrzeiten und wähle **Anwenden**. Gespeichert wird erst, wenn du speicherst.",
-        "pl": "Gdy aplikacja jest po portugalsku, wpisz „Revisão sexta das 14h às 15h” jako tytuł nowego wydarzenia w Kalendarzu Google. Sprawdź proponowany dzień i godziny, a potem wybierz **Zastosuj**. Nic nie zostanie zapisane, dopóki sam nie zapiszesz.",
-        "ru": "Если приложение на португальском, напишите «Revisão sexta das 14h às 15h» в названии нового события Google Календаря. Проверьте предложенные день и время и нажмите **Применить**. Ничего не сохранится, пока вы не сохраните сами.",
-        "uk": "Якщо застосунок португальською, напишіть «Revisão sexta das 14h às 15h» у назві нової події Google Календаря. Перевірте запропоновані день і час та натисніть **Застосувати**. Нічого не збережеться, доки ви не збережете самі.",
-        "id": "Jika aplikasi berbahasa Portugis, tulis “Revisão sexta das 14h às 15h” sebagai judul acara Google Kalender baru. Periksa hari dan jam yang disarankan, lalu pilih **Terapkan**. Tidak ada yang disimpan sebelum Anda menyimpannya.",
-        "ja": "アプリがポルトガル語のとき、新しいGoogleカレンダーの予定のタイトルに「Revisão sexta das 14h às 15h」と書くと、日付と時刻が提案されます。確認して**適用**を選びます。保存するまで何も保存されません。",
-        "ko": "앱이 포르투갈어일 때 새 Google 캘린더 일정 제목에 “Revisão sexta das 14h às 15h”라고 쓰면 날짜와 시간이 제안됩니다. 확인한 뒤 **적용**를 선택하세요. 직접 저장하기 전에는 아무것도 저장되지 않습니다.",
-        "zh-CN": "应用使用葡萄牙语时，在新的 Google 日历活动标题中写“Revisão sexta das 14h às 15h”，即可看到建议的日期和时间。核对后选择**应用**。在您保存之前，不会保存任何内容。",
-        "zh-TW": "應用程式使用葡萄牙語時，在新的 Google 日曆活動標題中寫「Revisão sexta das 14h às 15h」，即可看到建議的日期和時間。核對後選擇**套用**。在您儲存之前，不會儲存任何內容。",
-        "th": "เมื่อแอปเป็นภาษาโปรตุเกส ให้เขียน “Revisão sexta das 14h às 15h” เป็นชื่อกิจกรรมใหม่ใน Google ปฏิทิน ตรวจวันและเวลาที่แนะนำ แล้วเลือก **นำไปใช้** จะไม่มีการบันทึกจนกว่าคุณจะบันทึกเอง",
-        "hi": "ऐप पुर्तगाली में हो, तो नए Google Calendar इवेंट के शीर्षक में “Revisão sexta das 14h às 15h” लिखें। सुझाया गया दिन और समय जाँचें, फिर **लागू करें** चुनें। जब तक आप सेव नहीं करते, कुछ भी सेव नहीं होता।",
-        "bn": "অ্যাপটি পর্তুগিজ ভাষায় থাকলে, নতুন Google Calendar ইভেন্টের শিরোনামে “Revisão sexta das 14h às 15h” লিখুন। প্রস্তাবিত দিন ও সময় দেখে নিন, তারপর **প্রয়োগ করুন** বেছে নিন। আপনি সেভ না করা পর্যন্ত কিছুই সেভ হয় না।",
-        "ur": "ایپ پرتگالی میں ہو تو نئے Google Calendar ایونٹ کے عنوان میں “Revisão sexta das 14h às 15h” لکھیں۔ تجویز کردہ دن اور وقت دیکھیں، پھر **لگائیں** منتخب کریں۔ جب تک آپ محفوظ نہ کریں، کچھ محفوظ نہیں ہوتا۔",
-        "gn": "Pe app oĩrõ portugués-pe, ehai “Revisão sexta das 14h às 15h” peteĩ evento pyahu Google Calendar réraramo. Ehecha pe ára ha aravo oñeikuave’ẽva, ha eiporavo **Eiporu**. Ndoñeñongatúi mba’eve reñongatu peve nde."
+        "en": "In the conversation’s model picker, **Model details** shows how much each model can read at once, whether it accepts images, and its published price for your connection.",
+        "pt-BR": "No seletor de modelos da conversa, **Detalhes do modelo** mostra quanto cada modelo consegue ler de uma vez, se aceita imagens e o preço publicado para a sua conexão.",
+        "pt-PT": "No seletor de modelos da conversa, **Detalhes do modelo** mostra quanto cada modelo consegue ler de uma vez, se aceita imagens e o preço publicado para a sua ligação.",
+        "es": "En el selector de modelos de la conversación, **Detalles del modelo** muestra cuánto puede leer cada modelo de una vez, si acepta imágenes y el precio publicado para tu conexión.",
+        "es-AR": "En el selector de modelos de la conversación, **Detalles del modelo** muestra cuánto puede leer cada modelo de una vez, si acepta imágenes y el precio publicado para tu conexión.",
+        "fr": "Dans le sélecteur de modèles de la conversation, **Détails du modèle** indique ce que chaque modèle peut lire en une fois, s’il accepte les images et le prix publié pour votre connexion.",
+        "it": "Nel selettore dei modelli della conversazione, **Dettagli del modello** mostra quanto ogni modello può leggere in una volta, se accetta immagini e il prezzo pubblicato per la tua connessione.",
+        "de": "In der Modellauswahl der Unterhaltung zeigt **Modelldetails**, wie viel jedes Modell auf einmal lesen kann, ob es Bilder annimmt und welcher Preis für deine Verbindung veröffentlicht ist.",
+        "pl": "W wyborze modelu w rozmowie **Szczegóły modelu** pokazują, ile każdy model może przeczytać naraz, czy przyjmuje obrazy i jaka jest opublikowana cena dla twojego połączenia.",
+        "ru": "В выборе модели в разговоре **Сведения о модели** показывают, сколько модель может прочитать за раз, принимает ли она изображения и какая цена опубликована для вашего подключения.",
+        "uk": "У виборі моделі в розмові **Відомості про модель** показують, скільки модель може прочитати за раз, чи приймає вона зображення та яку ціну опубліковано для вашого підключення.",
+        "id": "Di pemilih model dalam percakapan, **Detail model** menunjukkan seberapa banyak yang bisa dibaca tiap model sekaligus, apakah model menerima gambar, dan harga yang dipublikasikan untuk koneksi Anda.",
+        "ja": "会話のモデル選択で、**モデルの詳細**から、各モデルが一度に読める量、画像に対応しているか、お使いの接続での公表価格を確認できます。",
+        "ko": "대화의 모델 선택기에서 **모델 세부 정보**를 열면 각 모델이 한 번에 읽을 수 있는 양, 이미지 지원 여부, 사용 중인 연결의 공개 가격을 볼 수 있습니다.",
+        "zh-CN": "在对话的模型选择器中，**模型详情**会显示每个模型一次能读取多少内容、是否支持图片，以及您所用连接的公布价格。",
+        "zh-TW": "在對話的模型選擇器中，**模型詳細資料**會顯示每個模型一次能讀取多少內容、是否支援圖片，以及您所用連線的公布價格。",
+        "th": "ในตัวเลือกโมเดลของบทสนทนา **รายละเอียดโมเดล** จะแสดงว่าแต่ละโมเดลอ่านได้มากแค่ไหนในครั้งเดียว รองรับรูปภาพหรือไม่ และราคาที่เผยแพร่สำหรับการเชื่อมต่อของคุณ",
+        "hi": "बातचीत के मॉडल चयन में **मॉडल का विवरण** दिखाता है कि हर मॉडल एक बार में कितना पढ़ सकता है, क्या वह चित्र लेता है और आपके कनेक्शन के लिए प्रकाशित कीमत क्या है।",
+        "bn": "কথোপকথনের মডেল বাছাইয়ে **মডেলের বিবরণ** দেখায় প্রতিটি মডেল একবারে কতটা পড়তে পারে, ছবি নেয় কি না এবং আপনার সংযোগের জন্য প্রকাশিত দাম।",
+        "ur": "گفتگو کے ماڈل کے انتخاب میں **ماڈل کی تفصیلات** دکھاتی ہے کہ ہر ماڈل ایک بار میں کتنا پڑھ سکتا ہے، تصویریں لیتا ہے یا نہیں، اور آپ کے کنکشن کی شائع شدہ قیمت۔",
+        "gn": "Ñemongeta modelo poravohápe, **Modelo rehegua** ohechauka mboýpa káda modelo omoñe'ẽkuaa peteĩ jeýpe, oguerohorýpa ta'anga ha hepy ojekuaaukáva ne joajuhápe g̃uarã."
       }
     },
     {
@@ -388,6 +388,32 @@
         "bn": "নতুন বার্তা আপনার অনুমোদনের অপেক্ষায় থাকা কোনো কমান্ড বাতিল করলে, কোন কমান্ডটি চলেনি তা এখন কথোপকথনে দেখা যায়।",
         "ur": "جب نیا پیغام آپ کی منظوری کی منتظر کسی کمانڈ کو منسوخ کرتا ہے، تو اب گفتگو میں نظر آتا ہے کہ کون سی کمانڈ نہیں چلی۔",
         "gn": "Peteĩ mensaje pyahu ombogue jave peteĩ comando oha'arõva ne autorización, ko'ág̃a pe ñemongeta ohechauka mba'e comando-pa noñemboguatái."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "If your answer to an Agent's question could not be sent and you corrected it, the correction is still there when you come back to the question. Before, the old answer came back.",
+        "pt-BR": "Se a sua resposta à pergunta de um Agente não foi enviada e você a corrigiu, a correção continua lá quando você volta à pergunta. Antes, voltava a resposta antiga.",
+        "pt-PT": "Se a sua resposta à pergunta de um Agente não foi enviada e a corrigiu, a correção continua lá quando volta à pergunta. Antes, voltava a resposta antiga.",
+        "es": "Si tu respuesta a la pregunta de un Agente no se pudo enviar y la corregiste, la corrección sigue ahí cuando vuelves a la pregunta. Antes volvía la respuesta anterior.",
+        "es-AR": "Si tu respuesta a la pregunta de un Agente no se pudo enviar y la corregiste, la corrección sigue ahí cuando volvés a la pregunta. Antes volvía la respuesta anterior.",
+        "fr": "Si votre réponse à la question d’un Agent n’a pas pu être envoyée et que vous l’avez corrigée, la correction est toujours là quand vous revenez à la question. Avant, l’ancienne réponse revenait.",
+        "it": "Se la tua risposta alla domanda di un Agente non è stata inviata e l’hai corretta, la correzione è ancora lì quando torni alla domanda. Prima tornava la risposta vecchia.",
+        "de": "Wenn deine Antwort auf die Frage eines Agenten nicht gesendet werden konnte und du sie korrigiert hast, ist die Korrektur noch da, wenn du zur Frage zurückkehrst. Vorher kam die alte Antwort zurück.",
+        "pl": "Jeśli Twoja odpowiedź na pytanie Agenta nie została wysłana i ją poprawisz, poprawka będzie na miejscu, gdy wrócisz do pytania. Wcześniej wracała stara odpowiedź.",
+        "ru": "Если ваш ответ на вопрос Агента не отправился и вы его исправили, исправление останется на месте, когда вы вернётесь к вопросу. Раньше возвращался старый ответ.",
+        "uk": "Якщо ваша відповідь на запитання Агента не надіслалася і ви її виправили, виправлення залишиться на місці, коли ви повернетеся до запитання. Раніше поверталася стара відповідь.",
+        "id": "Jika jawaban Anda atas pertanyaan Agen gagal terkirim lalu Anda memperbaikinya, perbaikan itu tetap ada saat Anda kembali ke pertanyaan. Sebelumnya, jawaban lama yang muncul kembali.",
+        "ja": "エージェントの質問への回答を送信できず、内容を直した場合、質問に戻っても直した内容が残ります。以前は、古い回答に戻っていました。",
+        "ko": "에이전트의 질문에 대한 답을 보내지 못해 내용을 고쳤다면, 질문으로 돌아왔을 때 고친 내용이 그대로 있습니다. 이전에는 예전 답이 다시 나타났습니다.",
+        "zh-CN": "如果你对智能体问题的回答没能发送，而你又做了修改，回到该问题时，修改后的内容仍会保留。以前会变回旧的回答。",
+        "zh-TW": "如果你對智慧體問題的回答沒能送出，而你又做了修改，回到該問題時，修改後的內容仍會保留。以前會變回舊的回答。",
+        "th": "หากส่งคำตอบสำหรับคำถามของเอเจนต์ไม่สำเร็จและคุณแก้ไขคำตอบนั้น สิ่งที่แก้ไขจะยังอยู่เมื่อคุณกลับมาที่คำถาม ก่อนหน้านี้คำตอบเดิมจะกลับมาแทน",
+        "hi": "अगर एजेंट के सवाल पर आपका जवाब नहीं भेजा जा सका और आपने उसे सुधारा, तो सवाल पर लौटने पर सुधार वहीं मिलेगा। पहले पुराना जवाब लौट आता था।",
+        "bn": "এজেন্টের প্রশ্নে আপনার উত্তর পাঠানো না গেলে এবং আপনি তা সংশোধন করলে, প্রশ্নে ফিরে এলে সংশোধনটি সেখানেই থাকবে। আগে পুরোনো উত্তরটি ফিরে আসত।",
+        "ur": "اگر ایجنٹ کے سوال پر آپ کا جواب نہ بھیجا جا سکا اور آپ نے اسے درست کیا، تو سوال پر واپس آنے پر درست کیا ہوا جواب وہیں ملے گا۔ پہلے پرانا جواب واپس آ جاتا تھا۔",
+        "gn": "Nembohovái peteĩ Agente porandúpe ndaikatúiramo oñemondo ha remyatyrõramo, pe remyatyrõva’ekue opyta upépe rejevy jave porandúpe. Yma, pe mbohovái tuja oujey."
       }
     },
     {
@@ -804,6 +830,32 @@
         "bn": "স্ক্রিন শেয়ার করার সময় কোন নাম ও শব্দ লুকানো থাকবে তা বেছে নিন: **সেটিংস** → **গোপনীয়তা**-এ গিয়ে **লুকানোর জন্য নিজের শব্দ** পূরণ করুন। **ব্রডকাস্ট মোড** চালু থাকা পর্যন্ত সেগুলো ঢাকা থাকে।",
         "ur": "اسکرین شیئر کرتے وقت چھپانے کے لیے نام اور اصطلاحات چنیں: **ترتیبات** → **رازداری** میں جائیں اور **چھپانے کے لیے اپنی اصطلاحات** پُر کریں۔ **براڈکاسٹ موڈ** آن رہنے تک وہ ڈھکی رہتی ہیں۔",
         "gn": "Eiporavo umi téra ha ñe’ẽ reñomiséva rehechauka aja nde pantalla: eho **Ñemboheko** → **Privacidad rehegua**-pe ha emyenyhẽ **Ñe’ẽ tee ñemigua**. Oñemo’ã opyta **Modo de difusión rehegua** oñemyandy aja."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "With the app in Portuguese, write “Revisão sexta das 14h às 15h” as the title of a new Google Calendar event. Check the suggested day and times, then choose **Apply**. Nothing is saved until you save it.",
+        "pt-BR": "Escreva “Revisão sexta das 14h às 15h” no título de um novo evento do Google Agenda. Confira o dia e o horário sugeridos e escolha **Aplicar**. Nada é salvo antes de você salvar.",
+        "pt-PT": "Escreva “Revisão sexta das 14h às 15h” no título de um novo evento do Google Calendar. Confira o dia e as horas sugeridos e escolha **Aplicar**. Nada é guardado antes de o guardar.",
+        "es": "Con la app en portugués, escribe “Revisão sexta das 14h às 15h” como título de un evento nuevo de Google Calendar. Revisa el día y las horas sugeridos y elige **Aplicar**. No se guarda nada hasta que tú guardes.",
+        "es-AR": "Con la app en portugués, escribí “Revisão sexta das 14h às 15h” como título de un evento nuevo de Google Calendar. Revisá el día y las horas sugeridos y elegí **Aplicar**. No se guarda nada hasta que vos guardes.",
+        "fr": "Avec l’app en portugais, écrivez « Revisão sexta das 14h às 15h » comme titre d’un nouvel événement Google Agenda. Vérifiez le jour et les heures proposés, puis choisissez **Appliquer**. Rien n’est enregistré avant que vous enregistriez.",
+        "it": "Con l’app in portoghese, scrivi “Revisão sexta das 14h às 15h” come titolo di un nuovo evento di Google Calendar. Controlla il giorno e gli orari suggeriti, poi scegli **Applicare**. Nulla viene salvato finché non salvi tu.",
+        "de": "Ist die App auf Portugiesisch, schreibe „Revisão sexta das 14h às 15h“ als Titel eines neuen Google-Kalender-Termins. Prüfe den vorgeschlagenen Tag und die Uhrzeiten und wähle **Anwenden**. Gespeichert wird erst, wenn du speicherst.",
+        "pl": "Gdy aplikacja jest po portugalsku, wpisz „Revisão sexta das 14h às 15h” jako tytuł nowego wydarzenia w Kalendarzu Google. Sprawdź proponowany dzień i godziny, a potem wybierz **Zastosuj**. Nic nie zostanie zapisane, dopóki sam nie zapiszesz.",
+        "ru": "Если приложение на португальском, напишите «Revisão sexta das 14h às 15h» в названии нового события Google Календаря. Проверьте предложенные день и время и нажмите **Применить**. Ничего не сохранится, пока вы не сохраните сами.",
+        "uk": "Якщо застосунок португальською, напишіть «Revisão sexta das 14h às 15h» у назві нової події Google Календаря. Перевірте запропоновані день і час та натисніть **Застосувати**. Нічого не збережеться, доки ви не збережете самі.",
+        "id": "Jika aplikasi berbahasa Portugis, tulis “Revisão sexta das 14h às 15h” sebagai judul acara Google Kalender baru. Periksa hari dan jam yang disarankan, lalu pilih **Terapkan**. Tidak ada yang disimpan sebelum Anda menyimpannya.",
+        "ja": "アプリがポルトガル語のとき、新しいGoogleカレンダーの予定のタイトルに「Revisão sexta das 14h às 15h」と書くと、日付と時刻が提案されます。確認して**適用**を選びます。保存するまで何も保存されません。",
+        "ko": "앱이 포르투갈어일 때 새 Google 캘린더 일정 제목에 “Revisão sexta das 14h às 15h”라고 쓰면 날짜와 시간이 제안됩니다. 확인한 뒤 **적용**를 선택하세요. 직접 저장하기 전에는 아무것도 저장되지 않습니다.",
+        "zh-CN": "应用使用葡萄牙语时，在新的 Google 日历活动标题中写“Revisão sexta das 14h às 15h”，即可看到建议的日期和时间。核对后选择**应用**。在您保存之前，不会保存任何内容。",
+        "zh-TW": "應用程式使用葡萄牙語時，在新的 Google 日曆活動標題中寫「Revisão sexta das 14h às 15h」，即可看到建議的日期和時間。核對後選擇**套用**。在您儲存之前，不會儲存任何內容。",
+        "th": "เมื่อแอปเป็นภาษาโปรตุเกส ให้เขียน “Revisão sexta das 14h às 15h” เป็นชื่อกิจกรรมใหม่ใน Google ปฏิทิน ตรวจวันและเวลาที่แนะนำ แล้วเลือก **นำไปใช้** จะไม่มีการบันทึกจนกว่าคุณจะบันทึกเอง",
+        "hi": "ऐप पुर्तगाली में हो, तो नए Google Calendar इवेंट के शीर्षक में “Revisão sexta das 14h às 15h” लिखें। सुझाया गया दिन और समय जाँचें, फिर **लागू करें** चुनें। जब तक आप सेव नहीं करते, कुछ भी सेव नहीं होता।",
+        "bn": "অ্যাপটি পর্তুগিজ ভাষায় থাকলে, নতুন Google Calendar ইভেন্টের শিরোনামে “Revisão sexta das 14h às 15h” লিখুন। প্রস্তাবিত দিন ও সময় দেখে নিন, তারপর **প্রয়োগ করুন** বেছে নিন। আপনি সেভ না করা পর্যন্ত কিছুই সেভ হয় না।",
+        "ur": "ایپ پرتگالی میں ہو تو نئے Google Calendar ایونٹ کے عنوان میں “Revisão sexta das 14h às 15h” لکھیں۔ تجویز کردہ دن اور وقت دیکھیں، پھر **لگائیں** منتخب کریں۔ جب تک آپ محفوظ نہ کریں، کچھ محفوظ نہیں ہوتا۔",
+        "gn": "Pe app oĩrõ portugués-pe, ehai “Revisão sexta das 14h às 15h” peteĩ evento pyahu Google Calendar réraramo. Ehecha pe ára ha aravo oñeikuave’ẽva, ha eiporavo **Eiporu**. Ndoñeñongatúi mba’eve reñongatu peve nde."
       }
     }
   ]
