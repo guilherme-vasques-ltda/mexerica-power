@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { sameSurface } from './surface-policy.ts'
-import { MAIL_SEND, ordinaryShortcut } from './work-step.ts'
+import { ordinaryShortcut, unmarkedMailShortcut } from './work-step.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { Place } from './step-place.ts'
@@ -42,12 +42,7 @@ export async function bindDesktopShortcut(
   const at = steps.findIndex(({ step }, i) => i >= index && step?.action !== 'type_text')
   const key = steps[at]
 
-  if (
-    key?.direct?.action !== 'keys' ||
-    key.said.ends !== undefined ||
-    key.chooseDesktop ||
-    !MAIL_SEND.includes(key.direct.keys)
-  )
+  if (key?.direct?.action !== 'keys' || key.chooseDesktop || !unmarkedMailShortcut(key))
     return false
   const place = bind()
 

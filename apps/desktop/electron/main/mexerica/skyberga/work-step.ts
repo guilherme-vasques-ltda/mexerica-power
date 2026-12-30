@@ -63,7 +63,7 @@ export const saves = ({ direct, saveAs }: Pick<WorkStep, 'direct' | 'saveAs'>) =
 const returns = (direct: LiveDirectStep | null) =>
   direct?.action === 'keys' && /(?:^|\+)(?:return|enter)$/i.test(direct.keys)
 
-export const MAIL_SEND = ['cmd+shift+d', 'shift+cmd+d']
+const MAIL_SEND = ['cmd+shift+d', 'shift+cmd+d']
 const MOVE_TO_TRASH = ['cmd+delete', 'cmd+backspace']
 const EDIT_TEXT = [
   ...MOVE_TO_TRASH,
@@ -74,6 +74,9 @@ const EDIT_TEXT = [
 ]
 
 export const DRAFT_SHORTCUTS = [...MAIL_SEND, ...EDIT_TEXT]
+
+export const unmarkedMailShortcut = ({ direct, said }: WorkStep) =>
+  direct?.action === 'keys' && said.ends === undefined && MAIL_SEND.includes(direct.keys)
 
 export function ordinaryShortcut(step: WorkStep, direct: LiveDirectStep): WorkStep {
   return {

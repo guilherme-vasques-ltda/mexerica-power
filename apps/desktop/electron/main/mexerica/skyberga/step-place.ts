@@ -70,11 +70,12 @@ export function createStepPlace({
   const app = (window: StepWindow) => window.bundleId || String(window.appPid)
   const afterTyping = (index: number) => steps.slice(index).find(moves)
 
-  /** Whether this step sends, or types what is about to be sent. */
   const feeds = (index: number) => {
     const after = afterTyping(index)
 
-    return after !== undefined && (goesOut(after) || after.chooseDesktop === true)
+    if (after?.chooseDesktop) return true
+
+    return after !== undefined && goesOut(after)
   }
 
   /**
@@ -177,7 +178,6 @@ export function createStepPlace({
       }
       place ??= atWindow(front)
       if (!paused && !feeds(index)) return 'here'
-      // A page still loading is not another place.
       if (!place?.content && step.selector) await appears(step)
       const isOpen = (sight: Sight) =>
         !recipient ||
