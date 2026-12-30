@@ -67,6 +67,7 @@ describe('BERGA prompt', () => {
   })
 
   test('planning an impact review preserves the source audience and requires a separate start request', () => {
+    expect(bergaInstructions(true)).toContain('unless you are planning an impact review')
     for (const prompt of [bergaInstructions(true), bergaInstructions(false), bergaTurnReminder()]) {
       expect(prompt).toContain('Use Check deliverables for its existing deadline comparison.')
       expect(prompt).toContain('offer ready owned Agents by fit and existing access')
