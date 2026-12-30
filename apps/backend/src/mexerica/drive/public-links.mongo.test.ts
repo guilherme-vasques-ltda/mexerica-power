@@ -524,7 +524,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive public links on MongoDB', 
     await documents().updateOne({ _id: old.doc }, { $set: { 'head.version': 2 } })
     const { items } = await pending(owner)
 
-    expect(items.map((item) => item.id).sort()).toEqual([lost.request, old.request].sort())
+    expect(new Set(items.map((item) => item.id))).toEqual(new Set([lost.request, old.request]))
     for (const item of items) expect(item).toMatchObject({ accepted: true, unavailable: true })
     expect((await old.act(owner, 'recover')).status).toBe(409)
     await json(lost.act(owner, 'prepared'))
