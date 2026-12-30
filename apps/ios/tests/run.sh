@@ -19,7 +19,10 @@ liga() { local d; d=$(escolhe "$1"); U=$(xcrun simctl create ensaio $d) && xcrun
   xcrun simctl io "$U" screenshot "$W/t.png" >/dev/null 2>&1 && [ -s "$W/t.png" ] || { echo "ENSAIO sem foto da tela"; exit 1; }
   xcrun simctl terminate "$U" com.apple.Preferences; echo "ENSAIO simulador $d ok"; }
 if [ -n "${MAIOR:-}" ]; then export MAIOR; xcrun simctl list runtimes | sed 's/^/ENSAIO sistemas /'
-  xcrun simctl list runtimes | grep -q "iOS $MAIOR\." || { xcodebuild -downloadPlatform iOS -buildVersion "$BAIXA" > "$W/baixa.log" 2>&1; echo "ENSAIO baixou iOS $BAIXA: $? $(tail -1 "$W/baixa.log" | cut -c1-160)"; }; fi
+  tem() { xcrun simctl list runtimes | grep -q "iOS $MAIOR\."; }
+  tem || { ls -d /Applications/Xcode*.app | sed 's/^/ENSAIO xcode /'; for b in $BAIXA; do for v in "-architectureVariant universal" ""; do
+    xcodebuild -downloadPlatform iOS -buildVersion "$b" $v > "$W/baixa.log" 2>&1; echo "ENSAIO baixou iOS $b $v: $? $(tail -1 "$W/baixa.log" | tr '\r' ' ' | tail -c 160)"; tem && break 2; done; done; }
+  tem || { echo "ENSAIO sem iOS $MAIOR"; exit 1; }; fi
 liga "${APARELHO:-^iPhone 17 Pro\$}"
 monta() { local n=$1 sha st k a; xcrun simctl shutdown "$U" 2>/dev/null; sha=$(eval echo \$SHA_$n)
   git fetch -q --depth 1 origin "$sha" && git worktree add -q --detach "$W/$n" "$sha" && python3 "$T/ensaio-prepara.py" "$W/$n" || { echo "ENSAIO $n preparo falhou"; exit 1; }
