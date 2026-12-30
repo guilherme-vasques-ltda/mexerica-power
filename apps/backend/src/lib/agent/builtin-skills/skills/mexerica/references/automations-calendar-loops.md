@@ -328,3 +328,9 @@ On Desktop, edit your own scheduled automation. For a flexible read, choose the 
 The pilot covers local agents that ask before acting, with no automatic action grants. Automations that run private reports use the balance of their selected model, so the local reserve is unavailable there. It needs a fresh usage reading for the same account and a renewal before both your deadline and the next occurrence. Without that information the usual schedule applies. If the balance reading is unavailable or still low, the server checks again until the deadline. A change of account or settings cancels the wait. The editor shows a failed or cancelled result next to the original scheduled time. Review that result before retrying.
 
 The server checks the deadline and permissions when it hands the read to the conversation and again before the Agent starts. If another turn holds the conversation past the deadline, the reserved read is skipped. Other messages keep their place.
+
+## Use a time range in a new Google Calendar event
+
+With the Desktop app in Portuguese, type “Revisão sexta das 14h às 15h” as the new event title. You can also write a date, as in “Revisão 15/01 das 14h às 15h” or “Revisão dia 15 de janeiro das 14h às 15h”. A date that has gone by means next year. Check the proposed title, day and times. **Apply**, or Enter in the title, fills the form. **Dismiss** keeps your words and times. You can still edit, and nothing is created until you choose **Save**. A name in the title does not invite anyone.
+
+The suggestion is for new, timed events that start and end on the same day. It stays quiet when the day is missing or unclear, when there are two dates, and for events that repeat.

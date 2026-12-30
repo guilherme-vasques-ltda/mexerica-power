@@ -1,17 +1,20 @@
 // The person's own editor for a Google event: create it in one of their writable calendars, or
 // change its title, time, place, description and guests. Google e-mails the guests, so a save or a
 // removal that reaches them is confirmed first.
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { Button } from '../../components/ui/button'
 import { Checkbox } from '../../components/ui/checkbox'
 import { fieldClass, InputGroup, InputGroupInput } from '../../components/ui/input-group'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { viewerTimeZone } from '../../views/triggers/cronTime'
+
+import { eventSuggestion } from './eventSuggestion'
 
 import { formInput, guestsNotice, warnsGuests } from './googleEventForm'
 import { GuestsField } from './GuestsField'
+import { SuggestedTime } from './SuggestedTime'
 import { WhereToCreate } from './WhereToCreate'
 
 import type {
@@ -19,7 +22,7 @@ import type {
   GoogleCalendarEventRef,
 } from '../../../shared/mexerica/google-calendar'
 import type { GoogleEventForm } from './googleEventForm'
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -36,6 +39,8 @@ function Text({
   type = 'text',
   maxLength,
   disabled,
+  field,
+  onEnter,
   onChange,
 }: {
   label: string
@@ -43,6 +48,9 @@ function Text({
   type?: 'text' | 'date' | 'time'
   maxLength?: number
   disabled: boolean
+  field?: RefObject<HTMLInputElement | null>
+  /** Takes Enter instead of saving the form. */
+  onEnter?: () => void
   onChange: (value: string) => void
 }) {
   return (
@@ -53,6 +61,12 @@ function Text({
           value={value}
           maxLength={maxLength}
           disabled={disabled}
+          ref={field}
+          onKeyDown={(event) => {
+            if (!onEnter || event.key !== 'Enter' || event.nativeEvent.isComposing) return
+            event.preventDefault()
+            onEnter()
+          }}
           onChange={(event) => onChange(event.target.value)}
         />
       </InputGroup>
@@ -80,6 +94,12 @@ export function GoogleEventEditor({
   onCancel: () => void
 }) {
   const [form, setForm] = useState(initial)
+  const [dismissed, dismiss] = useState('')
+  const titleField = useRef<HTMLInputElement>(null)
+  const suggestion =
+    !saved && !form.allDay && dismissed !== form.title
+      ? eventSuggestion(form.title, new Date(), locale, viewerTimeZone())
+      : null
   const [where, setWhere] = useState({ accountId: accounts[0]?.id ?? '', calendarId: '' })
   const [confirming, setConfirming] = useState(false)
   const input = formInput(form, viewerTimeZone(), saved)
@@ -89,6 +109,11 @@ export function GoogleEventEditor({
   const ready = input !== null && Boolean(ref.accountId && ref.calendarId)
   const set = <K extends keyof GoogleEventForm>(key: K, value: GoogleEventForm[K]) =>
     setForm((current) => ({ ...current, [key]: value }))
+
+  function apply() {
+    if (suggestion) setForm((current) => ({ ...current, ...suggestion }))
+    titleField.current?.focus()
+  }
 
   function submit() {
     if (!ready || busy) return
@@ -118,8 +143,21 @@ export function GoogleEventEditor({
         value={form.title}
         maxLength={300}
         disabled={busy}
+        field={titleField}
+        onEnter={suggestion ? apply : undefined}
         onChange={(value) => set('title', value)}
       />
+      {suggestion && (
+        <SuggestedTime
+          suggestion={suggestion}
+          busy={busy}
+          onApply={apply}
+          onDismiss={() => {
+            dismiss(form.title)
+            titleField.current?.focus()
+          }}
+        />
+      )}
       <label className="flex items-center gap-2 text-sm text-main">
         <Checkbox
           checked={form.allDay}
