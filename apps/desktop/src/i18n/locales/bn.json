@@ -11164,6 +11164,7 @@
   "The attachments add up to more than {size}. Remove one or choose a shorter clip.": "সংযুক্তিগুলো মোট {size}-এর বেশি। একটি সরান বা ছোট অংশ বেছে নিন।",
   "The attachments are over the limit. Choose fewer or shorter parts.": "সংযুক্তিগুলো সীমা ছাড়িয়ে গেছে। কম বা ছোট অংশ বেছে নিন।",
   "The audio goes to Meta and is handled under its terms. You accept a notice first.": "অডিও মেটাতে যায় এবং এর শর্তাবলীর অধীনে পরিচালনা করা হয়। আপনি প্রথমে একটি নোটিশ গ্রহণ করুন।",
+  "The audio was interrupted, and you can still read the reply in the chat.": "অডিওটি মাঝপথে থেমে গেছে, তবে কথোপকথনে উত্তরটি এখনও পড়তে পারবেন।",
   "The automation changed. Review what is shown and decide again.": "অটোমেশন বদলে গেছে। যা দেখানো হচ্ছে তা দেখে আবার সিদ্ধান্ত নিন।",
   "The automation could not be turned off and may still be on.": "অটোমেশন বন্ধ করা যায়নি এবং এটি এখনও চালু থাকতে পারে।",
   "The automation could not be turned on.": "অটোমেশন চালু করা যায়নি।",

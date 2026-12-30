@@ -11164,6 +11164,7 @@
   "The attachments add up to more than {size}. Remove one or choose a shorter clip.": "Вкладення разом перевищують {size}. Видаліть одне або виберіть коротший фрагмент.",
   "The attachments are over the limit. Choose fewer or shorter parts.": "Вкладення перевищують ліміт. Виберіть менше частин або коротші частини.",
   "The audio goes to Meta and is handled under its terms. You accept a notice first.": "Аудіо передається в Meta і обробляється відповідно до її умов. Ви спочатку приймаєте сповіщення.",
+  "The audio was interrupted, and you can still read the reply in the chat.": "Передавання аудіо перервалося. Відповідь і далі можна прочитати в розмові.",
   "The automation changed. Review what is shown and decide again.": "Автоматизація змінилася. Перевірте, що показано, і вирішіть знову.",
   "The automation could not be turned off and may still be on.": "Не вдалося вимкнути автоматизацію, можливо, вона ще ввімкнена.",
   "The automation could not be turned on.": "Не вдалося ввімкнути автоматизацію.",

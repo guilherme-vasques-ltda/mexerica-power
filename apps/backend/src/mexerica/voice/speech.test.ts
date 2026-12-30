@@ -55,7 +55,7 @@ function harness(answer: (url: string, init?: RequestInit) => Response, settings
       body: body === undefined ? undefined : JSON.stringify(body),
     })
 
-  return { calls, deps, send }
+  return { app, calls, deps, send }
 }
 
 const mp3 = () =>
@@ -201,6 +201,68 @@ test('the server stops reading audio above its limit, from every provider', asyn
     expect(audio.sent.bytes).toBeLessThanOrEqual(
       Math.ceil((SPEECH_MAX_AUDIO_BYTES * 4) / 3) + 2 * MiB,
     )
+  }
+})
+
+test('over HTTP the speech limit interrupts chunked audio but rejects a declared excess as JSON', async () => {
+  const chunk = new Uint8Array(1024 * 1024)
+  let left = SPEECH_MAX_AUDIO_BYTES + 1
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      const bytes = chunk.subarray(0, left)
+
+      controller.enqueue(bytes)
+      left -= bytes.byteLength
+      if (left === 0) controller.close()
+    },
+  })
+  const { app, calls, send } = harness((_url, init) =>
+    bodyText(init).includes('declared')
+      ? new Response(chunk.subarray(0, 1), {
+          headers: { 'Content-Length': String(SPEECH_MAX_AUDIO_BYTES + 1) },
+        })
+      : new Response(body),
+  )
+
+  await send('PUT', '/keys/xai', { key: KEY })
+  const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: app.fetch })
+  const speak = (text: string) =>
+    fetch(new URL('/speech', server.url), {
+      method: 'POST',
+      headers: { Authorization: 'Bearer fixture-person', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ provider: 'xai', text }),
+    })
+
+  try {
+    const chunked = await speak('chunked')
+
+    expect(chunked.status).toBe(200)
+    expect(chunked.headers.get('content-length')).toBeNull()
+    expect(chunked.headers.get('transfer-encoding')).toBe('chunked')
+    const reader: ReadableStreamDefaultReader<Uint8Array> = chunked.body!.getReader()
+    let received = 0
+
+    await expect(
+      (async () => {
+        for (;;) {
+          const { done, value } = await reader.read()
+
+          if (done) return
+          received += value.byteLength
+        }
+      })(),
+    ).rejects.toBeInstanceOf(Error)
+    expect(received).toBeGreaterThan(0)
+    expect(received).toBeLessThanOrEqual(SPEECH_MAX_AUDIO_BYTES)
+    expect(left).toBe(0)
+
+    const declared = await speak('declared')
+
+    expect(declared.status).toBe(503)
+    expect(await declared.json()).toMatchObject({ error: { code: 'voice_audio_too_large' } })
+    expect(calls.filter((call) => call.url.endsWith('/tts'))).toHaveLength(2)
+  } finally {
+    await server.stop(true)
   }
 })
 

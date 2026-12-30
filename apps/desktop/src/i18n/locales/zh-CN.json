@@ -11164,6 +11164,7 @@
   "The attachments add up to more than {size}. Remove one or choose a shorter clip.": "附件总大小超过 {size}。请移除一个或选择更短的片段。",
   "The attachments are over the limit. Choose fewer or shorter parts.": "附件超出限制。请选择更少或更短的部分。",
   "The audio goes to Meta and is handled under its terms. You accept a notice first.": "音频会发送给 Meta，并按照其条款处理。你需要先接受一项说明。",
+  "The audio was interrupted, and you can still read the reply in the chat.": "音频传输已中断，你仍可在对话中阅读回复。",
   "The automation changed. Review what is shown and decide again.": "自动化已更改。请查看显示的内容并重新决定。",
   "The automation could not be turned off and may still be on.": "无法关闭自动化，它可能仍处于开启状态。",
   "The automation could not be turned on.": "无法开启自动化。",

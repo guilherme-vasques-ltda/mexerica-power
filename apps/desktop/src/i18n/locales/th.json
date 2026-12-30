@@ -11164,6 +11164,7 @@
   "The attachments add up to more than {size}. Remove one or choose a shorter clip.": "ไฟล์แนบรวมกันเกิน {size} โปรดนำออก 1 ไฟล์หรือเลือกช่วงที่สั้นลง",
   "The attachments are over the limit. Choose fewer or shorter parts.": "ไฟล์แนบเกินขีดจำกัด โปรดเลือกส่วนให้น้อยลงหรือสั้นลง",
   "The audio goes to Meta and is handled under its terms. You accept a notice first.": "เสียงจะถูกส่งไปยัง Meta และจัดการตามข้อกำหนดของ Meta คุณต้องยอมรับประกาศก่อน",
+  "The audio was interrupted, and you can still read the reply in the chat.": "การส่งเสียงขาดช่วง คุณยังอ่านคำตอบในบทสนทนาได้",
   "The automation changed. Review what is shown and decide again.": "ระบบอัตโนมัติมีการเปลี่ยนแปลง ตรวจสอบสิ่งที่แสดงแล้วตัดสินใจอีกครั้ง",
   "The automation could not be turned off and may still be on.": "ไม่สามารถปิดระบบอัตโนมัติได้ และอาจยังเปิดอยู่",
   "The automation could not be turned on.": "ไม่สามารถเปิดระบบอัตโนมัติได้",
