@@ -7,6 +7,7 @@ import type { QuestionState } from '../../components/agent/panel/decisionFormMod
 import type { UnsentPlace } from '../../views/inbox/unsentAnswers.ts'
 
 const limit = 24
+
 type Draft = { place: UnsentPlace; states: QuestionState[]; review?: boolean }
 const drafts = new Map<string, Draft>()
 let owner: string | undefined
