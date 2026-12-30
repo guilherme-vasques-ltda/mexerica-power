@@ -7,6 +7,7 @@ import { LAST_TEAM_STORAGE_KEY } from '../../app/workspaceTabState'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { stepNavigation } from '../../lib/navHistory'
+import { keepTeams, keptTeams } from '../../mexerica/opening/kept'
 import { takeBackStep } from '../../mexerica/connectors/back-step'
 
 import { selectHistoryStep, selectScope } from './store/workspaceState'
@@ -100,6 +101,7 @@ export function useWorkspaceTeams(a: Args) {
   // from every session; the workspace's team falls back to the last one used.
   const bootstrapTeams = useCallback(
     (nextTeams: AtlasTeam[]) => {
+      keepTeams(nextTeams)
       setTeams(nextTeams)
       setTeamsLoaded(true)
       const storedTeamId = readAccountStorage(LAST_TEAM_STORAGE_KEY)
@@ -177,6 +179,15 @@ export function useWorkspaceTeams(a: Args) {
     const tokens = loadTeamsTokenRef
     const retryTimer = backendRetryTimerRef
 
+    const kept = keptTeams()
+
+    if (!workspaceStore.getState().teamsKnown) {
+      workspaceActions.showKeptTeams(kept.map((team) => team.id))
+      if (workspaceStore.getState().teamsKnown) {
+        setTeams(kept)
+        setTeamsLoaded(true)
+      }
+    }
     void loadTeams()
 
     return () => {
@@ -184,7 +195,15 @@ export function useWorkspaceTeams(a: Args) {
       tokens.current++
       if (retryTimer.current != null) window.clearTimeout(retryTimer.current)
     }
-  }, [loadTeams, loadTeamsTokenRef, backendRetryTimerRef])
+  }, [
+    loadTeams,
+    loadTeamsTokenRef,
+    backendRetryTimerRef,
+    setTeams,
+    setTeamsLoaded,
+    workspaceActions,
+    workspaceStore,
+  ])
 
   // Removal by another admin reaches this account only as `forbidden` on the
   // team's polls. Listing the teams again drops the lost team's tabs, and their

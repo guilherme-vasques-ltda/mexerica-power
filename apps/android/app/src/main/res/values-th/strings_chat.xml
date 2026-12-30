@@ -232,4 +232,6 @@
     <string name="chat_trigger_run_paused">งานนี้หยุดชั่วคราวอยู่ และจะยังหยุดต่อไปหลังการทำงานครั้งนี้</string>
     <string name="chat_trigger_run_started">งานอัตโนมัติเริ่มแล้ว หาก เอเจนต์ ไม่ว่าง งานจะเริ่มทันทีที่ เอเจนต์ ว่าง</string>
     <string name="chat_trigger_run_failed">เรียกใช้งานอัตโนมัติไม่ได้</string>
+    <string name="attachment_ref_image">รูปภาพ %1$d</string>
+    <string name="attachment_ref_video">วิดีโอ %1$d</string>
 </resources>

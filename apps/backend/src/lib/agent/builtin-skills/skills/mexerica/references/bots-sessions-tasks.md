@@ -57,6 +57,9 @@ Running several conversation reads as one batch is not available to people or Ag
 - In **Jobs**, tap **Unread** to see new messages and **All** to return. If projects are available, use the adjacent menu to group jobs by project or status.
 - In **Conversations**, tap **+** to create an Agent or group. If private conversations are available, you can start one here too.
 - In a chat, tap **+** next to the message field to take a photo, choose photos or files, or paste an attachment. You can do this with the keyboard closed. Type to see **Send**.
+- On Android, reopen a conversation to see a photo saved in your message, even if you sent it without text. If the attachment card already shows the photo, look there.
+- In a direct conversation or group on Android, tap a numbered image or video reference in your message to open the matching attachment. Images and videos have separate numbers. A reference such as `[Image #2]` stays as text if the message has no second image you can open.
+- In a group on Android, an Agent’s table can use the full reading width. Swipe sideways to read columns that do not fit.
 - **Draft (Desktop).** A titled conversation in the list or among pinned conversations shows **Draft** while it is inactive and has text left to send in the current account and team on this computer. Open the conversation to read or finish the message. Sending it or deleting the text removes the mark. A send that is refused leaves the draft available. Empty space and attachments alone do not count. A pending approval keeps its existing indication.
 - A reply can show a checklist, figures, a status list or a draft right in the conversation. Wait for the draft to finish before copying it.
 
@@ -565,6 +568,8 @@ With **2 characters or more**, Search (**⌘K** / **Ctrl+K**) also looks in the 
 ## Following an Agent’s reply on Desktop
 
 The little fruit next to the status looks around while the Agent thinks. Its segments turn as the Agent works, light up while content loads and open as a visual takes shape. A moving leaf means the Agent is waiting for another job. When you need to answer, the fruit holds still. The words beside it explain what to do. If you prefer less motion, turn on reduced motion on your computer.
+
+On iPhone, use VoiceOver to read a table in an Agent reply. Swipe right to move through the cells one row at a time. The first row contains the column headings.
 
 In a chart, choose **Table** to check the numbers, sort rows or copy them. A dash means there is no value for that point. Choose **Chart** to return to the plot. In conversation tables with a filter, typing “sao paulo” finds “São Paulo”. The table and its export keep the original spelling.
 
