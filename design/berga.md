@@ -59,3 +59,7 @@ Em Lições do Diretor, **Testar estas palavras em dois exemplos** abre uma conf
 ### Prazos diferentes nos entregáveis
 
 No Desktop, os avisos **Conferir entregáveis** aparecem para a pessoa dona na visão geral da Torre. Mostram o projeto e o prazo da decisão, com versão, estado, prazo encontrado e linha de cada entregável. **Abrir** e **Copiar pedido** aparecem junto à divergência confirmada. A escolha confere acesso e versões outra vez. O pedido copiado pode ser revisado antes do envio. Uma nova consulta remove o aviso após correção ou perda de acesso. A área aparece quando o servidor oferece a conferência de decisões.
+
+### Conferir o impacto de uma mudança
+
+No chat privado, o Berga apresenta a fonte, os materiais e os Agentes sugeridos em texto. A pessoa envia a confirmação no campo existente. A Torre acompanha as tarefas iniciadas e a resposta final indica os trechos afetados, as exceções e o que ficou sem conferir. A indicação de audiência da Wiki continua valendo.

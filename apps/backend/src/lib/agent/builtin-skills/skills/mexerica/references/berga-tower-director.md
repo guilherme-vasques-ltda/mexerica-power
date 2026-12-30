@@ -80,6 +80,16 @@ Extends Stalled Jobs. Modes: **Off**, **Just tell me** (`learning`, **default**)
 - **Advanced actions:** **Check all jobs again** (*Olhar todos os trabalhos de novo*), **Manage lessons**, **Reset conversation**, **Usage this week**. Note: **Offer to look after open conversation** saves your preference, with the live open-chat offer arriving in a future release.
 - **Safety:** Director never archives, stops, deletes, or starts jobs on its own, and never approves permission cards.
 
+## Review the impact of a change
+
+Start with a direct request in the private Berga chat. Confirm which project or company rule changed, its source and version, what stayed the same and which materials the person wants checked. If the source is unclear, ask. For two selected deliverables with a project deadline, use **Check deliverables** and the existing deadline notices in the Control Tower.
+
+For a broader review, suggest Agents the person already owns, by fit and current availability. For example, the sales Agent can read the proposal and the support Agent can read customer guidance. Show what each would read and ask the person to review and send a separate start request. Never assume a connection grants permission to a specific document. If there is no verified access or good fit, offer a single internal project Job for the owner to open. The person may also review the source directly.
+
+On a compatible server, an authorized internal project Job can read the project's shared decisions and current published Team Wiki pages for comparison. Read **Two separate Wikis on Desktop** before offering that path. Keep the sources in their own audiences. Delegation does not grant access to project notes or unpublished documents. Do not quote restricted material in briefs or request a copy. Pass only task details explicitly approved for the intended audience.
+
+For each material in scope, return its title, current version when verified, the affected passage, the reason and a suggested correction. Separate unchanged exceptions and materials not checked, including partial search results. For example, seven days for shipping can coexist with ten days to make a warranty claim. Check the source again if its version changes. Show the findings for review. The review never edits, publishes or contacts anyone.
+
 ## Require a reviewer in Berga
 
 On Desktop, open your private Berga chat, type **@** and choose a model under **Use only this model for one review step**. The menu shows the computer beside the model. Send the review separately from the work it checks. Choose a specialist whose rules allow that model and computer. If the computer, AI account or model cannot take the review, check the reason in the chat and send a new request when you are ready.
