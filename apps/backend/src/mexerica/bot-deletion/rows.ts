@@ -49,7 +49,10 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_message_search_index: 'sessionId',
   mexerica_berga_autopilot_audit: 'sessionId',
   mexerica_berga_autopilot_proposals: 'sessionId',
+  mexerica_berga_councils: 'originSessionId',
+  mexerica_berga_council_dismissals: 'sessionId',
   mexerica_berga_brief_signals: 'sessionId',
+  mexerica_berga_specialist_receipts: 'sessionId',
   mexerica_computer_access_grants: 'sessionId',
   mexerica_computer_waits: 'sessionId',
   mexerica_chat_receipts: 'sessionId',
@@ -121,6 +124,7 @@ export const BY_BOT: Record<string, string> = {
   mexerica_research_sources: 'botId',
   mexerica_plan_status_approvals: 'scope.botId',
   mexerica_berga_route_policies: 'botId',
+  mexerica_berga_councils: 'participantBotIds',
 }
 
 const rows = (name: string) => db().collection<Row>(name)
@@ -245,6 +249,10 @@ async function eraseImported({ teamId, userId, sessionIds }: Ids) {
 export async function eraseRows(ids: Ids) {
   const sessions = { $in: ids.sessionIds }
 
+  await rows('mexerica_berga_specialist_receipts').deleteMany({
+    ...mine(ids),
+    botId: sessions,
+  })
   // A held send keeps its attachments past their short life; they go back to it.
   for (const wait of await computerWaits().find({ sessionId: sessions }).toArray())
     await releaseAttachments(wait)
@@ -261,6 +269,7 @@ export async function eraseRows(ids: Ids) {
   )
   for (const [name, field] of Object.entries(BY_SESSION))
     await rows(name).deleteMany({ [field]: sessions })
+  await rows('mexerica_berga_councils').deleteMany({ ...mine(ids), 'invite.sessionId': sessions })
   for (const [name, field] of Object.entries(BY_BOT))
     await rows(name).deleteMany({ [field]: ids._id })
   // A way of working the person already accepted is theirs, and stays in Methods.

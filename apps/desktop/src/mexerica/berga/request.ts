@@ -1,3 +1,5 @@
+import { councilRequest } from '../../../shared/mexerica/council-request.ts'
+
 import { aloneRequest } from '../act-alone/request.ts'
 import { delegationGuideRequest } from '../delegation-guide/contract.ts'
 
@@ -164,6 +166,17 @@ function pauseRequest(base: string, op: Op<'pause' | 'resume'>): BergaHttpReques
 const HANDLERS: {
   [K in BergaOperation['kind']]: (base: string, op: Op<K>) => BergaHttpRequest
 } = {
+  specialistView: (base, op) => ({
+    method: 'GET',
+    path: `${base}/specialist/${segment(op.sessionId)}?${new URLSearchParams({
+      locale: checked(op.locale, /^[a-zA-Z0-9_-]{1,35}$/u),
+    })}`,
+  }),
+  specialistAnswer: (base, op) => ({
+    method: 'POST',
+    path: `${base}/specialist/${segment(op.sessionId)}`,
+    body: { ...op.choice, locale: checked(op.locale, /^[a-zA-Z0-9_-]{1,35}$/u) },
+  }),
   capabilities: (base) => ({ method: 'GET', path: `${base}/capabilities` }),
   missedRequests: (base) => ({ method: 'GET', path: `${base}/missed-requests` }),
   changeMissedRequests: (base, op) => ({
@@ -172,6 +185,7 @@ const HANDLERS: {
     body: op.change,
   }),
   brief: (base) => ({ method: 'GET', path: `${base}/brief` }),
+  council: (base, op) => councilRequest(base, op.command),
   attention: (base) => ({ method: 'GET', path: `${base}/attention` }),
   chat: chatRequest,
   tower: towerRequest,

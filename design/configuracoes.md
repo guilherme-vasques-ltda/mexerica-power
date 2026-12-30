@@ -4,6 +4,8 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 Em **Este computador → Aparência**, **Testar sugestões de especialistas** fica junto dos ajustes de conversa. O interruptor começa desligado e vale para a conta e equipe atuais neste computador. Desligar fecha a revisão em andamento.
 
+Em **Este computador → Aparência**, **Revisão de vídeo** começa ligada e vale para este dispositivo. Desligar oculta a revisão na prévia da conversa e no Estúdio de vídeo.
+
 Em **Dispositivo → Atualizações**, **Instalar atualizações automaticamente** é um `Switch` ligado por padrão quando o instalador permite revalidar e reiniciar em segundo plano. Onde isso não é possível, a tela pede reinício manual em vez de mostrar uma opção que não funciona.
 
 **Análise prévia (quando o servidor oferece):** o perfil e **Minhas páginas** mostram o estado em texto secundário: **Em análise**, **Aprovada** ou **Recusada**, com motivo da recusa. A foto pendente usa o avatar padrão e pode ser removida. Em **Compartilhar**, o aviso separa o pedido de análise do acesso que já vale. O botão para copiar ou compartilhar aparece quando o link já pode ser aberto sem entrar.

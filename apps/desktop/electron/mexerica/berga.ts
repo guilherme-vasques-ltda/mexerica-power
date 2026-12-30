@@ -1,5 +1,6 @@
 import { bergaRequest } from '../../src/mexerica/berga/contract.ts'
 import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
+import { AccountChangedError } from '../auth-session.ts'
 import { activeLocaleCode } from '../main/i18n.ts'
 
 import { clockSettings } from './clock-format.ts'
@@ -26,6 +27,9 @@ export async function runBerga(teamId: string, op: BergaOperation): Promise<Berg
   try {
     const { method, path, body } = bergaRequest(teamId, op)
     const account = await agentAccount()
+
+    if (op.kind === 'council' && (!account.userId || op.userId !== account.userId))
+      throw new AccountChangedError()
     const route = path.endsWith('/berga/brief') ? `${path}?${await briefView()}` : path
     const timeout = op.kind === 'autopilotDiagnose' ? 60_000 : 30_000
 
