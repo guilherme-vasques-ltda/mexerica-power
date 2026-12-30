@@ -3,6 +3,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "Open **Check for updates** from your profile menu to see your version and update progress.",
+        "pt-BR": "Abra **Buscar atualizações** pelo menu da sua foto para ver a versão e o andamento da atualização.",
+        "pt-PT": "Abra **Pesquisar atualizações** no menu do seu perfil para ver a versão e o progresso da atualização.",
+        "es": "Abre **Buscar actualizaciones** desde el menú de tu perfil para ver la versión y el progreso de la actualización.",
+        "es-AR": "Abrí **Buscar actualizaciones** desde el menú de tu perfil para ver la versión y el avance de la actualización.",
+        "fr": "Ouvrez **Rechercher des mises à jour** dans le menu de votre profil pour voir la version et la progression de la mise à jour.",
+        "it": "Apri **Controlla gli aggiornamenti** dal menu del profilo per vedere la versione e l’avanzamento dell’aggiornamento.",
+        "de": "Öffne **Suche nach Updates** im Profilmenü, um die Version und den Fortschritt des Updates zu sehen.",
+        "pl": "W menu profilu wybierz **Sprawdź aktualizacje**, aby zobaczyć wersję i postęp aktualizacji.",
+        "ru": "Выберите **Проверьте наличие обновлений** в меню профиля, чтобы узнать версию и увидеть ход обновления.",
+        "uk": "Виберіть **Перевірте наявність оновлень** у меню профілю, щоб побачити версію та перебіг оновлення.",
+        "id": "Buka **Periksa pembaruan** dari menu profil untuk melihat versi dan progres pembaruan.",
+        "ja": "プロフィールメニューの **アップデートを確認** から、バージョンとアップデートの進み具合を確認できます。",
+        "ko": "프로필 메뉴에서 **업데이트 확인**을 선택하면 버전과 업데이트 진행 상황을 볼 수 있습니다.",
+        "zh-CN": "在个人资料菜单中选择**检查更新**，即可查看当前版本和更新进度。",
+        "zh-TW": "在個人資料選單中選擇**檢查更新**，即可查看目前版本和更新進度。",
+        "th": "เลือก **ตรวจหาอัปเดต** จากเมนูโปรไฟล์เพื่อดูเวอร์ชันและความคืบหน้าของการอัปเดต",
+        "hi": "वर्शन और अपडेट की प्रगति देखने के लिए अपने प्रोफ़ाइल मेन्यू से **अपडेट के लिए जांचें** खोलें।",
+        "bn": "ভার্সন ও আপডেটের অগ্রগতি দেখতে প্রোফাইল মেনু থেকে **আপডেটের জন্য চেক করুন** খুলুন।",
+        "ur": "ورژن اور اپ ڈیٹ کی پیش رفت دیکھنے کے لیے اپنے پروفائل کے مینو سے **اپ ڈیٹس کے لیے چیک کریں** کھولیں۔",
+        "gn": "Eiporavo **Ehecháke umi mba’e pyahu** ne perfil menúpe rehecha hag̃ua versión ha mba’éichapa oho ñembopyahu."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "When you switch AI in your private chat with Berga, older corrections and limits are easier to carry forward.",
         "pt-BR": "Ao trocar de IA na conversa privada com o Berga, fica mais fácil retomar correções e limites anteriores.",
         "pt-PT": "Ao mudar de IA na conversa privada com o Berga, é mais fácil manter as correções e os limites anteriores.",
