@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
+import { GroupQuestionsButton } from '../../mexerica/group-questions/GroupQuestionsButton'
 import { videoPath } from '../../../shared/mexerica/video-attachments'
 import { api } from '../../api'
 import { useStableCallback } from '../../hooks/useStableCallback'
@@ -730,6 +731,16 @@ export function ChannelPane({
                     <>
                       {leftOff}
                       {botPlan.strip}
+                      {visible && chat?.group && detail && !detail.readOnly && !externalDirect && (
+                        <GroupQuestionsButton
+                          key={JSON.stringify([user.id, teamId, channelId])}
+                          teamId={teamId}
+                          groupId={channelId}
+                          userId={user.id}
+                          title={title}
+                          agents={agents}
+                        />
+                      )}
                       {visible &&
                         bot &&
                         botOwned &&

@@ -9,6 +9,7 @@ import {
   POINT_PROBLEMS,
   WORK_KINDS,
   isBarDestination,
+  isReceiptId,
 } from '../../../../../../packages/skyberga/src/bar.ts'
 
 import type { BarMove, BarProof, BarUpdate } from '../../../../../../packages/skyberga/src/bar.ts'
@@ -108,9 +109,10 @@ const notice = (v: unknown) =>
 
 const job = (v: unknown) =>
   v === null ||
-  (fields(v, ['over', 'goals', 'yours']) &&
+  (fields(v, ['over', 'goals', 'yours', 'receiptId'], false) &&
     typeof v.over === 'boolean' &&
     typeof v.yours === 'boolean' &&
+    (!Object.hasOwn(v, 'receiptId') || isReceiptId(v.receiptId)) &&
     Array.isArray(v.goals) &&
     v.goals.length <= 20 &&
     Array.from(v.goals as unknown[]).every(

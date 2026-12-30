@@ -107,6 +107,8 @@ This works in the Desktop, iPhone and Android apps, and is on for everyone. On a
 
 If Desktop cannot confirm what happened to a message or the reply took too long, select **Refresh conversation** when offered. This checks the open conversation for a saved reply without sending the message again or starting a new job. Desktop can still follow a reply already in progress. A missing reply does not mean your message was rejected, and a slow reply does not mean the Agent’s computer is offline.
 
+If the wait for an offline computer expires, choose **Prepare a draft to resend** to bring the text back to that conversation's message box. In a narrow Desktop window, look below the notice. Preparing a draft does not send it.
+
 When you ask an Agent about a dashboard panel, the question goes after the text already waiting in that chat, including messages that failed to send. Opening the chat this way does not send anything.
 
 On Desktop, a dashboard indicator can show the change from a comparison period. It shows **Improved** or **Worsened** when the panel defines whether a higher or lower value is better. For example, lower spending and more completed orders can both be improvements. An unchanged value says **No change**. With no previous period to compare, the panel shows the current value by itself.
@@ -233,6 +235,10 @@ In a group, you can see when an Agent is working on a reply to that group even i
 - **Limit:** this is a line between Agents inside Mexerica. It is not a lock on the computer the Agent runs on: anything on that computer that a program already reaches stays reachable.
 - **OIncognito:** in **Start from a template** there is **OIncognito**, an Agent that is reserved from the start. It shows what will be created (a new Agent, Auto Mode, nothing extra, and its starting instructions) and creates nothing until you confirm **Create OIncognito**. If you already have it, the button says **Open OIncognito** and no second one is made. It is an ordinary Agent that is simply reserved; it is not the same as **Incognito**, the private encrypted room beside a chat.
 - **Availability:** on by default. A server can turn it off: then no new reserved Agent is created, and the ones that exist stay protected. An older server shows nothing of it.
+
+## Team access for external Agent conversations
+
+If the server administrator blocks the bridge for your team, its invitations and conversation connections stop working. The history stays private and you can still read it. When the team gets access again, create a new connection and authorize each private group where you want that Agent to answer. Send a new message if you still need an answer. The old queue does not resume, and an external Agent may still have messages it already fetched.
 
 ## Grok Bot (external Agent)
 

@@ -3,6 +3,7 @@ import { AppError } from '@/lib/errors'
 import { botContextOnly } from '@/mexerica/channel-mentions'
 import { groupBotPause } from '@/mexerica/group-bot-pause/state'
 import { postedCommands } from '@/mexerica/bot-packages/chat-commands'
+import { CONFIRMATION_DEADLINE_ID_PATTERN } from '@/mexerica/workflows/confirmation/model'
 
 import { resolveConversationAccessList } from '../devices/conversation-computer'
 import { parseMessageMetadata } from '../message-metadata'
@@ -109,7 +110,10 @@ export async function readChannelMessages(
   const size = history?.limit ?? READ_PAGE
   const hidden = await guestHiddenPosts(channel.sessionId, agentSessionId, ownerId)
   const base = {
-    ...(hidden ? { $nor: hidden } : {}),
+    $nor: [
+      ...(hidden ?? []),
+      { messageId: CONFIRMATION_DEADLINE_ID_PATTERN, 'metadata.sender.type': 'system' },
+    ],
     sessionId: channel.sessionId,
     userId: channel.userId,
     // Nor is an answer to a question card: the agent that asked was given it as it was given.

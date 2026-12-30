@@ -50,6 +50,7 @@ test('OpenCode denies the hidden skills and keeps its own skill rules', () => {
 // The rules every OpenCode session gets, after the runtime's own.
 const RULES = {
   execute: 'deny',
+  'opencode_session_*': 'deny',
   bash: 'deny',
   shell: 'deny',
   edit: 'ask',

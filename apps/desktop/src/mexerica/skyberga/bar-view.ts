@@ -11,6 +11,7 @@ import { sky, skyLanguage } from './copy.ts'
 import type { BarEnding, BarUpdate } from '../../../../../packages/skyberga/src/bar.ts'
 import type { MexeriquinhaState } from '../mexeriquinhaState.ts'
 import type { BarResult } from './bar-job.ts'
+import type { BarGoal } from '../../../../../packages/skyberga/src/bar.ts'
 import type { CommandError, SessionSnapshot } from './bridge.ts'
 import type { SkyKey, SkyLanguage } from './copy.ts'
 import type { HudTone } from './hud-view.ts'
@@ -61,6 +62,7 @@ export const NO_ACTIVITY: BarUpdate = {
 }
 
 export type BarInput = {
+  kept?: BarGoal[]
   snapshot: SessionSnapshot | null
   refused?: CommandError | null
   live?: HudLive
@@ -217,8 +219,8 @@ export function barView(input: BarInput): BarView {
     : null
   const expired = snapshot?.state === 'error' && snapshot.error === 'approval_expired'
   const ending = snapshot?.state === 'idle' || snapshot?.state === 'error' ? update.ending : null
-  const resting = snapshot?.state === 'idle' && !ending && !update.step
-  const { yours, results, toClose } = jobEnd(resting ? update.job : null, language)
+  const job = jobEnd(update, language, snapshot?.state, input.kept, Boolean(ending))
+  const { yours, results, toClose } = job
   const needs =
     !ending && snapshot && snapshot.state !== 'stopped' ? (update.needs ?? missed ?? yours) : null
   const phase = live?.view.phase
@@ -250,7 +252,7 @@ export function barView(input: BarInput): BarView {
     ...(ending
       ? ({ mascot: 'precisa-resposta', tone: 'attention', running: false, detail: null } as const)
       : {}),
-    ...(results.length ? { detail: null, ...(toClose && { tone: 'warning' }) } : {}),
+    ...(job.replacesDetail && { detail: null, ...(toClose && { tone: 'warning' }) }),
     ...(goesOn ? { detail: say('Esc twice pauses. Stop ends it.') } : {}),
     ...(needs
       ? {

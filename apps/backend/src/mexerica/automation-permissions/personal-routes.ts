@@ -19,6 +19,8 @@ import {
   ownedPersonalTrigger,
   personalContext,
 } from './personal-context'
+import { privateDelaySettings, setPrivateDelay } from './personal-delay-settings'
+import { resumeOrdinaryRuns } from './personal-ordinary'
 import { listPersonalReadManagement, presentPersonalRoutine } from './personal-presentation'
 import {
   checkedContext,
@@ -92,6 +94,17 @@ export function createPersonalReadRoutes() {
 
     return c.json(await presentPersonalRoutine(owner, trigger))
   })
+
+  app.post(
+    '/:triggerId/late',
+    zv('param', triggerParam),
+    zv('json', privateDelaySettings),
+    async (c) => {
+      const { trigger } = await owned(c, c.req.valid('param').triggerId)
+
+      return c.json(await setPrivateDelay(trigger, c.req.valid('json')))
+    },
+  )
 
   app.post('/:triggerId/preview', zv('param', triggerParam), zv('json', reviewInput), async (c) => {
     const { owner } = await owned(c, c.req.valid('param').triggerId)
@@ -199,40 +212,9 @@ export function createPersonalReadRoutes() {
       const { owner, trigger } = await owned(c, c.req.valid('param').triggerId)
       const { editorRevision } = c.req.valid('json')
 
-      if (!trigger.personalReads || (trigger.configRevision ?? 0) !== editorRevision)
-        throw changed()
-      const after = { ...trigger, configRevision: editorRevision + 1, updatedAt: new Date() }
+      const revision = await resumeOrdinaryRuns(owner, trigger, editorRevision)
 
-      delete after.personalReads
-      const resumed = await writeTrigger(
-        { before: trigger, after, by: changedBy(owner.userId) },
-        async (session) => {
-          const update = await agentTriggers().updateOne(
-            {
-              _id: trigger._id,
-              userId: owner.userId,
-              teamId: owner.teamId,
-              personalReads: true,
-              ...triggerConfigRevisionFilter(editorRevision),
-            },
-            {
-              $unset: { personalReads: '' },
-              $set: { updatedAt: after.updatedAt },
-              $inc: { configRevision: 1 },
-            },
-            { session },
-          )
-
-          if (update.matchedCount !== 1) return false
-          await revokePersonalGrants(owner, undefined, session)
-
-          return true
-        },
-      )
-
-      if (!resumed) throw changed()
-
-      return c.json({ ok: true, revision: editorRevision + 1 })
+      return c.json({ ok: true, revision })
     },
   )
 

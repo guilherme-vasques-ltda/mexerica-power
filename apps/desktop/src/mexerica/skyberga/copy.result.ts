@@ -2,8 +2,8 @@
 import type { Locale } from '../../i18n/languages.ts'
 
 export const RESULT_PT_BR = {
-  'The reply was lost, so I checked the record without repeating anything.':
-    'A resposta se perdeu e conferi o registro sem repetir nada.',
+  'I checked the record without repeating any steps.':
+    'Conferi o resultado sem repetir nenhuma etapa.',
   'Your original request is still running.': 'Continuo no pedido original, sem recomeçar.',
   'I couldn’t confirm what happened. I won’t repeat the steps.':
     'Não consegui confirmar o que aconteceu. Não vou repetir.',
@@ -22,8 +22,8 @@ export const RESULT_LOCALES: Record<
 > = {
   'pt-BR': RESULT_PT_BR,
   es: {
-    'The reply was lost, so I checked the record without repeating anything.':
-      'Se perdió la respuesta y revisé el registro sin repetir nada.',
+    'I checked the record without repeating any steps.':
+      'Revisé el resultado sin repetir ningún paso.',
     'Your original request is still running.': 'Sigo con tu solicitud sin reiniciarla.',
     'I couldn’t confirm what happened. I won’t repeat the steps.':
       'No pude confirmar qué pasó. No repetiré los pasos.',
@@ -36,8 +36,8 @@ export const RESULT_LOCALES: Record<
     'Not done: notice unavailable': 'No lo hice porque no apareció el aviso',
   },
   fr: {
-    'The reply was lost, so I checked the record without repeating anything.':
-      'La réponse s’est perdue. J’ai vérifié le journal sans rien refaire.',
+    'I checked the record without repeating any steps.':
+      'J’ai vérifié le résultat sans répéter aucune étape.',
     'Your original request is still running.': 'Je poursuis votre demande sans la relancer.',
     'I couldn’t confirm what happened. I won’t repeat the steps.':
       'Je n’ai pas pu confirmer ce qui s’est passé. Je ne referai pas ces étapes.',
@@ -50,8 +50,8 @@ export const RESULT_LOCALES: Record<
     'Not done: notice unavailable': 'Non effectué, car l’avis ne s’est pas affiché',
   },
   id: {
-    'The reply was lost, so I checked the record without repeating anything.':
-      'Balasan hilang, jadi saya memeriksa catatan tanpa mengulangi apa pun.',
+    'I checked the record without repeating any steps.':
+      'Saya memeriksa hasilnya tanpa mengulangi langkah apa pun.',
     'Your original request is still running.':
       'Permintaan awal Anda masih diproses tanpa dimulai ulang.',
     'I couldn’t confirm what happened. I won’t repeat the steps.':
@@ -65,8 +65,7 @@ export const RESULT_LOCALES: Record<
     'Not done: notice unavailable': 'Tidak saya lakukan karena pemberitahuan tidak muncul',
   },
   ja: {
-    'The reply was lost, so I checked the record without repeating anything.':
-      '応答が届かなかったため、操作を繰り返さずに記録を確認しました。',
+    'I checked the record without repeating any steps.': '手順を繰り返さずに結果を確認しました。',
     'Your original request is still running.': '最初の依頼をそのまま進めています。',
     'I couldn’t confirm what happened. I won’t repeat the steps.':
       '結果を確認できませんでした。操作は繰り返しません。',
@@ -79,8 +78,8 @@ export const RESULT_LOCALES: Record<
     'Not done: notice unavailable': '通知が表示されなかったため、実行していません',
   },
   ko: {
-    'The reply was lost, so I checked the record without repeating anything.':
-      '응답이 도착하지 않아 작업을 반복하지 않고 기록을 확인했어요.',
+    'I checked the record without repeating any steps.':
+      '어떤 단계도 반복하지 않고 결과를 확인했습니다.',
     'Your original request is still running.': '처음 요청이 진행 중이에요. 다시 시작하지 않았어요.',
     'I couldn’t confirm what happened. I won’t repeat the steps.':
       '어떻게 됐는지 확인할 수 없어요. 같은 작업을 반복하지 않을게요.',
@@ -93,8 +92,7 @@ export const RESULT_LOCALES: Record<
     'Not done: notice unavailable': '알림이 표시되지 않아 실행하지 않았어요',
   },
   th: {
-    'The reply was lost, so I checked the record without repeating anything.':
-      'ไม่ได้รับคำตอบ ฉันจึงตรวจสอบบันทึกโดยไม่ทำอะไรซ้ำ',
+    'I checked the record without repeating any steps.': 'ฉันตรวจสอบผลโดยไม่ทำขั้นตอนใดซ้ำ',
     'Your original request is still running.': 'ฉันยังทำตามคำขอเดิมอยู่ ไม่ได้เริ่มใหม่',
     'I couldn’t confirm what happened. I won’t repeat the steps.':
       'ฉันยืนยันไม่ได้ว่าเกิดอะไรขึ้น และจะไม่ทำขั้นตอนเดิมซ้ำ',
@@ -107,8 +105,7 @@ export const RESULT_LOCALES: Record<
     'Not done: notice unavailable': 'ไม่ได้ทำเพราะไม่เห็นการแจ้งเตือน',
   },
   'zh-CN': {
-    'The reply was lost, so I checked the record without repeating anything.':
-      '没有收到回复，我查看了记录，没有重复任何操作。',
+    'I checked the record without repeating any steps.': '我查看了结果，没有重复任何步骤。',
     'Your original request is still running.': '原来的请求仍在进行中，没有重新开始。',
     'I couldn’t confirm what happened. I won’t repeat the steps.':
       '我无法确认发生了什么，不会重复操作。',
@@ -121,8 +118,7 @@ export const RESULT_LOCALES: Record<
     'Not done: notice unavailable': '未显示提示，因此没有执行',
   },
   'zh-TW': {
-    'The reply was lost, so I checked the record without repeating anything.':
-      '沒有收到回覆，我查看了紀錄，沒有重複任何操作。',
+    'I checked the record without repeating any steps.': '我查看了結果，沒有重複任何步驟。',
     'Your original request is still running.': '原本的要求仍在處理中，沒有重新開始。',
     'I couldn’t confirm what happened. I won’t repeat the steps.':
       '我無法確認發生了什麼事，不會重複操作。',
@@ -135,8 +131,7 @@ export const RESULT_LOCALES: Record<
     'Not done: notice unavailable': '因為沒有顯示提示，所以未執行',
   },
   hi: {
-    'The reply was lost, so I checked the record without repeating anything.':
-      'जवाब नहीं मिला, इसलिए मैंने बिना कोई काम दोहराए रिकॉर्ड जाँचा।',
+    'I checked the record without repeating any steps.': 'मैंने कोई भी चरण दोहराए बिना नतीजा देखा।',
     'Your original request is still running.':
       'आपके मूल अनुरोध पर काम जारी है। मैंने इसे दोबारा शुरू नहीं किया।',
     'I couldn’t confirm what happened. I won’t repeat the steps.':
@@ -150,8 +145,8 @@ export const RESULT_LOCALES: Record<
     'Not done: notice unavailable': 'सूचना नहीं दिखी, इसलिए नहीं किया',
   },
   'pt-PT': {
-    'The reply was lost, so I checked the record without repeating anything.':
-      'A resposta perdeu-se e consultei o registo sem repetir nada.',
+    'I checked the record without repeating any steps.':
+      'Conferi o resultado sem repetir nenhum passo.',
     'Your original request is still running.': 'O pedido inicial continua em curso, sem recomeçar.',
     'I couldn’t confirm what happened. I won’t repeat the steps.':
       'Não consegui confirmar o que aconteceu. Não vou repetir os passos.',
@@ -164,8 +159,8 @@ export const RESULT_LOCALES: Record<
     'Not done: notice unavailable': 'Não executei porque o aviso não apareceu',
   },
   it: {
-    'The reply was lost, so I checked the record without repeating anything.':
-      'La risposta è andata persa e ho controllato il registro senza ripetere nulla.',
+    'I checked the record without repeating any steps.':
+      'Ho verificato il risultato senza ripetere alcun passaggio.',
     'Your original request is still running.':
       'La richiesta iniziale è ancora in corso. Non ho ricominciato da capo.',
     'I couldn’t confirm what happened. I won’t repeat the steps.':
@@ -179,8 +174,7 @@ export const RESULT_LOCALES: Record<
     'Not done: notice unavailable': 'Non eseguito perché non è apparso l’avviso',
   },
   bn: {
-    'The reply was lost, so I checked the record without repeating anything.':
-      'উত্তর আসেনি, তাই কোনো কাজ আবার না করে রেকর্ড দেখেছি।',
+    'I checked the record without repeating any steps.': 'কোনো ধাপ আবার না করে ফলাফল যাচাই করেছি।',
     'Your original request is still running.':
       'আপনার প্রথম অনুরোধের কাজ চলছে। নতুন করে শুরু করিনি।',
     'I couldn’t confirm what happened. I won’t repeat the steps.':
@@ -194,8 +188,8 @@ export const RESULT_LOCALES: Record<
     'Not done: notice unavailable': 'বিজ্ঞপ্তি দেখা যায়নি, তাই করিনি',
   },
   ru: {
-    'The reply was lost, so I checked the record without repeating anything.':
-      'Ответ не дошёл. Я проверил запись, не повторяя действий.',
+    'I checked the record without repeating any steps.':
+      'Я проверил результат, не повторяя ни одного шага.',
     'Your original request is still running.':
       'Исходный запрос ещё выполняется. Я не запускал его заново.',
     'I couldn’t confirm what happened. I won’t repeat the steps.':
@@ -209,8 +203,8 @@ export const RESULT_LOCALES: Record<
     'Not done: notice unavailable': 'Действие не выполнено: уведомление не появилось',
   },
   ur: {
-    'The reply was lost, so I checked the record without repeating anything.':
-      'جواب نہیں ملا، اس لیے میں نے کوئی عمل دہرائے بغیر ریکارڈ دیکھا۔',
+    'I checked the record without repeating any steps.':
+      'میں نے کوئی مرحلہ دہرائے بغیر نتیجہ دیکھا۔',
     'Your original request is still running.':
       'آپ کی پہلی درخواست پر کام جاری ہے۔ میں نے اسے دوبارہ شروع نہیں کیا۔',
     'I couldn’t confirm what happened. I won’t repeat the steps.':
@@ -224,8 +218,8 @@ export const RESULT_LOCALES: Record<
     'Not done: notice unavailable': 'اطلاع نظر نہیں آئی، اس لیے نہیں کیا',
   },
   gn: {
-    'The reply was lost, so I checked the record without repeating anything.':
-      'Mbohovái nog̃uahẽi ha ahecha pe jehai ajapo jeyʼỹre mbaʼeve.',
+    'I checked the record without repeating any steps.':
+      'Ahechajey mba’épa osẽ, ajapo jey’ỹre peteĩ tembiapo jepe.',
     'Your original request is still running.': 'Asegi pe rejerure vaʼekuére, añepyrũ jeyʼỹre.',
     'I couldn’t confirm what happened. I won’t repeat the steps.':
       'Ndaikatúi aikuaa porã mbaʼépa oiko. Ndajapomoʼãi jey.',
@@ -238,8 +232,8 @@ export const RESULT_LOCALES: Record<
     'Not done: notice unavailable': 'Ndajapói ndojehechái rupi pe momarandu',
   },
   'es-AR': {
-    'The reply was lost, so I checked the record without repeating anything.':
-      'Se perdió la respuesta y revisé el registro sin repetir nada.',
+    'I checked the record without repeating any steps.':
+      'Revisé el resultado sin repetir ningún paso.',
     'Your original request is still running.': 'Sigo con tu pedido original, sin empezar de nuevo.',
     'I couldn’t confirm what happened. I won’t repeat the steps.':
       'No pude confirmar qué pasó. No voy a repetir los pasos.',
@@ -252,8 +246,8 @@ export const RESULT_LOCALES: Record<
     'Not done: notice unavailable': 'No lo hice porque no apareció el aviso',
   },
   de: {
-    'The reply was lost, so I checked the record without repeating anything.':
-      'Die Antwort ging verloren. Ich habe den Verlauf geprüft, ohne etwas zu wiederholen.',
+    'I checked the record without repeating any steps.':
+      'Ich habe das Ergebnis geprüft, ohne einen Schritt zu wiederholen.',
     'Your original request is still running.': 'Deine ursprüngliche Anfrage läuft weiter.',
     'I couldn’t confirm what happened. I won’t repeat the steps.':
       'Ich konnte nicht feststellen, was passiert ist. Ich wiederhole die Schritte nicht.',
@@ -266,8 +260,8 @@ export const RESULT_LOCALES: Record<
     'Not done: notice unavailable': 'Nicht ausgeführt, weil der Hinweis nicht erschien',
   },
   pl: {
-    'The reply was lost, so I checked the record without repeating anything.':
-      'Odpowiedź nie dotarła. Sprawdziłem zapis bez powtarzania czynności.',
+    'I checked the record without repeating any steps.':
+      'Sprawdziłem wynik bez powtarzania żadnego kroku.',
     'Your original request is still running.':
       'Pierwotne zlecenie nadal trwa. Nie uruchomiłem go ponownie.',
     'I couldn’t confirm what happened. I won’t repeat the steps.':
@@ -281,8 +275,8 @@ export const RESULT_LOCALES: Record<
     'Not done: notice unavailable': 'Nie wykonano, bo nie pojawiło się powiadomienie',
   },
   uk: {
-    'The reply was lost, so I checked the record without repeating anything.':
-      'Відповідь не надійшла. Я перевірив запис, не повторюючи дій.',
+    'I checked the record without repeating any steps.':
+      'Я перевірив результат, не повторюючи жодного кроку.',
     'Your original request is still running.':
       'Початковий запит ще виконується. Я не запускав його знову.',
     'I couldn’t confirm what happened. I won’t repeat the steps.':

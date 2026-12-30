@@ -146,7 +146,7 @@ export type CancelledStage = {
 export type StageFailure = {
   summaryWithheld?: true
   stageKey: string
-  cause: 'attempts_exhausted' | 'no_answer' | 'reported' | 'bot_missing'
+  cause: 'attempts_exhausted' | 'no_answer' | 'interrupted' | 'reported' | 'bot_missing'
   said?: string
   at: Date
 }
