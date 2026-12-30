@@ -301,7 +301,8 @@ export function toolModulesForRuntime(
 export async function previewToolModules(ctx: PreviewToolContext): Promise<PreviewToolModule[]> {
   if (ctx.packageRoutine) {
     const { webSearchToolModule } = await import('@/mexerica/websearch/tools')
-    const [bundle, web] = await Promise.all([botPackageToolModule(ctx), webSearchToolModule(ctx)])
+    const bundle = botPackageToolModule(ctx)
+    const web = webSearchToolModule(ctx)
 
     return toolModulesForRuntime(
       brandModules(
