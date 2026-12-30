@@ -22,7 +22,7 @@ nonisolated enum Ensaio {
             while true {
                 var seen = [CChar](repeating: 0, count: size / page + 1)
                 let ok = mincore(UnsafeRawPointer(bitPattern: top - UInt(size)), size, &seen)
-                let first = seen.firstIndex { $0 != 0 } ?? size / page
+                let first = seen.firstIndex { UInt8(bitPattern: $0) & 0x21 != 0 } ?? size / page
                 try? "tamanho=\\(size / 1024)K usada=\\((size - first * page) / 1024)K mincore=\\(ok)".write(toFile: out, atomically: true, encoding: .utf8)
                 usleep(150_000)
             }
