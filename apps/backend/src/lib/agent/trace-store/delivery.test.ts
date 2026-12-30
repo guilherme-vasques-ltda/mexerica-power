@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, expect, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
@@ -57,6 +58,11 @@ test('flush deadline is bounded and an eventual write can still be drained', asy
 })
 
 test('events retain session ownership and conversation deletion purges both collections', async () => {
+  const unrelated = new MongoTraceSpan({ name: 'unrelated' })
+
+  unrelated.end()
+  await flushTraceWrites()
+
   const span = new MongoTraceSpan({
     name: 'conversation',
     metadata: { sessionId: 'session', teamId: 'team' },
