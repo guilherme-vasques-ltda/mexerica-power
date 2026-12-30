@@ -100,26 +100,19 @@ test('the arrow brings the nearest unread to the middle and the keyboard goes al
   expect(win.document.activeElement).toBe(opens)
   expect(opened).toBe(0)
 
-  let stop = () => {}
-  const timing = (endTime: number) => ({ getComputedTiming: () => ({ endTime }) })
+  const move = (endTime: number, currentTime = 0) => ({
+    playState: 'running',
+    currentTime,
+    effect: { getComputedTiming: () => ({ endTime }) },
+  })
 
-  moves = [
-    { playState: 'running', effect: timing(Infinity), finished: new Promise(() => {}) },
-    {
-      playState: 'running',
-      effect: timing(250),
-      finished: new Promise<void>((done) => {
-        stop = done
-      }),
-    },
-  ]
+  moves = [move(Infinity), move(250, 170)]
   resized()
   await frame()
   expect(arrows()).toHaveLength(1)
   top = 120
-  moves = []
-  stop()
-  await frame()
+  moves = [move(Infinity)]
+  await act(() => Bun.sleep(150))
   expect(arrows()).toEqual([])
   top = 500
   resized()
