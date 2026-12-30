@@ -555,7 +555,11 @@ test('opencode shares only its own data directory with the runtime home', async 
     // Mexerica: its configuration is a private copy of the runtime's provider settings
     // (mexerica/opencode-config-home.mjs).
     assert.notEqual(seen.env.XDG_CONFIG_HOME, join(seen.env.HOME, '.config'))
-    assert.deepEqual(await readdir(join(seen.env.XDG_CONFIG_HOME, 'opencode')), ['opencode.json'])
+    assert.deepEqual(await readdir(join(seen.env.XDG_CONFIG_HOME, 'opencode')), [
+      'node_modules',
+      'opencode.json',
+      'package-lock.json',
+    ])
     assert.equal(seen.env.OPENCODE_DISABLE_AUTOUPDATE, '1')
     assert.equal(seen.params._meta.rules, undefined)
   })
