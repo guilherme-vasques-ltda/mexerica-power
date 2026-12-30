@@ -42,7 +42,7 @@ Choose **No backup** or **Turn off the backup** to turn it off. Undoing a change
 
 ## Dictation (Speech-to-Text in the Composer)
 - **On iPhone**, tap the microphone inside the message field. Your draft stays visible above the dots and elapsed time. Tap the microphone again to transcribe into the draft, the arrow to transcribe and send, or × to discard just the recording. The waveform button beside the field starts a separate live call when available.
-- **On iPhone, when the server has no dictation of its own,** the iPhone turns your voice into text by itself, in messages and in the answers you write in the Inbox, and the recording never leaves it. The words go into the draft for you to read before sending. The microphone does not appear when the iPhone cannot recognize its language offline.
+- **On iPhone with an updated app, when the server has no dictation of its own,** the iPhone turns your voice into text by itself, in messages and in the answers you write in the Inbox, and the recording never leaves it. The words go into the draft for you to read before sending. The microphone does not appear when the iPhone cannot recognize its language offline. An older app still sends the recording to the server, which refuses it.
 - **Standard dictation (`Cmd+Shift+U` / `Ctrl+Shift+U`):** uses the server's OpenAI `gpt-transcribe` when configured, not your personal key. Limits: up to **10 minutes** per recording and **25 MiB** audio size.
 - **Dictation with your own key:** in **Settings → Voice → Reading and dictation**, choose who turns your speech into text. The service list shows what is included, what uses your own paid key and what still needs a connection:
   - **OpenAI:** `gpt-transcribe` (max 25 MiB)
