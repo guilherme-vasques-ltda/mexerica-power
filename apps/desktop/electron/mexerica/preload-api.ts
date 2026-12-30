@@ -14,6 +14,7 @@ import { audioToolsPreloadApi, voiceCostPreloadApi } from './audio-tools-preload
 import { autoCompactionPreloadApi } from './auto-compaction-preload'
 import { usageSpikePreloadApi } from './usage-spike-preload'
 import { botConnectorsPreloadApi } from './bot-connectors-preload'
+import { groupSubjectsPreloadApi } from './group-subjects-preload'
 import { botTopicsPreloadApi } from './bot-topics-preload'
 import { catalogPreloadApi } from './catalog-preload'
 import { chatPreviewsPreloadApi } from './chat-previews-preload'
@@ -413,6 +414,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),
     ...sessionRecentsPreloadApi,
     ...botTopicsPreloadApi,
+    ...groupSubjectsPreloadApi,
     ...computerWaitPreloadApi,
     ...turnPausePreloadApi,
     ...audioToolsPreloadApi,

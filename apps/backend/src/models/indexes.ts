@@ -66,6 +66,7 @@ import { setupConversationFileMoveIndexes } from '@/mexerica/conversation-move/s
 import { setupExternalMcpIndexes } from '@/mexerica/external-mcp/store'
 import { setupIdleCompactionIndexes } from '@/mexerica/idle-compaction/store'
 import { setupTriggerItemIndexes } from '@/mexerica/item-jobs/store'
+import { ensureGroupSubjectIndexes } from '@/mexerica/group-subjects/store'
 import { setupTurnPauseIndexes } from '@/mexerica/turn-pause/store'
 import { setupHeldMessageIndexes } from '@/mexerica/held-messages/store'
 import { setupInitiativeIndexes } from '@/mexerica/bot-initiative/store'
@@ -139,6 +140,7 @@ export async function setupIndexes(): Promise<void> {
     ['voice-requests', setUpVoiceRequestIndexes],
     ['bot-dispatch', setupBotDispatchIndexes],
     ['mexerica-idle-compactions', setupIdleCompactionIndexes],
+    ['mexerica-group-subjects', ensureGroupSubjectIndexes],
     ['mexerica-turn-pauses', setupTurnPauseIndexes],
     ['mexerica-trigger-items', setupTriggerItemIndexes],
     ...scheduledCheckGroups,
