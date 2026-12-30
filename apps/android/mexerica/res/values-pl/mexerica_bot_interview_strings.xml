@@ -40,7 +40,7 @@
     <string name="mexerica_bot_interview_status_old">Zaliczony przed zmianą instrukcji</string>
     <string name="mexerica_bot_interview_unsupported_title">AI tego Agenta nie można jeszcze przepytać</string>
     <string name="mexerica_bot_interview_unsupported">Na razie rozmowa działa z Agentami, które korzystają z Claude Code lub AI połączonej kluczem w Mexerica.</string>
-    <string name="mexerica_bot_interview_failure_unsupported">Komputer tego Agenta wymaga aktualizacji, zanim można go przepytać.</string>
+    <string name="mexerica_bot_interview_failure_unsupported">Komputer tego Agenta wymaga aktualizacji, zanim będzie można go przepytać.</string>
     <string name="mexerica_bot_interview_failure_offline">Komputer, na którym działa ten Agent, jest offline. Włącz go i spróbuj ponownie.</string>
     <string name="mexerica_bot_interview_failure_sign_in">AI tego Agenta prosi o ponowne zalogowanie.</string>
     <string name="mexerica_bot_interview_failure_timeout">AI zbyt długo nie odpowiadała.</string>

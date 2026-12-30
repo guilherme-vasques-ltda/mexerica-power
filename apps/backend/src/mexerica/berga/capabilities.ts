@@ -9,6 +9,8 @@ import { bergaFullAccess } from './full-access'
 export function bergaCapabilities(pauseCapability: { requestPause?: number }) {
   return {
     berga: 1,
+    council: 1,
+    missedRequests: 1,
     ...(config.mexericaBergaRequiredReviewer ? { requiredReviewer: 1 } : {}),
     ...(config.mexericaBergaCorrections ? { corrections: 1 } : {}),
     ...pauseCapability,

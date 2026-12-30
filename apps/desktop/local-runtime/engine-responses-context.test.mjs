@@ -19,6 +19,7 @@ const completed = (output) => ({
 })
 const decision = 'Use the violet cover; keep the title.'
 const image = [{ type: 'input_image', image_url: 'data:image/png;base64,Zml4dHVyZQ==' }]
+const imageLabel = (number) => ({ type: 'input_text', text: `Image ${number}.` })
 const call = { type: 'function_call', id: 'fc_demo', call_id: 'call_demo', name: 'demo' }
 const result = {
   type: 'function_call_output',
@@ -37,7 +38,7 @@ test('long conversation replays an opaque checkpoint and keeps current instructi
   const options = { include: ['reasoning.encrypted_content'], parallel_tool_calls: false }
   const initial = await context.prepare(payload(raw, options))
   assert.deepEqual(calls, [])
-  assert.deepEqual(initial.input, raw)
+  assert.deepEqual(initial.input, [...raw.slice(0, 5), user([imageLabel(1), ...image])])
   assert.ok(initial.context_management[0].compact_threshold < 7000)
   assert.equal(initial.max_output_tokens, 1000)
   assert.equal(initial.store, false)
@@ -46,9 +47,15 @@ test('long conversation replays an opaque checkpoint and keeps current instructi
   context.observe(completed([compact, assistant('Cover selected.')]))
 
   const resumed = create({ checkpoint: context.checkpoint(), count })
-  const suffix = [assistant('Cover selected.'), user('What was decided?')]
+  const question = { type: 'input_text', text: 'What was decided?' }
+  const suffix = [assistant('Cover selected.'), user([question, ...image])]
   const next = await resumed.prepare(payload([...raw, ...suffix], options))
-  assert.deepEqual(next.input, [system, compact, ...suffix])
+  assert.deepEqual(next.input, [
+    system,
+    compact,
+    suffix[0],
+    user([question, imageLabel(2), ...image]),
+  ])
   assert.equal(next.prompt_cache_key, key)
   assert.equal(calls.length, 0)
   assert.equal(raw[1].content, decision)
@@ -285,7 +292,10 @@ test('large images and encrypted checkpoints count by block, not base64 length',
     payload([system, user(Array.from({ length: count }, () => print))], { model: 'no-compaction' })
   const count = () => assert.fail('binary context must not be sent for a count')
   const context = create({ count, window: 9_200 })
-  assert.equal((await context.prepare(fixture(5))).input[1].content.length, 5)
+  assert.deepEqual(
+    (await context.prepare(fixture(5))).input[1].content,
+    [1, 2, 3, 4, 5].flatMap((number) => [imageLabel(number), print]),
+  )
   await assert.rejects(context.prepare(fixture(6)), /context budget/)
 
   const opaque = payload([system, { ...compact, encrypted_content: large }], {
@@ -304,13 +314,18 @@ test('the image byte ceiling keeps recent prints without mutating any originals'
   )
   const input = Object.freeze(prints.map((print) => Object.freeze(user(Object.freeze([print])))))
   const projected = await create({ window: 12000 }).prepare(payload(input))
-  const sent = projected.input.map(({ content }) => content[0])
-
-  assert.deepEqual(
-    sent.map(({ type }) => type),
-    ['input_text', 'input_text', 'input_text', 'input_image', 'input_image'],
-  )
-  assert.deepEqual(sent.slice(3), prints.slice(3))
+  for (const [index, { content }] of projected.input.entries()) {
+    if (index < 3) {
+      assert.deepEqual(content, [
+        {
+          type: 'input_text',
+          text: `Image ${index + 1}. Image kept in the conversation; omitted from this request to fit the image limit.`,
+        },
+      ])
+    } else {
+      assert.deepEqual(content, [imageLabel(index + 1), prints[index]])
+    }
+  }
   assert.deepEqual(
     input.map(({ content }) => content[0]),
     prints,
@@ -325,11 +340,15 @@ test('projection for a text-only model does not promote a checkpoint or replace 
   } = await context.prepare(payload(raw))
 
   assert.equal(sent.content[0].type, 'input_text')
-  assert.match(sent.content[0].text, /kept in the conversation/)
+  assert.match(sent.content[0].text, /^Image 1\. Image kept in the conversation/u)
   assert.deepEqual(raw[1].content, image)
   context.observe(completed([compact]))
   assert.equal(context.checkpoint(), undefined)
-  assert.deepEqual((await create({ supportsImages: true }).prepare(payload(raw))).input, raw)
+  assert.deepEqual((await create({ supportsImages: true }).prepare(payload(raw))).input, [
+    system,
+    user([imageLabel(1), ...image]),
+    ...raw.slice(2),
+  ])
 })
 
 test('image recovery will not prepare a second request with other media', async () => {

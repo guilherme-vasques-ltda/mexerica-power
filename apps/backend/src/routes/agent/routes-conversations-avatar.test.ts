@@ -243,6 +243,7 @@ test('advertises support for role avatars', async () => {
     catastropheGuard: 1,
     instructionReview: 1,
     botInterview: 1,
+    automationDraft: 1,
     instructionVersions: 1,
     instructionVersionDelete: 1,
     publicBots: 1,
@@ -266,6 +267,25 @@ test('public Bots are announced only while the server has them on', async () => 
     expect(await get()).toHaveProperty('publicBots', 1)
   } finally {
     config.mexericaPublicBots.enabled = previous
+  }
+})
+
+test('the copy of chats is offered only to apps that know its second version', async () => {
+  const previous = config.mexericaKeptChats
+  const get = async () =>
+    (await (
+      await app.request('/agent/bots/capabilities', {
+        headers: { authorization: 'Bearer test-token' },
+      })
+    ).json()) as Record<string, unknown>
+
+  try {
+    config.mexericaKeptChats = false
+    expect(await get()).not.toHaveProperty('keptChats')
+    config.mexericaKeptChats = true
+    expect(await get()).toHaveProperty('keptChats', 2)
+  } finally {
+    config.mexericaKeptChats = previous
   }
 })
 

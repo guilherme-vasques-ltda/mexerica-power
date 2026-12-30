@@ -20,15 +20,15 @@
     <string name="mexerica_chat_connect_back">ফিরে</string>
     <string name="mexerica_chat_connect_finish">সম্পন্ন</string>
     <plurals name="mexerica_chat_connect_done_this">
-        <item quantity="one">সংযুক্ত। %1$dটি এজেন্ট-এর জন্য চালু: এইটি।</item>
-        <item quantity="other">সংযুক্ত। %1$dটি এজেন্ট-এর জন্য চালু, এটিও আছে।</item>
+        <item quantity="one">সংযুক্ত। %1$dটি এজেন্টের জন্য চালু: এইটি।</item>
+        <item quantity="other">সংযুক্ত। %1$dটি এজেন্টের জন্য চালু, এটিও আছে।</item>
     </plurals>
-    <string name="mexerica_chat_connect_done_not_this">সংযুক্ত এই এজেন্ট এটি ব্যবহার করার জন্য সক্রিয় করা হয় না.</string>
+    <string name="mexerica_chat_connect_done_not_this">সংযুক্ত। এই এজেন্টের এটি ব্যবহারের অনুমতি নেই।</string>
     <string name="mexerica_chat_connect_finish_failed">সংযোগ শেষ করা যায়নি</string>
     <string name="mexerica_chat_connect_refused">এই এজেন্ট আপনি যা বেছে নিয়েছেন তা ব্যবহার করতে পারবে না।</string>
     <plurals name="mexerica_chat_connect_partial">
-        <item quantity="one">ব্যর্থ হওয়ার আগে এটি %1$dটি এজেন্ট-এর জন্য চালু হয়েছিল। এজেন্ট-এর বিবরণে দেখুন।</item>
-        <item quantity="other">ব্যর্থ হওয়ার আগে এটি %1$dটি এজেন্ট-এর জন্য চালু হয়েছিল। এজেন্ট-এর বিবরণে দেখুন।</item>
+        <item quantity="one">ব্যর্থ হওয়ার আগে এটি %1$dটি এজেন্টের জন্য চালু হয়েছিল। এজেন্টের বিবরণে দেখুন।</item>
+        <item quantity="other">ব্যর্থ হওয়ার আগে এটি %1$dটি এজেন্টের জন্য চালু হয়েছিল। এজেন্টের বিবরণে দেখুন।</item>
     </plurals>
     <string name="mexerica_chat_connect_connect_failed">পরিষেবা সংযোগ করা যায়নি</string>
     <string name="mexerica_chat_connect_error_limit">আপনি ক্যাটালগ সংযোগের সীমাতে পৌঁছেছেন৷</string>

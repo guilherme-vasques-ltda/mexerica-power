@@ -48,12 +48,17 @@ async function authorized(viewer: ControlViewer, session?: ClientSession) {
 export async function history(viewer: ControlViewer) {
   const record = await authorized(viewer)
 
-  return (record.history ?? []).map(({ revision, at, text, origin }) => ({
-    revision,
-    at: at.toISOString(),
-    text,
-    origin,
-  }))
+  return (record.history ?? []).map(
+    ({ revision, at, text, origin, correctedAt, consultationsSince }) => ({
+      revision,
+      at: at.toISOString(),
+      text,
+      origin,
+      ...(!record.disabledAt && correctedAt && consultationsSince
+        ? { consultationWindow: { from: consultationsSince, until: correctedAt } }
+        : {}),
+    }),
+  )
 }
 
 async function correct(
@@ -89,11 +94,19 @@ async function correct(
   )
 
   if (retiredHashes.length > 2048) throw new AppError(409, 'conflict', 'Too many versions')
+  // Old history dates describe the old text, so they cannot start a review window.
+  const previous = row.history?.[0]
   const old = {
     revision: row.revision ?? 0,
     text: row.text,
     at: row.updatedAt,
     origin: originOf(row),
+    ...(row.scope === 'personal'
+      ? {
+          correctedAt: new Date(),
+          consultationsSince: previous ? previous.correctedAt : row.createdAt,
+        }
+      : {}),
   }
 
   row.history = [old, ...(row.history ?? [])].slice(0, 20)

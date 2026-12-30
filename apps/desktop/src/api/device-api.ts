@@ -49,7 +49,8 @@ export const deviceApi = {
   onLocalRuntimeState: (cb: (state: LocalRuntimeState) => void) =>
     window.api.onLocalRuntimeState(cb),
   localRuntimeRefresh: () => window.api.localRuntimeRefresh(),
-  localRuntimeAdopt: (provider: LocalAgentProvider) => window.api.localRuntimeAdopt(provider),
+  localRuntimeAdopt: (provider: LocalAgentProvider, offer?: string) =>
+    window.api.localRuntimeAdopt(provider, offer),
   localRuntimeFindInstalled: () => window.api.localRuntimeFindInstalled(),
   localRuntimeLocateAgent: (provider: LocalAgentProvider) =>
     window.api.localRuntimeLocateAgent(provider),

@@ -92,10 +92,12 @@ export async function finishPreviewTurn(args: {
   const { parts, steered } = completedTurnOutput(args.orderedParts ?? fallbackParts, args.steered)
 
   const replyId = replyMessageId(run.streamId, [...args.messages, ...steered])
-  const replyParts = await withTurnSticker(
+  const decorated = await withTurnSticker(
     { sessionId, ownerUserId: userId, turnKey: args.requestId, channelIds: run.channelIds },
     parts,
   ).catch(() => parts)
+  const recallNotice = await args.memory?.personalRecallNotice?.()
+  const replyParts = recallNotice ? [recallNotice, ...decorated] : decorated
   const tail = [
     ...steered,
     // Preserve the completion boundary even when there is no visible output:

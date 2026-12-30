@@ -18,6 +18,7 @@ import {
 } from '../projects/queries'
 
 import { CaptainChat } from './CaptainChat'
+import { CatalogStatus } from './CatalogStatus'
 import { ExternalTaskDialog } from './ExternalTaskDialog'
 import { GroupListView } from './GroupListView'
 import { GroupView } from './GroupView'
@@ -54,17 +55,19 @@ type Props = {
 /** The Projects area, only where the server offers it; an older one keeps Tasks as it was. */
 export function ProjectsPage(props: Props) {
   const enabled = useProjectsAreaEnabled(props.teamId)
-
+  const catalog = useProjectCatalog(props.teamId)
   const userId = useCurrentUser()?.id
   const decision = decisionSourceOf(props.filter)
 
-  if (decision && userId)
-    return <ProjectDecisionSource teamId={props.teamId} userId={userId} {...decision} />
+  if (decision && userId) return <ProjectDecisionSource {...props} {...decision} userId={userId} />
 
   if (!enabled)
     return (
       <div className="projects-page">
-        <p className="projects-empty">{t('Projects are not available on this server yet.')}</p>
+        <CatalogStatus catalog={catalog} />
+        {!catalog.loading && !catalog.failed && (
+          <p className="projects-empty">{t('Projects are not available on this server yet.')}</p>
+        )}
       </div>
     )
 
@@ -82,7 +85,8 @@ function ProjectsArea({
 }: Props) {
   const userId = useCurrentUser()?.id
   const hasBot = useProjectBotEnabled(teamId)
-  const { projects, complete } = useProjectCatalog(teamId)
+  const catalog = useProjectCatalog(teamId)
+  const { projects, complete } = catalog
   const workLists = useWorkListMemory()
 
   useLayoutEffect(() => {
@@ -181,6 +185,7 @@ function ProjectsArea({
         <ProjectListView
           teamId={teamId}
           projects={projects}
+          catalog={catalog}
           tasksOf={tasksOf}
           externalFailed={external.failed}
           onNavigate={onFilterChange}

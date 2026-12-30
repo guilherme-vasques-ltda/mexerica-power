@@ -44,3 +44,5 @@ export const MEXERICA_ENGINE_VPS_ENABLED = false as boolean
 export const MEXERICA_MOTION_ENABLED = true as boolean
 
 export const MEXERICA_GAMES_ENABLED = true as boolean
+
+export const CONTABILIDADE_BRASIL_ENABLED = true as boolean

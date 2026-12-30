@@ -11,6 +11,7 @@ export type ResearchOffer = {
   services: ResearchService[]
   callsPerTurn: number
   callsPerDay: number
+  correctionCheck?: true
   managedSources?: true
 }
 
@@ -46,6 +47,7 @@ export function parseResearchOffer(value: unknown): ResearchOffer | null {
     services,
     callsPerTurn: offer.callsPerTurn,
     callsPerDay: offer.callsPerDay,
+    ...(offer.correctionCheck === true && { correctionCheck: true as const }),
     ...(offer.managedSources === true ? { managedSources: true as const } : {}),
   }
 }

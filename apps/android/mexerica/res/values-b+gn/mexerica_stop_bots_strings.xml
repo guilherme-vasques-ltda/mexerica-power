@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Stop bots on a computer from the phone (MEP-1145). -->
 <resources>
-    <string name="mexerica_stop_bots">Ojejoko umi Agente</string>
+    <string name="mexerica_stop_bots">Ejoko umi Agente</string>
     <string name="mexerica_bots_paused">Agente-kuéra ojepytu’u ko komputadórape</string>
     <string name="mexerica_stop_bots_failed">Ndaikatúi ojoko umi Agente ko komputadórape</string>
     <string name="mexerica_stop_bots_title">¿Ejoko umi Agente %1$s-pe?</string>

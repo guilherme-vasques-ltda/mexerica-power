@@ -4,7 +4,7 @@
   "source": {
     "application": "mexerica-package",
     "packageId": "mexerica-motion",
-    "version": "2.0.0"
+    "version": "2.1.0"
   },
   "requirements": [
     {
@@ -15,7 +15,7 @@
     {
       "provider": "fal",
       "required": false,
-      "reason": "Filmar a partir de texto ou imagem pelo adaptador da fal.ai. Imagens e vídeos locais funcionam sem esse serviço."
+      "reason": "Filmar a partir de texto ou imagem pelo adaptador da fal.ai, com a chave salva em Configurações. Imagens e vídeos locais funcionam sem esse serviço."
     }
   ],
   "bots": [
@@ -39,7 +39,7 @@
         {
           "key": "estudio",
           "directory": "skills/estudio",
-          "version": "2.0.0"
+          "version": "2.1.0"
         },
         {
           "key": "montagem",
@@ -54,7 +54,7 @@
         {
           "key": "filmagem",
           "directory": "skills/filmagem",
-          "version": "1.5.0"
+          "version": "1.6.0"
         },
         {
           "key": "fabrica",
@@ -69,7 +69,7 @@
         {
           "key": "producao",
           "directory": "skills/producao",
-          "version": "2.0.0"
+          "version": "2.1.0"
         },
         {
           "key": "corte",

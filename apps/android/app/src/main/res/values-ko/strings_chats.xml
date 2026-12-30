@@ -69,6 +69,7 @@
     <string name="chats_presence_usage">사용량 소진</string>
     <string name="chats_presence_unavailable">사용할 수 없음</string>
     <string name="chats_presence_note">%1$s %2$s</string>
+    <string name="chats_presence_why_tool">컴퓨터가 연결되어 있지만 도구를 사용할 수 없습니다.</string>
     <string name="chats_presence_why_computer">이 에이전트가 실행되는 컴퓨터가 절전 모드이거나 연결이 끊겼습니다.</string>
     <string name="chats_presence_why_sign_in">이 에이전트가 컴퓨터에서 로그아웃되었습니다.</string>
     <string name="chats_presence_why_usage">이 에이전트의 사용량이 소진되었습니다.</string>

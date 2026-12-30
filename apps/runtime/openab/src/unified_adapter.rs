@@ -123,6 +123,12 @@ impl UnifiedGatewayAdapter {
                         &reply.channel.id,
                     )
                     .await;
+                    if openab_gateway::adapters::acp_server::keep_missed_reply(
+                        &self.gw_state,
+                        reply,
+                    ) {
+                        return;
+                    }
                     if let Some(accepted) =
                         openab_gateway::adapters::acp_server::handle_reply_with_error(
                             reply,

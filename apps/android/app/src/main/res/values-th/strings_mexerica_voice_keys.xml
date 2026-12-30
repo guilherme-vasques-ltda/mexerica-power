@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_keys_title">คีย์เสียงของคุณ</string>
-    <string name="mexerica_voice_keys_help">การโทรสดและเสียงของผู้ให้บริการใช้คีย์ของคุณเอง ผู้ให้บริการเรียกเก็บเงินจากคุณ คีย์จะถูกตรวจสอบแล้วเก็บแบบเข้ารหัสบนเซิร์ฟเวอร์ จะไม่แสดงอีก และไม่ถึง เอเจนต์ หรือแชทของคุณ</string>
+    <string name="mexerica_voice_keys_help">การโทรสดและเสียงของผู้ให้บริการใช้คีย์ของคุณเอง ผู้ให้บริการเรียกเก็บเงินจากคุณ คีย์จะถูกตรวจสอบแล้วเก็บแบบเข้ารหัสบนเซิร์ฟเวอร์ จะไม่แสดงอีก และไม่ถึงเอเจนต์หรือแชทของคุณ</string>
     <string name="mexerica_voice_key_none">ไม่มีคีย์</string>
     <string name="mexerica_voice_key_ending">คีย์ที่ลงท้ายด้วย %1$s</string>
     <string name="mexerica_voice_key_broken">คีย์ที่ลงท้ายด้วย %1$s ใช้งานไม่ได้แล้ว</string>

@@ -11,13 +11,13 @@
     <string name="computer_notifications_load_failed">Не вдалося завантажити комп’ютери.</string>
     <string name="computer_access_title">Доступ до комп’ютера</string>
     <string name="computer_access_intro_title">Що Агент може робити без запиту</string>
-    <string name="computer_access_intro">Увімкнено за умовчанням на вашому власному комп’ютері, вимкнено на комп’ютері групи. Те, що ви тут вмикаєте, Агент робить сам, поки вас немає; будь-що спочатку запитує вас у чаті, і нічого не проходить без вашої відповіді.</string>
+    <string name="computer_access_intro">Увімкнено за умовчанням на вашому власному комп’ютері, вимкнено на комп’ютері групи. Те, що ви тут вмикаєте, Агент робить сам, поки вас немає; щодо всього вимкненого він спершу запитує вас у чаті, і нічого не виконується без вашої відповіді.</string>
     <string name="computer_access_empty">У цій команді немає комп’ютерів під вашим керуванням.</string>
     <string name="computer_access_help">Поки ви керуєте екраном комп’ютера з телефона, Агент ставиться на паузу. Зупинка відповіді одразу закриває його доступ.</string>
     <string name="computer_access_screen">Подивіться на екран</string>
     <string name="computer_access_screen_body">Агент може дивитися, що на цьому екрані, і читати вікна. Знімки екрана можуть перенести те, що на екрані, назад у чат.</string>
     <string name="computer_access_apps">Відкривайте та використовуйте програми</string>
-    <string name="computer_access_apps_body">Агент може клацати та вводити додатки на цьому комп’ютері. Він може діяти від вашого імені у всьому, що відкрито.</string>
+    <string name="computer_access_apps_body">Агент може клацати й вводити текст у програмах на цьому комп’ютері. Він може діяти від вашого імені в усьому, що відкрито.</string>
     <string name="computer_access_terminal">Використовуйте термінал</string>
     <string name="computer_access_terminal_body">Агент може виконувати команди в терміналі на цьому комп’ютері. Команда може читати, змінювати або видаляти файли.</string>
     <string name="computer_access_load_failed">Не вдалося завантажити комп’ютери.</string>

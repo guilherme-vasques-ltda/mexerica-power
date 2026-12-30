@@ -31,6 +31,7 @@ import { requestOrigin } from '@/lib/request-origin'
 import { getTeamMembers } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { wakeComputerWaits } from '@/mexerica/computer-wait/delivery'
+import { outsideRequestReads } from '@/mexerica/request-reads/reads'
 import { SESSION_TUNNEL_CLOSE_REVOKED, guardSessionTunnel } from '@/mexerica/session-tunnels'
 import { zv } from '@/lib/validate'
 
@@ -105,9 +106,9 @@ export function defaultDependencies(): DeviceRuntimeRouteDependencies {
     holder: {
       bus: tunnelBus(),
       presence: runtimePresenceStore(),
-      isMember: isActiveTeamMember,
+      isMember: (userId, teamId) => outsideRequestReads(() => isActiveTeamMember(userId, teamId)),
       canOpen: (ownerUserId, deviceId, actorId, teamId) =>
-        canOpenDevice(ownerUserId, deviceId, actorId, teamId),
+        outsideRequestReads(() => canOpenDevice(ownerUserId, deviceId, actorId, teamId)),
       heartbeatMs: config.agent.tunnelHeartbeatMs,
       idleTimeoutMs: config.agent.tunnelIdleTimeoutMs,
       recordAgents: (userId, deviceId, status, from) =>

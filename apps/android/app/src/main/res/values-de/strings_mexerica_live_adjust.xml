@@ -5,7 +5,7 @@
     <string name="mexerica_live_pace_changing">Sprechtempo wird geändert…</string>
     <string name="mexerica_live_pace_refused">Das Tempo hat sich nicht geändert. Der Anruf läuft weiter.</string>
     <string name="mexerica_live_pace_not_kept">Das Tempo wurde für diesen Anruf geändert, aber nicht für die nächsten gespeichert.</string>
-    <string name="mexerica_live_pace_kept">Gilt auch für die nächsten Anrufe mit diesem Agenten.</string>
+    <string name="mexerica_live_pace_kept">Gilt auch für die nächsten Anrufe dieses Agenten.</string>
     <string name="mexerica_live_pace_once">Nur für diesen Anruf.</string>
     <string name="mexerica_live_voice_next_bot">Ab dem nächsten Anruf mit diesem Agenten.</string>
     <string name="mexerica_live_voice_next_usual">Ab dem nächsten Anruf. Das ist deine übliche Stimme: Sie ändert sich auch bei Agenten ohne eigene Stimme.</string>

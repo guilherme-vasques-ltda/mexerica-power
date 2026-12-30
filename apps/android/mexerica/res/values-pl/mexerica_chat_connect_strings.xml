@@ -9,7 +9,7 @@
     <string name="mexerica_chat_connect_add_as_new">Dodaj jako nowy</string>
     <string name="mexerica_chat_connect_cancel">Anuluj</string>
     <string name="mexerica_chat_connect_name">Nazwa połączenia</string>
-    <string name="mexerica_chat_connect_which_bots">którzy Agenci go używają?</string>
+    <string name="mexerica_chat_connect_which_bots">Którzy Agenci go używają?</string>
     <string name="mexerica_chat_connect_no_bots">Nie masz Agentów do włączenia.</string>
     <string name="mexerica_chat_connect_this_chat">%1$s (ten czat)</string>
     <string name="mexerica_chat_connect_what_they_may_do">Co mogą zrobić</string>
@@ -20,19 +20,19 @@
     <string name="mexerica_chat_connect_back">Powrót</string>
     <string name="mexerica_chat_connect_finish">Gotowe</string>
     <plurals name="mexerica_chat_connect_done_this">
-        <item quantity="one">Połączono. Włączono dla %1$d Agent: tego.</item>
-        <item quantity="few">Połączono. Włączono dla %1$d Agent, w tym tego.</item>
-        <item quantity="many">Połączono. Włączono dla %1$d Agent, w tym tego.</item>
-        <item quantity="other">Połączono. Włączono dla %1$d Agent, w tym tego.</item>
+        <item quantity="one">Połączono. Włączono dla %1$d Agenta: tego.</item>
+        <item quantity="few">Połączono. Włączono dla %1$d Agentów, w tym dla tego.</item>
+        <item quantity="many">Połączono. Włączono dla %1$d Agentów, w tym dla tego.</item>
+        <item quantity="other">Połączono. Włączono dla %1$d Agentów, w tym dla tego.</item>
     </plurals>
-    <string name="mexerica_chat_connect_done_not_this">Połączony. Ten Agent nie może z niego korzystać.</string>
+    <string name="mexerica_chat_connect_done_not_this">Połączono. Ten Agent nie może z tego korzystać.</string>
     <string name="mexerica_chat_connect_finish_failed">Nie udało się dokończyć łączenia</string>
     <string name="mexerica_chat_connect_refused">Ten Agent nie może używać tego, co wybrałeś.</string>
     <plurals name="mexerica_chat_connect_partial">
-        <item quantity="one">Włączono dla %1$d Agent przed wystąpieniem błędu. Sprawdź w szczegółach Agent.</item>
-        <item quantity="few">Włączono dla %1$d Agent przed wystąpieniem błędu. Sprawdź w szczegółach Agent.</item>
-        <item quantity="many">Włączono dla %1$d Agent przed wystąpieniem błędu. Sprawdź w szczegółach Agent.</item>
-        <item quantity="other">Włączono dla %1$d Agent przed wystąpieniem błędu. Sprawdź w szczegółach Agent.</item>
+        <item quantity="one">Włączono dla %1$d Agenta przed wystąpieniem błędu. Sprawdź w szczegółach Agenta.</item>
+        <item quantity="few">Włączono dla %1$d z Agentów przed wystąpieniem błędu. Sprawdź ich w szczegółach Agenta.</item>
+        <item quantity="many">Włączono dla %1$d z Agentów przed wystąpieniem błędu. Sprawdź ich w szczegółach Agenta.</item>
+        <item quantity="other">Włączono dla %1$d z Agentów przed wystąpieniem błędu. Sprawdź ich w szczegółach Agenta.</item>
     </plurals>
     <string name="mexerica_chat_connect_connect_failed">Nie można połączyć usługi</string>
     <string name="mexerica_chat_connect_error_limit">Osiągnąłeś limit połączeń z katalogiem.</string>
@@ -41,9 +41,9 @@
     <string name="mexerica_chat_connect_error_not_configured">Na tym serwerze nie skonfigurowano łączenia usług katalogowych.</string>
     <string name="mexerica_chat_connect_error_failed">Nie można zakończyć połączenia. Spróbuj ponownie.</string>
     <plurals name="mexerica_chat_connect_too_many_bots">
-        <item quantity="one">Wybierz maksymalnie %1$d Agent.</item>
-        <item quantity="few">Wybierz maksymalnie %1$d Agent.</item>
-        <item quantity="many">Wybierz maksymalnie %1$d Agent.</item>
-        <item quantity="other">Wybierz maksymalnie %1$d Agent.</item>
+        <item quantity="one">Wybierz maksymalnie %1$d Agenta.</item>
+        <item quantity="few">Wybierz maksymalnie %1$d Agentów.</item>
+        <item quantity="many">Wybierz maksymalnie %1$d Agentów.</item>
+        <item quantity="other">Wybierz maksymalnie %1$d Agentów.</item>
     </plurals>
 </resources>

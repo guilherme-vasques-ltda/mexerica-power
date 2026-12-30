@@ -95,7 +95,12 @@ export function isVerifiedOwnerHumanMessage(message: AgentMessage, ownerUserId: 
 export function buildExcerpt(
   messages: AgentMessage[],
   ownerUserId: string,
-): { lastHumanMessageId: string; interruption: InterruptionState; excerpt: ExcerptLine[] } | null {
+): {
+  lastHumanMessageId: string
+  humanAt: Date
+  interruption: InterruptionState
+  excerpt: ExcerptLine[]
+} | null {
   const last = messages.at(-1)
 
   if (last?.role !== 'assistant') return null
@@ -129,5 +134,10 @@ export function buildExcerpt(
 
   if (!excerpt.length) return null
 
-  return { lastHumanMessageId: lastInput.messageId, interruption, excerpt }
+  return {
+    lastHumanMessageId: lastInput.messageId,
+    humanAt: lastInput.createdAt,
+    interruption,
+    excerpt,
+  }
 }
