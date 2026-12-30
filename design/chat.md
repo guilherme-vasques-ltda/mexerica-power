@@ -18,6 +18,7 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 - **Assuntos de um Agente individual** (Desktop, `mexerica/bot-topics/BotTopicStrip.tsx`). A **Principal** com alfinete fica sempre no início, inclusive sozinha, sem ações de edição ou arquivo. Só as paralelas rolam. A aba ativa tem fundo discreto e traço laranja. Ao redimensionar, manter a seleção visível. As setas da faixa rolam sem trocar de conversa. O **+** e o contador de abertas, incluindo a Principal, ficam no fim. Em largura pequena, ocultar só a palavra **Assuntos**.
 - **Assuntos** exibe os títulos completos e permite reabrir abas arquivadas neste dispositivo. Com seis entradas, incluindo arquivadas, aparece a busca. Enter abre o resultado único. Duplo clique renomeia uma paralela. Com foco na aba, usar setas, Home e End para navegar. **×** ou Delete arquiva a paralela sem apagar a conversa. Se estiver ativa, abrir a próxima ou, no fim, a anterior. O **+** reaproveita uma aba comprovadamente vazia em servidores com troca de modelo. O rascunho identifica a aba até chegar o título da conversa.
+- **Citar resultados** aparece acima do compositor na **Principal** privada do Agente quando há recados de resultado à vista. Na revisão, marque os recados e confira os títulos e os trechos completos. **Juntar ao rascunho** coloca as citações abaixo do texto já escrito. A seleção se encerra ao trocar de conversa, equipe ou conta. A ação de envio fica no compositor.
 
 - A mensagem da pessoa fica numa bolha (`.user-message-bubble`); a resposta do agente é texto corrido na folha, sem bolha.
 - Chamada de ferramenta aparece como uma linha com rótulo traduzido e estado (`ToolPartView`, `ToolRunView`). Nunca nome cru de ferramenta nem prefixo `mcp__`. Use `tool-labels.ts`.
@@ -133,3 +134,9 @@ Em **Tirar dúvida sobre o trecho**, a consulta acompanha a conversa e a versão
 A seleção de uma mensagem oferece **Wiki** no computador com servidor compatível. A prévia mostra destino e público. Um trecho da equipe vira cópia privada no Drive antes de uma publicação separada.
 
 Na seleção da Wiki, confira os destinos a cada 15 segundos com a janela ativa e ao voltar. Se o destino perder acesso, retire a prévia e peça uma nova seleção. Nunca troque o destino automaticamente nem renove a autorização da cópia em andamento.
+
+**Pausa em um grupo.** Em **Membros**, quem administra a conversa escolhe **Pausar neste grupo** junto ao Agente. A linha mostra **Pausado neste grupo** com ícone de pausa no tom de link. Quando o Agente lidera o grupo, uma linha de estado no cabeçalho também identifica a pausa. **Revisar recados** abre um diálogo com os 20 recados dirigidos mais recentes desde a pausa, autor e hora. Mostra carregamento, recusa com tentativa nova e lista vazia separadamente. **Retomar neste grupo** só fica disponível depois da leitura atual. Se a sala mudar, a confirmação pede revisão atualizada. Depois de retomar, só pedidos novos iniciam trabalho. Um trabalho já iniciado pode terminar.
+
+## Voltar à última mensagem no Desktop
+
+Em grupos e conversas com Agentes, ao subir no histórico, o botão de seta para baixo aparece centralizado acima do campo de mensagem e da faixa de resposta. O contador inclui as mensagens visíveis que chegaram desde a subida. Ao voltar ao fim, o botão desaparece e a conversa acompanha as próximas mensagens. Durante a composição de texto, Escape dispensa os candidatos do teclado e mantém a edição ou o diálogo aberto.

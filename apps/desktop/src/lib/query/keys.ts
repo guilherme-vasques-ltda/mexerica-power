@@ -4,6 +4,13 @@ import { accountScoped } from '../../app/accountStorage.ts'
 /** Every query key starts with its scope, so one `invalidateQueries` on a prefix refreshes all
  *  of it. Build keys here, never inline. */
 export const queryKeys = {
+  topicResults: (
+    teamId: string,
+    userId: string,
+    channelId: string,
+    bot: string,
+    messageIds: readonly string[],
+  ) => [...queryKeys.team(teamId), 'topic-results', userId, channelId, bot, messageIds] as const,
   /** The public Bot template catalog: the same for every team. */
   engineEnabled: (userId: string | undefined) => ['user', userId, 'engine-enabled'] as const,
   engineOffer: (userId: string | undefined) => ['user', userId, 'engine-offer'] as const,
@@ -121,6 +128,8 @@ export const queryKeys = {
   /** Whether the server lets teammates bring public Bots into chats. */
   publicBots: (userId: string | undefined) => ['user', userId, 'public-bots'] as const,
   boxCapability: (userId: string | undefined) => ['user', userId, 'box-capability'] as const,
+  groupBotPauseReview: (teamId: string, channelId: string, botId: string) =>
+    ['team', teamId, 'group-bot-pause-review', channelId, botId] as const,
   channel: (teamId: string, channelId: string) =>
     [...queryKeys.team(teamId), 'channel', channelId] as const,
   /** One group of files a Bot posted: read through its chat, or with the team's access without one. */

@@ -10,7 +10,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Cor fora da tabela, fonte, espaço, raio, sombra, movimento, ícone: [design/tokens.md](design/tokens.md)
 - Texto e tradução: [design/textos.md](design/textos.md)
 - Acessibilidade, claro e escuro, arte, anti slop completo, exceções: [design/regras.md](design/regras.md)
-- Conversa, resposta do Agente e relatórios em PDF: [design/chat.md](design/chat.md)
+- Conversa, navegação até a última mensagem, resposta do Agente e relatórios em PDF: [design/chat.md](design/chat.md)
 - Caixa de mensagem, envio, anexos: [design/chat-compositor.md](design/chat-compositor.md)
 - Aprovações, revisão de respostas do WhatsApp (grupo, citação e contexto mais recente) e perguntas: [design/aprovacao.md](design/aprovacao.md)
 - Berga e Torre de controle: [design/berga.md](design/berga.md)
@@ -26,7 +26,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - E-mail: [design/email.md](design/email.md)
 - Arquivos, Drive, armazenamento: [design/arquivos.md](design/arquivos.md)
 - Computadores, pastas isoladas, navegador e comentários na prévia privada: [design/computadores.md](design/computadores.md)
-- Configurações, instruções dos Agentes, conta, clientes MCP, equipe, Sobre: [design/configuracoes.md](design/configuracoes.md)
+- Configurações, instruções pessoais e da equipe, conta, clientes MCP, equipe, Sobre: [design/configuracoes.md](design/configuracoes.md)
 - Avisos, recados, Não perturbe: [design/avisos.md](design/avisos.md)
 - Voz, ditado, ligação ao vivo: [design/voz.md](design/voz.md)
 - Skyberga, controles por sistema, prévias opt-in no Windows e Linux/X11 e Live: [design/skyberga.md](design/skyberga.md)
@@ -49,6 +49,8 @@ Em uma instalação nova, o tema inicial é Claro. Uma atualização preserva a 
 O centro é para a conversa ou o app em uso. Escolher o [Berga](design/berga.md) na [lista de Conversas](design/barra-lateral.md) ou pelo atalho da barra superior abre a conversa na área principal, com um único [campo de mensagem](design/chat-compositor.md).
 
 Em [Notas](design/pessoal.md), o mural dá prioridade ao texto e às cores escolhidas pela pessoa. No [Calendário](design/automacoes.md), a semana ocupa a folha. A cor identifica a origem de cada evento e o ícone indica o estado.
+
+Nos painéis, a variação percentual de um indicador tem sinal e cor neutra por padrão. Quando o indicador informa se um valor maior ou menor é melhor, o texto e a cor indicam melhora ou piora. Um empate diz **Sem mudança**. Sem período de comparação, aparece só o valor atual.
 
 A [leitura de dados pessoais](design/pessoal.md) por uma rotina com horário exige uma revisão separada em [Editar automação](design/automacoes.md). O resultado aparece no histórico privado da própria rotina.
 

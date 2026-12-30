@@ -53,17 +53,24 @@ Running several conversation reads as one batch is not available to people or Ag
 - In **Jobs**, tap **Unread** to see new messages and **All** to return. If projects are available, use the adjacent menu to group jobs by project or status.
 - In **Conversations**, tap **+** to create an Agent or group. If private conversations are available, you can start one here too.
 - In a chat, tap **+** next to the message field to take a photo, choose photos or files, or paste an attachment. You can do this with the keyboard closed. Type to see **Send**.
+- **Draft (Desktop).** A titled conversation in the list or among pinned conversations shows **Draft** while it is inactive and has text left to send in the current account and team on this computer. Open the conversation to read or finish the message. Sending it or deleting the text removes the mark. A send that is refused leaves the draft available. Empty space and attachments alone do not count. A pending approval keeps its existing indication.
 - A reply can show a checklist, figures, a status list or a draft right in the conversation. Wait for the draft to finish before copying it.
 
 ## Commands on Desktop
 
 Type `/` in the message box to see the actions offered here. `/new` starts a job. `/fork` branches a saved Agent or job. `/model` opens model selection where available. `/mapa` opens Architecture for a process map, `/tela` opens Designs for a clickable prototype and `/memories` opens team memories. Where supported, `/compact` shortens the conversation context and `/auto-compact` controls automatic compaction. Menu actions and connected accounts depend on this conversation.
 
+## Stopping with a screen reader on Desktop
+
+Choose **Stop** in a conversation. The screen reader announces the request and then whether the stop was confirmed, even if the agent had not started writing. If the request fails or Mexerica can only stop the turn here, the notification says what happened. The announcements leave the message box where you were writing and stay with the conversation where you pressed Stop.
+
 ## Sending with no internet
 
 When there is no internet, or it drops before the server has your message, press **Send** as usual in a job, in your conversation with Berga or in an Agent's topic (Desktop). The message and its attachments leave the message box and wait just above it under **Queued on this device**. This works for the first message of a new job and for the ones after it.
 
 **An Agent's main chat and group chats do not keep messages this way.** There the app says it could not send the message and puts the text and files back in the message box. It does not try again by itself: send the message again when the internet is back. What came back is not saved like a queued message: if you close the app before sending it, it can be lost. On Desktop, a job that a teammate shared with you or that is linked to Slack also needs internet: you cannot send until it is back, and what you wrote stays in the message box.
+
+In the conversation's queue on Desktop, when you're already writing, you can click **Move up** or **Take back** on a queued message and keep typing at the same spot. If you selected a word, typing replaces that word.
 
 For the messages that wait under **Queued on this device**:
 
@@ -83,6 +90,8 @@ This works in the Desktop, iPhone and Android apps, and is on for everyone. On a
 If Desktop cannot confirm what happened to a message or the reply took too long, select **Refresh conversation** when offered. This checks the open conversation for a saved reply without sending the message again or starting a new job. Desktop can still follow a reply already in progress. A missing reply does not mean your message was rejected, and a slow reply does not mean the Agent’s computer is offline.
 
 When you ask an Agent about a dashboard panel, the question goes after the text already waiting in that chat, including messages that failed to send. Opening the chat this way does not send anything.
+
+On Desktop, a dashboard indicator can show the change from a comparison period. It shows **Improved** or **Worsened** when the panel defines whether a higher or lower value is better. For example, lower spending and more completed orders can both be improvements. An unchanged value says **No change**. With no previous period to compare, the panel shows the current value by itself.
 
 ## A job that ends without an answer
 
@@ -128,6 +137,8 @@ Each topic uses the same Agent’s identity and standing instructions, not a cop
 Before the first message of a topic, you can pick another model or connection in the model picker under the message box; it changes only that topic. After the first message the topic keeps its model. If the model you were using is no longer available, Mexerica asks you to choose one. A message is never answered by a different model than the one of the topic: if that model cannot be used, the message is not sent and its text returns to the message box. Stopping while the model is still being checked does the same. Where the Agent runs on an older version that cannot guarantee the model, the first message of a topic with a chosen model is refused until the Agent is updated: update the Mexerica app on the Agent’s computer, or ask a team administrator when the Agent uses the team’s AI, and send it again. On a server that has not been updated, **+** asks for the model, and instructions just for that topic, before opening it. To start work from the main chat, try `/sidechat rode com o Opus 5.5 uma análise XYZ`. The name must match a model on one of your available connections. If the choice is unclear or unavailable, choose a connection and model before sending. If the model is refused, the task is not sent: your text stays where you typed it and the new topic stays empty. After other errors, Mexerica may not know whether the task arrived. Your text stays too, so open the topic and check before sending it again, or the work may be done twice. Choosing a model here does not switch the main chat or any other topic.
 
 While you stay in the main conversation, a topic can send a short result, ask the Agent for a specific detail or ask you to decide. Check the topic name on each decision before answering. Your answer goes back to that topic, even if you answer a newer question first. The Agent can provide information but cannot make a human decision for you. These exchanges do not send the whole conversation or grant permission to run a tool.
+
+On Desktop, choose **Quote topic results** in the private main conversation. Select the received results you want, review the topic titles and excerpts, then choose **Add to draft**. The quotes appear after anything you already wrote. Edit them and use the regular **Send** button when you are ready. Questions and decisions stay in their own exchanges. The server needs to support the feature and an administrator can turn it off.
 
 Automatic replies to information questions require a compatible built-in provider or a Claude Code connection that supports answering without tools. If the Agent cannot reply automatically, select **Reply** on the exact question in the main conversation and send a short text answer (up to 600 characters, without attachments). Once saved in the main chat, your reply returns to that topic under your name, without starting a new turn in the main chat. It is information, not permission or approval.
 
@@ -175,6 +186,8 @@ For a built-in provider, both the server and the connected Desktop must support 
 - Turn it off in **Settings → Appearance → Ready-to-send request links**; then the copy action disappears and only the basic link stays.
 
 ## Group Chats & Adding People
+
+**Reading earlier messages on Desktop.** In a group or Agent conversation, scroll up to read earlier messages. The down arrow counts new messages while you read. Select it to return to the latest message and follow new replies. When editing a message with an input method, use Escape to dismiss its suggestions. Press Escape again to cancel editing.
 
 In a group, you can see when an Agent is working on a reply to that group even if someone else owns it. This indicator never shares the Agent's private messages, tools or work in other chats. It stops while the Agent waits for an answer or approval. An older server may show the indicator only to people who can open the Agent's own conversation.
 
@@ -491,6 +504,14 @@ Search (**⌘K** / **Ctrl+K**) also finds words inside messages, not only Agent 
 - **Limits:** up to **200 characters** per search; results come **20 at a time**, with **Load more** for the next ones.
 - **Indexing older messages…:** right after a server update, older messages are still being added. The search already works, but some older results may be missing until it finishes.
 - On an older server, the **Messages** filter shows nothing and the rest of search works as before.
+
+## Ask an Agent to find a passage
+
+Name the conversation and tell the Agent which words to look for. For a date range, give the dates and time zone, for example the previous week in São Paulo. Search uses when each message was written, with the start included and the end excluded. It shows the most recent matches first, even if an older conversation was reopened today.
+
+Ask the Agent to open a match before using it as a decision. It can read nearby messages, including a later condition such as “only on the annual plan” that does not repeat the search words. The excerpts show where text was left out. If two proposals disagree, ask the Agent to cite the conversation and the time of each proposal.
+
+The Agent checks access and the message version again when it opens a match. If the message changed or was removed, it can search again. From a group, the Agent cannot search private conversations. Search covers stored message text in eligible conversations. A server administrator can switch passage search off.
 
 ## Search messages (iPhone and Android)
 
