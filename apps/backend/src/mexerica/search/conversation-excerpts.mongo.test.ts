@@ -418,9 +418,30 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           },
         )
         await messages().updateOne({ sessionId: TARGET }, { $set: { userId: VIEWER } })
+        expect((await run({})).error).toContain('not readable')
+        await agentConversations().insertOne(
+          conversation(PRIVATE_ITEM, { userId: VIEWER, parentSessionId: SOURCE }),
+        )
+        await agentConversations().updateOne(
+          { sessionId: SOURCE },
+          {
+            $set: {
+              'claudeCodePreviewContext.threadReportRead': {
+                childSessionId: TARGET,
+                streamId: live.streamId,
+              },
+            },
+          },
+        )
         expect((await run({})).transcript).toContain('O frete')
+        expect((await run({ session_id: PRIVATE_ITEM })).error).toContain('not readable')
         config.mexericaSearch.conversationExcerpts = true
         expect((await run({ find: 'frete' })).error).toContain('not readable')
+        await agentConversations().updateOne(
+          { sessionId: SOURCE },
+          { $set: { 'claudeCodePreviewContext.unsignedText': true } },
+        )
+        expect((await run({})).error).toContain('not readable')
       } finally {
         config.mexericaSearch.conversationExcerpts = flag
         agentRuns.delete(live.key)

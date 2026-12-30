@@ -8,6 +8,7 @@ import { agentConversations, agentMessages } from './db/shared'
 import { toolNameOf } from './db/transcript-tool-output'
 import { systemSender } from './message-metadata'
 import { taskReports } from './task-reports'
+import { threadReportNoticeId } from './thread-report-notice'
 
 import type { AgentConversation } from './db'
 import type { MessageMetadata } from './message-metadata'
@@ -179,7 +180,7 @@ async function notifyParentUnreported(
       userId: parent.userId,
       teamId: parent.teamId,
       targetSessionId: parent.sessionId,
-      messageId: `unreported-task-${child.sessionId}-${wokeMessageId}`,
+      messageId: threadReportNoticeId(child.sessionId, wokeMessageId),
       locale: parent.metadata?.locale ?? 'en-US',
     },
     parent,

@@ -17,7 +17,7 @@ import type { Filter } from 'mongodb'
 export type ConversationAudience =
   | { kind: 'private' }
   | { kind: 'shared'; sessionId?: string }
-  | { kind: 'only'; sessionId: string; childOwner?: string }
+  | { kind: 'only'; sessionId: string; child?: { sessionId: string; ownerId: string } }
 
 export function discloseConversation(
   target: AgentConversation,
@@ -41,7 +41,11 @@ export function discloseCompactConversation(
   return (
     discloseConversation(target, audience) ||
     (audience?.kind === 'only' &&
-      audience.childOwner === target.userId &&
+      audience.child?.sessionId === target.sessionId &&
+      audience.child.ownerId === target.userId &&
+      !target.kind &&
+      !target.botTopicOf &&
+      !isBot(target) &&
       target.parentSessionId === audience.sessionId)
   )
 }
@@ -154,12 +158,18 @@ export async function excerptTurnAudience(
     )
       return null
 
+    const report = active.threadReportRead
+
     return {
       kind: 'only',
       sessionId,
       // An internal, channel-less wake can inspect a direct child's report in compact mode.
-      ...(background && !origin.botTopicOf && !active.activeScheduledTriggerId
-        ? { childOwner: userId }
+      ...(background &&
+      !origin.botTopicOf &&
+      !active.activeScheduledTriggerId &&
+      !active.unsignedText &&
+      report?.streamId === run.streamId
+        ? { child: { sessionId: report.childSessionId, ownerId: userId } }
         : {}),
     }
   }
