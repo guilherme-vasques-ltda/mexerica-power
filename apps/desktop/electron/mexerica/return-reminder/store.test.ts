@@ -1,6 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, test } from 'node:test'
@@ -102,4 +110,12 @@ test('signing out removes only the departed account, and signing out all removes
   assert.equal(reminderStore(path).read(onAnotherServer)?.text, 'Remote catalog')
   store.forgetAccounts(new Set())
   assert.equal(existsSync(path), false)
+})
+
+test('signing out also leaves no bytes from an unreadable record or interrupted write', () => {
+  writeFileSync(path, '[ "Local catalog"')
+  writeFileSync(`${path}.new`, 'another interrupted note')
+  store.forgetAccounts(new Set([onAnotherServer[0]]))
+  assert.equal(existsSync(path), false)
+  assert.equal(existsSync(`${path}.new`), false)
 })

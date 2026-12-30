@@ -18,12 +18,37 @@ export function reminderStore(path: string, now = Date.now) {
   const temp = `${path}.new`
 
   const read = (): Entry[] => {
+    let raw: string
+
     try {
-      return JSON.parse(readFileSync(path, 'utf8')) as Entry[]
+      raw = readFileSync(path, 'utf8')
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
       throw error
     }
+    try {
+      const entries = JSON.parse(raw) as Entry[]
+
+      if (
+        Array.isArray(entries) &&
+        entries.every(
+          (entry) =>
+            Array.isArray(entry) &&
+            Array.isArray(entry[0]) &&
+            entry[0].length === 3 &&
+            entry[0].every((part) => typeof part === 'string') &&
+            typeof entry[1]?.text === 'string' &&
+            typeof entry[1]?.id === 'string' &&
+            Number.isFinite(entry[1]?.createdAt),
+        )
+      )
+        return entries
+    } catch {
+      // A damaged file cannot be attributed to a signed-in account.
+    }
+    rmSync(path, { force: true })
+
+    return []
   }
 
   function write(entries: Entry[]) {
