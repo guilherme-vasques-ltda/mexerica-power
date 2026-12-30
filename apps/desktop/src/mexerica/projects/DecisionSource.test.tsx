@@ -262,11 +262,14 @@ test('a card only shows the current decision, and a failed refresh hides its con
 })
 
 test('coming back to the window keeps the open editor, what was typed and what it started from', async () => {
+  const written = (summary: string) => ({ ...before.decision!, summary })
+
+  current = { ...before, decision: written('Written by Ana') }
   await render()
   await click('Edit decision')
   await fill('Audience', 'South')
   await fill('Reason', 'New delivery area')
-  current = { ...before, version: 2, decision: { ...before.decision!, summary: 'Written by Bia' } }
+  current = { ...before, version: 2, decision: written('Written by Bia') }
   await act(async () => {
     await queryClient.invalidateQueries()
   })
@@ -277,6 +280,7 @@ test('coming back to the window keeps the open editor, what was typed and what i
   assert.ok(preview?.kind === 'decisionPreview' && preview.proposal.action === 'edit')
   assert.equal(preview.proposal.reason, 'New delivery area')
   assert.equal(preview.proposal.conditions[0]?.action, 'set')
+  // Sending Ana's untouched summary back would undo what Bia wrote.
   assert.equal(preview.proposal.summary, undefined)
 })
 
