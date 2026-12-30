@@ -6,7 +6,7 @@ import { t } from '../../i18n'
 import { PanelErrorBoundary } from '../error-recovery/PanelErrorBoundary'
 
 import { UrgentNotices } from './BriefPanel'
-import { CouncilInvitation } from './council/CouncilInvitation'
+import { CouncilItemInvitation } from './council/CouncilInvitation'
 import { CouncilTowerDetail, CouncilTowerList } from './council/CouncilTower'
 import { useCouncilAvailable } from './council/queries'
 import { HistoryEntryButton } from './history/HistoryEntryButton'
@@ -150,8 +150,6 @@ function Tower({
       ? page.requests.find((entry) => entry.id === selected.id)
       : undefined
   const council = councilAvailable && selected?.kind === 'council' ? selected.id : undefined
-  const invitation =
-    councilAvailable && !tower.isError && item ? state.councilQuestion(item) : undefined
   const openCouncil = (id: string) => setSelected({ kind: 'council', id })
   const open = Boolean(item ?? request ?? council)
   const common = {
@@ -236,20 +234,16 @@ function Tower({
                   <ItemDetail
                     row={item}
                     onOpenInbox={() => state.answerInInbox(item)}
-                    council={
-                      invitation?.revision !== undefined && (
-                        <CouncilInvitation
-                          key={JSON.stringify([item.sessionId, invitation.id, invitation.revision])}
-                          scope={scope}
-                          sessionId={item.sessionId}
-                          questionId={invitation.id}
-                          revision={invitation.revision}
-                          onOpen={openCouncil}
-                          onOpenSession={onOpenConversation}
-                        />
-                      )
-                    }
                     {...common}
+                  />
+                )}
+                {item && councilAvailable && (
+                  <CouncilItemInvitation
+                    scope={scope}
+                    sessionId={item.sessionId}
+                    question={tower.isError ? undefined : state.councilQuestion(item)}
+                    onOpen={openCouncil}
+                    onOpenSession={onOpenConversation}
                   />
                 )}
                 {council && (

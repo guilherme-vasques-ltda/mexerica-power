@@ -9,6 +9,7 @@ import { CouncilPreviewDialog } from './CouncilPreviewDialog'
 import { askBergaInstead } from './composer'
 import { useCouncilOffer, useCouncilWrite } from './queries'
 
+import type { CouncilQuestionRow } from './model'
 import type {
   CouncilDraft,
   CouncilPreview,
@@ -16,7 +17,7 @@ import type {
   CouncilScope,
 } from '../../../../shared/mexerica/council'
 
-export function CouncilInvitation({
+function CouncilInvitation({
   scope,
   sessionId,
   questionId,
@@ -50,7 +51,7 @@ export function CouncilInvitation({
   return (
     <>
       {offer && !hidden && (
-        <section aria-label={t('Berga Council')} className="grid gap-2">
+        <section aria-label={t('Berga Council')} className="mt-6 grid gap-2">
           <div className="flex flex-wrap items-center gap-2">
             {requestId ? (
               <Button size="sm" variant="secondary" onClick={() => onOpen(requestId)}>
@@ -127,5 +128,28 @@ export function CouncilInvitation({
         />
       )}
     </>
+  )
+}
+
+/** The Director's invitation for the question a Tower item is waiting on, when it has one. */
+export function CouncilItemInvitation({
+  question,
+  ...common
+}: {
+  scope: CouncilScope
+  sessionId: string
+  question?: CouncilQuestionRow
+  onOpen: (id: string) => void
+  onOpenSession: (id: string) => void
+}) {
+  if (question?.revision === undefined) return null
+
+  return (
+    <CouncilInvitation
+      key={JSON.stringify([common.sessionId, question.id, question.revision])}
+      {...common}
+      questionId={question.id}
+      revision={question.revision}
+    />
   )
 }
