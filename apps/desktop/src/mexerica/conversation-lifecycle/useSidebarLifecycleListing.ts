@@ -6,6 +6,7 @@ import { api } from '../../api'
 import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { keptChatsQuery } from '../kept-chats/keptChats'
 import { useTellOpeningShown } from '../opening/useTellOpeningShown'
 
 import { hasLifecycleField } from './api'
@@ -24,7 +25,9 @@ export function useSidebarLifecycleListing(teamId: string) {
   const [lifecycleFilter, setLifecycleFilter] = useState<ConversationLifecycleFilter>('active')
   // The Inbox badge polls the whole list anyway: this list is taken from it wherever it holds it all.
   const { data: whole, isRefetchError: behind, isError: failed } = useAgentSessions(teamId)
-  const { data: newest } = useQuery(newestChatsQuery(teamId))
+  const { data: firstPage } = useQuery(newestChatsQuery(teamId))
+  const { data: kept } = useQuery(keptChatsQuery(teamId))
+  const newest = firstPage ?? (kept?.length ? kept : undefined)
   const shares = lifecyclePref && (supported || asking)
 
   useTellOpeningShown(Boolean(newest ?? whole))
@@ -35,12 +38,12 @@ export function useSidebarLifecycleListing(teamId: string) {
     return rows && behind ? { ...rows, complete: false } : rows
   }, [shares, whole, behind, lifecycleFilter])
   const early = lifecyclePref
-    ? shares && !whole
+    ? !whole
       ? sharedListing(newest, lifecycleFilter)?.rows
       : shared?.rows
     : newest
   // One listing reads the pages: this list waits for it, unless it fails or cannot be shared.
-  const wait = shares && !whole && (newest ? Boolean(early) : !failed)
+  const wait = shares && !whole && (firstPage ? Boolean(early) : !failed)
   const own = useAgentSessions(
     teamId,
     lifecyclePref ? lifecycleFilter : undefined,

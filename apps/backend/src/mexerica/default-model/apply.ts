@@ -88,6 +88,7 @@ export const mexericaBotCapabilities = () => ({
   ...iosModelLimitCapabilities(),
   ...fallbackModelsCapabilities(),
   ...(config.mexericaIdleWarmCompaction ? { autoCompaction: 1 } : {}),
+  ...(config.mexericaKeptChats ? { keptChats: 1 } : {}),
   ...usageSpikeCapabilities(),
   ...resourceMonitorCapabilities(),
   ...turnUndoCapabilities(),
