@@ -130,6 +130,8 @@ An Agent that works with fal.ai on its own, such as **Mexerica Motion**, uses th
 
 ## Computers (`Settings → Computers & AI`)
 
+On Desktop, a connected computer can show one of its tools as **Unavailable**. Check that the tool is running on that computer and try again. For a new conversation, you can choose another tool.
+
 On Desktop, a live near-full disk reading is shown once above the message box. If a healthy computer is available, **Move to** can continue the open conversation there. With or without it, a supported cloud computer you manage offers **Free space**, which asks before clearing caches, and on your own Mac **See space** opens the Maintenance Agent. When none of these applies, **Computers** opens settings. The warning goes away when the reading returns to normal or stops being live.
 
 **On Windows:** if DeepSeek sign-in stopped before it finished, update Mexerica on the computer running it and sign in again. The update also makes Codex startup errors easier to read on systems using Chinese, Japanese or Korean text.

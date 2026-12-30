@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { mergeAgentRegistry, reportedAgents } from '@/lib/agent/devices/agent-registry'
@@ -981,4 +982,28 @@ describe('each runtime_not_found logs the check that decided it', () => {
 
     expect(logged).toEqual([])
   })
+})
+
+test('only a current report distinguishes an absent agent from a disconnected computer', async () => {
+  const saved = device('owner', 'mac-1', 'Mac')
+
+  saved.agents = [{ provider: 'claude-code', signedIn: true }]
+  const read = async () =>
+    (
+      await listOwnLocalRuntimes('t1', 'owner', {
+        ...deps,
+        access: { ...deps.access, listDevices: async () => [saved] },
+      })
+    )[0]?.local
+
+  presence = { ...online(), status: { agents: {} } }
+  expect(await read()).toMatchObject({ online: false, agentUnavailable: true })
+  presence = { ...online(), status: { agents: {}, computerPaused: true } }
+  expect((await read())?.agentUnavailable).toBeUndefined()
+  presence = { conn: 'new', seenAt: Date.now() }
+  expect((await read())?.agentUnavailable).toBeUndefined()
+  presence = null
+  expect((await read())?.agentUnavailable).toBeUndefined()
+  presence = online()
+  expect((await read())?.agentUnavailable).toBeUndefined()
 })

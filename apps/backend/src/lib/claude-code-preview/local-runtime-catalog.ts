@@ -29,6 +29,7 @@ import {
   externalVersion,
 } from '@/mexerica/engine/report'
 
+import { localAgentReachability } from '@/mexerica/computer-wait/agent-reachability'
 import { localAgentSignIn, requireLocalAgentAccess } from './local-agent-access'
 import { runtimeLabel } from './runtime-provider'
 import { localRuntimeKind, runtimeGone } from './runtime-refusal'
@@ -62,6 +63,8 @@ export type LocalRuntimeSummary = LocalAgentSignIn & {
   addedBy?: { userId: string; at: string }
   /** Whether the computer reports this agent right now. */
   online: boolean
+  /** Connected computer reporting its inventory without this agent. */
+  agentUnavailable?: boolean
   /** Why the CLI is unusable, as reported by its existing probe. */
   probeError?: string
   /** Provider usage the computer reported, raw; normalized in runtime-quota. */
@@ -195,7 +198,7 @@ export async function listOwnLocalRuntimes(
               ...(instanceId ? { instanceId } : {}),
               ...(added ? { addedBy: { userId: added.userId, at: added.at.toISOString() } } : {}),
               // Reachable right now; offline, the last report still says who is signed in.
-              online: reported !== undefined,
+              ...localAgentReachability(presence?.status, reported, device.box),
               ...localAgentSignIn(device, agent, reported ? reported.cli.loggedIn : agent.signedIn),
               ...(reported?.cli.probeError ? { probeError: reported.cli.probeError } : {}),
               ...(reported?.accountKey ? { accountKey: reported.accountKey } : {}),
