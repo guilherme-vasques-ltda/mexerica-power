@@ -29,3 +29,12 @@ test('only pages with effective public access count as active', () => {
   assert.equal(pageExposure(pending, 2_000_000), 'expired')
   assert.equal(pageExposure({ ...pending, deleting: true }, now), 'deleting')
 })
+
+test('a page whose deletion failed stays public while its address opens', () => {
+  const now = 1_000_000
+  const stuck = { ...page, deleting: true as const, stillOnline: true as const }
+
+  assert.equal(pageExposure(stuck, now), 'public')
+  assert.equal(pageExposure({ ...stuck, visibility: 'private' }, now), 'deleting')
+  assert.equal(pageExposure(stuck, 2_000_000), 'deleting')
+})

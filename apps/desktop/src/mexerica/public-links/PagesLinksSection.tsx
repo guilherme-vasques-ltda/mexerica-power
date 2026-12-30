@@ -156,7 +156,7 @@ function PageLinkRow({
         <div className="break-words font-medium">
           <bdi>{page.title}</bdi>
         </div>
-        {page.visibility === 'link' && !page.deleting && (
+        {page.visibility === 'link' && exposure !== 'deleting' && (
           <div className="break-all text-[12px] text-secondary">
             <bdi dir="ltr">{page.url}</bdi>
           </div>
@@ -167,6 +167,9 @@ function PageLinkRow({
               date: new Date(page.expiresAt * 1000).toLocaleDateString(locale),
             })}
           </div>
+        )}
+        {active && page.deleting && (
+          <div className="text-[12px] text-warning">{t('Deletion incomplete')}</div>
         )}
         {active && page.review?.status === 'pending' ? (
           <div className="text-[12px] text-secondary">
@@ -179,9 +182,11 @@ function PageLinkRow({
       {active && (
         <div className="flex flex-wrap items-center gap-2">
           <LinkActions url={page.url} name={page.title} />
-          <Button size="sm" variant="secondary" onClick={onSelect}>
-            {t('Make private')}
-          </Button>
+          {!page.deleting && (
+            <Button size="sm" variant="secondary" onClick={onSelect}>
+              {t('Make private')}
+            </Button>
+          )}
         </div>
       )}
     </li>
