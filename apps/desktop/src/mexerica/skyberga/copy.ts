@@ -11,6 +11,7 @@ import { pcPanel } from './pc.ts'
 import { BAR_LOCALES, BAR_PT_BR } from './copy.bar.ts'
 import { CARD_LOCALES } from './copy.card.ts'
 import { CONTROL_LOCALES, CONTROL_PT_BR } from './copy.control.ts'
+import { CROP_LOCALES } from './copy.crop.ts'
 import { DECISION_PROVIDERS_LOCALES, DECISION_PROVIDERS_PT_BR } from './copy.decision-providers.ts'
 import { ENGINE_LOCALES, ENGINE_PT_BR } from './copy.engine.ts'
 import { HUD_PT_BR } from './copy.hud.ts'
@@ -143,6 +144,7 @@ function translation(key: SkyKey, language: SkyLanguage): string {
     RESULT_LOCALES[language],
     language === 'pt-BR' ? {} : CARD_LOCALES[language],
     language === 'pt-BR' ? {} : MODE_LOCALES[language],
+    language === 'pt-BR' ? {} : CROP_LOCALES[language],
   ] as Record<string, string>[])
     if (Object.hasOwn(table, key)) return table[key]!
 

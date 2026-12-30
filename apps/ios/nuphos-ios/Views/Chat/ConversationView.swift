@@ -17,13 +17,13 @@ struct ConversationView: View {
     var topicPicker: AgentTopicButton? = nil
     @State private var composerFocus = 0
 
-    @State private var editedDraft: String?
+    @State private var editedDraft = MexericaComposerDraft()
     // The iOS editor lives in its own hosting controller. Read the saved text
     // on its first render and persist edits before Back can remove the page.
     private var draft: String {
-        get { editedDraft ?? ComposerDrafts.text(team: session.teamId, session: session.sessionId, identity: store.token) }
+        get { editedDraft.text ?? ComposerDrafts.text(team: session.teamId, session: session.sessionId, identity: store.token) }
         nonmutating set {
-            editedDraft = newValue
+            editedDraft.text = newValue
             ComposerDrafts.set(newValue, team: session.teamId, session: session.sessionId, identity: store.token)
         }
     }
