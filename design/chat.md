@@ -165,7 +165,7 @@ Em grupos e conversas com Agentes, ao subir no histórico, o botão de seta para
 
 ## Preparar uma imagem da resposta
 
-Ao selecionar texto comum de uma resposta concluída no Desktop, o menu de seleção oferece **Preparar imagem**. A janela permite editar o trecho, revisar a imagem e só então copiar. A faixa cítrica da prévia marca o começo do cartão. A imagem leva somente o texto revisado. Anexos, autoria, endereço da conversa e controles ficam de fora. Um trecho grande demais pede redução. Links, e-mails e chaves reconhecidos precisam sair do texto antes da cópia. Se a pessoa mudar de conversa, equipe ou conta, a prévia se encerra. **Aparência → Preparar imagens de respostas** desliga a ação.
+Ao selecionar texto comum de uma resposta concluída no Desktop, o menu oferece **Preparar imagem**. A janela avisa para conferir dados privados, permite ajustar o trecho e mostra a imagem antes de copiar. A faixa cítrica marca o início do cartão. Só o texto revisado vai à área de transferência; não há envio. Anexos, autoria, endereço da conversa e controles ficam de fora. Um trecho grande demais pede redução. Links, e-mails e chaves reconhecidos precisam sair antes da cópia. A prévia fecha ao mudar de conversa, equipe ou conta, ou ao ligar o modo apresentação. Nesse modo a ação fica oculta. **Aparência → Preparar imagens de respostas** desliga a ação.
 
 ### Agendar uma pergunta em um grupo no Desktop
 

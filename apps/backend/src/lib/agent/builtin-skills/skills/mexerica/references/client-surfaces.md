@@ -247,7 +247,7 @@ The designated Mexerica administrator reviews reports in the private **Managemen
 
 ## Copy an excerpt as an image on Desktop
 
-In a conversation you can use, select plain text from a finished Agent reply and choose **Prepare image**. Edit the excerpt, remove private details, and review the preview before choosing **Copy image**. The image contains only that text and stays on the computer until you paste it. Long excerpts and recognized links, email addresses, or keys must be removed or shortened before copying. You can turn off **Prepare images from replies** in Appearance. The action is available on Desktop in editable internal conversations with image clipboard support.
+In an editable Desktop conversation, select plain text from a finished Agent reply and choose **Prepare image**. Review the warning about private details, edit the excerpt if needed, and check the preview before choosing **Copy image**. Only the reviewed text goes on the clipboard. Mexerica sends nothing. Long excerpts and recognized links, email addresses, or keys must be removed or shortened before copying. Turning on Broadcast mode closes the preview and hides the action. Turn off **Prepare images from replies** in Appearance if you do not want to see this action.
 
 ## Locate an unread reply on Desktop
 

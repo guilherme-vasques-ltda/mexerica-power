@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { accountLeft, accountScoped } from '../../app/accountStorage'
 import { insertTextIntoEditor } from '../../components/agent/panel/composerSerialize'
 import { t } from '../../i18n'
+import { getBroadcastMode, useBroadcastModeEnabled } from '../broadcast-mode/broadcastStore'
 import { ConclusionImageDialog } from '../conclusion-image/ConclusionImageDialog'
 import { conclusionImage } from '../conclusion-image/preference'
 import { canWriteClipboardItems } from '../chat-ui/tableClipboard'
@@ -72,8 +73,10 @@ export function ConversationQuoteScope({
     parts: Message['parts']
   }>()
   const imageOn = conclusionImage.use()
+  const presenting = useBroadcastModeEnabled()
   const canImage =
     imageOn &&
+    !presenting &&
     visible &&
     !!teamId &&
     !tab.readOnly &&
@@ -101,7 +104,7 @@ export function ConversationQuoteScope({
   const prepareImage = ({ messageId, text }: { messageId: string; text: string }) => {
     const message = tab.messages.find(({ id }) => id === messageId)
 
-    if (canImage && message && !accountLeft())
+    if (canImage && message && !accountLeft() && !getBroadcastMode())
       setImage({ scope, messageId, text, parts: message.parts })
   }
   const unchanged =
@@ -191,7 +194,10 @@ export function ConversationQuoteScope({
         <ConclusionImageDialog
           text={image.text}
           stillAllowed={() =>
-            !accountLeft() && accountScoped(identity) === image.scope && conclusionImage.read()
+            !getBroadcastMode() &&
+            !accountLeft() &&
+            accountScoped(identity) === image.scope &&
+            conclusionImage.read()
           }
           onClose={() => setImage(undefined)}
         />
