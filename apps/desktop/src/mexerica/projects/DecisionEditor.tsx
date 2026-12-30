@@ -47,7 +47,9 @@ export function DecisionEditor({
   onClose,
   onSaved,
 }: Props) {
-  const old = current?.decision
+  // What was on screen when it opened: a newer version read meanwhile is compared in the preview.
+  const [opened] = useState(current)
+  const old = opened?.decision
   const [subject, setSubject] = useState(old?.subject ?? initialSubject ?? '')
   const [summary, setSummary] = useState(old?.summary ?? '')
   const [responsible, setResponsible] = useState(old?.responsible ?? '')
@@ -188,7 +190,7 @@ export function DecisionEditor({
                   onChange={setResponsible}
                   limit={100}
                 />
-                <DecisionFields before={current} operations={operations} onChange={setOperations} />
+                <DecisionFields before={opened} operations={operations} onChange={setOperations} />
               </>
             )}
             <DecisionInput label={t('Reason')} value={reason} onChange={setReason} limit={300} />

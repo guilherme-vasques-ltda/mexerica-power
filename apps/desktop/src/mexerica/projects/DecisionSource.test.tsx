@@ -261,6 +261,38 @@ test('a card only shows the current decision, and a failed refresh hides its con
   assert.ok(!body.textContent?.includes('R$ 300'))
 })
 
+test('coming back to the window keeps the open editor, what was typed and what it started from', async () => {
+  await render()
+  await click('Edit decision')
+  await fill('Audience', 'South')
+  await fill('Reason', 'New delivery area')
+  current = { ...before, version: 2, decision: { ...before.decision!, summary: 'Written by Bia' } }
+  await act(async () => {
+    await queryClient.invalidateQueries()
+  })
+  await tick()
+  await click('Preview')
+  const preview = calls.findLast((op) => op.kind === 'decisionPreview')
+
+  assert.ok(preview?.kind === 'decisionPreview' && preview.proposal.action === 'edit')
+  assert.equal(preview.proposal.reason, 'New delivery area')
+  assert.equal(preview.proposal.conditions[0]?.action, 'set')
+  assert.equal(preview.proposal.summary, undefined)
+})
+
+test('losing access while editing closes the editor and hides the decision', async () => {
+  await render()
+  await click('Edit decision')
+  await fill('Reason', 'New delivery area')
+  allowed = false
+  await act(async () => {
+    await queryClient.invalidateQueries()
+  })
+  await tick()
+  assert.ok(body.textContent?.includes('This decision is unavailable.'))
+  assert.ok(!body.textContent?.includes('Campaign'))
+})
+
 test('revocation at confirmation closes the stale preview and refreshes the live card', async () => {
   await render()
   await click('Edit decision')
