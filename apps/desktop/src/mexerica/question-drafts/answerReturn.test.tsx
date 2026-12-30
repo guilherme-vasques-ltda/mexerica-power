@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { afterAll, afterEach, beforeEach, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, Activity } from 'react'
 
@@ -16,6 +16,7 @@ const { answerFailed, dropUnsent } = await import('../../views/inbox/unsentAnswe
 const dom = new Window()
 let selection: string[] = []
 let answers: DecisionAnswer[] = []
+let finishSlow = () => {}
 
 Object.assign(dom, {
   api: {
@@ -25,12 +26,15 @@ Object.assign(dom, {
     mexericaAttachmentScope: async () => 'session',
     mexericaUploadAttachment: ({ path }: AttachmentUpload) =>
       new Promise<AttachmentReference>((resolve) => {
-        if (path === 'slow.pdf') return
-        resolve({
-          groupId: path,
-          expiresAt: new Date(Date.now() + 60_000).toISOString(),
-          files: [{ fileName: path, status: 'ready', size: 12 }],
-        })
+        const finish = () =>
+          resolve({
+            groupId: path,
+            expiresAt: new Date(Date.now() + 60_000).toISOString(),
+            files: [{ fileName: path, status: 'ready', size: 12 }],
+          })
+
+        if (path === 'slow.pdf') finishSlow = finish
+        else finish()
       }),
     mexericaCancelAttachment: async () => {},
     onMexericaAttachmentProgress: () => () => {},
@@ -91,20 +95,30 @@ const card = () => (
 )
 const client = new QueryClient()
 
-/** The conversation is kept off screen, as RetainedConversations does; the Inbox opens afresh. */
+/**
+ * How the conversation leaves the screen: hidden by style under the Inbox, still running, or kept
+ * by RetainedConversations when another conversation shows. The Inbox opens afresh.
+ */
+let kept: 'by style' | 'by Activity' = 'by style'
 const show = (screen: 'conversation' | 'inbox') =>
   act(async () =>
     root.render(
       <QueryClientProvider client={client}>
         <CurrentUserContext.Provider value={{ id: 'owner' } as UserInfo}>
-          <Activity mode={screen === 'conversation' ? 'visible' : 'hidden'}>
-            <section data-screen="conversation">{card()}</section>
+          <Activity mode={screen === 'inbox' && kept === 'by Activity' ? 'hidden' : 'visible'}>
+            <section
+              data-screen="conversation"
+              style={{ display: screen === 'inbox' ? 'none' : undefined }}
+            >
+              {card()}
+            </section>
           </Activity>
           {screen === 'inbox' && <section data-screen="inbox">{card()}</section>}
         </CurrentUserContext.Provider>
       </QueryClientProvider>,
     ),
   )
+const text = (screen: string) => on(screen).querySelector('[contenteditable]')?.textContent
 const on = (screen: string) => box.querySelector<HTMLElement>(`[data-screen="${screen}"]`)!
 const click = (screen: string, text: string) =>
   act(async () => {
@@ -133,97 +147,138 @@ async function answerInBoth() {
   expect(on('inbox').textContent).toContain('first.pdf')
 }
 
-test('an answer corrected in the Inbox is the one the conversation shows and sends', async () => {
-  await answerInBoth()
-  await write('inbox', 'thursday, corrected')
-  await attach('inbox', 'second.pdf')
+for (const way of ['by style', 'by Activity'] as const)
+  describe(`with the conversation kept ${way}`, () => {
+    beforeEach(() => {
+      kept = way
+    })
+
+    test('an answer corrected in the Inbox is the one the conversation shows and sends', async () => {
+      await answerInBoth()
+      await write('inbox', 'thursday, corrected')
+      await attach('inbox', 'second.pdf')
+      await show('conversation')
+      expect(text('conversation')).toBe('thursday, corrected')
+      await click('conversation', 'Send')
+      expect(answers).toEqual([
+        { text: 'thursday, corrected', attachments: ['first.pdf', 'second.pdf'] },
+      ])
+    })
+
+    test('going back and forth, each screen has the last words', async () => {
+      await answerInBoth()
+      for (const day of ['monday', 'tuesday']) {
+        await write('inbox', day)
+        await show('conversation')
+        expect(text('conversation')).toBe(day)
+        await write('conversation', `${day}, noon`)
+        await show('inbox')
+        expect(text('inbox')).toBe(`${day}, noon`)
+      }
+    })
+
+    test('an answer begun in the Inbox shows in a conversation that never had it', async () => {
+      await show('inbox')
+      await write('inbox', 'monday')
+      await attach('inbox', 'first.pdf')
+      await show('conversation')
+      expect(text('conversation')).toBe('monday')
+      expect(on('conversation').textContent).toContain('first.pdf')
+    })
+
+    test('an answer discarded in the Inbox does not come back', async () => {
+      await answerInBoth()
+      await click('inbox', 'Discard draft')
+      await show('conversation')
+      expect(text('conversation')).toBe('')
+      expect(on('conversation').textContent).not.toContain('first.pdf')
+    })
+
+    test('a file removed in the Inbox stays removed', async () => {
+      await answerInBoth()
+      await attach('inbox', 'second.pdf')
+      await act(async () =>
+        on('inbox').querySelector<HTMLElement>('[aria-label="Remove"]')?.click(),
+      )
+      await show('conversation')
+      expect(on('conversation').textContent).not.toContain('first.pdf')
+      expect(on('conversation').textContent).toContain('second.pdf')
+    })
+
+    test('a correction sent from the Inbox is still there if the send fails', async () => {
+      await answerInBoth()
+      await write('inbox', 'thursday, corrected')
+      await click('inbox', 'Send')
+      await show('conversation')
+      expect(text('conversation')).toBe('thursday, corrected')
+      await act(async () => answerFailed(place.requestId, undefined))
+      await show('inbox')
+      expect(text('inbox')).toBe('thursday, corrected')
+      await show('conversation')
+      expect(text('conversation')).toBe('thursday, corrected')
+    })
+
+    test('an answer nobody changed elsewhere is kept as it was, without a notice', async () => {
+      await answerInBoth()
+      await show('conversation')
+      expect(text('conversation')).toBe('friday')
+      expect(on('conversation').textContent).toContain('first.pdf')
+      expect(on('conversation').textContent).not.toContain('Answer draft restored')
+    })
+
+    test('a file still uploading as the Inbox closes can be retried in the conversation', async () => {
+      await show('inbox')
+      await attach('inbox', 'slow.pdf')
+      await show('conversation')
+      expect(on('conversation').textContent).toContain('slow.pdf')
+      expect(on('conversation').textContent).toContain('Retry')
+    })
+
+    test('a question revised after a correction never brings the older answer back', async () => {
+      await answerInBoth()
+      await write('inbox', 'thursday, corrected')
+      revision = 2
+      await show('inbox')
+      await show('conversation')
+      expect(text('conversation')).toMatch(way === 'by style' ? /^thursday/u : /^(thursday.*)?$/u)
+
+      await show('inbox')
+      await write('inbox', 'monday')
+      revision = 3
+      await show('inbox')
+      await write('inbox', 'tuesday')
+      await show('conversation')
+      expect(text('conversation')).toBe('tuesday')
+    })
+
+    test('a correction sent as the question changed leaves no older answer behind', async () => {
+      await answerInBoth()
+      await write('inbox', 'thursday, corrected')
+      await click('inbox', 'Send')
+      revision = 2
+      await act(async () => answerFailed(place.requestId, 'decision_changed'))
+      await show('inbox')
+      await show('conversation')
+      expect(text('conversation')).not.toContain('friday')
+    })
+  })
+
+test('a file still uploading in the conversation gets ready in the Inbox too', async () => {
+  kept = 'by style'
   await show('conversation')
-  expect(on('conversation').querySelector('[contenteditable]')?.textContent).toBe(
-    'thursday, corrected',
-  )
-  await click('conversation', 'Send')
-  expect(answers).toEqual([
-    { text: 'thursday, corrected', attachments: ['first.pdf', 'second.pdf'] },
-  ])
+  await attach('conversation', 'slow.pdf')
+  await show('inbox')
+  expect(on('inbox').textContent).not.toContain('Ready')
+  await act(async () => finishSlow())
+  expect(on('inbox').textContent).toContain('Ready')
 })
 
-test('an answer discarded in the Inbox does not come back in the conversation', async () => {
-  await answerInBoth()
-  await click('inbox', 'Discard draft')
+test('a file whose conversation stops running can be retried in the Inbox', async () => {
+  kept = 'by Activity'
   await show('conversation')
-  expect(on('conversation').querySelector('[contenteditable]')?.textContent).toBe('')
-  expect(on('conversation').textContent).not.toContain('first.pdf')
-})
-
-test('a correction sent from the Inbox stays after leaving it, even if the send fails', async () => {
-  await answerInBoth()
-  await write('inbox', 'thursday, corrected')
-  await click('inbox', 'Send')
-  await show('conversation')
-  expect(on('conversation').querySelector('[contenteditable]')?.textContent).toBe(
-    'thursday, corrected',
-  )
-  await act(async () => answerFailed(place.requestId, undefined))
+  await attach('conversation', 'slow.pdf')
   await show('inbox')
-  await show('conversation')
-  expect(on('conversation').querySelector('[contenteditable]')?.textContent).toBe(
-    'thursday, corrected',
-  )
-})
-
-test('an answer nobody changed elsewhere is kept as it was, without a notice', async () => {
-  await answerInBoth()
-  await show('conversation')
-  expect(on('conversation').querySelector('[contenteditable]')?.textContent).toBe('friday')
-  expect(on('conversation').textContent).toContain('first.pdf')
-  expect(on('conversation').textContent).not.toContain('Answer draft restored')
-})
-
-test.each([
-  ['inbox', 'conversation'],
-  ['conversation', 'inbox'],
-] as const)(
-  'a file still uploading in the %s can be retried at once in the %s',
-  async (from, to) => {
-    await show('conversation')
-    await show(from)
-    await attach(from, 'slow.pdf')
-    await show(to)
-    expect(on(to).textContent).toContain('slow.pdf')
-    expect([...on(to).querySelectorAll('button')].map((b) => b.textContent)).toContain('Retry')
-  },
-)
-
-test('a question revised after a correction never brings the older answer back', async () => {
-  await answerInBoth()
-  await write('inbox', 'thursday, corrected')
-  revision = 2
-  await show('inbox')
-  await show('conversation')
-  expect(on('conversation').querySelector('[contenteditable]')?.textContent).not.toContain('friday')
-
-  await show('inbox')
-  await write('inbox', 'monday')
-  revision = 3
-  await show('inbox')
-  await write('inbox', 'tuesday')
-  revision = 4
-  await show('inbox')
-  await show('conversation')
-  expect(on('conversation').querySelector('[contenteditable]')?.textContent).toMatch(
-    /^(tuesday)?$/u,
-  )
-})
-
-test('a correction sent as the question changed leaves no older answer behind', async () => {
-  await answerInBoth()
-  await write('inbox', 'thursday, corrected')
-  await click('inbox', 'Send')
-  revision = 2
-  await act(async () => answerFailed(place.requestId, 'decision_changed'))
-  await show('inbox')
-  await show('conversation')
-  expect(on('conversation').querySelector('[contenteditable]')?.textContent).not.toContain('friday')
+  expect(on('inbox').textContent).toContain('Retry')
 })
 
 test('words typed here stay through two versions of the question', async () => {
@@ -233,5 +288,5 @@ test('words typed here stay through two versions of the question', async () => {
   await show('conversation')
   revision = 3
   await show('conversation')
-  expect(on('conversation').querySelector('[contenteditable]')?.textContent).toBe('friday')
+  expect(text('conversation')).toBe('friday')
 })
