@@ -14,15 +14,17 @@ import { PROBLEMS, proofOf, proofRows } from './proof'
 import type { ProofRow } from './proof'
 import type { Message, Tab } from '../../components/agent/panel/model'
 
-function Row({ row }: { row: ProofRow }) {
+function Row({ row, summary = false }: { row: ProofRow; summary?: boolean }) {
   const names = [...new Set(row.items.map(itemLabel))]
   const more = names.length > 0 ? row.count - row.items.length : 0
 
   return (
     <li className="min-w-0">
-      <span className={clsx(PROBLEMS.has(row.key) ? 'text-main' : 'text-secondary')}>
-        {rowLabel(row)}
-      </span>
+      {!summary && (
+        <span className={clsx(PROBLEMS.has(row.key) ? 'text-main' : 'text-secondary')}>
+          {rowLabel(row)}
+        </span>
+      )}
       {names.length > 0 && (
         <span className="block text-tertiary [overflow-wrap:anywhere]">
           {names.map((name, index) => (
@@ -40,6 +42,33 @@ function Row({ row }: { row: ProofRow }) {
         </span>
       )}
     </li>
+  )
+}
+
+export function ProofDetails({
+  rows,
+  summarized = [],
+}: {
+  rows: readonly ProofRow[]
+  summarized?: readonly ProofRow[]
+}) {
+  const summaries = new Set(summarized.map((row) => row.key))
+
+  return (
+    <>
+      <ul className="space-y-1.5">
+        {rows
+          .filter(
+            (row) => !summaries.has(row.key) || row.items.length > 0 || row.key === 'unconfirmed',
+          )
+          .map((row) => (
+            <Row key={row.key} row={row} summary={summaries.has(row.key)} />
+          ))}
+      </ul>
+      <p className="mt-2 text-tertiary">
+        {t('This comes from the results the app received, not from what the Bot wrote.')}
+      </p>
+    </>
   )
 }
 
@@ -87,14 +116,7 @@ export function ProofLine({ tab, message }: { tab: Tab; message: Message }) {
       </Collapsible.Trigger>
       <Collapsible.Panel className="t-acc-collapsible">
         <div className="ms-1.5 mt-1.5 border-s-2 border-line-control ps-3">
-          <ul className="space-y-1.5">
-            {rows.map((row) => (
-              <Row key={row.key} row={row} />
-            ))}
-          </ul>
-          <p className="mt-2 text-tertiary">
-            {t('This comes from the results the app received, not from what the Bot wrote.')}
-          </p>
+          <ProofDetails rows={rows} />
         </div>
       </Collapsible.Panel>
     </Collapsible.Root>

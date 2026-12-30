@@ -65,12 +65,16 @@ export const AssistantMessage = memo(
     onMessageFeedback,
     onRequestFeedbackComment,
     activityHistory = false,
+    resultsInFooter = false,
+    progressInFooter = false,
     reactTo,
   }: {
     message: Message
     /** Where the viewer reacts, apart from the rating; absent where they may not. */
     reactTo?: ReactionTarget
     activityHistory?: boolean
+    resultsInFooter?: boolean
+    progressInFooter?: boolean
     teamId?: string
     sessionId?: string
     currentUrl?: string
@@ -243,7 +247,12 @@ export const AssistantMessage = memo(
           </CollapsedWorkView>,
         )
       }
-      if (streaming && !findActive && (detailLevel === 'hide-technical' || detailLevel === 'zen'))
+      if (
+        streaming &&
+        !progressInFooter &&
+        !findActive &&
+        (detailLevel === 'hide-technical' || detailLevel === 'zen')
+      )
         body.push(
           <div
             key="detail-working"
@@ -300,7 +309,7 @@ export const AssistantMessage = memo(
       }
     }
 
-    if (teamId && downloadGroups)
+    if (!resultsInFooter && teamId && downloadGroups)
       body.push(<DownloadGroups key="downloads" groups={downloadGroups} teamId={teamId} />)
     // Mid-turn recall belongs beside what the agent learned.
     for (const p of orderedParts)
@@ -318,7 +327,7 @@ export const AssistantMessage = memo(
     return (
       <div className="group/message space-y-2">
         {withApprovalNotice(body, orderedParts, streaming)}
-        {!streaming && (
+        {!streaming && !resultsInFooter && (
           <TurnLinkChips parts={orderedParts} teamId={teamId} onOpen={onOpenNuphosLink} />
         )}
         {stoppedCalls !== null && <StoppedTurnEnding calls={stoppedCalls} />}

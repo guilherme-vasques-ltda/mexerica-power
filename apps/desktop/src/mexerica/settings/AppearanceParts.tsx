@@ -13,6 +13,7 @@ import { PhrasePreference } from '../phrase-complete/PhrasePreference'
 import { BotReactionsSection } from '../reactions/BotReactionsSection'
 import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav'
 import { TurnChangesPreference } from '../turn-changes/TurnChangesPreference'
+import { WorkOutcomePreference } from '../work-outcome/WorkOutcomePreference'
 
 import { ActivityDetailPreference } from './ActivityDetailPreference'
 import { BotFixPreference } from './BotFixPreference'
@@ -80,6 +81,7 @@ export function AppearanceWithParts({
         <ConversationLifecyclePreference />
         <TurnChangesPreference />
         <ActivityDetailPreference />
+        <WorkOutcomePreference />
         <WaitingTipsPreference />
         <NextPromptPreference />
         <ReplySuggestionsPreference teamId={teamId} teamName={teamName} />

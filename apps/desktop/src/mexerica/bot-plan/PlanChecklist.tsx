@@ -40,35 +40,37 @@ export function PlanChecklist({
             <p className="text-xs leading-5 text-secondary">
               {summaryLabel(planProgress(items, partial))}
             </p>
-            <ol className="mt-2 max-h-72 space-y-1.5 overflow-y-auto">
-              {items.map(({ text, status }, index) => {
-                const { Icon, className } = PLAN_ICONS[status]
-
-                return (
-                  <li key={`${String(index)}:${text}`} className="flex items-start gap-2 text-xs">
-                    <Icon aria-hidden className={clsx('mt-0.5 size-3.5 shrink-0', className)} />
-                    <span
-                      className={clsx(
-                        'min-w-0 flex-1 [overflow-wrap:anywhere]',
-                        status === 'completed' || status === 'dropped'
-                          ? 'text-secondary'
-                          : 'text-primary',
-                        status === 'dropped' && 'line-through',
-                        status === 'in_progress' && 'font-medium',
-                      )}
-                    >
-                      {text}
-                    </span>
-                    <span className="shrink-0 text-[11px] text-tertiary">
-                      {statusLabel(status)}
-                    </span>
-                  </li>
-                )
-              })}
-            </ol>
+            <PlanChecklistItems items={items} />
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>
+  )
+}
+
+export function PlanChecklistItems({ items }: Pick<PlanSnapshot, 'items'>) {
+  return (
+    <ol className="mt-2 max-h-72 space-y-1.5 overflow-y-auto">
+      {items.map(({ text, status }, index) => {
+        const { Icon, className } = PLAN_ICONS[status]
+
+        return (
+          <li key={`${String(index)}:${text}`} className="flex items-start gap-2 text-xs">
+            <Icon aria-hidden className={clsx('mt-0.5 size-3.5 shrink-0', className)} />
+            <span
+              className={clsx(
+                'min-w-0 flex-1 [overflow-wrap:anywhere]',
+                status === 'completed' || status === 'dropped' ? 'text-secondary' : 'text-primary',
+                status === 'dropped' && 'line-through',
+                status === 'in_progress' && 'font-medium',
+              )}
+            >
+              {text}
+            </span>
+            <span className="shrink-0 text-[11px] text-tertiary">{statusLabel(status)}</span>
+          </li>
+        )
+      })}
+    </ol>
   )
 }

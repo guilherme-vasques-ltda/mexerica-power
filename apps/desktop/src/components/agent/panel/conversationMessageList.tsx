@@ -7,6 +7,7 @@ import { Fragment, useContext, useMemo } from 'react'
 import { t } from '../../../i18n'
 import { runtimeAllows, runtimeIsExecuting } from '../../../lib/runtimeExecution'
 import { BergaAssistantMessage } from '../../../mexerica/berga/BergaSpeech'
+import { liveTurnPlan, turnMessagesEndingAt } from '../../../mexerica/bot-plan/read'
 import { BrowserLive } from '../../../mexerica/browser-live/BrowserLive'
 import { UndoGate } from '../../../mexerica/chat/checkpoints'
 import { RewindNotice } from '../../../mexerica/chat/rewind/RewindNotice'
@@ -20,6 +21,8 @@ import { StepResultNotice } from '../../../mexerica/skyberga/StepResultNotice'
 import { useStepResult } from '../../../mexerica/skyberga/useStepResult'
 import { LocalVideo } from '../../../mexerica/video-attachments/history'
 import { useLocalVideos } from '../../../mexerica/video-attachments/useLocalVideos'
+import { usefulWork, workActivity } from '../../../mexerica/work-outcome/outcome'
+import { workOutcomePreference } from '../../../mexerica/work-outcome/preference'
 import { useReactionTarget } from '../../reactions/useReactionTarget'
 import { useReportVisibleError } from '../../VisibleErrorReporter'
 import {
@@ -119,6 +122,7 @@ function MessageList({
     },
   })
   const downloadsByMessage = useTransferDownloads(tab, teamId, hasEarlier)
+  const showWorkOutcome = workOutcomePreference.use()
   const stepResult = useStepResult(tab, teamId)
   const localVideos = useLocalVideos(
     tab.foreign || tab.readOnly ? undefined : teamId,
@@ -128,6 +132,14 @@ function MessageList({
   // Whoever may reply may react, to any message (the rating stays the owner's).
   const reactTo = useReactionTarget(teamId, tab.sessionId, !tab.readOnly)
   const messages = useMemo(() => collapseRepeatedFailures(tab.messages), [tab.messages])
+  const cardProgress =
+    showWorkOutcome &&
+    lastMsg?.role === 'assistant' &&
+    runtimeIsExecuting(tab.runtimeState) &&
+    usefulWork(
+      workActivity(turnMessagesEndingAt(messages, lastMsg.id), tab.runtimeState),
+      liveTurnPlan(messages),
+    )
   const timeline = placeTimelineEvents(messages, tab.timelineEvents, hasEarlier)
   // Events newer than the moment this session was opened animate in; the ones
   // it opened with do not.
@@ -165,6 +177,8 @@ function MessageList({
         tab={tab}
         message={m}
         activityHistory={history}
+        resultsInFooter={showWorkOutcome && !history}
+        progressInFooter={isStreamingMessage && cardProgress}
         teamId={teamId}
         sessionId={tab.sessionId}
         currentUrl={currentUrl}
@@ -189,7 +203,18 @@ function MessageList({
         onRequestFeedbackComment={onRequestFeedbackComment}
         reactTo={isStreamingMessage ? undefined : reactTo}
       />
-      {!history && <ReplyFooter tab={tab} message={m} all={messages} live={isStreamingMessage} />}
+      {!history && (
+        <ReplyFooter
+          tab={tab}
+          message={m}
+          all={messages}
+          live={isStreamingMessage}
+          outcome={showWorkOutcome}
+          downloadGroups={downloadsByMessage.get(m.id)}
+          teamId={teamId}
+          onOpen={onOpenNuphosLink}
+        />
+      )}
       <RewindNotice messageId={m.id} />
     </div>
   )

@@ -76,17 +76,35 @@ export function liveTurnPlan(messages: readonly Message[]): PlanSnapshot | null 
   return turnPlan(messages, from, to)
 }
 
+function lastTurnIndex(messages: readonly Message[], messageId: string): number {
+  const index = messages.findIndex((message) => message.id === messageId)
+  const following = messages[index + 1]
+
+  return index >= 0 &&
+    messages[index].role === 'assistant' &&
+    !(following?.role === 'assistant' && following.turnOrigin !== 'autonomous')
+    ? index
+    : -1
+}
+
+/** Cards about the whole turn belong to its last assistant message. */
+export function turnMessagesEndingAt(
+  messages: readonly Message[],
+  messageId: string,
+): readonly Message[] {
+  const index = lastTurnIndex(messages, messageId)
+
+  return index < 0 ? [] : messages.slice(turnBounds(messages, index)[0], index + 1)
+}
+
 /** The checklist of a finished turn, only for the turn's last message so it shows once. */
 export function endedTurnPlan(
   messages: readonly Message[],
   messageId: string,
 ): PlanSnapshot | null {
-  const index = messages.findIndex((message) => message.id === messageId)
+  const index = lastTurnIndex(messages, messageId)
 
-  if (index < 0 || messages[index].role !== 'assistant') return null
-  const following = messages[index + 1]
-
-  if (following?.role === 'assistant' && following.turnOrigin !== 'autonomous') return null
+  if (index < 0) return null
   const [from] = turnBounds(messages, index)
 
   return turnPlan(messages, from, index)
