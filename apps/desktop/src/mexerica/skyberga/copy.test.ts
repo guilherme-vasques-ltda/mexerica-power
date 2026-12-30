@@ -19,9 +19,11 @@ import {
   LIVE_VOICE_CONNECTION_EN,
   LIVE_VOICE_CONNECTION_STATE_EN,
 } from './copy.live-voice-connection.ts'
+import { LIVE_MODE_LOCALES } from './copy.live-mode-locales.ts'
 import { LOCK_LOCALES, LOCK_PT_BR } from './copy.lock.ts'
 import { MODE_LOCALES } from './copy.modes.ts'
 import { OPEN_LOCALES, OPEN_PT_BR } from './copy.open.ts'
+import { PANEL_LOCALES } from './copy.panel-locales.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
 import { SETTINGS_LOCALES } from './copy.settings-locales.ts'
 import { sky, SKY_PT_BR, skyCount } from './copy.ts'
@@ -54,6 +56,40 @@ test('the card of the crop is in the 21 languages, with the same placeholders', 
     for (const key of Object.keys(SKY_PT_BR) as (keyof typeof SKY_PT_BR)[])
       if (said.some((source) => source.includes(`'${key}'`)))
         assert.notEqual(sky(key, undefined, code), sky(key, undefined, 'en'), `${code}: ${key}`)
+  }
+})
+
+test('no text of Skyberga is left in English in the other locales', () => {
+  // Names, and a line that only joins two texts, read the same in every language.
+  const names = new Set([
+    'Skyberga',
+    'Mexerica Cloud',
+    'OpenRouter',
+    'TypeSafe',
+    'Gemini',
+    'OpenAI',
+    'Live',
+    'Gemini Live',
+    'GPT-Live 1.2',
+    'Gemini Decision 2',
+  ])
+  const words = (Object.keys(SKY_PT_BR) as (keyof typeof SKY_PT_BR)[]).filter(
+    (key) => !names.has(sky(key, undefined, 'en')) && !/^\{\w+\} · \{\w+\}$/.test(key),
+  )
+
+  for (const { code } of LOCALES) {
+    if (code === 'en' || code === 'pt-BR') continue
+    const table: Record<string, string> = { ...PANEL_LOCALES[code], ...LIVE_MODE_LOCALES[code] }
+
+    for (const [key, text] of Object.entries(table)) {
+      assert.deepEqual(placeholders(text), placeholders(key), `${code}: ${key}`)
+      assert.equal(sky(key as keyof typeof SKY_PT_BR, undefined, code), text, `${code}: ${key}`)
+    }
+    assert.deepEqual(
+      words.filter((key) => sky(key, undefined, code) === sky(key, undefined, 'en')),
+      [],
+      code,
+    )
   }
 })
 
