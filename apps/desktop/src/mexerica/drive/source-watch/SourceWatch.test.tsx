@@ -83,6 +83,7 @@ const { SourceWatchAction } = await import('./SourceWatch')
 const { watchDetail } = await import('./client')
 let root: ReturnType<typeof createRoot>
 const slot = document.createElement('div')
+
 document.body.append(slot)
 
 async function settle(work: () => void) {
@@ -170,6 +171,7 @@ test('an older server does not show source watches', async () => {
 test('a private proposal in cache stays hidden until access is checked again', async () => {
   const staleText = 'An old private proposal'
   let release: (answer: WatchView) => void = () => {}
+
   lookup = new Promise<WatchView>((resolve) => {
     release = resolve
   })

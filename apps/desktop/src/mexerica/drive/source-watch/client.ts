@@ -43,7 +43,7 @@ export function useSourceWatchAvailability(teamId: string, userId: string) {
       {
         queryKey: [...queryKeys.team(teamId), 'drive', userId, 'source-watch-capability'],
         queryFn: driveSourceWatchesEnabled,
-        enabled: Boolean(userId && globalThis.window?.api?.mexericaDrive),
+        enabled: Boolean(userId) && typeof globalThis.window?.api?.mexericaDrive === 'function',
         staleTime: 300_000,
         retry: false,
       },
