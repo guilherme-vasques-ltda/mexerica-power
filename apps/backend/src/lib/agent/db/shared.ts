@@ -90,6 +90,8 @@ export type ConversationPreviewContext = {
   runStopPoints?: string[]
   /** Server-stamped delivery of local plugin work or a receipt, bound to the active stream. */
   pluginWake?: { streamId: string; messageId: string }
+  /** The child's server-authored outcome notice opened this exact, channel-less turn. */
+  threadReportRead?: { streamId: string; childSessionId: string }
   /** Server-attested app send or single channel wake. Discarded at turn end. */
   notebookSource?: { messageId: string; channelId?: string; streamId: string; singlePost?: true }
   /** Whether that turn's client declared it can run local (Desktop) tools. */

@@ -560,6 +560,7 @@
   "POST /mexerica-research/keys/:service/test": "user",
   "DELETE /mexerica-research/keys/:service": "user",
   "PUT /mexerica-research/bots/:botId": "user",
+  "POST /mexerica-research/corrections": "user",
   "GET /mexerica-research/bots/:botId/source": "user",
   "PUT /mexerica-research/bots/:botId/source": "user",
   "POST /mexerica-research/bots/:botId/source/check": "user",
