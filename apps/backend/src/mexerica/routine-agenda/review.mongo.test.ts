@@ -52,6 +52,7 @@ const draftChoice = {
   name: 'Weekly agenda',
   legacyInstructions: instructions,
 }
+
 type Answer = {
   state?: string
   trigger?: {
@@ -82,6 +83,7 @@ function windowAccount(user = userId, team = teamId) {
 function review(result: Answer) {
   expect(result.state).toBe('created')
   expect(result.trigger).toBeDefined()
+
   return result.trigger!
 }
 

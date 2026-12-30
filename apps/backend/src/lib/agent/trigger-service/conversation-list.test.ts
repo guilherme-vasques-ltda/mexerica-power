@@ -5,7 +5,11 @@ import { triggerListFilter } from './list-filter'
 test('conversation filtering happens inside the team-scoped database query', () => {
   expect(triggerListFilter({ userId: 'viewer', teamId: 'team' }, 'conversation')).toMatchObject({
     teamId: 'team',
-    targetSessionId: 'conversation',
+    routineAgenda: { $nin: ['review', 'declined'] },
+    $or: [
+      { targetSessionId: 'conversation' },
+      { routineAgendaBotId: 'conversation', userId: 'viewer' },
+    ],
   })
 })
 
