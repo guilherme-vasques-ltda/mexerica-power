@@ -70,9 +70,13 @@ async function inspectAll(
         result.report.status === 'update_available' &&
         !result.report.problem
       ) {
-        result.report.reviewKey = reviewKey(result)
-        if (options.reviewName === entry.origin.name)
+        const { key, impact } = await reviewKey(result)
+
+        result.report.reviewKey = key
+        if (options.reviewName === entry.origin.name) {
+          result.report.impact = impact
           result.report.instructions = await compareInstructions(result, download)
+        }
       }
       // A report-only check keeps no file bytes, so each archive is freed before the next download.
       inspected.push(options.pins ? result : { ...result, upstream: null })
@@ -167,7 +171,7 @@ export async function updateGithubSkills(
     if (!entry || !upstream || !written) {
       const updatable = assertUpdatable(entry, name, input.overwriteEdited)
 
-      if (reviewed && reviewed !== reviewKey(updatable)) throw skillSnapshotChanged()
+      if (reviewed && reviewed !== (await reviewKey(updatable)).key) throw skillSnapshotChanged()
       chosen.push(updatable)
     } else if (entry.origin.contentHash === skillContentHash(upstream.files))
       replayed.push(entry.report)

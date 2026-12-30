@@ -10,6 +10,7 @@ import { discoverSkills } from './discover'
 import { safePreviewLabels } from './install'
 import { skillContentHash } from './origin'
 import { parseGithubSource } from './source'
+import { updateImpact } from './update-impact'
 
 import type { fetchRepoArchive } from './install'
 import type { SkillOrigin } from './origin'
@@ -27,7 +28,8 @@ export type InstructionComparison = {
 }
 
 /** Confirmation identifies just the files, source and versions this review read. It stores no text. */
-export function reviewKey({ report, origin, current }: Inspected): string {
+export async function reviewKey({ report, origin, current }: Inspected) {
+  const impact = await updateImpact(origin.scope, origin.name)
   const files = Object.entries(current).sort(([a], [b]) => byCodeUnit(a, b))
   const snapshot = [
     origin.scope,
@@ -40,9 +42,13 @@ export function reviewKey({ report, origin, current }: Inspected): string {
     origin.contentHash,
     report.latestCommit,
     files,
+    impact,
   ]
 
-  return createHash('sha256').update(JSON.stringify(snapshot)).digest('hex')
+  return {
+    key: createHash('sha256').update(JSON.stringify(snapshot)).digest('hex'),
+    impact: impact.kind,
+  }
 }
 
 async function previewText(bytes: Uint8Array | undefined): Promise<string | null> {
@@ -79,7 +85,7 @@ async function readOriginal(origin: SkillOrigin, download: typeof fetchRepoArchi
   }
 }
 
-const readFromStore = (
+const readFromStore = async (
   scope: string,
   key: string,
   options: Parameters<SkillsS3Client['getObjectBody']>[1],

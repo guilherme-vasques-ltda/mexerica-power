@@ -31,6 +31,17 @@ export function ChangedFiles({
   )
 }
 
+const impactText = {
+  personal: () => t('This updates only your personal skill in this team.'),
+  team: () => t('After approval, if required, this updates the shared skill in this team.'),
+  'same-name-team': () =>
+    t(
+      'This updates your personal copy. Agents that load the team skill of the same name keep using the team version.',
+    ),
+  builtin: () => t('An included skill has this name. Where it is available, it keeps priority.'),
+  unknown: () => t('Could not confirm where the new skill will be used.'),
+}
+
 /** Review the GitHub version of one skill, then update to exactly what was reviewed. */
 export function Review({
   teamId,
@@ -132,6 +143,11 @@ export function Review({
   return (
     <div className="flex flex-col gap-2">
       <ChangedFiles changes={report.changes} executables={scripts} />
+      {report.impact && (
+        <p className="border-s-2 border-line-brand ps-2 text-xs text-secondary">
+          {impactText[report.impact]()}
+        </p>
+      )}
       {report.instructions && <SkillInstructionsCompare instructions={report.instructions} />}
       {report.instructions === null && (
         <p className="text-xs text-secondary">

@@ -193,3 +193,13 @@ test('a comparison that could not be read offers only the keep choice', async ()
     assert.deepEqual(updates, [])
   })
 })
+
+test('shows the impact alongside the comparison when a team copy has priority', async () => {
+  reported = { ...review, impact: 'same-name-team' }
+  await open(async () => {
+    await press('Review skill update')
+    assert.match(body().textContent, /This updates your personal copy\./)
+    assert.match(body().textContent, /keep using the team version\./)
+    assert.equal(updates.length, 0)
+  })
+})

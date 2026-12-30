@@ -195,6 +195,7 @@ export type GithubSkillUpdate = {
   skipped?: boolean
   reviewKey?: string
   instructions?: { current: string; incoming: string; original: string | null } | null
+  impact?: 'personal' | 'team' | 'same-name-team' | 'builtin' | 'unknown'
   pendingApproval?: boolean
 }
 

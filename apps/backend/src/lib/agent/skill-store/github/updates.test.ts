@@ -51,6 +51,8 @@ const origin: SkillOrigin = {
 }
 let latest: typeof upstream | null = upstream
 let stored: Record<string, string> = {}
+let shared: Record<string, string> = {}
+let reviewingPersonal = false
 let puts: string[][] = []
 let deletes: string[] = []
 let recorded: SkillOrigin[] = []
@@ -72,7 +74,9 @@ const download = async () => {
 }
 
 useSkillStoreService({
-  skillPackageEtags: async () => ({ ...stored }),
+  skillPackageEtags: async (askedScope) => ({
+    ...(reviewingPersonal && askedScope === scope ? shared : stored),
+  }),
   putSkillObjects: async (_scope, writes, _context, options) => {
     beforePut()
     // Like the store's conditional writes: refuse if anything changed since the caller's read.
@@ -394,6 +398,39 @@ describe('GitHub skill updates', () => {
 describe('review of a linked skill', () => {
   const key = 'skills/pdf/SKILL.md'
   const checked = () => checkGithubSkillUpdates(scope, download, { enabled: true })
+
+  test('shows a same-name team copy and rejects a personal update after that copy changes', async () => {
+    const personal = `${scope}/users/aaaaaaaaaaaaaaaaaaaaaaab`
+    const input = { names: ['pdf'], commits: { pdf: v2 }, overwriteEdited: ['pdf'] }
+
+    reviewingPersonal = true
+    legacyOrigin = { ...origin, scope: personal }
+    shared = { [key]: 'team-1' }
+    try {
+      const [review] = await checkGithubSkillUpdates(personal, download, {
+        enabled: true,
+        name: 'pdf',
+      })
+
+      expect(review?.impact).toBe('same-name-team')
+      shared = { [key]: 'team-2' }
+      await expect(
+        updateGithubSkills(
+          personal,
+          {
+            ...input,
+            reviewed: { pdf: review?.reviewKey ?? '' },
+          },
+          context,
+          download,
+        ),
+      ).rejects.toMatchObject({ code: 'skill_edited' })
+      expect(puts).toEqual([])
+    } finally {
+      reviewingPersonal = false
+      shared = {}
+    }
+  })
 
   test('a skipped revision stays out of bulk selection until a newer one arrives', async () => {
     expect((await checked())[0]?.skipped).toBe(true)
