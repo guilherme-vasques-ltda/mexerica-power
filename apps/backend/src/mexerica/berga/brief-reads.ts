@@ -7,6 +7,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { resolveConversationAccessList } from '@/lib/agent/devices/conversation-computer'
 import { resourceCredentialAllowed } from '@/lib/agent/session-resource-lookup'
 import { agentTriggers } from '@/lib/agent/trigger-db'
+import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 import { personalCredentials } from '@/models'
 
 import { config } from '@/config'
@@ -40,6 +41,7 @@ const CALENDAR_SOON: ComposioTriggerEvent = 'google-calendar.event_starting_soon
 const MAIL_NEW: ComposioTriggerEvent = 'gmail.new_message'
 
 const ownedConversation = (scope: BriefScope) => ({
+  ...withoutHiddenSessions(),
   teamId: scope.teamId,
   userId: scope.userId,
   archivedAt: { $exists: false },
@@ -127,6 +129,7 @@ async function readOwnSessions(scope: BriefScope, sessionIds: string[]) {
 async function countTasks(scope: BriefScope, now: Date): Promise<TaskCounts> {
   const candidates = await agentConversations()
     .find({
+      ...withoutHiddenSessions(),
       teamId: scope.teamId,
       archivedAt: { $exists: false },
       [`memberArchivedAt.${scope.userId}`]: { $exists: false },

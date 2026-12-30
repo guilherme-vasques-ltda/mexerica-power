@@ -5,9 +5,7 @@ import { z } from 'zod'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
-
 import * as delegationGuide from '../delegation-guide/routes'
-
 import { createActionHistoryRoutes, historyCapabilities } from './action-history'
 import { listBergaAttention } from './attention'
 import { answerAutonomy, hasSuggestion, listAutonomy } from './autonomy-actions'
@@ -37,6 +35,7 @@ import { pauseBerga, resumePausedBerga, towerRequests } from './dispatch-pause'
 import { bergaFullAccess } from './full-access'
 import { registerBergaOpenWork } from './history'
 import { bindBerga } from './hooks'
+import { missedRequestRoutes } from './missed-requests/routes'
 import { openBerga } from './identity'
 import {
   proposeBerga,
@@ -130,6 +129,7 @@ export function createBergaRoutes(options?: {
   app.get('/capabilities', (c) =>
     c.json({
       berga: 1,
+      missedRequests: 1,
       ...pauseCapability,
       autopilot: 1,
       autopilotAssisted: 1,
@@ -142,7 +142,7 @@ export function createBergaRoutes(options?: {
       ...delegationGuide.delegationGuideCapabilities(),
     }),
   )
-  app.route('/', createDirectorRoutes())
+  app.route('/missed-requests', missedRequestRoutes()).route('/', createDirectorRoutes())
   app.route('/', createStepAdjustmentRoutes())
   app.route('/', createActionHistoryRoutes())
   app.route('/delegation-guide', delegationGuide.createDelegationGuideRoutes())

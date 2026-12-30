@@ -30,6 +30,14 @@ export function runWithHiddenSessions<T>(
   return scope.run({ ...scope.getStore(), hidden, project }, fn)
 }
 
+/** Narrows a read without changing any boundary already set on the request. */
+export function withAdditionalHiddenSessions<T>(ids: readonly string[], fn: () => T): T {
+  if (!ids.length) return fn()
+  const current = scope.getStore()
+
+  return scope.run({ ...current, hidden: new Set([...(current?.hidden ?? []), ...ids]) }, fn)
+}
+
 /** Work the caller opened in its project during this request is the project's from then on. */
 export const admitToProject = (sessionId: string): void => {
   scope.getStore()?.project?.add(sessionId)

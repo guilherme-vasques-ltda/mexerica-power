@@ -28,6 +28,12 @@ On Desktop, open the tower from Berga’s chat header. Shows **Overview** and **
 - **Workflow with a failed step:** it appears once in Inbox → Needs a look for the people who can act on it, with **Open workflow**, where they choose how the run goes on.
 - **Route limits** (per specialist): choose computers, models, effort, monthly run cap, and monthly spend cap (USD). The spend cap uses only measured costs. If a turn has only an estimate or an unverified amount, Berga blocks new delegated work under that cap; use a run cap instead.
 
+### Review earlier requests
+
+On Desktop, turn on **Review earlier requests** in the Control tower overview. It looks for a possible missing part of a clearly worded two-part request in your recent private Agent conversations. For example, a reply may cover prices while penalties are still missing. The card shows your own words and the part that may need an answer. It checks for later replies before showing the suggestion and before opening the conversation.
+
+Use **Open conversation** to check the original. **Resume** adds an editable draft after any text you already have in that conversation. You choose when to send it. **Already resolved** and **Dismiss** remove that suggestion. Turn off the switch to stop the review. Reserved Agents, shared conversations and work the Agent already promised or is tracking stay outside this review. It appears when the server supports it and supports clearly named requests in English, Portuguese and Spanish.
+
 ## History
 **History** (Desktop only for now), at the top of the Control tower and in Berga's details, lists what was done in your name in this team, newest first: replies to stalled jobs, work handed to your Agents, requests to outside services, and changes you can undo. Each line says what was done, by whom, how it was approved, where it went and how it ended. Filter by **period** (today, 7, 30 or 90 days), **Agent** and **type**.
 - **Private:** only you see your history. **Undo** appears only on changes you can undo (see below); nothing can be repeated from here.

@@ -11,10 +11,12 @@ import { AutonomyPanel } from './AutonomyPanel'
 import { AutopilotPanel } from './AutopilotPanel'
 import { botPresence, isTeammateBot } from './bot-presence'
 import { BriefPanel } from './BriefPanel'
+import { MissedRequestsPanel } from './MissedRequestsPanel'
 import { ProposalCard } from './ProposalCard'
 import { RouteEditor } from './RouteEditor'
 
 import type { Autonomy, BergaBot, BergaProposal } from './contract'
+import type { OpenAdjustmentDraft } from './useStepAdjustment'
 import type { ReactNode } from 'react'
 
 export { ProposalCard } from './ProposalCard'
@@ -27,6 +29,7 @@ type Props = {
   proposals: BergaProposal[]
   refresh: () => Promise<unknown>
   onOpenSession: (sessionId: string) => void
+  onOpenDraft?: OpenAdjustmentDraft
   onShowWork: (botId: string) => void
 }
 
@@ -179,6 +182,13 @@ export function TowerOverview(props: Props) {
         onOpenSession={props.onOpenSession}
       />
       <BriefPanel teamId={props.teamId} userId={props.userId} onOpenSession={props.onOpenSession} />
+      <MissedRequestsPanel
+        key={`${props.teamId}:${props.userId}`}
+        teamId={props.teamId}
+        userId={props.userId}
+        onOpen={props.onOpenSession}
+        onOpenDraft={props.onOpenDraft}
+      />
       {props.proposals.length > 0 && (
         <Section title={t('Proposals')} count={props.proposals.length}>
           <ul className="flex flex-col gap-2">
