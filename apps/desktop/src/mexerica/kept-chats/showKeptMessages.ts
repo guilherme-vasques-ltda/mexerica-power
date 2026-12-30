@@ -2,6 +2,7 @@ import { isNetworkError } from '../../api/errors.ts'
 
 import { readKeptChat } from './keptChats.ts'
 
+import type { KeptMessage } from '../../../shared/mexerica/kept-chats.ts'
 import type { OpeningConversation } from '../../components/agent/panel/ctx.ts'
 import type { Dispatch, SetStateAction } from 'react'
 
@@ -30,11 +31,14 @@ export function showKeptMessages(
   })
 
   return {
-    /** With messages to read, no connection is no failure: the chat is asked for again. */
-    async askAgain(error: unknown, open: () => Promise<void>) {
-      if (!isNetworkError(error) || !(await kept) || !isOpening()) return false
+    /** With messages to read, no connection is no failure: the chat is asked for again, and they
+     *  stay on screen meanwhile. */
+    async askAgain(error: unknown, open: (messages: KeptMessage[]) => Promise<void>) {
+      const messages = isNetworkError(error) && (await kept)
+
+      if (!messages || !isOpening()) return false
       setTimeout(() => {
-        if (isOpening()) void open()
+        if (isOpening()) void open(messages)
       }, ASK_AGAIN_MS)
 
       return true
