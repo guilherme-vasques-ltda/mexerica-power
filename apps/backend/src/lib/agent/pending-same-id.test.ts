@@ -43,6 +43,34 @@ function cases() {
     expect(await waiting()).toEqual(['hello'])
   })
 
+  test('a pending recovery does not take the next scheduled run’s queue slot', async () => {
+    const fire = buildPendingUserMessage({
+      renderedText: 'Prepare the internal report.',
+      source: 'agent.resource',
+      metadata: {
+        version: 1,
+        source: 'agent.resource',
+        sender: { type: 'system', id: 'trigger:1', displayName: 'Schedule' },
+        resourceUrl: '/teams/team/triggers/1',
+        sentAt: new Date().toISOString(),
+      },
+    })
+    const recovery = {
+      ...fire,
+      id: 'recovery',
+      routineRecovery: 'decision-1',
+      ownTurn: true as const,
+    }
+
+    await enqueue(recovery)
+    await enqueue(recovery)
+    await enqueue(fire)
+    expect((await listPendingUserMessages(USER, SESSION)).map(({ id }) => id)).toEqual([
+      'recovery',
+      fire.id,
+    ])
+  })
+
   test('a different message under its id is refused, and the first one stays', async () => {
     expect(await enqueue(send('first'))).toBe(true)
     await expect(enqueue(send('second'))).rejects.toMatchObject({

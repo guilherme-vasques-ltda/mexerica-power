@@ -7,6 +7,7 @@ import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
 import * as delegationGuide from '../delegation-guide/routes'
+import { registerRoutineReconnect } from '../routine-reconnect/routes'
 
 import { createActionHistoryRoutes, historyCapabilities } from './action-history'
 import { listBergaAttention } from './attention'
@@ -296,5 +297,5 @@ export function createBergaRoutes(options?: {
     c.json(await updateBergaRoutePolicy(scope(c), c.req.valid('param').botId, c.req.valid('json'))),
   )
 
-  return app
+  return registerRoutineReconnect(app)
 }

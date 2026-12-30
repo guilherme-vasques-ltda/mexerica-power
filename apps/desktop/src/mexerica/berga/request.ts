@@ -145,6 +145,18 @@ const HANDLERS: {
   capabilities: (base) => ({ method: 'GET', path: `${base}/capabilities` }),
   brief: (base) => ({ method: 'GET', path: `${base}/brief` }),
   attention: (base) => ({ method: 'GET', path: `${base}/attention` }),
+  routineReconnect: (base, op) => {
+    const id = checked(op.id, /^[a-f0-9]{24}$/iu)
+    const recoveryId = checked(op.recoveryId, /^[a-f0-9-]{36}$/iu)
+
+    if (op.choice !== 'run' && op.choice !== 'wait') throw new Error('Invalid choice')
+
+    return {
+      method: 'POST',
+      path: `${base}/routine-reconnect/${id}`,
+      body: { recoveryId, choice: op.choice },
+    }
+  },
   chat: chatRequest,
   tower: towerRequest,
   readAdjustments: (base, op) => ({

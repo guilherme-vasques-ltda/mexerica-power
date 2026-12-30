@@ -165,6 +165,7 @@ export type BergaAttentionItem = {
     | 'task_failed'
     | 'step_blocked'
     | 'routine_paused'
+    | 'routine_reconnect'
     | 'autopilot_paused'
     | 'autopilot_review'
     | 'workflow_waiting'
@@ -181,6 +182,9 @@ export type BergaAttentionItem = {
   sessionId?: string
   projectId?: string
   runId?: string
+  routineId?: string
+  recoveryId?: string
+  routineReconnect?: 'waiting' | 'ready' | 'check'
   at: string
 }
 
@@ -191,6 +195,7 @@ export type BergaOperation =
   | { kind: 'attention' }
   | { kind: 'readAdjustments'; id: string }
   | { kind: 'confirmAdjustment'; id: string; index: number; sessionId: string }
+  | { kind: 'routineReconnect'; id: string; recoveryId: string; choice: 'run' | 'wait' }
   | { kind: 'stop'; id: string }
   | { kind: 'pause'; id: string; expectedRevision: number }
   | { kind: 'resume'; id: string; expectedRevision: number }

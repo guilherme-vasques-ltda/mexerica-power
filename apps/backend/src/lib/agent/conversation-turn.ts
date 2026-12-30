@@ -27,6 +27,7 @@ import { heldOver } from '@/mexerica/queue-delivery/holds'
 import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
 import { continuesTopicPause, pauseActorOf } from '@/mexerica/turn-pause/actor'
 import { standingPauseNotes } from '@/mexerica/turn-pause/note-permission'
+import { admitRoutineRecovery } from '@/mexerica/routine-reconnect/decide'
 import { recordGoodRuns } from '@/mexerica/trigger-good-run'
 import { recordLateGoodRuns } from '@/mexerica/turn-late-end'
 import { liveWorkflowSteps } from '@/mexerica/workflows/withdraw'
@@ -82,6 +83,7 @@ type ConversationTurn = {
   | 'reservedFire'
   | 'heldMessage'
   | 'rehearsal'
+  | 'routineRecovery'
 >
 
 type TurnArgs = [
@@ -124,6 +126,7 @@ export async function startTriggerOrConversationTurn(
     ...(data.reservedFire ? { reservedFire: data.reservedFire } : {}),
     ...(data.heldMessage ? { heldMessage: data.heldMessage } : {}),
     ...(data.rehearsal ? { rehearsal: data.rehearsal } : {}),
+    ...(data.routineRecovery ? { routineRecovery: data.routineRecovery } : {}),
     ...(data.triggerTimeoutSeconds !== undefined
       ? { triggerTimeoutSeconds: data.triggerTimeoutSeconds }
       : {}),
@@ -338,6 +341,19 @@ export async function runTurn(
         'conversation_read_only',
         'its author can no longer reply in this conversation.',
       )
+    let recoveryAccount: Awaited<ReturnType<typeof admitRoutineRecovery>>
+
+    if (head.routineRecovery) {
+      const triggerId = triggerIdOf(head)
+
+      if (!triggerId || fresh.length !== 1) return
+      recoveryAccount = await admitRoutineRecovery(
+        triggerId,
+        history.conversation,
+        head.routineRecovery,
+      )
+      if (!recoveryAccount) return
+    }
     if (head.gateConsent) await data.beforeRun?.()
     started = true
     const turnStartedAt = new Date()
@@ -375,6 +391,7 @@ export async function runTurn(
         ...(botTopicQuestionIds.length ? { botTopicQuestionIds } : {}),
         scheduledTriggerId,
         automationId: automationOf(fresh),
+        ...(recoveryAccount ? { recoveryAccount } : {}),
         rehearsal: rehearsalOf(fresh),
         ...(head.triggerTimeoutSeconds !== undefined
           ? { triggerTimeoutSeconds: head.triggerTimeoutSeconds }

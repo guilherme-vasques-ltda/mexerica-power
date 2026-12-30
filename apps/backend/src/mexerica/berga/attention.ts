@@ -3,6 +3,8 @@ import { NOT_A_BOT } from '@/lib/agent/db/read-state'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 
+import { waitingRoutineReconnects } from '../routine-reconnect/decide'
+
 import { autopilotSettings, normalizeAutopilotScope } from './autopilot-settings'
 import { bergaRequests, clip } from './dispatch-store'
 import { waitingWorkflowRuns } from './workflow-attention'
@@ -23,6 +25,7 @@ export type BergaAttentionItem = {
     | 'task_failed'
     | 'step_blocked'
     | 'routine_paused'
+    | 'routine_reconnect'
     | 'autopilot_paused'
     | 'autopilot_review'
     | 'workflow_waiting'
@@ -42,6 +45,9 @@ export type BergaAttentionItem = {
   projectId?: string
   /** The workflow run that waits for a person. */
   runId?: string
+  routineId?: string
+  recoveryId?: string
+  routineReconnect?: 'waiting' | 'ready' | 'check'
   at: string
 }
 
@@ -179,12 +185,13 @@ export async function listBergaAttention(
   role?: NuphosTeamRole,
 ): Promise<BergaAttentionItem[]> {
   const since = new Date(Date.now() - WINDOW_MS)
-  const [steps, reports, routines, autopilot, waiting] = await Promise.all([
+  const [steps, reports, routines, autopilot, waiting, reconnects] = await Promise.all([
     failedSteps(scope, since),
     failedReports(scope, since),
     pausedRoutines(scope),
     autopilotAttention(scope),
     waitingWorkflowRuns(scope, role),
+    waitingRoutineReconnects(scope),
   ])
   const inRequests = new Set(steps.map((item) => item.sessionId))
   const sessionIds = [...new Set(steps.flatMap((item) => item.sessionId ?? []))]
@@ -211,6 +218,7 @@ export async function listBergaAttention(
     ...routines,
     ...autopilot,
     ...waiting,
+    ...reconnects,
   ]
     .sort((a, b) => b.at.localeCompare(a.at) || priority(a) - priority(b))
     .slice(0, KEPT)

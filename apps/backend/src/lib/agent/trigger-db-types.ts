@@ -10,6 +10,7 @@ import type { TriggerPrecheck, TriggerPrecheckState } from '@/mexerica/trigger-p
 import type { TriggerCredentialMode } from './trigger-credential-access'
 import type { PayloadFilter } from './trigger-payload-filter'
 import type { ScheduledGate } from '@/mexerica/scheduled-gate'
+import type { RoutineConnection, RoutineReconnect } from '@/mexerica/routine-reconnect/state'
 import type { ObjectId } from 'mongodb'
 
 export const TRIGGER_TYPES = ['cron', 'webhook', 'composio', 'place'] as const
@@ -45,7 +46,8 @@ export type TriggerSourceContext = {
 }
 
 /** Why a run went wrong: it never started, or a restart cut it off after it ran a tool. */
-export type TriggerRunAnomalyReason = 'did-not-run' | 'cut-off-after-tools' | 'timed-out'
+export type TriggerRunAnomalyReason =
+  'did-not-run' | 'cut-off-after-tools' | 'timed-out' | 'account-disconnected'
 
 /**
  * Mexerica (MEP-781): one run of a cron Trigger that went wrong, kept after the next good run.
@@ -166,6 +168,9 @@ export type AgentTrigger = {
   lastFiredAt?: Date
   /** Time of the latest fire that never ran; unset by the next turn that runs. */
   missedRunAt?: Date
+  /** Mexerica (MEP-1780): prior scheduled account and the one sign-in delay per revision. */
+  routineConnection?: RoutineConnection
+  routineReconnect?: RoutineReconnect
   /**
    * Mexerica (MEP-781): the latest runs that went wrong, oldest first, at most
    * MAX_RUN_ANOMALIES. Not cleared by a run, so the Agenda keeps each one and why.

@@ -17,6 +17,7 @@ import { decideWorkflowRun } from '../../mexerica/projects-area/workflows/client
 import { notifyWorkflowError } from '../../mexerica/projects-area/workflows/errors'
 import { openWorkflowsPage } from '../../mexerica/projects-area/workflows/navigation'
 import { refreshWorkflows } from '../../mexerica/projects-area/workflows/queries'
+import { RoutineReconnectItem } from '../../mexerica/routine-reconnect/RoutineReconnectItem'
 
 import type { BergaAttentionItem } from '../../mexerica/berga/contract'
 
@@ -77,6 +78,9 @@ export function AttentionItems({
       </div>
       <ul>
         {items.map((item) => {
+          if (item.kind === 'routine_reconnect')
+            return <RoutineReconnectItem key={item.key} {...{ item, teamId, userId }} />
+
           const detail = attentionDetail(item)
           const { projectId, runId, sessionId } = item
           const repair = item.kind === 'workflow_repair'

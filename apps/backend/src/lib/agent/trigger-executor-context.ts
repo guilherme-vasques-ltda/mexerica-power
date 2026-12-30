@@ -83,6 +83,8 @@ export type TriggerFireOptions = {
   /** Set exclusively by the worker for a BullMQ repeat job belonging to this schedule. */
   cronJob?: true
   reservedFire?: ReservedFire
+  /** Owner accepted the single recovery option after reconnecting. */
+  routineRecovery?: string
 }
 
 /** The message a fire delivers, and where the event's values landed in it. */

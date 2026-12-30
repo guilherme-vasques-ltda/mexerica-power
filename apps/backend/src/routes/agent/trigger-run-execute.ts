@@ -18,6 +18,7 @@ import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 import { assertNotBlocked } from '@/mexerica/account-standing'
 import { compactionTurnKey } from '@/mexerica/auto-compaction/active-turn'
 import { runRestrictedTopicAnswer } from '@/mexerica/bot-topics/restricted-answer'
+import { internalRoutineAccount, routineConnection } from '@/mexerica/routine-reconnect/state'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { triggerTurnLimits } from '@/mexerica/trigger-timeout'
@@ -105,9 +106,25 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   if (compact && (!stored || stored.archivedAt))
     return { status: 'failed', finishReason: 'compaction_session_unavailable' }
 
+  const recovery = params.recoveryAccount
+
+  if (recovery) {
+    const connection =
+      stored?.runtimeId === recovery.runtimeId && internalRoutineAccount(stored)
+        ? await routineConnection(stored, recovery.runtimeId)
+        : undefined
+
+    if (connection?.signedIn !== true || connection.accountKey !== recovery.accountKey)
+      throw new AppError(
+        409,
+        'routine_reconnect_closed',
+        'This routine decision is no longer available.',
+      )
+  }
+
   const maybeNew = !publicSearch && messages.length === 1 && messages[0]?.role === 'user'
   const existingConversation =
-    publicSearch || compact || topicQuestion
+    publicSearch || compact || topicQuestion || recovery
       ? stored
       : await fallBackBeforeTurn(stored, userId, true)
   const chatRuntime = await resolveConversationChatRuntime(teamId, existingConversation, {
@@ -118,6 +135,12 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
     ...(params.runtimeId ? { runtimeId: params.runtimeId } : {}),
   })
 
+  if (recovery && chatRuntime.runtimeId !== recovery.runtimeId)
+    throw new AppError(
+      409,
+      'routine_reconnect_closed',
+      'This routine decision is no longer available.',
+    )
   if (publicSearch && chatRuntime.endpoint.provider !== 'mexerica-engine')
     throw publicSearchUnavailable()
 
