@@ -1,6 +1,13 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { CircleMinus, CirclePause, CircleQuestionMark, CircleX, UserCheck } from 'lucide-react'
+import {
+  CalendarCheck,
+  CircleMinus,
+  CirclePause,
+  CircleQuestionMark,
+  CircleX,
+  UserCheck,
+} from 'lucide-react'
 
 import { Button } from '../../components/ui/button'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
@@ -18,6 +25,8 @@ import { decideWorkflowRun } from '../../mexerica/projects-area/workflows/client
 import { notifyWorkflowError } from '../../mexerica/projects-area/workflows/errors'
 import { openWorkflowsPage } from '../../mexerica/projects-area/workflows/navigation'
 import { refreshWorkflows } from '../../mexerica/projects-area/workflows/queries'
+import { PAGES_SECTION } from '../../mexerica/settings/catalog'
+import { requestSettingsSection } from '../../mexerica/settings-link/openSettings'
 
 import { RoutinePausedDialog } from '../../mexerica/routine-investigation/RoutinePausedDialog'
 
@@ -28,6 +37,7 @@ function iconFor(kind: BergaAttentionItem['kind']) {
   if (kind === 'step_blocked') return CircleMinus
   if (kind === 'workflow_waiting' || kind === 'workflow_repair') return UserCheck
   if (kind === 'autopilot_review') return CircleQuestionMark
+  if (kind === 'page_check') return CalendarCheck
 
   return CirclePause
 }
@@ -89,13 +99,14 @@ export function AttentionItems({
           const workflowWaiting = repair || stepFailed || item.kind === 'workflow_waiting'
           const autopilotPaused = item.kind === 'autopilot_paused'
           const review = item.kind === 'autopilot_review'
+          const pageCheck = item.kind === 'page_check'
           const Icon = iconFor(item.kind)
 
           return (
             <li key={item.key} className="flex items-start gap-2.5 px-4 py-2.5 text-[12.5px]">
               <Icon
                 className={`mt-0.5 h-5 w-5 shrink-0 ${
-                  workflowWaiting || review ? 'text-status-attention' : 'text-tertiary'
+                  workflowWaiting || review || pageCheck ? 'text-status-attention' : 'text-tertiary'
                 }`}
                 strokeWidth={1.75}
               />
@@ -148,6 +159,15 @@ export function AttentionItems({
               )}
               {review && (
                 <AutopilotReviewActions teamId={teamId} userId={userId} askedAt={item.at} />
+              )}
+              {pageCheck && (
+                <Button
+                  size="xs"
+                  variant="secondary"
+                  onClick={() => requestSettingsSection(PAGES_SECTION)}
+                >
+                  {attentionOpenLabel(item.kind)}
+                </Button>
               )}
               <Button size="xs" variant="ghost" onClick={() => onDismiss(item)}>
                 {t('Dismiss')}

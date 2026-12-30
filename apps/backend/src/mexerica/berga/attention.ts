@@ -3,6 +3,8 @@ import { NOT_A_BOT } from '@/lib/agent/db/read-state'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 
+import { pageOutcomeReminders } from '../pages/outcomes/reminders'
+
 import { autopilotSettings, normalizeAutopilotScope } from './autopilot-settings'
 import { bergaRequests, clip } from './dispatch-store'
 import { waitingWorkflowRuns } from './workflow-attention'
@@ -25,6 +27,7 @@ export type BergaAttentionItem = {
     | 'routine_paused'
     | 'autopilot_paused'
     | 'autopilot_review'
+    | 'page_check'
     | 'workflow_waiting'
     | 'workflow_repair'
     | 'workflow_failed'
@@ -34,6 +37,7 @@ export type BergaAttentionItem = {
   /** Automatic checks run and notices opened in the period behind the monthly question. */
   scans?: number
   opened?: number
+  checkDay?: 14 | 28
   detail?: string
   reasonCode?: BergaReasonCode
   /** The conversation that holds the case: the failed Task, or where the routine posts. */
@@ -192,12 +196,13 @@ export async function listBergaAttention(
   role?: NuphosTeamRole,
 ): Promise<BergaAttentionItem[]> {
   const since = new Date(Date.now() - WINDOW_MS)
-  const [steps, reports, routines, autopilot, waiting] = await Promise.all([
+  const [steps, reports, routines, autopilot, waiting, pageChecks] = await Promise.all([
     failedSteps(scope, since),
     failedReports(scope, since),
     pausedRoutines(scope),
     autopilotAttention(scope),
     waitingWorkflowRuns(scope, role),
+    pageOutcomeReminders(scope).catch(() => []),
   ])
   const inRequests = new Set(steps.map((item) => item.sessionId))
   const sessionIds = [...new Set(steps.flatMap((item) => item.sessionId ?? []))]
@@ -224,6 +229,7 @@ export async function listBergaAttention(
     ...routines,
     ...autopilot,
     ...waiting,
+    ...pageChecks,
   ]
     .sort((a, b) => b.at.localeCompare(a.at) || priority(a) - priority(b))
     .slice(0, KEPT)

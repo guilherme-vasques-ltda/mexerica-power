@@ -14,3 +14,22 @@ export function newsRunLabel(result?: AgentTriggerNewsRun['result']) {
 
   return t('Result not recorded')
 }
+
+export function newsRunsSummary(runs?: AgentTriggerNewsRun[]) {
+  const shown = shownNewsRuns(runs)
+
+  if (!shown.length) return undefined
+
+  const completed = shown.filter(({ result }) => result === 'news' || result === 'no-news').length
+  const failed = shown.filter(({ result }) => result === 'failed').length
+  const unconfirmed = shown.length - completed - failed
+
+  return [
+    t('Latest runs'),
+    completed && t('Completed ({count})', { count: completed }),
+    failed && t('Failed ({count})', { count: failed }),
+    unconfirmed && t('Unconfirmed ({count})', { count: unconfirmed }),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}

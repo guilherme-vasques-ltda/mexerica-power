@@ -32,6 +32,8 @@ Um só lugar para versão, ajuda, políticas e downloads oficiais, em toda plata
 
 ## Minhas páginas (Configurações → Você)
 
+**Conferências de páginas (Desktop):** abaixo do uso do mês, o calendário com acento cítrico identifica os retornos de 14 e 28 dias. Cada linha diz a versão, a data e o estado em palavras, com **Revisar** quando pendente e **Resultados da verificação** quando completa. O diálogo exibe os dois intervalos, distingue uma caixa em branco de zero e identifica as medições como manuais. **Revisar** calcula o indício antes de **Salvar** a decisão. O histórico é privado.
+
 **Vencimento e exclusão definitiva:** quando o servidor envia o prazo, a linha mostra a data (em aviso na última semana) ou **Vencida**. **Renovar página** mantém o endereço sem consumir cota; links vencidos não oferecem Abrir nem Compartilhar. Se a exclusão ficou incompleta, a linha avisa e ainda permite tentar excluir de novo. A confirmação só anuncia a exclusão de todas as versões no Drive quando o servidor oferece o novo modo; com servidor antigo, fica o texto de retirada da web.
 
 **iPhone e iPad:** `Mexerica/Pages/MyPagesView.swift`, uma `List` aberta por uma linha própria em Configurações, só quando o servidor publica páginas. Mesmos uso do mês, busca e estados do Desktop, sem miniatura, filtro de quem abre nem **Falar com {Agente}**. A linha tem o nome, o endereço, quem abre e quando mudou; tocar nela abre a página no navegador. O menu da linha tem **Abrir**, **Compartilhar**, **Renomear** (alerta com um campo) e **Excluir página** (destrutivo, sempre confirma). **Compartilhar** é uma folha com o endereço, quem pode abrir, **Compartilhar link** (folha do sistema), **Copiar link** e **Abrir**. Uma recusa vira alerta e a lista é lida de novo. A lista vazia e o aviso de versão nova falam do cartão no chat quando o servidor deixa o celular publicar; senão, do Mexerica do computador. O Desktop está abaixo.
@@ -126,3 +128,7 @@ Na aba de instruções da equipe, os interruptores de memória e de instruções
 ## Apps conectados
 
 Em **Privacidade e segurança → Apps conectados**, cada cartão de cliente OAuth de `/mcp` mostra o aplicativo, o destino quando conhecido, as decisões que pode tomar e o último uso. Ao revogar, o diálogo avisa que encerra todas as sessões desse cadastro. A lista de leitura mantém equipe, Agentes e prazo separados.
+
+### Instruções pessoais e da equipe no Desktop
+
+Em **Memórias e instruções**, abrir as instruções coloca os dois destinos lado a lado. A lista mostra apenas as regras do destino escolhido. O cartão exibe o estado efetivo da regra e o interruptor guarda a escolha individual. Quando a equipe pausa as instruções, uma mensagem explica por que as regras pessoais também estão pausadas. A preferência continua visível e volta a valer quando a equipe retoma as instruções.

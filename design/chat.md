@@ -133,6 +133,8 @@ A seleção de uma mensagem oferece **Wiki** no computador com servidor compatí
 
 Na seleção da Wiki, confira os destinos a cada 15 segundos com a janela ativa e ao voltar. Se o destino perder acesso, retire a prévia e peça uma nova seleção. Nunca troque o destino automaticamente nem renove a autorização da cópia em andamento.
 
+**Pausa em um grupo.** Em **Membros**, quem administra a conversa escolhe **Pausar neste grupo** junto ao Agente. A linha mostra **Pausado neste grupo** com ícone de pausa no tom de link. Quando o Agente lidera o grupo, uma linha de estado no cabeçalho também identifica a pausa. **Revisar recados** abre um diálogo com os 20 recados dirigidos mais recentes desde a pausa, autor e hora. Mostra carregamento, recusa com tentativa nova e lista vazia separadamente. **Retomar neste grupo** só fica disponível depois da leitura atual. Se a sala mudar, a confirmação pede revisão atualizada. Depois de retomar, só pedidos novos iniciam trabalho. Um trabalho já iniciado pode terminar.
+
 ## Voltar à última mensagem no Desktop
 
 Em grupos e conversas com Agentes, ao subir no histórico, o botão de seta para baixo aparece centralizado acima do campo de mensagem e da faixa de resposta. O contador inclui as mensagens visíveis que chegaram desde a subida. Ao voltar ao fim, o botão desaparece e a conversa acompanha as próximas mensagens. Durante a composição de texto, Escape dispensa os candidatos do teclado e mantém a edição ou o diálogo aberto.

@@ -18,6 +18,22 @@ export function parseAttention(raw: unknown): BergaAttentionItem[] {
     const key = text(entry.key)
     const title = text(entry.title)
 
+    if (entry.kind === 'page_check') {
+      const day = entry.checkDay
+
+      return key && (day === 14 || day === 28)
+        ? [
+            {
+              key,
+              kind: 'page_check',
+              title: 'Page checks',
+              checkDay: day,
+              at: text(entry.at) ?? '',
+            },
+          ]
+        : []
+    }
+
     if (
       !key ||
       !title ||

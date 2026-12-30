@@ -90,6 +90,7 @@ export const BY_SESSION: Record<string, string> = {
 /** The Bot's own settings, permissions and pending work, by the field that names the Bot. */
 export const BY_BOT: Record<string, string> = {
   mexerica_bot_voice: '_id',
+  mexerica_research_corrections: 'botId',
   mexerica_automation_permissions: 'botId',
   mexerica_bot_initiative: 'botId',
   mexerica_bot_packages: '_id',

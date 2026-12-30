@@ -53,17 +53,24 @@ Running several conversation reads as one batch is not available to people or Ag
 - In **Jobs**, tap **Unread** to see new messages and **All** to return. If projects are available, use the adjacent menu to group jobs by project or status.
 - In **Conversations**, tap **+** to create an Agent or group. If private conversations are available, you can start one here too.
 - In a chat, tap **+** next to the message field to take a photo, choose photos or files, or paste an attachment. You can do this with the keyboard closed. Type to see **Send**.
+- **Draft (Desktop).** A titled conversation in the list or among pinned conversations shows **Draft** while it is inactive and has text left to send in the current account and team on this computer. Open the conversation to read or finish the message. Sending it or deleting the text removes the mark. A send that is refused leaves the draft available. Empty space and attachments alone do not count. A pending approval keeps its existing indication.
 - A reply can show a checklist, figures, a status list or a draft right in the conversation. Wait for the draft to finish before copying it.
 
 ## Commands on Desktop
 
 Type `/` in the message box to see the actions offered here. `/new` starts a job. `/fork` branches a saved Agent or job. `/model` opens model selection where available. `/mapa` opens Architecture for a process map, `/tela` opens Designs for a clickable prototype and `/memories` opens team memories. Where supported, `/compact` shortens the conversation context and `/auto-compact` controls automatic compaction. Menu actions and connected accounts depend on this conversation.
 
+## Stopping with a screen reader on Desktop
+
+Choose **Stop** in a conversation. The screen reader announces the request and then whether the stop was confirmed, even if the agent had not started writing. If the request fails or Mexerica can only stop the turn here, the notification says what happened. The announcements leave the message box where you were writing and stay with the conversation where you pressed Stop.
+
 ## Sending with no internet
 
 When there is no internet, or it drops before the server has your message, press **Send** as usual in a job, in your conversation with Berga or in an Agent's topic (Desktop). The message and its attachments leave the message box and wait just above it under **Queued on this device**. This works for the first message of a new job and for the ones after it.
 
 **An Agent's main chat and group chats do not keep messages this way.** There the app says it could not send the message and puts the text and files back in the message box. It does not try again by itself: send the message again when the internet is back. What came back is not saved like a queued message: if you close the app before sending it, it can be lost. On Desktop, a job that a teammate shared with you or that is linked to Slack also needs internet: you cannot send until it is back, and what you wrote stays in the message box.
+
+In the conversation's queue on Desktop, when you're already writing, you can click **Move up** or **Take back** on a queued message and keep typing at the same spot. If you selected a word, typing replaces that word.
 
 For the messages that wait under **Queued on this device**:
 
@@ -83,6 +90,8 @@ This works in the Desktop, iPhone and Android apps, and is on for everyone. On a
 If Desktop cannot confirm what happened to a message or the reply took too long, select **Refresh conversation** when offered. This checks the open conversation for a saved reply without sending the message again or starting a new job. Desktop can still follow a reply already in progress. A missing reply does not mean your message was rejected, and a slow reply does not mean the Agent’s computer is offline.
 
 When you ask an Agent about a dashboard panel, the question goes after the text already waiting in that chat, including messages that failed to send. Opening the chat this way does not send anything.
+
+On Desktop, a dashboard indicator can show the change from a comparison period. It shows **Improved** or **Worsened** when the panel defines whether a higher or lower value is better. For example, lower spending and more completed orders can both be improvements. An unchanged value says **No change**. With no previous period to compare, the panel shows the current value by itself.
 
 ## A job that ends without an answer
 
@@ -421,6 +430,14 @@ With **Enter starts a new line**, use **Command+Enter** on Mac, iPhone, or iPad,
 
 The on-screen keyboard on phones and tablets works as before. In the Chrome extension, if that panel is already following a reply, finish the current reply before sending another message; the multiline shortcut does not stop the reply. This setting does not change the terminal's keyboard.
 
+### Attach files to an answer
+
+A recovered draft can contain a document by itself. **Discard draft** removes it along with other attachments in that answer. If a transfer was interrupted when the question became unavailable, use **Retry** on that file when it comes back. File selections that return after leaving the question do not start an upload.
+
+Use the thumbnails in the file list to tell images with the same name apart. Replacing or removing an image changes only that attachment. Open an answered question in the conversation to see its files. Their names stay with the answer when the temporary files are no longer available.
+
+On Desktop, open a private question that accepts a free answer in the conversation or Inbox. Choose **Attach files** under the question you want to answer, or paste an image at the spot where it belongs in the answer. For example, write “Use the cut from” before pasting the first image, then add “and the color from” before the second. The images follow the order of the sentence. Replacing an image keeps it in place, and removing it updates the numbers. Review the file name and wait for it to be ready. Remove or replace it before sending. A failed file stays in that question so you can retry it without redoing the other answers. A question that permits an attachment can be answered with just the file. Attachments do not belong to ordinary messages, approvals or requests for credentials. If the Agent changes the question while the files are uploading, review the new question and add the files again. The answer and its files remain associated in the original private conversation. Files use the same expiry rules as other conversation attachments. Older servers do not offer this control.
+
 ## Inbox ("Needs your reply")
 
 - **Links on iPhone, iPad and Android:** tap a link in an Agent's question or a Markdown document to open it just like a link in a chat. Conversations and plans open in Mexerica. Opening a link does not answer the question.
@@ -495,6 +512,14 @@ Search (**⌘K** / **Ctrl+K**) also finds words inside messages, not only Agent 
 - **Limits:** up to **200 characters** per search; results come **20 at a time**, with **Load more** for the next ones.
 - **Indexing older messages…:** right after a server update, older messages are still being added. The search already works, but some older results may be missing until it finishes.
 - On an older server, the **Messages** filter shows nothing and the rest of search works as before.
+
+## Ask an Agent to find a passage
+
+Name the conversation and tell the Agent which words to look for. For a date range, give the dates and time zone, for example the previous week in São Paulo. Search uses when each message was written, with the start included and the end excluded. It shows the most recent matches first, even if an older conversation was reopened today.
+
+Ask the Agent to open a match before using it as a decision. It can read nearby messages, including a later condition such as “only on the annual plan” that does not repeat the search words. The excerpts show where text was left out. If two proposals disagree, ask the Agent to cite the conversation and the time of each proposal.
+
+The Agent checks access and the message version again when it opens a match. If the message changed or was removed, it can search again. From a group, the Agent cannot search private conversations. Search covers stored message text in eligible conversations. A server administrator can switch passage search off.
 
 ## Search messages (iPhone and Android)
 
