@@ -495,32 +495,6 @@
       }
     },
     {
-      "kind": "fixed",
-      "text": {
-        "en": "In the model picker, you can now choose the model already shown and press **Apply** to keep it. Before, the button stayed off, and moving the conversation to another AI could change the model.",
-        "pt-BR": "No seletor de modelo, agora você pode escolher o modelo que já aparece e apertar **Aplicar** para mantê-lo. Antes, o botão ficava desligado, e mudar a conversa para outra IA podia trocar o modelo.",
-        "pt-PT": "No seletor de modelo, já pode escolher o modelo que está a ser mostrado e premir **Aplicar** para o manter. Antes, o botão ficava desativado, e mudar a conversa para outra IA podia trocar o modelo.",
-        "es": "En el selector de modelo, ahora puedes elegir el modelo que ya aparece y pulsar **Aplicar** para mantenerlo. Antes, el botón quedaba desactivado, y mover la conversación a otra IA podía cambiar el modelo.",
-        "es-AR": "En el selector de modelo, ahora podés elegir el modelo que ya aparece y tocar **Aplicar** para mantenerlo. Antes, el botón quedaba desactivado, y mover la conversación a otra IA podía cambiar el modelo.",
-        "fr": "Dans le sélecteur de modèle, vous pouvez maintenant choisir le modèle déjà affiché et appuyer sur **Appliquer** pour le garder. Avant, le bouton restait désactivé, et déplacer la conversation vers une autre IA pouvait changer le modèle.",
-        "it": "Nel selettore del modello ora puoi scegliere il modello già mostrato e premere **Applicare** per mantenerlo. Prima il pulsante restava disattivato e spostare la conversazione su un’altra IA poteva cambiare il modello.",
-        "de": "In der Modellauswahl kannst du jetzt das bereits angezeigte Modell wählen und mit **Anwenden** behalten. Vorher blieb die Schaltfläche deaktiviert, und beim Wechsel der Unterhaltung zu einer anderen KI konnte sich das Modell ändern.",
-        "pl": "W wyborze modelu możesz teraz wybrać model, który jest już pokazany, i nacisnąć **Zastosuj**, aby go zachować. Wcześniej przycisk był nieaktywny, a przeniesienie rozmowy do innej AI mogło zmienić model.",
-        "ru": "При выборе модели теперь можно выбрать уже показанную модель и нажать **Применить**, чтобы оставить её. Раньше кнопка была неактивна, а при переносе разговора на другой ИИ модель могла измениться.",
-        "uk": "Під час вибору моделі тепер можна вибрати вже показану модель і натиснути **Застосувати**, щоб залишити її. Раніше кнопка була неактивна, а після перенесення розмови до іншого ШІ модель могла змінитися.",
-        "id": "Di pemilih model, Anda kini dapat memilih model yang sudah ditampilkan dan menekan **Terapkan** untuk mempertahankannya. Sebelumnya, tombol itu nonaktif, dan memindahkan percakapan ke AI lain dapat mengubah modelnya.",
-        "ja": "モデルの選択で、すでに表示されているモデルを選び、**適用** を押してそのまま使い続けられるようになりました。以前はボタンが無効のままで、会話を別の AI に移すとモデルが変わることがありました。",
-        "ko": "이제 모델 선택기에서 이미 표시된 모델을 고르고 **적용**을 눌러 그대로 유지할 수 있습니다. 이전에는 버튼이 비활성화되어 있었고, 대화를 다른 AI로 옮기면 모델이 바뀔 수 있었습니다.",
-        "zh-CN": "在模型选择器中，现在可以选择已显示的模型并点按 **应用** 来保留它。以前该按钮不可用，将对话移到另一个 AI 时模型可能会改变。",
-        "zh-TW": "在模型選擇器中，現在可以選擇已顯示的模型並按下 **套用** 來保留它。以前該按鈕無法使用，將對話移到另一個 AI 時模型可能會改變。",
-        "th": "ในตัวเลือกโมเดล ตอนนี้คุณเลือกโมเดลที่แสดงอยู่แล้วและกด **นำไปใช้** เพื่อใช้โมเดลนั้นต่อได้ ก่อนหน้านี้ปุ่มนี้กดไม่ได้ และเมื่อย้ายการสนทนาไปยัง AI อื่น โมเดลอาจเปลี่ยนไป",
-        "hi": "मॉडल चुनने की सूची में अब आप पहले से दिख रहा मॉडल चुनकर **लागू करें** दबा सकते हैं, ताकि वही बना रहे। पहले यह बटन बंद रहता था, और बातचीत को दूसरे AI पर ले जाने से मॉडल बदल सकता था।",
-        "bn": "মডেল বাছাইয়ের তালিকায় এখন আপনি আগে থেকেই দেখানো মডেলটি বেছে **প্রয়োগ করুন** চাপলে সেটিই থেকে যাবে। আগে বোতামটি নিষ্ক্রিয় থাকত, আর কথোপকথন অন্য AI-তে সরালে মডেল বদলে যেতে পারত।",
-        "ur": "ماڈل کے انتخاب میں اب آپ پہلے سے دکھایا گیا ماڈل چن کر **لگائیں** دبا سکتے ہیں تاکہ وہی برقرار رہے۔ پہلے یہ بٹن بند رہتا تھا، اور گفتگو کو کسی دوسرے AI پر منتقل کرنے سے ماڈل بدل سکتا تھا۔",
-        "gn": "Modelo poravorãme, ko'ág̃a ikatu reiporavo pe modelo ojehechaukámava ha rembopyta **Eiporu** rupive. Yma, upe votõ oñembotýnte, ha rembohasáramo ñemongeta ambue IA-pe ikatu oñemoambue pe modelo."
-      }
-    },
-    {
       "kind": "new",
       "text": {
         "en": "In the updated Mexerica for Chrome, open the tab list in the side panel and choose **Take control** to keep a page to yourself. The Agent goes on in the other tabs until you choose **Return to Agent**.",
@@ -544,6 +518,32 @@
         "bn": "আপডেট করা Mexerica for Chrome-এ সাইড প্যানেলের ট্যাব তালিকা খুলে একটি পৃষ্ঠা নিজের কাছে রাখতে **নিয়ন্ত্রণ নিন** বেছে নিন। আপনি **এজেন্টকে ফেরত দিন** না বেছে নেওয়া পর্যন্ত এজেন্ট অন্য ট্যাবে কাজ চালিয়ে যায়।",
         "ur": "اپ ڈیٹ شدہ Mexerica for Chrome میں سائیڈ پینل کی ٹیب فہرست کھولیں اور کسی صفحے کو اپنے پاس رکھنے کے لیے **اختیار سنبھالیں** چنیں۔ جب تک آپ **ایجنٹ کو واپس دیں** نہیں چنتے، ایجنٹ دوسرے ٹیبز میں کام جاری رکھتا ہے۔",
         "gn": "Mexerica Chrome-pe g̃uarã oñembopyahúvape, eipe’a pestaña-kuéra lista panel ykepeguápe ha eiporavo **Ejagarra** reguereko haguã peteĩ página ndéve g̃uarã. Agente omba’apo ambue pestaña-pe reiporavo peve **Eme’ẽjey agente-pe**."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "In the model picker, you can now choose the model already shown and press **Apply** to keep it. Before, the button stayed off, and moving the conversation to another AI could change the model.",
+        "pt-BR": "No seletor de modelo, agora você pode escolher o modelo que já aparece e apertar **Aplicar** para mantê-lo. Antes, o botão ficava desligado, e mudar a conversa para outra IA podia trocar o modelo.",
+        "pt-PT": "No seletor de modelo, já pode escolher o modelo que está a ser mostrado e premir **Aplicar** para o manter. Antes, o botão ficava desativado, e mudar a conversa para outra IA podia trocar o modelo.",
+        "es": "En el selector de modelo, ahora puedes elegir el modelo que ya aparece y pulsar **Aplicar** para mantenerlo. Antes, el botón quedaba desactivado, y mover la conversación a otra IA podía cambiar el modelo.",
+        "es-AR": "En el selector de modelo, ahora podés elegir el modelo que ya aparece y tocar **Aplicar** para mantenerlo. Antes, el botón quedaba desactivado, y mover la conversación a otra IA podía cambiar el modelo.",
+        "fr": "Dans le sélecteur de modèle, vous pouvez maintenant choisir le modèle déjà affiché et appuyer sur **Appliquer** pour le garder. Avant, le bouton restait désactivé, et déplacer la conversation vers une autre IA pouvait changer le modèle.",
+        "it": "Nel selettore del modello ora puoi scegliere il modello già mostrato e premere **Applicare** per mantenerlo. Prima il pulsante restava disattivato e spostare la conversazione su un’altra IA poteva cambiare il modello.",
+        "de": "In der Modellauswahl kannst du jetzt das bereits angezeigte Modell wählen und mit **Anwenden** behalten. Vorher blieb die Schaltfläche deaktiviert, und beim Wechsel der Unterhaltung zu einer anderen KI konnte sich das Modell ändern.",
+        "pl": "W wyborze modelu możesz teraz wybrać model, który jest już pokazany, i nacisnąć **Zastosuj**, aby go zachować. Wcześniej przycisk był nieaktywny, a przeniesienie rozmowy do innej AI mogło zmienić model.",
+        "ru": "При выборе модели теперь можно выбрать уже показанную модель и нажать **Применить**, чтобы оставить её. Раньше кнопка была неактивна, а при переносе разговора на другой ИИ модель могла измениться.",
+        "uk": "Під час вибору моделі тепер можна вибрати вже показану модель і натиснути **Застосувати**, щоб залишити її. Раніше кнопка була неактивна, а після перенесення розмови до іншого ШІ модель могла змінитися.",
+        "id": "Di pemilih model, Anda kini dapat memilih model yang sudah ditampilkan dan menekan **Terapkan** untuk mempertahankannya. Sebelumnya, tombol itu nonaktif, dan memindahkan percakapan ke AI lain dapat mengubah modelnya.",
+        "ja": "モデルの選択で、すでに表示されているモデルを選び、**適用** を押してそのまま使い続けられるようになりました。以前はボタンが無効のままで、会話を別の AI に移すとモデルが変わることがありました。",
+        "ko": "이제 모델 선택기에서 이미 표시된 모델을 고르고 **적용**을 눌러 그대로 유지할 수 있습니다. 이전에는 버튼이 비활성화되어 있었고, 대화를 다른 AI로 옮기면 모델이 바뀔 수 있었습니다.",
+        "zh-CN": "在模型选择器中，现在可以选择已显示的模型并点按 **应用** 来保留它。以前该按钮不可用，将对话移到另一个 AI 时模型可能会改变。",
+        "zh-TW": "在模型選擇器中，現在可以選擇已顯示的模型並按下 **套用** 來保留它。以前該按鈕無法使用，將對話移到另一個 AI 時模型可能會改變。",
+        "th": "ในตัวเลือกโมเดล ตอนนี้คุณเลือกโมเดลที่แสดงอยู่แล้วและกด **นำไปใช้** เพื่อใช้โมเดลนั้นต่อได้ ก่อนหน้านี้ปุ่มนี้กดไม่ได้ และเมื่อย้ายการสนทนาไปยัง AI อื่น โมเดลอาจเปลี่ยนไป",
+        "hi": "मॉडल चुनने की सूची में अब आप पहले से दिख रहा मॉडल चुनकर **लागू करें** दबा सकते हैं, ताकि वही बना रहे। पहले यह बटन बंद रहता था, और बातचीत को दूसरे AI पर ले जाने से मॉडल बदल सकता था।",
+        "bn": "মডেল বাছাইয়ের তালিকায় এখন আপনি আগে থেকেই দেখানো মডেলটি বেছে **প্রয়োগ করুন** চাপলে সেটিই থেকে যাবে। আগে বোতামটি নিষ্ক্রিয় থাকত, আর কথোপকথন অন্য AI-তে সরালে মডেল বদলে যেতে পারত।",
+        "ur": "ماڈل کے انتخاب میں اب آپ پہلے سے دکھایا گیا ماڈل چن کر **لگائیں** دبا سکتے ہیں تاکہ وہی برقرار رہے۔ پہلے یہ بٹن بند رہتا تھا، اور گفتگو کو کسی دوسرے AI پر منتقل کرنے سے ماڈل بدل سکتا تھا۔",
+        "gn": "Modelo poravorãme, ko'ág̃a ikatu reiporavo pe modelo ojehechaukámava ha rembopyta **Eiporu** rupive. Yma, upe votõ oñembotýnte, ha rembohasáramo ñemongeta ambue IA-pe ikatu oñemoambue pe modelo."
       }
     },
     {
