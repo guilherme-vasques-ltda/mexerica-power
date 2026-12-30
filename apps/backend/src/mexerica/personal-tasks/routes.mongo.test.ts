@@ -243,7 +243,7 @@ describe.skipIf(!hasMongo)('personal tasks with real sessions, membership, and M
 
     notesPilot.add(foreignPair)
     try {
-      const flag = await (await owner('capability')).json()
+      const flag = (await (await owner('capability')).json()) as { features: string[] }
 
       expect(flag.features).not.toContain('meetingTasks')
       expect((await owner(path)).status).toBe(404)

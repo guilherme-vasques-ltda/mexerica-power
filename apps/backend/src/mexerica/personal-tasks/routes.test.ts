@@ -120,7 +120,8 @@ describe('private personal tasks', () => {
 
       return true
     })
-    const features = async () => (await (await h.request('/capability')).json()).features
+    const features = async () =>
+      ((await (await h.request('/capability')).json()) as { features: string[] }).features
 
     expect(await features()).toContain('meetingTasks')
     h.notesOff()
