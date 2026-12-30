@@ -66,7 +66,7 @@ export function rehearse(learning: ReadLearning, scenario: Scenario, wait?: (ms:
       switched = true
       live = change.settings
       allowed = change.allowed
-      learning.refresh(live, now)
+      learning.refresh(live, now, allowed)
     }
 
     // A permission or scope change while reading also prevents using the result.
@@ -83,7 +83,8 @@ export function rehearse(learning: ReadLearning, scenario: Scenario, wait?: (ms:
     notify: scenario.notify,
   })
 
-  // The gate returns only a decision. A denied fire never reaches observation or preparation.
+  // Only metadata is synchronized for a denied fire. No observations or reads are made.
+  learning.refresh(live, now, allowed)
   if (scenario.skip) return report(false)
   const readyAt = now + (scenario.analysisStartupMs ?? 0)
   const plan = learning.claim(live, fire, now)

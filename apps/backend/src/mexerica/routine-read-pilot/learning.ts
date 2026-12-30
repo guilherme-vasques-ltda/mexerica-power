@@ -104,14 +104,17 @@ export class ReadLearning {
   }
 
   // A foreign routine never reads or changes this routine's experiment.
-  refresh(live: Settings, now: number): boolean {
+  refresh(live: Settings, now: number, allowed?: readonly Lookup[]): boolean {
     if (!sameRoutine(this.#settings, live)) return false
     const changed = CHECKED_SETTINGS.find((key) => this.#settings[key] !== live[key])
+    const learned = this.#proposal?.lookups ?? this.#last?.lookups
+    const revoked = allowed && learned?.some((lookup) => !allowed.includes(lookup))
     const expired = (this.#proposal?.expiresAt ?? this.#last?.expiresAt ?? Infinity) <= now
+    const invalid = changed ?? (revoked ? 'authorization' : undefined)
 
-    if (changed || expired) {
-      if (this.#proposal || (changed && this.#last)) {
-        this.#record({ at: now, status: 'discarded', reason: changed ?? 'expired' })
+    if (invalid || expired) {
+      if (this.#proposal || (invalid && this.#last)) {
+        this.#record({ at: now, status: 'discarded', reason: invalid ?? 'expired' })
       }
       this.#settings = { ...live }
       this.#reset()

@@ -108,6 +108,42 @@ test('time limits invalidate old observations, offers, consent and history', () 
   expect(accepted.history(settings, slot(10))).toEqual([])
 })
 
+test('a skipped fire can invalidate consent through metadata alone', () => {
+  const { learning } = observationFixture({ accept: true })
+  const changed = { ...settings, authorization: 'revoked' }
+
+  expect(rehearse(learning, week(3, { settings: changed, skip: true })).queries).toEqual({
+    early: 0,
+    ordinary: 0,
+  })
+  expect(learning.history(changed, slot(3) + 1000)).toContainEqual({
+    at: slot(3),
+    status: 'discarded',
+    reason: 'authorization',
+  })
+  expect(rehearse(learning, week(4)).queries.early).toBe(0)
+})
+
+test('when access changes without a new stamp, restoring access still requires a new consent', () => {
+  const beforeFire = observationFixture({ accept: true }).learning
+
+  expect(rehearse(beforeFire, week(3, { allowed: ['calendar'] })).queries).toEqual({
+    early: 0,
+    ordinary: 1,
+  })
+  expect(rehearse(beforeFire, week(4)).queries.early).toBe(0)
+
+  const duringRead = observationFixture({ accept: true }).learning
+  const result = rehearse(
+    duringRead,
+    week(3, { changeAfterRead: { lookup: 'calendar', settings, allowed: ['calendar'] } }),
+  )
+
+  expect(result.queries).toEqual({ early: 1, ordinary: 1 })
+  expect(result.missing).toEqual(['tasks'])
+  expect(rehearse(duringRead, week(4)).queries.early).toBe(0)
+})
+
 test('discard a result on permission loss before use and do not start the next read', () => {
   const { learning } = observationFixture({ accept: true })
   const changed = { ...settings, authorization: 'revoked-during-read' }
