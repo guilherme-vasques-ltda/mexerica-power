@@ -100,6 +100,7 @@ export const Sidebar = memo(function Sidebar({
     ...chats
   } = useSidebarChats({
     teamId,
+    userId: user?.id,
     agentSessionId,
     chatShown,
     onArchived: onChatArchived,

@@ -53,18 +53,12 @@ function notSent(event: StreamEvent, opened: boolean): Error {
   return new SendUnconfirmed(`Send unconfirmed: ${String(type)}`)
 }
 
-/**
- * Resolves once the server has the message; rejects when it does not, or nobody can tell.
- * `decisionReplyTo`: the open question it answers.
- */
-export function confirmedSend(
-  teamId: string,
-  sessionId: string,
-  text: string,
-  decisionReplyTo?: string,
+/** Resolves when the stream confirms admission, including a queued send. */
+export function waitForConfirmedSend(
+  streamId: string,
+  dispatch: () => Promise<unknown>,
+  confirms?: (type: string | undefined) => boolean,
 ): Promise<void> {
-  const streamId = crypto.randomUUID()
-
   return new Promise((resolve, reject) => {
     let opened = false
     // Every stream ends with an `end` event, so the listener never stays open.
@@ -78,25 +72,38 @@ export function confirmedSend(
 
         return
       }
+      if (received.type === 'sse' && confirms && !confirms(received.data?.type)) return
       stop()
       if (received.type === 'queued' || received.type === 'sse') resolve()
       else reject(notSent(received, opened))
     })
 
-    window.api
-      .agentStart({
-        streamId,
-        sessionId,
-        teamId,
-        locale: getAgentLocale(),
-        ...(decisionReplyTo && { decisionReplyTo }),
-        messages: [{ id: crypto.randomUUID(), role: 'user', parts: [{ type: 'text', text }] }],
-      })
-      .catch((error: unknown) => {
-        stop()
-        reject(error instanceof Error ? error : new Error(String(error)))
-      })
+    dispatch().catch((error: unknown) => {
+      stop()
+      reject(error instanceof Error ? error : new Error(String(error)))
+    })
   })
+}
+
+/** Sends a new message or an answer to a question. */
+export function confirmedSend(
+  teamId: string,
+  sessionId: string,
+  text: string,
+  decisionReplyTo?: string,
+): Promise<void> {
+  const streamId = crypto.randomUUID()
+
+  return waitForConfirmedSend(streamId, () =>
+    window.api.agentStart({
+      streamId,
+      sessionId,
+      teamId,
+      locale: getAgentLocale(),
+      ...(decisionReplyTo && { decisionReplyTo }),
+      messages: [{ id: crypto.randomUUID(), role: 'user', parts: [{ type: 'text', text }] }],
+    }),
+  )
 }
 
 export const unconfirmedText = () => t('Could not confirm what happened to this message.')

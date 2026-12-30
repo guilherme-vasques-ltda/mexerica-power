@@ -1,12 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useRef } from 'react'
 
+import { readReviewDraft } from '../../../mexerica/mention/reviewerDraft.ts'
 import { useStableCallback } from '../../../hooks/useStableCallback.ts'
 import { confirmPlainScheduleText } from '../../../mexerica/quota-schedule/draft'
 
 import { loadComposerDraft, saveComposerDraft } from './composerDrafts.ts'
 import { mentionedChipOffsets } from './draftMentionSpans.ts'
 
+import type { ReviewDraft } from '../../../mexerica/mention/reviewerDraft.ts'
 import type { ComposerSend, ComposerSendMode } from './composerMentionChips.ts'
 import type { DraftMentionSpan } from './draftMentionSpans.ts'
 import type { ComposerState } from './useComposerState.ts'
@@ -20,6 +22,7 @@ type HeldDraft = {
   files: string[]
   folders: ReadonlySet<string>
   mentions: readonly DraftMentionSpan[]
+  reviewer?: ReviewDraft
 }
 
 function sameStrings(a: readonly string[], b: readonly string[]) {
@@ -49,30 +52,37 @@ function draftMatchesRecord(
     filePaths: readonly string[]
     folderPaths: ReadonlySet<string>
     mentions: readonly DraftMentionSpan[]
+    reviewer?: ReviewDraft
   },
 ) {
   return (
     draft.text === held.text &&
     sameStrings(draft.filePaths, held.files) &&
     sameSets(draft.folderPaths, held.folders) &&
-    sameMentionSpans(draft.mentions, held.mentions)
+    sameMentionSpans(draft.mentions, held.mentions) &&
+    draft.reviewer?.model === held.reviewer?.model &&
+    draft.reviewer?.runtimeId === held.reviewer?.runtimeId
   )
 }
 
 function clearStoredHeldDraft(held: HeldDraft) {
-  if (!held.draftKey) return
+  if (!held.draftKey) return false
   const stored = loadComposerDraft(held.draftKey)
 
-  if (!stored) return
+  if (!stored) return false
   if (
-    draftMatchesRecord(held, {
+    !draftMatchesRecord(held, {
       text: stored.text,
       filePaths: stored.filePaths,
       folderPaths: new Set(stored.folderPaths),
       mentions: stored.mentionSpans ?? [],
+      reviewer: stored.reviewer,
     })
   )
-    saveComposerDraft(held.draftKey, { text: '', filePaths: [], folderPaths: [] })
+    return false
+  saveComposerDraft(held.draftKey, { text: '', filePaths: [], folderPaths: [] })
+
+  return true
 }
 
 export function useComposerSubmit({
@@ -145,14 +155,16 @@ export function useComposerSubmit({
           filePaths: state.filePaths,
           folderPaths: state.folderPaths,
           mentions: mentionedChipOffsets(current),
+          reviewer: readReviewDraft(current),
         })
       )
         clearDraft()
 
       return
     }
-    clearStoredHeldDraft(held)
-    onClearExtra?.(held.draftKey)
+    const cleared = clearStoredHeldDraft(held)
+
+    if (!held.reviewer || cleared) onClearExtra?.(held.draftKey)
   })
 
   /** Mexerica (MEP-796): held for an offline computer, cleared only once the server keeps it. */
@@ -271,7 +283,21 @@ export function useComposerSubmit({
     // A send that reports false refused the draft before it went anywhere, so
     // the text, its attachments and its folder chips stay for another try.
     const sentFromKey = draftKey
-    const sentMentions = mentionedChipOffsets(state.ref.current)
+    const editor = state.ref.current
+    const sentMentions = mentionedChipOffsets(editor)
+    const reviewer = readReviewDraft(editor)
+    const reviewDraft =
+      editor && reviewer
+        ? {
+            editor,
+            draftKey,
+            text: state.readText(),
+            files: [...state.filePaths],
+            folders: new Set(state.folderPaths),
+            mentions: sentMentions,
+            reviewer,
+          }
+        : undefined
     const accepted = onSend(v, attached, undefined, { mode })
 
     if (typeof accepted === 'boolean') {
@@ -283,7 +309,8 @@ export function useComposerSubmit({
 
     return accepted
       .then((sent) => {
-        if (sent) clearAsyncDraft(sentFromKey, raw, sentMentions, attached)
+        if (sent && reviewDraft) clearWaitDraft(reviewDraft)
+        else if (sent) clearAsyncDraft(sentFromKey, raw, sentMentions, attached)
 
         return sent
       })

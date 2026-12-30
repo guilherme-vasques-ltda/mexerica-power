@@ -53,23 +53,24 @@ Running several conversation reads as one batch is not available to people or Ag
 - In **Jobs**, tap **Unread** to see new messages and **All** to return. If projects are available, use the adjacent menu to group jobs by project or status.
 - In **Conversations**, tap **+** to create an Agent or group. If private conversations are available, you can start one here too.
 - In a chat, tap **+** next to the message field to take a photo, choose photos or files, or paste an attachment. You can do this with the keyboard closed. Type to see **Send**.
+- **Draft (Desktop).** A titled conversation in the list or among pinned conversations shows **Draft** while it is inactive and has text left to send in the current account and team on this computer. Open the conversation to read or finish the message. Sending it or deleting the text removes the mark. A send that is refused leaves the draft available. Empty space and attachments alone do not count. A pending approval keeps its existing indication.
 - A reply can show a checklist, figures, a status list or a draft right in the conversation. Wait for the draft to finish before copying it.
 
 ## Commands on Desktop
 
 Type `/` in the message box to see the actions offered here. `/new` starts a job. `/fork` branches a saved Agent or job. `/model` opens model selection where available. `/mapa` opens Architecture for a process map, `/tela` opens Designs for a clickable prototype and `/memories` opens team memories. Where supported, `/compact` shortens the conversation context and `/auto-compact` controls automatic compaction. Menu actions and connected accounts depend on this conversation.
 
-## Scheduling a message when the usage limit renews
+## Stopping with a screen reader on Desktop
 
-In a conversation you own on Desktop, type a plain-text message and open the clock next to **Send**. Choose **Schedule when the limit resets** to keep that one message on the server for the estimated renewal time. The clock is available when the computer reports a recent Codex usage reading for the signed-in account, even if the account still has usage left. The feature needs an updated server and computer, and the server administrator can turn it off. Attachments, quoted messages, mentions and commands use the regular composer actions.
-
-The message appears above the composer with its estimated time and **Cancel**. Each conversation holds one scheduled message at a time. Ordinary messages keep their place and go first. The server checks the same computer and account at dispatch, even if Desktop is closed. If it cannot confirm availability within 24 hours of the original estimate, or the computer or account changed, the message stays available to copy. If delivery is unconfirmed, check the conversation before deciding whether to send the text again.
+Choose **Stop** in a conversation. The screen reader announces the request and then whether the stop was confirmed, even if the agent had not started writing. If the request fails or Mexerica can only stop the turn here, the notification says what happened. The announcements leave the message box where you were writing and stay with the conversation where you pressed Stop.
 
 ## Sending with no internet
 
 When there is no internet, or it drops before the server has your message, press **Send** as usual in a job, in your conversation with Berga or in an Agent's topic (Desktop). The message and its attachments leave the message box and wait just above it under **Queued on this device**. This works for the first message of a new job and for the ones after it.
 
 **An Agent's main chat and group chats do not keep messages this way.** There the app says it could not send the message and puts the text and files back in the message box. It does not try again by itself: send the message again when the internet is back. What came back is not saved like a queued message: if you close the app before sending it, it can be lost. On Desktop, a job that a teammate shared with you or that is linked to Slack also needs internet: you cannot send until it is back, and what you wrote stays in the message box.
+
+In the conversation's queue on Desktop, when you're already writing, you can click **Move up** or **Take back** on a queued message and keep typing at the same spot. If you selected a word, typing replaces that word.
 
 For the messages that wait under **Queued on this device**:
 
@@ -122,6 +123,12 @@ In a job, if 30 seconds pass after you send and the AI has shown nothing yet (no
 **When an AI is out of usage (Desktop):** messages waiting for that AI are kept, not lost. Above the message box, the conversation says they are sent when the usage renews, and in how long when the AI reports it. To send them sooner, move the conversation to another AI.
 
 In a chat with an Agent, the same notice appears under the **Thinking…** line, 30 seconds after your message, if no Agent answering it has shown anything or posted. It has only **Keep waiting**: a message sent in a chat cannot be taken back, so there is no stop button there. Several Agents share one notice, and someone who can only read the chat sees it without the button.
+
+## Scheduling a message when the usage limit renews
+
+In a conversation you own on Desktop, type a plain-text message and open the clock next to **Send**. Choose **Schedule when the limit resets** to keep that one message on the server for the estimated renewal time. The clock is available when the computer reports a recent Codex usage reading for the signed-in account, even if the account still has usage left. The feature needs an updated server and computer, and the server administrator can turn it off. Attachments, quoted messages, mentions and commands use the regular composer actions.
+
+The message appears above the composer with its estimated time and **Cancel**. Each conversation holds one scheduled message at a time. Ordinary messages keep their place and go first. The server checks the same computer and account at dispatch, even if Desktop is closed. If it cannot confirm availability within 24 hours of the original estimate, or the computer or account changed, the message stays available to copy. If delivery is unconfirmed, check the conversation before deciding whether to send the text again.
 
 ## Topics with the same Agent (Desktop)
 

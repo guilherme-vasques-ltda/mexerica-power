@@ -320,6 +320,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       turnKey: executionId,
       turnOrigin: args.origin,
       turnHuman: args.humanTurn,
+      ...(args.turnSource === 'agent.thread' && !args.resume && !prepared.carried.length
+        ? { delegationInputId: args.messages.at(-1)?.id }
+        : {}),
       undoKey: runTurnKey(run),
       ownRequest: prepared.ownRequest,
       openingProjectRequest: prepared.openingProjectRequest,
