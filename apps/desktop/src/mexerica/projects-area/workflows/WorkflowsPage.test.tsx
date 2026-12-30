@@ -1736,6 +1736,7 @@ test('the previous notice for 482 stays on its closed attempt while the reopened
 
     const receivedAt = '2026-12-20T13:15:40.000Z'
     const usedAt = '2026-12-20T13:15:42.000Z'
+
     Object.assign(reopenedRun, {
       status: 'completed',
       stageIndex: 1,
