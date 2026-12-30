@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto'
 import { crc32, inflateRawSync } from 'node:zlib'
 
 import { AppError } from '@/lib/errors'
-import { findSecrets } from '@/lib/secrets/scan'
 import { isMigration } from '@/mexerica/bot-migration/contract'
+import { hasTokenShape, pause } from '@/mexerica/secrets/long-text'
 
 import { BUNDLE_LIMITS, BUNDLE_VERSION, botBundleSchema, bundlePath } from './manifest'
 
@@ -42,7 +42,7 @@ function invalid(reason: string): never {
 // key-shaped value (20+ characters, letters and digits).
 const KEYED_VALUE =
   // eslint-disable-next-line sonarjs/regex-complexity -- key names mirror the scanner's assignment rule
-  /(?:secret|token|password|passwd|pwd|api[_-]?key|access[_-]?key|private[_-]?key|credential|auth)[\w-]*["']?(?:\s*[=:]\s*|\s+)["']?(?=[\w-]*[a-z])(?=[\w-]*\d)[\w-]{20,}/i
+  /(?<![\w-])(?=[\w-]*?(?:secret|token|password|passwd|pwd|api[_-]?key|access[_-]?key|private[_-]?key|credential|auth))[\w-]+["']?(?:\s*[=:]\s*|\s+)["']?(?=[\w-]*[a-z])(?=[\w-]*\d)[\w-]{20,}/i
 
 const secretBearing = () => invalid('secret-bearing content; remove credentials and export again')
 
@@ -270,6 +270,7 @@ export async function readBotBundle(input: Uint8Array): Promise<BotBundleArchive
 
   for (const entry of directory) {
     if (entry.name === 'manifest.json') continue
+    await pause()
     const data = decodeEntry(bytes, entry, payloads)
 
     await checkAsset(data, avatars.has(entry.name), migration, checkSecret)
@@ -287,7 +288,7 @@ export async function readBotBundle(input: Uint8Array): Promise<BotBundleArchive
   }
   outside.push(new TextDecoder().decode(bytes.subarray(from)))
   queued.push(outside.join('\n'))
-  for (const text of queued) if ((await findSecrets(text, 'tokenShapes')).length) secretBearing()
+  for (const text of queued) if (await hasTokenShape(text)) secretBearing()
 
   return {
     digest: createHash('sha256').update(bytes).digest('hex'),
