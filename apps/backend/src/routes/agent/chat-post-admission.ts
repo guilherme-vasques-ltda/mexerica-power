@@ -20,7 +20,7 @@ import type { AppClick } from '@/mexerica/berga/autonomy-read-click'
  * Whether the runtime can take work. It answers from the person's computer, a round trip away, so
  * the route may ask while it checks the rest of the request.
  */
-export async function askRuntime(sessionId: string, conversation: ResumeParams['conversation']) {
+export async function askRuntime(sessionId: string, conversation: QueueableChat['conversation']) {
   await prewarmSettled(sessionId)
 
   return conversation?.claudeCodePreview ? conversationExecutionState(conversation) : undefined
