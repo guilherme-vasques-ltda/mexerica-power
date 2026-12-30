@@ -112,6 +112,20 @@ On by default on a server that keeps Agents' files; the server administrator can
 - **Privacy:** the text goes to fal.ai. Image links there are public by default; Mexerica asks for a restricted link that is deleted after 1 hour and keeps its own copy. What fal.ai does inside its service follows its own terms. The key is stored encrypted, only its last four characters are shown, and it never reaches a Agent. A text that looks like it holds a password or key is refused.
 - **Not included yet:** starting from a photo, editing an image, video, music, other models, and setting it up or confirming on iOS, Android or the CLI.
 
+### The same key for videos and other fal.ai requests
+
+An Agent that works with fal.ai on its own, such as **Mexerica Motion**, uses the key already saved in **Settings → Image creation**. The person never pastes it again and does not need the Vault.
+
+- **First time for each Agent:** a card in the chat asks **Let (Agent) use your fal.ai key?** and one tap on **Allow use** is enough. With no key saved, the same card asks for it once, saves it in Settings and lets that Agent in with **Save and allow**.
+- **Separate permission:** letting an Agent create images does not let it send these requests, and the other way round. Change either in **Settings → Image creation** or in the Agent's own settings, under **Use the key for videos and other requests**. Taking it back stops the Agent at once.
+- **The key stays on the server:** the Agent sends its request through Mexerica and gets a pass that lasts 1 hour and sends only the approved content, each item once. It never sees the key.
+- **Spending:** the Agent shows the model, the content and the cost, and asks for approval in the chat before it spends. fal.ai bills the person's own account. By default each Agent sends up to **50** of these requests per day (UTC); the administrator can change it.
+- **Who can use it:** only the person who made the Agent, in messages they send to it themselves. Other people and automations cannot.
+- **Size:** the images of one request can add up to 32 MB as sent; larger ones need smaller files.
+- **A `FAL_KEY` already in the Vault** keeps working.
+- **Where:** allowing it needs an up-to-date Desktop app and server. On iOS and Android the card still offers to save the key to the Vault; allow it on Desktop instead.
+- **ElevenLabs:** speech and sound effects use the key saved in Voice settings. Mexerica Motion's original music and timed speech still need an `ELEVENLABS_API_KEY` in the Vault.
+
 ## Computers (`Settings → Computers & AI`)
 
 On Desktop, a live near-full disk reading is shown once above the message box. If a healthy computer is available, **Move to** can continue the open conversation there. With or without it, a supported cloud computer you manage offers **Free space**, which asks before clearing caches, and on your own Mac **See space** opens the Maintenance Agent. When none of these applies, **Computers** opens settings. The warning goes away when the reading returns to normal or stops being live.

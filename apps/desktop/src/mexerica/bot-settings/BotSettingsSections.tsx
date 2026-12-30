@@ -78,7 +78,7 @@ export function BotSettingsSections({
         <BotAudioToolsSection teamId={teamId} bot={bot} owned={owned} />
         <BotVoiceCostSection bot={bot} owned={owned} />
         <BotResearchSection bot={bot} owned={owned} />
-        <BotImagesSection bot={bot} owned={owned} />
+        <BotImagesSection teamId={teamId} bot={bot} owned={owned} />
       </In>
       <In place="tools" tab={tab} open>
         <BotToolsSection teamId={teamId} bot={bot} owned={owned} planStatus={planStatus} />

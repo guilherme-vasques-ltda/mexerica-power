@@ -92,7 +92,8 @@ import { createVaultEntryRoutes } from '@/mexerica/vault-entries/routes'
 import { createOutsideCheckRoutes } from '@/mexerica/outside-check/routes'
 import { outsideCheckRouteDeps } from '@/mexerica/outside-check/wiring'
 import { createImageRoutes } from '@/mexerica/images/routes'
-import { imageRouteDeps, startImageSweep } from '@/mexerica/images/wiring'
+import { createFalRelayRoutes } from '@/mexerica/images/relay-routes'
+import { falRelayDeps, imageRouteDeps, startImageSweep } from '@/mexerica/images/wiring'
 import { createReplySuggestionRoutes } from '@/mexerica/next-prompt/replies/routes'
 import { createResearchRoutes } from '@/mexerica/research/routes'
 import { researchRouteDeps } from '@/mexerica/research/wiring'
@@ -256,6 +257,7 @@ app.route('/mexerica-voice', createMexericaVoiceRoutes())
 app.route('/mexerica-research', createResearchRoutes(researchRouteDeps(), requireAuth))
 app.route('/mexerica-outside-check', createOutsideCheckRoutes(outsideCheckRouteDeps(), requireAuth))
 app.route('/mexerica-images', createImageRoutes(imageRouteDeps(), requireAuth))
+app.route('/mexerica-fal', createFalRelayRoutes(falRelayDeps(), requireAuth))
 app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route('/mexerica-pages', createPageOpenerRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())

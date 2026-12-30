@@ -76,6 +76,9 @@ const ANSWER_MAX_BYTES = 256 * 1024
 export const SEND_TIMEOUT_MS = 20_000
 const READ_TIMEOUT_MS = 15_000
 const DOWNLOAD_TIMEOUT_MS = 60_000
+/** A script's request may carry several pictures. */
+const RELAY_TIMEOUT_MS = 90_000
+const MIB = 1024 * 1024
 
 const QUEUE = 'https://queue.fal.run'
 /** Only a file here follows the restricted access asked for, and takes the owner's file token. */
@@ -90,11 +93,19 @@ export const FAL_HOSTS: ReadonlySet<string> = new Set([
 ])
 
 const REQUEST_ID = /^[A-Za-z0-9-]{8,100}$/u
+/** A model's id as fal.ai names it, `owner/app` and up to four more parts, with nothing to escape. */
+const ENDPOINT = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*){1,5}$/iu
+
+export const isFalEndpoint = (text: string) =>
+  text.length <= 200 && ENDPOINT.test(text) && !text.split('/').includes('requests')
+/** The queue answers about a request under the first two parts of its model's id. */
+export const falApp = (endpoint: string) => endpoint.split('/').slice(0, 2).join('/')
 
 const withKey = (key: string) => ({ Accept: 'application/json', Authorization: `Key ${key}` })
 const read = { maxBytes: ANSWER_MAX_BYTES, timeoutMs: READ_TIMEOUT_MS }
 /** Built here from the id alone: an address in an answer is never followed. */
-const requestUrl = (id: string, end = '') => `${QUEUE}/fal-ai/flux/requests/${id}${end}`
+const requestUrl = (id: string, end = '', app = 'fal-ai/flux') =>
+  `${QUEUE}/${app}/requests/${id}${end}`
 
 export const falSubmit = (
   key: string,
@@ -143,6 +154,43 @@ export const falCancel = (key: string, id: string): FalRequest => ({
   method: 'PUT',
   headers: withKey(key),
   ...read,
+})
+
+/** A request a Bot's own script wrote, sent as it is. */
+export const falRelaySubmit = (key: string, endpoint: string, body: string): FalRequest => ({
+  url: `${QUEUE}/${endpoint}`,
+  method: 'POST',
+  headers: {
+    ...withKey(key),
+    'Content-Type': 'application/json',
+    'X-Fal-No-Retry': '1',
+    'X-Fal-Request-Start-Timeout': '600',
+  },
+  body,
+  maxBytes: ANSWER_MAX_BYTES,
+  timeoutMs: RELAY_TIMEOUT_MS,
+})
+
+const FOLLOW = {
+  status: ['GET', '/status'],
+  result: ['GET', ''],
+  cancel: ['PUT', '/cancel'],
+} as const
+
+export type FalFollow = keyof typeof FOLLOW
+
+export function falRelayFollow(key: string, app: string, id: string, what: FalFollow): FalRequest {
+  const [method, end] = FOLLOW[what]
+
+  return { url: requestUrl(id, end, app), method, headers: withKey(key), ...read, maxBytes: MIB }
+}
+
+/** What fal.ai's own queue answers a new request with. */
+export const falTicket = (app: string, id: string) => ({
+  request_id: id,
+  response_url: requestUrl(id, '', app),
+  status_url: requestUrl(id, '/status', app),
+  cancel_url: requestUrl(id, '/cancel', app),
 })
 
 /** The short token a restricted file is read with. It costs nothing, so it also proves a key. */
