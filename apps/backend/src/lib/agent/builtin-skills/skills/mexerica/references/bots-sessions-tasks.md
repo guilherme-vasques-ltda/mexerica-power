@@ -91,6 +91,8 @@ If Desktop cannot confirm what happened to a message or the reply took too long,
 
 When you ask an Agent about a dashboard panel, the question goes after the text already waiting in that chat, including messages that failed to send. Opening the chat this way does not send anything.
 
+On Desktop, a dashboard indicator can show the change from a comparison period. It shows **Improved** or **Worsened** when the panel defines whether a higher or lower value is better. For example, lower spending and more completed orders can both be improvements. An unchanged value says **No change**. With no previous period to compare, the panel shows the current value by itself.
+
 ## A job that ends without an answer
 
 Sometimes an Agent does the work in a job and stops without writing anything. When that happens after a message of yours, Mexerica asks the Agent, once, to write the answer. A short line in the job says so, in your language. The Agent is told to answer from what it already did and not to run, repeat or undo any action.
