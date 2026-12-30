@@ -35,6 +35,7 @@ import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { AppError } from '@/lib/errors'
 import { ownerTopicReply } from '@/mexerica/bot-topics/human-answer'
 import { appDirectory, assertGuestNoticed } from '@/mexerica/guest-turn/add'
+import { withRequestReads } from '@/mexerica/request-reads/reads'
 import { refuseMakingOutsideProject } from '@/mexerica/reserved-bots/caller'
 import { chatClient } from '@/mexerica/chat-ui/channel-client'
 
@@ -258,6 +259,9 @@ channelRoutes.get('/conversations/:sessionId/channel-messages', async (c) => {
 })
 
 // Records the message and wakes the channel's agents; each decides whether to answer.
+channelRoutes.use('/conversations/:sessionId/channel-messages', (_c, next) =>
+  withRequestReads(next),
+)
 channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
   const userId = c.get('userId')
   const body = await readBody(c)

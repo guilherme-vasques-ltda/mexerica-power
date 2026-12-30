@@ -1,5 +1,6 @@
-import { accountScoped } from '../../app/accountStorage.ts'
+import { accountScoped, readAccountStorage } from '../../app/accountStorage.ts'
 import { readLocalStorage, writeLocalStorage } from '../../app/localStorage.ts'
+import { LAST_TEAM_STORAGE_KEY } from '../../app/workspaceTabState.ts'
 
 import type { AtlasTeam } from '../../types'
 
@@ -74,6 +75,14 @@ export function keptTeams(): AtlasTeam[] {
   return Array.isArray(teams) ? (teams as AtlasTeam[]) : []
 }
 
+/** Those teams with the one the app opens on first. */
+export function keptTeamIds(): string[] {
+  const ids = keptTeams().map(({ id }) => id)
+  const last = readAccountStorage(LAST_TEAM_STORAGE_KEY)
+
+  return last && ids.includes(last) ? [last, ...ids.filter((id) => id !== last)] : ids
+}
+
 /** Only for a listing the server just answered. */
 export function keepTeams(teams: readonly AtlasTeam[]) {
   const shown = teams.map(({ id, name, avatarUrl, role, isOwner }) => ({
@@ -101,6 +110,13 @@ export function keepKind(sessionId: string, channel: boolean) {
   const others = keptKinds().filter(([id]) => id !== sessionId)
 
   write(KINDS, [[sessionId, channel], ...others].slice(0, MAX_KINDS))
+}
+
+/** The server refused the chat: the next opening asks about it as about one never seen. */
+export function forgetKind(sessionId: string) {
+  const others = keptKinds().filter(([id]) => id !== sessionId)
+
+  write(KINDS, others.length ? others : null)
 }
 
 /** Signing out leaves nothing kept. Returns how to put it back if the sign-out fails. */
