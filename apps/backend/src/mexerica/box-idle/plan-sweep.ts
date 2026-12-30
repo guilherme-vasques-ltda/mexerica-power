@@ -4,7 +4,7 @@
 // schedule or Resume wakes it, as after any other pause.
 import { config } from '@/config'
 import { boxesReachable } from '@/lib/agent/devices/box-instabox-client'
-import { logError } from '@/lib/observability'
+import { logError, logEvent } from '@/lib/observability'
 import { claimRun } from '@/lib/redis'
 
 import { pausePlanBox } from './plan-pause'
@@ -28,6 +28,12 @@ export async function planBusy(
 ): Promise<boolean> {
   const found = await work(device, now)
 
+  if (found)
+    logEvent('info', 'agent.box.plan_kept_on', {
+      team_id: device.box.teamId,
+      device_id: device.deviceId,
+      reason: found,
+    })
   if (found && found !== 'schedule') await note(device, { servedAt: new Date(now) })
 
   return found !== undefined

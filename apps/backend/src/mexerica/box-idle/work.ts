@@ -20,7 +20,7 @@ import type { AgentDevice } from '@/lib/agent/devices/store'
 
 export type Work = 'queue' | 'turn' | 'approval' | 'task' | 'schedule' | 'unknown'
 
-type Session = { userId: string; sessionId: string }
+type Session = { userId: string; sessionId: string; lastActiveAt?: Date }
 
 /** Pausing right before a schedule only to wake for it saves nothing and may delay it. */
 const SCHEDULE_SOON_MS = 5 * 60_000
@@ -30,7 +30,9 @@ const TASK_OVER = new Set(['completed', 'failed', 'cancelled', 'stopped'])
 /** The conversations placed on this computer. */
 const sessionsOn = ({ userId, deviceId }: AgentDevice): Promise<Session[]> =>
   agentConversations()
-    .find(onDevice(userId, deviceId), { projection: { _id: 0, userId: 1, sessionId: 1 } })
+    .find(onDevice(userId, deviceId), {
+      projection: { _id: 0, userId: 1, sessionId: 1, lastActiveAt: 1 },
+    })
     .toArray()
 
 async function running(sessions: Session[]): Promise<Work | undefined> {
@@ -58,9 +60,15 @@ async function queued(sessions: Session[]): Promise<Work | undefined> {
   return queues.some((queue) => queue?.length) ? 'queue' : undefined
 }
 
-/** What the server itself holds for this computer. It needs no answer from the machine. */
-export async function heldWork(device: AgentDevice): Promise<Work | undefined> {
+/**
+ * What the server itself holds for this computer, which needs no answer from the machine. With
+ * `since`, also a turn that started after it, even one that already ended.
+ */
+export async function heldWork(device: AgentDevice, since?: Date): Promise<Work | undefined> {
   const sessions = await sessionsOn(device)
+
+  if (since && sessions.some(({ lastActiveAt }) => lastActiveAt && lastActiveAt >= since))
+    return 'turn'
 
   return (await running(sessions)) ?? queued(sessions)
 }

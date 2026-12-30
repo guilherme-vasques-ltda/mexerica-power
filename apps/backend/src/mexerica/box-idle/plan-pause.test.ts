@@ -30,6 +30,7 @@ let machine: 'running' | 'pausing' | 'suspended'
 let online: { conn: string; usedAt: number } | null
 let queue: Work | undefined
 let claimed: boolean
+let marked: Date | undefined
 let calls: string[]
 
 /** What happens between the last look and the end of the pause. */
@@ -51,10 +52,16 @@ function server(over: Partial<PlanPauseDeps> = {}): PlanPauseDeps {
 
       return Promise.resolve()
     },
+    mark: (_device, at) => {
+      marked = at
+
+      return Promise.resolve()
+    },
     work: () => Promise.resolve(queue),
     held: () => Promise.resolve(queue),
     pause: () => {
       calls.push('pause')
+      expect(marked).toBeInstanceOf(Date)
       during()
       machine = 'suspended'
 
@@ -77,6 +84,7 @@ beforeEach(() => {
   online = { conn: 'c1', usedAt: LONG_AGO }
   queue = undefined
   claimed = false
+  marked = undefined
   calls = []
   events.length = 0
   during = () => {}
@@ -87,6 +95,7 @@ describe('pausing a computer on a plan', () => {
     expect(await pausePlanBox(device, server())).toBe(true)
     expect(calls).toEqual(['pause', 'forget'])
     expect(online).toBeNull()
+    expect(marked).toBeUndefined()
   })
 
   test('a message that arrives before the pause keeps it on', async () => {
@@ -112,9 +121,10 @@ describe('pausing a computer on a plan', () => {
         queue = work
       }
       expect(await pausePlanBox(device, server())).toBe(false)
-      // Forgotten first: a message from now on wakes it by itself.
-      expect(calls).toEqual(['pause', 'forget', 'wake'])
+      // Its connection stays: a reply already on it goes on.
+      expect(calls).toEqual(['pause', 'wake'])
       expect(machine).toBe('running')
+      expect(marked).toBeUndefined()
     }
   })
 
@@ -183,6 +193,7 @@ describe('when the answer from instabox is lost', () => {
     })
     expect(failure).toBeInstanceOf(AppError)
     expect(online?.conn).toBe('c1')
+    expect(marked).toBeUndefined()
     expect(calls).toEqual(['pause'])
   })
 
