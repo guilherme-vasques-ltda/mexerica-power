@@ -440,6 +440,7 @@ test('preparing sends nothing; only the cost confirmation runs the request, once
   await click('Accept the charge and send')
   assert.deepEqual(calls.run, ['approval-1'])
   assert.deepEqual(calls.read, ['img-new'])
+  assert.equal(button('Compare with the original'), undefined)
   assert.ok(body.querySelector('img[src^="blob:test/"]'))
   assert.deepEqual(calls.cancel, [])
 })
@@ -624,6 +625,90 @@ test('bytes load only for the opened image; editing sends only that image and ke
   await act(async () => closeStudio())
   assert.deepEqual(calls.cancel, ['approval-1'])
   assert.deepEqual(new Set(urls.revoked), new Set(urls.made))
+})
+
+test('compares against the actual reference of a new edit, only when opened', async () => {
+  const current = catalogWith(2)
+  const model = 'gpt-image-2.6-flare'
+  const size = { aspectRatio: '1:1', resolution: '1K', width: 1024, height: 1024 } as const
+  const approvals: ChatImageAdvancedDraft[] = []
+
+  current.providers[0].capabilities = {
+    [model]: (['create', 'edit'] as const).map((operation) => ({
+      operation,
+      maxReferences: operation === 'edit' ? 16 : 0,
+      sizes: [size],
+      supportsPartialStream: false,
+    })),
+  }
+  Object.assign((dom as unknown as Window & { api: Window['api'] }).api, {
+    imageStudioAdvancedPrepare: async (input: ChatImageScope, value: ChatImageAdvancedDraft) => {
+      assert.deepEqual(input, scope)
+      approvals.push(value)
+
+      return {
+        ok: true,
+        approvalId: 'approval-1',
+        quote: {
+          ...size,
+          preview: false,
+          operation: 'edit',
+          providerId: 'openai',
+          model,
+          referenceCount: 1,
+        },
+      }
+    },
+  })
+  const edited = { id: 'img-new', createdAt: Date.now() }
+
+  ran = async () => {
+    current.attachments.unshift(edited)
+
+    return { ok: true, attachment: edited, comparisonSourceId: 'img-2' }
+  }
+  await show(current)
+  await openImage(1)
+  await click('Edit this image')
+  await pick('Model', model)
+  const remove = body.querySelector('button[aria-label="Remove Image 1"]')
+
+  assert.ok(remove instanceof dom.HTMLButtonElement)
+  await act(async () => remove.click())
+  await click('Choose from conversation')
+  await click('Image 2')
+  await write('Make the sky blue')
+  await click('Review cost')
+  assert.deepEqual(approvals[0]?.references, [{ id: 'img-2', kind: 'gallery' }])
+  await click('Accept the charge and send')
+  assert.deepEqual(calls.run, ['approval-1'])
+  assert.equal(calls.read.at(-1), 'img-new')
+  const reads = calls.read.length
+
+  await click('Compare with the original')
+  assert.deepEqual(calls.read.slice(reads), ['img-2'])
+  assert.ok(body.querySelector('img[alt="Before"]'))
+  assert.ok(body.querySelector('img[alt="After"]'))
+  assert.equal(
+    body.querySelector('input[aria-label="Compare versions"]')?.getAttribute('aria-valuenow'),
+    '50',
+  )
+  const original = urls.made.at(-1)
+
+  assert.ok(original)
+  await click('Compare with the original')
+  assert.ok(urls.revoked.includes(original))
+  assert.equal(body.querySelector('img[alt="Before"]'), null)
+
+  // The original disappeared elsewhere while the result stayed open.
+  current.attachments = current.attachments.filter(({ id }) => id !== 'img-2')
+  await click('Compare with the original')
+  assert.match(body.textContent ?? '', /The original image is unavailable/)
+  assert.ok(body.querySelector('img[alt^="Image 1, created"]'))
+  assert.deepEqual(calls.run, ['approval-1'])
+  await click('Back')
+  await openImage(1)
+  assert.equal(button('Compare with the original'), undefined)
 })
 
 test('deleting removes only the chosen image', async () => {
