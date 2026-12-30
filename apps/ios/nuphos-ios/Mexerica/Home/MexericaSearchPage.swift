@@ -12,7 +12,7 @@ struct MexericaSearchPage: View {
     let openQuestion: (BotQuestion) -> Void
     let openProject: (String) -> Void
     let openArea: (MexericaAccountSheet.Destination) -> Void
-    let askBerga: (String) -> Void
+    let openBerga: (String) -> Void
     @Environment(AgentStore.self) private var store
     @Environment(MexericaHome.self) private var home
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -34,6 +34,10 @@ struct MexericaSearchPage: View {
         VStack(spacing: 0) {
             field
             chips
+            SearchBergaAction(query: $query, filter: $filter) { session, query in
+                keep(query)
+                openBerga(session)
+            }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if HomeSearch.normalized(query).isEmpty {
@@ -285,16 +289,6 @@ struct MexericaSearchPage: View {
                             else { Text("No Bot, task or question with “\(HomeSearch.normalized(query))”") }
                         }
                         .font(.subheadline).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
-                    }
-                    if home.berga.enabled {
-                        Button("Ask Berga") {
-                            keep(query)
-                            close()
-                            askBerga(String(localized: "Find this for me: \(HomeSearch.normalized(query))"))
-                        }
-                        .prominentButton()
-                        .padding(.top, 8)
-                        .accessibilityIdentifier("search.berga")
                     }
                 }
                 .frame(maxWidth: .infinity)

@@ -49,4 +49,5 @@
     <string name="mexerica_look_move_down">아래로 이동</string>
     <string name="mexerica_look_security">보안</string>
     <string name="mexerica_look_remove">%1$s 제거</string>
+    <string name="mexerica_search_add_draft_title">검색어를 초안에 추가할까요?</string>
 </resources>

@@ -1,15 +1,14 @@
 import { randomUUID } from 'node:crypto'
 
-import { isBot } from '@/lib/agent/db/access'
 import { noConversationCredentials } from '@/lib/agent/db/credential-access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
 import { assertNoSecretInInstructions } from '@/mexerica/instruction-secrets'
-import { sameBoundary } from '@/mexerica/reserved-bots/boundary'
 import { stopPointsNow } from '@/mexerica/stop-points/job'
 
 import { authorizeHandoff, freshHandoff, noteHandoff } from './autonomy-handoff'
 import { berga } from './hooks'
+import { claimDraft, target } from './proposal-draft'
 import {
   buildLoopControlAction,
   fulfillLoopControl,
@@ -42,27 +41,6 @@ export async function proposeBergaLoopControl(
     turnKey,
     await buildLoopControlAction({ userId: actor.userId, teamId: actor.teamId }, input),
   )
-}
-
-async function target(scope: Scope & { sessionId: string }, sessionId: string) {
-  const row = await agentConversations().findOne({
-    sessionId,
-    userId: scope.userId,
-    teamId: scope.teamId,
-    archivedAt: { $exists: false },
-    external: { $exists: false },
-  })
-
-  if (
-    !row ||
-    !isBot(row) ||
-    row.parentSessionId ||
-    !(await sameBoundary(scope.sessionId, row.sessionId))
-  ) {
-    throw new AppError(409, 'berga_bot_unavailable', 'Choose one of your available bots.')
-  }
-
-  return row.title
 }
 
 export async function proposeBerga(
@@ -138,6 +116,7 @@ async function resolveProposal(proposal: Proposal, ownerEvent: string | null | u
   const { userId, teamId, _id } = proposal
 
   if (
+    !proposal.decision &&
     ownerEvent &&
     ownerEvent === proposal.ownerEvent &&
     (await authorizeHandoff(proposal).catch(() => false))
@@ -234,7 +213,9 @@ async function fulfill({
   return { sessionId: newBotId }
 }
 
-export function answerBergaProposal(scope: Scope, id: string, accept: boolean) {
+export function answerBergaProposal(scope: Scope, id: string, accept: boolean | 'draft') {
+  if (accept === 'draft') return claimDraft(scope, id)
+
   return answer(scope, id, accept, false)
 }
 

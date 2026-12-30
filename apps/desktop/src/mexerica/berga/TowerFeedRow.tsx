@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { ExternalLink, GitPullRequest, MessageSquareReply } from 'lucide-react'
+import { ExternalLink, GitPullRequest, ListTree, MessageSquareReply } from 'lucide-react'
 
 import { relativeTimeFromNow } from '../../components/agent/panel/textUtils'
 import { api } from '../../api'
@@ -26,6 +26,7 @@ export type FeedRow = {
   prs?: TowerPullRequest[]
   updatedAt: string
   onOpen?: () => void
+  onInspect?: () => void
   onAnswer?: () => void
 }
 
@@ -94,6 +95,14 @@ export function TowerFeedRow({ row }: { row: FeedRow }) {
       >
         {row.title}
       </button>
+      {row.onInspect && (
+        <IconButton
+          size="sm"
+          label={t('View details')}
+          icon={<ListTree aria-hidden />}
+          onClick={row.onInspect}
+        />
+      )}
       {row.note && <Chip>{row.note}</Chip>}
       {row.prs?.map((pr) => (
         <button

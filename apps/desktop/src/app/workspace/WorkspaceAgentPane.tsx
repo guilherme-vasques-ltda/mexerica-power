@@ -350,6 +350,11 @@ export function WorkspaceAgentPane({
               userId={user.id}
               summaryOpen={summaryOpen}
               onOpenConversation={handleSessionChange}
+              onOpenAdjustment={
+                paneInFront && !workspaceExpanded && !ws.settingsOpen
+                  ? ws.openConversationWithDraft
+                  : undefined
+              }
             />
           )}
           {savedSessionId && (

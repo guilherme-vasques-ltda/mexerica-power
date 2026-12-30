@@ -40,6 +40,7 @@ export type StartRunInput = {
   projectId: string
   workflowId: string
   startedBy: string
+  expectedRevision?: number
   input?: string
   confirmationRequest?: string
   /** The stopped automation a repair workflow is started for. */
@@ -51,6 +52,16 @@ export type StartRunInput = {
 export async function startRun(input: StartRunInput, now = new Date()): Promise<WorkflowRun> {
   const definition = await getWorkflow(input.teamId, input.projectId, input.workflowId)
 
+  // A legacy start has no reviewed version. It is safe only before the first step edit.
+  if (
+    (definition.reviewedDraft || input.expectedRevision !== undefined) &&
+    input.expectedRevision !== definition.revision
+  )
+    throw new AppError(
+      409,
+      'conflict',
+      'The workflow changed. Review its current steps before starting.',
+    )
   if (!definition.enabled) throw new AppError(409, 'workflow_disabled', 'The workflow is disabled')
   const { teamId, projectId, sessionId, createdBy } = definition
 
