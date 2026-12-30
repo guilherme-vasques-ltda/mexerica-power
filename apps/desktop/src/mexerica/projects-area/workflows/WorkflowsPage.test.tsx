@@ -1942,6 +1942,7 @@ for (const change of ['revision', 'permission'] as const) {
       await settle(() => Boolean(button(view.container, 'Revisar correção')), 'correction')
       await click(button(view.container, 'Revisar correção'))
       const dialog = view.container.querySelector('[data-modal]')!
+
       await write(dialog, 'Ignore apenas o cabeçalho repetido.')
 
       if (change === 'revision') workflows = [makeWorkflow(w1, 'Resumo mensal', { revision: 2 })]
