@@ -231673,127 +231673,502 @@
         }
       }
     },
-    "Your computers in Mexerica, which are disconnected, and your connections to other services, which are ended first." : {
+    "As soon as you ask, your connections to other services, the service keys you saved and your photo are removed." : {
       "comment" : "Legal text",
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica-তে আপনার কম্পিউটারগুলো, যেগুলোর সংযোগ বিচ্ছিন্ন করা হয়, এবং অন্য পরিষেবার সঙ্গে আপনার সংযোগ, যেগুলো আগে শেষ করা হয়।"
+            "value" : "আপনি অনুরোধ করার সঙ্গে সঙ্গেই অন্য পরিষেবার সঙ্গে আপনার সংযোগ, আপনার সংরক্ষিত পরিষেবা কী এবং আপনার ছবি মুছে ফেলা হয়।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deine Computer in Mexerica, die getrennt werden, und deine Verbindungen zu anderen Diensten, die vorher beendet werden."
+            "value" : "Sobald du die Löschung beantragst, entfernen wir deine Verbindungen zu anderen Diensten, deine gespeicherten Dienstschlüssel und dein Foto."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus computadoras en Mexerica, que se desconectan, y tus conexiones con otros servicios, que se terminan antes."
+            "value" : "En cuanto lo pides, quitamos tus conexiones con otros servicios, las claves de servicios que guardaste y tu foto."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus computadoras en Mexerica, que se desconectan, y tus conexiones con otros servicios, que se terminan antes."
+            "value" : "En cuanto lo pedís, quitamos tus conexiones con otros servicios, las claves de servicios que guardaste y tu foto."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vos ordinateurs dans Mexerica, qui sont déconnectés, et vos connexions à d’autres services, qui sont d’abord arrêtées."
+            "value" : "Dès votre demande, nous supprimons vos connexions à d’autres services, les clés de service que vous avez enregistrées et votre photo."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ne komputadóra Mexerica-pe, ojeipe'áva ijoajúgui, ha ne joaju ambue servicio ndive, oñemohu'ãva raẽ."
+            "value" : "Rejerure vove, roipe'a ne joaju ambue servicio ndive, umi servicio clave reñongatuva'ekue ha ne ra'ãnga."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica में आपके कंप्यूटर, जिन्हें डिस्कनेक्ट किया जाता है, और दूसरी सेवाओं से आपके कनेक्शन, जिन्हें पहले खत्म किया जाता है।"
+            "value" : "आपके अनुरोध करते ही, दूसरी सेवाओं से आपके कनेक्शन, आपकी सहेजी हुई सेवा कुंजियाँ और आपकी फ़ोटो हटा दी जाती हैं।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Komputer Anda di Mexerica, yang diputuskan, dan koneksi Anda ke layanan lain, yang diakhiri lebih dulu."
+            "value" : "Begitu Anda meminta, kami menghapus koneksi Anda ke layanan lain, kunci layanan yang Anda simpan, dan foto Anda."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I tuoi computer in Mexerica, che vengono scollegati, e i tuoi collegamenti ad altri servizi, che vengono prima terminati."
+            "value" : "Appena lo chiedi, rimuoviamo i tuoi collegamenti ad altri servizi, le chiavi dei servizi che hai salvato e la tua foto."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica に登録したパソコン（接続を解除します）と、ほかのサービスとの接続（先に終了します）。"
+            "value" : "申請するとすぐに、ほかのサービスとの接続、保存したサービスのキー、写真が削除されます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica에 등록된 컴퓨터(연결이 해제됨)와 다른 서비스와의 연결(먼저 종료됨)."
+            "value" : "요청하는 즉시 다른 서비스와의 연결, 저장한 서비스 키, 사진이 삭제됩니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Twoje komputery w Mexerica, które zostaną odłączone, oraz połączenia z innymi usługami, które najpierw zakończymy."
+            "value" : "Zaraz po wysłaniu prośby usuwamy Twoje połączenia z innymi usługami, zapisane przez Ciebie klucze usług i Twoje zdjęcie."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seus computadores no Mexerica, que são desconectados, e suas conexões com outros serviços, que são encerradas antes."
+            "value" : "Assim que você pede, removemos suas conexões com outros serviços, as chaves de serviços que você salvou e sua foto."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os seus computadores no Mexerica, que são desligados da conta, e as suas ligações a outros serviços, que são terminadas antes."
+            "value" : "Assim que faz o pedido, removemos as suas ligações a outros serviços, as chaves de serviços que guardou e a sua foto."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ваши компьютеры в Mexerica, которые будут отключены, и ваши подключения к другим сервисам, которые сначала завершаются."
+            "value" : "Сразу после запроса мы удаляем ваши подключения к другим сервисам, сохранённые вами ключи сервисов и ваше фото."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คอมพิวเตอร์ของคุณใน Mexerica ซึ่งจะถูกตัดการเชื่อมต่อ และการเชื่อมต่อของคุณกับบริการอื่น ซึ่งจะถูกยุติก่อน"
+            "value" : "ทันทีที่คุณส่งคำขอ เราจะลบการเชื่อมต่อของคุณกับบริการอื่น คีย์บริการที่คุณบันทึกไว้ และรูปภาพของคุณ"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ваші комп’ютери в Mexerica, які буде від’єднано, та ваші підключення до інших сервісів, які спершу завершуються."
+            "value" : "Одразу після запиту ми видаляємо ваші підключення до інших сервісів, збережені вами ключі сервісів і ваше фото."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica میں آپ کے کمپیوٹر، جنہیں منقطع کر دیا جاتا ہے، اور دوسری سروسز سے آپ کے کنکشن، جنہیں پہلے ختم کیا جاتا ہے۔"
+            "value" : "آپ کے درخواست کرتے ہی دوسری سروسز سے آپ کے کنکشن، آپ کی محفوظ کردہ سروس کیز اور آپ کی تصویر ہٹا دی جاتی ہیں۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "您在 Mexerica 中的电脑（会断开连接），以及您与其他服务的连接（会先结束）。"
+            "value" : "您提出请求后，我们会立即移除您与其他服务的连接、您保存的服务密钥和您的照片。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "您在 Mexerica 中的電腦（會中斷連線），以及您與其他服務的連線（會先結束）。"
+            "value" : "您提出要求後，我們會立即移除您與其他服務的連線、您儲存的服務金鑰和您的照片。"
+          }
+        }
+      }
+    },
+    "The registration of your own computers in Mexerica, which are disconnected." : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica-তে আপনার নিজের কম্পিউটারগুলোর নিবন্ধন। সেগুলোর সংযোগ বিচ্ছিন্ন করা হয়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Registrierung deiner eigenen Computer in Mexerica, die getrennt werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El registro de tus propias computadoras en Mexerica, que se desconectan."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El registro de tus propias computadoras en Mexerica, que se desconectan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’enregistrement de vos propres ordinateurs dans Mexerica, qui sont déconnectés."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne komputadóra tee registro Mexerica-pe. Ojeipe'a ijoajúgui."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica में आपके अपने कंप्यूटरों का पंजीकरण। उन्हें डिस्कनेक्ट कर दिया जाता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pendaftaran komputer milik Anda sendiri di Mexerica, yang akan diputuskan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La registrazione dei tuoi computer in Mexerica, che vengono scollegati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica に登録したご自身のパソコンの登録情報（接続を解除します）。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica에 등록된 본인 컴퓨터의 등록 정보(연결이 해제됨)."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rejestracja Twoich własnych komputerów w Mexerica, które zostaną odłączone."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O registro dos seus próprios computadores no Mexerica, que são desconectados."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O registo dos seus próprios computadores no Mexerica, que são desligados da conta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Регистрация ваших собственных компьютеров в Mexerica, которые будут отключены."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การลงทะเบียนคอมพิวเตอร์ของคุณเองใน Mexerica ซึ่งจะถูกตัดการเชื่อมต่อ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Реєстрація ваших власних комп’ютерів у Mexerica, які буде від’єднано."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica میں آپ کے اپنے کمپیوٹرز کی رجسٹریشن۔ انہیں منقطع کر دیا جاتا ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您自己的电脑在 Mexerica 中的注册信息（电脑会断开连接）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您自己的電腦在 Mexerica 中的註冊資訊（電腦會中斷連線）。"
+          }
+        }
+      }
+    },
+    "Files on your own computers. A team’s cloud computer you created passes to the team’s owner, with the files on it." : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার নিজের কম্পিউটারে থাকা ফাইল। আপনার তৈরি করা টিমের ক্লাউড কম্পিউটার তাতে থাকা ফাইলসহ টিমের মালিকের কাছে চলে যায়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien auf deinen eigenen Computern. Ein von dir erstellter Cloud-Computer eines Teams geht mit den Dateien darauf an den Inhaber des Teams über."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los archivos en tus propias computadoras. Una computadora en la nube del equipo que creaste pasa al propietario del equipo, con los archivos que contiene."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los archivos en tus propias computadoras. Una computadora en la nube del equipo que creaste pasa al propietario del equipo, con los archivos que contiene."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les fichiers sur vos propres ordinateurs. Un ordinateur cloud d’équipe que vous avez créé passe au propriétaire de l’équipe, avec les fichiers qu’il contient."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umi archivo oĩva ne komputadóra teépe. Peteĩ equipo komputadóra nube-pegua remoheñóiva'ekue ohasa equipo járape, umi archivo oĩva ipype ndive."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके अपने कंप्यूटरों पर मौजूद फ़ाइलें। टीम का जो क्लाउड कंप्यूटर आपने बनाया था, वह उसमें मौजूद फ़ाइलों के साथ टीम के मालिक को मिल जाता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File di komputer Anda sendiri. Komputer cloud tim yang Anda buat beralih ke pemilik tim, beserta file di dalamnya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I file sui tuoi computer. Un computer cloud del team creato da te passa al proprietario del team, con i file che contiene."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ご自身のパソコンにあるファイル。あなたが作成したチームのクラウドパソコンは、中のファイルごとチームの所有者に引き継がれます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "본인 컴퓨터에 있는 파일. 직접 만든 팀의 클라우드 컴퓨터는 그 안의 파일과 함께 팀 소유자에게 넘어갑니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki na Twoich własnych komputerach. Utworzony przez Ciebie komputer zespołu w chmurze przechodzi na właściciela zespołu wraz z plikami, które się na nim znajdują."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os arquivos nos seus próprios computadores. Um computador de nuvem da equipe que você criou passa para o dono da equipe, com os arquivos que estão nele."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os ficheiros nos seus próprios computadores. Um computador na nuvem da equipa que criou passa para o proprietário da equipa, com os ficheiros que lá estão."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлы на ваших собственных компьютерах. Созданный вами облачный компьютер команды переходит к владельцу команды вместе с файлами на нём."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไฟล์ในคอมพิวเตอร์ของคุณเอง คอมพิวเตอร์คลาวด์ของทีมที่คุณสร้างจะโอนไปยังเจ้าของทีมพร้อมไฟล์ที่อยู่ในเครื่อง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файли на ваших власних комп’ютерах. Створений вами хмарний комп’ютер команди переходить до власника команди разом із файлами на ньому."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کے اپنے کمپیوٹرز پر موجود فائلیں۔ ٹیم کا جو کلاؤڈ کمپیوٹر آپ نے بنایا تھا وہ اس میں موجود فائلوں سمیت ٹیم کے مالک کو منتقل ہو جاتا ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您自己电脑上的文件。您创建的团队云电脑会连同其中的文件转给团队所有者。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您自己電腦上的檔案。您建立的團隊雲端電腦會連同其中的檔案轉給團隊擁有者。"
+          }
+        }
+      }
+    },
+    "Files, documents and Skills you saved for a team stay with the team." : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "টিমের জন্য আপনার সংরক্ষণ করা ফাইল, নথি ও Skills টিমের কাছেই থাকে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien, Dokumente und Skills, die du für ein Team gespeichert hast, bleiben beim Team."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los archivos, documentos y Skills que guardaste para un equipo se quedan con el equipo."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los archivos, documentos y Skills que guardaste para un equipo se quedan con el equipo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les fichiers, documents et Skills que vous avez enregistrés pour une équipe restent à l’équipe."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umi archivo, documento ha Skills reñongatuva'ekue peteĩ equipo-pe g̃uarã opyta equipo ndive."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टीम के लिए आपकी सहेजी हुई फ़ाइलें, दस्तावेज़ और Skills टीम के पास रहते हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File, dokumen, dan Skills yang Anda simpan untuk tim tetap menjadi milik tim."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I file, i documenti e le Skills che hai salvato per un team restano al team."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チームのために保存したファイル、ドキュメント、Skills はチームに残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "팀을 위해 저장한 파일, 문서, Skills는 팀에 남습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki, dokumenty i Skills zapisane przez Ciebie dla zespołu pozostają w zespole."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivos, documentos e Skills que você salvou para uma equipe ficam com a equipe."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os ficheiros, documentos e Skills que guardou para uma equipa ficam com a equipa."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файлы, документы и Skills, которые вы сохранили для команды, остаются у команды."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไฟล์ เอกสาร และ Skills ที่คุณบันทึกไว้ให้ทีมจะยังคงอยู่กับทีม"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файли, документи та Skills, які ви зберегли для команди, залишаються в команди."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ٹیم کے لیے آپ کی محفوظ کردہ فائلیں، دستاویزات اور Skills ٹیم کے پاس رہتی ہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您为团队保存的文件、文档和 Skills 会留在团队中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您為團隊儲存的檔案、文件和 Skills 會留在團隊中。"
           }
         }
       }
@@ -232298,127 +232673,127 @@
         }
       }
     },
-    "Mexerica’s backups may keep your data for up to about 28 days after it is deleted. If you used Mexerica Plugins, the company that provides those connections may keep records of that use for up to one year." : {
+    "Mexerica’s backups may keep your data for up to 30 days after it is deleted. If you used Mexerica Plugins, the company that provides those connections may keep records of that use for up to one year." : {
       "comment" : "Legal text",
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "মুছে ফেলার পরেও Mexerica-র ব্যাকআপে আপনার ডেটা প্রায় ২৮ দিন পর্যন্ত থাকতে পারে। আপনি Mexerica Plugins ব্যবহার করে থাকলে, যে কোম্পানি এই সংযোগগুলো দেয় সেটি সেই ব্যবহারের রেকর্ড এক বছর পর্যন্ত রাখতে পারে।"
+            "value" : "মুছে ফেলার পরেও Mexerica-র ব্যাকআপে আপনার ডেটা ৩০ দিন পর্যন্ত থাকতে পারে। আপনি Mexerica Plugins ব্যবহার করে থাকলে, যে কোম্পানি এই সংযোগগুলো দেয় সেটি সেই ব্যবহারের রেকর্ড এক বছর পর্যন্ত রাখতে পারে।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sicherungskopien von Mexerica können deine Daten bis zu etwa 28 Tage nach dem Löschen enthalten. Wenn du Mexerica Plugins genutzt hast, kann das Unternehmen, das diese Verbindungen bereitstellt, Aufzeichnungen darüber bis zu ein Jahr behalten."
+            "value" : "Sicherungskopien von Mexerica können deine Daten bis zu 30 Tage nach dem Löschen enthalten. Wenn du Mexerica Plugins genutzt hast, kann das Unternehmen, das diese Verbindungen bereitstellt, Aufzeichnungen darüber bis zu ein Jahr behalten."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las copias de seguridad de Mexerica pueden conservar tus datos hasta unos 28 días después de borrarlos. Si usaste Mexerica Plugins, la empresa que ofrece esas conexiones puede conservar registros de ese uso hasta un año."
+            "value" : "Las copias de seguridad de Mexerica pueden conservar tus datos hasta 30 días después de borrarlos. Si usaste Mexerica Plugins, la empresa que ofrece esas conexiones puede conservar registros de ese uso hasta un año."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las copias de seguridad de Mexerica pueden conservar tus datos hasta unos 28 días después de borrarlos. Si usaste Mexerica Plugins, la empresa que ofrece esas conexiones puede conservar registros de ese uso hasta un año."
+            "value" : "Las copias de seguridad de Mexerica pueden conservar tus datos hasta 30 días después de borrarlos. Si usaste Mexerica Plugins, la empresa que ofrece esas conexiones puede conservar registros de ese uso hasta un año."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les sauvegardes de Mexerica peuvent conserver vos données jusqu’à environ 28 jours après leur suppression. Si vous avez utilisé Mexerica Plugins, l’entreprise qui fournit ces connexions peut conserver des traces de cet usage jusqu’à un an."
+            "value" : "Les sauvegardes de Mexerica peuvent conserver vos données jusqu’à 30 jours après leur suppression. Si vous avez utilisé Mexerica Plugins, l’entreprise qui fournit ces connexions peut conserver des traces de cet usage jusqu’à un an."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica copia de seguridad ikatu oñongatu ne dáto 28 ára rupi peve oñembogue rire. Reiporúramo Mexerica Plugins, pe empresa ome'ẽva umi joaju ikatu oñongatu upe jeporu registro peteĩ ary peve."
+            "value" : "Mexerica copia de seguridad ikatu oñongatu ne dáto 30 ára rupi peve oñembogue rire. Reiporúramo Mexerica Plugins, pe empresa ome'ẽva umi joaju ikatu oñongatu upe jeporu registro peteĩ ary peve."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica के बैकअप में आपका डेटा हटाए जाने के बाद लगभग 28 दिनों तक रह सकता है। अगर आपने Mexerica Plugins इस्तेमाल किया है, तो ये कनेक्शन देने वाली कंपनी उस उपयोग के रिकॉर्ड एक साल तक रख सकती है।"
+            "value" : "Mexerica के बैकअप में आपका डेटा हटाए जाने के बाद 30 दिनों तक रह सकता है। अगर आपने Mexerica Plugins इस्तेमाल किया है, तो ये कनेक्शन देने वाली कंपनी उस उपयोग के रिकॉर्ड एक साल तक रख सकती है।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cadangan Mexerica dapat menyimpan data Anda hingga sekitar 28 hari setelah dihapus. Jika Anda menggunakan Mexerica Plugins, perusahaan yang menyediakan koneksi tersebut dapat menyimpan catatan penggunaan itu hingga satu tahun."
+            "value" : "Cadangan Mexerica dapat menyimpan data Anda hingga 30 hari setelah dihapus. Jika Anda menggunakan Mexerica Plugins, perusahaan yang menyediakan koneksi tersebut dapat menyimpan catatan penggunaan itu hingga satu tahun."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I backup di Mexerica possono conservare i tuoi dati fino a circa 28 giorni dopo l’eliminazione. Se hai usato Mexerica Plugins, l’azienda che fornisce quei collegamenti può conservare i registri di tale uso fino a un anno."
+            "value" : "I backup di Mexerica possono conservare i tuoi dati fino a 30 giorni dopo l’eliminazione. Se hai usato Mexerica Plugins, l’azienda che fornisce quei collegamenti può conservare i registri di tale uso fino a un anno."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica のバックアップには、削除後も最長で約28日間データが残ることがあります。Mexerica Plugins を使った場合、その接続を提供する会社が利用記録を最長1年間保持することがあります。"
+            "value" : "Mexerica のバックアップには、削除後も最長で30日間データが残ることがあります。Mexerica Plugins を使った場合、その接続を提供する会社が利用記録を最長1年間保持することがあります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica의 백업에는 삭제 후 최대 약 28일 동안 데이터가 남을 수 있습니다. Mexerica Plugins를 사용했다면 해당 연결을 제공하는 회사가 사용 기록을 최대 1년 동안 보관할 수 있습니다."
+            "value" : "Mexerica의 백업에는 삭제 후 최대 30일 동안 데이터가 남을 수 있습니다. Mexerica Plugins를 사용했다면 해당 연결을 제공하는 회사가 사용 기록을 최대 1년 동안 보관할 수 있습니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kopie zapasowe Mexerica mogą przechowywać Twoje dane do około 28 dni po usunięciu. Jeśli korzystasz z Mexerica Plugins, firma zapewniająca te połączenia może przechowywać zapisy ich użycia do roku."
+            "value" : "Kopie zapasowe Mexerica mogą przechowywać Twoje dane do 30 dni po usunięciu. Jeśli korzystasz z Mexerica Plugins, firma zapewniająca te połączenia może przechowywać zapisy ich użycia do roku."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As cópias de segurança do Mexerica podem manter seus dados por até cerca de 28 dias depois de apagados. Se você usou o Mexerica Plugins, a empresa que fornece essas conexões pode manter registros desse uso por até um ano."
+            "value" : "As cópias de segurança do Mexerica podem manter seus dados por até 30 dias depois de apagados. Se você usou o Mexerica Plugins, a empresa que fornece essas conexões pode manter registros desse uso por até um ano."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As cópias de segurança do Mexerica podem manter os seus dados até cerca de 28 dias depois de apagados. Se usou o Mexerica Plugins, a empresa que fornece essas ligações pode manter registos desse uso até um ano."
+            "value" : "As cópias de segurança do Mexerica podem manter os seus dados até 30 dias depois de apagados. Se usou o Mexerica Plugins, a empresa que fornece essas ligações pode manter registos desse uso até um ano."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Резервные копии Mexerica могут хранить ваши данные примерно до 28 дней после удаления. Если вы пользовались Mexerica Plugins, компания, которая предоставляет эти подключения, может хранить записи об этом до одного года."
+            "value" : "Резервные копии Mexerica могут хранить ваши данные до 30 дней после удаления. Если вы пользовались Mexerica Plugins, компания, которая предоставляет эти подключения, может хранить записи об этом до одного года."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ข้อมูลสำรองของ Mexerica อาจเก็บข้อมูลของคุณไว้ได้ถึงประมาณ 28 วันหลังจากลบ หากคุณเคยใช้ Mexerica Plugins บริษัทที่ให้บริการการเชื่อมต่อเหล่านั้นอาจเก็บบันทึกการใช้งานไว้ได้ถึงหนึ่งปี"
+            "value" : "ข้อมูลสำรองของ Mexerica อาจเก็บข้อมูลของคุณไว้ได้ถึง 30 วันหลังจากลบ หากคุณเคยใช้ Mexerica Plugins บริษัทที่ให้บริการการเชื่อมต่อเหล่านั้นอาจเก็บบันทึกการใช้งานไว้ได้ถึงหนึ่งปี"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Резервні копії Mexerica можуть зберігати ваші дані приблизно до 28 днів після видалення. Якщо ви користувалися Mexerica Plugins, компанія, яка надає ці підключення, може зберігати записи про це до одного року."
+            "value" : "Резервні копії Mexerica можуть зберігати ваші дані до 30 днів після видалення. Якщо ви користувалися Mexerica Plugins, компанія, яка надає ці підключення, може зберігати записи про це до одного року."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "حذف ہونے کے بعد بھی Mexerica کے بیک اپ میں آپ کا ڈیٹا تقریباً 28 دن تک رہ سکتا ہے۔ اگر آپ نے Mexerica Plugins استعمال کیا ہے تو یہ کنکشن فراہم کرنے والی کمپنی اس استعمال کا ریکارڈ ایک سال تک رکھ سکتی ہے۔"
+            "value" : "حذف ہونے کے بعد بھی Mexerica کے بیک اپ میں آپ کا ڈیٹا 30 دن تک رہ سکتا ہے۔ اگر آپ نے Mexerica Plugins استعمال کیا ہے تو یہ کنکشن فراہم کرنے والی کمپنی اس استعمال کا ریکارڈ ایک سال تک رکھ سکتی ہے۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica 的备份可能会在数据删除后继续保留最多约 28 天。如果您使用过 Mexerica Plugins，提供这些连接的公司可能会将使用记录保留最多一年。"
+            "value" : "Mexerica 的备份可能会在数据删除后继续保留最多 30 天。如果您使用过 Mexerica Plugins，提供这些连接的公司可能会将使用记录保留最多一年。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mexerica 的備份可能會在資料刪除後繼續保留最多約 28 天。如果您使用過 Mexerica Plugins，提供這些連線的公司可能會將使用記錄保留最多一年。"
+            "value" : "Mexerica 的備份可能會在資料刪除後繼續保留最多 30 天。如果您使用過 Mexerica Plugins，提供這些連線的公司可能會將使用記錄保留最多一年。"
           }
         }
       }

@@ -30,6 +30,7 @@ struct AccountDeletionView: View {
                 Text("Request permanent account deletion").font(.headline)
                 if erasesAll {
                     Text("Within 30 days of your request, your account is disabled and we start deleting your data for good. If another service does not confirm that your connection ended, we keep trying before we finish.", comment: "Legal text")
+                    Text("As soon as you ask, your connections to other services, the service keys you saved and your photo are removed.", comment: "Legal text")
                     Text("If you own a team that has other people in it, first remove them in Members, or delete the team in Settings → General on a computer.", comment: "Legal text")
                 } else {
                     Text("Within 30 days of your request, your account is disabled and anonymized: we permanently remove your email address, name, photo, phone number and sign-in methods (password, Apple, Google and company sign-in), and we automatically delete your sign-ins and sessions, password vault, personal memories and instructions, devices registered for notifications, unfinished connections to other services, the data Mexerica keeps about you, and the AI run records linked to you. Your personal GitHub and Linear connections and your photo are removed right away. Messages you left in teams that continue stay with the team and show as “Removed person”, with no name, email or photo. Teams you own where nobody else is a member are deleted too, and part of their data is erased 30 days later. If you own a team that has other people in it, first remove them in Members, or delete the team in Settings → General on a computer. The rest of your conversations and some integration records stay stored, already without your name, email or photo: deleting them automatically is not ready yet. Contact support to ask for them to be deleted.", comment: "Legal text")
@@ -78,13 +79,15 @@ struct AccountDeletionView: View {
             Text("Your email address, name, photo, phone number, sign-in methods, password vault, personal memories, instructions and Skills.", comment: "Legal text")
             Text("Conversations only you could open, with their files, reminders and automations.", comment: "Legal text")
             Text("The text you wrote in conversations other people still use. A notice that the message was removed appears in its place.", comment: "Legal text")
-            Text("Your computers in Mexerica, which are disconnected, and your connections to other services, which are ended first.", comment: "Legal text")
+            Text("The registration of your own computers in Mexerica, which are disconnected.", comment: "Legal text")
             Text("Teams you own where nobody else is a member. Part of their data is erased 30 days later.", comment: "Legal text")
         } header: { Text("What is deleted", comment: "Legal text") }
         Section {
             Text("What you did on someone else’s computer stays in its history for up to 90 days, shown as “Removed person”. A command you ran there is kept as it was written.", comment: "Legal text")
+            Text("Files on your own computers. A team’s cloud computer you created passes to the team’s owner, with the files on it.", comment: "Legal text")
+            Text("Files, documents and Skills you saved for a team stay with the team.", comment: "Legal text")
             Text("Records your teams need, such as AI usage, database requests and plans, stay without your name. A plan’s text, or a message from someone else, may still mention you.", comment: "Legal text")
-            Text("Mexerica’s backups may keep your data for up to about 28 days after it is deleted. If you used Mexerica Plugins, the company that provides those connections may keep records of that use for up to one year.", comment: "Legal text")
+            Text("Mexerica’s backups may keep your data for up to 30 days after it is deleted. If you used Mexerica Plugins, the company that provides those connections may keep records of that use for up to one year.", comment: "Legal text")
         } header: { Text("What can stay", comment: "Legal text") }
         if appleEndsByHand {
             Section {
