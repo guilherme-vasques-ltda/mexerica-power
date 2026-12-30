@@ -266,6 +266,22 @@ test('a different resolved runtime cannot receive the request', async () => {
   expect(answer).not.toHaveBeenCalled()
 })
 
+test('a channel refuses a follow-up even with the current post revision', async () => {
+  const { service, reserve, message } = serviceFixture()
+  const answer = mock(service.answer)
+  const previous = {
+    question: request.question,
+    answer: 'Wait 30 days.',
+    revision: message.updatedAt.getTime(),
+  }
+
+  await expect(
+    answerExcerpt(scope, { ...request, previous }, signal, { ...service, answer }),
+  ).rejects.toMatchObject({ status: 404 })
+  expect(reserve).not.toHaveBeenCalled()
+  expect(answer).not.toHaveBeenCalled()
+})
+
 test('changing the channel, Agent, model or post stops the prompt and withholds its result', async () => {
   for (const revoke of [
     ({ state }: ReturnType<typeof serviceFixture>) => {

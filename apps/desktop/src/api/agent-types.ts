@@ -267,9 +267,16 @@ export type AgentMessageMetadata = {
   /** A person's answer to question card `requestId`, posted for them; `answeredIn` if in the Inbox. */
   requestId?: string
   answeredIn?: 'inbox'
-  answeredCard?: { body?: string; options: string[][]; bergaSaidAt?: string }
+  answeredCard?: {
+    body?: string
+    options: string[][]
+    bergaSaidAt?: string
+    files?: { index: number; groupId: string; fileName: string }[]
+  }
   /** A Discord author with no verified Nuphos identity; the name is theirs to choose. */
   unattested?: true
+  /** Source credential recorded for a message submitted with a CLI token. */
+  cliTokenId?: string
   /** Teammates it @mentions, as the server resolved them. */
   mentions?: AgentMessageMention[]
   /** Mexerica: the model the person asked for this request's subtasks (MEP-1380). */

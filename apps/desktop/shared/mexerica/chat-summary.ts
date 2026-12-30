@@ -13,6 +13,7 @@ export type ExcerptQuestion = {
   excerpt: string
   question: string
   locale: string
+  previous?: { revision: number; question: string; answer: string }
 }
 
 export type ChatSummaryKind = 'asked' | 'happened' | 'pending'

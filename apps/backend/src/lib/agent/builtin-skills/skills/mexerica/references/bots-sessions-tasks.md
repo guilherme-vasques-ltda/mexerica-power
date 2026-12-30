@@ -430,6 +430,14 @@ With **Enter starts a new line**, use **Command+Enter** on Mac, iPhone, or iPad,
 
 The on-screen keyboard on phones and tablets works as before. In the Chrome extension, if that panel is already following a reply, finish the current reply before sending another message; the multiline shortcut does not stop the reply. This setting does not change the terminal's keyboard.
 
+### Attach files to an answer
+
+A recovered draft can contain a document by itself. **Discard draft** removes it along with other attachments in that answer. If a transfer was interrupted when the question became unavailable, use **Retry** on that file when it comes back. File selections that return after leaving the question do not start an upload.
+
+Use the thumbnails in the file list to tell images with the same name apart. Replacing or removing an image changes only that attachment. Open an answered question in the conversation to see its files. Their names stay with the answer when the temporary files are no longer available.
+
+On Desktop, open a private question that accepts a free answer in the conversation or Inbox. Choose **Attach files** under the question you want to answer, or paste an image at the spot where it belongs in the answer. For example, write “Use the cut from” before pasting the first image, then add “and the color from” before the second. The images follow the order of the sentence. Replacing an image keeps it in place, and removing it updates the numbers. Review the file name and wait for it to be ready. Remove or replace it before sending. A failed file stays in that question so you can retry it without redoing the other answers. A question that permits an attachment can be answered with just the file. Attachments do not belong to ordinary messages, approvals or requests for credentials. If the Agent changes the question while the files are uploading, review the new question and add the files again. The answer and its files remain associated in the original private conversation. Files use the same expiry rules as other conversation attachments. Older servers do not offer this control.
+
 ## Inbox ("Needs your reply")
 
 - **Links on iPhone, iPad and Android:** tap a link in an Agent's question or a Markdown document to open it just like a link in a chat. Conversations and plans open in Mexerica. Opening a link does not answer the question.
@@ -654,9 +662,11 @@ Abra **Meus pedidos** no botão de lista ao lado da conversa. Digite uma palavra
 
 Na aba **Principal** da conversa privada com seu próprio Agente, você também pode selecionar uma frase já salva e escolher **Tirar dúvida sobre o trecho**. Por exemplo, marque “carência de 30 dias” e pergunte “Posso usar hoje?”. O Agente continua o trabalho. Se faltar informação, a resposta pode ser inconclusiva. A opção depende do servidor e pode ser desativada. Ela fica de fora de grupos, conversas externas, compartilhadas ou só para leitura.
 
-Enquanto espera, use **Cancelar** para ajustar a pergunta ou **Esc** para fechar. Se a consulta falhar, confira a conexão e o saldo antes de tentar de novo. Cada nova consulta pode consumir saldo. **Juntar ao rascunho** acrescenta a explicação depois do texto já escrito, sem enviar. Fechar a janela ou mudar de conversa descarta a dúvida.
+Enquanto espera, use **Cancelar** para ajustar a pergunta ou **Esc** para fechar. Se a consulta falhar, confira a conexão e o saldo antes de tentar de novo. Cada nova consulta pode consumir saldo. **Juntar ao rascunho** acrescenta a explicação depois do texto já escrito, sem enviar. Recolher o cartão preserva a dúvida. Fechar ou mudar de conversa a descarta. A pergunta de acompanhamento fica disponível somente em Trabalhos.
 
-Em uma conversa de trabalho, selecione texto de uma mensagem já salva e escolha **Tirar dúvida sobre o trecho**. Apenas o trecho e a pergunta vão à IA da conversa, em uma consulta isolada sem ferramentas. A consulta pode consumir saldo e está sujeita às regras de retenção da IA conectada. A Mexerica não guarda a consulta no histórico nem na memória do Agente. Feche para voltar ao trabalho ou escolha **Juntar ao rascunho** para editar e enviar depois. O recurso depende de uma IA conectada que aceite consultas isoladas. Se a mensagem mudou ou deixou de estar disponível, selecione um trecho válido de novo.
+Em uma conversa de trabalho, selecione texto de uma mensagem já salva e escolha **Tirar dúvida sobre o trecho**. A consulta abre em um cartão na conversa, e você pode continuar usando a caixa de mensagem enquanto espera. Apenas o trecho e a pergunta vão à IA da conversa, em uma consulta isolada sem ferramentas. A consulta pode consumir saldo e está sujeita às regras de retenção da IA conectada. A Mexerica não guarda a consulta no histórico nem na memória do Agente. Feche o cartão para dispensar a consulta ou escolha **Juntar ao rascunho** para editar e enviar depois. O recurso depende de uma IA conectada que aceite consultas isoladas. Se a mensagem mudou ou deixou de estar disponível, selecione um trecho válido de novo.
+
+Se o campo **Pergunta de acompanhamento** aparecer, é possível aprofundar a resposta no mesmo cartão. A IA recebe o trecho escolhido, a última pergunta e resposta, e a nova pergunta. Cada pergunta pode consumir saldo. Use **Recolher** para deixar a consulta seguir enquanto trabalha e **Reabrir** para ver a resposta. Ao cancelar uma consulta, a resposta anterior e o que você digitou ficam no cartão. **Juntar ao rascunho** insere a resposta que está visível.
 
 ### Escolher outro Agente no computador
 

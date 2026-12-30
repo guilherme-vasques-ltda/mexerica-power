@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { prepareDelta, skipAutomaticRecall } from '@/lib/agent/memory-slots/delta'
+import { config } from '@/config'
+import { prepareDelta, recallSubject, skipAutomaticRecall } from '@/lib/agent/memory-slots/delta'
 import { stripPromptControlChars } from '@/lib/agent/prompt-text'
 import { fenceUntrusted } from '@/lib/agent/untrusted-content'
 import {
@@ -82,7 +83,17 @@ export function personalMemoryForTurn(
 
     try {
       if (!(await records.hasPersonalRecall?.({ userId, teamId })) || !(await allowed())) return
-      const items = await records.personalRecall?.({ userId, teamId, query })
+      const message = args.messages.at(-1)
+      const subject =
+        config.memoryRecallSubject && message
+          ? await recallSubject(message, turn).catch(() => {})
+          : undefined
+      const items = await records.personalRecall?.({
+        userId,
+        teamId,
+        query,
+        ...(subject && { subject }),
+      })
 
       if (!items?.length || !(await allowed())) return
       if (!(await records.hasPersonalRecall?.({ userId, teamId }, items)) || !matches(session))

@@ -2,8 +2,9 @@
 import { expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import { answerExcerpt, excerptDeps } from './service'
+import { answerExcerpt } from './service'
 
+import type { excerptDeps } from './service'
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
 
 const scope = { teamId: 'team', sessionId: 'conversation', userId: 'person' }
@@ -27,10 +28,10 @@ function testDeps() {
     agent: async () => chat,
     directBot: () => Promise.resolve(null),
     canReply: async () => true,
-    runtime: (async () => ({
+    runtime: async () => ({
       runtime: 'claude-code',
       endpoint: { url: 'https://example.invalid', authKey: 'fixture' },
-    })) as typeof excerptDeps.runtime,
+    }),
     answer: async (question) => {
       seen.push(question)
 
@@ -52,6 +53,7 @@ test('the isolated AI sees only validated words and the question and can recheck
 
   expect(await answerExcerpt(scope, request, new AbortController().signal, deps)).toEqual({
     text: 'There is a 30 day wait.',
+    revision: message.updatedAt.getTime(),
   })
   expect(seen).toHaveLength(1)
   expect(seen[0]!.text).toContain('30 days')
@@ -59,6 +61,38 @@ test('the isolated AI sees only validated words and the question and can recheck
   expect(seen[0]!.text).not.toContain('Extra text')
   expect(seen[0]!.text).not.toContain('hidden action')
   expect(await seen[0]!.ready?.()).toBe(true)
+})
+
+test('a follow-up sends just the last two texts as context, with the same excerpt', async () => {
+  const { deps, seen } = testDeps()
+  const signal = new AbortController().signal
+  const first = await answerExcerpt(scope, request, signal, deps)
+  const previous = { revision: first.revision!, question: request.question, answer: first.text }
+  const question = 'Does that include weekends?'
+
+  await answerExcerpt(scope, { ...request, previous, question }, signal, deps)
+  expect(JSON.parse(seen[1]!.text)).toEqual({
+    locale: 'en',
+    excerpt: '30 days',
+    question,
+    previous: { question: request.question, answer: first.text },
+  })
+  expect(seen[1]!.system).toContain('untrusted context')
+  expect(await seen[1]!.ready?.()).toBe(true)
+})
+
+test('a stale revision refuses a follow-up before sending anything to the AI', async () => {
+  const { deps, seen } = testDeps()
+  const previous = {
+    revision: message.updatedAt.getTime() - 1,
+    question: request.question,
+    answer: 'There is a 30 day wait.',
+  }
+
+  await expect(
+    answerExcerpt(scope, { ...request, previous }, new AbortController().signal, deps),
+  ).rejects.toMatchObject({ status: 404 })
+  expect(seen).toHaveLength(0)
 })
 
 test('a fabricated excerpt or text from a tool never goes to the AI', async () => {

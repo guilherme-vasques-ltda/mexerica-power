@@ -4,7 +4,11 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 
-import { answerExcerpt, directExcerptQuestionAvailable } from '../excerpt-question/service'
+import {
+  answerExcerpt,
+  directExcerptQuestionAvailable,
+  excerptAnswerLimit,
+} from '../excerpt-question/service'
 
 import { readableSources, summarizeChat } from './service'
 
@@ -22,12 +26,22 @@ const sourcesBody = z
   .object({ teamId: id, sessionId: id, sources: z.array(source).min(1).max(30) })
   .strict()
 
-const excerptBody = askBody.extend({
-  messageId: id,
-  excerpt: z.string().trim().min(1).max(1000),
-  question: z.string().trim().min(1).max(600),
-  directBotId: id.optional(),
-})
+const excerptBody = askBody
+  .extend({
+    messageId: id,
+    excerpt: z.string().trim().min(1).max(1000),
+    question: z.string().trim().min(1).max(600),
+    directBotId: id.optional(),
+    previous: z
+      .object({
+        revision: z.number().int().nonnegative(),
+        question: z.string().trim().min(1).max(600),
+        answer: z.string().trim().min(1).max(excerptAnswerLimit),
+      })
+      .strict()
+      .optional(),
+  })
+  .refine(({ directBotId, previous }) => directBotId === undefined || previous === undefined)
 const directScope = z.object({ teamId: id, sessionId: id, directBotId: id }).strict()
 const directQuery = z.union([
   directScope,

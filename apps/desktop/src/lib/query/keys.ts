@@ -78,16 +78,25 @@ export const queryKeys = {
     [...queryKeys.triggers(teamId), 'list', ...scope] as const,
   trigger: (teamId: string, triggerId: string) =>
     [...queryKeys.triggers(teamId), 'detail', triggerId] as const,
-  triggerItems: (teamId: string, triggerId: string) =>
-    [...queryKeys.triggers(teamId), 'items', triggerId] as const,
-  triggerQuote: (teamId: string, triggerId: string, itemId: string, versionId: string) =>
-    [...queryKeys.triggerItems(teamId, triggerId), 'quote', itemId, versionId] as const,
+  triggerItems: (teamId: string, triggerId: string, userId: string) =>
+    [...queryKeys.triggers(teamId), 'items', triggerId, userId] as const,
+  triggerQuote: (
+    teamId: string,
+    triggerId: string,
+    userId: string,
+    itemId: string,
+    versionId: string,
+  ) => [...queryKeys.triggerItems(teamId, triggerId, userId), 'quote', itemId, versionId] as const,
   visualDesigns: (teamId: string) => [...queryKeys.team(teamId), 'designs'] as const,
   visualDesign: (teamId: string, id: string) => [...queryKeys.visualDesigns(teamId), id] as const,
   visualMap: (teamId: string, id: string) =>
     [...queryKeys.architectureDiagrams(teamId), id] as const,
   architectureDiagrams: (teamId: string) =>
     [...queryKeys.team(teamId), 'architecture-diagrams'] as const,
+  driveSourceWatches: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'drive', userId, 'source-watches'] as const,
+  driveWatchDocuments: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'drive', userId, 'source-watch-documents'] as const,
   wikiSearch: (teamId: string, userId: string, query: string) =>
     [...queryKeys.team(teamId), 'drive', userId, 'list', true, query] as const,
   wikiSnapshot: (teamId: string, userId: string, id: string) =>

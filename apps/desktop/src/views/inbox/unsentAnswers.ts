@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { accountScoped } from '../../app/accountStorage.ts'
 
+import { forgetAnswerFilesFor } from '../../mexerica/decision-answer-files/drafts.ts'
 import { forgetDraftsFor } from '../../mexerica/question-drafts/drafts.ts'
 
 import type { QuestionState } from '../../components/agent/panel/decisionFormModel.ts'
@@ -47,12 +48,15 @@ export function unsentStates(place: UnsentPlace | undefined) {
 export function answerFailed(requestId: string, code: string | undefined) {
   const held = unsent.get(requestId)
 
-  if (code === 'decision_changed') dropUnsent(requestId)
-  else if (held) held.failed = true
+  if (code === 'decision_changed') {
+    unsent.delete(requestId)
+    forgetDraftsFor(requestId)
+  } else if (held) held.failed = true
 }
 
 /** The question was answered or dismissed: nothing is left to send. */
 export function dropUnsent(requestId: string) {
   unsent.delete(requestId)
   forgetDraftsFor(requestId)
+  forgetAnswerFilesFor(requestId)
 }

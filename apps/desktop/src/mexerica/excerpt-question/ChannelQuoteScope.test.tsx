@@ -184,6 +184,8 @@ const button = (label: string) =>
     (node) => node.textContent?.trim() === label || node.getAttribute('aria-label') === label,
   )
 
+const questionCard = () => document.querySelector<HTMLElement>('aside[data-quote-ignore]')
+
 async function click(label: string) {
   const action = button(label)
 
@@ -259,7 +261,7 @@ afterEach(async () => {
   waitForRecheck = undefined
 })
 
-test('a persisted excerpt in Principal goes to the temporary dialog and only its answer goes to the draft', async () => {
+test('a persisted excerpt in Principal has one question and only its answer goes to the draft', async () => {
   await render()
   const editor = page.querySelector<HTMLDivElement>('[contenteditable="true"][role="textbox"]')!
   const transcript = page.querySelector<HTMLElement>('[data-transcript]')!
@@ -281,8 +283,26 @@ test('a persisted excerpt in Principal goes to the temporary dialog and only its
     question: 'When?',
     locale: 'en',
   })
+  const form = questionCard()?.querySelector('form')
+
+  assert.ok(form)
+  await click('Collapse')
+  assert.equal(form.hidden, true)
+  assert.deepEqual(cancellations, [])
+  await act(async () => editor.focus())
   await act(async () => requests[0].resolve(answer))
+  assert.equal(document.activeElement, editor)
   assert.equal(editor.textContent, 'A draft already in progress')
+  await click('Reopen')
+  assert.equal(form.hidden, false)
+  assert.equal(form.querySelector('textarea'), null)
+  assert.equal(button('Ask'), undefined)
+  await act(async () => {
+    form.dispatchEvent(
+      new dom.Event('submit', { bubbles: true, cancelable: true }) as unknown as Event,
+    )
+  })
+  assert.equal(requests.length, 1, 'a direct revision cannot enable follow-up questions')
   await click('Add to draft')
   await act(async () => {
     await tick()
@@ -328,7 +348,12 @@ test('the action is absent on an older server and outside an eligible personal c
 test('closing or changing the selection context during a request cancels it and ignores a late answer', async () => {
   await render()
   await ask()
-  await click('Close modal')
+  await act(async () => {
+    questionCard()?.dispatchEvent(
+      new dom.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }) as unknown as Event,
+    )
+  })
+  assert.equal(questionCard(), null)
   assert.equal(document.activeElement, page.querySelector('[data-transcript]'))
   assert.deepEqual(cancellations, [requests[0].id])
   await act(async () => requests[0].resolve({ text: 'Old answer' }))
@@ -349,7 +374,7 @@ test('closing or changing the selection context during a request cancels it and 
     const started = requests.at(-1)!
 
     await render(props)
-    assert.equal(document.querySelector('[role="dialog"]'), null)
+    assert.equal(questionCard(), null)
     assert.equal(cancellations.at(-1), started.id)
     await act(async () => started.resolve({ text: 'Old answer' }))
     assert.doesNotMatch(document.body.textContent ?? '', /Old answer/)
@@ -359,13 +384,15 @@ test('closing or changing the selection context during a request cancels it and 
   await ask()
   const started = requests.at(-1)!
 
+  await click('Collapse')
+  assert.ok(questionCard())
   supported = false
   await act(async () =>
     queryClient.invalidateQueries({
       queryKey: capabilityKey(),
     }),
   )
-  assert.equal(document.querySelector('[role="dialog"]'), null)
+  assert.equal(questionCard(), null)
   assert.equal(cancellations.at(-1), started.id)
   await act(async () => started.resolve({ text: 'Old answer' }))
   assert.deepEqual(sent, [])
@@ -383,7 +410,7 @@ test('a changed source from the server prevents adding an answer even with a sta
   await act(async () => {
     await tick()
   })
-  assert.equal(document.querySelector('[role="dialog"]'), null)
+  assert.equal(questionCard(), null)
   assert.equal(editor.textContent, '')
   assert.deepEqual(sent, [])
 })
@@ -402,7 +429,7 @@ test('transient read errors keep the question and answer available for retry', a
   await submitQuestion(field)
   await act(async () => requests[0].resolve(answer))
   await click('Add to draft')
-  assert.ok(document.querySelector('[role="dialog"]'))
+  assert.ok(questionCard())
   const editor = page.querySelector<HTMLDivElement>('[contenteditable="true"][role="textbox"]')!
 
   assert.equal(editor.textContent, '')
