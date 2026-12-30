@@ -61,7 +61,7 @@ With a direct OpenAI API key in Desktop, the server records the usage OpenAI rep
 
 When direct Google Gemini or Grok requests are available, usage is recorded separately for each request, including requests that continue a reply after using a tool. Grok can report what the request cost, including tools that ran on its side. If the provider does not report a cost, Mexerica only estimates it when the request has enough usage details and a known rate, using the rate at the time of the request. A missing cost does not mean the request was free. These records do not change who pays or recalculate earlier requests. If Mexerica recognizes the connection key or a distinctive part of it in a provider reply, it stops the reply instead of showing that text in the conversation.
 
-**OpenCode permissions**. The shell is off by default. When the computer enables approval requests, blocked commands stay blocked. Local restrictions also apply to edits, web requests and tools on connected MCP servers. If the computer cannot read its permission settings, correct the configuration before trying again.
+**OpenCode permissions**. The shell is off by default. When the computer enables approval requests, blocked commands stay blocked. Local restrictions also apply to edits, web requests and tools on connected MCP servers. If the computer cannot read its permission settings, correct the configuration before trying again. On OpenCode 2.x, scripts that run several tools at once (Code Mode) are off, so each approval request names the tool it is for. OpenCode 2.7 reads web pages only that way, so there an Agent uses Mexerica's own page reading, where the server offers it.
 
 **When OpenCode does not open:** the reply says so in one sentence instead of showing the program's own error. Send the message again; if it keeps failing, update OpenCode on that computer or choose another AI for the Agent. Desktop and the Mexerica CLI show it in the app's or terminal's language; iPhone and Android show the sentence in English for now.
 
@@ -129,6 +129,12 @@ An Agent that works with fal.ai on its own, such as **Mexerica Motion**, uses th
 - **ElevenLabs:** speech and sound effects use the key saved in Voice settings. Mexerica Motion's original music and timed speech still need an `ELEVENLABS_API_KEY` in the Vault.
 
 ## Computers (`Settings → Computers & AI`)
+
+In an updated iPhone or Android app, check the member list for **Unavailable**. When only the tool is missing, the chat skips the computer offline banner. The owner can change tools.
+
+In an updated Desktop app, a connected computer can show one of its tools as **Unavailable**. An older one shows that computer as offline instead. Check that the tool is running on that computer and try again. For a new conversation, you can choose another tool.
+
+For a shared Agent, the member list in an updated app indicates when a connected computer lacks the selected tool. An older app shows that Agent as offline instead. Ask the owner to switch tools. Only the availability status is shared.
 
 On Desktop, a live near-full disk reading is shown once above the message box. If a healthy computer is available, **Move to** can continue the open conversation there. With or without it, a supported cloud computer you manage offers **Free space**, which asks before clearing caches, and on your own Mac **See space** opens the Maintenance Agent. When none of these applies, **Computers** opens settings. The warning goes away when the reading returns to normal or stops being live.
 

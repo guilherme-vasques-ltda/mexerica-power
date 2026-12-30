@@ -14,6 +14,7 @@ import { createProjectRoutes } from './routes'
 import { folderFor, isBranchName } from './schema'
 
 import type { ProjectDeletion, ProjectDeletions } from './deletion'
+import type { ProjectNote } from './prompt'
 import type { ProjectDoc } from './schema'
 import type { serializeProject } from './service'
 import type { ProjectStore } from './store'
@@ -1093,5 +1094,15 @@ describe('project notes in the turn', () => {
     expect(block.match(/<\/mexerica_project>/gu)).toHaveLength(1)
     expect(block.indexOf('Use pnpm.')).toBeLessThan(block.indexOf('Decision:'))
     expect(renderProjectBlock(base)).not.toContain('Notes and decisions')
+  })
+
+  test('send the turn to the company Wiki only beside a note, where the server has both Wikis', () => {
+    const block = (notes: ProjectNote[], companyWiki: boolean) =>
+      renderProjectBlock(base, undefined, notes, [], companyWiki)
+    const note: ProjectNote = { kind: 'decision', text: 'Devolver até quinta.' }
+
+    expect(block([note], true)).toContain('look it up with `wiki_search`')
+    expect(block([note], false)).not.toContain('wiki_search')
+    expect(block([], true)).not.toContain('wiki_search')
   })
 })

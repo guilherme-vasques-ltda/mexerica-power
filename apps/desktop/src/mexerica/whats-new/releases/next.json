@@ -547,6 +547,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "**Incognito** no longer shows an error on its own when you come back to the app. It speaks only when you open it.",
+        "pt-BR": "O **Incógnito** não mostra mais um erro sozinho quando você volta ao app. Ele só avisa quando você o abre.",
+        "pt-PT": "O **Incógnito** já não mostra um erro sozinho quando volta à app. Só avisa quando o abre.",
+        "es": "El modo **Incógnito** ya no muestra un error por su cuenta cuando vuelves a la app. Solo avisa cuando lo abres.",
+        "es-AR": "El modo **Incógnito** ya no muestra un error por su cuenta cuando volvés a la app. Solo avisa cuando lo abrís.",
+        "fr": "Le mode **Incognito** n’affiche plus d’erreur tout seul quand vous revenez dans l’app. Il ne vous prévient que lorsque vous l’ouvrez.",
+        "it": "La modalità **Incognito** non mostra più un errore da sola quando torni nell’app. Ti avvisa solo quando la apri.",
+        "de": "**Inkognito** zeigt nicht mehr von selbst einen Fehler, wenn du zur App zurückkehrst. Es meldet sich nur, wenn du es öffnest.",
+        "pl": "**Incognito** nie pokazuje już samo błędu, gdy wracasz do aplikacji. Informuje tylko wtedy, gdy je otworzysz.",
+        "ru": "**Инкогнито** больше не показывает ошибку само по себе, когда вы возвращаетесь в приложение. Оно сообщает о ней, только когда вы его открываете.",
+        "uk": "**Інкогніто** більше не показує помилку саме по собі, коли ви повертаєтеся до застосунку. Воно повідомляє про неї, лише коли ви його відкриваєте.",
+        "id": "**Penyamaran** tidak lagi menampilkan kesalahan sendiri saat Anda kembali ke aplikasi. Pesannya hanya muncul saat Anda membukanya.",
+        "ja": "アプリに戻ったときに、**シークレット** が勝手にエラーを表示しなくなりました。お知らせするのは、開いたときだけです。",
+        "ko": "앱으로 돌아왔을 때 **시크릿**이 저절로 오류를 표시하지 않습니다. 직접 열 때만 알려 줍니다.",
+        "zh-CN": "回到应用时，**无痕** 不再自行显示错误。只有在您打开它时才会提示。",
+        "zh-TW": "回到應用程式時，**無痕** 不再自行顯示錯誤。只有在您開啟它時才會提示。",
+        "th": "**โหมดไม่ระบุตัวตน** จะไม่แสดงข้อผิดพลาดเองเมื่อคุณกลับมาที่แอปอีกต่อไป และจะแจ้งเฉพาะเมื่อคุณเปิดใช้เท่านั้น",
+        "hi": "ऐप पर लौटने पर **गुप्त** अब अपने आप त्रुटि नहीं दिखाता। यह तभी बताता है जब आप इसे खोलते हैं।",
+        "bn": "অ্যাপে ফিরে এলে **ছদ্মবেশ** আর নিজে থেকে ত্রুটি দেখায় না। আপনি এটি খুললেই শুধু জানায়।",
+        "ur": "ایپ پر واپس آنے پر **Incognito** اب خود سے خرابی نہیں دکھاتا۔ یہ صرف تب بتاتا ہے جب آپ اسے کھولتے ہیں۔",
+        "gn": "**Incognito** ndohechaukavéima jejavy ijeheguiete rejujey jave app-pe. Oikuaauka reipe’a jave añoite."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "The app opens faster: it no longer waits for the server to confirm the Terms and your teams before showing your conversations, and this computer’s Agents start right after.",
@@ -622,6 +648,32 @@
         "bn": "Mac-এ Skyberga প্যানেলের সব বার্তা এখন বাংলায়: কী করছে, কেন থেমেছে, Live এবং উত্তর। এর অনেকগুলো এতদিন ইংরেজিতে ছিল।",
         "ur": "Mac پر Skyberga پینل کے تمام پیغامات اب اردو میں ہیں: کیا ہو رہا ہے، کام کیوں رکا، Live اور جوابات۔ ان میں سے کئی اب تک انگریزی میں تھے۔",
         "gn": "Mac-pe, opa marandu Skyberga panel-pegua oĩ ko’ág̃a guaraníme: mba’épa ojapo, mba’érepa opyta, Live ha ñembohovái. Heta oĩ gueteri kuri inglés-pe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "With OpenCode, an Agent no longer stops to ask for your approval just to answer you. What needs your approval still asks.",
+        "pt-BR": "Com o OpenCode, um Agente não para mais para pedir sua autorização só para responder. O que precisa da sua autorização continua pedindo.",
+        "pt-PT": "Com o OpenCode, um Agente já não para para pedir a sua autorização só para responder. O que precisa da sua autorização continua a pedi-la.",
+        "es": "Con OpenCode, un Agente ya no se detiene a pedir tu autorización solo para responderte. Lo que necesita tu autorización la sigue pidiendo.",
+        "es-AR": "Con OpenCode, un Agente ya no se detiene a pedir tu autorización solo para responderte. Lo que necesita tu autorización la sigue pidiendo.",
+        "fr": "Avec OpenCode, un Agent ne s’arrête plus pour demander votre autorisation juste pour vous répondre. Ce qui nécessite votre autorisation la demande toujours.",
+        "it": "Con OpenCode, un Agente non si ferma più a chiedere la tua autorizzazione solo per risponderti. Ciò che richiede la tua autorizzazione continua a chiederla.",
+        "de": "Mit OpenCode hält ein Agent nicht mehr an, um deine Freigabe nur für eine Antwort einzuholen. Was deine Freigabe braucht, fragt weiterhin danach.",
+        "pl": "Z OpenCode Agent nie zatrzymuje się już, by prosić o Twoją zgodę tylko po to, żeby odpowiedzieć. To, co wymaga Twojej zgody, nadal o nią prosi.",
+        "ru": "С OpenCode Агент больше не останавливается, чтобы спросить разрешение просто на ответ. Там, где ваше разрешение нужно, он по-прежнему спрашивает.",
+        "uk": "З OpenCode Агент більше не зупиняється, щоб просити дозвіл лише на відповідь. Там, де ваш дозвіл потрібен, він і далі запитує.",
+        "id": "Dengan OpenCode, Agen tidak lagi berhenti untuk meminta persetujuan Anda hanya untuk menjawab. Hal yang memerlukan persetujuan Anda tetap memintanya.",
+        "ja": "OpenCode を使うエージェントが、返信するだけのために承認を求めて止まることはなくなりました。承認が必要な操作では、これまでどおり確認します。",
+        "ko": "OpenCode를 사용하는 에이전트가 답변만 하려고 승인을 요청하며 멈추는 일이 없어졌습니다. 승인이 필요한 작업은 계속 승인을 요청합니다.",
+        "zh-CN": "使用 OpenCode 时，智能体不会再仅仅为了回复你而停下来请求授权。需要你授权的操作仍会请求授权。",
+        "zh-TW": "使用 OpenCode 時，智慧體不會再只為了回覆你而停下來請求授權。需要你授權的操作仍會請求授權。",
+        "th": "เมื่อใช้ OpenCode เอเจนต์จะไม่หยุดเพื่อขอการอนุมัติจากคุณเพียงเพื่อตอบอีกต่อไป สิ่งที่ต้องได้รับการอนุมัติจากคุณยังคงขอเหมือนเดิม",
+        "hi": "OpenCode के साथ, एजेंट अब सिर्फ़ जवाब देने के लिए आपकी मंज़ूरी माँगने को नहीं रुकता। जिसके लिए आपकी मंज़ूरी चाहिए, वह अब भी माँगी जाती है।",
+        "bn": "OpenCode ব্যবহার করলে এজেন্ট এখন আর শুধু উত্তর দেওয়ার জন্য আপনার অনুমোদন চাইতে থামে না। যে কাজে আপনার অনুমোদন দরকার, তা এখনও চাওয়া হয়।",
+        "ur": "OpenCode کے ساتھ، ایجنٹ اب صرف جواب دینے کے لیے آپ کی منظوری مانگنے کو نہیں رکتا۔ جس کام کے لیے آپ کی منظوری چاہیے، وہ اب بھی مانگی جاتی ہے۔",
+        "gn": "OpenCode ndive, Agente ndopytavéima ojerure hag̃ua ne autorización ombohovái hag̃uánte. Umi mba’e oikotevẽva ne autorización ojerure gueteri."
       }
     }
   ]

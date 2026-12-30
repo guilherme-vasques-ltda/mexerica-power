@@ -13,6 +13,7 @@ import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { reorderPendingUserMessages } from '@/lib/agent/pending-reorder'
 import { activeRunForSession } from '@/lib/agent/run-admission'
 import { computerWaitEnded, sessionReleased } from '@/lib/agent/session-released'
+import { sentBy } from '@/mexerica/queue-sender'
 import { AppError } from '@/lib/errors'
 import { cancelHeldWait, findCancelableWait } from '@/mexerica/computer-wait/promotion-guards'
 import { recoverableComputerWaits } from '@/mexerica/computer-wait/queries'
@@ -134,21 +135,16 @@ agent.get('/conversations/:sessionId/queue', async (c) => {
   })
 })
 
-const TAKEABLE = new Set(['app', 'app.computer_wait', 'mcp'])
-
-/** A message sent through the app or an MCP client is its sender's to take back or move. */
-const sentBy = (message: PendingUserMessage, owner: string, userId: string) =>
-  TAKEABLE.has(message.source) && (message.actorUserId ?? owner) === userId
-
 export async function ownQueued(
   conversation: { userId: string; sessionId: string },
   userId: string,
   messageId: string,
+  token?: string | null,
 ) {
   const message = (await queued(conversation)).find((entry) => entry.id === messageId)
 
   if (!message) throw new AppError(404, 'not_found', 'This message is no longer waiting')
-  if (!sentBy(message, conversation.userId, userId))
+  if (!sentBy(message, conversation.userId, userId, token))
     throw new AppError(403, 'not_sender', 'Only the person who sent a message can take it back')
 
   return message
@@ -159,15 +155,16 @@ export async function takeOwnQueued(
   conversation: { userId: string; sessionId: string; teamId?: string; runtimeId?: string },
   userId: string,
   messageId: string,
+  token?: string | null,
 ) {
-  const message = await ownQueued(conversation, userId, messageId)
+  const message = await ownQueued(conversation, userId, messageId, token)
 
   // Mexerica (MEP-796): a held send is cancelled on its record first, so nothing can still start it.
   if (message.computerWait && !(await cancelHeldWait(message.computerWait.waitId, userId))) {
     // Lost to promotion_conflict right before abandonPromotion reverted Redis -> ordinary entry.
     for (let attempt = 0; attempt < 10; attempt++) {
       await delay(20)
-      const latest = await ownQueued(conversation, userId, messageId)
+      const latest = await ownQueued(conversation, userId, messageId, token)
 
       if (!latest.computerWait) {
         const took = await removePendingUserMessage(

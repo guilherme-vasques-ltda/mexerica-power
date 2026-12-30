@@ -71,7 +71,7 @@ Type `/` in the message box to see the actions offered here. `/new` starts a job
 
 Choose **Stop** in a conversation. The screen reader announces the request and then whether the stop was confirmed, even if the agent had not started writing. If the request fails or Mexerica can only stop the turn here, the notification says what happened. The announcements leave the message box where you were writing and stay with the conversation where you pressed Stop.
 
-If a tool ignores Stop and keeps sending updates, Mexerica tries to end its process after about 30 seconds. Repeating Stop does not extend that time. The deadline applies only to the current reply. Actions already completed stay in effect.
+If a tool ignores Stop and keeps sending updates, Mexerica tries to end its process after about 30 seconds. This needs an updated Desktop app or Mexerica CLI on the computer the Agent runs on. An older one may keep waiting for the tool. Repeating Stop does not extend that time. The deadline applies only to the current reply. Actions already completed stay in effect.
 
 ## Sending with no internet
 

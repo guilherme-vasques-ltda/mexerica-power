@@ -62,6 +62,8 @@ export function openCodeShellPolicy(sessionConfig, runtimeEnv = {}) {
     ...sessionConfig,
     OPENCODE_DISABLE_PROJECT_CONFIG: '1',
     OPENCODE_PURE: '1',
+    // With 1.x's experiments on, Code Mode would be the only way to the MCP tools, and it is denied.
+    OPENCODE_EXPERIMENTAL_CODE_MODE: 'false',
     OPENCODE_CONFIG_CONTENT: JSON.stringify({
       ...config,
       experimental: {
@@ -162,6 +164,9 @@ function protect(permission, entries, servers, shell, agent) {
         : restricted(entries.filter(([key]) => targets.some((name) => matches(key, name)))),
     )
   }
+  // OpenCode 2.x's Code Mode runs the other tools from a script and asks about each of them as
+  // `execute`, without saying which. Denied, 2.x declares every tool itself, asked about by name.
+  last(result, 'execute', 'deny')
   return result
 }
 

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Same init-order guard as the sibling preview tests.
 import '@/routes/agent'
 
@@ -512,6 +513,26 @@ describe('nuphos_ask request_id on a tool authorization', () => {
       decision: null,
     })
 
+  test('records the personal token identifier for a tool decision', async () => {
+    waiting(ME)
+    await nuphosAsk(
+      { ...answer, request_id: 'w1', prompt: 'deny' },
+      {
+        ...ctx,
+        cliToken: { principal: { id: 'k2', kind: 'personal', name: 'Laptop' } },
+      },
+    )
+    expect(events).toContainEqual({
+      event: 'decision.answered',
+      data: {
+        requestId: 'w1',
+        decision: 'rejected',
+        via: 'mcp',
+        cliTokenId: 'k2',
+      },
+    })
+  })
+
   test("approve and deny decide it as the app's card does, and run nothing new", async () => {
     for (const [word, decision] of [
       ['approve', 'approved'],
@@ -604,6 +625,12 @@ describe('nuphos_ask request_id from a task or an agent token', () => {
     finishRun()
   })
 
+  test('direct calls also keep answers with the person', async () => {
+    expect((await nuphosAsk(answer, agentToken)).isError).toBe(true)
+    expect(answered).toEqual([])
+    expect(events).toEqual([])
+  })
+
   test('a personal token answers as its person does', async () => {
     const personal = {
       userId: ME,
@@ -611,6 +638,9 @@ describe('nuphos_ask request_id from a task or an agent token', () => {
     } as never
 
     expect(body(await ask(answer, personal))).toMatchObject({ status: 'running' })
+    expect(events).toEqual([
+      { event: 'decision.answered', data: { requestId: 'q1', via: 'mcp', cliTokenId: 'k2' } },
+    ])
     expect(answered).toEqual([{ requestId: 'q1', answer: { text: 'eu' }, actor: ME }])
   })
 })

@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
+import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
 import { config } from '@/config'
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { AppError, errorHandler } from '@/lib/errors'
@@ -89,6 +90,7 @@ const installRuntime = useClaudeCodePreviewRuntime({
   resolveConversationChatRuntime: () =>
     Promise.resolve({ runtime: 'claude-code', endpoint: { url: 'ws://runtime', authKey: 'k' } }),
 })
+const installRunStore = useAgentRunStore({})
 const installAgentDb = useAgentDb({})
 const installPresence = useAgentDevicePresence({})
 const installDevices = useAgentDeviceStore({})
@@ -141,7 +143,7 @@ afterEach(() => {
   config.agent.publicBackendUrl = savedBackendUrl
 })
 
-function post(id: string) {
+function post(id: string, messageId: unknown = 'm1') {
   return app.request('/agent/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -149,7 +151,7 @@ function post(id: string) {
       id,
       streamId: `stream-${id}`,
       teamId: 'team-1',
-      messages: [{ id: 'm1', role: 'user', parts: [{ type: 'text', text: 'hi' }] }],
+      messages: [{ id: messageId, role: 'user', parts: [{ type: 'text', text: 'hi' }] }],
     }),
   })
 }
@@ -405,4 +407,160 @@ test('an approval a task sends through the chat route is marked as not its perso
     ['approve-run', true],
     ['approve-person', false],
   ])
+})
+
+test('a resolved preview wait hands the owner stream to awaitAdoptedPreviewRun and attaches via Redis', async () => {
+  const adoptedArgs: { userId: string; sessionId: string; streamId: string }[] = []
+
+  state.conversation = {
+    sessionId: 'preview-shared',
+    userId: 'owner-other',
+    teamId: 'team-1',
+    claudeCodePreview: {},
+  }
+  installExecutionState({
+    conversationExecutionState: () =>
+      Promise.resolve({
+        state: 'active',
+        schemaVersion: 2,
+        requests: [{ waitId: 'w-1', kind: 'agent-permission', createdAt: 1 }],
+      }),
+  })
+  installPreviewResume({
+    resolvePreviewWaitFromChat: () =>
+      Promise.resolve({
+        waitId: 'w-1',
+        userId: USER,
+        sessionId: 'preview-shared',
+        kind: 'agent-permission',
+        createdAt: 1,
+      }),
+    awaitAdoptedPreviewRun: (userId: string, sessionId: string, streamId: string) => {
+      adoptedArgs.push({ userId, sessionId, streamId })
+
+      return Promise.resolve(null)
+    },
+  })
+  installRunStore({
+    streamAgentRunFromRedis: (userId: string, streamId: string) =>
+      Promise.resolve(
+        new Response(
+          `data: ${JSON.stringify({ type: 'atlas-stream-done', userId, streamId })}\n\n`,
+          {
+            headers: { 'content-type': 'text/event-stream' },
+          },
+        ),
+      ),
+  })
+
+  const response = await post('preview-shared')
+
+  expect(response.status).toBe(200)
+  expect(adoptedArgs).toEqual([
+    { userId: 'owner-other', sessionId: 'preview-shared', streamId: 'stream-preview-shared' },
+  ])
+  expect(await response.text()).toContain('owner-other')
+})
+
+test('a fresh POST advertises adopting during preflight, keeps on accept, and clears on error', async () => {
+  const calls: { userId: string; streamId: string; kept: boolean }[] = []
+
+  installRunStore({
+    withAdoptingStream: async <T>(
+      userId: string,
+      streamId: string,
+      fn: (keep: () => void) => Promise<T>,
+    ): Promise<T> => {
+      const entry = { userId, streamId, kept: false }
+
+      calls.push(entry)
+
+      return await fn(() => {
+        entry.kept = true
+      })
+    },
+  })
+
+  const ok = await post('adopting-ok')
+
+  expect(ok.status).toBe(200)
+  void ok.body?.cancel().catch(() => {})
+  await settled(() => order.includes('prompt'))
+
+  state.persistFails = true
+  const failed = await post('adopting-fail')
+
+  expect(failed.status).toBeGreaterThanOrEqual(500)
+
+  const resume = await app.request('/agent/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      id: 'adopting-resume',
+      streamId: 'stream-adopting-resume',
+      teamId: 'team-1',
+      resume: true,
+      messages: [],
+    }),
+  })
+
+  expect(resume.status).toBe(409)
+  expect(calls).toEqual([
+    { userId: USER, streamId: 'stream-adopting-ok', kept: true },
+    { userId: USER, streamId: 'stream-adopting-fail', kept: false },
+  ])
+})
+
+test('a resend outside the queue checks for a prior answer under the session claim', async () => {
+  const sessionId = 'resent-direct'
+  const { claimAgentRunForSession } = await import('./run-registry')
+  const reads: string[][] = []
+
+  state.conversation = { sessionId, userId: USER, teamId: 'team-1' }
+  installQueueTurn({ admitQueueableChat: async () => null })
+  installAgentDb({
+    hasBeenAnswered: async (...args) => {
+      reads.push(args)
+      expect(await claimAgentRunForSession(USER, sessionId)).toBeNull()
+
+      return true
+    },
+  })
+  const response = await post(sessionId)
+  const reader = response.body!.getReader()
+  const first = new TextDecoder().decode((await reader.read()).value)
+
+  await reader.cancel().catch(() => {})
+  expect(first).toContain('atlas-stream-done')
+  expect(reads).toEqual([[sessionId, USER, 'm1']])
+  expect(order).toEqual([])
+  const next = await claimAgentRunForSession(USER, sessionId)
+
+  expect(next).toBeFunction()
+  next?.()
+})
+
+test('an invalid resend id never enters the history query and releases the claim', async () => {
+  const sessionId = 'invalid-direct'
+  const { claimAgentRunForSession } = await import('./run-registry')
+  let reads = 0
+
+  state.conversation = { sessionId, userId: USER, teamId: 'team-1' }
+  installQueueTurn({ admitQueueableChat: async () => null })
+  installAgentDb({
+    hasBeenAnswered: async () => {
+      reads++
+
+      return false
+    },
+  })
+  const response = await post(sessionId, {})
+
+  expect(response.status).toBe(400)
+  expect(reads).toBe(0)
+  expect(order).toEqual([])
+  const next = await claimAgentRunForSession(USER, sessionId)
+
+  expect(next).toBeFunction()
+  next?.()
 })
