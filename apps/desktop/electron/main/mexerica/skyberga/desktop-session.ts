@@ -23,7 +23,7 @@ import { createActionRunner } from './action-runner.ts'
 import { cloudAvailability } from './availability.ts'
 import { ownChats } from './window-chats.ts'
 import { REPLY_IPC, HOST_IPC } from './host-wire.ts'
-import { createPanelChat } from './panel-chat.ts'
+import { createPanelResults } from './panel-result.ts'
 import { ordinaryPage } from './browser-page.ts'
 import { createPointed } from './click-here.ts'
 import { createDecisionClient } from './decision-client.ts'
@@ -155,7 +155,7 @@ export function createDesktopSession(state: PanelState) {
 
     if (hud && !hud.isDestroyed()) hud.webContents.mainFrame.send(channel, value)
   }
-  const chat = createPanelChat({
+  const { chat, target } = createPanelResults({
     start: startChat,
     abort: abortChat,
     locale: activeLocaleCode,
@@ -308,6 +308,7 @@ export function createDesktopSession(state: PanelState) {
     pointing,
     runtime,
     chat,
+    resultTarget: target(() => state.hud?.win.webContents),
     openChat,
     controller,
     work,

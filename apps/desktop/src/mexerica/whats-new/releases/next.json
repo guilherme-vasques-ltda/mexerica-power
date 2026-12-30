@@ -79,6 +79,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "Skyberga shows progress on long requests below the bar.",
+        "pt-BR": "A Skyberga mostra o andamento de um pedido longo abaixo da barra.",
+        "pt-PT": "O Skyberga mostra o andamento de um pedido demorado por baixo da barra.",
+        "es": "Skyberga muestra el avance de un pedido largo debajo de la barra.",
+        "es-AR": "Skyberga muestra el avance de un pedido largo debajo de la barra.",
+        "fr": "Skyberga affiche la progression des demandes longues sous la barre.",
+        "it": "Skyberga mostra l’avanzamento delle richieste lunghe sotto la barra.",
+        "de": "Skyberga zeigt den Fortschritt längerer Anfragen unter der Leiste.",
+        "pl": "Skyberga pokazuje postęp dłuższych próśb pod paskiem.",
+        "ru": "Skyberga показывает ход долгих запросов под панелью управления.",
+        "uk": "Skyberga показує перебіг тривалих запитів під панеллю.",
+        "id": "Skyberga menampilkan kemajuan permintaan yang memakan waktu di bawah bilah.",
+        "ja": "時間のかかる依頼の進み具合は、Skyberga のバーの下に表示されます。",
+        "ko": "Skyberga는 오래 걸리는 요청의 진행 상황을 바 아래에 표시합니다.",
+        "zh-CN": "Skyberga 会在横条下方显示耗时请求的进度。",
+        "zh-TW": "Skyberga 會在橫列下方顯示耗時請求的進度。",
+        "th": "Skyberga แสดงความคืบหน้าของคำขอที่ใช้เวลานานใต้แถบ",
+        "hi": "Skyberga ज़्यादा समय लेने वाले अनुरोधों की प्रगति बार के नीचे दिखाता है।",
+        "bn": "Skyberga দীর্ঘ সময় লাগা অনুরোধের অগ্রগতি বারের নিচে দেখায়।",
+        "ur": "Skyberga زیادہ وقت لینے والی درخواستوں کی پیش رفت بار کے نیچے دکھاتا ہے۔",
+        "gn": "Skyberga ohechauka barra guýpe mba’éichapa oho ne rembiapo ipukúva."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On your own Mac, **See space** opens the **Maintenance Agent**. It shows what takes space and removes only the idle caches and builds you approve there. You can also ask Berga what fills it.",
