@@ -6,8 +6,20 @@ import { act } from 'react'
 import { record, renderUi, status } from './ui-test-fixtures.tsx'
 
 const setId = '0b9c2d4e-1f3a-4b5c-8d6e-7f8a9b0c1d2e'
-const api = { ...record, id: 'm1', sourceRoot: '/projects/api', setId }
-const site = { ...record, id: 'm2', sourceRoot: '/projects/site', setId }
+const member = (id: string, folder: string) => {
+  const worktreeRoot = `/copies/sets/${setId}/${folder}`
+
+  return {
+    ...record,
+    id,
+    sourceRoot: `/projects/${folder}`,
+    worktreeRoot,
+    workspacePath: worktreeRoot,
+    setId,
+  }
+}
+const api = member('m1', 'api')
+const site = member('m2', 'site')
 const clean = { ...status, dirty: false, staged: 0, modified: 0, untracked: 0, ahead: 0, behind: 0 }
 
 test('shows one pill per folder and finishes or discards the whole copy', async () => {
