@@ -133,7 +133,7 @@ export function useQueueActions({
 
       if (!tab || !ahead) return
       const scope = JSON.stringify([teamId, tabId, tab.sessionId])
-      const move = Symbol()
+      const move = Symbol('queue move')
       const isLatestMove = () => pendingMoves.current.get(scope) === move
 
       pendingMoves.current.set(scope, move)

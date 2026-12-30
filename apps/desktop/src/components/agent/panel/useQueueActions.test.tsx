@@ -183,7 +183,9 @@ test('a late refresh from a refused move cannot overwrite a later move', async (
   assert.deepEqual(queueReads, ['session-1'])
   reorderError = undefined
   await actions.moveQueuedUp('tab', 'third')
-  read.resolve({ messages: ['first', 'second', 'third'].map((id) => ({ id, text: id, mine: true })) })
+  read.resolve({
+    messages: ['first', 'second', 'third'].map((id) => ({ id, text: id, mine: true })),
+  })
   await refused
 
   assert.deepEqual(order(), ['second', 'third', 'first'])
