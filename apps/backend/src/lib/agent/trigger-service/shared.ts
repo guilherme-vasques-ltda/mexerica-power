@@ -52,6 +52,7 @@ export type CreateTriggerInput = {
   dedupeKey?: string
   /** Ordinary trigger creation defaults to enabled. */
   enabled?: boolean
+  packageConnections?: string[]
   /** Webhook flood guard: min seconds between runs (default from config; 0 disables). */
   minIntervalSeconds?: number
   payloadFilters?: unknown
@@ -217,6 +218,8 @@ export function serializeTrigger(
     archiveEpoch: _archiveEpoch,
     runNowRequests: _runNowRequests,
     savingsTrial: _savingsTrial,
+    routineConnection: _routineConnection,
+    routineReconnect: _routineReconnect,
     executionCredentialAccess: _executionCredentialAccess,
     precheck: rawPrecheck,
     newsRuns: _storedNewsRuns,

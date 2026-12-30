@@ -86,6 +86,7 @@ export type PendingUserMessage = {
   speaksIn?: string
   /** Mexerica (MEP-1647): it runs alone, so what else waits does not change what its turn may do. */
   ownTurn?: true
+  packageRoutineId?: string
   /**
    * Mexerica (MEP-796): its sender chose to hold it for an offline computer until `expiresAt`.
    * Its record (mexerica/computer-wait) decides whether it may still run.
@@ -101,6 +102,8 @@ export type PendingUserMessage = {
   heldMessage?: true
   /** Mexerica (MEP-1780): the owner pressed Run now, so it runs even while its Trigger is paused. */
   manualFire?: true
+  /** Mexerica (MEP-1780): a recovery is dropped if its account or schedule changed in the queue. */
+  routineRecovery?: string
   /** Mexerica (MEP-1790): the owner watches this run. Its value is what the automation was then. */
   rehearsal?: string
 }
@@ -112,6 +115,7 @@ export type PendingUserMessage = {
 export function wakeUpKey(message: PendingUserMessage): string {
   if (message.heldMessage) return `held ${message.id}`
   if (message.rehearsal) return `rehearsal ${message.id}`
+  if (message.routineRecovery) return `routine-recovery ${message.id}`
   if (message.source === 'app' || message.computerWait) return `app ${message.id}`
   if (message.source === 'agent.thread' && message.metadata?.botTopicRelay)
     return `bot-topic ${message.id}`

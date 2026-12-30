@@ -1,7 +1,7 @@
 // A project's rules (MEP-1974): what is in force apart from the drafts, and each rule on its own.
 import { useMutation } from '@tanstack/react-query'
 import { ChevronRight, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { RULE_LIMITS } from '../../../../shared/mexerica/project-home'
 import { AppAlertDialog } from '../../../components/ui/alert-dialog'
@@ -15,11 +15,13 @@ import { refreshProjects, useCapability } from '../../projects/queries'
 import { projectSaveFailed } from '../../projects/save-error'
 import { PageCrumbs } from '../../shell/PageCrumbs'
 
+import { dropRuleDraft, keepRuleDraft, readRuleDraft, ruleDraftKey, sameRule } from './rule-drafts'
 import { RuleValidity, RuleValidityText } from './RuleValidity'
 
 import type { ProjectRule, RuleExpiry } from '../../../../shared/mexerica/project-home'
 import type { ServerProject } from '../../projects/contract'
 
+type Change = { rules: ProjectRule[]; revision: number; draftKey: string }
 type Props = {
   teamId: string
   project: ServerProject
@@ -33,21 +35,24 @@ export function RulesPanel({ teamId, project, ruleId, onOpen }: Props) {
   const canSetExpiry = useCapability(teamId, 'ruleExpiry')
   const save = useMutation(
     {
-      mutationFn: ({ rules: next, revision }: { rules: ProjectRule[]; revision: number }) =>
+      mutationFn: ({ rules: next, revision }: Change) =>
         saveProjectRules(teamId, { id: project.id, revision }, next),
+      onSuccess: (_saved, change) => dropRuleDraft(change.draftKey),
       onSettled: () => refreshProjects(teamId, userId),
       onError: projectSaveFailed,
     },
     queryClient,
   )
   const open = rules.find((rule) => rule.id === ruleId)
+  const draftKey = ruleDraftKey(userId, teamId, project.id, ruleId ?? '')
   const write = (next: ProjectRule[], revision: number) =>
-    save.mutate({ rules: next, revision }, { onSuccess: () => onOpen() })
+    save.mutate({ rules: next, revision, draftKey }, { onSuccess: () => onOpen() })
 
   if (ruleId === 'new' || open)
     return (
       <RuleDetail
-        key={open?.id ?? 'new'}
+        key={draftKey}
+        draftKey={draftKey}
         rule={open}
         busy={save.isPending}
         canEdit={project.canEdit}
@@ -74,7 +79,11 @@ export function RulesPanel({ teamId, project, ruleId, onOpen }: Props) {
             revision,
           )
         }
-        onCancel={() => onOpen()}
+        onLeave={() => onOpen()}
+        onCancel={() => {
+          dropRuleDraft(draftKey)
+          onOpen()
+        }}
       />
     )
   const active = rules.filter((rule) => rule.active && rule.state !== 'expired')
@@ -135,6 +144,7 @@ function RuleList({ rules, onOpen }: { rules: ProjectRule[]; onOpen: (id: string
 }
 
 function RuleDetail({
+  draftKey,
   rule,
   busy,
   canEdit,
@@ -143,8 +153,10 @@ function RuleDetail({
   onSave,
   onActive,
   onDelete,
+  onLeave,
   onCancel,
 }: {
+  draftKey: string
   /** None while a new one is written. */
   rule?: ProjectRule
   busy: boolean
@@ -154,17 +166,26 @@ function RuleDetail({
   onSave: (text: string, expiry: RuleExpiry | null | undefined, revision: number) => void
   onActive: (active: boolean, revision: number) => void
   onDelete: (revision: number) => void
+  /** Goes back to the list, and what was typed waits there. */
+  onLeave: () => void
   onCancel: () => void
 }) {
   const [original] = useState(() => ({ rule, revision }))
-  const [text, setText] = useState(original.rule?.text ?? '')
-  const [expiry, setExpiry] = useState(original.rule?.expiry ?? null)
+  const [kept] = useState(() => (canEdit ? readRuleDraft(draftKey) : undefined))
+  const [text, setText] = useState(kept?.text ?? original.rule?.text ?? '')
+  const [expiry, setExpiry] = useState(kept ? kept.expiry : (original.rule?.expiry ?? null))
   const [deleting, setDeleting] = useState(false)
   const trimmed = text.trim()
   const originalExpiry = original.rule?.expiry
   const expiryChanged =
     expiry?.date !== originalExpiry?.date || expiry?.timeZone !== originalExpiry?.timeZone
   const changed = trimmed !== (original.rule?.text ?? '') || expiryChanged
+  const [from] = useState(kept ? kept.from : original.rule)
+
+  useEffect(() => {
+    if (changed) keepRuleDraft(draftKey, { text, expiry, from })
+    else dropRuleDraft(draftKey)
+  }, [changed, draftKey, text, expiry, from])
   const expired = rule?.state === 'expired'
   const inForce = rule?.active && !expired
 
@@ -183,7 +204,7 @@ function RuleDetail({
                   : t('New rule'),
           },
         ]}
-        onHome={onCancel}
+        onHome={onLeave}
       />
       <form
         className="project-home-stack"
@@ -221,6 +242,15 @@ function RuleDetail({
           </div>
         )}
       </form>
+      {rule && kept && changed && !sameRule(kept.from, original.rule) && (
+        <section role="status">
+          <h3>{t('This rule changed elsewhere')}</h3>
+          <p className="project-home-note">
+            {t('Current version')}: {rule.text}
+          </p>
+          {rule.expiry && <RuleValidityText expiry={rule.expiry} />}
+        </section>
+      )}
       {rule && (changed || !inForce) && (
         <section>
           <h3>{t('What the Bot gets')}</h3>

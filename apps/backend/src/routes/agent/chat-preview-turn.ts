@@ -31,6 +31,7 @@ import { logError } from '@/lib/observability'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
 import { automationRun } from '@/mexerica/automation-permissions/decide'
 import { watchOutside } from '@/mexerica/act-alone/outside'
+import { runPackageRoutinePrompt } from '@/mexerica/bot-packages/routine-runtime'
 import { appendPackCatalog } from '@/mexerica/bot-packs/prompt'
 import { hasActiveExtensionLink } from '@/mexerica/chrome-extension/hub'
 import {
@@ -317,8 +318,11 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     args.endpoint.provider === 'mexerica-engine'
       ? prepared.accessOptions.engine?.botTopicRelay
       : undefined
+  const runPrompt = prepared.accessOptions?.routineConnections
+    ? runPackageRoutinePrompt
+    : runClaudeCodePreviewPrompt
   const promptOnce = () =>
-    runClaudeCodePreviewPrompt({
+    runPrompt({
       teamId,
       conversationId: sessionId,
       userId: actorUserId,
@@ -342,6 +346,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       ...(compact ? { compaction: { target: args.compactionTarget } } : {}),
       personalMemory: prepared.personalMemory,
       projectMemory:
+        prepared.accessOptions?.routineConnections ||
         prepared.publicSearchRevision ||
         engineTopicRelay?.scope === 'answer' ||
         engineTopicRelay?.scope === 'topic'

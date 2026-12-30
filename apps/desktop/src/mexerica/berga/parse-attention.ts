@@ -40,6 +40,7 @@ export function parseAttention(raw: unknown): BergaAttentionItem[] {
       (entry.kind !== 'task_failed' &&
         entry.kind !== 'step_blocked' &&
         entry.kind !== 'routine_paused' &&
+        entry.kind !== 'routine_reconnect' &&
         entry.kind !== 'autopilot_paused' &&
         entry.kind !== 'autopilot_review' &&
         entry.kind !== 'workflow_waiting' &&
@@ -47,6 +48,34 @@ export function parseAttention(raw: unknown): BergaAttentionItem[] {
         entry.kind !== 'workflow_failed')
     )
       return []
+    if (entry.kind === 'routine_reconnect') {
+      const routineId = text(entry.routineId)
+      const recoveryId = text(entry.recoveryId)
+      const { routineReconnect } = entry
+
+      if (
+        !routineId ||
+        !/^[a-f0-9]{24}$/iu.test(routineId) ||
+        !recoveryId ||
+        !/^[a-f0-9-]{36}$/iu.test(recoveryId) ||
+        (routineReconnect !== 'waiting' &&
+          routineReconnect !== 'ready' &&
+          routineReconnect !== 'check')
+      )
+        return []
+
+      return [
+        {
+          key,
+          title,
+          kind: entry.kind,
+          at: text(entry.at) ?? '',
+          routineId,
+          recoveryId,
+          routineReconnect,
+        },
+      ]
+    }
     if (
       entry.kind === 'workflow_waiting' ||
       entry.kind === 'workflow_repair' ||

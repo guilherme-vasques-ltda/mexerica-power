@@ -23,6 +23,7 @@ import { queue } from '../project-workspaces/worktree-status.ts'
 import { projectCommandChannels } from './channels-project-commands.ts'
 import { projectWorkspaceSetChannels } from './channels-project-workspace-sets.ts'
 import { pickPaths } from './dialogs.ts'
+import { confirmWorktreeRemoval } from './mexerica/confirm-worktree-removal.ts'
 import { t } from './i18n.ts'
 import { confirm, handler } from './project-workspace-ipc.ts'
 import { aheadSummary, changedSummary, plainWorktree } from './project-workspace-plain.ts'
@@ -257,7 +258,9 @@ export const projectWorkspaceChannels = {
         ].join('\n')
         const title = titles[action]
 
-        return confirm(event, title, summary, t('Confirm'))
+        return action === 'complete' || action === 'discard'
+          ? confirmWorktreeRemoval(ctx, title, summary, [{ record: current, status }])
+          : confirm(event, title, summary, t('Confirm'))
       },
       guard,
       (_, destination, operation) =>

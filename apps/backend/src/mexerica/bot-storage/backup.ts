@@ -86,6 +86,7 @@ async function schedulesOf(bot: AgentConversation) {
           messageTemplate: 1,
           stopPoints: 1,
           enabled: 1,
+          packageConnections: 1,
         },
       },
     )
@@ -101,6 +102,10 @@ async function schedulesOf(bot: AgentConversation) {
       : (await agentTriggers().countDocuments({ targetSessionId: bot.sessionId })) - read
 
   for (const trigger of triggers) {
+    if (trigger.packageConnections !== undefined) {
+      left++
+      continue
+    }
     const name = await named(trigger.name, 'Rotina')
     // The bundle has no field for stop points: they go on in the instructions, never lost.
     const prompt = await masked(

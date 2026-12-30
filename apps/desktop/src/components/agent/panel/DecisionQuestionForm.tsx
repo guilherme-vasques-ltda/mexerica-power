@@ -20,6 +20,7 @@ import { QuestionChanged } from './QuestionChanged'
 import { QuestionMarker } from './QuestionMarker'
 
 import type { AnswerFiles } from '../../../mexerica/decision-answer-files/useAnswerFiles'
+import type { ReviewAction } from '../../../mexerica/question-drafts/review'
 import type { DecisionFormProps } from './DecisionOptions'
 import type { QuestionState } from './decisionFormModel'
 
@@ -31,19 +32,23 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
     changed,
     restored,
     discard,
-    setDictating,
-    asked,
+    fieldOf,
+    slots,
     first,
     states: values,
     setStates,
+    review,
   } = props
   const states = values.map((state, index) =>
     upload.available && !questions[index]?.options.length ? { ...state, other: true } : state,
   )
-  const update = useStableCallback((index: number, state: QuestionState) =>
-    setStates(replaceAt(states, index, state)),
+  const update = useStableCallback((index: number, state: QuestionState, action?: ReviewAction) =>
+    setStates(replaceAt(states, index, state), index, action),
   )
+  const needsReview = (state: QuestionState, index: number) =>
+    state.other && review[index] === 'confirm'
   const answered = (state: QuestionState, index: number) =>
+    !needsReview(state, index) &&
     !upload.missing(index) &&
     (isAnswered({ ...state, words: stripPhotoMarkers(state.words) }) || upload.isAnswered(index))
   const left = states.filter((state, index) => !answered(state, index)).length
@@ -67,12 +72,13 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
 
       return
     }
+    upload.holdForSend()
     onSubmit(answer, next)
   }
 
   return (
     <div ref={box} className="flex flex-col gap-3.5 pt-3 first:pt-0">
-      {changed && <QuestionChanged />}
+      {changed && !review.some(Boolean) && <QuestionChanged />}
       {(restored || upload.restored) && (
         <RestoredDraft
           discard={() => {
@@ -87,7 +93,7 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
         const role = q.multiSelect ? 'checkbox' : 'radio'
 
         return (
-          <fieldset key={index} className="flex flex-col gap-2">
+          <fieldset key={slots[index]} className="flex flex-col gap-2">
             {several && (
               <legend className="mb-2 flex w-full items-start gap-2.5">
                 <QuestionMarker number={index + 1} answered={answered(state, index)} />
@@ -101,6 +107,7 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
                 )}
               </legend>
             )}
+            {(review[index] === 'notice' || needsReview(state, index)) && <QuestionChanged />}
             <div className="flex flex-col gap-1.5">
               {q.options.map((option) => (
                 <Pick
@@ -108,7 +115,7 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
                   role={role}
                   on={state.picked.includes(option)}
                   disabled={disabled}
-                  onClick={() => update(index, pickOption(state, option, q.multiSelect))}
+                  onClick={() => update(index, pickOption(state, option, q.multiSelect), 'option')}
                 >
                   {option}
                 </Pick>
@@ -130,15 +137,16 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
                 <AnswerField
                   photos={reply && upload.available ? { ...upload, index } : undefined}
                   text={state.words}
-                  onText={(words) => update(index, { ...state, words })}
+                  onText={(words, earlier) =>
+                    update(index, { ...state, words }, earlier ? 'earlier' : 'words')
+                  }
                   onSend={(words) => send(replaceAt(states, index, { ...state, words }))}
                   onClose={() => !reply && update(index, toggleOther(state))}
                   action={null}
                   optional={reply && upload.isAnswered(index)}
                   // A field shown from the start leaves the caret where it is.
                   autoFocus={values !== first}
-                  asked={asked}
-                  onDictating={(on) => setDictating(on ? index : undefined)}
+                  {...fieldOf(index)}
                   voiceTeamId={voiceTeamId}
                 />
                 {reply && <AnswerFilesRow index={index} upload={upload} text={state.words} />}

@@ -8,6 +8,7 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership, signNuphosToken } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { automationOf, rehearsalOf } from '@/mexerica/automation-permissions/decide'
+import { packageRoutineConnections } from '@/mexerica/bot-packages/routine-connections'
 import {
   claimOrDeferTurn,
   throwDeferredRefusal,
@@ -29,6 +30,7 @@ import { filterAutomaticFollowups } from '@/mexerica/todo-policy/continuation'
 import { continuesTopicPause, pauseActorOf } from '@/mexerica/turn-pause/actor'
 import { standingPauseNotes } from '@/mexerica/turn-pause/note-permission'
 import { enqueueCompletedSlots } from '@/mexerica/routine-notices/completed'
+import { admitRoutineRecovery } from '@/mexerica/routine-reconnect/decide'
 import { recordGoodRuns } from '@/mexerica/trigger-good-run'
 import { recordLateGoodRuns } from '@/mexerica/turn-late-end'
 import { liveWorkflowSteps } from '@/mexerica/workflows/withdraw'
@@ -85,6 +87,7 @@ type ConversationTurn = {
   | 'reservedFire'
   | 'heldMessage'
   | 'rehearsal'
+  | 'routineRecovery'
 >
 
 type TurnArgs = [
@@ -114,6 +117,17 @@ export async function startConversationTurn(...args: TurnArgs): Promise<TurnStar
 export async function startTriggerOrConversationTurn(
   ...[data, target, renderedText, source, metadata]: TurnArgs
 ): Promise<TurnStart | { status: 'dropped'; run: Promise<undefined> }> {
+  const id = data.trigger?.id ?? triggerIdOf({ source, metadata })
+  const packageRoutineId =
+    id &&
+    (await packageRoutineConnections({
+      packageRoutineId: id,
+      sessionId: data.targetSessionId,
+      teamId: data.teamId,
+      userId: data.userId,
+    }))
+      ? id
+      : undefined
   const message = {
     ...buildPendingUserMessage({
       renderedText,
@@ -127,13 +141,15 @@ export async function startTriggerOrConversationTurn(
     ...(data.reservedFire ? { reservedFire: data.reservedFire } : {}),
     ...(data.heldMessage ? { heldMessage: data.heldMessage } : {}),
     ...(data.rehearsal ? { rehearsal: data.rehearsal } : {}),
+    ...(data.routineRecovery ? { routineRecovery: data.routineRecovery } : {}),
     ...(data.triggerTimeoutSeconds !== undefined
       ? { triggerTimeoutSeconds: data.triggerTimeoutSeconds }
       : {}),
     ...(data.answers ? { answers: data.answers, answerSessionId: data.answerSessionId } : {}),
     ...(data.answerAttachments ? { answerAttachments: data.answerAttachments } : {}),
     ...(data.speaksIn ? { speaksIn: data.speaksIn } : {}),
-    ...(data.ownTurn ? { ownTurn: data.ownTurn } : {}),
+    ...(data.ownTurn || packageRoutineId ? { ownTurn: true as const } : {}),
+    ...(packageRoutineId ? { packageRoutineId } : {}),
   }
 
   if (!(await admitsDelivery(data, target, message)))
@@ -316,6 +332,10 @@ export async function runTurn(
 
     taken = fresh
     if (!head) return
+    const packageRoutineId = fresh.find((message) => message.packageRoutineId)?.packageRoutineId
+
+    if (packageRoutineId && fresh.length !== 1)
+      throw new AppError(409, 'routine_turn_must_run_alone', 'Run this routine in its own turn')
     const publicSearch = fresh.some(({ metadata }) => isPublicSearchNotice(metadata))
 
     unmarkRead = await markRead()
@@ -342,6 +362,19 @@ export async function runTurn(
         'conversation_read_only',
         'its author can no longer reply in this conversation.',
       )
+    let recoveryAccount: Awaited<ReturnType<typeof admitRoutineRecovery>>
+
+    if (head.routineRecovery) {
+      const triggerId = triggerIdOf(head)
+
+      if (!triggerId || fresh.length !== 1) return
+      recoveryAccount = await admitRoutineRecovery(
+        triggerId,
+        history.conversation,
+        head.routineRecovery,
+      )
+      if (!recoveryAccount) return
+    }
     if (head.gateConsent) await data.beforeRun?.()
     started = true
     const turnStartedAt = new Date()
@@ -376,6 +409,8 @@ export async function runTurn(
         ...(botTopicQuestionIds.length ? { botTopicQuestionIds } : {}),
         scheduledTriggerId,
         automationId: automationOf(fresh),
+        ...(packageRoutineId ? { packageRoutineId } : {}),
+        ...(recoveryAccount ? { recoveryAccount } : {}),
         rehearsal: rehearsalOf(fresh),
         ...(head.triggerTimeoutSeconds !== undefined
           ? { triggerTimeoutSeconds: head.triggerTimeoutSeconds }

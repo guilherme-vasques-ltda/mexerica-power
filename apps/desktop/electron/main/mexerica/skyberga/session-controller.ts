@@ -1433,6 +1433,7 @@ export class SkybergaSessionController {
           signal,
           selectionId: input.selectionId,
           expiresAt: current.selection.createdAt + CROP_TTL_MS,
+          ...(input.cropOnly && { cropOnly: input.cropOnly }),
         })
         if (signal.aborted || this.recipient !== recipient) return denied('cancelled')
       } catch {

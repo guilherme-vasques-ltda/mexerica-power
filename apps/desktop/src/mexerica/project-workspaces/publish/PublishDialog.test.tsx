@@ -14,6 +14,35 @@ async function flush() {
   })
 }
 
+test('checking selected files is read-only and makes the current send behavior explicit', async () => {
+  const calls: unknown[] = []
+
+  await renderUi(
+    <PublishDialog record={record} teamId="team" onClose={() => {}} />,
+    async ({ body, click }) => {
+      await click('Review changes')
+      await flush()
+      assert.match(body.textContent ?? '', /Saved versions1/)
+      assert.match(body.textContent ?? '', /Files selected in Git2/)
+      assert.match(body.textContent ?? '', /Local edits outside the selection1/)
+      assert.match(body.textContent ?? '', /catalogue\.txt/)
+      assert.match(body.textContent ?? '', /Save and send still includes all current changes/)
+      await click('Close')
+      assert.deepEqual(calls, [['project-workspaces:publish-overview', { id: record.id }]])
+    },
+    (name, _team, input) => {
+      calls.push([name, input])
+
+      return Promise.resolve({
+        savedCount: 1,
+        selectedCount: 2,
+        selectedFiles: ['catalogue.txt', 'cover.txt'],
+        draftCount: 1,
+      })
+    },
+  )
+})
+
 test('requires a summary and shows all steps as waiting', async () => {
   await renderUi(
     <PublishDialog record={record} teamId="team" onClose={() => {}} />,

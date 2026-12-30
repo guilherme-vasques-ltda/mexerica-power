@@ -6,7 +6,6 @@ import {
   Brain,
   CircleUserRound,
   CreditCard,
-  Download,
   LockKeyhole,
   Monitor,
   MonitorSmartphone,
@@ -124,7 +123,6 @@ const USER_GROUPS: SettingsNavGroup[] = [
     title: t('This computer'),
     items: [
       { key: 'device.appearance', label: t('Appearance'), icon: SunMedium },
-      { key: 'device.updates', label: t('Updates'), icon: Download },
       { key: 'device.localExec', label: t('Local exec'), icon: SquareTerminal },
       {
         key: 'device.privacy',
