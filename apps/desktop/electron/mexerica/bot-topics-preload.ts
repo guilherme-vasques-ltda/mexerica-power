@@ -6,6 +6,19 @@ import type { NewBotTopic, TopicDecisionAnswer, TopicModel } from '../../shared/
 export const botTopicsPreloadApi = {
   mexericaListBotTopics: (teamId: string, botSessionId: string) =>
     ipcRenderer.invoke('agent:mexericaListBotTopics', teamId, botSessionId),
+  mexericaReadTopicResults: (
+    teamId: string,
+    botSessionId: string,
+    channelId: string,
+    messageIds: readonly string[],
+  ) =>
+    ipcRenderer.invoke(
+      'agent:mexericaReadTopicResults',
+      teamId,
+      botSessionId,
+      channelId,
+      messageIds,
+    ),
   mexericaCreateBotTopic: (teamId: string, botSessionId: string, options?: NewBotTopic) =>
     ipcRenderer.invoke('agent:mexericaCreateBotTopic', teamId, botSessionId, options),
   mexericaSetBotTopicModel: (

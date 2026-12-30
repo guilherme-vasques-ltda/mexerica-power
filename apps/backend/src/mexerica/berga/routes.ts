@@ -2,13 +2,12 @@ import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
 
-import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
 import * as delegationGuide from '../delegation-guide/routes'
 
-import { createActionHistoryRoutes, historyCapabilities } from './action-history'
+import { createActionHistoryRoutes } from './action-history'
 import { listBergaAttention } from './attention'
 import { answerAutonomy, hasSuggestion, listAutonomy } from './autonomy-actions'
 import { dismissAutopilot, listAutopilotHistory, sendAutopilotReply } from './autopilot'
@@ -23,8 +22,9 @@ import {
   updateAutopilotSettings,
 } from './autopilot-settings'
 import { bergaBrief, briefView, updateBergaBrief } from './brief'
+import { bergaCapabilities } from './capabilities'
+import { createDirectorRoutes } from './director-routes'
 import { createBergaCorrectionRoutes } from './dispatch-correction-routes'
-import { createDirectorRoutes, directorCapabilities } from './director-routes'
 import {
   deliverBergaReport,
   dispatchBerga,
@@ -35,7 +35,6 @@ import {
   stopBerga,
 } from './dispatch'
 import { pauseBerga, resumePausedBerga, towerRequests } from './dispatch-pause'
-import { bergaFullAccess } from './full-access'
 import { registerBergaOpenWork } from './history'
 import { bindBerga } from './hooks'
 import { openBerga } from './identity'
@@ -45,6 +44,7 @@ import {
   answerBergaProposal,
   listTowerProposals,
 } from './proposals'
+import { createStepAdjustmentRoutes } from './step-adjustment-routes'
 import { catalogBerga, readBergaRoutePolicy, updateBergaRoutePolicy } from './routing'
 import { appTowerPage, towerCursor, towerPage } from './tower'
 
@@ -74,7 +74,7 @@ const ruleAnswer = z
     decision: z.enum(['enable', 'dismiss', 'revoke']),
   })
   .strict()
-const answer = z.object({ accept: z.boolean() }).strict()
+const answer = z.object({ accept: z.union([z.boolean(), z.literal('draft')]) }).strict()
 const record = z.record(z.string(), z.unknown())
 const id = z.string().regex(/^[\w.:-]{1,128}$/u)
 const resource = zv('param', z.object({ id }))
@@ -127,23 +127,10 @@ export function createBergaRoutes(options?: {
     await next()
   })
   app.use('*', bodyLimit({ maxSize: 32_768 }))
-  app.get('/capabilities', (c) =>
-    c.json({
-      berga: 1,
-      ...(config.mexericaBergaCorrections ? { corrections: 1 } : {}),
-      ...pauseCapability,
-      autopilot: 1,
-      autopilotAssisted: 1,
-      autopilotSchedule: 1,
-      ...(config.mexericaBergaAutopilot.autonomousEnabled ? { autopilotAuto: 1 } : {}),
-      autopilotRules: 1,
-      ...historyCapabilities,
-      ...(bergaFullAccess() ? { botSections: 1 } : {}),
-      ...directorCapabilities(),
-      ...delegationGuide.delegationGuideCapabilities(),
-    }),
-  )
-  app.route('/corrections', createBergaCorrectionRoutes()).route('/', createDirectorRoutes())
+  app.get('/capabilities', (c) => c.json(bergaCapabilities(pauseCapability)))
+  app.route('/corrections', createBergaCorrectionRoutes())
+  app.route('/', createDirectorRoutes())
+  app.route('/', createStepAdjustmentRoutes())
   app.route('/', createActionHistoryRoutes())
   app.route('/delegation-guide', delegationGuide.createDelegationGuideRoutes())
   app.post('/chat', zv('json', chat), async (c) =>

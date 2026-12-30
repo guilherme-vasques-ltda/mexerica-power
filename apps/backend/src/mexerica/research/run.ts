@@ -42,6 +42,9 @@ export type ResearchSourceView = {
   domain: string
   snippet?: string
   date?: string
+  readAt?: string
+  validUntil?: string
+  refreshFailed?: true
 }
 
 export type ResearchAnswer = {

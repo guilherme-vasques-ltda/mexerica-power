@@ -79,6 +79,7 @@ type ConversationTurn = {
   | 'scheduledFor'
   | 'triggerTimeoutSeconds'
   | 'gateConsent'
+  | 'reservedFire'
   | 'heldMessage'
   | 'rehearsal'
 >
@@ -120,6 +121,7 @@ export async function startTriggerOrConversationTurn(
     id: data.messageId,
     ...scheduledFireStamp(data.trigger, data.scheduledFor),
     ...(data.gateConsent ? { gateConsent: data.gateConsent } : {}),
+    ...(data.reservedFire ? { reservedFire: data.reservedFire } : {}),
     ...(data.heldMessage ? { heldMessage: data.heldMessage } : {}),
     ...(data.rehearsal ? { rehearsal: data.rehearsal } : {}),
     ...(data.triggerTimeoutSeconds !== undefined

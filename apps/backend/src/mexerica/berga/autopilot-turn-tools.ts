@@ -83,7 +83,7 @@ export const OUTSIDE_TOOLS: ReadonlySet<string> = new Set([
   ...['plugin_destinations', 'plugin_status', 'plugin_result', 'plugin_project_overview'],
   ...['loop_schedule', 'loop_list', 'loop_report', 'loop_resolve'],
   ...['one_time_check_propose', 'read_automation_agenda'],
-  ...['workflow_stage_report', 'workflow_start'],
+  ...['workflow_stage_report', 'workflow_start', 'workflow_list', 'workflow_save_draft'],
   ...['plugin_project_thread', 'plugin_propose', 'plugin_local_finish', 'channel_read'],
   ...['channel_post', 'team_directory', 'memory_get', 'skill_list', 'list_tasks'],
   ...['list_recent_conversations', 'read_conversation', 'list_session_resources'],

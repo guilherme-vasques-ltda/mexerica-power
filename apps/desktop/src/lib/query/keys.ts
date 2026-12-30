@@ -4,6 +4,13 @@ import { accountScoped } from '../../app/accountStorage.ts'
 /** Every query key starts with its scope, so one `invalidateQueries` on a prefix refreshes all
  *  of it. Build keys here, never inline. */
 export const queryKeys = {
+  topicResults: (
+    teamId: string,
+    userId: string,
+    channelId: string,
+    bot: string,
+    messageIds: readonly string[],
+  ) => [...queryKeys.team(teamId), 'topic-results', userId, channelId, bot, messageIds] as const,
   /** The public Bot template catalog: the same for every team. */
   engineEnabled: (userId: string | undefined) => ['user', userId, 'engine-enabled'] as const,
   engineOffer: (userId: string | undefined) => ['user', userId, 'engine-offer'] as const,
@@ -31,6 +38,8 @@ export const queryKeys = {
   /** Whether the server can summarize a conversation. */
   chatSummaryAvailable: (userId: string | undefined) =>
     ['user', userId, 'chat-summary-available'] as const,
+  excerptQuestionAvailable: (userId: string | undefined) =>
+    ['user', userId, 'excerpt-question-available'] as const,
   replySwitch: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'reply-switch', userId] as const,
   replySuggestions: (
