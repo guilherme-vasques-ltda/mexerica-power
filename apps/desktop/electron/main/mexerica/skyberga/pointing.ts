@@ -167,9 +167,17 @@ export function createPointing(options: Options) {
   async function take(aim?: PointAim) {
     clearTimeout(aiming)
     if (state() !== 'pointing') return
-    const now = await (aim ? front(aim) : look())
+    let taken = false
 
-    if (await controller.capturePointing({ aim, seen: now })) {
+    // Each try makes every check. A window that changed for an instant, such as a new title, gets a
+    // second one instead of asking the person to click again.
+    for (let tries = 0; !taken && tries < 2 && state() === 'pointing'; tries++) {
+      const now = await (aim ? front(aim) : look())
+
+      taken = await controller.capturePointing({ aim, seen: now })
+      if (!now) break
+    }
+    if (taken) {
       say(null)
       learned()
     } else if (state() === 'pointing') await fail()

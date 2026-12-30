@@ -333,6 +333,29 @@ test('the button points with no key, and Esc goes back to the mode it was in', a
   assert.equal(r.now().mode, 'act')
 })
 
+test('a try that fails for an instant is made again, once, with nothing to click', async (t) => {
+  const r = await rig(t, { taken: false })
+  const { aims, set } = r
+  const push = aims.push.bind(aims)
+
+  aims.push = (...next) => {
+    set.taken = aims.length > 0
+
+    return push(...next)
+  }
+  await r.helper('begin')
+  await r.helper('pick', { at: { x: 40, y: 50 } })
+  assert.equal(aims.length, 2)
+  assert.equal(r.now().state, 'confirming_crop')
+  assert.equal(r.pointing.help().problem, null)
+  const never = await rig(t, { taken: false })
+
+  await never.helper('begin')
+  await never.helper('pick', { at: { x: 40, y: 50 } })
+  assert.equal(never.aims.length, 2)
+  assert.equal(never.pointing.help().problem, 'failed')
+})
+
 test('nothing taken always says why, and leaves pointing', async (t) => {
   for (const [change, problem] of [
     [{ accessibility: false }, 'accessibility'],
