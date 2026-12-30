@@ -3,10 +3,18 @@
 // artifact directory and is stopped, newest first, when the run ends.
 import { spawn as spawnChild, spawnSync } from 'node:child_process'
 import { randomInt } from 'node:crypto'
-import { createWriteStream, mkdtempSync, readFileSync } from 'node:fs'
+import {
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  symlinkSync,
+} from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { delimiter, join } from 'node:path'
 
 import type { ChildProcess } from 'node:child_process'
 import type { Server } from 'node:net'
@@ -79,6 +87,42 @@ export async function until(label: string, check: () => Promise<unknown>, timeou
 /** Whether this computer has the program, so a store runs from it instead of from its image. */
 export function installed(program: string): boolean {
   return spawnSync(program, ['--version'], { stdio: 'ignore' }).status === 0
+}
+
+// The commands agent-cli-find.ts looks for.
+const AGENT_CLIS = new Set([
+  'claude',
+  'codex',
+  'grok',
+  'agy',
+  'opencode',
+  'dsh',
+  'hermes',
+  'pi',
+  'cursor-agent',
+  'codebuddy',
+  'mcode',
+])
+
+/** `path` without this computer's own agent CLIs: a folder that holds one becomes links to the rest of it. */
+export function withoutAgentClis(path: string): string {
+  return path
+    .split(delimiter)
+    .map((dir) => {
+      const names = existsSync(dir) ? readdirSync(dir) : []
+
+      if (!names.some((name) => AGENT_CLIS.has(name))) return dir
+      const clean = join(scratch, 'path', dir.replaceAll('/', '_'))
+
+      if (!existsSync(clean)) {
+        mkdirSync(clean, { recursive: true })
+        for (const name of names)
+          if (!AGENT_CLIS.has(name)) symlinkSync(join(dir, name), join(clean, name))
+      }
+
+      return clean
+    })
+    .join(delimiter)
 }
 
 type SpawnOptions = { cwd?: string; env?: Record<string, string> }

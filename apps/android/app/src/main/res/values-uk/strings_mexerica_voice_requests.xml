@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_requests_title">Запити з дзвінка</string>
+    <string name="voice_requests_loading">Завантаження…</string>
+    <string name="voice_requests_empty">Тут ще нічого немає</string>
+    <string name="voice_requests_queued">У черзі</string>
+    <string name="voice_requests_delivered">Доставлено</string>
+    <string name="voice_requests_response">Відповідь</string>
+    <string name="voice_requests_result">Переглянути результат</string>
+    <string name="voice_requests_clear">Очистити історію</string>
+</resources>

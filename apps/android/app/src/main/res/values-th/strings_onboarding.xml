@@ -48,7 +48,7 @@
     <string name="onboarding_computer_review">รีวิวไตรมาส 3\n15:00–16:00</string>
     <string name="onboarding_skip">ข้าม</string>
     <string name="onboarding_tools_title">เอเจนต์ควรเข้าถึงอะไรได้บ้าง</string>
-    <string name="onboarding_tools_detail">เลือกเครื่องมือที่คุณใช้ เอเจนต์จะช่วยเชื่อมต่อในแชทแรก</string>
+    <string name="onboarding_tools_detail">เลือกเครื่องมือที่คุณใช้เอเจนต์จะช่วยเชื่อมต่อในแชทแรก</string>
     <string name="onboarding_tools_personal">ส่วนตัว</string>
     <string name="onboarding_tools_projects">โปรเจกต์และงาน</string>
     <string name="onboarding_tools_docs">เอกสารและความรู้</string>
@@ -56,7 +56,7 @@
     <string name="onboarding_tools_monitoring">การตรวจสอบ</string>
     <string name="onboarding_tools_more">AWS, Grafana, ฐานข้อมูล และอีกกว่า 20 รายการเชื่อมต่อจาก Nuphos บนคอมพิวเตอร์ของคุณ</string>
     <string name="onboarding_notifications_title">รู้เมื่อเอเจนต์ต้องการคุณ</string>
-    <string name="onboarding_notifications_detail">ได้รับการแจ้งเตือนเมื่องานเสร็จหรือต้องการคำตอบ และตอบกลับได้จากการแจ้งเตือนทันที</string>
+    <string name="onboarding_notifications_detail">ได้รับการแจ้งเตือนเมื่องานของเอเจนต์เสร็จหรือต้องการคำตอบ และตอบกลับได้จากการแจ้งเตือนทันที</string>
     <string name="onboarding_notifications_date">วันศุกร์ที่ 20 พฤศจิกายน</string>
     <string name="onboarding_notifications_now">ตอนนี้</string>
     <string name="onboarding_notifications_standup_done">เสร็จแล้ว ประเด็นสำคัญ 5 ข้อและสิ่งที่ต้องทำ 2 รายการ</string>
@@ -122,4 +122,19 @@
     <string name="onboarding_try_prompt_github">เชื่อมต่อ GitHub แล้ว ช่วยแสดง pull request หรือ issue ล่าสุดที่ต้องให้ฉันดูไม่เกิน 3 รายการ</string>
     <string name="onboarding_try_prompt_sentry">เชื่อมต่อ Sentry แล้ว ช่วยแสดงข้อผิดพลาดล่าสุดที่ยังไม่ได้แก้ไม่เกิน 3 รายการ</string>
     <string name="my_workspace">เวิร์กสเปซของฉัน</string>
+    <string name="onboarding_greeting_box">ยินดีต้อนรับ! นี่คือ Box เครื่องแรกของคุณ ซึ่งเป็นคอมพิวเตอร์ Mexerica มาพร้อมเครดิตทดลองใช้ AI ฟรี ลองมอบงานเล็กๆ ให้ฉัน แล้วดูว่าเอเจนต์ทำอะไรได้บ้าง</string>
+    <string name="onboarding_greeting_trial">Box นี้มีไว้ให้ทดลองใช้ในเวลาจำกัด เมื่อพร้อมใช้งานต่อ ฉันช่วยคุณเชื่อมต่อการสมัคร AI หรือคอมพิวเตอร์ของคุณเองได้</string>
+    <string name="onboarding_greeting_ask">อยากลองอะไรก่อนดี</string>
+    <string name="onboarding_greeting_picked">คุณเลือก: %1$s แตะเชื่อมต่อด้านล่าง แล้วเราจะลองทำงานเล็กๆ ด้วยเครดิตทดลองใช้ของคุณได้ เช่น %2$s</string>
+    <string name="onboarding_greeting_google">เครื่องมือของ Google จะลงชื่อเข้าใช้ด้วยบัญชี Google ของคุณเอง</string>
+    <string name="onboarding_task_gmail">สรุปอีเมลล่าสุดของคุณ</string>
+    <string name="onboarding_task_google_drive">หาเอกสารที่คุณทำล่าสุด</string>
+    <string name="onboarding_task_google_calendar">ดูกำหนดการที่กำลังจะมาถึงในปฏิทินของคุณ</string>
+    <string name="onboarding_task_linear">ดูสิ่งที่ต้องทำในรายการของคุณ</string>
+    <string name="onboarding_task_jira">ดูทิกเก็ตที่มอบหมายให้คุณ</string>
+    <string name="onboarding_task_asana">ดูงานที่คุณรับผิดชอบอยู่</string>
+    <string name="onboarding_task_trello">สรุปสิ่งที่อยู่บนบอร์ดของคุณ</string>
+    <string name="onboarding_task_plaud">สรุปการบันทึกเสียงล่าสุดของคุณ</string>
+    <string name="onboarding_task_github">สรุป pull request และ issue ล่าสุด</string>
+    <string name="onboarding_task_sentry">ดูข้อผิดพลาดที่เกิดขึ้นล่าสุด</string>
 </resources>

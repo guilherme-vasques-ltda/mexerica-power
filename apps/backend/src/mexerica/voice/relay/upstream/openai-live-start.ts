@@ -1,8 +1,16 @@
-import { providerFailed, providerSocketError } from '../../provider-socket'
+import {
+  connectProviderSocket,
+  openaiLiveTarget,
+  openProviderSocket,
+  providerFailed,
+  providerSocketError,
+} from '../../provider-socket'
 
-import { objectOf, parse } from './openai-live-messages'
+import { objectOf, parse, sessionStart } from './openai-live-messages'
 
-import type { ProviderSocket } from '../../provider-socket'
+import type { SaidBefore } from '../call-history'
+import type { UpstreamListener } from './types'
+import type { OpenProviderSocket, ProviderSocket } from '../../provider-socket'
 import type { AppError } from '@/lib/errors'
 
 export type LiveSocket = ProviderSocket & { bufferedAmount?: number; terminate?: () => void }
@@ -72,4 +80,60 @@ export function started(
       fail(providerFailed())
     })
   })
+}
+
+const START_TIMEOUT_MS = 15_000
+
+export type OpenAILiveOptions = {
+  key: string
+  model: string
+  voice: string
+  /** Fixed server text only; never the person's, the Bot's or the chat's words. */
+  instructions: string | Promise<string>
+  /** What was said in this same call before its last session was lost, already redacted. */
+  before?: SaidBefore[]
+  authorize?: () => Promise<void>
+  onEvent: UpstreamListener
+  open?: OpenProviderSocket
+  timeoutMs?: number
+  signal?: AbortSignal
+}
+
+/** Recheck a reopening before sending its text and before releasing audio. */
+export async function openLiveSession(options: OpenAILiveOptions) {
+  const timeoutMs = options.timeoutMs ?? START_TIMEOUT_MS
+  const socket: LiveSocket = await connectProviderSocket(
+    options.open ?? openProviderSocket,
+    openaiLiveTarget(options.key),
+    timeoutMs,
+    options.signal,
+  )
+  const ready = started(socket, timeoutMs, options.signal)
+
+  // The socket opens while they are put together; one that fails meanwhile ends the wait.
+  const instructions = await Promise.race([
+    Promise.resolve(options.instructions).then(async (value) => {
+      await options.authorize?.()
+
+      return value
+    }),
+    ready.then(() => ''),
+  ])
+
+  try {
+    socket.send(JSON.stringify(sessionStart({ ...options, instructions })))
+  } catch {
+    closeQuietly(socket)
+    throw providerFailed()
+  }
+  const expiresAt = await ready
+
+  try {
+    await options.authorize?.()
+  } catch (error) {
+    closeQuietly(socket)
+    throw error
+  }
+
+  return { socket, expiresAt }
 }

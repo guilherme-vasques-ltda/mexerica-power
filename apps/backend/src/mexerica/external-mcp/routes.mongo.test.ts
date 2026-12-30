@@ -564,6 +564,8 @@ describe.skipIf(!uri)('another app reading Bots, against MongoDB', () => {
     const { access_token } = await connect()
     const { signAccessToken } = await import('@/lib/oauth/tokens')
     const legacy = signAccessToken({
+      approvedAt: new Date(),
+      grantId: '',
       issuer: BASE,
       resource: RESOURCE,
       userId: ANA,

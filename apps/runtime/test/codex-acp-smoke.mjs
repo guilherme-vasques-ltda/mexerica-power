@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
@@ -216,6 +217,8 @@ try {
     .filter((at) => at >= 0)
 
   assert.equal(resumes.length, 2)
+  for (const call of [start, ...resumes])
+    assert.equal(call.params.config.features.sleep_tool, false)
   assert.equal(releases.length, 1)
   assert.equal(calls[releases[0]].params.threadId, created.sessionId)
   assert.ok(releases[0] > calls.indexOf(resumes[0]) && releases[0] < calls.indexOf(resumes[1]))

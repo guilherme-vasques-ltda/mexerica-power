@@ -1289,10 +1289,23 @@ fn parse_resume_fence(params: Option<&Value>) -> Option<ResumeFenceParam> {
 /// The most recent successful new/resume owns autonomous updates while the session is idle, but
 /// connection age is not a permanent lease: active-active clients may legitimately alternate turns.
 fn install_reply_sink(registry: &AcpReplyRegistry, channel_id: &str, sink: ReplySink) -> bool {
+    install_reply_sink_after(registry, channel_id, sink, Vec::new)
+}
+
+/// Sends what the session said while nobody held it before anything new can take the route.
+fn install_reply_sink_after(
+    registry: &AcpReplyRegistry,
+    channel_id: &str,
+    sink: ReplySink,
+    missed: impl FnOnce() -> Vec<String>,
+) -> bool {
     let mut reg = registry.lock().unwrap_or_else(|e| e.into_inner());
     match reg.get(channel_id) {
         Some(existing) if existing.turn_id.is_some() => false,
         _ => {
+            for frame in missed() {
+                let _ = sink.out_tx.send(frame);
+            }
             reg.insert(channel_id.to_string(), sink);
             true
         }
@@ -2539,7 +2552,36 @@ pub async fn publish_runtime_snapshot(state: &crate::AppState, channel: &str) {
             return;
         }
         let _ = output.send(json!({"jsonrpc":"2.0","method":"session/update","params":{"sessionId":session,"update":{"sessionUpdate":"runtime_state","snapshot":snapshot}}}).to_string());
+    } else {
+        keep_missed_update(
+            state,
+            channel,
+            json!({"sessionUpdate":"runtime_state","snapshot":snapshot}),
+        );
     }
+}
+
+/// Keeps an update for the client that resumes the session. False when one holds it now: the
+/// registry stays locked meanwhile, so nothing is kept after a resume took what was missed.
+fn keep_missed_update(state: &crate::AppState, channel: &str, update: Value) -> bool {
+    let Some(registry) = &state.acp_reply_registry else {
+        return false;
+    };
+    let reg = registry.lock().unwrap_or_else(|e| e.into_inner());
+    if reg.contains_key(channel) {
+        return false;
+    }
+    state.acp_missed_output.keep(channel, update);
+    true
+}
+
+/// Mexerica: true when nobody holds the session, so this reply waits for its next client.
+pub fn keep_missed_reply(state: &crate::AppState, reply: &GatewayReply) -> bool {
+    if reply.command.as_deref() != Some("agent_update") || !reply.channel.id.starts_with("acp_") {
+        return false;
+    }
+    serde_json::from_str(&reply.content.text)
+        .is_ok_and(|update| keep_missed_update(state, &reply.channel.id, update))
 }
 
 async fn handle_acp_connection(
@@ -3108,7 +3150,7 @@ async fn handle_acp_connection(
                                     permission_relay_handle.clone(),
                                 );
                                 if let Some(registry) = state.acp_reply_registry.as_ref() {
-                                    install_reply_sink(
+                                    install_reply_sink_after(
                                         registry,
                                         &channel_id,
                                         ReplySink {
@@ -3120,6 +3162,7 @@ async fn handle_acp_connection(
                                             generation: connection_generation,
                                             permission_relay: permission_relay_handle.clone(),
                                         },
+                                        || state.acp_missed_output.take(&channel_id, &session_id),
                                     );
                                 }
                             })
@@ -4488,6 +4531,7 @@ async fn handle_session_close_fenced(
     if let Some(registry) = &state.acp_reply_registry {
         remove_idle_reply_sink(registry, &channel);
     }
+    state.acp_missed_output.forget(&channel);
     JsonRpcResponse::success(id, json!({}))
 }
 
@@ -9560,6 +9604,114 @@ mod acp_ws_integration {
             events.try_recv().is_err(),
             "a state read must not dispatch work"
         );
+    }
+
+    /// A server that restarts drops its connection while the agent goes on. What the agent says
+    /// before the session is resumed reaches the connection that resumes it, once and in order.
+    #[tokio::test]
+    async fn an_answer_finished_with_nobody_connected_reaches_the_next_connection() {
+        let (events, _) = tokio::sync::broadcast::channel(16);
+        let mut state = crate::AppState::test_default(events);
+        state.acp = Some(AcpConfig {
+            auth_key: None,
+            control_key: None,
+            allowed_origins: vec![],
+            login_command: None,
+            auth_file: None,
+            auth_command: None,
+            runtime_jobs: RuntimeJobs::default(),
+            disk_paths: vec![],
+            credentials: None,
+            console: None,
+        });
+        state.acp_reply_registry = Some(new_reply_registry());
+        let busy = Arc::new(std::sync::atomic::AtomicBool::new(true));
+        let provider_busy = busy.clone();
+        state.acp_session_snapshot = Some(Arc::new(move |_| {
+            let busy = provider_busy.load(Ordering::SeqCst);
+            Box::pin(async move {
+                json!({"epoch": "provider", "revision": u64::from(busy), "state": if busy { "active" } else { "idle" }})
+            })
+        }));
+        let state = Arc::new(state);
+        let app = axum::Router::new()
+            .route("/acp", axum::routing::get(ws_upgrade))
+            .with_state(state.clone());
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("ws://{}/acp", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        let initialize = json!({"jsonrpc":"2.0", "id":1, "method":"initialize", "params":{"protocolVersion":1,"clientCapabilities":{"_meta":{"dev.openab/sessionSnapshots":true}}}});
+        let (mut a, _) = tokio_tungstenite::connect_async(&url).await.unwrap();
+        send(&mut a, initialize.clone()).await;
+        let _ = recv(&mut a).await;
+        send(&mut a, json!({"jsonrpc":"2.0", "id":2, "method":"session/new", "params":{"cwd":"/w","mcpServers":[]}})).await;
+        let session_id = loop {
+            let f = recv(&mut a).await;
+            if f.get("id") == Some(&json!(2)) {
+                break f["result"]["sessionId"].as_str().unwrap().to_string();
+            }
+        };
+        let channel = derive_channel_id(&session_id).unwrap();
+        state
+            .acp_session_automation
+            .configure(&channel, vec![], None);
+        drop(a);
+        let registry = state.acp_reply_registry.clone().unwrap();
+        for _ in 0..100 {
+            if !registry.lock().unwrap().contains_key(&channel) {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+        assert!(!registry.lock().unwrap().contains_key(&channel));
+
+        for text in ["The answer ", "is ready"] {
+            let update = json!({"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":text}});
+            let reply = serde_json::from_value(json!({
+                "schema": "openab.gateway.reply.v1",
+                "reply_to": "evt_turn",
+                "platform": "acp",
+                "channel": {"id": channel, "thread_id": null},
+                "content": {"type": "text", "text": update.to_string()},
+                "command": "agent_update",
+            }))
+            .unwrap();
+            publish_runtime_snapshot(&state, &channel).await;
+            assert!(keep_missed_reply(&state, &reply));
+        }
+        busy.store(false, Ordering::SeqCst);
+
+        let resume = |id: u32| json!({"jsonrpc":"2.0", "id":id, "method":"session/resume", "params":{"sessionId":session_id,"cwd":"/w","mcpServers":[]}});
+        let seen = |frame: &Value| {
+            let update = &frame["params"]["update"];
+            update["content"]["text"]
+                .as_str()
+                .or_else(|| update["snapshot"]["state"].as_str())
+                .map(str::to_owned)
+        };
+        let (mut b, _) = tokio_tungstenite::connect_async(&url).await.unwrap();
+        send(&mut b, initialize).await;
+        let _ = recv(&mut b).await;
+        send(&mut b, resume(2)).await;
+        let mut got = vec![];
+        while got.last().map(String::as_str) != Some("idle") {
+            got.extend(seen(&recv(&mut b).await));
+        }
+        assert_eq!(got, ["active", "The answer ", "is ready", "idle"]);
+
+        send(&mut b, resume(3)).await;
+        loop {
+            let frame = recv(&mut b).await;
+            assert!(
+                frame["params"]["update"]["content"].is_null(),
+                "sent twice: {frame}"
+            );
+            if frame.get("id") == Some(&json!(3)) {
+                break;
+            }
+        }
     }
 
     /// A session's runtime_state goes to the connection that holds it now, not to every

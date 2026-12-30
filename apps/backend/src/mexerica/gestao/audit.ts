@@ -56,14 +56,36 @@ function ensureIndexes(): Promise<unknown> {
   return indexes
 }
 
-/** Resolves only once a majority of the database holds the entry. */
-export async function recordGestaoEntry(entry: Omit<GestaoAuditEntry, '_id'>) {
+/** Resolves only once a majority of the database holds the entry, or with the given transaction. */
+export async function recordGestaoEntry(
+  entry: Omit<GestaoAuditEntry, '_id'>,
+  session?: ClientSession,
+) {
   await ensureIndexes()
   await gestaoAudit().insertOne(
     { ...entry },
-    { writeConcern: { w: 'majority', wtimeoutMS: 5_000 } },
+    session ? { session } : { writeConcern: { w: 'majority', wtimeoutMS: 5_000 } },
   )
 }
+
+/** The person finished, with their own code, a change an operator had asked for. */
+export const recordCompletion = (
+  action: 'people.email-changed' | 'people.password-changed',
+  id: string,
+  session: ClientSession,
+) =>
+  recordGestaoEntry(
+    {
+      at: new Date(),
+      correlationId: crypto.randomUUID(),
+      operatorId: null,
+      role: null,
+      action,
+      target: { kind: 'account', id },
+      outcome: 'allowed',
+    },
+    session,
+  )
 
 /** Whether the entry was written: what it is about must not go on without it. */
 export const wasRecorded = (writing: Promise<unknown>): Promise<boolean> =>

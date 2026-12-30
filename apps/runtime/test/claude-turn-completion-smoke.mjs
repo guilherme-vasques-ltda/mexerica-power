@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable sonarjs/no-internal-api-use -- Regression tests exercise the exact pinned adapter bundle patched in the runtime image. */
 /* eslint-disable require-atomic-updates -- Each test owns its isolated session and controls the SDK stream. */
 import assert from 'node:assert/strict'
@@ -46,7 +47,7 @@ const result = (uuid, overrides = {}) => ({
 })
 const idle = { type: 'system', subtype: 'session_state_changed', state: 'idle' }
 
-function harness(t, owedTrailingIdles = 0) {
+function harness(t, owedTrailingIdles = 0, onUpdate) {
   const updates = [],
     errors = [],
     settled = []
@@ -54,6 +55,7 @@ function harness(t, owedTrailingIdles = 0) {
     {
       sessionUpdate: async (u) => {
         updates.push(u)
+        onUpdate?.(u)
       },
     },
     { log: () => {}, error: (e) => errors.push(String(e)) },
@@ -331,6 +333,20 @@ test('compaction is a step that ends, not reply text', async (t) => {
   assert.equal(updates[3].rawOutput, 'too long')
 })
 
+test('a forced cancel just after a compaction starts still ends the turn', async (t) => {
+  // Fire the backstop during processing, before the consumer can listen again.
+  const h = harness(t, 0, () => h.session.cancelController.abort())
+  await h.emit({
+    type: 'system',
+    subtype: 'status',
+    session_id: 'test-session',
+    uuid: randomUUID(),
+    status: 'compacting',
+  })
+  assert.equal(h.session.activeTurn, null)
+  assert.equal(h.settled[0]?.stopReason, 'cancelled')
+})
+
 // Claude Code folds a prompt sent while it runs a turn of its own (a background
 // task finished) into that turn. The result keeps the task-notification origin
 // but names the prompt, so it is the prompt's answer: settle or fail it there.
@@ -453,10 +469,10 @@ async function createdUsageBaseline(t, creationOpts) {
     import.meta.url,
   )
   const instrumented = new URL(`./nuphos-usage-baseline-${process.pid}-${randomUUID()}.js`, target)
-  writeFileSync(
-    instrumented,
-    readFileSync(target, 'utf8').replace('const q = query({', 'const q = globalThis.nuphosQuery({'),
-  )
+  const source = readFileSync(target, 'utf8')
+  const anchor = 'q = query({ prompt: input,'
+  assert.equal(source.split(anchor).length, 2)
+  writeFileSync(instrumented, source.replace(anchor, 'q = globalThis.nuphosQuery({ prompt: input,'))
   const home = mkdtempSync(join(tmpdir(), 'nuphos-usage-baseline-'))
   const previousHome = process.env.HOME
   process.env.HOME = home

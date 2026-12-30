@@ -2,19 +2,21 @@ import { createHmac, hkdfSync } from 'node:crypto'
 
 import { ticketOperations } from '../support-chat/operations'
 
-import { decodeCursor, findGestaoAccount, listGestaoAccounts } from './accounts'
-import { connectorReport, REPORT_DAYS } from './connector-report'
-import { cachedGestaoOverview } from './overview'
 import { accessOf } from './access'
+import { decodeCursor, findGestaoAccount, listGestaoAccounts } from './accounts'
 import { readGestaoAudit } from './audit-read'
-import { peopleOperations } from './people-operations'
-import { pageOperations } from './page-operations'
-import { personActionOperations } from './person-actions'
-import { accountProfile, isRecordId, teamProfile } from './profiles'
-import { stockOperations } from './stock'
+import { connectorReport, REPORT_DAYS } from './connector-report'
+import { contactOperations } from './contact'
+import { directoryOperations } from './directory'
 import { moderationOperations } from './moderation'
 import { meOperation } from './operation-scope'
+import { cachedGestaoOverview } from './overview'
+import { pageOperations } from './page-operations'
+import { peopleOperations } from './people-operations'
+import { personActionOperations } from './person-actions'
+import { accountProfile, isRecordId, teamProfile } from './profiles'
 import { publicationReviewOperations } from './publication-review'
+import { stockOperations } from './stock'
 import { usageOf } from './usage'
 
 import type { GestaoAuditEntry, GestaoAuditTarget } from './audit'
@@ -30,7 +32,6 @@ type Allowed = Extract<GestaoDecision, { ok: true }>
 export type OperationResult = {
   status?: 200 | 400 | 404 | 409 | 503
   body: unknown
-  /** What the access record keeps about it, besides who and what. */
   target?: GestaoAuditTarget
   termHmac?: string
   /** Something was changed, whatever happens to the answer from here on. */
@@ -40,9 +41,7 @@ export type OperationResult = {
 export type Operation = {
   action: string
   capability: GestaoCapability
-  /** A limit of its own per operator, on top of the general one: searches, people, or reads by id. */
   limit?: 'search' | 'browse' | 'read' | 'ticket-write'
-  /** Written to the access record before it runs, because it changes something. */
   recordFirst?: true
   /** What a change is about, read from the request so the record written first can say it. */
   target?: (body: Record<string, unknown>) => GestaoAuditTarget | undefined
@@ -118,6 +117,8 @@ export function createOperations(deps: {
   const connectors = deps.connectors ?? connectorReport
 
   return {
+    ...contactOperations,
+    ...directoryOperations(deps.termHmac),
     ...peopleOperations(deps.termHmac, deps.people),
     ...pageOperations(deps.termHmac),
     ...personActionOperations(deps.personActions),

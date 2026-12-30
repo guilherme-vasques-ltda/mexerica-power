@@ -17,7 +17,7 @@
     <string name="mexerica_bot_voice_undo">Cofnij</string>
     <string name="mexerica_bot_voice_apply_all">Zastosuj do wszystkich</string>
     <string name="mexerica_bot_voice_apply_help">Stosuje te ustawienia do wszystkich Twoich Agentów (%1$d), tylko w „%2$s”. Każdego Agenta można potem zmienić.</string>
-    <string name="mexerica_bot_voice_missed">Niezmienione Agenci: %1$d. Ich ustawienia zostają bez zmian.</string>
+    <string name="mexerica_bot_voice_missed">Niezmienieni Agenci: %1$d. Ich ustawienia zostają bez zmian.</string>
     <string name="mexerica_bot_voice_problem_read">Nie udało się odczytać ustawień Twoich Agentów. Zapisane dane zostają.</string>
     <string name="mexerica_bot_voice_problem_conflict">Agent został zmieniony gdzie indziej, więc nic nie nadpisano. Jego ustawienia odczytano ponownie: sprawdź je i spróbuj jeszcze raz.</string>
     <string name="mexerica_bot_voice_problem_key">Dodaj działający klucz do tej usługi w Dodaj połączenie.</string>
@@ -25,7 +25,7 @@
     <string name="mexerica_bot_voice_problem_gone">Ten Agent nie jest już Twój w tym zespole.</string>
     <string name="mexerica_bot_voice_problem_failed">Nie udało się zapisać. Spróbuj ponownie.</string>
     <string name="mexerica_bot_voice_unknown">Nie udało się odczytać ustawień głosu tego Agenta. Spróbuj ponownie.</string>
-    <string name="mexerica_bot_voice_read_unavailable">Głos tego Agenta jest teraz niedostępny. Sprawdź w Ustawienia &amp;gt; Głos.</string>
+    <string name="mexerica_bot_voice_read_unavailable">Głos tego Agenta jest teraz niedostępny. Sprawdź w Ustawienia &gt; Głos.</string>
     <string name="mexerica_bot_voice_read_enabled">Czytaj odpowiedzi</string>
     <string name="mexerica_bot_voice_read_help">Dotknij głośnika pod odpowiedzią, aby usłyszeć Agenta.</string>
     <string name="mexerica_bot_voice_live_enabled">Rozmawiaj na żywo</string>
@@ -56,5 +56,5 @@
     <string name="mexerica_bot_voice_tools_privacy">Wybrana usługa otrzymuje pliki, na które pozwolisz. Może przechowywać ich treść i pobierać opłaty za użycie.</string>
     <string name="mexerica_bot_voice_unnamed">Agent</string>
     <string name="mexerica_bot_voice_seconds">s</string>
-    <string name="mexerica_bot_voice_read_changed">Głos tego Agenta zmienił się podczas czytania, więc je zatrzymano. Stuknij odsłuchaj ponownie, aby usłyszeć nowy głos.</string>
+    <string name="mexerica_bot_voice_read_changed">Głos tego Agenta zmienił się podczas czytania, więc je zatrzymano. Stuknij ponownie „Odsłuchaj”, aby usłyszeć nowy głos.</string>
 </resources>

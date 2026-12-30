@@ -13,10 +13,12 @@ export function BotPackageRows({
   packages,
   teamId,
   onOpen,
+  onNavigate,
 }: {
   packages: BotPackageCard[]
   teamId: string
   onOpen: (sessionId: string) => void
+  onNavigate?: () => void
 }) {
   const [picked, setPicked] = useState<BotPackageCard | null>(null)
 
@@ -55,6 +57,10 @@ export function BotPackageRows({
           teamId={teamId}
           card={picked}
           onClose={() => setPicked(null)}
+          onNavigate={() => {
+            setPicked(null)
+            onNavigate?.()
+          }}
           onOpen={onOpen}
         />
       )}

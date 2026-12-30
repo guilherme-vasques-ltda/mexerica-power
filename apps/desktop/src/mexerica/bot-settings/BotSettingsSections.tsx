@@ -55,6 +55,7 @@ export function BotSettingsSections({
   listed,
   tab,
   onShowChat,
+  onOpenAutomations,
 }: {
   teamId: string
   bot: string
@@ -66,6 +67,8 @@ export function BotSettingsSections({
   tab?: BotTab
   /** Brings the Bot's chat to view, for what opens beside it. */
   onShowChat?: () => void
+  /** Inside the editor: shows its Automations tab. */
+  onOpenAutomations?: () => void
 }) {
   const planStatus = useStatusRules(teamId, bot, owned)
   const advanced = (
@@ -78,7 +81,7 @@ export function BotSettingsSections({
         <BotAudioToolsSection teamId={teamId} bot={bot} owned={owned} />
         <BotVoiceCostSection bot={bot} owned={owned} />
         <BotResearchSection bot={bot} owned={owned} />
-        <BotImagesSection bot={bot} owned={owned} />
+        <BotImagesSection teamId={teamId} bot={bot} owned={owned} />
       </In>
       <In place="tools" tab={tab} open>
         <BotToolsSection teamId={teamId} bot={bot} owned={owned} planStatus={planStatus} />
@@ -87,7 +90,12 @@ export function BotSettingsSections({
         <ReservedSection teamId={teamId} bot={bot} owned={owned} />
       </In>
       <In place="connections" tab={tab}>
-        <BotPackageSection teamId={teamId} bot={bot} owned={owned} />
+        <BotPackageSection
+          teamId={teamId}
+          bot={bot}
+          owned={owned}
+          onOpenAutomations={onOpenAutomations}
+        />
         <BotPacksSection
           teamId={teamId}
           bot={bot}

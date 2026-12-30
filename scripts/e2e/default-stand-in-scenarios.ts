@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #3147: clicking the model Claude Code's "Default" stands for, shown as current, pins it.
 import { agentLog, firstAgentHolds } from './agent-log.ts'
+import { applyModel } from './model-picker.ts'
 import { until } from './processes.ts'
 import { newTask, pickAgent, send } from './ui.ts'
 
@@ -19,8 +20,7 @@ export const defaultStandInScenarios: Scenario[] = [
         await send(page, 'Before the pick E2E_DELIVERY:stand-in-picked')
         await page.getByText('ACK E2E_DELIVERY:stand-in-picked').waitFor()
         await page.getByRole('button', { name: /^Model settings/ }).click()
-        await page.getByRole('menuitemcheckbox', { name: /^fixture(?!-)/ }).click()
-        await page.keyboard.press('Escape')
+        await applyModel(page, /^fixture(?!-)/)
         await until('the first agent to hold the picked model', async () =>
           firstAgentHolds(stack, 'E2E_DELIVERY:stand-in-picked', 'fixture'),
         )

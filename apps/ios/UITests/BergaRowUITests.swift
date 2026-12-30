@@ -310,15 +310,17 @@ final class BergaRowUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         let state = NSPredicate(format: "value CONTAINS 'Answering'")
         XCTAssertEqual(XCTWaiter().wait(for: [expectation(for: state, evaluatedWith: row)], timeout: 5), .completed)
-        let orders = app.buttons["berga.orders"]
-        XCTAssertTrue(orders.waitForExistence(timeout: 5))
-        XCTAssertTrue(orders.label.contains("Find two times"), orders.label)
-        XCTAssertTrue(orders.label.contains("Agenda"), orders.label)
         XCTAssertGreaterThanOrEqual(row.frame.height, 44)
-        if app.buttons["home.dock.berga"].exists {
+        let onHome = app.buttons["home.dock.berga"].exists
+        let orders = app.buttons[onHome ? "berga.home.activity" : "berga.orders"]
+        XCTAssertTrue(orders.waitForExistence(timeout: 5))
+        if onHome {
             XCTAssertTrue(app.buttons["home.dock.berga"].isSelected)
             XCTAssertTrue(app.buttons["berga.home.chat"].isHittable)
+            XCTAssertEqual(orders.label, "1 active")
         } else {
+            XCTAssertTrue(orders.label.contains("Find two times"), orders.label)
+            XCTAssertTrue(orders.label.contains("Agenda"), orders.label)
             XCTAssertEqual(row.frame.midY, orders.frame.midY, accuracy: 3)
             XCTAssertEqual(orders.value as? String, "2 of 3")
         }

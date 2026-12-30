@@ -71,8 +71,8 @@ class EntityRefTest {
         assertEquals(Line("Schedule", "Ended"), line(Kind.trigger, "ended"))
         assertEquals(Line("Inbox", "Needs your reply", Tone.Attention), line(Kind.decision, "pending"))
         assertEquals(Line("Inbox", "Withdrawn", struck = true), line(Kind.decision, "withdrawn"))
-        assertEquals(Line("Bot", "Running", Tone.Success), line(Kind.thread, "running") { it.copy(bot = true) })
-        assertEquals(Line("Bot"), line(Kind.thread, "idle") { it.copy(bot = true) })
+        assertEquals(Line("Agent", "Running", Tone.Success), line(Kind.thread, "running") { it.copy(bot = true) })
+        assertEquals(Line("Agent"), line(Kind.thread, "idle") { it.copy(bot = true) })
         assertEquals(Line("Job", "Done"), line(Kind.thread, "idle"))
     }
 

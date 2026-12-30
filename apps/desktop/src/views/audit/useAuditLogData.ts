@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
@@ -175,6 +176,7 @@ export function useAuditLogData({
     eventRows,
     loadingMore,
     loadMore,
+    retentionDays: active.data?.pages[0]?.retentionDays,
     exporting,
     exportComplianceRecords,
   }

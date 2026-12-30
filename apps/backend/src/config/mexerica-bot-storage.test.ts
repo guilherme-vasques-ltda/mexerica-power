@@ -26,6 +26,7 @@ const keys = [
   'MEXERICA_BOT_DELETION',
   'MEXERICA_DRIVE_PUBLIC_LINKS',
   'MEXERICA_DRIVE_REVIEWS',
+  'MEXERICA_WIKI_SUGGESTIONS',
 ] as const
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
 const MiB = 1024 * 1024
@@ -55,6 +56,7 @@ test('bot storage is off and has no folder of its own unless the operator sets o
     botDeletion: false,
     publicLinks: false,
     reviews: false,
+    wikiSuggestions: false,
     s3Endpoints: [],
     encryptionKeyId: 'v1',
     managed: null,
@@ -103,6 +105,7 @@ test('the operator turns it on, points it at a folder and sets the limits', () =
     botDeletion: true,
     publicLinks: true,
     reviews: true,
+    wikiSuggestions: true,
     s3Endpoints: ['https://minio.example.test', 'http://10.0.0.5:9000'],
     encryptionKeyId: 'k2',
     managed: null,

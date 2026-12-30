@@ -59,11 +59,10 @@ final class ChatKeptCopyUITests: XCTestCase {
     /// would save the value and close the request, then drop the reply the agent waits for.
     func testASecretWaitsForTheLatestTranscript() throws {
         var responses = try keepCopy(askingForASecret: true)
-        var entry = try XCTUnwrap(responses[detail] as? [String: Any])
-        entry["delayMs"] = 12000
-        responses[detail] = entry
         responses["POST /agent/conversations/push-a/secrets"] = ["status": 200, "body": ["ok": true, "path": "/tmp/nuphos-secret-preview/VALUE"]]
-        try reopen(responses)
+        var unread = responses
+        unread[detail] = ["status": 500, "body": ["error": ["message": "Server error"]]]
+        try reopen(unread)
 
         let field = app.secureTextFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5), "No secret card on the kept copy")
@@ -72,10 +71,12 @@ final class ChatKeptCopyUITests: XCTestCase {
         let send = app.buttons["Send securely"]
         attach("secret-kept-copy")
         XCTAssertFalse(send.isEnabled, "The secret can be sent on the kept copy")
+        // Read only now, however long the Simulator took to type.
+        try JSONSerialization.data(withJSONObject: responses).write(to: live)
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: send)
-        XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: 20), .completed, "The secret stayed unsendable after the read")
+        XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: 30), .completed, "The secret stayed unsendable after the read")
         send.tap()
-        XCTAssertTrue(app.staticTexts["PREVIEW_TOKEN saved on the job's runtime."].waitForExistence(timeout: 10), "The secret was not saved")
+        XCTAssertTrue(app.staticTexts["PREVIEW_TOKEN · Saved on the Agent’s computer."].waitForExistence(timeout: 10), "The secret was not saved")
         attach("secret-sent")
         XCTAssertNotNil(posted(within: 20), "The secret's reply never reached the agent")
     }
@@ -157,9 +158,12 @@ final class ChatKeptCopyUITests: XCTestCase {
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path, "NUPHOS_PREVIEW_LAUNCH_CACHE": run,
                                  "NUPHOS_PREVIEW_REQUESTS": requests.path]
         app.launch()
-        let tasks = app.tabBars.buttons["Jobs"].firstMatch
-        XCTAssertTrue(tasks.waitForExistence(timeout: 15))
-        tasks.tap()
+        let areas = app.buttons["home.dock.areas"]
+        XCTAssertTrue(areas.waitForExistence(timeout: 15))
+        areas.tap()
+        let jobs = app.buttons["areas.tasks"]
+        XCTAssertTrue(jobs.waitForExistence(timeout: 8))
+        jobs.tap()
     }
 
     private func open() {

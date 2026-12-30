@@ -142,9 +142,24 @@ extension MexericaChatConnectAPI: MexericaCatalog.Server {
         return status == 404 || code.map(unavailableCodes.contains) == true
     }
 
+    /// Marks the cursor of a page read from the catalog the server keeps.
+    private static let kept = "kept:"
+
+    private func keptServices(query: [URLQueryItem]) async throws -> MexericaCatalog.Page {
+        var page = MexericaCatalog.parsePage(try await get("composio-catalog/pages", query: query))
+        page.nextCursor = page.nextCursor.map { Self.kept + $0 }
+        return page
+    }
+
+    /// The catalog the server keeps comes first: its logos load from our own server and say on which theme
+    /// they need a background. A server without it answers from its provider.
     func services(query: String, cursor: String?) async throws -> MexericaCatalog.Page? {
         var items: [URLQueryItem] = []
         if !query.isEmpty { items.append(URLQueryItem(name: "q", value: query)) }
+        if let cursor, cursor.hasPrefix(Self.kept) {
+            return try await keptServices(query: items + [URLQueryItem(name: "cursor", value: String(cursor.dropFirst(Self.kept.count)))])
+        }
+        if cursor == nil, let page = try? await keptServices(query: items) { return page }
         if let cursor { items.append(URLQueryItem(name: "cursor", value: cursor)) }
         do {
             return MexericaCatalog.parsePage(try await get("composio-catalog/services", query: items))

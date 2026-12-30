@@ -115,6 +115,22 @@ test('Codex keeps an existing plugin default and still disables the Browser plug
   })
 })
 
+test('only managed Codex sessions disable sleep and preserve other features', () => {
+  const local = { features: { sleep_tool: true } }
+  assert.strictEqual(nuphosCodexSessionConfig(local, {}, runtimeEnv), local)
+  const managed = { 'ai.nuphos/codex': {} }
+  assert.deepEqual(nuphosCodexSessionConfig({}, managed, runtimeEnv).features, {
+    sleep_tool: false,
+  })
+  const { features } = nuphosCodexSessionConfig(
+    { features: { sample: true, sleep_tool: true } },
+    { 'ai.nuphos/codex': {} },
+    runtimeEnv,
+  )
+
+  assert.deepEqual(features, { sample: true, sleep_tool: false })
+})
+
 test('a Nuphos session gives the skills catalog the whole budget Codex allows', () => {
   const result = nuphosCodexSessionConfig(
     { skills: { include_instructions: false } },

@@ -8,7 +8,7 @@ enum ConnectAiCards {
         let id: String
         /// Nil for "Other compatible AI", whose name is translated.
         let name: String?
-        /// The asset of its mark (sources in the Desktop's connect-ai/logos/ORIGEM.md).
+        /// What its icon is known by (`ServiceMarks`).
         let asset: String?
 
         var displayName: String { name ?? String(localized: "Other compatible AI") }
@@ -23,6 +23,14 @@ enum ConnectAiCards {
         Card(id: "openrouter", name: "OpenRouter", asset: "connect-ai-openrouter"),
         Card(id: "other", name: nil, asset: nil),
     ]
+
+    /// The cards this server offers on the iPhone and iPad: one that limits the models here has no
+    /// "Other compatible AI", whose models it cannot name.
+    static func offered(_ capabilities: Data?) -> [Card] {
+        struct Answer: Decodable { let iosModelLimits: Int? }
+        let limits = capabilities.flatMap { try? JSONDecoder().decode(Answer.self, from: $0) }?.iosModelLimits
+        return (limits ?? 0) > 0 ? cards.filter { $0.id != "other" } : cards
+    }
 
     /// The card a sign-in option stands for.
     static func option(_ value: String) -> Card? { cards.first { prefix + $0.id == value } }

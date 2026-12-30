@@ -1,9 +1,19 @@
-import { useEffect, useState } from 'react'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useEffect, useLayoutEffect, useState } from 'react'
 
 import { useStableCallback } from '../../../hooks/useStableCallback'
-import { holdAnswer, unsentStates } from '../../../views/inbox/unsentAnswers'
+import {
+  forgetOutdatedDraft,
+  hasAnswer,
+  latestDraft,
+  OUTDATED,
+  readDraft,
+  rememberDraft,
+  subscribeDrafts,
+} from '../../../mexerica/question-drafts/drafts'
+import { holdAnswer, sentStates, unsentStates } from '../../../views/inbox/unsentAnswers'
 
-import { blankStates, clickOptions, dropsAnswer, keepWords } from './decisionFormModel'
+import { blankStates, clickOptions, keepWords } from './decisionFormModel'
 import { useChangeNotice } from './useQuestionChange'
 
 import type { DecisionAnswer } from '../../../api/agent-chat-types'
@@ -12,9 +22,9 @@ import type { DecisionQuestion, QuestionState } from './decisionFormModel'
 
 /**
  * Where a question's form stands, and `onSubmit`, which holds the form as it is sent. It opens with
- * the answer that could not be sent, if there is one. Once the Bot changes the question, nothing is
- * picked any more and no key answers: the words typed stay in their field, without the caret, for
- * the person to read the question again and send them. An answer that had failed is let go whole.
+ * the answer that could not be sent, if there is one. A revision discards all saved answers and picks.
+ * While the same card is open, keep only words the person is actively editing, without focus or
+ * shortcut submission. They must review them again. Never transfer words across accounts or cards.
  */
 export function useUnsentForm({
   questions,
@@ -39,38 +49,80 @@ export function useUnsentForm({
   // `first` is what it last opened with, by itself; `kept` while that is an answer that failed.
   const [form, setForm] = useState(() => {
     const kept = unsentStates(unsent)
-    const first = kept ?? blankStates(questions, typeable)
+    const draft = kept ? undefined : readDraft(unsent)
+    const first = kept ?? draft ?? blankStates(questions, typeable)
 
     return {
       questions,
       revision,
+      place: unsent?.of,
+      scope: unsent?.scope,
+      restored: Boolean(draft && hasAnswer(draft)),
       kept: kept && unsent?.of,
+      // The newest draft it has seen: another card's correction is a different one.
+      draft: latestDraft(unsent)?.states,
       first,
       states: first,
       opened: 0,
-      lost: false,
+      started: false,
     }
   })
-  const dropped = form.kept !== undefined && unsent !== undefined && form.kept !== unsent.of
 
-  if (dropped || (revision !== undefined && revision !== form.revision)) {
+  const changedPlace = unsent?.of !== form.place
+
+  if (changedPlace || (revision !== undefined && revision !== form.revision)) {
+    const latest = form.scope === unsent?.scope ? latestDraft(unsent) : undefined
+    const elsewhere = latest && latest.states !== form.draft
+    // Words corrected on another card for the version this one still had; never the older ones.
+    const states = elsewhere && latest.place.of === form.place ? latest.states : form.states
     const first =
-      form.kept === undefined
-        ? keepWords(form.states, form.questions, questions, typeable, dictating)
+      form.scope === unsent?.scope &&
+      form.kept === undefined &&
+      !form.restored &&
+      (!elsewhere || latest.place.of === form.place)
+        ? keepWords(states, form.questions, questions, typeable, dictating)
         : blankStates(questions, typeable)
 
     setForm({
       questions,
-      revision: revision ?? form.revision,
+      revision,
+      place: unsent?.of,
+      scope: unsent?.scope,
+      restored: false,
       kept: undefined,
+      draft: latest && latest.place.of !== unsent?.of ? OUTDATED : latest?.states,
       first,
       states: first,
       opened: form.opened + 1,
-      lost: dropsAnswer(form.states, first),
+      started: hasAnswer(form.states),
     })
   }
-  const { box, changed, onAnswering } = useChangeNotice<HTMLDivElement>(form.opened, form.lost)
-  const reopened = form.opened > 0 || form.kept !== undefined
+  // The answer changed in this question's other card.
+  const catchUp = useStableCallback(() => {
+    const latest = latestDraft(unsent)
+
+    if (!latest || latest.states === form.draft || latest.place.of !== unsent?.of) return
+    const states = latest.states === OUTDATED ? sentStates(unsent) : latest.states
+
+    if (!states) return
+    setForm((now) => ({
+      ...now,
+      draft: latest.states,
+      states,
+      first: states,
+      restored: false,
+      kept: undefined,
+    }))
+    onTyping?.(clickOptions(questions) !== undefined && states[0]?.other && !closesWords)
+  })
+
+  useLayoutEffect(() => {
+    catchUp()
+
+    return subscribeDrafts(catchUp)
+  }, [catchUp])
+  const { box, changed, onAnswering } = useChangeNotice<HTMLDivElement>(form.opened, form.started)
+  const reopened = form.opened > 0 || form.kept !== undefined || form.restored
   const settle = useStableCallback(() => {
     // The card's option keys rest while the words are in their field, as while they are typed.
     onTyping?.(clickOptions(questions) !== undefined && form.first[0]?.other && !closesWords)
@@ -80,7 +132,27 @@ export function useUnsentForm({
     if (reopened) settle()
   }, [reopened, form.opened, settle])
 
+  const draftPlace = useStableCallback(() => forgetOutdatedDraft(unsent))
+
+  useEffect(() => draftPlace(), [form.place, draftPlace])
+
   return {
+    restored: form.restored,
+    discard: () => {
+      const first = blankStates(questions, typeable)
+
+      holdAnswer(unsent)
+      rememberDraft(unsent, first, catchUp)
+      onTyping?.(false)
+      setForm((now) => ({
+        ...now,
+        draft: first,
+        states: first,
+        first,
+        restored: false,
+        kept: undefined,
+      }))
+    },
     box,
     changed,
     setDictating,
@@ -89,10 +161,15 @@ export function useUnsentForm({
     states: form.states,
     setStates: (states: QuestionState[]) => {
       onAnswering()
-      setForm((now) => ({ ...now, states }))
+      // What failed to send gives way to the correction, the one copy to come back to.
+      holdAnswer(unsent)
+      rememberDraft(unsent, states, catchUp)
+      setForm((now) => ({ ...now, draft: states, states, restored: false, kept: undefined }))
     },
     onSubmit: (answer: DecisionAnswer, states?: QuestionState[]) => {
       holdAnswer(unsent, states)
+      rememberDraft(unsent, OUTDATED, catchUp)
+      setForm((now) => ({ ...now, draft: OUTDATED }))
       onSubmit(answer)
     },
   }

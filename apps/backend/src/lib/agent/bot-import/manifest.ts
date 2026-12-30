@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { isMigration, migrationSource, validMigration } from '@/mexerica/bot-migration/contract'
 import { packageProblems } from '@/mexerica/bot-packages/manifest-rules'
 
+export const BUNDLE_VERSION = 1
 export const BUNDLE_LIMITS = {
   uploadBytes: 100_000_000,
   expandedBytes: 500 * 1024 * 1024,
@@ -163,7 +164,7 @@ const exportedBot = <T extends string>(application: T) =>
 export const botBundleSchema = z
   .object({
     format: z.literal('nuphos-bot-bundle'),
-    version: z.literal(1),
+    version: z.literal(BUNDLE_VERSION),
     source: z.discriminatedUnion('application', [
       migrationSource,
       exportedBot('nuphos-bot'),

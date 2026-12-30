@@ -56,6 +56,14 @@ export function foldTextWithMap(text: string): {
 
   for (let i = 0; i < text.length;) {
     const cp = text.codePointAt(i) ?? 0
+
+    if (cp <= 0x7f) {
+      folded += cp >= 65 && cp <= 90 ? String.fromCharCode(cp + 32) : text.charAt(i)
+      startMap.push(i)
+      endMap.push(i + 1)
+      i++
+      continue
+    }
     const step = cp > 0xffff ? 2 : 1
 
     const token = foldToken(text.slice(i, i + step))
@@ -122,6 +130,38 @@ export function findLinearMatchRanges(text: string, tokens: readonly string[]): 
   }
 
   return mergeRanges(rawRanges).slice(0, MAX_RANGES)
+}
+
+/** Bounded anchors from both ends so repetition cannot hide a later mention. */
+export function findContextMatchRanges(text: string, tokens: readonly string[]): HighlightRange[] {
+  if (!text || !tokens.length) return []
+  const { folded, startMap, endMap } = foldTextWithMap(text)
+  const ranges: HighlightRange[] = []
+
+  for (const token of new Set(tokens.map(foldToken).filter(Boolean))) {
+    const record = (index: number) => {
+      const start = startMap[index]
+      const end = endMap[index + token.length - 1]
+
+      if (start !== undefined && end !== undefined) ranges.push({ start, end })
+    }
+    let first = 0
+    let last = folded.length - token.length
+
+    for (let count = 0; count < 4 && first <= last; count++) {
+      const near = folded.indexOf(token, first)
+      const far = folded.lastIndexOf(token, last)
+
+      if (near === -1 || far < near) break
+      record(near)
+      if (far !== near) record(far)
+      first = near + token.length
+      last = far - token.length
+    }
+  }
+  const merged = mergeRanges(ranges)
+
+  return merged.length > 8 ? [...merged.slice(0, 4), ...merged.slice(-4)] : merged
 }
 
 export function textHasAnyToken(text: string, tokens: readonly string[]): boolean {

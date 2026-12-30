@@ -912,9 +912,7 @@ private struct ToolsPage: View {
             picks = set.sorted().joined(separator: ",")
         } label: {
             HStack(spacing: 8) {
-                // AWS's mark is a wordmark, so it gets more width than the square marks.
-                Image(connector.logo).resizable().scaledToFit()
-                    .frame(width: connector.key == "aws" ? 28 : 18, height: connector.key == "aws" ? 22 : 18)
+                BrandLogo(name: connector.logo, size: 18)
                 Text(connector.title).font(.subheadline).lineLimit(1)
                 if on { Image(systemName: "checkmark").font(.caption.bold()) }
             }
@@ -1115,7 +1113,7 @@ private struct InstaBoxInfo: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
-                Image("InstaBoxMark").resizable().renderingMode(.template).scaledToFit()
+                Image(BotAvatars.brandLogos ? "InstaBoxMark" : ServiceMarks.Kind.computer.asset).resizable().renderingMode(.template).scaledToFit()
                     .frame(width: 18, height: 18)
                     .foregroundStyle(.white)
                     .frame(width: 36, height: 36)

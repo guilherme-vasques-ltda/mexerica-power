@@ -184,10 +184,7 @@ export async function requeueUnsent(
   error?: unknown,
   handedOff = false,
 ): Promise<boolean> {
-  // Its turn reached the computer, so a wait for one is over. The turn keeps `turn.queued` as
-  // stored, which takeLaunched matches by value.
-  const queued =
-    stopped && turn.direct ? undefined : turn.queued && { ...turn.queued, offlineSince: undefined }
+  const queued = stopped && turn.direct ? undefined : turn.queued
   const { teamId, userId, endpoint } = turn
   const usage = outOfUsageUntilReset(error) && {
     until: await usageResetsAtOf({ teamId, userId, runtimeId: endpoint.runtimeId }).catch(
@@ -198,7 +195,7 @@ export async function requeueUnsent(
   // A send that never left the queue is counted where it waits, unless taken back.
   const waiting = Boolean(queued) && !turn.direct && !handedOff
 
-  await requeueTurnQueue(turn.userId, turn.sessionId, carried, queued, usage, waiting)
+  await requeueTurnQueue(turn.userId, turn.sessionId, carried, queued, { usage, waiting })
   steered.length = 0
   // A copy left behind still runs on the retry (turn-history), so a failed removal only shows it.
   await unstoreRequeuedMessages({
@@ -244,18 +241,19 @@ export function createPreviewRunState(args: {
   run: AgentRun
   userId: string
   sessionId: string
-  observeFrame?: (frame: Record<string, unknown>) => void
+  observeFrame?: PreviewFrameConsumer
 }): PreviewRunState {
   let current = args.run
   let handedOff = false
   let frameConsumer: PreviewFrameConsumer | undefined
-  const bindCurrent = () =>
-    bindPreviewRunFrameBridge(current, args.userId, args.sessionId, (frame) => {
-      args.observeFrame?.(frame)
-
-      return frameConsumer ? frameConsumer(frame) : false
-    })
-  let unbind = bindCurrent()
+  const unbind = bindPreviewRunFrameBridge(
+    () => current,
+    args.userId,
+    args.sessionId,
+    (frame) => {
+      return frameConsumer?.(frame) || args.observeFrame?.(frame) || current.done
+    },
+  )
   const turnAbort = new AbortController()
   const follow = (run: AgentRun) => {
     const { signal } = run.abortController
@@ -275,7 +273,7 @@ export function createPreviewRunState(args: {
   follow(current)
 
   const emit = (frame: Record<string, unknown>) => {
-    args.observeFrame?.(frame)
+    if (args.observeFrame?.(frame)) return
     appendAgentRunFrame(current, `data: ${JSON.stringify({ ...frame, emittedAt: Date.now() })}\n\n`)
   }
   const close = () => {
@@ -298,14 +296,12 @@ export function createPreviewRunState(args: {
       // the stream ends; client tools additionally report the classic finish.
       current.lastFinishReason = wait.kind === 'client-tool' ? 'tool-calls' : 'stop'
       current.awaitingDecision = wait.kind
-      unbind()
       close()
     },
     onResume: (decision) => {
       if (!current.done) {
         if (!decision.streamId) return false
         current.lastFinishReason = 'stop'
-        unbind()
         close()
       }
       const next = createAgentRun(
@@ -320,15 +316,14 @@ export function createPreviewRunState(args: {
       follow(next)
       current = next
       handedOff = true
-      unbind = bindCurrent()
       appendAgentRunPhase(next, 'thinking')
 
       return true
     },
     finish: () => {
+      unbind()
       if (current.done) return
       current.lastFinishReason = 'stop'
-      unbind()
       close()
     },
     unbind: () => {

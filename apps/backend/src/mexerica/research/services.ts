@@ -2,7 +2,7 @@
 import { z } from 'zod'
 
 import { evaluateDomainPolicy } from '@/mexerica/websearch/domain-policy'
-import { MAX_PAGE_TEXT_CHARS, MAX_SNIPPET_CHARS } from '@/mexerica/websearch/sanitize'
+import { MAX_SNIPPET_CHARS } from '@/mexerica/websearch/sanitize'
 
 import type { DomainPolicy } from '@/mexerica/websearch/domain-policy'
 
@@ -26,7 +26,16 @@ export type ResearchRequest = {
 
 export type ResearchSearch = { query: string; count: number; days?: number }
 export type ResearchSource = { title: string; url: string; snippet: string; date?: string }
-export type ResearchPage = { title: string; url: string; text: string; date?: string }
+export type ResearchPage = {
+  title: string
+  url: string
+  text: string
+  date?: string
+  pdfLimit?: number
+}
+
+/** Limit a long read before making excerpts. The HTTP response has a separate byte limit. */
+export const MAX_RESEARCH_PAGE_CHARS = 48_000
 
 type Adapter = {
   /** A call that proves the key and spends nothing. */
@@ -35,9 +44,9 @@ type Adapter = {
   checked: (status: number) => boolean | null
   search: (key: string, input: ResearchSearch, now: Date) => ResearchRequest
   found: (body: unknown) => ResearchSource[] | null
-  read: (key: string, url: string) => ResearchRequest
+  read: (key: string, url: string, fresh?: boolean) => ResearchRequest
   /** The page's text, or null when the service could not read it. */
-  page: (body: unknown, url: string) => ResearchPage | null
+  page: (body: unknown, url: string, requireOrigin?: boolean) => ResearchPage | null
 }
 
 const DAY_MS = 86_400_000
@@ -66,7 +75,13 @@ const firecrawlPage = z.object({
   data: z.object({
     markdown: text,
     metadata: z
-      .object({ title: z.unknown().optional(), url: text, sourceURL: text })
+      .object({
+        title: z.unknown().optional(),
+        url: text,
+        sourceURL: text,
+        statusCode: z.unknown().optional(),
+        contentType: text,
+      })
       .partial()
       .nullish(),
   }),
@@ -119,8 +134,12 @@ export const RESEARCH_ADAPTERS: Record<ResearchService, Adapter> = {
         snippet: item.highlights?.join(' ') ?? '',
         ...dated(item.publishedDate),
       })) ?? null,
-    read: (key, url) =>
-      exa(key, 'contents', { urls: [url], text: { maxCharacters: MAX_PAGE_TEXT_CHARS } }),
+    read: (key, url, fresh) =>
+      exa(key, 'contents', {
+        urls: [url],
+        text: { maxCharacters: MAX_RESEARCH_PAGE_CHARS },
+        ...(fresh && { maxAgeHours: 0 }),
+      }),
     page: (body, url) => {
       const item = exaBody.safeParse(body).data?.results[0]
 
@@ -164,24 +183,39 @@ export const RESEARCH_ADAPTERS: Record<ResearchService, Adapter> = {
         snippet: item.description ?? '',
       }))
     },
-    read: (key, url) =>
+    read: (key, url, fresh) =>
       firecrawl(key, 'scrape', {
         url,
         formats: ['markdown'],
         onlyMainContent: true,
         parsers: [{ type: 'pdf', maxPages: PDF_PAGES }],
         storeInCache: false,
+        ...(fresh && { maxAge: 0 }),
       }),
-    page: (body, url) => {
+    page: (body, url, requireOrigin) => {
       const data = firecrawlPage.safeParse(body).data?.data
 
-      if (!data?.markdown) return null
+      const origin = data?.metadata?.url || data?.metadata?.sourceURL
+
+      const status = data?.metadata?.statusCode
+      const statusOk =
+        status == null || (typeof status === 'number' && status >= 200 && status < 300)
+
+      if (!data?.markdown || (requireOrigin && (!origin || !statusOk))) return null
       const title = data.metadata?.title
+
+      const source = requireOrigin
+        ? origin!
+        : (data.metadata?.url ?? data.metadata?.sourceURL ?? url)
+      const isPdf =
+        data.metadata?.contentType?.toLowerCase().startsWith('application/pdf') ||
+        [source, url].some((address) => /\.pdf(?:[?#]|$)/i.test(address))
 
       return {
         title: (typeof title === 'string' && title.trim()) || url,
-        url: data.metadata?.url ?? data.metadata?.sourceURL ?? url,
+        url: source,
         text: data.markdown,
+        ...(isPdf && { pdfLimit: PDF_PAGES }),
       }
     },
   },

@@ -66,6 +66,8 @@ export type BarInput = {
   live?: HudLive
   /** The person is talking to the microphone of the panel. */
   recording?: boolean
+  /** What was asked about a crop is on its way. */
+  sending?: boolean
   update?: BarUpdate
   language?: SkyLanguage
 }
@@ -162,6 +164,13 @@ function partOf(input: BarInput, say: (key: SkyKey) => string): Part {
   const working = { mascot: 'trabalhando', tone: 'brand', running: true } as const
   const failed = { mascot: 'erro', tone: 'danger', title: say('It did not work') } as const
 
+  // Main holds the session while the crop goes out. The person paused nothing.
+  if (
+    input.sending &&
+    snapshot?.state === 'paused_human' &&
+    snapshot.pauseReason === 'pointingEnded'
+  )
+    return { ...working, title: say('Thinking'), action: null }
   if (!snapshot)
     return { ...(refused ? failed : idlePart(input, null, say)), action: null, end: 'close' }
   switch (snapshot.state) {

@@ -13,8 +13,8 @@ import { queryKeys } from '../../lib/query/keys'
 import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
 
 import { AccessRecovery } from './AccessRecovery'
-import { recheckDriveBrowser, useDriveBrowser } from './browser'
-import { driveChoices, readDocument } from './client'
+import { DRIVE_RECHECK_MS, recheckDriveBrowser, useDriveBrowser } from './browser'
+import { driveChoices, readDocument, readPublication } from './client'
 import { DriveLink } from './DriveLink'
 import { parseDriveLink } from './links'
 import { DriveLibrary } from './DriveLibrary'
@@ -121,13 +121,18 @@ function DrivePageView({
   }
   const key = [...queryKeys.team(teamId), 'drive', userId] as const
   const choices = useQuery(
-    { queryKey: [...key, 'choices'], queryFn: () => driveChoices(teamId) },
+    { queryKey: queryKeys.driveChoices(teamId, userId), queryFn: () => driveChoices(teamId) },
     queryClient,
   )
   const doc = useQuery(
     {
       queryKey: [...key, 'document', wiki, documentId],
-      queryFn: () => readDocument(teamId, documentId, wiki ? 'wiki' : undefined),
+      queryFn: ({ queryKey }) =>
+        wiki
+          ? readPublication(teamId, documentId, queryClient.getQueryData<DriveDoc>(queryKey))
+          : readDocument(teamId, documentId),
+      refetchInterval: (query) =>
+        wiki || query.state.data?.scope === 'team' ? DRIVE_RECHECK_MS : false,
       enabled: Boolean(documentId),
       gcTime: 0,
       retry: false,

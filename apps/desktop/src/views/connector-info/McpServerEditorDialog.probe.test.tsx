@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, expect, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
@@ -274,6 +275,137 @@ test('distinguishes partial paginated tool lists from display-capped complete li
     })
     expect(container.textContent).toContain('205 tools discovered')
     expect(container.textContent).toContain('Showing first 2 of 205 tools')
+  } finally {
+    await act(() => root.unmount())
+  }
+})
+
+const stored = {
+  id: 'saved-id',
+  name: 'tools',
+  url: 'https://saved.example/mcp',
+  headers: ['Authorization'],
+  createdAt: '2026-12-01',
+  updatedAt: '2026-12-01',
+}
+
+test('after creation checks the saved server and retries without saving twice, even when correcting it', async () => {
+  const container = dom.document.createElement('div')
+  const root = createRoot(container as unknown as HTMLElement)
+  const chosen = mock()
+  const close = mock()
+  const click = async (label: string) =>
+    act(async () => {
+      findButton(container, label).click()
+    })
+
+  create.mockResolvedValueOnce(stored)
+  update.mockResolvedValueOnce(stored)
+  probe.mockResolvedValueOnce({
+    ok: false,
+    status: 'auth_error',
+    errorCode: 'auth_unauthorized',
+    latencyMs: 4,
+    error: 'hidden',
+  })
+  try {
+    await act(() =>
+      root.render(
+        <McpServerEditorDialog teamId="first" target="new" onClose={close} onCreated={chosen} />,
+      ),
+    )
+    await act(() => setInput(container.querySelectorAll('input')[0], 'tools'))
+    await act(() => setInput(container.querySelectorAll('input')[1], 'https://draft.example/mcp'))
+    await click('Save')
+    expect(probe).toHaveBeenCalledWith('first', {
+      serverId: stored.id,
+      url: stored.url,
+      headers: [{ name: 'Authorization' }],
+    })
+    expect(container.textContent).toContain('401')
+    expect(chosen).not.toHaveBeenCalled()
+    expect(close).not.toHaveBeenCalled()
+    await click('Retry')
+    expect(probe).toHaveBeenCalledTimes(2)
+    expect(container.textContent).toContain('list_issues')
+    expect(update).not.toHaveBeenCalled()
+    await click('Edit')
+    await click('Save')
+    expect(update).toHaveBeenCalledWith('first', stored.id, {
+      name: 'tools',
+      url: stored.url,
+      headers: [{ name: 'Authorization' }],
+    })
+    expect(create).toHaveBeenCalledTimes(1)
+    await click('Done')
+    expect(chosen).toHaveBeenCalledWith(stored)
+    expect(close).toHaveBeenCalledTimes(1)
+  } finally {
+    await act(() => root.unmount())
+  }
+})
+
+test('a late save does not probe or select a server after switching teams', async () => {
+  const container = dom.document.createElement('div')
+  const root = createRoot(container as unknown as HTMLElement)
+  const pending = Promise.withResolvers<typeof stored>()
+  const chosen = mock()
+  const close = mock()
+  const render = (teamId: string) =>
+    act(() =>
+      root.render(
+        <McpServerEditorDialog teamId={teamId} target="new" onClose={close} onCreated={chosen} />,
+      ),
+    )
+
+  create.mockImplementationOnce(() => pending.promise)
+  try {
+    await render('first')
+    await act(() => setInput(container.querySelectorAll('input')[0], 'tools'))
+    await act(() => setInput(container.querySelectorAll('input')[1], stored.url))
+    await act(() => findButton(container, 'Save').click())
+    await render('second')
+    await act(async () => {
+      pending.resolve(stored)
+    })
+    expect(create).toHaveBeenCalledTimes(1)
+    expect(probe).not.toHaveBeenCalled()
+    expect(chosen).not.toHaveBeenCalled()
+  } finally {
+    await act(() => root.unmount())
+  }
+})
+
+test('editing cancels stale feedback and a transport failure keeps the saved server available', async () => {
+  const container = dom.document.createElement('div')
+  const root = createRoot(container as unknown as HTMLElement)
+  const pending = Promise.withResolvers<McpServerProbeResult>()
+  const click = async (label: string) =>
+    act(async () => {
+      findButton(container, label).click()
+    })
+
+  update.mockResolvedValue(stored)
+  probe.mockImplementationOnce(() => pending.promise)
+  try {
+    await act(() =>
+      root.render(<McpServerEditorDialog teamId="first" target={stored} onClose={mock()} />),
+    )
+    await click('Save')
+    expect(container.textContent).toContain('Testing')
+    await click('Edit')
+    await act(async () => {
+      pending.resolve({ ok: true, status: 'ok', latencyMs: 3, tools: [{ name: 'outdated' }] })
+    })
+    expect(container.textContent).not.toContain('outdated')
+    probe.mockRejectedValueOnce(new Error('private detail'))
+    await click('Save')
+    expect(container.textContent).not.toContain('private detail')
+    expect(container.textContent).toContain('Connection test failed')
+    await click('Retry')
+    expect(container.textContent).toContain('list_issues')
+    expect(update).toHaveBeenCalledTimes(2)
+    expect(create).not.toHaveBeenCalled()
   } finally {
     await act(() => root.unmount())
   }

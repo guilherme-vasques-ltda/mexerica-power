@@ -4,6 +4,8 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## 5.4 Cartões de conector e Mexerica Plugins
 
+No Desktop, Outlook, Calendário do Outlook, OneDrive e Teams usam a lista de contas pessoais da equipe atual. A ação de conectar outra conta fica na própria lista. Se a Microsoft não informar o endereço, mostre os oito caracteres finais do identificador da conexão também na confirmação de desconexão. O nome da equipe é o do Mexerica. Não o apresente como organização Microsoft.
+
 Google Sheets segue a regra do Confluence nas três plataformas: um cartão Native quando disponível, com acesso às contas anteriores dos Mexerica Plugins. Automação continua nos Plugins. A inclusão de linhas sempre mostra a planilha, o intervalo e os valores para aprovação.
 
 **Apps dos dispositivos** (`mexerica/device-apps/DeviceAppsPage.tsx`, Desktop, em **Catálogo** e em **Configurações → Computadores**): uma tela só, sem outro editor. A pessoa escolhe um **computador**, depois um **app**, depois os **Agentes**. Regras:
@@ -17,6 +19,8 @@ Google Sheets segue a regra do Confluence nas três plataformas: um cartão Nati
 Só a conversa privada com o Agente pode usar o acesso. A janela de adicionar conector traz um atalho para essa tela.
 
 `mexerica/plugins/*` (`PluginTile`, `ServiceCard`, `ConnectForm`) e os cartões de MCP. Logo do serviço em tamanho único, nome, uma frase do que faz e um estado em palavras (Conectado, Precisa reconectar, Indisponível). Todo cartão tem a frase: sem uma própria, vale a da categoria. Todo conector oficial tem logo próprio, nunca a inicial. O que o servidor ainda não ligou fica depois dos que funcionam, diz "Ainda não está ligado" e a página traz o botão "Copiar pedido" (`official-mcp/TurnOnRequest.tsx`), nunca um beco sem saída. Conexão MCP cadastrada à mão (`McpCardLogo.tsx`): ícone escolhido pela equipe, logo do conector oficial do mesmo endereço, ícone do site dela ou, por fim, a tomada. O nome visível do catálogo de integrações é sempre **Mexerica Plugins**. A ação é uma só (Conectar, Gerenciar).
+
+No cartão de programação e na lista de tarefas recentes do Desktop, uma instrução aceita pelo T3 Code que ainda não começou usa **Na fila**. A confirmação do plano e o acompanhamento do serviço continuam separados. No cartão, **Revisar alterações** aparece com o resultado autorizado quando a revisão pertence à execução concluída.
 
 Serviço com endereço próprio nos Mexerica Plugins (T3 Code, Cloudroom): o `ConnectForm` pede o endereço `https://` com o rótulo do serviço ("Endereço do Cloudroom"). Quando o serviço precisa ser alcançado pelo servidor (Cloudroom), uma frase fixa em texto secundário, logo acima do acesso dos Agentes, diz que um serviço que só escuta no computador da pessoa, numa rede privada ou numa VPN fica fora de alcance. A confirmação no cartão do serviço e no plano é texto do app, traduzido (`detailText` em `model.ts`), nunca a frase crua que o servidor gravou. Serviço que o servidor não anuncia em `services` não aparece na lista.
 
@@ -93,6 +97,12 @@ O selo de origem na visualização em lista do Catálogo usa 11 px. Na lista de 
 
 - Conectar um serviço da equipe pela chave no Android (`mexerica/ConnectorFormPage.kt`, ex.: Better Stack, AWS) é página empurrada sobre os Conectores, nunca janela de baixo. A barra tem voltar e "Conectar". Em cima, a logo num ladrilho neutro, o nome e uma frase do que o serviço deixa os Agentes fazerem; logo abaixo, "Como conseguir a chave", que abre a página do próprio serviço. Cada campo tem o nome em cima e, quando ajuda, uma frase embaixo (nome da conta, endereço). Serviço em que cada chave é opcional diz, antes das chaves, de qual ele precisa. Uma linha diz que as chaves ficam no servidor, e "Conectar" fica preso embaixo.
 
-### Retorno de uma conexão na Conversa
+## Verificação do servidor MCP
+
+Ao salvar no Desktop, o mesmo diálogo mostra o nome do servidor e o resultado do teste com a configuração salva. A área de estado anuncia a espera e mostra as ferramentas e seus avisos ou a causa da falha. **Tentar de novo** só repete o teste. **Editar** volta ao cadastro existente. Na conversa, **Concluído** após o teste bem-sucedido leva à escolha de permissões. Fechar mantém o cadastro.
+
+Nos conectores oficiais do Desktop com revisão de acesso disponível, as chaves dos Agentes montam uma escolha para uma conta. **Revisar alterações** mostra, por nome, quem ganha, quem perde e quem mantém acesso. **Salvar acesso** aplica a escolha de uma vez. Se outra tela mudou aquela conta durante a revisão, a escolha antiga não é aplicada e o cartão mostra a situação atual. A opção para Agentes novos continua separada. Em servidores anteriores, as chaves continuam salvando uma de cada vez.
+
+## Retorno de uma conexão na Conversa
 
 Uma Conversa do Antigravity pode informar que as ações de uma conexão personalizada voltaram. O aviso pertence à Conversa que ficou sem a lista. Ele chega em uma nova rodada com as ações restauradas. A pessoa pode verificar o desfecho de uma ação anterior antes de pedir que ela seja executada de novo.

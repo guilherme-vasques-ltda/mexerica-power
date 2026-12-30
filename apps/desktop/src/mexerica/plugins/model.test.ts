@@ -233,6 +233,13 @@ test('a plan shows its most urgent step, service names and whether it stays pinn
     steps: [step('completed'), step('running', 'devin · org-1 · a/b'), step('failed', 'x')],
   }
 
+  const queued: Plan['steps'][number] = {
+    ...step('running', 't3'),
+    remote: { id: 'thread-1', runId: 'run-2', status: 'running', remoteQueued: true },
+  }
+
+  assert.equal(planStatus({ ...active, steps: [step('completed'), queued] }), 'queued')
+  assert.equal(planStatus({ ...active, steps: [step('running'), queued] }), 'running')
   assert.equal(planStatus(active), 'failed')
   assert.equal(planStatus({ ...active, steps: [step('completed'), step('waiting')] }), 'waiting')
   assert.equal(planStatus({ ...active, state: 'closed', steps: [step('completed')] }), 'completed')

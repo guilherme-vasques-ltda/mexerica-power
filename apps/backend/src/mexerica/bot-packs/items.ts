@@ -52,9 +52,9 @@ async function connectorItems({ sessionId, teamId, userId }: PackSource): Promis
 
 /** The team's own skills, as they are delivered; a built-in one of the same name wins, so it is not here. */
 async function skillItems({ teamId }: PackSource): Promise<PackItem[]> {
-  await syncSharedSkills(teamId)
+  const stale = await syncSharedSkills(teamId)
   const [packages, builtin] = await Promise.all([
-    approvedScopePackages(teamSkillsScope(teamId)),
+    approvedScopePackages(teamSkillsScope(teamId), stale),
     fs.readdir(getBuiltinSkillsDirectory()),
   ])
   const taken = new Set(builtin)

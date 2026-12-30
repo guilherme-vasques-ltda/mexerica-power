@@ -69,7 +69,7 @@ enum MexericaCatalogGrid {
     static func nativeKey(_ slug: String) -> String? { nativeKeys[slug] }
 
     /// Catalog services an official connector of the same product replaces while the server offers it.
-    private static let overPlugins: Set<String> = ["trello", "confluence", "googlesheets"]
+    private static let overPlugins: Set<String> = ["trello", "confluence", "googlesheets", "mailchimp", "monday"]
 
     static func replacedByOfficial(_ official: [MexericaOfficialMcp.Provider]) -> Set<String> {
         Set(official.filter { $0.available && overPlugins.contains($0.id) }.map(\.id))
@@ -350,10 +350,5 @@ enum MexericaCatalogGrid {
         case .native(.observability): String(localized: "Errors and metrics.")
         default: String(localized: "One more service your Bots can use.")
         }
-    }
-
-    /// A steady hue (0 to 1) per service name, so services without a logo still tell apart at a glance.
-    static func initialHue(_ name: String) -> Double {
-        Double(name.unicodeScalars.reduce(0) { ($0 * 31 + Int($1.value)) % 360 }) / 360
     }
 }

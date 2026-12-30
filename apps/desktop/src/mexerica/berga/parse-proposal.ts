@@ -48,7 +48,13 @@ export function parseProposal(raw: Raw): BergaProposal | null {
       : {}),
   }
 
-  return optional(proposal, raw, ['botId', 'originSessionId', 'avatar', 'summary'])
+  return optional(proposal, raw, [
+    'botId',
+    'originSessionId',
+    'originChannelId',
+    'avatar',
+    'summary',
+  ])
 }
 
 /** Parses a `loop_control` proposal from the dedicated `loopProposals` Tower field. */

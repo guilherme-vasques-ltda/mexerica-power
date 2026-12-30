@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { uploadFetch } from './mexerica/upload-fetch.mjs'
 import { nuphosStreamReplyImages } from './reply-image-stream.mjs'
 
 // Installed beside both native adapters, so local and cloud use the same contract.
@@ -210,7 +211,7 @@ export async function nuphosUploadReplyImages(text, state) {
         const base = `${backendUrl}/agent-sessions/${encodeURIComponent(env.NUPHOS_SESSION_ID)}/teams/${encodeURIComponent(env.TEAM || env.NUPHOS_TEAM_ID)}/file-transfers`
         const signal = uploadSignal
         const request = async (url, options) => {
-          const result = await fetch(url, { ...options, signal })
+          const result = await uploadFetch(url, { ...options, signal })
           if (!result.ok) throw new Error('Image upload failed; ask the agent to retry')
           return result
         }

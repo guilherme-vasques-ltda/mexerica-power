@@ -6,7 +6,7 @@
     <string name="mexerica_berga_handoff_approved">Trasferimento approvato</string>
     <string name="mexerica_berga_bot_created">Agente creato</string>
     <string name="mexerica_berga_create_title">Creare %1$s?</string>
-    <string name="mexerica_berga_create_body">Agente viene creato senza connessioni. Scegli cosa potrà raggiungere in seguito, nelle sue impostazioni.</string>
+    <string name="mexerica_berga_create_body">L’Agente viene creato senza connessioni. Scegli cosa potrà raggiungere in seguito, nelle sue impostazioni.</string>
     <string name="mexerica_berga_cancel">Annulla</string>
     <string name="mexerica_berga_create_bot">Crea Agente</string>
     <string name="mexerica_berga_needs_computer_title">Berga ha bisogno di un computer</string>
