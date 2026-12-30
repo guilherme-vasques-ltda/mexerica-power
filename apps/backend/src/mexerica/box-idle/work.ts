@@ -16,11 +16,12 @@ import { AppError } from '@/lib/errors'
 import { redisEnabled, withRedis } from '@/lib/redis'
 import { nextFireAt } from '@/mexerica/trigger-box-prewake'
 
+import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { AgentDevice } from '@/lib/agent/devices/store'
 
 export type Work = 'queue' | 'turn' | 'approval' | 'task' | 'schedule' | 'unknown'
 
-type Session = { userId: string; sessionId: string; lastActiveAt?: Date }
+type Session = Pick<AgentConversation, 'userId' | 'sessionId' | 'lastActiveAt' | 'approvalCards'>
 
 /** Pausing right before a schedule only to wake for it saves nothing and may delay it. */
 const SCHEDULE_SOON_MS = 5 * 60_000
@@ -31,9 +32,19 @@ const TASK_OVER = new Set(['completed', 'failed', 'cancelled', 'stopped'])
 const sessionsOn = ({ userId, deviceId }: AgentDevice): Promise<Session[]> =>
   agentConversations()
     .find(onDevice(userId, deviceId), {
-      projection: { _id: 0, userId: 1, sessionId: 1, lastActiveAt: 1 },
+      projection: {
+        _id: 0,
+        userId: 1,
+        sessionId: 1,
+        lastActiveAt: 1,
+        'approvalCards.status': 1,
+      },
     })
     .toArray()
+
+/** A card the person can still answer, also after the agent's own wait for it ended. */
+const awaitsApproval = ({ approvalCards }: Session) =>
+  approvalCards?.some(({ status }) => status === 'waiting' || status === 'timed_out')
 
 async function running(sessions: Session[]): Promise<Work | undefined> {
   if (sessions.some(({ userId, sessionId }) => localSessionHasWork(userId, sessionId)))
@@ -70,7 +81,11 @@ export async function heldWork(device: AgentDevice, since?: Date): Promise<Work 
   if (since && sessions.some(({ lastActiveAt }) => lastActiveAt && lastActiveAt >= since))
     return 'turn'
 
-  return (await running(sessions)) ?? queued(sessions)
+  const turn = await running(sessions)
+
+  if (turn) return turn
+
+  return sessions.some(awaitsApproval) ? 'approval' : queued(sessions)
 }
 
 async function scheduledSoon(device: AgentDevice, now: number): Promise<boolean> {
