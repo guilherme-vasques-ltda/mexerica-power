@@ -339,6 +339,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "With the app in Portuguese, write “Revisão sexta das 14h às 15h” as the title of a new Google Calendar event. Check the suggested day and times, then choose **Apply**. Nothing is saved until you save it.",
+        "pt-BR": "Escreva “Revisão sexta das 14h às 15h” no título de um novo evento do Google Agenda. Confira o dia e o horário sugeridos e escolha **Aplicar**. Nada é salvo antes de você salvar.",
+        "pt-PT": "Escreva “Revisão sexta das 14h às 15h” no título de um novo evento do Google Calendar. Confira o dia e as horas sugeridos e escolha **Aplicar**. Nada é guardado antes de o guardar.",
+        "es": "Con la app en portugués, escribe “Revisão sexta das 14h às 15h” como título de un evento nuevo de Google Calendar. Revisa el día y las horas sugeridos y elige **Aplicar**. No se guarda nada hasta que tú guardes.",
+        "es-AR": "Con la app en portugués, escribí “Revisão sexta das 14h às 15h” como título de un evento nuevo de Google Calendar. Revisá el día y las horas sugeridos y elegí **Aplicar**. No se guarda nada hasta que vos guardes.",
+        "fr": "Avec l’app en portugais, écrivez « Revisão sexta das 14h às 15h » comme titre d’un nouvel événement Google Agenda. Vérifiez le jour et les heures proposés, puis choisissez **Appliquer**. Rien n’est enregistré avant que vous enregistriez.",
+        "it": "Con l’app in portoghese, scrivi “Revisão sexta das 14h às 15h” come titolo di un nuovo evento di Google Calendar. Controlla il giorno e gli orari suggeriti, poi scegli **Applicare**. Nulla viene salvato finché non salvi tu.",
+        "de": "Ist die App auf Portugiesisch, schreibe „Revisão sexta das 14h às 15h“ als Titel eines neuen Google-Kalender-Termins. Prüfe den vorgeschlagenen Tag und die Uhrzeiten und wähle **Anwenden**. Gespeichert wird erst, wenn du speicherst.",
+        "pl": "Gdy aplikacja jest po portugalsku, wpisz „Revisão sexta das 14h às 15h” jako tytuł nowego wydarzenia w Kalendarzu Google. Sprawdź proponowany dzień i godziny, a potem wybierz **Zastosuj**. Nic nie zostanie zapisane, dopóki sam nie zapiszesz.",
+        "ru": "Если приложение на португальском, напишите «Revisão sexta das 14h às 15h» в названии нового события Google Календаря. Проверьте предложенные день и время и нажмите **Применить**. Ничего не сохранится, пока вы не сохраните сами.",
+        "uk": "Якщо застосунок португальською, напишіть «Revisão sexta das 14h às 15h» у назві нової події Google Календаря. Перевірте запропоновані день і час та натисніть **Застосувати**. Нічого не збережеться, доки ви не збережете самі.",
+        "id": "Jika aplikasi berbahasa Portugis, tulis “Revisão sexta das 14h às 15h” sebagai judul acara Google Kalender baru. Periksa hari dan jam yang disarankan, lalu pilih **Terapkan**. Tidak ada yang disimpan sebelum Anda menyimpannya.",
+        "ja": "アプリがポルトガル語のとき、新しいGoogleカレンダーの予定のタイトルに「Revisão sexta das 14h às 15h」と書くと、日付と時刻が提案されます。確認して**適用**を選びます。保存するまで何も保存されません。",
+        "ko": "앱이 포르투갈어일 때 새 Google 캘린더 일정 제목에 “Revisão sexta das 14h às 15h”라고 쓰면 날짜와 시간이 제안됩니다. 확인한 뒤 **적용**를 선택하세요. 직접 저장하기 전에는 아무것도 저장되지 않습니다.",
+        "zh-CN": "应用使用葡萄牙语时，在新的 Google 日历活动标题中写“Revisão sexta das 14h às 15h”，即可看到建议的日期和时间。核对后选择**应用**。在您保存之前，不会保存任何内容。",
+        "zh-TW": "應用程式使用葡萄牙語時，在新的 Google 日曆活動標題中寫「Revisão sexta das 14h às 15h」，即可看到建議的日期和時間。核對後選擇**套用**。在您儲存之前，不會儲存任何內容。",
+        "th": "เมื่อแอปเป็นภาษาโปรตุเกส ให้เขียน “Revisão sexta das 14h às 15h” เป็นชื่อกิจกรรมใหม่ใน Google ปฏิทิน ตรวจวันและเวลาที่แนะนำ แล้วเลือก **นำไปใช้** จะไม่มีการบันทึกจนกว่าคุณจะบันทึกเอง",
+        "hi": "ऐप पुर्तगाली में हो, तो नए Google Calendar इवेंट के शीर्षक में “Revisão sexta das 14h às 15h” लिखें। सुझाया गया दिन और समय जाँचें, फिर **लागू करें** चुनें। जब तक आप सेव नहीं करते, कुछ भी सेव नहीं होता।",
+        "bn": "অ্যাপটি পর্তুগিজ ভাষায় থাকলে, নতুন Google Calendar ইভেন্টের শিরোনামে “Revisão sexta das 14h às 15h” লিখুন। প্রস্তাবিত দিন ও সময় দেখে নিন, তারপর **প্রয়োগ করুন** বেছে নিন। আপনি সেভ না করা পর্যন্ত কিছুই সেভ হয় না।",
+        "ur": "ایپ پرتگالی میں ہو تو نئے Google Calendar ایونٹ کے عنوان میں “Revisão sexta das 14h às 15h” لکھیں۔ تجویز کردہ دن اور وقت دیکھیں، پھر **لگائیں** منتخب کریں۔ جب تک آپ محفوظ نہ کریں، کچھ محفوظ نہیں ہوتا۔",
+        "gn": "Pe app oĩrõ portugués-pe, ehai “Revisão sexta das 14h às 15h” peteĩ evento pyahu Google Calendar réraramo. Ehecha pe ára ha aravo oñeikuave’ẽva, ha eiporavo **Eiporu**. Ndoñeñongatúi mba’eve reñongatu peve nde."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "If you change the model, effort or fast mode just as a reply begins, your choice is now kept and applied when the reply ends. Before, it could be lost.",
@@ -648,32 +674,6 @@
         "bn": "যে এজেন্টের fal.ai দরকার, সেটি **সেটিংস** → **ছবি তৈরি**-তে সংরক্ষিত আপনার কী ব্যবহার করে, এক ট্যাপে অনুমতি দিলেই। Mexerica Motion আর কী আবার পেস্ট করতে বলে না।",
         "ur": "جس ایجنٹ کو fal.ai چاہیے وہ **ترتیبات** ← **تصویر سازی** میں محفوظ کی گئی آپ کی کلید استعمال کرتا ہے، بس ایک ٹیپ سے اجازت دیں۔ Mexerica Motion اب کلید دوبارہ پیسٹ کرنے کو نہیں کہتا۔",
         "gn": "Agente oikotevẽva fal.ai oiporu pe clave reñongatuva'ekue **Ñemboheko** → **Ta’anga japo**-pe, peteĩ jepokópe reheja hag̃ua. Mexerica Motion ndojeruréi véima emboja jey hag̃ua."
-      }
-    },
-    {
-      "kind": "new",
-      "text": {
-        "en": "With the app in Portuguese, write “Revisão sexta das 14h às 15h” as the title of a new Google Calendar event. Check the suggested day and times, then choose **Apply**. Nothing is saved until you save it.",
-        "pt-BR": "Escreva “Revisão sexta das 14h às 15h” no título de um novo evento do Google Agenda. Confira o dia e o horário sugeridos e escolha **Aplicar**. Nada é salvo antes de você salvar.",
-        "pt-PT": "Escreva “Revisão sexta das 14h às 15h” no título de um novo evento do Google Calendar. Confira o dia e as horas sugeridos e escolha **Aplicar**. Nada é guardado antes de o guardar.",
-        "es": "Con la app en portugués, escribe “Revisão sexta das 14h às 15h” como título de un evento nuevo de Google Calendar. Revisa el día y las horas sugeridos y elige **Aplicar**. No se guarda nada hasta que tú guardes.",
-        "es-AR": "Con la app en portugués, escribí “Revisão sexta das 14h às 15h” como título de un evento nuevo de Google Calendar. Revisá el día y las horas sugeridos y elegí **Aplicar**. No se guarda nada hasta que vos guardes.",
-        "fr": "Avec l’app en portugais, écrivez « Revisão sexta das 14h às 15h » comme titre d’un nouvel événement Google Agenda. Vérifiez le jour et les heures proposés, puis choisissez **Appliquer**. Rien n’est enregistré avant que vous enregistriez.",
-        "it": "Con l’app in portoghese, scrivi “Revisão sexta das 14h às 15h” come titolo di un nuovo evento di Google Calendar. Controlla il giorno e gli orari suggeriti, poi scegli **Applicare**. Nulla viene salvato finché non salvi tu.",
-        "de": "Ist die App auf Portugiesisch, schreibe „Revisão sexta das 14h às 15h“ als Titel eines neuen Google-Kalender-Termins. Prüfe den vorgeschlagenen Tag und die Uhrzeiten und wähle **Anwenden**. Gespeichert wird erst, wenn du speicherst.",
-        "pl": "Gdy aplikacja jest po portugalsku, wpisz „Revisão sexta das 14h às 15h” jako tytuł nowego wydarzenia w Kalendarzu Google. Sprawdź proponowany dzień i godziny, a potem wybierz **Zastosuj**. Nic nie zostanie zapisane, dopóki sam nie zapiszesz.",
-        "ru": "Если приложение на португальском, напишите «Revisão sexta das 14h às 15h» в названии нового события Google Календаря. Проверьте предложенные день и время и нажмите **Применить**. Ничего не сохранится, пока вы не сохраните сами.",
-        "uk": "Якщо застосунок португальською, напишіть «Revisão sexta das 14h às 15h» у назві нової події Google Календаря. Перевірте запропоновані день і час та натисніть **Застосувати**. Нічого не збережеться, доки ви не збережете самі.",
-        "id": "Jika aplikasi berbahasa Portugis, tulis “Revisão sexta das 14h às 15h” sebagai judul acara Google Kalender baru. Periksa hari dan jam yang disarankan, lalu pilih **Terapkan**. Tidak ada yang disimpan sebelum Anda menyimpannya.",
-        "ja": "アプリがポルトガル語のとき、新しいGoogleカレンダーの予定のタイトルに「Revisão sexta das 14h às 15h」と書くと、日付と時刻が提案されます。確認して**適用**を選びます。保存するまで何も保存されません。",
-        "ko": "앱이 포르투갈어일 때 새 Google 캘린더 일정 제목에 “Revisão sexta das 14h às 15h”라고 쓰면 날짜와 시간이 제안됩니다. 확인한 뒤 **적용**를 선택하세요. 직접 저장하기 전에는 아무것도 저장되지 않습니다.",
-        "zh-CN": "应用使用葡萄牙语时，在新的 Google 日历活动标题中写“Revisão sexta das 14h às 15h”，即可看到建议的日期和时间。核对后选择**应用**。在您保存之前，不会保存任何内容。",
-        "zh-TW": "應用程式使用葡萄牙語時，在新的 Google 日曆活動標題中寫「Revisão sexta das 14h às 15h」，即可看到建議的日期和時間。核對後選擇**套用**。在您儲存之前，不會儲存任何內容。",
-        "th": "เมื่อแอปเป็นภาษาโปรตุเกส ให้เขียน “Revisão sexta das 14h às 15h” เป็นชื่อกิจกรรมใหม่ใน Google ปฏิทิน ตรวจวันและเวลาที่แนะนำ แล้วเลือก **นำไปใช้** จะไม่มีการบันทึกจนกว่าคุณจะบันทึกเอง",
-        "hi": "ऐप पुर्तगाली में हो, तो नए Google Calendar इवेंट के शीर्षक में “Revisão sexta das 14h às 15h” लिखें। सुझाया गया दिन और समय जाँचें, फिर **लागू करें** चुनें। जब तक आप सेव नहीं करते, कुछ भी सेव नहीं होता।",
-        "bn": "অ্যাপটি পর্তুগিজ ভাষায় থাকলে, নতুন Google Calendar ইভেন্টের শিরোনামে “Revisão sexta das 14h às 15h” লিখুন। প্রস্তাবিত দিন ও সময় দেখে নিন, তারপর **প্রয়োগ করুন** বেছে নিন। আপনি সেভ না করা পর্যন্ত কিছুই সেভ হয় না।",
-        "ur": "ایپ پرتگالی میں ہو تو نئے Google Calendar ایونٹ کے عنوان میں “Revisão sexta das 14h às 15h” لکھیں۔ تجویز کردہ دن اور وقت دیکھیں، پھر **لگائیں** منتخب کریں۔ جب تک آپ محفوظ نہ کریں، کچھ محفوظ نہیں ہوتا۔",
-        "gn": "Pe app oĩrõ portugués-pe, ehai “Revisão sexta das 14h às 15h” peteĩ evento pyahu Google Calendar réraramo. Ehecha pe ára ha aravo oñeikuave’ẽva, ha eiporavo **Eiporu**. Ndoñeñongatúi mba’eve reñongatu peve nde."
       }
     }
   ]
