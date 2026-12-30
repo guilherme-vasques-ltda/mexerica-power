@@ -26,7 +26,7 @@ function store() {
 }
 const accountKey = (account: AccountContext) => `${account.userId}@${normalizedApi(account.api)}`
 const validId = (value: unknown): value is string =>
-  typeof value === 'string' && /^[\w-]{1,160}$/u.test(value)
+  typeof value === 'string' && value.length > 0 && value.length <= 200
 
 function notify(account?: string, sessionId?: string, forgotten = false) {
   for (const win of BrowserWindow.getAllWindows()) {

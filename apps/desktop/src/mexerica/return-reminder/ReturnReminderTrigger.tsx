@@ -92,7 +92,8 @@ function ReminderEditor({ scope, account }: { scope: ReminderScope; account: str
           : await requestReminder(scope, { action: 'save', text: draft.text, expected: draft.id })
 
       if (saved) setDraft(null)
-      else toast.error(t('The reminder changed. Reopen it and try again.'))
+      else if (saved === false) toast.error(t('The reminder changed. Reopen it and try again.'))
+      else toast.error(t('Could not save'))
     } catch {
       toast.error(t('Could not save'))
     } finally {
