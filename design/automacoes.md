@@ -2,6 +2,10 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
+## Prazo da confirmação em fluxos
+
+Quando o prazo de **Aguardar confirmação** vence, o fluxo pausa e a pessoa que o criou recebe um aviso com o nome da etapa, uma vez por tentativa. O aviso chega na conversa privada do fluxo ou no chat privado com o Agente, não em **Trabalho**. Se não houver um chat privado com o Agente, ou se a conversa do fluxo for compartilhada ou estiver arquivada, o aviso vai para o Berga. Se a pessoa ainda não abriu o Berga, o aviso espera; se ela perdeu o acesso ao projeto, não recebe. Ao retomar, pular ou cancelar, o fluxo descarta um aviso da tentativa que ainda aguarda entrega. A pessoa pode voltar ao histórico e decidir como continuar. O aviso exige um servidor atualizado, sem precisar atualizar o aplicativo.
+
 ## Ferramenta indisponível
 
 Na primeira execução perdida durante uma indisponibilidade, avise o responsável no idioma da conta. Inclua o nome da automação, o horário e o motivo. Preserve o aviso de computador desconectado quando faltar uma confirmação atual. Não mostre o diagnóstico técnico.

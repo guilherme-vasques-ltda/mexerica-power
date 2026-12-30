@@ -235,6 +235,10 @@ In a group, you can see when an Agent is working on a reply to that group even i
 - **OIncognito:** in **Start from a template** there is **OIncognito**, an Agent that is reserved from the start. It shows what will be created (a new Agent, Auto Mode, nothing extra, and its starting instructions) and creates nothing until you confirm **Create OIncognito**. If you already have it, the button says **Open OIncognito** and no second one is made. It is an ordinary Agent that is simply reserved; it is not the same as **Incognito**, the private encrypted room beside a chat.
 - **Availability:** on by default. A server can turn it off: then no new reserved Agent is created, and the ones that exist stay protected. An older server shows nothing of it.
 
+## Team access for external Agent conversations
+
+If the server administrator blocks the bridge for your team, its invitations and conversation connections stop working. The history stays private and you can still read it. When the team gets access again, create a new connection and authorize each private group where you want that Agent to answer. Send a new message if you still need an answer. The old queue does not resume, and an external Agent may still have messages it already fetched.
+
 ## Grok Bot (external Agent)
 
 - **What it is:** the Grok Bot keeps running in Grok; Mexerica only carries the conversation to it. Grok Bot needs a paid Grok plan (a free trial works too).

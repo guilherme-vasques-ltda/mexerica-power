@@ -263,27 +263,27 @@
     {
       "kind": "improved",
       "text": {
-        "en": "When an automation confirms a post, its Desktop run history links to the conversation if you can still open it.",
-        "pt-BR": "Quando uma automação confirma uma publicação, o histórico no Desktop abre a conversa se você ainda tiver acesso.",
-        "pt-PT": "Quando uma automatização confirma uma publicação, o histórico no Desktop abre a conversa se ainda tiver acesso.",
-        "es": "Cuando una automatización confirma una publicación, su historial en Desktop enlaza a la conversación si todavía tienes acceso.",
-        "es-AR": "Cuando una automatización confirma una publicación, podés abrir la conversación desde el historial en Desktop si todavía tenés acceso.",
-        "fr": "Quand une automatisation confirme une publication, son historique dans Desktop propose un lien vers la conversation si vous y avez toujours accès.",
-        "it": "Quando un’automazione conferma una pubblicazione, la cronologia su Desktop apre la conversazione se hai ancora accesso.",
-        "de": "Wenn eine Automatisierung einen Beitrag bestätigt, verlinkt ihr Verlauf in Desktop das Gespräch, sofern du noch Zugriff hast.",
-        "pl": "Gdy automatyzacja potwierdzi publikację, w historii w Desktop znajdziesz link do rozmowy, jeśli nadal masz do niej dostęp.",
-        "ru": "Когда автоматизация подтверждает публикацию, в её истории в Desktop появляется ссылка на разговор, если он вам ещё доступен.",
-        "uk": "Коли автоматизація підтверджує публікацію, в історії Desktop з’являється посилання на розмову, якщо ви досі маєте доступ.",
-        "id": "Saat otomatisasi mengonfirmasi kiriman, riwayatnya di Desktop menautkan percakapan jika Anda masih bisa membukanya.",
-        "ja": "自動化による投稿が確認されると、まだアクセスできる会話へのリンクが Desktop の実行履歴に表示されます。",
-        "ko": "자동화가 게시를 확인하면 아직 접근할 수 있는 대화 링크가 Desktop 실행 기록에 표시됩니다.",
-        "zh-CN": "自动化确认发布后，如果你仍有权限，Desktop 运行记录会显示对话链接。",
-        "zh-TW": "自動化確認發文後，如果你仍有權限，Desktop 執行記錄會顯示對話連結。",
-        "th": "เมื่อระบบอัตโนมัติยืนยันการโพสต์ ประวัติใน Desktop จะมีลิงก์ไปยังบทสนทนาหากคุณยังมีสิทธิ์เข้าถึง",
-        "hi": "जब ऑटोमेशन किसी पोस्ट की पुष्टि करता है, तो Desktop की रन हिस्ट्री में उस बातचीत का लिंक दिखता है, अगर आपकी पहुँच अब भी है।",
-        "bn": "অটোমেশন পোস্ট নিশ্চিত করলে Desktop-এর ইতিহাসে কথোপকথনের লিংক দেখাবে, যদি আপনার এখনও প্রবেশাধিকার থাকে।",
-        "ur": "جب خودکاری کسی پوسٹ کی تصدیق کرے تو Desktop کی ہسٹری میں گفتگو کا لنک نظر آتا ہے، اگر آپ کو اب بھی اس تک رسائی ہو۔",
-        "gn": "Peteĩ automatización omoañete vove peteĩ marandu, Desktop rembiasakue ohechauka ñemongeta joajuha ikatúramo gueteri reike."
+        "en": "Undo a dismissal in the Inbox if the notice still needs your attention.",
+        "pt-BR": "Desfaça a dispensa na Caixa de entrada se o aviso ainda precisar da sua atenção.",
+        "pt-PT": "Desfaça a dispensa na Caixa de entrada se o aviso ainda precisar da sua atenção.",
+        "es": "Puedes deshacer el descarte en la bandeja de entrada si el aviso todavía requiere tu atención.",
+        "es-AR": "Podés deshacer el descarte en la bandeja de entrada si el aviso todavía necesita tu atención.",
+        "fr": "Dans la boîte de réception, rétablissez un avis écarté s’il demande encore votre attention.",
+        "it": "Nella posta in arrivo puoi ripristinare un avviso ignorato se richiede ancora la tua attenzione.",
+        "de": "Hole einen ausgeblendeten Hinweis im Posteingang zurück, wenn er noch deine Aufmerksamkeit braucht.",
+        "pl": "Cofnij odrzucenie powiadomienia w skrzynce odbiorczej, jeśli nadal wymaga uwagi.",
+        "ru": "Верните скрытое уведомление во входящие, если оно всё ещё требует внимания.",
+        "uk": "Поверніть приховане сповіщення у вхідні, якщо воно ще потребує уваги.",
+        "id": "Urungkan pengabaian di Kotak Masuk jika pemberitahuan masih perlu perhatian Anda.",
+        "ja": "まだ対応が必要な通知なら、受信ボックスで非表示を取り消せます。",
+        "ko": "아직 확인이 필요한 알림이라면 받은 편지함에서 숨기기를 취소할 수 있습니다.",
+        "zh-CN": "如果收件箱中的通知仍需处理，可以撤销忽略。",
+        "zh-TW": "如果收件匣中的通知仍需處理，可以復原已略過的通知。",
+        "th": "เรียกการแจ้งเตือนที่ปิดไปกลับมาในกล่องขาเข้าได้ หากยังต้องตรวจสอบ",
+        "hi": "अगर सूचना पर अभी भी ध्यान देना है, तो इनबॉक्स में उसे हटाने की कार्रवाई वापस लें।",
+        "bn": "বিজ্ঞপ্তিতে এখনও মনোযোগ দেওয়া দরকার হলে ইনবক্সে সেটি সরানোর কাজটি ফিরিয়ে নিন।",
+        "ur": "اگر اطلاع پر اب بھی توجہ چاہیے تو ان باکس میں اسے ہٹانے کا عمل واپس لیں۔",
+        "gn": "Embojevy pe marandu oñemboykéva mba’eryrúpe, tekotevẽramo gueteri rehecha."
       }
     },
     {
@@ -414,6 +414,32 @@
         "bn": "Mac-এ Skyberga দিয়ে দেখানো এখন অনেক দ্রুত: টানার সময় অংশটি মাউসের সঙ্গে চলে, আর ছাড়ার একটু পরেই ক্রপ দেখা যায়। Skyberga দিয়ে কিছু দেখানোর পর প্রশ্ন লিখুন এবং ক্রপসহ পাঠাতে একবার Enter চাপুন।",
         "ur": "Mac پر Skyberga سے دکھانا اب کافی تیز ہے: گھسیٹتے وقت حصہ ماؤس کے ساتھ چلتا ہے اور چھوڑنے کے تھوڑی دیر بعد کراپ نظر آتا ہے۔ Skyberga سے کچھ دکھانے کے بعد سوال لکھیں اور کراپ کے ساتھ بھیجنے کے لیے ایک بار Enter دبائیں۔",
         "gn": "Rehechaukávo Skyberga ndive ipya’eve Mac-pe: pe vore oho mouse ndive rembotyryry aja, ha pe ta’anga ojehechauka repoi riremi. Rehechauka rire Skyberga ndive, ehai pe porandu ha ejopy Enter peteĩ jey emondo hag̃ua pe ta’anga ndive."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "When an automation confirms a post, its Desktop run history links to the conversation if you can still open it.",
+        "pt-BR": "Quando uma automação confirma uma publicação, o histórico no Desktop abre a conversa se você ainda tiver acesso.",
+        "pt-PT": "Quando uma automatização confirma uma publicação, o histórico no Desktop abre a conversa se ainda tiver acesso.",
+        "es": "Cuando una automatización confirma una publicación, su historial en Desktop enlaza a la conversación si todavía tienes acceso.",
+        "es-AR": "Cuando una automatización confirma una publicación, podés abrir la conversación desde el historial en Desktop si todavía tenés acceso.",
+        "fr": "Quand une automatisation confirme une publication, son historique dans Desktop propose un lien vers la conversation si vous y avez toujours accès.",
+        "it": "Quando un’automazione conferma una pubblicazione, la cronologia su Desktop apre la conversazione se hai ancora accesso.",
+        "de": "Wenn eine Automatisierung einen Beitrag bestätigt, verlinkt ihr Verlauf in Desktop das Gespräch, sofern du noch Zugriff hast.",
+        "pl": "Gdy automatyzacja potwierdzi publikację, w historii w Desktop znajdziesz link do rozmowy, jeśli nadal masz do niej dostęp.",
+        "ru": "Когда автоматизация подтверждает публикацию, в её истории в Desktop появляется ссылка на разговор, если он вам ещё доступен.",
+        "uk": "Коли автоматизація підтверджує публікацію, в історії Desktop з’являється посилання на розмову, якщо ви досі маєте доступ.",
+        "id": "Saat otomatisasi mengonfirmasi kiriman, riwayatnya di Desktop menautkan percakapan jika Anda masih bisa membukanya.",
+        "ja": "自動化による投稿が確認されると、まだアクセスできる会話へのリンクが Desktop の実行履歴に表示されます。",
+        "ko": "자동화가 게시를 확인하면 아직 접근할 수 있는 대화 링크가 Desktop 실행 기록에 표시됩니다.",
+        "zh-CN": "自动化确认发布后，如果你仍有权限，Desktop 运行记录会显示对话链接。",
+        "zh-TW": "自動化確認發文後，如果你仍有權限，Desktop 執行記錄會顯示對話連結。",
+        "th": "เมื่อระบบอัตโนมัติยืนยันการโพสต์ ประวัติใน Desktop จะมีลิงก์ไปยังบทสนทนาหากคุณยังมีสิทธิ์เข้าถึง",
+        "hi": "जब ऑटोमेशन किसी पोस्ट की पुष्टि करता है, तो Desktop की रन हिस्ट्री में उस बातचीत का लिंक दिखता है, अगर आपकी पहुँच अब भी है।",
+        "bn": "অটোমেশন পোস্ট নিশ্চিত করলে Desktop-এর ইতিহাসে কথোপকথনের লিংক দেখাবে, যদি আপনার এখনও প্রবেশাধিকার থাকে।",
+        "ur": "جب خودکاری کسی پوسٹ کی تصدیق کرے تو Desktop کی ہسٹری میں گفتگو کا لنک نظر آتا ہے، اگر آپ کو اب بھی اس تک رسائی ہو۔",
+        "gn": "Peteĩ automatización omoañete vove peteĩ marandu, Desktop rembiasakue ohechauka ñemongeta joajuha ikatúramo gueteri reike."
       }
     },
     {
@@ -882,6 +908,58 @@
         "bn": "আপনি প্রকল্পের যে নিয়ম লিখছেন, কাজগুলো দেখার সময়ও তা থেকে যায়। আর প্রকল্পগুলো লোড করা না গেলে তালিকা খালি দেখানোর বদলে সেটি জানায়।",
         "ur": "پروجیکٹ کا جو اصول آپ لکھ رہے ہیں، وہ کام دیکھتے وقت بھی باقی رہتا ہے۔ اور جب پروجیکٹس لوڈ نہ ہو سکیں تو فہرست خالی دکھنے کے بجائے یہ بتاتی ہے۔",
         "gn": "Pe tembiaporã rembipota rehaíva opyta rehecha aja umi tembiapo. Ha ndaikatúiramo oñemyenyhẽ umi tembiaporã, pe lista he’i, ndojehechaukái nandi."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "The Director no longer repeats a completed check on the same private request just because new automatic activity appeared.",
+        "pt-BR": "O Diretor não repete uma conferência concluída no mesmo pedido privado só porque apareceu uma atividade automática.",
+        "pt-PT": "O Diretor não repete uma verificação concluída no mesmo pedido privado só porque surgiu atividade automática.",
+        "es": "El Director ya no repite una revisión terminada de la misma solicitud privada solo porque apareció actividad automática.",
+        "es-AR": "El Director ya no repite una revisión terminada del mismo pedido privado solo porque apareció actividad automática.",
+        "fr": "Le Directeur ne répète plus une vérification terminée sur la même demande privée après une simple activité automatique.",
+        "it": "Il Direttore non ripete più un controllo concluso sulla stessa richiesta privata per il solo fatto che è comparsa un’attività automatica.",
+        "de": "Der Direktor wiederholt eine abgeschlossene Prüfung derselben privaten Anfrage nicht mehr nur wegen einer neuen automatischen Aktivität.",
+        "pl": "Dyrektor nie powtarza już zakończonej kontroli tego samego prywatnego zgłoszenia tylko dlatego, że pojawiła się automatyczna aktywność.",
+        "ru": "Директор больше не повторяет завершённую проверку той же личной просьбы только из-за новой автоматической активности.",
+        "uk": "Директор більше не повторює завершену перевірку того самого приватного запиту лише через нову автоматичну активність.",
+        "id": "Direktur tidak lagi mengulang pemeriksaan yang sudah selesai untuk permintaan pribadi yang sama hanya karena ada aktivitas otomatis baru.",
+        "ja": "自動の動きがあっただけでは、ディレクターが同じ非公開の依頼をもう一度確認することはありません。",
+        "ko": "자동 활동이 새로 생겼다는 이유만으로 디렉터가 확인을 마친 같은 비공개 요청을 다시 확인하지 않습니다.",
+        "zh-CN": "仅有新的自动活动时，主管不会重复检查同一个已检查的私人请求。",
+        "zh-TW": "只有新的自動活動時，主管不會重複檢查同一個已檢查的私人請求。",
+        "th": "ผู้อำนวยการจะไม่ตรวจคำขอส่วนตัวเดิมซ้ำเมื่อการตรวจเสร็จแล้ว เพียงเพราะมีกิจกรรมอัตโนมัติใหม่",
+        "hi": "केवल नई स्वचालित गतिविधि होने पर डायरेक्टर उसी निजी अनुरोध की पूरी हो चुकी जाँच नहीं दोहराता।",
+        "bn": "শুধু নতুন স্বয়ংক্রিয় কার্যকলাপ দেখা দিলে ডিরেক্টর একই ব্যক্তিগত অনুরোধের শেষ হওয়া যাচাই আবার করে না।",
+        "ur": "صرف نئی خودکار سرگرمی کی وجہ سے ڈائریکٹر اسی نجی درخواست کی مکمل شدہ جانچ نہیں دہراتا۔",
+        "gn": "Pe Mohendaha ndohechajeýi peteĩ jerure ñemigua ohechámava oiko haguére peteĩ tembiapo ijeheguíva añoite."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Find a setting by typing just the start of each word, in any order.",
+        "pt-BR": "Encontre um ajuste digitando só o começo de cada palavra, em qualquer ordem.",
+        "pt-PT": "Encontre uma definição escrevendo só o início de cada palavra, em qualquer ordem.",
+        "es": "Encuentra un ajuste escribiendo solo el principio de cada palabra, en cualquier orden.",
+        "es-AR": "Encontrá un ajuste escribiendo solo el comienzo de cada palabra, en cualquier orden.",
+        "fr": "Retrouvez un réglage en tapant seulement le début de chaque mot, dans n’importe quel ordre.",
+        "it": "Trova un’impostazione digitando solo l’inizio di ogni parola, in qualsiasi ordine.",
+        "de": "Finde eine Einstellung, indem du nur den Anfang jedes Worts eingibst, in beliebiger Reihenfolge.",
+        "pl": "Znajdź ustawienie, wpisując tylko początek każdego słowa w dowolnej kolejności.",
+        "ru": "Чтобы найти настройку, введите только начало каждого слова в любом порядке.",
+        "uk": "Щоб знайти налаштування, введіть лише початок кожного слова в будь-якому порядку.",
+        "id": "Temukan pengaturan dengan mengetik awal setiap kata, dalam urutan apa pun.",
+        "ja": "設定を検索するときは、各単語の先頭だけを好きな順番で入力できます。",
+        "ko": "각 단어의 앞부분만 순서에 상관없이 입력해 설정을 찾을 수 있습니다.",
+        "zh-CN": "查找设置时，只需输入每个词的开头，顺序不限。",
+        "zh-TW": "搜尋設定時，只需輸入每個詞的開頭，順序不限。",
+        "th": "ค้นหาการตั้งค่าโดยพิมพ์แค่ส่วนต้นของแต่ละคำ เรียงลำดับอย่างไรก็ได้",
+        "hi": "सेटिंग ढूँढने के लिए हर शब्द की शुरुआत किसी भी क्रम में लिखें।",
+        "bn": "কোনো সেটিং খুঁজতে প্রতিটি শব্দের শুরুর অংশ যেকোনো ক্রমে লিখুন।",
+        "ur": "کوئی ترتیب ڈھونڈنے کے لیے ہر لفظ کا صرف شروع کا حصہ کسی بھی ترتیب میں لکھیں۔",
+        "gn": "Eheka peteĩ ñemboheko ehaívo peteĩteĩ ñe’ẽ ñepyrũnte, oimeraẽ orden-pe."
       }
     }
   ]

@@ -26,6 +26,7 @@ On Desktop, open the tower from Berga’s chat header. Shows **Overview** and **
 - Lists **Requests**, **Jobs**, **Agent chats**, **Proposals** (new Agents and Agent-to-Agent handoffs), **Specialists**, **Automatic approvals**, **Stalled jobs**, and **Director mode**.
 - Each delegated step shows its outcome in words (Completed, Blocked, Incomplete, Needs handoff, or Awaiting review) and an expandable **Outcome details** section with **Summary**, **Evidence** and **Next steps** as plain text. Blocked and failed steps appear in **Needs a look** before routine results.
 - **Workflow approvals:** a workflow run waiting for a human approval appears in Inbox → Needs a look with the workflow name and approval prompt, plus **Approve** and **Open workflow** (and **Dismiss** sets it aside on this device). A repair of a stopped automation appears only for its owner and has no **Approve** there: it is approved on the workflow page, where the change is shown.
+- **Undo a dismissal (Desktop):** in **Inbox → Needs a look**, after choosing **Dismiss**, **Undo** is available for five seconds. Hover over the notice or focus it using the keyboard to pause the countdown. The latest dismissal replaces the previous Undo. It brings back the same notice if it still needs you and only changes your Inbox on this device. If the notice is already resolved, the app says it is no longer available.
 - **Workflow with a failed step:** it appears once in Inbox → Needs a look for the people who can act on it, with **Open workflow**, where they choose how the run goes on.
 - In the Desktop Inbox, **Result withheld** appears on an approval when the Agent step it reviews has a verified record of a withheld result. The row shows the approval prompt and the reason the result is unavailable.
 - **Route limits** (per specialist): choose computers, models, effort, monthly run cap, and monthly spend cap (USD). The spend cap uses only measured costs. If a turn has only an estimate or an unverified amount, Berga blocks new delegated work under that cap; use a run cap instead.
@@ -88,6 +89,10 @@ Extends Stalled Jobs. Modes: **Off**, **Just tell me** (`learning`, **default**)
 - **Advanced actions:** **Check all jobs again** (*Olhar todos os trabalhos de novo*), **Manage lessons**, **Reset conversation**, **Usage this week**. Note: **Offer to look after open conversation** saves your preference, with the live open-chat offer arriving in a future release.
 - On Desktop, **Activity** explains the reason recorded for each check, such as quiet hours, Focus mode, the daily model-check limit, the AI usage limit, no available model, or an error. Any partial summary stays with that check alongside the links to jobs it found.
 - **Safety:** Director never archives, stops, deletes, or starts jobs on its own, and never approves permission cards.
+
+### What makes a stalled job eligible again
+
+The Director may evaluate a private stalled job when its owner writes a new message. A completed check still counts when it leaves no suggestion. Automatic activity can appear in the summary without reopening a check. A temporary failure allows up to two later retries within the Director's limits.
 
 ## Ask for advice in private Berga
 
