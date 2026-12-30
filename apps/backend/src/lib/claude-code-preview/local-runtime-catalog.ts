@@ -29,6 +29,10 @@ import {
   externalVersion,
 } from '@/mexerica/engine/report'
 
+import {
+  localAgentReachability,
+  localOfflineError,
+} from '@/mexerica/computer-wait/agent-reachability'
 import { localAgentSignIn, requireLocalAgentAccess } from './local-agent-access'
 import { runtimeLabel } from './runtime-provider'
 import { localRuntimeKind, runtimeGone } from './runtime-refusal'
@@ -62,6 +66,8 @@ export type LocalRuntimeSummary = LocalAgentSignIn & {
   addedBy?: { userId: string; at: string }
   /** Whether the computer reports this agent right now. */
   online: boolean
+  /** Connected computer reporting its inventory without this agent. */
+  agentUnavailable?: boolean
   /** Why the CLI is unusable, as reported by its existing probe. */
   probeError?: string
   /** Provider usage the computer reported, raw; normalized in runtime-quota. */
@@ -195,7 +201,7 @@ export async function listOwnLocalRuntimes(
               ...(instanceId ? { instanceId } : {}),
               ...(added ? { addedBy: { userId: added.userId, at: added.at.toISOString() } } : {}),
               // Reachable right now; offline, the last report still says who is signed in.
-              online: reported !== undefined,
+              ...localAgentReachability(presence?.status, reported, device.box),
               ...localAgentSignIn(device, agent, reported ? reported.cli.loggedIn : agent.signedIn),
               ...(reported?.cli.probeError ? { probeError: reported.cli.probeError } : {}),
               ...(reported?.accountKey ? { accountKey: reported.accountKey } : {}),
@@ -261,18 +267,15 @@ export async function resolveLocalRuntimeEndpoint(
   // An offline Box is not woken here: the session queue waits for it (queued-turn.ts).
   const presence = await deps.getPresence(ref.userId, ref.deviceId)
   const agent = reportedLocalAgent(presence?.status, ref)
-  const offlineCause = presence ? 'agent_unreported' : 'no_presence' // logged by adopt_failed
+  const { agentUnavailable } = localAgentReachability(presence?.status, agent, device.box)
 
   if (!agent && !kept && purpose !== 'login') throw gone('not_kept', device)
   // Signing in needs only the computer: an agent added a moment ago may not be in its last
   // report yet, and the host's own sign-in answers for it (the login retries while it starts).
   if (!presence || (!agent && purpose !== 'login') || holdsTurns(device.box, purpose))
-    throw new AppError(
-      409,
-      'runtime_offline',
-      'The computer running this agent is offline. Open Nuphos on it with the local agent turned on.',
-      // The placement just authorized: a send to an offline computer queues for it (queueForOfflineComputer).
-      { runtimeId, deviceId: ref.deviceId, runtimeLabel: label, cause: offlineCause },
+    throw localOfflineError(
+      { runtimeId, deviceId: ref.deviceId, runtimeLabel: label },
+      agentUnavailable,
     )
   if (agent?.cli.probeError && purpose !== 'login')
     throw new AppError(409, 'runtime_not_installed', agent.cli.probeError)

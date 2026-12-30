@@ -90,6 +90,7 @@ struct BotPresence: Codable, Hashable, Sendable {
 
     private var why: String? {
         switch reason {
+        case "agent_unavailable": String(localized: "The computer is connected, but the tool is unavailable.")
         case "computer_offline": String(localized: "The computer this Bot runs on is asleep or disconnected.")
         case "sign_in_required": String(localized: "This Bot is signed out on its computer.")
         case "usage_limit": String(localized: "This Bot ran out of usage.")

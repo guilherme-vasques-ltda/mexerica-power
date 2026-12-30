@@ -4,6 +4,8 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## 7.1 Voz e tom
 
+Em conflitos de edição de painel, oriente a copiar o rascunho antes de recarregar. Evite atribuir o conflito à conexão.
+
 O app fala com quem não programa. Escreva como uma pessoa calma explicando a um colega: direto, gentil e concreto.
 
 - Frases curtas, voz ativa, segunda pessoa ("Você pode reconectar a qualquer momento").

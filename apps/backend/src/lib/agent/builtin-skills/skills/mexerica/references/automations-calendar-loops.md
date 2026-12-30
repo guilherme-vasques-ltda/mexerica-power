@@ -25,6 +25,8 @@ Switch from **Week** to **Next 7 days** to see what your Agents and Berga will r
 
 ### Investigating a stopped automation from the Inbox
 
+If a run is missed because its computer is connected but the tool is unavailable, the first alert for that outage names the automation and the time. Check the tool on that computer before running the automation again.
+
 Select **Open automation** on a pause notice to read that routine's current state, even if another has the same name. The notice says when and why it stopped. If the routine changed, use its current notice. When your project has an eligible repair workflow, choose it and select **Find the cause** to start the investigation. Opening the notice only reads the case. Changes to the automation or its schedule require approval in the repair workflow.
 
 ## Triggers (Automations)

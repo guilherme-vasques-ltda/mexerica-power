@@ -3,6 +3,7 @@ import { forgetConversationPreviewSession } from '@/lib/agent/db'
 import { logError } from '@/lib/observability'
 import { REQUIRED_MODEL_REFUSED, topicModelUnavailable } from '@/mexerica/bot-topics/model'
 
+import { OpenAbConnectError } from './openab-acp-connect'
 import { acpErrorCode, OpenAbRpcError } from './openab-acp-errors'
 import { chatModelRefusal } from './plain-failure'
 import { refusal } from './runtime-refusal'
@@ -34,13 +35,19 @@ export async function promptFailure(
   error: unknown,
   session: Pick<TeamSession, 'conversationId' | 'teamId' | 'openabSessionId'>,
   defaults?: RuntimeDefaults,
+  putBack: (() => Promise<unknown>)[] = [],
 ): Promise<unknown> {
-  if (error instanceof OpenAbRpcError) {
-    const full = error.kind
-      ? error.kind === 'too_many_prompts'
-      : error.code === -32000 && error.message.startsWith('Too many in-flight prompts')
+  const refused =
+    error instanceof OpenAbRpcError &&
+    (error.code === -32001 ||
+      (error.kind
+        ? error.kind === 'too_many_prompts'
+        : error.code === -32000 && error.message.startsWith('Too many in-flight prompts')))
 
-    if (error.code === -32001 || full) return refusal(error.message)
+  if (refused || error instanceof OpenAbConnectError) {
+    await restoreNotices(session, putBack)
+
+    return refused ? refusal(error.message) : error
   }
   // The agent started for this prompt, or a recreated one, could not be put on the topic's model.
   if (error instanceof OpenAbRpcError && acpErrorCode(error) === REQUIRED_MODEL_REFUSED)
@@ -64,4 +71,16 @@ export async function promptFailure(
     })
 
   return error
+}
+
+export async function restoreNotices(
+  session: Pick<TeamSession, 'conversationId' | 'teamId'>,
+  putBack: (() => Promise<unknown>)[],
+): Promise<void> {
+  await Promise.all(putBack.map(async (restore) => restore())).catch((writeError: unknown) => {
+    logError('agent.openab_session.restore_notices_failed', writeError, {
+      team_id: session.teamId,
+      session_id: session.conversationId,
+    })
+  })
 }

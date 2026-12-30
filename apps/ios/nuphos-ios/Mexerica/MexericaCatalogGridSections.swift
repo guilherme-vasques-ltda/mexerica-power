@@ -108,8 +108,7 @@ struct MexericaCatalogCardRow: View {
                     .lineLimit(1)
                 line(state)
                     .font(.system(size: 12))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+                    .lineLimit(2)
             }
             Spacer(minLength: 0)
             action(state)

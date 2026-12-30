@@ -2,6 +2,10 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
+## Ferramenta indisponível
+
+Na primeira execução perdida durante uma indisponibilidade, avise o responsável no idioma da conta. Inclua o nome da automação, o horário e o motivo. Preserve o aviso de computador desconectado quando faltar uma confirmação atual. Não mostre o diagnóstico técnico.
+
 ## Experimentar a agenda no chat privado
 
 Quando a pessoa repete um pedido sobre as próximas automações para o próprio Agente no Desktop, o Power pode oferecer a agenda da semana na conversa. **Experimentar uma vez** abre uma confirmação. **Consultar agenda** lê apenas a agenda de automações do Power para a conta e equipe da conversa. Mostra o próximo horário de cada automação dos próximos sete dias, sem usar a IA ou criar uma automação. Falhas permitem tentar de novo.
