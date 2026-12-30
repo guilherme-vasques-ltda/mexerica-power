@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { t } from '../../i18n'
 import { IconButton } from '../../components/ui/icon-button'
 
+import { MAX_QUOTE_TEXT_CHARS, wasShortened } from './contract'
 import { quotePreview } from './quotePreview'
 
 import type { AgentMessageReply } from '../../api'
@@ -26,7 +27,7 @@ export function QuoteBanner({
 }) {
   const [opened, setOpened] = useState<AgentMessageReply | null>(null)
   const expanded = opened === quote
-  const preview = expanded ? quote.text : quotePreview(quote.text)
+  const preview = quotePreview(quote)
 
   return (
     <div
@@ -40,9 +41,10 @@ export function QuoteBanner({
         <div className="flex items-center gap-1 font-medium text-secondary">
           <CornerUpLeft className="h-3 w-3 shrink-0" strokeWidth={2.2} aria-hidden />
           <span className="truncate">
-            {wholeMessage
-              ? t('Replying to {name}', { name: quote.authorName })
-              : t('Quoting {name}', { name: quote.authorName })}
+            {preview.quotedBy ??
+              (wholeMessage
+                ? t('Replying to {name}', { name: quote.authorName })
+                : t('Quoting {name}', { name: quote.authorName }))}
           </span>
         </div>
         <div
@@ -53,8 +55,15 @@ export function QuoteBanner({
               : 'line-clamp-2 [overflow-wrap:anywhere] text-tertiary'
           }
         >
-          {preview}
+          {expanded ? quote.text : preview.text}
         </div>
+        {!wholeMessage && wasShortened(quote.text) && (
+          <div className="text-tertiary">
+            {t('Only the first {count} characters of your selection will be quoted.', {
+              count: MAX_QUOTE_TEXT_CHARS,
+            })}
+          </div>
+        )}
       </div>
       <IconButton
         size="sm"

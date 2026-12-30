@@ -89,7 +89,7 @@ describe('QuoteBanner & useConversationQuote', () => {
     await act(async () =>
       root.render(createElement(QuoteBanner, { quote, wholeMessage: true, onCancel: () => {} })),
     )
-    expect(mount.textContent).toBe('Replying to Mei“João disse Preço aprovado.”')
+    expect(mount.textContent).toBe('Excerpt quoted by Mei“João disse Preço aprovado.”')
     expect(mount.querySelector('button[aria-label="Cancel reply"]')).not.toBeNull()
     await act(async () =>
       mount.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click(),
@@ -99,7 +99,16 @@ describe('QuoteBanner & useConversationQuote', () => {
     await act(async () =>
       root.render(createElement(ReplyQuote, { reply: quote, mine: false, standalone: true })),
     )
-    expect(mount.textContent).toContain('“João disse Preço aprovado.”')
+    expect(mount.textContent).toContain('Excerpt quoted by Mei“João disse Preço aprovado.”')
+    await act(async () =>
+      root.render(
+        createElement(QuoteBanner, {
+          quote: { ...quote, text: `${'a'.repeat(499)}…` },
+          onCancel: () => {},
+        }),
+      ),
+    )
+    expect(mount.textContent).toContain('Only the first 500 characters')
     await act(async () => root.unmount())
   })
 

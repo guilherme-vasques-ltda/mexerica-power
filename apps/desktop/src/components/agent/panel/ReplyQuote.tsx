@@ -30,7 +30,7 @@ export function ReplyQuote({
   standalone?: boolean
 }) {
   const { id } = reply
-  const text = quotePreview(reply.text)
+  const { text, quotedBy } = quotePreview(reply)
   const quoteJump = useQuoteJump()
 
   return (
@@ -48,7 +48,9 @@ export function ReplyQuote({
         mine ? 'bg-white/15' : 'bg-black/5',
       )}
     >
-      <span className="max-w-full truncate font-medium opacity-90">{reply.authorName}</span>
+      <span className="max-w-full truncate font-medium opacity-90">
+        {quotedBy ?? reply.authorName}
+      </span>
       {/* A run with no break point (a CSV header, a URL) wraps anywhere: otherwise
           its width is the line's own and it spills out of the bubble and the chat. */}
       <span
