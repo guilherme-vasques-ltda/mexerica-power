@@ -35,6 +35,7 @@ const SYSTEM = [
 ].join(' ')
 
 export const privateReadDeps = {
+  now: () => new Date(),
   context: personalContext,
   grants: personalGrants,
   read: readPersonalData,
@@ -87,8 +88,13 @@ export async function runPrivatePersonalFire(
     snapshot.filter(({ approvedAt }) => approvedAt <= slot),
     initial,
   )
-  const started = new Date()
-  const runId = await claimPersonalRun(owner, slot, granted.length ? granted : snapshot, started)
+  const runId = await claimPersonalRun(
+    owner,
+    trigger.configRevision ?? 0,
+    slot,
+    granted.length ? granted : snapshot,
+    deps.now(),
+  )
 
   if (!runId) return snapshot.length ? 'duplicate' : 'denied'
 
@@ -116,8 +122,9 @@ export async function runPrivatePersonalFire(
     const live = initial
 
     if (!live || !granted.length || !(await current(live))) return await stop('denied')
-    if (privateDelayExpired(trigger.personalReadMaxDelayMinutes, slot, started))
-      return await stop('expired')
+    const expired = () => privateDelayExpired(trigger.personalReadMaxDelayMinutes, slot, deps.now())
+
+    if (expired()) return await stop('expired')
     const gate = await deps.check(trigger, 'scheduled')
 
     if (!gate.run) return await stop('denied')
@@ -125,6 +132,7 @@ export async function runPrivatePersonalFire(
 
     for (const { scope, creation } of granted) {
       if (!scope || creation === undefined || !(await current(live))) return await stop('denied')
+      if (Object.keys(payload).length === 0 && expired()) return await stop('expired')
       const data = await deps.read(live.dataOwner, scope, creation)
 
       if (!data) return await stop('denied')

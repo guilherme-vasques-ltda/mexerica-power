@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 
 import { MongoServerError, ObjectId } from 'mongodb'
 
-import { agentTriggers } from '@/lib/agent/trigger-db'
+import { agentTriggers, triggerConfigRevisionFilter } from '@/lib/agent/trigger-db'
 import { withTransaction } from '@/lib/db'
 
 import { fenceRow } from '../team-data/fence'
@@ -126,6 +126,7 @@ export function privatePersonalRun(owner: PermissionScope, id: ObjectId) {
 
 export async function claimPersonalRun(
   owner: PermissionScope,
+  configRevision: number,
   slot: Date,
   snapshot: ReadGrant[],
   now: Date,
@@ -143,7 +144,14 @@ export async function claimPersonalRun(
       if (
         !(await fenceRow(
           agentTriggers(),
-          { _id: new ObjectId(owner.triggerId), personalReads: true },
+          {
+            _id: new ObjectId(owner.triggerId),
+            teamId: owner.teamId,
+            userId: owner.userId,
+            personalReads: true,
+            enabled: true,
+            ...triggerConfigRevisionFilter(configRevision),
+          },
           session,
         ))
       )

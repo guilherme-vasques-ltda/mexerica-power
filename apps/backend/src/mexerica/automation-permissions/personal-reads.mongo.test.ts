@@ -379,6 +379,76 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('isolated scheduled personal read
     })
   })
 
+  test('a gate that finishes after the limit does not start reading personal data', async () => {
+    await allow(notes)
+    const trigger = (await agentTriggers().findOne({ _id }))!
+    const grant = (await personalGrants(owner))[0]!
+    const slot = new Date(Date.now() - 29 * 60_000)
+    let clock = new Date(slot.getTime() + 29 * 60_000)
+    let reads = 0
+    let calls = 0
+
+    await automationPermissions().updateOne(
+      { _id: grant._id },
+      { $set: { approvedAt: new Date(slot.getTime() - 1) } },
+    )
+    expect(
+      (
+        await app().request(
+          `${path}/late`,
+          post({ minutes: 30, editorRevision: trigger.configRevision }),
+        )
+      ).status,
+    ).toBe(200)
+
+    expect(
+      await run(
+        {
+          now: () => clock,
+          check: async () => {
+            clock = new Date(slot.getTime() + 30 * 60_000 + 1)
+
+            return { run: true }
+          },
+          read: async (...args) => {
+            reads++
+
+            return privateReadDeps.read(...args)
+          },
+          model: async () => {
+            calls++
+
+            return 'Private report'
+          },
+        },
+        slot,
+      ),
+    ).toBe('expired')
+    expect(reads).toBe(0)
+    expect(calls).toBe(0)
+    expect(await run({}, slot)).toBe('duplicate')
+  })
+
+  test('a worker with an older delay setting cannot use up the current slot', async () => {
+    await allow(notes)
+    const stale = (await agentTriggers().findOne({ _id }))!
+    const slot = now()
+
+    expect(
+      (
+        await app().request(
+          `${path}/late`,
+          post({ minutes: 30, editorRevision: stale.configRevision }),
+        )
+      ).status,
+    ).toBe(200)
+    await runPrivatePersonalFire(stale, slot)
+
+    expect(await recentPersonalRuns(owner)).toHaveLength(0)
+    expect(await run({}, slot)).toBe('read')
+    expect(await run({}, slot)).toBe('duplicate')
+  })
+
   test('withdrawal during a query and reapproval discard the whole report', async () => {
     await allow(notes)
     const slot = now()
