@@ -71,6 +71,8 @@ Type `/` in the message box to see the actions offered here. `/new` starts a job
 
 Choose **Stop** in a conversation. The screen reader announces the request and then whether the stop was confirmed, even if the agent had not started writing. If the request fails or Mexerica can only stop the turn here, the notification says what happened. The announcements leave the message box where you were writing and stay with the conversation where you pressed Stop.
 
+If a tool ignores Stop and keeps sending updates, Mexerica tries to end its process after about 30 seconds. Repeating Stop does not extend that time. The deadline applies only to the current reply. Actions already completed stay in effect.
+
 ## Sending with no internet
 
 When there is no internet, or it drops before the server has your message, press **Send** as usual in a job, in your conversation with Berga or in an Agent's topic (Desktop). The message and its attachments leave the message box and wait just above it under **Queued on this device**. This works for the first message of a new job and for the ones after it.
