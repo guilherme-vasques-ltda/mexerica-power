@@ -18,6 +18,7 @@ import { bool, optionalList } from './config/env'
 import { meetingsConfig } from './config/meetings'
 import { messagingConfig } from './config/messaging'
 import { mexericaAiGatewayConfig } from './config/mexerica-ai-gateway'
+import { approvalSourceEnabled } from './config/mexerica-approval-source'
 import { mexericaBergaAutopilotConfig } from './config/mexerica-berga-autopilot'
 import { mexericaBotStorageConfig } from './config/mexerica-bot-storage'
 import { mexericaChannelRouterConfig } from './config/mexerica-channel-router'
@@ -205,6 +206,7 @@ export const config = {
   mexericaGoogleCalendar: mexericaGoogleCalendarConfig(),
   mexericaVaultEntries: mexericaVaultEntriesConfig(),
   mexericaDecisionFiles: mexericaDecisionFilesConfig(),
+  mexericaApprovalSource: approvalSourceEnabled(),
   mexericaReactions: mexericaReactionsConfig(),
   mexericaSearch: mexericaSearchConfig(),
   mexericaXBot: mexericaXBotConfig(),

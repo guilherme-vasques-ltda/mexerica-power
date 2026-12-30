@@ -69,6 +69,7 @@ function toolApprovalRows(
           approvalWaitId: approval.persistent ? approval.waitId : undefined,
           approvalTimedOut: approval.timedOut,
           approvalExplainable: approval.explainable,
+          approvalHasSource: approval.hasSource,
           approvalTitle: approval.title,
           approvalAskAgain: approval.askAgain,
           input: approval.input,

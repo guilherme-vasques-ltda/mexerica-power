@@ -8,6 +8,7 @@ import type { AgentCredentialSelection } from '../../src/api/agent-credential-ty
 import type { AgentProvider } from '../../src/types/runtime'
 import type { AgentChange } from '../agent/changes.ts'
 import type { decideToolApproval, explainToolApproval, snoozeDecision } from '../agent/decisions.ts'
+import type { readApprovalSource } from '../mexerica/approval-source.ts'
 import type { catalogApproval } from '../mexerica/mcp-catalog.ts'
 
 export const agentApi = {
@@ -31,6 +32,10 @@ export const agentApi = {
     ipcRenderer.invoke('agent:snoozeDecision', ...args),
   agentExplainDecision: (sessionId: string, requestId: string, teamId: string | undefined) =>
     ipcRenderer.invoke('agent:explainDecision', sessionId, requestId, teamId),
+  agentReadApprovalSource: (request: Parameters<typeof readApprovalSource>[1]) =>
+    ipcRenderer.invoke('agent:readApprovalSource', request) as ReturnType<
+      typeof readApprovalSource
+    >,
   agentExplainToolApproval: (...args: Parameters<typeof explainToolApproval>) =>
     ipcRenderer.invoke('agent:explainToolApproval', ...args),
   agentAnswerDecision: (

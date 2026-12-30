@@ -12,6 +12,7 @@ import { finishApprovalWait, registerApprovalCard } from '@/mexerica/decision-ca
 import type { WaitAddress } from './decision-routes'
 import type { PreviewDecisionWait } from './decision-wait-loop'
 
+import type { ChannelQuote } from '@/mexerica/approval-source/channel-quote'
 import type { NativeCuaApprovalSummary } from '@/mexerica/computer-use/native-cua'
 import type { CardExtras } from '@/mexerica/plan-status-approval/card'
 
@@ -35,8 +36,7 @@ export type PreviewWait = {
   toolCall?: PreviewToolCall
   nativeCuaSummary?: NativeCuaApprovalSummary
   createdAt: number
-  /** Server-owned metadata. Never contains the command or its inputs. */
-  approvalCard?: { toolName: string; chatClosable: boolean }
+  approvalCard?: { toolName: string; chatClosable: boolean; source?: ChannelQuote }
   deadlineAt?: number
 }
 

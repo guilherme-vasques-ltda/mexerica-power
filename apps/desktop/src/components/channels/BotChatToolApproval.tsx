@@ -121,6 +121,11 @@ export function BotChatToolApproval({
         command={asks.command}
         changes={asks.changes}
         risk={approval.risk}
+        source={
+          approval.hasSource && !reply.result?.ok
+            ? { teamId, sessionId: botId, waitId: approval.waitId, toolCallId: approval.toolCallId }
+            : undefined
+        }
       />
     </ApprovalCard>
   )

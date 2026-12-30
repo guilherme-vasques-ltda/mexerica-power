@@ -103,6 +103,16 @@ export function ToolApprovalCard({
               command={asks.command}
               changes={asks.changes}
               risk={request.risk}
+              source={
+                request.approvalHasSource && waitId && request.toolCallId && !reply.result?.ok
+                  ? {
+                      teamId,
+                      sessionId: conversation.sessionId,
+                      waitId,
+                      toolCallId: request.toolCallId,
+                    }
+                  : undefined
+              }
             />
           </ApprovalCard>
         )}

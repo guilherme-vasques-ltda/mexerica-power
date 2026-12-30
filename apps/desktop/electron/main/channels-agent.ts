@@ -2,13 +2,13 @@
 import { BrowserWindow, dialog } from 'electron'
 
 import * as agent from '../agent'
+import { readApprovalSource } from '../mexerica/approval-source.ts'
 import { writeComplianceExportZip } from '../complianceExport'
 import { deleteConversationWithImages } from '../mexerica/chat-images'
 import { catalogApproval } from '../mexerica/mcp-catalog'
 import { refreshNoticeSilence } from '../mexerica/notice-silence.ts'
 
 import { agentTriggerChannels } from './channels-agent-triggers'
-
 import type { IpcMainInvokeEvent } from 'electron'
 
 export const agentChannels = {
@@ -26,6 +26,7 @@ export const agentChannels = {
     _e: unknown,
     ...args: Parameters<typeof agent.explainToolApproval>
   ) => agent.explainToolApproval(...args),
+  'agent:readApprovalSource': readApprovalSource,
   'agent:snoozeDecision': (_e: unknown, ...args: Parameters<typeof agent.snoozeDecision>) =>
     agent.snoozeDecision(...args),
   'agent:getSessionConfig': (_e: unknown, ...args: Parameters<typeof agent.getSessionConfig>) =>

@@ -47,6 +47,8 @@ export const agentApi = {
   ) => window.api.agentSnoozeDecision(sessionId, requestId, teamId, until),
   agentExplainDecision: (sessionId: string, requestId: string, teamId: string | undefined) =>
     window.api.agentExplainDecision(sessionId, requestId, teamId),
+  agentReadApprovalSource: (...args: Parameters<WindowAgentApi['agentReadApprovalSource']>) =>
+    window.api.agentReadApprovalSource(...args),
   agentExplainToolApproval: (...args: Parameters<WindowAgentApi['agentExplainToolApproval']>) =>
     window.api.agentExplainToolApproval(...args),
   agentAnswerDecision: (

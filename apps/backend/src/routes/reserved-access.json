@@ -202,6 +202,7 @@
     "GET /agent/conversations/:sessionId/work-images",
     "POST /agent/conversations/:sessionId/tool-approvals/:toolCallId",
     "POST /agent/conversations/:sessionId/tool-approvals/:waitId/explain",
+    "GET /agent/conversations/:sessionId/tool-approvals/:waitId/source",
     "PATCH /agent/conversations/:sessionId/visibility",
     "GET /agent/devices",
     "PUT /agent/devices",

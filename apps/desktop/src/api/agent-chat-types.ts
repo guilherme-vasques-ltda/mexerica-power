@@ -1,4 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type {
+  ApprovalSourceMessage,
+  ApprovalSourceRequest,
+} from '../../shared/mexerica/approval-source'
 import type { CatalogCard, catalogDecision } from '../mexerica/mcp-catalog-contract.ts'
 import type { SendMeta } from '../mexerica/responses-attachments/contract.ts'
 import type { AgentProvider } from '../types/runtime.ts'
@@ -130,6 +134,7 @@ export type AgentDecisionApi = {
     teamId: string | undefined,
   ): Promise<{ ok: boolean }>
   /** Mexerica (MEP-1830): the waiting action in plain words; it is never decided by this. */
+  agentReadApprovalSource(request: ApprovalSourceRequest): Promise<ApprovalSourceMessage>
   agentExplainToolApproval(
     sessionId: string,
     waitId: string,

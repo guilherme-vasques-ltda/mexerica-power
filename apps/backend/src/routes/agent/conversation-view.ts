@@ -192,6 +192,11 @@ export function serializeConversationForViewer(
       delivery: card.delivery,
       // Mexerica (MEP-1830): the app offers "I don't understand" only where the server says so.
       ...(card.status === 'waiting' && { explainable: true }),
+      ...(card.status === 'waiting' &&
+        card.actorUserId === viewer.id &&
+        canReply(access) &&
+        card.hasSource === true &&
+        config.mexericaApprovalSource && { hasSource: true }),
       ...(card.actorUserId === viewer.id && {
         // This server takes `again` and `dismiss`.
         askAgain: true,

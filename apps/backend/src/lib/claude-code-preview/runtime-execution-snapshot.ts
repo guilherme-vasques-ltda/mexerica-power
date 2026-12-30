@@ -161,6 +161,14 @@ export function parseSessionExecutionState(value: Record<string, unknown>): Sess
 
     value.tools = value.tools.map((tool) => sanitizeToolTerminal(tool as Record<string, unknown>))
   }
+  if (Array.isArray(value.requests)) {
+    value.requests = value.requests.map((request) => {
+      if (!request || typeof request !== 'object') return request
+      const { approvalCard: _private, ...publicRequest } = request as Record<string, unknown>
+
+      return publicRequest
+    })
+  }
   const commands = sanitizeCommands(value.commands)
 
   if (commands) value.commands = commands

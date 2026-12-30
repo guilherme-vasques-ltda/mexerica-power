@@ -24,6 +24,7 @@ export type ApprovalCard = {
   actorUserId: string
   toolName: string
   chatClosable: boolean
+  hasSource?: true
   askedAt: Date
   deadlineAt?: Date
   timedOutAt?: Date
@@ -65,7 +66,9 @@ export async function registerApprovalCard(wait: PreviewWait) {
 
   if (!approvalCard) return
   const card: ApprovalCard = {
-    ...approvalCard,
+    toolName: approvalCard.toolName,
+    chatClosable: approvalCard.chatClosable,
+    ...(approvalCard.source && { hasSource: true }),
     waitId,
     toolCallId: wait.ref ?? waitId,
     actorUserId: wait.userId,

@@ -243,6 +243,15 @@ export function ToolPartView({
           toolCallId={part.toolCallId}
           nativeApprovalId={part.approval?.hasNativeCuaSummary ? part.approval.id : undefined}
           explainId={part.approval?.explainable ? part.approval.id : undefined}
+          source={
+            conversation && part.approval?.id && (card?.hasSource ?? part.approval.hasSource)
+              ? {
+                  ...conversation,
+                  waitId: part.approval.id.replace(/^openab:/, ''),
+                  toolCallId: part.toolCallId,
+                }
+              : undefined
+          }
           reason={part.authorization?.reason}
           risk={part.approval?.risk}
           automation={part.approval?.automation}

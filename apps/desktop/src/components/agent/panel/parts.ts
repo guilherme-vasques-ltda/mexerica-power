@@ -174,6 +174,7 @@ export type ToolPart = {
     title?: string
     /** Mexerica (MEP-1830): the server can say the action in plain words. */
     explainable?: boolean
+    hasSource?: boolean
     /** Mexerica: why the external tool deserves attention. */
     risk?: ToolRisk
     /** Mexerica: what the owner may allow this automation for good (MEP-1790). */

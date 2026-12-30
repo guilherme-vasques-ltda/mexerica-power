@@ -1,9 +1,23 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { accountScoped } from '../../app/accountStorage.ts'
 
+import type { ApprovalSourceRequest } from '../../../shared/mexerica/approval-source'
+
 /** Every query key starts with its scope, so one `invalidateQueries` on a prefix refreshes all
  *  of it. Build keys here, never inline. */
 export const queryKeys = {
+  approvalSource: (
+    userId: string,
+    { teamId, sessionId, waitId, toolCallId }: ApprovalSourceRequest,
+  ) =>
+    [
+      ...queryKeys.team(teamId),
+      accountScoped('approval-source'),
+      userId,
+      sessionId,
+      waitId,
+      toolCallId,
+    ] as const,
   topicResults: (
     teamId: string,
     userId: string,

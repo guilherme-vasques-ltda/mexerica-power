@@ -168,6 +168,7 @@ export function applyEvent(parts: Part[], event: Record<string, unknown>): Part[
               ...(typeof event.title === 'string' ? { title: event.title } : {}),
               ...(event.hasNativeCuaSummary === true ? { hasNativeCuaSummary: true } : {}),
               ...(event.explainable === true ? { explainable: true } : {}),
+              ...(event.hasSource === true ? { hasSource: true } : {}),
               ...approvalMarks(event),
             },
           }
