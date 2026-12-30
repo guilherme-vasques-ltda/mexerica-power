@@ -10,6 +10,8 @@ export function mexericaChannelRouterConfig() {
   const url = gatewayUrl(optional('MEXERICA_CHANNEL_ROUTER_JEV_URL'))
 
   return {
+    /** Native agent-to-agent handoffs stop after two since the last person wrote. */
+    limitDiscussion: bool('MEXERICA_CHANNEL_HANDOFF_LIMIT', true),
     enabled: bool('MEXERICA_CHANNEL_ROUTER_JEV', false) && Boolean(url),
     url: url ?? '',
     model: optional('MEXERICA_CHANNEL_ROUTER_JEV_MODEL') ?? 'jev-1.14.0',

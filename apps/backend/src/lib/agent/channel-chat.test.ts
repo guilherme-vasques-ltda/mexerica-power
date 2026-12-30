@@ -519,18 +519,94 @@ describe('waking a channel’s agents', () => {
     expect(wokenSessions()).toEqual(['agent-b'])
   })
 
-  test('each agent post wakes every other agent, however long agents talk', async () => {
+  test('one turn with two recipients spends one handoff, with one pause after two handoffs', async () => {
     await seed('agent-c')
     await agentConversations().updateOne(
       { sessionId: 'channel' },
       { $set: { agentSessionIds: ['agent-a', 'agent-b', 'agent-c'] } },
     )
-    for (let turn = 0; turn < 12; turn++) {
-      await say('again', agentSpeaker('agent-a'), 'agent-a')
+
+    for (let turn = 0; turn < 4; turn++) {
+      await say('another result', agentSpeaker('agent-a'), 'agent-a')
       await catchUp()
     }
-    expect(wokenSessions()).toHaveLength(24)
-    expect(wokenSessions().filter((id) => id === 'agent-c')).toHaveLength(12)
+
+    expect(wokenSessions()).toEqual(['agent-b', 'agent-b', 'agent-c', 'agent-c'])
+    expect((await channel()).mexericaDiscussion?.handoffs).toBe(2)
+    expect((await channel()).timelineEvents?.map((event) => event.kind)).toEqual(['agents_paused'])
+    expect(await agentMessages().countDocuments({ sessionId: 'channel' })).toBe(4)
+
+    await say('a new request')
+    expect((await channel()).mexericaDiscussion).toMatchObject({ token: 4, handoffs: 0 })
+    await catchUp()
+    await readChannelMessages(await channel(), 'agent-a', 'agent-a-owner')
+    await say('the next result', agentSpeaker('agent-a'), 'agent-a')
+    expect((await channel()).mexericaDiscussion?.handoffs).toBe(1)
+  })
+
+  test('an earlier turn cannot spend the next person’s handoff budget', async () => {
+    await say('first request')
+    await readChannelMessages(await channel(), 'agent-a', 'agent-a-owner')
+    await say('different request')
+    await catchUp()
+    wakes = []
+    await say('first result', agentSpeaker('agent-a'), 'agent-a')
+    expect(wakes).toEqual([])
+    expect((await channel()).mexericaDiscussion).toMatchObject({ token: 1, handoffs: 0 })
+  })
+
+  test('concurrent turn completions cannot cross the channel limit', async () => {
+    await say('first handoff', agentSpeaker('agent-a'), 'agent-a')
+    await catchUp()
+    for (const id of ['agent-a', 'agent-b'])
+      await postChannelMessage(
+        await channel(),
+        { id: `concurrent-${id}`, text: 'another result', metadata: agentSpeaker(id) },
+        id,
+      )
+    await Promise.all([wakeAfterTurn('agent-a'), wakeAfterTurn('agent-b')])
+
+    expect(wakes).toHaveLength(2)
+    expect((await channel()).mexericaDiscussion?.handoffs).toBe(2)
+    expect((await channel()).timelineEvents?.map((event) => event.kind)).toEqual(['agents_paused'])
+  })
+
+  test('a turn without a visible post makes no handoff and gives no pause notice', async () => {
+    await say('a request')
+    await catchUp()
+    wakes = []
+    await wakeAfterTurn('agent-a')
+    expect(wakes).toEqual([])
+    expect((await channel()).mexericaDiscussion?.handoffs).toBe(0)
+    expect((await channel()).timelineEvents).toBeUndefined()
+  })
+
+  test('a channel with no eligible recipients spends no handoff and gives no pause notice', async () => {
+    departed = new Set(['agent-b-owner'])
+
+    for (let turn = 0; turn < 3; turn++)
+      await say('a result without a recipient', agentSpeaker('agent-a'), 'agent-a')
+
+    expect(wakes).toEqual([])
+    expect((await channel()).mexericaDiscussion).toBeUndefined()
+    expect((await channel()).timelineEvents ?? []).toEqual([])
+  })
+
+  test('the server can disable the limit for older channel behavior', async () => {
+    const saved = config.mexericaChannelRouter.limitDiscussion
+
+    config.mexericaChannelRouter.limitDiscussion = false
+
+    try {
+      for (let turn = 0; turn < 3; turn++) {
+        await say('another result', agentSpeaker('agent-a'), 'agent-a')
+        await catchUp()
+      }
+      expect(wokenSessions()).toEqual(['agent-b', 'agent-b', 'agent-b'])
+      expect((await channel()).mexericaDiscussion).toBeUndefined()
+    } finally {
+      config.mexericaChannelRouter.limitDiscussion = saved
+    }
   })
 
   test('a busy agent gets one notice however much is said', async () => {
@@ -1079,11 +1155,11 @@ describe('reading a channel', () => {
     expect(read.note).toContain('You are the only agent in this channel')
   })
 
-  test('tells an agent with other agents in the channel that its posts wake them all', async () => {
+  test('tells an agent with other agents in the channel that its posts can wake them', async () => {
     await say('hi')
     const read = await readChannelMessages(await channel(), 'agent-a', 'agent-a-owner')
 
-    expect(read.note).toContain('every post here, yours included, wakes all of them')
+    expect(read.note).toContain('a post here, yours included, can wake them')
   })
 
   test('a reply quotes a capped snapshot of its original, which agents read', async () => {
@@ -1122,8 +1198,8 @@ describe('reading a channel', () => {
       sender: { type: 'user', id: 'owner', name: 'Owner' },
     })
     expect(first.more).toBe(false)
-    // Two agents read it, so the note says each post wakes the other.
-    expect(first.note).toContain('wakes all of them')
+    // Two agents read it, so the note says a post can wake the other.
+    expect(first.note).toContain('can wake them')
     expect(
       (await readChannelMessages(await channel(), 'agent-a', 'agent-a-owner')).messages,
     ).toEqual([])
@@ -1722,6 +1798,31 @@ describe('an agent whose computer is offline', () => {
     steers.length = 0
     await wakeMissedPosts({ runtimeId: 'local_agent-a-owner_mac' })
     expect(steers.map((steer) => steer.sessionId)).toEqual(['agent-a'])
+  })
+
+  test('reconnecting after the cap does not deliver another agent-only wake', async () => {
+    await agentConversations().updateOne(
+      { sessionId: 'channel' },
+      { $set: { agentSessionIds: ['agent-a', 'agent-b'] } },
+    )
+    for (let n = 0; n < 3; n++) {
+      await say('an agent result', agentSpeaker('agent-b'), 'agent-b')
+      await catchUp()
+    }
+
+    await agentConversations().updateOne(
+      { sessionId: 'channel' },
+      { $set: { 'agentReadIndex.agent-a': 1 } },
+    )
+    wakes = []
+    await wakeMissedPosts({ runtimeId: 'local_agent-a-owner_mac' })
+    expect(wakes).toEqual([])
+
+    await say('a person can still continue')
+    await catchUp()
+    wakes = []
+    await wakeMissedPosts({ runtimeId: 'local_agent-a-owner_mac' })
+    expect(wokenSessions()).toEqual(['agent-a'])
   })
 
   test('is not woken for its own posts alone, nor in a channel it was never woken in', async () => {

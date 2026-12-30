@@ -30,7 +30,7 @@ export type ConversationTimelineEvent = { at: Date; actorId: string } & (
   | {
       /**
        * A channel's agents used up their turns for this stretch; actorId is 'system'.
-       * No longer written since agents have no turn cap (#5454): older chats still show it.
+       * Mexerica (MEP-324): written once per discussion that reaches the limit.
        */
       kind: 'agents_paused'
       turns: number

@@ -2,9 +2,10 @@
 // A post an agent never got while it was away reaches it once it is back.
 import { authRefusedRuntimes } from '@/lib/claude-code-preview/runtime-auth-refusal'
 import { logError } from '@/lib/observability'
+import { hasChannelWake } from '@/mexerica/channel-discussion'
 
 import { notifyAgent } from './channel-chat'
-import { readChannelMessages } from './db/channels'
+import { unreadChannelWakePosts } from '@/mexerica/channel-wake-page'
 import { agentConversations } from './db/shared'
 import { lastTurnTooLong } from './reply-failed'
 import { TRIGGER_SENDER_PREFIX } from './trigger-missed-runs'
@@ -78,7 +79,7 @@ export async function wakeMissedPosts(filter: Record<string, unknown>): Promise<
         // One agent that cannot be woken now (being moved, say) keeps its place for
         // the next wake and does not hold back the others (#4831).
         try {
-          const { messages } = await readChannelMessages(channel, sessionId, channel.userId, true)
+          const { messages } = await unreadChannelWakePosts(channel, sessionId, channel.userId)
           const immediate = messages.some(
             (message) =>
               (message.sender?.type === 'user' && !message.contextOnly) ||
@@ -86,10 +87,11 @@ export async function wakeMissedPosts(filter: Record<string, unknown>): Promise<
                 message.sender.id.startsWith(TRIGGER_SENDER_PREFIX)),
           )
 
-          // Every post wakes the other agents online (#5454), so one it missed does too. Agents'
-          // posts alone wait for its running turn to end, as online, and its waiting notice keeps
-          // every reconnect to one wake.
-          if (immediate || messages.some((message) => message.sender?.type === 'agent'))
+          // Reconnecting does not grant another automatic handoff. A permitted notice waits
+          // behind a running turn and keeps every reconnect to one wake.
+          const handoffs = messages.filter((message) => message.sender?.type === 'agent')
+
+          if (immediate || hasChannelWake(channel, handoffs))
             await notifyAgent(channel, sessionId, !immediate)
         } catch (error) {
           logError('agent.channel.missed_wake_failed', error, {

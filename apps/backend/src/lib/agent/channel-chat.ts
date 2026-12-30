@@ -6,6 +6,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { isUpstreamRateLimit } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { logError } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
+import { openChannelDiscussion, takeChannelHandoff } from '@/mexerica/channel-discussion'
 import { addressedAgents, withReplyRecipient } from '@/mexerica/channel-router'
 import { postMark } from '@/mexerica/chrome-extension/asker'
 import { stampReplyOrigin } from '@/mexerica/engine/reply-origin'
@@ -83,6 +84,13 @@ export async function postChannelMessage(
   if (duplicate || (!topicReply && !(await persist()))) return false
   if (replyOrigin && authorSessionId === replyOrigin.botSessionId)
     await stampReplyOrigin(channel, post.id, replyOrigin).catch(() => {})
+  if (
+    !authorSessionId &&
+    !post.metadata.requestId &&
+    !post.metadata.sender.onBehalfOf &&
+    post.metadata.sender.type === 'user'
+  )
+    await openChannelDiscussion(channel, post.id)
   await stampSignedInPost(channel, post, authorSessionId)
   if (!authorSessionId) await stampChatClient(channel, post)
   let told = !post.newsOnly
@@ -113,8 +121,7 @@ export async function postChannelMessage(
 
 /**
  * An agent's turn ended: each channel it posted in wakes its other agents once,
- * with everything it said. No count stops agents waking each other: the channel
- * guidance has them post only when it has to do with them (#5454).
+ * with everything it said, subject to the channel's automatic handoff budget.
  */
 export async function wakeAfterTurn(agentSessionId: string): Promise<void> {
   const agent = await agentConversations().findOneAndUpdate(
@@ -145,6 +152,14 @@ export async function wakeChannelAgents(
   if (recipients.length === 0) return false
   // A fire that may end quietly waits for a turn of its own, never steered into a running one.
   const waits = authorSessionId !== undefined || post?.newsOnly === true
+  let handoff: Promise<boolean> | undefined
+  const admitHandoff = authorSessionId
+    ? () => {
+        handoff ??= takeChannelHandoff(channel, authorSessionId)
+
+        return handoff
+      }
+    : undefined
   const woken = await Promise.all(
     recipients.map((sessionId) =>
       notifyAgent(
@@ -152,6 +167,7 @@ export async function wakeChannelAgents(
         sessionId,
         waits,
         post?.signedIn && !channel.external ? post.metadata.sender.id : undefined,
+        admitHandoff,
       ).catch(async (error: unknown) => {
         logError('agent.channel.wake_failed', error, {
           channel_id: channel.sessionId,
@@ -257,6 +273,7 @@ export async function notifyAgent(
   fromAgent: boolean,
   /** Who typed the post in the signed-in app: it ends the Bot's pause, as in a direct conversation (MEP-1787). */
   person?: string,
+  admitHandoff?: () => Promise<boolean>,
 ): Promise<boolean> {
   const agent = await getConversationBySessionId(sessionId)
 
@@ -277,6 +294,8 @@ export async function notifyAgent(
 
     return false
   }
+  // At least one eligible recipient must need a turn before it spends the shared handoff.
+  if (admitHandoff && !(await admitHandoff())) return false
   // The title is a member's words, so it travels only in the metadata.
   const metadata = channelNoticeSender(channel.teamId, channel, wakeName(channel))
 
