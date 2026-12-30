@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_no_connection_offline">インターネットに接続されていません</string>
+    <string name="mexerica_no_connection_server">サーバーに接続できませんでした</string>
+    <string name="mexerica_no_connection_check">インターネット接続を確認して、もう一度お試しください。</string>
+    <string name="mexerica_no_connection_opens">インターネットが戻ると、Mexerica は自動で開きます。</string>
+</resources>

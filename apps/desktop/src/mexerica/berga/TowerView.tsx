@@ -6,6 +6,9 @@ import { t } from '../../i18n'
 import { PanelErrorBoundary } from '../error-recovery/PanelErrorBoundary'
 
 import { UrgentNotices } from './BriefPanel'
+import { CouncilItemInvitation } from './council/CouncilInvitation'
+import { CouncilTowerDetail, CouncilTowerList } from './council/CouncilTower'
+import { useCouncilAvailable } from './council/queries'
 import { HistoryEntryButton } from './history/HistoryEntryButton'
 import { useBergaEnabled } from './queries'
 import { useBergaShell, useOpenBergaChat } from './shell'
@@ -26,6 +29,7 @@ import { useTower } from './useTower'
 import type { TowerPage } from './contract'
 import type { OpenAdjustmentDraft } from './useStepAdjustment'
 import type { Selection } from './TowerList'
+import type { ReactNode } from 'react'
 
 export type TowerViewProps = {
   teamId: string
@@ -53,6 +57,7 @@ function WorkList({
   onSelect,
   onOpenSession,
   compact,
+  council,
 }: {
   state: TowerState
   page: TowerPage
@@ -60,6 +65,7 @@ function WorkList({
   onSelect: (selection: Selection) => void
   onOpenSession: (sessionId: string) => void
   compact: boolean
+  council?: ReactNode
 }) {
   const { tower, rows, groups, requests, names, setFilter } = state
   const nothing = !rows.length && !page.requests.length
@@ -71,6 +77,7 @@ function WorkList({
         compact ? 'px-2' : 'px-2 @[40rem]:px-3',
       )}
     >
+      {council}
       {nothing && (
         <TowerNotice>
           {t('Nothing here yet. Work you start with Berga, Bots and tasks shows up here.')}
@@ -105,6 +112,8 @@ function Tower({
   onOpenInbox,
   onOpenAdjustment,
 }: TowerViewProps) {
+  const scope = { teamId, userId }
+  const councilAvailable = useCouncilAvailable(scope)
   const state = useTower(teamId, userId, onOpenInbox)
   const shell = useBergaShell(teamId, userId)
   const chat = useOpenBergaChat(teamId, userId, onOpenConversation)
@@ -140,7 +149,9 @@ function Tower({
     selected?.kind === 'request'
       ? page.requests.find((entry) => entry.id === selected.id)
       : undefined
-  const open = Boolean(item ?? request)
+  const council = councilAvailable && selected?.kind === 'council' ? selected.id : undefined
+  const openCouncil = (id: string) => setSelected({ kind: 'council', id })
+  const open = Boolean(item ?? request ?? council)
   const common = {
     botName: (botId: string) => state.names.get(botId),
     onClose: () => setSelected(null),
@@ -196,6 +207,11 @@ function Tower({
             onSelect={setSelected}
             onOpenSession={onOpenConversation}
             compact={open}
+            council={
+              councilAvailable && (
+                <CouncilTowerList scope={scope} selected={council} onOpen={openCouncil} />
+              )
+            }
           />
         </section>
         {open ? (
@@ -219,6 +235,24 @@ function Tower({
                     row={item}
                     onOpenInbox={() => state.answerInInbox(item)}
                     {...common}
+                  />
+                )}
+                {item && councilAvailable && (
+                  <CouncilItemInvitation
+                    scope={scope}
+                    sessionId={item.sessionId}
+                    question={tower.isError ? undefined : state.councilQuestion(item)}
+                    onOpen={openCouncil}
+                    onOpenSession={onOpenConversation}
+                  />
+                )}
+                {council && (
+                  <CouncilTowerDetail
+                    key={council}
+                    scope={scope}
+                    id={council}
+                    onClose={common.onClose}
+                    onOpenSession={onOpenConversation}
                   />
                 )}
                 {request && (
@@ -250,6 +284,7 @@ function Tower({
                 proposals={page.proposals}
                 refresh={refresh}
                 onOpenSession={onOpenConversation}
+                onOpenDraft={onOpenAdjustment}
                 onShowWork={(botId) => state.change({ botId, tab: 'all' })}
               />
             </PanelErrorBoundary>

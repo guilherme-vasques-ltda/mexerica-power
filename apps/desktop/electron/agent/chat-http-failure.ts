@@ -84,7 +84,7 @@ export async function handleChatHttpFailure(
   if (productEvent) {
     const busy = !shouldResume && productEvent.type === 'runtime-not-ready' && !productEvent.memory
 
-    emit(busy && (await ctx.keepBusy?.()) ? { type: 'kept' } : productEvent)
+    emit(busy && (await ctx.keepRefused?.('busy')) ? { type: 'kept' } : productEvent)
 
     return 'stop'
   }
@@ -103,6 +103,16 @@ export async function handleChatHttpFailure(
     state.forceFreshStart = true
 
     return 'retry'
+  }
+  // Mexerica: a server that is stopping stored nothing, so only a new send reaches the next one.
+  if (
+    !shouldResume &&
+    httpError.code === 'server_draining' &&
+    (await ctx.keepRefused?.('draining'))
+  ) {
+    emit({ type: 'kept' })
+
+    return 'stop'
   }
   if (state.reconnectAttempts === 0 && isAgentGatewayStatus(httpError.status)) {
     state.initialGatewayRetryAttempts += 1

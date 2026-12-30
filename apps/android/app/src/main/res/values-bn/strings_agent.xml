@@ -15,7 +15,7 @@
     <string name="agent_restore">পুনরুদ্ধার করুন</string>
     <string name="agent_archive">সংরক্ষণাগার</string>
     <string name="agent_rename_task">জব রিনেম করুন</string>
-    <string name="agent_rename_bot">এজেন্ট-এর নাম বদলান</string>
+    <string name="agent_rename_bot">এজেন্টের নাম বদলান</string>
     <string name="agent_title">শিরোনাম</string>
     <string name="agent_save">সংরক্ষণ করুন</string>
     <string name="agent_watch_failed">নজরদারি আপডেট ব্যর্থ হয়েছে</string>
@@ -31,8 +31,8 @@
     <string name="agent_unlink">লিঙ্কমুক্ত করুন</string>
     <string name="agent_unlinking">আলাদা করা হচ্ছে…</string>
     <string name="agent_turn_into_task">একটি জবে পরিণত করুন</string>
-    <string name="agent_make_bot">এটি একটি এজেন্ট করুন</string>
-    <string name="agent_archive_bot">আর্কাইভ এজেন্ট</string>
+    <string name="agent_make_bot">এটিকে এজেন্ট বানান</string>
+    <string name="agent_archive_bot">এজেন্ট আর্কাইভ করুন</string>
     <string name="agent_collapsed">গোটানো</string>
     <string name="agent_expanded">প্রসারিত</string>
     <plurals name="agent_show_sub_agents">

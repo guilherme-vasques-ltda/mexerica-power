@@ -131,7 +131,14 @@ struct BotWidgetSnapshot: Codable, Equatable {
 
     private func save(_ url: URL) {
         guard let data = try? JSONEncoder.snapshot.encode(self) else { return }
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        var folder = url.deletingLastPathComponent()
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        #if canImport(Darwin)
+        // A copy of what the server holds: it stays out of the device's backup.
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? folder.setResourceValues(values)
+        #endif
         try? data.write(to: url, options: .atomic)
         Self.reload()
     }

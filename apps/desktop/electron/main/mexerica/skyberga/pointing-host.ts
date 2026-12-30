@@ -14,13 +14,26 @@ import type { Sample } from './surface-look.ts'
 type Options = {
   runtime: Pick<ReturnType<typeof createSkybergaRuntime>, 'controller' | 'guard' | 'checkCapture'>
   driver: { surface: () => Sample | null }
+  look: (signal: AbortSignal) => Promise<Sample | null>
+  ready: () => void
   live: () => SkybergaGrant | null
   dir: string
+  learned: () => void
   root: string
   changed: () => void
 }
 
-export function desktopPointing({ runtime, driver, live, dir, root, changed }: Options) {
+export function desktopPointing({
+  runtime,
+  driver,
+  look,
+  ready,
+  live,
+  dir,
+  learned,
+  root,
+  changed,
+}: Options) {
   const { controller } = runtime
   const helper = screenHost(root)
 
@@ -35,6 +48,8 @@ export function desktopPointing({ runtime, driver, live, dir, root, changed }: O
     permissions: () => readDesktopMacPermissions(helper),
     ask: (permission) => void askMacPermission(permission, helper),
     surface: driver.surface,
+    look,
+    ready,
     own() {
       const front = driver.surface()
 
@@ -48,6 +63,7 @@ export function desktopPointing({ runtime, driver, live, dir, root, changed }: O
       return grant !== null && runtime.checkCapture(grant).kind === 'allowed'
     },
     seen: join(dir, 'skyberga-point-example'),
+    learned,
     changed,
   })
 

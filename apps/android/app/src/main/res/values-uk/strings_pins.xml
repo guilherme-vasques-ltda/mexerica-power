@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="pins_pin_bot">Закріпити Агента</string>
-    <string name="pins_unpin_bot">Відкріпити Агент</string>
+    <string name="pins_unpin_bot">Відкріпити Агента</string>
     <string name="pins_pin">Закріпити</string>
     <string name="pins_unpin">Відкріпити</string>
     <string name="pins_no_messages">Поки немає повідомлень</string>

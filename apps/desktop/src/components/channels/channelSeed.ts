@@ -6,6 +6,7 @@ import type { AgentPromptSeed } from '../agent/panel/model.ts'
 export type ChannelSeed = AgentPromptSeed & {
   /** A message that failed. Sent again unchanged, it is the same post and the same reply. */
   unsent?: { key: string; id: string; reply?: ComposerQuote }
+  onConsumed?: () => void
 }
 
 export type CarriedSeed = Pick<ChannelSeed, 'filePaths' | 'mentions' | 'unsent'>
@@ -30,7 +31,7 @@ function changed() {
 export function seedChannelComposer(
   channelId: string,
   text: string,
-  { append, ...carried }: CarriedSeed & { append?: boolean } = {},
+  { append, ...carried }: CarriedSeed & { append?: boolean; onConsumed?: () => void } = {},
 ) {
   count += 1
   const seed: ChannelSeed = {
@@ -50,12 +51,15 @@ export function channelSeed(channelId: string): ChannelSeed | null {
 }
 
 export function consumeChannelSeed(channelId: string) {
-  const rest = seeds.get(channelId)?.slice(1)
+  const pending = seeds.get(channelId)
 
-  if (!rest) return
+  if (!pending) return
+  const [seed, ...rest] = pending
+
   if (rest.length > 0) seeds.set(channelId, rest)
   else seeds.delete(channelId)
   changed()
+  seed?.onConsumed?.()
 }
 
 export function useChannelSeed(channelId: string): ChannelSeed | null {

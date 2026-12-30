@@ -1,6 +1,12 @@
 import { isRecoverChoice, isWorkflowFailureCause } from './contract.ts'
 
-import type { WorkflowFailure, WorkflowSetAside, WorkflowStepBot } from './contract.ts'
+import type {
+  HandoffExcerpt,
+  HandoffPreview,
+  WorkflowFailure,
+  WorkflowSetAside,
+  WorkflowStepBot,
+} from './contract.ts'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -21,7 +27,30 @@ export function parseFailure(value: unknown): WorkflowFailure | undefined {
         choice === 'cancel' || isRecoverChoice(choice),
     ),
     canGuide: value.canGuide === true,
+    ...(value.canPreviewHandoff === true ? { canPreviewHandoff: true } : {}),
   }
+}
+
+function parseHandoffExcerpt(value: unknown): HandoffExcerpt | null {
+  if (!isRecord(value)) return null
+  const { state, text } = value
+
+  if (state === 'absent' || state === 'omitted') return { state }
+  if ((state === 'complete' || state === 'partial') && typeof text === 'string' && text)
+    return { state, text }
+
+  return null
+}
+
+export function parseHandoffPreview(value: unknown): HandoffPreview | null {
+  if (!isRecord(value)) return null
+  const { guidance } = value
+  const input = parseHandoffExcerpt(value.input)
+  const previousOutput = parseHandoffExcerpt(value.previousOutput)
+
+  if (!input || !previousOutput || !(guidance === null || typeof guidance === 'string')) return null
+
+  return { input, previousOutput, guidance }
 }
 
 export function parseSetAside(value: unknown): WorkflowSetAside[] {

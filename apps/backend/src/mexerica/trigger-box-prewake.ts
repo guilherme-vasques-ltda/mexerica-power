@@ -9,7 +9,7 @@
 // does not know as a cron fire by its `triggerId`, and would run the routine early.
 // Nothing here pauses a Box again. The free Box sweep pauses one nobody used for 30 minutes and
 // whose agents are not mid-turn (box-free-sweep); a Box on a plan stays on until a person pauses
-// it, exactly as it does today after a turn or a queued message wakes it.
+// it, or for 10 minutes without use where MEXERICA_BOX_PLAN_SLEEP is on (box-idle/plan-sweep).
 import { boxesReachable } from '@/lib/agent/devices/box-instabox-client'
 import { CRON_TIME_ZONE, parseUtcCron, spreadWithinMinute } from '@/lib/cron'
 import { logError, logEvent } from '@/lib/observability'

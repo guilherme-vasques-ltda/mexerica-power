@@ -70,6 +70,8 @@ const { nameChip } = await import('../agent/panel/composerMentionChips')
 const { claimComposerDrafts, composerDraftKey, saveComposerDraft } =
   await import('../agent/panel/composerDrafts')
 const { insertTextIntoEditor, readEditorText } = await import('../agent/panel/composerSerialize')
+const { seedChannelComposer } = await import('./channelSeed')
+const { followDraft } = await import('../../mexerica/drive/draftKept')
 const { createRoot } = await import('react-dom/client')
 
 const question = {
@@ -412,4 +414,40 @@ test('a message the server took while its chat was closed is the chat’s own to
   // The chat as it is long after: that message is older than the ones it loads.
   await app.show('a')
   assert.equal(app.shown('Ship it on Friday'), 0)
+})
+
+test('a text put in the message box is told kept when its draft reaches the disk, not before', async () => {
+  const lines =
+    '> # Contract\n> \n> **Friday**  5 pm\u00a0<b>x</b> [Image #1]\n> https://chat.test/a?b=1 @Mei\n> ```pasted-text\n> y\n> ```'
+
+  for (const [end, told] of [
+    ['short', ['kept']],
+    ['x'.repeat(100_001), ['held']],
+  ] as const) {
+    const app = await workspace('a')
+    const text = `${lines}\n> ${end}`
+    const heard: string[] = []
+
+    await app.type('Already here')
+    await act(async () =>
+      seedChannelComposer('a', text, {
+        append: true,
+        onConsumed: () =>
+          followDraft(
+            composerDraftKey('team', 'a'),
+            text,
+            () => heard.push('kept'),
+            () => heard.push('held'),
+          ),
+      }),
+    )
+    await app.show('a')
+    assert.ok(app.text().endsWith(end))
+    assert.deepEqual(heard, [])
+    // Leaving the chat saves its draft at once.
+    await app.show('b')
+    assert.deepEqual(heard, told)
+    await close()
+  }
+  close = () => Promise.resolve()
 })

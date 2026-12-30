@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMemo, useState } from 'react'
 
+import { ApprovalSelection } from './ApprovalSelection'
+
 import {
   AnsweredInChatContext,
   ApprovalCardsContext,
@@ -84,7 +86,7 @@ export function DecisionCardsProvider({ tab, children }: { tab: Tab; children: R
     [answeredInChat],
   )
   const approvals = useMemo(
-    () => new Map(approvalCards?.map((card) => [card.toolCallId, card])),
+    () => new Map(approvalCards?.map((card) => [card.waitId, card])),
     [approvalCards],
   )
   const answers = useStableValue(nextAnswers, sameAnswers)
@@ -97,7 +99,7 @@ export function DecisionCardsProvider({ tab, children }: { tab: Tab; children: R
         <WaitingAnswersContext.Provider value={notes}>
           <AnsweredInChatContext.Provider value={chat}>
             <ApprovalCardsContext.Provider value={approvals}>
-              {children}
+              <ApprovalSelection tab={tab}>{children}</ApprovalSelection>
             </ApprovalCardsContext.Provider>
           </AnsweredInChatContext.Provider>
         </WaitingAnswersContext.Provider>

@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 
 import { PROJECT_LIMITS_COLLECTION, projectLimits } from '../projects/held-limit'
 
+import { eraseOwnProjectRows } from './project-deliverables-data'
 import { sameTeam } from './sign-in-erasure'
 
 import type { TeamDataEntry } from './registry'
@@ -15,6 +16,14 @@ const deletions = () => db().collection('mexerica_project_deletions')
 const projects = () =>
   db().collection<{ memberIds: string[]; rules?: unknown }>('mexerica_projects')
 
+/** What a project holds. An eraser of one of these may have failed just before this one runs. */
+const HELD = [
+  'mexerica_notebook_entries',
+  'mexerica_deliverable_comments',
+  'mexerica_deliverable_versions',
+  'mexerica_project_deliverables',
+]
+
 export const PROJECTS_TEAM_DATA: TeamDataEntry = {
   collection: 'mexerica_projects',
   holds:
@@ -24,6 +33,8 @@ export const PROJECTS_TEAM_DATA: TeamDataEntry = {
   eraseTeam: (teamId) => projects().deleteMany({ teamId: sameTeam(teamId) }),
   // A person's own projects go with them; one shared with the team stays, without their name or rules.
   eraseAccount: async (userId) => {
+    // First: without its project, nothing says whose these were, and they would stay for good.
+    for (const name of HELD) await eraseOwnProjectRows(db().collection(name), userId)
     await projects().deleteMany({ createdBy: userId, visibility: { $ne: 'team' } })
     await projects().updateMany({ memberIds: userId }, { $pull: { memberIds: userId } })
     await projects().updateMany(

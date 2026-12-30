@@ -80,7 +80,7 @@ function desktop(front: Surface | null = null) {
     active: () => grant,
     current: () => true,
     controller: { grant: () => grant, snapshot: () => ({ state: 'idle' }) },
-    driver: { surface: () => surface },
+    driver: { probe: async () => surface },
     runtime: { checkOpen: (of: SkybergaGrant) => gate.open(of) },
   }
   const hooks = createQuickHostHooks(

@@ -55,6 +55,8 @@ function ask(op: Exclude<ResearchOp, { kind: 'offer' }>): Promise<unknown> {
         { services: op.services },
         200,
       )
+    case 'correction':
+      return voiceRequest('POST', `${ROOT}/corrections`, op.request, 200)
     case 'state':
       return voiceRequest('GET', ROOT, undefined, 200)
   }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_my_storage_title">Embojoaju che ñeñongatuha</string>
-    <string name="mexerica_my_storage_intro">Eñongatu ne Agente-kuéra\' rembiapokue pyahu peteĩ mba’yru’i nde mba’évape. Mexerica oproba pe cubo oñongatu mboyve, ha ne clave secreta araka’eve ndouvéi app-pe.</string>
+    <string name="mexerica_my_storage_intro">Eñongatu ne Agente-kuéra rembiapokue pyahu peteĩ mba’yru’i nde mba’évape. Mexerica oproba pe cubo oñongatu mboyve, ha ne clave secreta araka’eve ndouvéi app-pe.</string>
     <string name="mexerica_my_storage_choose">Eiporavo pe servicio</string>
     <string name="mexerica_my_storage_testing">Oñeha’ãvo</string>
     <string name="mexerica_my_storage_bucket">Cubo réra</string>

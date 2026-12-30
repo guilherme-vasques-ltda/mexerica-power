@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
  #if !NUPHOS_SHARE_EXTENSION
@@ -10,8 +11,9 @@ struct NuphosApp: App {
     @AppStorage(OnboardingLanguage.preferenceKey) private var onboardingLanguage = ""
     @Environment(\.scenePhase) private var scenePhase
 
-    #if DEBUG
     init() {
+        ResponseCache.memoryOnly()
+        #if DEBUG
         PreviewIsolation.installIfPreview()
         #if canImport(UIKit)
         // `-no-animations`: UI tests wait for the app to go idle after each tap, and an
@@ -29,8 +31,8 @@ struct NuphosApp: App {
                 }
             }
         }
+        #endif
     }
-    #endif
 
     var body: some Scene {
         WindowGroup {

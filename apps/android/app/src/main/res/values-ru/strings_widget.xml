@@ -2,17 +2,17 @@
 <resources>
     <string name="widget_bot_name">Агент</string>
     <string name="widget_bots_name">Агенты</string>
-    <string name="widget_bot_description">Статус Агент. Показывает нужного Агент или выберите одного.</string>
-    <string name="widget_bots_description">Статус ваших Агент — сначала те, кому вы нужны.</string>
-    <string name="widget_bot_pick_hint">Оставьте пустым, чтобы показывать нужного Агент.</string>
-    <string name="widget_bots_pick_hint">Оставьте пустым, чтобы сначала показывать важных Агент.</string>
+    <string name="widget_bot_description">Последняя запись Агента. Показывает Агента, которому вы нужны, или выберите сами.</string>
+    <string name="widget_bots_description">Последние записи ваших Агентов: сначала тех, кому вы нужны.</string>
+    <string name="widget_bot_pick_hint">Оставьте пустым, чтобы показывать Агента, которому вы нужны.</string>
+    <string name="widget_bots_pick_hint">Оставьте пустым, чтобы сначала показывать Агентов, которым вы нужны.</string>
     <string name="widget_caught_up">Всё просмотрено</string>
     <string name="widget_bot_not_found">Агент не найден</string>
-    <string name="widget_pick_another">Нажмите и удерживайте, чтобы выбрать другого Агент.</string>
+    <string name="widget_pick_another">Нажмите и удерживайте, чтобы выбрать другого Агента.</string>
     <string name="widget_no_bots">Агентов пока нет</string>
     <string name="widget_create_bot">Создайте Агента в Mexerica, чтобы видеть его посты здесь.</string>
     <string name="widget_sign_in">Войти в Mexerica</string>
-    <string name="widget_signed_out_message">Ваши Агенты и их статус появятся здесь.</string>
+    <string name="widget_signed_out_message">Здесь отображаются ваши Агенты и их последние записи.</string>
     <string name="widget_working">Работаю…</string>
     <string name="widget_new_post">Новый пост</string>
     <string name="widget_no_new_posts">Нет новых постов</string>

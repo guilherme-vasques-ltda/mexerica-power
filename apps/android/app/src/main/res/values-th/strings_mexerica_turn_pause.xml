@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_turn_pause_repeat">บอตทำการเดิมซ้ำ %1$s ครั้งแล้วหยุด</string>
-    <string name="mexerica_turn_pause_cycle">บอตวนไปมาระหว่างขั้นตอนเดิม %1$s ครั้งแล้วหยุด</string>
-    <string name="mexerica_turn_pause_error">บอตเจอปัญหาเดิม %1$s ครั้งแล้วหยุด</string>
-    <string name="mexerica_turn_pause_label">บอตหยุดและต้องการคุณ</string>
+    <string name="mexerica_turn_pause_repeat">เอเจนต์ทำการเดิมซ้ำ %1$s ครั้งแล้วหยุด</string>
+    <string name="mexerica_turn_pause_cycle">เอเจนต์วนไปมาระหว่างขั้นตอนเดิม %1$s ครั้งแล้วหยุด</string>
+    <string name="mexerica_turn_pause_error">เอเจนต์เจอปัญหาเดิม %1$s ครั้งแล้วหยุด</string>
+    <string name="mexerica_turn_pause_label">เอเจนต์หยุดและต้องการคุณ</string>
     <string name="mexerica_turn_pause_nothing_lost">ไม่มีอะไรหาย เลือกสิ่งที่จะเกิดขึ้นต่อ</string>
-    <string name="mexerica_turn_pause_others_decide">ผู้ที่ดูแล เอเจนต์ นี้เป็นคนตัดสินใจ ข้อความใหม่จากคุณก็ทำให้ เอเจนต์ ทำงานต่อได้เช่นกัน</string>
-    <string name="mexerica_turn_pause_away">เอเจนต์ นี้หยุดพักอยู่ และจะตอบเมื่อกลับมา</string>
-    <string name="mexerica_turn_pause_pick">เลือก เอเจนต์ ที่จะรับภารกิจนี้</string>
+    <string name="mexerica_turn_pause_others_decide">ผู้ที่ดูแลเอเจนต์นี้เป็นคนตัดสินใจ ข้อความใหม่จากคุณก็ทำให้เอเจนต์ทำงานต่อได้เช่นกัน</string>
+    <string name="mexerica_turn_pause_away">เอเจนต์นี้หยุดพักอยู่ และจะตอบเมื่อกลับมา</string>
+    <string name="mexerica_turn_pause_pick">เลือกเอเจนต์ที่จะรับภารกิจนี้</string>
     <string name="mexerica_turn_pause_back">ย้อนกลับ</string>
     <string name="mexerica_turn_pause_continue">ดำเนินการต่อ</string>
     <string name="mexerica_turn_pause_reassign">มอบหมายใหม่</string>

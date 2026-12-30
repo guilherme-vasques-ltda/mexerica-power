@@ -16,12 +16,24 @@ import type { ResumeParams } from './types'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { AppClick } from '@/mexerica/berga/autonomy-read-click'
 
+/**
+ * Whether the runtime can take work. It answers from the person's computer, a round trip away, so
+ * the route may ask while it checks the rest of the request.
+ */
+export async function askRuntime(sessionId: string, conversation: QueueableChat['conversation']) {
+  await prewarmSettled(sessionId)
+
+  return conversation?.claudeCodePreview ? conversationExecutionState(conversation) : undefined
+}
+
 /** Queue an accepted user send or attach an explicit continuation to its existing run. */
 export async function admitChatPost(
   resumeParams: ResumeParams & Omit<QueueableChat, 'snapshot'>,
   appClick: AppClick | undefined,
   fromAgent: boolean,
   directOnly = false,
+  asked?: ReturnType<typeof askRuntime>,
+  keepAdopting?: () => void,
 ) {
   const {
     body,
@@ -35,11 +47,8 @@ export async function admitChatPost(
   let releaseAgentRunClaim: (() => void) | null = null
   let queuedItem: PendingUserMessage | undefined
 
-  await prewarmSettled(id)
   // The runtime says whether it can take work; every executing turn also holds the session claim.
-  const runtimeSnapshot = conversationForResume?.claudeCodePreview
-    ? await conversationExecutionState(conversationForResume)
-    : undefined
+  const runtimeSnapshot = await (asked ?? askRuntime(id, conversationForResume))
 
   if (directOnly) {
     await refuseBeforeResponse(body, conversationForResume)
@@ -68,8 +77,10 @@ export async function admitChatPost(
           })
 
     if (previewWait) {
-      const adopted = await awaitAdoptedPreviewRun(runOwnerUserId, streamId)
+      const adopted = await awaitAdoptedPreviewRun(runOwnerUserId, id, streamId)
       const attached = adopted ? handleExistingRun(adopted, resumeParams) : null
+
+      if (!attached) keepAdopting?.()
 
       return attached ?? (await resumeFromRedisOrThrow(resumeParams))
     }

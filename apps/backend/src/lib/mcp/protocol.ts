@@ -9,6 +9,7 @@
 // lib/observability is safe to import here: it pulls in no config.
 
 import { logError } from '@/lib/observability'
+import { wikiGone } from '@/mexerica/drive/tool-copy'
 
 import {
   fail,
@@ -175,7 +176,11 @@ export async function handleMcpMessage(
         const callParams = (params ?? {}) as { name?: unknown; arguments?: unknown }
         const handler = typeof callParams.name === 'string' ? tools[callParams.name] : undefined
 
-        if (!handler) return ok(id, toolError(`Unknown tool: ${String(callParams.name)}`))
+        if (!handler)
+          return ok(
+            id,
+            toolError(wikiGone(callParams.name) ?? `Unknown tool: ${String(callParams.name)}`),
+          )
         const args =
           callParams.arguments && typeof callParams.arguments === 'object'
             ? (callParams.arguments as Record<string, unknown>)

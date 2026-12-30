@@ -25,7 +25,7 @@
     <string name="mexerica_bot_voice_problem_gone">Agen ini bukan milik Anda lagi di tim ini.</string>
     <string name="mexerica_bot_voice_problem_failed">Tidak dapat menyimpan. Coba lagi.</string>
     <string name="mexerica_bot_voice_unknown">Tidak dapat membaca pengaturan suara Agen ini. Coba lagi.</string>
-    <string name="mexerica_bot_voice_read_unavailable">Suara Agen ini sedang tidak tersedia. Periksa di Setelan &amp;gt; Suara.</string>
+    <string name="mexerica_bot_voice_read_unavailable">Suara Agen ini sedang tidak tersedia. Periksa di Setelan &gt; Suara.</string>
     <string name="mexerica_bot_voice_read_enabled">Bacakan balasan</string>
     <string name="mexerica_bot_voice_read_help">Ketuk speaker di bawah balasan untuk mendengar Agen.</string>
     <string name="mexerica_bot_voice_live_enabled">Bicara langsung</string>
