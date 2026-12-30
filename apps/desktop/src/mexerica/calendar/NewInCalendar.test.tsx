@@ -68,9 +68,12 @@ function Calendar({ withGoogle, chats }: { withGoogle: boolean; chats: number })
       teamId: 'team',
       day: days[0],
       google: withGoogle ? google : null,
-      conversations: ['Loja', 'Estoque']
-        .slice(0, chats)
-        .map((title, index) => ({ sessionId: `bot-${String(index + 1)}`, title })),
+      conversations: ['Loja', 'Estoque'].slice(0, chats).map((title, index) => ({
+        sessionId: `bot-${String(index + 1)}`,
+        title,
+        isOwner: true,
+        teamId: 'team',
+      })),
       picked,
     }),
   )
@@ -196,6 +199,83 @@ test('with several conversations it waits for the person to choose one', async (
   await click(button('Create automation'))
   assert.equal(sent.length, 0)
   assert.equal(dom.document.querySelector('[role="alert"]')?.textContent, 'Choose a conversation')
+})
+
+async function chooseReadyRoutine(title: string) {
+  await click(button('Use a ready-made routine'))
+  assert.deepEqual(
+    items().map((item) => item.textContent?.trim()),
+    ['Payments due today', 'Weekly cash summary'],
+  )
+  await click(items().find((item) => item.textContent?.trim() === title))
+}
+
+test('a ready routine stays paused, saves once on double click and creates anew after success', async () => {
+  await mount()
+  await chooseReadyRoutine('Weekly cash summary')
+  const instructions = dom.document.querySelector('textarea')?.value ?? ''
+
+  assert.match(instructions, /cash flow/)
+  await click(button('Save draft'))
+  assert.equal(sent.length, 0)
+  await click(dom.document.querySelector<HTMLElement>('[role="combobox"]'))
+  await click(dom.document.querySelector<HTMLElement>('[role="option"]'))
+  const save = button('Save draft')
+
+  await act(async () => {
+    save?.click()
+    save?.click()
+  })
+  await settle()
+  assert.equal(sent.length, 1)
+  assert.deepEqual(
+    { ...sent[0], dedupeKey: undefined },
+    {
+      name: 'Weekly cash summary',
+      messageTemplate: instructions,
+      targetSessionId: 'bot-1',
+      cronExpression: '0 8 * * 1',
+      timeZone: 'America/Sao_Paulo',
+      triggerType: 'cron',
+      enabled: false,
+      calendarRoutine: 'resumo-da-semana',
+      dedupeKey: undefined,
+    },
+  )
+  assert.equal(shown.at(-1)?.title, 'Draft saved')
+
+  await chooseReadyRoutine('Weekly cash summary')
+  await click(dom.document.querySelector<HTMLElement>('[role="combobox"]'))
+  await click(dom.document.querySelector<HTMLElement>('[role="option"]'))
+  await click(button('Save draft'))
+  assert.equal(sent.length, 2)
+  assert.notEqual(sent[1].dedupeKey, sent[0].dedupeKey)
+})
+
+test('a lost answer keeps the retry key and an enabled result is not called a draft', async () => {
+  await mount()
+  await chooseReadyRoutine('Payments due today')
+  await click(dom.document.querySelector<HTMLElement>('[role="combobox"]'))
+  await click(dom.document.querySelector<HTMLElement>('[role="option"]'))
+  answer = async () => {
+    throw new Error('fetch failed')
+  }
+
+  await click(button('Save draft'))
+  assert.equal(shown.at(-1)?.kind, 'apiError')
+  answer = async () => ({ id: 'existing', enabled: true })
+  await click(button('Save draft'))
+  assert.equal(sent.length, 2)
+  assert.equal(sent[1].dedupeKey, sent[0].dedupeKey)
+  assert.equal(shown.at(-1)?.title, 'This automation is already on.')
+})
+
+test('a ready routine cannot save without a private destination', async () => {
+  await mount({ chats: 0 })
+  await chooseReadyRoutine('Payments due today')
+  assert.match(dom.document.querySelector('textarea')?.value ?? '', /bills and receivables/)
+  await click(button('Save draft'))
+  assert.equal(sent.length, 0)
 })
 
 test('a copy preserves the schedule, asks for a destination and opens the saved draft', async () => {

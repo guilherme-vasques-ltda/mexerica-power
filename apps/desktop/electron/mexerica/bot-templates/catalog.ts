@@ -1,3 +1,5 @@
+import financasECobrancaManifest from '../../../shared/mexerica/bot-templates/financas-e-cobranca.json' with { type: 'json' }
+
 import atendimentoAoClienteManifest from './templates/atendimento-ao-cliente/manifest.json' with { type: 'json' }
 import atendimentoAoClienteCard from './templates/atendimento-ao-cliente/template.json' with { type: 'json' }
 import checagemDeSegurancaManifest from './templates/checagem-de-seguranca/manifest.json' with { type: 'json' }
@@ -6,7 +8,6 @@ import conteudoERedesManifest from './templates/conteudo-e-redes/manifest.json' 
 import conteudoERedesCard from './templates/conteudo-e-redes/template.json' with { type: 'json' }
 import falhasDeCiManifest from './templates/falhas-de-ci/manifest.json' with { type: 'json' }
 import falhasDeCiCard from './templates/falhas-de-ci/template.json' with { type: 'json' }
-import financasECobrancaManifest from './templates/financas-e-cobranca/manifest.json' with { type: 'json' }
 import financasECobrancaCard from './templates/financas-e-cobranca/template.json' with { type: 'json' }
 import investigacaoDeBugsManifest from './templates/investigacao-de-bugs/manifest.json' with { type: 'json' }
 import investigacaoDeBugsCard from './templates/investigacao-de-bugs/template.json' with { type: 'json' }

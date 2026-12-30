@@ -18,6 +18,7 @@ import { nextRunLine } from './nextRunLine'
 
 import type { AgentTrigger, CreateAgentTriggerInput } from '../../api/agent-trigger-types'
 import type { NewAutomationDraft, NewAutomationProblem } from './newAutomation'
+import type { ReadyRoutine } from './readyRoutines'
 import type { SyntheticEvent } from 'react'
 
 const PROBLEM: Record<NewAutomationProblem, string> = {
@@ -69,6 +70,7 @@ export function NewAutomationDialog({
   conversations,
   suggested,
   copy,
+  routine,
   onClose,
 }: {
   teamId: string
@@ -76,6 +78,7 @@ export function NewAutomationDialog({
   conversations: { sessionId: string; title: string }[]
   suggested?: SuggestedAutomation
   copy?: CopyAutomation
+  routine?: ReadyRoutine & { keyOf: ReturnType<typeof dedupeKeys>; onSaved: () => void }
   onClose: () => void
 }) {
   const id = useId()
@@ -85,12 +88,13 @@ export function NewAutomationDialog({
   const [draft, setDraft] = useState<NewAutomationDraft>(() => ({
     name: copy
       ? t('Copy of {title}', { title: copy.source.name }).slice(0, 100)
-      : (suggested?.name ?? ''),
-    instructions: copy?.source.messageTemplate ?? suggested?.instructions ?? '',
+      : (suggested?.name ?? routine?.name ?? ''),
+    instructions:
+      copy?.source.messageTemplate ?? suggested?.instructions ?? routine?.instructions ?? '',
     // With several, the person says which: it will write there on its own.
-    sessionId: !copy && conversations.length === 1 ? conversations[0].sessionId : '',
+    sessionId: !copy && !routine && conversations.length === 1 ? conversations[0].sessionId : '',
     expression,
-    zone: copy ? (copy.source.timeZone ?? 'UTC') : viewerTimeZone(),
+    zone: copy ? (copy.source.timeZone ?? 'UTC') : (routine?.zone ?? viewerTimeZone()),
   }))
   const saving = useRef(false)
   const present = useRef(false)
@@ -118,7 +122,11 @@ export function NewAutomationDialog({
     event.preventDefault()
     event.stopPropagation()
     if (saving.current) return
-    const result = newAutomationInput(draft, new Date())
+    const selected = conversations.some(({ sessionId }) => sessionId === draft.sessionId)
+    const result = newAutomationInput(
+      routine && !selected ? { ...draft, sessionId: '' } : draft,
+      new Date(),
+    )
 
     if (result.problem) {
       setProblem(result.problem)
@@ -133,12 +141,14 @@ export function NewAutomationDialog({
             ...result.input,
             copyFrom: { id: copy.source.id, configRevision: copy.source.configRevision ?? 0 },
           }
-        : result.input
+        : routine
+          ? { ...result.input, calendarRoutine: routine.key, enabled: false as const }
+          : result.input
 
       if (suggested) setPreparing(true)
       const { dedupeKey, existing } = suggested
         ? await suggested.prepare(input)
-        : { dedupeKey: keyOf(input), existing: undefined }
+        : { dedupeKey: (routine?.keyOf ?? keyOf)(input), existing: undefined }
 
       if (!present.current) return
       const made = existing ?? (await create.mutateAsync({ ...input, dedupeKey }))
@@ -146,9 +156,12 @@ export function NewAutomationDialog({
       if (!present.current) return
       if (existing) suggested?.onOpen(existing.id)
       else if (copy) toast.success(t('Copy saved.'))
+      else if (routine)
+        toast.success(made.enabled ? t('This automation is already on.') : t('Draft saved'))
       else toast.success(t('Automation created'), nextRunLine(made))
       onClose()
       suggested?.onSaved()
+      routine?.onSaved()
       if (copy) copy.onSaved(made.id)
     } catch (error) {
       if (present.current) reportRefusal(error)
@@ -167,7 +180,7 @@ export function NewAutomationDialog({
   return (
     <Modal
       open
-      title={copy ? t('Duplicate automation') : t('New automation')}
+      title={copy ? t('Duplicate automation') : (routine?.name ?? t('New automation'))}
       width={540}
       onClose={busy ? undefined : onClose}
       footer={
@@ -176,7 +189,7 @@ export function NewAutomationDialog({
             {t('Cancel')}
           </Button>
           <Button type="submit" form={`${id}-form`} disabled={busy}>
-            {busy ? t('Creating…') : copy ? t('Save draft') : t('Create automation')}
+            {busy ? t('Creating…') : copy || routine ? t('Save draft') : t('Create automation')}
           </Button>
         </ModalFooter>
       }
@@ -252,6 +265,13 @@ export function NewAutomationDialog({
                 />
                 {next && <p className="text-xs text-secondary">{next}</p>}
               </>
+            )}
+            {routine && (
+              <p className="text-xs text-secondary">
+                {t(
+                  'This routine starts paused. Check the selected conversation’s access before activating it.',
+                )}
+              </p>
             )}
             {suggested && (
               <p className="text-xs text-secondary">
