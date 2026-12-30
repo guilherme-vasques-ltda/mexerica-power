@@ -198,7 +198,7 @@ test('a message keeps only who, when and what was written', () => {
       { id: 'm2', role: 'user', parts: [{ type: 'text', text: 'Oi' }] },
     ],
   } as unknown as ReadConversation
-  const kept = messagesOf(detail)
+  const kept = messagesOf(detail, 'nina')
 
   assert.ok(!JSON.stringify(kept).includes(secret))
   assert.deepEqual(kept, [
@@ -212,6 +212,21 @@ test('a message keeps only who, when and what was written', () => {
     },
     { id: 'm2', role: 'user', text: 'Oi' },
   ])
+})
+
+test('in a chat with an Agent only the reader’s own messages are theirs', () => {
+  const from = (type: string, id: string) => ({
+    id,
+    role: 'user',
+    metadata: { sender: { type, id, displayName: id } },
+    parts: [{ type: 'text', text: 'Oi' }],
+  })
+  const messages = [from('user', 'nina'), from('agent', 'pomar'), from('user', 'caio')]
+  const roles = (kind: string) =>
+    messagesOf({ kind, messages } as unknown as ReadConversation, 'nina').map(({ role }) => role)
+
+  assert.deepEqual(roles('channel'), ['user', 'assistant', 'assistant'])
+  assert.deepEqual(roles('agent'), ['user', 'assistant', 'user'])
 })
 
 test('nothing reserved is kept, nor what belongs to it', () => {
@@ -234,6 +249,22 @@ test('nothing reserved is kept, nor what belongs to it', () => {
   assert.ok(!JSON.stringify(kept).includes('SEGREDO'))
   assert.equal(mayKeep(row('shut', { reservedFromBots: true }), kept), false)
   assert.equal(mayKeep(row('topic', { botTopicOf: 'shut' }), kept), false)
+})
+
+test('of the faces in a chat, only the one of its Agent is kept', () => {
+  const bot = { id: 'pomar', name: 'Pomar', agent: { avatar: '02-leonardo' } }
+  const caio = { id: 'caio', name: 'Caio', avatarURL: 'https://a.example/caio.png' }
+  const rows = [
+    row('direct', { faces: [bot] }),
+    row('person', { faces: [caio] }),
+    row('both', { faces: [bot, caio] }),
+    row('room', { group: true, faces: [bot] }),
+  ]
+
+  assert.deepEqual(
+    rowsToKeep(rows, []).map(({ faces }) => faces),
+    [[bot], undefined, undefined, undefined],
+  )
 })
 
 test('another person’s chat is kept only when it is in the list', () => {

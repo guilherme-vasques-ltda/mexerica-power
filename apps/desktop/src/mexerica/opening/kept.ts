@@ -1,5 +1,6 @@
-import { accountScoped } from '../../app/accountStorage.ts'
+import { accountScoped, readAccountStorage } from '../../app/accountStorage.ts'
 import { readLocalStorage, writeLocalStorage } from '../../app/localStorage.ts'
+import { LAST_TEAM_STORAGE_KEY } from '../../app/workspaceTabState.ts'
 
 import type { AtlasTeam } from '../../types'
 
@@ -72,6 +73,14 @@ export function keptTeams(): AtlasTeam[] {
   const teams = read(TEAMS)
 
   return Array.isArray(teams) ? (teams as AtlasTeam[]) : []
+}
+
+/** Those teams with the one the app opens on first. */
+export function keptTeamIds(): string[] {
+  const ids = keptTeams().map(({ id }) => id)
+  const last = readAccountStorage(LAST_TEAM_STORAGE_KEY)
+
+  return last && ids.includes(last) ? [last, ...ids.filter((id) => id !== last)] : ids
 }
 
 /** Only for a listing the server just answered. */
