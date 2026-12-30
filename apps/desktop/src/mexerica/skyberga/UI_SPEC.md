@@ -155,6 +155,11 @@ Regras:
 - `stopped`: Parar vira **Fechar**. O HUD some sozinho 12 s depois, a não ser que o ponteiro esteja
   sobre ele. Uma ação com `uncertainExecution` aparece no resumo como **“1 ação pode ter sido
   feita pela metade. Confira no Safari.”**, em `status.warning`.
+- **Resultado de um pedido longo:** aparece no painel abaixo da barra, sem cobrir **Pausar** ou
+  o campo de mensagem. Se a lista crescer, só ela rola. **Entendi** fecha o aviso final de um
+  pedido sem limpar dúvidas de outro. Pausar, desconectar o computador, pedir outra coisa ou
+  encerrar a sessão fecha o aviso. Envios, salvamentos e exclusões sem confirmação continuam na
+  barra até **Entendi** ou fim da sessão; cliques e teclas comuns não ficam ali. Nenhum passo é repetido.
 - Troca de título e subtítulo: `--text-swap-dur` (150 ms), como no resto do app.
 
 ### 4.5 Mostre-me × Agir
@@ -196,10 +201,10 @@ Regras:
   falta enviar, salvar ou excluir (“Falta: Mensagem · Nota”). No fim, mostra cada um com a marca e o
   texto do resultado da conversa: só diz enviado ou salvo quando o registro tem a prova; sem ela,
   “Não confirmado”. Se parou em tela protegida, abre com “Preciso de você”. Com algo sem confirmação ou
-  tela protegida, a barra não encolhe até a pessoa tocar em “Entendi”, que só fecha o aviso; o que
-  falta confirmar vem primeiro. A próxima ação tira a lista, menos o
-  que ficou sem confirmação: isso volta até “Entendi”. Tudo some
-  em Parar. Nunca mostra o destino nem o texto.
+  tela protegida, a barra não encolhe até a pessoa tocar em “Entendi”, que só fecha o aviso. Os
+  envios, salvamentos e exclusões sem confirmação vêm primeiro e continuam na barra durante
+  outros pedidos, até “Entendi” ou Parar. Nenhum clique ou tecla comum fica na barra. Nunca mostra
+  o destino nem o texto.
 - Ao clicar em Retomar, o subtítulo vira **Retomando…** e a execução só é rearmada quando o
   ponteiro sai do HUD, ou depois de 600 ms parado. Esse intervalo impede que o próprio clique em
   Retomar seja lido como takeover. O teclado continua pausando na hora.
@@ -525,6 +530,9 @@ Painel de 444 pt de largura, na posição que `cardBounds` dá.
   - `Enter` não envia nos primeiros 250 ms do recorte à vista, em repetição, no meio de uma composição ou
     sem pergunta.
   - `Tab` segue para **Enviar com o recorte** e **Só o texto**.
+- Depois de confirmar, a barra e o cartão de resposta dizem **Enviando o recorte** enquanto ele sai.
+  Em seguida, o mesmo cartão diz **Pensando** até começar a receber a resposta. É o mesmo
+  indicador de progresso, sem um segundo aviso.
 - **Só o texto** envia a pergunta e o rótulo redigido do alvo, sem imagem.
 - O recorte vive só na memória, por no máximo 60 s ou até o popup fechar. Nunca vai para disco nem
   para a auditoria.
@@ -933,9 +941,11 @@ e o comportamento quando ela falta.
 - A prévia é largada no mesmo instante em que a seleção muda, os 60 s acabam, o recorte é
   descartado ou o painel fecha. Se for `blob:`, é revogada ali. Uma resposta que chega depois disso
   é revogada na chegada e nunca desenhada.
-- **Enviar com o recorte** manda `confirmPointingCrop` com `confirmed: true`; o texto só segue para
-  a conversa se o processo principal aceitar. Se recusar: “O recorte não foi enviado. A sua
-  pergunta está na caixa abaixo.”
+- **Enviar com o recorte** manda `confirmPointingCrop` com `confirmed: true`. Com pergunta, o texto
+  só segue se o processo principal aceitar, e vai na mesma mensagem que o recorte. Sem pergunta,
+  o painel indica `cropOnly: true`: após o envio ao armazenamento ser confirmado, o recorte entra
+  na fila sem esperar por texto. Uma pergunta enviada depois é outra mensagem. Se o recorte for
+  recusado, o painel diz “O recorte não foi enviado” e só menciona a pergunta se ela voltar à caixa.
 - **Só o texto** e **Descartar** mandam `confirmed: false`.
 
 ### 16.4 Voz

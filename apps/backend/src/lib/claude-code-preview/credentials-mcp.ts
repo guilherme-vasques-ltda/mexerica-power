@@ -6,6 +6,7 @@
 // so this module carries no authorization logic of its own — the routes' gate
 // is the gate.
 import { waitPastSessionCutoffs } from '@/lib/internal-token/revocation'
+import { AppError } from '@/lib/errors'
 import { selectedConversationMcpServers } from '@/lib/mcp/session-servers'
 import { logEvent } from '@/lib/observability'
 import { packageBlock } from '@/mexerica/bot-packages/context'
@@ -128,6 +129,7 @@ export type PreviewSessionAccessOptions = {
   ownerRequestId?: string // Live ownerRequestId bound at turn start (MEP-900)
   turnKey?: string
   turnOrigin?: AgentSessionOrigin
+  routineConnections?: readonly string[]
   /** From `nuphosToolsVersion`; a change makes the runtime respawn an idle agent. */
   toolsVersion?: string
   /** Set for a sub-agent thread: its tokens name the parent as the RFC 8693 actor. */
@@ -148,6 +150,14 @@ export async function previewSessionAccess(
   options?: PreviewSessionAccessOptions,
 ): Promise<PreviewSessionAccess> {
   const baseEnv = { NUPHOS_TEAM_ID: teamId, NUPHOS_SESSION_ID: conversationId }
+  const routineConnections = options?.routineConnections
+
+  if (routineConnections && (!options?.turnKey || options?.engine))
+    throw new AppError(
+      403,
+      'routine_connection_scope_invalid',
+      'This turn cannot use these connections',
+    )
 
   if (options?.agentRuntime === 'mexerica-engine' && !options.engine)
     return { mcpServers: [], notices: [], runtimeEnv: baseEnv }
@@ -178,6 +188,7 @@ export async function previewSessionAccess(
     ...(options?.ownerRequestId ? { ownerRequestId: options.ownerRequestId } : {}),
     ...(options?.turnKey ? { turnKey: options.turnKey } : {}),
     ...(options?.turnOrigin ? { turnOrigin: options.turnOrigin } : {}),
+    ...(routineConnections ? { routineConnections, turnOrigin: 'trigger' as const } : {}),
     engine: options?.engine,
     coordinationOnly: options?.coordinationOnly,
     ...(options?.parentSessionId ? { actor: `session:${options.parentSessionId}` } : {}),
@@ -186,20 +197,23 @@ export async function previewSessionAccess(
 
   if (options?.engine)
     return { mcpServers: [], notices: [], runtimeEnv: { NUPHOS_TOKEN: token, ...baseEnv } }
-  if (options?.coordinationOnly) {
-    const tools = options.toolsVersion ? `?tools=${options.toolsVersion}` : ''
+  if (options?.coordinationOnly || routineConnections) {
+    const tools = options?.toolsVersion ? `?tools=${options.toolsVersion}` : ''
+    const ownPackage =
+      routineConnections && (await packageBlock({ sessionId: conversationId, teamId }))
 
     return {
       mcpServers: [
         { name: 'nuphos-tools', type: 'http', url: `${mount}/mcp-tools${tools}`, headers },
       ],
       notices: [],
+      ...(ownPackage ? { packCatalog: ownPackage } : {}),
       // The runtime's MCP bridge renews this tools-only bearer from the credential file.
       runtimeEnv: {
         NUPHOS_BACKEND_URL: base,
         NUPHOS_TOKEN: token,
         ...baseEnv,
-        NUPHOS_SESSION_HOME_EPOCH: String(options.sessionHomeEpoch ?? 0),
+        NUPHOS_SESSION_HOME_EPOCH: String(options?.sessionHomeEpoch ?? 0),
         CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
         ...nextPromptEnv,
       },

@@ -9,6 +9,10 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 - Escolher o Berga na lista ou usar o atalho da barra superior leva à aba Conversas e abre a conversa na área principal. O histórico e o rascunho pertencem à mesma conversa em ambos os caminhos.
 - Para acompanhar pedidos, use a contagem ao lado do nome ou a ação **Torre de controle**. A Torre pode aparecer ao lado da conversa do Berga. Sem computador disponível, a pessoa ainda pode abrir a Torre ou conectar um computador.
 
+### Continuidade ao trocar a IA
+
+Na Conversa privada da Berga, a retomada preserva trechos das orientações longas e a referência à mensagem original. Se o trecho não der base para decidir, a Berga consulta a Conversa ou pede confirmação antes de agir.
+
 ## Berga no chat e na Torre de controle
 
 - **Perguntar ao Berga no ⌘K** (`mexerica/search/AskBergaRow.tsx`): com 2 caracteres ou mais, a primeira linha da busca traz o rosto do Berga, "Perguntar ao Berga" (14 px `text.main`) e o texto digitado ao lado em 13 px `text.secondary`, cortado com reticências. A linha abre a conversa do Berga com o texto no campo de mensagem, sem enviar e sem apagar o rascunho que já existia. O Enter continua no primeiro resultado; a linha só vem selecionada sozinha quando a busca terminou sem mais nada. Enquanto abre, mostra "Abrindo…" e a busca fica aberta; sem computador, "O Berga precisa de um computador" em `status.attention` e a ação vira "Conectar um computador"; em erro, um toast, e o texto continua no campo. Some no modo Pessoas, com filtro de pessoa e em servidor sem Berga.

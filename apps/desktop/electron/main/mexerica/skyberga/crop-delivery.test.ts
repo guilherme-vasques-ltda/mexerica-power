@@ -23,6 +23,7 @@ const file = {
 
 for (const scenario of [
   'accepted',
+  'accepted without a question',
   'no host',
   'other chat',
   'expired',
@@ -32,6 +33,8 @@ for (const scenario of [
   'bad receipt',
 ]) {
   test('confirmed crop delivery: ' + scenario, async () => {
+    const accepted = scenario.startsWith('accepted')
+    const cropOnly = scenario === 'accepted without a question' ? true : undefined
     const job = new AbortController()
     const bytes = Uint8Array.of(11, 22, 33)
     const calls: string[] = []
@@ -57,7 +60,7 @@ for (const scenario of [
     const delivery = createCropDelivery({
       transport: async () => post,
       host: () => (scenario === 'no host' ? null : live),
-      accept: (place, part) => void taken.push([place, part]),
+      accept: (place, part, standalone) => void taken.push([place, part, standalone]),
       put: async (_url, request) => {
         assert.equal(request?.body, bytes)
         assert.equal(request?.redirect, 'error')
@@ -73,10 +76,11 @@ for (const scenario of [
         selectionId: 'selection',
         signal: job.signal,
         expiresAt: Date.now() + (scenario === 'expired' ? -1 : 30000),
+        ...(cropOnly && { cropOnly }),
       }),
     )
 
-    if (scenario === 'accepted') {
+    if (accepted) {
       await result
       assert.deepEqual(calls, ['create', 'put', 'finalize'])
     } else {
@@ -90,7 +94,7 @@ for (const scenario of [
       files: [{ fileName: 'Skyberga.png', size: 3, status: 'ready' }],
     }
 
-    assert.deepEqual(taken, scenario === 'accepted' ? [[live, part]] : [])
+    assert.deepEqual(taken, accepted ? [[live, part, cropOnly]] : [])
     assert.deepEqual(bytes, new Uint8Array(3))
   })
 }

@@ -97,6 +97,10 @@ Na etapa concluída de um Bot, clique em **Ver resultado** para ler o resumo e a
 
 Na Caixa de entrada, **Precisa de atenção** indica **Resultado retido** quando a aprovação revisa uma etapa cujo resultado foi retido. Use **Abrir fluxo de trabalho** para conferir a execução.
 
+## Preservar um comentário na revisão
+
+Em **Gerenciar worktree → O que o Agente mudou**, clique em uma linha para comentar. Com Shift, estenda a seleção sem limpar o que você já escreveu. **Atualizar** preserva o campo quando a comparação continua igual. Se o trecho ficar indisponível ou a comparação mudar, copie o texto em **Rascunhos** e escolha em qual linha quer colá-lo. O texto fica no painel aberto. Use **Adicionar comentário** para colocar o comentário no campo de mensagem antes de enviar.
+
 ## Pela CLI
 
 ```bash

@@ -34,7 +34,7 @@ type Manifest = {
     memories: string[]
     skills: { key: string; directory: string; needs?: string[] }[]
     commands: { key: string; description: string; needs?: string[] }[]
-    schedules: { key: string; name: string }[]
+    schedules: BotPackageCard['routines']
   }[]
 }
 type Source = { manifest: Manifest; card: Card; files: Record<string, string> }
@@ -71,7 +71,11 @@ function cardOf({ manifest, card, files }: Source): BotPackageCard {
     name: bot.name,
     instructions: bot.instructions,
     memories: bot.memories,
-    routines: bot.schedules.map(({ key, name }) => ({ key, name })),
+    routines: bot.schedules.map(({ key, name, connections }) => ({
+      key,
+      name,
+      ...(connections ? { connections } : {}),
+    })),
     requirements: manifest.requirements,
     skills: bot.skills.map(({ key, directory, needs = [] }) => ({
       key,

@@ -1,3 +1,5 @@
+import { config } from '@/config'
+
 // AI-SDK-adapted MCP tools delegate their card to the runtime's ACP call id.
 // This is an ownership contract, not a match between concurrent invocations.
 export const TOOL_PRESENTATION = 'ai.nuphos/toolPresentation'
@@ -30,4 +32,51 @@ export function runtimeToolOutput(result: Record<string, unknown>): unknown {
   } catch {
     return text
   }
+}
+
+const CLARIFICATION_FIELDS = new Set([
+  'label',
+  'category',
+  'question',
+  'body',
+  'options',
+  'multiSelect',
+])
+
+export function isSimpleClarification(input: unknown): boolean {
+  if (!input || typeof input !== 'object') return false
+  const args = input as Record<string, unknown>
+
+  return (
+    args.category === 'preference' &&
+    Object.keys(args).every((field) => CLARIFICATION_FIELDS.has(field))
+  )
+}
+
+export function shouldCheckPrivateClarification(tool: string | undefined, input: unknown): boolean {
+  return (
+    config.mexericaReuseOpenClarifications &&
+    tool === 'request_user_decision' &&
+    isSimpleClarification(input)
+  )
+}
+
+export function isReusedClarification(result: unknown): boolean {
+  if (!result || typeof result !== 'object') return false
+  const { requestId, reusedOpenQuestion } = result as Record<string, unknown>
+
+  return typeof requestId === 'string' && requestId.length > 0 && reusedOpenQuestion === true
+}
+
+const TITLE_MAX = 120
+
+/**
+ * A call's title as one short line. Codex titles a shell call with its whole
+ * command, which the call's input already carries, so every stored and
+ * streamed command went out twice.
+ */
+export function oneLineTitle(title: string): string {
+  const line = title.trimStart().split('\n', 1)[0] ?? ''
+
+  return line.length > TITLE_MAX ? `${line.slice(0, TITLE_MAX - 1)}…` : line
 }

@@ -16,6 +16,8 @@ import { BOT_REACTIONS_SECTION } from '../reactions/settings-nav'
 import { TurnChangesPreference } from '../turn-changes/TurnChangesPreference'
 import { ReviewPreference } from '../video-review/ReviewPreference'
 
+import { ConclusionImagePreference } from '../conclusion-image/ConclusionImagePreference'
+
 import { ActivityDetailPreference } from './ActivityDetailPreference'
 import { BotFixPreference } from './BotFixPreference'
 import { APPEARANCE_PARTS, NOTICES_SECTION } from './catalog'
@@ -84,6 +86,7 @@ export function AppearanceWithParts({
         <TurnChangesPreference />
         <ActivityDetailPreference />
         <WaitingTipsPreference />
+        <ConclusionImagePreference />
         <NextPromptPreference />
         <ReplySuggestionsPreference teamId={teamId} teamName={teamName} />
         <PhrasePreference />

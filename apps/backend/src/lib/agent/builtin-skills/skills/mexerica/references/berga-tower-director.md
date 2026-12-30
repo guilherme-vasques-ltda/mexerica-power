@@ -53,6 +53,10 @@ Use **Open conversation** to check the original. **Resume** adds an editable dra
 - **Not included yet:** actions taken directly in Mexerica Plugins connectors (e-mail, calendar and others).
 - The button appears only when the server supports it.
 
+### Continuing a long conversation with a different AI
+
+When you switch AI in your private Berga conversation, Berga can carry excerpts from the beginning, middle and end of long instructions that fall outside the recent history. It keeps the order and the connection to the original message. If the excerpts leave out something that could change the action, Berga checks the original conversation or asks you to confirm. The original messages stay in the conversation.
+
 ## Acting without asking when it can be undone (Desktop, iPhone and Android)
 On by default. When you ask for one of these in your private chat, Berga does it right away, with no approval card. So does an Agent whose conversation is set to **Approve automatically**:
 - replace something saved in **Notes** (title, category or text) or **People** (name, category, contact or notes);
