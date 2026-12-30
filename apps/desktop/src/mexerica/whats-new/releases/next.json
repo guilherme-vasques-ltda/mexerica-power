@@ -1247,6 +1247,32 @@
         "ur": "انٹرنیٹ کے بغیر ایپ کھولیں تو اب وہ یہ بتاتی ہے اور انٹرنیٹ واپس آنے پر خود کھل جاتی ہے۔ پہلے وہ صرف یہ کہتی تھی کہ دستاویز لوڈ نہیں ہو سکی۔",
         "gn": "Reipe’áramo pe aplicación internet’ỹre, ko’ág̃a he’i ndéve ha ojepe’a ijehegui ou jey vove internet. Yma he’i mante ndaikatuiha ohenói peteĩ kuatia."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "The app opens faster: it no longer waits for the server to confirm the Terms and your teams before showing your conversations, and this computer’s Agents start right after.",
+        "pt-BR": "O app abre mais rápido: ele não espera mais o servidor confirmar os Termos e suas equipes para mostrar as conversas, e os Agentes deste computador ligam logo depois.",
+        "pt-PT": "A aplicação abre mais depressa: já não espera que o servidor confirme os Termos e as suas equipas para mostrar as conversas, e os Agentes deste computador ligam logo a seguir.",
+        "es": "La aplicación se abre más rápido: ya no espera a que el servidor confirme los Términos y tus equipos para mostrar las conversaciones, y los Agentes de este equipo arrancan justo después.",
+        "es-AR": "La aplicación se abre más rápido: ya no espera a que el servidor confirme los Términos y tus equipos para mostrar las conversaciones, y los Agentes de esta computadora arrancan justo después.",
+        "fr": "L’application s’ouvre plus vite : elle n’attend plus que le serveur confirme les Conditions et vos équipes pour afficher vos conversations, et les Agents de cet ordinateur démarrent juste après.",
+        "it": "L’app si apre più in fretta: non aspetta più che il server confermi i Termini e i tuoi team per mostrare le conversazioni, e gli Agenti di questo computer partono subito dopo.",
+        "de": "Die App öffnet sich schneller: Sie wartet nicht mehr darauf, dass der Server die Nutzungsbedingungen und deine Teams bestätigt, bevor sie deine Unterhaltungen zeigt. Die Agenten auf diesem Computer starten direkt danach.",
+        "pl": "Aplikacja otwiera się szybciej: nie czeka już, aż serwer potwierdzi Regulamin i Twoje zespoły, zanim pokaże rozmowy, a Agenci na tym komputerze uruchamiają się zaraz potem.",
+        "ru": "Приложение открывается быстрее: оно больше не ждёт, пока сервер подтвердит Условия и ваши команды, чтобы показать беседы, а Агенты на этом компьютере запускаются сразу после этого.",
+        "uk": "Застосунок відкривається швидше: він більше не чекає, доки сервер підтвердить Умови й ваші команди, щоб показати розмови, а Агенти на цьому комп’ютері запускаються одразу після цього.",
+        "id": "Aplikasi terbuka lebih cepat: tidak lagi menunggu server mengonfirmasi Ketentuan dan tim Anda sebelum menampilkan percakapan, dan Agen di komputer ini mulai segera setelahnya.",
+        "ja": "アプリがより速く開くようになりました。利用規約とチームをサーバーが確認するのを待たずに会話を表示し、このコンピューターのエージェントはその直後に起動します。",
+        "ko": "앱이 더 빨리 열립니다. 서버가 약관과 팀을 확인할 때까지 기다리지 않고 대화를 보여 주며, 이 컴퓨터의 에이전트는 바로 뒤에 시작됩니다.",
+        "zh-CN": "应用打开得更快：不再等服务器确认条款和你的团队就会显示对话，这台电脑上的智能体随后立即启动。",
+        "zh-TW": "應用程式開啟得更快：不再等伺服器確認條款和你的團隊就會顯示對話，這台電腦上的智慧體隨後立即啟動。",
+        "th": "แอปเปิดเร็วขึ้น: ไม่ต้องรอให้เซิร์ฟเวอร์ยืนยันข้อกำหนดและทีมของคุณก่อนแสดงการสนทนา และเอเจนต์บนคอมพิวเตอร์เครื่องนี้จะเริ่มทำงานทันทีหลังจากนั้น",
+        "hi": "ऐप ज़्यादा तेज़ी से खुलता है: बातचीत दिखाने से पहले वह अब सर्वर से शर्तों और आपकी टीमों की पुष्टि का इंतज़ार नहीं करता, और इस कंप्यूटर के एजेंट ठीक उसके बाद शुरू होते हैं।",
+        "bn": "অ্যাপ আরও দ্রুত খোলে: কথোপকথন দেখানোর আগে এটি আর সার্ভারের শর্তাবলি ও আপনার টিম নিশ্চিত করার অপেক্ষা করে না, আর এই কম্পিউটারের এজেন্টরা ঠিক তার পরেই চালু হয়।",
+        "ur": "ایپ زیادہ تیزی سے کھلتی ہے: گفتگوئیں دکھانے سے پہلے اب وہ سرور سے شرائط اور آپ کی ٹیموں کی تصدیق کا انتظار نہیں کرتی، اور اس کمپیوٹر کے ایجنٹ اس کے فوراً بعد شروع ہوتے ہیں۔",
+        "gn": "Pe aplicación ojepe’a pya’eve: noha’arõvéima pe servidor omoneĩ umi Término ha ne equipo-kuéra ohechauka hag̃ua ñemongeta, ha umi Agente ko computadora-pegua oñepyrũ upe rire voi."
+      }
     }
   ]
 }
