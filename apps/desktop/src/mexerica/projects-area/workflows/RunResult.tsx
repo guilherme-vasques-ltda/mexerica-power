@@ -1,7 +1,7 @@
 import { t } from '../../../i18n'
 
-import { CorrectionReview  } from './CorrectionReview'
-import type {CorrectionContext} from './CorrectionReview';
+import { CorrectionReview } from './CorrectionReview'
+import type { CorrectionContext } from './CorrectionReview'
 
 import type { WorkflowRun } from './model'
 
