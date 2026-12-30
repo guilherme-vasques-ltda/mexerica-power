@@ -1407,6 +1407,44 @@ test('the number a site makes reaches a message and a note once, through a pause
     t.diagnostic('ms: ' + report!.steps.map(({ ms }) => String(ms)).join(', '))
 })
 
+test('successive order results carry only their own reference', async () => {
+  const orders = [
+    { turn: 'first order', caption: 'Order number:', reference: '20270101-0401' },
+    { turn: 'second order', caption: 'Número do pedido:', reference: '20270101-0402' },
+  ]
+  const fictionalPhone = '202-555-0142'
+  const { all, mac } = await rig((desk) => {
+    const { controls } = desk.windows.Safari!
+    const { press } = controls[2]!
+    let submitted = 0
+
+    controls[2]!.press = (current) => {
+      press!(current)
+      const { caption, reference } = orders[submitted++]!
+
+      controls.splice(
+        3,
+        controls.length - 3,
+        { role: 'AXStaticText', label: 'Order contact: ' + fictionalPhone },
+        { role: 'AXStaticText', label: caption },
+        { role: 'AXStaticText', label: reference },
+      )
+    }
+  })
+
+  for (const order of orders) {
+    const result = await all(form, order.turn)
+    assert.equal(result?.status, 'done', result?.steps.at(-1)?.reason)
+    const labels = result?.screen?.controls.map(({ label }) => label) ?? []
+    const other = orders.find((one) => one !== order)!
+
+    assert.ok(labels.includes(order.reference))
+    assert.ok(!labels.includes(other.reference))
+    assert.ok(labels.every((label) => !label.includes(fictionalPhone)))
+  }
+  assert.equal(mac.sent.length, orders.length)
+})
+
 test('text never lands in the window the person moved to, even with no pause', async () => {
   const { all, mac } = await rig((mac) => {
     mac.windows.Diary = {

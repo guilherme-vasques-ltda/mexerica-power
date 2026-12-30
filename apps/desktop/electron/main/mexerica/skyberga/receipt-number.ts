@@ -5,20 +5,41 @@ import { redactAxLabel } from './decision-redaction.ts'
 
 const words =
   'protocol|receipt|recibo|comprovante|comprobante|order|pedido|reference|referência|referencia|' +
-  'ticket|chamado|reçu|commande|référence|beleg|bestell|auftrag|vorgang|ricevuta|ordine|zamówieni|' +
-  'protokół|protokol|заказ|заявк|квитанц|замовлен|pesanan|struk|ऑर्डर|रसीद|অর্ডার|রসিদ|آرڈر|رسید'
-const joinedWords =
-  '受付番号|注文番号|領収|접수번호|주문번호|订单|訂單|回执|回執|收据|收據|受理|คำสั่งซื้อ|ใบเสร็จ'
+  'ticket|chamado|reçu|commande|référence|beleg|bestellung|auftrag|vorgang|ricevuta|ordine|zamówienie|' +
+  'zamówienia|protocolo|protokoll|protokół|protokol|заказа?|заявк[аи]|квитанци[яи]|замовлення|' +
+  'pesanan|struk|ऑर्डर|रसीद|অর্ডার|রসিদ|آرڈر|رسید'
+const joinedWords = '注文|領収書?|접수|주문|订单|訂單|回执|回執|收据|收據|受理|คำสั่งซื้อ|ใบเสร็จ'
+const numberWord =
+  'number|no\\.?|n[º°o]|número|numero|numéro|nr\\.?|nummer|numer|номер|nomor|नंबर|संख्या|নম্বর|نمبر'
 const named = new RegExp(
-  `(?:(?<!\\p{L})(?:${words})|${joinedWords})[\\p{L}\\p{M}]{0,8}(?:\\s+\\p{L}{1,10}){0,2}[\\s:：#№º°.-]*$`,
+  `(?:(?<explicit>` +
+    `(?<![\\p{L}\\p{M}\\p{N}])(?:(?:${numberWord})\\s+(?:(?:do|da|de|del|of)\\s+)?(?:${words})|` +
+    `(?:${words})\\s+(?:${numberWord})|(?:bestell|auftrags?|beleg|vorgangs?)nummer)|` +
+    `(?:受付|${joinedWords})\\s*(?:番号|번호|编号|編號|號碼|号码|เลขที่))|` +
+    `(?<![\\p{L}\\p{M}\\p{N}])(?:${words})|${joinedWords})(?<suffix>[\\s:#№º°.-]*)$`,
   'iu',
 )
 const secrets = [
   'pass|pin\\b|senha|contrase|kennwort|parol|tarjet|kart|cvv|cvc|card|cart|cpf|cnpj|secret|segredo',
   'tel[eé]f|telefon|телефон|celular|mobile|whats|phone|fone|token|key|chave|otp|code|código|codigo',
+  '\\bt[ée]l\\b|conta[ct]to|contact|kontakt|contatto|контакт|携帯|電話|电话|手機|手机|전화|เบอร์โทร',
 ]
 const secret = new RegExp(secrets.join('|'), 'iu')
 const number = /(?<![\p{L}\p{N}+])\p{Nd}[\p{Nd}./-]{5,22}\p{Nd}(?![\p{L}\p{N}])/gu
+const phoneShape = /^\p{Nd}{2,3}[.-]\p{Nd}{3,5}[.-]\p{Nd}{4}$/u
+const documentShape = /^\p{Nd}{2}\.\p{Nd}{3}\.\p{Nd}{3}\/\p{Nd}{4}-\p{Nd}{2}$/u
+const decimal = /^\p{Nd}$/u
+
+function asciiDigits(value: string) {
+  return Array.from(value.replace(/\P{Nd}/gu, ''), (digit) => {
+    const point = digit.codePointAt(0)!
+    let first = point
+
+    while (decimal.test(String.fromCodePoint(first - 1))) first--
+
+    return (point - first) % 10
+  }).join('')
+}
 
 function isCard(digits: string) {
   if (digits.length < 13 || digits.length > 19) return false
@@ -54,18 +75,21 @@ export function redactKeepingReceipt(raw: string, before = ''): string {
   for (const match of text.matchAll(number)) {
     const [found] = match
     const start = text.slice(0, match.index)
-    const said = start.trim() ? start : before.normalize('NFKC').slice(-200)
-    const digits = found.replace(/\P{Nd}/gu, '')
-    // Alone under a word like Order, a number this long is as likely the phone of who ordered.
-    const maybePhone =
-      /\btel\b/iu.test(said) ||
-      (!start.trim() &&
-        digits.length >= 10 &&
-        digits.length <= 15 &&
-        (digits.length <= 11 || !/^(?:protocolo?|protokoll?)\s*[:#]?$/iu.test(said.trim())))
+    const inline = !!start.trim()
+    const said = inline ? start : before.normalize('NFKC').slice(-200)
+    const kind = named.exec(said)?.groups
 
-    if (!named.test(said) || secret.test(said) || isCard(digits) || isCpf(digits)) continue
-    if (maybePhone) continue
+    if (!kind || secret.test(said) || phoneShape.test(found) || documentShape.test(found)) continue
+    const digits = asciiDigits(found)
+    const explicit = !!kind.explicit || /[#№]/u.test(kind.suffix ?? '')
+    const protocol = /^(?:protocolo?|protokoll?)\s*[:#]?$/iu.test(said.trim())
+    const ambiguous =
+      digits.length >= 10 &&
+      digits.length <= 15 &&
+      !explicit &&
+      (digits.length <= 11 || (!inline && !protocol))
+
+    if (ambiguous || isCard(digits) || isCpf(digits)) continue
     const rest = redactAxLabel(text.slice(match.index + found.length))
 
     return [redactAxLabel(start), found, rest].filter(Boolean).join(' ').slice(0, 160)

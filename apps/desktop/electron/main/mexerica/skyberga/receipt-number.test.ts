@@ -44,3 +44,35 @@ test('cards, documents, phones, codes and secrets stay covered, also beside thos
   }
   assert.ok(!redactKeepingReceipt('Pedido 482134907715 ana@example.test').includes('ana@'))
 })
+
+test('order and receipt captions distinguish references from nearby fields', () => {
+  const sample = '482134907715'
+  const fictionalPhone = '202-555-0142'
+
+  for (const [caption, value] of [
+    ['Pedido de teste', sample],
+    ['Pedido de teste:', sample],
+    ['Order contact:', sample],
+    ['Pedido contato:', sample],
+    ['Commande contact:', sample],
+    ['Pedido', fictionalPhone],
+    ['Receipt no.', fictionalPhone],
+    ['Pedido', '2025550142'],
+    ['Receipt no.', '٠٠٠٠٠٠٠٠٠٠٠٠٠٠٠٠'],
+    ['Número do pedido:', '00.000.000/0000-00'],
+  ] as const) {
+    assert.equal(redactKeepingReceipt(`${caption} ${value}`).includes(value), false, caption)
+    assert.equal(redactKeepingReceipt(value, caption).includes(value), false, caption)
+  }
+  for (const caption of [
+    'Número do pedido:',
+    'Receipt no.',
+    'N° de commande:',
+    'Auftragsnummer',
+    '番号 注文番号',
+    '订单编号：',
+  ]) {
+    assert.equal(redactKeepingReceipt(`${caption} ${sample}`).includes(sample), true, caption)
+    assert.equal(redactKeepingReceipt(sample, caption), sample, caption)
+  }
+})
