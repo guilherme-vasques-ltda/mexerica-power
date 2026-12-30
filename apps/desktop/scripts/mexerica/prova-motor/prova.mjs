@@ -19,17 +19,26 @@ const { values: opcoes } = parseArgs({
     rodadas: { type: 'string', default: '3' },
     motor: { type: 'string' },
     so: { type: 'string', default: 'destino,causa,maos,tarefas,rede' },
+    contagem: { type: 'boolean', default: false },
   },
 })
 const pasta = path.resolve(opcoes.saida)
 
+if (process.env.GITHUB_ACTIONS === 'true' && !opcoes.motor) {
+  const { comparar } = await import('./comparar.mjs')
+  process.exitCode = await comparar(pasta, Number(opcoes.rodadas))
+  process.exit()
+}
+
 mkdirSync(pasta, { recursive: true })
-const registro = path.join(pasta, 'chamadas.log')
+const registro = opcoes.contagem ? undefined : path.join(pasta, 'chamadas.log')
 const recebidoPeloAlvo = path.join(pasta, 'alvo.log')
 const programa = opcoes.motor ?? baixarMotor(pasta)
 const so = sistema(pasta)
+if (opcoes.contagem) so.foto = () => {}
 const linhas = []
 const dizer = (linha) => {
+  if (opcoes.contagem) return
   console.log(linha)
   linhas.push(linha)
 }
@@ -46,6 +55,7 @@ const ate = async (olhar, prazo = 8000) => {
   }
 }
 const abertos = []
+const navegadoresNovos = new Set()
 const abrir = async (env) => {
   const motor = await Motor.abrir(programa, env, registro)
 
@@ -214,12 +224,14 @@ async function destino() {
     ['set value, swapped', 'set_value', { ...T, value: 'VALOR' }, 'editor'],
   ]
   let chegaram = 0
+  const recusasMs = []
 
   await ver(mesa, E)
   for (const [caso, tool, args, qual] of erradas) {
     const token = qual === 'editor' ? await ficha(mesa, editor) : qual ? 's00000009:3' : undefined
     const r = await mesa.chamar(tool, token ? { ...args, element_token: token } : args)
     const chegou = await colher()
+    recusasMs.push(Math.round(r.ms))
 
     if (chegou) chegaram += 1
     dizer(
@@ -232,6 +244,7 @@ async function destino() {
 
   dizer('\n## Right destination, same lock')
   let certas = 0
+  const usosMedidos = {}
   const usos = [
     ['back text with token', 'type_text', { text: 'fundo ação 🙂 ' }, 'fundo ação'],
     ['front text with token', 'type_text', { text: 'frente ', ...frente }, 'frente'],
@@ -250,6 +263,7 @@ async function destino() {
     const texto = await valor(mesa, editor)
     const bom = !r.erro && !chegou && texto.toLowerCase().includes(esperado)
 
+    usosMedidos[caso] = [Math.round(r.ms), bom]
     if (bom) certas += 1
     dizer(
       `${bom ? 'ok  ' : 'NO  '} ${caso.padEnd(32)} ${r.ms.toFixed(0).padStart(5)} ms ${chegou ? `LEAK ${chegou}` : ''} | editor ${JSON.stringify(texto.slice(-60))} | ${r.texto.replaceAll('\n', ' ').slice(0, 200)}`,
@@ -271,7 +285,7 @@ async function destino() {
   await mesa.fechar()
   so.matarEditor()
 
-  return { tentativas: erradas.length, chegaram, certas, usos: usos.length }
+  return { tentativas: erradas.length, chegaram, certas, usos: usos.length, recusasMs, usosMedidos }
 }
 
 async function tarefas(rodada) {
@@ -315,11 +329,19 @@ async function tarefas(rodada) {
     if (ok !== true) so.foto(path.join(dentro, `${titulo.split(' ')[0]}.png`))
   }
 
+  const antigos = opcoes.contagem ? new Set((await janelas()).map(({ pid }) => pid)) : null
   const preparado = await web.chamar('browser_prepare', {
     allow_launch: true,
     profile: { mode: 'isolated_new' },
   })
   const pidNavegador = preparado.dados.prepared_pid
+  if (
+    antigos &&
+    Number.isSafeInteger(pidNavegador) &&
+    pidNavegador > 0 &&
+    !antigos.has(pidNavegador)
+  )
+    navegadoresNovos.add(pidNavegador)
   const janelaWeb = await ate(
     async () => (await janelas()).find((janela) => janela.pid === pidNavegador && janela.title),
     20_000,
@@ -712,7 +734,10 @@ try {
 janelaAlvo?.kill()
 for (const [parte, fazer] of [
   ['causa', causa],
-  ['maos', () => comoOBot({ programa, abrir, so, pasta, dizer, ate, espera })],
+  [
+    'maos',
+    () => comoOBot({ programa, abrir, so, pasta, dizer, ate, espera, breve: opcoes.contagem }),
+  ],
   ['rede', rede],
 ])
   if (partes.includes(parte))
@@ -738,10 +763,42 @@ if (partes.includes('tarefas')) {
 }
 so.matarEditor()
 await Promise.all(abertos.map((motor) => motor.fechar()))
-writeFileSync(path.join(pasta, 'resultado.json'), `${JSON.stringify(resultado, null, 2)}\n`)
-writeFileSync(path.join(pasta, 'resultado.txt'), `${linhas.join('\n')}\n`)
+for (const pid of navegadoresNovos)
+  try {
+    process.kill(pid, 'SIGTERM')
+  } catch {}
+const resumoSeguro = () => {
+  const { destino, maos, tarefas, tempos } = resultado
+  const { trava, falhou, ...acoes } = maos ?? {}
+
+  return {
+    destino: destino?.falhou ? false : destino,
+    maos: falhou
+      ? false
+      : Object.fromEntries(
+          Object.entries(acoes).map(([nome, { vezes, falhas, tempos }]) => [
+            nome,
+            { vezes, falhas, tempos },
+          ]),
+        ),
+    protecao: trava && {
+      tentativas: trava.tentativas ?? 0,
+      recusadas: trava.recusadas ?? 0,
+      efeitos: trava.chegou?.filter(Boolean).length ?? null,
+      controle: trava.campoComum === true,
+    },
+    tarefas,
+    tempos,
+  }
+}
+
+writeFileSync(
+  path.join(pasta, 'resultado.json'),
+  `${JSON.stringify(opcoes.contagem ? resumoSeguro() : resultado, null, 2)}\n`,
+)
+if (!opcoes.contagem) writeFileSync(path.join(pasta, 'resultado.txt'), `${linhas.join('\n')}\n`)
 dizer(`\n${JSON.stringify(resultado, null, 2)}`)
-if (process.env.GITHUB_STEP_SUMMARY)
+if (!opcoes.contagem && process.env.GITHUB_STEP_SUMMARY)
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\`\`\`\n${linhas.join('\n')}\n\`\`\`\n`)
 const falhou =
   (resultado.destino && resultado.destino.chegaram !== 0) ||

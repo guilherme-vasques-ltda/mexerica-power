@@ -230,10 +230,11 @@ export class Motor {
 
     this.chamadas += 1
     this.ms += ms
-    appendFileSync(
-      this.registro,
-      `${name} ${JSON.stringify(args).slice(0, 600)}\n  ${ms.toFixed(0)} ms ${erro ? 'ERRO' : 'ok'} ${texto.slice(0, 1500)}\n`,
-    )
+    if (this.registro)
+      appendFileSync(
+        this.registro,
+        `${name} ${JSON.stringify(args).slice(0, 600)}\n  ${ms.toFixed(0)} ms ${erro ? 'ERRO' : 'ok'} ${texto.slice(0, 1500)}\n`,
+      )
 
     return { ms, erro, texto, dados }
   }
