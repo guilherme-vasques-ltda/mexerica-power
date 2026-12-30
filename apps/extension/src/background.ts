@@ -13,11 +13,12 @@ import {
 } from './background/cdp-driver'
 import {
   attachedTabIds,
-  detachAllDebuggers,
   detachDebugger,
   installDebuggerListeners,
   onDebuggerDetach,
+  releaseDebuggerLinks,
   setAttachCheck,
+  withDebuggerScope,
 } from './background/debugger-hub'
 import { recentDiagEvents, recordDiag } from './background/diagnostics'
 import { reportDownloads } from './background/downloads'
@@ -122,6 +123,7 @@ type RunningBatch = {
   asking?: string
   capture?: AbortController
   confirmCapture?: () => Promise<boolean>
+  stopRelease?: Promise<void>
 }
 const runningBatches = new Map<string, RunningBatch>()
 
@@ -480,10 +482,16 @@ async function refreshBadges(): Promise<void> {
   await setToolbarBadge(panels.size > 0 ? 'connected' : 'idle')
 }
 
-function stopBatches(sessionKey?: string): void {
+function stopBatches(sessionKey?: string): Promise<void> {
+  const release = releaseDebuggerLinks(sessionKey)
+
   for (const batch of runningBatches.values()) {
-    if (sessionKey === undefined || batch.sessionKey === sessionKey) stopBatch(batch)
+    if (sessionKey !== undefined && batch.sessionKey !== sessionKey) continue
+    batch.stopRelease = release
+    stopBatch(batch)
   }
+
+  return release
 }
 
 function resolveWait(callId: string, approved: boolean, expectedTabId?: number): void {
@@ -499,8 +507,9 @@ function resolveWait(callId: string, approved: boolean, expectedTabId?: number):
  * Background tabs remain open and tracked in session storage so the user can inspect or resume.
  */
 async function stopSessionWork(sessionKey: string, primaryTabId: number | null): Promise<void> {
-  stopBatches(sessionKey)
-  await ensureTabManagerHydrated()
+  const release = stopBatches(sessionKey)
+
+  await ensureTabManagerHydrated().catch(reportTabLoadFailure)
   const waitTabIds = new Set<number>()
 
   for (const pending of [...pendingWaits.values()]) {
@@ -525,12 +534,10 @@ async function stopSessionWork(sessionKey: string, primaryTabId: number | null):
     if (!usedByOtherPanel) tabsToRelease.add(primaryTabId)
   }
 
-  await Promise.all(
-    [...tabsToRelease].map(async (tabId) => {
-      await sendOverlay(tabId, { mode: 'clear' })
-      await detachDebugger(tabId)
-    }),
-  )
+  await Promise.all([
+    release,
+    ...[...tabsToRelease].map((tabId) => sendOverlay(tabId, { mode: 'clear' })),
+  ])
 
   for (const entry of panels.values()) {
     if (entry.sessionKey === sessionKey) {
@@ -544,12 +551,11 @@ async function stopSessionWork(sessionKey: string, primaryTabId: number | null):
 }
 
 async function stopAllWork(): Promise<void> {
-  stopBatches()
+  const release = stopBatches()
   for (const pending of [...pendingWaits.values()]) {
     pending.settle(false)
   }
-  await clearAllOverlays()
-  await detachAllDebuggers()
+  await Promise.all([clearAllOverlays(), release])
   for (const entry of panels.values()) {
     entry.working = false
     entry.borrowedTabs.clear()
@@ -902,7 +908,18 @@ async function executeExtensionCall(
       void pushSessionTabs(entry).catch(reportTabLoadFailure)
     }
     try {
-      const result = await runResolvedTabOp(entry, call, targetTabId, managed)
+      const result = await withDebuggerScope(
+        targetTabId,
+        {
+          sessionKey: running.sessionKey,
+          isCurrent: () =>
+            !running.stopped &&
+            !running.released &&
+            running.sessionKey === entry.sessionKey &&
+            !personHasTab(targetTabId),
+        },
+        () => runResolvedTabOp(entry, call, targetTabId, managed),
+      )
 
       if (running.released || personHasTab(targetTabId)) return TAB_RELEASED
       if (own || (await loadSettings()).browserAccess) return result
@@ -1235,8 +1252,7 @@ async function performBatch(
     newPage: () => isUnreadPage(tabId),
   })
 
-  // The stop let go of the tab, and a step on its way at that moment may have taken it again.
-  if (stopped()) await detachDebugger(tabId)
+  if (stopped()) await running?.stopRelease
   const page = stopped() ? null : await lookTab(tabId).catch(() => null)
   const shot =
     page && call.params.includeScreenshot
@@ -1426,6 +1442,8 @@ async function runSerializedTabOp(
 
 function selectPanelSession(entry: PanelEntry, sessionKey: string): void {
   if (sessionKey === entry.sessionKey) return
+  const previous = entry.sessionKey
+
   for (const run of runningBatches.values()) {
     if (run.entry !== entry) continue
     stopBatch(run)
@@ -1437,6 +1455,9 @@ function selectPanelSession(entry: PanelEntry, sessionKey: string): void {
   entry.sessionKey = sessionKey
   entry.borrowedTabs.clear()
   entry.tabAgents.clear()
+  if (![...panels.values()].some((panel) => panel.sessionKey === previous)) {
+    void releaseDebuggerLinks(previous)
+  }
 }
 
 chrome.runtime.onConnect.addListener((port) => {
