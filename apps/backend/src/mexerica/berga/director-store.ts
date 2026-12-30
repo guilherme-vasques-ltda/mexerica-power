@@ -30,6 +30,7 @@ export type DirectorLine = {
 export type DirectorSummary = { id: string; at: Date; lines: DirectorLine[]; notice: boolean }
 
 export type DirectorLesson = {
+  councilSource?: { id: string; version: number; recordedAt: Date }
   id: string
   scope: 'task' | 'project' | 'general'
   sessionId?: string

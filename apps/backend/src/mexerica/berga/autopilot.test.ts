@@ -891,7 +891,9 @@ describe('BERGA autopilot gate, Redis fail-closed, authorship and live revalidat
       actAlone: 1,
       director: 1,
       directorLessons: 1,
+      council: 1,
       delegationGuide: 1,
+      missedRequests: 1,
     }
 
     // An app opens Berga's Bot sections only when this server says it may (MEP-983).

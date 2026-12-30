@@ -18,6 +18,7 @@ import {
   stillAllowsDirectorEvaluation,
 } from './director-evaluation'
 import { directorCandidates } from './director-gate'
+import { activeLessons } from './decision/learn'
 import { lessonRules } from './director-lessons-policy'
 import {
   buildSummary,
@@ -71,7 +72,7 @@ async function liveDiagnose(
 ): Promise<AutopilotDiagnoseResult> {
   const { settings } = doc
   const chain = classifyWithChain(settings.models, `${wakeText(settings)}\n\n${roleText(settings)}`)
-  const lessons = lessonRules(doc.lessons ?? [], item)
+  const lessons = lessonRules(await activeLessons(scope, doc.lessons ?? []), item)
 
   return runAutopilotDiagnostic(scope, settings.locale, {
     selectedCandidate: candidate,
@@ -242,7 +243,7 @@ export async function runDirectorWake(
     deps,
   )
 
-  if (!gate.fresh.length && !decided && !failed && !block)
+  if (!gate.fresh.length && !decided && !failed && !block && !usedModel)
     return { ...base, looked: gate.looked, counted: true, outcome: 'nothing_new', nextWakeAt }
   const shown = gate.fresh.slice(0, 5)
 

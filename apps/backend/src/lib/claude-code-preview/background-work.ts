@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { consumeConversationWorkLost, markConversationWorkLost } from '@/lib/agent/db'
 
 import type { BackgroundWorkLoss } from '@/lib/agent/db'
@@ -74,8 +75,13 @@ export async function backgroundWorkPrompt(
   session: TeamSession,
   fresh: boolean,
   args: { message: string; freshSessionMessage?: (uncertain?: boolean) => string },
+  putBack: (() => Promise<unknown>)[] = [],
 ): Promise<string> {
   const lost = await consumeBackgroundWorkLost(session)
+
+  const reason = fresh ? 'session_lost' : lost
+
+  if (reason) putBack.push(() => markBackgroundWorkLost(session, reason))
 
   if (!args.freshSessionMessage || !(fresh || lost)) return args.message
 

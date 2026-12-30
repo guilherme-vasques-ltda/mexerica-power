@@ -11,6 +11,8 @@ import SwiftUI
 /// is asked for with the task's own `SecretCard`, which says the question itself.
 struct InboxQuestionView: View {
     let inbox: OpenQuestions
+    let store: AgentStore?
+    @State private var voice = InboxDictation()
     let question: BotQuestion
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.openURL) private var openURL
@@ -20,7 +22,8 @@ struct InboxQuestionView: View {
     @State private var form: QuestionForm
     @FocusState private var focused: Bool
 
-    init(inbox: OpenQuestions, question: BotQuestion) {
+    init(inbox: OpenQuestions, question: BotQuestion, store: AgentStore?) {
+        self.store = store
         self.inbox = inbox
         self.question = question
         _form = State(initialValue: QuestionForm(question.choices ?? [], typed: question.typed,
@@ -34,9 +37,7 @@ struct InboxQuestionView: View {
     /// above the keyboard.
     private var instant: Bool { question.choices != nil && form.instant }
 
-    /// Margins: iPhone 20 at the sides, right under the bar; iPad 56 and 25 from the top. A wide
-    /// iPhone, as iPhone Duo's inner display, takes 40 / 16 and 51 from the top: the 16 is past the
-    /// Duo's status column, which the safe area already keeps clear.
+    /// Wide iPhones leave room for the status column.
     private var margins: (top: CGFloat, leading: CGFloat, trailing: CGFloat) {
         guard wide else { return (0, 20, 20) }
         return UIDevice.current.userInterfaceIdiom == .pad ? (25, 56, 56) : (51, 40, 16)
@@ -97,7 +98,7 @@ struct InboxQuestionView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !wide, question.choices != nil {
                 VStack(alignment: .leading, spacing: 0) {
-                    if instant { answers } else { QuestionFooter(form: form, onSubmit: answer) { setAside } }
+                    if instant { answers } else { QuestionFooter(form: form, onSubmit: answer) { setAside }.disabled(voice.busy) }
                     if dismissing, !instant { reasonField.padding(.top, 10) }
                 }
                 .padding(.horizontal, 20)
@@ -106,6 +107,7 @@ struct InboxQuestionView: View {
             }
         }
         .animation(.snappy, value: dismissing)
+        .inboxVoice(voice, question: question)
         .mexericaChatConnect(inbox: inbox, question: question)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -143,7 +145,7 @@ struct InboxQuestionView: View {
 
     @ViewBuilder private var answers: some View {
         if question.choices != nil {
-            QuestionOptions(form: $form, typed: question.typed, onSubmit: answer, footer: wide) { setAside }
+            QuestionOptions(form: $form, typed: question.typed, onSubmit: answer, footer: wide, dictation: InboxVoiceField.make(question, store: store, team: inbox.teamId, voice: voice)) { setAside }
             if dismissing, wide || instant { reasonField.padding(.top, 10) }
         } else {
             VStack(alignment: .leading, spacing: 0) {
@@ -192,6 +194,7 @@ struct InboxQuestionView: View {
     }
 
     private func answer(_ answer: DecisionAnswer) {
+        guard !voice.busy else { return }
         focused = false
         Task { await inbox.answer(question, with: answer, inInbox: true) }
     }

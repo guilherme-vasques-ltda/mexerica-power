@@ -2,7 +2,7 @@
 <resources>
     <string name="phone_runtime_channel">Движок ИИ этого телефона</string>
     <string name="phone_runtime_notification_title">Nuphos работает на этом телефоне</string>
-    <string name="phone_runtime_notification_text">Агент могут работать, пока Nuphos в фоне.</string>
+    <string name="phone_runtime_notification_text">Агенты могут продолжать работать, пока Nuphos в фоне.</string>
     <string name="phone_runtime_this_phone">Этот телефон</string>
     <string name="phone_runtime_off">Выкл.</string>
     <string name="phone_runtime_starting">Начало</string>
@@ -15,6 +15,6 @@
     <string name="phone_runtime_failed">Не удалось запустить</string>
     <string name="phone_runtime_failed_body">Движок ИИ телефона остановился сразу после запуска. Попробуйте снова.</string>
     <string name="phone_runtime_use">Использовать этот телефон</string>
-    <string name="phone_runtime_use_body">Запускайте Агент на этом телефоне. Он остаётся подключённым, пока вы его не остановите.</string>
+    <string name="phone_runtime_use_body">Запускайте Агентов на этом телефоне. Он остаётся в числе ваших компьютеров, пока вы это не остановите.</string>
     <string name="phone_runtime_stop">Останавливаться</string>
 </resources>

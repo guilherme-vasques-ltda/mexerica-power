@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { groupBotPauseView } from '@/mexerica/group-bot-pause/view'
 import { isPublicBot } from '@/mexerica/public-bots'
 import { runtimeProvider } from '@/lib/claude-code-preview/runtime-provider'
 
@@ -40,13 +41,17 @@ export async function channelAgentSessions(
 }
 
 /** The channel's agents as their sessions. A deleted session drops out. */
-export async function listChannelAgents(channel: ChannelFields & { teamId?: string }) {
+export async function listChannelAgents(channel: AgentConversation) {
   const sessions = await channelAgentSessions([channel], channel.teamId)
   const owners = await fetchDirectoryUsers(
     channel.group ? sessions.map((session) => session.userId) : [],
   )
 
-  return channelAgents(channel, sessions, owners)
+  return channelAgents(channel, sessions, owners).map((agent) => ({
+    ...agent,
+    ...groupBotPauseView(channel, agent.sessionId),
+    ...(channel.leadAgentSessionId === agent.sessionId ? { groupLead: true as const } : {}),
+  }))
 }
 
 /** The channel's agents among `sessions`, in its order, each with its owner's name when known. */

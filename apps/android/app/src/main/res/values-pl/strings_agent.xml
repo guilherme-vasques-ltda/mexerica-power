@@ -15,7 +15,7 @@
     <string name="agent_restore">Przywróć</string>
     <string name="agent_archive">Archiwum</string>
     <string name="agent_rename_task">Zmień nazwę zlecenia</string>
-    <string name="agent_rename_bot">Zmień nazwę Agent</string>
+    <string name="agent_rename_bot">Zmień nazwę Agenta</string>
     <string name="agent_title">Tytuł</string>
     <string name="agent_save">Zapisz</string>
     <string name="agent_watch_failed">Nie udało się zaktualizować obserwowania</string>
@@ -31,8 +31,8 @@
     <string name="agent_unlink">Odłącz</string>
     <string name="agent_unlinking">Odłączanie…</string>
     <string name="agent_turn_into_task">Zamień w zlecenie</string>
-    <string name="agent_make_bot">Zrób to Agent</string>
-    <string name="agent_archive_bot">Archiwum Agent</string>
+    <string name="agent_make_bot">Zrób z tego Agenta</string>
+    <string name="agent_archive_bot">Zarchiwizuj Agenta</string>
     <string name="agent_collapsed">Zwinięto</string>
     <string name="agent_expanded">Rozwinięto</string>
     <plurals name="agent_show_sub_agents">
@@ -56,13 +56,13 @@
     <string name="agent_unlink_task_body">„%1$s” pojawi się osobno na liście zleceń. Wiadomości i uprawnienia pozostaną takie same.</string>
     <string name="agent_select_runtime_before_start">Wybierz dostępny silnik AI przed rozpoczęciem nowego zadania.</string>
     <string name="agent_show_task_actions">Pokaż akcje zlecenia</string>
-    <string name="agent_archive_bot_title">Zarchiwizować Agent?</string>
+    <string name="agent_archive_bot_title">Zarchiwizować Agenta?</string>
     <string name="agent_archive_bot_body">„%1$s” i Twoje czaty z nim zostaną zarchiwizowane razem.</string>
     <string name="agent_archiving">Archiwizacja…</string>
     <string name="agent_bot_state_archived">zarchiwizowany</string>
     <string name="agent_bot_state_not_archived">niezarchiwizowany</string>
     <string name="agent_bot_state_unknown">nieznany, ponieważ żądanie nie otrzymało odpowiedzi</string>
-    <string name="agent_archive_bot_unfinished">Archiwizacja Agent nie została ukończona</string>
+    <string name="agent_archive_bot_unfinished">Archiwizacja Agenta nie została ukończona</string>
     <string name="agent_chats_restored">Czaty przywrócone</string>
     <string name="agent_bot_not_archived">Agent nie został zarchiwizowany</string>
     <string name="agent_bot_archive_state">„%1$s”: %2$s.</string>

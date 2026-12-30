@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { api } from '../../../api'
 
 import { attachmentDragPaths } from './attachmentDrag'
@@ -20,17 +21,15 @@ export function clipboardFiles(data: DataTransfer): File[] {
   // savePastedAttachments recursively copied them — instant for a small file,
   // but multi-second for a large dropped folder (e.g. ~/go).
   const files = Array.from(data.files)
-  const itemFiles = Array.from(data.items)
+
+  // Both views enumerate the same clipboard items. Keep distinct files with
+  // the same name and size, and use items only when the file list is empty.
+  if (files.length) return files
+
+  return Array.from(data.items)
     .filter((item) => item.kind === 'file')
     .map((item) => item.getAsFile())
     .filter((file): file is File => file !== null)
-
-  return [...files, ...itemFiles].filter(
-    (file, index, list) =>
-      list.findIndex(
-        (candidate) => candidate.name === file.name && candidate.size === file.size,
-      ) === index,
-  )
 }
 export async function saveClipboardFiles(allFiles: File[]): Promise<string[]> {
   const directPaths = new Set<string>()

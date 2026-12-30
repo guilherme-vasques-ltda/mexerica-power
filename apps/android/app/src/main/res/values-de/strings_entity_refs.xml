@@ -18,7 +18,7 @@
     <string name="entity_waiting">Ich warte auf dich</string>
     <string name="entity_archived">Archiviert</string>
     <string name="entity_due_today">Fällig heute, %1$s</string>
-    <string name="entity_unavailable_title">Artikel nicht verfügbar</string>
+    <string name="entity_unavailable_title">Element nicht verfügbar</string>
     <string name="entity_unavailable_detail">Entfernt oder nicht mit dir geteilt</string>
     <string name="entity_unavailable">Nicht verfügbar</string>
     <string name="entity_open_task">Auftrag öffnen</string>

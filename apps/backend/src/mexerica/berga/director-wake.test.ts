@@ -125,6 +125,26 @@ describe('Director wake', () => {
     expect(out.usedModel).toBe(false)
   })
 
+  test('counts model usage when a stale result adds nothing to the summary', async () => {
+    const { deps } = harness([own('a')], {
+      select: (scope, items, record, now) =>
+        candidateFor(scope, items, { ...record, seen: [] }, now),
+      diagnose: (_scope, _item, _record, onPrompt) => {
+        onPrompt(24)
+
+        return Promise.resolve({ checked: 0, created: 0, failed: 0, proposals: [] })
+      },
+    })
+    const seen = [{ sessionId: 'a', at: minutesAgo(30) }]
+    const out = await runDirectorWake(scope, doc({ seen }), { sweep: false }, deps)
+
+    expect(out.outcome).toBe('nothing_new')
+    expect(out.summary).toBeUndefined()
+    expect(out.usedModel).toBe(true)
+    expect(out.tokens).toBe(24)
+    expect(out.evaluations).toBeUndefined()
+  })
+
   test("one decision per wake, only on the person's own private task", async () => {
     const shared = own('shared', { userId: 'u2', participantIds: ['u1'], generalAccess: 'view' })
     const { calls, deps } = harness([shared, own('a'), own('b')])
