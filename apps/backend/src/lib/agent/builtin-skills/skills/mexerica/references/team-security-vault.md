@@ -56,6 +56,12 @@ Only you, signed in to the app or the CLI, invite people to a conversation, open
 
 An agent key also cannot share a connection with the team or make it private again, approve or reject a permission request, open a terminal on a cloud instance, replace an on-prem cluster's connection token, connect and disconnect a Slack or Lark channel, install or remove Slack, Lark or Discord, choose the Discord channels, or add, test, change or delete a database connection. It can still read these connections and run the database queries its person may run. Do these yourself, in the app.
 
+## When a custom connection is available again
+
+In Antigravity, if a selected custom MCP connection briefly fails to list its actions, keep using the other available connections. If the actions return on a later request in this conversation within 60 seconds on the same server process, you can mention the recovery once. The server administrator can turn these notices off.
+
+Recovery does not renew access or repeat a previous action. If the outcome of a previous action is unclear, check what happened before asking to try it again.
+
 ## Action approval for new conversations
 Choose how new conversations on this device start: **Approve automatically** (Full Access: the Agent acts without asking) or **Ask first** (Auto Mode: the Agent asks before actions that change something). Each conversation can still switch with the toggle in its composer.
 - **Where:** on the Desktop in `Settings → Privacy and security → Action approval`; on the iPhone and Android in `Settings → Conversations → Action approval`; in the CLI with `/full-access`, which switches between approving automatically and asking first.
