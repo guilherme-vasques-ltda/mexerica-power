@@ -15,6 +15,7 @@ import { createWorkflow, isWorkflowConflict, saveWorkflowDraft } from './client'
 import { canEditStages, newAgentStep, newApprovalStep, stepText, validDraft } from './draft-steps'
 import { DraftApprovalCheck } from './DraftApprovalCheck'
 import { DraftBoard } from './DraftBoard'
+import { DraftChanges } from './DraftChanges'
 import { notifyWorkflowError } from './errors'
 import { WORKFLOW_LIMITS } from './model'
 import { refreshWorkflows, workflowConversations } from './queries'
@@ -182,6 +183,11 @@ export function WorkflowDraftModal({
           <>
             {editing && base && canEditStages(base.stages) && (
               <>
+                <DraftChanges
+                  before={base.stages}
+                  after={steps}
+                  renamed={base.name.trim() !== name.trim()}
+                />
                 <p className="font-medium">
                   {t('Before')} · {base.name}
                 </p>

@@ -91,6 +91,8 @@ Na Wiki ou no cartão do Berga, **Conferir entregáveis** aparece na decisão pu
 
 Em servidor compatível, **Fluxos de trabalho** tem pesquisa por nome, revisão e sequência de etapas em texto. O editor mostra a ordem com números, campos e botões com nome acessível para mover. A prévia abaixo do editor compara os títulos e as instruções anteriores com os novos, inclusive quando apenas o texto mudou. Ela diz que nada é executado. **Salvar rascunho** mantém o fluxo desligado. **Duplicar** pede uma conversa própria, sem aproveitar a conexão do original. **Iniciar execução** oferece entrada opcional para reutilizar a sequência sem alterar suas etapas.
 
+Ao revisar a edição de um fluxo, **Alterações** vem antes das listas completas. Mostra as etapas adicionadas, removidas ou editadas pelo título e avisa se o nome do fluxo ou a ordem das etapas que ficaram mudou. Se nada mudou, mostra **Nenhuma mudança ainda**. A ordem e os títulos continuam legíveis sem depender de cor.
+
 **Conferir ordem das aprovações** é uma ação opcional no editor linear. A pessoa marca as etapas de Agente que podem alterar a entrega. O aviso mostra o caminho em ordem, com os títulos e as funções, desde a última aprovação ou desde o início quando não há nenhuma. **Ir para etapas** devolve o foco ao quadro e **Adicionar aprovação** acrescenta uma etapa no final com a opção de desfazer. As marcas duram até fechar o editor. A conferência descreve a ordem do rascunho, inclusive a possibilidade de uma etapa pulada já ter feito alterações. O aviso permite salvar o rascunho.
 
 ## Wiki do projeto

@@ -12,6 +12,35 @@ export const canEditStages = (stages: WorkflowStage[]): stages is DraftStep[] =>
 export const stepText = (step: DraftStep) =>
   step.kind === 'agent_step' ? step.instructions : step.prompt
 
+export function summarizeDraftChanges(before: DraftStep[], after: DraftStep[]) {
+  const saved = new Map(before.map((step) => [step.key, step]))
+  const draft = new Map(after.map((step) => [step.key, step]))
+  const savedOrder = before.filter((step) => draft.has(step.key))
+  const draftOrder = after.filter((step) => saved.has(step.key))
+  const changes: { step: DraftStep; kind: 'added' | 'removed' | 'edited' }[] = []
+
+  for (const step of after) {
+    const original = saved.get(step.key)
+
+    if (!original) changes.push({ step, kind: 'added' })
+    else if (
+      original.title.trim() !== step.title.trim() ||
+      original.kind !== step.kind ||
+      original.timeoutMinutes !== step.timeoutMinutes ||
+      stepText(original).trim() !== stepText(step).trim()
+    )
+      changes.push({ step, kind: 'edited' })
+  }
+  for (const step of before) {
+    if (!draft.has(step.key)) changes.push({ step, kind: 'removed' })
+  }
+
+  return {
+    changes,
+    reordered: savedOrder.some((step, index) => step.key !== draftOrder[index]?.key),
+  }
+}
+
 export const validDraft = (name: string, steps: DraftStep[]) =>
   Boolean(name.trim()) &&
   steps.length > 0 &&
