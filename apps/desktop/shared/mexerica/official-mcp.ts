@@ -18,7 +18,10 @@ export type OfficialMcpConnection = {
   updatedAt: string
 }
 
+export type OfficialMcpAccessReview = { reviewedAt: string; before: string[]; after: string[] }
+
 export type OfficialMcpProvider = {
+  botAccessReview?: true
   redirectUri?: string
   privateMedia?: true
   /** The server takes which Bots use a new account with the sign-in. */
@@ -123,6 +126,7 @@ export function parseOfficialMcpList(value: unknown): OfficialMcpProvider[] | nu
           ? { privateMedia: true as const }
           : {}),
         ...(row.botAccess === true ? { botAccess: true as const } : {}),
+        ...(row.botAccessReview === true ? { botAccessReview: true as const } : {}),
         broadOnly: row.broadOnly,
         ...(connections
           ? { connections, ...(connections[0] ? { connection: connections[0] } : {}) }

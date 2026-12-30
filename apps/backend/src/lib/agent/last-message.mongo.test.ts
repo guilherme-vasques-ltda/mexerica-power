@@ -165,6 +165,34 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('lastMessage', () => {
     expect(await lastMessage(channel, 'viewer')).toEqual({ text: 'Thanks!', mine: true })
   })
 
+  test('only the deadline message ID puts a system record in the preview', async () => {
+    await appendConversationMessages({
+      ...channel,
+      messages: (
+        [
+          ['workflow-confirmation-deadline:test:notice', 'nuphos:chat', 'Confirmation expired'],
+          ['another-record', 'nuphos:chat', 'Changed the chat title'],
+          ['not-a-deadline', 'mexerica:workflow:confirmation-deadline', 'Not a deadline notice'],
+        ] as const
+      ).map(([id, senderId, text]) => ({
+        id,
+        role: 'user',
+        parts: [said(text)],
+        metadata: {
+          version: 1,
+          sender: { type: 'system', id: senderId, displayName: 'Mexerica' },
+          source: 'agent.resource',
+          sentAt: new Date().toISOString(),
+        },
+      })),
+    })
+
+    expect(await lastMessage(channel, OWNER)).toEqual({
+      text: 'Confirmation expired',
+      from: 'Mexerica',
+    })
+  })
+
   test('a chat list reads the previews of its page together, each as its chat alone reads', async () => {
     const rows = await storePage()
 

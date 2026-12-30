@@ -65,7 +65,17 @@ export async function runConfirmationWait(run: WorkflowRun, stage: ConfirmationS
     const reason = expired ? CONFIRMATION_REASON : CONFIRMATION_REVIEW
     const result = applyStageOutcome(run, run.definitionSnapshot, 'block', now, reason)
 
-    return result.ok && Boolean(await applyTransition(run, result.state, now))
+    return (
+      result.ok &&
+      Boolean(
+        await applyTransition(run, result.state, now, {
+          ...(expired &&
+            run.stageDeadlineAt && {
+              confirmationDeadlineNotice: { key: run.idempotencyKey, stageKey: stage.key, at: now },
+            }),
+        }),
+      )
+    )
   }
   const slept = await workflowRuns().updateOne(
     { _id: run._id, teamId: run.teamId, version: run.version, status: 'running' },

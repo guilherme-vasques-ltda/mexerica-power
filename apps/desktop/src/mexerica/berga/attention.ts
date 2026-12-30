@@ -30,6 +30,15 @@ export function dismissAttention(userId: string, teamId: string, key: string): s
   return next
 }
 
+/** Removes only this dismissal, even if another notice was set aside in the meantime. */
+export function restoreAttention(userId: string, teamId: string, key: string): string[] {
+  const next = readDismissed(userId, teamId).filter((dismissed) => dismissed !== key)
+
+  writeLocalStorage(storageKey(userId, teamId), JSON.stringify(next))
+
+  return next
+}
+
 /** What still waits: the items the person has not set aside. */
 export const visibleAttention = (
   items: readonly BergaAttentionItem[],
