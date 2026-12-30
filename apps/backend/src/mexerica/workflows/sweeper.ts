@@ -4,6 +4,7 @@ import { config } from '@/config'
 import { logError } from '@/lib/observability'
 
 import { runConfirmationWait } from './confirmation/advance'
+import { deliverConfirmationDeadlines } from './confirmation/deadline'
 import { applyStageOutcome, endForTokenCap, enterApproval, remainingTokens } from './machine'
 import { MAX_RUNNING_PER_TEAM } from './policy'
 import { runStage, setStageRunners } from './ports'
@@ -203,6 +204,7 @@ export async function sweepWorkflows(now = new Date()): Promise<void> {
   await promoteQueued(now)
   await executeRunning(now)
   await timeoutStages(now)
+  await deliverConfirmationDeadlines(now)
   await followRepairs(now)
 }
 
