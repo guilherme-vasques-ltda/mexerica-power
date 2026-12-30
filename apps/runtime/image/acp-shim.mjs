@@ -732,7 +732,7 @@ export function runShim({
     const relay = (message) => {
       if (agent === child) fromAgent(message)
     }
-    // Mexerica: a request goes on after what its call runs (mexerica/opencode-call-first.mjs).
+    // Mexerica: a request says what its call runs (mexerica/opencode-call-first.mjs).
     const deliver = provider === 'opencode' ? openCodeCallFirst(relay) : relay
     createInterface({ input: child.stdout }).on('line', (line) => {
       if (agent !== child) return

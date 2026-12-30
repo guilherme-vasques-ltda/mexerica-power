@@ -2301,7 +2301,7 @@ test('OpenCode reloads approvals when a session changes MCP servers', async () =
   })
 })
 
-// OpenAB passes nothing on while it waits for an answer, so the call's update has to go first.
+// OpenAB may relay the update after the request, or hold it back until the answer.
 const ASKING_OPENCODE = `
 const send = (m) => process.stdout.write(JSON.stringify(m) + '\\n')
 const update = (sessionUpdate, rawInput) => send({ jsonrpc: '2.0', method: 'session/update',
@@ -2318,18 +2318,19 @@ require('node:readline').createInterface({ input: process.stdin }).on('line', (l
 })
 `
 
-test('an OpenCode request goes on after the update that says what it runs', async () => {
+test('an OpenCode request says what its call runs', async () => {
   await withShim(
     'opencode',
     async ({ call, notifications }) => {
       await call('initialize', { protocolVersion: 1 })
       await call('session/new', session('Be Nuphos.'))
       await call('session/prompt', { sessionId: 's1', prompt: [{ type: 'text', text: 'go' }] })
-      const order = notifications
-        .map((m) => m.params?.update?.sessionUpdate ?? m.method)
-        .filter((kind) => /^tool_call|permission/.test(kind))
+      const asked = notifications.filter((m) => m.method === 'session/request_permission')
 
-      assert.deepEqual(order, ['tool_call', 'tool_call_update', 'session/request_permission'])
+      assert.deepEqual(
+        asked.map((m) => m.params.toolCall.rawInput),
+        [{ tool: 'channel_post' }],
+      )
     },
     ASKING_OPENCODE,
   )
