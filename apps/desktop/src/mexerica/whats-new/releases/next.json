@@ -597,6 +597,32 @@
         "ur": "Mac پر Safari اور Chrome میں، جب صفحے کا صرف عنوان بدلے، جیسے پیغامات کی گنتی، تو Skyberga سے دکھائی گئی کٹی ہوئی تصویر برقرار رہتی ہے۔ ٹیب بدلنے پر وہ اب بھی مٹ جاتی ہے۔",
         "gn": "Mac-pe, Safari ha Chrome-pe, pe ta’anga vore rehechaukava’ekue Skyberga ndive opyta pe página omoambuéramo héra añoite, umi marandu papapyrãicha. Remoambuéramo pestaña oñembogue gueteri."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "On the Mac, the Skyberga panel now speaks your language in every notice: what it is doing, why it stopped, Live and the answers. Many of them were still in English.",
+        "pt-BR": "No Mac, o painel da Skyberga agora está traduzido em todos os idiomas do app: o que ela está fazendo, por que parou, o Live e as respostas. Em 19 deles, muitos avisos ainda saíam em inglês.",
+        "pt-PT": "No Mac, o painel da Skyberga fala agora português de Portugal em todos os avisos: o que está a fazer, porque parou, o Live e as respostas. Muitos ainda apareciam em inglês.",
+        "es": "En el Mac, el panel de Skyberga ya está en español en todos los avisos: qué está haciendo, por qué se detuvo, Live y las respuestas. Muchos seguían en inglés.",
+        "es-AR": "En la Mac, el panel de Skyberga ya está en español en todos los avisos: qué está haciendo, por qué se detuvo, Live y las respuestas. Muchos seguían en inglés.",
+        "fr": "Sur Mac, tous les messages du panneau de Skyberga sont maintenant en français : ce qu’il fait, pourquoi il s’est arrêté, Live et les réponses. Beaucoup étaient encore en anglais.",
+        "it": "Sul Mac, tutti gli avvisi del pannello di Skyberga sono ora in italiano: cosa sta facendo, perché si è fermato, Live e le risposte. Molti erano ancora in inglese.",
+        "de": "Auf dem Mac sind jetzt alle Hinweise im Skyberga-Fenster auf Deutsch: was gerade passiert, warum angehalten wurde, Live und die Antworten. Viele waren noch auf Englisch.",
+        "pl": "Na Macu wszystkie komunikaty w panelu Skyberga są teraz po polsku: co się dzieje, dlaczego praca stanęła, Live i odpowiedzi. Wiele z nich było jeszcze po angielsku.",
+        "ru": "На Mac все сообщения панели Skyberga теперь на русском: что происходит, почему работа остановилась, Live и ответы. Многие ещё были на английском.",
+        "uk": "На Mac усі повідомлення панелі Skyberga тепер українською: що відбувається, чому робота зупинилася, Live і відповіді. Багато з них ще були англійською.",
+        "id": "Di Mac, semua pemberitahuan di panel Skyberga kini berbahasa Indonesia: apa yang sedang dilakukan, mengapa berhenti, Live, dan jawabannya. Banyak yang sebelumnya masih berbahasa Inggris.",
+        "ja": "Mac の Skyberga パネルのお知らせがすべて日本語になりました。実行中の操作、停止した理由、Live、回答が対象です。これまでは多くが英語のままでした。",
+        "ko": "Mac의 Skyberga 패널에 나오는 모든 안내가 이제 한국어로 표시됩니다. 하고 있는 일, 멈춘 이유, Live, 답변이 모두 해당합니다. 지금까지는 많은 안내가 영어였습니다.",
+        "zh-CN": "在 Mac 上，Skyberga 面板的所有提示现在都是中文：正在做什么、为什么停下、Live 以及回答。之前有许多仍是英文。",
+        "zh-TW": "在 Mac 上，Skyberga 面板的所有提示現在都是中文：正在做什麼、為什麼停下、Live 以及回答。之前有許多仍是英文。",
+        "th": "บน Mac ข้อความทั้งหมดในแผง Skyberga เป็นภาษาไทยแล้ว ทั้งสิ่งที่กำลังทำ เหตุผลที่หยุด Live และคำตอบ ก่อนหน้านี้หลายข้อความยังเป็นภาษาอังกฤษ",
+        "hi": "Mac पर Skyberga पैनल की सभी सूचनाएँ अब हिंदी में हैं: वह क्या कर रहा है, क्यों रुका, Live और जवाब। इनमें से कई अब तक अंग्रेज़ी में थीं।",
+        "bn": "Mac-এ Skyberga প্যানেলের সব বার্তা এখন বাংলায়: কী করছে, কেন থেমেছে, Live এবং উত্তর। এর অনেকগুলো এতদিন ইংরেজিতে ছিল।",
+        "ur": "Mac پر Skyberga پینل کے تمام پیغامات اب اردو میں ہیں: کیا ہو رہا ہے، کام کیوں رکا، Live اور جوابات۔ ان میں سے کئی اب تک انگریزی میں تھے۔",
+        "gn": "Mac-pe, opa marandu Skyberga panel-pegua oĩ ko’ág̃a guaraníme: mba’épa ojapo, mba’érepa opyta, Live ha ñembohovái. Heta oĩ gueteri kuri inglés-pe."
+      }
     }
   ]
 }
