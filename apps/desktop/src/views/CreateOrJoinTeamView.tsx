@@ -10,6 +10,7 @@ import { Button } from '../components/ui/button'
 import { toast } from '../components/ui/toast'
 import { UiIcon } from '../components/ui/ui-icon'
 import { t } from '../i18n'
+import { isImeEscape } from '../lib/imeEscape'
 
 import { roleLabel } from './members/memberRows'
 
@@ -67,7 +68,7 @@ export function CreateOrJoinTeamView({
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape' && !isImeEscape(e)) onClose()
     }
     window.addEventListener('keydown', onKeyDown)
 

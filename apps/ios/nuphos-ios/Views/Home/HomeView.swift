@@ -760,7 +760,7 @@ struct HomeView: View {
             }
         }
         .modifier(MexericaHomeShell(enabled: usesMexericaBar, showBar: openChat == nil, page: page, user: user, inbox: inbox,
-                                    select: show, openConversation: openListed, openMessage: openFound, account: openAccount, askBerga: askBerga))
+                                    select: show, openConversation: openListed, openMessage: openFound, account: openAccount, openBerga: openSearchedBerga))
     }
 
     /// Opens a conversation the lists already hold, as picking its row does; nothing else (MEP-413).
@@ -903,6 +903,14 @@ struct HomeView: View {
             openChat = .init(session: (store.conversations + store.bots).first { $0.sessionId == hit.sessionId }.map(store.session(for:))
                 ?? store.session(sessionId: hit.sessionId, title: hit.conversationTitle))
         }
+    }
+
+    /// Search calls this after Berga has opened and the draft is ready to review.
+    private func openSearchedBerga(_ sessionId: String) {
+        guard let store else { return }
+        let chat = quickBerga.session(for: sessionId, in: store)
+        show(.berga)
+        openChat = .init(session: chat, startWriting: true)
     }
 
     /// Opening the home tab only reads activity. Only an explicit tap opens the private conversation.

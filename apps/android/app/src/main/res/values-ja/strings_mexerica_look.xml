@@ -49,4 +49,5 @@
     <string name="mexerica_look_move_down">下へ移動</string>
     <string name="mexerica_look_security">セキュリティ</string>
     <string name="mexerica_look_remove">%1$s を削除</string>
+    <string name="mexerica_search_add_draft_title">検索内容を下書きに追加しますか？</string>
 </resources>

@@ -248,16 +248,16 @@ final class MexericaBergaStore {
         defer { if asked == scope { opening = false } }
         do {
             let sessionId = try await source.openChat(locale: locale)
-            guard asked == scope else { return nil }
+            guard !Task.isCancelled, asked == scope else { return nil }
             needsComputer = false
             chatId = sessionId
             return sessionId
         } catch BergaSourceError.needsComputer {
-            guard asked == scope else { return nil }
+            guard !Task.isCancelled, asked == scope else { return nil }
             needsComputer = true
             failure = .needsComputer
         } catch {
-            guard asked == scope else { return nil }
+            guard !Task.isCancelled, asked == scope else { return nil }
             failure = .open(error.localizedDescription)
         }
         return nil

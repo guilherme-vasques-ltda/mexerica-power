@@ -1,5 +1,6 @@
 package ai.nuphos.android.mexerica.home
 
+import ai.nuphos.android.NuphosApplication
 import ai.nuphos.android.R
 import ai.nuphos.android.model.HomePage
 import ai.nuphos.android.model.NuphosUser
@@ -16,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -49,7 +51,8 @@ fun rememberSearchActions(nav: NavHostController, store: AgentStore, home: Mexer
     val scope = rememberCoroutineScope()
     val auth = LocalAuthSession.current
     val resources = LocalResources.current
-    return remember(nav, store, home, scope, auth, resources) {
+    val incoming = (LocalContext.current.applicationContext as NuphosApplication).incomingShares
+    return remember(nav, store, home, scope, auth, resources, incoming) {
         SearchActions(
             openBot = { row ->
                 if (row.isChannel) nav.navigate("channel/${android.net.Uri.encode(row.sessionId)}") { launchSingleTop = true }
@@ -65,19 +68,46 @@ fun rememberSearchActions(nav: NavHostController, store: AgentStore, home: Mexer
             },
             openInbox = { home.searchOpen = false; selectPage(HomePage.Inbox) },
             openProject = { project -> home.searchOpen = false; selectPage(HomePage.Agent); home.tasksMode = TasksMode.List; home.projects?.opened = project },
-            askBerga = { query ->
-                // A failure is said on the Bots page, which has Berga's card.
-                home.searchOpen = false
-                selectPage(HomePage.Chats)
-                scope.launch {
-                    val sessionId = home.berga.open() ?: return@launch
-                    val account = auth.user?.id
-                    val team = home.teamId
-                    if (account != null && team != null) auth.composerDrafts
-                        .bind(account, team, ComposerDrafts.Destination.Chat(sessionId), AiAccess.bind(auth.token.orEmpty()))
-                        ?.write(resources.getString(R.string.mexerica_look_find, query))
-                    nav.navigate("conversation/${android.net.Uri.encode(sessionId)}") { launchSingleTop = true }
-                }
+            askBerga = ask@{ query, inSearch ->
+                val account = auth.user?.id ?: return@ask null
+                val team = home.teamId ?: return@ask null
+                val origin = nav.currentBackStackEntry ?: return@ask null
+                val generation = auth.generation
+                val workspace = store.workspaceRevision
+                val allowed = AiAccess.bind(home.token)
+                fun current() = inSearch() && home.searchOpen && nav.currentBackStackEntry === origin && home.berga.enabled && allowed() &&
+                    auth.user?.id == account && auth.generation == generation && auth.token == home.token &&
+                    store.selectedTeam?.id == team && store.workspaceRevision == workspace
+
+                if (!current() || home.berga.opening) return@ask null
+                val sessionId = home.berga.open() ?: return@ask null
+                if (!current()) return@ask null
+                val lease = auth.composerDrafts.bind(account, team, ComposerDrafts.Destination.Chat(sessionId), ::current)
+                    ?: throw IllegalStateException()
+                check(incoming.isBound(account))
+                val question = resources.getString(R.string.mexerica_look_find, query)
+                val existing = incoming.text(lease.key) ?: lease.text
+
+                BergaSearchDraft(
+                    needsConfirmation = existing.isNotBlank() && SearchText.addingBergaQuestion(existing, question) != existing,
+                    save = save@{
+                        if (!current()) return@save false
+                        val shared = incoming.text(lease.key)
+                        val draft = shared ?: lease.text
+                        val next = SearchText.addingBergaQuestion(draft, question)
+                        if (shared != null && next != draft && !incoming.replaceDraftText(lease.key, shared, next, ::current)) {
+                            return@save false
+                        }
+                        current() && lease.write(next)
+                    },
+                    open = {
+                        if (current()) {
+                            home.searchOpen = false
+                            selectPage(HomePage.Chats)
+                            nav.navigate("conversation/${android.net.Uri.encode(sessionId)}") { launchSingleTop = true }
+                        }
+                    },
+                )
             },
         )
     }
