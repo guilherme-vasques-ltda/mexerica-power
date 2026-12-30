@@ -1,8 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useLayoutEffect, useRef, useState } from 'react'
+import { X } from 'lucide-react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { accountLeft, accountScoped } from '../../app/accountStorage'
-import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
@@ -31,6 +31,8 @@ export function ExcerptQuestion({ teamId, sessionId, title, excerpt, onClose, on
   const [latest, setLatest] = useState<AnsweredQuestion | null>(null)
   const [pending, setPending] = useState(false)
   const request = useRef<string | undefined>(undefined)
+  const card = useRef<HTMLElement>(null)
+  const heading = useId()
   const field = useRef<HTMLTextAreaElement>(null)
   const resultArea = useRef<HTMLDivElement>(null)
   const account = useRef(accountScoped(''))
@@ -46,7 +48,14 @@ export function ExcerptQuestion({ teamId, sessionId, title, excerpt, onClose, on
     [],
   )
   useLayoutEffect(() => {
-    if (latest) (field.current ?? resultArea.current)?.focus({ preventScroll: true })
+    field.current?.focus({ preventScroll: true })
+  }, [])
+  useLayoutEffect(() => {
+    if (
+      latest &&
+      (document.activeElement === document.body || card.current?.contains(document.activeElement))
+    )
+      (field.current ?? resultArea.current)?.focus({ preventScroll: true })
   }, [latest])
 
   const ask = async () => {
@@ -88,7 +97,26 @@ export function ExcerptQuestion({ teamId, sessionId, title, excerpt, onClose, on
   }
 
   return (
-    <Modal open title={t('Ask about this excerpt')} onClose={onClose} closeOnBackdrop={false}>
+    <aside
+      ref={card}
+      aria-labelledby={heading}
+      data-quote-ignore=""
+      className="sticky bottom-3 z-10 mx-4 my-3 max-h-[60vh] max-w-[34rem] overflow-auto rounded-[14px] border border-line-control bg-surface-raised shadow-[var(--surface-shadow)] sm:mx-auto"
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || event.nativeEvent.isComposing) return
+        event.preventDefault()
+        event.stopPropagation()
+        onClose()
+      }}
+    >
+      <div className="flex items-center justify-between gap-2 px-4 pt-3">
+        <h2 id={heading} className="text-sm font-semibold text-main">
+          {t('Ask about this excerpt')}
+        </h2>
+        <Button type="button" variant="ghost" size="xs" aria-label={t('Close')} onClick={onClose}>
+          <X aria-hidden className="size-4" />
+        </Button>
+      </div>
       <form
         className="flex flex-col gap-3 p-4"
         onSubmit={(event) => {
@@ -174,7 +202,7 @@ export function ExcerptQuestion({ teamId, sessionId, title, excerpt, onClose, on
           )}
         </div>
       </form>
-    </Modal>
+    </aside>
   )
 }
 
