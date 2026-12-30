@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcRenderer } from 'electron'
 
+import type { ScheduledQuestionInput } from '../../shared/mexerica/group-questions'
+
 import type {
   BotImportSelection,
   BotImportStart,
@@ -12,6 +14,12 @@ import type { GroupBotPauseReceipt } from '../../shared/mexerica/group-bot-pause
 import type { ChannelReplyPayload } from '../../shared/mexerica/chat-quote'
 
 export const channelsApi = {
+  agentReadGroupQuestions: (teamId: string, groupId: string) =>
+    ipcRenderer.invoke('agent:readGroupQuestions', teamId, groupId),
+  agentSaveGroupQuestion: (teamId: string, groupId: string, input: ScheduledQuestionInput) =>
+    ipcRenderer.invoke('agent:saveGroupQuestion', teamId, groupId, input),
+  agentStopGroupQuestion: (teamId: string, groupId: string, questionId: string) =>
+    ipcRenderer.invoke('agent:stopGroupQuestion', teamId, groupId, questionId),
   agentInspectBotMigration: (teamId: string) =>
     ipcRenderer.invoke('agent:inspectBotMigration', teamId),
   agentStageBotMigration: (

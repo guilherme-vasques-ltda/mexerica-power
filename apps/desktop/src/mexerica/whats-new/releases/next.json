@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "improved",
+      "text": {
+        "en": "When you switch AI in your private chat with Berga, older corrections and limits are easier to carry forward.",
+        "pt-BR": "Ao trocar de IA na conversa privada com o Berga, fica mais fácil retomar correções e limites anteriores.",
+        "pt-PT": "Ao mudar de IA na conversa privada com o Berga, é mais fácil manter as correções e os limites anteriores.",
+        "es": "Al cambiar de IA en la conversación privada con Berga, es más fácil conservar las correcciones y los límites anteriores.",
+        "es-AR": "Al cambiar de IA en la conversación privada con Berga, es más fácil mantener las correcciones y los límites anteriores.",
+        "fr": "Quand vous changez d’IA dans votre conversation privée avec Berga, les corrections et les limites précédentes sont plus faciles à reprendre.",
+        "it": "Quando cambi IA nella conversazione privata con Berga, è più facile mantenere le correzioni e i limiti precedenti.",
+        "de": "Wenn du im privaten Gespräch mit Berga die KI wechselst, bleiben frühere Korrekturen und Grenzen leichter erhalten.",
+        "pl": "Gdy zmieniasz AI w prywatnej rozmowie z Bergą, łatwiej zachować wcześniejsze poprawki i ograniczenia.",
+        "ru": "При смене ИИ в личном разговоре с Berga проще сохранить прежние исправления и ограничения.",
+        "uk": "Коли ви змінюєте ШІ в приватній розмові з Berga, попередні виправлення й обмеження легше зберегти.",
+        "id": "Saat Anda mengganti AI dalam percakapan pribadi dengan Berga, koreksi dan batasan sebelumnya lebih mudah dipertahankan.",
+        "ja": "Bergaとの非公開の会話でAIを切り替えても、以前の訂正や制約を引き継ぎやすくなりました。",
+        "ko": "Berga와의 비공개 대화에서 AI를 바꿔도 이전에 정정한 내용과 제한을 더 쉽게 이어갈 수 있습니다.",
+        "zh-CN": "在与 Berga 的私人对话中切换 AI 时，更容易保留之前的更正和限制。",
+        "zh-TW": "在與 Berga 的私人對話中切換 AI 時，更容易保留先前的更正和限制。",
+        "th": "เมื่อเปลี่ยน AI ในการสนทนาส่วนตัวกับ Berga ระบบจะเก็บคำแก้ไขและข้อจำกัดเดิมไว้ได้ดีขึ้น",
+        "hi": "Berga के साथ निजी बातचीत में एआई बदलने पर पुराने सुधार और सीमाएँ बनाए रखना अब आसान है।",
+        "bn": "Berga-এর সঙ্গে ব্যক্তিগত কথোপকথনে এআই বদলালে আগের সংশোধন ও সীমাগুলো ধরে রাখা এখন সহজ।",
+        "ur": "Berga کے ساتھ نجی گفتگو میں اے آئی بدلنے پر پچھلی اصلاحات اور پابندیاں برقرار رکھنا اب آسان ہے۔",
+        "gn": "Emoambuévo IA ne ñomongeta ñemigua Berga ndive, ndahasýi oñeñongatu hag̃ua umi ñemyatyrõ ha límite yma guare."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "When Claude returns an incomplete or invalid action, the conversation explains why it failed. If your AI already receives images in the conversation, you can refer to them by number, even when one is left out.",
@@ -50,6 +76,32 @@
         "bn": "আগে যাকে Bot বলা হতো, এখন তাকে **এজেন্ট** বলা হয়। আপনি আগে যেগুলো তৈরি করেছেন, সেগুলোতে কিছুই বদলায় না।",
         "ur": "جسے پہلے Bot کہا جاتا تھا، اب اسے **ایجنٹ** کہا جاتا ہے۔ جو آپ پہلے بنا چکے ہیں ان میں کچھ نہیں بدلتا۔",
         "gn": "Pe oñembohérava Bot ko’ág̃a héra **Agente**. Umi rejapo va’ekue noñemoambuéi mba’eve."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Skyberga shows progress on long requests below the bar.",
+        "pt-BR": "A Skyberga mostra o andamento de um pedido longo abaixo da barra.",
+        "pt-PT": "O Skyberga mostra o andamento de um pedido demorado por baixo da barra.",
+        "es": "Skyberga muestra el avance de un pedido largo debajo de la barra.",
+        "es-AR": "Skyberga muestra el avance de un pedido largo debajo de la barra.",
+        "fr": "Skyberga affiche la progression des demandes longues sous la barre.",
+        "it": "Skyberga mostra l’avanzamento delle richieste lunghe sotto la barra.",
+        "de": "Skyberga zeigt den Fortschritt längerer Anfragen unter der Leiste.",
+        "pl": "Skyberga pokazuje postęp dłuższych próśb pod paskiem.",
+        "ru": "Skyberga показывает ход долгих запросов под панелью управления.",
+        "uk": "Skyberga показує перебіг тривалих запитів під панеллю.",
+        "id": "Skyberga menampilkan kemajuan permintaan yang memakan waktu di bawah bilah.",
+        "ja": "時間のかかる依頼の進み具合は、Skyberga のバーの下に表示されます。",
+        "ko": "Skyberga는 오래 걸리는 요청의 진행 상황을 바 아래에 표시합니다.",
+        "zh-CN": "Skyberga 会在横条下方显示耗时请求的进度。",
+        "zh-TW": "Skyberga 會在橫列下方顯示耗時請求的進度。",
+        "th": "Skyberga แสดงความคืบหน้าของคำขอที่ใช้เวลานานใต้แถบ",
+        "hi": "Skyberga ज़्यादा समय लेने वाले अनुरोधों की प्रगति बार के नीचे दिखाता है।",
+        "bn": "Skyberga দীর্ঘ সময় লাগা অনুরোধের অগ্রগতি বারের নিচে দেখায়।",
+        "ur": "Skyberga زیادہ وقت لینے والی درخواستوں کی پیش رفت بار کے نیچے دکھاتا ہے۔",
+        "gn": "Skyberga ohechauka barra guýpe mba’éichapa oho ne rembiapo ipukúva."
       }
     },
     {
@@ -237,6 +289,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "On Desktop, choose how late a private report can start. The limit doesn't stop a report that's already running.",
+        "pt-BR": "No Desktop, escolha até quanto tempo depois do horário um relatório privado pode começar. O limite não para um relatório já em andamento.",
+        "pt-PT": "No Desktop, escolha quanto tempo depois da hora marcada pode começar um relatório privado. O limite não interrompe um relatório já em curso.",
+        "es": "En Desktop, elige cuánto puede retrasarse el inicio de un informe privado. El límite no detiene un informe que ya está en curso.",
+        "es-AR": "En Desktop, elegí cuánto puede demorarse el inicio de un informe privado. El límite no detiene un informe que ya está en curso.",
+        "fr": "Sur Desktop, choisissez avec quel retard un rapport privé peut démarrer. La limite n’interrompt pas un rapport déjà en cours.",
+        "it": "Su Desktop, scegli con quanto ritardo può iniziare un rapporto privato. Il limite non interrompe un rapporto già in corso.",
+        "de": "In Desktop legst du fest, wie spät ein privater Bericht starten darf. Das Limit stoppt keinen Bericht, der bereits läuft.",
+        "pl": "W Desktop wybierz, z jakim opóźnieniem może ruszyć prywatny raport. Limit nie zatrzymuje rozpoczętego raportu.",
+        "ru": "В Desktop выберите, с какой задержкой может начаться личный отчёт. Ограничение не прерывает отчёт, который уже выполняется.",
+        "uk": "У Desktop виберіть, із яким запізненням може початися приватний звіт. Обмеження не зупиняє вже розпочатий звіт.",
+        "id": "Di Desktop, pilih seberapa terlambat laporan pribadi boleh dimulai. Batas ini tidak menghentikan laporan yang sudah berjalan.",
+        "ja": "Desktop で、非公開レポートの開始がどこまで遅れてよいかを選べます。すでに実行中のレポートは停止しません。",
+        "ko": "Desktop에서 비공개 보고서를 얼마나 늦게 시작할 수 있는지 선택하세요. 이미 실행 중인 보고서는 중단되지 않습니다.",
+        "zh-CN": "在 Desktop 中，选择私密报告最晚何时可以开始。此限制不会停止已经运行的报告。",
+        "zh-TW": "在 Desktop 中，選擇私人報告最晚何時可以開始。此限制不會停止已經執行的報告。",
+        "th": "บน Desktop เลือกได้ว่ารายงานส่วนตัวจะเริ่มช้าได้เท่าไร ขีดจำกัดนี้ไม่หยุดรายงานที่กำลังทำอยู่",
+        "hi": "Desktop में चुनें कि निजी रिपोर्ट कितनी देर से शुरू हो सकती है। यह सीमा पहले से चल रही रिपोर्ट को नहीं रोकती।",
+        "bn": "Desktop-এ বেছে নিন ব্যক্তিগত প্রতিবেদন কতটা দেরিতে শুরু করতে পারবে। এই সীমা আগে থেকে চলতে থাকা প্রতিবেদন থামায় না।",
+        "ur": "Desktop میں طے کریں کہ نجی رپورٹ کتنی دیر سے شروع ہو سکتی ہے۔ یہ حد پہلے سے جاری رپورٹ کو نہیں روکتی۔",
+        "gn": "Desktop-pe eiporavo mboy aravo ohasa rire ikatu oñepyrũ ne marandu ñemigua. Pe límite ndojokói marandu oñepyrũma va’ekue."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "In a group, **Pause in this group** makes your Agent stop answering only there. It goes on working everywhere else.",
         "pt-BR": "Em um grupo, **Pausar neste grupo** faz o seu Agente parar de responder só ali. No resto, ele continua trabalhando.",
         "pt-PT": "Num grupo, **Pausar neste grupo** faz o seu Agente deixar de responder só ali. No resto, continua a trabalhar.",
@@ -258,6 +336,58 @@
         "bn": "কোনো গ্রুপে **এই গ্রুপে বিরতি দিন** বেছে নিলে আপনার এজেন্ট শুধু সেখানেই উত্তর দেওয়া বন্ধ করে। অন্য সব জায়গায় কাজ চালিয়ে যায়।",
         "ur": "کسی گروپ میں **اس گروپ میں وقفہ کریں** چننے پر آپ کا ایجنٹ صرف وہیں جواب دینا بند کرتا ہے۔ باقی جگہ وہ کام جاری رکھتا ہے۔",
         "gn": "Peteĩ atýpe, **Epytu’u ko atýpe** omopytu’u ne Agente-pe upépe añoite. Ambue hendápe omba’apo gueteri."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Undo a dismissal in the Inbox if the notice still needs your attention.",
+        "pt-BR": "Desfaça a dispensa na Caixa de entrada se o aviso ainda precisar da sua atenção.",
+        "pt-PT": "Desfaça a dispensa na Caixa de entrada se o aviso ainda precisar da sua atenção.",
+        "es": "Puedes deshacer el descarte en la bandeja de entrada si el aviso todavía requiere tu atención.",
+        "es-AR": "Podés deshacer el descarte en la bandeja de entrada si el aviso todavía necesita tu atención.",
+        "fr": "Dans la boîte de réception, rétablissez un avis écarté s’il demande encore votre attention.",
+        "it": "Nella posta in arrivo puoi ripristinare un avviso ignorato se richiede ancora la tua attenzione.",
+        "de": "Hole einen ausgeblendeten Hinweis im Posteingang zurück, wenn er noch deine Aufmerksamkeit braucht.",
+        "pl": "Cofnij odrzucenie powiadomienia w skrzynce odbiorczej, jeśli nadal wymaga uwagi.",
+        "ru": "Верните скрытое уведомление во входящие, если оно всё ещё требует внимания.",
+        "uk": "Поверніть приховане сповіщення у вхідні, якщо воно ще потребує уваги.",
+        "id": "Urungkan pengabaian di Kotak Masuk jika pemberitahuan masih perlu perhatian Anda.",
+        "ja": "まだ対応が必要な通知なら、受信ボックスで非表示を取り消せます。",
+        "ko": "아직 확인이 필요한 알림이라면 받은 편지함에서 숨기기를 취소할 수 있습니다.",
+        "zh-CN": "如果收件箱中的通知仍需处理，可以撤销忽略。",
+        "zh-TW": "如果收件匣中的通知仍需處理，可以復原已略過的通知。",
+        "th": "เรียกการแจ้งเตือนที่ปิดไปกลับมาในกล่องขาเข้าได้ หากยังต้องตรวจสอบ",
+        "hi": "अगर सूचना पर अभी भी ध्यान देना है, तो इनबॉक्स में उसे हटाने की कार्रवाई वापस लें।",
+        "bn": "বিজ্ঞপ্তিতে এখনও মনোযোগ দেওয়া দরকার হলে ইনবক্সে সেটি সরানোর কাজটি ফিরিয়ে নিন।",
+        "ur": "اگر اطلاع پر اب بھی توجہ چاہیے تو ان باکس میں اسے ہٹانے کا عمل واپس لیں۔",
+        "gn": "Embojevy pe marandu oñemboykéva mba’eryrúpe, tekotevẽramo gueteri rehecha."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Before sending an isolated copy, check what’s saved, selected in Git, and still local.",
+        "pt-BR": "Antes de enviar uma cópia isolada, confira o que foi salvo, selecionado no Git e ainda está só no computador.",
+        "pt-PT": "Antes de enviar uma cópia isolada, verifica o que já está guardado, selecionado no Git e ainda só no computador.",
+        "es": "Antes de enviar una copia aislada, revisa qué está guardado, seleccionado en Git y solo en tu equipo.",
+        "es-AR": "Antes de enviar una copia aislada, revisá qué está guardado, seleccionado en Git y solo en tu equipo.",
+        "fr": "Avant d’envoyer une copie isolée, vérifiez les versions enregistrées, les fichiers sélectionnés dans Git et les modifications locales.",
+        "it": "Prima di inviare una copia isolata, controlla cosa è salvato, selezionato in Git e ancora solo sul computer.",
+        "de": "Prüfe vor dem Senden einer isolierten Kopie, was gespeichert, in Git ausgewählt und noch lokal ist.",
+        "pl": "Przed wysłaniem odizolowanej kopii sprawdź, co zostało zapisane, wybrane w Git i pozostało lokalnie.",
+        "ru": "Перед отправкой изолированной копии проверьте, что сохранено, выбрано в Git и осталось только на компьютере.",
+        "uk": "Перед надсиланням ізольованої копії перевірте, що збережено, вибрано в Git і залишилося лише на комп’ютері.",
+        "id": "Sebelum mengirim salinan terpisah, periksa yang tersimpan, dipilih di Git, dan masih lokal.",
+        "ja": "分離コピーを送信する前に、保存済みの版、Git で選択したファイル、ローカルの編集を確認できます。",
+        "ko": "격리된 사본을 보내기 전에 저장된 버전, Git에서 선택한 파일, 기기에만 남은 편집을 확인할 수 있습니다.",
+        "zh-CN": "发送隔离副本前，可以查看已保存的版本、在 Git 中选中的文件和本地编辑。",
+        "zh-TW": "傳送隔離副本前，可以查看已儲存的版本、在 Git 中選取的檔案與本機編輯。",
+        "th": "ก่อนส่งสำเนาแยก ให้ตรวจดูเวอร์ชันที่บันทึก ไฟล์ที่เลือกใน Git และการแก้ไขที่ยังอยู่ในเครื่อง",
+        "hi": "अलग कॉपी भेजने से पहले देखें क्या सहेजा गया है, Git में क्या चुना गया है और क्या अभी सिर्फ़ कंप्यूटर पर है।",
+        "bn": "আলাদা কপি পাঠানোর আগে দেখুন কী সংরক্ষিত, কী Git-এ বাছাই করা, আর কী শুধু কম্পিউটারে আছে।",
+        "ur": "الگ نقل بھیجنے سے پہلے دیکھیں کیا محفوظ ہے، Git میں کیا منتخب ہے اور کیا ابھی صرف کمپیوٹر پر ہے۔",
+        "gn": "Emondo mboyve peteĩ kopia ijeheguíva, ehecha mba’épa oñeñongatu, ojeporavo Git-pe ha opyta ko komputadórape."
       }
     },
     {
@@ -339,6 +469,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, schedule a question for one Agent in an internal group. Choose the Agent and time, and cancel before it starts.",
+        "pt-BR": "No Desktop, agende uma pergunta para um Agente de um grupo interno. Escolha o Agente e o horário e cancele antes do envio começar.",
+        "pt-PT": "No Desktop, agende uma pergunta para um Agente de um grupo interno. Escolha o Agente e a hora e cancele antes de o envio começar.",
+        "es": "En Desktop, programa una pregunta para un Agente de un grupo interno. Elige el Agente y la hora y cancela antes de que se envíe.",
+        "es-AR": "En Desktop, programá una pregunta para un Agente de un grupo interno. Elegí el Agente y la hora y cancelá antes de que se envíe.",
+        "fr": "Sur Desktop, programmez une question pour un Agent dans un groupe interne. Choisissez l’Agent et l’heure, puis annulez si besoin avant l’envoi.",
+        "it": "Su Desktop, programma una domanda per un Agente in un gruppo interno. Scegli l’Agente e l’ora e annulla prima dell’invio.",
+        "de": "Plane in Desktop eine Frage an einen Agenten in einer internen Gruppe. Wähle den Agenten und die Uhrzeit und brich bei Bedarf vor dem Senden ab.",
+        "pl": "W Desktop zaplanuj pytanie do jednego Agenta w grupie wewnętrznej. Wybierz Agenta i godzinę. Możesz anulować pytanie przed wysłaniem.",
+        "ru": "В Desktop запланируйте вопрос одному Агенту во внутренней группе. Выберите Агента и время. Вопрос можно отменить до отправки.",
+        "uk": "У Desktop заплануйте запитання одному Агенту у внутрішній групі. Виберіть Агента й час. Запитання можна скасувати до надсилання.",
+        "id": "Di Desktop, jadwalkan pertanyaan untuk satu Agen di grup internal. Pilih Agen dan waktunya, lalu batalkan jika perlu sebelum terkirim.",
+        "ja": "Desktop で、内部グループのエージェントを1人選んで質問を予約できます。相手と時刻を選び、送信前なら取り消せます。",
+        "ko": "Desktop에서 내부 그룹의 에이전트 한 명에게 질문을 예약하세요. 에이전트와 시간을 선택하고 전송 전에 취소할 수 있습니다.",
+        "zh-CN": "在 Desktop 中，为内部群组中的一位智能体安排提问。选择智能体和时间，可在发送前取消。",
+        "zh-TW": "在 Desktop 中，為內部群組中的一位智慧體排定問題。選擇智慧體和時間，可在傳送前取消。",
+        "th": "บน Desktop ตั้งเวลาถามเอเจนต์หนึ่งคนในกลุ่มภายใน เลือกเอเจนต์และเวลา และยกเลิกได้ก่อนส่ง",
+        "hi": "Desktop पर किसी अंदरूनी समूह के एक एजेंट के लिए सवाल तय करें। एजेंट और समय चुनें। सवाल भेजे जाने से पहले उसे रद्द कर सकते हैं।",
+        "bn": "Desktop-এ ভেতরের কোনো গ্রুপের একজন এজেন্টকে প্রশ্ন করার সময় ঠিক করুন। এজেন্ট ও সময় বেছে নিন। পাঠানোর আগে বাতিল করতে পারবেন।",
+        "ur": "Desktop پر اندرونی گروپ کے کسی ایک ایجنٹ کے لیے سوال کا وقت طے کریں۔ ایجنٹ اور وقت چنیں۔ سوال بھیجنے سے پہلے اسے منسوخ کر سکتے ہیں۔",
+        "gn": "Desktop-pe emohenda aravo peteĩ porandúpe peteĩ Agente aty hyepypeguápe. Eiporavo Agente ha aravo, ha ikatu eheja rei osẽ mboyve."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "In a conversation, each approval says which Agent is asking and what it wants to do. When an Agent asks to change files, the request shows each file, with what leaves and what enters it, before you approve.",
@@ -388,6 +544,32 @@
         "bn": "Mac-এ Skyberga দিয়ে দেখানো এখন অনেক দ্রুত: টানার সময় অংশটি মাউসের সঙ্গে চলে, আর ছাড়ার একটু পরেই ক্রপ দেখা যায়। Skyberga দিয়ে কিছু দেখানোর পর প্রশ্ন লিখুন এবং ক্রপসহ পাঠাতে একবার Enter চাপুন।",
         "ur": "Mac پر Skyberga سے دکھانا اب کافی تیز ہے: گھسیٹتے وقت حصہ ماؤس کے ساتھ چلتا ہے اور چھوڑنے کے تھوڑی دیر بعد کراپ نظر آتا ہے۔ Skyberga سے کچھ دکھانے کے بعد سوال لکھیں اور کراپ کے ساتھ بھیجنے کے لیے ایک بار Enter دبائیں۔",
         "gn": "Rehechaukávo Skyberga ndive ipya’eve Mac-pe: pe vore oho mouse ndive rembotyryry aja, ha pe ta’anga ojehechauka repoi riremi. Rehechauka rire Skyberga ndive, ehai pe porandu ha ejopy Enter peteĩ jey emondo hag̃ua pe ta’anga ndive."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "When an automation confirms a post, its Desktop run history links to the conversation if you can still open it.",
+        "pt-BR": "Quando uma automação confirma uma publicação, o histórico no Desktop abre a conversa se você ainda tiver acesso.",
+        "pt-PT": "Quando uma automatização confirma uma publicação, o histórico no Desktop abre a conversa se ainda tiver acesso.",
+        "es": "Cuando una automatización confirma una publicación, su historial en Desktop enlaza a la conversación si todavía tienes acceso.",
+        "es-AR": "Cuando una automatización confirma una publicación, podés abrir la conversación desde el historial en Desktop si todavía tenés acceso.",
+        "fr": "Quand une automatisation confirme une publication, son historique dans Desktop propose un lien vers la conversation si vous y avez toujours accès.",
+        "it": "Quando un’automazione conferma una pubblicazione, la cronologia su Desktop apre la conversazione se hai ancora accesso.",
+        "de": "Wenn eine Automatisierung einen Beitrag bestätigt, verlinkt ihr Verlauf in Desktop das Gespräch, sofern du noch Zugriff hast.",
+        "pl": "Gdy automatyzacja potwierdzi publikację, w historii w Desktop znajdziesz link do rozmowy, jeśli nadal masz do niej dostęp.",
+        "ru": "Когда автоматизация подтверждает публикацию, в её истории в Desktop появляется ссылка на разговор, если он вам ещё доступен.",
+        "uk": "Коли автоматизація підтверджує публікацію, в історії Desktop з’являється посилання на розмову, якщо ви досі маєте доступ.",
+        "id": "Saat otomatisasi mengonfirmasi kiriman, riwayatnya di Desktop menautkan percakapan jika Anda masih bisa membukanya.",
+        "ja": "自動化による投稿が確認されると、まだアクセスできる会話へのリンクが Desktop の実行履歴に表示されます。",
+        "ko": "자동화가 게시를 확인하면 아직 접근할 수 있는 대화 링크가 Desktop 실행 기록에 표시됩니다.",
+        "zh-CN": "自动化确认发布后，如果你仍有权限，Desktop 运行记录会显示对话链接。",
+        "zh-TW": "自動化確認發文後，如果你仍有權限，Desktop 執行記錄會顯示對話連結。",
+        "th": "เมื่อระบบอัตโนมัติยืนยันการโพสต์ ประวัติใน Desktop จะมีลิงก์ไปยังบทสนทนาหากคุณยังมีสิทธิ์เข้าถึง",
+        "hi": "जब ऑटोमेशन किसी पोस्ट की पुष्टि करता है, तो Desktop की रन हिस्ट्री में उस बातचीत का लिंक दिखता है, अगर आपकी पहुँच अब भी है।",
+        "bn": "অটোমেশন পোস্ট নিশ্চিত করলে Desktop-এর ইতিহাসে কথোপকথনের লিংক দেখাবে, যদি আপনার এখনও প্রবেশাধিকার থাকে।",
+        "ur": "جب خودکاری کسی پوسٹ کی تصدیق کرے تو Desktop کی ہسٹری میں گفتگو کا لنک نظر آتا ہے، اگر آپ کو اب بھی اس تک رسائی ہو۔",
+        "gn": "Peteĩ automatización omoañete vove peteĩ marandu, Desktop rembiasakue ohechauka ñemongeta joajuha ikatúramo gueteri reike."
       }
     },
     {
@@ -859,6 +1041,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "The Director no longer repeats a completed check on the same private request just because new automatic activity appeared.",
+        "pt-BR": "O Diretor não repete uma conferência concluída no mesmo pedido privado só porque apareceu uma atividade automática.",
+        "pt-PT": "O Diretor não repete uma verificação concluída no mesmo pedido privado só porque surgiu atividade automática.",
+        "es": "El Director ya no repite una revisión terminada de la misma solicitud privada solo porque apareció actividad automática.",
+        "es-AR": "El Director ya no repite una revisión terminada del mismo pedido privado solo porque apareció actividad automática.",
+        "fr": "Le Directeur ne répète plus une vérification terminée sur la même demande privée après une simple activité automatique.",
+        "it": "Il Direttore non ripete più un controllo concluso sulla stessa richiesta privata per il solo fatto che è comparsa un’attività automatica.",
+        "de": "Der Direktor wiederholt eine abgeschlossene Prüfung derselben privaten Anfrage nicht mehr nur wegen einer neuen automatischen Aktivität.",
+        "pl": "Dyrektor nie powtarza już zakończonej kontroli tego samego prywatnego zgłoszenia tylko dlatego, że pojawiła się automatyczna aktywność.",
+        "ru": "Директор больше не повторяет завершённую проверку той же личной просьбы только из-за новой автоматической активности.",
+        "uk": "Директор більше не повторює завершену перевірку того самого приватного запиту лише через нову автоматичну активність.",
+        "id": "Direktur tidak lagi mengulang pemeriksaan yang sudah selesai untuk permintaan pribadi yang sama hanya karena ada aktivitas otomatis baru.",
+        "ja": "自動の動きがあっただけでは、ディレクターが同じ非公開の依頼をもう一度確認することはありません。",
+        "ko": "자동 활동이 새로 생겼다는 이유만으로 디렉터가 확인을 마친 같은 비공개 요청을 다시 확인하지 않습니다.",
+        "zh-CN": "仅有新的自动活动时，主管不会重复检查同一个已检查的私人请求。",
+        "zh-TW": "只有新的自動活動時，主管不會重複檢查同一個已檢查的私人請求。",
+        "th": "ผู้อำนวยการจะไม่ตรวจคำขอส่วนตัวเดิมซ้ำเมื่อการตรวจเสร็จแล้ว เพียงเพราะมีกิจกรรมอัตโนมัติใหม่",
+        "hi": "केवल नई स्वचालित गतिविधि होने पर डायरेक्टर उसी निजी अनुरोध की पूरी हो चुकी जाँच नहीं दोहराता।",
+        "bn": "শুধু নতুন স্বয়ংক্রিয় কার্যকলাপ দেখা দিলে ডিরেক্টর একই ব্যক্তিগত অনুরোধের শেষ হওয়া যাচাই আবার করে না।",
+        "ur": "صرف نئی خودکار سرگرمی کی وجہ سے ڈائریکٹر اسی نجی درخواست کی مکمل شدہ جانچ نہیں دہراتا۔",
+        "gn": "Pe Mohendaha ndohechajeýi peteĩ jerure ñemigua ohechámava oiko haguére peteĩ tembiapo ijeheguíva añoite."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "Before removing an isolated copy, see which folders have local files and open them to check.",
@@ -908,6 +1116,58 @@
         "bn": "কোনো সেটিং খুঁজতে প্রতিটি শব্দের শুরুর অংশ যেকোনো ক্রমে লিখুন।",
         "ur": "کوئی ترتیب ڈھونڈنے کے لیے ہر لفظ کا صرف شروع کا حصہ کسی بھی ترتیب میں لکھیں۔",
         "gn": "Eheka peteĩ ñemboheko ehaívo peteĩteĩ ñe’ẽ ñepyrũnte, oimeraẽ orden-pe."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "The project Wiki page now shows where you are, with a way back to the project.",
+        "pt-BR": "A página Wiki do projeto agora mostra onde você está e tem um caminho de volta para o projeto.",
+        "pt-PT": "A página Wiki do projeto mostra agora onde está e tem um caminho de volta para o projeto.",
+        "es": "La página Wiki del proyecto ahora muestra dónde estás y tiene un camino de vuelta al proyecto.",
+        "es-AR": "La página Wiki del proyecto ahora muestra dónde estás y tiene un camino de vuelta al proyecto.",
+        "fr": "La page Wiki du projet indique maintenant où vous êtes et permet de revenir au projet.",
+        "it": "La pagina Wiki del progetto ora mostra dove ti trovi e permette di tornare al progetto.",
+        "de": "Die Wiki-Seite des Projekts zeigt jetzt, wo du bist, und führt zurück zum Projekt.",
+        "pl": "Strona Wiki projektu pokazuje teraz, gdzie jesteś, i pozwala wrócić do projektu.",
+        "ru": "Страница Wiki проекта теперь показывает, где вы находитесь, и позволяет вернуться к проекту.",
+        "uk": "Сторінка Wiki проєкту тепер показує, де ви перебуваєте, і дає змогу повернутися до проєкту.",
+        "id": "Halaman Wiki proyek kini menunjukkan posisi Anda dan menyediakan jalan kembali ke proyek.",
+        "ja": "プロジェクトの Wiki ページに現在の場所が表示され、プロジェクトに戻れるようになりました。",
+        "ko": "프로젝트 Wiki 페이지에 현재 위치가 표시되고 프로젝트로 돌아갈 수 있습니다.",
+        "zh-CN": "项目的 Wiki 页面现在会显示您所在的位置，并可返回项目。",
+        "zh-TW": "專案的 Wiki 頁面現在會顯示您所在的位置，並可返回專案。",
+        "th": "หน้า Wiki ของโปรเจกต์แสดงแล้วว่าคุณอยู่ตรงไหน และมีทางกลับไปยังโปรเจกต์",
+        "hi": "प्रोजेक्ट का Wiki पेज अब दिखाता है कि आप कहाँ हैं, और वहाँ से प्रोजेक्ट पर वापस जा सकते हैं।",
+        "bn": "প্রকল্পের Wiki পৃষ্ঠা এখন দেখায় আপনি কোথায় আছেন, আর সেখান থেকে প্রকল্পে ফেরা যায়।",
+        "ur": "پروجیکٹ کا Wiki صفحہ اب دکھاتا ہے کہ آپ کہاں ہیں، اور وہاں سے پروجیکٹ پر واپس جا سکتے ہیں۔",
+        "gn": "Pe tembiaporã Wiki rogue ohechauka ko’ág̃a moõpa reime, ha ikatu reho jey pe tembiaporãme."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When a project note is refused because the text is already there, the notice now says why, in your language.",
+        "pt-BR": "Quando uma nota do projeto é recusada porque o texto já está lá, o aviso agora explica o motivo, no seu idioma.",
+        "pt-PT": "Quando uma nota do projeto é recusada porque o texto já lá está, o aviso explica agora o motivo, no seu idioma.",
+        "es": "Cuando se rechaza una nota del proyecto porque el texto ya está ahí, el aviso ahora explica el motivo, en tu idioma.",
+        "es-AR": "Cuando se rechaza una nota del proyecto porque el texto ya está ahí, el aviso ahora explica el motivo, en tu idioma.",
+        "fr": "Quand une note du projet est refusée parce que le texte y est déjà, l’avis explique maintenant pourquoi, dans votre langue.",
+        "it": "Quando una nota del progetto viene rifiutata perché il testo c’è già, l’avviso ora spiega il motivo, nella tua lingua.",
+        "de": "Wird ein Projekthinweis abgelehnt, weil der Text schon da ist, erklärt die Meldung jetzt den Grund in deiner Sprache.",
+        "pl": "Gdy notatka projektu zostaje odrzucona, bo tekst już tam jest, komunikat wyjaśnia teraz powód w Twoim języku.",
+        "ru": "Если заметка проекта отклонена, потому что такой текст уже есть, уведомление теперь объясняет причину на вашем языке.",
+        "uk": "Якщо нотатку проєкту відхилено, бо такий текст уже є, сповіщення тепер пояснює причину вашою мовою.",
+        "id": "Saat catatan proyek ditolak karena teksnya sudah ada, pemberitahuan kini menjelaskan alasannya dalam bahasa Anda.",
+        "ja": "同じテキストがすでにあるためにプロジェクトのメモを保存できないとき、その理由がお使いの言語で表示されます。",
+        "ko": "같은 텍스트가 이미 있어 프로젝트 메모가 거부되면 이제 알림이 그 이유를 사용자의 언어로 설명합니다.",
+        "zh-CN": "当项目笔记因文字已存在而被拒绝时，提示现在会用您的语言说明原因。",
+        "zh-TW": "當專案筆記因文字已存在而被拒絕時，提示現在會用您的語言說明原因。",
+        "th": "เมื่อบันทึกโน้ตของโปรเจกต์ไม่ได้เพราะมีข้อความนั้นอยู่แล้ว ตอนนี้การแจ้งเตือนจะบอกเหตุผลเป็นภาษาของคุณ",
+        "hi": "जब प्रोजेक्ट का नोट इसलिए अस्वीकार होता है कि वह टेक्स्ट पहले से है, तो सूचना अब आपकी भाषा में कारण बताती है।",
+        "bn": "লেখাটি আগে থেকেই থাকায় প্রকল্পের কোনো নোট প্রত্যাখ্যান হলে, বিজ্ঞপ্তি এখন আপনার ভাষায় কারণ জানায়।",
+        "ur": "جب پروجیکٹ کا نوٹ اس لیے مسترد ہو کہ متن پہلے سے موجود ہے، تو اطلاع اب آپ کی زبان میں وجہ بتاتی ہے۔",
+        "gn": "Peteĩ nota tembiaporã rehegua noñeñongatúi jave pe moñe’ẽrã oĩmágui, pe marandu omyesakã ko’ág̃a mba’érepa, ne ñe’ẽme."
       }
     }
   ]

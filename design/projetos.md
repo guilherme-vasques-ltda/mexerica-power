@@ -2,6 +2,8 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
+No envio de uma cópia isolada, **Revisar alterações** lê a seleção no Git, as versões já salvas e as edições locais fora da seleção. É só uma conferência: o texto avisa que **Salvar e enviar** ainda inclui todas as mudanças da cópia. A lista nomeia até 30 arquivos selecionados e informa quantos ficaram de fora da lista.
+
 ## Projeto a partir de trechos
 
 No Desktop, a seleção de texto em uma conversa particular oferece **Criar projeto**. O diálogo mostra **Só eu**, pede nome e descrição, e apresenta cada trecho com uma decisão editável e a ação **Remover**. **Adicionar outro** volta à conversa para uma nova seleção. **Revisar** reabre o rascunho, e **Cancelar** o descarta. **Criar projeto** confirma o conteúdo e abre a conversa do Agente do novo projeto. Se uma mensagem selecionada mudou, o rascunho pede uma nova seleção.

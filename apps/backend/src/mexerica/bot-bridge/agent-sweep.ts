@@ -5,12 +5,20 @@ import { logError } from '@/lib/observability'
 
 import { AgentApiError, agentClients } from './agent-clients'
 import { account, agentProviders } from './agents'
-import { bridgeLinks, channelGuard, channelText, hash, member } from './store'
+import {
+  bridgeLinks,
+  channelGuard,
+  channelText,
+  hash,
+  member,
+  sweepScope,
+  unavailable,
+} from './store'
 import { append } from './turns'
 
 import type { AgentProvider } from './agent-clients'
 import type { AgentState } from './agents'
-import type { Link } from './store'
+import type { Link, Scope } from './store'
 
 const CLAIM_MS = 120_000
 const FAST_MS = 10_000
@@ -18,12 +26,15 @@ const SLOW_MS = 60_000
 
 type Due = Link & { provider: AgentProvider; agent: AgentState }
 
-async function claimOne(skipTeams: readonly string[]): Promise<Due | null> {
+async function claimOne(
+  skipTeams: readonly string[],
+  allowed?: readonly Scope[],
+): Promise<Due | null> {
   const claim = randomUUID()
   const now = new Date()
   const claimed = await bridgeLinks().findOneAndUpdate(
     {
-      teamId: { $nin: [...skipTeams] },
+      ...sweepScope(skipTeams, allowed),
       provider: { $in: [...agentProviders] },
       revoked: { $ne: true },
       bearer: { $exists: true },
@@ -42,7 +53,8 @@ async function claimOne(skipTeams: readonly string[]): Promise<Due | null> {
 /** One pass for one chat: send what waits, then bring back what the agent answered. */
 export async function serveAgent(link: Due) {
   const scope = { teamId: link.teamId, userId: link.userId }
-  const mine = { _id: link._id, 'agent.claim': link.agent.claim }
+  const mine = { _id: link._id, 'agent.claim': link.agent.claim, revoked: { $ne: true as const } }
+  const stillClaimed = () => bridgeLinks().findOne(mine, { projection: { _id: 1 } })
   const release = { 'agent.claim': '', 'agent.claimUntil': '' } as const
   const grant = link.grants.find((item) => item.kind === 'direct' && !item.paused)
   const now = new Date()
@@ -63,6 +75,7 @@ export async function serveAgent(link: Due) {
 
     for (const turn of link.turns) {
       if (turn.state !== 'pending' || turn.epoch !== grant.epoch || turn.expiresAt <= now) continue
+      if (!(await stillClaimed())) return
       const sent = await client.send(saved, { remoteId, cursor: start }, turn.text, turn.id)
 
       remoteId = sent.remoteId
@@ -79,6 +92,7 @@ export async function serveAgent(link: Due) {
         },
       )
     }
+    if (!(await stillClaimed())) return
     const { items, cursor, stopped } = await client.read(saved, { remoteId, cursor: start })
 
     if (items.length) {
@@ -99,6 +113,13 @@ export async function serveAgent(link: Due) {
           guard,
           async (session) => {
             await member(scope, session)
+            const claimed = await bridgeLinks().updateOne(
+              mine,
+              { $currentDate: { seenAt: true } },
+              { session },
+            )
+
+            if (!claimed.matchedCount) throw unavailable()
           },
         )
     }
@@ -143,11 +164,15 @@ export async function serveAgent(link: Due) {
   }
 }
 
-export async function serveDueAgents(skipTeams: readonly string[] = [], limit = 10) {
+export async function serveDueAgents(
+  skipTeams: readonly string[] = [],
+  limit = 10,
+  allowed?: readonly Scope[],
+) {
   let done = 0
 
   for (; done < limit; done++) {
-    const link = await claimOne(skipTeams)
+    const link = await claimOne(skipTeams, allowed)
 
     if (!link) break
     await serveAgent(link)

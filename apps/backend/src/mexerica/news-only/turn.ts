@@ -28,8 +28,13 @@ export async function openNewsTurn(
     const fires = await newsFires(delivered)
 
     if (fires.length !== delivered.length || fires.some((fire) => !fire.alone)) return false
+    const [single] = fires
+    const fire =
+      fires.length === 1 && single
+        ? { triggerId: single.triggerId, messageId: single.messageId }
+        : undefined
     const marked = await agentConversations().updateOne(active(turn), {
-      $set: { 'claudeCodePreviewContext.newsTurn': {} },
+      $set: { 'claudeCodePreviewContext.newsTurn': fire ? { fire } : {} },
     })
 
     return marked.matchedCount > 0
@@ -44,7 +49,7 @@ export async function openNewsTurn(
 export async function recordNoNews(turn: Turn, reason: string): Promise<boolean> {
   const { matchedCount } = await agentConversations().updateOne(
     { ...active(turn), 'claudeCodePreviewContext.newsTurn': { $exists: true } },
-    { $set: { 'claudeCodePreviewContext.newsTurn': { noNews: reason } } },
+    { $set: { 'claudeCodePreviewContext.newsTurn.noNews': reason } },
   )
 
   return matchedCount > 0
