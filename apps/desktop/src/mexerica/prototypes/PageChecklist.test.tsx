@@ -29,6 +29,7 @@ const { pageChecklist } = await import('./checklist-preference')
 const { checklistItems, checklistKeys, clearPageChecklist, readChecklist } =
   await import('./checklist')
 const { sha256 } = await import('./reference')
+const { refreshPages } = await import('../pages/refreshPages')
 const origin = { teamId: 'team', botId: 'agent', artifactId: 'page', title: 'Page' }
 const bytes = (html: string) => new TextEncoder().encode(html)
 const item = (id: string, label: string, revision = '1') =>
@@ -86,6 +87,7 @@ test('private native preview restores saved marks by item and keeps failed chang
   let allowRead = true
   let allowWrite = true
   let visible = true
+  let holdRead = Promise.resolve()
 
   Object.defineProperties(dom, {
     api: {
@@ -93,6 +95,7 @@ test('private native preview restores saved marks by item and keeps failed chang
       value: {
         mexericaBotStorageBytes: async (team: string, agent: string, file: string) => {
           reads.push([team, agent, file])
+          await holdRead
 
           return [first, second][Number(file)]
         },
@@ -148,6 +151,34 @@ test('private native preview restores saved marks by item and keeps failed chang
   try {
     await open(revisions[0]!)
     assert.deepEqual(states(), ['false', 'false'])
+
+    const gate = Promise.withResolvers<void>()
+    let refresh: Promise<unknown> | undefined
+
+    holdRead = gate.promise
+    await act(async () => {
+      refresh = refreshPages()
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    })
+    assert.deepEqual(
+      [...host.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].map(
+        (box) => box.disabled,
+      ),
+      [true, true],
+    )
+    await toggle(0)
+    assert.deepEqual(states(), ['false', 'false'])
+    await act(async () => {
+      gate.resolve()
+      await refresh
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    })
+    assert.deepEqual(
+      [...host.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].map(
+        (box) => box.disabled,
+      ),
+      [false, false],
+    )
 
     visible = false
     await toggle(0)

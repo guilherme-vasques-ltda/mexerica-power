@@ -68,6 +68,7 @@ function ChecklistPreview({ reference, userId, current }: Preview) {
     <Checklist
       items={items.data}
       keys={checklistKeys(userId, reference, items.data)}
+      refreshing={items.isFetching}
       current={() => !items.isFetching && !accountLeft() && showsUser(userId) && current()}
     />
   )
@@ -77,9 +78,11 @@ function Checklist({
   items,
   keys,
   current,
+  refreshing,
 }: {
   items: ChecklistItem[]
   keys: string[]
+  refreshing: boolean
   current: () => boolean
 }) {
   const [opened, setOpened] = useState(false)
@@ -119,7 +122,7 @@ function Checklist({
           </span>
         )}
       </Button>
-      <section id={groupId} hidden={!opened} aria-label={t('Checklist')}>
+      <section id={groupId} hidden={!opened} aria-label={t('Checklist')} aria-busy={refreshing}>
         {state === null ? (
           <Button variant="ghost" size="xs" onClick={refreshChecklist}>
             {t('Try again')}
@@ -133,6 +136,7 @@ function Checklist({
                     <Checkbox
                       aria-label={label}
                       checked={state[index] === '1'}
+                      disabled={refreshing}
                       onCheckedChange={(checked) => change(keys[index]!, checked)}
                     />
                     <span className="min-w-0 break-words" dir="auto">
