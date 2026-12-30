@@ -1,13 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
-import { createMemoryRecord } from '@/lib/agent/memory-native/store/records'
+import { personalMessageMemory } from '@/lib/agent/memory-slots/controls'
+import { PERSONAL_MEMORY_TEXT_LIMIT } from '@/lib/agent/memory-slots/types-records'
 import { AppError } from '@/lib/errors'
-import {
-  PERSONAL_MEMORY_TEXT_LIMIT,
-  personalMessageDraft,
-  personalMessageTask,
-} from '@/mexerica/memory-control/personal-message'
 import { fromSignedInApp } from '@/mexerica/owner-typed'
 
 import { agent } from './router'
@@ -43,12 +39,13 @@ async function task(c: Context<{ Variables: AuthVariables }>) {
 agent.get(route, async (c) => {
   const owner = await task(c)
   const id = c.req.query('messageId')
+  const memory = personalMessageMemory()
 
-  if (id === undefined) return c.json({ eligible: await personalMessageTask(owner) })
+  if (id === undefined) return c.json({ eligible: (await memory?.eligible(owner)) ?? false })
   const messageId = identifier.safeParse(id)
 
   if (!messageId.success) throw new AppError(400, 'invalid_request', 'Invalid message')
-  const draft = await personalMessageDraft({ ...owner, messageId: messageId.data })
+  const draft = await memory?.draft({ ...owner, messageId: messageId.data })
 
   if (!draft) throw new AppError(404, 'not_found', 'Message unavailable for personal memory')
 
@@ -56,24 +53,13 @@ agent.get(route, async (c) => {
 })
 
 agent.post(route, async (c) => {
-  const { userId, teamId, sessionId } = await task(c)
+  const owner = await task(c)
   const input = confirmation.safeParse(await c.req.json().catch(() => null))
 
   if (!input.success) throw new AppError(400, 'invalid_request', 'Invalid personal memory')
-  const { text, ...ownerConfirmation } = input.data
-  const result = await createMemoryRecord({
-    scope: 'personal',
-    source: 'save_memory',
-    type: 'fact',
-    ownerUserId: userId,
-    teamId,
-    conversationId: sessionId,
-    text,
-    ownerConfirmation,
-  })
+  const result = await personalMessageMemory()?.save({ ...owner, ...input.data })
 
-  // Store errors for model tools can include user-entered reasons from old records.
-  if (!result.ok) throw new AppError(409, 'conflict', 'Could not save this personal memory')
+  if (!result) throw new AppError(409, 'conflict', 'Could not save this personal memory')
 
-  return c.json({ memoryId: result.memoryId, existing: result.existing })
+  return c.json(result)
 })

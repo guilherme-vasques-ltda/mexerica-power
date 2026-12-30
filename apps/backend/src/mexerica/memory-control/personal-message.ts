@@ -1,8 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
-import { findSecretBearingContent } from '@/lib/agent/memory-native/store/shared'
+import { PERSONAL_MEMORY_TEXT_LIMIT } from '@/lib/agent/memory-slots/types-records'
 import { getTeamMembership } from '@/lib/identity/teams'
+import { findSecrets } from '@/lib/secrets/scan'
 import { externalLinks, privateAppTask } from '@/mexerica/internal-audience'
 import { projectBotAbove } from '@/mexerica/projects/bot-marker'
 
@@ -12,8 +13,6 @@ import { allows, digest, preferences } from './settings'
 import type { Owner, Preferences } from './settings'
 import type { AgentMessage } from '@/lib/agent/db/shared'
 import type { ClientSession } from 'mongodb'
-
-export const PERSONAL_MEMORY_TEXT_LIMIT = 2000
 
 type Task = Owner & { sessionId: string }
 type Message = Task & { messageId: string }
@@ -51,7 +50,8 @@ export async function personalMemoryText(text: string) {
 
   return (
     !/\[REDACTED(?::[^\]]+)?\]/iu.test(normalized) &&
-    !(await findSecretBearingContent(text === normalized ? text : [text, normalized]))
+    (await findSecrets(text)).length === 0 &&
+    (text === normalized || (await findSecrets(normalized)).length === 0)
   )
 }
 
