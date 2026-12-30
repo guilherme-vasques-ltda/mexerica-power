@@ -147,7 +147,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Task under a Bot has no unread
         await bumpConversationActivity(sessionId, userId, messageId)
       }
       expect(await position()).toEqual({ messageId: '$first', index: 0 })
-      expect(await position('someone-else')).toBeUndefined()
+      expect(await position(randomUUID())).toBeUndefined()
       await markConversationRead(sessionId, userId, teamId, 1)
       expect(await position()).toEqual({ messageId: 'second', index: 1 })
       await agentConversations().updateOne(scope, {
