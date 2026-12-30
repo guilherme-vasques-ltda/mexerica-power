@@ -39,7 +39,7 @@ export function compileBroadcastTerms(terms: readonly string[]): RegExp | null {
       const literal = term.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
       if (UNSEGMENTED_SCRIPT.test(term)) return literal
-    if (/^.{1,3}$/u.test(term) || /^[\p{N}\s.,:/+-]+$/u.test(term)) {
+      if (/^.{1,3}$/u.test(term) || /^[\p{N}\s.,:/+-]+$/u.test(term)) {
         return `(?<!${WORD_CHARACTER})${literal}(?!${WORD_CHARACTER})`
       }
 
