@@ -126,6 +126,18 @@ function moveHold(previousId: number, tabId: number): void {
   notify?.(hold.sessionKey)
 }
 
+/** The page of a window that just closed, when the person opens it again right away. */
+function reopened(url: string): HeldPage | undefined {
+  for (const [tabId, page] of closingPages) {
+    if (page.url !== url) continue
+    closingPages.delete(tabId)
+
+    return page
+  }
+
+  return undefined
+}
+
 function release(tabId: number): void {
   personTabs.delete(tabId)
   personPages.delete(tabId)
@@ -315,7 +327,7 @@ export function installTabManagerListeners(onChange?: (sessionKey: string) => vo
         const url = pageOf(tab)
 
         if (tab.id === undefined || !url || personTabs.has(tab.id) || tabOwner.has(tab.id)) return
-        const page = claimPage(waitingPages, url)
+        const page = claimPage(waitingPages, url) ?? reopened(url)
 
         if (!page) return
         personTabs.set(tab.id, { sessionKey: page.sessionKey, confirmed: true })

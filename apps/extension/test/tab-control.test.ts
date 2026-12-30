@@ -381,6 +381,21 @@ test.each(['worker', 'update'])(
     expect(worker.personHasTab(141)).toBe(false)
   },
 )
+test('a window closed by mistake and opened again at once keeps its page with the person', async () => {
+  const state = await takeBank()
+
+  open.delete(45)
+  removed(45, { isWindowClosing: true })
+  expect(state.personHasTab(45)).toBe(false)
+  open.add(145)
+  urls.set(145, BANK)
+  created({ id: 145, pendingUrl: BANK })
+  await Bun.sleep(5)
+  expect(state.personHasTab(145)).toBe(true)
+  created({ id: 146, pendingUrl: BANK })
+  await Bun.sleep(5)
+  expect(state.personHasTab(146)).toBe(false)
+})
 test('a page that came back goes to the conversation that held that very page', async () => {
   const pages = await import('../src/background/held-pages')
   const claimed = pages.claimRestored(
