@@ -1,5 +1,6 @@
 import clsx from 'clsx'
 import { ExternalLink, GitPullRequest, ListTree, MessageSquareReply } from 'lucide-react'
+import { useId } from 'react'
 
 import { relativeTimeFromNow } from '../../components/agent/panel/textUtils'
 import { api } from '../../api'
@@ -20,6 +21,7 @@ export type FeedRow = {
   model?: string
   /** A short note beside the title, as a request's progress. */
   note?: string
+  activity?: string
   /** Who asked for it, with their picture when the server has one. */
   requester?: { name: string; avatarUrl?: string }
   project?: string
@@ -80,10 +82,12 @@ function Chip({ children }: { children: string }) {
 }
 
 export function TowerFeedRow({ row }: { row: FeedRow }) {
+  const activityId = useId()
+
   return (
     <li
       data-feed-row={row.key}
-      className="group relative flex h-9 items-center gap-2 rounded-lg px-2 hover:bg-state-hover"
+      className="group relative flex min-h-9 items-center gap-2 rounded-lg px-2 py-1 hover:bg-state-hover"
     >
       <Face row={row} />
       <StatusIcon status={row.status} labelled />
@@ -91,9 +95,19 @@ export function TowerFeedRow({ row }: { row: FeedRow }) {
         type="button"
         onClick={row.onOpen}
         disabled={!row.onOpen}
-        className="min-w-0 flex-1 truncate text-left text-[13px] text-primary disabled:cursor-default"
+        aria-label={row.activity ? row.title : undefined}
+        aria-describedby={row.activity ? activityId : undefined}
+        className="min-w-0 flex-1 text-start text-[13px] text-primary disabled:cursor-default"
       >
-        {row.title}
+        <span className="block truncate">{row.title}</span>
+        {row.activity && (
+          <span
+            id={activityId}
+            className="mt-0.5 block break-words text-[12px] tabular-nums text-secondary"
+          >
+            {row.activity}
+          </span>
+        )}
       </button>
       {row.onInspect && (
         <IconButton
