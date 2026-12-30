@@ -45,7 +45,12 @@ Object.assign(dom, {
     onMexericaAttachmentProgress: () => () => {},
   },
 })
-mock.module('../../api', () => ({ api: { selectLocalFile: () => picker() } }))
+const realApi = { ...(await import('../../api')) }
+
+mock.module('../../api', () => ({
+  ...realApi,
+  api: { ...realApi.api, selectLocalFile: () => picker() },
+}))
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: userId }) }))
 mock.module('../../components/ui/toast', () => ({
   toast: { apiError: () => {}, info: (message: string) => notices.push(message) },
