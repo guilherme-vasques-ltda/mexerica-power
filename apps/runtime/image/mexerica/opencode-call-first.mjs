@@ -44,7 +44,8 @@ export function openCodeCallFirst(deliver, waitMs = WAIT_MS) {
     const key = JSON.stringify([sessionId, (toolCall ?? update)?.toolCallId])
     if (message.method === 'session/request_permission' && isEmpty(toolCall?.rawInput)) {
       const known = running.get(key)
-      if (known?.title === toolCall.title) return deliver(withInput(message, known.rawInput))
+      if (known && known.title === toolCall.title)
+        return deliver(withInput(message, known.rawInput))
       release(key)
       asked.set(key, { message, timer: setTimeout(release, waitMs, key) })
       return
