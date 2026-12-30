@@ -1,7 +1,7 @@
-import { queryOptions, useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
-import { isNetworkError } from '../../api/errors.ts'
+import { isConversationUnavailable } from '../../api/errors.ts'
 
 import type { KeptMessage } from '../../../shared/mexerica/kept-chats.ts'
 
@@ -23,24 +23,37 @@ export const keptChatsQuery = (teamId: string) =>
     networkMode: 'always',
   })
 
+const keptChatKey = (teamId: string, sessionId: string) => [
+  'mexerica',
+  'kept-chat',
+  teamId,
+  sessionId,
+]
+
 /** What to show of a Bot's chat until it loads; once it did, it counts as opened. */
 export function useKeptChat(
   teamId: string,
   sessionId: string,
   { loaded, error, visible }: { loaded: boolean; error: unknown; visible: boolean },
 ) {
+  const client = useQueryClient()
+  const refused = Boolean(error) && isConversationUnavailable(error)
   const { data } = useQuery({
-    queryKey: ['mexerica', 'kept-chat', teamId, sessionId],
+    queryKey: keptChatKey(teamId, sessionId),
     queryFn: () => readKeptChat(teamId, sessionId),
     enabled: !loaded,
     gcTime: 0,
     networkMode: 'always',
   })
 
+  // Asking again clears the error, so the copy itself has to go.
+  useEffect(() => {
+    if (refused) client.setQueryData(keptChatKey(teamId, sessionId), null)
+  }, [client, teamId, sessionId, refused])
+
   useEffect(() => {
     if (loaded && visible) window.api.mexericaChatOpened?.(teamId, sessionId)
   }, [teamId, sessionId, loaded, visible])
 
-  // Only while the server says nothing: its refusal is an answer too.
-  return loaded || (error && !isNetworkError(error)) ? null : data
+  return loaded || refused ? null : data
 }

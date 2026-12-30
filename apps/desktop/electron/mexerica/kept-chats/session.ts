@@ -46,21 +46,28 @@ type Session = {
   read: Map<string, { row: ListedConversation; read: Read }>
   opened: Map<string, number>
   confirm: boolean
+  confirmedAt: number
 }
 
 let session: Session | undefined
 
-export function sessionOf(account: SignedIn): Session {
-  if (session?.signal !== account.signal)
-    session = {
-      signal: account.signal,
-      written: new Map(),
-      read: new Map(),
-      opened: new Map(),
-      confirm: true,
-    }
+const newSession = (signal: AbortSignal): Session => ({
+  signal,
+  written: new Map(),
+  read: new Map(),
+  opened: new Map(),
+  confirm: true,
+  confirmedAt: 0,
+})
 
-  return session
+export function sessionOf(account: SignedIn): Session {
+  if (session?.signal === account.signal) return session
+  const fresh = newSession(account.signal)
+
+  // An answer still on its way for an account that left takes nothing from the one in use.
+  if (!account.signal.aborted) session = fresh
+
+  return fresh
 }
 
 export const ownerOf = (account: SignedIn): KeptOwner => ({

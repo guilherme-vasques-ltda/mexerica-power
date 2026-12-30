@@ -18,6 +18,7 @@ type DetailOptions = { tail?: number; runtimeState?: 'omit'; messages?: 'omit' }
 
 const LIST_MS = 30_000
 const CONFIRM_AFTER_MS = 8_000
+const CONFIRM_EVERY_MS = 60_000
 
 /** The server's own word that this person may not read the chat: deleted, or not theirs. */
 const refused = (error: unknown) =>
@@ -89,8 +90,10 @@ export function keepListing(
 function confirmSoon(account: SignedIn) {
   const state = sessionOf(account)
 
-  if (!state.confirm) return
+  // A server that fails is not asked about every chat again on each listing.
+  if (!state.confirm || Date.now() - state.confirmedAt < CONFIRM_EVERY_MS) return
   state.confirm = false
+  state.confirmedAt = Date.now()
   setTimeout(() => aside(() => confirmChats(account)), CONFIRM_AFTER_MS)
 }
 

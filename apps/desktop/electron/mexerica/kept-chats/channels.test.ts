@@ -116,6 +116,7 @@ async function keepOne(sessionId = 'a', teamId = 't1') {
 }
 
 beforeEach(async () => {
+  leaving.abort(new Error('left'))
   leaving = new AbortController()
   accounts = []
   await channels.forgetLeftChats()
@@ -230,18 +231,34 @@ test('with no password vault, leaving still erases what an earlier opening kept'
   assert.deepEqual(files(), [])
 })
 
-test('back from a short drop, the same list still asks about the chats kept', async () => {
+test('back from a short drop, the same list asks again about the chats kept, once a minute', async () => {
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() })
+  let asked = 0
+
+  serve = () => {
+    asked++
+    throw new Error('Internal server error')
+  }
   await keepOne()
-  mock.timers.enable({ apis: ['setTimeout'] })
-  await settle(() => mock.timers.tick(8_000))
+  const again = async (wait: number) => {
+    mock.timers.tick(wait)
+    kept.keepListing(account(), 't1', sidebar, page('a'))
+    await settle()
+    mock.timers.tick(8_000)
+    await settle()
+  }
+
+  await again(0)
+  assert.equal(asked, 1)
+  for (let i = 0; i < 3; i++) await again(2_000)
+  assert.equal(asked, 1)
+  assert.ok(await read['mexerica:keptChat']({}, 't1', 'a'))
   serve = () => {
     throw refusal('not_found')
   }
-  kept.confirmLater(account())
-  kept.keepListing(account(), 't1', sidebar, page('a'))
-  await settle(() => mock.timers.tick(8_000))
-  mock.timers.reset()
+  await again(60_000)
   assert.equal(await read['mexerica:keptChat']({}, 't1', 'a'), null)
+  mock.timers.reset()
 })
 
 test('a chat that turns reserved leaves with the next list, its row otherwise the same', async () => {
