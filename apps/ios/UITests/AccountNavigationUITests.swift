@@ -129,6 +129,7 @@ final class AccountNavigationUITests: XCTestCase {
     func testDeletionPromisesEverythingOnlyWhenTheServerErasesIt() {
         continueAfterFailure = false
         let before = NSPredicate(format: "label BEGINSWITH %@", "Within 30 days of your request, your account is disabled and anonymized")
+        let asked = NSPredicate(format: "label BEGINSWITH %@", "As soon as you ask, your connections to other services")
         for erases in [false, true] {
             let app = launchPreview(deletion: ["request": NSNull(), "fullErasure": erases, "appleEndsByHand": true])
             app.openSettings()
@@ -136,17 +137,21 @@ final class AccountNavigationUITests: XCTestCase {
             for _ in 0..<8 where !deletion.isHittable { app.swipeUp() }
             deletion.tap()
             XCTAssertTrue(app.navigationBars["Delete account"].waitForExistence(timeout: 5))
-            XCTAssertEqual(app.staticTexts["What is deleted"].waitForExistence(timeout: 5), erases)
+            let first = erases ? app.staticTexts.matching(asked).firstMatch : app.staticTexts.matching(before).firstMatch
+            XCTAssertTrue(first.waitForExistence(timeout: 10))
             XCTAssertEqual(app.staticTexts.matching(before).firstMatch.exists, !erases)
             shot("deletion-\(erases ? "all" : "today")-top")
             let request = app.buttons["Request permanent deletion"]
+            var deleted = app.staticTexts["What is deleted"].exists
             var apple = false
             for page in 1...8 where !request.isHittable {
                 app.swipeUp()
+                deleted = deleted || app.staticTexts["What is deleted"].exists
                 apple = apple || app.staticTexts["End Mexerica’s access in your Apple Account"].exists
                 shot("deletion-\(erases ? "all" : "today")-\(page)")
             }
             XCTAssertTrue(request.isHittable)
+            XCTAssertEqual(deleted, erases)
             XCTAssertEqual(apple, erases)
             app.terminate()
         }
