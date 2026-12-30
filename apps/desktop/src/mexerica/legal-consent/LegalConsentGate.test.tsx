@@ -261,6 +261,40 @@ test('an account that had accepted goes in at once, and a new version covers wha
   dom.localStorage.clear()
 })
 
+test('an account that had accepted opens with no internet, and is asked again when it returns', async () => {
+  setStorageAccount('u@https://a.example')
+  const first = await open()
+
+  await act(async () => first.unmount())
+  offline = true
+  const root = await open()
+  const field = draft()
+
+  assert.ok(field)
+  assert.match(cover()?.textContent ?? '', /Try again/)
+  offline = false
+  await act(async () => {
+    dom.dispatchEvent(new dom.Event('online'))
+  })
+  assert.equal(cover(), null)
+  assert.equal(draft(), field)
+  await act(async () => root.unmount())
+
+  offline = true
+  const again = await open()
+
+  assert.ok(draft())
+  offline = false
+  accepted = false
+  await act(async () => {
+    dom.dispatchEvent(new dom.Event('online'))
+  })
+  assert.match(cover()?.textContent ?? '', /Accept and continue/)
+  await act(async () => again.unmount())
+  setStorageAccount(null)
+  dom.localStorage.clear()
+})
+
 test('no key reaches the covered workspace, and the dialogs over the screen keep theirs', () => {
   body.innerHTML =
     '<div data-legal-consent-cover><button id="in"></button></div><div role="dialog"><button id="dialog"></button></div>'
