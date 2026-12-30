@@ -79,13 +79,16 @@ export function isFormField(node: Node): node is HTMLInputElement | HTMLTextArea
   )
 }
 
-export function maskFieldIfSensitive(field: HTMLInputElement | HTMLTextAreaElement) {
+export function maskFieldIfSensitive(
+  field: HTMLInputElement | HTMLTextAreaElement,
+  customTerms: RegExp | null,
+) {
   if (field.tagName === 'INPUT') {
     const type = (field as HTMLInputElement).type?.toLowerCase() ?? 'text'
 
     if (type === 'password' || type === 'hidden' || type === 'checkbox' || type === 'radio') return
   }
-  if (hasBroadcastMatch(field.value ?? '')) field.setAttribute(MASK_ATTR, '')
+  if (hasBroadcastMatch(field.value ?? '', customTerms)) field.setAttribute(MASK_ATTR, '')
   else field.removeAttribute(MASK_ATTR)
 }
 

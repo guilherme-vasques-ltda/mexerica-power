@@ -19,6 +19,7 @@ import {
   MODE_ATTR,
 } from './broadcastDomHelpers.ts'
 import { scanBroadcastWindow } from './broadcastPatterns.ts'
+import { compileBroadcastTerms } from './broadcastTerms.ts'
 
 import type { Segment } from './broadcastDomHelpers.ts'
 
@@ -41,6 +42,7 @@ export type MaskBroadcastOptions = {
   cssText?: string
   debounceMs?: number
   maxNodesPerFlush?: number
+  terms?: readonly string[]
 }
 
 /**
@@ -55,6 +57,7 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
 
   const debounceMs = options.debounceMs ?? DEBOUNCE_MS
   const maxNodesPerFlush = options.maxNodesPerFlush ?? MAX_NODES_PER_FLUSH
+  const customTerms = compileBroadcastTerms(options.terms ?? [])
   const registry = getHighlightRegistry(doc)
   const HighlightCtor = getHighlightCtor(doc)
   const useHighlights = Boolean(registry && HighlightCtor)
@@ -123,7 +126,7 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
   /** Reads one window of a block; until the last one, the text not read yet is masked whole. */
   const readWindow = (scan: BlockScan) => {
     const { block, segments, joined } = scan
-    const { ranges: matches, next } = scanBroadcastWindow(joined, scan.from)
+    const { ranges: matches, next } = scanBroadcastWindow(joined, scan.from, customTerms)
     const ranges = scan.ranges
     const unread: AbstractRange[] = []
     const masked = new Set<Element>()
@@ -174,7 +177,7 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
 
     if (isSkippedElement(el)) return
     if (isFormField(el)) {
-      maskFieldIfSensitive(el)
+      maskFieldIfSensitive(el, customTerms)
 
       return
     }
@@ -192,7 +195,7 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
       } else if (current.nodeType === 1) {
         const curEl = current as Element
 
-        if (isFormField(curEl)) maskFieldIfSensitive(curEl)
+        if (isFormField(curEl)) maskFieldIfSensitive(curEl, customTerms)
         else if (curEl.matches(BLOCK_SELECTOR) && !isSkippedElement(curEl)) dirtyQueue.add(curEl)
       }
       current = walker.nextNode()
@@ -226,7 +229,7 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
     const target = event.target
 
     if (target && isFormField(target as Node)) {
-      maskFieldIfSensitive(target as HTMLInputElement | HTMLTextAreaElement)
+      maskFieldIfSensitive(target as HTMLInputElement | HTMLTextAreaElement, customTerms)
     }
   }
 
@@ -240,7 +243,7 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
     ? new ObserverCtor((mutations) => {
         if (disposed) return
         for (const m of mutations) {
-          if (m.type === 'characterData') scanSubtree(m.target)
+          if (m.type === 'characterData' || m.type === 'attributes') scanSubtree(m.target)
           else if (m.type === 'childList') {
             if (m.target) scanSubtree(m.target)
             for (const added of m.addedNodes) scanSubtree(added)
@@ -250,7 +253,12 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
       })
     : null
 
-  observer?.observe(root, { childList: true, subtree: true, characterData: true })
+  observer?.observe(root, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+    attributeFilter: ['value'],
+  })
 
   return () => {
     if (disposed) return

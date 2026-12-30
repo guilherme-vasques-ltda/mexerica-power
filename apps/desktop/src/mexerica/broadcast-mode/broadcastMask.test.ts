@@ -91,6 +91,30 @@ test('joins split text nodes across spans and maps ranges via CSS highlights', (
   assert.equal(doc.querySelectorAll('style[data-broadcast-style]').length, 0)
 })
 
+test('custom terms mask rich text and form fields while keeping selections and message values', () => {
+  const { win, doc } = createDoc(
+    '<p>Show <em>Aster</em> <b>North</b></p><textarea name="message">Ask ASTER NORTH</textarea>',
+  )
+  const store = withHighlights(win)
+  const paragraph = doc.querySelector('p')!
+  const composer = doc.querySelector('textarea')!
+  const selection = doc.getSelection()!
+  const range = doc.createRange()
+
+  range.selectNodeContents(paragraph)
+  selection.addRange(range)
+  const cleanup = maskBroadcastText(doc, { terms: ['Aster North'] })
+
+  assert.equal(store.get('broadcast')?.size, 1)
+  assert.equal(composer.hasAttribute('data-broadcast-mask'), true)
+  assert.equal(selection.toString(), 'Show Aster North')
+  assert.equal(composer.value, 'Ask ASTER NORTH')
+  cleanup()
+  assert.equal(store.has('broadcast'), false)
+  assert.equal(composer.hasAttribute('data-broadcast-mask'), false)
+  assert.equal(selection.toString(), 'Show Aster North')
+})
+
 test('masks sensitive input and textarea visually without altering .value', () => {
   const { doc } = createDoc('<input id="email" type="text" /><textarea id="notes"></textarea>')
   const input = doc.getElementById('email') as HTMLInputElement
