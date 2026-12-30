@@ -15,12 +15,14 @@ import type { NoticeSilence } from '../../../shared/mexerica/notice-silence.ts'
 export const noticeSilenceKey = ['mexerica', 'notice-silence'] as const
 
 /** The person's silence; an older server answers `supported: false` and nothing is offered. */
-export function useNoticeSilence() {
+export function useNoticeSilence(inBackground = false) {
   return useQuery(
     {
       queryKey: noticeSilenceKey,
       queryFn: (): Promise<NoticeSilence> => window.api.mexericaNoticeSilence({ type: 'read' }),
       retry: false,
+      refetchInterval: inBackground ? 15_000 : false,
+      refetchIntervalInBackground: inBackground,
     },
     queryClient,
   )

@@ -32,6 +32,7 @@ import { claimFirstLaunchPending } from './first-launch'
 import { setMainLocale } from './i18n-electron.ts'
 import { listLocalAgentSessions, validateLocalSessionSource } from './local-sessions'
 import { readLoginItem, writeLoginItem } from './login-item'
+import { setQuestionIndicator } from './mexerica/question-indicator.ts'
 import { openNotificationSettings, requestNotifications } from './notification-permission'
 import { openExternal } from './open-external'
 import { writePersistedThemeSource } from './theme'
@@ -149,6 +150,8 @@ export const appChannels = {
   'app:getAppIcon': () => readAppIcon(),
   'app:setAppIcon': (_e: unknown, icon: string) => setAppIcon(icon),
   'app:setDockBadge': (_e: unknown, count: unknown) => setDockBadge(count),
+  'mexerica:questionIndicator': (event: IpcMainInvokeEvent, value: unknown) =>
+    setQuestionIndicator(event.sender, value),
   'app:setLocale': (_e: unknown, locale: unknown) => setMainLocale(locale),
   'app:getLoginItem': () => readLoginItem(app, process.platform),
   'app:setLoginItem': (_e: unknown, openAtLogin: unknown) =>

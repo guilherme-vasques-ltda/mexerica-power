@@ -14,6 +14,10 @@ No Mac, se uma versão já preparada for cancelada, a faixa diz que ela ainda se
 
 No celular, `Mexerica/Notifications/NoticeSilenceSection.swift` (iOS) e `mexerica/notifications/NoticeSilenceRows.kt` (Android) mostram o mesmo **Não perturbe** na folha da conta, num grupo próprio logo acima de **Notificações**, com a mesma ajuda no rodapé, os mesmos textos e a mesma ordem de opções. Desligado, uma linha **Pausar avisos** abre o menu do sistema (`Menu` no iOS, `DropdownMenu` no Android). Ligado, o grupo mostra até quando vai e a linha **Voltar a avisar agora**. Falha ao salvar aparece no próprio grupo, na cor de erro, e o que valia continua; falha ao ler mostra "Tentar de novo"; servidor antigo não mostra o grupo. Push novo do servidor diz sempre o tipo dele e pergunta a `mayRing` (`mexerica/silence/ring.ts`) antes de tocar.
 
+## Perguntas na barra de menus do Mac
+
+Quando há uma pergunta sua na Caixa de entrada da equipe em uso, o ícone da Mexerica aparece perto do relógio com a contagem. Clicar reabre a janela na pergunta mais recente. O sistema só mostra o número. A pergunta fica visível dentro do aplicativo. Respostas, perguntas adiadas, mudança de conta e leituras que deixaram de ser confiáveis retiram o aviso. **Não perturbe** recolhe esse atalho. Em **Avisos e foco**, um `Switch` de 13 px permite ocultá-lo neste Mac.
+
 ## 5.34 Recado da equipe
 
 `mexerica/team-notice/*` no Desktop, `mexerica/teamnotice/` no Android e `Mexerica/TeamNotice/` no iPhone: um recado curto que quem administra a equipe mostra para todos. Só aparece quando o servidor tem a rota; com servidor antigo, nada aparece.

@@ -8501,6 +8501,7 @@
   "Query {refId} failed: {error}": "Запрос {refId} не выполнен: {error}",
   "Question sent with the PDF": "Вопрос, отправленный с PDF",
   "Questions for you: {count}": "Вопросы к вам: {count}",
+  "Questions in the menu bar": "Вопросы в строке меню",
   "Queue a follow-up — sends when this turn ends…": "Поставить в очередь продолжение — отправляет, когда этот ход заканчивается…",
   "Queue after this turn": "Очередь после этого хода",
   "Queued": "В очереди",

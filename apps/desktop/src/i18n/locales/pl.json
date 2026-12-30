@@ -8501,6 +8501,7 @@
   "Query {refId} failed: {error}": "Zapytanie {refId} nie powiodło się: {error}",
   "Question sent with the PDF": "Pytanie wysłane z PDF",
   "Questions for you: {count}": "Pytania do Ciebie: {count}",
+  "Questions in the menu bar": "Pytania na pasku menu",
   "Queue a follow-up — sends when this turn ends…": "Kolejkuj kontynuację — wysyła po zakończeniu tej tury…",
   "Queue after this turn": "Kolejka po tej turze",
   "Queued": "W kolejce",
