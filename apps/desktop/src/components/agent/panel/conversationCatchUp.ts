@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n/index.ts'
 import { wakeupTailLeavesHole } from '../../../lib/runtimeWakeup.ts'
 
@@ -130,13 +131,16 @@ export function probesBeforeAttach(tab: {
 }
 
 /** Transcript ownership is transport bookkeeping, independent of runtime activity.
- * During a fresh retry the runtime is idle and no backend run exists yet. */
+ * During a retry there may be no run yet. While an approval continuation connects,
+ * the server may still report the run whose question was just answered. */
 export function shouldDeferTranscriptCatchUp(
-  tab: { streaming: boolean; streamId: string | null },
+  tab: Pick<Tab, 'streaming' | 'streamId' | 'connected'>,
   activeRun: { streamId: string } | null | undefined,
 ): boolean {
   return (
-    tab.streaming && Boolean(tab.streamId) && (!activeRun || activeRun.streamId === tab.streamId)
+    tab.streaming &&
+    Boolean(tab.streamId) &&
+    (!tab.connected || !activeRun || activeRun.streamId === tab.streamId)
   )
 }
 
