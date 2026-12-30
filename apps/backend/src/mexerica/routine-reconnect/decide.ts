@@ -22,6 +22,8 @@ import type { BergaAttentionItem } from '../berga/attention'
 import type { RoutineReconnect } from './state'
 
 type Choice = NonNullable<RoutineReconnect['choice']>
+const DISPATCH_LEASE_MS = 60_000
+const DISPATCH_WINDOW_MS = 15 * 60_000
 export const recoveryDeps = {
   fire: async (...args: Parameters<typeof import('@/lib/agent/trigger-executor').fireTrigger>) => {
     const { fireTrigger } = await import('@/lib/agent/trigger-executor')
@@ -34,6 +36,11 @@ export const recoveryDeps = {
 function internalRoutine(trigger: AgentTrigger, target: AgentConversation) {
   return (
     internalRoutineAccount(target) &&
+    !(
+      'packageConnections' in trigger &&
+      Array.isArray(trigger.packageConnections) &&
+      trigger.packageConnections.length > 0
+    ) &&
     (resolveTriggerCredentialMode(trigger) === 'all' ||
       emptyRoutineCredentials(trigger.executionCredentialAccess))
   )
@@ -102,7 +109,7 @@ export async function waitingRoutineReconnects(scope: BergaScope): Promise<Berga
 const gone = () =>
   new AppError(409, 'routine_reconnect_closed', 'This routine decision is no longer available.')
 
-/** The choice is durable before dispatch. A lost answer or restart never sends a second run. */
+/** Save the answer and its pending dispatch together, before touching the turn queue. */
 export async function decideRoutineReconnect(
   scope: BergaScope,
   triggerId: string,
@@ -122,26 +129,95 @@ export async function decideRoutineReconnect(
   const state = await stateOf(trigger, target, hold)
 
   if (!state || state === 'waiting' || (choice === 'run' && state !== 'ready')) throw gone()
+  const now = new Date()
   const claimed = await triggers.findOneAndUpdate(
     { ...reconnectFence(trigger, hold), 'routineReconnect.choice': { $exists: false } },
-    { $set: { 'routineReconnect.choice': choice } },
+    {
+      $set: {
+        'routineReconnect.choice': choice,
+        ...(choice === 'run'
+          ? {
+              'routineReconnect.dispatchAfter': now,
+              'routineReconnect.dispatchUntil': new Date(now.getTime() + DISPATCH_WINDOW_MS),
+            }
+          : {}),
+      },
+    },
     { returnDocument: 'after' },
   )
 
   if (!claimed) return { accepted: false }
-  if (choice === 'run') {
-    const { run } = await recoveryDeps.fire(claimed, undefined, {
-      runKind: 'manual',
-      fireId: `routine-reconnect:${hold.id}`,
-      routineRecovery: hold.id,
-    })
 
-    void run.catch((error) =>
-      logError('agent.trigger.reconnect_run_failed', error, { trigger_id: triggerId }),
-    )
-  }
+  if (choice === 'run') await dispatchRoutineRecovery(claimed).catch(logDispatchError)
 
   return { accepted: true }
+}
+
+function logDispatchError(error: unknown) {
+  logError('agent.trigger.reconnect_run_failed', error)
+}
+
+const dispatchIdentity = (trigger: AgentTrigger, hold: RoutineReconnect) => ({
+  _id: trigger._id,
+  'routineReconnect.id': hold.id,
+  'routineReconnect.choice': 'run' as const,
+  'routineReconnect.started': { $exists: false },
+})
+
+async function closeDispatch(trigger: AgentTrigger, hold: RoutineReconnect) {
+  await agentTriggers().updateOne(dispatchIdentity(trigger, hold), {
+    $unset: { 'routineReconnect.dispatchAfter': '' },
+  })
+}
+
+async function dispatchRoutineRecovery(trigger: AgentTrigger) {
+  const hold = trigger.routineReconnect
+
+  if (!hold?.dispatchAfter || !hold.dispatchUntil || hold.started) return
+  const target =
+    trigger.targetSessionId && (await getConversationBySessionId(trigger.targetSessionId))
+  const now = Date.now()
+
+  if (
+    !target ||
+    !pendingReconnect(trigger, target) ||
+    hold.dispatchUntil.getTime() <= now ||
+    (await stateOf(trigger, target, hold)) !== 'ready'
+  ) {
+    await closeDispatch(trigger, hold)
+
+    return
+  }
+  const leased = await agentTriggers().findOneAndUpdate(
+    {
+      ...reconnectFence(trigger, hold),
+      ...dispatchIdentity(trigger, hold),
+      'routineReconnect.dispatchAfter': { $lte: new Date(now) },
+      'routineReconnect.dispatchUntil': { $gt: new Date() },
+    },
+    { $set: { 'routineReconnect.dispatchAfter': new Date(now + DISPATCH_LEASE_MS) } },
+    { returnDocument: 'after' },
+  )
+
+  if (!leased) return
+  const { run } = await recoveryDeps.fire(leased, undefined, {
+    runKind: 'manual',
+    fireId: `routine-reconnect:${hold.id}`,
+    routineRecovery: hold.id,
+  })
+
+  void run.catch(logDispatchError)
+}
+
+export async function sweepRoutineReconnects() {
+  if (!config.mexericaGateReads.routineReconnect) return
+  const due = await agentTriggers()
+    .find({ 'routineReconnect.dispatchAfter': { $lte: new Date() } })
+    .sort({ 'routineReconnect.dispatchAfter': 1 })
+    .limit(25)
+    .toArray()
+
+  for (const trigger of due) await dispatchRoutineRecovery(trigger).catch(logDispatchError)
 }
 
 /** A recovery parked behind another turn must still be safe when it reaches the front. */
@@ -158,23 +234,28 @@ export async function admitRoutineRecovery(
   const current = await getConversationBySessionId(target.sessionId)
   const hold = trigger && current && pendingReconnect(trigger, current)
 
+  if (!trigger || !current || !hold?.accountKey || hold.id !== recoveryId || hold.choice !== 'run')
+    return
+  if (!hold.dispatchAfter || !hold.dispatchUntil || hold.started) return
   if (
-    !trigger ||
-    !current ||
-    !hold?.accountKey ||
-    hold.id !== recoveryId ||
-    hold.choice !== 'run' ||
+    hold.dispatchUntil.getTime() <= Date.now() ||
     (await stateOf(trigger, current, hold)) !== 'ready'
-  )
-    return undefined
+  ) {
+    await closeDispatch(trigger, hold)
 
+    return
+  }
   const { modifiedCount } = await triggers.updateOne(
     {
       ...reconnectFence(trigger, hold),
-      'routineReconnect.choice': 'run',
-      'routineReconnect.started': { $exists: false },
+      ...dispatchIdentity(trigger, hold),
+      'routineReconnect.dispatchAfter': { $exists: true },
+      'routineReconnect.dispatchUntil': { $gt: new Date() },
     },
-    { $set: { 'routineReconnect.started': true } },
+    {
+      $set: { 'routineReconnect.started': true },
+      $unset: { 'routineReconnect.dispatchAfter': '' },
+    },
   )
 
   return modifiedCount === 1

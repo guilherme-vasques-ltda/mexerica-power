@@ -12,6 +12,7 @@ import {
   admitRoutineRecovery,
   decideRoutineReconnect,
   recoveryDeps,
+  sweepRoutineReconnects,
   waitingRoutineReconnects,
 } from './decide'
 import { holdSignedOutRoutine, reconnectDeps } from './state'
@@ -29,9 +30,11 @@ const accountA = 'a0123456789bcdef'
 const accountB = 'b0123456789bcdef'
 const base = Date.now() - 60 * 60_000
 const slot = (minute: number) => new Date(base + minute * 60_000)
-const original = { ...reconnectDeps, fire: recoveryDeps.fire }
+const original = { ...reconnectDeps }
+const originalFire = recoveryDeps.fire
 let presence: LocalRuntimePresence | null
 let fires: string[]
+let destinations: string[]
 let permitted: boolean
 let suspended: boolean
 let trigger: AgentTrigger & { _id: ObjectId }
@@ -92,19 +95,45 @@ async function missThree() {
 const choose = (recoveryId: string, choice: 'run' | 'wait') =>
   decideRoutineReconnect(scope, trigger._id.toHexString(), recoveryId, choice)
 
+const simulatedFire: typeof recoveryDeps.fire = async (claimed, _payload, options) => {
+  fires.push(options.fireId!)
+  expect(claimed.routineReconnect?.choice).toBe('run')
+  expect(options.runKind).toBe('manual')
+  expect(options.routineRecovery).toBeTruthy()
+  destinations.push(claimed.targetSessionId!)
+
+  return { sessionId: claimed.targetSessionId!, run: Promise.resolve() }
+}
+
+async function loseDispatch() {
+  const id = await missThree()
+
+  report(true, accountA)
+  recoveryDeps.fire = async () => {
+    throw new Error('worker stopped before queue accepted')
+  }
+  expect(await choose(id, 'run')).toEqual({ accepted: true })
+  expect(fires).toEqual([])
+  expect(await agentTriggers().findOne({ _id: trigger._id })).toMatchObject({
+    routineReconnect: { id, choice: 'run', dispatchAfter: expect.any(Date) },
+  })
+  recoveryDeps.fire = simulatedFire
+
+  return id
+}
+
+const releaseDispatchLease = () =>
+  agentTriggers().updateOne(
+    { _id: trigger._id, 'routineReconnect.dispatchAfter': { $exists: true } },
+    { $set: { 'routineReconnect.dispatchAfter': new Date(1) } },
+  )
+
 describe.skipIf(!process.env.TEST_MONGODB_URI)('scheduled routine after reconnecting', () => {
   beforeAll(async () => {
     await connectDb()
     reconnectDeps.runtimes = (team, user) => listOwnLocalRuntimes(team, user, catalog)
     reconnectDeps.blocked = async () => suspended
     reconnectDeps.bypass = async () => false
-    recoveryDeps.fire = async (_trigger, _payload, options) => {
-      fires.push(options.fireId!)
-      expect(options.runKind).toBe('manual')
-      expect(options.routineRecovery).toBeTruthy()
-
-      return { sessionId: target.sessionId, run: Promise.resolve() }
-    }
   })
 
   beforeEach(async () => {
@@ -113,6 +142,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('scheduled routine after reconnec
     permitted = true
     suspended = false
     fires = []
+    destinations = []
+    recoveryDeps.fire = simulatedFire
     target = {
       ...scope,
       sessionId: new ObjectId().toHexString(),
@@ -146,10 +177,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('scheduled routine after reconnec
   })
 
   afterAll(async () => {
-    const { fire, ...state } = original
-
-    Object.assign(reconnectDeps, state)
-    recoveryDeps.fire = fire
+    Object.assign(reconnectDeps, original)
+    recoveryDeps.fire = originalFire
     await agentTriggers().deleteMany(scope)
     await agentConversations().deleteMany(scope)
     await closeDb()
@@ -187,6 +216,75 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('scheduled routine after reconnec
     expect(admission.filter(Boolean)).toHaveLength(1)
     expect((await agentTriggers().findOne({ _id: trigger._id }))?.runAnomalies).toHaveLength(3)
   })
+
+  test('after restart two sweepers re-deliver a lost choice to the bound conversation only once', async () => {
+    const id = await loseDispatch()
+    const { _id: _fixtureId, ...neighbor } = (await agentConversations().findOne({
+      sessionId: target.sessionId,
+    }))!
+
+    await agentConversations().insertOne({ ...neighbor, sessionId: `${target.sessionId}-other` })
+    await closeDb()
+    await connectDb()
+    await releaseDispatchLease()
+    await Promise.all([sweepRoutineReconnects(), sweepRoutineReconnects(), choose(id, 'run')])
+    expect(fires).toEqual([`routine-reconnect:${id}`])
+    expect(destinations).toEqual([target.sessionId])
+    const admissions = await Promise.all([
+      admitRoutineRecovery(trigger._id.toHexString(), target, id),
+      admitRoutineRecovery(trigger._id.toHexString(), target, id),
+      admitRoutineRecovery(
+        trigger._id.toHexString(),
+        { ...target, sessionId: `${target.sessionId}-other` },
+        id,
+      ),
+    ])
+
+    expect(admissions.filter(Boolean)).toEqual([{ runtimeId, accountKey: accountA }])
+    expect((await releaseDispatchLease()).matchedCount).toBe(0)
+    await sweepRoutineReconnects()
+    expect(fires).toHaveLength(1)
+  })
+
+  test.each(['account', 'revoked', 'paused', 'newer slot', 'package', 'expired'] as const)(
+    'a lost choice never comes back after %s',
+    async (change) => {
+      const id = await loseDispatch()
+
+      if (change === 'account') report(true, accountB)
+      if (change === 'revoked') permitted = false
+      if (change === 'paused')
+        await agentTriggers().updateOne({ _id: trigger._id }, { $set: { enabled: false } })
+      if (change === 'newer slot')
+        expect(await holdSignedOutRoutine(trigger, target, slot(5))).toBe(false)
+      if (change === 'package')
+        await agentTriggers().updateOne(
+          { _id: trigger._id },
+          { $set: { packageConnections: ['gmail'] } },
+        )
+      if (change === 'expired')
+        await agentTriggers().updateOne(
+          { _id: trigger._id },
+          { $set: { 'routineReconnect.dispatchUntil': new Date(1) } },
+        )
+      await releaseDispatchLease()
+      await sweepRoutineReconnects()
+      expect(fires).toEqual([])
+      report(true, accountA)
+      permitted = true
+      await agentTriggers().updateOne(
+        { _id: trigger._id },
+        {
+          $set: { enabled: true, 'routineReconnect.dispatchUntil': new Date(Date.now() + 60_000) },
+          $unset: { packageConnections: '', routineConnection: '' },
+        },
+      )
+      expect((await releaseDispatchLease()).matchedCount).toBe(0)
+      await sweepRoutineReconnects()
+      expect(await admitRoutineRecovery(trigger._id.toHexString(), target, id)).toBeUndefined()
+      expect(fires).toEqual([])
+    },
+  )
 
   test('a redelivered missed slot stays missed after reconnecting and never runs automatically', async () => {
     const id = await missThree()

@@ -2,6 +2,7 @@
 import { ObjectId } from 'mongodb'
 
 import { logError } from '@/lib/observability'
+import { sweepRoutineReconnects } from '@/mexerica/routine-reconnect/decide'
 import { notifyNudge } from '@/lib/push/notify-entry'
 
 import {
@@ -279,17 +280,23 @@ let sweeping = false
 export function startMissedRunDetector(): void {
   if (sweepTimer) return
   const startedAt = new Date()
+  const reconnect = () =>
+    sweepRoutineReconnects().catch((err: unknown) => {
+      logError('agent.trigger.reconnect_sweep_failed', err)
+    })
 
+  void reconnect()
   sweepTimer = setInterval(() => {
     if (sweeping) return
     sweeping = true
-    sweepMissedTriggerRuns(startedAt)
-      .catch((err: unknown) => {
+    void Promise.all([
+      reconnect(),
+      sweepMissedTriggerRuns(startedAt).catch((err: unknown) => {
         logError('agent.trigger.missed_run_sweep_failed', err)
-      })
-      .finally(() => {
-        sweeping = false
-      })
+      }),
+    ]).finally(() => {
+      sweeping = false
+    })
   }, SWEEP_INTERVAL_MS)
   sweepTimer.unref()
 }

@@ -22,6 +22,8 @@ export type RoutineReconnect = {
   accountKey?: string
   at: Date
   choice?: 'run' | 'wait'
+  dispatchAfter?: Date
+  dispatchUntil?: Date
   started?: true
 }
 
