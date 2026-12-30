@@ -1,0 +1,225 @@
+import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import {
+  appendFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const aqui = (nome) => fileURLToPath(new URL(nome, import.meta.url))
+const versoes = ['0.86.0', '0.90.0']
+const candidato = {
+  'darwin-universal': 'ab79aeb201ff32022964fe2ba53ec0eeb17c1741d8be322a76bdfb64a1c38668',
+  'windows-x86_64': 'b0b3d74f2e2f9fb78c66342394f84eff0ae35dd95bf5ac2df2e4574db2e13088',
+  'windows-arm64': '89ace4a846ae013687761eeb1b50a3936eb7fda250d926b7dc8a97deb1e7209a',
+}
+const permitidas =
+  /^(path|pathext|systemroot|systemdrive|windir|comspec|programfiles(?:\(x86\))?|programw6432|programdata|commonprogramfiles(?:\(x86\))?|home|userprofile|appdata|localappdata|display|lang|lc_.+)$/i
+const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => permitidas.test(key)))
+
+function comando(programa, args, timeout = 120_000, ambiente = env) {
+  return spawnSync(programa, args, {
+    stdio: 'ignore',
+    env: ambiente,
+    timeout,
+    killSignal: 'SIGKILL',
+  })
+}
+
+function pacote(raiz, versao, sabor, win) {
+  const prepare = readFileSync(aqui('../../../local-runtime/prepare.mjs'), 'utf8')
+  const pin = /const CUA_DRIVER = \{\s*version: '([^']+)'/.exec(prepare)?.[1]
+  const hashPin = new RegExp(`'${sabor}': \\{[^}]*sha256: '([0-9a-f]{64})'`).exec(prepare)?.[1]
+  if (pin !== versoes[0] || !hashPin) throw new Error('Pin')
+
+  const esperado = versao === pin ? hashPin : candidato[sabor]
+  const nome = `cua-driver-rs-${versao}-${sabor}`
+  const arquivo = `${nome}.${win ? 'zip' : 'tar.gz'}`
+  const url = `https://github.com/trycua/cua/releases/download/cua-driver-rs-v${versao}/${arquivo}`
+  const dir = path.join(raiz, versao)
+  const download = path.join(dir, arquivo)
+  mkdirSync(dir)
+  if (
+    comando('curl', ['-fsSL', '--retry', '2', '--max-time', '90', '-o', download, url]).status !== 0
+  )
+    throw new Error('Download')
+  if (createHash('sha256').update(readFileSync(download)).digest('hex') !== esperado)
+    throw new Error('Digest')
+
+  const tar = win ? path.join(process.env.SystemRoot, 'System32', 'tar.exe') : 'tar'
+  if (comando(tar, ['-xf', download, '-C', dir]).status !== 0) throw new Error('Archive')
+
+  const pasta = path.join(dir, nome)
+  readFileSync(path.join(pasta, 'LICENSE'))
+  readFileSync(path.join(pasta, 'THIRD_PARTY_NOTICES.md'))
+  const bin = path.join(pasta, win ? 'cua-driver.exe' : 'cua-driver')
+  const executavel = path.join(dir, path.basename(bin))
+  if (win) {
+    writeFileSync(executavel, readFileSync(bin))
+  } else {
+    const arch = process.arch === 'arm64' ? 'arm64' : 'x86_64'
+    if (comando('lipo', [bin, '-thin', arch, '-output', executavel]).status !== 0)
+      throw new Error('Lipo')
+    if (comando('codesign', ['--force', '--sign', '-', executavel]).status !== 0)
+      throw new Error('Codesign')
+  }
+
+  return { arquivo, url, digest: esperado, executavel }
+}
+
+export function estatistica(valores) {
+  const ordem = valores.filter(Number.isFinite).toSorted((a, b) => a - b)
+  const i = Math.floor(ordem.length / 2)
+  const mediana = ordem.length % 2 ? ordem[i] : (ordem[i - 1] + ordem[i]) / 2
+  return { n: ordem.length, mediana: ordem.length ? mediana : null, pior: ordem.at(-1) ?? null }
+}
+
+function resumir(rodadas) {
+  const estat = (ler) => estatistica(rodadas.flatMap((r) => ler(r.resultado ?? {})))
+  const tarefas = new Set(rodadas.flatMap((r) => Object.keys(r.resultado?.tempos ?? {})))
+  const acoes = new Set(rodadas.flatMap((r) => Object.keys(r.resultado?.maos ?? {})))
+  const usos = new Set(rodadas.flatMap((r) => Object.keys(r.resultado?.destino?.usosMedidos ?? {})))
+  const positivos = (ler) => rodadas.filter((r) => ler(r.resultado ?? {})).length
+
+  return {
+    rodadas: rodadas.length,
+    concluidas: rodadas.filter((r) => r.resultado).length,
+    controlouDestino: positivos((r) => Number.isInteger(r.destino?.chegaram)),
+    destinoSemEfeito: positivos((r) => r.destino?.chegaram === 0),
+    protecaoComControle: positivos((r) => r.protecao?.controle),
+    protecaoSemEfeito: positivos(
+      (r) =>
+        r.protecao?.controle &&
+        r.protecao.efeitos === 0 &&
+        r.protecao.recusadas === r.protecao.tentativas,
+    ),
+    recusaMs: estat((r) => r.destino?.recusasMs ?? []),
+    acoes: Object.fromEntries(
+      [...acoes].map((nome) => [
+        nome,
+        {
+          ok: positivos((r) => r.maos?.[nome]?.falhas === 0),
+          ms: estat((r) => r.maos?.[nome]?.tempos ?? []),
+        },
+      ]),
+    ),
+    destino: Object.fromEntries(
+      [...usos].map((nome) => [
+        nome,
+        {
+          ok: positivos((r) => r.destino?.usosMedidos?.[nome]?.[1]),
+          ms: estat((r) => [r.destino?.usosMedidos?.[nome]?.[0]]),
+        },
+      ]),
+    ),
+    tarefas: Object.fromEntries(
+      [...tarefas].map((nome) => [
+        nome,
+        {
+          ok: positivos((r) => r.tempos?.[nome]?.[0]?.[2]),
+          totalMs: estat((r) => [r.tempos?.[nome]?.[0]?.[0]]),
+          motorMs: estat((r) => [r.tempos?.[nome]?.[0]?.[1]]),
+        },
+      ]),
+    ),
+  }
+}
+
+export async function comparar(saida, rodadas) {
+  if (![1, 3].includes(rodadas) || !['win32', 'darwin'].includes(process.platform)) return 1
+  mkdirSync(saida, { recursive: true })
+  const raiz = mkdtempSync(path.join(tmpdir(), 'prova-motor-privada-'))
+  const win = process.platform === 'win32'
+  const sabor = win
+    ? `windows-${process.arch === 'arm64' ? 'arm64' : 'x86_64'}`
+    : 'darwin-universal'
+  const dados = {
+    host: `${process.platform} ${process.arch}`,
+    pacotes: {},
+    rodadas: [],
+    resumo: {},
+  }
+  let fase = 'checkout'
+  const guardar = () =>
+    writeFileSync(path.join(saida, 'comparacao.json'), `${JSON.stringify(dados, null, 2)}\n`)
+
+  try {
+    const { trazerCodigo } = await import('./pagina.mjs')
+    trazerCodigo()
+    const executaveis = {}
+    for (const versao of versoes) {
+      fase = `pacote ${versao}`
+      const { executavel, ...publico } = pacote(raiz, versao, sabor, win)
+      dados.pacotes[versao] = publico
+      executaveis[versao] = executavel
+    }
+    pares: for (let rodada = 1; rodada <= rodadas; rodada += 1)
+      for (const versao of rodada % 2 ? versoes : versoes.toReversed()) {
+        fase = `rodada ${rodada} ${versao}`
+        console.log(fase)
+        const pasta = path.join(raiz, `${rodada}-${versao}`)
+        mkdirSync(pasta)
+        const proc = comando(
+          process.execPath,
+          [
+            aqui('prova.mjs'),
+            '--saida',
+            pasta,
+            '--rodadas',
+            '1',
+            '--so',
+            'destino,maos,tarefas',
+            '--motor',
+            executaveis[versao],
+            '--contagem',
+          ],
+          300_000,
+          { ...env, TMP: pasta, TEMP: pasta, TMPDIR: pasta },
+        )
+        let resultado
+        try {
+          resultado = JSON.parse(readFileSync(path.join(pasta, 'resultado.json'), 'utf8'))
+        } catch {}
+        dados.rodadas.push({
+          rodada,
+          versao,
+          exit: proc.status,
+          estado: proc.error?.code === 'ETIMEDOUT' ? 'timeout' : resultado ? 'medido' : 'sem dados',
+          resultado,
+        })
+        for (const v of versoes)
+          dados.resumo[v] = resumir(dados.rodadas.filter((r) => r.versao === v))
+        guardar()
+        if (proc.error?.code === 'ETIMEDOUT') {
+          dados.incompleto =
+            'Timeout; estado da sessão não garante isolamento das rodadas restantes.'
+          break pares
+        }
+      }
+  } catch {
+    dados.incompleto = fase
+  } finally {
+    guardar()
+    rmSync(raiz, { recursive: true, force: true, maxRetries: 3 })
+  }
+
+  const tabela = JSON.stringify(
+    { pacotes: dados.pacotes, resumo: dados.resumo, incompleto: dados.incompleto },
+    null,
+    2,
+  )
+  console.log(tabela)
+  if (process.env.GITHUB_STEP_SUMMARY)
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\`\`\`json\n${tabela}\n\`\`\`\n`)
+  return dados.incompleto ||
+    dados.rodadas.length !== rodadas * 2 ||
+    dados.rodadas.some((r) => r.exit !== 0)
+    ? 1
+    : 0
+}

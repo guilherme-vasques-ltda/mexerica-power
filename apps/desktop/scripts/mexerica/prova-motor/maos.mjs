@@ -53,7 +53,7 @@ function abrirCofre(pasta, tipo) {
   return { registro, processo: spawn(programa, [registro, tipo], { stdio: 'ignore' }) }
 }
 
-export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera }) {
+export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera, breve = false }) {
   const { CuaHands } = await import('../../../electron/main/mexerica/cua-hands.ts')
   const maos = new CuaHands('prova-maos')
   const leitor = await abrir({})
@@ -107,6 +107,7 @@ export async function comoOBot({ programa, abrir, so, pasta, dizer, ate, espera 
   const caso = async (nome, vezes, fazer) => {
     const tempos = []
     const falhas = []
+    if (breve) vezes = 1
 
     for (let vez = 0; vez < vezes; vez += 1)
       try {
