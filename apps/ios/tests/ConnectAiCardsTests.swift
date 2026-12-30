@@ -34,6 +34,12 @@ enum ConnectAiCardsTests {
             check(card.asset != nil, "\(card.id) shows its logo")
         }
         check(ConnectAiCards.cards.first { $0.id == "maritaca" }?.asset == "connect-ai-maritaca", "Maritaca has its logo")
+        let ids = { (answer: String?) in ConnectAiCards.offered(answer.map { Data($0.utf8) }).map(\.id) }
+        check(ids(#"{"iosModelLimits":1}"#) == ConnectAiCards.cards.map(\.id).filter { $0 != "other" },
+              "a server that limits the models here offers no other compatible AI")
+        for answer in [nil, "{}", "not json", #"{"iosModelLimits":0}"#] as [String?] {
+            check(ids(answer).contains("other"), "any other server still offers it")
+        }
         print("ConnectAiCardsTests passed")
     }
 }

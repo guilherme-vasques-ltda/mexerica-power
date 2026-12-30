@@ -1,12 +1,20 @@
+import { config } from '@/config'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import { LIMITS } from './dispatch-limits'
+import { adjustmentCandidate } from './step-adjustment-candidate'
 import { untilView } from './until/view'
 
+import type { DeadlineRef } from './deadline-reference'
 import type { BergaRequestView } from './dispatch-view'
+import type { RequestSource } from './request-source'
+import type { ReviewerPick } from './reviewer-pick'
+import { reviewerView } from './reviewer-view'
 import type { BergaOutcomeKind } from './step-outcome'
 import type { BergaUntil, StoredRepeat } from './until/types'
 
+export { LIMITS }
 export type { BergaRequestView } from './dispatch-view'
 
 export type BergaScope = { teamId: string; userId: string }
@@ -20,6 +28,7 @@ export type BergaStep = {
   model?: string
   effort?: string
   dependsOn?: number[]
+  projectDeadline?: DeadlineRef
   /** Repeats the step until this is met or a limit is reached (MEP-1577). */
   until?: BergaUntil
 }
@@ -37,6 +46,7 @@ export type BergaStepStatus =
   | 'skipped'
 export type BergaReasonCode = 'stalled_after_retry' | 'run_crashed' | 'missing_outcome'
 export const RUN_CRASHED = 'run_crashed'
+export const MISSING_OUTCOME = 'missing_outcome'
 export type BergaRequestStatus = 'running' | 'done' | 'failed' | 'stopped'
 export type BergaRoute = {
   runtimeId?: string
@@ -55,16 +65,14 @@ export type StoredOutcome = {
   at: Date
 }
 
-export type StoredHeldReport = {
+export type StoredHeldReport = Pick<StoredOutcome, 'summary' | 'reportId' | 'at'> & {
   status: BergaStepStatus
   kind?: BergaOutcomeKind
-  summary: string
-  reportId: string
-  at: Date
 }
 
 export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' | 'dependsOn'>> &
-  Pick<BergaStep, 'runtimeId' | 'model' | 'effort' | 'until'> & {
+  Pick<BergaStep, 'runtimeId' | 'model' | 'effort' | 'until' | 'projectDeadline'> & {
+    deadlineCheckId?: string
     index: number
     /** The native delegation request id: unguessable, so no agent can claim the Task first. */
     key: string
@@ -79,9 +87,12 @@ export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' |
     /** When the one automatic retry of a stalled step began. */
     retriedAt?: Date
     route?: BergaRoute
+    requiredReviewer?: ReviewerPick
+    confirmedReviewer?: string
     /** The exact brief the Task got; a retry must send the same one. Never listed. */
     brief?: string
     prepared?: boolean
+    mutedPeriodQuestions?: string[]
     reportId?: string
     summary?: string
     reportedAt?: Date
@@ -102,6 +113,7 @@ export type BergaRequestDoc = {
   teamId: string
   originSessionId: string
   originChannelId?: string
+  requestSource?: RequestSource
   slot?: number
   parkedSlot?: number
   turnKey: string
@@ -139,25 +151,6 @@ export const activeDispatch = (doc: BergaRequestDoc) => ({
   pauseRevision: doc.pauseRevision ?? { $exists: false },
 })
 
-export const LIMITS = {
-  steps: 6,
-  openRequests: 5,
-  parkedRequests: 5,
-  title: 120,
-  prompt: 6000,
-  turnKey: 200,
-  summary: 1500,
-  evidence: 2000,
-  remaining: 1000,
-  noticeSummary: 200,
-  reason: 300,
-  deadlineMs: 2 * 60 * 60_000,
-  startLeaseMs: 2 * 60_000,
-  deliveryLeaseMs: 5 * 60_000,
-  // A running step with no run, question, queued message or report this long has stopped.
-  stallMs: 5 * 60_000,
-}
-
 const TERMINAL: ReadonlySet<BergaStepStatus> = new Set([
   'ready',
   'done',
@@ -168,7 +161,24 @@ const TERMINAL: ReadonlySet<BergaStepStatus> = new Set([
 ])
 
 export const isTerminal = (status: BergaStepStatus) => TERMINAL.has(status)
-export const isSatisfied = (status: BergaStepStatus) => status === 'done' || status === 'ready'
+export const isCrashed = (step: Pick<StoredStep, 'status'> & { reasonCode?: string }) =>
+  step.status === 'failed' && step.reasonCode === RUN_CRASHED
+
+/** A plain "ready" is intentional. Only "done" without evidence awaits another report. */
+export const isAwaitingOutcome = (step: Pick<StoredStep, 'status'> & { reasonCode?: string }) =>
+  config.mexericaBergaOutcomes && step.status === 'ready' && step.reasonCode === MISSING_OUTCOME
+
+/** A closing state may still wait for a resumed run or valid completion evidence. */
+export const isSettled = (step: Pick<StoredStep, 'status'> & { reasonCode?: string }) =>
+  isTerminal(step.status) && !isCrashed(step) && !isAwaitingOutcome(step)
+
+/** The steps this step depends on, within the same request. */
+export const dependenciesOf = (doc: BergaRequestDoc, step: StoredStep) =>
+  (step.dependsOn ?? []).flatMap((index) => doc.steps[index] ?? [])
+
+export const isSatisfied = (step: Pick<StoredStep, 'status' | 'reasonCode'>) =>
+  step.status === 'done' || (step.status === 'ready' && !isAwaitingOutcome(step))
+
 /** A step whose Task may be running now, and so may need a stop. */
 export const isLive = (step: StoredStep) =>
   step.status === 'starting' || step.status === 'running' || step.status === 'waiting'
@@ -216,6 +226,13 @@ export async function reserveRequest(doc: BergaRequestDoc) {
   )
 }
 
+/** Only live dependencies that actually prevent a pending step from starting. */
+function viewDependencies(doc: BergaRequestDoc, step: StoredStep) {
+  const unresolved = dependenciesOf(doc, step).filter((dep) => !isSatisfied(dep))
+
+  return unresolved.some(isSettled) ? [] : unresolved.map(({ index }) => index)
+}
+
 /** What a person or BERGA may read: no prompt, brief, report summary or delegation key. */
 export function requestView(
   doc: BergaRequestDoc,
@@ -238,6 +255,11 @@ export function requestView(
     updatedAt: doc.updatedAt.toISOString(),
     originSessionId: doc.originSessionId,
     canStop: doc.status === 'running',
+    ...(!model &&
+    config.mexericaBergaStepAdjustments &&
+    doc.steps.some((step) => adjustmentCandidate(doc, step))
+      ? { canInspectAdjustments: true as const }
+      : {}),
     steps: doc.steps.map((step) => ({
       index: step.index,
       botId: step.botId,
@@ -246,6 +268,9 @@ export function requestView(
       ...(step.prepared ? { sessionId: step.sessionId } : {}),
       ...(open && step.prepared && step.status === 'failed' && step.reasonCode === RUN_CRASHED
         ? { canOpenInterruptedTask: true as const }
+        : {}),
+      ...(open && step.status === 'pending' && !step.reason
+        ? { blockedBy: viewDependencies(doc, step) }
         : {}),
       ...(step.reason ? { reason: step.reason } : {}),
       ...(step.reasonCode ? { reasonCode: step.reasonCode } : {}),
@@ -262,6 +287,7 @@ export function requestView(
           }
         : {}),
       ...untilView(step, audience),
+      ...reviewerView(step),
       ...(step.heldReport ? { held: true as const } : {}),
       ...(step.route
         ? {

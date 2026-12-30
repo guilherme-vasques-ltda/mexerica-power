@@ -18,9 +18,7 @@ const TICK_MS = 1_000
 const PING_MS = 10_000
 const PONG_MS = 20_000
 const WARN_SECONDS = 60
-/** A draining server tells its calls, then ends them after this long. */
 const DRAIN_SECONDS = 5
-/** Every this many ticks the server checks consent, the account and the sign-in again. */
 const ALLOWED_TICKS = 5
 
 /** One app socket and one provider. Only audio crosses upstream. The server owns the clock. */
@@ -29,6 +27,7 @@ export class RelayCall {
   /** Set while the provider session opens; aborting it cancels the opening. */
   private opening: AbortController | undefined
   private ended: EndReason | undefined
+  private acknowledgeHangup = false
   private live = false
   private openMs: number | undefined
   private muted = false
@@ -101,12 +100,12 @@ export class RelayCall {
       protocol: RELAY_PROTOCOL,
       audio: RELAY_AUDIO,
       limits: { maxCallSeconds: seconds, silenceSeconds: this.options.silenceSeconds },
+      ...(this.options.destination && { destination: this.options.destination }),
       ...this.pace.offer(upstream),
     })
     this.send({ type: 'phase', name: 'live' })
   }
 
-  /** One message from the app; anything outside the allowlist ends the call with `protocol`. */
   receive(data: unknown) {
     if (this.ended) return
     const message = parseAppMessage(data)
@@ -145,7 +144,6 @@ export class RelayCall {
     } else if (!passOn(this.options, message)) this.end('protocol')
   }
 
-  /** The app's socket closed or failed without hanging up. */
   appGone() {
     this.end('dropped', false)
   }
@@ -156,11 +154,17 @@ export class RelayCall {
     this.transcripts = undefined
     this.ended = reason
     clearInterval(this.timer)
-    if (tellApp) this.send({ type: 'ended', reason })
-    this.attempt(() => this.options.socket.close(1000, reason))
+    this.acknowledgeHangup = tellApp && reason === 'hangup'
+    this.options.stop?.()
+    if (!this.acknowledgeHangup) this.closeApp(reason, tellApp)
     if (this.upstream) this.upstream.close()
     else if (this.opening) this.opening.abort()
     else this.report()
+  }
+
+  private closeApp(reason: EndReason, tellApp: boolean) {
+    if (tellApp) this.send({ type: 'ended', reason })
+    this.attempt(() => this.options.socket.close(1000, reason))
   }
 
   private audioIn(pcm: Uint8Array) {
@@ -178,12 +182,10 @@ export class RelayCall {
     } else this.droppedIn += this.held.waiting ? this.held.keep(pcm) : 1
   }
 
-  /** The pace in use, for a session that replaces a lost one. */
   get paceInUse() {
     return this.pace.inUse
   }
 
-  /** The new session gets what waited for it; the call's own clock never stopped. */
   private resumed() {
     this.reopened++
     this.pace.resumed(this.upstream)
@@ -221,7 +223,6 @@ export class RelayCall {
     if (this.raw(pcm)) this.audio.sent(this.seq)
   }
 
-  /** The server's clock, every second: drain, time limit, an app that stopped answering. */
   tick() {
     if (this.ended) return
     const now = this.now()
@@ -274,9 +275,9 @@ export class RelayCall {
     }
 
     this.options.onEnd(summary, this.audio.evidence)
+    if (this.acknowledgeHangup) this.closeApp(this.ended, true)
   }
 
-  /** One message to the app, from the allowlist the server speaks. */
   send(message: ServerMessage) {
     if (this.ended && message.type !== 'ended') return
     this.raw(serverText(message))
@@ -289,7 +290,6 @@ export class RelayCall {
     return this.attempt(() => this.options.socket.send(data))
   }
 
-  /** The app may be gone already; its close ends the call. */
   private attempt<T>(run: () => T) {
     try {
       return run()

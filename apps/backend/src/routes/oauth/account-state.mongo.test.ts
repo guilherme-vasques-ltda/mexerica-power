@@ -241,6 +241,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('MCP OAuth and the account behind
 
     expect(await grantsHeld()).toBe(0)
     await expectRefused(grant)
+    // Account cutoffs have second precision. A fresh approval has to be in the next second.
+    await nextSecond()
     expect((await ping((await connect()).accessToken)).status).toBe(200)
   })
 

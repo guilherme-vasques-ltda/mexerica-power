@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MongoError, ObjectId } from 'mongodb'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { redacted } from '@/lib/agent/db/transcript-message-writes'
 import { agentMemories, teamMemories, memoryTextHash } from '@/lib/agent/memory-native/store/shared'
 import { plans } from '@/lib/agent/plans/collections'
 import { skillRecords } from '@/lib/agent/skill-store/metadata'
@@ -206,6 +208,17 @@ async function insertContents(
             )
           : destinations[part]!
       const mapped = remapRecord(part, row, ids, teamId, actorId)
+
+      if (part === 'conversations/messages.ndjson') {
+        mapped.parts = await redacted(mapped.parts)
+        if (mapped.importedMetadata)
+          mapped.importedMetadata = await redacted(mapped.importedMetadata)
+      } else if (part === 'conversations/sessions.ndjson') {
+        Object.assign(
+          mapped,
+          await redacted({ title: mapped.title, firstMessage: mapped.firstMessage }),
+        )
+      }
 
       if (part === 'knowledge/memories.ndjson' && row.kind === 'record') {
         mapped.origin = 'legacy'

@@ -8,9 +8,11 @@ import { logError } from '@/lib/observability'
 import { buildTurnMemoryPromise } from './chat-prep'
 
 import type { TurnMemoryResult } from './chat-prep'
+import type { PERSONAL_RECALL_UNAVAILABLE } from '@/lib/agent/memory-slots/recall-notice'
 
 export type PreviewTurnMemory = {
   turnMemory: TurnMemoryResult
+  personalRecallNotice?: () => Promise<typeof PERSONAL_RECALL_UNAVAILABLE | undefined>
 }
 
 export async function resolvePreviewTurnMemory(args: {

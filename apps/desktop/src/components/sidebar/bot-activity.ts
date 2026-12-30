@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { botIsOnboarding, waitingInputRequests } from '../../lib/agentInputRequests.ts'
 import { chatRowIndicator, runtimeTurnActive } from '../../lib/runtimeExecution.ts'
 import { subAgentState } from '../../lib/subAgentState.ts'
@@ -11,16 +12,22 @@ export type Run = { conversation: AgentConversation; runtimeState: RuntimeExecut
 export type Activity =
   | { kind: 'idle' }
   | { kind: 'onboarding' }
-  | { kind: 'asking' }
+  | { kind: 'asking'; inputRequestedAt?: number }
   | { kind: 'working'; run: Run }
   | { kind: 'background'; run: Run | undefined }
   | { kind: 'error' }
 
 export function activityOf(bot: Run | undefined, kids: Run[]): Activity {
   const runs = [...(bot ? [bot] : []), ...kids]
+  const requests = runs.flatMap((run) => waitingInputRequests(run.conversation))
 
-  if (runs.some((run) => waitingInputRequests(run.conversation).length > 0))
-    return { kind: 'asking' }
+  if (requests.length > 0) {
+    const inputRequestedAt = Math.max(
+      ...requests.map((request) => Date.parse(request.askedAt) || 0),
+    )
+
+    return { kind: 'asking', ...(inputRequestedAt && { inputRequestedAt }) }
+  }
   if (bot && runtimeTurnActive(bot.runtimeState)) return { kind: 'working', run: bot }
   const busy = kids.find((kid) => runtimeTurnActive(kid.runtimeState))
 

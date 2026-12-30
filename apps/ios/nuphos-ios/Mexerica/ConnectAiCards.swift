@@ -24,6 +24,14 @@ enum ConnectAiCards {
         Card(id: "other", name: nil, asset: nil),
     ]
 
+    /// The cards this server offers on the iPhone and iPad: one that limits the models here has no
+    /// "Other compatible AI", whose models it cannot name.
+    static func offered(_ capabilities: Data?) -> [Card] {
+        struct Answer: Decodable { let iosModelLimits: Int? }
+        let limits = capabilities.flatMap { try? JSONDecoder().decode(Answer.self, from: $0) }?.iosModelLimits
+        return (limits ?? 0) > 0 ? cards.filter { $0.id != "other" } : cards
+    }
+
     /// The card a sign-in option stands for.
     static func option(_ value: String) -> Card? { cards.first { prefix + $0.id == value } }
 

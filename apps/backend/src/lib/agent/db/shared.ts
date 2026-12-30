@@ -3,6 +3,7 @@
 import { db } from '@/lib/db'
 import { tokenTeamFilter, withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 
+import type { OpeningRules } from '@/mexerica/projects/rule-receipt'
 import type { ComposerSend } from '@/mexerica/decision-cards/chat-reply'
 import type { ApprovalCard } from '@/mexerica/decision-cards/store'
 import type { SessionResource } from '../session-resources'
@@ -68,6 +69,8 @@ export type ConversationPreviewContext = {
   handoffEpoch?: number
   ownerRequestId?: string
   directTurnNonce?: string
+  /** The signed-in owner chose this reviewer for the active Berga turn. */
+  requiredReviewer?: import('@/mexerica/berga/reviewer-pick').ReviewerPick
   /** Mexerica: text the owner did not send from their signed-in app joined that turn. */
   unsignedText?: true
   /** Origin of that active turn; conversation-principal writes that must come
@@ -86,8 +89,10 @@ export type ConversationPreviewContext = {
   runStopPoints?: string[]
   /** Server-stamped delivery of local plugin work or a receipt, bound to the active stream. */
   pluginWake?: { streamId: string; messageId: string }
+  /** The child's server-authored outcome notice opened this exact, channel-less turn. */
+  threadReportRead?: { streamId: string; childSessionId: string }
   /** Server-attested app send or single channel wake. Discarded at turn end. */
-  notebookSource?: { messageId: string; channelId?: string; streamId: string }
+  notebookSource?: { messageId: string; channelId?: string; streamId: string; singlePost?: true }
   /** Whether that turn's client declared it can run local (Desktop) tools. */
   localTools?: boolean
   secretCard?: boolean
@@ -240,6 +245,8 @@ export type AgentConversation = ConversationTaskState & {
   workspace?: { kind: 'folder'; path: string; runtimeId: string }
   /** The Mexerica project a task opened in, or a Bot was moved into (MEP-500). */
   mexericaProjectId?: string
+  /** Mexerica (MEP-2387): first private request and the rule revisions that reached it. */
+  openingProjectRules?: OpeningRules
   /** Mexerica (MEP-1974): the project this Bot is the own one of. Set on insert, by the server alone. */
   projectBotOf?: string
   /** Mexerica (MEP-1974): the project's Bot that opened this work, at any depth. Set on insert. */
@@ -323,6 +330,8 @@ export type AgentMessage = {
   role: 'user' | 'assistant'
   parts: unknown[]
   moderationRemovedAt?: Date
+  /** Mexerica: its author's account was deleted and its text went with it. */
+  textRemovedAt?: Date
   /** Runtime-originated assistant turn with no synthetic user message. */
   turnOrigin?: 'autonomous'
   /** Bound to the exact post on a signed-in owner's private Bot chat. */

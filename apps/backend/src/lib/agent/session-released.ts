@@ -196,6 +196,7 @@ export async function requeueTurnQueue(
   waiting = false,
   expectedEpoch?: number,
 ): Promise<void> {
+  carried = carried.map((entry) => ({ ...entry, offlineSince: undefined }))
   if (!queued) {
     // Counted: the turn may have been told its agent had them (queue-delivery).
     for (const entry of carried)

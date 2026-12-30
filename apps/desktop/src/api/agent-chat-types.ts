@@ -25,6 +25,8 @@ export type ToolApprovalResult = {
 }
 
 export type AgentStartArgs = {
+  /** Uses the versioned admission path for an explicitly required Berga reviewer. */
+  requiredReview?: true
   /** Mexerica (MEP-796): its sender chose to wait up to 24 hours for an offline computer. */
   computerWait?: { intentId: string }
   /** Offer that wait (409 `computer_wait_available`) when the computer is offline mid-send. */
@@ -146,11 +148,13 @@ export type AgentDecisionApi = {
 export type DecisionAnswer = {
   choices?: string[]
   text?: string
-  questions?: { choices?: string[]; text?: string }[]
+  attachments?: string[]
+  questions?: { choices?: string[]; text?: string; attachments?: string[] }[]
   /** Given in the Inbox: its record in the chat says so. */
   answeredIn?: 'inbox'
   /** Mexerica: the earlier question whose answer Berga suggested and the person confirmed. */
   suggestedFrom?: string
+  editedSuggestion?: true
   /** Mexerica: the revision of the question it answers, as the card showed it. */
   revision?: number
 }

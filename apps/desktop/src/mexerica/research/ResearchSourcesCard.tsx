@@ -3,6 +3,9 @@ import { ChevronRight, Globe } from 'lucide-react'
 import { INLINE_LINK } from '../../components/ui/inline-link'
 import { locale, t } from '../../i18n'
 
+import { useNow } from '../bot-bridge/stateText'
+import { sourceOutdated } from './sources'
+
 import type { ResearchSources } from './sources'
 
 const day = (date: string) =>
@@ -11,7 +14,17 @@ const day = (date: string) =>
   )
 
 /** Where a Bot's research came from: one line in the chat that opens to the links. */
-export function ResearchSourcesCard({ found }: { found: ResearchSources }) {
+export function ResearchSourcesCard({
+  found,
+  now: asOf,
+}: {
+  found: ResearchSources
+  now?: number
+}) {
+  const clock = useNow()
+  const now = asOf ?? clock
+  const stale = found.sources.some((source) => sourceOutdated(source, now))
+
   return (
     <details className="group text-[12.5px] text-secondary">
       <summary className="-mx-1.5 flex w-fit max-w-full cursor-pointer list-none items-center gap-1.5 rounded-md px-1.5 py-0.5 outline-none hover:text-main focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus">
@@ -22,6 +35,7 @@ export function ResearchSourcesCard({ found }: { found: ResearchSources }) {
             count: found.sources.length,
           })}
         </span>
+        {stale && <span className="text-status-warning">{t('Source may be outdated')}</span>}
         <ChevronRight
           aria-hidden
           className="h-3.5 w-3.5 flex-shrink-0 opacity-60 transition-transform group-open:rotate-90 motion-reduce:transition-none"
@@ -45,6 +59,16 @@ export function ResearchSourcesCard({ found }: { found: ResearchSources }) {
               · {source.domain}
               {source.date && <> · {day(source.date)}</>}
             </span>
+            {found.service === 'Mexerica' && (
+              <span className="block text-tertiary">
+                {t('Last read: {date}', {
+                  date: source.readAt
+                    ? new Date(source.readAt).toLocaleString(locale)
+                    : t('Unknown'),
+                })}
+                {sourceOutdated(source, now) && <> · {t('Source may be outdated')}</>}
+              </span>
+            )}
           </li>
         ))}
       </ol>

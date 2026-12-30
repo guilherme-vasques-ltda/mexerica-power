@@ -4,6 +4,10 @@ import { z } from 'zod'
 
 import { sharedFolder } from '../bot-storage/names'
 
+import { ruleExpirySchema } from './rule-validity'
+
+import type { RuleExpiry } from './rule-validity'
+
 export const PROJECT_LIMITS = {
   name: 80,
   repos: 20,
@@ -50,7 +54,13 @@ type ProjectCategory = z.infer<typeof category>
 export type ProjectRepo = { fullName: string; branch: string; useWithBots?: false }
 
 /** One rule of a project (MEP-1974). Only an active one reaches its tasks and Bots; a draft never does. */
-export type ProjectRule = { id: string; text: string; active: boolean }
+export type ProjectRule = {
+  id: string
+  text: string
+  active: boolean
+  expiry?: RuleExpiry
+  revision?: number
+}
 
 /** One project of one team. `folder` is fixed when it is made, so a rename never moves a clone. */
 export type ProjectDoc = {
@@ -68,6 +78,9 @@ export type ProjectDoc = {
   memberIds: string[]
   createdBy: string
   revision: number
+  decisionWriteSerial?: number
+  /** Receipt for retrying a reviewed creation after its response is lost. */
+  selectionReceipt?: string
   createdAt: Date
   updatedAt: Date
 }
@@ -120,6 +133,7 @@ const rules = z
         id: z.guid(),
         text: z.string().trim().min(1).max(PROJECT_LIMITS.rule),
         active: z.boolean(),
+        expiry: ruleExpirySchema.nullable().optional(),
       })
       .strict(),
   )

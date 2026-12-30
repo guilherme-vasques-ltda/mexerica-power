@@ -62,9 +62,11 @@ export function createPersonalPeopleRoutes(
       teamName: c.get('team').name,
     }),
   )
-  app.get('/snapshot', async (c) =>
-    c.json(await deps.service.snapshot(c.get('personalPeopleOwner'))),
-  )
+  app.get('/snapshot', async (c) => {
+    const { people, revision } = await deps.service.snapshot(c.get('personalPeopleOwner'))
+
+    return c.json({ revision, people: people.map(({ createdRev: _private, ...person }) => person) })
+  })
   app.post('/apply', bodyLimit({ maxSize: 65_536 }), async (c) => {
     const body: unknown = await c.req.json().catch(() => null)
     const parsed = operation.safeParse(body)

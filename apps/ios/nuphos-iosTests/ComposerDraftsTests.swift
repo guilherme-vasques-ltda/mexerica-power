@@ -12,6 +12,15 @@ enum ComposerDraftsTests {
         print("Composer drafts passed")
     }
 
+    @Test static func addingTheSearchQuestionKeepsTheDraftAndDoesNotDuplicateTheQuestion() {
+        let question = "Find this for me: Aurora"
+        #expect(HomeSearch.addingBergaQuestion(question, to: "") == question)
+        #expect(HomeSearch.addingBergaQuestion(question, to: "My draft  ") == "My draft  \n\(question)")
+        #expect(HomeSearch.addingBergaQuestion(question, to: "My draft\n") == "My draft\n\(question)")
+        let previous = "My draft\n\(question)\nAnother line"
+        #expect(HomeSearch.addingBergaQuestion(question, to: previous) == previous)
+    }
+
     private static func isolatesLateWritesFromAnotherAccount() {
         ComposerDrafts.clear()
         ComposerDrafts.set("late old account draft", team: "shared-team", session: "shared-session", identity: "old-synthetic-token")

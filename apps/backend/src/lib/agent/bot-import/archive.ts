@@ -1,10 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 import { crc32, inflateRawSync } from 'node:zlib'
 
+import { AppError } from '@/lib/errors'
 import { findSecrets } from '@/lib/secrets/scan'
 import { isMigration } from '@/mexerica/bot-migration/contract'
 
-import { BUNDLE_LIMITS, botBundleSchema, bundlePath } from './manifest'
+import { BUNDLE_LIMITS, BUNDLE_VERSION, botBundleSchema, bundlePath } from './manifest'
 
 import type { BotBundle } from './manifest'
 
@@ -13,6 +15,21 @@ export type BotBundleArchive = {
   manifest: BotBundle
   files: Map<string, Uint8Array>
   expandedBytes: number
+}
+
+/** A bundle of a later version is named as such. Any other version is a broken bundle. */
+function checkVersion(parsed: unknown) {
+  if (!parsed || typeof parsed !== 'object') return
+  const { format, version } = parsed as { format?: unknown; version?: unknown }
+
+  if (format !== 'nuphos-bot-bundle' || typeof version !== 'number') return
+  if (!Number.isSafeInteger(version) || version <= BUNDLE_VERSION) return
+  throw new AppError(
+    400,
+    'unsupported_bundle_version',
+    `This file uses format version ${String(version)}, and this Mexerica server reads version ${String(BUNDLE_VERSION)}. Update the server, then import the file again.`,
+    { version, supported: BUNDLE_VERSION },
+  )
 }
 
 function invalid(reason: string): never {
@@ -229,9 +246,12 @@ export async function readBotBundle(input: Uint8Array): Promise<BotBundleArchive
 
   checkSecret(text)
   const parsed: unknown = JSON.parse(text)
+
+  checkVersion(parsed)
   const result = botBundleSchema.safeParse(parsed)
 
-  if (!result.success) invalid('manifest does not match nuphos-bot-bundle version 1')
+  if (!result.success)
+    invalid(`manifest does not match nuphos-bot-bundle version ${String(BUNDLE_VERSION)}`)
   // Walk parsed strings separately: JSON escaping must not conceal a secret from the scanner.
   const strings: string[] = []
   const scan = (value: unknown): void => {

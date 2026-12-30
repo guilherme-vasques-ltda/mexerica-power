@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { backendLog } from './backend-log.ts'
-import { artifacts, frozen, spawn, stop, until } from './processes.ts'
+import { artifacts, frozen, spawn, stop, until, withoutAgentClis } from './processes.ts'
 
 import type { Stack } from './stack.ts'
 
@@ -79,8 +79,8 @@ export async function startSecondComputer(
     NUPHOS_API_URL: apiUrl,
     NUPHOS_CLI_CONFIG: cliConfig,
     NUPHOS_E2E_AGENT_INSTALLER: resolve(import.meta.dirname, 'fixture-install.sh'),
-    // Its own CLIs come first, ahead of anything this runner has on its PATH.
-    PATH: `${join(home, '.local', 'bin')}:${process.env.PATH ?? ''}`,
+    // Its own CLIs only: one installed on this runner would run in place of a fixture.
+    PATH: `${join(home, '.local', 'bin')}:${withoutAgentClis(process.env.PATH ?? '')}`,
     ...extra,
   }
   let stopped = false
