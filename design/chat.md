@@ -6,8 +6,6 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## 5.5 Chat
 
-- **Plano do trabalho no Desktop**. Em **Solicitar alterações**, o dono pode incluir um motivo de uma linha, com até 300 caracteres, antes de devolver a evidência da etapa atual. Quem pode ler o trabalho vê a **Última evidência devolvida** e o motivo, em texto secundário separado da evidência em revisão. A ação de aceitar volta quando alguém envia outra evidência. O diálogo avisa quem pode ler o plano. Se houver uma revisão mais recente, o plano atualiza e pede que a pessoa confira antes de enviar novamente.
-
 - **Estúdio de jogos** no Desktop. A proposta no chat direto abre uma partida em prévia isolada. Abaixo de 820 px, o painel ocupa a conversa. Compare as mudanças ou teste uma fase com vidas completas. O Estúdio sinaliza fases que permitem vencer parado, em uma direção ou com o ímã. Para pedir uma revisão, confira o projeto, os alertas e a tentativa antes de enviar. Os arquivos ficam fora da mensagem. Aplicar guarda até dez versões locais por pessoa, equipe, Agente e conversa. Desfazer volta à anterior. O HTML permite jogar offline. Para editar depois, guarde o ZIP com mídia ou o JSON sem mídia.
 
 - **Estúdio de vídeo** no Desktop. Na conversa direta editável com o Agente instalado pelo pacote `mexerica-motion`, o botão da proposta abre a revisão. Aplique o roteiro para editar. Vinhetas rápidas têm três cenas e direções A e B. Projetos verticais têm uma linha do tempo, uma ação por cena, fontes locais, mixagem e exportação. O rascunho fica neste dispositivo por conversa. A revisão separa as mudanças e preserva campos omitidos. A ficha de direção pode mudar um detalhe de cada vez, sem reescrever as demais marcações. É possível desfazer a aplicação. O painel informa falhas de mídia e exporta MP4 com H.264 e AAC quando disponíveis ou WebM. O JSON de roteiro omite a mídia. O ZIP do projeto contém o corte e os arquivos escolhidos. Nos modelos de seis segundos, Texto preserva a proporção das letras, Repetir fecha o ciclo sem duplicar o primeiro quadro e Dados apresenta um pedido, duas peças e uma aprovação. O exemplo PULSO destaca cada correção na frase correspondente e mostra o cartaz aprovado antes do show.
@@ -76,6 +74,10 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 ### Listas longas de etapas no Desktop
 
 A caixa da conversa, a lista sob a resposta, **Onde você parou** e **Andamento** usam a mesma informação sobre listas parciais. Um trabalho com 50 etapas feitas de 54 mostra o total de 54 e as quatro pendências. Quando o Agente para, o painel diz **Pausado** até que as etapas restantes sejam tratadas. Etapas puladas ficam fora da contagem. Quando parte da lista estiver indisponível, o aplicativo mostra **Lista parcial** e evita afirmar que todas as etapas foram feitas.
+
+### Plano do trabalho no Desktop
+
+Em **Solicitar alterações**, o dono pode incluir um motivo de uma linha, com até 300 caracteres, antes de devolver a evidência da etapa atual. Quem pode ler o trabalho vê a **Última evidência devolvida** e o motivo, em texto secundário separado da evidência em revisão. A ação de aceitar volta quando alguém envia outra evidência. O diálogo avisa quem pode ler o plano. Se houver uma revisão mais recente, o plano atualiza e pede que a pessoa confira antes de enviar novamente.
 
 ### Rascunhos interativos no Desktop
 
