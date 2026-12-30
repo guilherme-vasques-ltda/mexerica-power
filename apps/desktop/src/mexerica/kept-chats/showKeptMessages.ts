@@ -1,0 +1,37 @@
+import { isNetworkError } from '../../api/errors.ts'
+
+import { readKeptChat } from './keptChats.ts'
+
+import type { OpeningConversation } from '../../components/agent/panel/ctx.ts'
+import type { Dispatch, SetStateAction } from 'react'
+
+const ASK_AGAIN_MS = 5_000
+
+/** Shows what this computer kept of a chat while it opens. */
+export function showKeptMessages(
+  teamId: string | undefined,
+  sessionId: string,
+  isOpening: () => boolean,
+  setOpening: Dispatch<SetStateAction<OpeningConversation | null>>,
+) {
+  const kept = readKeptChat(teamId, sessionId)
+
+  void kept.then((messages) => {
+    if (messages && isOpening())
+      setOpening((cur) =>
+        cur?.sessionId === sessionId && !cur.unavailable ? { ...cur, kept: messages } : cur,
+      )
+  })
+
+  return {
+    /** With messages to read, no connection is no failure: the chat is asked for again. */
+    async askAgain(error: unknown, open: () => Promise<void>) {
+      if (!isNetworkError(error) || !(await kept) || !isOpening()) return false
+      setTimeout(() => {
+        if (isOpening()) void open()
+      }, ASK_AGAIN_MS)
+
+      return true
+    },
+  }
+}
