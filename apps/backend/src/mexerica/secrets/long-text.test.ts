@@ -24,3 +24,17 @@ test('a key is found wherever the cut falls', async () => {
   }
   expect(await hasTokenShape('a '.repeat(size))).toBe(false)
 })
+
+test('one very long word is still read in pieces, with a key block inside it whole', async () => {
+  const size = 512 * 1024
+  const block = `-----BEGIN PRIVATE ${'KEY'}-----${'x9Y8'.repeat(400)}-----END PRIVATE ${'KEY'}-----`
+  const longest = Math.max(...[...textPieces('a'.repeat(size * 3))].map(({ length }) => length))
+
+  expect(longest).toBeLessThan(size * 1.5)
+  for (const before of [size - 5000, size - 800, size + 3000]) {
+    const text = `${'a'.repeat(before)}${block}${'a'.repeat(size)}`
+
+    expect(await hasTokenShape(text)).toBe(true)
+  }
+  expect(await hasTokenShape('a'.repeat(size * 3))).toBe(false)
+})
