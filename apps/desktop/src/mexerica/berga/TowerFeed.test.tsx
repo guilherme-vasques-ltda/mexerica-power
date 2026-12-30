@@ -286,3 +286,29 @@ test('one limit note on the right request, gone on resume, questions take preced
     dom.document.documentElement.dir = 'ltr'
   }
 })
+
+test('a required review reports the evidence state on the request row', async () => {
+  requests.push(
+    ...[
+      ['Requested reviewer', 'running', null],
+      ['Reviewer not confirmed', 'done', null],
+      ['Confirmed reviewer', 'done', 'reviewer-b'],
+    ].map(([label, status, confirmedModel], index) => ({
+      id: `review-${String(index)}`,
+      status,
+      title: `Review ${String(index)}`,
+      createdAt: '2026-12-17T12:00:00Z',
+      originSessionId: 'berga',
+      steps: [{ status, reviewer: { requestedModel: 'reviewer-b', confirmedModel } }],
+      label,
+    })),
+  )
+  const view = await render()
+
+  requests.forEach(({ label, id }) =>
+    assert.ok(
+      view.q(`[data-feed-row="request:${String(id)}"]`)[0]?.textContent?.includes(String(label)),
+    ),
+  )
+  await view.unmount()
+})

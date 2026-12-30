@@ -56,7 +56,7 @@
     <string name="onboarding_tools_monitoring">监控</string>
     <string name="onboarding_tools_more">AWS、Grafana、数据库等 20 多种服务，可从你电脑上的 Nuphos 连接。</string>
     <string name="onboarding_notifications_title">知道智能体什么时候需要你</string>
-    <string name="onboarding_notifications_detail">工作完成或需要你回答时会通知你，也能直接在通知里回复。</string>
+    <string name="onboarding_notifications_detail">智能体完成工作或需要你回答时会通知你，也能直接在通知里回复。</string>
     <string name="onboarding_notifications_date">11月20日 星期五</string>
     <string name="onboarding_notifications_now">刚刚</string>
     <string name="onboarding_notifications_standup_done">已完成。整理出 5 个要点和 2 个待办事项。</string>
@@ -122,4 +122,19 @@
     <string name="onboarding_try_prompt_github">GitHub 已连接。请列出最多三个需要我关注的 PR 或 issue。</string>
     <string name="onboarding_try_prompt_sentry">Sentry 已连接。请列出最多三个最近未解决的错误。</string>
     <string name="my_workspace">我的工作区</string>
+    <string name="onboarding_greeting_box">欢迎！这是你的第一台 Box，也就是一台 Mexerica 电脑。它附有免费 AI 试用额度，你可以先交给我一件小事，看看智能体能怎么帮你。</string>
+    <string name="onboarding_greeting_trial">这台 Box 是暂时给你试用的。等你想继续使用，我再帮你连接自己的 AI 订阅或电脑。</string>
+    <string name="onboarding_greeting_ask">想先试哪件小事？</string>
+    <string name="onboarding_greeting_picked">你刚才选了：%1$s。点下方的“连接”，就能用试用额度一起完成一件小工作，例如：%2$s。</string>
+    <string name="onboarding_greeting_google">Google 的工具会用你自己的 Google 账号登录。</string>
+    <string name="onboarding_task_gmail">整理最近的邮件</string>
+    <string name="onboarding_task_google_drive">找出最近编辑过的文档</string>
+    <string name="onboarding_task_google_calendar">看看接下来的日程</string>
+    <string name="onboarding_task_linear">看看手上有哪些待办</string>
+    <string name="onboarding_task_jira">看看指派给你的工单</string>
+    <string name="onboarding_task_asana">看看你手上的任务</string>
+    <string name="onboarding_task_trello">整理看板上的卡片</string>
+    <string name="onboarding_task_plaud">整理最近的录音</string>
+    <string name="onboarding_task_github">整理最近的 PR 和 issue</string>
+    <string name="onboarding_task_sentry">看看最近发生了哪些错误</string>
 </resources>

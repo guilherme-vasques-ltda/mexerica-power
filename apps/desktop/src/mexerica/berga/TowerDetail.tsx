@@ -15,6 +15,7 @@ import {
 } from './labels'
 import { OutcomeDetails } from './OutcomeDetails'
 import { PauseStatus, RequestActions } from './RequestActions'
+import { StepReviewer } from './StepReviewer'
 import { StepWait } from './StepWait'
 import { StatusIcon } from './StatusIcon'
 import { useStepAdjustment } from './useStepAdjustment'
@@ -249,6 +250,7 @@ export function RequestDetail({
                       <span className="text-secondary"> · {t('Bot {name}', { name: bot })}</span>
                     )}
                   </p>
+                  {step.reviewer && <StepReviewer reviewer={step.reviewer} />}
                   {step.routingReason && (
                     <p className="mt-0.5 text-secondary">{step.routingReason}</p>
                   )}

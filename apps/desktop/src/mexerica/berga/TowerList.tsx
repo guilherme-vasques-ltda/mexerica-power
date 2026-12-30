@@ -13,7 +13,7 @@ import type { BergaRequest, TowerStatus } from './contract'
 import type { TowerRow } from './tower-model'
 import type { KeyboardEvent } from 'react'
 
-export type Selection = { kind: 'item'; id: string } | { kind: 'request'; id: string } | null
+export type Selection = { kind: 'item' | 'request' | 'council'; id: string } | null
 
 type Props = {
   requests: BergaRequest[]

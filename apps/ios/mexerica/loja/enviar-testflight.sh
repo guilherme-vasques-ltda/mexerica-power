@@ -9,6 +9,7 @@
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64   chave da API do App Store Connect (.p8 em base64)
 #   IOS_DIST_P12_BASE64, IOS_DIST_P12_PASSWORD     certificado Apple Distribution exportado (.p12)
 #   MEXERICA_IOS_BUILD_NUMBER                      opcional; padrão: minuto UTC (AAAAMMDDhhmm)
+# "mexericaStore": { "carPlay": false } no package.json deste commit monta o pacote sem CarPlay.
 set -euo pipefail
 umask 077
 
@@ -36,6 +37,7 @@ unset ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64 IOS_DIST_P12_BASE64 IOS_DIST_P1
 
 project=nuphos-ios.xcodeproj/project.pbxproj
 entitlements=nuphos-ios/nuphos-ios.entitlements
+info=nuphos-ios/Info.plist
 profiles_dir="$HOME/Library/MobileDevice/Provisioning Profiles"
 work="$(mktemp -d)"
 secrets="$(mktemp -d)"
@@ -49,6 +51,7 @@ while IFS= read -r line; do
 done < <(security list-keychains -d user)
 cp "$project" "$work/project.pbxproj"
 cp "$entitlements" "$work/app.entitlements"
+cp "$info" "$work/Info.plist"
 
 warn() { echo "Aviso na limpeza: $1" >&2; }
 cleanup() {
@@ -60,6 +63,7 @@ cleanup() {
   security list-keychains -d user -s "${original_keychains[@]}" || warn "lista de chaveiros não restaurada"
   cp "$work/project.pbxproj" "$project" || warn "project.pbxproj não restaurado"
   cp "$work/app.entitlements" "$entitlements" || warn "entitlements não restaurado"
+  cp "$work/Info.plist" "$info" || warn "Info.plist não restaurado"
   rm -rf "$work" || warn "pasta de trabalho não apagada"
 }
 trap cleanup EXIT
@@ -123,6 +127,13 @@ carplay='com.apple.developer.carplay-voice-based-conversation'
 if ! /usr/libexec/PlistBuddy -c "Print :Entitlements:$carplay" "$work/profile.plist" >/dev/null 2>&1; then
   echo "Aviso: o perfil do app não tem a capacidade do CarPlay; este build sai sem CarPlay."
   /usr/libexec/PlistBuddy -c "Delete :$carplay" "$entitlements" 2>/dev/null || true
+fi
+# Pacote sem CarPlay: saem juntas a permissão, a tela do carro e o áudio em segundo plano, que servem às ligações.
+if [ "$(node -p "require('./package.json').mexericaStore?.carPlay !== false")" = false ]; then
+  echo "Este build sai sem CarPlay e sem áudio em segundo plano, como pede o package.json."
+  /usr/libexec/PlistBuddy -c "Delete :$carplay" "$entitlements" 2>/dev/null || true
+  /usr/libexec/PlistBuddy -c 'Delete :UIBackgroundModes' "$info"
+  /usr/libexec/PlistBuddy -c 'Delete :UIApplicationSceneManifest:UISceneConfigurations:CPTemplateApplicationSceneSessionRoleApplication' "$info"
 fi
 
 out=build/mexerica-loja

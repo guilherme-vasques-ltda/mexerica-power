@@ -5,10 +5,10 @@
     <string name="mexerica_live_pace_changing">Zmienianie tempa…</string>
     <string name="mexerica_live_pace_refused">Tempo się nie zmieniło. Połączenie trwa dalej.</string>
     <string name="mexerica_live_pace_not_kept">Tempo zmieniło się w tym połączeniu, ale nie zapisano go dla następnych.</string>
-    <string name="mexerica_live_pace_kept">Zapisane też dla następnych połączeń z tym Agentem.</string>
+    <string name="mexerica_live_pace_kept">Zachowane także dla kolejnych wywołań tego Agenta.</string>
     <string name="mexerica_live_pace_once">Tylko w tym połączeniu.</string>
     <string name="mexerica_live_voice_next_bot">Od następnej rozmowy z tym Agentem.</string>
-    <string name="mexerica_live_voice_next_usual">Od następnej rozmowy. To Twój zwykły głos: zmieni się też w Agentach bez własnego głosu.</string>
+    <string name="mexerica_live_voice_next_usual">Od następnej rozmowy. To Twój zwykły głos: zmieni się też u Agentów bez własnego głosu.</string>
     <string name="mexerica_live_voice_not_saved">Nie udało się zapisać głosu</string>
     <string name="mexerica_live_voices_failed">Nie udało się załadować głosów</string>
 </resources>

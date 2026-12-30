@@ -25,6 +25,8 @@ export type WorkflowFailure = {
   choices: (RecoverChoice | 'cancel')[]
   /** Whether this person may also write to the Bot, so a new try can carry their guidance. */
   canGuide: boolean
+  /** Older servers support the handoff without a preview. */
+  canPreviewHandoff?: true
 }
 
 /** A failed step a person skipped, or marked as done after checking it. */
@@ -42,6 +44,19 @@ export type RecoverAnswer = {
   guidance?: string
   /** The person's own Bot conversation that takes the step over; only with `handoff`. */
   sessionId?: string
+}
+
+export type HandoffPreviewRequest = Pick<RecoverAnswer, 'version' | 'guidance'> & {
+  sessionId: string
+}
+
+export type HandoffExcerpt =
+  { state: 'complete' | 'partial'; text: string } | { state: 'absent' | 'omitted' }
+
+export type HandoffPreview = {
+  input: HandoffExcerpt
+  previousOutput: HandoffExcerpt
+  guidance: string | null
 }
 
 const CAUSE = new Set<unknown>(WORKFLOW_FAILURE_CAUSES)

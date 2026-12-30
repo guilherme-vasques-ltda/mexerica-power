@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../i18n/index.ts'
+import { desktopPermissionText } from '../mexerica/desktop-permissions.ts'
 
 // Keeps a desktop view connected. A dropped connection reconnects with backoff;
 // only the backend refusing the desktop (no access, a computer that cannot open
@@ -20,11 +21,14 @@ export type DesktopPhase =
  * What the backend's answer instead of a desktop means for the person, or undefined
  * when trying again may help (a token to renew, a server error, no answer at all).
  */
-export function refusalMessage(status: number | undefined): string | undefined {
+export function refusalMessage(status: number | undefined, reason?: string): string | undefined {
   if (status === 403 || status === 404) return t('This desktop isn’t available to you right now.')
   if (status === 409)
-    return t(
-      'The computer couldn’t open its screen. Check that it’s online, and on a Mac that Mexerica has Screen Recording and Accessibility.',
+    return (
+      desktopPermissionText(reason, t) ??
+      t(
+        'The computer couldn’t open its screen. Check that it’s online, and on a Mac that Mexerica has Screen Recording and Accessibility.',
+      )
     )
 }
 
@@ -34,7 +38,7 @@ export function refusalMessage(status: number | undefined): string | undefined {
  */
 export type DesktopAttach = (events: {
   opened: () => void
-  closed: (refused?: number) => void
+  closed: (refused?: number, reason?: string) => void
 }) => () => void
 
 type Timers = {
@@ -108,14 +112,14 @@ export function keepDesktopConnected({
         shown = true
         onPhase({ kind: 'connected' })
       },
-      closed: (refused) => {
+      closed: (refused, reason) => {
         if (run !== generation || closed) return
         closed = true
         // Torn down off this call stack: the view may still be dispatching the close.
         queueMicrotask(drop)
         // The backend forgets a computer while its tunnel is down, so a desktop that was
         // shown answers 404 until the computer is back.
-        const message = shown && refused === 404 ? undefined : refusalMessage(refused)
+        const message = shown && refused === 404 ? undefined : refusalMessage(refused, reason)
 
         if (message) {
           onPhase({ kind: 'stopped', reason: 'denied', message })

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { notifyManager, QueryClientProvider } from '@tanstack/react-query'
@@ -677,26 +678,23 @@ test("a named chat the backend asks a Bot's questions in shows its question card
       revision: '1',
     })
 
-  queryClient.setQueryData(
-    [...queryKeys.inbox('team'), 'onboarding'],
-    [
-      row({
-        sessionId: 'cto-bot',
-        title: 'CTO Bot',
-        canManage: true,
-        inputRequests: [
-          {
-            id: 'q-cto',
-            category: 'preference',
-            question: 'Which release train should ship first?',
-            options: ['Mobile', 'Desktop'],
-            status: 'open',
-            askedAt: '2026-12-01T00:00:00.000Z',
-          },
-        ],
-      } as Partial<AgentConversation> & { sessionId: string }),
-    ],
-  )
+  queryClient.setQueryData(queryKeys.inbox('team'), [
+    row({
+      sessionId: 'cto-bot',
+      title: 'CTO Bot',
+      canManage: true,
+      inputRequests: [
+        {
+          id: 'q-cto',
+          category: 'preference',
+          question: 'Which release train should ship first?',
+          options: ['Mobile', 'Desktop'],
+          status: 'open',
+          askedAt: '2026-12-01T00:00:00.000Z',
+        },
+      ],
+    } as Partial<AgentConversation> & { sessionId: string }),
+  ])
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container)

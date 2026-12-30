@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_berga_needs_computer">Oikotevẽ peteĩ komputadóra oñemongeta hag̃ua</string>
-    <string name="mexerica_berga_delegates">Umi delegado omba\'apo nde Agente-kuéra-pe.</string>
+    <string name="mexerica_berga_delegates">Ome\'ẽ tembiapo ne Agente-kuérape</string>
     <string name="mexerica_berga_chat">Ñe\'ẽñemi Berga ndive.</string>
     <string name="mexerica_berga_handoff_approved">Oñemonéîva entrega</string>
     <string name="mexerica_berga_bot_created">Agente omoheñóiva</string>

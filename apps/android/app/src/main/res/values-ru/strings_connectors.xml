@@ -80,7 +80,7 @@
     <string name="connectors_personal_connect_another">Подключить другую учетную запись</string>
     <string name="connectors_personal_disconnect_failed">Не удалось отключить %1$s</string>
     <string name="connectors_personal_google_client">Требуется клиент Google OAuth в настройках команды.</string>
-    <string name="connectors_personal_disconnect_account">%1$s отключён, доступ отозван у провайдера. Другие аккаунты остаются подключёнными. Агент и работам, использовавшим %1$s, может понадобиться другой аккаунт.</string>
+    <string name="connectors_personal_disconnect_account">%1$s отключён, доступ отозван у провайдера. Другие аккаунты остаются подключёнными. Агентам и работам, использовавшим %1$s, может понадобиться другой аккаунт.</string>
     <string name="connectors_personal_disconnect_google">Ваши Агенты и работы больше не будут иметь доступа. Google отменяет разрешение, если ни Gmail, ни Google Диск не подключены.</string>
     <string name="connectors_personal_disconnect_neutral">%1$s отключен. Агенты и работы, которые его использовали, теряют доступ.</string>
     <string name="connectors_category_all">Все</string>

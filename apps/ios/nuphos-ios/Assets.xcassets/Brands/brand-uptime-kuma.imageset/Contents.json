@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "uptime-kuma.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}
