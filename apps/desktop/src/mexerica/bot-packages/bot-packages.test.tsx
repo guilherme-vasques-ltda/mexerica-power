@@ -60,11 +60,26 @@ const opened: string[][] = []
 const openedEditors: string[][] = []
 const snapshots = new Map<string, unknown>()
 const dom = new Window()
+const imports: unknown[] = []
 
 Object.defineProperty(dom.HTMLElement.prototype, 'animate', { value: undefined })
 Object.defineProperty(dom, 'api', {
   value: {
     mexericaBotPackages: async () => [catalogCard],
+    agentListBotTemplates: async () => [{ ...card, avatar: 'humanana', integrations: [] }],
+    agentChooseBotImport: async (_target: unknown, _id: string, selected: BotPackageCard) => {
+      imports.push(selected.id)
+
+      return { id: 'preview', items: [], manifest: { bots: [{ key: selected.id }] } }
+    },
+    agentApplyBotImport: async (_target: unknown, _id: string, options: unknown) => {
+      imports.push(options)
+
+      return {
+        items: [{ kind: 'bot', state: 'applied', sessionId: 'agent', privateChatId: 'private' }],
+      }
+    },
+    agentSetSuggestedBotFace: async () => {},
     mexericaBotPackageUpdate: async (bot: string, id: string) => {
       updates.push([bot, id])
 
@@ -210,7 +225,7 @@ afterEach(async () => {
   resetBotTopicNotes()
   installed = []
   snapshots.clear()
-  for (const list of [calls, updates, started, opened, openedEditors]) list.length = 0
+  for (const list of [calls, updates, started, opened, openedEditors, imports]) list.length = 0
 })
 
 test('an older server is offered no complete Bot and is asked nothing else', async () => {
@@ -490,4 +505,75 @@ test('a Bot migrated with private skills shows their names without internal pack
   assert.ok(page().includes('How to review'))
   assert.ok(!page().includes('migration:'))
   assert.equal(button('Save'), undefined)
+})
+
+test('find Fiscal Brasil, inspect its guide and add it without connections or active schedules', async () => {
+  const { listBotPackages } = await import('../../../electron/mexerica/bot-packages/catalog')
+  const { BotTemplatePicker } = await import('../../components/channels/BotTemplatePicker')
+  const chats: string[] = []
+
+  catalogCard = listBotPackages().find((entry) => entry.id === 'gestao-tributaria-br')!
+  await render(
+    <BotTemplatePicker
+      onPick={() => {}}
+      onClose={() => {}}
+      packages={{ teamId: 'team', onOpen: (id) => chats.push(id) }}
+    />,
+  )
+
+  const search = dom.document.querySelector('input[type="search"]')
+
+  assert.ok(search)
+  await act(async () => {
+    const setValue = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')!.set!
+
+    setValue.call(search, 'Fiscal Brasil')
+    search.dispatchEvent(new dom.Event('input', { bubbles: true }))
+  })
+  await settle()
+  assert.ok(!page().includes('Reviewer'))
+  const row = [...dom.document.querySelectorAll('button')].find((item) =>
+    item.textContent?.includes('Gestão Tributária BR'),
+  )
+
+  assert.ok(row?.textContent?.includes('business accounting in Brazil'))
+  await act(async () => row.click())
+  await settle()
+  for (const text of ['/inicio', '/guia', '/pgfn', '/china', 'They arrive turned off.']) {
+    assert.ok(page().includes(text), text)
+  }
+  await press('Add Agent')
+  assert.deepEqual(imports, [
+    catalogCard.id,
+    {
+      botKeys: [catalogCard.id],
+      chatKeys: [],
+      enableSchedules: false,
+      scheduleActivationConfirmed: false,
+    },
+  ])
+  assert.deepEqual(chats, ['private'])
+  assert.deepEqual(started, [])
+})
+
+test('the Portuguese fiscal catalog card is searchable by topic', async () => {
+  const { listBotPackages } = await import('../../../electron/mexerica/bot-packages/catalog')
+  const { filterBotTemplates } = await import('../../components/channels/botTemplateSearch')
+  const { searchable } = await import('./contract')
+  const cards = listBotPackages().map(searchable)
+
+  for (const term of [
+    'Fiscal Brasil',
+    'Gestão Tributária BR',
+    'contabilidade',
+    'PGFN',
+    'Simples Nacional',
+  ]) {
+    const found = filterBotTemplates(cards, term)
+
+    assert.ok(
+      found.some((entry) => entry.id === 'gestao-tributaria-br'),
+      term,
+    )
+  }
 })
