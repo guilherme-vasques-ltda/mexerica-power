@@ -208,13 +208,16 @@ describe('calls', () => {
     expect(s.stats.invoked).toEqual([])
   })
 
-  test('an output past the limit is refused', async () => {
+  test('oversized output is refused and a write is reported as uncertain', async () => {
     const s = await setup()
 
     s.deps.invoke = async () => 'y'.repeat(40_000)
     expect(
       await createPlatformTools(s.deps).call(s.auth, exposedName(T('lookup')), { q: 'a' }),
     ).toEqual({ ok: false, reason: 'too_large' })
+    expect(
+      await createPlatformTools(s.deps).call(s.auth, exposedName(T('write')), { q: 'a' }),
+    ).toEqual({ ok: false, reason: 'uncertain_effect' })
   })
 
   test('revoking the Bot between approval and dispatch stops the call', async () => {

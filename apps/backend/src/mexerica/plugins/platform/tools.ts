@@ -235,9 +235,11 @@ export function createPlatformTools(deps: PlatformToolsDeps) {
     }
 
     if (size > TOOL_LIMITS.outputBytes) {
-      await audit(auth, offer, 'tool', 'failed', 'too_large')
+      const reason = effect ? 'uncertain_effect' : 'too_large'
 
-      return { ok: false, reason: 'too_large' }
+      await audit(auth, offer, 'tool', 'failed', reason)
+
+      return { ok: false, reason }
     }
     await audit(auth, offer, 'tool', 'ok', 'ok')
 
