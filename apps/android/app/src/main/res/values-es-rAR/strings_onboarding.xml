@@ -122,4 +122,19 @@
     <string name="onboarding_try_prompt_github">GitHub está conectado. Muéstrame hasta tres pull requests o issues recientes que necesiten mi atención.</string>
     <string name="onboarding_try_prompt_sentry">Sentry está conectado. Muéstrame hasta tres errores recientes sin resolver.</string>
     <string name="my_workspace">Mi espacio de trabajo</string>
+    <string name="onboarding_greeting_box">¡Hola! Esta es tu primera Box, una computadora de Mexerica. Incluye crédito de IA gratis de prueba: dame un trabajo chico y vas a ver lo que puede hacer un Agente.</string>
+    <string name="onboarding_greeting_trial">Esta Box es para una prueba limitada. Cuando quieras seguir, puedo ayudarte a conectar tu propia suscripción de IA o tu computadora.</string>
+    <string name="onboarding_greeting_ask">¿Qué te gustaría probar primero?</string>
+    <string name="onboarding_greeting_picked">Elegiste: %1$s. Tocá Conectar abajo y podemos probar un trabajo chico con tu crédito de prueba, por ejemplo: %2$s.</string>
+    <string name="onboarding_greeting_google">Las herramientas de Google usan tu propia cuenta de Google.</string>
+    <string name="onboarding_task_gmail">resumir tus correos recientes</string>
+    <string name="onboarding_task_google_drive">encontrar los documentos en los que trabajaste hace poco</string>
+    <string name="onboarding_task_google_calendar">ver los próximos eventos de tu calendario</string>
+    <string name="onboarding_task_linear">ver qué hay en tu lista de pendientes</string>
+    <string name="onboarding_task_jira">ver qué tickets tenés asignados</string>
+    <string name="onboarding_task_asana">ver qué tareas tenés entre manos</string>
+    <string name="onboarding_task_trello">resumir lo que hay en tus tableros</string>
+    <string name="onboarding_task_plaud">resumir tus grabaciones recientes</string>
+    <string name="onboarding_task_github">ponerte al día con los pull requests e issues recientes</string>
+    <string name="onboarding_task_sentry">ver qué errores hubo hace poco</string>
 </resources>

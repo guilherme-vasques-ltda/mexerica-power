@@ -165,6 +165,7 @@ const PERSONAL: Record<string, string[]> = {
     'Task updated: %@',
     'Tasks and projects.',
     'bot.role.prontopera',
+    'see which tasks are on your plate',
   ],
   android: [
     'mexerica_alone_my_tasks',
@@ -181,6 +182,7 @@ const PERSONAL: Record<string, string[]> = {
     'mexerica_tool_todoist_reopen_task',
     'mexerica_tool_todoist_task',
     'mexerica_tool_todoist_tasks',
+    'onboarding_task_asana',
     'onboarding_tools_projects',
     'onboarding_try_prompt_asana',
   ],
