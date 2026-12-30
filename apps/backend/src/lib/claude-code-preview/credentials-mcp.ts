@@ -10,7 +10,6 @@ import { AppError } from '@/lib/errors'
 import { selectedConversationMcpServers } from '@/lib/mcp/session-servers'
 import { logEvent } from '@/lib/observability'
 import { packageBlock } from '@/mexerica/bot-packages/context'
-import { activePackageRoutineScope } from '@/mexerica/bot-packages/routine-connections'
 import { botPacksForTurn } from '@/mexerica/bot-packs/context'
 import { nextPromptRuntimeEnv } from '@/mexerica/next-prompt/store'
 
@@ -151,15 +150,7 @@ export async function previewSessionAccess(
   options?: PreviewSessionAccessOptions,
 ): Promise<PreviewSessionAccess> {
   const baseEnv = { NUPHOS_TEAM_ID: teamId, NUPHOS_SESSION_ID: conversationId }
-  const scope =
-    options?.renewal &&
-    (await activePackageRoutineScope({
-      sid: conversationId,
-      tid: teamId,
-      own: conversationOwnerUserId,
-    }))
-  const routineConnections =
-    options?.routineConnections || (scope && scope.activePackageConnections)
+  const routineConnections = options?.routineConnections
 
   if (routineConnections && (!options?.turnKey || options?.engine))
     throw new AppError(

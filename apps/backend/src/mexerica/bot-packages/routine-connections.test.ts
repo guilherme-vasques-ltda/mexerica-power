@@ -1,5 +1,9 @@
-import { expect, mock, test } from 'bun:test'
+import { expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
+
+import { useTriggerDb } from '@/lib/test/doubles/trigger-db'
+
+import { assertPackageRoutineCaller, packageRoutineConnections } from './routine-connections'
 
 const actor = { sessionId: 'session', teamId: 'team', userId: 'owner' }
 const emptyId = new ObjectId()
@@ -11,26 +15,24 @@ const rows = [
   { ...actor, _id: legacyId },
 ]
 
-void mock.module('@/lib/agent/trigger-db', () => ({
-  agentTriggers: () => ({
-    findOne: async (query: {
-      _id: ObjectId
-      targetSessionId: string
-      teamId: string
-      userId: string
-    }) =>
-      rows.find(
-        (row) =>
-          query._id.equals(row._id) &&
-          query.targetSessionId === row.sessionId &&
-          query.teamId === row.teamId &&
-          query.userId === row.userId,
-      ),
-  }),
-}))
-
-const { assertPackageRoutineCaller, packageRoutineConnections } =
-  await import('./routine-connections')
+useTriggerDb({
+  agentTriggers: () =>
+    ({
+      findOne: async (query: {
+        _id: ObjectId
+        targetSessionId: string
+        teamId: string
+        userId: string
+      }) =>
+        rows.find(
+          (row) =>
+            query._id.equals(row._id) &&
+            query.targetSessionId === row.sessionId &&
+            query.teamId === row.teamId &&
+            query.userId === row.userId,
+        ),
+    }) as never,
+})
 
 test('scheduled, manual and recovered turns keep their exact scope and owner', async () => {
   expect(
