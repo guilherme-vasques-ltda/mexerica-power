@@ -1,6 +1,4 @@
 {
-  "Follow-up question": "후속 질문",
-  "The AI receives this excerpt, the last question and answer, and your new question. Each question may use your balance.": "AI는 이 발췌문, 직전 질문과 답변, 새 질문을 받습니다. 질문할 때마다 잔액이 사용될 수 있습니다.",
   "\"{domain}\" will stop serving this Pages project.": "“{domain}”에서 더 이상 이 Pages 프로젝트를 제공하지 않습니다.",
   "\"{key}\" will be permanently deleted.": "“{key}”이(가) 영구적으로 삭제됩니다.",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "“{name}”과(와) 모든 패널, 스냅샷, 알림이 영구적으로 삭제됩니다.",
@@ -4711,6 +4709,7 @@
   "Follow projects, messages and to-dos.": "프로젝트, 메시지, 할 일을 확인합니다.",
   "Follow translations and glossaries.": "번역과 용어집을 확인합니다.",
   "Follow-up paused": "후속 확인 일시 중지",
+  "Follow-up question": "후속 질문",
   "Following macOS sleep settings": "macOS 잠자기 설정을 따르는 중",
   "Following the system: {name} now.": "시스템을 따라 지금은 {name}입니다.",
   "For WhatsApp, choose a Claude Code runtime for this bot": "WhatsApp에서는 이 에이전트에 Claude Code 엔진을 선택하세요",
@@ -10924,6 +10923,7 @@
   "The AI of this conversation is not available now. Check that its computer is on and signed in.": "지금은 이 대화의 AI를 사용할 수 없습니다. AI의 컴퓨터가 켜져 있고 로그인되어 있는지 확인하세요.",
   "The AI receives the whole PDF and may not read all of it. The reply says which parts it used.": "AI는 PDF 전체를 받지만 모두 읽지 않을 수 있습니다. 답변에 사용한 부분이 표시됩니다.",
   "The AI receives the whole PDF and only the clips you choose, and may not read all of it. The reply says which parts it used.": "AI는 PDF 전체와 선택한 구간만 받으며, 모두 읽지 않을 수도 있습니다. 답변에 사용한 부분이 표시됩니다.",
+  "The AI receives this excerpt, the last question and answer, and your new question. Each question may use your balance.": "AI는 이 발췌문, 직전 질문과 답변, 새 질문을 받습니다. 질문할 때마다 잔액이 사용될 수 있습니다.",
   "The AI started a new session with the recent messages. Older details left its memory.": "AI가 최근 메시지로 새 세션을 시작했습니다. 오래된 세부 내용은 AI의 기억에서 빠졌습니다.",
   "The AI took too long to answer.": "AI의 답변이 너무 오래 걸렸습니다.",
   "The API key or sign-in was rejected": "API 키 또는 로그인이 거부되었습니다",
