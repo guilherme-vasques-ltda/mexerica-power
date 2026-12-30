@@ -145,17 +145,24 @@ try {
     await preview.getByRole('button', { name: 'Tentar de novo', exact: true }).click()
     assert.equal(await preview.getByText(/O computador perdeu a conexão/).count(), 0)
 
-    await open('queue-expired', 360, 'light')
-    const recovery = preview.getByRole('alert')
+    for (const width of [360, 720]) {
+      for (const theme of ['light', 'dark']) {
+        await open('queue-expired', width, theme)
+        const recovery = preview.getByRole('alert')
+        const heading = recovery.getByText('O prazo de 24 horas terminou', { exact: true })
+        const description = recovery.getByText(/Esta mensagem não foi enviada/)
 
-    await assertQueueLayout(recovery, [
-      recovery.getByText('O prazo de 24 horas terminou', { exact: true }),
-      recovery.getByText(/Esta mensagem não foi enviada/),
-    ])
+        if (width === 360 && theme === 'dark')
+          await page.locator('html').evaluate((html) => (html.dir = 'rtl'))
 
-    await open('queue-expired', 720)
+        await assertQueueLayout(recovery, [heading, description])
+      }
+    }
+
     await preview.getByRole('button', { name: 'Preparar rascunho de reenvio' }).click()
     await preview.getByText('Rascunho preparado', { exact: true }).waitFor()
+    assert.equal(await preview.getByRole('alert').count(), 0)
+    assert.equal(await preview.getByText('Rascunho preparado', { exact: true }).count(), 1)
 
     assert.deepEqual(errors, [])
     console.log('Sete cenários, dois temas, duas larguras, endereço e ações da prévia verificados.')
