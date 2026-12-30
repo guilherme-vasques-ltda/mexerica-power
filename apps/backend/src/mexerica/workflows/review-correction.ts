@@ -25,5 +25,6 @@ export function mayReviewCorrection(
 
   if (report < 1) return false
   const retry = run.history.slice(0, report).findLast((row) => row.stageKey === stageKey)
+
   return retry?.guidedRetry === true && retry.decision === 'retry' && retry.by === viewer.userId
 }
