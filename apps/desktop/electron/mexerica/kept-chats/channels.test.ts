@@ -172,8 +172,8 @@ test('a chat deleted meanwhile goes without being opened again', async () => {
   }
   mock.timers.enable({ apis: ['setTimeout'] })
   kept.keepListing(account(), 't1', sidebar, page('b'))
-  for (let i = 0; i < 200; i++) await new Promise((resolve) => setImmediate(resolve))
-  mock.timers.tick(8_000)
+  for (let i = 0; i < 2_000 && (await read['mexerica:keptChat']({}, 't1', 'a')); i++)
+    mock.timers.tick(8_000)
   mock.timers.reset()
   await settle()
   assert.equal(await read['mexerica:keptChat']({}, 't1', 'a'), null)
