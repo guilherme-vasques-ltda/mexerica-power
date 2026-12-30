@@ -9,6 +9,7 @@ import type {
   BriefSource,
   BriefSourceState,
   LearnedRule,
+  NoticeReply,
   RouteRuntime,
   RouteView,
 } from './types.ts'
@@ -37,6 +38,7 @@ function parseBriefItem(raw: Raw): BriefItem | null {
   const source = ITEM_SOURCES.find((value) => value === raw.source)
   const director = raw.kind === 'director' ? parseDirectorBrief(raw.director) : undefined
   const answers = BRIEF_ANSWERS.filter((answer) => strings(raw.answers).includes(answer))
+  const revision = text(raw.replyRevision)
 
   return optional(
     {
@@ -52,6 +54,13 @@ function parseBriefItem(raw: Raw): BriefItem | null {
       ...(director ? { director } : {}),
       ...(answers.length > 0 ? { answers } : {}),
       ...(raw.keepDaily === true ? { keepDaily: true } : {}),
+      ...(revision &&
+      /^[\da-f]{64}$/u.test(revision) &&
+      answers.includes('never') &&
+      raw.urgent !== true &&
+      raw.held !== true
+        ? { replyRevision: revision }
+        : {}),
     },
     raw,
     ['sessionId', 'kind', 'suggestion'],
@@ -67,7 +76,31 @@ function parseLearned(raw: Raw): LearnedRule | null {
 
   if (!id || !kind || !answer) return null
 
-  return optional({ id, kind, answer, silenced: count(raw.silenced, 0) }, raw, ['name'])
+  return optional(
+    {
+      id,
+      kind,
+      answer,
+      silenced: count(raw.silenced, 0),
+      ...(raw.confirmed === true ? { confirmed: true } : {}),
+    },
+    raw,
+    ['name'],
+  )
+}
+
+function parseReply(value: unknown): NoticeReply | undefined {
+  if (!isRaw(value)) return undefined
+  if (value.status === 'unclear' || value.status === 'postponed') return { status: value.status }
+  if (value.status !== 'confirm' || !isRaw(value.subject)) return undefined
+
+  const subject = value.subject
+  const token = text(value.token)
+  const kind = RULE_KINDS.find((entry) => entry === subject.kind)
+
+  return token && kind
+    ? { status: 'confirm', token, subject: optional({ kind }, subject, ['name']) }
+    : undefined
 }
 
 export function parseBrief(value: unknown): Brief {
@@ -78,6 +111,7 @@ export function parseBrief(value: unknown): Brief {
   const items = list(value.items).map(parseBriefItem).filter(present)
 
   const ruleCreated = text(value.ruleCreated)
+  const noticeReply = parseReply(value.noticeReply)
 
   return {
     items,
@@ -86,6 +120,7 @@ export function parseBrief(value: unknown): Brief {
       learned: list(value.learned).map(parseLearned).filter(present),
     }),
     ...(ruleCreated ? { ruleCreated } : {}),
+    ...(noticeReply ? { noticeReply } : {}),
     ...(typeof value.autonomySuggested === 'boolean' && {
       autonomySuggested: value.autonomySuggested,
     }),

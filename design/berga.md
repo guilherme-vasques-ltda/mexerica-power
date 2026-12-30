@@ -30,6 +30,8 @@ Resumo diário que vai passar a chegar menos, ou que já chega menos (`BriefNoti
 
 No celular, `Mexerica/Berga/Notices/BergaNoticesSection.swift` (iOS) e `mexerica/berga/notices/BergaNoticesSection.kt` (Android) mostram **Para você** na Torre de controle, depois do que precisa da pessoa, com os mesmos textos e regras do Desktop. O urgente vem primeiro, com o ponto de atenção. As respostas ficam na mesma linha de **Abrir**, com alvo de 44 pt / 48 dp, e quebram a linha quando não cabem; o leitor de tela diz o efeito de cada uma. **O que o Berga aprendeu** fica visível na própria Torre, com **Desfazer** em cada regra. A regra que acabou de nascer aparece num cartão acima dos avisos. Servidor antigo não mostra o grupo.
 
+No Desktop, `NoticeReply.tsx` mostra **Responder** só em avisos opcionais que o servidor autoriza. O botão abre um campo rotulado no próprio aviso e leva o foco ao campo. **Agora não** deixa aquele aviso de lado e confirma em toast. **Não quero** apresenta no mesmo lugar a pergunta com o assunto da preferência e os botões **Confirmar** e **Cancelar**. Cancelar devolve o foco ao botão **Responder**. O resultado confirmado aparece em **O que o Berga aprendeu** com **Desfazer**, também na Torre do celular. Servidor anterior ou com o recurso desligado omite a resposta escrita.
+
 Na Torre do Desktop, a etapa do especialista mostra **Limite de uso atingido** somente enquanto a fila daquela tarefa estiver parada por esse motivo. A lista resume a espera uma vez por pedido, sem encobrir uma pergunta da pessoa ou uma pausa manual. A próxima atualização retira o aviso ao retomar. Sem indicação do servidor, manter o andamento habitual. Não prometer horário nem sugerir iniciar o trabalho de novo.
 
 ## Compromissos por e-mail

@@ -109,6 +109,7 @@ Turn on **Email** in Berga’s notices and use a Gmail account connected with di
 
 ## Notices (Briefing) & Focus Mode
 Configured in **Settings → Appearance → Notices and focus** or **Notice settings** in the Tower:
+- **Written replies on Desktop:** choose **Reply** on an optional notice under **For you**. “Not now” sets aside only that notice. “I don’t want this” offers a confirmation that names the subject. Confirm to hide future optional notices about it, or choose **Cancel**. To reverse it, use **What Berga learned → Undo** in **Notice settings**, or **What Berga learned** in the Tower on iPhone or Android. Required notices still appear. These replies do not grant or revoke permissions. The feature is on by default. Self-hosted servers can turn off new written replies.
 - **Sources:** Calendar, E-mail, and Git — **all off by default**. Without active sources, zero notices does not mean nothing is pending.
 - **Language and time:** notices come in the app's language and with its **Time format** (12-hour or 24-hour). An app that does not say its language, such as an older version, gets the language saved in the account, or English when there is none. The names of your triggers and pull requests stay as you wrote them.
 - **Meeting notice recap:** when the Calendar source warns that a meeting is about to start, the notice can add up to **3 short lines** from your newest notes in the **Meetings** category of Notes (only yours, archived ones left out). It uses no AI.

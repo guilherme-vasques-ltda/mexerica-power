@@ -156,6 +156,40 @@ test('quiet hours are minutes after midnight, every half hour plus the saved one
   assert.equal(options.length, 49)
 })
 
+test('written notice replies ask about the subject and require a distinct confirmation', async () => {
+  const id = 's.mail.n1'
+  const revision = 'f'.repeat(64)
+  const token = '15779a96-1ac8-4f4f-9b0e-a1be2e6df213'
+
+  extra = {
+    items: [{ id, title: 'New mail', answers: ['never'], replyRevision: revision }],
+  }
+  const panel = await render(BriefPanel)
+  const text = () => panel.container.textContent ?? ''
+
+  await panel.press('Reply')
+  const input = panel.container.querySelector('input')
+
+  assert.equal(dom.document.activeElement, input)
+  assert.ok(input)
+  extra.noticeReply = { status: 'confirm', token, subject: { kind: 'mail', name: 'Newsletter' } }
+  const inputSetter = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')?.set
+
+  assert.ok(inputSetter)
+  await act(() => {
+    inputSetter.call(input, "I don't want this")
+    input.dispatchEvent(new dom.Event('input', { bubbles: true }))
+  })
+  await panel.press('Send reply')
+  assert.deepEqual(calls.at(-1), { kind: 'noticeReply', id, revision, text: "I don't want this" })
+  assert.match(text(), /Stop showing optional notices about Email · Newsletter/)
+  assert.ok(calls.every(({ kind }) => kind !== 'confirmNoticeReply'))
+  await panel.press('Cancel')
+  assert.deepEqual(calls.at(-1), { kind: 'confirmNoticeReply', id, token, accept: false })
+  assert.equal(dom.document.activeElement, panel.find('Reply'))
+  await panel.unmount()
+})
+
 test('notices show what was checked, mark it opened and open the conversation', async () => {
   const panel = await render(BriefPanel)
   const text = () => panel.container.textContent ?? ''
