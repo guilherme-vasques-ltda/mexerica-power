@@ -33,7 +33,8 @@ export function usePageWatchEditor(teamId: string, disabled: boolean, trigger?: 
   })
   const shown = supported === true && editable
   const isWatching = value !== null
-  const changed = shown && value !== baseline
+  const changed = value !== baseline
+  const visible = shown || changed
   const label = t('Watch page changes')
   const status = !changed && trigger?.precheckState?.lastStatus
   const statusText =
@@ -49,10 +50,15 @@ export function usePageWatchEditor(teamId: string, disabled: boolean, trigger?: 
 
   return {
     changed,
-    active: shown && isWatching,
-    /** False means the address still needs correction. Undefined leaves the saved setting alone. */
+    active: visible && isWatching,
+    /** False stops the save. Undefined leaves the saved setting alone. */
     precheck(): AgentTriggerPageWatch | null | false | undefined {
       if (!changed) return undefined
+      if (!shown) {
+        toast.error(t('Could not change the check'), t('Check your connection and try again.'))
+
+        return false
+      }
       if (value === null) return null
       const input = pageWatchInput(value)
 
@@ -62,7 +68,7 @@ export function usePageWatchEditor(teamId: string, disabled: boolean, trigger?: 
 
       return false
     },
-    field: shown ? (
+    field: visible ? (
       <div className="space-y-2 border-t border-line-control pt-4">
         <div className="flex items-center justify-between gap-3">
           <span className="text-main">{label}</span>
@@ -98,6 +104,11 @@ export function usePageWatchEditor(teamId: string, disabled: boolean, trigger?: 
               </p>
             )}
           </>
+        )}
+        {!shown && (
+          <p className="text-xs text-status-warning" role="status">
+            {t('Unavailable')}
+          </p>
         )}
         {baseline && !isWatching && (
           <p className="text-xs text-status-warning" role="status">

@@ -105,6 +105,8 @@ async function mount({ withGoogle = false, chats = 1 } = {}) {
     ),
   )
   await settle()
+
+  return client
 }
 
 const slot = (id: string) => dom.document.querySelector<HTMLElement>(`[data-slot="${id}"]`)
@@ -306,4 +308,34 @@ test('only a supported server offers page watching, and creating sends the chose
     url: 'https://status.example.com/',
     watchPage: true,
   })
+})
+
+test('keeps the configured watch and refuses to create if server support goes away', async () => {
+  pageWatchSupport = true
+  const client = await mount()
+
+  await click(button('New automation'))
+  await fill()
+  await click(dom.document.querySelector('[aria-label="Watch page changes"]'))
+  await write('input[type="url"]', 'https://status.example.com')
+
+  async function announceSupport(value: boolean) {
+    pageWatchSupport = value
+    await act(async () => client.refetchQueries({ queryKey: ['team', 'team', 'page-watch'] }))
+    await settle()
+  }
+
+  await announceSupport(false)
+  await click(button('Create automation'))
+  assert.equal(sent.length, 0)
+  assert.equal(shown.at(-1)?.title, 'Could not change the check')
+  assert.equal(
+    dom.document.querySelector<HTMLInputElement>('input[type="url"]')?.value,
+    'https://status.example.com',
+  )
+
+  await announceSupport(true)
+  await click(button('Create automation'))
+  assert.equal(sent.length, 1)
+  assert.equal(sent[0].precheck?.url, 'https://status.example.com/')
 })
