@@ -41,6 +41,7 @@ export function useCenterRead<C extends Read>(owner: Owner, cmd: C, enabled = tr
     gcTime: 0,
     staleTime: 0,
     retry: false,
+    refetchInterval: cmd.op === 'history' && cmd.scope === 'personal' ? 10_000 : false,
   })
 }
 
@@ -61,17 +62,27 @@ export function useCenterWrite<C extends Write>(owner: Owner) {
 
         await client.invalidateQueries({ queryKey: queryKeys.memoryScope(owner.teamId, scope) })
       }
-      // A settings change does not require fetching every page of task titles again.
       const key = centerKey(owner)
 
+      if (cmd.op === 'reviewConsultation') {
+        await client.invalidateQueries({
+          queryKey: [...key, { op: 'history', scope: 'personal', id: cmd.id }],
+        })
+
+        return
+      }
       await client.invalidateQueries({
         queryKey: key,
         predicate:
           cmd.op === 'configure'
             ? ({ queryKey }) => {
-                const command = queryKey[key.length] as CenterCommand | undefined
+                const read = queryKey[key.length] as Read | undefined
 
-                return command?.op === 'settings' || command?.op === 'personalMessageTask'
+                return (
+                  read?.op === 'settings' ||
+                  read?.op === 'history' ||
+                  read?.op === 'personalMessageTask'
+                )
               }
             : undefined,
       })

@@ -10,9 +10,9 @@ import { useConnectAiLinks } from '../connect-ai/state'
 
 import { ApplyModel } from './ApplyModel'
 import { ChatEffortColumn } from './ChatEffortColumn'
+import { ChatEnginePreview } from './ChatEnginePreview'
 import { ChatEngineRail, FAVORITES_VIEW } from './ChatEngineRail'
 import { chatEngines } from './chatEngines'
-import { ChatEnginePreview } from './ChatEnginePreview'
 import { ChatModelChoices } from './ChatModelChoices'
 import { holdEnginePick } from './pendingEnginePick'
 
@@ -106,6 +106,7 @@ export function ChatPickerColumns({
             <div className="flex min-h-0 min-w-0 flex-1 flex-col">
               <ChatModelChoices
                 {...{ blocked, runtimeId, teamId, searchRef }}
+                provider={control.value?.provider}
                 model={draft.model ? { ...model, currentValue: draft.model } : model}
                 onSelect={(value) => setDraft({ ...draft, model: value })}
                 modelEngine={current}

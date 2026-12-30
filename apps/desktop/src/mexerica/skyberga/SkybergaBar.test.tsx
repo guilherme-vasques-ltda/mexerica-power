@@ -20,7 +20,7 @@ for (const [key, value] of Object.entries(browser))
 const { SkybergaHudApp } = await import('./SkybergaHudApp')
 const { SkybergaBar } = await import('./SkybergaBar')
 const { HudErrorBoundary } = await import('./HudErrorBoundary')
-const { BAR_SHRINK_MS } = await import('./useBarShape.ts')
+const { BAR_GROW_MS, BAR_SHRINK_MS } = await import('./useBarShape.ts')
 const { CLICK_GUARD_MS } = await import('./useClickGuard.ts')
 const { NO_ACTIVITY, barView } = await import('./bar-view.ts')
 const { BAR_LOCALES, BAR_PT_BR } = await import('./copy.bar.ts')
@@ -50,7 +50,11 @@ const settle = async () => {
   for (let turn = 0; turn < 12; turn++) await Promise.resolve()
 }
 
-async function mount(snapshot: Snapshot | null, update: Partial<Update> = {}) {
+async function mount(
+  snapshot: Snapshot | null,
+  update: Partial<Update> = {},
+  onPoint?: (act: string) => void,
+) {
   const container = dom.document.createElement('div')
   const session = createMemoryBridge(snapshot)
   const commands: string[] = []
@@ -92,6 +96,7 @@ async function mount(snapshot: Snapshot | null, update: Partial<Update> = {}) {
             update: { ...NO_ACTIVITY, ...next },
             onMove: (move) => moves.push(move),
             onProof: (value) => proofs.push(value),
+            onPoint,
           },
         }),
       )
@@ -466,7 +471,14 @@ test('a pause says what is left, and the end says only what was confirmed', asyn
   assert.equal(sure.attention, false)
   assert.equal(sure.toClose, false)
   assert.equal(view(paused('manual'), { job: over }).left, null)
-  assert.deepEqual(view(fixtures.idle!, { job: over, step: 'Digitando' }).results, [])
+  assert.deepEqual(
+    view(fixtures.idle!, { job: over, step: 'Digitando' }).results.map(({ outcome }) => outcome),
+    ['uncertain'],
+  )
+  assert.deepEqual(
+    view(paused('manual'), { job: over }).results.map(({ outcome }) => outcome),
+    ['uncertain'],
+  )
   const yours = view(fixtures.idle!, { job: { ...over, yours: true } })
 
   assert.equal(yours.title, 'Preciso de você')
@@ -477,7 +489,8 @@ test('a pause says what is left, and the end says only what was confirmed', asyn
 
   assert.equal(h.container.querySelectorAll('[data-bar-results] li').length, 3)
   await h.render({ job: half })
-  assert.equal(h.container.querySelector('[data-bar-results]'), null)
+  assert.equal(h.container.querySelectorAll('[data-bar-results] li').length, 1)
+  assert.match(h.container.querySelector('[data-bar-results]')?.textContent ?? '', /Not confirmed/)
   await h.render({ job: over })
   await h.wait(BAR_SHRINK_MS * 2)
   assert.equal(h.shape(), 'full', 'what was not confirmed does not shrink away')
@@ -509,6 +522,34 @@ test('a pause says what is left, and the end says only what was confirmed', asyn
 test('a pause reads the same wherever it came from', () => {
   for (const reason of ['manual', 'escape', 'keyboard', 'mouse'])
     assert.equal(barView({ snapshot: paused(reason), language: 'pt-BR' }).title, 'Pausado')
+})
+
+test('prior uncertainty leaves the next request’s safety messages and countdown intact', () => {
+  const kept = [{ action: 'save', outcome: 'uncertain' }] as const
+  const snapshot = paused('secureInput')
+  const before = barView({ snapshot, language: 'en' })
+  const after = barView({ snapshot, kept, language: 'en' })
+
+  assert.ok(before.detail)
+  assert.equal(after.detail, before.detail)
+  assert.equal(after.canResume, before.canResume)
+  assert.equal(after.results.length, 1)
+  const ending = {
+    kind: 'send',
+    what: 'message',
+    to: null,
+    id: crypto.randomUUID(),
+    check: crypto.randomUUID(),
+    count: 1,
+    seconds: 3,
+    endsAt: Date.now() + 3000,
+  } as const
+
+  assert.deepEqual(
+    barView({ snapshot: fixtures.idle!, update: { ...NO_ACTIVITY, ending }, kept }).results,
+    [],
+  )
+  assert.deepEqual(barView({ snapshot: fixtures.stopped!, kept }).results, [])
 })
 
 test('one click pauses and one click continues, small or in full', async () => {
@@ -739,6 +780,33 @@ test('unused it shrinks to the face and the state, and the pointer opens it', as
   assert.equal(r.shape(), 'small')
 })
 
+test('the small bar keeps Point in sight, and does not grow away from the click on it', async () => {
+  jest.useFakeTimers()
+  const acts: string[] = []
+  const r = await mount(fixtures.idle!, {}, (act) => acts.push(act))
+  const point = () => r.container.querySelector('[data-bar-point]')!
+
+  await r.wait(BAR_SHRINK_MS)
+  assert.equal(r.shape(), 'small')
+  await r.fire('pointerover')
+  await r.wait(BAR_GROW_MS - 1)
+  await r.fire('pointerover', {}, point)
+  await r.wait(BAR_GROW_MS * 2)
+  assert.equal(r.shape(), 'small')
+  await act(async () => (point() as unknown as HTMLElement).click())
+  assert.deepEqual(acts, ['start'])
+  await r.fire('pointerover')
+  await r.wait(BAR_GROW_MS)
+  assert.equal(r.shape(), 'full')
+  assert.equal(point(), null, 'in full, the line below has it')
+  await r.fire('pointerout')
+  await r.wait(BAR_SHRINK_MS)
+  assert.ok(point())
+  await r.push({ ...fixtures.acting!, revision: 99 } as Snapshot)
+  assert.equal(r.shape(), 'small')
+  assert.equal(point(), null, 'not in the middle of an action')
+})
+
 test('it stays in full while the person is needed or something failed', async () => {
   jest.useFakeTimers()
   for (const [name, text] of [
@@ -851,4 +919,14 @@ test('a request nobody answered asks for the person, and says the step was not d
   assert.match(r.bar().textContent, /nobody answered/)
   assert.deepEqual(r.commands, [], 'nothing goes on by itself')
   assert.equal(r.bar().querySelector('.line-clamp-2'), null, 'what to do is never cut short')
+})
+
+test('the hold while a crop goes out is not said to be a pause, and any other pause is', () => {
+  const held = { ...fixtures.paused_human!, pauseReason: 'pointingEnded' } as const
+  const title = (snapshot: typeof held | typeof fixtures.paused_human, sending: boolean) =>
+    barView({ snapshot: snapshot!, sending, language: 'pt-BR' }).title
+
+  assert.equal(title(held, true), 'Pensando')
+  assert.equal(title(held, false), 'Pausado')
+  assert.equal(title(fixtures.paused_human, true), 'Pausado')
 })

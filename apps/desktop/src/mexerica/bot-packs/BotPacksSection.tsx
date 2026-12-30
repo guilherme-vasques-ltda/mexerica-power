@@ -105,6 +105,20 @@ export function BotPacksSection({
             </details>
           )
         )}
+        {view !== 'connections' && list.missingRequestedSkill && (
+          <div role="status">
+            {read.isFetching || read.saving ? (
+              <p className="text-xs text-secondary">{t('Loading…')}</p>
+            ) : (
+              <ReadFailed
+                text={t(
+                  'A team skill set to On request is unavailable. Try again to refresh the list.',
+                )}
+                onRetry={() => void read.refetch()}
+              />
+            )}
+          </div>
+        )}
         {packs.length === 0 ? (
           <p className="text-xs text-secondary">
             {skills ? t('No team skills available for this Bot.') : botPacksText.empty()}

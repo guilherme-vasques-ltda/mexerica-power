@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
 
+import { openUpdates, UPDATES_SETTINGS_KEY } from '../desktop-updates/open.ts'
+
 import { leaveSettings } from './leaveGuard.ts'
 
 // A view with no handle on the workspace (a chat card) asks it to open a Settings section.
@@ -11,6 +13,11 @@ type SettingsEvent = CustomEvent<string | { section: string; filter: string }> &
 
 /** Opens Settings on `section` in the window's active pane. */
 export function requestSettingsSection(section: string, filter?: string, origin?: HTMLElement) {
+  if (section === UPDATES_SETTINGS_KEY) {
+    openUpdates()
+
+    return
+  }
   leaveSettings(() =>
     window.dispatchEvent(
       Object.assign(

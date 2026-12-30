@@ -13,6 +13,7 @@ pub mod line;
 pub mod lineworks;
 #[cfg(feature = "lineworks")]
 pub mod lineworks_flex;
+pub mod missed_output;
 pub mod runtime_console;
 pub mod runtime_console_ui;
 pub mod runtime_credentials;

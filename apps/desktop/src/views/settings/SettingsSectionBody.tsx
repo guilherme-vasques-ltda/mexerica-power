@@ -21,7 +21,6 @@ import { NativeControlSection } from './NativeControlSection'
 import { PrivacySection } from './PrivacySection'
 import { ProfileSection } from './ProfileSection'
 import { SignedInDevicesSection } from './SignedInDevicesSection'
-import { UpdatesSection } from './UpdatesSection'
 import { VaultSection } from './VaultSection'
 import { WebhooksSection } from './WebhooksSection'
 
@@ -84,7 +83,6 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
   ),
   'device.connectAi': ({ team }) => <ConnectAiSection teamId={team?.id} />,
   'device.deviceApps': ({ team }) => (team ? <DeviceAppsPage teamId={team.id} /> : null),
-  'device.updates': () => <UpdatesSection />,
   'device.privacy': () => <PrivacySection />,
   'device.localExec': ({ team, onOpenConversation }) => (
     <>

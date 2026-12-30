@@ -1,4 +1,5 @@
-import { Loader2 } from 'lucide-react'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { Check, Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
@@ -22,6 +23,38 @@ import { vaultTokensKey } from './vaultTokens'
 import type { SignInMethod } from './ApiKeyEntry'
 import type { Answered } from './runtimeLogin'
 import type { RuntimeLogin } from './useRuntimeLogin'
+
+export function BoxAgentResult({
+  method,
+  name,
+  computer,
+}: {
+  method: 'account' | 'key' | 'unknown'
+  name: string
+  computer: string
+}) {
+  return (
+    <div className="flex flex-col items-center gap-2 px-5 py-8 text-center" role="status">
+      <span className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-success text-white">
+        <Check className="h-6 w-6" strokeWidth={3} />
+      </span>
+      <p className="text-[15px] font-medium text-main">
+        {method === 'key'
+          ? t('API key saved')
+          : method === 'account'
+            ? t('{name} is ready on {computer}', { name, computer })
+            : t('Done')}
+      </p>
+      <p className="text-[13px] text-secondary">
+        {method === 'key'
+          ? t('The connection is checked on the first request.')
+          : method === 'account'
+            ? t('Bots and tasks can now run on it.')
+            : null}
+      </p>
+    </div>
+  )
+}
 import type { AgentDevice } from '../../api/device-types'
 import type { RuntimeInstance } from '../../types/runtime'
 
@@ -115,7 +148,7 @@ export function RuntimeLoginBody({
       return (
         <div className="flex items-center gap-3 text-[13px] text-secondary">
           <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-          {t('Verifying your sign-in…')}
+          {t('Saving…')}
         </div>
       )
     if (current === 'key' && onSignOut)
@@ -133,7 +166,7 @@ export function RuntimeLoginBody({
             }
           : {})}
         onSubmit={async (key) => {
-          await state.submitCode(key)
+          await state.submitCode(key, 'key')
           setKeyFor(login?.attemptId ?? null)
         }}
       />
@@ -241,6 +274,18 @@ export function RuntimeLoginBody({
       <SetupSteps key={state.retry} instance={instance} state={state} failure={rejected}>
         {signIn && withMethods()}
       </SetupSteps>
+      {onOwnSignIn && !signsInWithApiKey(instance.provider) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-control/60 pt-4">
+          <p className="text-xs leading-relaxed text-tertiary">
+            {t(
+              'This links the tool to your terminal account. Changes to the sign-in can affect both.',
+            )}
+          </p>
+          <Button size="sm" variant="secondary" type="button" onClick={onOwnSignIn}>
+            {t("Use this computer's sign-in")}
+          </Button>
+        </div>
+      )}
       {error && login && !failed && <p className="text-xs text-error">{error}</p>}
     </>
   )

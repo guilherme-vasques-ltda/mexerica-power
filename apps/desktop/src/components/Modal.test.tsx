@@ -20,6 +20,7 @@ for (const [key, value] of Object.entries(browser))
 
 const { createRoot } = await import('react-dom/client')
 const { Modal } = await import('./Modal')
+const { Button } = await import('./ui/button')
 
 const host = document.createElement('div')
 
@@ -83,4 +84,55 @@ test('the titlebar stops dragging the window until the last open modal closes', 
   assert.equal(dragSuspended(), true)
   await render(modals(false, false))
   assert.equal(dragSuspended(), false)
+})
+
+test('a dialog that takes the place of another gives the focus back to what opened the first', async () => {
+  const frame = () => act(() => new Promise((resolve) => setTimeout(resolve, 40)))
+  const view = (step: 'closed' | 'loading' | 'form') => (
+    <>
+      <button id="opener" />
+      {step === 'loading' && (
+        <Modal key="loading" open title="Loading" onClose={() => {}}>
+          Loading
+        </Modal>
+      )}
+      {step === 'form' && (
+        <Modal key="form" open title="Form" onClose={() => {}}>
+          <input id="field" />
+        </Modal>
+      )}
+    </>
+  )
+
+  await render(view('closed'))
+  document.querySelector<HTMLElement>('#opener')?.focus()
+  await render(view('loading'))
+  await frame()
+  assert.notEqual(document.activeElement?.id, 'opener')
+  await render(view('form'))
+  await frame()
+  assert.ok(document.activeElement?.closest('[role="dialog"]'))
+  await render(view('closed'))
+  assert.equal(document.activeElement?.id, 'opener')
+})
+
+test('Tab wraps inside the modal while its last button is disabled', async () => {
+  await render(
+    <Modal open title="Form" onClose={() => {}} footer={<Button disabled>Save</Button>}>
+      <input id="field" />
+    </Modal>,
+  )
+  const field = document.querySelector<HTMLElement>('#field')!
+  const tab = (init: KeyboardEventInit = {}) =>
+    act(async () => {
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true, ...init }),
+      )
+    })
+
+  field.focus()
+  await tab()
+  assert.equal(document.activeElement?.getAttribute('aria-label'), 'Close modal')
+  await tab({ shiftKey: true })
+  assert.equal(document.activeElement?.id, 'field')
 })

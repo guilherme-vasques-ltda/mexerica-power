@@ -4,8 +4,10 @@ import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
 import { cancelledStageView } from './cancel'
 import { presentConfirmation } from './confirmation/present'
 import { liveConfirmationSource } from './confirmation/source'
-import { failureView } from './recovery'
+import { presentProof, visibleReceipts } from './proof'
+import { failureView, mayGuide } from './recovery'
 import { isRepairPrivate, repairView } from './repair/view'
+import { recoveryFailure } from './repetition'
 
 import type { StageDef, WorkflowDefinition } from './policy'
 import type { QueueWait } from './queue-capacity'
@@ -68,6 +70,7 @@ export function presentRun(
   const hidden = isRepairPrivate(workflowRun, viewerId)
   const failure = failureView(workflowRun, viewer)
   const handoff = failure?.choices.includes('handoff') ? failure.stageKey : undefined
+  const receipts = hidden ? [] : visibleReceipts(workflowRun)
 
   return {
     id: workflowRun._id.toHexString(),
@@ -77,21 +80,20 @@ export function presentRun(
     stages: workflowRun.definitionSnapshot.stages.map((stage, index) =>
       runStage(stage, stage.key === handoff, !hidden && index === workflowRun.stageIndex),
     ),
-    receipts: hidden
-      ? []
-      : (workflowRun.receipts ?? []).map(({ stageKey, at, status, output }) => ({
-          stageKey,
-          at: at.toISOString(),
-          status,
-          output: status === 'recorded' ? output : null,
-        })),
+    receipts: receipts.map(({ at, status, output, ...origin }) => ({
+      ...origin,
+      at: at.toISOString(),
+      status,
+      output: status === 'recorded' ? output : null,
+    })),
     status: workflowRun.status,
     ...(workflowRun.status === 'queued' && queueWait ? { queueWait } : {}),
     stageIndex: workflowRun.stageIndex,
     attempt: workflowRun.attempt,
     input: hidden ? null : (workflowRun.input ?? null),
-    lastOutput: hidden ? null : (workflowRun.lastOutput ?? null),
-    lastVerdict: hidden ? null : (workflowRun.lastVerdict ?? null),
+    ...(hidden
+      ? { proof: null, lastOutput: null, lastVerdict: null, verdictOrigin: null }
+      : presentProof(workflowRun, receipts)),
     tokens: workflowRun.tokens,
     reason: workflowRun.reason ?? null,
     cancelledStage: cancelledStageView(workflowRun.cancelledStage, now),
@@ -136,5 +138,14 @@ export async function presentLiveRun(
         )
       : null
 
-  return presentRun(run, now, viewer, queueWait, source ? (source.configRevision ?? 0) : undefined)
+  const failure = await recoveryFailure(run)
+  const canGuide = viewer.canDecide && failure ? await mayGuide(run, viewer.userId) : false
+
+  return presentRun(
+    run,
+    now,
+    { ...viewer, canGuide, recoveryFailure: failure },
+    queueWait,
+    source ? (source.configRevision ?? 0) : undefined,
+  )
 }

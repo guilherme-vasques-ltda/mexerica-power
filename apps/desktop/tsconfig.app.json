@@ -94,6 +94,8 @@
     "test-fixtures/personal-capy/*.tsx",
     "test-fixtures/reserved-time/*.tsx",
     "test-fixtures/question-explain/*.tsx",
+    "test-fixtures/galeria/*.tsx",
+    "test-fixtures/galeria/*.ts",
     "test-fixtures/chat-summary/*.tsx",
     "test-fixtures/games/*.tsx",
     "test-fixtures/games/*.ts",

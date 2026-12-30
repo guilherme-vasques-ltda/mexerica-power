@@ -136,7 +136,7 @@ export function RunCard({
         {failure ? (
           <RunStatusChip
             status={run.status}
-            label={t('A step failed')}
+            label={failure.cause === 'interrupted' ? t('Paused') : t('A step failed')}
             tone="text-status-attention"
           />
         ) : (
@@ -225,6 +225,7 @@ export function RunCard({
       )}
       {!unavailable && failure && (
         <FailurePanel
+          key={`${run.id}:${failure.version}`}
           teamId={teamId}
           userId={userId}
           projectId={projectId}
@@ -238,6 +239,7 @@ export function RunCard({
       {!unavailable && approvalPrompt && (
         <div className="space-y-2">
           <p className="text-[13px] text-main">{approvalPrompt}</p>
+          <RunResult run={run} approval />
           <div className="flex flex-wrap items-center gap-2">
             <Button
               size="sm"
@@ -265,7 +267,7 @@ export function RunCard({
           onDecide={(decision, version) => decide.mutate({ decision, version })}
         />
       )}
-      {!unavailable && <RunResult run={run} open={phase === 'awaiting'} />}
+      {!unavailable && !approvalPrompt && <RunResult run={run} />}
       <AppAlertDialog
         open={confirmCancel}
         destructive

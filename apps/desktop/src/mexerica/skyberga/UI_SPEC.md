@@ -26,8 +26,8 @@ aprovação de 20 s, o overlay nativo, o fluxo Apontar e Pedir e a tela de Confi
    A diferença é de forma, não só de cor.
 5. **Erro honesto.** Cada falha diz o que houve, o que o Skyberga **não** fez e o que a pessoa pode
    fazer. Nenhuma troca silenciosa de origem, de modo ou de sessão.
-6. **Enter só confirma o que está em foco e à vista.** Vale para a aprovação e para o envio do
-   recorte.
+6. **Enter só confirma o que está em foco e à vista.** Na aprovação, o cartão. No recorte, a
+   pergunta, com o recorte à vista.
 
 ## 2. Identidade reutilizada do Mexerica
 
@@ -82,6 +82,9 @@ o overlay nativo, que usa as cinco cores fixas da marca (`brand/assets/logo/LEIA
 - **Posição padrão:** barra no centro do topo do monitor em que o Skyberga trabalha. O HUD abre para
   baixo a partir dela. Pode ser arrastada, o lugar é lembrado por tela, e o duplo clique devolve ao
   topo.
+- **Recolhida, com a sessão livre:** **Apontar** fica à vista ao lado de Pausar. A barra espera 350 ms
+  sob o ponteiro antes de crescer, e não cresce com ele em cima de **Apontar**: o botão nunca foge
+  do clique.
 - **Antes de enviar ou excluir de vez:** a barra não encolhe. Mostra o tipo ou a quantidade, o
   destino único, a contagem de 3 s e **Cancelar** ao lado, acima da conversa. Para um formulário,
   mostra o domínio confirmado pelo navegador, sem caminho, parâmetros nem dados a enviar.
@@ -152,6 +155,11 @@ Regras:
 - `stopped`: Parar vira **Fechar**. O HUD some sozinho 12 s depois, a não ser que o ponteiro esteja
   sobre ele. Uma ação com `uncertainExecution` aparece no resumo como **“1 ação pode ter sido
   feita pela metade. Confira no Safari.”**, em `status.warning`.
+- **Resultado de um pedido longo:** aparece no painel abaixo da barra, sem cobrir **Pausar** ou
+  o campo de mensagem. Se a lista crescer, só ela rola. **Entendi** fecha o aviso final de um
+  pedido sem limpar dúvidas de outro. Pausar, desconectar o computador, pedir outra coisa ou
+  encerrar a sessão fecha o aviso. Envios, salvamentos e exclusões sem confirmação continuam na
+  barra até **Entendi** ou fim da sessão; cliques e teclas comuns não ficam ali. Nenhum passo é repetido.
 - Troca de título e subtítulo: `--text-swap-dur` (150 ms), como no resto do app.
 
 ### 4.5 Mostre-me × Agir
@@ -193,10 +201,10 @@ Regras:
   falta enviar, salvar ou excluir (“Falta: Mensagem · Nota”). No fim, mostra cada um com a marca e o
   texto do resultado da conversa: só diz enviado ou salvo quando o registro tem a prova; sem ela,
   “Não confirmado”. Se parou em tela protegida, abre com “Preciso de você”. Com algo sem confirmação ou
-  tela protegida, a barra não encolhe até a pessoa tocar em “Entendi”, que só fecha o aviso; o que
-  falta confirmar vem primeiro. A próxima ação tira a lista, menos o
-  que ficou sem confirmação: isso volta até “Entendi”. Tudo some
-  em Parar. Nunca mostra o destino nem o texto.
+  tela protegida, a barra não encolhe até a pessoa tocar em “Entendi”, que só fecha o aviso. Os
+  envios, salvamentos e exclusões sem confirmação vêm primeiro e continuam na barra durante
+  outros pedidos, até “Entendi” ou Parar. Nenhum clique ou tecla comum fica na barra. Nunca mostra
+  o destino nem o texto.
 - Ao clicar em Retomar, o subtítulo vira **Retomando…** e a execução só é rearmada quando o
   ponteiro sai do HUD, ou depois de 600 ms parado. Esse intervalo impede que o próprio clique em
   Retomar seja lido como takeover. O teclado continua pausando na hora.
@@ -468,6 +476,10 @@ Só modificadores, segurados. Sem tecla de letra.
 Cancelam sem abrir nada: outra tecla, clique, rolagem, `Esc`, segurar por mais de 30 s, campo de
 senha ganhar foco, perda do sinal de entrada.
 
+**Aviso ao lado do ponteiro (só no Mac):** “Clique ou arraste · Esc sai”, em Noite com texto Creme e
+um ponto Laranja. Fica a 20 pt do ponteiro, do lado em que couber, e nunca entra no recorte. Some
+quando o botão do mouse desce. Depois de três vezes em que apontar deu certo, não aparece mais.
+
 ### 7.3 Rastro, aro e anel tracejado
 
 - **Rastro:** traço Laranja que afina para trás: 5 pt na ponta, 0 na cauda. Guarda os últimos
@@ -505,20 +517,19 @@ Painel de 444 pt de largura, na posição que `cardBounds` dá.
 - **Conteúdo, de cima para baixo:**
   1. Berga `precisa-resposta` + **Confira antes de enviar** + “Você apontou para um gráfico no
      Safari.” + fechar (`x`).
-  2. **O recorte**, até 424 × 206 pt, com a etiqueta **Recorte local**. Trechos cobertos são
+  2. **O recorte**, até 424 × 206 pt. Trechos cobertos são
      retângulos **Noite sólidos** (nunca desfoque).
-  3. Dois fatos: `shield-check` **Ainda não saiu deste Mac.** Só vai para o Mike se você enviar. ·
-     `eye-off` **3 trechos cobertos:** nome, e-mail e CPF.
+  3. `shield-check` Só vai para a Skyberga se você enviar. Só quando houver: `eye-off` **3 trechos
+     cobertos.** O tempo que falta aparece nos últimos 15 s.
   4. Composer de uma linha, em foco, com o que foi dito enquanto a pessoa apontava (editável).
-  5. Botões: **Enviar com o recorte** (primário, `⌘↵`), **Só o texto** (secundário), **Descartar**
-     (`esc`).
+  5. Botões: **Enviar com o recorte** (primário, `↵`) e **Só o texto** (secundário). Descartar é o `x` ou `esc`.
 - O nome do destinatário é o do Bot ou runtime da conversa ativa.
-- **Confirmação explícita [congelada]:** o recorte só sai por clique em **Enviar com o recorte**,
-  por `⌘↵`, ou por `Enter` **com esse botão em foco**.
-  - `Enter` no composer **não envia**: leva o foco para **Enviar com o recorte** (anel de foco à
-    vista). O segundo `Enter` envia. Vale a mesma guarda de 250 ms e de repetição do cartão de
-    aprovação.
-  - `Tab` segue para **Só o texto** e **Descartar**.
+- **Confirmação explícita:** o recorte só sai por clique em **Enviar com o recorte**,
+  por `Enter` com a pergunta escrita, ou por `⌘↵` com ou sem pergunta. Antes de o recorte estar à
+  vista, nada sai.
+  - `Enter` não envia nos primeiros 250 ms do recorte à vista, em repetição, no meio de uma composição ou
+    sem pergunta.
+  - `Tab` segue para **Enviar com o recorte** e **Só o texto**.
 - **Só o texto** envia a pergunta e o rótulo redigido do alvo, sem imagem.
 - O recorte vive só na memória, por no máximo 60 s ou até o popup fechar. Nunca vai para disco nem
   para a auditoria.
@@ -755,7 +766,6 @@ Configurações e na dica do chip.
 | I did not switch to Mexerica Cloud: that choice is yours alone. | Não troquei para o Mexerica Cloud: essa escolha é só sua. |
 | Password field in focus                                         | Campo de senha em foco                                    |
 | Check before sending                                            | Confira antes de enviar                                   |
-| It has not left this Mac yet.                                   | Ainda não saiu deste Mac.                                 |
 | Send with the crop                                              | Enviar com o recorte                                      |
 | Text only                                                       | Só o texto                                                |
 | Discard                                                         | Descartar                                                 |

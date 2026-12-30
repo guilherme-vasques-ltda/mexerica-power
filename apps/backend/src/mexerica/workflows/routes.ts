@@ -18,11 +18,12 @@ import {
 } from './management'
 import { presentLiveRun, presentWorkflow } from './present'
 import { queueWaits } from './queue-capacity'
-import { mayGuide, recover } from './recovery'
+import { previewHandoff, recover } from './recovery'
 import { stoppedAutomations } from './repair/automation-resume'
 import {
   createBody,
   decideBody,
+  handoffPreviewBody,
   patchBody,
   project,
   recoverBody,
@@ -98,15 +99,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
       workflows: list.workflows.map(presentWorkflow),
       runs: await Promise.all(
         list.runs.map(async (row) =>
-          presentLiveRun(
-            row,
-            now,
-            {
-              ...viewer,
-              canGuide: viewer.canDecide && row.failure ? await mayGuide(row, who.userId) : false,
-            },
-            waits.get(row._id.toHexString()),
-          ),
+          presentLiveRun(row, now, viewer, waits.get(row._id.toHexString())),
         ),
       ),
     })
@@ -184,7 +177,8 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     async (c) => {
       const { projectId, workflowId } = c.req.valid('param')
       const who = await decideable(c, projectId)
-      const { input, automationId, confirmationRequest, expectedRevision } = c.req.valid('json')
+      const { input, automationId, automationRevision, confirmationRequest, expectedRevision } =
+        c.req.valid('json')
 
       return c.json(
         await present(
@@ -198,6 +192,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
               expectedRevision,
               ...(input === undefined ? {} : { input }),
               ...(confirmationRequest === undefined ? {} : { confirmationRequest }),
+              automationRevision,
               ...(automationId === undefined ? {} : { automationId }),
             },
             live.now(),
@@ -258,6 +253,19 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
           await recover(who.teamId, runId, who.userId, c.req.valid('json'), live.now()),
         ),
       )
+    },
+  )
+  app.post(
+    '/:projectId/workflows/runs/:runId/handoff-preview',
+    workflowOnly,
+    run,
+    handoffPreviewBody,
+    async (c) => {
+      const { projectId, runId } = c.req.valid('param')
+      const { userId } = await decideable(c, projectId)
+      const workflowRun = await runInProject(c, projectId, runId)
+
+      return c.json(await previewHandoff(workflowRun, userId, c.req.valid('json'), live.now()))
     },
   )
   app.post('/:projectId/workflows/runs/:runId/cancel', workflowOnly, run, async (c) => {

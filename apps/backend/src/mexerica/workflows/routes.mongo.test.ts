@@ -33,6 +33,7 @@ const projectA = '11111111-1111-4111-8111-111111111111'
 const projectB = '22222222-2222-4222-8222-222222222222'
 const membersOnly = '33333333-3333-4333-8333-333333333333'
 const sessionA = `wf-routes-${teamA}`
+const destination = `${sessionA}-destination`
 
 function memoryStore(): ProjectStore {
   const docs: ProjectDoc[] = []
@@ -182,7 +183,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
   beforeEach(async () => {
     await workflows().deleteMany({ teamId: { $in: [teamA, teamB] } })
     await workflowRuns().deleteMany({ teamId: { $in: [teamA, teamB] } })
-    await agentConversations().deleteMany({ sessionId: sessionA })
+    await agentConversations().deleteMany({ sessionId: { $in: [sessionA, destination] } })
     await agentConversations().insertOne({
       sessionId: sessionA,
       teamId: teamA,
@@ -199,7 +200,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
     await workflows().deleteMany({ teamId: { $in: [teamA, teamB] } })
     await workflowRuns().deleteMany({ teamId: { $in: [teamA, teamB] } })
     await removeAccess(teamA)
-    await agentConversations().deleteOne({ sessionId: sessionA })
+    await agentConversations().deleteMany({ sessionId: { $in: [sessionA, destination] } })
     await closeDb()
   })
 
@@ -564,8 +565,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
     }
     const recover = (body: unknown) =>
       h.call('POST', `/${projectA}/workflows/runs/${id}/recover`, body)
+    const preview = (body: unknown, projectId = projectA) =>
+      h.call('POST', `/${projectId}/workflows/runs/${id}/handoff-preview`, body)
     const run = await listed()
     const { version } = run.failure
+    const handoff = { version, sessionId: destination, guidance: 'Do not publish' }
+    const source = (await agentConversations().findOne({ sessionId: sessionA }))!
+
+    await agentConversations().insertOne({
+      ...source,
+      _id: new ObjectId(),
+      sessionId: handoff.sessionId,
+    })
 
     expect(run).toMatchObject({
       status: 'paused',
@@ -577,11 +588,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
         said: 'No access',
         choices: ['retry', 'handoff', 'skip', 'confirm', 'cancel'],
         canGuide: true,
+        canPreviewHandoff: true,
+        repeatRequired: true,
       },
     })
     h.as(CAIO, 'VIEWER')
     expect((await listed()).failure).toMatchObject({ choices: [], canGuide: false })
     expect((await recover({ choice: 'skip', version })).status).toBe(403)
+    expect((await listed()).failure).not.toHaveProperty('canPreviewHandoff')
+    expect((await preview(handoff)).status).toBe(403)
     // Who may run the workflow but not write to the Bot chooses, and gives it no instruction.
     h.as(BIA, 'EDITOR')
     expect((await listed()).failure).toMatchObject({
@@ -593,6 +608,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
 
     expect(refused.status).toBe(403)
     expect(await refused.json()).toMatchObject({ error: { code: 'conversation_read_only' } })
+    expect((await preview(handoff)).status).toBe(400)
     expect((await listed()).failure.version).toBe(version)
     await agentConversations().updateOne(
       { sessionId: sessionA },
@@ -600,6 +616,30 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
     )
     expect((await listed()).failure).toMatchObject({ canGuide: true })
     h.as(ANA)
+    expect((await preview(handoff, projectB)).status).toBe(404)
+    expect((await preview({ ...handoff, version: version - 1 })).status).toBe(409)
+    const reviewed = await preview(handoff)
+
+    expect(reviewed.headers.get('Cache-Control')).toBe('private, no-store')
+    expect(await reviewed.json()).toEqual({
+      input: { state: 'absent' },
+      previousOutput: { state: 'absent' },
+      guidance: 'Do not publish',
+    })
+    for (const [path, body] of [
+      ['recover', { choice: 'retry', version }],
+      ['recover', { choice: 'handoff', ...handoff }],
+      ['resume', undefined],
+    ] as const) {
+      const unchecked = await h.call('POST', `/${projectA}/workflows/runs/${id}/${path}`, body)
+
+      expect(unchecked.status).toBe(409)
+      expect(await unchecked.json()).toMatchObject({
+        error: { code: 'workflow_repeat_check_required' },
+      })
+    }
+    expect((await listed()).failure.version).toBe(version)
+    await agentConversations().deleteOne({ sessionId: handoff.sessionId })
     expect((await recover({ choice: 'skip' })).status).toBe(400)
     expect((await recover({ choice: 'skip', version, guidance: 'x' })).status).toBe(400)
     expect((await recover({ choice: 'handoff', version })).status).toBe(400)
@@ -613,6 +653,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
     expect(stale.status).toBe(409)
     expect(await stale.json()).toMatchObject({ error: { code: 'conflict' } })
     h.asAgent(true)
+    expect((await preview(handoff)).status).toBe(403)
     for (const path of ['recover', 'resume']) {
       const byBot = await h.call('POST', `/${projectA}/workflows/runs/${id}/${path}`, {
         choice: 'skip',

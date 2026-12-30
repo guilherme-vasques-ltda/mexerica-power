@@ -15,6 +15,7 @@ import { isMac } from '../../lib/platform'
 import { ImageLinkPreview } from '../../mexerica/chat/ImageLinkPreview'
 import { replyImageGroupId } from '../../mexerica/chat/imageLinkTarget'
 import { Callout } from '../../mexerica/chat-ui/Callout'
+import { inlineCodeSelectionHandlers } from '../../mexerica/chat-ui/inlineCodeSelection'
 import { getMermaidTranslations } from '../../mexerica/chat-ui/mermaidTranslations'
 import { isCalloutType } from '../../mexerica/chat-ui/remarkCallouts'
 import { parseSourceCitationHref } from '../../mexerica/chat-ui/remarkSourceCitations'
@@ -288,6 +289,7 @@ type Props = {
   disableDiagrams?: boolean
   /** Render ```nuphos-visualize fences live. Only for an agent's own replies. */
   visualize?: boolean
+  selectInlineCode?: boolean
   teamId?: string
   currentUrl?: string
   onLinkClick?: (href: string, beside: boolean) => boolean
@@ -304,6 +306,7 @@ export const MessageResponse = memo(
     disableDiagrams = false,
     visualize = false,
     conclusionText = false,
+    selectInlineCode = false,
     teamId,
     onLinkClick,
     renderLink,
@@ -323,6 +326,7 @@ export const MessageResponse = memo(
     return (
       <div
         data-conclusion-text={conclusionText ? '' : undefined}
+        {...(selectInlineCode ? inlineCodeSelectionHandlers : undefined)}
         className={clsx(
           // break-words: a long unbroken token (an OAuth URL) wraps instead of
           // overflowing the column.
@@ -363,6 +367,7 @@ export const MessageResponse = memo(
     prev.disableDiagrams === next.disableDiagrams &&
     prev.visualize === next.visualize &&
     prev.conclusionText === next.conclusionText &&
+    prev.selectInlineCode === next.selectInlineCode &&
     prev.onLinkClick === next.onLinkClick &&
     prev.renderLink === next.renderLink,
 )

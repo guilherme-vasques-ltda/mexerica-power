@@ -45,7 +45,7 @@ export function ReferencePicker<T>({
         aria-label={t('Search')}
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        className={fieldClass + ' my-2 w-full'}
+        className={fieldClass + ' my-2 h-8 w-full'}
         placeholder={t('Search')}
       />
       <div className="max-h-48 space-y-2 overflow-auto">

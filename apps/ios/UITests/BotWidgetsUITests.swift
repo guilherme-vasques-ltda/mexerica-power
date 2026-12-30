@@ -23,7 +23,8 @@ final class BotWidgetsUITests: XCTestCase {
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), "The tap did not open the app")
         let title = app.buttons["bot-details-entry"]
         XCTAssertTrue(title.waitForExistence(timeout: 10), "The tap did not open a Bot's chat")
-        XCTAssertEqual(title.label, "Release notes", "The tap opened another Bot")
+        // The header reads the name, then how the Bot is.
+        XCTAssertEqual(title.label.components(separatedBy: ", ").first, "Release notes", "The tap opened another Bot")
         shot("widget-opened-bot")
 
         signOut(app)

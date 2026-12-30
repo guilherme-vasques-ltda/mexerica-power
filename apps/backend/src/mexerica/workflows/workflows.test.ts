@@ -459,10 +459,11 @@ describe('applyStageOutcome', () => {
     ).toBeUndefined()
   })
 
-  test('retry increments the attempt and waits for a person once attempts are exhausted', () => {
+  test('a reported retry increments the attempt and pauses once all attempts are exhausted', () => {
     const stages = [agent()]
     const stageRules = rules(stages, { maxAttemptsPerStage: 2 })
-    const first = stateOf(applyStageOutcome(runAt(stages[0]!), stageRules, 'retry', NOW))
+    const claimed = runAt(stages[0]!, { pendingEffectKey: 'run1:work:0' })
+    const first = stateOf(applyStageOutcome(claimed, stageRules, 'retry', NOW))
 
     expect(first).toMatchObject({ status: 'running', attempt: 1, idempotencyKey: 'run1:work:1' })
     expect(first.completedEffects).toEqual(['run1:work:0'])

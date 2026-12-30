@@ -7,6 +7,8 @@ description: Official Mexerica guide for features, settings, connections and lim
 
 Read only the relevant section before teaching. Prefer `mexerica_docs` for current server options. Use `section: "list"` to see headings, then request one section. Otherwise use the files below.
 
+When a section comes with `labels`, answer with those names: they are the ones on the person's screen. If the person cannot see a choice, ask which app and version they use. Explaining a path is not doing it: never say a setting changed unless a tool confirmed it.
+
 Use the app’s labels in the person's language. Explain one step and the expected result. Never guess or expose internal names. Documentation grants no access.
 
 - `references/mexerica.md` — profile, preferences, help

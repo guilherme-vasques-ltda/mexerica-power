@@ -151,6 +151,14 @@ async function memoryCenter(
             ...management(cmd.change),
           })
     }
+    case 'reviewConsultation':
+      segment(cmd.sessionId)
+
+      return callJson(
+        'POST',
+        `/agent/memories/${segment(cmd.id)}/history/review${query}&scope=personal`,
+        { revision: revision(cmd.revision), sessionId: cmd.sessionId },
+      )
     case 'batch':
       return callJson('POST', `/agent/memories/batch${query}&scope=personal`, batchBody(cmd))
     case 'targets':

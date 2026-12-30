@@ -54,6 +54,9 @@ export type Surface = SurfaceIdentity & {
   /** The pages a browser window shows, as the browser itself reports them. */
   pages?: unknown
   pageTimedOut?: boolean
+  /** When its app started, and the helper's number for the tab in it: only `crop-tab.ts` reads these. */
+  startTime?: string
+  tab?: string
   category: 'ordinary' | 'credentials' | 'finance' | 'privacy' | 'unknown'
   focused: boolean
 }
@@ -315,9 +318,14 @@ export class SafetyGate {
   }
 
   /** A Live key for the front window follows the same rules as text typed there. */
-  key(grant: SkybergaGrant, keys: string, target: WindowAddress): CuaGateResult {
+  key(
+    grant: SkybergaGrant,
+    keys: string,
+    target: WindowAddress,
+    seen?: Surface | null,
+  ): CuaGateResult {
     try {
-      const admitted = this.inspect(grant)
+      const admitted = this.inspect(grant, undefined, seen)
 
       if (admitted.kind !== 'allowed') return admitted
       const { surface } = admitted

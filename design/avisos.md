@@ -24,6 +24,14 @@ No celular, `Mexerica/Notifications/NoticeSilenceSection.swift` (iOS) e `mexeric
 - Fechar vale para aquele recado, naquele aparelho. Um recado novo volta a aparecer; vencido, some sozinho.
 - **Escrever (Desktop, Configurações › Geral):** texto de até 200 caracteres com contador, prazo em `AppSelect` (1, 3, 7 ou 30 dias; 7 é o padrão). Com um recado no ar, a primeira opção mantém o fim atual e já vem escolhida. **Publicar** (primário) e **Tirar o recado** (discreto). Quem não administra só lê.
 
+## Desfazer a dispensa na Caixa de entrada
+
+No Desktop, **Dispensar** em **Precisa de atenção** tira aquele aviso da Caixa deste aparelho. O comprovante **Aviso dispensado** oferece **Desfazer** por cinco segundos, inclusive quando a lista fica vazia. O tempo pausa enquanto o ponteiro ou o foco do teclado permanece no aviso. A dispensa seguinte substitui esse comprovante. Ao desfazer, confira se aquele aviso ainda aguarda a pessoa e reponha só ele. Um aviso já resolvido informa que ficou indisponível. Trocar de conta ou de equipe encerra a ação. O botão só muda o que aparece na Caixa. A tarefa ou rotina segue no seu estado atual.
+
+## E-mail de conclusão de rotina privada
+
+Em **Editar automação**, a seção **E-mail ao concluir** mostra o endereço da conta. Ativar pede o código por e-mail. A confirmação vale para aquela rotina e aquele endereço. **Desativar** revoga a escolha. O aviso externo contém só a confirmação de que o resultado está pronto e um link para o Mexerica. Durante **Não perturbe**, o envio espera por até um dia. Cada pessoa recebe até 20 por dia, somando todas as rotinas. A seção mostra o estado do último aviso, inclusive quando ele passou do limite do dia.
+
 ## Conferências de páginas
 
 **Conferência de página na Caixa de entrada (Desktop):** quando chega um retorno válido de 14 ou 28 dias, **Precisa de atenção** mostra o calendário em `status.attention`, o prazo em palavras e **Minhas páginas** (`secondary`, `xs`). O aviso respeita Foco, horário de silêncio e Não perturbe. Tem uma linha por prazo e sai quando a decisão é salva ou a publicação deixa de corresponder à conferência.

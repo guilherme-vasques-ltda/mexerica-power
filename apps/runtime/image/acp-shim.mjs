@@ -21,6 +21,7 @@ import { createInterface } from 'node:readline'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { cmdLaunchOptions, cmdShell } from './cmd-shell.mjs'
+import { refuseSchedule } from './mexerica/antigravity-schedule.mjs'
 import { hermesProfile } from './hermes-session.mjs'
 import { nuphosBridgeMcpServers } from './mcp-bridge-config.mjs'
 import {
@@ -39,6 +40,7 @@ import {
   needsModelChoice,
   NO_MODEL_CHOSEN,
 } from './mexerica/opencode-model-choice.mjs'
+import { openCodeCallFirst } from './mexerica/opencode-call-first.mjs'
 import { openCodeConfigHome } from './mexerica/opencode-config-home.mjs'
 import { openCodeSessionPolicy } from './mexerica/opencode-shell.mjs'
 import { vaultMasker } from './mexerica/vault-mask.mjs'
@@ -126,7 +128,10 @@ export const PROVIDERS = {
       '--gemini-dir',
       join(env.NUPHOS_AGENT_HOME, '.gemini'),
     ],
-    home: (runtimeHome) => ({ NUPHOS_AGENT_HOME: runtimeHome }),
+    home: (runtimeHome, _session, runtimeEnv) => {
+      refuseSchedule(runtimeHome, runtimeEnv)
+      return { NUPHOS_AGENT_HOME: runtimeHome }
+    },
     // Reuse the existing first-prompt instruction path.
     instruct: null,
     // Keep separate Nuphos turns separate: native ACP treats overlapping prompts as steering.
@@ -724,6 +729,11 @@ export function runShim({
       superseded.clear()
       output.write('', () => onExit(1))
     })
+    const relay = (message) => {
+      if (agent === child) fromAgent(message)
+    }
+    // Mexerica: a request says what its call runs (mexerica/opencode-call-first.mjs).
+    const deliver = provider === 'opencode' ? openCodeCallFirst(relay) : relay
     createInterface({ input: child.stdout }).on('line', (line) => {
       if (agent !== child) return
       let message
@@ -740,7 +750,7 @@ export function runShim({
           initializeCache?.write(pendingInitialize.params, message.result)
         pendingInitialize = undefined
       }
-      fromAgent(message)
+      deliver(message)
     })
   }
   const forward = (message) => {

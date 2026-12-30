@@ -42,7 +42,7 @@
     <string name="chat_trigger_edit">Editar</string>
     <string name="chat_trigger_edit_draft">\"Cambiá cuándo empieza “%1$s”: \"</string>
     <string name="chat_trigger_ask_to_change">Pedí aquí que se cambie este disparador.</string>
-    <string name="chat_trigger_event_only_hint">Esta automatización usa solo el texto que llega. Para que el Agente actúe, escribe lo que debe hacer, por ejemplo: Hacé lo que pide el texto de abajo.</string>
+    <string name="chat_trigger_event_only_hint">Esta automatización usa solo el texto que llega. Para que el Agente actúe, escribí lo que debe hacer, por ejemplo: Hacé lo que pide el texto de abajo.</string>
     <string name="chat_trigger_event_only_short">Solo el texto que llega</string>
     <string name="chat_image_preparing">Preparando imagen…</string>
     <string name="chat_image_share">Compartir imagen</string>
@@ -60,6 +60,7 @@
     <string name="chat_plan_still_drafting">El agente aún está redactando este plan. Podrás aprobarlo cuando los pasos, el costo y los riesgos estén completos.</string>
     <string name="chat_plan_change_prompt">¿Qué debería cambiar?</string>
     <string name="chat_memory_recalled">Memorias recuperadas · %1$d</string>
+    <string name="chat_personal_recall_unavailable">Esta vez no pude consultar tus recuerdos personales.</string>
     <string name="chat_memory_details_unavailable">Detalles no disponibles</string>
     <string name="chat_memory_hide_details">Ocultar detalles de la memoria</string>
     <string name="chat_memory_show_details">Mostrar detalles de la memoria</string>
@@ -235,4 +236,6 @@
     <string name="chat_trigger_run_paused">Está en pausa y va a seguir en pausa después de esta ejecución.</string>
     <string name="chat_trigger_run_started">La automatización empezó. Si el Agente está ocupado, se ejecuta apenas quede libre.</string>
     <string name="chat_trigger_run_failed">No se pudo ejecutar la automatización</string>
+    <string name="attachment_ref_image">Imagen %1$d</string>
+    <string name="attachment_ref_video">Video %1$d</string>
 </resources>

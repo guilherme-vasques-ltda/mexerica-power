@@ -99,9 +99,12 @@ export async function takeDelivery(scope: ReceiptScope, now = new Date()) {
 
   if (current) {
     if (now.getTime() - current.at.getTime() < RECEIVING_LEASE_MS) return 'busy' as const
+    // A legacy receipt may have no hash. Only the winner of a new lease for
+    // an undelivered message can bind one, never a retry of an accepted send.
+    const bind = !current.contentHash && scope.contentHash ? { contentHash: scope.contentHash } : {}
     const taken = await chatReceipts().updateOne(
       { _id, state: 'receiving', at: current.at },
-      { $set: { at: now, expiresAt } },
+      { $set: { at: now, expiresAt, ...bind } },
     )
 
     if (taken.modifiedCount !== 1) return 'busy' as const

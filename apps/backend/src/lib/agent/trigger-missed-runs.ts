@@ -119,7 +119,7 @@ async function claimMissedRun(
 
   // Only a new entry the history keeps on a Trigger with no marker opens an outage.
   if (!before || before.missedRunAt || anomalyOutcome(before, entry) !== 'added') return false
-  alertMissedRun(trigger, expected, deps.notify)
+  await alertMissedRun(trigger, expected, deps)
 
   return true
 }
@@ -174,6 +174,7 @@ export async function recordDroppedFire(
   fire: DroppedFire,
   deps = runDeps(),
   cause: TriggerRunAnomalyReason = 'did-not-run',
+  missingTool = false,
 ): Promise<void> {
   const { before, entry, opened } = await recordDroppedFireOnce(
     deps.triggers,
@@ -181,10 +182,10 @@ export async function recordDroppedFire(
     fire,
     cause,
   )
-  // A fire that never started was due at its slot; one cut off started when it arrived.
-  const when = cause === 'did-not-run' && fire.dueAt ? entry.at : fire.firedAt
+  const neverStarted = cause === 'did-not-run' || cause === 'late-window-expired'
+  const when = neverStarted && fire.dueAt ? entry.at : fire.firedAt
 
-  if (before && opened) alertMissedRun(before, when, deps.notify, cause)
+  if (before && opened) await alertMissedRun(before, when, deps, cause, missingTool)
 }
 
 /**

@@ -127,10 +127,16 @@ export type ScanFence = {
   revision?: number
   reviewSeq?: number
 }
+export type MemoryHistoryItem = {
+  revision: number
+  text: string
+  at: string
+  origin: string
+  /** Internal bounds recorded by the correction. The public route strips them. */
+  consultationWindow?: { from: Date; until: Date }
+}
 export type MemoryControls = {
-  history(
-    viewer: ControlViewer,
-  ): Promise<{ revision: number; text: string; at: string; origin: string }[]>
+  history(viewer: ControlViewer): Promise<MemoryHistoryItem[]>
   manage(viewer: ControlViewer, change: MemoryChange): Promise<void>
   manageMany(owner: Owner, batch: MemoryBatch): Promise<MemoryBatchResult>
   /** Live personal memories past their period, and those close to it. */

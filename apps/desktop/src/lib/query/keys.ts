@@ -16,6 +16,7 @@ export const queryKeys = {
   engineOffer: (userId: string | undefined) => ['user', userId, 'engine-offer'] as const,
   pageOutcomes: (userId: string) => ['user', userId, 'page-outcomes'] as const,
   botTemplates: () => ['bot-templates'] as const,
+  pages: (userId: string | undefined) => ['user', userId, 'mexerica-pages'] as const,
   team: (teamId: string) => ['team', teamId] as const,
   approvalDetails: (teamId: string, sessionId: string, waitId: string | undefined) =>
     [...queryKeys.team(teamId), accountScoped('approval-details'), sessionId, waitId] as const,
@@ -24,6 +25,14 @@ export const queryKeys = {
   teamResources: (teamId: string) =>
     [...queryKeys.team(teamId), accountScoped('resources')] as const,
   teamConnectors: (teamId: string) => [...queryKeys.teamResources(teamId), 'connectors'] as const,
+  githubPull: (teamId: string, installationId: number, repo: string, pullNumber: number) =>
+    [
+      ...queryKeys.team(teamId),
+      accountScoped('github-pull'),
+      installationId,
+      repo,
+      pullNumber,
+    ] as const,
   gitlabNamespaces: (teamId: string) =>
     [...queryKeys.teamResources(teamId), 'gitlab-namespaces'] as const,
   databaseConnections: (teamId: string) =>
@@ -82,6 +91,12 @@ export const queryKeys = {
     [...queryKeys.architectureDiagrams(teamId), id] as const,
   architectureDiagrams: (teamId: string) =>
     [...queryKeys.team(teamId), 'architecture-diagrams'] as const,
+  driveChoices: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'drive', userId, 'choices'] as const,
+  drivePublicLinks: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'drive', userId, 'public-links'] as const,
+  driveLinkInventory: (teamId: string, userId: string, target: string) =>
+    [...queryKeys.drivePublicLinks(teamId, userId), 'inventory', target] as const,
   driveSourceWatches: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'drive', userId, 'source-watches'] as const,
   driveWatchDocuments: (teamId: string, userId: string) =>
@@ -140,6 +155,8 @@ export const queryKeys = {
   /** Whether the server lets teammates bring public Bots into chats. */
   publicBots: (userId: string | undefined) => ['user', userId, 'public-bots'] as const,
   boxCapability: (userId: string | undefined) => ['user', userId, 'box-capability'] as const,
+  groupQuestions: (teamId: string, channelId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'group-questions', channelId, userId] as const,
   groupBotPauseReview: (teamId: string, channelId: string, botId: string) =>
     ['team', teamId, 'group-bot-pause-review', channelId, botId] as const,
   channel: (teamId: string, channelId: string) =>

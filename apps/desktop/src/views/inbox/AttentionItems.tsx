@@ -1,3 +1,4 @@
+import { useId, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import {
   CalendarCheck,
@@ -26,6 +27,8 @@ import { openWorkflowsPage } from '../../mexerica/projects-area/workflows/naviga
 import { refreshWorkflows } from '../../mexerica/projects-area/workflows/queries'
 import { PAGES_SECTION } from '../../mexerica/settings/catalog'
 import { requestSettingsSection } from '../../mexerica/settings-link/openSettings'
+
+import { RoutinePausedDialog } from '../../mexerica/routine-investigation/RoutinePausedDialog'
 
 import type { BergaAttentionItem } from '../../mexerica/berga/contract'
 
@@ -56,6 +59,8 @@ export function AttentionItems({
   onDismiss: (item: BergaAttentionItem) => void
 }) {
   const userId = useCurrentUser()?.id ?? ''
+  const noticePrefix = useId()
+  const [routine, openRoutine] = useState<BergaAttentionItem>()
   const approve = useMutation(
     {
       mutationFn: (item: BergaAttentionItem) => {
@@ -89,6 +94,11 @@ export function AttentionItems({
         {items.map((item) => {
           const detail = attentionDetail(item)
           const { projectId, runId, sessionId } = item
+          const withheldNotice =
+            item.kind === 'workflow_waiting' && item.resultWithheld && runId
+              ? `${noticePrefix}-${runId}`
+              : undefined
+          const canOpenRoutine = item.kind === 'routine_paused' && item.triggerId !== undefined
           const repair = item.kind === 'workflow_repair'
           const stepFailed = item.kind === 'workflow_failed'
           const workflowWaiting = repair || stepFailed || item.kind === 'workflow_waiting'
@@ -109,6 +119,11 @@ export function AttentionItems({
                 <span className={`block text-main ${review ? '' : 'truncate'}`}>
                   {attentionHeadline(item)}
                 </span>
+                {withheldNotice && (
+                  <span id={withheldNotice} className="block text-secondary">
+                    {t('Result withheld')}
+                  </span>
+                )}
                 {detail && (
                   <span className={`block text-tertiary ${review ? '' : 'truncate'}`}>
                     {detail}
@@ -121,6 +136,7 @@ export function AttentionItems({
                     <Button
                       size="xs"
                       variant="primary"
+                      aria-describedby={withheldNotice}
                       disabled={approve.isPending}
                       onClick={() => approve.mutate(item)}
                     >
@@ -138,11 +154,15 @@ export function AttentionItems({
                   )}
                 </>
               ) : (
-                (sessionId ?? autopilotPaused) && (
+                (canOpenRoutine || (sessionId ?? autopilotPaused)) && (
                   <Button
                     size="xs"
                     variant="secondary"
-                    onClick={() => (sessionId ? onOpen(sessionId) : openControlTower(teamId))}
+                    onClick={() => {
+                      if (canOpenRoutine) openRoutine(item)
+                      else if (sessionId) onOpen(sessionId)
+                      else openControlTower(teamId)
+                    }}
                   >
                     {attentionOpenLabel(item.kind)}
                   </Button>
@@ -167,6 +187,15 @@ export function AttentionItems({
           )
         })}
       </ul>
+      {routine && (
+        <RoutinePausedDialog
+          key={routine.key}
+          teamId={teamId}
+          userId={userId}
+          item={routine}
+          onClose={() => openRoutine(undefined)}
+        />
+      )}
     </section>
   )
 }

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
+import { GroupQuestionsButton } from '../../mexerica/group-questions/GroupQuestionsButton'
 import { videoPath } from '../../../shared/mexerica/video-attachments'
 import { api } from '../../api'
 import { useStableCallback } from '../../hooks/useStableCallback'
@@ -35,6 +36,8 @@ import { useRememberBotCommands } from '../../mexerica/bot-settings/useBotComman
 import { GroupLeadPause } from '../../mexerica/group-bot-pause/GroupBotPause'
 import { heldMessageRows } from '../../mexerica/held-messages/heldMessageRows'
 import { useHeldMessages } from '../../mexerica/held-messages/useHeldMessages'
+import { useKeptChat } from '../../mexerica/kept-chats/keptChats'
+import { KeptTranscript } from '../../mexerica/kept-chats/KeptTranscript'
 import { GameChat, useGames } from '../../mexerica/games/GameChat'
 import { MotionChat } from '../../mexerica/motion/MotionPost'
 import { useMotionDock } from '../../mexerica/motion/useMotionDock'
@@ -72,7 +75,6 @@ import { botOfChannel, ownsBot } from './botChannel'
 import { BotDetailsPanel } from './BotDetails'
 import { ChannelEmptyState } from './ChannelEmptyState'
 import { ChannelMessages } from './ChannelMessages'
-import { ReplyingBanner } from './channelParts'
 import { ChannelTitlebar } from './ChannelTitlebar'
 import { GroupBotDetails } from './GroupBotDetails'
 import { OnboardingConnectorActions } from './OnboardingConnectorActions'
@@ -132,7 +134,8 @@ export function ChannelPane({
   /** Opens the settings where the team's computers and their agents are kept. */
   onOpenAgentSettings?: () => void
 }) {
-  const { detail, chat, agents, refresh } = useChannel(teamId, channelId)
+  const { detail, error, chat, agents, refresh } = useChannel(teamId, channelId)
+  const keptMessages = useKeptChat(teamId, channelId, { loaded: detail !== null, error, visible })
   const externalBots = useExternalBots(teamId)
   const bridgeBots = externalBots.links.filter((item) =>
     item.conversations.some((grant) => grant.channel === channelId),
@@ -646,6 +649,7 @@ export function ChannelPane({
                       }
                     />
                   )}
+                  {keptMessages?.length ? <KeptTranscript messages={keptMessages} /> : null}
                   {detail && (
                     <QuoteJumpContext.Provider value={jumpToQuoted}>
                       <VisualizePromptContext.Provider value={prompt.actions}>
@@ -686,6 +690,13 @@ export function ChannelPane({
                       userId={user.id}
                       sessionId={channelId}
                       agentId={bot}
+                      name={title}
+                      revision={
+                        !bridgeBots.length && latest?.metadata?.sender?.id === bot
+                          ? latest.id
+                          : undefined
+                      }
+                      onOpen={onOpenSession}
                     />
                   )}
                   {pluginPlans.pinned}
@@ -720,6 +731,16 @@ export function ChannelPane({
                     <>
                       {leftOff}
                       {botPlan.strip}
+                      {visible && chat?.group && detail && !detail.readOnly && !externalDirect && (
+                        <GroupQuestionsButton
+                          key={JSON.stringify([user.id, teamId, channelId])}
+                          teamId={teamId}
+                          groupId={channelId}
+                          userId={user.id}
+                          title={title}
+                          agents={agents}
+                        />
+                      )}
                       {visible &&
                         bot &&
                         botOwned &&
@@ -733,11 +754,11 @@ export function ChannelPane({
                           />
                         )}
                       {replying ? (
-                        replying.excerpt ? (
-                          <QuoteBanner quote={replying} onCancel={() => setReplying(null)} />
-                        ) : (
-                          <ReplyingBanner reply={replying} onCancel={setReplying} />
-                        )
+                        <QuoteBanner
+                          quote={replying}
+                          wholeMessage={!replying.excerpt}
+                          onCancel={() => setReplying(null)}
+                        />
                       ) : grokWaiting ? (
                         <ExternalBotHint bots={bridgeBots} channel={channelId} />
                       ) : (

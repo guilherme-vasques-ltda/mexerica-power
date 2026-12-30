@@ -15,7 +15,6 @@ import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -92,12 +91,12 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -118,7 +117,6 @@ import ai.nuphos.android.ui.theme.IosText
 import ai.nuphos.android.ui.theme.LocalMuted
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
-import com.mikepenz.markdown.compose.LocalMarkdownDimens
 import com.mikepenz.markdown.compose.components.CurrentComponentsBridge
 import com.mikepenz.markdown.compose.components.MarkdownComponent
 import com.mikepenz.markdown.compose.components.MarkdownComponentModel
@@ -127,9 +125,6 @@ import com.mikepenz.markdown.compose.components.markdownComponents
 import com.mikepenz.markdown.compose.elements.MarkdownCodeBlock
 import com.mikepenz.markdown.compose.elements.MarkdownCodeFence
 import com.mikepenz.markdown.compose.elements.MarkdownListItems
-import com.mikepenz.markdown.compose.elements.MarkdownTable
-import com.mikepenz.markdown.compose.elements.MarkdownTableHeader
-import com.mikepenz.markdown.compose.elements.MarkdownTableRow
 import com.mikepenz.markdown.compose.elements.listDepth
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.elements.MarkdownCheckBox
@@ -154,9 +149,7 @@ import org.intellij.markdown.MarkdownTokenTypes
 import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.ast.findChildOfType
 import org.intellij.markdown.flavours.gfm.GFMElementTypes
-import org.intellij.markdown.flavours.gfm.GFMElementTypes.HEADER
 import org.intellij.markdown.flavours.gfm.GFMTokenTypes
-import org.intellij.markdown.flavours.gfm.GFMTokenTypes.CELL
 
 /** Tracks whether we are already inside a [SelectionContainer] so nested blocks never double-wrap. */
 private val LocalInSelectionContainer = compositionLocalOf { false }
@@ -319,12 +312,12 @@ private fun NuphosMarkdown(compact: Boolean, bodyStyle: TextStyle?, chips: Map<S
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val codeShade = if (dark) Color.White.copy(alpha = 0.1f) else Color.Black.copy(alpha = 0.05f)
     val colors = markdownColor(text = textColor, codeBackground = codeShade, inlineCodeBackground = codeShade)
-    // Links take the accent colour without an underline, as on iOS.
-    val linkStyles = TextLinkStyles(style = SpanStyle(color = MaterialTheme.colorScheme.primary))
+    // Keep links recognizable independently of their color.
+    val linkStyles = TextLinkStyles(style = SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline))
     val heading = body.copy(fontWeight = FontWeight.SemiBold, lineHeight = if (bodyStyle == null) IosText.body.lineHeight else body.lineHeight)
     val typography = markdownTypography(
-        h1 = heading,
-        h2 = heading,
+        h1 = heading.copy(fontSize = 20.sp, lineHeight = 26.sp),
+        h2 = heading.copy(fontSize = 17.sp, lineHeight = 22.sp),
         h3 = heading,
         h4 = heading,
         h5 = heading,
@@ -334,7 +327,7 @@ private fun NuphosMarkdown(compact: Boolean, bodyStyle: TextStyle?, chips: Map<S
         ordered = body,
         bullet = body,
         list = body,
-        quote = body.copy(fontStyle = FontStyle.Italic),
+        quote = body.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
         code = body.copy(fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 18.sp),
         inlineCode = body.copy(fontFamily = FontFamily.Monospace, fontSize = (body.fontSize.value * INLINE_CODE_SCALE).sp),
         table = body,
@@ -392,7 +385,7 @@ private fun NuphosMarkdown(compact: Boolean, bodyStyle: TextStyle?, chips: Map<S
             val raw = it.content.substring(it.node.startOffset, it.node.endOffset)
             ReadOnlyTaskCheckbox(checked = raw.contains('x', ignoreCase = true))
         },
-        table = gapped { NuphosMarkdownTable(it) },
+        table = gapped { NuphosMarkdownTable(it, codeShade) },
     )
     // Each block sets its own gap above it (markdownGapBefore), so the renderer adds none of its own.
     val padding = markdownPadding(block = 0.dp, list = 0.dp, listItemTop = 0.dp, listItemBottom = spacing.list.dp, listIndent = 0.dp)
@@ -806,38 +799,6 @@ private fun MarkdownImagePreviewDialog(url: String, alt: String, onDismiss: () -
                     else -> Text(stringResource(R.string.chat_image_loading), color = Color.White)
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun NuphosMarkdownTable(model: MarkdownComponentModel) {
-    val dimens = LocalMarkdownDimens.current
-    val columns = model.node.findChildOfType(HEADER)?.children?.count { it.type == CELL } ?: 0
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val availableWidth = maxWidth
-        Column {
-            if (columns * dimens.tableCellWidth > availableWidth) {
-                DisableSelection {
-                    Text(
-                        stringResource(R.string.shell_table_swipe_hint),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 4.dp),
-                    )
-                }
-            }
-            MarkdownTable(
-                content = model.content,
-                node = model.node,
-                style = model.typography.table,
-                headerBlock = { content, node, width, style ->
-                    MarkdownTableHeader(content, node, width, style, maxLines = Int.MAX_VALUE, overflow = TextOverflow.Clip)
-                },
-                rowBlock = { content, node, width, style ->
-                    MarkdownTableRow(content, node, width, style, maxLines = Int.MAX_VALUE, overflow = TextOverflow.Clip)
-                },
-            )
         }
     }
 }
