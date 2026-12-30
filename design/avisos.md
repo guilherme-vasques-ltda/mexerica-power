@@ -23,3 +23,7 @@ No celular, `Mexerica/Notifications/NoticeSilenceSection.swift` (iOS) e `mexeric
 - Sem cor de alerta: aviso de segurança ou de conexão vem antes dele em destaque.
 - Fechar vale para aquele recado, naquele aparelho. Um recado novo volta a aparecer; vencido, some sozinho.
 - **Escrever (Desktop, Configurações › Geral):** texto de até 200 caracteres com contador, prazo em `AppSelect` (1, 3, 7 ou 30 dias; 7 é o padrão). Com um recado no ar, a primeira opção mantém o fim atual e já vem escolhida. **Publicar** (primário) e **Tirar o recado** (discreto). Quem não administra só lê.
+
+## Conferências de páginas
+
+**Conferência de página na Caixa de entrada (Desktop):** quando chega um retorno válido de 14 ou 28 dias, **Precisa de atenção** mostra o calendário em `status.attention`, o prazo em palavras e **Minhas páginas** (`secondary`, `xs`). O aviso respeita Foco, horário de silêncio e Não perturbe. Tem uma linha por prazo e sai quando a decisão é salva ou a publicação deixa de corresponder à conferência.

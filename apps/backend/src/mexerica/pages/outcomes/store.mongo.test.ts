@@ -2,8 +2,10 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { closeDb, connectDb } from '@/lib/db'
 
+import { briefPreferences } from '../../berga/brief-store'
 import { prototypes } from '../../prototypes/store'
 import { windows } from './policy'
+import { pageOutcomeReminders } from './reminders'
 import { checkOutcome, listOutcomes, outcomes, saveOutcome, startOutcome } from './store'
 
 import type { PublishedPage } from '../gateway'
@@ -41,6 +43,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private page checks in Mongo', (
   const settings = { url: `http://127.0.0.1:${gateway.port}`, key: 'fixture' }
   beforeAll(async () => {
     await connectDb()
+    await briefPreferences().insertOne({
+      userId: owner,
+      teamId,
+      quietStart: 0,
+      quietEnd: 0,
+      updatedAt: new Date(),
+    })
     await prototypes().insertMany(
       pages.map((row) => ({
         _id: row.source,
@@ -58,6 +67,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private page checks in Mongo', (
     )
   })
   afterAll(async () => {
+    await briefPreferences().deleteMany({ userId: owner, teamId })
     await outcomes().deleteMany({ teamId })
     await prototypes().deleteMany({ teamId })
     await closeDb()
@@ -88,6 +98,30 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private page checks in Mongo', (
       decision: 'Keep observing.',
     }
     const end = windows(at, 14).end
+    const scope = { userId: owner, teamId }
+    const reminders = (time: number) => pageOutcomeReminders(scope, new Date(time * 1000), settings)
+    expect(await reminders(end - 1)).toEqual([])
+    expect(
+      await pageOutcomeReminders(
+        { ...scope, teamId: 'another-team' },
+        new Date(end * 1000),
+        settings,
+      ),
+    ).toEqual([])
+    const first = await reminders(end)
+    expect(first).toEqual([
+      {
+        kind: 'page_check',
+        checkDay: 14,
+        key: `page-check:${row.id}:14`,
+        title: 'Page checks',
+        at: new Date(end * 1000).toISOString(),
+      },
+    ])
+    expect(await reminders(end + 1)).toEqual(first)
+    await briefPreferences().updateOne(scope, { $set: { focus: true } })
+    expect(await reminders(end)).toEqual([])
+    await briefPreferences().updateOne(scope, { $set: { focus: false } })
     await expect(checkOutcome(settings, owner, row.id, data, end - 1)).rejects.toThrow('changed')
     await expect(checkOutcome(settings, 'another person', row.id, data, end)).rejects.toThrow(
       'not found',
@@ -97,15 +131,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('private page checks in Mongo', (
     pages = pages.map((page) => (page.id === controls[0]!.id ? { ...page, version: 10 } : page))
     const saved = await saveOutcome(settings, owner, row.id, data, end)
     expect(saved.reviews?.[14]?.result.excluded).toEqual([controls[0]!.id])
+    expect(await reminders(end)).toEqual([])
     await expect(saveOutcome(settings, owner, row.id, data, end)).rejects.toThrow('changed')
+    const secondEnd = windows(at, 28).end
+    expect(await reminders(secondEnd)).toMatchObject([{ checkDay: 28 }])
     pages = pages.map((page) => (page.id === target.id ? { ...page, version: 10 } : page))
-    const later = await saveOutcome(
-      settings,
-      owner,
-      row.id,
-      { ...data, day: 28 },
-      windows(at, 28).end,
-    )
+    expect(await reminders(secondEnd)).toEqual([])
+    const later = await saveOutcome(settings, owner, row.id, { ...data, day: 28 }, secondEnd)
     expect(later.reviews?.[28]?.result.state).toBe('page_changed')
     expect(later.reviews?.[14]?.decision).toBe('Keep observing.')
     expect(operations).toEqual(new Set(['/v1/list']))

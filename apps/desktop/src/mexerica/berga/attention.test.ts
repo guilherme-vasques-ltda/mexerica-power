@@ -142,6 +142,24 @@ test('a repair keeps its own kind, so an app that cannot open its card drops it'
   assert.equal(attentionOpenLabel('workflow_repair'), 'Open workflow')
 })
 
+test('a page check exposes only its stable key and deadline, with a way back to My pages', () => {
+  const input = {
+    kind: 'page_check',
+    key: 'page-check:opaque:14',
+    checkDay: 14,
+    at: '2026-12-20T12:00:00Z',
+    title: 'private title',
+    detail: 'private result',
+  }
+  const parsed = parseAttention({ items: [input, { ...input, checkDay: 15 }] })
+
+  assert.deepEqual(parsed, [
+    { kind: 'page_check', key: input.key, checkDay: 14, at: input.at, title: 'Page checks' },
+  ])
+  assert.equal(attentionHeadline(parsed[0]!), 'Page checks · Check after 14 days')
+  assert.equal(attentionOpenLabel('page_check'), 'My pages')
+})
+
 test('an item names its case, its button and, when the app knows the reason, says it itself', () => {
   assert.equal(attentionHeadline(item('a')), 'Job failed: Conferir contrato')
   assert.equal(

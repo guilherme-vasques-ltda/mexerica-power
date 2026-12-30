@@ -76,6 +76,8 @@ Em **Configurações → Você → Minhas páginas → Conferências de páginas
 
 As conferências ficam pendentes em Minhas páginas 14 e 28 dias após a data da revisão publicada. Em cada retorno, preencha as contagens que você tem autorização para consultar, usando a mesma medida e os intervalos mostrados na tela. Deixe um campo sem medição em branco. Digite zero quando a contagem medida for zero.
 
+Quando chega o prazo, o Berga deixa um aviso privado na Caixa de entrada da equipe com o botão **Minhas páginas**. O aviso respeita Foco, horário de silêncio e Não perturbe. Se a publicação mudar ou sair do ar, a Caixa retira o lembrete e o histórico continua em Minhas páginas.
+
 Escolha **Revisar** para comparar a variação da página com a média das páginas semelhantes. Páginas que mudaram ficam de fora. A comparação exige cobertura dos dois períodos, uma base maior que zero e pelo menos duas páginas comparáveis, cobrindo metade ou mais das páginas selecionadas. Uma revisão da página que já mudou fica sem conclusão. Um indício de melhora não diz o que causou a mudança. Salve a sua decisão para consultar no histórico privado.
 
 Este recurso está disponível no Desktop com um servidor compatível. O administrador pode desligá-lo com `MEXERICA_PAGE_OUTCOMES=false`.
