@@ -261,6 +261,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "When an automation confirms a post, its Desktop run history links to the conversation if you can still open it.",
+        "pt-BR": "Quando uma automação confirma uma publicação, o histórico no Desktop abre a conversa se você ainda tiver acesso.",
+        "pt-PT": "Quando uma automatização confirma uma publicação, o histórico no Desktop abre a conversa se ainda tiver acesso.",
+        "es": "Cuando una automatización confirma una publicación, su historial en Desktop enlaza a la conversación si todavía tienes acceso.",
+        "es-AR": "Cuando una automatización confirma una publicación, podés abrir la conversación desde el historial en Desktop si todavía tenés acceso.",
+        "fr": "Quand une automatisation confirme une publication, son historique dans Desktop propose un lien vers la conversation si vous y avez toujours accès.",
+        "it": "Quando un’automazione conferma una pubblicazione, la cronologia su Desktop apre la conversazione se hai ancora accesso.",
+        "de": "Wenn eine Automatisierung einen Beitrag bestätigt, verlinkt ihr Verlauf in Desktop das Gespräch, sofern du noch Zugriff hast.",
+        "pl": "Gdy automatyzacja potwierdzi publikację, w historii w Desktop znajdziesz link do rozmowy, jeśli nadal masz do niej dostęp.",
+        "ru": "Когда автоматизация подтверждает публикацию, в её истории в Desktop появляется ссылка на разговор, если он вам ещё доступен.",
+        "uk": "Коли автоматизація підтверджує публікацію, в історії Desktop з’являється посилання на розмову, якщо ви досі маєте доступ.",
+        "id": "Saat otomatisasi mengonfirmasi kiriman, riwayatnya di Desktop menautkan percakapan jika Anda masih bisa membukanya.",
+        "ja": "自動化による投稿が確認されると、まだアクセスできる会話へのリンクが Desktop の実行履歴に表示されます。",
+        "ko": "자동화가 게시를 확인하면 아직 접근할 수 있는 대화 링크가 Desktop 실행 기록에 표시됩니다.",
+        "zh-CN": "自动化确认发布后，如果你仍有权限，Desktop 运行记录会显示对话链接。",
+        "zh-TW": "自動化確認發文後，如果你仍有權限，Desktop 執行記錄會顯示對話連結。",
+        "th": "เมื่อระบบอัตโนมัติยืนยันการโพสต์ ประวัติใน Desktop จะมีลิงก์ไปยังบทสนทนาหากคุณยังมีสิทธิ์เข้าถึง",
+        "hi": "जब ऑटोमेशन किसी पोस्ट की पुष्टि करता है, तो Desktop की रन हिस्ट्री में उस बातचीत का लिंक दिखता है, अगर आपकी पहुँच अब भी है।",
+        "bn": "অটোমেশন পোস্ট নিশ্চিত করলে Desktop-এর ইতিহাসে কথোপকথনের লিংক দেখাবে, যদি আপনার এখনও প্রবেশাধিকার থাকে।",
+        "ur": "جب خودکاری کسی پوسٹ کی تصدیق کرے تو Desktop کی ہسٹری میں گفتگو کا لنک نظر آتا ہے، اگر آپ کو اب بھی اس تک رسائی ہو۔",
+        "gn": "Peteĩ automatización omoañete vove peteĩ marandu, Desktop rembiasakue ohechauka ñemongeta joajuha ikatúramo gueteri reike."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "In the **Control tower**, use **Goals** to follow a number or a list of yours. In projects, compare a decision before and after the change, then confirm it.",

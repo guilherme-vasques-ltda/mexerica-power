@@ -49,7 +49,9 @@ export async function listTriggers(
         )
       : null
 
-  const destinations = await readableNewsDestinations(rows, scope.userId, scope.teamId)
+  const destinations = scope.agentCaller
+    ? undefined
+    : await readableNewsDestinations(rows, scope.userId, scope.teamId)
 
   return rows.map((trigger) => {
     const owns = canManageTrigger(trigger, scope.userId)
@@ -102,7 +104,10 @@ export async function getTrigger(
     // The secret is shown on create and rotate only; a read would put it in every transcript.
     ...serializeTrigger(trigger, {
       exposeReadsGate: trigger.userId === userId,
-      readableNewsDestinations: await readableNewsDestinations([trigger], userId, trigger.teamId),
+      readableNewsDestinations:
+        typeof actor !== 'string' && !actor.agentCaller
+          ? await readableNewsDestinations([trigger], userId, trigger.teamId)
+          : undefined,
     }),
     // As in the list, so a card shows its switch only to whoever may flip it.
     canManage,

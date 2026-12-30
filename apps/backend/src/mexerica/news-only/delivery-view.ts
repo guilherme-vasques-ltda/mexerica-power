@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { readsConversation } from '@/lib/agent/db/access'
+import { ACCESS_PROJECTION, readsConversation } from '@/lib/agent/db/access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { tokenTeamScope } from '@/lib/identity/token-team-scope'
 
@@ -31,6 +31,7 @@ export async function readableNewsDestinations(
       archivedAt: { $exists: false },
       external: { $exists: false },
     })
+    .project({ ...ACCESS_PROJECTION, title: 1 })
     .toArray()
 
   for (const destination of destinations) {
