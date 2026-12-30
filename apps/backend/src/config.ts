@@ -144,6 +144,7 @@ export const config = {
   mexericaWorkImages: bool('MEXERICA_WORK_IMAGES', true),
   mexericaPages: mexericaPagesConfig(),
   mexericaChannelRouter: mexericaChannelRouterConfig(),
+  mexericaGroupBotPauseEnabled: bool('MEXERICA_GROUP_BOT_PAUSE_ENABLED', true),
   mexericaSkyberga: mexericaSkybergaConfig(),
   mexericaComputerUse: mexericaComputerUseConfig(),
   mexericaWebrtc: mexericaWebrtcConfig(),
