@@ -75,14 +75,14 @@ Object.defineProperty(dom, 'api', {
 
       return () => undefined
     },
-    mexericaKeptChats: () => Promise.resolve(keptRows),
+    mexericaKeptChats: (teamId: string) => Promise.resolve(teamId === 't1' ? keptRows : []),
     suspendAppShortcuts: (value: boolean) => suspended.push(value),
   },
 })
 
 const { keyBlockedByConsent } = await import('./consentCover')
 const { LegalConsentGate } = await import('./LegalConsentGate')
-const { setStorageAccount } = await import('../../app/accountStorage')
+const { setStorageAccount, writeAccountStorage } = await import('../../app/accountStorage')
 const { keepTeams } = await import('../opening/kept')
 const { createRoot } = await import('react-dom/client')
 
@@ -291,6 +291,23 @@ test('an account that had accepted, with no Chat kept to read, is told it is off
   dom.localStorage.clear()
 })
 
+test('Chats kept of another team do not open one that has none', async () => {
+  setStorageAccount('u@https://a.example')
+  keepTeams([{ id: 't1' }, { id: 't2' }] as never)
+  writeAccountStorage('nuphos.workspace.lastTeamId', 't2')
+  keptRows = [{}]
+  const first = await open()
+
+  await act(async () => first.unmount())
+  offline = true
+  const root = await open()
+
+  assert.ok(cover())
+  await act(async () => root.unmount())
+  setStorageAccount(null)
+  dom.localStorage.clear()
+})
+
 test('with Chats kept it opens with no internet, and is asked again when it returns', async () => {
   setStorageAccount('u@https://a.example')
   keepTeams([{ id: 't1', name: 'Pomar' }] as never)
@@ -304,6 +321,14 @@ test('with Chats kept it opens with no internet, and is asked again when it retu
 
   assert.ok(field)
   assert.equal(cover(), null)
+  // Another team, with nothing kept, does not cover what is already open.
+  keptRows = []
+  await act(async () => {
+    dom.dispatchEvent(new dom.Event('online'))
+  })
+  assert.equal(cover(), null)
+  assert.equal(draft(), field)
+  keptRows = [{}]
   offline = false
   await act(async () => {
     dom.dispatchEvent(new dom.Event('online'))

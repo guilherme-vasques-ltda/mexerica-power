@@ -145,6 +145,56 @@ test('a chat is kept once opened, never for being read ahead', async () => {
   )
 })
 
+test('an Agent’s chat is kept whichever list comes first, and never a reserved one’s', async () => {
+  const chat = { ...detail('chat'), kind: 'channel', agentSessionIds: ['bot'] } as never
+  const chats = { ...page(), conversations: [{ ...row('chat'), agentSessionIds: ['bot'] }] }
+  const bots = (more = {}) => ({ ...page(), conversations: [{ ...row('bot'), ...more }] })
+  const texts = async () => (await read['mexerica:keptChat']({}, 't1', 'chat'))?.map((m) => m.text)
+
+  kept.keepListing(account(), 't1', { ...sidebar, kind: 'channel' }, chats)
+  kept.keepChat(account(), 't1', { tail: 30 }, chat)
+  open({}, 't1', 'chat')
+  await settle()
+  assert.equal(await texts(), undefined)
+  kept.keepListing(account(), 't1', sidebar, bots())
+  await settle()
+  assert.deepEqual(await texts(), ['oi chat'])
+  assert.equal((await read['mexerica:keptChats']({}, 't1')).length, 2)
+  reopen()
+  kept.keepListing(account(), 't1', { ...sidebar, kind: 'channel' }, chats)
+  kept.keepListing(account(), 't1', sidebar, bots({ reservedFromBots: true }))
+  await settle()
+  assert.equal(await texts(), undefined)
+  assert.deepEqual(await read['mexerica:keptChats']({}, 't1'), [])
+})
+
+test('a chat that comes or goes is in the list at once', async () => {
+  const listed = async () =>
+    (await read['mexerica:keptChats']({}, 't1')).map(({ sessionId }) => sessionId).sort()
+
+  for (const ids of [['a'], ['a', 'b'], ['b']]) {
+    kept.keepListing(account(), 't1', sidebar, page(...ids))
+    await settle()
+    assert.deepEqual(await listed(), ids)
+  }
+})
+
+test('a chat opened before it is listed is kept once the list brings it', async () => {
+  kept.keepListing(account(), 't1', sidebar, page('a'))
+  await settle()
+  kept.keepChat(account(), 't1', { tail: 30 }, detail('new'))
+  open({}, 't1', 'new')
+  await settle()
+  kept.keepListing(account(), 't1', sidebar, page('a', 'new'))
+  await settle()
+  const messages = await read['mexerica:keptChat']({}, 't1', 'new')
+
+  assert.deepEqual(
+    messages?.map((m) => m.text),
+    ['oi new'],
+  )
+})
+
 test('with the switch off nothing is written, and turning it off erases what there was', async () => {
   on = false
   await keepOne()
@@ -267,9 +317,6 @@ test('back from a short drop, the same list asks again about the chats kept, onc
 
 test('a chat that turns reserved leaves with the next list, its row otherwise the same', async () => {
   await keepOne()
-  const now = Date.now()
-
-  mock.timers.enable({ apis: ['Date'], now: now + 31_000 })
   kept.keepListing(account(), 't1', sidebar, {
     ...page(),
     conversations: [{ ...row('a'), reservedFromBots: true }],
@@ -277,5 +324,66 @@ test('a chat that turns reserved leaves with the next list, its row otherwise th
   await settle()
   assert.equal(await read['mexerica:keptChat']({}, 't1', 'a'), null)
   assert.deepEqual(await read['mexerica:keptChats']({}, 't1'), [])
-  mock.timers.reset()
+})
+
+/** Keeps chat `a`, has the server answer about it, and lists again: a refusal must outlast that. */
+async function afterAnswer(answer: () => unknown, next = page('b')) {
+  mock.timers.enable({ apis: ['setTimeout'] })
+  try {
+    await keepOne()
+    assert.ok(await read['mexerica:keptChat']({}, 't1', 'a'))
+    serve = answer
+    mock.timers.tick(60_000)
+    await settle()
+    kept.keepListing(account(), 't1', sidebar, next)
+    await settle()
+
+    return (await read['mexerica:keptChat']({}, 't1', 'a'))?.map(({ text }) => text) ?? null
+  } finally {
+    mock.timers.reset()
+  }
+}
+
+for (const code of ['not_found', 'forbidden'])
+  test(`a chat refused as ${code} does not return with the next list`, async () => {
+    const refuse = () => {
+      throw refusal(code)
+    }
+
+    assert.equal(await afterAnswer(refuse), null)
+  })
+
+test('a chat the server says is reserved does not return with the next list', async () => {
+  const reserved = { ...detail('a'), reservedFromBots: true }
+
+  assert.equal(await afterAnswer(() => reserved), null)
+})
+
+test('newer text stays when the list changes', async () => {
+  const newer = { ...detail('new text'), sessionId: 'a', transcriptUpdatedAt: 'r2' }
+
+  assert.deepEqual(await afterAnswer(() => newer, page('a', 'b')), ['oi new text'])
+})
+
+test('a chat that turned reserved does not return once it leaves the list', async () => {
+  await keepOne()
+  kept.keepListing(account(), 't1', sidebar, {
+    ...page(),
+    conversations: [{ ...row('a'), reservedFromBots: true }],
+  })
+  await settle()
+  kept.keepListing(account(), 't1', sidebar, page('b'))
+  await settle()
+  assert.equal(await read['mexerica:keptChat']({}, 't1', 'a'), null)
+})
+
+test('a chat of a team left does not return when another team’s list changes', async () => {
+  await keepOne('a', 't1')
+  await keepOne('b', 't2')
+  kept.keepOnlyTeams(account(), ['t2'])
+  await settle()
+  kept.keepListing(account(), 't2', sidebar, page('b', 'c'))
+  await settle()
+  assert.equal(await read['mexerica:keptChat']({}, 't1', 'a'), null)
+  assert.ok(await read['mexerica:keptChat']({}, 't2', 'b'))
 })
