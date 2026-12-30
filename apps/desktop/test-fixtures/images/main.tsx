@@ -1,5 +1,5 @@
 // Images with made-up data, for screenshots: vite --config vite.images-preview.config.mjs
-// ?theme=dark, ?lang=en, ?style=classic, ?screen=settings|bot|chat|key (?state=empty for no key),
+// ?screen=batch (?state=preparing|approved|refused|expired|unpriced). ?theme=dark, ?lang=en, ?style=classic, ?screen=settings|bot|chat|key (?state=empty for no key),
 // and for the chat ?state=waiting|running|uncertain|ready|failed|canceled. Nothing leaves this page.
 import '@fontsource-variable/nunito'
 
@@ -78,8 +78,37 @@ async function drawing() {
   return new Uint8Array(await blob!.arrayBuffer())
 }
 
+const prompts = [
+  'Uma feira ao amanhecer. A câmera avança devagar entre as bancas de tangerina.',
+  'Close nas mãos do feirante, que descasca uma tangerina. Luz quente e lateral.',
+  'A feira vista de cima, com os toldos laranja se abrindo.',
+]
+let batch = {
+  id: orderId,
+  state: !shown || shown === 'unpriced' ? 'waiting' : shown,
+  count: 3,
+  digest: 'exemplo',
+  costUsd: shown === 'unpriced' ? null : 3.69,
+  items: prompts.map((prompt) => ({
+    model: 'kling/v4.5-preview/reference-to-video',
+    prompt,
+    settings: [
+      { name: 'duration', value: '5' },
+      { name: 'resolution', value: '1080p' },
+    ],
+    files: 1,
+  })),
+}
+
 function images(op: ImageOp) {
   switch (op.kind) {
+    case 'batch':
+      return batch
+    case 'approveBatch':
+    case 'refuseBatch':
+      batch = { ...batch, state: op.kind === 'approveBatch' ? 'approved' : 'refused' }
+
+      return batch
     case 'offer':
       return { images: { model: 'FLUX.1 [schnell]', sizes: ['square'], perDay: 10 } }
     case 'order':
@@ -149,6 +178,7 @@ const { BotImagesSection } = await import('../../src/mexerica/images/BotImagesSe
 const { KeyRequestCard } = await import('../../src/mexerica/images/FalKeyCard')
 const { CardConversationContext, ConnectCardContext } =
   await import('../../src/components/agent/panel/connectCardContext')
+const { FalBatchToolPart } = await import('../../src/mexerica/images/FalBatchCard')
 const { ImageOrderToolPart } = await import('../../src/mexerica/images/ImageOrderCard')
 
 queryClient.setQueryDefaults(queryKeys.agentSessions('t1'), { staleTime: Infinity })
@@ -190,6 +220,15 @@ createRoot(root).render(
                     />
                   </ConnectCardContext.Provider>
                 </CardConversationContext.Provider>
+              ) : screen === 'batch' ? (
+                <ConnectCardContext.Provider value={{ send: () => true }}>
+                  <FalBatchToolPart
+                    part={{
+                      toolName: 'mexerica_fal_batch',
+                      input: { mexericaFalBatch: { batchId: orderId } },
+                    }}
+                  />
+                </ConnectCardContext.Provider>
               ) : screen === 'chat' ? (
                 <ImageOrderToolPart part={part} />
               ) : (

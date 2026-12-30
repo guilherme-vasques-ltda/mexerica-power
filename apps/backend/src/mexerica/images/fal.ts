@@ -89,6 +89,7 @@ const FILE_HOSTS: ReadonlySet<string> = new Set([RESTRICTED_FILES, 'v3.fal.media
 export const FAL_HOSTS: ReadonlySet<string> = new Set([
   'queue.fal.run',
   'rest.fal.ai',
+  'api.fal.ai',
   ...FILE_HOSTS,
 ])
 

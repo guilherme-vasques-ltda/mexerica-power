@@ -129,7 +129,7 @@ describe('a request for the fal.ai key', () => {
     assert.equal(place.querySelector('input'), null)
     assert.match(
       place.textContent!,
-      /Mexerica does not check each charge.*up to 50 requests per day/,
+      /only sends to fal\.ai the batches you approve on a card.*Up to 50 requests per day/,
     )
     assert.doesNotMatch(place.textContent!, /Vault/)
     await press('Allow use')
