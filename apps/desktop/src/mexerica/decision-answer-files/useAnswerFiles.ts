@@ -71,7 +71,7 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
   state.current = current
 
   useLayoutEffect(() => {
-    lifetime.current = key ? Symbol() : undefined
+    lifetime.current = key ? Symbol('answer form') : undefined
     if (place) forgetOlderFiles(place)
 
     return () => {
@@ -286,7 +286,7 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
     remove,
     discard: () => {
       for (const file of files) remove(file.id)
-      if (lifetime.current) lifetime.current = Symbol()
+      if (lifetime.current) lifetime.current = Symbol('discarded answer')
       deleteDraft(key)
     },
     retry: (file: AnswerFile) => replace(file, file.path),
