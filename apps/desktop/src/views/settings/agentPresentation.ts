@@ -111,6 +111,8 @@ export function agentRunsOn(
 
   if (instance.status !== 'active') return t('{where} · Disabled', { where })
 
+  if (local?.agentUnavailable && local.online === false) return `${where} · ${t('Unavailable')}`
+
   return agentOffline(instance, quota) ? t('{where} · Offline', { where }) : where
 }
 

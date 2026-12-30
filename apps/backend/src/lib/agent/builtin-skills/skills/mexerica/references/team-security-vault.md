@@ -1,7 +1,7 @@
 # Team Settings, Members, Security, Vault, Incognito, Privacy & Audit
 
 ## Team Settings (`Settings → General`)
-- Edit team icon (preset or uploaded avatar) and name (up to 80 chars, Admin/Editor), and copy the Team ID.
+- Edit team icon (preset or uploaded avatar) and name (up to 80 chars, Admin/Editor), and copy the Team ID. Agents and automated tasks cannot change the team name or icon.
 - **Team notice:** a short message (up to 200 characters, plain text) at the top of the app for everyone in the team. An administrator writes it on Desktop, picks how long it stays (1, 3, 7 or 30 days; 7 by default) and chooses **Publish**; **Remove notice** takes it down early. There is one notice at a time, and publishing replaces the current one; correcting its text keeps the end date unless another is picked. It shows on Desktop, iPhone and Android until it expires or the person closes it; closing counts only on that device, and a new notice shows again. Agents do not read it and cannot publish it, and it sends no notification or e-mail. It refuses text it recognizes as a key or password, but it does not catch every one, so never write one in a notice. The CLI does not show it, and an older server shows nothing.
 - **Allowed email domains (Admin, Desktop):** lets anyone with a verified e-mail on your company domain find and join the team. If you use a public e-mail provider and no domain is set, this section doesn't appear. If a domain is already set, any team administrator can see it and turn off joining by domain, even if their own account uses a public e-mail provider.
 - **Google OAuth client (Admin):** optionally bring your own Google Cloud OAuth credentials for Gmail, Drive, and Calendar.
@@ -25,6 +25,8 @@
   - **Viewer:** view team, Boards, dashboards, and accounts; chat with Agents/Jobs; read-only database queries.
   - **Editor:** everything Viewer has + use cloud/K8s/Git credentials, edit Boards/Maps/Screens/dashboards, approve/run DB changes, manage monitors, edit team Skills/Instructions/Memories, create Triggers, rename team/icon.
   - **Administrator:** everything Editor has + connect/remove integrations, invite/change/remove members, manage webhooks, custom MCP servers, AI connections, the team's default model for new Agents, and allowed e-mail domains. In Desktop, on the dashboards page, an Administrator also sees the personal dashboards of former members and can open them, move them to Team or delete them.
+
+If someone else saves the same dashboard panel first, an updated Desktop app keeps your editor open and skips the run. Copy your edits before reloading. Compare them with the latest version and save only what you still need. An older one does not warn you: keep a copy of your code before saving a panel that others also edit.
 
 ## Data Migration (`Settings → General`)
 - **Export ZIP (Admin):** exports settings, knowledge, conversation text, and work items plus a reconnect checklist. **Excludes** credentials, running sessions, and files.
@@ -102,7 +104,7 @@ The team Vault is a different thing: it shares items with people, and it does no
 ## Incognito (Private E2E Conversation)
 Parallel side chat between you and one Agent (**New incognito conversation**, also `mexerica private` in CLI).
 - End-to-end encrypted with **HPKE** between your device and the Agent's computer (requires verifying the Vault fingerprint the first time).
-- On Desktop, if Incognito cannot verify the Agent's computer, check **Where it runs** in the Agent's details. The message does not prove the computer is offline or that it needs to be added. If the current computer needs Vault setup, go to **Settings → Privacy and security → Vault** on that computer. Incognito does not open Settings, enroll or switch devices, or make a Box a supported host.
+- On Desktop, if Incognito cannot verify the Agent's computer, check **Where it runs** in the Agent's details. The message does not prove the computer is offline or that it needs to be added. If the current computer needs Vault setup, go to **Settings → Privacy and security → Vault** on that computer. If the message says Mexerica couldn't read this computer's Vault key, the computer may already be in the Vault: unlock the system's password store (Keychain on a Mac) and try again, and do not add or restart anything because of it. An older app does not show that message. It asks to check or add this computer in the same case, so unlock the password store first there too. Incognito opens only from its button in the chat. In an updated app, if the person leaves while it is opening, a later attempt that fails says nothing. Incognito does not open Settings, enroll or switch devices, or make a Box a supported host.
 - **Text-only, zero tools, outside history:** the server never opens it, nothing enters Memory, and the Agent runs no tools.
 
 ## Privacy, Audit Log, Billing & Server Administration

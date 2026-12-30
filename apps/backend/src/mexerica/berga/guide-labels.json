@@ -573,12 +573,12 @@
   },
   "Reply": {
     "bn": "উত্তর দিন",
-    "de": "Antwort",
+    "de": "Antworten",
     "es-AR": "Responder",
     "es": "Responder",
     "fr": "Répondre",
     "gn": "Ombohovái",
-    "hi": "उत्तर",
+    "hi": "उत्तर दें",
     "id": "Balas",
     "it": "Rispondi",
     "ja": "返信",
@@ -676,7 +676,7 @@
     "pt-PT": "Guardar",
     "ru": "Сохранить",
     "th": "บันทึก",
-    "uk": "зберегти",
+    "uk": "Зберегти",
     "ur": "محفوظ کریں",
     "zh-CN": "保存",
     "zh-TW": "儲存"

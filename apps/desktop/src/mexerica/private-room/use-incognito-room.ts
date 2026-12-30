@@ -4,12 +4,17 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { parseAtlasError } from '../../api/errors'
-import { toast } from '../../components/ui/toast'
+import { toast, toastManager } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { announce } from '../a11y/announce'
 
 import { hostUnavailableText, privateFailureText } from './failure'
-import { incognitoOpening, incognitoPanel, setIncognitoPanel } from './incognito-panel'
+import {
+  incognitoOpening,
+  incognitoPanel,
+  setIncognitoPanel,
+  takeIncognitoClick,
+} from './incognito-panel'
 
 import type { PrivateHost, PrivateMessage } from './contract'
 
@@ -24,6 +29,18 @@ type Stage =
   | { kind: 'starting' | 'interrupted' }
   | { kind: 'confirm'; host: PrivateHost; again?: true }
   | { kind: 'ready' }
+
+/** Says why Incognito did not open, only while the window that asked is in view: an error stays
+ *  until dismissed, and a window hidden with it would greet the person with it when it returns. */
+function sayRefused(err: unknown) {
+  if (document.hidden) return
+  const id = toast.apiError(t('Incognito did not open'), err, {
+    safeDescription: privateFailureText,
+  })
+
+  if (id)
+    document.addEventListener('visibilitychange', () => toastManager.close(id), { once: true })
+}
 
 /** `runtimeId`: undefined while the Bot is still loading, null when it has no computer. */
 export function useIncognitoRoom(
@@ -66,16 +83,17 @@ export function useIncognitoRoom(
    * Opens the room. With no confirmation main decides alone (this computer, or
    * the pinned host); a confirmation names the device and code the person saw,
    * and if main finds another key by then, the new code is shown to check again.
+   * One nobody `asked` for (the panel was left open) closes quietly when it fails.
    */
   const begin = useCallback(
-    async (confirmed?: { deviceId: string; fingerprint: string }) => {
+    async (confirmed?: { deviceId: string; fingerprint: string }, asked = true) => {
       if (!context.active || incognitoPanel().bot !== bot) return
       const attempt = Symbol('incognito opening')
       const opening = incognitoOpening()
       const stillCurrent = () => current.current === attempt && incognitoOpening() === opening
       const failed = (err: unknown) => {
         if (!stillCurrent()) return
-        toast.apiError(t('Incognito did not open'), err, { safeDescription: privateFailureText })
+        if (asked) sayRefused(err)
         setIncognitoPanel({ bot: null })
       }
 
@@ -115,7 +133,7 @@ export function useIncognitoRoom(
     if (!active || started.current || known === undefined) return
     const timer = setTimeout(() => {
       started.current = true
-      void begin()
+      void begin(undefined, takeIncognitoClick())
     }, 0)
 
     return () => clearTimeout(timer)

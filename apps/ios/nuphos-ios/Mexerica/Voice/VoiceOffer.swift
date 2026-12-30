@@ -166,10 +166,11 @@ final class VoiceOffer {
                 saved = .after(read: nil, refusedStatus: refused.status)
             } catch { saved = .failed }
         }
+        let ready = await OnDeviceSpeech.checkAvailable()
         guard session == token, generation == asked else { return }
         capabilities = offered
         standard = says
-        deviceReady = OnDeviceSpeech.available
+        deviceReady = ready
         keys = saved.keys ?? []
         keysFailed = saved.keys == nil
         loaded = true
