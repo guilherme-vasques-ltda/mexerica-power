@@ -107,17 +107,12 @@ export function DotsSection({
         {missed !== undefined && <p className="text-[13px] text-main">{missedCheckInHelp()}</p>}
         <PendingRequests bots={[bot]} channel={channel} />
       </header>
-      {checkedIn ? (
-        <details className="text-[13px]" open={missed !== undefined}>
-          <summary className="cursor-pointer text-main">{t('See the connection steps')}</summary>
-          <div className="mt-3">{steps}</div>
-        </details>
-      ) : (
-        <div className="space-y-3">
-          <h2 className="text-[16px] font-semibold text-main">{t('How to connect')}</h2>
-          {steps}
-        </div>
-      )}
+      <details className="text-[13px]" open={!checkedIn || missed !== undefined}>
+        <summary className="cursor-pointer text-main">
+          {checkedIn ? t('See the connection steps') : t('How to connect')}
+        </summary>
+        <div className="mt-3">{steps}</div>
+      </details>
       <CheckInSchedule service="ChatGPT" message={dotsScheduleMessage(name, hours)}>
         <p>{dotsScheduleText(hours)}</p>
         {editHours && (

@@ -46,8 +46,8 @@ export function GrokBell({
       {ready ? (
         <div className="space-y-3 text-[13px] text-main">{controls ?? form}</div>
       ) : (
-        <ol start={4} className="space-y-4 text-[13px] text-main">
-          <Step n={4}>
+        <ol start={5} className="space-y-4 text-[13px] text-main">
+          <Step n={5}>
             <p>
               {t(
                 'Paste this message in your chat with Grok. It asks Grok to create the routine that receives Mexerica’s notice.',
@@ -55,7 +55,7 @@ export function GrokBell({
             </p>
             <SetupMessage />
           </Step>
-          <Step n={5}>{controls ?? form}</Step>
+          <Step n={6}>{controls ?? form}</Step>
         </ol>
       )}
       <details
@@ -149,11 +149,11 @@ function BellOn({
           {t('Grok did not come to fetch the last message. See below what to check.')}
         </p>
       )}
-      {bell.failed && (
+      {bell.failed && bell.failed !== bell.test?.status && (
         <p className="text-[12px] text-status-warning" role="status">
           {bell.failed === 'rejected'
             ? t('Grok refused the last notice. Check the routine’s key, or that it is not paused.')
-            : t('Could not reach Grok on the last notice. Mexerica tries again.')}
+            : t('Could not notify Grok. Try again.')}
         </p>
       )}
       <label className="flex items-center justify-between gap-3 rounded-lg border border-line-control px-3 py-2">

@@ -146,7 +146,7 @@ const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { keepFreshCredential } = await import('../../src/mexerica/bot-bridge/freshCredential')
 
 if (['setup', 'muse-setup', 'muse-link', 'dots-setup'].includes(state))
-  keepFreshCredential(channel, 'x'.repeat(43))
+  keepFreshCredential(channel, state === 'dots-setup' ? dotsLink.id : link.id, 'x'.repeat(43))
 
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={queryClient}>

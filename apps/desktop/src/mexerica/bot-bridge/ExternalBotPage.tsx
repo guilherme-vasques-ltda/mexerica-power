@@ -13,6 +13,7 @@ import { isAgentLink } from '../../../shared/mexerica/bot-bridge'
 import { AgentLinkSection } from './AgentLinkSection'
 import { connectionTitle } from './agentState'
 import { bridgeState, conversationCheckIn } from './connectionState'
+import { checkInText } from './deliveryText'
 import { GrokBell } from './GrokBell'
 import { ConnectSteps } from './GrokSteps'
 import { DotsSection } from './DotsSection'
@@ -48,7 +49,6 @@ export function ExternalBotPage({
 }) {
   const now = useNow()
   const offer = useExternalCapabilities(teamId)
-  const [credential] = useState(() => freshCredential(channel))
   const [confirm, setConfirm] = useState<{
     id: string
     kind: 'revoke' | 'disconnect'
@@ -85,6 +85,7 @@ export function ExternalBotPage({
             )
           const state = bridgeState(bot, channel, now)
           const text = stateText(state, now)
+          const credential = freshCredential(channel, bot.id)
           const checkIn = conversationCheckIn(bot, channel)
           const ready = Boolean(
             bot.bell?.configured &&
@@ -131,6 +132,9 @@ export function ExternalBotPage({
                       <StatusDot tone={stateTone(state)} label={text} />
                       {text}
                     </p>
+                    {state.kind === 'missed' && checkIn !== undefined && (
+                      <p className="text-[13px] text-secondary">{checkInText(checkIn, now)}</p>
+                    )}
                     <PendingRequests bots={[bot]} channel={channel} />
                     <p className="text-[13px] text-secondary">
                       {t(
@@ -149,13 +153,13 @@ export function ExternalBotPage({
                           {t('See the connection steps')}
                         </summary>
                         <div className="mt-3">
-                          <ConnectSteps credential={credential} legacy={false} />
+                          <ConnectSteps credential={credential} />
                         </div>
                       </details>
                     </>
                   ) : (
                     <>
-                      <ConnectSteps credential={credential} legacy={!bot.bell} />
+                      <ConnectSteps credential={credential} />
                       {bell}
                     </>
                   )}

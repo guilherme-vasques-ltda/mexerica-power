@@ -5,7 +5,7 @@ import { GrokBell } from './GrokBell'
 
 import type { BellTestView } from '../../../shared/mexerica/bot-bridge-receipts'
 
-const show = (testStatus?: BellTestView['status']) =>
+const show = (testStatus?: BellTestView['status'], failed?: 'rejected' | 'unreachable') =>
   renderToStaticMarkup(
     <GrokBell
       bell={{
@@ -13,6 +13,7 @@ const show = (testStatus?: BellTestView['status']) =>
         on: true,
         host: 'grok.com',
         state: 'rung',
+        failed,
         notifiedAt: '2026-12-20T11:08:00.000Z',
         ...(testStatus && {
           test: { status: testStatus, scheduledAt: '2026-12-20T11:09:00.000Z' },
@@ -31,6 +32,14 @@ test('the scheduled notice test shows no delivery or answer', () => {
   expect(show('scheduled')).not.toContain('Notice accepted')
   expect(show('scheduled')).not.toContain('The answer comes back')
   expect(show()).not.toContain('Notice accepted')
+})
+
+test('a failed test is shown once and does not promise another attempt', () => {
+  expect(show('rejected', 'rejected').match(/Grok refused the last notice/g)).toHaveLength(1)
+  const offline = show('unreachable', 'unreachable')
+
+  expect(offline.match(/Could not notify Grok/g)).toHaveLength(1)
+  expect(offline).not.toContain('Mexerica tries again.')
 })
 
 test('only a confirmed test outcome describes an accepted notice', () => {
