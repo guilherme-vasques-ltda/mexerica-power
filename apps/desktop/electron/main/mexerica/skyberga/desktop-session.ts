@@ -175,7 +175,7 @@ export function createDesktopSession(state: PanelState) {
   const ocr: ReturnType<typeof createOcrAdapter> = createOcrAdapter({
     ...captureOptions,
     executable: join(root, 'skyberga-ocr'),
-    surface: () => driver.surface(),
+    surface: (signal) => driver.probe(signal),
     timeoutMs: 1000,
   })
   const executor = nativeHelper(root, 'executor')
@@ -299,7 +299,10 @@ export function createDesktopSession(state: PanelState) {
   const chrome = createChromeHold(call, controller)
 
   work.onHalt(chrome)
-  const ink = createSessionInk({ overlay, runtime, driver, current, values })
+  const ink = createSessionInk({
+    ...{ overlay, runtime, driver, current, values },
+    look: surfaces.lookInFront,
+  })
 
   return {
     ink,
@@ -325,6 +328,7 @@ export function createDesktopSession(state: PanelState) {
     liveCapture: createLiveCapture({ ...captureOptions, look: driver.look }),
     visible: surfaces.visible,
     sight: surfaces.sight,
+    lookInFront: surfaces.lookInFront,
     liveInput,
     screenAllowed: () => access('screen'),
     appsAllowed: () => access('apps'),
