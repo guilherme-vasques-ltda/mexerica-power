@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import android.content.Context
@@ -44,6 +45,11 @@ class LaunchChats(private val dir: File) {
     fun read(token: String, name: String): String? = runCatching { file(token, name).takeIf { it.isFile }?.readText() }.getOrNull()
 
     fun remove(token: String, name: String) { runCatching { file(token, name).delete() } }
+
+    /** Run before any launch-cache write, never while a rename may still be in progress. */
+    fun dropPartialWrites() {
+        dir.listFiles { file -> file.isFile && file.name.endsWith(".partial") }?.forEach { it.delete() }
+    }
 
     fun write(token: String, name: String, value: String) {
         runCatching {

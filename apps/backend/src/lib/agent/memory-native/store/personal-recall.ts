@@ -205,7 +205,7 @@ export async function personalRecall(input: Owner & { query: string; subject?: s
   const filter = { ...personal(input), $and: [allowed] }
   const subject = input.subject
   const subjectWords = subject ? terms(subject, 12) : []
-  const { words, rank } = rankRecallQuery(input.query, subjectWords, terms)
+  const { words, rank } = rankRecallQuery(input.query, subjectWords, terms, subject)
   const scoped =
     subject === UNRESOLVED_RECALL_SUBJECT
       ? noRelevantSubjects

@@ -244,6 +244,7 @@ async function writeSkill(
     contentHash: skillContentHash(skill.files),
     fileHashes: skillFileHashes(skill.files),
     installedEtags: Object.fromEntries(saved.map((object) => [object.key, object.etag])),
+    linkedWithEdits: false,
     installedAt: new Date(),
     installedByUserId: context.actor.userId,
   })

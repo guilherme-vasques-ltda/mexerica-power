@@ -4,7 +4,8 @@ import type {
   PointPin,
   SkybergaGrant,
 } from '../../../../../../packages/skyberga/src/v1.2.ts'
-import type { SurfaceIdentity } from './safety-gate.ts'
+import type { Surface, SurfaceIdentity } from './safety-gate.ts'
+import type { Sample } from './surface-look.ts'
 
 import { randomUUID } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
@@ -12,11 +13,11 @@ import { isPointRegion, isPointingSelection } from '../../../../../../packages/s
 import { sameSurface } from './safety-gate.ts'
 import type { CaptureAdmission } from './safety-gate.ts'
 import type { PointAim, PointAt } from './pointing-wire.ts'
-import type { createCaptureAdapter } from './capture-adapter.ts'
+import type { createLiveCapture } from './capture-adapter.ts'
 
 export type PointBounds = PointPin['bounds']
 export type Recipient = { id: string; name: string }
-export type Crop = { selection: PointingSelection; bytes: Uint8Array }
+export type Crop = { selection: PointingSelection; bytes: Uint8Array; seen?: Surface }
 export type ConfirmCrop = (
   recipient: Recipient,
   bytes: Uint8Array,
@@ -93,13 +94,15 @@ export function aimedArea(aim: PointAim, window: PointBounds): PointBounds | nul
 export function createSingleCapture(options: {
   currentGrant: () => SkybergaGrant | null
   locate: PointPinCapture['locate']
-  metadata: (
-    surface: SurfaceIdentity,
-  ) => { displayId: string; scale: number; windowFrame: PointBounds } | null
+  /** The window in front, looked at without holding the process. */
+  look: (signal: AbortSignal) => Promise<Sample | null>
+  metadata: (surface: SurfaceIdentity, seen: Sample) => { displayId: string; scale: number } | null
   /** Where the pointer is, for keys let go with no click. */
   cursor: () => PointAt
-  checkCapture: (grant: SkybergaGrant) => CaptureAdmission
-  capture: ReturnType<typeof createCaptureAdapter>
+  checkCapture: (grant: SkybergaGrant, seen: Sample) => CaptureAdmission
+  capture: (
+    ...asked: Parameters<ReturnType<typeof createLiveCapture<Sample>>>
+  ) => Promise<Uint8Array | null>
 }): CapturePointing {
   return async (recipient, signal, expected, aim = options.cursor()) => {
     const grant = options.currentGrant()
@@ -107,20 +110,24 @@ export function createSingleCapture(options: {
     if (!grant || grant.conversationId !== recipient.id) return null
     if ('picked' in aim && aim.picked !== expected.identity) return null
     const target = await options.locate(grant, expected, undefined, signal, aim)
-    const metadata = options.metadata(expected)
 
-    if (!target || !metadata) return null
-    const authorize = () => {
-      const admission = options.checkCapture(grant)
+    if (!target) return null
+    let seen = await options.look(signal)
+    const metadata = seen && options.metadata(expected, seen)
+
+    if (!seen || !metadata) return null
+    const authorize = (surface: Sample) => {
+      seen = surface
+      const admission = options.checkCapture(grant, surface)
 
       return admission.kind === 'allowed' && sameSurface(admission.surface, expected)
     }
     const createdAt = Date.now()
-    const bytes = await options.capture(expected, target.bounds, signal, authorize)
+    const bytes = await options.capture(seen, signal, authorize, target.bounds)
 
     if (!bytes) return null
     // The first look at an app takes longer than a second, so the place is checked, not the clock.
-    if (!isDeepStrictEqual(options.metadata(expected)?.windowFrame, target.windowBounds)) {
+    if (!isDeepStrictEqual(seen.windowFrame, target.windowBounds)) {
       bytes.fill(0)
 
       return null
@@ -140,7 +147,7 @@ export function createSingleCapture(options: {
       confirmation: 'pending',
     }
 
-    if (isPointingSelection(selection)) return { bytes, selection }
+    if (isPointingSelection(selection)) return { bytes, selection, seen }
     bytes.fill(0)
 
     return null

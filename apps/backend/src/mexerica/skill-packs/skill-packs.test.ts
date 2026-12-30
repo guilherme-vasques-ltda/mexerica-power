@@ -768,7 +768,7 @@ describe('skill packs', () => {
     const id = installId(tdd.scope, 'tdd')
     const since = new Date('2026-12-05T01:00:00Z')
     const asked: string[][] = []
-    const check = d.checkUpdates
+    const check: SkillPackDeps['checkUpdates'] = d.checkUpdates
 
     d.stored.set('tdd', tdd)
     d.provenance.installs.set(id, {
@@ -791,7 +791,7 @@ describe('skill packs', () => {
     d.provenance.applied.add('m-u:tdd:put')
     // A file saved by a writer that does not hold the skill, on top of the half-written ones.
     d.files.set('tdd', { 'skills/tdd/SKILL.md': 'from-the-pack', 'skills/tdd/notes.md': 'agent' })
-    d.checkUpdates = async (...args) =>
+    d.checkUpdates = async (...args: Parameters<typeof check>) =>
       (await check(...args)).map((r) => (r.name === 'tdd' ? { ...r, edited: true } : r))
     // As the skill store answers an update of an edited skill nobody confirmed.
     d.update = async (_scope, input) => {
