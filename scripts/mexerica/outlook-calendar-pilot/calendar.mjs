@@ -115,7 +115,8 @@ export function createCalendarReader({ accountId, credential, selectedCalendarId
       const startMs = instant(start)
       const endMs = instant(end)
 
-      if (!(startMs < endMs)) return incomplete('invalid_range')
+      if (Number.isNaN(startMs) || Number.isNaN(endMs) || startMs >= endMs)
+        return incomplete('invalid_range')
       const conflicts = []
 
       for (const calendarId of new Set(calendarIds)) {
@@ -138,7 +139,8 @@ export function createCalendarReader({ accountId, credential, selectedCalendarId
           const eventStart = utcTime(event?.start)
           const eventEnd = utcTime(event?.end)
 
-          if (!(eventStart <= eventEnd)) return incomplete('invalid_response')
+          if (Number.isNaN(eventStart) || Number.isNaN(eventEnd) || eventStart > eventEnd)
+            return incomplete('invalid_response')
           if (eventStart >= endMs || eventEnd <= startMs || eventStart === eventEnd) continue
           if (
             !validId(event.id) ||
