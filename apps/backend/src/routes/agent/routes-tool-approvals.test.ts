@@ -258,6 +258,7 @@ test('mobile chat cannot approve a native wait without consulting that specific 
 test('retrying one recorded choice returns its receipt while the other request stays open', async () => {
   const first = await agentPermission()
   const second = await agentPermission()
+
   conversation.approvalCards = [first, second].map((wait) => ({
     waitId: wait.waitId,
     toolCallId: wait.ref!,

@@ -180,6 +180,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         observeElicitationTurnFrame(teamId, sessionId, frame)
       }
       pausing.frame(frame)
+
       return cards.frame(frame, state.current().done)
     },
   })

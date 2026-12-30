@@ -183,6 +183,7 @@ agent.post('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => 
         return c.json({ ok: true })
       // The waiter can persist and remove the decision between the initial reads.
       const fresh = await getReadableConversation(sessionId, userId, teamId)
+
       if (
         fresh?.approvalCards?.some(
           (entry) =>
