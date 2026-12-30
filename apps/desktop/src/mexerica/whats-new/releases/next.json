@@ -79,6 +79,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "Join the trial in **Settings** → **This computer** → **Appearance** → **Try specialist suggestions** and, after an Agent answers you, the chat can suggest one specialist of yours for the topic. Consult and get the answer back, or continue there with a draft. Nothing is sent without your review.",
+        "pt-BR": "Entre no ensaio em **Configurações** → **Este computador** → **Aparência** → **Testar sugestões de especialistas** e, depois que um Agente responder, a conversa pode sugerir um especialista seu para o assunto. Consulte e receba a resposta de volta, ou continue lá com um rascunho. Nada é enviado sem a sua revisão.",
+        "pt-PT": "Entre no ensaio em **Definições** → **Este computador** → **Aparência** → **Testar sugestões de especialistas** e, depois de um Agente responder, a conversa pode sugerir um especialista seu para o assunto. Consulte e receba a resposta de volta, ou continue lá com um rascunho. Nada é enviado sem a sua revisão.",
+        "es": "Únete a la prueba en **Configuración** → **Esta computadora** → **Apariencia** → **Probar sugerencias de especialistas** y, cuando un Agente te responda, la conversación puede sugerir un especialista tuyo para el tema. Consulta y recibe la respuesta de vuelta, o continúa allí con un borrador. No se envía nada sin tu revisión.",
+        "es-AR": "Sumate a la prueba en **Configuración** → **Esta computadora** → **Apariencia** → **Probar sugerencias de especialistas** y, cuando un Agente te responda, la conversación puede sugerir un especialista tuyo para el tema. Consultá y recibí la respuesta de vuelta, o seguí allá con un borrador. No se envía nada sin tu revisión.",
+        "fr": "Participez à l’essai dans **Paramètres** → **Cet ordinateur** → **Apparence** → **Essayer les suggestions de spécialistes** : après la réponse d’un Agent, la conversation peut suggérer l’un de vos spécialistes pour le sujet. Consultez-le et recevez la réponse ici, ou continuez là-bas avec un brouillon. Rien n’est envoyé sans votre relecture.",
+        "it": "Partecipa alla prova in **Impostazioni** → **Questo computer** → **Aspetto** → **Prova i suggerimenti di specialisti**: dopo la risposta di un Agente, la conversazione può suggerire un tuo specialista per l’argomento. Consultalo e ricevi qui la risposta, oppure continua lì con una bozza. Nulla viene inviato senza la tua revisione.",
+        "de": "Nimm unter **Einstellungen** → **Dieser Computer** → **Aussehen** → **Vorschläge für Spezialisten ausprobieren** am Test teil: Nachdem ein Agent geantwortet hat, kann die Unterhaltung einen deiner Spezialisten für das Thema vorschlagen. Frag nach und erhalte die Antwort hier, oder mach dort mit einem Entwurf weiter. Ohne deine Prüfung wird nichts gesendet.",
+        "pl": "Dołącz do testu: **Ustawienia** → **Ten komputer** → **Wygląd** → **Wypróbuj sugestie specjalistów**. Gdy Agent odpowie, rozmowa może zasugerować jednego z twoich specjalistów od danego tematu. Skonsultuj się i odbierz odpowiedź tutaj albo kontynuuj tam ze szkicem. Nic nie zostanie wysłane bez twojego sprawdzenia.",
+        "ru": "Включите пробную функцию: **Настройки** → **Этот компьютер** → **Внешний вид** → **Попробовать рекомендации специалистов**. После ответа Агента разговор может предложить одного из ваших специалистов по этой теме. Спросите его и получите ответ здесь или продолжите там с черновиком. Без вашей проверки ничего не отправляется.",
+        "uk": "Увімкніть пробну функцію: **Налаштування** → **Цей комп'ютер** → **Зовнішній вигляд** → **Спробувати підказки щодо фахівців**. Після відповіді Агента розмова може запропонувати одного з ваших фахівців із цієї теми. Запитайте його й отримайте відповідь тут або продовжте там із чернеткою. Без вашої перевірки нічого не надсилається.",
+        "id": "Ikuti uji coba di **Pengaturan** → **Komputer ini** → **Tampilan** → **Coba saran spesialis**. Setelah Agen menjawab, percakapan dapat menyarankan satu spesialis Anda untuk topik itu. Konsultasikan dan terima jawabannya di sini, atau lanjutkan di sana dengan draf. Tidak ada yang dikirim tanpa tinjauan Anda.",
+        "ja": "**設定** → **このコンピュータ** → **外観** → **専門担当の提案を試す** で試用を有効にすると、エージェントの回答後に、その話題に合うあなたの専門担当を1つ提案できます。相談して回答をここで受け取るか、下書きを持って専門担当と続けられます。あなたが確認するまで何も送信されません。",
+        "ko": "**설정** → **이 컴퓨터** → **화면 스타일** → **전문 담당자 추천 사용해 보기**에서 체험을 켜면 에이전트가 답한 뒤 대화에서 주제에 맞는 내 전문 담당자 한 명을 추천할 수 있습니다. 상담하고 답을 여기서 받거나, 초안을 가지고 그쪽에서 이어 가세요. 직접 검토하기 전에는 아무것도 전송되지 않습니다.",
+        "zh-CN": "在**设置** → **本机** → **外观** → **试用专家推荐**中加入试用。智能体回答后，对话可以针对该话题推荐一位你自己的专家。你可以咨询并在这里收到回答，也可以带着草稿到那边继续。未经你检查，不会发送任何内容。",
+        "zh-TW": "在**設定** → **這台電腦** → **外觀** → **試用專家推薦**中加入試用。智慧體回答後，對話可以針對該話題推薦一位你自己的專家。你可以諮詢並在這裡收到回答，也可以帶著草稿到那邊繼續。未經你檢查，不會傳送任何內容。",
+        "th": "เข้าร่วมการทดลองที่ **การตั้งค่า** → **คอมพิวเตอร์เครื่องนี้** → **ลักษณะที่ปรากฏ** → **ลองใช้คำแนะนำผู้เชี่ยวชาญ** หลังจากเอเจนต์ตอบแล้ว บทสนทนาอาจแนะนำผู้เชี่ยวชาญของคุณหนึ่งรายสำหรับเรื่องนั้น ปรึกษาแล้วรับคำตอบกลับมาที่นี่ หรือไปต่อที่นั่นพร้อมข้อความร่าง จะไม่มีการส่งสิ่งใดก่อนที่คุณจะตรวจทาน",
+        "hi": "**सेटिंग्स** → **यह कंप्यूटर** → **दिखावट** → **विशेषज्ञ के सुझाव आज़माएँ** में परीक्षण चालू करें। एजेंट के जवाब के बाद बातचीत उस विषय के लिए आपका एक विशेषज्ञ सुझा सकती है। सलाह लेकर जवाब यहीं पाएँ, या मसौदे के साथ वहाँ जारी रखें। आपकी समीक्षा के बिना कुछ नहीं भेजा जाता।",
+        "bn": "**সেটিংস** → **এই কম্পিউটার** → **চেহারা** → **বিশেষজ্ঞের পরামর্শের সুবিধা পরীক্ষা করুন**-এ পরীক্ষাটি চালু করুন। এজেন্ট উত্তর দেওয়ার পরে কথোপকথন সেই বিষয়ে আপনার একজন বিশেষজ্ঞের প্রস্তাব দিতে পারে। পরামর্শ নিয়ে উত্তর এখানেই পান, অথবা খসড়া নিয়ে সেখানে চালিয়ে যান। আপনার পর্যালোচনা ছাড়া কিছুই পাঠানো হয় না।",
+        "ur": "**ترتیبات** ← **یہ کمپیوٹر** ← **ظاہری شکل** ← **ماہرین کی تجاویز آزمائیں** میں آزمائش آن کریں۔ ایجنٹ کے جواب کے بعد گفتگو اس موضوع کے لیے آپ کا ایک ماہر تجویز کر سکتی ہے۔ مشورہ کریں اور جواب یہیں پائیں، یا مسودے کے ساتھ وہاں جاری رکھیں۔ آپ کے جائزے کے بغیر کچھ نہیں بھیجا جاتا۔",
+        "gn": "Eike pe ñeha’ãme **Ñemboheko** → **Ko komputadóra** → **Apariencia rehegua** → **Eha’ã tapicha katupyry jehechauka**-pe. Peteĩ Agente ombohovái rire, pe ñomongeta ikatu ohechauka peteĩ ne especialista upe temarã. Eporandu ha ehupyty ko’ápe pe ñembohovái, térã eku’e upépe peteĩ borrador reheve. Ndojeguerahái mba’eve nde rehecha’ỹre."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "In **Connectors**, each service now has a single card, with a sentence that says what your Agents can do in it. The ways to connect are on the service’s page.",
@@ -232,6 +258,32 @@
         "bn": "অনেক কথোপকথন থাকলেও অ্যাপ দ্রুত খোলে: সবচেয়ে নতুনগুলো আগে দেখা যায়, বাকিগুলো ঠিক পরেই আসে।",
         "ur": "بہت سی گفتگوئیں ہوں تو ایپ زیادہ تیزی سے کھلتی ہے: تازہ ترین پہلے نظر آتی ہیں اور باقی فوراً بعد آ جاتی ہیں۔",
         "gn": "Heta ñomongeta oĩ jave, pe app ojepe'a pya'eve: umi ipyahuvéva ojehechauka raẽ ha umi ambue og̃uahẽ upe rire."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "In your private Berga chat, **Ask for advice** compares two to five options from two of your Agents’ perspectives. You review what is sent, get a recommendation with its objections, and record your own decision. Berga can remind you to look at it again.",
+        "pt-BR": "Na conversa privada com o Berga, **Pedir conselho** compara de duas a cinco alternativas pelas perspectivas de dois Agentes seus. Você revisa o que é enviado, recebe uma recomendação com as objeções e registra a sua decisão. O Berga pode lembrar você de revê-la.",
+        "pt-PT": "Na conversa privada com o Berga, **Pedir conselho** compara de duas a cinco alternativas pelas perspetivas de dois Agentes seus. Revê o que é enviado, recebe uma recomendação com as objeções e regista a sua decisão. O Berga pode lembrá-lo de a rever.",
+        "es": "En tu conversación privada con Berga, **Pedir consejo** compara de dos a cinco alternativas desde las perspectivas de dos de tus Agentes. Revisas lo que se envía, recibes una recomendación con sus objeciones y registras tu propia decisión. Berga puede recordarte que la revises.",
+        "es-AR": "En tu conversación privada con Berga, **Pedir consejo** compara de dos a cinco alternativas desde las perspectivas de dos de tus Agentes. Revisás lo que se envía, recibís una recomendación con sus objeciones y registrás tu propia decisión. Berga puede recordarte que la revises.",
+        "fr": "Dans votre conversation privée avec Berga, **Demander conseil** compare de deux à cinq options selon les perspectives de deux de vos Agents. Vous relisez ce qui est envoyé, recevez une recommandation avec ses objections et notez votre propre décision. Berga peut vous rappeler d’y revenir.",
+        "it": "Nella chat privata con Berga, **Chiedi un parere** confronta da due a cinque alternative dalle prospettive di due tuoi Agenti. Rivedi ciò che viene inviato, ricevi una raccomandazione con le obiezioni e registri la tua decisione. Berga può ricordarti di riesaminarla.",
+        "de": "In deinem privaten Chat mit Berga vergleicht **Rat einholen** zwei bis fünf Optionen aus den Perspektiven von zwei deiner Agenten. Du prüfst, was gesendet wird, erhältst eine Empfehlung mit Einwänden und hältst deine eigene Entscheidung fest. Berga kann dich an eine erneute Prüfung erinnern.",
+        "pl": "W prywatnej rozmowie z Berga **Poproś o poradę** porównuje od dwóch do pięciu opcji z perspektyw dwóch twoich Agentów. Sprawdzasz, co zostanie wysłane, dostajesz rekomendację z zastrzeżeniami i zapisujesz własną decyzję. Berga może przypomnieć o ponownym sprawdzeniu.",
+        "ru": "В личном чате с Berga **Попросить совета** сравнивает от двух до пяти вариантов с точек зрения двух ваших Агентов. Вы проверяете, что отправляется, получаете рекомендацию с возражениями и записываете своё решение. Berga может напомнить вернуться к нему.",
+        "uk": "У приватній розмові з Berga **Попросити поради** порівнює від двох до п’яти варіантів із погляду двох ваших Агентів. Ви перевіряєте, що надсилається, отримуєте рекомендацію із запереченнями та записуєте власне рішення. Berga може нагадати переглянути його.",
+        "id": "Di percakapan pribadi dengan Berga, **Minta saran** membandingkan dua sampai lima pilihan dari sudut pandang dua Agen Anda. Anda meninjau yang dikirim, menerima rekomendasi beserta keberatannya, dan mencatat keputusan Anda sendiri. Berga dapat mengingatkan Anda untuk meninjaunya lagi.",
+        "ja": "Berga との個人チャットで **意見を求める** を使うと、2～5個の選択肢をあなたの2つのエージェントの視点から比べられます。送信内容を確認し、反対意見付きの提案を受け取り、自分の決定を記録できます。Berga が見直しの時期を知らせることもできます。",
+        "ko": "Berga와의 비공개 대화에서 **의견 요청**을(를) 사용하면 두 개에서 다섯 개의 선택지를 내 에이전트 두 개의 관점으로 비교합니다. 보낼 내용을 검토하고, 반론이 담긴 추천을 받고, 내 결정을 기록하세요. Berga가 다시 검토하도록 알려 줄 수도 있습니다.",
+        "zh-CN": "在与 Berga 的私聊中，**征求意见** 会从你的两个智能体的视角比较两到五个选项。你可以检查发送的内容，收到附带反对意见的建议，并记录自己的决定。Berga 还可以提醒你重新查看。",
+        "zh-TW": "在與 Berga 的私人對話中，**徵求意見** 會從你的兩個智慧體的觀點比較兩到五個選項。你可以檢查傳送的內容，收到附帶反對意見的建議，並記錄自己的決定。Berga 還可以提醒你重新檢視。",
+        "th": "ในแชทส่วนตัวกับ Berga **ขอคำแนะนำ** จะเปรียบเทียบสองถึงห้าทางเลือกจากมุมมองของเอเจนต์สองตัวของคุณ คุณตรวจทานสิ่งที่จะส่ง รับคำแนะนำพร้อมข้อโต้แย้ง และบันทึกการตัดสินใจของคุณเอง Berga เตือนให้คุณกลับมาทบทวนได้",
+        "hi": "Berga के साथ अपनी निजी चैट में **सलाह माँगें** दो से पाँच विकल्पों की तुलना आपके दो एजेंटों के नज़रिए से करता है। आप भेजी जाने वाली सामग्री जाँचते हैं, आपत्तियों सहित सुझाव पाते हैं और अपना निर्णय दर्ज करते हैं। Berga उसे फिर से देखने की याद दिला सकता है।",
+        "bn": "Berga-র সঙ্গে ব্যক্তিগত চ্যাটে **পরামর্শ চান** আপনার দুটি এজেন্টের দৃষ্টিকোণ থেকে দুই থেকে পাঁচটি বিকল্প তুলনা করে। কী পাঠানো হবে তা আপনি পর্যালোচনা করেন, আপত্তিসহ সুপারিশ পান এবং নিজের সিদ্ধান্ত নথিভুক্ত করেন। Berga আবার দেখার কথা মনে করিয়ে দিতে পারে।",
+        "ur": "Berga کے ساتھ نجی گفتگو میں **مشورہ مانگیں** دو سے پانچ متبادلات کا موازنہ آپ کے دو ایجنٹوں کے نقطۂ نظر سے کرتا ہے۔ آپ بھیجے جانے والے مواد کا جائزہ لیتے ہیں، اعتراضات سمیت سفارش پاتے ہیں اور اپنا فیصلہ درج کرتے ہیں۔ Berga آپ کو اسے دوبارہ دیکھنے کی یاد دلا سکتا ہے۔",
+        "gn": "Nde ñomongeta ñemigua Berga ndive, **Ejerure ñemoñe’ẽ** ombojoja mokõi guive po peve jeporavorã mokõi nde Agente rechaha rupive. Ehecha mba’épa ojeguerahaukáta, ehupyty peteĩ ñemoñe’ẽ iñobjeción-kuéra reheve ha ehai nde decisión tee. Berga ikatu nemomandu’a ehecha jey hag̃ua."
       }
     },
     {

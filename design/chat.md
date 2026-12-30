@@ -131,7 +131,7 @@ Quando a resposta oferece **Pergunta de acompanhamento**, a IA recebe o mesmo tr
 
 ### Continuar com outro Agente no Desktop
 
-Uma sugestão de consulta existente pode aparecer no fim da conversa que a originou. O cartão mostra o especialista e sua função. **Continuar aqui** dispensa a sugestão. **Consultar e trazer a resposta** permite conferir o pedido que o Agente sugeriu antes de aprovar a consulta. **Continuar com {name}** abre a revisão do texto, começando com o campo vazio. O texto que a pessoa escreveu entra no rascunho da conversa de destino. O histórico, as conexões, os anexos e os privilégios da origem não acompanham o rascunho.
+No ensaio, uma sugestão pode aparecer no fim da conversa: a que o Agente propôs ou, se ele não propôs nada, a de um especialista único para o assunto do pedido que ele acabou de responder. É sempre um cartão só, com o especialista e o motivo, e um pedido já respondido não volta a sugerir. **Continuar aqui** dispensa a sugestão. **Consultar e trazer a resposta** permite conferir o pedido que o Agente sugeriu antes de aprovar a consulta. **Continuar com {name}** abre a revisão do texto, começando com o campo vazio. O texto que a pessoa escreveu entra no rascunho da conversa de destino, onde **Voltar para {name}** abre a origem. Na sugestão por assunto, a consulta também passa por um campo editável, e só o que ficou nele é enviado. Uma falha conserva o texto. O histórico, as conexões, os anexos e os privilégios da origem não acompanham o rascunho.
 
 ### Fontes acompanhadas
 

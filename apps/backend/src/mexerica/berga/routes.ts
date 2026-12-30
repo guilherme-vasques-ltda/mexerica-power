@@ -10,7 +10,6 @@ import { createActionHistoryRoutes, historyCapabilities } from './action-history
 import { listBergaAttention } from './attention'
 import { answerAutonomy, hasSuggestion, listAutonomy } from './autonomy-actions'
 import { dismissAutopilot, listAutopilotHistory, sendAutopilotReply } from './autopilot'
-import { MAX_REPLY_CHARS } from './autopilot-deliver-safety'
 import { checkNow, showNotices } from './autopilot-guards'
 import { listScheduleEvents } from './autopilot-schedule-events'
 import { answerAutopilotReview, autopilotReviewAnswer } from './autopilot-review'
@@ -21,6 +20,8 @@ import {
   updateAutopilotSettings,
 } from './autopilot-settings'
 import { bergaBrief, briefView, updateBergaBrief } from './brief'
+import { decisionRoutes } from './decision/routes'
+import { createCouncilRoutes } from './council/routes'
 import { createDirectorRoutes, directorCapabilities } from './director-routes'
 import {
   deliverBergaReport,
@@ -43,6 +44,7 @@ import {
   answerBergaProposal,
   listTowerProposals,
 } from './proposals'
+import { autopilotSendBody, chat, ruleAnswer } from './route-bodies'
 import { createStepAdjustmentRoutes } from './step-adjustment-routes'
 import { catalogBerga, readBergaRoutePolicy, updateBergaRoutePolicy } from './routing'
 import { appTowerPage, towerCursor, towerPage } from './tower'
@@ -52,27 +54,13 @@ import type { DeliverDeps } from './autopilot-deliver'
 import type { AutopilotRulesDeps } from './autopilot-rules'
 import type { AutopilotSettingsView } from './autopilot-settings'
 import type { Scope } from './proposal-store'
-import type { TeamAuthVariables } from '@/middleware/auth'
+import type { TeamAuthVariables } from '@/lib/identity/request-variables'
 import type { Context } from 'hono'
 
 type Env = { Variables: TeamAuthVariables }
 const scope = (c: Context<Env>) =>
   normalizeAutopilotScope({ userId: c.get('userId'), teamId: c.get('teamId') })
-const locale = z
-  .string()
-  .regex(/^[a-zA-Z0-9_-]{1,35}$/u)
-  .optional()
-const chat = z.object({ locale }).strict()
-const autopilotSendBody = z
-  .object({ reply: z.string().max(MAX_REPLY_CHARS).optional(), locale })
-  .strict()
 const page = z.object({ cursor: towerCursor.optional() }).strict()
-const ruleAnswer = z
-  .object({
-    revision: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
-    decision: z.enum(['enable', 'dismiss', 'revoke']),
-  })
-  .strict()
 const answer = z.object({ accept: z.union([z.boolean(), z.literal('draft')]) }).strict()
 const record = z.record(z.string(), z.unknown())
 const id = z.string().regex(/^[\w.:-]{1,128}$/u)
@@ -129,6 +117,7 @@ export function createBergaRoutes(options?: {
   app.get('/capabilities', (c) =>
     c.json({
       berga: 1,
+      council: 1,
       missedRequests: 1,
       ...(config.mexericaBergaRequiredReviewer ? { requiredReviewer: 1 } : {}),
       ...pauseCapability,
@@ -143,6 +132,7 @@ export function createBergaRoutes(options?: {
       ...delegationGuide.delegationGuideCapabilities(),
     }),
   )
+  app.route('/decisions', decisionRoutes()).route('/council', createCouncilRoutes())
   app.route('/missed-requests', missedRequestRoutes()).route('/', createDirectorRoutes())
   app.route('/', createStepAdjustmentRoutes()).route('/', createActionHistoryRoutes())
   app.route('/delegation-guide', delegationGuide.createDelegationGuideRoutes())
