@@ -148,6 +148,8 @@ function serveGateway(socket: Duplex, key: string) {
       }
     }
   })
+  // A backend stopped with its gateway open resets it; unheard, that would end the whole run.
+  socket.on('error', () => socket.destroy())
   socket.on('close', () => {
     if (gateway === socket) gateway = undefined
   })
