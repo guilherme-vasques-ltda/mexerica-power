@@ -131,6 +131,7 @@ export function WaitingApproval({
               title: call.title,
               ...(details.summary && { hasNativeCuaSummary: true }),
               ...(explainable && { explainable: true }),
+              ...(card.hasSource && { hasSource: true }),
               ...approvalMarks(call),
             },
           }}

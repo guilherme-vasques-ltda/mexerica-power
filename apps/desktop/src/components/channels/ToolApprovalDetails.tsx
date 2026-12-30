@@ -1,8 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n'
+import { ApprovalSource } from '../../mexerica/approval-source/ApprovalSource'
 import { FileChanges } from '../../mexerica/approvals/FileChanges'
 import { ToolRiskNotice } from '../../mexerica/outside-signals/ToolRiskNotice'
 import { PocketCode } from '../../mexerica/pocket/PocketCode'
 
+import type { ApprovalSourceRequest } from '../../../shared/mexerica/approval-source'
 import type { AskedChange } from '../../../../../packages/file-changes/src/title.ts'
 import type { ToolRisk } from '../../mexerica/outside-signals/tool-risk'
 
@@ -13,6 +16,7 @@ export function ToolApprovalDetails({
   command,
   changes,
   risk,
+  source,
 }: {
   description?: string
   input?: unknown
@@ -21,8 +25,10 @@ export function ToolApprovalDetails({
   /** The files it would change, in place of its input. */
   changes?: AskedChange[]
   risk?: ToolRisk
+  source?: ApprovalSourceRequest
 }) {
-  if (!description && command === undefined && !changes && input === undefined && !risk) return null
+  if (!description && command === undefined && !changes && input === undefined && !risk && !source)
+    return null
 
   return (
     <div className="flex flex-col gap-2">
@@ -31,6 +37,7 @@ export function ToolApprovalDetails({
       {command !== undefined && <PocketCode command label={t('Command|noun')} value={command} />}
       {changes && <FileChanges changes={changes} />}
       {input !== undefined && <PocketCode label={t('Data')} value={input} />}
+      {source && <ApprovalSource request={source} />}
     </div>
   )
 }

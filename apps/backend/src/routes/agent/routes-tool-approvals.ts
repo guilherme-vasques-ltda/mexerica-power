@@ -12,6 +12,7 @@ import { decideToolApproval } from '@/lib/claude-code-preview/tool-approval-deci
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { explainApproval } from '@/mexerica/approval-explain/request'
+import { readApprovalSource } from '@/mexerica/approval-source/read'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
 import { isAgentCaller } from '@/mexerica/berga/guard'
 import { localeOf } from '@/mexerica/chat-settings/outcome'
@@ -98,6 +99,23 @@ agent.post('/conversations/:sessionId/tool-approvals/:waitId/explain', async (c)
   c.header('Cache-Control', 'no-store')
 
   return c.json(explanation)
+})
+
+/** The quoted message of this exact pending action, only for the person who decides. */
+agent.get('/conversations/:sessionId/tool-approvals/:waitId/source', async (c) => {
+  c.header('Cache-Control', 'no-store')
+  const userId = c.get('userId')
+  const sessionId = c.req.param('sessionId')
+  const waitId = c.req.param('waitId').replace(/^openab:/, '')
+  const toolCallId = c.req.query('toolCallId')
+  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
+
+  if (!teamId || !waitId || waitId.length > 200 || !toolCallId || toolCallId.length > 200)
+    throw new AppError(404, 'not_found', 'Approval source is unavailable')
+  if (isAgentCaller(c))
+    throw new AppError(403, 'wrong_principal', 'This requires a person’s answer')
+
+  return c.json(await readApprovalSource({ teamId, userId, sessionId, waitId, toolCallId }))
 })
 
 /** The owner allows or rejects a tool call their conversation's turn is waiting on. */

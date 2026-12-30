@@ -4,6 +4,7 @@ import { useContext, useEffect, useRef, useState } from 'react'
 
 import { t } from '../../../i18n'
 import { comboText } from '../../../lib/platform'
+import { ApprovalSource } from '../../../mexerica/approval-source/ApprovalSource'
 import { ApprovalCard } from '../../../mexerica/approvals/ApprovalCard'
 import { approvalAction, computerActionText } from '../../../mexerica/chat/approval-copy'
 import { externalMcpCopy } from '../../../mexerica/mcp-external-copy'
@@ -13,6 +14,7 @@ import { CardConversationContext } from './connectCardContext'
 import { asksHere, AuthorizationActionContext } from './parts'
 import { useDecisionKeys } from './useDecisionKeys'
 
+import type { ApprovalSourceRequest } from '../../../../shared/mexerica/approval-source'
 import type { NativeCuaApprovalSummary } from '../../../api/agent-chat-types'
 import type { AutomationOffer } from '../../../mexerica/trigger-editor/automationAction'
 import type { ToolRisk } from '../../../mexerica/outside-signals/tool-risk'
@@ -23,6 +25,7 @@ export function AuthorizationApprovalActions({
   reason,
   nativeApprovalId,
   explainId,
+  source,
   action: label,
   risk,
   automation,
@@ -36,6 +39,7 @@ export function AuthorizationApprovalActions({
   nativeApprovalId?: string
   /** The approval to ask about in plain words, where the server offers it (MEP-1830). */
   explainId?: string
+  source?: ApprovalSourceRequest
   /** What the call does, as its line shows it: the card names it (MEP-983). */
   action?: string
   risk?: ToolRisk
@@ -124,6 +128,7 @@ export function AuthorizationApprovalActions({
     >
       {children}
       <ToolRiskNotice risk={risk} />
+      {source && <ApprovalSource request={source} />}
       {nativeApprovalId && (
         <div className="space-y-1 break-words text-[13px] text-main">
           {summary ? (

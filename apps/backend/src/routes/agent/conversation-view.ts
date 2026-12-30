@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { approvalSourceEnabled } from '@/config/mexerica-approval-source'
 import { config } from '@/config'
 import { normalizeConversationActivitySource } from '@/lib/agent/conversation-activity-source'
 import { normalizeConversationTriggerRun } from '@/lib/agent/conversation-trigger-run'
@@ -192,6 +193,11 @@ export function serializeConversationForViewer(
       delivery: card.delivery,
       // Mexerica (MEP-1830): the app offers "I don't understand" only where the server says so.
       ...(card.status === 'waiting' && { explainable: true }),
+      ...(card.status === 'waiting' &&
+        card.actorUserId === viewer.id &&
+        canReply(access) &&
+        card.hasSource === true &&
+        approvalSourceEnabled() && { hasSource: true }),
       ...(card.actorUserId === viewer.id && {
         // This server takes `again` and `dismiss`.
         askAgain: true,

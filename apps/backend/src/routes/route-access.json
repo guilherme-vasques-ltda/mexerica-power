@@ -302,6 +302,7 @@
   "GET /agent/conversations/:sessionId/runtime-move": "user",
   "GET /agent/conversations/:sessionId/runtime-move/files": "user",
   "GET /agent/conversations/:sessionId/tool-approvals/:toolCallId": "user",
+  "GET /agent/conversations/:sessionId/tool-approvals/:waitId/source": "user",
   "GET /agent/conversations/:sessionId/topics": "user",
   "GET /agent/conversations/:sessionId/work-images": "user",
   "GET /agent/conversations/:sessionId/work-plan": "user",

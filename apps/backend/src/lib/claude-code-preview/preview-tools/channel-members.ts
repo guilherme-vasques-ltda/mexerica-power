@@ -49,7 +49,7 @@ export async function memberChannel(ctx: PreviewToolContext, id: string) {
  * A channel this conversation posts in, and who speaks there: itself as a Bot, else the Bot
  * above it, as a Task opens a chat in its Bot's place. That Bot must be in the channel.
  */
-export async function speakerIn(ctx: PreviewToolContext, id: string) {
+export async function speakerIn(ctx: Pick<PreviewToolContext, 'sessionId' | 'teamId'>, id: string) {
   const self = await owner(ctx)
   const speaker = await speakingBot(self).catch(() => self)
   const channel = await getConversationBySessionId(id)
@@ -67,7 +67,7 @@ export async function speakerIn(ctx: PreviewToolContext, id: string) {
 }
 
 /** The agent acts as its owner, who must still be on the team. */
-export async function owner(ctx: PreviewToolContext) {
+export async function owner(ctx: Pick<PreviewToolContext, 'sessionId' | 'teamId'>) {
   const self = await getConversationBySessionId(ctx.sessionId)
 
   if (!self || !(await getTeamMembership(self.userId, ctx.teamId)))

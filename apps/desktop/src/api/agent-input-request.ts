@@ -40,6 +40,7 @@ export type AgentInputRequest = {
   approvalTitle?: string
   approvalAskAgain?: boolean
   approvalExplainable?: boolean
+  approvalHasSource?: boolean
   /** What that call was given, shown as in the Task panel. */
   input?: unknown
   /** Mexerica: why the external tool that call uses deserves attention. */
@@ -72,6 +73,7 @@ export type AgentApprovalCard = {
   chatClosable?: boolean
   /** Mexerica (MEP-1830): the server can say the waiting action in plain words. */
   explainable?: boolean
+  hasSource?: boolean
   late?: boolean
   /** What it asks, keys masked; only for the person it waits for, and absent from an older server. */
   action?: { title?: string; description?: string; command?: string; input?: string }

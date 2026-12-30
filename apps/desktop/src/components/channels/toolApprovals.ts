@@ -30,6 +30,7 @@ export type PendingToolApproval = {
   persistent?: true
   /** The server can say it in plain words (MEP-1830). */
   explainable?: true
+  hasSource?: true
   timedOut?: true
   /** The server can have the Bot ask again, allowing nothing. */
   askAgain?: true
@@ -75,6 +76,7 @@ export function pendingToolApprovals(
         }),
         ...(byId.has(request.waitId) && { persistent: true as const }),
         ...(byId.get(request.waitId)?.explainable === true && { explainable: true as const }),
+        ...(byId.get(request.waitId)?.hasSource === true && { hasSource: true as const }),
         ...(byId.get(request.waitId)?.askAgain === true && { askAgain: true as const }),
       }
     })

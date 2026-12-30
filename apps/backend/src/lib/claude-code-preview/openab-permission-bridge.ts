@@ -361,6 +361,18 @@ export async function handleOpenAbPermissionRequest(
   )
   const offer =
     mustAsk || revealedTool !== null ? undefined : args.automation?.offer(request.toolCall)
+  const source =
+    revealedTool === 'channel_post'
+      ? await import('@/mexerica/approval-source/channel-quote')
+          .then(({ bindChannelQuote }) =>
+            bindChannelQuote(
+              { userId: args.userId, sessionId: args.conversationId, toolCallId },
+              call.input,
+            ),
+          )
+          .catch(() => undefined)
+      : undefined
+  if (args.signal?.aborted) return cancelled()
   const wait = await deps.registerWait({
     ...(read ? { waitId: read.waitId } : {}),
     userId: args.userId,
@@ -374,7 +386,7 @@ export async function handleOpenAbPermissionRequest(
       ...(offer ? { automation: offer } : {}),
     },
     ...(summary ? { nativeCuaSummary: summary } : {}),
-    approvalCard,
+    approvalCard: { ...approvalCard, ...(source && { source }) },
     timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
   })
 
@@ -413,6 +425,7 @@ export async function handleOpenAbPermissionRequest(
     title: call.shown.title,
     source: 'openab',
     explainable: true,
+    ...(wait.approvalCard?.source && { hasSource: true }),
     ...(summary ? { hasNativeCuaSummary: true } : {}),
     ...risk,
     ...(offer ? { automation: offer } : {}),
