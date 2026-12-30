@@ -780,6 +780,7 @@ final class AuthSession {
         MexericaOfflineSend.deactivate()
         eraseKept()
         token = nil
+        unverified = false
         aiConsentAccepted = false
         aiConsentVersion = nil
         clearLegalConsent()
