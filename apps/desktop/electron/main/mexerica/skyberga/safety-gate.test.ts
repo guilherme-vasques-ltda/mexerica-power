@@ -369,6 +369,71 @@ test('browser binding, mutation authority and destination are checked independen
   assert.deepEqual(f.gate.action(action), denied)
 })
 
+test('browser pages reserved for manual input still allow reading', () => {
+  const f = fixture()
+
+  f.setSurface({ bundleId: 'com.google.Chrome', appName: 'Chrome', windowTitle: 'Exemplo' })
+  f.setBrowser()
+  for (const url of [
+    'http://localhost:8888/terminals/demo',
+    'http://[::1]:8888/notebooks/demo.ipynb',
+    'http://127.0.0.1:8888/lab/tree/demo.ipynb',
+    'https://colab.research.google.com/drive/demo',
+  ]) {
+    f.setPage(url)
+    assert.equal(f.gate.capture(grant).kind, 'allowed')
+    assert.equal(f.gate.pointPasteTarget()?.targetProtected, true)
+    assert.deepEqual(f.gate.action(typeText('Amostra')), denied)
+    assert.deepEqual(f.gate.action(intent), denied)
+    for (const keys of ['a', 'return', 'shift+return', 'ctrl+enter', 'cmd+v'])
+      assert.deepEqual(f.gate.key(grant, keys, window), denied)
+    assert.equal(f.gate.key(grant, 'cmd+f', window).kind, 'allowed')
+    assert.deepEqual(
+      f.gate.action({
+        ...intent,
+        action: 'browser_type',
+        args: { text: 'Amostra' },
+        browser: {
+          target_id: 'target',
+          tab_id: 'tab',
+          url,
+          origin: new URL(url).origin,
+          profile: { authenticated: false },
+          mutation_allowed: true,
+        },
+      }),
+      denied,
+    )
+  }
+  for (const url of [
+    'http://localhost:8888/form',
+    'https://example.test/notebooks/demo',
+    'https://127.example.test/lab',
+  ]) {
+    f.setPage(url)
+    assert.equal(f.gate.action(typeText('Amostra')).kind, 'allowed')
+    assert.equal(f.gate.action(intent).kind, 'allowed')
+    assert.equal(f.gate.key(grant, 'shift+return', window).kind, 'allowed')
+    assert.equal(f.gate.pointPasteTarget()?.targetProtected, false)
+  }
+})
+
+test('native browser typing admits text but not an address reserved for manual input', () => {
+  const f = fixture()
+
+  f.setSurface({ bundleId: 'com.google.Chrome', appName: 'Chrome', windowTitle: 'Exemplo' })
+  f.setPage('https://example.test/form')
+  assert.equal(f.gate.action(typeText('https://example.test/')).kind, 'allowed')
+  assert.equal(f.gate.action(typeText('Exemplo: javascript:')).kind, 'allowed')
+  assert.deepEqual(f.gate.action(typeText('  JaVaScRiPt:')), denied)
+  const first = typeText('java')
+
+  assert.equal(f.gate.action(first).kind, 'allowed')
+  f.gate.typedLine.recordDispatched(first)
+  assert.deepEqual(f.gate.action(typeText('script:')), denied)
+  assert.deepEqual(f.gate.action(typeText('script:')), denied)
+})
+
 test('split typed destructive and unchecked self-launch commands are denied fail-closed', () => {
   const f = fixture()
   const type = (text: string): ActionIntent => ({
