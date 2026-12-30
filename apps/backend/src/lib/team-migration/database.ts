@@ -21,7 +21,7 @@ import { serializeDashboard } from '@/routes/dashboards/serialize'
 import { portableSchemas } from './format'
 import type { MigrationPart } from './format'
 import { personalDashboardIds } from './personal-dashboards'
-import { accountEventTriggerExclusion, placeTriggerExclusion, writeReconnectReport } from './report'
+import { triggerExclusion, writeReconnectReport } from './report'
 
 import type { createMigrationArchive } from './archive'
 import type { Exclusion } from './report'
@@ -210,16 +210,9 @@ export async function writeDatabase(
       { targetSessionId: row.sessionId },
       { session },
     )) {
-      // It watches a member's own connection in this team, which does not move with it.
-      if (trigger.triggerType === 'composio') exclusions.push(accountEventTriggerExclusion(trigger))
-      else if (trigger.triggerType === 'place') exclusions.push(placeTriggerExclusion(trigger))
-      else if (trigger.packageConnections !== undefined)
-        exclusions.push({
-          category: 'package-routine',
-          sourceId: String(trigger._id),
-          reason: 'The transfer does not carry the package routine’s connection limits',
-          nextAction: 'Install the Agent package on the destination to add its routines',
-        })
+      const excluded = triggerExclusion(trigger)
+
+      if (excluded) exclusions.push(excluded)
       else triggers.write(portableSchemas.trigger.parse(trigger))
     }
   }
