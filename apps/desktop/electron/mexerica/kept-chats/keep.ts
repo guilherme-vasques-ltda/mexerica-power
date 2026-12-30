@@ -47,19 +47,18 @@ export function keepListing(
     const kind = `${options!.scope!}:${options?.kind ?? 'agent'}`
     const key = `${teamId}:${kind}`
     const all = [...page.conversations, ...(page.parents ?? [])]
-    const rows = JSON.stringify(
-      all.map((row) => [row.sessionId, row.title, row.lastActiveAt, closed(row)]),
-    )
+    const rows = JSON.stringify(all.map((row) => [row.sessionId, row.title, row.lastActiveAt]))
     const last = state.written.get(key)
-    const gone = last && all.length < (JSON.parse(last.rows) as unknown[]).length
+    // One that came, left or turned reserved is written at once; new activity can wait.
+    const who = JSON.stringify(all.map((row) => [row.sessionId, closed(row)]).sort())
 
-    if (last && !gone && Date.now() - last.at < (last.rows === rows ? SWITCH_MS : LIST_MS)) {
+    if (last?.who === who && Date.now() - last.at < (last.rows === rows ? SWITCH_MS : LIST_MS)) {
       if (state.confirm && (await switchedOn(account))) confirmSoon(account)
 
       return
     }
     if (!(await switchedOn(account))) return
-    state.written.set(key, { teamId, kind, at: Date.now(), rows, all })
+    state.written.set(key, { teamId, kind, at: Date.now(), who, rows, all })
     await change(account, (record) => {
       // Agents and their chats are listed apart, in any order: neither is judged without the other.
       const listed = [...state.written.values()].filter((list) => list.teamId === teamId)
