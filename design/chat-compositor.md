@@ -4,7 +4,8 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## 5.5 Chat
 
-- **Referências em mensagens diretas no Android**. Uma referência como `[Image #2]` abre a segunda imagem da mensagem. Imagens e vídeos têm numeração independente. Mostre o mesmo número na miniatura. Mantenha o texto original em código e quando faltar o arquivo ou a permissão de leitura.
+- **Referências em mensagens diretas e grupos no Android**. Uma referência como `[Image #2]` abre a segunda imagem da mensagem. Imagens e vídeos têm numeração independente. Mostre o mesmo número na miniatura. Mantenha o texto original em código e quando faltar o arquivo ou a permissão de leitura.
+- **Tabelas no Android**. Nos grupos, dê às tabelas dos Agentes a largura da conversa. Preserve o texto e a citação em volta. Ajuste as colunas ao conteúdo, quebre linhas longas e indique quando for possível deslizar para o lado. Sublinhe links no texto.
 
 - No Android, ao reabrir a conversa, mostre as fotos salvas na própria mensagem mesmo quando ela não tem texto ou inclui outros arquivos. Para cada foto já mostrada no cartão de anexos, omita uma única cópia da mensagem. Preserve os nomes com vírgulas.
 
