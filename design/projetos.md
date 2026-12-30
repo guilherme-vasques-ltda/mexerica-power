@@ -2,6 +2,10 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
+## Projeto a partir de trechos
+
+No Desktop, a seleção de texto em uma conversa particular oferece **Criar projeto**. O diálogo mostra **Só eu**, pede nome e descrição, e apresenta cada trecho com uma decisão editável e a ação **Remover**. **Adicionar outro** volta à conversa para uma nova seleção. **Revisar** reabre o rascunho, e **Cancelar** o descarta. **Criar projeto** confirma o conteúdo e abre a conversa do Agente do novo projeto. Se uma mensagem selecionada mudou, o rascunho pede uma nova seleção.
+
 ## Validade das regras
 
 Em **Contexto → Regras**, **Validade** oferece **Sem prazo** e **Até uma data**. Use o campo de data do aplicativo e mostre o fuso salvo no editor e junto à data da lista. A regra vale até o fim daquele dia. **Encerradas** ficam separadas de **Em uso** e **Rascunhos**. Para renovar uma regra encerrada, abra-a e salve outra data ou escolha **Sem prazo**.
