@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { BSON } from 'mongodb'
 
 import { checkCorrection } from './correction'
 import { answered, BOT, MAKER, researchDeps } from './test-doubles'
@@ -19,7 +20,10 @@ function inMemory(): CorrectionStore {
     get: () => Promise.resolve(saved ? structuredClone(saved) : null),
     create: (row) => {
       if (saved) return Promise.resolve(false)
-      saved = structuredClone(row)
+      saved = {
+        ...structuredClone(row),
+        pin: BSON.deserialize(BSON.serialize(row.pin)) as CorrectionAttempt['pin'],
+      }
 
       return Promise.resolve(true)
     },
