@@ -5,6 +5,8 @@ import {
   TOOL_PRESENTATION,
   TOOL_PRESENTATION_FRAME,
   runtimeToolResult,
+  isSimpleClarification,
+  oneLineTitle,
   runtimeToolOutput,
 } from '@/lib/claude-code-preview/preview-tool-presentation'
 import { INTERRUPTED_TOOL_ERROR } from '@/lib/claude-code-preview/preview-transcript'
@@ -44,6 +46,7 @@ export function consumePreviewToolPresentation(
   names.add(frame.toolName)
   for (const [id, state] of log.states) {
     if (state.toolName !== frame.toolName || !state.hidden) continue
+    if (state.toolName === 'request_user_decision' && isSimpleClarification(state.input)) continue
     state.hidden = false
     emit({
       type: 'tool-input-available',
@@ -113,6 +116,18 @@ export function handlePreviewToolUpdate(
   const mcpToolId = retitled ? undefined : (update.mcpToolId ?? known?.mcpToolId)
   const classic = nuphosToolName(mcpToolId) ?? known?.mcpToolName
   const result = classic ? runtimeToolResult(update.rawOutput) : null
+  const resultData = result ? runtimeToolOutput(result) : undefined
+
+  if (
+    classic === 'request_user_decision' &&
+    resultData &&
+    typeof resultData === 'object' &&
+    (resultData as { reusedOpenQuestion?: unknown }).reusedOpenQuestion === true
+  ) {
+    log.discard(update.toolCallId)
+
+    return
+  }
 
   const runtimeOwned =
     result !== null || (classic !== undefined && runtimeOwners.get(log)?.has(classic) === true)
@@ -126,8 +141,14 @@ export function handlePreviewToolUpdate(
     classic === undefined &&
     isToolSearchTitle(name) &&
     (update.acpCall?.tool === 'ToolSearch' || known?.hidden === true)
+  const checkingClarification =
+    classic === 'request_user_decision' &&
+    update.status !== 'completed' &&
+    update.status !== 'failed' &&
+    isSimpleClarification(update.rawInput ?? known?.input)
   const hidden =
-    update.revealed || runtimeOwned ? false : (known?.hidden ?? (lookup || classic !== undefined))
+    checkingClarification ||
+    (update.revealed || runtimeOwned ? false : (known?.hidden ?? (lookup || classic !== undefined)))
   // Undefined until the call's input arrives; a steer can cut a call off before.
   const input = update.rawInput ?? known?.input
   const shownInput = shownCuaInput(classic, input)
@@ -181,7 +202,7 @@ export function handlePreviewToolUpdate(
         output: shownToolOutput(
           classic,
           input,
-          result ? runtimeToolOutput(result) : (update.rawOutput ?? update.contentText ?? null),
+          result ? resultData : (update.rawOutput ?? update.contentText ?? null),
         ),
       },
       displayName,
@@ -273,17 +294,4 @@ export function trackSteerCutOff(
       cutOff = []
     },
   }
-}
-
-const TITLE_MAX = 120
-
-/**
- * A call's title as one short line. Codex titles a shell call with its whole
- * command, which the call's input already carries, so every stored and
- * streamed command went out twice.
- */
-export function oneLineTitle(title: string): string {
-  const line = title.trimStart().split('\n', 1)[0] ?? ''
-
-  return line.length > TITLE_MAX ? `${line.slice(0, TITLE_MAX - 1)}…` : line
 }

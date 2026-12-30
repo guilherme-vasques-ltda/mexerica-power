@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 
+import { oneLineTitle } from '@/lib/claude-code-preview/preview-tool-presentation'
+
 import {
   closeCallsCutOffBySteer,
   handlePreviewToolUpdate,
-  oneLineTitle,
   openToolCalls,
 } from './chat-preview-tool-update'
 import { createPreviewToolLog as createRealToolLog } from './chat-preview-tool-log'

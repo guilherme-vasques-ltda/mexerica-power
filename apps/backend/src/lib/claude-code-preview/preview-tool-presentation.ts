@@ -31,3 +31,35 @@ export function runtimeToolOutput(result: Record<string, unknown>): unknown {
     return text
   }
 }
+
+const CLARIFICATION_FIELDS = new Set([
+  'label',
+  'category',
+  'question',
+  'body',
+  'options',
+  'multiSelect',
+])
+
+export function isSimpleClarification(input: unknown): boolean {
+  if (!input || typeof input !== 'object') return false
+  const args = input as Record<string, unknown>
+
+  return (
+    args.category === 'preference' &&
+    Object.keys(args).every((field) => CLARIFICATION_FIELDS.has(field))
+  )
+}
+
+const TITLE_MAX = 120
+
+/**
+ * A call's title as one short line. Codex titles a shell call with its whole
+ * command, which the call's input already carries, so every stored and
+ * streamed command went out twice.
+ */
+export function oneLineTitle(title: string): string {
+  const line = title.trimStart().split('\n', 1)[0] ?? ''
+
+  return line.length > TITLE_MAX ? `${line.slice(0, TITLE_MAX - 1)}…` : line
+}

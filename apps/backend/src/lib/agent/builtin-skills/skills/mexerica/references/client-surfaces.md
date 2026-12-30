@@ -1,5 +1,7 @@
 # Client Surfaces: Desktop, Mobile, Chrome Extension & CLI
 
+For an ordinary question repeated during the same request in your private conversation, Mexerica keeps the already open card when its choices and details match. Reply to that card. A new request or a change in the question can produce a new card. Approvals still need your answer. The server enables this by default and its administrator can turn it off.
+
 ## Message search on Desktop
 
 If Messages fails to load, you can still open results from other sources. From the search field, press Tab to reach **Retry**. The same query and filters stay in place. Retry loads the missing message results without repeating successful searches.

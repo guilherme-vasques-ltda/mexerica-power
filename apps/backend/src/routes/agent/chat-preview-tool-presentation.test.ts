@@ -393,6 +393,44 @@ describe('runtime-owned MCP presentation', () => {
     expect(h.history()[0]).toMatchObject({ state: 'output-error', errorText: 'synthetic failure' })
   })
 
+  test('an already-open private clarification leaves only the original card live and in history', async () => {
+    const h = harness()
+    const question = {
+      label: 'Month',
+      category: 'preference',
+      question: 'Which month?',
+      body: 'For the report.',
+    }
+    const start = {
+      title: 'mcp.nuphos-tools.request_user_decision',
+      status: 'in_progress',
+      rawInput: { server: 'nuphos-tools', tool: 'request_user_decision', arguments: question },
+    }
+
+    h.update('original', start)
+    h.update('repeat', start)
+    h.update('original', {
+      ...start,
+      status: 'completed',
+      rawOutput: {
+        _meta: { [TOOL_PRESENTATION]: 'runtime' },
+        structuredContent: { requestId: 'original' },
+      },
+    })
+    h.update('repeat', {
+      ...start,
+      status: 'completed',
+      rawOutput: {
+        _meta: { [TOOL_PRESENTATION]: 'runtime' },
+        structuredContent: { requestId: 'original', reusedOpenQuestion: true },
+      },
+    })
+
+    expect(visibleIds(h.frames)).toEqual(['original'])
+    expect(h.history()).toHaveLength(1)
+    expect(h.log.list().map((step) => step.toolCallId)).toEqual(['original'])
+  })
+
   test('ownership is per run, native custom-card tools and unrelated MCP servers stay unchanged', async () => {
     const h = harness()
 

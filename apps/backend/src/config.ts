@@ -204,6 +204,7 @@ export const config = {
   mexericaOfficialMcp: mexericaOfficialMcpConfig(),
   mexericaGoogleCalendar: mexericaGoogleCalendarConfig(),
   mexericaVaultEntries: mexericaVaultEntriesConfig(),
+  mexericaReuseOpenClarifications: bool('MEXERICA_REUSE_OPEN_CLARIFICATIONS', true),
   mexericaDecisionFiles: mexericaDecisionFilesConfig(),
   mexericaReactions: mexericaReactionsConfig(),
   mexericaSearch: mexericaSearchConfig(),
