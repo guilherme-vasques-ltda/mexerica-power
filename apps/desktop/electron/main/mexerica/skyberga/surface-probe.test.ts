@@ -142,6 +142,26 @@ test('a look respects exclusions and both permissions even when they change in f
   }
 })
 
+test('the look in front follows the same permissions as the one that holds the app', async () => {
+  const sample = { windowId: 3, appPid: 4, identity: 'doc' } as Sample
+
+  for (const acting of [true, false])
+    for (const denied of ['none', 'screen', 'apps', 'excluded']) {
+      const surfaces = desktopSurfaces(
+        { surface: () => sample, probe: async () => sample },
+        (permission) => denied !== permission,
+        () => acting,
+        () => denied === 'excluded',
+      )
+
+      assert.equal(
+        await surfaces.lookInFront(new AbortController().signal),
+        surfaces.surface(),
+        `${denied} ${acting}`,
+      )
+    }
+})
+
 test('on Windows a background step asks the same process about its own window', async () => {
   const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
   const child = Object.assign(new EventEmitter(), {

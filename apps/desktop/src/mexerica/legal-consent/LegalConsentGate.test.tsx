@@ -205,6 +205,31 @@ test('a failed check over the open workspace can be tried again', async () => {
   await act(async () => root.unmount())
 })
 
+test('opening without internet says so, and opens by itself when it returns', async () => {
+  let onLine = false
+
+  Object.defineProperty(dom.navigator, 'onLine', { configurable: true, get: () => onLine })
+  offline = true
+  const root = await open()
+
+  assert.match(cover()?.textContent ?? '', /You are offline/)
+  assert.equal(draft(), null)
+
+  onLine = true
+  await act(async () => {
+    dom.dispatchEvent(new dom.Event('online'))
+  })
+  assert.match(cover()?.textContent ?? '', /Could not reach the server/)
+
+  offline = false
+  await act(async () => {
+    dom.dispatchEvent(new dom.Event('online'))
+  })
+  assert.equal(cover(), null)
+  assert.ok(draft())
+  await act(async () => root.unmount())
+})
+
 test('no key reaches the covered workspace, and the dialogs over the screen keep theirs', () => {
   body.innerHTML =
     '<div data-legal-consent-cover><button id="in"></button></div><div role="dialog"><button id="dialog"></button></div>'

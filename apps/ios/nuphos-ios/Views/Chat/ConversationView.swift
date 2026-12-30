@@ -17,13 +17,13 @@ struct ConversationView: View {
     var topicPicker: AgentTopicButton? = nil
     @State private var composerFocus = 0
 
-    @State private var editedDraft: String?
+    @State private var editedDraft = MexericaComposerDraft()
     // The iOS editor lives in its own hosting controller. Read the saved text
     // on its first render and persist edits before Back can remove the page.
     private var draft: String {
-        get { editedDraft ?? ComposerDrafts.text(team: session.teamId, session: session.sessionId, identity: store.token) }
+        get { editedDraft.text ?? ComposerDrafts.text(team: session.teamId, session: session.sessionId, identity: store.token) }
         nonmutating set {
-            editedDraft = newValue
+            editedDraft.text = newValue
             ComposerDrafts.set(newValue, team: session.teamId, session: session.sessionId, identity: store.token)
         }
     }
@@ -818,8 +818,16 @@ struct ConversationView: View {
             }
         case .memory(_, let created, let updated):
             MemoryPill(created: created, updated: updated)
-        case .memoryRecall(_, let entries, let fetched):
-            MemoryRecallPill(entries: entries, fetched: fetched)
+        case .memoryRecall(_, let entries, let fetched, let unavailable):
+            if unavailable {
+                HStack(spacing: 6) {
+                    LucideIcon("brain").font(Theme.Text.micro.weight(.semibold)).accessibilityHidden(true)
+                    Text("I couldn’t look up your personal memories this time.").font(Theme.Text.caption)
+                }
+                .foregroundStyle(Theme.muted)
+            } else {
+                MemoryRecallPill(entries: entries, fetched: fetched)
+            }
         case .outsideSignals(_, let parts):
             OutsideSignalsRow(parts: parts)
         case .rewound(_, let messageId):

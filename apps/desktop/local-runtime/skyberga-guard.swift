@@ -117,12 +117,14 @@ private struct PointingChord {
         from = nil
     }
 
-    /// From where the button went down to `point`. Too small an area is a click, so nil.
+    /// From where the button went down to `point`. Too small an area is a click, so nil. A long and
+    /// thin one is a line of text or a column: it grows to the least a crop can have.
     func area(to point: CGPoint) -> CGRect? {
         guard let from else { return nil }
         let rect = CGRect(x: min(from.x, point.x), y: min(from.y, point.y),
                           width: abs(point.x - from.x), height: abs(point.y - from.y))
-        return rect.width >= 16 && rect.height >= 16 ? rect : nil
+        guard rect.width >= 16 || rect.height >= 16 else { return nil }
+        return rect.insetBy(dx: min(0, (rect.width - 16) / 2), dy: min(0, (rect.height - 16) / 2))
     }
 }
 
@@ -1032,7 +1034,8 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(!pointing.reset())
     precondition(pointing.begin(0) && pointing.activate(0, after: 0) && pointing.on)
     pointing.from = CGPoint(x: 100, y: 100)
-    precondition(pointing.area(to: CGPoint(x: 110, y: 140)) == nil)
+    precondition(pointing.area(to: CGPoint(x: 110, y: 112)) == nil)
+    precondition(pointing.area(to: CGPoint(x: 300, y: 104)) == CGRect(x: 100, y: 94, width: 200, height: 16))
     precondition(pointing.area(to: CGPoint(x: 60, y: 140)) == CGRect(x: 60, y: 100, width: 40, height: 40))
     pointing.finish()
     precondition(!pointing.on && !pointing.activate(900 * milliseconds) && !pointing.reset())

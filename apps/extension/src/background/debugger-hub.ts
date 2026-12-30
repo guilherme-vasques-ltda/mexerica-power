@@ -40,8 +40,8 @@ export function isAttached(tabId: number): boolean {
 
 export async function attachDebugger(tabId: number): Promise<void> {
   installDebuggerListeners()
-  if (attached.has(tabId)) return
   if (!(await mayAttach(tabId))) throw new Error('This tab is not available.')
+  if (attached.has(tabId)) return
   try {
     await chrome.debugger.attach({ tabId }, '1.3')
     attached.add(tabId)
@@ -57,10 +57,23 @@ export async function attachDebugger(tabId: number): Promise<void> {
   throw new Error('This tab is not available.')
 }
 
-export async function detachDebugger(tabId: number): Promise<void> {
-  if (!attached.has(tabId)) return
+export async function detachDebugger(tabId: number, confirm = false): Promise<void> {
+  if (!attached.has(tabId) && !confirm) return
+  try {
+    await chrome.debugger.detach({ tabId })
+  } catch (error) {
+    // The developer tools of the person also count as attached, and they stay.
+    const free = /not attached|no tab with/i.test(error instanceof Error ? error.message : '')
+
+    if (
+      confirm &&
+      !free &&
+      (await chrome.debugger.getTargets()).some((tab) => tab.tabId === tabId && tab.attached)
+    ) {
+      throw error
+    }
+  }
   attached.delete(tabId)
-  await chrome.debugger.detach({ tabId }).catch(() => {})
   recordDiag('info', `Debugger detached from tab ${tabId}`)
 }
 

@@ -4,6 +4,8 @@ import type { PdfSource } from './MediaPreview'
 
 export type LightboxImage =
   | {
+      /** The stored file, whose signed `url` changes. */
+      id?: string
       url: string
       fileName: string
       /** Played with controls instead of shown as a still. */

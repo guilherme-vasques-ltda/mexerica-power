@@ -6,6 +6,8 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## 5.5 Chat
 
+- **Guardar na memória pessoal** aparece nas ações da mensagem escrita pelo dono de uma tarefa particular elegível no Desktop. O diálogo reapresenta o texto, permite editar a frase e identifica o alcance pessoal na equipe atual. **Cancelar** fecha o diálogo. **Salvar** confirma e abre a lembrança em Memórias. Se a tentativa falhar, o rascunho fica disponível no diálogo.
+
 - **Estúdio de jogos** no Desktop. A proposta no chat direto abre uma partida em prévia isolada. Abaixo de 820 px, o painel ocupa a conversa. Compare as mudanças ou teste uma fase com vidas completas. O Estúdio sinaliza fases que permitem vencer parado, em uma direção ou com o ímã. Para pedir uma revisão, confira o projeto, os alertas e a tentativa antes de enviar. Os arquivos ficam fora da mensagem. Aplicar guarda até dez versões locais por pessoa, equipe, Agente e conversa. Desfazer volta à anterior. O HTML permite jogar offline. Para editar depois, guarde o ZIP com mídia ou o JSON sem mídia.
 
 - **Estúdio de vídeo** no Desktop. Na conversa direta editável com o Agente instalado pelo pacote `mexerica-motion`, o botão da proposta abre a revisão. Aplique o roteiro para editar. Vinhetas rápidas têm três cenas e direções A e B. Projetos verticais têm uma linha do tempo, uma ação por cena, fontes locais, mixagem e exportação. O rascunho fica neste dispositivo por conversa. A revisão separa as mudanças e preserva campos omitidos. A ficha de direção pode mudar um detalhe de cada vez, sem reescrever as demais marcações. É possível desfazer a aplicação. O painel informa falhas de mídia e exporta MP4 com H.264 e AAC quando disponíveis ou WebM. O JSON de roteiro omite a mídia. O ZIP do projeto contém o corte e os arquivos escolhidos. Nos modelos de seis segundos, Texto preserva a proporção das letras, Repetir fecha o ciclo sem duplicar o primeiro quadro e Dados apresenta um pedido, duas peças e uma aprovação. O exemplo PULSO destaca cada correção na frase correspondente e mostra o cartaz aprovado antes do show.
@@ -72,9 +74,17 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 - No estúdio, só o pedido com prévia reserva o espaço dela. A imagem anterior permanece até a seguinte aparecer. O andamento vem do serviço e nunca avança por conta própria.
 - Sem visual nem texto alternativo, o bloco do Agente diz **Pré-visualização indisponível**. O conteúdo interno do bloco ou um erro da página interativa fica fora da conversa. A mensagem da pessoa continua intacta.
 
+### Lembranças pessoais na resposta privada
+
+No Desktop, iOS e Android, uma linha de texto acima da resposta diz **Não consegui consultar suas lembranças pessoais desta vez.** quando a leitura automática autorizada falha. A linha usa a área das lembranças, acompanha o tema, fica fora das etapas recolhidas e aparece no histórico da resposta correspondente. O aviso não recebe foco nem abre detalhes. Quando a consulta volta a funcionar, as novas respostas seguem normalmente. Busca vazia, memória pausada ou desligada e autorização ausente ou incerta seguem sem aviso.
+
 ### Listas longas de etapas no Desktop
 
 A caixa da conversa, a lista sob a resposta, **Onde você parou** e **Andamento** usam a mesma informação sobre listas parciais. Um trabalho com 50 etapas feitas de 54 mostra o total de 54 e as quatro pendências. Quando o Agente para, o painel diz **Pausado** até que as etapas restantes sejam tratadas. Etapas puladas ficam fora da contagem. Quando parte da lista estiver indisponível, o aplicativo mostra **Lista parcial** e evita afirmar que todas as etapas foram feitas.
+
+### Plano do trabalho no Desktop
+
+Em **Solicitar alterações**, o dono pode incluir um motivo de uma linha, com até 300 caracteres, antes de devolver a evidência da etapa atual. Quem pode ler o trabalho vê a **Última evidência devolvida** e o motivo, em texto secundário separado da evidência em revisão. A ação de aceitar volta quando alguém envia outra evidência. O diálogo avisa quem pode ler o plano. Se houver uma revisão mais recente, o plano atualiza e pede que a pessoa confira antes de enviar novamente.
 
 ### Rascunhos interativos no Desktop
 
@@ -83,6 +93,10 @@ A caixa da conversa, a lista sob a resposta, **Onde você parou** e **Andamento*
 - **Disposição** (`layout-plan`) mostra de dois a doze lugares numerados. A primeira escolha destaca o item. A segunda troca as posições. Esc ou **Cancelar** limpa a primeira escolha. **Desfazer** reverte a mudança mais recente, tanto no quadro quanto na disposição.
 - **Estimativa** (`quantity-estimate`) usa o preço informado e permite ajustar a quantidade, quantas pessoas dividem cada unidade e a reserva. O total de unidades é arredondado para cima uma única vez. **Redefinir** recupera os valores iniciais.
 - As alterações ficam na resposta aberta. **Copiar** leva o resultado atual para a área de transferência. O rascunho não altera tarefas da equipe, não envia pedidos e não grava dados no servidor.
+
+### Abas do Chrome na extensão
+
+Abra **Abas do Chrome** para ver o título, o site e o último Agente conhecido em cada página que a conversa alcança, também antes de o Agente mexer nela. A lista rola. O título abre a página. Há uma ação por linha para **Assumir** ou **Devolver ao Agente**. Enquanto o controle muda, a linha aguarda confirmação. **Você assumiu** só aparece depois de o trabalho parar. Se a confirmação falhar, o painel explica como tentar de novo ou parar o trabalho. A escolha se aplica à aba e continua se o painel reconectar, se a extensão atualizar ou se o Chrome reiniciar. Qualquer painel na mesma conversa devolve a aba. Em outra conversa, a linha diz **Assumida em outra conversa** e só oferece **Assumir**. Fechar as abas do Mexerica preserva as páginas que a pessoa assumiu.
 
 ## Participação e menções em grupos
 
@@ -98,6 +112,10 @@ Na conversa editável, o número de um indicador tem a ação **Citar**. Clique 
 
 Na visualização ampliada, um vídeo que começou sem imagem mantém os controles de áudio e informa a limitação. Quando a imagem chega, o aviso some. O comando de baixar continua disponível somente onde já era permitido.
 
+Na prévia de vídeo de uma conversa editável e no Estúdio de vídeo, **Revisão de vídeo** abre os comentários do corte em exibição. **Adicionar comentário** pausa a reprodução. O horário na lista volta ao trecho, e os botões da marca permitem editar ou remover o comentário. **Captura de tela** permite escolher o quadro inteiro ou **Selecionar região**. Quando a imagem ainda não está disponível, é possível comentar pelo horário. Fechar a prévia ou o Estúdio, ir a outro arquivo ou mudar de etapa não apaga nada: os comentários e o texto em digitação esperam naquele vídeo, naquela conversa, e o botão mostra quantos são. Ficam só na memória do aplicativo aberto. **Juntar ao rascunho** acrescenta os comentários e as imagens escolhidas à caixa da mesma conversa, preservando o texto e os anexos existentes, e esvazia a revisão. Na prévia, o painel ocupa até 45% da altura da janela e rola por dentro, com **Salvar** sempre à vista. Depois de salvar, cancelar ou remover, o foco volta para **Adicionar comentário**. A pessoa decide quando enviar. Desative **Revisão de vídeo** nas preferências de Aparência do Desktop.
+
+No Estúdio, cada comentário carrega a versão em que foi criado. Uma versão nova só começa quando a anterior tem comentário, e desfazer uma mudança volta à versão dela. Durante uma comparação, a identificação mostra **Antes** ou **Depois**. Para voltar a um horário, abra a versão e a cena correspondentes. O rascunho agrupa as marcações pela versão registrada.
+
 ### Conferir o pedido inicial e as imagens no resumo do Trabalho
 
 **Ver pedido inicial** abre o texto visível do primeiro pedido em um diálogo. Só aparece em Trabalhos próprios no Desktop. O pedido é lido sob demanda do início da conversa, mesmo que a janela do histórico mostre apenas o final. Quando o aplicativo não consegue confirmar o começo e a autoria, ele informa que o pedido está indisponível.
@@ -112,11 +130,13 @@ O botão de lista ao lado da conversa abre **Meus pedidos**. A pessoa pode busca
 
 ### Tirar dúvida sobre um trecho no Desktop
 
-A seleção de texto em uma conversa de trabalho oferece **Tirar dúvida sobre o trecho** quando o servidor oferece a consulta. A janela mostra o trecho escolhido e explica que a consulta pode consumir saldo. A pessoa pode cancelar enquanto espera ou fechar com Esc. **Juntar ao rascunho** acrescenta a resposta no fim do texto que já estava sendo escrito. A conversa só recebe a resposta se a pessoa enviar o rascunho.
+A seleção de texto em uma conversa de trabalho oferece **Tirar dúvida sobre o trecho** quando o servidor oferece a consulta. O cartão mostra o trecho e avisa que a consulta pode consumir saldo. O cartão fica acima da caixa de mensagem, inclusive em janela estreita. O corpo do cartão rola e mantém os controles do cabeçalho visíveis. **Recolher** mantém o botão **Reabrir** e conserva a consulta e a resposta sem tirar o foco da caixa de mensagem. A pessoa pode cancelar enquanto espera ou fechar com Esc dentro do cartão. **Juntar ao rascunho** acrescenta a resposta no fim do texto que já estava sendo escrito. A conversa só recebe a resposta se a pessoa enviar o rascunho.
+
+Quando a resposta oferece **Pergunta de acompanhamento**, a IA recebe o mesmo trecho, a última pergunta com a resposta e a nova dúvida. O aviso de saldo aparece antes de cada envio. Cancelar ou perder a conexão conserva a resposta anterior e o texto ainda digitado. Mudar de conversa ou perder acesso ao trecho encerra a consulta. Com um servidor anterior, o cartão continua aceitando a primeira pergunta.
 
 ### Continuar com outro Agente no Desktop
 
-Uma sugestão de consulta existente pode aparecer no fim da conversa que a originou. O cartão mostra o especialista e sua função. **Continuar aqui** dispensa a sugestão. **Consultar e trazer a resposta** permite conferir o pedido que o Agente sugeriu antes de aprovar a consulta. **Continuar com {name}** abre a revisão do texto, começando com o campo vazio. O texto que a pessoa escreveu entra no rascunho da conversa de destino. O histórico, as conexões, os anexos e os privilégios da origem não acompanham o rascunho.
+No ensaio, uma sugestão pode aparecer no fim da conversa: a que o Agente propôs ou, se ele não propôs nada, a de um especialista único para o assunto do pedido que ele acabou de responder. É sempre um cartão só, com o especialista e o motivo, e um pedido já respondido não volta a sugerir. **Continuar aqui** dispensa a sugestão. **Consultar e trazer a resposta** permite conferir o pedido que o Agente sugeriu antes de aprovar a consulta. **Continuar com {name}** abre a revisão do texto, começando com o campo vazio. O texto que a pessoa escreveu entra no rascunho da conversa de destino, onde **Voltar para {name}** abre a origem. Na sugestão por assunto, a consulta também passa por um campo editável, e só o que ficou nele é enviado. Uma falha conserva o texto. O histórico, as conexões, os anexos e os privilégios da origem não acompanham o rascunho.
 
 ### Fontes acompanhadas
 
@@ -126,13 +146,15 @@ Em **Pesquisa na web** nos ajustes do Agente, o dono pode guardar uma página p�
 
 A pessoa ativa o ensaio em **Configurações → Este computador → Aparência**. Só uma proposta vigente pode aparecer na conversa, com as três escolhas no cartão. A revisão usa um diálogo com destino, motivo e rascunho editável. Se a pessoa mudar de conversa ou conta, ou desligar a opção, a revisão fecha. O texto confirmado abre no destino como rascunho.
 
-Em **Tirar dúvida sobre o trecho**, a consulta acompanha a conversa e a versão do texto selecionado. Ao mudar de conversa ou perder o acesso ao trecho, o diálogo fecha e a resposta não entra no rascunho. Quando a conversa tem um Agente identificado, o nome aparece no diálogo.
+Em **Tirar dúvida sobre o trecho**, a consulta acompanha a conversa e a versão do texto selecionado. Ao mudar de conversa ou perder o acesso ao trecho, o cartão fecha. Quando a conversa tem um Agente identificado, o nome aparece no cartão.
 
 ## Salvar uma seleção na Wiki
 
 A seleção de uma mensagem oferece **Wiki** no computador com servidor compatível. A prévia mostra destino e público. Um trecho da equipe vira cópia privada no Drive antes de uma publicação separada.
 
 Na seleção da Wiki, confira os destinos a cada 15 segundos com a janela ativa e ao voltar. Se o destino perder acesso, retire a prévia e peça uma nova seleção. Nunca troque o destino automaticamente nem renove a autorização da cópia em andamento.
+
+**Pausa em um grupo.** Em **Membros**, quem administra a conversa escolhe **Pausar neste grupo** junto ao Agente. A linha mostra **Pausado neste grupo** com ícone de pausa no tom de link. Quando o Agente lidera o grupo, uma linha de estado no cabeçalho também identifica a pausa. **Revisar recados** abre um diálogo com os 20 recados dirigidos mais recentes desde a pausa, autor e hora. Mostra carregamento, recusa com tentativa nova e lista vazia separadamente. **Retomar neste grupo** só fica disponível depois da leitura atual. Se a sala mudar, a confirmação pede revisão atualizada. Depois de retomar, só pedidos novos iniciam trabalho. Um trabalho já iniciado pode terminar.
 
 ## Voltar à última mensagem no Desktop
 

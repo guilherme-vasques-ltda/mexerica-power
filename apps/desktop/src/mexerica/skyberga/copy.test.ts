@@ -10,6 +10,7 @@ import { LOCALES } from '../../i18n/languages.ts'
 import { ANSWER_LOCALES } from './copy.answer.ts'
 import { CARD_KEYS, CARD_LOCALES } from './copy.card.ts'
 import { CONTROL_LOCALES, CONTROL_PT_BR } from './copy.control.ts'
+import { CROP_LOCALES } from './copy.crop.ts'
 import { ENGINE_LOCALES, ENGINE_PT_BR } from './copy.engine.ts'
 import { LIVE_ACT_LOCALES, LIVE_ACT_PT_BR } from './copy.live-act.ts'
 import { LIVE_CAPTION_LOCALES, LIVE_CAPTION_PT_BR } from './copy.live-caption.ts'
@@ -37,6 +38,22 @@ test('every key has Portuguese text with the same placeholders', () => {
   for (const [key, portuguese] of Object.entries(SKY_PT_BR)) {
     assert.ok(portuguese.trim().length > 0, key)
     assert.deepEqual(placeholders(portuguese), placeholders(key), key)
+  }
+})
+
+test('the card of the crop is in the 21 languages, with the same placeholders', () => {
+  const card = ['PointAndAskCard.tsx', 'CropPreview.tsx', 'CropUnsent.tsx']
+  const said = sources.filter(({ file }) => card.includes(file)).map(({ code }) => code)
+
+  for (const { code } of LOCALES) {
+    if (code === 'en' || code === 'pt-BR') continue
+    for (const [key, text] of Object.entries(CROP_LOCALES[code])) {
+      assert.equal(sky(key as keyof typeof SKY_PT_BR, undefined, code), text, `${code}: ${key}`)
+      assert.deepEqual(placeholders(text), placeholders(key), `${code}: ${key}`)
+    }
+    for (const key of Object.keys(SKY_PT_BR) as (keyof typeof SKY_PT_BR)[])
+      if (said.some((source) => source.includes(`'${key}'`)))
+        assert.notEqual(sky(key, undefined, code), sky(key, undefined, 'en'), `${code}: ${key}`)
   }
 })
 

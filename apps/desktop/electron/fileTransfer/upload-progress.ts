@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createReadStream } from 'node:fs'
 
 import type { LocalEntry } from './types.ts'
@@ -14,10 +15,6 @@ export async function putWithProgress(
   send = fetch,
 ) {
   signal?.throwIfAborted()
-  const headers = {
-    'Content-Length': String(entry.size),
-    ...(entry.contentType ? { 'Content-Type': entry.contentType } : {}),
-  }
   const file = createReadStream(entry.path, { signal })
   let bytes = 0
   let last = -1
@@ -40,7 +37,8 @@ export async function putWithProgress(
   }
   const init = {
     method: 'PUT',
-    headers,
+    // Chromium sets the signed Content-Length from the body. Supplying it is rejected.
+    headers: entry.contentType ? { 'Content-Type': entry.contentType } : undefined,
     signal,
     body: entry.size === 0 ? new Uint8Array() : body(),
     duplex: 'half',

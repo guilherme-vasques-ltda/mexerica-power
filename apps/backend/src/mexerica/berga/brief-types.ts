@@ -42,21 +42,28 @@ export type BergaBriefItem = {
   keepDaily?: true
   /** The answers that teach the brief about cards like this one; absent when it takes none. */
   answers?: readonly BriefAnswer[]
+  /** Offers a written response attached to this optional notice. */
+  replyRevision?: string
 }
 
-/** A rule born from two equal answers, as its owner sees and undoes it. */
+/** A notice preference, as its owner sees and undoes it. */
 export type LearnedRule = {
   id: string
   kind: 'mail' | 'meeting' | 'git_recovered'
   /** The Trigger's current name, when the rule covers one. */
   name?: string
   answer: BriefAnswer
+  confirmed?: true
   /** Cards it is silencing now. */
   silenced: number
   at: string
 }
 
 export type BriefSourceState = 'off' | 'watching' | 'paused' | 'no_trigger' | 'no_links'
+
+export type NoticeReply =
+  | { status: 'unclear' | 'postponed' }
+  | { status: 'confirm'; token: string; subject: Pick<LearnedRule, 'kind' | 'name'> }
 
 export type BergaBrief = {
   items: BergaBriefItem[]
@@ -66,6 +73,8 @@ export type BergaBrief = {
   learned: LearnedRule[]
   /** The rule this very answer completed. */
   ruleCreated?: string
+  /** Result of a written response, returned only to the request that sent it. */
+  noticeReply?: NoticeReply
   preferences: BriefPreferences
   /** Whether the person ever saved preferences; until then the defaults apply. */
   preferencesSaved: boolean

@@ -17,7 +17,7 @@ const PADDING = 6
 
 type Core = Pick<
   NonNullable<ReturnType<typeof createDesktopSession>>,
-  'controller' | 'current' | 'driver' | 'ink' | 'ocr' | 'runtime' | 'values'
+  'controller' | 'current' | 'ink' | 'lookInFront' | 'ocr' | 'runtime' | 'values'
 >
 
 export async function pointAtText(core: Core, text: string): Promise<boolean> {
@@ -30,27 +30,33 @@ export async function pointAtText(core: Core, text: string): Promise<boolean> {
   }
 
   if (!asked || !grant || grant.mode === 'background' || !allowed()) return false
-  const admitted = core.runtime.checkCapture(grant)
   const signal = core.controller.signalFor(grant)
+  const front = signal && (await core.lookInFront(signal))
 
-  if (admitted.kind !== 'allowed' || !signal) return false
+  if (!front || !allowed()) return false
+  const admitted = core.runtime.checkCapture(grant, front)
+
+  if (admitted.kind !== 'allowed') return false
   // The permission or the window may go away while the Mac is reading.
-  const still = () => {
-    if (!allowed()) return false
-    const now = core.runtime.checkCapture(grant)
+  const look = async () => {
+    const seen = await core.lookInFront(signal)
 
-    return now.kind === 'allowed' && sameSurface(admitted.surface, now.surface)
+    if (!seen || !allowed()) return null
+    const now = core.runtime.checkCapture(grant, seen)
+
+    return now.kind === 'allowed' && sameSurface(admitted.surface, now.surface) ? seen : null
   }
-  const look = async (accurate: boolean) => {
-    const read = await core.ocr(admitted.surface, signal, still, accurate)
+  const still = async () => (await look()) !== null
+  const read = async (accurate: boolean) => {
+    const reading = await core.ocr(admitted.surface, signal, still, accurate)
 
-    return read.ok ? findWhere(read.labels, asked) : null
+    return reading.ok ? findWhere(reading.labels, asked) : null
   }
   // "Mostra…" may be about anything else, so it does not wait for the slower reading.
-  const found = (await look(false)) ?? (asked.whole || !still() ? null : await look(true))
-  const frame = found && core.driver.metadata(admitted.surface)?.windowFrame
+  const found = (await read(false)) ?? (asked.whole || !(await still()) ? null : await read(true))
+  const frame = found && (await look())?.windowFrame
 
-  if (!found || !frame || !still()) return false
+  if (!found || !frame) return false
   const turnId = randomUUID()
   const ticket = await core.ink.issue(grant, turnId)
 

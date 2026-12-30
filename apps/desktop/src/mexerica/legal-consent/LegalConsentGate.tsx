@@ -9,6 +9,7 @@ import { addAccountRequest, requestAddAccount, subscribeAddAccount } from '../..
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+import { MexeriquinhaImage } from '../MexeriquinhaImage'
 
 import { COVER_ATTR, coverOpen, setCoverOpen } from './consentCover'
 import { LegalConsentStep } from './LegalConsentStep'
@@ -92,6 +93,14 @@ export function LegalConsentGate({
   const blocked = current?.kind !== 'allowed'
   // The sign-in screen of another account goes over this one.
   const covered = entered && blocked && !adding
+  const failed = current?.kind === 'failed'
+
+  useEffect(() => {
+    if (!failed) return
+    window.addEventListener('online', again)
+
+    return () => window.removeEventListener('online', again)
+  }, [failed, again])
 
   useEffect(() => {
     if (!covered) return
@@ -126,9 +135,27 @@ export function LegalConsentGate({
         {current?.kind === 'needed' && (
           <LegalConsentStep status={current.status} onAccepted={allow} onLogout={onLogout} />
         )}
-        {current?.kind === 'failed' && (
-          <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-center">
-            <p className="text-[13px] text-secondary">{t('Could not load document')}</p>
+        {failed && (
+          <div
+            role="alert"
+            className="mx-auto flex max-w-sm flex-col items-center gap-3 text-center"
+          >
+            <MexeriquinhaImage
+              art="berga"
+              state="erro"
+              size={72}
+              className="size-[72px] object-contain"
+            />
+            <div>
+              <h1 className="text-[15px] font-semibold text-primary">
+                {navigator.onLine ? t('Could not reach the server') : t('You are offline')}
+              </h1>
+              <p className="mt-1 text-[13px] text-secondary">
+                {navigator.onLine
+                  ? t('Check your internet connection and try again.')
+                  : t('Mexerica opens by itself when the internet comes back.')}
+              </p>
+            </div>
             <Button type="button" size="sm" variant="secondary" onClick={again}>
               {t('Try again')}
             </Button>

@@ -25,7 +25,7 @@ import type {
 } from './contract'
 import type { StoredFile } from '../files/contract'
 
-async function request<T>(teamId: string, op: DriveOperation): Promise<T> {
+export async function request<T>(teamId: string, op: DriveOperation): Promise<T> {
   const response = await window.api.mexericaDrive(teamId, op)
 
   if (!response.ok) throw Object.assign(new Error(response.message), { status: response.status })
@@ -49,7 +49,8 @@ async function driveFlag(
     | 'driveApprovedCopies'
     | 'driveWikiSuggestions'
     | 'driveReviews'
-    | 'drivePublicLinks',
+    | 'drivePublicLinks'
+    | 'driveSourceWatches',
 ) {
   try {
     const flags = await request<Record<string, unknown>>('', { kind: 'capabilities' })
@@ -60,6 +61,10 @@ async function driveFlag(
     if (driveAccessRejected(error)) return false
     throw error
   }
+}
+
+export function driveSourceWatchesEnabled() {
+  return driveFlag('driveSourceWatches')
 }
 
 export function driveEnabled() {

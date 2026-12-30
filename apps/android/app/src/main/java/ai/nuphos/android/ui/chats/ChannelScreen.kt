@@ -294,7 +294,7 @@ fun ChannelScreen(
         onOpenBot = { id -> showMembers = false; memberBotId = id }) { showMembers = false }
     val quotas = ai.nuphos.android.ui.agent.rememberRuntimeQuotas(auth.token, session.teamId)
     var desktopBot by remember(session.channelId, store.workspaceRevision) { mutableStateOf<ai.nuphos.android.session.ChatSession?>(null) }
-    var editingBot by remember(session.channelId) { mutableStateOf<ai.nuphos.android.session.ChatSession?>(null) }
+    var editingBot by remember(session.channelId, session.teamId, store.workspaceRevision) { mutableStateOf<ai.nuphos.android.session.ChatSession?>(null) }
     // The Bot's details: this chat's own Bot, or one of yours from a group chat's members.
     val shown = if (detailsOpen) bot else memberBot
     if (shown != null && auth.token != null) {
@@ -348,6 +348,9 @@ fun ChannelScreen(
             title = editingTitle,
             avatar = editingAvatar,
             background = editingBackground,
+            onUploadPhoto = { image ->
+                store.uploadBotPhoto(editing.sessionId, session.teamId, image).also { session.refresh(force = true) }
+            },
             instructions = editingRow?.instructions,
             onSave = { nextTitle, nextFace, nextInstructions ->
                 store.saveBot(editing.sessionId, nextTitle, nextFace, nextInstructions)
@@ -1556,12 +1559,19 @@ private fun ChannelComposer(session: ChannelSession, writable: Boolean, waking: 
                 waking = waking)
         } },
         canSubmit = writable && auth.aiAllowed && store.selectedTeam?.id == session.teamId,
-        // `@` offers the chat's own agents first, by name, then the viewer's other Bots and tasks, as their links (#6301).
+        // `@` offers participants, then the chat's own agents, by name, then the viewer's other Bots and tasks, as their links (#6301).
         // Their presence changes with every read and the menu does not show it, so it does not re-read the list.
         mentions = if (store.selectedTeam?.id != session.teamId) null
         else session.agents.map { it.copy(presence = null) }.let { agents ->
-            remember(store, session.teamId, session.botId, agents) {
-                ai.nuphos.android.ui.chat.SessionMentionSource(session.teamId, session.botId, agents.mapTo(mutableSetOf()) { it.sessionId }, agents) {
+            val token = auth.token
+            val viewer = auth.user?.id
+            remember(store, session.teamId, session.channelId, session.botId, agents, token, viewer) {
+                ai.nuphos.android.ui.chat.SessionMentionSource(session.teamId, session.botId, agents.mapTo(mutableSetOf()) { it.sessionId }, agents,
+                    people = {
+                        if (token == null) emptyList()
+                        else ai.nuphos.android.ui.chat.SessionMention.chatPeople(
+                            ai.nuphos.android.data.SessionSharingApi(token, session.teamId, session.channelId), viewer)
+                    }) {
                     ai.nuphos.android.ui.chat.SessionMention.chatFirst(agents, store.mentionableSessions(session.teamId))
                 }
             }

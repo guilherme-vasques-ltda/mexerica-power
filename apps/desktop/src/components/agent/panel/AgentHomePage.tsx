@@ -107,6 +107,7 @@ export function AgentHomePage({
         <div className="mx-auto flex min-h-[50cqh] w-full max-w-[820px] flex-col justify-end">
           <AgentHomeAnimation
             key={project ?? ''}
+            shown={shown}
             title={
               project
                 ? t('New task in {name}', { name: projectLabel ?? projectName(project) })

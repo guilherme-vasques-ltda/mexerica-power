@@ -3,6 +3,7 @@
 // https://fal.ai/models/minimax/h3-max-turbo/image-to-video/api
 // https://fal.ai/models/fal-ai/ltx-2.3/image-to-video/fast/api
 import {Buffer} from 'node:buffer';
+import {createHash} from 'node:crypto';
 import {isIP} from 'node:net';
 import {montarFal, raizesFal} from './fal-modelos.mjs';
 
@@ -10,6 +11,7 @@ const fila = 'https://queue.fal.run';
 const MiB = 1024 * 1024;
 const limiteImagem = 5 * MiB;
 const limiteVideo = 128 * MiB;
+const limitePasse = 32 * MiB;
 const falhou = error => ({status: 'failed', error});
 
 function urlHttps(valor) {
@@ -97,7 +99,46 @@ async function requisitar(url, opcoes, fetchImpl, tempo = 30000) {
   }
 }
 
-async function operacao(url, method, {key, fetchImpl = fetch} = {}, payload) {
+// O passe vem do Mexerica, na forma endereço#código. Quem guarda a chave é o servidor.
+function abrirPasse(passe) {
+  const [base, codigo, ...resto] = typeof passe === 'string' ? passe.trim().split('#') : [];
+  const url = URL.canParse(base) ? new URL(base) : undefined;
+  const local = url?.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname);
+  if (resto.length || !/^[\w-]{43}$/.test(codigo) || url.username || url.password || url.search ||
+      (url.protocol !== 'https:' && !local))
+    throw new Error('Passe da fal.ai inválido. Peça outro com fal_key_use.');
+  return {base: base.replace(/\/$/, ''), key: codigo};
+}
+
+// O servidor confere este resumo. Ele cobre o modelo e o conteúdo exato do envio.
+export function envioFal(input) {
+  const {endpoint, payload} = montarFal(input, validarImagem);
+  const corpo = JSON.stringify(payload);
+  return {envio: createHash('sha256').update(endpoint + '\n' + corpo).digest('hex'), bytes: Buffer.byteLength(corpo)};
+}
+
+// Confere antes de registrar o envio, para que um passe vencido não deixe o pedido em dúvida.
+export async function conferirPasse(pedidos, {passe, fetchImpl = fetch} = {}) {
+  if (!passe) return;
+  if (pedidos.some(p => p.bytes > limitePasse))
+    throw new Error('As imagens deste pedido passam de 32 MiB. Use arquivos menores.');
+  const {digests} = await json(await operacao(fila + '/pass', 'GET', {passe, fetchImpl}));
+  if (pedidos.some(p => !digests?.includes(p.envio)))
+    throw new Error('O passe não cobre este pedido. Peça outro com fal_key_use, com o envio da prévia. Nada foi enviado.');
+}
+
+async function recusaDoMexerica(resposta) {
+  const {error} = await json(resposta).catch(() => ({}));
+  if (typeof error?.code !== 'string') return;
+  throw new Error('O Mexerica recusou o pedido à fal.ai: ' + error.message + ' (' + error.code + ').');
+}
+
+async function operacao(url, method, {key, passe, fetchImpl = fetch} = {}, payload) {
+  if (passe) {
+    const acesso = abrirPasse(passe);
+    key = acesso.key;
+    url = acesso.base + url.slice(fila.length);
+  }
   if (typeof key !== 'string' || !key.trim() || /\s/.test(key.trim()))
     throw new Error('Configure a chave da fal.ai no servidor.');
   const headers = {Authorization: 'Key ' + key.trim()};
@@ -106,8 +147,10 @@ async function operacao(url, method, {key, fetchImpl = fetch} = {}, payload) {
     headers['X-Fal-No-Retry'] = '1';
     headers['X-Fal-Request-Start-Timeout'] = '600';
   }
-  const resposta = await requisitar(url, {method, headers, body: JSON.stringify(payload)}, fetchImpl);
+  const resposta = await requisitar(url, {method, headers, body: JSON.stringify(payload)}, fetchImpl,
+    passe && payload ? 120000 : undefined);
   if (resposta.ok) return resposta;
+  if (passe && ![422, 499].includes(method === 'GET' && resposta.status)) await recusaDoMexerica(resposta);
   await resposta.body?.cancel().catch(() => {});
   if (method === 'PUT' && [400, 404].includes(resposta.status)) return resposta;
   if (method === 'GET' && [422, 499].includes(resposta.status)) return resposta;

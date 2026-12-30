@@ -9,6 +9,7 @@ import { usePinnedInputHighlight } from '../../mexerica/home/usePinnedInputHighl
 
 import { BOT_PIN_DRAG_TYPE } from './bot-pin-drag'
 import { bubbled, bubbleSpan, LANE, PIN_FACE, PIN_LABEL, previewPinOrder } from './bot-pin-order'
+import { pinDescription, showsDraft, typingCorner } from './bot-pin-status'
 import { TypingPreview } from './bot-status-line'
 import { BotPinFace } from './BotPinFace'
 import { BotPinPreview } from './BotPinPreview'
@@ -101,7 +102,7 @@ export function SidebarBotPins({
   const columns = Math.max(1, Math.min(displayPins.length, availableColumns))
   const rows = Math.max(1, Math.ceil(displayPins.length / columns))
   const faceSize = Math.min(PIN_FACE, cellWidth - 10)
-  const cellHeight = LANE + faceSize + PIN_LABEL
+  const cellHeight = LANE + faceSize + PIN_LABEL + (displayPins.some(showsDraft) ? 14 : 0)
   const faces = displayPins.map((pin): PinFace =>
     typingCorner(pin) || pin.trailing ? 'mark' : bubbled(pin) ? 'bubble' : undefined,
   )
@@ -179,6 +180,7 @@ export function SidebarBotPins({
                 trigger={
                   <button
                     data-bot-pin-key={bot.key}
+                    data-unread-target={bot.dot === 'unread' ? '' : undefined}
                     draggable
                     aria-label={bot.label}
                     onPointerDown={() => {
@@ -195,10 +197,7 @@ export function SidebarBotPins({
                     onKeyDown={(event) => {
                       if (event.key === 'Escape') setOpenPreview(null)
                     }}
-                    aria-description={
-                      (bot.dot ?? undefined) &&
-                      (bot.dot === 'waiting' ? t('Needs your input') : t('Unread reply'))
-                    }
+                    aria-description={pinDescription(bot)}
                     onClick={(event) => {
                       setOpenPreview(null)
                       if (bot.onActivate) bot.onActivate(event.metaKey || event.ctrlKey)
@@ -253,6 +252,14 @@ export function SidebarBotPins({
                     <span className="line-clamp-1 w-full shrink-0 break-words px-1 text-center text-[11px] leading-[14px] text-secondary">
                       {bot.label}
                     </span>
+                    {showsDraft(bot) && (
+                      <span
+                        className="max-w-full truncate px-1 text-[11px] leading-3 text-tertiary"
+                        title={t('Draft')}
+                      >
+                        {t('Draft')}
+                      </span>
+                    )}
                   </button>
                 }
               />
@@ -284,6 +291,3 @@ export function SidebarBotPins({
     </div>
   )
 }
-
-/** A pin whose chat types shows small dots on the face's top corner, never over the face. */
-const typingCorner = (bot: Item) => bubbled(bot) && bot.typing === true

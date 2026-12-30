@@ -510,7 +510,7 @@ class AgentStore(
         }
     }
 
-    /** The viewer's own Bots that may join a group chat: only a Bot's owner may add it. */
+    /** The viewer's own Bots that may join a group chat: guests come from the directory. */
     val addableBots: List<AgentConversation> get() = bots.filter { it.isOwner == true && it.readOnly != true && it.archivedAt == null }
 
     /**
@@ -518,7 +518,7 @@ class AgentStore(
      * Throws only when no chat was made, so the sheet keeps its name and picks. Once it exists
      * the chat opens anyway, saying when anyone could not be added. Null if the workspace moved on.
      */
-    suspend fun createGroupChat(title: String, people: List<String>, bots: List<String>): String? {
+    suspend fun createGroupChat(title: String, people: List<String>, bots: List<String>, confirmed: Set<String> = emptySet()): String? {
         val team = selectedTeam?.id ?: return null
         if (disposed || !hasAiAccess()) return null
         val workspace = workspaceRevision
@@ -527,21 +527,21 @@ class AgentStore(
             selectedTeam?.id == team && workspaceRevision == workspace
         val chat = BotActions.createChannel(token, team, group = true, title = title)
         if (!current()) return null
-        addGroupMembers(team, chat, people, bots)
+        addGroupMembers(team, chat, people, bots, confirmed)
         if (!current()) return null
         loadChannels()
         return chat.takeIf { current() }
     }
 
     /** The roster read after these writes decides who is missing, including on uncertain replies. */
-    suspend fun addGroupMembers(team: String, chat: String, people: List<String>, bots: List<String>) {
+    suspend fun addGroupMembers(team: String, chat: String, people: List<String>, bots: List<String>, confirmed: Set<String> = emptySet()) {
         if (disposed || !hasAiAccess() || selectedTeam?.id != team) return
         if (people.isNotEmpty()) try {
             ai.nuphos.android.data.SessionSharingApi(token, team, chat).invite(people, grantComputerUse = false)
         } catch (e: CancellationException) { throw e } catch (_: Exception) { /* Read back below. */ }
         for (bot in bots) try {
             if (disposed || !hasAiAccess() || selectedTeam?.id != team) return
-            BotActions.addBot(token, team, chat, bot)
+            BotActions.addBot(token, team, chat, bot, noticed = bot in confirmed)
         } catch (e: CancellationException) { throw e } catch (_: Exception) { /* Read back below. */ }
     }
 
@@ -949,6 +949,30 @@ class AgentStore(
         if (disposed || selectedTeam?.id != team || workspaceRevision != workspace) return
         reload()
         loadChannels()
+    }
+
+    /**
+     * Gives a Bot a photo for a face. It takes effect at once, without Edit Bot's Save, as on Desktop.
+     * Returns the URL the photo is served from.
+     */
+    suspend fun uploadBotPhoto(botId: String, team: String, image: ByteArray): String {
+        if (disposed || selectedTeam?.id != team) throw NuphosApi.Failure.InvalidResponse
+        val workspace = workspaceRevision
+        val raw = ai.nuphos.android.data.BotActions.uploadPhoto(token, team, botId, image)
+        val avatar = ai.nuphos.android.model.SenderAvatar.uploadedPhoto(raw, NuphosApi.baseUrl(token))
+            ?: throw NuphosApi.Failure.InvalidResponse
+        if (!disposed && selectedTeam?.id == team && workspaceRevision == workspace) {
+            ai.nuphos.android.model.BotFaces.learn(botId, avatar, null)
+            fun updated(rows: List<AgentConversation>) = rows.map {
+                if (it.sessionId == botId && (it.teamId ?: team) == team) it.copy(avatar = avatar, avatarBackground = null) else it
+            }
+            bots = updated(bots)
+            conversations = updated(conversations)
+            reload()
+            loadChannels()
+        }
+        if (disposed || selectedTeam?.id != team || workspaceRevision != workspace) throw CancellationException()
+        return avatar
     }
 
     /** The owner's own Bot, listed and not archived. Its chats go with it. */
