@@ -129,7 +129,7 @@ describe('agentBasePrompt', () => {
     expect(branded).toContain('`project_wiki_search`')
     expect(branded).toContain('`wiki_search`')
     expect(branded).toContain('do not reuse earlier results or ask for a pasted copy')
-    expect(branded).toContain('Without `project_wiki_search`, never hunt elsewhere')
+    expect(branded).toContain('No `project_wiki_search`? Never hunt or delegate')
     expect(branded).toContain('references/conexoes.md')
     expect(branded).not.toContain('credentials:[{provider:"personal",id:"gmail"}]')
     expect(branded).toContain('honor the requested path')
