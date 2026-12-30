@@ -173,7 +173,7 @@ final class BotDetailsRuntimeUITests: XCTestCase {
         shot("edit-bot-ios-no-photo")
         pick.tap()
         // A character picked now would be replaced by the photo, so none can be picked, nor the sheet saved.
-        let characters = [app.buttons["02-leonardo"], app.buttons["03-mona-lisa"]]
+        let characters = [app.buttons["pomarca"], app.buttons["colheitor"]]
         for character in characters { XCTAssertFalse(character.isEnabled) }
         XCTAssertFalse(app.buttons["Save"].isEnabled)
         shot("edit-bot-ios-uploading")
@@ -197,7 +197,7 @@ final class BotDetailsRuntimeUITests: XCTestCase {
         let pick = app.buttons["edit-bot-photo"]
         XCTAssertTrue(pick.waitForExistence(timeout: 10))
         pick.tap()
-        let character = app.buttons["03-mona-lisa"]
+        let character = app.buttons["colheitor"]
         XCTAssertFalse(character.isEnabled)
         let alert = app.alerts["Could not upload the file"]
         XCTAssertTrue(alert.waitForExistence(timeout: 15))
