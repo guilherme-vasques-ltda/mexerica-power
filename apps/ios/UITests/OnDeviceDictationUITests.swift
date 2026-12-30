@@ -113,6 +113,7 @@ final class OnDeviceDictationUITests: XCTestCase {
         headers["x-mexerica-standard-dictation"] = standard
         responses["GET /mexerica-voice/capabilities"] = ["status": status, "headers": headers, "body": [String: Any]()] as [String: Any]
         if name.hasPrefix("mexerica-home") {
+            responses["GET /mexerica-voice/keys"] = ["status": 200, "body": ["keys": [Any]()]] as [String: Any]
             responses["GET /agent/conversations?pendingDecision=true"] = ["status": 200, "body": ["conversations": [[
                 "sessionId": "task-guide", "teamId": team, "title": "Prepare the guide", "firstMessage": "Prepare the guide",
                 "messageCount": 2, "createdAt": "2026-11-03T08:00:00Z", "lastActiveAt": "2026-11-03T09:40:00Z",
