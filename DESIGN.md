@@ -58,6 +58,8 @@ Quando outra pessoa salva o mesmo painel, o Desktop mantém o editor aberto e pe
 
 Nos painéis, a variação percentual de um indicador tem sinal e cor neutra por padrão. Quando o indicador informa se um valor maior ou menor é melhor, o texto e a cor indicam melhora ou piora. Um empate diz **Sem mudança**. Sem período de comparação, aparece só o valor atual.
 
+Quando falta a ferramenta de uma [automação](design/automacoes.md), o aviso informa que o computador está conectado e indica o horário perdido.
+
 A [leitura de dados pessoais](design/pessoal.md) por uma rotina com horário exige uma revisão separada em [Editar automação](design/automacoes.md). O resultado aparece no histórico privado da própria rotina.
 
 Nos [fluxos de trabalho](design/projetos.md), a troca de Agente de uma etapa com falha mostra o pedido e o resultado que vão junto. Dá para revisar a orientação antes de passar a etapa.
