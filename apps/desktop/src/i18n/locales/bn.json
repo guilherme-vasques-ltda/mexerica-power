@@ -1,6 +1,4 @@
 {
-  "Follow-up question": "পরবর্তী প্রশ্ন",
-  "The AI receives this excerpt, the last question and answer, and your new question. Each question may use your balance.": "এআই এই উদ্ধৃতি, আগের প্রশ্ন ও উত্তর এবং আপনার নতুন প্রশ্ন পাবে। প্রতিটি প্রশ্নে আপনার ব্যালান্স খরচ হতে পারে।",
   "\"{domain}\" will stop serving this Pages project.": "\"{domain}\" এই Pages প্রকল্পটি পরিবেশন করা বন্ধ করবে৷",
   "\"{key}\" will be permanently deleted.": "\"{key}\" স্থায়ীভাবে মুছে ফেলা হবে৷",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "\"{name}\" এবং এর সমস্ত প্যানেল, স্ন্যাপশট এবং সতর্কতাগুলি স্থায়ীভাবে মুছে ফেলা হবে৷",
@@ -4711,6 +4709,7 @@
   "Follow projects, messages and to-dos.": "প্রকল্প, বার্তা ও করণীয় দেখুন।",
   "Follow translations and glossaries.": "অনুবাদ ও শব্দকোষ দেখুন।",
   "Follow-up paused": "ইমেল নজরদারি বিরতিতে",
+  "Follow-up question": "পরবর্তী প্রশ্ন",
   "Following macOS sleep settings": "macOS ঘুমের সেটিংস অনুসরণ করা হচ্ছে",
   "Following the system: {name} now.": "সিস্টেম অনুসরণ করুন: {name} এখন।",
   "For WhatsApp, choose a Claude Code runtime for this bot": "WhatsApp-এর জন্য, এই এজেন্টের জন্য একটি Claude Code AI বেছে নিন",
@@ -10924,6 +10923,7 @@
   "The AI of this conversation is not available now. Check that its computer is on and signed in.": "এই কথোপকথনের AI এখন পাওয়া যাচ্ছে না। এর কম্পিউটার চালু ও সাইন ইন করা আছে কি না দেখুন।",
   "The AI receives the whole PDF and may not read all of it. The reply says which parts it used.": "AI পুরো PDF পায় এবং হয়তো সবটা পড়বে না। উত্তরে বলা থাকে কোন অংশগুলো ব্যবহার করা হয়েছে।",
   "The AI receives the whole PDF and only the clips you choose, and may not read all of it. The reply says which parts it used.": "AI পুরো PDF এবং শুধু আপনার বেছে নেওয়া অংশ পায়, এবং সব না-ও পড়তে পারে। উত্তরে বলা থাকে কোন অংশ ব্যবহার করা হয়েছে।",
+  "The AI receives this excerpt, the last question and answer, and your new question. Each question may use your balance.": "এআই এই উদ্ধৃতি, আগের প্রশ্ন ও উত্তর এবং আপনার নতুন প্রশ্ন পাবে। প্রতিটি প্রশ্নে আপনার ব্যালান্স খরচ হতে পারে।",
   "The AI started a new session with the recent messages. Older details left its memory.": "AI সাম্প্রতিক বার্তা নিয়ে নতুন সেশন শুরু করেছে। পুরোনো বিবরণ এর মেমরি থেকে সরে গেছে।",
   "The AI took too long to answer.": "AI উত্তর দিতে অনেক বেশি সময় নিয়েছে।",
   "The API key or sign-in was rejected": "প্রদানকারী অ্যাক্সেস কী বা সাইন-ইন প্রত্যাখ্যান করেছে",

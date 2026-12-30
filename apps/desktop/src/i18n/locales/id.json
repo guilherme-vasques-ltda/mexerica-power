@@ -1,6 +1,4 @@
 {
-  "Follow-up question": "Pertanyaan lanjutan",
-  "The AI receives this excerpt, the last question and answer, and your new question. Each question may use your balance.": "AI menerima kutipan ini, pertanyaan dan jawaban terakhir, serta pertanyaan baru Anda. Setiap pertanyaan mungkin menggunakan saldo Anda.",
   "\"{domain}\" will stop serving this Pages project.": "\"{domain}\" akan berhenti melayani proyek Pages ini.",
   "\"{key}\" will be permanently deleted.": "\"{key}\" akan dihapus secara permanen.",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "\"{name}\" beserta semua panel, snapshot, dan peringatannya akan dihapus secara permanen.",
@@ -4711,6 +4709,7 @@
   "Follow projects, messages and to-dos.": "Pantau proyek, pesan, dan daftar tugas.",
   "Follow translations and glossaries.": "Pantau terjemahan dan glosarium.",
   "Follow-up paused": "Tindak lanjut dijeda",
+  "Follow-up question": "Pertanyaan lanjutan",
   "Following macOS sleep settings": "Mengikuti pengaturan tidur macOS",
   "Following the system: {name} now.": "Mengikuti sistem: sekarang {name}.",
   "For WhatsApp, choose a Claude Code runtime for this bot": "Untuk WhatsApp, pilih mesin Claude Code untuk Agen ini",
@@ -10924,6 +10923,7 @@
   "The AI of this conversation is not available now. Check that its computer is on and signed in.": "AI percakapan ini sedang tidak tersedia. Pastikan komputernya menyala dan sudah masuk.",
   "The AI receives the whole PDF and may not read all of it. The reply says which parts it used.": "AI menerima seluruh PDF dan mungkin tidak membaca semuanya. Balasan menyebutkan bagian yang digunakan.",
   "The AI receives the whole PDF and only the clips you choose, and may not read all of it. The reply says which parts it used.": "AI menerima seluruh PDF dan hanya potongan yang Anda pilih, dan mungkin tidak membaca semuanya. Balasan menyebutkan bagian yang dipakai.",
+  "The AI receives this excerpt, the last question and answer, and your new question. Each question may use your balance.": "AI menerima kutipan ini, pertanyaan dan jawaban terakhir, serta pertanyaan baru Anda. Setiap pertanyaan mungkin menggunakan saldo Anda.",
   "The AI started a new session with the recent messages. Older details left its memory.": "AI memulai sesi baru dengan pesan terbaru. Detail lama sudah keluar dari memorinya.",
   "The AI took too long to answer.": "AI terlalu lama menjawab.",
   "The API key or sign-in was rejected": "Kunci API atau proses masuk ditolak",

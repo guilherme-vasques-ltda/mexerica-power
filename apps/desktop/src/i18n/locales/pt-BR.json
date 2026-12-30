@@ -1,6 +1,4 @@
 {
-  "Follow-up question": "Pergunta de acompanhamento",
-  "The AI receives this excerpt, the last question and answer, and your new question. Each question may use your balance.": "A IA recebe este trecho, a última pergunta com a resposta e a sua nova pergunta. Cada pergunta pode consumir saldo.",
   "\"{domain}\" will stop serving this Pages project.": "\"{domain}\" deixará de servir este projeto do Pages.",
   "\"{key}\" will be permanently deleted.": "\"{key}\" será excluída permanentemente.",
   "\"{name}\" and all of its panels, snapshots, and alerts will be permanently deleted.": "\"{name}\" e todos os seus painéis, instantâneos e alertas serão excluídos permanentemente.",
@@ -4711,6 +4709,7 @@
   "Follow projects, messages and to-dos.": "Acompanhe projetos, mensagens e pendências.",
   "Follow translations and glossaries.": "Acompanhe traduções e glossários.",
   "Follow-up paused": "Acompanhamento pausado",
+  "Follow-up question": "Pergunta de acompanhamento",
   "Following macOS sleep settings": "Seguindo as configurações de repouso do macOS",
   "Following the system: {name} now.": "Seguindo o sistema: agora {name}.",
   "For WhatsApp, choose a Claude Code runtime for this bot": "Para o WhatsApp, escolha uma IA Claude Code para este Agente",
@@ -10924,6 +10923,7 @@
   "The AI of this conversation is not available now. Check that its computer is on and signed in.": "A IA desta conversa não está disponível agora. Veja se o computador dela está ligado e conectado à conta.",
   "The AI receives the whole PDF and may not read all of it. The reply says which parts it used.": "A IA recebe o PDF inteiro e pode não ler tudo. A resposta diz quais partes usou.",
   "The AI receives the whole PDF and only the clips you choose, and may not read all of it. The reply says which parts it used.": "A IA recebe o PDF inteiro e só os trechos de áudio que você escolher, e pode não ler tudo. A resposta diz quais partes ela usou.",
+  "The AI receives this excerpt, the last question and answer, and your new question. Each question may use your balance.": "A IA recebe este trecho, a última pergunta com a resposta e a sua nova pergunta. Cada pergunta pode consumir saldo.",
   "The AI started a new session with the recent messages. Older details left its memory.": "A IA começou uma sessão nova com as mensagens recentes. Os detalhes mais antigos saíram da memória dela.",
   "The AI took too long to answer.": "A IA demorou demais para responder.",
   "The API key or sign-in was rejected": "O provedor recusou a chave de acesso ou o login",
