@@ -54,6 +54,8 @@ O centro é para a conversa ou o app em uso. Escolher o [Berga](design/berga.md)
 
 Em [Notas](design/pessoal.md), o mural dá prioridade ao texto e às cores escolhidas pela pessoa. No [Calendário](design/automacoes.md), a semana ocupa a folha e a sugestão de horário aparece dentro do formulário. A cor identifica a origem de cada evento e o ícone indica o estado.
 
+No iPhone e no Android, a lista de membros distingue uma ferramenta indisponível de um computador desconectado. Veja [Computadores](design/computadores.md).
+
 Quando outra pessoa salva o mesmo painel, o Desktop mantém o editor aberto e pede que a pessoa copie suas alterações antes de recarregar. A tentativa recusada não executa o painel.
 
 Nos painéis, a variação percentual de um indicador tem sinal e cor neutra por padrão. Quando o indicador informa se um valor maior ou menor é melhor, o texto e a cor indicam melhora ou piora. Um empate diz **Sem mudança**. Sem período de comparação, aparece só o valor atual.

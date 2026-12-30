@@ -75,6 +75,7 @@
     <string name="chats_presence_usage">Вышло из использования</string>
     <string name="chats_presence_unavailable">Недоступно</string>
     <string name="chats_presence_note">%1$s %2$s</string>
+    <string name="chats_presence_why_tool">Компьютер подключён, но инструмент недоступен.</string>
     <string name="chats_presence_why_computer">Компьютер, на котором работает Агент, находится в спящем режиме или отключен.</string>
     <string name="chats_presence_why_sign_in">Этот Агент вышел из системы на своем компьютере.</string>
     <string name="chats_presence_why_usage">У этого Агента закончился лимит использования.</string>

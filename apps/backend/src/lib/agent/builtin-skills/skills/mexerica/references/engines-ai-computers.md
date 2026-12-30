@@ -130,6 +130,8 @@ An Agent that works with fal.ai on its own, such as **Mexerica Motion**, uses th
 
 ## Computers (`Settings → Computers & AI`)
 
+On iPhone and Android, check the member list for **Unavailable**. When only the tool is missing, the chat skips the computer offline banner. The owner can change tools.
+
 On Desktop, a connected computer can show one of its tools as **Unavailable**. Check that the tool is running on that computer and try again. For a new conversation, you can choose another tool.
 
 For a shared Agent, the member list indicates when a connected computer lacks the selected tool. Ask the owner to switch tools. Only the availability status is shared.
