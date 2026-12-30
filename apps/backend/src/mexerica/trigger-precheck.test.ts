@@ -1188,7 +1188,9 @@ describe('public page watch', () => {
       })
     const outcomes = await Promise.all([check('today'), check('yesterday')])
 
-    expect(outcomes.map((outcome) => outcome.status).sort()).toEqual(['baseline', 'skipped'])
+    expect(outcomes.map((outcome) => outcome.status)).toEqual(
+      expect.arrayContaining(['baseline', 'skipped']),
+    )
     const saved = outcomes.find((outcome) => outcome.status === 'baseline')
 
     expect(saved && 'hash' in saved && saved.hash).toBe(store.doc.precheckState?.lastHash)
