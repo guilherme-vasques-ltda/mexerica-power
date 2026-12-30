@@ -1,17 +1,21 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
-import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import fs from 'node:fs/promises'
+import { syncBuiltinESMExports } from 'node:module'
+import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 
 import {
+  nuphosMcpConfigFile,
   nuphosMcpServersDelivery,
   patchClaudeMcpDelivery,
 } from '../image/claude-agent-acp/mcp-delivery.mjs'
 
 const version = (output) => async () => output
 
-test('a Claude Code older than 2.1.326 gets MCP servers on its command line', async () => {
+test('a Claude Code older than 2.1.326 uses the MCP file option', async () => {
   for (const output of ['2.1.318 (Claude Code)', '2.1.325 (Claude Code)', '1.9.999 (Claude Code)'])
     assert.deepEqual(await nuphosMcpServersDelivery(`/old/${output}`, version(output)), {
       mcpServersDelivery: 'argv',
@@ -30,7 +34,7 @@ test('a current Claude Code and the bundled one keep the SDK default', async () 
   assert.deepEqual(await nuphosMcpServersDelivery(undefined), {})
 })
 
-test('a Claude Code whose version cannot be read falls back to the command line', async () => {
+test('a Claude Code whose version cannot be read falls back to the file option', async () => {
   const fail = async () => Promise.reject(new Error('ENOENT'))
 
   assert.deepEqual(await nuphosMcpServersDelivery('/missing/claude', fail), {
@@ -68,15 +72,102 @@ test(
   },
 )
 
-test('the adapter passes the delivery next to the Claude Code it starts', () => {
+test('the adapter passes the delivery, writes the config file and removes it', () => {
   const anchor =
     '            pathToClaudeCodeExecutable: process.env.CLAUDE_CODE_EXECUTABLE ?? (await claudeCliPath()),\n'
-  const patched = patchClaudeMcpDelivery(`const options = {\n${anchor}};\n`)
+  const start =
+    '        const q = query({\n            prompt: input,\n            options,\n        });\n'
+  const started = '                initializationResult = await q.initializationResult();\n'
+  const patched = patchClaudeMcpDelivery(`const options = {\n${anchor}};\n${start}${started}`)
 
   assert.match(
     patched,
     /claudeCliPath\(\)\),\n {12}\.\.\.\(await nuphosMcpServersDelivery\(process\.env\.CLAUDE_CODE_EXECUTABLE\)\),\n/,
   )
   assert.match(patched, /^async function nuphosMcpServersDelivery\(/)
+  assert.match(patched, /await nuphosMcpConfigFile\(options\);/)
+  assert.match(patched, /options: nuphosMcp\.options \}/)
+  assert.match(
+    patched,
+    /await nuphosMcp\?\.remove\(\);\n {12}settingsManager\.dispose\(\);\n {12}throw error;/,
+  )
+  assert.match(patched, /initializationResult\(\); \} finally \{ await nuphosMcp\.remove\(\);/)
   assert.throws(() => patchClaudeMcpDelivery('const options = {};'), /executable handoff/)
+  assert.throws(() => patchClaudeMcpDelivery(anchor), /query start/)
+  assert.throws(() => patchClaudeMcpDelivery(`${anchor}${start}`), /initialization/)
+})
+
+test('on argv the servers are passed in a file only the user can read', async () => {
+  const sdk = { type: 'sdk', name: 'audit' }
+  const local = { type: 'stdio', command: 'cat', args: ['--key', 'one'], env: { KEY: 'two' } }
+  const remote = { type: 'http', url: 'https://example.com/mcp', headers: { Auth: 'three' } }
+  const options = {
+    mcpServersDelivery: 'argv',
+    env: { PATH: '/usr/bin' },
+    extraArgs: { 'replay-user-messages': '' },
+    mcpServers: { local, remote, sdk },
+  }
+  const { options: passed, remove } = await nuphosMcpConfigFile(options)
+  const file = passed.extraArgs['mcp-config']
+
+  try {
+    assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), { mcpServers: { local, remote } })
+    if (process.platform !== 'win32') assert.equal(statSync(file).mode & 0o777, 0o600)
+    assert.deepEqual(passed.mcpServers, { sdk })
+    assert.equal(passed.extraArgs['replay-user-messages'], '')
+    assert.equal(passed.env, options.env)
+    assert.equal(options.mcpServers.local, local)
+  } finally {
+    await remove()
+  }
+  assert.equal(existsSync(file), false)
+})
+
+test('over stdin, or with no server outside the adapter, the options are passed as they are', async () => {
+  for (const options of [
+    { mcpServers: { local: { env: { KEY: 'one' } } } },
+    { mcpServersDelivery: 'argv', mcpServers: { audit: { type: 'sdk' } } },
+    { mcpServersDelivery: 'argv' },
+  ])
+    assert.equal((await nuphosMcpConfigFile(options)).options, options)
+})
+
+test('a partly written MCP configuration is removed before reporting the write error', async (t) => {
+  const write = fs.writeFile
+  let partial
+  const fault = t.mock.method(fs, 'writeFile', async (file, data, options) => {
+    partial = file
+    await write(file, data.slice(0, 12), options)
+    throw new Error('mock disk full')
+  })
+  syncBuiltinESMExports()
+  try {
+    await assert.rejects(
+      nuphosMcpConfigFile({ mcpServersDelivery: 'argv', mcpServers: { one: { command: 'cat' } } }),
+      /mock disk full/,
+    )
+    assert.ok(partial)
+    assert.equal(existsSync(dirname(partial)), false)
+  } finally {
+    fault.mock.restore()
+    syncBuiltinESMExports()
+  }
+})
+
+test('concurrent starts have separate files and cleanup is idempotent', async () => {
+  const start = (command) =>
+    nuphosMcpConfigFile({ mcpServersDelivery: 'argv', mcpServers: { one: { command } } })
+  const [first, second] = await Promise.all([start('one'), start('two')])
+
+  try {
+    await first.remove()
+    const file = second.options.extraArgs['mcp-config']
+
+    if (process.platform !== 'win32') assert.equal(statSync(dirname(file)).mode & 0o777, 0o700)
+    assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), {
+      mcpServers: { one: { command: 'two' } },
+    })
+  } finally {
+    await Promise.all([first.remove(), second.remove()])
+  }
 })
