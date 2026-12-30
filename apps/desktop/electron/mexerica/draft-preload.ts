@@ -4,6 +4,11 @@ import type { AttachmentUpload } from '../../src/mexerica/files/attachment-uploa
 import type { OutboxCommand, OutboxLocation } from '../../shared/mexerica/offline-outbox'
 
 export const draftPreloadApi = {
+  mexericaKeptChats: (teamId: string) => ipcRenderer.invoke('mexerica:keptChats', teamId),
+  mexericaKeptChat: (teamId: string, sessionId: string) =>
+    ipcRenderer.invoke('mexerica:keptChat', teamId, sessionId),
+  mexericaChatOpened: (teamId: string, sessionId: string) =>
+    ipcRenderer.send('mexerica:chatOpened', teamId, sessionId),
   mexericaAttachmentScope: (userId: string) =>
     ipcRenderer.invoke('mexerica:attachmentScope', userId),
   mexericaOfflineOutbox: (location: OutboxLocation, command: OutboxCommand, scope: string) =>

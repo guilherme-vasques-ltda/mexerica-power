@@ -223,3 +223,41 @@ test('an expired request is told from the server record, and never counts as wai
     ['Delete 3 folders', { command: 'rm -rf a' }, true, true],
   )
 })
+
+test('a waiting record makes its own Inbox row even without a runtime snapshot', () => {
+  const card = {
+    waitId: 'first',
+    toolCallId: 'same-call',
+    toolName: 'Bash',
+    askedAt: '2026-12-28T01:00:00Z',
+    status: 'waiting' as const,
+    canAnswer: true,
+  }
+  const second = { ...card, waitId: 'second', askedAt: '2026-12-28T01:01:00Z' }
+  const stale = {
+    state: 'active' as const,
+    requests: [card, second].map((item) => ({
+      waitId: item.waitId,
+      kind: 'agent-permission' as const,
+      ref: item.toolCallId,
+      createdAt: Date.parse(item.askedAt),
+    })),
+  }
+
+  assert.deepEqual(
+    waitingToolApprovals(undefined, [card, second]).map(({ waitId, needsDetails }) => [
+      waitId,
+      needsDetails,
+    ]),
+    [
+      ['first', true],
+      ['second', true],
+    ],
+  )
+  assert.deepEqual(
+    waitingToolApprovals(stale, [card, { ...second, status: 'finished' }]).map(
+      ({ waitId }) => waitId,
+    ),
+    ['first'],
+  )
+})

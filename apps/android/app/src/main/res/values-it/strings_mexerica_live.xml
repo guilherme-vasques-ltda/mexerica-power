@@ -19,7 +19,7 @@
     <string name="mexerica_live_cost">Anteprime e chiamate vengono addebitate sulla tua chiave.</string>
     <string name="mexerica_live_openai_text_model">Le azioni chieste a voce usano anche un modello di testo OpenAI sulla stessa chiave.</string>
     <string name="mexerica_live_google_free_tier">Se la tua chiave è nel piano gratuito, Google può usare queste conversazioni per migliorare i suoi prodotti.</string>
-    <string name="mexerica_live_no_key">Per chiamare l’Agente, salva una chiave valida per un fornitore supportato.</string>
+    <string name="mexerica_live_no_key">Per chiamare l’Agente, salva una chiave valida per un fornitore che supporta le chiamate.</string>
     <string name="mexerica_live_provider">Fornitore</string>
     <string name="mexerica_live_model">Modello</string>
     <string name="mexerica_live_voice">Voce</string>
@@ -70,7 +70,7 @@
     <string name="mexerica_live_bot_change">Puoi modificare questa impostazione in Impostazioni &gt; Voce.</string>
     <string name="mexerica_live_bot_allow_call">Consenti e chiama</string>
     <string name="mexerica_live_bot_not_now">Non ora</string>
-    <string name="mexerica_live_bot_card_title">Il tuo Agente in Gemini chiama</string>
+    <string name="mexerica_live_bot_card_title">Il tuo Agente nelle chiamate Gemini</string>
     <string name="mexerica_live_bot_allowed">Questo lo hai permesso.</string>
     <string name="mexerica_live_bot_not_allowed">Non consentito: le chiamate Gemini sono solo parlanti.</string>
     <string name="mexerica_live_bot_allow">Consenti</string>

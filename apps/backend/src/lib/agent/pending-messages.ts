@@ -164,7 +164,9 @@ export async function enqueuePendingUserMessage(
             or item.rehearsal and 'rehearsal ' .. tostring(item.id)
             or item.routineRecovery and 'routine-recovery ' .. tostring(item.id)
             or item.source == 'agent.resource' and type(item.metadata) == 'table'
-            and tostring(item.metadata.resourceUrl) .. ' ' .. tostring(item.renderedText)) == ARGV[2] then
+            and tostring(item.metadata.resourceUrl) .. ' ' ..
+              (type(item.metadata.groupPauseVersion) == 'string' and item.metadata.groupPauseVersion .. ' ' or '') ..
+              tostring(item.renderedText)) == ARGV[2] then
             if ARGV[8] ~= '' and type(item.contentHash) == 'string' and item.contentHash ~= ARGV[8] then
               redis.call('SET', op, '2', 'EX', ARGV[7])
               return 2

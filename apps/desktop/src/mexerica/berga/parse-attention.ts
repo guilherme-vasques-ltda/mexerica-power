@@ -18,6 +18,22 @@ export function parseAttention(raw: unknown): BergaAttentionItem[] {
     const key = text(entry.key)
     const title = text(entry.title)
 
+    if (entry.kind === 'page_check') {
+      const day = entry.checkDay
+
+      return key && (day === 14 || day === 28)
+        ? [
+            {
+              key,
+              kind: 'page_check',
+              title: 'Page checks',
+              checkDay: day,
+              at: text(entry.at) ?? '',
+            },
+          ]
+        : []
+    }
+
     if (
       !key ||
       !title ||
@@ -78,6 +94,9 @@ export function parseAttention(raw: unknown): BergaAttentionItem[] {
             title,
             projectId,
             runId,
+            ...(entry.kind === 'workflow_waiting' && entry.resultWithheld === true
+              ? { resultWithheld: true as const }
+              : {}),
             at: text(entry.at) ?? '',
           },
           entry,
@@ -86,12 +105,23 @@ export function parseAttention(raw: unknown): BergaAttentionItem[] {
       ]
     }
 
+    const { triggerId, configRevision } = entry
+    const routine =
+      entry.kind === 'routine_paused' &&
+      isWorkflowId(triggerId) &&
+      typeof configRevision === 'number' &&
+      Number.isSafeInteger(configRevision) &&
+      configRevision >= 0
+        ? { triggerId, configRevision }
+        : {}
+
     return [
       optional(
         {
           key,
           kind: entry.kind,
           title,
+          ...routine,
           at: text(entry.at) ?? '',
           ...(entry.reasonCode === 'stalled_after_retry' ? { reasonCode: entry.reasonCode } : {}),
           ...(typeof entry.unread === 'number' ? { unread: entry.unread } : {}),

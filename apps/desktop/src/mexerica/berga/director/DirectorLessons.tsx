@@ -26,7 +26,9 @@ import type {
 type Target = { sessionId: string; title: string }
 type Editing = 'new' | DirectorLesson | null
 type LessonWrite =
-  { id: string } | { lesson: DirectorLessonInput } | { id: string; lesson: DirectorLessonPatch }
+  | { id: string; expected: string }
+  | { lesson: DirectorLessonInput }
+  | { id: string; expected: string; lesson: DirectorLessonPatch }
 
 const CONFIDENCE_TONE: Record<DirectorLessonConfidence, string> = {
   high: 'bg-status-success/10 text-status-success',
@@ -118,8 +120,8 @@ export function DirectorLessons({
     {
       mutationFn: async (change: LessonWrite) => {
         if ('id' in change && 'lesson' in change)
-          return editDirectorLesson(teamId, change.id, change.lesson)
-        if ('id' in change) return removeDirectorLesson(teamId, change.id)
+          return editDirectorLesson(teamId, change.id, change.lesson, change.expected)
+        if ('id' in change) return removeDirectorLesson(teamId, change.id, change.expected)
 
         return addDirectorLesson(teamId, change.lesson)
       },
@@ -193,10 +195,12 @@ export function DirectorLessons({
             <li key={lesson.id}>
               <LessonForm
                 {...{ tasks, projects }}
-                initial={lesson}
+                initial={editing}
                 busy={write.isPending}
                 onCancel={() => setEditing(null)}
-                onSave={(next) => write.mutate({ id: lesson.id, lesson: next })}
+                onSave={(next) =>
+                  write.mutate({ id: lesson.id, lesson: next, expected: editing.updatedAt })
+                }
               />
             </li>
           ) : (
@@ -206,7 +210,7 @@ export function DirectorLessons({
               location={where(lesson)}
               busy={write.isPending}
               onEdit={() => setEditing(lesson)}
-              onDelete={() => write.mutate({ id: lesson.id })}
+              onDelete={() => write.mutate({ id: lesson.id, expected: lesson.updatedAt })}
             />
           ),
         )}

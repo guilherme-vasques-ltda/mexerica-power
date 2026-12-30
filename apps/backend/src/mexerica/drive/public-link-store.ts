@@ -1,6 +1,8 @@
 import { randomBytes, randomUUID } from 'node:crypto'
 
-import { db } from '@/lib/db'
+import { db, withTransaction } from '@/lib/db'
+
+import { storageSpaces } from '../bot-storage/store'
 
 import type { ClientSession } from 'mongodb'
 
@@ -37,25 +39,50 @@ async function ensureIndexes() {
   await indexes
 }
 
+/** Fence a public visibility change and a private approval on the same personal Drive. */
+export async function fencePublicLinks(spaceId: string, session: ClientSession) {
+  const updated = await storageSpaces().updateOne(
+    { _id: spaceId, kind: 'personal' },
+    { $inc: { revision: 1 } },
+    { session },
+  )
+
+  return updated.matchedCount === 1
+}
+
 /** The item's link, made on the first call: an item has one address at a time. */
 export async function insertLink(
   link: Pick<PublicLink, 'teamId' | 'spaceId' | 'kind' | 'item' | 'createdBy'>,
+  protectPersonalDrafts = false,
 ) {
   await ensureIndexes()
   const { spaceId, kind, item, ...rest } = link
-
-  return (await publicLinks().findOneAndUpdate(
-    { spaceId, kind, item },
-    {
-      $setOnInsert: {
-        _id: randomUUID(),
-        token: randomBytes(32).toString('base64url'),
-        ...rest,
-        createdAt: new Date(),
+  const write = (session?: ClientSession) =>
+    publicLinks().findOneAndUpdate(
+      { spaceId, kind, item },
+      {
+        $setOnInsert: {
+          _id: randomUUID(),
+          token: randomBytes(32).toString('base64url'),
+          ...rest,
+          createdAt: new Date(),
+        },
       },
-    },
-    { upsert: true, returnDocument: 'after' },
-  )) as PublicLink
+      { upsert: true, returnDocument: 'after', session },
+    )
+
+  if (!protectPersonalDrafts) return (await write()) as PublicLink
+  const saved: { link?: PublicLink } = {}
+
+  await withTransaction(async (session) => {
+    if (!(await fencePublicLinks(spaceId, session))) return
+    const row = await write(session)
+
+    if (row) saved.link = row
+  })
+  if (!saved.link) throw new Error('Could not create the public link')
+
+  return saved.link
 }
 
 /** Turns off the links of files or documents that leave the Drive, for good. */

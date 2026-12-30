@@ -17,8 +17,8 @@
     <string name="mexerica_vault_entries_delete_body">Każde urządzenie to gubi. Tego nie można cofnąć.</string>
     <string name="mexerica_vault_entries_new_type">Nowy %1$s</string>
     <string name="mexerica_vault_entries_title_hint">Wyświetlane tylko na Twoich urządzeniach.</string>
-    <string name="mexerica_vault_entries_alias_hint">Fakultatywny. Ta nazwa jest pokazywana Agent; pomiń dane osobowe.</string>
-    <string name="mexerica_vault_entries_bot_hint">Wyświetlany Agent, gdy udostępniasz ten element.</string>
+    <string name="mexerica_vault_entries_alias_hint">Opcjonalne. Ta nazwa jest pokazywana Agentowi; pomiń dane osobowe.</string>
+    <string name="mexerica_vault_entries_bot_hint">Wyświetlany Agentowi, gdy udostępniasz ten element.</string>
     <string name="mexerica_vault_entries_masked_hint">Ukryty. Nigdy nie wysyłane do AI.</string>
     <string name="mexerica_vault_entries_keep">Pozostaw puste, aby zachować zapisaną wartość</string>
     <string name="mexerica_vault_entries_choose_file">Wybierz plik…</string>

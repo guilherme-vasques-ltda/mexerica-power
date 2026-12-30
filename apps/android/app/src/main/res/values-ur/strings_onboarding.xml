@@ -24,7 +24,7 @@
     <string name="onboarding_app_inbox_replies_detail">فریدہ کو آپ کا جواب درکار ہے</string>
     <string name="onboarding_app_inbox_move">Acme کال کو 3 PM پر منتقل کریں؟</string>
     <string name="onboarding_app_inbox_move_detail">لیونارڈو کو آپ کے جواب کی ضرورت ہے</string>
-    <string name="onboarding_computer_title">آپ کے ایجنٹ کا اپنا کمپیوٹر ہے</string>
+    <string name="onboarding_computer_title">آپ کے ایجنٹوں کا اپنا کمپیوٹر ہے</string>
     <string name="onboarding_computer_detail">ہماری طرف سے مفت کمپیوٹر، یا آپ کا اپنا Mac یا PC۔</string>
     <string name="onboarding_computer_work_tools">کام کے ٹولز</string>
     <string name="onboarding_computer_ask">اگلے ہفتے ڈانا کے ساتھ وقت تلاش کریں اور اس کے ای میل کا جواب دیں۔</string>
@@ -72,8 +72,8 @@
     <string name="onboarding_claim_title_ready">آپ کا کمپیوٹر تیار ہے</string>
     <string name="onboarding_claim_title_naming">اپنے پہلے ایجنٹ کو نام دیں</string>
     <string name="onboarding_claim_title_created">%1$s کو سلام کہیں</string>
-    <string name="onboarding_claim_detail_offer">Mexerica اس پر تیار ہے، تاکہ آپ کے ایجنٹ فوراً شروع کریں۔ آپ اپنا کمپیوٹر بھی جوڑ سکتے ہیں۔</string>
-    <string name="onboarding_claim_detail_offer_opencode">OpenCode اس پر تیار ہے، تاکہ آپ کے ایجنٹ فوراً شروع کریں۔ آپ اپنا کمپیوٹر بھی جوڑ سکتے ہیں۔</string>
+    <string name="onboarding_claim_detail_offer">Mexerica اس پر تیار ہے، اس لیے آپ کے ایجنٹ فوراً شروع کر سکتے ہیں۔ آپ کسی بھی وقت اپنا کمپیوٹر بھی جوڑ سکتے ہیں۔</string>
+    <string name="onboarding_claim_detail_offer_opencode">OpenCode اس پر تیار ہے، اس لیے آپ کے ایجنٹ فوراً شروع کر سکتے ہیں۔ آپ اپنا کمپیوٹر بھی جوڑ سکتے ہیں۔</string>
     <string name="onboarding_claim_detail_claimed">کمپیوٹر کھل رہا ہے…</string>
     <string name="onboarding_claim_detail_starting">شروع ہونے تک پہلے ایجنٹ کا چہرہ چنیں۔</string>
     <string name="onboarding_claim_detail_slow">ابھی جاری رکھیں۔ کمپیوٹر پس منظر میں شروع ہو رہا ہے۔</string>
@@ -89,7 +89,7 @@
     <string name="onboarding_claim_powered_by">[InstaBox](https://instabox.sh) کے ذریعے</string>
     <string name="onboarding_claim_face">آپ کے پہلے ایجنٹ کا چہرہ</string>
     <string name="onboarding_claim_name_field">اپنے ایجنٹ کو نام دیں</string>
-    <string name="onboarding_claim_name_label">ایجنٹ نام</string>
+    <string name="onboarding_claim_name_label">ایجنٹ کا نام</string>
     <string name="onboarding_claim_greeting">سلام! میں %1$s ہوں۔ میں ای میل پڑھ سکتا ہوں، کیلنڈر رکھ سکتا ہوں اور نوٹس لے سکتا ہوں۔</string>
     <string name="onboarding_claim_idea_inbox">ان باکس ترتیب دیں</string>
     <string name="onboarding_claim_idea_week">ہفتے کا منصوبہ بنائیں</string>
@@ -100,7 +100,7 @@
     <string name="onboarding_claim_check_connecting">Nuphos سے جڑ رہا ہے</string>
     <string name="onboarding_claim_slow">معمول سے زیادہ وقت لگ رہا ہے</string>
     <string name="onboarding_claim_ready">تیار</string>
-    <string name="onboarding_claim_instabox_body">InstaBox کمپیوٹر چلاتا ہے۔ آپ کا Nuphos کمپیوٹر انہی میں سے ایک ہے۔</string>
+    <string name="onboarding_claim_instabox_body">InstaBox کمپیوٹر چلاتا ہے۔ آپ کا Nuphos کمپیوٹر انہی میں سے ایک ہے، اس لیے آپ کے ایجنٹ اپنی فائلیں اور ٹولز ایک ہی جگہ رکھتے ہیں اور آپ کا فون لاک ہونے پر بھی کام کرتے رہتے ہیں۔</string>
     <string name="onboarding_claim_instabox_visit">instabox.sh ملاحظہ کریں</string>
     <string name="onboarding_claim_failed">مفت کمپیوٹر شروع نہیں ہوا۔ آپ اپنا کمپیوٹر استعمال کر سکتے ہیں۔</string>
     <string name="onboarding_claim_nubie_failed">Mexeriquinha سیٹ نہیں ہو سکا۔ دوبارہ کوشش کریں۔</string>
@@ -122,4 +122,19 @@
     <string name="onboarding_try_prompt_github">GitHub منسلک ہے۔ تین حالیہ pull requests یا issues دکھائیں۔</string>
     <string name="onboarding_try_prompt_sentry">Sentry منسلک ہے۔ تین حالیہ غیر حل شدہ خرابیاں دکھائیں۔</string>
     <string name="my_workspace">میرے کام کی جگہ</string>
+    <string name="onboarding_greeting_box">خوش آمدید! یہ آپ کا پہلا Box ہے، ایک Mexerica کمپیوٹر۔ اس کے ساتھ مفت AI ٹرائل کریڈٹ ملتا ہے، اس لیے مجھے کوئی چھوٹا کام دیں اور دیکھیں کہ ایجنٹ کیا کر سکتا ہے۔</string>
+    <string name="onboarding_greeting_trial">یہ Box محدود ٹرائل کے لیے ہے۔ جب آپ جاری رکھنا چاہیں، میں آپ کی اپنی AI سبسکرپشن یا کمپیوٹر کو مربوط کرنے میں مدد کر سکتا ہوں۔</string>
+    <string name="onboarding_greeting_ask">آپ سب سے پہلے کیا آزمانا چاہیں گے؟</string>
+    <string name="onboarding_greeting_picked">آپ نے منتخب کیا: %1$s۔ نیچے مربوط کریں پر ٹیپ کریں اور ہم آپ کے ٹرائل کریڈٹ سے کوئی چھوٹا کام آزما سکتے ہیں، مثلاً: %2$s۔</string>
+    <string name="onboarding_greeting_google">Google کے ٹولز آپ کے اپنے Google اکاؤنٹ سے سائن اِن ہوتے ہیں۔</string>
+    <string name="onboarding_task_gmail">آپ کی حالیہ ای میلز کا خلاصہ کرنا</string>
+    <string name="onboarding_task_google_drive">وہ دستاویزات تلاش کرنا جن پر آپ نے حال ہی میں کام کیا</string>
+    <string name="onboarding_task_google_calendar">آپ کے کیلنڈر کے آنے والے ایونٹس دیکھنا</string>
+    <string name="onboarding_task_linear">آپ کی کرنے والے کاموں کی فہرست دیکھنا</string>
+    <string name="onboarding_task_jira">آپ کو تفویض کردہ ٹکٹس دیکھنا</string>
+    <string name="onboarding_task_asana">آپ کے ذمے کام دیکھنا</string>
+    <string name="onboarding_task_trello">آپ کے بورڈز کا خلاصہ کرنا</string>
+    <string name="onboarding_task_plaud">آپ کی حالیہ ریکارڈنگز کا خلاصہ کرنا</string>
+    <string name="onboarding_task_github">حالیہ pull requests اور issues سے آگاہ کرنا</string>
+    <string name="onboarding_task_sentry">حال ہی میں ہونے والی خرابیاں دیکھنا</string>
 </resources>

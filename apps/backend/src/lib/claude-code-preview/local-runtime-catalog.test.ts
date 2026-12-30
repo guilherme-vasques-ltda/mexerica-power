@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { mergeAgentRegistry, reportedAgents } from '@/lib/agent/devices/agent-registry'
@@ -261,6 +262,20 @@ describe('local runtime catalog', () => {
 
     expect(codex.provider).toBe('codex')
     expect(parseLocalRuntimeUrl(codex.url)).toMatchObject({ provider: 'codex' })
+  })
+
+  test('a paused computer or a tunnel without a report is not a missing tool', async () => {
+    const id = localRuntimeId({ ...ref, provider: 'codex' })
+
+    for (const report of [
+      { ...online(), status: { agents: {}, computerPaused: true } },
+      { conn: 'c1', seenAt: Date.now() },
+    ]) {
+      presence = report
+      await expect(
+        resolveLocalRuntimeEndpoint('t1', id, 'owner', 'control', registered('codex')),
+      ).rejects.toMatchObject({ code: 'runtime_offline', details: { cause: 'no_presence' } })
+    }
   })
 
   test('an agent the computer is not running is offline even while its tunnel is up', async () => {
@@ -981,4 +996,28 @@ describe('each runtime_not_found logs the check that decided it', () => {
 
     expect(logged).toEqual([])
   })
+})
+
+test('only a current report distinguishes an absent agent from a disconnected computer', async () => {
+  const saved = device('owner', 'mac-1', 'Mac')
+
+  saved.agents = [{ provider: 'claude-code', signedIn: true }]
+  const read = async () =>
+    (
+      await listOwnLocalRuntimes('t1', 'owner', {
+        ...deps,
+        access: { ...deps.access, listDevices: async () => [saved] },
+      })
+    )[0]?.local
+
+  presence = { ...online(), status: { agents: {} } }
+  expect(await read()).toMatchObject({ online: false, agentUnavailable: true })
+  presence = { ...online(), status: { agents: {}, computerPaused: true } }
+  expect((await read())?.agentUnavailable).toBeUndefined()
+  presence = { conn: 'new', seenAt: Date.now() }
+  expect((await read())?.agentUnavailable).toBeUndefined()
+  presence = null
+  expect((await read())?.agentUnavailable).toBeUndefined()
+  presence = online()
+  expect((await read())?.agentUnavailable).toBeUndefined()
 })

@@ -196,6 +196,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive erasure on MongoDB', () =>
     ])
   })
 
+  test('whoever accepted a request leaves no id on it when their account is erased', async () => {
+    const doc = await create('team')
+    const request = {
+      id: 'request',
+      author: 'external',
+      external: 'accepted' as const,
+      version: 1,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    }
+
+    await documents().updateOne(
+      { _id: doc.id },
+      { $set: { comments: [{ ...request, adjustment: { ownerId: editorId, prepared: false } }] } },
+    )
+    await DRIVE_TEAM_DATA.eraseAccount!(editorId)
+    expect((await documents().findOne({ _id: doc.id }))!.comments).toEqual([
+      { ...request, adjustment: { ownerId: '', prepared: false } },
+    ])
+  })
+
   test('team and channel transfers move retained bytes on erasure without a new edit', async () => {
     const doc = await create('team')
     const ref = 'handoff-group'

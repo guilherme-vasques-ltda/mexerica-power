@@ -162,6 +162,7 @@
     <string name="shell_terms_of_service">Termos de Serviço</string>
     <string name="shell_privacy_policy">Política de Privacidade</string>
     <string name="shell_voice_prompt_help">As instruções ensinam a grafia e o estilo de escrita; a voz é transcrita pela OpenAI, por meio do Mexerica.</string>
+    <string name="shell_desktop_sharing_stopped">O compartilhamento de tela foi encerrado neste Mac. Aguarde dois minutos para abrir a tela de novo.</string>
     <string name="shell_desktop_permission_screen">No Mac da área de trabalho: Ajustes do Sistema &gt; Privacidade e Segurança &gt; Gravação de Tela. Permita %1$s e reabra o app.</string>
     <string name="shell_desktop_permission_accessibility">No Mac da área de trabalho: Ajustes do Sistema &gt; Privacidade e Segurança &gt; Acessibilidade. Permita %1$s e tente novamente.</string>
     <string name="shell_tasks_badge">%1$d não lidas em Trabalhos</string>

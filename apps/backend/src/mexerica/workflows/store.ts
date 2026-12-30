@@ -5,6 +5,7 @@ import { AppError } from '@/lib/errors'
 
 import { MAX_OPEN_RUNS_PER_WORKFLOW, OPEN_RUN_STATUSES } from './policy'
 
+import type { ConfirmationDeadlineNotice } from './confirmation/deadline'
 import type { ConfirmationReceipt } from './confirmation/model'
 import type {
   CancelledStage,
@@ -15,7 +16,7 @@ import type {
   StepBot,
   WorkflowDefinition,
 } from './policy'
-import type { StageReceipt } from './receipts'
+import type { StageOrigin, StageReceipt } from './receipts'
 import type { RepairState } from './repair/types'
 import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
 import type { ObjectId } from 'mongodb'
@@ -51,6 +52,7 @@ export type WorkflowRun = {
   input?: string
   confirmationRequest?: string
   confirmationReceipts?: ConfirmationReceipt[]
+  confirmationDeadlineNotices?: ConfirmationDeadlineNotice[]
   /** Set only while the run waits for a person because its agent step failed. */
   failure?: StageFailure
   /** The failed steps a person skipped or marked as done. */
@@ -63,7 +65,9 @@ export type WorkflowRun = {
   lastOutput?: string
   /** The step `lastOutput` came from; absent on runs older than this field. */
   lastOutputStage?: string
+  lastOutputOrigin?: StageOrigin
   lastVerdict?: LoopVerdictRecord
+  lastVerdictOrigin?: StageOrigin
   tokens: number
   startedBy: string
   /** Someone other than the workflow's creator moved the run, or may have: its steps are not only theirs. */
@@ -92,6 +96,13 @@ export async function setupWorkflowIndexes(): Promise<void> {
   await workflowRuns().createIndex(
     { status: 1, stageDeadlineAt: 1 },
     { name: 'workflow_run_status_deadline' },
+  )
+  await workflowRuns().createIndex(
+    { 'confirmationDeadlineNotices.at': 1 },
+    {
+      name: 'workflow_run_confirmation_notice_due',
+      partialFilterExpression: { 'confirmationDeadlineNotices.at': { $exists: true } },
+    },
   )
   await workflowRuns().createIndex(
     { workflowId: 1, status: 1, queuedAt: 1 },

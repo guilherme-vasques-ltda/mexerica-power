@@ -32,6 +32,7 @@ export async function decideToolApproval(
     sessionId: string
     toolCallId: string
     waitId?: string
+    resolutionId?: string
     decision: ToolApprovalDecision
     appClick?: AppClick
   },
@@ -67,6 +68,7 @@ export async function decideToolApproval(
     waitId: wait.waitId,
     payload: {
       decision: args.decision === 'allow' ? 'approved' : 'rejected',
+      ...(args.resolutionId && { resolutionId: args.resolutionId }),
       ...(wait.ref === args.toolCallId ? args.appClick?.(wait, args.decision === 'allow') : {}),
     },
   })

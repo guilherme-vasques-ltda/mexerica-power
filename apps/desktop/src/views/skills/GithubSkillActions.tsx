@@ -29,6 +29,7 @@ export function GithubSkillActions({
         scope={scope}
         disabled={disabled}
         onUpdated={() => onChanged(openSkill)}
+        onReview={onChanged}
       />
       <GithubSkillInstallDialog
         teamId={teamId}

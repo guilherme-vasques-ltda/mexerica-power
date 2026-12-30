@@ -109,6 +109,7 @@ export async function eraseAccountDrive(userId: string) {
         { 'published.author': userId },
         { 'grants.id': userId },
         { 'comments.author': userId },
+        { 'comments.adjustment.ownerId': userId },
       ],
     },
     [
@@ -138,7 +139,23 @@ export async function eraseAccountDrive(userId: string) {
             ],
           },
           grants: { $filter: { input: '$grants', cond: { $ne: ['$$this.id', userId] } } },
-          comments: { $filter: { input: '$comments', cond: { $ne: ['$$this.author', userId] } } },
+          comments: {
+            $map: {
+              input: { $filter: { input: '$comments', cond: { $ne: ['$$this.author', userId] } } },
+              in: {
+                $cond: [
+                  { $eq: ['$$this.adjustment.ownerId', userId] },
+                  {
+                    $mergeObjects: [
+                      '$$this',
+                      { adjustment: { ownerId: '', prepared: '$$this.adjustment.prepared' } },
+                    ],
+                  },
+                  '$$this',
+                ],
+              },
+            },
+          },
         },
       },
     ],

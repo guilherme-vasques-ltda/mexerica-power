@@ -44,6 +44,11 @@ async function personalTasks(_event: unknown, scope: TaskScope, request: Request
       case 'snapshot':
         response = await fetch(`${base}/snapshot`, init)
         break
+      case 'meeting-links':
+        if (typeof request.noteId !== 'string' || !/^[a-f0-9-]{36}$/iu.test(request.noteId))
+          return { ok: false, status: 404 }
+        response = await fetch(`${base}/meeting-links/${request.noteId}`, init)
+        break
       case 'apply':
         response = await fetch(`${base}/apply`, {
           ...init,

@@ -3,6 +3,17 @@ import { usedWithBots } from './repo-entry.ts'
 
 import type { ProjectDraft, ProjectRepo, ServerProject } from './contract.ts'
 
+/** What the form starts from: the project as it was read, or an empty one. */
+export function draftOf(project?: ServerProject): ProjectDraft {
+  return {
+    name: project?.name ?? '',
+    repos: project?.repos ?? [],
+    instructions: project?.instructions ?? '',
+    visibility: project?.visibility ?? 'team',
+    memberIds: project?.memberIds ?? [],
+  }
+}
+
 /** The draft's repositories, plus those a save on the same page linked after it was opened. */
 export function withNewRepos(
   draft: ProjectRepo[],

@@ -1,3 +1,5 @@
+import { councilRequest } from '../../../shared/mexerica/council-request.ts'
+
 import { aloneRequest } from '../act-alone/request.ts'
 import { delegationGuideRequest } from '../delegation-guide/contract.ts'
 
@@ -86,7 +88,16 @@ function routeWrite(base: string, op: Op<'setRoute'>): BergaHttpRequest {
   }
 }
 
-type BriefWrite = Op<'dismiss' | 'opened' | 'preferences' | 'briefAnswer' | 'undoBriefRule'>
+type BriefWrite = Op<
+  | 'dismiss'
+  | 'opened'
+  | 'preferences'
+  | 'briefAnswer'
+  | 'undoBriefRule'
+  | 'noticeReply'
+  | 'confirmNoticeReply'
+>
+const REPLY_TOKEN = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/iu
 
 function toldIds(told: unknown): { told?: string[] } {
   if (told === undefined) return {}
@@ -103,6 +114,19 @@ function briefWrite(base: string, op: BriefWrite): BergaHttpRequest {
     return { method: 'PUT', path, body: { preferences: preferencesBody(op.preferences) } }
   const id = checked(op.id, NOTICE_ID)
 
+  if (op.kind === 'noticeReply') {
+    if (typeof op.text !== 'string' || op.text.length > 160) throw new Error('Invalid reply')
+    const revision = checked(op.revision, /^[\da-f]{64}$/u)
+
+    return { method: 'PUT', path, body: { noticeReply: { id, revision, text: op.text } } }
+  }
+  if (op.kind === 'confirmNoticeReply') {
+    const token = checked(op.token, REPLY_TOKEN)
+
+    if (typeof op.accept !== 'boolean') throw new Error('Invalid confirmation')
+
+    return { method: 'PUT', path, body: { confirmNoticeReply: { id, token, accept: op.accept } } }
+  }
   if (op.kind === 'undoBriefRule') return { method: 'PUT', path, body: { undoRule: id } }
   if (op.kind === 'briefAnswer') {
     const answer = BRIEF_ANSWERS.find((entry) => entry === op.answer)
@@ -142,8 +166,26 @@ function pauseRequest(base: string, op: Op<'pause' | 'resume'>): BergaHttpReques
 const HANDLERS: {
   [K in BergaOperation['kind']]: (base: string, op: Op<K>) => BergaHttpRequest
 } = {
+  specialistView: (base, op) => ({
+    method: 'GET',
+    path: `${base}/specialist/${segment(op.sessionId)}?${new URLSearchParams({
+      locale: checked(op.locale, /^[a-zA-Z0-9_-]{1,35}$/u),
+    })}`,
+  }),
+  specialistAnswer: (base, op) => ({
+    method: 'POST',
+    path: `${base}/specialist/${segment(op.sessionId)}`,
+    body: { ...op.choice, locale: checked(op.locale, /^[a-zA-Z0-9_-]{1,35}$/u) },
+  }),
   capabilities: (base) => ({ method: 'GET', path: `${base}/capabilities` }),
+  missedRequests: (base) => ({ method: 'GET', path: `${base}/missed-requests` }),
+  changeMissedRequests: (base, op) => ({
+    method: 'PATCH',
+    path: `${base}/missed-requests`,
+    body: op.change,
+  }),
   brief: (base) => ({ method: 'GET', path: `${base}/brief` }),
+  council: (base, op) => councilRequest(base, op.command),
   attention: (base) => ({ method: 'GET', path: `${base}/attention` }),
   routineReconnect: (base, op) => {
     const id = checked(op.id, /^[a-f0-9]{24}$/iu)
@@ -186,6 +228,8 @@ const HANDLERS: {
   opened: briefWrite,
   preferences: briefWrite,
   briefAnswer: briefWrite,
+  noticeReply: briefWrite,
+  confirmNoticeReply: briefWrite,
   undoBriefRule: briefWrite,
   route: (base, op) => ({ method: 'GET', path: `${base}/bots/${segment(op.botId)}/route` }),
   setRoute: routeWrite,

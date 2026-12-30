@@ -2,7 +2,7 @@ import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
 import { shortTime } from '../labels'
 
-import { outcomeLabel } from './director-labels'
+import { outcomeLabel, wakeNoteLabel } from './director-labels'
 import { DirectorLines } from './DirectorLines'
 
 import type { DirectorLogEntry } from './director-types'
@@ -69,7 +69,13 @@ export function DirectorActivity({
                 {shortTime(entry.at)}
               </span>
             </p>
-            {entry.note && <p className="text-xs text-secondary">{entry.note}</p>}
+            {entry.note && (
+              <p className="text-xs text-secondary">
+                {entry.kind === 'wake'
+                  ? wakeNoteLabel(entry.note, entry.items.length > 0)
+                  : entry.note}
+              </p>
+            )}
             {entry.items.length > 0 && (
               <DirectorLines lines={entry.items} onOpenSession={onOpenSession} />
             )}

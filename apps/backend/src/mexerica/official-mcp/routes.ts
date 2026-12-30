@@ -18,6 +18,7 @@ import {
   setAccountNewBots,
   setBots,
 } from './connections'
+import { accessReviewBody, saveAccountAccessReview } from './access-review'
 import { startOfficialMcpSweep } from './departures'
 import { completeSignIn, finishCallback, startSignIn } from './flow'
 import { createOfficialMcpProxyHandler } from './proxy'
@@ -140,6 +141,10 @@ export function createOfficialMcpRoutes(deps: FlowDeps = {}) {
 
   team.patch('/:provider/connections/:connection', zv('json', renameBody), async (c) =>
     c.json(await renameAccount({ ...account(c), name: c.req.valid('json').name })),
+  )
+
+  team.put('/:provider/connections/:connection/bots', zv('json', accessReviewBody), async (c) =>
+    c.json(await saveAccountAccessReview({ ...account(c), ...c.req.valid('json') })),
   )
 
   team.put('/:provider/connections/:connection/bots/:botId', async (c) =>
