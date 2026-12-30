@@ -44,8 +44,14 @@ export function useHudCrop({ api, hud, now, onSend, setDraft }: Options) {
   const pendingId = pending?.selectionId ?? null
   const selection = pending && !closed.has(pending.selectionId) ? pending : null
   const preview = useCropPreview(api.getCropPreviewSrc, selection, now)
-  const confirm = (selectionId: string, confirmed: boolean) =>
-    hud.scoped((scope) => ({ ...scope, type: 'confirmPointingCrop', selectionId, confirmed }))
+  const confirm = (selectionId: string, confirmed: boolean, cropOnly?: true) =>
+    hud.scoped((scope) => ({
+      ...scope,
+      type: 'confirmPointingCrop',
+      selectionId,
+      confirmed,
+      ...(confirmed && cropOnly && { cropOnly }),
+    }))
 
   useEffect(() => {
     pendingNow.current = pendingId
@@ -74,7 +80,7 @@ export function useHudCrop({ api, hud, now, onSend, setDraft }: Options) {
 
     setUnsent(null)
     if (withCrop) setSending(selectionId)
-    const reply = await confirm(selectionId, withCrop)
+    const reply = await confirm(selectionId, withCrop, text ? undefined : true)
 
     setSending((now) => (now === selectionId ? null : now))
 

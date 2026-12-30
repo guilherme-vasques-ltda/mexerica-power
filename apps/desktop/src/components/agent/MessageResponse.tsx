@@ -280,6 +280,7 @@ const withUiBlocks = (plugins: PluginConfig, on: boolean): PluginConfig =>
   on ? { ...plugins, renderers: [...(plugins.renderers ?? []), UI_BLOCK_RENDERER] } : plugins
 
 type Props = {
+  conclusionText?: boolean
   children: string
   className?: string
   streaming?: boolean
@@ -304,6 +305,7 @@ export const MessageResponse = memo(
     disableRawHtml = false,
     disableDiagrams = false,
     visualize = false,
+    conclusionText = false,
     selectInlineCode = false,
     teamId,
     onLinkClick,
@@ -323,6 +325,7 @@ export const MessageResponse = memo(
 
     return (
       <div
+        data-conclusion-text={conclusionText ? '' : undefined}
         {...(selectInlineCode ? inlineCodeSelectionHandlers : undefined)}
         className={clsx(
           // break-words: a long unbroken token (an OAuth URL) wraps instead of
@@ -363,6 +366,7 @@ export const MessageResponse = memo(
     prev.disableRawHtml === next.disableRawHtml &&
     prev.disableDiagrams === next.disableDiagrams &&
     prev.visualize === next.visualize &&
+    prev.conclusionText === next.conclusionText &&
     prev.selectInlineCode === next.selectInlineCode &&
     prev.onLinkClick === next.onLinkClick &&
     prev.renderLink === next.renderLink,
