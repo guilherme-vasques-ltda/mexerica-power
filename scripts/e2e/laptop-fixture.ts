@@ -3,10 +3,19 @@ import { createHash, randomUUID } from 'node:crypto'
 import { makeBox, me } from './box-scenarios.ts'
 
 import type { Stack } from './stack.ts'
+import type { Page } from 'playwright-core'
 
 export const LAPTOP = 'E2E laptop'
 
 const GIB = 1024 ** 3
+
+/** The warning above an open conversation whose computer's disk is almost full, while another
+ *  computer has room for it. */
+export const diskPressure = (page: Page, computer: string, percent: number) =>
+  page.getByRole('region', {
+    name: `Pressure on ${computer}: Disk ${String(percent)}%`,
+    exact: true,
+  })
 
 /** A signed-in computer, online until the returned cleanup function is called. */
 export async function laptopOnline(

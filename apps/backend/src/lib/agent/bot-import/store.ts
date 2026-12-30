@@ -8,9 +8,12 @@ import { GridFSBucket } from 'mongodb'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { renderAvatar } from '@/lib/identity/avatar-upload'
-import { checkMigration } from '@/mexerica/bot-migration/admission'
+import { checkBundleInstructions, checkMigration } from '@/mexerica/bot-migration/admission'
 import { isMigration } from '@/mexerica/bot-migration/contract'
+import { checkMigrationSkills } from '@/mexerica/bot-migration/skills'
 import { checkedPackage } from '@/mexerica/bot-packages/install'
+
+import { isPackage } from '@/mexerica/bot-packages/model'
 
 import { readBotBundle } from './archive'
 import { assertImportOwner, newImportBatch } from './batch'
@@ -38,7 +41,11 @@ export async function stageBotBundle(
   const archive = await readBotBundle(bytes)
 
   if (isMigration(archive.manifest)) await checkMigration(archive, signedIn)
-  else await checkedPackage(archive)
+  else {
+    await checkBundleInstructions(archive)
+    if (isPackage(archive.manifest)) await checkedPackage(archive)
+    else await checkMigrationSkills(archive)
+  }
   const batch = newImportBatch(owner, archive.digest, archive.manifest, copyId)
   const existing = await batches().findOne(scope(batch.id, owner))
 

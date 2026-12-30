@@ -3,13 +3,49 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRoot } from 'react-dom/client'
 
-import type { AgentTrigger } from '../../src/api/agent-trigger-types'
+import type { AgentTrigger, AgentTriggerItem } from '../../src/api/agent-trigger-types'
 
 const params = new URLSearchParams(location.search)
+const quoteDemo = params.has('quotes')
 const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
 
 localStorage.setItem('nuphos.locale', params.get('lang') ?? 'pt-BR')
 document.documentElement.classList.add(theme)
+const exampleQuotes: AgentTriggerItem[] = [478, 479, 480, 481, 482, 483, 484, 485].map((order) => ({
+  id: String(order),
+  key: `pedido:${String(order)}`,
+  status: 'handled',
+  jobPhase: 'completed',
+  handledAt: new Date().toISOString(),
+  job: { sessionId: `job-${String(order)}`, title: `Pedido ${String(order)}` },
+  quote:
+    order === 482 || order === 484
+      ? { status: 'missing' }
+      : order === 485
+        ? { status: 'unconfirmed' }
+        : { status: 'delivered', versionId: `v-${String(order)}` },
+}))
+
+function quoteExample(id: string, versionId: string) {
+  if (
+    !exampleQuotes.some(
+      (row) =>
+        row.id === id && row.quote?.status === 'delivered' && row.quote.versionId === versionId,
+    )
+  )
+    throw new Error('Quote unavailable')
+
+  return {
+    title: `Orçamento do pedido ${id}`,
+    revision: 1,
+    content: [
+      'Caderno de capa dura · 12 unidades',
+      'Caixa de lápis · 3 unidades',
+      'Entrega em 5 dias úteis',
+      'Validade da proposta · 10 dias',
+    ].join('\n'),
+  }
+}
 
 const now = new Date()
 const at = (days: number, hour: number) =>
@@ -33,7 +69,12 @@ const routine = (row: Partial<AgentTrigger> & { id: string; name: string }): Age
   ...row,
 })
 let triggers = [
-  routine({ id: 't1', name: 'Resumo dos pedidos', cronExpression: '0 9 * * 1-5' }),
+  routine({
+    id: 't1',
+    name: quoteDemo ? 'Orçamentos dos pedidos' : 'Resumo dos pedidos',
+    cronExpression: '0 9 * * 1-5',
+    ...(quoteDemo ? { requireQuote: true, quoteEditable: true } : {}),
+  }),
   routine({
     id: 't2',
     name: 'Conferir estoque',
@@ -58,23 +99,34 @@ const conversation = (sessionId: string, title: string) => ({
   createdAt: at(-60, 9),
   lastActiveAt: at(-1, 9),
 })
-let items = [
-  ['Pedido 4821: Ana Souza', 'order:4821', 'handled'],
-  ['Pedido 4819: endereço corrigido', 'order:4819', 'handled'],
-  ['Pedido 4817: troca de tamanho', 'order:4817', 'failed'],
-  ['Pedido 4802: Loja Central', 'order:4802', 'again'],
-  ['', 'order:4825', 'waiting'],
-].map(([title, key, status], index) => ({
-  id: `i${String(index)}`,
-  key,
-  status,
-  ...(title ? { handledAt: at(-1, 9), job: { sessionId: `job-${String(index)}`, title } } : {}),
-}))
+let items: AgentTriggerItem[] = quoteDemo
+  ? exampleQuotes
+  : [
+      ['Pedido 4821: Ana Souza', 'order:4821', 'handled'],
+      ['Pedido 4819: endereço corrigido', 'order:4819', 'handled'],
+      ['Pedido 4817: troca de tamanho', 'order:4817', 'failed'],
+      ['Pedido 4802: Loja Central', 'order:4802', 'again'],
+      ['', 'order:4825', 'waiting'],
+    ].map(([title, key, status], index) => ({
+      id: `i${String(index)}`,
+      key,
+      status: status as AgentTriggerItem['status'],
+      ...(title ? { handledAt: at(-1, 9), job: { sessionId: `job-${String(index)}`, title } } : {}),
+    }))
 const itemsAnswer = () => ({
-  total: params.has('empty') ? 0 : 16,
+  total: params.has('empty') ? 0 : quoteDemo ? 8 : 16,
   ...(params.has('empty')
     ? {}
-    : { lastRun: { at: at(-1, 9), new: 3, redone: 1, already: 12, failed: 0, left: 1 } }),
+    : {
+        lastRun: {
+          at: at(-1, 9),
+          new: quoteDemo ? 8 : 3,
+          redone: quoteDemo ? 0 : 1,
+          already: quoteDemo ? 0 : 12,
+          failed: 0,
+          left: quoteDemo ? 0 : 1,
+        },
+      }),
   items: params.has('empty') ? [] : items,
 })
 const write = <T,>(answer: () => T): T => {
@@ -100,6 +152,12 @@ const known: Record<string, (...args: never[]) => unknown> = {
       return made
     }),
   agentTriggerItems: () => write(itemsAnswer),
+  agentTriggerQuote: (_id: string, itemId: string, versionId: string) =>
+    write(() => {
+      if (params.has('revoked')) throw new Error('Quote unavailable')
+
+      return quoteExample(itemId, versionId)
+    }),
   agentTriggerItemAgain: (_id: string, itemId: string, again: boolean) =>
     write(() => {
       items = items.map((item) =>
@@ -131,6 +189,7 @@ const { startClockPreference } = await import('../../src/mexerica/clock-format/p
 
 startClockPreference(params.get('lang') ?? 'pt-BR')
 const { queryClient } = await import('../../src/lib/query/client')
+const { QuoteDemo } = await import('./quotes')
 const { ToastProvider } = await import('../../src/components/ui/ToastProvider')
 const { AutomationCalendarView } =
   await import('../../src/mexerica/calendar/AutomationCalendarView')
@@ -138,7 +197,11 @@ const { AutomationCalendarView } =
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={queryClient}>
     <ToastProvider>
-      <AutomationCalendarView teamId="demo" userId="u1" onOpenConversation={() => {}} />
+      {quoteDemo ? (
+        <QuoteDemo />
+      ) : (
+        <AutomationCalendarView teamId="demo" userId="u1" onOpenConversation={() => {}} />
+      )}
     </ToastProvider>
   </QueryClientProvider>,
 )

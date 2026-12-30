@@ -73,7 +73,7 @@ export function AccessHistory({ deviceId, teamId }: { deviceId: string; teamId: 
                 <li key={change.id ?? change.changedAt} className="text-[12px] leading-snug">
                   <div className="text-tertiary">
                     {t('{name} · {when}', {
-                      name: name(change.actorUserId),
+                      name: change.actorRemoved ? t('Removed person') : name(change.actorUserId),
                       when: relativeTimeFromNow(change.changedAt),
                     })}
                     {via ? ` · ${via}` : ''}

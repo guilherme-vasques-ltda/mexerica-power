@@ -1,4 +1,7 @@
 import { db, withTransaction } from '@/lib/db'
+import { bindQuoteVersion, reserveQuoteVersion } from '@/mexerica/item-jobs/quote-origin'
+
+import type { QuoteWriter } from '@/mexerica/item-jobs/quote-origin'
 
 import { removeDeliverableComments, removeProjectComments } from './comments/store'
 import {
@@ -25,7 +28,7 @@ export type DeliverableStore = {
   list(teamId: string, projectId: string, filter: ListDeliverables): Promise<DeliverableSummary[]>
   get(teamId: string, projectId: string, id: string): Promise<DeliverableDoc | null>
   count(teamId: string, projectId: string): Promise<number>
-  insert(doc: DeliverableDoc): Promise<void>
+  insert(doc: DeliverableDoc, quote?: QuoteWriter): Promise<boolean | void>
   /** Saves over `expectedRevision`, keeping the save as a version by `author`; null when another
    *  change landed first. */
   update(
@@ -129,12 +132,23 @@ export const mongoDeliverableStore: DeliverableStore = {
       .toArray(),
   get: (teamId, projectId, id) => deliverables().findOne({ _id: id, teamId, projectId, ...live }),
   count: (teamId, projectId) => deliverables().countDocuments({ teamId, projectId, ...live }),
-  async insert(doc) {
+  async insert(doc, quote) {
     await ready()
+    let inserted = false
+
     await withTransaction(async (session) => {
+      inserted = false
+      const row = quote ? await reserveQuoteVersion(quote, doc.projectId, session) : null
+
+      if (quote && !row) return
       await deliverables().insertOne(doc, { session })
-      await recordVersion(doc, doc.source, session)
+      const version = await recordVersion(doc, doc.source, session)
+
+      if (row) await bindQuoteVersion(row, version, session)
+      inserted = true
     })
+
+    return inserted
   },
   async update(teamId, projectId, id, expectedRevision, changes, now, author) {
     let saved: DeliverableDoc | null = null

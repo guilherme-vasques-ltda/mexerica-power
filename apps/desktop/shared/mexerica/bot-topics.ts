@@ -13,6 +13,7 @@
 // Bot whose model the new one starts on. Without it the app asks for the model before opening.
 // `native_model` says the server proved the built-in AI can run this Bot's topics, on the one
 // connection named by the root `nativeRuntimeId`; without both, none of its models is offered.
+// `quote_results` offers a read-only review of selected result posts from the owner's main chat.
 import { oneOf, record, strings, text } from './json-shape.ts'
 
 export const TOPIC_DECISION_CATEGORIES = ['preference', 'approval', 'risk_tradeoff'] as const
@@ -28,7 +29,15 @@ export type BotTopicDecision = {
   revision?: number
 }
 export type BotTopic = { sessionId: string; title: string; decisions?: BotTopicDecision[] }
-export type BotTopicCapability = 'model' | 'instructions' | 'native_model' | 'repick_model'
+const TOPIC_CAPABILITIES = [
+  'model',
+  'instructions',
+  'native_model',
+  'repick_model',
+  'quote_results',
+] as const
+
+export type BotTopicCapability = (typeof TOPIC_CAPABILITIES)[number]
 export type BotTopics = {
   topics: BotTopic[]
   capabilities: BotTopicCapability[]
@@ -37,6 +46,9 @@ export type BotTopics = {
 }
 export type TopicModel = { runtimeId: string; modelId: string }
 export type NewBotTopic = { model?: TopicModel; from?: string; instructions?: string }
+export type BotTopicResult = { messageId: string; title: string; text: string }
+
+export const TOPIC_RESULT_ID = /^topic-note-[a-f0-9]{64}$/u
 
 export const TOPIC_MODEL_UNAVAILABLE = 'model_unavailable'
 
@@ -130,8 +142,7 @@ export function parseBotTopics(value: unknown): BotTopics | null {
   const named =
     text(body.nativeRuntimeId) && body.nativeRuntimeId.trim() ? body.nativeRuntimeId : null
   // The built-in AI counts only with both the capability and the exact connection it was proven on.
-  const known = ['model', 'instructions', 'native_model', 'repick_model'] as const
-  const capabilities = known.filter(
+  const capabilities = TOPIC_CAPABILITIES.filter(
     (name) => offered.includes(name) && (name !== 'native_model' || named !== null),
   )
 
@@ -147,6 +158,30 @@ export function parseCreatedBotTopic(value: unknown): BotTopic | null {
   return topicOf(value)
 }
 
+export function parseBotTopicResults(value: unknown, requested: readonly string[]) {
+  const rows = record(value)?.results
+
+  if (!Array.isArray(rows)) return null
+  const remaining = new Set(requested)
+  const results: BotTopicResult[] = []
+
+  for (const row of rows) {
+    const item = record(row)
+
+    if (
+      !item ||
+      !text(item.messageId) ||
+      !remaining.delete(item.messageId) ||
+      !text(item.title) ||
+      !filled(item.text)
+    )
+      return null
+    results.push({ messageId: item.messageId, title: item.title, text: item.text })
+  }
+
+  return results
+}
+
 /** Where a conversation's detail says which Bot it is a topic of, if any. */
 export function botTopicOf(detail: unknown): string | undefined {
   const value = record(detail)?.botTopicOf
@@ -156,6 +191,12 @@ export function botTopicOf(detail: unknown): string | undefined {
 
 export type BotTopicsWindowApi = {
   mexericaListBotTopics(teamId: string, botSessionId: string): Promise<unknown>
+  mexericaReadTopicResults(
+    teamId: string,
+    botSessionId: string,
+    channelId: string,
+    messageIds: readonly string[],
+  ): Promise<unknown>
   mexericaCreateBotTopic(
     teamId: string,
     botSessionId: string,

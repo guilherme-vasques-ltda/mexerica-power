@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import * as admission from '@/lib/agent/run-admission'
@@ -383,6 +384,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
     const ready = await withBergaFullAccess(false, () => app.request('/berga/capabilities'))
     const before = {
       berga: 1,
+      ...(config.mexericaBergaRequiredReviewer ? { requiredReviewer: 1 } : {}),
       autopilot: 1,
       autopilotAssisted: 1,
       autopilotSchedule: 1,
@@ -394,6 +396,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
       directorLessons: 1,
       council: 1,
       delegationGuide: 1,
+      missedRequests: 1,
     }
 
     expect(ready.headers.get('cache-control')).toBe('private, no-store')

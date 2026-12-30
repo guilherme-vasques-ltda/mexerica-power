@@ -5,4 +5,6 @@
     <string name="mexerica_offline_unconfirmed">전송 확인 안 됨</string>
     <string name="mexerica_offline_not_sent">메시지를 보내지 못했습니다</string>
     <string name="mexerica_offline_try_now">지금 시도</string>
+    <string name="mexerica_offline_read">메시지 보기</string>
+    <string name="mexerica_offline_read_first">첫 대기 메시지 보기</string>
 </resources>

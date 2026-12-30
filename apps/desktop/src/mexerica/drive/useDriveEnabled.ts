@@ -14,6 +14,7 @@ import {
   driveReviewsEnabled,
   reviewRequests,
   drivePublicLinksEnabled,
+  wikiSuggestionsEnabled,
 } from './client'
 
 /** The rail and restored tabs share a single check. Old servers show no Drive controls. */
@@ -61,6 +62,8 @@ export const useDriveCopy = () => useDriveFlag('copy', driveCopyEnabled)
 /** An older server, or one whose operator turned them off, has no public links. */
 export const useDriveApprovedCopies = () =>
   useDriveFlag('approved-copies', driveApprovedCopiesEnabled)
+export const useWikiSuggestionsEnabled = () =>
+  useDriveFlag('wiki-suggestions', wikiSuggestionsEnabled)
 export const useDriveReviews = () => useDriveFlag('reviews', driveReviewsEnabled)
 export const useDrivePublicLinks = () => useDriveFlag('public-links', drivePublicLinksEnabled)
 

@@ -9,6 +9,8 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 
+import { GoalsPanel } from '../goals/GoalsPanel'
+
 import { actOnLoop } from './client'
 import { formatTokens, isOpen, orderLoops, topSpenders } from './contract'
 import { loopKeys, loopsQuery } from './queries'
@@ -29,11 +31,12 @@ const STATUS_LABEL: Record<LoopStatus, () => string> = {
 type Props = {
   teamId: string
   userId: string
+  sessions?: { sessionId: string; title: string }[]
   botName: (sessionId: string) => string | undefined
   onOpenConversation: (sessionId: string) => void
 }
 
-export function LoopsPanel({ teamId, userId, botName, onOpenConversation }: Props) {
+export function LoopsPanel({ teamId, userId, sessions, botName, onOpenConversation }: Props) {
   const client = useQueryClient()
   const query = useQuery(loopsQuery(teamId, userId))
   const [removing, setRemoving] = useState<LoopRow | null>(null)
@@ -71,6 +74,15 @@ export function LoopsPanel({ teamId, userId, botName, onOpenConversation }: Prop
           'When a Bot waits on something outside the chat (a merge, an approval, a reply), it schedules a check on itself here. With no answer yet, it checks again later, waiting longer each time, until it settles or reaches its limit.',
         )}
       </p>
+
+      {sessions && (
+        <GoalsPanel
+          teamId={teamId}
+          userId={userId}
+          sessions={sessions}
+          onOpen={onOpenConversation}
+        />
+      )}
 
       <section aria-label={t('Summary')} className="grid gap-3 sm:grid-cols-3">
         <Stat label={t('Open loops')} value={String(open.length)} />

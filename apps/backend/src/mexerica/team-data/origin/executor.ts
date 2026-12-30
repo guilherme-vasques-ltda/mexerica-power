@@ -26,15 +26,11 @@ import {
 } from './store'
 
 import type { HoldReason, Job } from './store'
-import type { Domain, Parent, Target } from './types'
+import type { Plan, Target } from './types'
 import type { ClientSession } from 'mongodb'
 
-export type Plan = {
-  domains: Domain[]
-  parent: Parent
-  /** Collections of this kind no domain erases yet: the parents wait for them. */
-  pending: string[]
-}
+/** Times one run may find a job's data again; past it, the job waits for a later run. */
+const MAX_ROUNDS = 5
 
 type Outcome = { state: Job['state'] | 'held'; reason?: HoldReason; detail?: string }
 
@@ -263,7 +259,7 @@ export async function runJob(id: string, plan: Plan, now: Date): Promise<Outcome
 
   if (!token) return { state: 'held', reason: 'retry', detail: 'leased' }
   try {
-    for (;;) {
+    for (let rounds = 0; ;) {
       const job = (await jobs().findOne({ _id: id }))!
       const target: Target = {
         kind: job.kind,
@@ -286,6 +282,8 @@ export async function runJob(id: string, plan: Plan, now: Date): Promise<Outcome
         },
       )
 
+      if (outcome.state === 'discover' && ++rounds > MAX_ROUNDS)
+        Object.assign(outcome, { state: 'held', reason: 'retry', detail: 'found_again' })
       if (outcome.state === 'held') {
         await holdJob(job, token, outcome.reason!, now, outcome.detail)
 

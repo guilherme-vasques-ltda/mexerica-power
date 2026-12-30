@@ -17,6 +17,7 @@ import { hasPersonalReadRoutines } from '../automation-permissions/personal-cont
 import { createPersonalReadRoutes } from '../automation-permissions/personal-routes'
 import { createAutomationPermissionRoutes } from '../automation-permissions/routes'
 import { createHeldMessageRoutes } from '../held-messages/routes'
+import { createGoalRoutes } from '../goals/routes'
 import { createLoopRoutes } from '../loops/routes'
 import { createPlaceAutomationRoutes } from '../place-automations/routes'
 import { createScheduledCheckRoutes } from '../scheduled-gate/once/routes'
@@ -138,7 +139,10 @@ export function createMexericaHomeRoutes(deps: Partial<MexericaHomeDeps> = {}) {
   app.route('/held-messages', createHeldMessageRoutes())
   app.route('/automation-permissions', createAutomationPermissionRoutes())
   app.route('/personal-reads', createPersonalReadRoutes())
-  if (loops) app.route('/loops', createLoopRoutes())
+  if (loops) {
+    app.route('/loops', createLoopRoutes())
+    app.route('/goals', createGoalRoutes())
+  }
   if (scheduledChecks) app.route('/scheduled-checks', createScheduledCheckRoutes())
   if (places) app.route('/place-automations', createPlaceAutomationRoutes())
   if (gateReads) app.route('/trigger-gate-reads', createGateReadsRoutes())

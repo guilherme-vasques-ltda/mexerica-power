@@ -8,14 +8,17 @@ import { config } from '@/config'
 import { teams } from '@/lib/identity/shared'
 import { logError, logEvent } from '@/lib/observability'
 
+import { endSetAside } from '../../credential-ends'
 import { TEAM_RETENTION_MS } from '../retention'
 
 import { accountIdentity, accountPersonal, accountVault } from './account-domains'
+import { FULL_ACCOUNT_DOMAINS, stillPending } from './account-full'
 import { accountTeams, deletionRequests } from './account-teams'
 import { COPIES_VERSION } from './anonymize'
 import { accountOAuthPending, mexericaData, teamOAuthPending } from './before-parent'
 import { pendingCollections } from './catalog'
 import { runJob } from './executor'
+import { journalDomain } from './journal'
 import { teamBoxes, teamRuntimes } from './machines'
 import { accountParent, teamParent } from './parents'
 import { countPendingRows } from './pending-rows'
@@ -26,8 +29,7 @@ import { teamChats } from './team-chats'
 import { teamContent, teamIdentity, teamPush } from './team-domains'
 import { tracesDomain } from './traces'
 
-import type { Plan } from './executor'
-import type { Domain, Kind, Target } from './types'
+import type { Domain, Kind, Plan, Target } from './types'
 
 const BATCH = 20
 
@@ -41,6 +43,7 @@ export const ORIGIN_DOMAINS: Domain[] = [
   teamBindings,
   teamChats,
   tracesDomain('team'),
+  journalDomain('team'),
   mexericaData('team'),
   // A transfer it waits for needs the owner still able to sign in.
   accountTeams,
@@ -49,13 +52,24 @@ export const ORIGIN_DOMAINS: Domain[] = [
   accountVault,
   accountOAuthPending,
   tracesDomain('account'),
+  journalDomain('account'),
   mexericaData('account'),
 ]
 
+/** The domains of this server: all a deleted account keeps only when it asks for that. */
+export function originDomains(settings = config.mexericaAccountErasure) {
+  return settings.mode === 'erase' ? [...ORIGIN_DOMAINS, ...FULL_ACCOUNT_DOMAINS] : ORIGIN_DOMAINS
+}
+
+const waitsFor = (kind: Kind, domains: Domain[]) =>
+  kind === 'account' && FULL_ACCOUNT_DOMAINS.every((domain) => domains.includes(domain))
+    ? stillPending(pendingCollections(kind))
+    : pendingCollections(kind)
+
 export const planFor = (
   kind: Kind,
-  domains = ORIGIN_DOMAINS,
-  pending = pendingCollections,
+  domains = originDomains(),
+  pending: (kind: Kind) => string[] = (each) => waitsFor(each, domains),
 ): Plan => ({
   domains: domains.filter((domain) => domain.kind === kind),
   parent: kind === 'team' ? teamParent : accountParent,
@@ -96,7 +110,7 @@ async function due(now: Date) {
  * Counts what each domain would erase for each due team and account, and writes nothing.
  * `pending` counts the rows no domain erases yet.
  */
-export async function dryRunOriginErasure(now = new Date(), domains = ORIGIN_DOMAINS) {
+export async function dryRunOriginErasure(now = new Date(), domains = originDomains()) {
   const report: {
     job: string
     counts: Record<string, Record<string, number>>
@@ -136,8 +150,8 @@ async function reopen(domains: Domain[]) {
 
 export async function eraseOriginData(
   now = new Date(),
-  domains = ORIGIN_DOMAINS,
-  pending = pendingCollections,
+  domains = originDomains(),
+  pending?: (kind: Kind) => string[],
 ) {
   const result = { done: 0, held: 0, superseded: 0 }
 
@@ -178,6 +192,38 @@ export async function eraseOriginData(
   return result
 }
 
+/** What erasing all of each due account would take, by eraser. Reads only. */
+export async function countFullAccounts(now = new Date()) {
+  const report: { job: string; counts: Record<string, Record<string, number>> }[] = []
+
+  for (const { kind, id, generation } of await due(now)) {
+    if (kind !== 'account') continue
+    const job = jobId(kind, id, generation)
+    const target: Target = { kind, id, oid: new ObjectId(id), jobId: job, now }
+    const counts: Record<string, Record<string, number>> = {}
+
+    for (const domain of FULL_ACCOUNT_DOMAINS)
+      counts[domain.name] = (await domain.discover(target)).counts
+
+    report.push({ job, counts })
+  }
+
+  return report
+}
+
+/** Only a log: a count that fails never keeps the erasure from running. */
+export async function logFullAccounts(now: Date, count = countFullAccounts) {
+  if (config.mexericaAccountErasure.mode !== 'count') return
+  await count(now).then(
+    (due) => {
+      logEvent('info', 'mexerica.account_full.dry_run', { due })
+    },
+    (error: unknown) => {
+      logError('mexerica.account_full.dry_run_failed', error)
+    },
+  )
+}
+
 /** One pass, as the flags say: nothing, counts only, or the erasure. */
 export async function originErasurePass(now = new Date()) {
   const { enabled, apply } = config.mexericaOriginErasure
@@ -185,8 +231,12 @@ export async function originErasurePass(now = new Date()) {
   await finishRemovedUse().catch((error: unknown) => {
     logError('gestao.removal.cleanup_failed', error)
   })
+  await endSetAside().catch((error: unknown) => {
+    logError('personal_credential.end_failed', error)
+  })
   if (!enabled) return
   try {
+    await logFullAccounts(now)
     if (!apply) {
       logEvent('info', 'mexerica.origin_erasure.dry_run', { due: await dryRunOriginErasure(now) })
 

@@ -153,14 +153,15 @@ export async function githubUserInstallationIds(token: string): Promise<number[]
   }
 }
 
-/** Best-effort: deletes this one token at GitHub. */
+/** Deletes this one token at GitHub, which answers 404 for a token it no longer knows. */
 export async function revokeGithubToken(token: string): Promise<void> {
   const client = githubOAuthClient()
 
   if (!client) return
   const basic = Buffer.from(`${client.clientId}:${client.clientSecret}`).toString('base64')
 
-  await githubFetch(`${GITHUB_API}/applications/${encodeURIComponent(client.clientId)}/token`, {
+  const url = `${GITHUB_API}/applications/${encodeURIComponent(client.clientId)}/token`
+  const res = await githubFetch(url, {
     method: 'DELETE',
     headers: {
       Authorization: `Basic ${basic}`,
@@ -170,4 +171,7 @@ export async function revokeGithubToken(token: string): Promise<void> {
     },
     body: JSON.stringify({ access_token: token }),
   })
+
+  if (!res.ok && res.status !== 404)
+    throw new GithubApiError(res.status, `GitHub token revoke answered ${String(res.status)}`)
 }

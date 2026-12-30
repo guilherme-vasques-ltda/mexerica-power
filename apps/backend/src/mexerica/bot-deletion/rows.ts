@@ -54,6 +54,7 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_computer_access_grants: 'sessionId',
   mexerica_computer_waits: 'sessionId',
   mexerica_chat_receipts: 'sessionId',
+  mexerica_voice_requests: 'sessionId',
   mexerica_coding_marked_bots: '_id',
   mexerica_chat_setting_proposals: 'sessionId',
   mexerica_conversation_file_moves: 'sessionId',
@@ -63,6 +64,7 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_idle_compactions: 'sessionId',
   mexerica_linear_item_links: 'sessionId',
   mexerica_loops: 'sessionId',
+  mexerica_goals: 'sessionId',
   mexerica_alone_actions: 'sessionId',
   mexerica_mcp_elicitations: 'sessionId',
   mexerica_mcp_external_reads: 'sessionId',
@@ -90,6 +92,8 @@ export const BY_SESSION: Record<string, string> = {
 /** The Bot's own settings, permissions and pending work, by the field that names the Bot. */
 export const BY_BOT: Record<string, string> = {
   mexerica_bot_voice: '_id',
+  mexerica_research_corrections: 'botId',
+  mexerica_drive_source_watches: 'botId',
   mexerica_automation_permissions: 'botId',
   mexerica_bot_initiative: 'botId',
   mexerica_bot_packages: '_id',
@@ -113,6 +117,7 @@ export const BY_BOT: Record<string, string> = {
   mexerica_public_bots_usage: 'botId',
   mexerica_alone_actions: 'botId',
   mexerica_berga_autonomy: 'botId',
+  mexerica_research_sources: 'botId',
   mexerica_plan_status_approvals: 'scope.botId',
   mexerica_berga_route_policies: 'botId',
   mexerica_berga_councils: 'participantBotIds',

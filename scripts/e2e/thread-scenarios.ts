@@ -2,8 +2,9 @@
 // Scenarios about the threads a Task starts: the cards it shows for them and the model they start on.
 import { agentEvents, agentLog, delegatedTurn } from './agent-log.ts'
 import { listedConversations } from './channel-helpers.ts'
+import { applyModel, applyPicks, modelPicker, openModelChip } from './model-picker.ts'
 import { artifacts, until } from './processes.ts'
-import { newTask, openModelChip, pickAgent, send } from './ui.ts'
+import { newTask, pickAgent, send } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 import type { Page } from 'playwright-core'
@@ -57,6 +58,9 @@ export const threadScenarios: Scenario[] = [
     // #2577: a thread started with no model picked begins on its parent's. The parent here
     // is a top-level Task; a Bot takes the same create_thread path.
     name: "a thread started with no model picked starts on its parent's model",
+    // A pick made as the thread's report wakes the parent is refused, held, and sent again.
+    expected:
+      /"method":"PATCH","path":"\/agent\/conversations\/[0-9a-f-]+\/model-config","status":409,"error_code":"runtime_config_unavailable"/,
     run: async (page, stack) => {
       // The parent picks an effort while its agent offers effort levels; the thread's session
       // then has none, as a model without effort levels does. The rest still carries over.
@@ -75,12 +79,12 @@ export const threadScenarios: Scenario[] = [
         await send(page, 'Before the pick E2E_DELIVERY:inherit-parent')
         await page.getByText('ACK E2E_DELIVERY:inherit-parent').waitFor()
         await openModelChip(page)
-        await page.getByRole('option', { name: /fixture-small/ }).click()
-        await page.keyboard.press('Escape')
+        await applyModel(page, /fixture-small/)
         await page.getByRole('button', { name: /^Model settings: fixture-small/ }).waitFor()
         await openModelChip(page)
-        await page.getByRole('slider').press('End')
-        await page.waitForTimeout(500)
+        await modelPicker(page).getByRole('radio').last().click()
+        await applyPicks(page)
+        await openModelChip(page)
 
         // The latest Task may have left fast mode on.
         if (await page.getByRole('button', { name: 'Turn off fast mode' }).isVisible()) {
@@ -219,7 +223,7 @@ export const threadModeScenario: Scenario = {
     }
     // A later agent host restart would fail a turn still waiting for a person.
     await page.getByText('E2E thread', { exact: true }).click()
-    await page.getByRole('button', { name: 'Not now', exact: true }).click()
+    await page.getByRole('button', { name: 'Deny', exact: true }).click()
     await until('the thread to finish', async () => has('finish E2E_DELIVERY:thread-again'))
     if (!has('permission-reject E2E_DELIVERY:thread-again')) {
       throw new Error('The thread did not receive the denial')

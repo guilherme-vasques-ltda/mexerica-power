@@ -165,12 +165,19 @@ const itemId = z
 /** The kept cards the summary on screen told about, when the change is about that summary. */
 const toldIds = z.array(itemId).max(200).optional()
 
+const noticeReply = z
+  .object({ id: itemId, revision: z.string().regex(/^[\da-f]{64}$/u), text: z.string().max(160) })
+  .strict()
+const confirmNoticeReply = z.object({ id: itemId, token: z.uuid(), accept: z.boolean() }).strict()
+
 const updateInput = z.union([
   z.object({ dismissId: itemId, told: toldIds }).strict(),
   z.object({ openedId: itemId, told: toldIds }).strict(),
   z.object({ preferences: preferencesInput }).strict(),
   z.object({ answer: z.object({ id: itemId, answer: z.enum(BRIEF_ANSWERS) }).strict() }).strict(),
   z.object({ undoRule: itemId }).strict(),
+  z.object({ noticeReply }).strict(),
+  z.object({ confirmNoticeReply }).strict(),
 ])
 
 export type BriefUpdate = z.infer<typeof updateInput>
@@ -182,7 +189,7 @@ export function parseBriefUpdate(input: unknown): BriefUpdate {
     throw new AppError(
       400,
       'invalid_berga_brief',
-      'Send exactly one of {dismissId}, {openedId}, {preferences}, {answer} or {undoRule} with known fields',
+      'Send exactly one brief update with known fields',
     )
   }
 

@@ -11,7 +11,7 @@ import { revokeAllCliTokens } from '@/lib/identity/cli-tokens'
 import { revokeAllUserSessions } from '@/lib/identity/sessions'
 import { mapUser, users } from '@/lib/identity/shared'
 import { sha256Hex } from '@/lib/journal/hashing'
-import { revokeAllMcpOAuthGrants } from '@/lib/oauth/store'
+import { revokeAllMcpOAuthGrants } from '@/lib/oauth/connections'
 import { clientIp } from '@/lib/request-origin'
 import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
 import { endConnectionsOf } from '@/mexerica/external-mcp/store'
@@ -174,6 +174,8 @@ export async function signOutEverywhere(userId: string): Promise<void> {
     revokeAllUserSessions(userId),
     revokeAllCliTokens(userId),
     revokeAllMcpOAuthGrants(userId),
+    // A passkey still being added is dropped with them.
+    users().updateOne({ _id: new ObjectId(userId) }, { $unset: { passkeyChallenge: '' } }),
   ])
   // After the sessions: a permission given meanwhile finds its session gone and takes itself back.
   await endConnectionsOf(userId)

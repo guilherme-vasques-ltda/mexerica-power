@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
+import { config } from '@/config'
 import { AppError, errorHandler } from '@/lib/errors'
 
 import { listAutopilotProposals, runAutopilotDiagnostic } from './autopilot'
@@ -878,6 +879,7 @@ describe('BERGA autopilot gate, Redis fail-closed, authorship and live revalidat
     const capabilities = async () => (await app.request('/berga/capabilities')).json()
     const before = {
       berga: 1,
+      ...(config.mexericaBergaRequiredReviewer ? { requiredReviewer: 1 } : {}),
       autopilot: 1,
       autopilotAssisted: 1,
       autopilotSchedule: 1,
@@ -889,6 +891,7 @@ describe('BERGA autopilot gate, Redis fail-closed, authorship and live revalidat
       directorLessons: 1,
       council: 1,
       delegationGuide: 1,
+      missedRequests: 1,
     }
 
     // An app opens Berga's Bot sections only when this server says it may (MEP-983).

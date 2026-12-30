@@ -5,6 +5,7 @@ import { getConversation } from '@/lib/agent/db'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { buildPendingUserMessage } from '@/lib/agent/pending-messages'
 import { isBerga } from '@/mexerica/berga/marker'
+import { handOverVoiceRequest } from '@/mexerica/voice/relay/call-requests'
 import { saidByVoice } from '@/mexerica/voice/relay/voice-mark'
 
 import { admitChatPost } from './chat-post-admission'
@@ -13,6 +14,7 @@ import { isQueued } from './session-queue-sign-in'
 import { launchQueuedChatTurn } from './session-queue-turn'
 
 import type { Sent, VoiceCall } from '@/mexerica/voice/relay/chat'
+import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { UIMessage } from 'ai'
 
 /**
@@ -28,8 +30,23 @@ export async function sendSpoken(call: VoiceCall, text: string): Promise<Sent | 
 
   if (!conversation || conversation.userId !== userId) return null
   if (isBerga(conversation) && config.mexericaVoice.berga !== true) return { id: '', closed: true }
-  const id = randomUUID()
-  const streamId = randomUUID()
+  if (call.id && conversation.mexericaProjectId !== call.projectId) return null
+
+  return config.mexericaVoice.requests
+    ? handOverVoiceRequest(call, text, (id, streamId) =>
+        dispatchSpoken(call, text, conversation, id, streamId),
+      )
+    : dispatchSpoken(call, text, conversation, randomUUID(), randomUUID())
+}
+
+async function dispatchSpoken(
+  call: VoiceCall,
+  text: string,
+  conversation: AgentConversation,
+  id: string,
+  streamId: string,
+): Promise<Sent | null> {
+  const { userId, sessionId, teamId } = call
   const metadata = saidByVoice(await createMessageMetadata(userId, 'nuphos'), {
     provider: call.provider ?? 'unknown',
     proven: call.provider === 'openai',

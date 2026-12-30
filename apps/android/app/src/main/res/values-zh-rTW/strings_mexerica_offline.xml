@@ -5,4 +5,6 @@
     <string name="mexerica_offline_unconfirmed">傳送尚未確認</string>
     <string name="mexerica_offline_not_sent">訊息未傳送</string>
     <string name="mexerica_offline_try_now">立即嘗試</string>
+    <string name="mexerica_offline_read">檢視訊息</string>
+    <string name="mexerica_offline_read_first">查看第一則待處理訊息</string>
 </resources>

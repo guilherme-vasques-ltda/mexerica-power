@@ -5,9 +5,7 @@ import { z } from 'zod'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
-
 import * as delegationGuide from '../delegation-guide/routes'
-
 import { createActionHistoryRoutes, historyCapabilities } from './action-history'
 import { listBergaAttention } from './attention'
 import { answerAutonomy, hasSuggestion, listAutonomy } from './autonomy-actions'
@@ -38,6 +36,7 @@ import { pauseBerga, resumePausedBerga, towerRequests } from './dispatch-pause'
 import { bergaFullAccess } from './full-access'
 import { registerBergaOpenWork } from './history'
 import { bindBerga } from './hooks'
+import { missedRequestRoutes } from './missed-requests/routes'
 import { openBerga } from './identity'
 import {
   proposeBerga,
@@ -46,6 +45,7 @@ import {
   listTowerProposals,
 } from './proposals'
 import { autopilotSendBody, chat, ruleAnswer } from './route-bodies'
+import { createStepAdjustmentRoutes } from './step-adjustment-routes'
 import { catalogBerga, readBergaRoutePolicy, updateBergaRoutePolicy } from './routing'
 import { appTowerPage, towerCursor, towerPage } from './tower'
 
@@ -61,7 +61,7 @@ type Env = { Variables: TeamAuthVariables }
 const scope = (c: Context<Env>) =>
   normalizeAutopilotScope({ userId: c.get('userId'), teamId: c.get('teamId') })
 const page = z.object({ cursor: towerCursor.optional() }).strict()
-const answer = z.object({ accept: z.boolean() }).strict()
+const answer = z.object({ accept: z.union([z.boolean(), z.literal('draft')]) }).strict()
 const record = z.record(z.string(), z.unknown())
 const id = z.string().regex(/^[\w.:-]{1,128}$/u)
 const resource = zv('param', z.object({ id }))
@@ -114,11 +114,12 @@ export function createBergaRoutes(options?: {
     await next()
   })
   app.use('*', bodyLimit({ maxSize: 32_768 }))
-
   app.get('/capabilities', (c) =>
     c.json({
       berga: 1,
       council: 1,
+      missedRequests: 1,
+      ...(config.mexericaBergaRequiredReviewer ? { requiredReviewer: 1 } : {}),
       ...pauseCapability,
       autopilot: 1,
       autopilotAssisted: 1,
@@ -131,10 +132,9 @@ export function createBergaRoutes(options?: {
       ...delegationGuide.delegationGuideCapabilities(),
     }),
   )
-  app.route('/decisions', decisionRoutes())
-  app.route('/council', createCouncilRoutes())
-  app.route('/', createDirectorRoutes())
-  app.route('/', createActionHistoryRoutes())
+  app.route('/decisions', decisionRoutes()).route('/council', createCouncilRoutes())
+  app.route('/missed-requests', missedRequestRoutes()).route('/', createDirectorRoutes())
+  app.route('/', createStepAdjustmentRoutes()).route('/', createActionHistoryRoutes())
   app.route('/delegation-guide', delegationGuide.createDelegationGuideRoutes())
   app.post('/chat', zv('json', chat), async (c) =>
     c.json(await openBerga(scope(c), c.req.valid('json').locale ?? 'en')),
