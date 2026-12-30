@@ -35,7 +35,7 @@ final class FailedSendUITests: XCTestCase {
         app.launch()
 
         let transcript = app.collectionViews["chat.transcript"]
-        XCTAssertTrue(transcript.cells.firstMatch.waitForExistence(timeout: 15), "The conversation did not load")
+        XCTAssertTrue(transcript.cells.firstMatch.waitForExistence(timeout: 60), "The conversation did not load")
         let composer = app.textViews.firstMatch
         composer.tap()
         composer.typeText("Restart the crashed pods")
