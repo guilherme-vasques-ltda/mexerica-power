@@ -20,6 +20,7 @@ import { cachedTask, fetchTask, readTask } from './taskTranscript.ts'
 import { getAgentLocale } from './textUtils.ts'
 import { toUiMessages } from './toUiMessages.ts'
 
+import type { KeptMessage } from '../../../../shared/mexerica/kept-chats.ts'
 import type { PanelCtx } from './ctx.ts'
 import type { Tab } from './model.ts'
 import type { AgentConversationDetail, AgentCredentialOptions } from '../../../api.ts'
@@ -52,7 +53,7 @@ export async function runOpenConversation(
   ctx: OpenConversationCtx,
   sessionId: string,
   titleHint?: string,
-  opts?: { forceReadOnly?: boolean },
+  opts?: { forceReadOnly?: boolean; kept?: KeptMessage[] },
 ) {
   const {
     clearPendingOpen,
@@ -246,6 +247,7 @@ export async function runOpenConversation(
     // Empty when the conversation isn't cached anywhere — the spinner then
     // shows its neutral "Opening chat" label instead of "Untitled chat".
     title: summary?.title || summary?.firstMessage || titleHint || '',
+    ...(opts?.kept && { kept: opts.kept }),
   })
   const isOpening = () => openGenerationRef.current === generation
   const kept = opts?.forceReadOnly
@@ -280,7 +282,11 @@ export async function runOpenConversation(
       return
     }
     // With its last messages on screen, no connection is no failure: it is asked for again.
-    if (await kept?.askAgain(err, () => runOpenConversation(ctx, sessionId, titleHint, opts)))
+    if (
+      await kept?.askAgain(err, (messages) =>
+        runOpenConversation(ctx, sessionId, titleHint, { ...opts, kept: messages }),
+      )
+    )
       return
     if (!isOpening()) return
     const settled = openingAfterFailure(sessionId, err)

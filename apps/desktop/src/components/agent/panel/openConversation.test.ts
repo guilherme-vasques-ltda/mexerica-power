@@ -224,3 +224,22 @@ test("a Bot's topic opens on the Bot's access and mode, with no picker of its ow
   assert.equal(task.tab()?.botTopicOf, undefined)
   assert.equal(task.tab()?.credentialSource, undefined)
 })
+
+test('with no connection, the messages kept stay on screen while the Task is asked for again', async (t) => {
+  const messages = [{ id: 'm', role: 'user', text: 'kept' }]
+
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  Object.assign(globalThis, {
+    window: { api: { mexericaKeptChat: async () => messages, mexericaChatOpened: () => {} } },
+  })
+  t.after(() => Reflect.deleteProperty(globalThis, 'window'))
+  answer = Promise.reject(new TypeError('fetch failed'))
+  const { ctx, spinners } = panel()
+
+  await runOpenConversation(ctx, 's1')
+  t.mock.timers.tick(5_000)
+  assert.deepEqual(spinners, [
+    { sessionId: 's1', title: '' },
+    { sessionId: 's1', title: '', kept: messages },
+  ])
+})
