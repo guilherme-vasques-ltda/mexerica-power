@@ -11,7 +11,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Texto e tradução: [design/textos.md](design/textos.md)
 - Acessibilidade, claro e escuro, arte, anti slop completo, exceções: [design/regras.md](design/regras.md)
 - Conversa, navegação até a última mensagem, resposta do Agente e relatórios em PDF: [design/chat.md](design/chat.md)
-- Caixa de mensagem, envio, anexos: [design/chat-compositor.md](design/chat-compositor.md)
+- Caixa de mensagem, menções no Android e no iPhone, fila do Android, envio e anexos: [design/chat-compositor.md](design/chat-compositor.md)
 - Aprovações, revisão de respostas do WhatsApp (grupo, citação e contexto mais recente) e perguntas: [design/aprovacao.md](design/aprovacao.md)
 - Berga e Torre de controle: [design/berga.md](design/berga.md)
 - Agentes: criar, editar, copiar instruções e configurar skills: [design/bots.md](design/bots.md)
@@ -20,7 +20,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Capy, Devin, Grok, Muse, Dots e apps conectados: [design/agentes-externos.md](design/agentes-externos.md)
 - Projetos, código, fluxos, entregáveis: [design/projetos.md](design/projetos.md)
 - Automações: [design/automacoes.md](design/automacoes.md)
-- Barra lateral e listas: [design/barra-lateral.md](design/barra-lateral.md)
+- Barra lateral, listas e localização de não lidas: [design/barra-lateral.md](design/barra-lateral.md)
 - Busca: [design/busca.md](design/busca.md)
 - Tarefas, notas, pessoas, reuniões: [design/pessoal.md](design/pessoal.md)
 - E-mail: [design/email.md](design/email.md) e [quando o Berga confere cada compromisso](design/berga.md#compromissos-por-e-mail)
@@ -28,13 +28,15 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Computadores, pastas isoladas, navegador e comentários na prévia privada: [design/computadores.md](design/computadores.md)
 - Configurações, instruções pessoais e da equipe, conta, clientes MCP, equipe, Sobre: [design/configuracoes.md](design/configuracoes.md)
 - Avisos, recados, Não perturbe: [design/avisos.md](design/avisos.md)
-- Voz, ditado na Caixa de Entrada e ligação ao vivo: [design/voz.md](design/voz.md)
+- Voz, ditado na Caixa de Entrada do iPhone e Android e ligação ao vivo: [design/voz.md](design/voz.md)
 - Skyberga, controles por sistema, prévias opt-in no Windows e Linux/X11 e Live: [design/skyberga.md](design/skyberga.md)
 - Convites de Agentes no celular, navegação, widgets, CarPlay: [design/celular.md](design/celular.md)
 
 Os números de seção valem nos dois lugares: 2 a 4 em `tokens.md`, 5 e 6 no arquivo da área, 7 em `textos.md`, 8 a 12 em `regras.md` (12 também em `celular.md`). Dados: [tokens.json](design/tokens.json) (gerado) e [inventario.md](design/inventario.md) (inconsistências conhecidas).
 
 ## Desktop
+
+Em [Privacidade](design/configuracoes.md#511-modo-privacidade-para-compartilhamento-de-tela-broadcast-mode), salve nomes e termos que quer ocultar ao compartilhar a tela. A lista fica neste computador e some dos ajustes enquanto o modo apresentação está ligado.
 
 No Desktop, a [atividade do Berga](design/berga.md) explica um bloqueio repetido na linha do trabalho. Nos [compromissos por e-mail](design/berga.md#compromissos-por-e-mail), o horário abre os detalhes do prazo e o título abre a mensagem. O laranja indica onde a pessoa precisa agir. As [decisões do projeto](design/berga.md#decisões-do-projeto) abrem na conversa privada do Berga ou na Wiki do projeto. A prévia mostra o que mudou antes de confirmar. Os [fluxos](design/projetos.md) mostram o tempo total e permitem abrir resultados por etapa. No rascunho, a conferência da ordem das aprovações mostra o caminho que pode terminar depois de uma alteração sem revisão. No [editor de automações](design/automacoes.md), a prévia de instruções usa exemplos fictícios e fica separada das ações que executam a rotina. No [mês do Calendário](design/automacoes.md), quatro ou mais horários futuros da mesma automação no dia ocupam uma linha que abre o dia. A lista de pedidos mostra o trabalho e o orçamento em linhas próprias. Ao abrir o orçamento, o diálogo identifica a revisão e devolve o foco ao fechar.
 
@@ -50,7 +52,7 @@ Em uma instalação nova, o tema inicial é Claro. Uma atualização preserva a 
 
 O centro é para a conversa ou o app em uso. Escolher o [Berga](design/berga.md) na [lista de Conversas](design/barra-lateral.md) ou pelo atalho da barra superior abre a conversa na área principal, com um único [campo de mensagem](design/chat-compositor.md).
 
-Em [Notas](design/pessoal.md), o mural dá prioridade ao texto e às cores escolhidas pela pessoa. No [Calendário](design/automacoes.md), a semana ocupa a folha. A cor identifica a origem de cada evento e o ícone indica o estado.
+Em [Notas](design/pessoal.md), o mural dá prioridade ao texto e às cores escolhidas pela pessoa. No [Calendário](design/automacoes.md), a semana ocupa a folha e a sugestão de horário aparece dentro do formulário. A cor identifica a origem de cada evento e o ícone indica o estado.
 
 Nos painéis, a variação percentual de um indicador tem sinal e cor neutra por padrão. Quando o indicador informa se um valor maior ou menor é melhor, o texto e a cor indicam melhora ou piora. Um empate diz **Sem mudança**. Sem período de comparação, aparece só o valor atual.
 

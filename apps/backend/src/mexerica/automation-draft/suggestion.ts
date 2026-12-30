@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
+import { explicitWeeklyDayInBrazilianPortuguese } from './weekly-day'
+
 const text = (max: number) => z.string().trim().min(1).max(max)
 const output = z
   .object({
@@ -13,7 +15,10 @@ const output = z
   .partial()
   .strict()
 
-export function automationDraftFromAnswer(answer: string) {
+export function automationDraftFromAnswer(
+  answer: string,
+  { goal, locale }: { goal: string; locale: string },
+) {
   try {
     const result = output.safeParse(JSON.parse(answer))
 
@@ -21,8 +26,15 @@ export function automationDraftFromAnswer(answer: string) {
       result.success &&
       Object.keys(result.data).length &&
       (result.data.hour === undefined) === (result.data.minute === undefined)
-    )
-      return result.data
+    ) {
+      const draft = result.data
+      const day =
+        draft.days?.length === 1 && locale.toLowerCase() === 'pt-br'
+          ? explicitWeeklyDayInBrazilianPortuguese(goal)
+          : undefined
+
+      return day === undefined ? draft : { ...draft, days: [day] }
+    }
   } catch {
     // An answer that cannot fill the form leaves the person's draft alone.
   }

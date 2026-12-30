@@ -19,6 +19,7 @@ import { SkybergaSessionController } from './session-controller.ts'
 
 import type { SessionCommand } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { PointAim } from './pointing-wire.ts'
+import type { Sample } from './surface-look.ts'
 
 const owner = { deviceId: 'desk', userId: 'person', conversationId: 'chat' }
 const surface = { windowId: 32, appPid: 21, identity: 'window' }
@@ -36,6 +37,12 @@ const bar = {
   notch: null,
   home: true,
 }
+const sample = (front: typeof surface): Sample => ({
+  ...front,
+  ...{ appName: 'Finder', bundleId: 'com.apple.finder', windowTitle: 'Docs', startTime: '1:1' },
+  ...{ category: 'ordinary', focused: true },
+  windowFrame: { x: 0, y: 0, width: 800, height: 600 },
+})
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
 
 test('a Windows pick belongs to its own generation and cannot move to a different window', async () => {
@@ -51,6 +58,7 @@ test('a Windows pick belongs to its own generation and cannot move to a differen
     cursor: () => assert.fail('no fallback'),
     metadata: () => assert.fail('no metadata'),
     locate: () => assert.fail('no search in a replacement window'),
+    look: () => assert.fail('no look'),
     checkCapture: () => assert.fail('no capture'),
     capture: () => assert.fail('no pixels'),
   })
@@ -84,6 +92,8 @@ async function rig(t: TestContext, { taken = true, mode = 'act' as 'act' | 'show
     front: surface as typeof surface | null,
   }
   const aims: (PointAim | undefined)[] = []
+  let looks = 0
+  let readied = 0
   const asked: string[] = []
   const sent: Record<string, unknown>[] = []
   const controller = new SkybergaSessionController({
@@ -125,6 +135,14 @@ async function rig(t: TestContext, { taken = true, mode = 'act' as 'act' | 'show
     permissions: async () => ({ accessibility: set.accessibility, screen: set.screen }),
     ask: (permission) => asked.push(permission),
     surface: () => ({ windowFrame: { x: 0, y: 0, width: 800, height: 600 } }),
+    look: async () => {
+      looks++
+
+      return set.front && sample(set.front)
+    },
+    ready: () => {
+      readied++
+    },
     own: () => set.own,
     allowed: () => set.allowed,
     seen: join(dir, 'seen'),
@@ -157,6 +175,8 @@ async function rig(t: TestContext, { taken = true, mode = 'act' as 'act' | 'show
     sent,
     dir,
     pointing,
+    looks: () => looks,
+    readied: () => readied,
     preview: (ref: string) => controller.readCropPreview(owner, ref),
     now: () => controller.snapshot(owner)!,
     command: (command: SessionCommand) => controller.command(owner, command),
@@ -245,6 +265,25 @@ test('a drag takes the area, and letting go of the keys takes what is under the 
   await held.helper('end')
   assert.deepEqual(held.aims, [undefined])
   assert.equal(held.now().state, 'confirming_crop')
+})
+
+test('a drag is drawn at once however many moves arrive, and never waits for the window', async (t) => {
+  const r = await rig(t)
+
+  await r.helper('begin')
+  const before = r.looks()
+
+  for (let width = 20; width < 80; width++) {
+    const region = { x: 10, y: 20, width, height: 60 }
+
+    r.pointing.onPointing('drag', r.now(), region)
+    assert.deepEqual(r.now().dragRegion, region)
+  }
+  assert.equal(r.looks(), before)
+  assert.equal(r.readied(), 1)
+  r.set.front = null
+  r.pointing.onPointing('cancel', r.now())
+  assert.equal(r.now().dragRegion, undefined)
 })
 
 test('after the crop is answered it goes on in the mode it was, with nothing to press', async (t) => {

@@ -191,10 +191,10 @@ export function createSkybergaRuntime(options: Options) {
     return (guard?.isAvailable() ? guard : launchGuard()).recover()
   }
 
-  function checkCapture(grant: SkybergaGrant) {
+  function checkCapture(grant: SkybergaGrant, seen?: Surface | null) {
     if (!connected() || inputCleanup.blocked) return offline
 
-    return options.grantAllowed(grant) ? gate.capture(grant) : denied
+    return options.grantAllowed(grant) ? gate.capture(grant, seen) : denied
   }
 
   /** Whether an app or a site may be opened now, with or without a window in front. */
