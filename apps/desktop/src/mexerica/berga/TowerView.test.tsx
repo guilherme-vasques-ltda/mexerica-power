@@ -2453,6 +2453,7 @@ test('an exact Tower question must be chosen and sent, keeping its original conv
       : serve(op)
 
   const view = await render()
+
   try {
     await view.click('Revisar resposta à Aurora')
     assert.match(view.text(), /Which headline/)

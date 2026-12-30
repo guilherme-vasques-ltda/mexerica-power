@@ -18,6 +18,7 @@ const request = (changes: Partial<AgentInputRequest> = {}): AgentInputRequest =>
   revision: 0,
   ...changes,
 })
+
 function row(question = request(), changes: Partial<AgentConversation> = {}): InboxQuestion {
   return {
     conversation: {
