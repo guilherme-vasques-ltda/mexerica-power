@@ -1,6 +1,32 @@
 {
   "items": [
     {
+      "kind": "improved",
+      "text": {
+        "en": "When you switch AI in your private chat with Berga, older corrections and limits are easier to carry forward.",
+        "pt-BR": "Ao trocar de IA na conversa privada com o Berga, fica mais fácil retomar correções e limites anteriores.",
+        "pt-PT": "Ao mudar de IA na conversa privada com o Berga, é mais fácil manter as correções e os limites anteriores.",
+        "es": "Al cambiar de IA en la conversación privada con Berga, es más fácil conservar las correcciones y los límites anteriores.",
+        "es-AR": "Al cambiar de IA en la conversación privada con Berga, es más fácil mantener las correcciones y los límites anteriores.",
+        "fr": "Quand vous changez d’IA dans votre conversation privée avec Berga, les corrections et les limites précédentes sont plus faciles à reprendre.",
+        "it": "Quando cambi IA nella conversazione privata con Berga, è più facile mantenere le correzioni e i limiti precedenti.",
+        "de": "Wenn du im privaten Gespräch mit Berga die KI wechselst, bleiben frühere Korrekturen und Grenzen leichter erhalten.",
+        "pl": "Gdy zmieniasz AI w prywatnej rozmowie z Bergą, łatwiej zachować wcześniejsze poprawki i ograniczenia.",
+        "ru": "При смене ИИ в личном разговоре с Berga проще сохранить прежние исправления и ограничения.",
+        "uk": "Коли ви змінюєте ШІ в приватній розмові з Berga, попередні виправлення й обмеження легше зберегти.",
+        "id": "Saat Anda mengganti AI dalam percakapan pribadi dengan Berga, koreksi dan batasan sebelumnya lebih mudah dipertahankan.",
+        "ja": "Bergaとの非公開の会話でAIを切り替えても、以前の訂正や制約を引き継ぎやすくなりました。",
+        "ko": "Berga와의 비공개 대화에서 AI를 바꿔도 이전에 정정한 내용과 제한을 더 쉽게 이어갈 수 있습니다.",
+        "zh-CN": "在与 Berga 的私人对话中切换 AI 时，更容易保留之前的更正和限制。",
+        "zh-TW": "在與 Berga 的私人對話中切換 AI 時，更容易保留先前的更正和限制。",
+        "th": "เมื่อเปลี่ยน AI ในการสนทนาส่วนตัวกับ Berga ระบบจะเก็บคำแก้ไขและข้อจำกัดเดิมไว้ได้ดีขึ้น",
+        "hi": "Berga के साथ निजी बातचीत में एआई बदलने पर पुराने सुधार और सीमाएँ बनाए रखना अब आसान है।",
+        "bn": "Berga-এর সঙ্গে ব্যক্তিগত কথোপকথনে এআই বদলালে আগের সংশোধন ও সীমাগুলো ধরে রাখা এখন সহজ।",
+        "ur": "Berga کے ساتھ نجی گفتگو میں اے آئی بدلنے پر پچھلی اصلاحات اور پابندیاں برقرار رکھنا اب آسان ہے۔",
+        "gn": "Emoambuévo IA ne ñomongeta ñemigua Berga ndive, ndahasýi oñeñongatu hag̃ua umi ñemyatyrõ ha límite yma guare."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "What was called a Bot is now called an **Agent**. Nothing changes in the ones you already created.",
