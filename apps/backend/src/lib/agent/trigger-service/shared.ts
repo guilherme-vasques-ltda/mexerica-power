@@ -218,6 +218,8 @@ export function serializeTrigger(
     archiveEpoch: _archiveEpoch,
     runNowRequests: _runNowRequests,
     savingsTrial: _savingsTrial,
+    routineConnection: _routineConnection,
+    routineReconnect: _routineReconnect,
     executionCredentialAccess: _executionCredentialAccess,
     precheck: rawPrecheck,
     newsRuns: _storedNewsRuns,

@@ -6,6 +6,7 @@ import { flushSync } from 'react-dom'
 import { isAccountGone } from '../../../api/errors'
 import { useKeepsDesktopOpen } from '../../../mexerica/desktop-updates/restartActivity'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
+import { useStableCallback } from '../../../hooks/useStableCallback'
 import { useTeamRole } from '../../../hooks/useTeamRole'
 import { locale, t } from '../../../i18n'
 import { inField, offerAtLimit, offerRetry } from '../../../mexerica/voice/dictationDelivery'
@@ -50,16 +51,18 @@ export type VoicePhase =
  * `stop({ send: true })` asks the caller to send the text once it is in.
  * A take that reaches the longest one waits in a notice, and is sent only from there.
  * With `retry`, a failed take's notice can send it again while the caller stays open; that text
- * is never sent.
+ * is never sent. Each take's text comes back with what it was `about` as it started.
  */
-export function useVoiceDictation({
+export function useVoiceDictation<About>({
   teamId,
   onText,
+  about,
   meter = false,
   retry = false,
 }: {
   teamId?: string
-  onText: (text: string, options: { send: boolean }) => void
+  onText: (text: string, options: { send: boolean; about?: About }) => void
+  about?: About
   meter?: boolean
   retry?: boolean
 }) {
@@ -83,7 +86,7 @@ export function useVoiceDictation({
   const discard = useRef(false)
   const opening = useRef(false)
   const atLimit = useRef(false)
-  const onTextRef = useRef(onText)
+  const deliver = useStableCallback(onText)
   // Only an administrator can subscribe; a role still loading gets Subscribe, as Billing explains.
   const role = useTeamRole(teamId)
   const canSubscribe = useRef(true)
@@ -91,10 +94,6 @@ export function useVoiceDictation({
   useEffect(() => {
     canSubscribe.current = role === undefined || role === 'ADMINISTRATOR'
   }, [role])
-
-  useEffect(() => {
-    onTextRef.current = onText
-  }, [onText])
 
   useEffect(() => {
     const here = new AbortController()
@@ -206,7 +205,7 @@ export function useVoiceDictation({
 
       const recording = { chunks, type, transcribe, canSubscribe: canSubscribe.current }
       // Drawn at once: a second one landing in the same tick joins this text.
-      const insert = (said: string) => flushSync(() => onTextRef.current(said, { send: false }))
+      const insert = (said: string) => flushSync(() => deliver(said, { send: false, about }))
 
       if (atLimit.current) {
         takes.discard()
@@ -236,7 +235,7 @@ export function useVoiceDictation({
 
           if (landing) {
             delivered = true
-            onTextRef.current(text, landing)
+            deliver(text, { ...landing, about })
           } else if (takes.isCurrent(id) && !text.trim())
             toast.info(t('No speech was heard'), t('Try again closer to the microphone.'))
         })
@@ -260,7 +259,7 @@ export function useVoiceDictation({
     media.start(1000)
     setNow(Date.now())
     setPhase({ kind: 'recording', startedAt: Date.now() })
-  }, [teamId, meter, retry, takes, transcribe, personal.offered, personal.held])
+  }, [teamId, about, deliver, meter, retry, takes, transcribe, personal.offered, personal.held])
 
   const toggle = useCallback(() => {
     if (phase.kind === 'recording') stop()

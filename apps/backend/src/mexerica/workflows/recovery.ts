@@ -4,6 +4,7 @@ import { agentConversations } from '@/lib/agent/db'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
 
+import { saveFailureExcerpt } from './failure-excerpt'
 import { getWorkflowRun } from './management'
 import { RECOVER_CHOICES } from './policy'
 import { recordReceipt, stageOrigin } from './receipts'
@@ -144,6 +145,10 @@ export async function recover(
 
   return saveTransition(run, state, now, {
     ...movedBy(run, userId),
+    failureExcerpt:
+      answer.choice === 'retry' || answer.choice === 'handoff'
+        ? await saveFailureExcerpt(run, state)
+        : undefined,
     receipts,
     ...(said && run.failure
       ? {
