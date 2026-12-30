@@ -86,6 +86,8 @@ For the messages that wait under **Queued on this device**:
 - **Whose messages:** they belong to the account, team and conversation where they were written. Another account never sends them, and signing out deletes them from the device. If your session ends by itself, they wait for you to sign in to the same account again; on iPhone and Android they are deleted after 30 days without that sign-in.
 - **Limits:** up to 20 messages waiting in each conversation. Answers to an Agent's approval or question cards, live voice and videos sent for the Agent to watch still need internet when you send them.
 
+On Android, retry a refused message from its original draft. Once the server accepts it, sending the same words again creates a new message. If delivery is unconfirmed, check the conversation before sending another copy.
+
 This works in the Desktop, iPhone and Android apps, and is on for everyone. On a phone, open the app once with internet first: a conversation it has never loaded cannot take a message offline. The browser extension and the command line still need internet to send. It needs an up-to-date server, and a self-hosted server's administrator can turn it off. With an older server, Desktop keeps only text messages, in conversations that already exist.
 
 ## Check for a reply after a connection problem (Desktop)

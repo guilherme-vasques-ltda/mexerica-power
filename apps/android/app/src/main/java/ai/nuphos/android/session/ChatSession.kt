@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
+import ai.nuphos.android.mexerica.offline.ResendReceipt
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -300,6 +301,7 @@ class ChatSession(
     private var pendingSubmission: ComposerSubmission? = null
     private var pendingUserMessage: ChatMessage? = null
     private var retryUserMessage: ChatMessage? = null
+    private var submissionStreamId: String? = null
     private var retrySubmission: ComposerSubmission? = null
     private var submissionAccepted by mutableStateOf(false)
     var runtimeRecoveryRequired by mutableStateOf(false)
@@ -770,7 +772,11 @@ class ChatSession(
             )
             chat.keep(KeptSend(id, teamId, sessionId, text, requireNotNull(JsonValue.parse(AgentChatApi.chatJson(body))), System.currentTimeMillis(),
                 state = if (sent == null) KeptState.Waiting else KeptState.Unconfirmed, first = first, structured = isNative, transfer = transfer), attachments) { kept ->
-                if (kept) attachments.forEach { it.releaseOwnedCopy() }
+                if (kept) {
+                    // The durable queue now owns this id, even while delivery remains uncertain.
+                    if (retryUserMessage?.id == id) forgetRetry()
+                    attachments.forEach { it.releaseOwnedCopy() }
+                }
                 else { rejectedSubmission = submission; error = Words(R.string.mexerica_offline_not_sent) }
             }
         }
@@ -827,6 +833,19 @@ class ChatSession(
         val waitsForTurn = submission.queueOnly && isNative && !reply && (runtimeTurnActive || sendQueues)
         scope.launch { dispatch(message, if (trimmed.isEmpty()) Words(R.string.convtext_photo_title) else trimmed, reply, waitsForTurn) }
         return true
+    }
+
+    /**
+     * The server took the message, so the same words sent again are a new message with a new id.
+     * An unclear failure keeps the id, or the message could be stored twice.
+     */
+    private fun acceptRetry(streamId: String) {
+        if (ResendReceipt.matches(submissionStreamId, streamId, pendingUserMessage?.id, retryUserMessage?.id)) forgetRetry()
+    }
+
+    private fun forgetRetry() {
+        retrySubmission = null
+        retryUserMessage = null
     }
 
     fun clearRejectedSubmission() { rejectedSubmission = null }
@@ -886,7 +905,9 @@ class ChatSession(
         if (!firstTurnGoesOut(held)) return
         if (!hasAiAccess) return
         // Sent again after a lost answer, the message finds the turn it may have started by this id.
-        startTurn(TurnOptions(streamId = if (offline?.supported == true && !reply) KeptSend.turnId(message.id) else newId(), resumeReason = if (reply) "runtime-reply" else null, permissionMode = firstMode?.raw, initialSessionConfig = if (wasEmpty) initialModelPick else null,
+        val streamId = if (offline?.supported == true && !reply) KeptSend.turnId(message.id) else newId()
+        submissionStreamId = streamId
+        startTurn(TurnOptions(streamId = streamId, resumeReason = if (reply) "runtime-reply" else null, permissionMode = firstMode?.raw, initialSessionConfig = if (wasEmpty) initialModelPick else null,
             mexericaProjectId = if (wasEmpty) initialProjectId else null))
     }
 
@@ -1152,6 +1173,7 @@ class ChatSession(
                     TurnResult.Queued -> {
                         queuedSends += 1
                         submissionAccepted = true // HTTP 202 transfers ownership even without an SSE frame.
+                        acceptRetry(options.streamId)
                         pendingUserMessage?.let { pending -> messages = messages.filterNot { it.id == pending.id } }
                         pendingUserMessage?.let { mexericaQueue.noteQueued(it.id, attachments = pendingSubmission?.attachments.orEmpty().isNotEmpty()) }
                         releaseAcceptedAttachmentCopies()
@@ -1466,13 +1488,18 @@ class ChatSession(
     }
 
     private fun reconcileAdmission(detail: AgentConversationDetail) {
+        // A resend whose run ended while the phone was offline ends quietly, with nothing to recover.
+        if (rejectedSubmission == null && retryUserMessage?.let { ResendReceipt.hasReply(detail.messages, it.id) } == true) {
+            retrySubmission?.attachments?.forEach { it.releaseOwnedCopy() }
+            forgetRetry()
+        }
         if (!runtimeRecoveryRequired) return
         val userId = pendingUserMessage?.id ?: return
-        val index = detail.messages.indexOfFirst { it.id == userId && it.role == ChatMessage.Role.User }
-        val canonicalReply = index >= 0 && detail.messages.drop(index + 1).takeWhile { it.role != ChatMessage.Role.User }.any { it.role == ChatMessage.Role.Assistant && it.hasRenderableContent }
+        val canonicalReply = ResendReceipt.hasReply(detail.messages, userId)
         val idle = detail.activeRun == null && (!isNative || detail.runtimeState?.get("actions")?.get("send")?.boolValue == true)
         if (canonicalReply && idle) {
             submissionAccepted = true
+            if (retryUserMessage?.id == userId) forgetRetry()
             releaseAcceptedAttachmentCopies()
             pendingSubmission = null
             runtimeRecoveryRequired = false
@@ -1686,6 +1713,7 @@ class ChatSession(
                             paused = Paused(frame["reason"]?.stringValue ?: "other", frame["detail"])
                         }
                         autoResumeAttempts = 0
+                        if (pendingSubmission != null) acceptRetry(options.streamId)
                         handle(frame, type, assistantIndex, reducer).also {
                             assistantIndex = it.first
                             reducer = it.second
