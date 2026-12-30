@@ -180,6 +180,10 @@ export const speak = async (res, anth, tool, wait, args, stopReason) => {
     text('beta')
   }
   if (anth) {
+    if (stopReason === null) {
+      res.end()
+      return
+    }
     send('content_block_stop', { index: 0 })
     send('message_delta', {
       delta: { stop_reason: stopReason ?? (tool ? 'tool_use' : 'end_turn'), stop_sequence: null },

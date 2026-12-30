@@ -107,14 +107,13 @@ class EngineSocket extends EventEmitter implements SocketLike {
 
   private refuse(id?: number, error?: unknown) {
     const actionFailed = error instanceof ClaudeActionError
+    const known = actionFailed || error instanceof ChatModelIncompatible
+
     this.sendFrame({
       id: id ?? null,
       error: {
         code: -32003,
-        message:
-          actionFailed || error instanceof ChatModelIncompatible
-            ? error.message
-            : 'The AI is unavailable.',
+        message: known ? error.message : 'The AI is unavailable.',
         ...(actionFailed && { data: { kind: 'invalid_claude_action' } }),
       },
     })

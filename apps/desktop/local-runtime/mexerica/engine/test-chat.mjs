@@ -273,6 +273,7 @@ export const flowTimeout = process.platform === 'darwin' && process.arch === 'x6
 export function chatSessions(file) {
   for (const action of [
     { label: 'truncated JSON', input: '{"channelId":"example","text":"hi"' },
+    { label: 'stream cut mid-action', input: actions.channel_post, stop: null },
     { label: 'missing field', input: { channelId } },
     {
       label: 'provider schema failure',

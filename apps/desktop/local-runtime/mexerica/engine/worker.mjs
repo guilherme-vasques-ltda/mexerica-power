@@ -107,6 +107,7 @@ async function turn({ model, protocol, origin, tools, planTurn, topicScope }) {
   }
   let terminal = false
   let invalidAction = false
+  let pendingAction = false
   let followers = false
   const agent = new Agent({
     initialState: {
@@ -166,9 +167,15 @@ async function turn({ model, protocol, origin, tools, planTurn, topicScope }) {
         apiKey: ticket,
         maxRetries: 0,
         ...(anthropic && {
-          onProviderStreamEvent: anthropicActions(agent.state.tools, () => {
-            invalidAction = true
-          }),
+          onProviderStreamEvent: anthropicActions(
+            agent.state.tools,
+            () => {
+              invalidAction = true
+            },
+            (open) => {
+              pendingAction = open
+            },
+          ),
         }),
         ...(official && {
           onPayload: (payload) =>
@@ -263,11 +270,12 @@ async function turn({ model, protocol, origin, tools, planTurn, topicScope }) {
   try {
     await agent.prompt(prompt)
   } catch (error) {
-    if (!invalidAction) throw error
+    if (!invalidAction && !pendingAction) throw error
   }
   const last = agent.state.messages.at(-1)
 
-  if (invalidAction) return send({ kind: 'error', reason: 'invalid_claude_action' })
+  if (invalidAction || pendingAction)
+    return send({ kind: 'error', reason: 'invalid_claude_action' })
   if (!terminal && !['stop', 'length'].includes(last?.stopReason)) throw new Error('Turn failed')
   send({
     kind: 'done',
