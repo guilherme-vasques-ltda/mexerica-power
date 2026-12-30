@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { ANSWER_FILE_LIMIT, chooseAnswerFilePaths, expires, newFile, ready } from './answerFile'
 import {
-  carryReorderedFiles,
+  carryMatchingFiles,
   draftKey,
   followFiles,
   forgetOlderFiles,
@@ -42,7 +42,7 @@ export function useAnswerFiles(place?: AnswerFilesPlace, questions?: readonly De
   }
   const [draft, setDraft] = useState<AnswerFilesDraft>(restore)
   const [now, setNow] = useState(Date.now)
-  const current = draft.key === key ? draft : carryReorderedFiles(restore(), draft, userId)
+  const current = draft.key === key ? draft : carryMatchingFiles(restore(), draft, userId)
 
   if (draft.key !== key) setDraft(current)
   const { files, restored } = current
@@ -276,7 +276,7 @@ export function useAnswerFiles(place?: AnswerFilesPlace, questions?: readonly De
     expired: (file: AnswerFile) => file.state === 'ready' && !ready(file, now),
     files,
     restored,
-    carried: current.carried,
+    carried: current.carried ? files.map((file) => file.index) : undefined,
     total: files.length,
     limit: ANSWER_FILE_LIMIT,
     choose,

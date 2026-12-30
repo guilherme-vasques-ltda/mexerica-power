@@ -71,6 +71,7 @@ function ClickRow({
   restored,
   discard,
   changed,
+  review,
   fieldOf,
   slots,
   first,
@@ -86,7 +87,7 @@ function ClickRow({
   children,
 }: DecisionFormProps & { question: DecisionQuestion }) {
   const state = states[0]
-  const setState = (next: QuestionState, earlier?: boolean) => setStates([next], earlier)
+  const setState = (next: QuestionState, earlier?: boolean) => setStates([next], 0, earlier)
   // Put away while another field takes the words' place, and back as it was after.
   const open = state.other && !closesWords
   const toggleField = (value: boolean) => {
@@ -97,7 +98,7 @@ function ClickRow({
 
   return (
     <div ref={box} className="flex flex-col gap-3 pt-3 first:pt-0">
-      {changed && <QuestionChanged />}
+      {(changed || review[0]) && <QuestionChanged />}
       {restored && <RestoredDraft discard={discard} />}
       <fieldset className="flex flex-col gap-2">
         {q.options.length > 0 && (

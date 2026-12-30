@@ -36,14 +36,16 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
     first,
     states: values,
     setStates,
+    review,
   } = props
   const states = values.map((state, index) =>
     upload.available && !questions[index]?.options.length ? { ...state, other: true } : state,
   )
   const update = useStableCallback((index: number, state: QuestionState, earlier?: boolean) =>
-    setStates(replaceAt(states, index, state), earlier),
+    setStates(replaceAt(states, index, state), index, earlier),
   )
   const answered = (state: QuestionState, index: number) =>
+    review[index] !== 'confirm' &&
     !upload.missing(index) &&
     (isAnswered({ ...state, words: stripPhotoMarkers(state.words) }) || upload.isAnswered(index))
   const left = states.filter((state, index) => !answered(state, index)).length
@@ -72,7 +74,7 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
 
   return (
     <div ref={box} className="flex flex-col gap-3.5 pt-3 first:pt-0">
-      {changed && <QuestionChanged />}
+      {changed && !review.some(Boolean) && <QuestionChanged />}
       {(restored || upload.restored) && (
         <RestoredDraft
           discard={() => {
@@ -101,6 +103,7 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
                 )}
               </legend>
             )}
+            {review[index] && <QuestionChanged />}
             <div className="flex flex-col gap-1.5">
               {q.options.map((option) => (
                 <Pick

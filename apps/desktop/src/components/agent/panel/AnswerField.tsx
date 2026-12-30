@@ -42,6 +42,7 @@ export function AnswerField({
   asked,
   onDictating,
   onCutOff,
+  onReview,
   photos,
 }: {
   text: string
@@ -70,6 +71,7 @@ export function AnswerField({
   onDictating?: (on: boolean) => void
   /** It went away with words being dictated for `asked`. */
   onCutOff?: (asked: Asked) => void
+  onReview?: () => void
   photos?: PhotoField
 }) {
   const field = useRef<HTMLInputElement>(null)
@@ -166,6 +168,7 @@ export function AnswerField({
           label={label}
           photos={photos}
           onText={onText}
+          onClick={onReview}
           onKeyDown={keyDown}
         />
       ) : (
@@ -174,6 +177,7 @@ export function AnswerField({
           type="text"
           value={visible}
           maxLength={maxLength}
+          onClick={onReview}
           onChange={(event) => onText(event.target.value)}
           onKeyDown={keyDown}
           aria-label={label}

@@ -36,14 +36,14 @@ async function listPending(teamId: string, signal: AbortSignal): Promise<AgentCo
 
     if (!next) {
       if (kept && !listed.hasMore)
-        await pruneClosedDrafts(
+        void pruneClosedDrafts(
           kept,
           teamId,
           conversations,
           (sessionId) =>
             api.agentGetConversation(sessionId, teamId, { messages: 'omit', runtimeState: 'omit' }),
           signal,
-        )
+        ).catch(() => {})
       break
     }
     if (next === cursor || signal.aborted) break

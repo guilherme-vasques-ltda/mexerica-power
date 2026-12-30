@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { accountLeft, accountScoped } from '../../app/accountStorage.ts'
-import { reorderedFrom } from '../../components/agent/panel/decisionFormModel.ts'
+import { matchingPlaces } from '../../components/agent/panel/decisionFormModel.ts'
 
 import {
   dropKeptAnswers,
@@ -29,7 +29,7 @@ export function draftKey(place?: AnswerFilesPlace, userId?: string) {
     : ''
 }
 
-export function carryReorderedFiles(
+export function carryMatchingFiles(
   next: AnswerFilesDraft,
   prior: AnswerFilesDraft,
   userId?: string,
@@ -47,13 +47,13 @@ export function carryReorderedFiles(
     savedDraft(next.key) !== undefined
   )
     return next
-  const order = reorderedFrom(prior.questions, next.questions)
-
-  if (!order) return next
+  const order = matchingPlaces(prior.questions, next.questions)
   const files = (savedDraft(prior.key) ?? []).flatMap((file): AnswerFile[] => {
     const index = order.indexOf(file.index)
 
-    return index < 0 ? [] : [{ ...file, index, state: 'failed', reference: undefined }]
+    return index < 0 || next.questions?.[index]?.options.length !== 0
+      ? []
+      : [{ ...file, index, state: 'failed', reference: undefined }]
   })
 
   return files.length ? { ...next, files, restored: true, carried: true } : next

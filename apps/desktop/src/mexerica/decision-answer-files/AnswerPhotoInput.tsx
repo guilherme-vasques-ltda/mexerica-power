@@ -134,13 +134,15 @@ export function AnswerPhotoInput({
   label,
   photos,
   onText,
+  onClick,
   onKeyDown,
 }: {
   field: RefObject<HTMLDivElement | null>
   text: string
   label: string
   photos: PhotoField
-  onText: (value: string) => void
+  onText: (value: string, automatic?: boolean) => void
+  onClick?: () => void
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
 }) {
   const { index, files, remove, paste } = photos
@@ -175,7 +177,7 @@ export function AnswerPhotoInput({
     const next = read(el)
 
     handled.current = next
-    if (next !== text) onText(next)
+    if (next !== text) onText(next, true)
   })
 
   function changed(el: HTMLElement) {
@@ -196,6 +198,7 @@ export function AnswerPhotoInput({
       suppressContentEditableWarning
       data-placeholder={label}
       className="atlas-composer min-w-0 flex-1 whitespace-pre-wrap break-words text-[14.5px] text-main outline-none"
+      onClick={onClick}
       onInput={(event) => changed(event.currentTarget)}
       onKeyDown={(event) => {
         if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return

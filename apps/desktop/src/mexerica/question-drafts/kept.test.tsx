@@ -71,10 +71,14 @@ mock.module('../../lib/analytics', () => ({
 const { createRoot } = await import('react-dom/client')
 const { setStorageAccount } = await import('../../app/accountStorage')
 const { signOutLocally } = await import('../../app/signOutLocally')
+const { ChoiceCard } = await import('../../components/agent/panel/ChoiceCard')
+const { CardConversationContext, ConnectCardContext } =
+  await import('../../components/agent/panel/connectCardContext')
 const { DecisionOptions } = await import('../../components/agent/panel/DecisionOptions')
 const { requestQuestion } = await import('../../components/agent/panel/replyTarget')
 const { toast } = await import('../../components/ui/toast')
 const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
+const { DecisionCard } = await import('../../views/inbox/DecisionCard')
 const { answerFailed, dropUnsent, holdAnswer, unsentPlace } =
   await import('../../views/inbox/unsentAnswers')
 const { savedDraft } = await import('../decision-answer-files/drafts')
@@ -90,6 +94,7 @@ let revision: number
 let category: 'preference' | 'approval'
 let sent: DecisionAnswer[]
 let questions: DecisionQuestion[] | undefined
+let realCards: boolean
 
 const request = () =>
   ({
@@ -97,6 +102,7 @@ const request = () =>
     category,
     question: 'Which deadline?',
     questions,
+    answerFiles: true as const,
     revision,
     status: 'open',
     askedAt: '2026-12-20T12:00:00Z',
@@ -119,6 +125,43 @@ const card = (listed: boolean) => (
     onSubmit={(answer) => sent.push(answer)}
   />
 )
+const surface = (inbox: boolean, listed: boolean) => {
+  if (!realCards) return card(listed)
+  const row = request()
+  const question = requestQuestion(row)
+  const conversation = { teamId: 'team', sessionId: 'conversation', title: 'Task', canManage: true }
+  const answer = (value: DecisionAnswer) => {
+    sent.push(value)
+  }
+
+  return inbox ? (
+    <DecisionCard
+      teamId="team"
+      conversation={conversation as Parameters<typeof DecisionCard>[0]['conversation']}
+      bot={undefined}
+      request={row}
+      keys={false}
+      onAnswer={answer}
+      onSnooze={() => {}}
+      onDismiss={() => {}}
+      onOpenSource={() => {}}
+    />
+  ) : (
+    <ConnectCardContext.Provider
+      value={{ send: () => true, answer, unsent: () => place(), openQuestions: [question] }}
+    >
+      <CardConversationContext.Provider value={conversation}>
+        <ChoiceCard
+          {...question}
+          toolCallId={row.id}
+          category={category}
+          options={[]}
+          state="open"
+        />
+      </CardConversationContext.Provider>
+    </ConnectCardContext.Provider>
+  )
+}
 /** The question in the conversation and, with `inbox`, there too. */
 const show = ({ listed = true, inbox = false, conversation = true } = {}) =>
   act(async () => {
@@ -126,8 +169,8 @@ const show = ({ listed = true, inbox = false, conversation = true } = {}) =>
     root.render(
       <QueryClientProvider client={client}>
         <CurrentUserContext.Provider value={{ id: user } as UserInfo}>
-          {conversation && <section key="conversation">{card(listed)}</section>}
-          {inbox && <section key="inbox">{card(listed)}</section>}
+          {conversation && <section key="conversation">{surface(false, listed)}</section>}
+          {inbox && <section key="inbox">{surface(true, listed)}</section>}
         </CurrentUserContext.Provider>
       </QueryClientProvider>,
     )
@@ -191,6 +234,7 @@ beforeEach(async () => {
   sent = []
   revision = 1
   questions = undefined
+  realCards = false
   category = 'preference'
   expiresIn = HOUR
   onDisk = true
@@ -290,6 +334,124 @@ test('a question the Agent changed meanwhile opens empty', async () => {
 const deadline = { question: 'Which deadline?', options: [], multiSelect: false }
 const format = { question: 'Which format?', options: ['PDF', 'Slides'], multiSelect: false }
 const warning = /The Agent changed this question/
+const canSend = () =>
+  [...screen().querySelectorAll('button')].some(
+    (button) => button.textContent === 'Send' && !button.disabled,
+  )
+
+for (const inbox of [false, true]) {
+  test(`a replaced question needs its own review before sending (${inbox ? 'Inbox' : 'conversation'})`, async () => {
+    await quit()
+    await open()
+    realCards = true
+    questions = [deadline, format]
+    const here = { inbox, conversation: !inbox }
+    const there = { inbox: !inbox, conversation: inbox }
+
+    await show(here)
+    await write('friday')
+    await attach('plan.pdf')
+    await click('PDF')
+    revision = 2
+    questions = [{ ...deadline, question: 'What is the client’s name?' }, format]
+    await show(here)
+    assert.equal(text(), 'friday')
+    assert.doesNotMatch(page(), /plan\.pdf/)
+    await show(there)
+    assert.equal(text(), 'friday')
+    await quit()
+    await open()
+    await show(here)
+    await act(async () => editor().focus())
+    await click('Slides')
+    assert.match(
+      screen().querySelector('fieldset [data-question-changed]')?.textContent ?? '',
+      warning,
+    )
+    assert.equal(canSend(), false)
+    await act(async () =>
+      screen().dispatchEvent(new dom.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })),
+    )
+    assert.deepEqual(sent, [])
+    if (inbox) {
+      await act(async () => editor().click())
+      assert.equal(canSend(), true)
+    }
+    await write('Ada')
+    assert.doesNotMatch(page(), warning)
+    await click('Send')
+    assert.deepEqual(sent, [{ questions: [{ text: 'Ada' }, { choices: ['Slides'] }] }])
+  })
+}
+
+test('the warning stays when another window answers a different field', async () => {
+  await quit()
+  await open()
+  questions = [deadline, format]
+  await show()
+  await write('friday')
+  revision = 2
+  questions = [{ ...deadline, question: 'What is the client’s name?' }, format]
+  await show()
+  const value = JSON.parse(kept()) as { words: Record<string, { states: { picked: string[] }[] }> }
+
+  value.words[place()!.scope].states[1].picked = ['Slides']
+  dom.localStorage.setItem(ANSWER_DRAFTS_KEY, JSON.stringify(value))
+  await act(async () =>
+    dom.dispatchEvent(new dom.StorageEvent('storage', { key: ANSWER_DRAFTS_KEY })),
+  )
+  assert.equal(fields()[1].picked, 'Slides')
+  assert.match(
+    screen().querySelector('fieldset [data-question-changed]')?.textContent ?? '',
+    warning,
+  )
+  assert.equal(canSend(), false)
+})
+
+test('identical questions do not share an answer after a revision', async () => {
+  const info = spyOn(toast, 'info')
+
+  try {
+    await quit()
+    await open()
+    questions = [deadline, { ...deadline }]
+    await show()
+    await write('only the first one')
+    revision = 2
+    questions = [{ ...deadline }, { ...deadline }, format]
+    await show()
+    assert.deepEqual(
+      fields()
+        .slice(0, 2)
+        .map(({ words }) => words),
+      ['', ''],
+    )
+    assert.match(String(info.mock.calls[0]?.[1]), /only the first one/)
+    await reopen()
+    assert.deepEqual(
+      fields()
+        .slice(0, 2)
+        .map(({ words }) => words),
+      ['', ''],
+    )
+    assert.deepEqual(sent, [])
+  } finally {
+    info.mockRestore()
+  }
+})
+
+test('a single question keeps its words for a separate, deliberate send', async () => {
+  await write('friday')
+  revision = 2
+  questions = [{ ...deadline, question: 'Which delivery date?' }]
+  await show()
+  await reopen()
+  assert.equal(text(), 'friday')
+  assert.match(page(), warning)
+  assert.deepEqual(sent, [])
+  await click('Send')
+  assert.deepEqual(sent, [{ text: 'friday' }])
+})
 
 const fields = () =>
   [...screen().querySelectorAll('fieldset')].map((field) => ({
@@ -334,12 +496,39 @@ for (const change of ['reordered', 'reworded'] as const) {
       assert.deepEqual(lastUpload, { requestId: 'request', revision: 1, index: 0 })
       await click('Retry')
       assert.deepEqual(lastUpload, { requestId: 'request', revision: 2, index: 1 })
+      await click('Slides')
+      assert.equal(canSend(), true, 'reordering does not make a matching answer unconfirmed')
+      await click('Send')
+      assert.deepEqual(sent, [
+        {
+          questions: [
+            { choices: ['Slides'] },
+            { text: 'friday', attachments: ['uploaded-plan.pdf'] },
+          ],
+        },
+      ])
     } else {
       assert.doesNotMatch(page(), /plan\.pdf.*Ready/)
+      assert.deepEqual(sent, [])
     }
-    assert.deepEqual(sent, [])
   })
 }
+
+test('a file stays with its unchanged question when a neighboring question changes', async () => {
+  await quit()
+  await open()
+  questions = [deadline, format]
+  await show()
+  await write('friday')
+  await attach('plan.pdf')
+  revision = 2
+  questions = [deadline, { ...format, question: 'Which output?' }]
+  await show()
+  await reopen()
+  assert.equal(text(), 'friday')
+  assert.match(fields()[0].files ?? '', /plan\.pdf.*Retry/)
+  assert.doesNotMatch(fields()[1].files ?? '', /plan\.pdf/)
+})
 
 test('a question removed from a card leaves text to copy, never an answer to the other question', async () => {
   const info = spyOn(toast, 'info')
@@ -360,7 +549,6 @@ test('a question removed from a card leaves text to copy, never an answer to the
     assert.equal(info.mock.calls[0]?.[2]?.action?.label, 'Copy')
 
     await reopen()
-    assert.match(page(), warning)
     assert.equal(screen().querySelector('[contenteditable], input'), null)
     assert.deepEqual(sent, [])
   } finally {

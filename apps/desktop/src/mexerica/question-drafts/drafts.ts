@@ -3,12 +3,12 @@ import { accountLeft, accountScoped } from '../../app/accountStorage.ts'
 
 import { dropKeptAnswers, keepAnswer, keptChanges, keptSnapshot, onKeptElsewhere } from './kept.ts'
 
-import type { QuestionState } from '../../components/agent/panel/decisionFormModel.ts'
+import type { FieldReview, QuestionState } from '../../components/agent/panel/decisionFormModel.ts'
 import type { UnsentPlace } from '../../views/inbox/unsentAnswers.ts'
 
 const limit = 24
 
-type Draft = { place: UnsentPlace; states: QuestionState[]; review?: boolean }
+type Draft = { place: UnsentPlace; states: QuestionState[]; review?: FieldReview[] }
 const drafts = new Map<string, Draft>()
 let owner: string | undefined
 
@@ -39,8 +39,9 @@ function scopedDrafts() {
   if (left) return undefined
   for (const [scope, kept] of keptChanges('words', entered)) {
     const held = drafts.get(scope)
+    const draft = readKeptDraft(kept)
 
-    if (isDraft(kept)) drafts.set(scope, kept)
+    if (draft) drafts.set(scope, draft)
     else if (held) drafts.set(scope, { place: held.place, states: OUTDATED })
   }
 
@@ -50,16 +51,16 @@ function scopedDrafts() {
 const isText = (value: unknown) => typeof value === 'string'
 
 /** Whether what was kept still reads as a draft. */
-function isDraft(kept: unknown): kept is Draft {
+function readKeptDraft(kept: unknown): Draft | undefined {
   const { place, states, review } = (kept ?? {}) as {
     place?: Partial<UnsentPlace>
     states?: (Partial<QuestionState> | null)[]
     review?: unknown
   }
 
-  return (
-    [place?.id, place?.of, place?.scope].every(isText) &&
-    (review === undefined || typeof review === 'boolean') &&
+  if (
+    place &&
+    [place.id, place.of, place.scope].every(isText) &&
     Array.isArray(states) &&
     states.every(
       (state) =>
@@ -68,7 +69,19 @@ function isDraft(kept: unknown): kept is Draft {
         Array.isArray(state.picked) &&
         state.picked.every(isText),
     )
-  )
+  ) {
+    const answers = states as QuestionState[]
+    const checked = answers.map((state, index): FieldReview => {
+      const value: unknown = Array.isArray(review) ? review[index] : undefined
+
+      if (value === 'notice' || value === 'confirm') return value
+      if (review === true && state.words.trim()) return answers.length > 1 ? 'confirm' : 'notice'
+
+      return null
+    })
+
+    return { place: place as UnsentPlace, states: answers, review: checked }
+  }
 }
 
 export const hasAnswer = (states: readonly QuestionState[]) =>
@@ -79,10 +92,8 @@ export function latestDraft(place?: UnsentPlace) {
   return place && scopedDrafts()?.get(place.scope)
 }
 
-export function readDraft(place?: UnsentPlace): QuestionState[] | undefined {
-  const held = latestDraft(place)
-
-  return held?.place.of === place?.of && held?.states !== OUTDATED ? held?.states : undefined
+export function readDraft(place?: UnsentPlace, held = latestDraft(place)) {
+  return held?.place.of === place?.of && held?.states !== OUTDATED ? held : undefined
 }
 
 /**
@@ -97,7 +108,7 @@ export function rememberDraft(
   own?: () => void,
   /** What the next opening gets: an answer on its way is kept until the server takes it. */
   next = states,
-  review = false,
+  review: FieldReview[] = [],
 ) {
   if (!place) return
   const held = latestDraft(place)
@@ -112,7 +123,7 @@ export function rememberDraft(
   keepAnswer(
     'words',
     place.scope,
-    review || hasAnswer(next) ? { place, states: next, review } : undefined,
+    review.some(Boolean) || hasAnswer(next) ? { place, states: next, review } : undefined,
   )
 }
 
@@ -145,7 +156,7 @@ export function settleRevisedDraft(
   from: { draft: Draft | undefined } | undefined,
   states: QuestionState[],
   own: () => void,
-  review: boolean,
+  review: FieldReview[],
 ) {
   const held = latestDraft(place)
 

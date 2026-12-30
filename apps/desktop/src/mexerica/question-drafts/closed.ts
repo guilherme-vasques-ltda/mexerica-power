@@ -9,6 +9,9 @@ import type { AgentConversation } from '../../api/agent-types.ts'
 type Lookup = (sessionId: string) => Promise<AgentConversation>
 type Snapshot = NonNullable<ReturnType<typeof keptSnapshot>>
 
+const CHECK_AGAIN_MS = 10 * 60_000
+const checkAgain = new Map<string, number>()
+
 function draftAddress(key: string, scope: string, kind: 'words' | 'files') {
   if (!key.endsWith(scope)) return
   try {
@@ -43,6 +46,7 @@ export async function pruneClosedDrafts(
     !signal.aborted && !accountLeft() && accountScoped('') === snapshot.scope && navigator.onLine
 
   if (!current()) return
+  for (const [key, at] of checkAgain) if (at <= Date.now()) checkAgain.delete(key)
   const listed = new Map(pending.map((conversation) => [conversation.sessionId, conversation]))
   const confirmations = new Map<string, AgentConversation | undefined>()
   const missing: {
@@ -60,10 +64,20 @@ export async function pruneClosedDrafts(
     const row = listed.get(session)
 
     if (row?.openAnswerRequestIds !== undefined) return row
-    if (!confirmations.has(session))
-      confirmations.set(session, await lookup(session).catch(() => undefined))
+    if (confirmations.has(session)) return confirmations.get(session)
+    const scope = JSON.stringify([snapshot.scope, teamId, session])
 
-    return confirmations.get(session)
+    if (checkAgain.has(scope)) return
+    checkAgain.set(scope, Infinity)
+    try {
+      const result = await lookup(session).catch(() => undefined)
+
+      confirmations.set(session, result)
+
+      return result
+    } finally {
+      checkAgain.set(scope, Date.now() + CHECK_AGAIN_MS)
+    }
   }
 
   for (const kind of ['words', 'files'] as const)

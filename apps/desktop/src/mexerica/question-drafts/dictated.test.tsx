@@ -190,6 +190,8 @@ test('words dictated go with their question when the Agent only reorders them', 
   assert.deepEqual(answers(), { [DEADLINE]: 'friday', [COLOR]: 'blue' })
   assert.ok(warned(), 'the words arriving are no new look at the question')
   await type('thursday', 0)
+  assert.ok(warned(), 'editing the deadline does not review the color')
+  await type('green', 1)
   assert.equal(warned(), false)
 })
 

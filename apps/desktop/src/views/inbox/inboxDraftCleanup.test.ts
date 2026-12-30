@@ -31,6 +31,8 @@ const detail = (ids?: string[]): Detail => ({
 })
 let listing: () => Promise<Page>
 let conversation: () => Promise<Detail>
+let clock = Date.now()
+mock.method(Date, 'now', () => clock)
 const confirm = mock.fn((_sessionId: string, _teamId: string) => conversation())
 
 mock.module('../../api.ts', {
@@ -60,17 +62,19 @@ const put = (teamId = 'team') => {
 }
 const disk = () => store.get(ANSWER_DRAFTS_KEY)
 
-async function read(team = 'team') {
+async function read(team = 'team', waitForCleanup = true) {
   const client = createQueryClient()
 
   try {
     await client.fetchQuery({ ...inboxListingQuery(team), retry: false })
+    if (waitForCleanup) await new Promise((resolve) => setImmediate(resolve))
   } finally {
     client.clear()
   }
 }
 
 beforeEach(() => {
+  clock += 600_001
   store.clear()
   setStorageAccount('ana@fixture')
   claimAnswerDrafts('ana')
@@ -80,6 +84,41 @@ beforeEach(() => {
   network.onLine = true
   confirm.mock.resetCalls()
   put()
+})
+
+test('a missing conversation does not hold the Inbox and is checked only every ten minutes', async () => {
+  const pending = Promise.withResolvers<Detail>()
+  const started = Promise.withResolvers<void>()
+
+  conversation = () => {
+    started.resolve()
+
+    return pending.promise
+  }
+  const waiting = read('team', false)
+
+  try {
+    await started.promise
+    assert.equal(
+      await Promise.race([
+        waiting.then(() => 'listed'),
+        new Promise((resolve) => setImmediate(() => resolve('blocked'))),
+      ]),
+      'listed',
+    )
+  } finally {
+    pending.resolve(detail())
+    await waiting
+  }
+  conversation = async () => detail(['ask'])
+  await read()
+  clock += 599_999
+  await read()
+  assert.equal(confirm.mock.callCount(), 1)
+  clock += 1
+  await read()
+  assert.equal(confirm.mock.callCount(), 2)
+  assert.match(disk() ?? '', /draft/)
 })
 
 test('a successful listing and the matching conversation clear text and files of an ended question', async () => {
@@ -132,6 +171,7 @@ test('an incomplete listing, unconfirmed conversation or another team cannot cle
     async () => ({ ...detail([]), teamId: 'other-team' }),
     async () => ({ ...detail([]), sessionId: 'other-chat' }),
   ]) {
+    clock += 600_001
     conversation = check
     await read()
     assert.equal(disk(), before)
@@ -147,6 +187,7 @@ test('an in-flight reply and a refused reply whose question is still open remain
   answerFailed('ask', undefined)
   conversation = async () => detail(['ask'])
   await read()
+  assert.equal(confirm.mock.callCount(), 1)
   assert.equal(disk(), before)
 })
 
@@ -180,6 +221,7 @@ test('an answer edited while confirmation loads is not removed', async () => {
   keepAnswer('words', words.scope, { place: words, states: edited })
   pending.resolve(detail([]))
   await waiting
+  await new Promise((resolve) => setImmediate(resolve))
   assert.match(disk() ?? '', /edited/)
   assert.doesNotMatch(disk() ?? '', /plan\.txt/)
 })
@@ -217,5 +259,6 @@ test('a result taken before an account change does not remove drafts on the new 
   setStorageAccount('ana@other-backend')
   pending.resolve(detail([]))
   await waiting
+  await new Promise((resolve) => setImmediate(resolve))
   assert.equal(disk(), before)
 })

@@ -70,6 +70,15 @@ export function ownBody(
 
 /** Where a form stands on one question: its picked options, or "Other" picked and the words under it. */
 export type QuestionState = { picked: string[]; other: boolean; words: string }
+export type FieldReview = 'notice' | 'confirm' | null
+
+export function sameAnswerContent(before?: QuestionState, after?: QuestionState) {
+  return (
+    before?.words === after?.words &&
+    before?.picked.length === after?.picked.length &&
+    !after?.picked.some((option, index) => option !== before?.picked[index])
+  )
+}
 
 /** A form's state before anything is picked: a question with nothing to pick shows its field, when it takes words. */
 export function initialStates(
@@ -90,40 +99,36 @@ export function blankStates(questions: readonly DecisionQuestion[], typeable: bo
     : initialStates(questions, typeable)
 }
 
-/**
- * Which question of `before` each one of `after` goes on from, by its place: itself, or the one it
- * replaces there when that one is gone; no question of `before` for a new one.
- */
-export function placesBefore(
+export function matchingPlaces(
   before: readonly DecisionQuestion[],
   after: readonly DecisionQuestion[],
 ): number[] {
-  return after.map(({ question }, index) => {
-    const same = before.findIndex((q) => q.question === question)
-
-    return same < 0 && !after.some((q) => q.question === before[index]?.question) ? index : same
-  })
+  return after.map(({ question }) =>
+    before.filter((q) => q.question === question).length === 1 &&
+    after.filter((q) => q.question === question).length === 1
+      ? before.findIndex((q) => q.question === question)
+      : -1,
+  )
 }
 
-export function reorderedFrom(
+export function placesBefore(
   before: readonly DecisionQuestion[],
   after: readonly DecisionQuestion[],
+  matching = matchingPlaces(before, after),
 ) {
-  if (before.length !== after.length) return
-  const places = placesBefore(before, after)
-  const same = after.every(({ question, options, multiSelect }, index) => {
-    const prior = before[places[index]]
+  return matching.map((same, index) => {
+    if (same >= 0) return same
+    const old = before[index]?.question
+    const next = after[index]?.question
+    const replaced =
+      old !== undefined &&
+      before.filter((q) => q.question === old).length === 1 &&
+      after.filter((q) => q.question === next).length === 1 &&
+      !before.some((q) => q.question === next) &&
+      !after.some((q) => q.question === old)
 
-    return (
-      prior?.question === question &&
-      prior.multiSelect === multiSelect &&
-      prior.options.length === options.length &&
-      prior.options.every((option, at) => options[at] === option)
-    )
+    return replaced ? index : -1
   })
-
-  if (same && new Set(places).size === after.length && places.some((from, at) => from !== at))
-    return places
 }
 
 /**
@@ -138,10 +143,9 @@ export function keepWords(
   after: readonly DecisionQuestion[],
   typeable: boolean,
   dictating?: number,
-  keepPhotos = false,
+  matching = matchingPlaces(before, after),
+  places = placesBefore(before, after, matching),
 ): QuestionState[] {
-  const places = placesBefore(before, after)
-
   return blankStates(after, typeable).map((blank, index) => {
     const from = places[index]
     const typed = states[from]
@@ -152,7 +156,10 @@ export function keepWords(
     return {
       picked: [],
       other: typeable && (blank.other || (typed.other && Boolean(chosen))),
-      words: keepPhotos ? typed.words : stripPhotoMarkers(typed.words),
+      words:
+        matching[index] >= 0 && after[index]?.options.length === 0
+          ? typed.words
+          : stripPhotoMarkers(typed.words),
     }
   })
 }
