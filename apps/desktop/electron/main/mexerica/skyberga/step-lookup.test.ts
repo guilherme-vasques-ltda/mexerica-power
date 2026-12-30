@@ -33,7 +33,7 @@ async function setup(returned?: (ms: number) => Promise<boolean>, start = true) 
     returned,
     cloudConsent: () => false,
     browserAllowed: () => false,
-  } as Parameters<typeof desktopRequest>[0])
+  } as unknown as Parameters<typeof desktopRequest>[0])
   const wait = (fields: Record<string, unknown> = {}) =>
     request({ owner, teamId, op: 'steps-wait', work: id, ...fields })
   const stop = (fields: Record<string, unknown>) =>
