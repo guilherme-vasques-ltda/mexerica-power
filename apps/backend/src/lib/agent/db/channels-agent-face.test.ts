@@ -17,13 +17,13 @@ beforeEach(() => {
   memory = portabilityDb()
 })
 
-function channel() {
+function channel(agentSessionIds: string[] = []) {
   memory.rows('agent_conversations').push({
     sessionId: 'g1',
     userId: 'owner',
     teamId: 'team',
     kind: 'channel',
-    agentSessionIds: [],
+    agentSessionIds,
   })
 }
 
@@ -39,9 +39,10 @@ test('a Task is not added to a chat, and stays a Task', async () => {
 test('a Task already in a chat from before shows the face its id derives', async () => {
   memory.rows('agent_conversations').push({ sessionId: 'agent-1', userId: 'owner', teamId: 'team' })
 
-  expect(
-    (await listChannelAgents({ teamId: 'team', agentSessionIds: ['agent-1'] }))[0]?.avatar,
-  ).toBe(derivedAvatar('agent-1'))
+  channel(['agent-1'])
+  const listed = await listChannelAgents((await agentConversations().findOne({ sessionId: 'g1' }))!)
+
+  expect(listed[0]?.avatar).toBe(derivedAvatar('agent-1'))
 })
 
 function bot() {
@@ -74,10 +75,10 @@ test("a chat's members carry the background their Bot's face sits on", async () 
     { sessionId: 'agent-2', userId: 'owner', teamId: 'team', avatar: '05-rembrandt' },
   )
 
-  const [tinted, plain] = await listChannelAgents({
-    teamId: 'team',
-    agentSessionIds: ['agent-1', 'agent-2'],
-  })
+  channel(['agent-1', 'agent-2'])
+  const [tinted, plain] = await listChannelAgents(
+    (await agentConversations().findOne({ sessionId: 'g1' }))!,
+  )
 
   expect(tinted?.avatarBackground).toBe('sky')
   expect(plain).not.toHaveProperty('avatarBackground')
