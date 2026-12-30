@@ -32,6 +32,7 @@ const args: PromptTurnArgs = {
   ],
 }
 const promptParts = (name: string): OpenAbPermissionRequest => ({
+  sessionId: 'fresh',
   toolCall: { toolCallId: name, title: name, name },
   options: [
     { optionId: 'allow', name: 'Allow once', kind: 'allow_once' },
