@@ -20,7 +20,12 @@ export const botPackages = () => db().collection<BotPackageRow>(BOT_PACKAGES_COL
 export type PackageStore = {
   read(owner: PackageOwner): Promise<InstalledPackage | null>
   /** Written once: a retried import finds it and leaves what the person did since. */
-  install(owner: PackageOwner, installed: InstalledPackage, now: Date): Promise<void>
+  install(
+    owner: PackageOwner,
+    installed: InstalledPackage,
+    now: Date,
+    inserted?: (row: BotPackageRow) => void,
+  ): Promise<void>
   /** False when someone changed it since `installed.revision - 1` was read. */
   replace(owner: PackageOwner, installed: InstalledPackage, now: Date): Promise<boolean>
   list(
@@ -34,8 +39,8 @@ const scope = ({ botId, teamId, ownerId }: PackageOwner) => ({ _id: botId, teamI
 /** A row counts only for the owner it was installed by: a Bot handed over leaves it behind. */
 export const mongoPackageStore: PackageStore = {
   read: (owner) => botPackages().findOne(scope(owner)),
-  async install(owner, installed, now) {
-    await botPackages().updateOne(
+  async install(owner, installed, now, inserted) {
+    const result = await botPackages().updateOne(
       { _id: owner.botId },
       {
         $setOnInsert: {
@@ -48,6 +53,9 @@ export const mongoPackageStore: PackageStore = {
       },
       { upsert: true },
     )
+
+    if (inserted && result.upsertedCount)
+      inserted({ ...scope(owner), ...installed, installedAt: now, updatedAt: now })
   },
   async replace(owner, installed, now) {
     const result = await botPackages().updateOne(

@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { privateOpenAIRequest } from '@/mexerica/openai-async/privacy'
 
+import { withContentRule } from '../agent-prompt/content-rule'
+
 import { read } from './jev-request'
 
 export const VOICE_VAULT_MODEL = 'gpt-live-1.2'
@@ -46,8 +48,9 @@ export async function negotiateVoice(
         session: {
           model: VOICE_VAULT_MODEL,
           store: false,
-          instructions:
+          instructions: withContentRule(
             'You are Skyberga. Respond briefly in the language the user speaks. You hear audio only, cannot see the screen, and cannot take actions or use tools.',
+          ),
           client: {
             data_channel: {
               allowed_client_events: ['session.close'],

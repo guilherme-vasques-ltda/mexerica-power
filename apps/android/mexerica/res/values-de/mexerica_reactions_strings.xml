@@ -8,7 +8,7 @@
     <string name="mexerica_reactions_someone">Jemand</string>
     <string name="mexerica_reactions_too_many">Diese Nachricht hat zu viele Reaktionen.</string>
     <string name="mexerica_reactions_failed">Reaktion konnte nicht gespeichert werden.</string>
-    <string name="mexerica_reactions_bot_setting">Agent Reaktionen und Emojis</string>
-    <string name="mexerica_reactions_bot_setting_help">Agenten reagieren mit Emojis auf deine Nachrichten und nutzen sie in Antworten. Ausschalten für reine Textantworten ohne Agenten-Reaktionen.</string>
+    <string name="mexerica_reactions_bot_setting">Reaktionen und Emojis der Agenten</string>
+    <string name="mexerica_reactions_bot_setting_help">Agenten reagieren mit Emojis auf deine Nachrichten, verwenden Emojis in ihren Antworten und sehen, wie du auf ihre reagiert hast. Schalte es aus für reine Textantworten ohne Reaktionen von Agenten. Du kannst weiterhin auf Nachrichten reagieren.</string>
     <string name="mexerica_reactions_setting_failed">Einstellung konnte nicht gespeichert werden.</string>
 </resources>

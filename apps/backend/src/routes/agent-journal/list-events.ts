@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { agentConversations } from '@/lib/agent/db'
 import { fetchDirectoryUsers } from '@/lib/agent/directory'
 import {
@@ -19,6 +20,7 @@ import {
   LIST_MAX_EVENTS,
   contentMatches,
   journalConversationTitle,
+  journalRetention,
   unreadableSessionIds,
 } from '@/routes/agent-journal/shared'
 
@@ -165,7 +167,12 @@ export async function listAuditEventsView(
   const events = page.map((entry) => {
     if (entry.kind === 'skill') return skillAuditEvent(entry.doc)
     if (entry.kind === 'runtime') return runtimeImageAuditEvent(entry.doc)
-    const { _id, contentHot, ...event } = entry.doc as JournalDoc & { _id?: unknown }
+    const {
+      _id,
+      contentHot,
+      expiresAt: _expiresAt,
+      ...event
+    } = entry.doc as JournalDoc & { _id?: unknown }
 
     if (hidden.has(event.sessionId)) {
       const toolName = (event.payload as { toolName?: unknown } | undefined)?.toolName
@@ -208,6 +215,7 @@ export async function listAuditEventsView(
       ]),
     ),
     users,
+    ...journalRetention(),
     nextCursor:
       hasMore && last
         ? `${last.ts}~${AUDIT_CURSOR_KIND[last.kind]}~${last.id.toHexString()}`

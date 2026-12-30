@@ -167,6 +167,14 @@ export const connectorScenarios: Scenario[] = [
 
       const connectors = await openConnectors(page)
       const add = connectors.getByRole('button', { name: /^Open Custom MCP server(?: ·|$)/ })
+      // Each save tests the server and shows the result; no server answers at this address.
+      const closeCheck = async () => {
+        const check = page.getByRole('dialog', { name: 'MCP server saved' })
+
+        await check.getByText('Connection test failed', { exact: true }).waitFor()
+        await check.getByText('Close', { exact: true }).click()
+        await check.waitFor({ state: 'detached' })
+      }
 
       await add.click()
       const created = page.getByRole('dialog', { name: 'New MCP server' })
@@ -176,6 +184,7 @@ export const connectorScenarios: Scenario[] = [
       await created.getByRole('button', { name: 'Save', exact: true }).click()
       await created.waitFor({ state: 'detached' })
       await until('the MCP server to be saved', async () => (await servers()).length === 1)
+      await closeCheck()
 
       await connectors.getByRole('button', { name: 'Open e2e-tools', exact: true }).click()
       // The connector's own page replaces the list.
@@ -188,6 +197,7 @@ export const connectorScenarios: Scenario[] = [
       await until('the MCP server URL to change', async () =>
         (await servers()).some((server) => server.url === 'https://mcp.example.com/e2e-v2'),
       )
+      await closeCheck()
       await page.screenshot({ path: `${artifacts}/custom-mcp-connector.png` })
 
       await page.getByRole('button', { name: 'Disconnect', exact: true }).click()

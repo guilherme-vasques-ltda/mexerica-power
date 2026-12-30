@@ -43,15 +43,20 @@ export const BY_SESSION: Record<string, string> = {
   memory_runtime_preview_activity: 'conversationId',
   mexerica_attachment_texts: 'sessionId',
   mexerica_automation_permissions: 'sessionId',
+  mexerica_routine_notices: 'sessionId',
   mexerica_bot_interviews: 'sessionId',
   mexerica_bot_instruction_versions: 'sessionId',
   mexerica_message_search_index: 'sessionId',
   mexerica_berga_autopilot_audit: 'sessionId',
   mexerica_berga_autopilot_proposals: 'sessionId',
+  mexerica_berga_councils: 'originSessionId',
+  mexerica_berga_council_dismissals: 'sessionId',
   mexerica_berga_brief_signals: 'sessionId',
+  mexerica_berga_specialist_receipts: 'sessionId',
   mexerica_computer_access_grants: 'sessionId',
   mexerica_computer_waits: 'sessionId',
   mexerica_chat_receipts: 'sessionId',
+  mexerica_voice_requests: 'sessionId',
   mexerica_coding_marked_bots: '_id',
   mexerica_chat_setting_proposals: 'sessionId',
   mexerica_conversation_file_moves: 'sessionId',
@@ -61,6 +66,7 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_idle_compactions: 'sessionId',
   mexerica_linear_item_links: 'sessionId',
   mexerica_loops: 'sessionId',
+  mexerica_goals: 'sessionId',
   mexerica_alone_actions: 'sessionId',
   mexerica_mcp_elicitations: 'sessionId',
   mexerica_mcp_external_reads: 'sessionId',
@@ -88,12 +94,16 @@ export const BY_SESSION: Record<string, string> = {
 /** The Bot's own settings, permissions and pending work, by the field that names the Bot. */
 export const BY_BOT: Record<string, string> = {
   mexerica_bot_voice: '_id',
+  mexerica_research_corrections: 'botId',
+  mexerica_drive_source_watches: 'botId',
   mexerica_automation_permissions: 'botId',
   mexerica_bot_initiative: 'botId',
   mexerica_bot_packages: '_id',
   mexerica_bot_packs: '_id',
   mexerica_bot_pack_sessions: 'botId',
   mexerica_image_orders: 'botId',
+  mexerica_fal_passes: 'botId',
+  mexerica_fal_requests: 'botId',
   mexerica_bot_dispatch_deliveries: 'botId',
   mexerica_bot_dispatch_sessions: 'botId',
   mexerica_connection_policies: 'botId',
@@ -111,8 +121,10 @@ export const BY_BOT: Record<string, string> = {
   mexerica_public_bots_usage: 'botId',
   mexerica_alone_actions: 'botId',
   mexerica_berga_autonomy: 'botId',
+  mexerica_research_sources: 'botId',
   mexerica_plan_status_approvals: 'scope.botId',
   mexerica_berga_route_policies: 'botId',
+  mexerica_berga_councils: 'participantBotIds',
 }
 
 const rows = (name: string) => db().collection<Row>(name)
@@ -169,7 +181,7 @@ async function unlink(ids: Ids) {
     $pull: { botIds: botId },
   } as never)
   await rows('mexerica_image_choices').updateMany({ _id: ids.userId as never }, {
-    $pull: { bots: botId },
+    $pull: { bots: botId, relayBots: botId },
   } as never)
   for (const each of ['mexerica_calendly_connections', 'mexerica_todoist_connections'])
     await rows(each).updateMany({ 'bots.botId': botId }, { $pull: { bots: { botId } } } as never)
@@ -237,6 +249,10 @@ async function eraseImported({ teamId, userId, sessionIds }: Ids) {
 export async function eraseRows(ids: Ids) {
   const sessions = { $in: ids.sessionIds }
 
+  await rows('mexerica_berga_specialist_receipts').deleteMany({
+    ...mine(ids),
+    botId: sessions,
+  })
   // A held send keeps its attachments past their short life; they go back to it.
   for (const wait of await computerWaits().find({ sessionId: sessions }).toArray())
     await releaseAttachments(wait)
@@ -253,6 +269,7 @@ export async function eraseRows(ids: Ids) {
   )
   for (const [name, field] of Object.entries(BY_SESSION))
     await rows(name).deleteMany({ [field]: sessions })
+  await rows('mexerica_berga_councils').deleteMany({ ...mine(ids), 'invite.sessionId': sessions })
   for (const [name, field] of Object.entries(BY_BOT))
     await rows(name).deleteMany({ [field]: ids._id })
   // A way of working the person already accepted is theirs, and stays in Methods.

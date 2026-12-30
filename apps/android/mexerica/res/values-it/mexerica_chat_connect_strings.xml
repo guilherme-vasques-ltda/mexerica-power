@@ -21,7 +21,7 @@
     <string name="mexerica_chat_connect_finish">Fatto</string>
     <plurals name="mexerica_chat_connect_done_this">
         <item quantity="one">Collegato. Attivato per %1$d Agente: questo.</item>
-        <item quantity="other">Collegato. Attivato per %1$d Agente, incluso questo.</item>
+        <item quantity="other">Collegato. Attivato per %1$d Agenti, incluso questo.</item>
     </plurals>
     <string name="mexerica_chat_connect_done_not_this">Connesso. Questo Agente non è abilitato a usarlo.</string>
     <string name="mexerica_chat_connect_finish_failed">Impossibile completare la connessione</string>
@@ -38,6 +38,6 @@
     <string name="mexerica_chat_connect_error_failed">Impossibile terminare la connessione. Riprova.</string>
     <plurals name="mexerica_chat_connect_too_many_bots">
         <item quantity="one">Scegli fino a %1$d Agente.</item>
-        <item quantity="other">Scegli fino a %1$d Agente.</item>
+        <item quantity="other">Scegli fino a %1$d Agenti.</item>
     </plurals>
 </resources>

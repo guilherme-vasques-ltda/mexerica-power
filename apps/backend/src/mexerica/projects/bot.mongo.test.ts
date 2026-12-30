@@ -498,14 +498,14 @@ describe.skipIf(!mongoEnabled)('a project opens on its own Bot (MEP-1974)', () =
       name: 'Outro nome',
     })
 
-    expect(renamed.rules).toEqual(rules)
+    expect(renamed.rules).toEqual(saved.rules)
     // Shared with the team, the project keeps its rules but no conversation follows them.
     const shared = await updateProject(live, as(ana), project._id, {
       expectedRevision: renamed.revision,
       visibility: 'team',
     })
 
-    expect(shared.rules).toEqual(rules)
+    expect(shared.rules).toEqual(saved.rules)
     expect(await projectBlock(await row(child))).not.toContain('Rode os testes')
     const { revision } = await updateProject(live, as(ana), project._id, {
       expectedRevision: shared.revision,

@@ -67,6 +67,11 @@ designated moderation owner after enabling People and configuring the Pages gate
 independent of publication review. Update the Pages database, Worker and gateway for independent
 suspension sources before enabling it; disabling it does not lift any suspension.
 
+Set `MEXERICA_PROJECT_DECISION_WRITES=false` to disable previews and
+confirmations for new project decisions and revisions, including confirmations
+of previews that were already open. Current decisions and history remain
+readable while `MEXERICA_PROJECT_NOTES=true`. Both settings default to `true`.
+
 All backend environment variables are cataloged in [`.env.example`](.env.example)
 and read exclusively through [`src/config.ts`](src/config.ts) and the typed
 helpers in [`src/config/env.ts`](src/config/env.ts) (`required()`, `optional()`,

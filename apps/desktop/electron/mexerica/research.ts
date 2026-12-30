@@ -1,13 +1,8 @@
 import { readOffer, voiceRequest } from './voice-request.ts'
 
-/** What the app may ask of research (MEP-1598): read, or change one thing at a time. */
-export type ResearchOp =
-  | { kind: 'offer' }
-  | { kind: 'state' }
-  | { kind: 'active'; service: string | null }
-  | { kind: 'saveKey'; service: string; key: string }
-  | { kind: 'testKey' | 'removeKey'; service: string }
-  | { kind: 'bot'; botId: string; services: Record<string, boolean> }
+import type { ResearchOp } from '../../shared/mexerica/research.ts'
+
+export type { ResearchOp } from '../../shared/mexerica/research.ts'
 
 const ROOT = '/mexerica-research'
 const keyPath = (service: string) => `${ROOT}/keys/${encodeURIComponent(service)}`
@@ -23,6 +18,28 @@ async function offer(): Promise<unknown> {
 
 function ask(op: Exclude<ResearchOp, { kind: 'offer' }>): Promise<unknown> {
   switch (op.kind) {
+    case 'source':
+      return voiceRequest(
+        'GET',
+        `${ROOT}/bots/${encodeURIComponent(op.botId)}/source`,
+        undefined,
+        200,
+      )
+    case 'checkSource':
+      return voiceRequest(
+        'POST',
+        `${ROOT}/bots/${encodeURIComponent(op.botId)}/source/check`,
+        undefined,
+        200,
+      )
+    case 'saveSource':
+      return voiceRequest(
+        'PUT',
+        `${ROOT}/bots/${encodeURIComponent(op.botId)}/source`,
+        { revision: op.revision, source: op.source },
+        200,
+      )
+
     case 'active':
       return voiceRequest('PUT', `${ROOT}/active`, { service: op.service }, 200)
     case 'saveKey':
@@ -38,6 +55,8 @@ function ask(op: Exclude<ResearchOp, { kind: 'offer' }>): Promise<unknown> {
         { services: op.services },
         200,
       )
+    case 'correction':
+      return voiceRequest('POST', `${ROOT}/corrections`, op.request, 200)
     case 'state':
       return voiceRequest('GET', ROOT, undefined, 200)
   }

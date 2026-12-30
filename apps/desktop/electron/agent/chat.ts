@@ -163,7 +163,7 @@ export async function startChat(
 
       return
     }
-    ctx.keepBusy = () => keepUnsentMessage(account, args, teamId, 'busy')
+    ctx.keepRefused = (why) => keepUnsentMessage(account, args, teamId, why)
     let attempted = false
     let answered = false
 

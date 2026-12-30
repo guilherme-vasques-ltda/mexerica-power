@@ -7,6 +7,7 @@ import type { AboutLink, AboutLinkId } from '../../../../packages/mexerica-about
 const LABELS: Partial<Record<AboutLinkId, MessageKey>> = {
   documentation: 'aboutLinkDocumentation',
   website: 'aboutLinkWebsite',
+  support: 'aboutLinkSupport',
   terms: 'aboutLinkTerms',
   privacy: 'aboutLinkPrivacy',
   security: 'aboutLinkSecurity',

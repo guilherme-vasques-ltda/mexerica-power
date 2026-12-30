@@ -3,6 +3,7 @@ import { Plus, TriangleAlert, Workflow } from 'lucide-react'
 import { useState } from 'react'
 
 import { EmptyState } from '../../../components/EmptyState'
+import { fieldClass } from '../../../components/ui/input-group'
 import { Button } from '../../../components/ui/button'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
@@ -17,6 +18,7 @@ import { useTeamConversations } from '../useTeamConversations'
 import { isWorkflowAccessDenied } from './client'
 import { NewWorkflowModal } from './NewWorkflowModal'
 import { useWorkflowsEnabled, workflowsListQuery } from './queries'
+import { WorkflowDraftModal } from './WorkflowDraftModal'
 import { WorkflowCard } from './WorkflowCard'
 
 import type { AgentConversation } from '../../../api/agent-types'
@@ -29,7 +31,7 @@ export function WorkflowsPage({ teamId, projectId }: { teamId: string; projectId
   const userId = useCurrentUser()?.id ?? ''
   const { area, onClose } = useProjectPageHome(teamId)
   const { project } = useServerProject(teamId, projectId)
-  const [creating, setCreating] = useState(false)
+  const [creating, setCreating] = useState<'template' | 'draft' | null>(null)
   const list = useQuery(
     {
       ...workflowsListQuery(teamId, userId, projectId),
@@ -56,11 +58,17 @@ export function WorkflowsPage({ teamId, projectId }: { teamId: string; projectId
       </ProjectPageFrame>
     )
 
-  const openCreate = () => setCreating(true)
+  const openCreate = () => setCreating('template')
 
   return (
     <ProjectPageFrame area={area} onClose={onClose} trail={trail}>
       <WorkflowsHeader canCreate={hasWorkflows} onCreate={openCreate} />
+      {list.isSuccess && !denied && list.data.library?.canEdit && (
+        <Button size="sm" variant="secondary" className="mb-3" onClick={() => setCreating('draft')}>
+          <Plus className="size-3.5" aria-hidden />
+          {t('New draft')}
+        </Button>
+      )}
       <WorkflowsBody
         teamId={teamId}
         userId={userId}
@@ -71,12 +79,20 @@ export function WorkflowsPage({ teamId, projectId }: { teamId: string; projectId
         empty={empty}
         onCreate={openCreate}
       />
-      {creating && (empty || hasWorkflows) && (
+      {creating === 'template' && (empty || hasWorkflows) && (
         <NewWorkflowModal
           teamId={teamId}
           userId={userId}
           projectId={projectId}
-          onClose={() => setCreating(false)}
+          onClose={() => setCreating(null)}
+        />
+      )}
+      {creating === 'draft' && list.isSuccess && list.data.library?.canEdit && !denied && (
+        <WorkflowDraftModal
+          teamId={teamId}
+          userId={userId}
+          projectId={projectId}
+          onClose={() => setCreating(null)}
         />
       )}
     </ProjectPageFrame>
@@ -121,6 +137,8 @@ function WorkflowsBody({
   empty: boolean
   onCreate: () => void
 }) {
+  const [search, setSearch] = useState('')
+
   if (denied)
     return (
       <p role="alert" className="text-[13px] text-secondary">
@@ -153,6 +171,8 @@ function WorkflowsBody({
     )
 
   const { workflows, runs, unreadableWorkflows } = list.data
+  const match = list.data.library ? search.trim().toLocaleLowerCase() : ''
+  const shown = workflows.filter((workflow) => workflow.name.toLocaleLowerCase().includes(match))
 
   return (
     <div className="space-y-4">
@@ -176,13 +196,29 @@ function WorkflowsBody({
           </Button>
         </div>
       )}
-      {workflows.map((workflow) => (
+      {list.data?.library && (
+        <input
+          type="search"
+          className={`${fieldClass} h-9 w-full px-3`}
+          aria-label={t('Search')}
+          placeholder={t('Search')}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+      )}
+      {!!match && !shown.length && (
+        <p role="status" className="text-[13px] text-secondary">
+          {t('No results')}
+        </p>
+      )}
+      {shown.map((workflow) => (
         <WorkflowCard
           key={workflow.id}
           teamId={teamId}
           userId={userId}
           projectId={projectId}
           workflow={workflow}
+          library={list.data?.library}
           runs={runs.filter((run) => run.workflowId === workflow.id)}
           conversationTitle={sessions?.find((row) => row.sessionId === workflow.sessionId)?.title}
         />

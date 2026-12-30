@@ -28,6 +28,7 @@ import { gatewayVoiceProvider } from './model-adapter-contract'
 import { hasCatalogVoiceProvider } from './model-catalog'
 import { mountMuseTerms, mountMuseTermsRevocation, mongoMuseTermsStore } from './muse-terms'
 import { mountRealtimeRoutes } from './realtime-routes'
+import { mountVoiceRequestRoutes } from './relay/call-request-routes'
 import { mountReservePreferences } from './reserve-preferences'
 import { voiceRouteOffer } from './route-offer'
 import { mountSpeechRoute } from './speech-route'
@@ -129,6 +130,8 @@ export function createMexericaVoiceRoutes(
     return c.body(null, 204)
   })
   mountMuseTermsRevocation(app, museTerms, requireAuth, requireVoicePerson)
+  app.use('/relay/requests/:sessionId', requireAuth, requireVoicePerson)
+  mountVoiceRequestRoutes(app, () => settings.requests === true, deps.now)
   app.use('*', requireAuth, requireVoicePerson, requireVoiceConsent(deps.consented))
   const refuseWhileDeleting = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
     if (await deps.deletionPending(c.get('userId'))) await refuseDeleted(c.get('userId'))
@@ -167,6 +170,9 @@ export function createMexericaVoiceRoutes(
 
   app.get('/capabilities', (c) => {
     const voice = offer()
+
+    // Beside the body, which shipped apps read as "voice is off" only when it is empty.
+    c.header('x-mexerica-standard-dictation', config.voice.openaiApiKey ? '1' : '0')
 
     return c.json(voice ? { voice } : {})
   })

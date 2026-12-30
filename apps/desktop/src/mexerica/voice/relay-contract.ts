@@ -43,6 +43,7 @@ export type RelayOffer = {
   geminiTerms?: number
   /** The version of the choice to let a Gemini call reach the Bot; absent on servers before it. */
   geminiBot?: number
+  requests?: true
 }
 
 const count = (value: unknown): value is number =>
@@ -78,6 +79,7 @@ export function parseRelayOffer(value: unknown): RelayOffer | undefined {
     silenceChoices,
     ...(geminiTerms === undefined ? {} : { geminiTerms }),
     ...(positive(relay.geminiBot) ? { geminiBot: relay.geminiBot } : {}),
+    ...(relay.requests === 1 ? { requests: true } : {}),
   }
 }
 
@@ -135,7 +137,13 @@ export type RelayCallRequest = {
 /** What the server sends, minus ping, which the main process answers itself. */
 export type RelayEvent =
   /** `pace` comes only from a server that can change it on this call; without it none is sent. */
-  | { type: 'ready'; maxCallSeconds: number; silenceSeconds?: number; pace?: Pace }
+  | {
+      type: 'ready'
+      maxCallSeconds: number
+      silenceSeconds?: number
+      pace?: Pace
+      destination?: string
+    }
   | { type: 'pace'; value: Pace; applied: boolean }
   | { type: 'phase'; name: 'connecting' | 'live' }
   | { type: 'audio'; seq: number; pcm: Uint8Array }
@@ -180,6 +188,7 @@ export function parseRelayText(text: string): RelayControl | undefined {
         maxCallSeconds: limits.maxCallSeconds,
         ...(positive(limits.silenceSeconds) ? { silenceSeconds: limits.silenceSeconds } : {}),
         ...(pace && { pace }),
+        ...(typeof value.destination === 'string' && { destination: value.destination }),
       }
     }
     case 'pace': {

@@ -45,6 +45,7 @@ export type Item = {
   task?: boolean
   enabled: boolean
   active?: boolean
+  hasDraft?: boolean
   /** Status content preserved when the item is pinned. */
   trailing?: ReactNode
   /** Shown after the label even while the row's actions take the trailing slot on hover. */
@@ -92,6 +93,8 @@ export type Item = {
   leavable?: boolean
   /** Why the row carries its dot, for attention navigation. */
   dot?: RowDot
+  /** When the latest pending human request was made. */
+  inputRequestedAt?: number
   /** Its run already reports a failure (the alert mark in ChatRowStatus). */
   failed?: boolean
   /** A task's project folder. */

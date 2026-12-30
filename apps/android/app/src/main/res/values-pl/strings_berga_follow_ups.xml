@@ -13,4 +13,5 @@
     <string name="berga_follow_up_busy">Poczta jest teraz zajęta. Spróbuj za chwilę.</string>
     <string name="berga_next_check">Następna kontrola</string>
     <string name="berga_last_check">Sprawdzone</string>
+    <string name="berga_check_deadline">Sprawdź termin</string>
 </resources>

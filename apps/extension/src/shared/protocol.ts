@@ -162,6 +162,7 @@ export type PanelToBgMessage =
   | { type: 'handoff-continue'; callId: string }
   | { type: 'countdown-reply'; callId: string; go: boolean }
   | { type: 'list-session-tabs' }
+  | { type: 'take-tab' | 'return-tab'; sessionKey: string; tabId: number; requestId: string }
   | { type: 'close-session-tabs' }
   | { type: 'focus-tab'; tabId: number }
 
@@ -173,15 +174,37 @@ export type BgToPanelMessage =
   | { type: 'wait-settled'; callId: string }
   /** Asks the server for the countdown of the call `of`, before it sends something. */
   | { type: 'countdown-needed'; callId: string; of: string; what: string; to: string }
-  | { type: 'session-tabs'; tabs: ManagedTabInfo[] }
+  | {
+      type: 'session-tabs'
+      sessionKey: string
+      tabs: ManagedTabInfo[]
+      availablePrimary: number | null
+    }
+  | { type: 'tab-control-result'; sessionKey: string; requestId: string; ok: boolean }
   | { type: 'debugger-detached'; tabId: number; reason: string }
   | { type: 'x-mention-ready'; mentionId: string }
+
+/** Tells the work of each side panel apart: the panel comes first, then whose conversation it is. */
+export function panelSessionKey(panel: string, conversation: readonly unknown[]): string {
+  return JSON.stringify([panel, ...conversation])
+}
+
+/** The conversation of a panel's session key, the same in every side panel it is open in. */
+export function conversationOf(sessionKey: string): string {
+  return sessionKey.startsWith('[')
+    ? JSON.stringify((JSON.parse(sessionKey) as unknown[]).slice(1))
+    : sessionKey
+}
 
 export type ManagedTabInfo = {
   tabId: number
   title: string
   url: string
   background: boolean
+  canCloseWithGroup?: boolean
+  /** `elsewhere`: the person took it over in another conversation. */
+  control?: 'taking' | 'person' | 'elsewhere'
+  agentName?: string
   windowId?: number
   groupId?: number
 }
@@ -191,6 +214,15 @@ export type DiagnosticsSnapshot = {
   attachedTabs: number[]
   managedTabs: ManagedTabInfo[]
   events: { at: number; level: 'info' | 'warn' | 'error'; message: string }[]
+}
+
+/** `URL.parse` only exists from Chrome 126, and the extension runs from 120. */
+export function parseUrl(raw: string): URL | null {
+  try {
+    return new URL(raw)
+  } catch {
+    return null
+  }
 }
 
 export function isWebUrl(raw: unknown): raw is string {

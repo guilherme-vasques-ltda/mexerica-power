@@ -7,7 +7,7 @@ import { deletePreference } from '../transcription/preferences'
 import { deleteAllVoiceKeys } from '../voice/key-store'
 
 import { DEFAULT_MODEL_TEAM_DATA } from './default-model-data'
-import { DRIVE_LINKS_TEAM_DATA, DRIVE_TEAM_DATA } from './drive-data'
+import { DRIVE_LINKS_TEAM_DATA, DRIVE_SUGGESTIONS_TEAM_DATA, DRIVE_TEAM_DATA } from './drive-data'
 import { HOME_TEAM_DATA } from './home-data'
 import { METERING_TEAM_DATA } from './metering-data'
 import { ORIGIN_TEAM_DATA } from './origin/registry-data'
@@ -118,6 +118,7 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
   },
   DRIVE_TEAM_DATA,
   DRIVE_LINKS_TEAM_DATA,
+  DRIVE_SUGGESTIONS_TEAM_DATA,
   {
     collection: 'mexerica_storage_files',
     holds: 'The names, folders and object keys of files kept by bots',

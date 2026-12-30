@@ -71,8 +71,8 @@ function client(auth: Partial<TeamAuthVariables> = {}) {
   })
   app.route('/berga', createBergaRoutes())
 
-  return (key: string, body: unknown) =>
-    app.request(`/berga/autonomy/${key}/answer`, {
+  return (key: string, body: unknown, resource: 'autonomy' | 'proposals' = 'autonomy') =>
+    app.request(`/berga/${resource}/${key}/answer`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -226,6 +226,41 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA progressive autonomy', () 
     await learnAutonomy(read, 'reject', false)
     expect(await useAutonomy(read, 'after-rejection')).toBe(false)
     expect((await first()).status).toBe('revoked')
+  })
+  test('only one window may switch to a draft without changing a live consultation rule', async () => {
+    const offer = (key: string) => proposeBerga({ ...actor, ownerRequestId: key }, key, action)
+
+    for (let i = 0; i < 5; i++) {
+      const row = await offer(randomUUID())
+
+      await answerBergaProposal(scope, row.id, true)
+    }
+    const next = await offer('review')
+    const vanished = await offer('other')
+
+    await enable()
+    const before = await rules().findOne(scope)
+    const draft = () => send(next.id, { accept: 'draft' }, 'proposals')
+
+    expect((await client({ userId: id() })(next.id, { accept: 'draft' }, 'proposals')).ok).toBe(
+      false,
+    )
+    expect((await send(next.id, { accept: 'draft', text: 'private' }, 'proposals')).ok).toBe(false)
+    const replies = await Promise.all([draft(), draft()])
+
+    expect(replies.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 409])
+    expect((await offer('review')).decision).toBe('draft')
+    expect(await rules().findOne(scope)).toEqual(before)
+    await expect(answerBergaProposal(scope, next.id, true)).rejects.toHaveProperty('status', 409)
+    await agentConversations().updateOne(
+      { sessionId: target },
+      { $set: { archivedAt: new Date() } },
+    )
+    await expect(answerBergaProposal(scope, vanished.id, 'draft')).rejects.toHaveProperty(
+      'status',
+      409,
+    )
+    expect(calls).toHaveLength(5)
   })
   test('five private handoffs only authorize the same text and destination, after confirmation', async () => {
     const propose = (key: string, prompt = action.prompt) =>

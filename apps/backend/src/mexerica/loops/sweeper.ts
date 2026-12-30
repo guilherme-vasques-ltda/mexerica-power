@@ -3,6 +3,8 @@
 import { config } from '@/config'
 import { logError } from '@/lib/observability'
 
+import { sweepGoals } from '../goals/service'
+
 import { advanceLoops, countLoopTokens } from './advance'
 
 export const LOOP_SWEEP_MS = 60_000
@@ -13,6 +15,7 @@ let sweeping = false
 export async function sweepLoops(now = new Date()): Promise<void> {
   await advanceLoops(now)
   await countLoopTokens(now)
+  await sweepGoals(now)
 }
 
 /** Starts the sweep unless Loops are switched off: then every loop waits where it is. */

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="welcome_tagline">Conoce a Berga y tu equipo de Agentes.\nInicia sesión con tu cuenta para mantener todo sincronizado.</string>
+    <string name="welcome_tagline">Conocé a Berga y tu equipo de Agentes.\nIniciá sesión con tu cuenta para mantener todo sincronizado.</string>
     <string name="welcome_sign_in">Iniciá sesión o crea una cuenta</string>
     <string name="welcome_own_server">Usar tu propio servidor</string>
     <string name="welcome_art">Ilustración de Agentes sentados a una mesa larga</string>
     <string name="welcome_language">Idioma</string>
-    <string name="welcome_sync_hint">Usa la misma cuenta del Desktop para sincronizar a Berga, tus Agentes y tus ordenadores.</string>
+    <string name="welcome_sync_hint">Usá la misma cuenta del Desktop para sincronizar a Berga, tus Agentes y tus computadoras.</string>
 </resources>

@@ -4,30 +4,26 @@
 import { randomUUID } from 'node:crypto'
 
 import { MongoServerError } from 'mongodb'
-import { z } from 'zod'
+import type { NoteChange, NoteInput } from './note-input'
 
+import { projectOrigins, verifyCapture, copyId } from '../wiki-source'
 import { AppError } from '@/lib/errors'
-import { redactSecrets } from '@/lib/secrets/scan'
-import { digest } from '@/mexerica/memory-control/settings'
-import { searchHybrid } from '@/mexerica/memory-hybrid/search'
-import { entries, indexes, normalize, terms } from '@/mexerica/notebooks/store'
 
+import { digest } from '@/mexerica/memory-control/settings'
+import { findNotes, checkAccess, view } from './find-notes'
+import { entries, indexes, normalize } from '@/mexerica/notebooks/store'
+
+import { checkedReferences, effectiveRevision, projectReferenceFields } from './references'
 import { canEditProject, canSeeProject } from './access'
 
 import type { ProjectActor } from './service'
 import type { ProjectStore } from './store'
 import type { NotebookEntry } from '@/mexerica/notebooks/store'
-import type { Filter, UpdateFilter } from 'mongodb'
+import type { ClientSession, Filter, UpdateFilter } from 'mongodb'
 
-/** The limits the Desktop's project memory already had. */
-export const NOTE_LIMITS = { note: 800, decision: 500, perKind: 24 } as const
-
-export const noteSchema = z
-  .object({ kind: z.enum(['note', 'decision']), text: z.string().trim().min(1) })
-  .strict()
-  .refine((input) => input.text.length <= NOTE_LIMITS[input.kind], 'Too long')
-
-export type NoteInput = z.infer<typeof noteSchema>
+import { checked, NOTE_LIMITS } from './note-input'
+export { NOTE_LIMITS, noteSchema } from './note-input'
+export type { NoteChange, NoteInput } from './note-input'
 type State = 'active' | 'forgotten'
 
 export const noteTarget = (projectId: string) => `project:${projectId}`
@@ -62,33 +58,12 @@ function scope(actor: ProjectActor, projectId: string, state: State): Filter<Not
 }
 
 /** One text once per project: forgotten and purged spellings keep suppressing it. */
-function hash(projectId: string, text: string) {
+export function projectNoteHash(projectId: string, text: string) {
   const plain = normalize(text)
     .replace(/[\p{P}\s]+/gu, ' ')
     .trim()
 
   return digest(noteTarget(projectId), plain || text)
-}
-
-async function checked(input: NoteInput) {
-  if ((await redactSecrets(input.text)).matches.length)
-    throw new AppError(400, 'invalid_request', 'Remove credentials from the project note')
-
-  return { kind: input.kind, text: input.text, words: terms(input.text) }
-}
-
-function view(actor: ProjectActor, canEdit: boolean, row: NotebookEntry) {
-  return {
-    id: row._id,
-    kind: row.kind as NoteInput['kind'],
-    text: row.text,
-    version: row.version,
-    authorId: row.authorId,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-    forgottenAt: row.forgottenAt?.toISOString() ?? null,
-    canManage: canEdit || row.authorId === actor.userId,
-  }
 }
 
 export async function listNotes(
@@ -104,26 +79,26 @@ export async function listNotes(
     ...scope(actor, projectId, state),
     ...(state === 'forgotten' && !canEdit ? { authorId: actor.userId } : {}),
   }
-  const found = await searchHybrid<NotebookEntry>({
-    collection: entries(),
-    scope: () => Promise.resolve(filter),
-    viewer: JSON.stringify([actor.teamId, actor.userId]),
-    limit: NOTE_LIMITS.perKind * 2,
-    query: state === 'active' ? query : '',
-    fields: { text: 1 },
-    text: (row) => row.text,
-    lexical: (where) =>
-      entries()
-        .find(
-          { ...where, ...(query.trim() ? { words: { $all: terms(query) } } : {}) },
-          { projection: { hybridVector: 0 } },
-        )
-        .sort({ updatedAt: -1 })
-        .limit(NOTE_LIMITS.perKind * 2)
-        .toArray(),
+  const found = await findNotes(actor, state === 'active' ? query : '', filter)
+  const visible = new Set(found.map((row) => row._id))
+  const origins = await projectOrigins(
+    actor,
+    project,
+    state === 'active' ? found.flatMap((row) => (row.wikiOrigin ? [row.wikiOrigin] : [])) : [],
+  )
+  const result = found.map((row) => {
+    const source = row.wikiOrigin && origins.get(row.wikiOrigin.operation)
+
+    return {
+      ...view(actor, canEdit, row),
+      ...projectReferenceFields(row, visible),
+      ...(source ? { source } : {}),
+    }
   })
 
-  return found.map((row) => view(actor, canEdit, row))
+  await checkAccess(store, actor, project)
+
+  return result
 }
 
 function writer(actor: ProjectActor) {
@@ -146,15 +121,16 @@ export async function createNote(
   actor: ProjectActor,
   projectId: string,
   input: NoteInput,
+  session?: ClientSession,
 ) {
   const project = await seen(store, actor, projectId)
 
   writer(actor)
   await indexes()
-  await full(actor, projectId, input.kind)
+
   const now = new Date()
   const row: NotebookEntry = {
-    _id: randomUUID(),
+    _id: input.capture ? copyId(actor, input.capture) : randomUUID(),
     teamId: actor.teamId,
     target: noteTarget(projectId),
     projectId,
@@ -164,7 +140,7 @@ export async function createNote(
     readers: [],
     invited: [],
     publicEpoch: 0,
-    hashes: [hash(projectId, input.text)],
+    hashes: [projectNoteHash(projectId, input.text)],
     version: 1,
     createdAt: now,
     updatedAt: now,
@@ -172,10 +148,28 @@ export async function createNote(
     forgottenAt: null,
     editorId: actor.userId,
     ...(await checked(input)),
+    ...(await checkedReferences(input.references, scope(actor, projectId, 'active'))),
   }
 
+  if (input.capture) {
+    row.wikiOrigin = await verifyCapture(actor, input.capture, input.text, projectId)
+    const prior = await entries().findOne({
+      ...scope(actor, projectId, 'active'),
+      _id: row._id,
+      authorId: actor.userId,
+    })
+
+    if (prior) {
+      if (prior.kind !== row.kind || prior.text !== row.text) return conflict()
+      await checkAccess(store, actor, project)
+
+      return view(actor, canEditProject(project, actor.userId, actor.role), prior)
+    }
+  }
+  await full(actor, projectId, input.kind)
+  await checkAccess(store, actor, project)
   try {
-    await entries().insertOne(row)
+    await entries().insertOne(row, { session })
   } catch (error) {
     if (error instanceof MongoServerError && error.code === 11000) conflict()
     throw error
@@ -184,8 +178,6 @@ export async function createNote(
   return view(actor, canEditProject(project, actor.userId, actor.role), row)
 }
 
-export type NoteChange = NoteInput | 'forget' | 'purge'
-
 export async function changeNote(
   store: ProjectStore,
   actor: ProjectActor,
@@ -193,6 +185,7 @@ export async function changeNote(
   id: string,
   version: number,
   action: NoteChange,
+  session?: ClientSession,
 ) {
   const project = await seen(store, actor, projectId)
 
@@ -209,10 +202,26 @@ export async function changeNote(
 
   if (!before) return notFound()
   if (!canEdit && before.authorId !== actor.userId) forbidden()
-  if (before.version !== version) conflict()
+  if (before.version !== version) {
+    if (
+      typeof action !== 'string' &&
+      action.capture &&
+      before.wikiOrigin?.operation === action.capture.stamp &&
+      before.text === action.text &&
+      before.kind === action.kind &&
+      !before.forgottenAt
+    ) {
+      await verifyCapture(actor, action.capture, action.text, projectId)
+      await checkAccess(store, actor, project)
+
+      return { item: view(actor, canEdit, before) }
+    }
+    conflict()
+  }
   const cas = { ...filter, version }
 
   if (action === 'purge') {
+    await checkAccess(store, actor, project)
     if (!before.forgottenAt) conflict()
     // Keep only scope and the hashes that stop the same text coming back.
     const keep = { teamId: 1, target: 1, projectId: 1, audience: 1, authorId: 1, hashes: 1 }
@@ -231,21 +240,49 @@ export async function changeNote(
     if (before.forgottenAt) conflict()
     update = { $set: { forgottenAt: meta.updatedAt, ...meta }, $unset: { hybridVector: '' } }
   } else {
-    if (before.forgottenAt) conflict()
+    if (before.forgottenAt || before.decision) conflict()
     if (action.kind !== before.kind) await full(actor, projectId, action.kind)
-    update = {
-      $set: { ...(await checked(action)), ...meta },
-      $addToSet: { hashes: hash(projectId, action.text) },
-      $unset: { hybridVector: '' },
-    }
+    const links = await checkedReferences(
+      action.references,
+      scope(actor, projectId, 'active'),
+      before,
+    )
+    const same = action.kind === before.kind && action.text === before.text
+
+    if (action.capture && (same || before.wikiOrigin?.operation === action.capture.stamp))
+      return conflict()
+    const wikiOrigin = action.capture
+      ? await verifyCapture(actor, action.capture, action.text, projectId)
+      : before.wikiOrigin
+        ? { ...before.wikiOrigin, edited: true }
+        : undefined
+    const contentRevision = same ? effectiveRevision(before) : version + 1
+
+    update = same
+      ? { $set: { ...links, contentRevision, revisionRecordedAtVersion: version + 1 } }
+      : {
+          $set: {
+            ...(await checked(action)),
+            ...meta,
+            ...links,
+            ...(wikiOrigin ? { wikiOrigin } : {}),
+            contentRevision,
+          },
+          $addToSet: { hashes: projectNoteHash(projectId, action.text) },
+          $unset: { hybridVector: '' },
+        }
   }
+  const live = await checkAccess(store, actor, project)
+
+  if (before.authorId !== actor.userId && !canEditProject(live, actor.userId, actor.role))
+    forbidden()
   let row: NotebookEntry | null
 
   try {
     row = await entries().findOneAndUpdate(
       cas,
       { ...update, $inc: { version: 1 } },
-      { returnDocument: 'after' },
+      { returnDocument: 'after', session },
     )
   } catch (error) {
     if (error instanceof MongoServerError && error.code === 11000) return conflict()

@@ -24,6 +24,7 @@ import { channelUploadPart, resolveChannelFiles } from '@/lib/agent/channel-atta
 import { greetFromTask } from '@/lib/agent/bot-onboarding'
 import { withPresence } from '@/lib/agent/channel-agent-presence'
 import { channelFacesField } from '@/lib/agent/channel-faces'
+import { assertChannelModels } from '@/mexerica/ios-model-limits/guard'
 import { postChannelMessage } from '@/lib/agent/channel-chat'
 import { steerMembershipNotice } from '@/lib/agent/channel-membership-notice'
 import { replyQuote } from '@/lib/agent/channel-reply'
@@ -34,12 +35,15 @@ import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { AppError } from '@/lib/errors'
 import { ownerTopicReply } from '@/mexerica/bot-topics/human-answer'
 import { appDirectory, assertGuestNoticed } from '@/mexerica/guest-turn/add'
+import { withRequestReads } from '@/mexerica/request-reads/reads'
 import { refuseMakingOutsideProject } from '@/mexerica/reserved-bots/caller'
+import { presenceForApp } from '@/mexerica/computer-wait/older-app-presence'
 import { chatClient } from '@/mexerica/chat-ui/channel-client'
 
 import { buildConversationOwnerMap } from './conversation-view'
 import { refuseAgentIntoReserved } from './reserved-guard'
 import { postAsBot, readAsBot } from './routes-channels-bot'
+import { groupBotPauseRoutes } from './routes-group-bot-pause'
 import {
   assertConversationSendable,
   readTeamIdCandidate,
@@ -55,7 +59,10 @@ import type { Context } from 'hono'
 // A channel is a conversation that runs no agent: a channel where people and
 // agents talk. Its people are the conversation's participants, managed by the
 // participants routes; this router adds the agents and the messages.
-export const channelRoutes = new Hono<{ Variables: AuthVariables }>()
+export const channelRoutes = new Hono<{ Variables: AuthVariables }>().route(
+  '/',
+  groupBotPauseRoutes,
+)
 
 const MAX_TITLE_LENGTH = 200
 // A chat message, not a document.
@@ -84,12 +91,11 @@ function requireText(value: unknown, name: string, max: number): string {
   return text
 }
 
-async function agentsResponse(channel: AgentConversation | null) {
+async function agentsResponse(c: Context, channel: AgentConversation | null) {
   const found = channelOrNotFound(channel)
+  const agents = await withPresence(found.teamId, await listChannelAgents(found), found.sessionId)
 
-  return {
-    agents: await withPresence(found.teamId, await listChannelAgents(found), found.sessionId),
-  }
+  return { agents: presenceForApp(agents, c.req.header('x-atlas-client')) }
 }
 
 channelRoutes.post('/channels', async (c) => {
@@ -164,6 +170,7 @@ channelRoutes.get('/conversations/:sessionId/agents', async (c) => {
 
   return c.json(
     await agentsResponse(
+      c,
       await getReadableConversation(c.req.param('sessionId'), c.get('userId'), teamId),
     ),
   )
@@ -202,7 +209,7 @@ channelRoutes.post('/conversations/:sessionId/agents', async (c) => {
   await greetFromTask(userId, teamId, agentSessionId, channel)
   if (channel && joins) await steerMembershipNotice(agentSessionId, teamId, channel, true)
 
-  return c.json(await agentsResponse(channel))
+  return c.json(await agentsResponse(c, channel))
 })
 
 // Either side may end it: the channel's owner, or the agent's owner, even when
@@ -253,6 +260,9 @@ channelRoutes.get('/conversations/:sessionId/channel-messages', async (c) => {
 })
 
 // Records the message and wakes the channel's agents; each decides whether to answer.
+channelRoutes.use('/conversations/:sessionId/channel-messages', (_c, next) =>
+  withRequestReads(next),
+)
 channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
   const userId = c.get('userId')
   const body = await readBody(c)
@@ -273,6 +283,7 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
   if (channel.externalBotDirectLink)
     throw new AppError(403, 'bridge_direct', 'Send through the linked external Bot.')
   await assertDirectChannelContact(channel)
+  await assertChannelModels(c, channel, body.botMentions, userId)
   // A file may go without words, as in any chat.
   const upload =
     typeof body.upload === 'string' && body.upload

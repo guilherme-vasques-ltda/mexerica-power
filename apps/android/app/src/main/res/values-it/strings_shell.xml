@@ -101,8 +101,8 @@
     <string name="shell_workspace_rejected">Richiesta rifiutata. Controlla il nome o aggiorna l’elenco.</string>
     <string name="shell_workspace_conflict">La richiesta è in conflitto. Aggiorna i team.</string>
     <string name="shell_workspace_unconfirmed">Impossibile confermare il risultato. Aggiorna i team.</string>
-    <string name="shell_bot_no_runtime">Questo team non ha ancora un motore IA. Aggiungine uno prima.</string>
-    <string name="shell_bot_chat_failed">Agente creato, ma impossibile aprire la chat.</string>
+    <string name="shell_bot_no_runtime">Questo team non ha ancora un motore IA. Aggiungine uno nella pagina dei motori, poi crea il tuo Agente.</string>
+    <string name="shell_bot_chat_failed">L’Agente è stato creato, ma la sua chat non si è aperta. Riprova.</string>
     <string name="shell_bot_create_failed">Impossibile creare questo Agente. Riprova.</string>
     <string name="shell_chat_fallback_title">Chatta</string>
     <string name="shell_rename_failed">Impossibile rinominare questa attività. Riprova.</string>
@@ -116,7 +116,7 @@
     <string name="shell_unlink_failed">Impossibile scollegare l’attività. Riprova.</string>
     <string name="shell_task_list_interrupted">Aggiornamento elenco interrotto. Riprova.</string>
     <string name="shell_inbox_empty_title">Sei tutto preso</string>
-    <string name="shell_inbox_empty_body">Quando un Agente o un lavoro richiede una decisione, appare qui.</string>
+    <string name="shell_inbox_empty_body">Quando un Agente o un lavoro ha bisogno di una tua decisione, appare qui. Rispondi e uscirà dalla Posta in arrivo.</string>
     <string name="shell_inbox_no_team_body">La Posta mostrerà le richieste del team appena ti unisci.</string>
     <string name="shell_inbox_no_team_title">Ancora nessun team</string>
     <string name="shell_clear">Cancella</string>
@@ -164,6 +164,7 @@
     <string name="shell_inbox_unsnooze">Riattiva</string>
     <string name="desktop_fit_window">Adatta la finestra in primo piano</string>
     <string name="desktop_show_whole">Mostra tutto il Desktop</string>
+    <string name="shell_desktop_sharing_stopped">La condivisione dello schermo è stata interrotta su questo Mac. Attendi due minuti prima di riaprire lo schermo.</string>
     <string name="shell_desktop_permission_screen">Sul Mac: Impostazioni di Sistema &gt; Privacy e sicurezza &gt; Registrazione schermo. Consenti %1$s e riapri.</string>
     <string name="shell_desktop_permission_accessibility">Sul Mac che ospita il desktop: Impostazioni di sistema &gt; Privacy e sicurezza &gt; Accessibilità. Consenti %1$s e riprova.</string>
     <string name="shell_use_passkey">Utilizzare una chiave di accesso</string>

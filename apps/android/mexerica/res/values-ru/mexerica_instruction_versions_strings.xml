@@ -15,7 +15,7 @@
     <string name="mexerica_instruction_versions_unsaved">Сохраните или отмените правки, прежде чем восстанавливать версию.</string>
     <string name="mexerica_instruction_versions_restore">Восстановить версию</string>
     <string name="mexerica_instruction_versions_confirm_title">Восстановить версию %1$d?</string>
-    <string name="mexerica_instruction_versions_confirm">Агент будет следовать этому тексту со следующего сообщения. Текущий текст останется в версиях, а всё остальное в Агент не изменится.</string>
+    <string name="mexerica_instruction_versions_confirm">Агент будет следовать этому тексту со следующего сообщения. Текущий текст останется в версиях, а всё остальное в Агенте не изменится.</string>
     <string name="mexerica_instruction_versions_confirm_action">Восстановить</string>
     <string name="mexerica_instruction_versions_changed">Инструкции изменены в другом месте. Проверьте версии ещё раз.</string>
     <string name="mexerica_instruction_versions_load_failed">Не удалось загрузить историю</string>

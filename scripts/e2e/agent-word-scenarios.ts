@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// #3250: people meet Bots and Tasks, so no label on screen says "Agent".
+// #3250: people meet Agents and Jobs. A Job's own screens name no Agent, and no page says Bot.
 // Runs in the Task the scenario before opened and answered.
 import { artifacts } from './processes.ts'
 
@@ -30,7 +30,7 @@ export const agentWordScenarios: Scenario[] = [
     },
   },
   {
-    name: 'the home cards on offer never say agent',
+    name: 'the home cards on offer never say Bot',
     run: async (page, stack) => {
       const gallery = page.getByRole('dialog')
 
@@ -40,17 +40,15 @@ export const agentWordScenarios: Scenario[] = [
       // The dialog fades in; shoot it once it has settled.
       await page.waitForTimeout(1_000)
       await page.screenshot({ path: `${artifacts}/agent-words-cards.png` })
-      const said = (await gallery.innerText())
-        .split('\n')
-        .filter((line) => /\bagents?\b/i.test(line))
+      const said = (await gallery.innerText()).split('\n').filter((line) => /\bbots?\b/i.test(line))
 
-      if (said.length > 0) throw new Error(`The home cards say agent: ${said.join(' | ')}`)
+      if (said.length > 0) throw new Error(`The home cards say Bot: ${said.join(' | ')}`)
       await page.keyboard.press('Escape')
       await openJobs(page)
     },
   },
   {
-    name: 'Settings pages never say agent',
+    name: 'Settings pages never say Bot',
     // The e2e backend has no skills store, so the Skills page's list answers 503.
     expected: /Skills store is not configured|skills_store_unconfigured/,
     run: async (page) => {
@@ -75,17 +73,16 @@ export const agentWordScenarios: Scenario[] = [
         // The section loads its data after it opens; shoot it once it has settled.
         await page.waitForTimeout(1_500)
         await page.screenshot({ path: `${artifacts}/${shot!}.png` })
-        // ssh-agent, AGENTS.md and the host's log file are names, not agents.
+        // The Audit log names the Agent an earlier scenario made, whose own name says Bot.
         const lines = (await main.innerText())
+          .replaceAll('E2E Bot', '')
           .split('\n')
-          .filter((line) =>
-            /\bagents?\b/i.test(line.replace(/ssh-agent|AGENTS\.md|nuphos-agent\.log/g, '')),
-          )
+          .filter((line) => /\bbots?\b/i.test(line))
 
         said.push(...lines.map((line) => `${section!}: ${line}`))
         await page.getByRole('button', { name: 'Back to app' }).click()
       }
-      if (said.length > 0) throw new Error(`Settings say agent: ${said.join(' | ')}`)
+      if (said.length > 0) throw new Error(`Settings say Bot: ${said.join(' | ')}`)
     },
   },
   {

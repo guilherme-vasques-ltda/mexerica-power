@@ -64,8 +64,15 @@ function Bar({
   small = false,
   onAir = false,
   back = null,
+  onPoint,
   ...update
-}: { of: unknown; small?: boolean; onAir?: boolean; back?: string | null } & Update) {
+}: {
+  of: unknown
+  small?: boolean
+  onAir?: boolean
+  back?: string | null
+  onPoint?: () => void
+} & Update) {
   const now = { ...NO_ACTIVITY, ...update }
   const base = barView({ snapshot: of as Snapshot, update: now })
   const view = { ...base, back, detail: back ? null : base.detail }
@@ -82,6 +89,7 @@ function Bar({
       onEnd={none}
       onOpen={none}
       onMove={none}
+      onPoint={onPoint}
     />
   )
 }
@@ -208,6 +216,12 @@ createRoot(root).render(
         of={f.idle}
         job={{ over: true, goals: [{ action: 'submit', outcome: 'skipped' }], yours: true }}
       />
+    </Screen>
+    <Screen name="Small and ready">
+      <Bar of={f.idle} small onPoint={none} />
+    </Screen>
+    <Screen name="Small, ready, around the camera" camera>
+      <Bar of={f.idle} small notch={notch} onPoint={none} />
     </Screen>
     <Screen name="Small">
       <Bar of={acting('scroll')} small onAir />

@@ -46,6 +46,7 @@ let offline = false
 let changed: () => void = () => undefined
 let suspended: boolean[] = []
 let refreshes = 0
+let keptRows: object[] = []
 
 mock.module('../../lib/query/client', () => ({
   queryClient: {
@@ -74,12 +75,15 @@ Object.defineProperty(dom, 'api', {
 
       return () => undefined
     },
+    mexericaKeptChats: (teamId: string) => Promise.resolve(teamId === 't1' ? keptRows : []),
     suspendAppShortcuts: (value: boolean) => suspended.push(value),
   },
 })
 
 const { keyBlockedByConsent } = await import('./consentCover')
 const { LegalConsentGate } = await import('./LegalConsentGate')
+const { setStorageAccount, writeAccountStorage } = await import('../../app/accountStorage')
+const { keepTeams } = await import('../opening/kept')
 const { createRoot } = await import('react-dom/client')
 
 const body = dom.document.body
@@ -125,6 +129,7 @@ beforeEach(() => {
   offline = false
   suspended = []
   refreshes = 0
+  keptRows = []
 })
 
 test('starting without the acceptance shows only the screen', async () => {
@@ -203,6 +208,148 @@ test('a failed check over the open workspace can be tried again', async () => {
   })
   assert.equal(cover(), null)
   await act(async () => root.unmount())
+})
+
+test('opening without internet says so, and opens by itself when it returns', async () => {
+  let onLine = false
+
+  Object.defineProperty(dom.navigator, 'onLine', { configurable: true, get: () => onLine })
+  offline = true
+  const root = await open()
+
+  assert.match(cover()?.textContent ?? '', /You are offline/)
+  assert.equal(draft(), null)
+
+  onLine = true
+  await act(async () => {
+    dom.dispatchEvent(new dom.Event('online'))
+  })
+  assert.match(cover()?.textContent ?? '', /Could not reach the server/)
+
+  offline = false
+  await act(async () => {
+    dom.dispatchEvent(new dom.Event('online'))
+  })
+  assert.equal(cover(), null)
+  assert.ok(draft())
+  await act(async () => root.unmount())
+})
+
+test('an account that had accepted goes in at once, and a new version covers what it opened', async () => {
+  setStorageAccount('u@https://a.example')
+  const first = await open()
+
+  await act(async () => first.unmount())
+  assert.equal(refreshes, 0)
+
+  const { promise, resolve: answer } = Promise.withResolvers<unknown>()
+  const read = window.api.mexericaLegalConsentRead
+
+  window.api.mexericaLegalConsentRead = () => promise as never
+  const root = await open()
+  const field = draft()
+
+  assert.equal(cover(), null)
+  assert.ok(field)
+  window.api.mexericaLegalConsentRead = read
+  accepted = false
+  await act(async () => answer({ supported: true, status: status(false) }))
+  assert.ok(cover())
+  assert.equal(draft(), field)
+
+  await acceptBoth()
+  assert.equal(cover(), null)
+  assert.equal(refreshes, 1)
+  await act(async () => root.unmount())
+  setStorageAccount(null)
+  dom.localStorage.clear()
+})
+
+test('an account that had accepted, with no Chat kept to read, is told it is offline', async () => {
+  let onLine = true
+
+  Object.defineProperty(dom.navigator, 'onLine', { configurable: true, get: () => onLine })
+  setStorageAccount('u@https://a.example')
+  keepTeams([{ id: 't1', name: 'Pomar' }] as never)
+  const first = await open()
+
+  await act(async () => first.unmount())
+  onLine = false
+  offline = true
+  const root = await open()
+
+  assert.match(cover()?.textContent ?? '', /You are offline/)
+  onLine = true
+  offline = false
+  await act(async () => {
+    dom.dispatchEvent(new dom.Event('online'))
+  })
+  assert.equal(cover(), null)
+  assert.ok(draft())
+  await act(async () => root.unmount())
+  setStorageAccount(null)
+  dom.localStorage.clear()
+})
+
+test('Chats kept of another team do not open one that has none', async () => {
+  setStorageAccount('u@https://a.example')
+  keepTeams([{ id: 't1' }, { id: 't2' }] as never)
+  writeAccountStorage('nuphos.workspace.lastTeamId', 't2')
+  keptRows = [{}]
+  const first = await open()
+
+  await act(async () => first.unmount())
+  offline = true
+  const root = await open()
+
+  assert.ok(cover())
+  await act(async () => root.unmount())
+  setStorageAccount(null)
+  dom.localStorage.clear()
+})
+
+test('with Chats kept it opens with no internet, and is asked again when it returns', async () => {
+  setStorageAccount('u@https://a.example')
+  keepTeams([{ id: 't1', name: 'Pomar' }] as never)
+  keptRows = [{}]
+  const first = await open()
+
+  await act(async () => first.unmount())
+  offline = true
+  const root = await open()
+  const field = draft()
+
+  assert.ok(field)
+  assert.equal(cover(), null)
+  // Another team, with nothing kept, does not cover what is already open.
+  keptRows = []
+  await act(async () => {
+    dom.dispatchEvent(new dom.Event('online'))
+  })
+  assert.equal(cover(), null)
+  assert.equal(draft(), field)
+  keptRows = [{}]
+  offline = false
+  await act(async () => {
+    dom.dispatchEvent(new dom.Event('online'))
+  })
+  assert.equal(cover(), null)
+  assert.equal(draft(), field)
+  await act(async () => root.unmount())
+
+  offline = true
+  const again = await open()
+
+  assert.ok(draft())
+  offline = false
+  accepted = false
+  await act(async () => {
+    dom.dispatchEvent(new dom.Event('online'))
+  })
+  assert.match(cover()?.textContent ?? '', /Accept and continue/)
+  await act(async () => again.unmount())
+  setStorageAccount(null)
+  dom.localStorage.clear()
 })
 
 test('no key reaches the covered workspace, and the dialogs over the screen keep theirs', () => {

@@ -14,7 +14,7 @@
     <string name="mexerica_drive_edit">Bearbeiten</string>
     <string name="mexerica_drive_archive">Archiv</string>
     <string name="mexerica_drive_archive_title">Archivdokument?</string>
-    <string name="mexerica_drive_archive_body">Die Bearbeitung wird deaktiviert, bis du das Dokument wiederherstellen.</string>
+    <string name="mexerica_drive_archive_body">Die Bearbeitung wird deaktiviert, bis du das Dokument wiederherstellst.</string>
     <string name="mexerica_drive_trash_title">„%1$s“ in den Papierkorb verschieben?</string>
     <string name="mexerica_drive_trash_body">Du kannst sie aus dem Papierkorb wiederherstellen, bis sie endgültig gelöscht wird.</string>
     <string name="mexerica_drive_conflict">Jemand hat dies gleichzeitig geändert. Versuche es erneut.</string>
@@ -24,11 +24,11 @@
     <string name="mexerica_drive_discard">Verwerfen</string>
     <string name="mexerica_drive_discard_title">Änderungen verwerfen?</string>
     <string name="mexerica_drive_keep_editing">Bearbeite weiter</string>
-    <string name="mexerica_drive_failed_load">Einige Artikel konnten nicht geladen werden.</string>
+    <string name="mexerica_drive_failed_load">Einige Elemente konnten nicht geladen werden.</string>
     <string name="mexerica_drive_failed_open">Dieses Dokument konnte nicht geöffnet werden.</string>
     <string name="mexerica_drive_failed_create">Das Dokument konnte nicht erstellt werden. Überprüfe den Ordner und deinen Zugriff.</string>
     <string name="mexerica_drive_failed_change">Die Änderung konnte nicht gespeichert werden. Versuche es erneut.</string>
-    <string name="mexerica_drive_no_place">Schließe deinen eigenen Speicher an oder öffnest du Mexerica auf einem Computer, um Dokumente aufzubewahren.</string>
+    <string name="mexerica_drive_no_place">Schließe deinen eigenen Speicher an oder öffne Mexerica auf einem Computer, um Dokumente aufzubewahren.</string>
     <string name="mexerica_drive_host_offline">Der Computer, auf dem dieses Dokument gespeichert ist, ist ausgeschaltet. Versuche es erneut, wenn es eingeschaltet ist.</string>
     <string name="mexerica_drive_host_outdated">Aktualisiere Mexerica auf dem Computer, auf dem die Dokumente gespeichert sind.</string>
     <string name="mexerica_drive_choose_host">Wähle aus, auf welchem deiner Computer deine Dokumente gespeichert sind.</string>

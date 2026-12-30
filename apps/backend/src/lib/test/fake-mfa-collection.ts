@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 /** Just the Mongo the two-factor code uses, in memory, for its tests. */
@@ -110,6 +111,13 @@ export class FakeCollection {
     }
 
     return { matchedCount: 1, modifiedCount: 1 }
+  }
+  async updateMany(filter: Doc, update: Record<string, Doc>) {
+    const hits = this.docs.filter((d) => matches(d, filter))
+
+    for (const hit of hits) await this.updateOne({ _id: hit._id }, update)
+
+    return { matchedCount: hits.length }
   }
   async deleteMany(filter: Doc) {
     const before = this.docs.length

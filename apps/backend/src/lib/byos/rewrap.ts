@@ -6,6 +6,7 @@ import { sealerOf } from '@/lib/personal-credentials/seal'
 import { telegramBots } from '@/lib/telegram/store'
 import { teamWebhooks } from '@/lib/webhooks/store'
 import { whatsappAgents } from '@/lib/whatsapp/store'
+import { appleGrants } from '@/mexerica/apple-grants'
 import { BOX_ACCOUNT_SEALED, boxAccountsCollection } from '@/mexerica/box-accounts/store'
 import { googleRevocations } from '@/mexerica/google-direct-revocations'
 import { imageKeyCollection } from '@/mexerica/images/store'
@@ -202,6 +203,7 @@ export async function rewrapByokSecrets(options: {
     [ACCOUNTS, mailAccounts(), sealerForFields(ACCOUNT_SEALED.sealer, ACCOUNT_SEALED.fields)],
     [DRAFTS, mailDrafts(), sealerForFields(DRAFT_SEALED.sealer, DRAFT_SEALED.fields)],
     [DRAFT_FILES, mailDraftFiles(), sealerForFields(DRAFT_SEALED.sealer, DRAFT_SEALED.fields)],
+    ['mexerica_apple_grants', appleGrants(), sealerForFields('linear', ['secret'])],
     ['mexerica_voice_keys', voiceKeyCollection(), sealerForFields('linear', ['secret'])],
     ['mexerica_transcription_keys', transcriptionKeyCollection(), transcriptionKeySealer],
     ['mexerica_research_keys', researchKeyCollection(), sealerForFields('linear', ['secret'])],
