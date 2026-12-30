@@ -6,6 +6,7 @@ import { ordinaryOrigin } from './browser-page.ts'
 import { formPair, openNames, showsPage } from './recipient.ts'
 import { redactKeepingReceipt } from './receipt-number.ts'
 import { expectedDraft, messageItems } from './step-draft.ts'
+import { isTextEditSaveSheet } from './save-desktop.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
 import type { SurfaceIdentity } from './safety-gate.ts'
@@ -28,6 +29,7 @@ export type Sight = {
   screen: WindowView
   window: StepWindow
   content: string
+  saveSheet?: true
   pageContent: string | null
   scrollTo?: (step: WorkStep) => 'up' | 'down' | undefined
   pair?: string
@@ -91,8 +93,14 @@ const contentOf = ({
     .digest('hex')
 
 /** The same content as `Sight.content`, only of this window. */
-export const placeOf = (snapshot: AxSnapshot) =>
-  [snapshot.pid, snapshot.window_id, snapshot.surfaceIdentity, contentOf(snapshot)].join(':')
+export const placeOf = (snapshot: AxSnapshot, saveSheet = isTextEditSaveSheet(snapshot)) =>
+  [
+    snapshot.pid,
+    snapshot.window_id,
+    snapshot.surfaceIdentity,
+    contentOf(snapshot),
+    ...(saveSheet ? ['save-sheet'] : []),
+  ].join(':')
 
 function singleField(nodes: AxSnapshot['nodes'], title: string) {
   const controls = nodes.filter(
@@ -170,6 +178,7 @@ function pageContent(snapshot: AxSnapshot, inside: ReturnType<typeof insideField
 
 export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
   const typed = insideField(snapshot)
+  const saveSheet = isTextEditSaveSheet(snapshot)
   const menu = new Set<number>()
   const safari = snapshot.site && snapshot.bundleId === 'com.apple.Safari'
   const nodes = snapshot.nodes.filter(({ role, index, parent_index }) => {
@@ -196,7 +205,8 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
       windowTitle: snapshot.windowTitle,
       site: snapshot.site,
     },
-    content: placeOf(snapshot),
+    content: placeOf(snapshot, saveSheet),
+    ...(saveSheet && { saveSheet: true }),
     draft: (action) => expectedDraft(snapshot, action),
     ...pageContent(snapshot, typed),
     around: contentOf({ ...snapshot, nodes }),

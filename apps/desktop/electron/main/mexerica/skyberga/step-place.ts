@@ -68,12 +68,13 @@ export function createStepPlace({
   let firstForm: string | null = null
   let sending: Sending | null = null
   const app = (window: StepWindow) => window.bundleId || String(window.appPid)
+  const afterTyping = (index: number) => steps.slice(index).find(moves)
 
   /** Whether this step sends, or types what is about to be sent. */
   const feeds = (index: number) => {
-    const after = steps.slice(index).find(moves)
+    const after = afterTyping(index)
 
-    return after !== undefined && goesOut(after)
+    return after !== undefined && (goesOut(after) || after.chooseDesktop === true)
   }
 
   /**
@@ -200,6 +201,7 @@ export function createStepPlace({
       }
 
       if (!sight) return 'unreadable'
+      if (afterTyping(index)?.chooseDesktop && !sight.saveSheet) return 'changed'
       if (recipient?.form && sight.page) {
         const wanted = openedOrigin(steps, index)
 
