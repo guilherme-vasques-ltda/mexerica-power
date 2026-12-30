@@ -38,6 +38,8 @@ In the Desktop pull request page on an up-to-date server, each GitHub review sta
 
 The Conversation and Files changed tabs share the draft and version confirmation. If Desktop refreshes to a newer version in either tab, your draft stays in the editor. Read the changes and choose **Confirm current version** before approving, requesting changes or merging. Desktop checks that version again through your GitHub CLI login when you act. The action is recorded with your GitHub account against the version you saw. GitHub applies the repository's merge rules.
 
+If a refresh fails because the service is unavailable, Desktop keeps your draft and the last version it loaded on the page. Choose **Try again** to verify the version and restore the review controls. If a newer version loads, review the changes and confirm that version before acting. If access is revoked, the page hides the pull request.
+
 ### Pull request review watch
 When a conversation links a GitHub pull request, the review watch is on by default and follows its checks and review until everything passes.
 - Only the main conversation is woken by check results; helper jobs and nested conversations follow the work without being woken on their own.
