@@ -71,6 +71,10 @@ A revisão espera meio segundo sem digitação e mantém a anterior enquanto a n
 - Cada linha é uma lista simples: nome (`truncate`, `text-primary`), tipo ("Connected server", "Mexerica Plugins", "Connection" ou "Team skill", `text-secondary`) e um `AppSelect` `sm` com **Always**, **On request** e **Off**. A troca vale na hora e volta atrás com um toast traduzido se o servidor recusa.
 - Sem ícone novo, cor nova nem token novo; claro e escuro vêm dos tokens do cartão.
 
+### Revisar a atualização de uma Skill vinculada
+
+No painel da Skill, **Revisar atualização** busca a versão atual do GitHub. **Sua versão** e **Nova versão** alinham os trechos alterados, em duas colunas, com contraste também no modo de cores para daltonismo. **Suas edições desde a instalação** só aparece quando o ponto de partida pôde ser conferido. A lista de arquivos continua visível para indicar anexos e scripts. Os arquivos alterados aqui aparecem pelo nome, em aviso, porque a atualização substitui ou remove cada um. Se uma alteração aguarda aprovação da equipe, o painel explica e não atualiza. **Manter minha versão** conserva os arquivos e mostra **Revisar de novo** no mesmo lugar. A troca de uma Skill editada exige confirmação. Se o texto não puder ser exibido ou uma versão mudar durante a leitura, o painel mantém a versão atual. A lista de atualizações em lote encaminha Skills com edições ao painel de revisão individual.
+
 ## 5.32 Editor do Agente (Desktop)
 
 `mexerica/bot-settings/BotEditor.tsx`: um só lugar para mudar um Agente, dentro de Ajustes. O lápis do cartão do Agente, **Editar Agente** no menu da barra lateral, o título da sessão do Agente e Ajustes → Ajustes dos Agentes abrem a mesma página do mesmo Agente. Não crie outra janela de edição: para levar a ela, use `openBotEditor(bot, aba)` (`bots.list#<aba>/<id>`).

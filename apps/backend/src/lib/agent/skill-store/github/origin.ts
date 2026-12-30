@@ -22,6 +22,9 @@ export type SkillOrigin = {
   fileHashes?: Record<string, string>
   /** Object ETags right after install; a mismatch later means the skill was edited. */
   installedEtags: Record<string, string>
+  /** Linked by hand while its files differed from GitHub's; an update would replace them.
+   *  Absent on origins recorded before links kept it: see `currentOrigin`. */
+  linkedWithEdits?: boolean
   installedAt: Date
   installedByUserId: string | null
 }
@@ -47,19 +50,24 @@ export type SkillOriginDTO = Pick<SkillOrigin, 'repo' | 'ref' | 'path' | 'commit
  * A skill deleted and created again starts a new lifecycle with a later `createdAt`;
  * an origin recorded before that describes the deleted package, not this one.
  */
-async function isCurrentOrigin(origin: SkillOrigin): Promise<boolean> {
-  const createdAt = (await getSkillRecord(origin.scope, origin.name))?.createdAt
+async function currentOrigin(origin: SkillOrigin): Promise<SkillOrigin | null> {
+  const record = await getSkillRecord(origin.scope, origin.name)
 
-  return !createdAt || createdAt <= origin.installedAt
+  if (record?.createdAt && record.createdAt > origin.installedAt) return null
+  // Only an import writes GitHub's own files. Without the mark, files last saved any other
+  // way were there before the link, and may be the team's own version.
+  const linkedWithEdits = origin.linkedWithEdits ?? record?.updatedSource !== 'import'
+
+  return { ...origin, linkedWithEdits }
 }
 
 export async function listSkillOrigins(scope: string): Promise<SkillOrigin[]> {
   const origins = await skillOrigins()
     .find({ scope: normalizeSkillScope(scope) })
     .toArray()
-  const current = await Promise.all(origins.map(isCurrentOrigin))
+  const current = await Promise.all(origins.map(currentOrigin))
 
-  return origins.filter((_, i) => current[i])
+  return current.filter((origin) => origin !== null)
 }
 
 export async function getSkillOriginDTO(
@@ -67,7 +75,7 @@ export async function getSkillOriginDTO(
   name: string,
 ): Promise<SkillOriginDTO | null> {
   const found = await skillOrigins().findOne({ _id: skillOriginId(scope, name) })
-  const origin = found && (await isCurrentOrigin(found)) ? found : null
+  const origin = found && (await currentOrigin(found))
 
   return origin
     ? {
