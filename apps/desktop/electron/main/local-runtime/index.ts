@@ -576,7 +576,9 @@ export function initLocalRuntime(): void {
           server: account.api,
         }),
       )
-    else if (previous && leaves(account, previous)) enginePoints?.forget(dataDir())
+    // Starting with nobody signed in: whoever left did so before this began to follow.
+    else if (previous ? leaves(account, previous) : authSession.settled())
+      enginePoints?.forget(dataDir())
     mexericaAi.follow(account.token ? account.userId : null)
     const ready = controller.setUser(userId)
 
