@@ -339,32 +339,6 @@
       }
     },
     {
-      "kind": "fixed",
-      "text": {
-        "en": "If you send a new message while an Agent waits for your approval to change a file, the old request is cancelled. Before, it could still be approved.",
-        "pt-BR": "Se você manda uma mensagem nova enquanto um Agente espera sua autorização para mudar um arquivo, o pedido antigo é cancelado. Antes, ainda dava para aprovar.",
-        "pt-PT": "Se enviar uma mensagem nova enquanto um Agente espera a sua autorização para alterar um ficheiro, o pedido antigo é cancelado. Antes, ainda podia ser aprovado.",
-        "es": "Si envías un mensaje nuevo mientras un Agente espera tu autorización para cambiar un archivo, la solicitud anterior se cancela. Antes todavía se podía aprobar.",
-        "es-AR": "Si mandás un mensaje nuevo mientras un Agente espera tu autorización para cambiar un archivo, el pedido anterior se cancela. Antes todavía se podía aprobar.",
-        "fr": "Si vous envoyez un nouveau message pendant qu’un Agent attend votre autorisation pour modifier un fichier, l’ancienne demande est annulée. Avant, elle pouvait encore être approuvée.",
-        "it": "Se invii un nuovo messaggio mentre un Agente aspetta la tua autorizzazione per modificare un file, la vecchia richiesta viene annullata. Prima si poteva ancora approvare.",
-        "de": "Wenn du eine neue Nachricht sendest, während ein Agent auf deine Freigabe zum Ändern einer Datei wartet, wird die alte Anfrage abgebrochen. Vorher ließ sie sich noch freigeben.",
-        "pl": "Jeśli wyślesz nową wiadomość, gdy Agent czeka na Twoją zgodę na zmianę pliku, stara prośba zostanie anulowana. Wcześniej nadal można ją było zatwierdzić.",
-        "ru": "Если вы отправите новое сообщение, пока Агент ждёт вашего разрешения изменить файл, старый запрос отменяется. Раньше его всё ещё можно было одобрить.",
-        "uk": "Якщо ви надішлете нове повідомлення, поки Агент чекає на ваш дозвіл змінити файл, старий запит скасовується. Раніше його ще можна було схвалити.",
-        "id": "Jika Anda mengirim pesan baru saat Agen menunggu persetujuan Anda untuk mengubah file, permintaan lama dibatalkan. Sebelumnya, permintaan itu masih bisa disetujui.",
-        "ja": "エージェントがファイル変更の承認を待っている間に新しいメッセージを送ると、前のリクエストは取り消されます。以前は、そのまま承認できてしまいました。",
-        "ko": "에이전트가 파일 변경 승인을 기다리는 동안 새 메시지를 보내면 이전 요청이 취소됩니다. 전에는 그 요청을 계속 승인할 수 있었습니다.",
-        "zh-CN": "智能体等待你授权修改文件时，如果你发送新消息，旧的请求会被取消。以前，旧请求仍然可以被批准。",
-        "zh-TW": "智慧體等待你授權修改檔案時，如果你傳送新訊息，舊的請求會被取消。以前，舊請求仍然可以被核准。",
-        "th": "หากคุณส่งข้อความใหม่ขณะที่เอเจนต์รอการอนุมัติจากคุณเพื่อเปลี่ยนไฟล์ คำขอเดิมจะถูกยกเลิก ก่อนหน้านี้ยังอนุมัติคำขอเดิมได้อยู่",
-        "hi": "जब कोई एजेंट फ़ाइल बदलने के लिए आपकी मंज़ूरी का इंतज़ार कर रहा हो और आप नया संदेश भेजें, तो पुराना अनुरोध रद्द हो जाता है। पहले उसे तब भी मंज़ूर किया जा सकता था।",
-        "bn": "কোনো এজেন্ট ফাইল বদলানোর জন্য আপনার অনুমোদনের অপেক্ষায় থাকার সময় আপনি নতুন বার্তা পাঠালে পুরোনো অনুরোধটি বাতিল হয়। আগে সেটি তখনও অনুমোদন করা যেত।",
-        "ur": "جب کوئی ایجنٹ فائل بدلنے کے لیے آپ کی منظوری کا انتظار کر رہا ہو اور آپ نیا پیغام بھیجیں، تو پرانی درخواست منسوخ ہو جاتی ہے۔ پہلے اسے تب بھی منظور کیا جا سکتا تھا۔",
-        "gn": "Remondóramo peteĩ mensaje pyahu Agente oha'arõ aja ne autorización omoambue hag̃ua peteĩ archivo, pe mba'ejerure tuja ojeheja. Yma ikatúnte gueteri oñemoneĩ."
-      }
-    },
-    {
       "kind": "new",
       "text": {
         "en": "With the app in Portuguese, write “Revisão sexta das 14h às 15h” as the title of a new Google Calendar event. Check the suggested day and times, then choose **Apply**. Nothing is saved until you save it.",
@@ -388,6 +362,32 @@
         "bn": "অ্যাপটি পর্তুগিজ ভাষায় থাকলে, নতুন Google Calendar ইভেন্টের শিরোনামে “Revisão sexta das 14h às 15h” লিখুন। প্রস্তাবিত দিন ও সময় দেখে নিন, তারপর **প্রয়োগ করুন** বেছে নিন। আপনি সেভ না করা পর্যন্ত কিছুই সেভ হয় না।",
         "ur": "ایپ پرتگالی میں ہو تو نئے Google Calendar ایونٹ کے عنوان میں “Revisão sexta das 14h às 15h” لکھیں۔ تجویز کردہ دن اور وقت دیکھیں، پھر **لگائیں** منتخب کریں۔ جب تک آپ محفوظ نہ کریں، کچھ محفوظ نہیں ہوتا۔",
         "gn": "Pe app oĩrõ portugués-pe, ehai “Revisão sexta das 14h às 15h” peteĩ evento pyahu Google Calendar réraramo. Ehecha pe ára ha aravo oñeikuave’ẽva, ha eiporavo **Eiporu**. Ndoñeñongatúi mba’eve reñongatu peve nde."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "If you send a new message while an Agent waits for your approval to change a file, the old request is cancelled. Before, it could still be approved.",
+        "pt-BR": "Se você manda uma mensagem nova enquanto um Agente espera sua autorização para mudar um arquivo, o pedido antigo é cancelado. Antes, ainda dava para aprovar.",
+        "pt-PT": "Se enviar uma mensagem nova enquanto um Agente espera a sua autorização para alterar um ficheiro, o pedido antigo é cancelado. Antes, ainda podia ser aprovado.",
+        "es": "Si envías un mensaje nuevo mientras un Agente espera tu autorización para cambiar un archivo, la solicitud anterior se cancela. Antes todavía se podía aprobar.",
+        "es-AR": "Si mandás un mensaje nuevo mientras un Agente espera tu autorización para cambiar un archivo, el pedido anterior se cancela. Antes todavía se podía aprobar.",
+        "fr": "Si vous envoyez un nouveau message pendant qu’un Agent attend votre autorisation pour modifier un fichier, l’ancienne demande est annulée. Avant, elle pouvait encore être approuvée.",
+        "it": "Se invii un nuovo messaggio mentre un Agente aspetta la tua autorizzazione per modificare un file, la vecchia richiesta viene annullata. Prima si poteva ancora approvare.",
+        "de": "Wenn du eine neue Nachricht sendest, während ein Agent auf deine Freigabe zum Ändern einer Datei wartet, wird die alte Anfrage abgebrochen. Vorher ließ sie sich noch freigeben.",
+        "pl": "Jeśli wyślesz nową wiadomość, gdy Agent czeka na Twoją zgodę na zmianę pliku, stara prośba zostanie anulowana. Wcześniej nadal można ją było zatwierdzić.",
+        "ru": "Если вы отправите новое сообщение, пока Агент ждёт вашего разрешения изменить файл, старый запрос отменяется. Раньше его всё ещё можно было одобрить.",
+        "uk": "Якщо ви надішлете нове повідомлення, поки Агент чекає на ваш дозвіл змінити файл, старий запит скасовується. Раніше його ще можна було схвалити.",
+        "id": "Jika Anda mengirim pesan baru saat Agen menunggu persetujuan Anda untuk mengubah file, permintaan lama dibatalkan. Sebelumnya, permintaan itu masih bisa disetujui.",
+        "ja": "エージェントがファイル変更の承認を待っている間に新しいメッセージを送ると、前のリクエストは取り消されます。以前は、そのまま承認できてしまいました。",
+        "ko": "에이전트가 파일 변경 승인을 기다리는 동안 새 메시지를 보내면 이전 요청이 취소됩니다. 전에는 그 요청을 계속 승인할 수 있었습니다.",
+        "zh-CN": "智能体等待你授权修改文件时，如果你发送新消息，旧的请求会被取消。以前，旧请求仍然可以被批准。",
+        "zh-TW": "智慧體等待你授權修改檔案時，如果你傳送新訊息，舊的請求會被取消。以前，舊請求仍然可以被核准。",
+        "th": "หากคุณส่งข้อความใหม่ขณะที่เอเจนต์รอการอนุมัติจากคุณเพื่อเปลี่ยนไฟล์ คำขอเดิมจะถูกยกเลิก ก่อนหน้านี้ยังอนุมัติคำขอเดิมได้อยู่",
+        "hi": "जब कोई एजेंट फ़ाइल बदलने के लिए आपकी मंज़ूरी का इंतज़ार कर रहा हो और आप नया संदेश भेजें, तो पुराना अनुरोध रद्द हो जाता है। पहले उसे तब भी मंज़ूर किया जा सकता था।",
+        "bn": "কোনো এজেন্ট ফাইল বদলানোর জন্য আপনার অনুমোদনের অপেক্ষায় থাকার সময় আপনি নতুন বার্তা পাঠালে পুরোনো অনুরোধটি বাতিল হয়। আগে সেটি তখনও অনুমোদন করা যেত।",
+        "ur": "جب کوئی ایجنٹ فائل بدلنے کے لیے آپ کی منظوری کا انتظار کر رہا ہو اور آپ نیا پیغام بھیجیں، تو پرانی درخواست منسوخ ہو جاتی ہے۔ پہلے اسے تب بھی منظور کیا جا سکتا تھا۔",
+        "gn": "Remondóramo peteĩ mensaje pyahu Agente oha'arõ aja ne autorización omoambue hag̃ua peteĩ archivo, pe mba'ejerure tuja ojeheja. Yma ikatúnte gueteri oñemoneĩ."
       }
     },
     {
