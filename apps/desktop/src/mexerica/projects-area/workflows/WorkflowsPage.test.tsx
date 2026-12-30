@@ -240,6 +240,15 @@ Object.assign(dom, {
         return { ok: true, value }
       }
       if (op.kind === 'workflowTemplates') return { ok: true, value: templates }
+      if (op.kind === 'previewWorkflowHandoff')
+        return {
+          ok: true,
+          value: {
+            input: { state: 'partial', text: 'Resumo:\n    preserve o recuo…' },
+            previousOutput: { state: 'omitted' },
+            guidance: op.guidance ?? null,
+          },
+        }
       if (op.kind === 'stoppedAutomations') return { ok: true, value: { automations: stopped } }
       if (op.kind === 'setWorkflowEnabled') {
         const found = workflows.find((item) => item.id === op.workflowId)
@@ -808,7 +817,7 @@ test('a failed step goes to another Bot of the person, with the guidance already
     await settle(() => modal()?.querySelector('select') !== null, 'the conversations')
     assert.match(
       (modal() as Element).textContent ?? '',
-      /Faça o trabalho.*Ele não lê a outra conversa/,
+      /Faça o trabalho.*Este servidor não mostra a prévia do repasse/,
     )
     assert.deepEqual(
       [...modal().querySelectorAll('option')].map((entry) => entry.getAttribute('value')),
@@ -835,6 +844,64 @@ test('a failed step goes to another Bot of the person, with the guidance already
     await settle(() => modal() === null, 'the dialog to close')
   } finally {
     conversations.pop()
+    await view.close()
+  }
+})
+
+test('handoff waits for a preview of the current destination and guidance', async () => {
+  conversations.push(second, { ...second, sessionId: 's3', title: 'Caio' })
+  failedStep({ canPreviewHandoff: true })
+  const view = await mount()
+  const modal = () => view.container.querySelector('[data-modal]') as unknown as Element
+  const send = () => button(modal(), 'Passar')
+  const previews = () => ops.filter((op) => op.kind === 'previewWorkflowHandoff')
+
+  try {
+    await settle(() => !!button(view.container, 'Passar para outro Agente'), 'the failed step')
+    await click(button(view.container, 'Passar para outro Agente'))
+    await settle(() => !!modal()?.querySelector('select'), 'the destinations')
+    assert.ok(send()?.hasAttribute('disabled'))
+    assert.equal(previews().length, 0)
+
+    failures = { previewWorkflowHandoff: { status: 400, code: 'invalid_session', message: 'gone' } }
+    await choose(modal(), 'Conversa com Agente', 's2')
+    await settle(() => !!modal().querySelector('[role="alert"]'), 'preview error')
+    assert.ok(send()?.hasAttribute('disabled'))
+    assert.equal(recoveries().length, 0)
+
+    await choose(modal(), 'Conversa com Agente', 's3')
+    await settle(() => send()?.hasAttribute('disabled') === false, 'the new preview')
+    assert.ok(modal().textContent?.includes('Resumo:\n    preserve o recuo…'))
+    assert.ok(modal().textContent?.includes('Texto parcial'))
+    assert.ok(modal().textContent?.includes('Omitido'))
+
+    await write(modal(), 'Não publique.')
+    assert.ok(send()?.hasAttribute('disabled'))
+    assert.ok(!modal().textContent?.includes('Resumo:\n    preserve o recuo…'))
+    await settle(() => send()?.hasAttribute('disabled') === false, 'the preview with guidance')
+    assert.ok(modal().textContent?.includes('Orientação enviada na íntegra'))
+    assert.deepEqual(previews().at(-1), {
+      kind: 'previewWorkflowHandoff',
+      projectId,
+      runId: runPaused,
+      version: 7,
+      sessionId: 's3',
+      guidance: 'Não publique.',
+    })
+
+    await click(send())
+    await settle(() => recoveries().length === 1, 'the handoff')
+    assert.deepEqual(recoveries()[0], {
+      kind: 'recoverWorkflowRun',
+      projectId,
+      runId: runPaused,
+      version: 7,
+      sessionId: 's3',
+      guidance: 'Não publique.',
+      choice: 'handoff',
+    })
+  } finally {
+    conversations.splice(-2)
     await view.close()
   }
 })

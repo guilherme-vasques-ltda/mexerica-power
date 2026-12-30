@@ -390,6 +390,21 @@ test('a choice after a failed step crosses only with the version seen and a boun
   const handoff = { choice: 'handoff', sessionId: 's2', guidance: 'Shorter' } as const
 
   assert.deepEqual(workflowsRequest(team, { ...op, ...handoff }).body, { ...handoff, version: 7 })
+
+  const preview = {
+    ...op,
+    kind: 'previewWorkflowHandoff',
+    sessionId: 's2',
+    guidance: 'Shorter',
+  } as const
+
+  assert.equal(isWorkflowsOperation(preview), true)
+  assert.deepEqual(workflowsRequest(team, preview), {
+    method: 'POST',
+    path: `/teams/${team}/mexerica-projects/${projectId}/workflows/runs/${runId}/handoff-preview`,
+    body: { sessionId: 's2', guidance: 'Shorter', version: 7 },
+  })
+  assert.throws(() => workflowsRequest(team, { ...preview, sessionId: '' }))
   for (const bad of [
     { choice: 'cancel' },
     { choice: 'skip', version: undefined },

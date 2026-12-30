@@ -4,6 +4,7 @@
 import { ProjectBridgeError, projectRequest as request } from '../project-bridge.ts'
 
 import { isWorkflowId } from './contract.ts'
+import { parseHandoffPreview } from './parse-recovery.ts'
 import { parseStoppedAutomations } from './parse-repair.ts'
 import {
   parseWorkflow,
@@ -13,6 +14,7 @@ import {
 } from './parse.ts'
 
 import type {
+  HandoffPreviewRequest,
   RecoverAnswer,
   RunDecision,
   StoppedAutomation,
@@ -177,6 +179,26 @@ export async function recoverWorkflowRun(
       ...answer,
     }),
   )
+}
+
+export async function previewWorkflowHandoff(
+  teamId: string,
+  projectId: string,
+  runId: string,
+  answer: HandoffPreviewRequest,
+) {
+  const preview = parseHandoffPreview(
+    await request(teamId, {
+      kind: 'previewWorkflowHandoff',
+      projectId,
+      runId: checkedId(runId),
+      ...answer,
+    }),
+  )
+
+  if (!preview) throw new ProjectBridgeError('Unexpected handoff preview', 0)
+
+  return preview
 }
 
 export async function pauseWorkflowRun(

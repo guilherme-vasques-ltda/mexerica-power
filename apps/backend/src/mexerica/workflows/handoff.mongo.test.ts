@@ -14,7 +14,7 @@ import { stageEndAfterRead } from './after-read'
 import { resetStageRunners, setStageRunners } from './ports'
 import { presentRun } from './present'
 import { HANDED_OVER_NOTE } from './recover'
-import { recover } from './recovery'
+import { previewHandoff, recover } from './recovery'
 import { workflowStageRunners } from './runners'
 import { createWorkflow, pauseRun, resumeRun, startRun } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
@@ -75,7 +75,7 @@ async function report(sessionId: string, userId: string, run: WorkflowRun, outco
   return (answer as { isError?: boolean }).isError === true ? 'refused' : 'taken'
 }
 
-async function failedOnSecond(): Promise<WorkflowRun> {
+async function failedOnSecond(input?: string): Promise<WorkflowRun> {
   const definition = await createWorkflow(
     team,
     projectId,
@@ -84,7 +84,7 @@ async function failedOnSecond(): Promise<WorkflowRun> {
     T0,
   )
   const run = await startRun(
-    { teamId: team, projectId, workflowId: definition._id.toHexString(), startedBy: ana },
+    { teamId: team, projectId, workflowId: definition._id.toHexString(), startedBy: ana, input },
     T0,
   )
 
@@ -218,6 +218,66 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another
     expect(await report(second, ana, run, 'advance')).toBe('refused')
     expect(await report(first, ana, run, 'advance')).toBe('taken')
     expect(await read(run)).toMatchObject({ status: 'completed' })
+  })
+
+  test('previews the exact forwarded excerpts without a write, or the withheld result of a skipped step', async () => {
+    const input = `Report:\n    keep this indentation\n${'<'.repeat(390)}\nDo not publish`
+    const failed = await failedOnSecond(input)
+    const guidance = 'Do not publish.\n    Review the archive instead.'
+    const answer = { version: failed.version, sessionId: second, guidance }
+    const preview = await previewHandoff(failed, ana, answer, later(9))
+
+    expect(preview).toEqual({
+      input: { state: 'partial', text: `${input.slice(0, 399)}…` },
+      previousOutput: { state: 'complete', text: `${first} says advance` },
+      guidance,
+    })
+    expect(await read(failed)).toEqual(failed)
+    expect(await wakeUp(failed)).toBeNull()
+
+    await workflowRuns().updateOne(
+      { _id: failed._id },
+      {
+        $set: { setAside: [{ stageKey: 'a', choice: 'skip', by: ana, at: T0 }] },
+        $inc: { version: 1 },
+      },
+    )
+    const run = await read(failed)
+    const nextAnswer = { ...answer, version: run.version }
+    const next = await previewHandoff(run, ana, nextAnswer, later(9))
+
+    expect(next).toEqual({ ...preview, previousOutput: { state: 'omitted' } })
+
+    await agentConversations().updateOne({ sessionId: second }, { $set: { archivedAt: T0 } })
+    expect(
+      await codeOf(
+        recover(team, run._id.toHexString(), ana, { choice: 'handoff', ...nextAnswer }, later(10)),
+      ),
+    ).toBe('invalid_session')
+    expect(await read(run)).toEqual(run)
+    await agentConversations().updateOne({ sessionId: second }, { $unset: { archivedAt: '' } })
+
+    const handed = await recover(
+      team,
+      run._id.toHexString(),
+      ana,
+      { choice: 'handoff', ...nextAnswer },
+      later(10),
+    )
+
+    await sweepWorkflows(later(11))
+    const wake = await wakeUp(run)
+
+    expect(wake).toMatchObject({ sessionId: second, dedupeKey: `wf-${handed.idempotencyKey}` })
+    expect(handed.idempotencyKey).not.toBe(failed.idempotencyKey)
+    expect(wake?.text).toContain(
+      `<workflow-input>\n${`${input.slice(0, 399)}…`.replaceAll('<', '&lt;')}\n</workflow-input>`,
+    )
+    expect(wake?.text).toContain(`<guidance>\n${guidance}\n</guidance>`)
+    expect(wake?.text).toContain('Skipped by a person, so there is no result: "a".')
+    expect(wake?.text).not.toContain(`${first} says advance`)
+    expect(wake?.text).not.toContain(`${first} says fail`)
+    expect((await read(run)).stageIndex).toBe(1)
   })
 
   test('a person hands it only to a Bot of their own in the project', async () => {

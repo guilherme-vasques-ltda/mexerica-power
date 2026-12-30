@@ -116,8 +116,9 @@ export function workflowsRequest(
       body: { decision, ...(version === undefined ? {} : { version }) },
     }
   }
-  if (unchecked.kind === 'recoverWorkflowRun') {
-    const choice: unknown = unchecked.choice
+  if (unchecked.kind === 'recoverWorkflowRun' || unchecked.kind === 'previewWorkflowHandoff') {
+    const preview = unchecked.kind === 'previewWorkflowHandoff'
+    const choice: unknown = preview ? 'handoff' : unchecked.choice
     const version: unknown = unchecked.version
     const guidance: unknown = unchecked.guidance
     const sessionId: unknown = unchecked.sessionId
@@ -138,9 +139,9 @@ export function workflowsRequest(
 
     return {
       method: 'POST',
-      path: `${runPath(base, unchecked.runId)}/recover`,
+      path: `${runPath(base, unchecked.runId)}/${preview ? 'handoff-preview' : 'recover'}`,
       body: {
-        choice,
+        ...(preview ? {} : { choice }),
         version,
         ...(guidance === undefined ? {} : { guidance }),
         ...(sessionId === undefined ? {} : { sessionId }),
