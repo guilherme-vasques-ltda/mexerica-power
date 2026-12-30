@@ -6,6 +6,7 @@ type Consent = Conversation & { audience: string; scopes: Permission[]; expiresA
 
 export const base = 'https://mexerica.test'
 const conversationResource = `${base}/lab/conversation`
+
 export const listingResource = `${base}${RESOURCE_PATH}`
 
 /** Fictitious capabilities for this test. Only the real listing app below uses OAuth keys. */
