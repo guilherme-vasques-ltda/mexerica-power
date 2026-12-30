@@ -11405,6 +11405,7 @@
   "The computer could not start. Delete it on the Runtimes page and try again.": "电脑无法启动。请在“引擎”页面中将其删除后重试。",
   "The computer couldn’t open its screen. Check that it’s online, and on a Mac that Mexerica has Screen Recording and Accessibility.": "这台电脑无法打开它的画面。请确认它在线；如果是 Mac，请确认 Mexerica 已获得“屏幕录制”和“辅助功能”权限。",
   "The computer has not started after 5 minutes. Delete it on the Runtimes page and try again.": "电脑在 5 分钟后仍未启动。请在“引擎”页面中将其删除后重试。",
+  "The computer is connected, but the tool is unavailable.": "电脑已连接，但工具不可用。",
   "The computer is offline": "电脑已离线",
   "The computer is offline. Open it and try again.": "计算机已离线。请打开后重试。",
   "The computer itself keeps running, and Nuphos on it starts again even if the install fails.": "电脑本身会继续运行，即使安装失败，其上的 Nuphos 也会重新启动。",

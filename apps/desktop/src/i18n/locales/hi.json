@@ -11405,6 +11405,7 @@
   "The computer could not start. Delete it on the Runtimes page and try again.": "कंप्यूटर प्रारंभ नहीं हो सका. इसे एआई पेज पर हटाएं और पुनः प्रयास करें।",
   "The computer couldn’t open its screen. Check that it’s online, and on a Mac that Mexerica has Screen Recording and Accessibility.": "कंप्यूटर अपनी स्क्रीन नहीं खोल सका. जांचें कि यह ऑनलाइन है, और मैक पर है कि Mexerica में स्क्रीन रिकॉर्डिंग और एक्सेसिबिलिटी है।",
   "The computer has not started after 5 minutes. Delete it on the Runtimes page and try again.": "5 मिनट बाद भी कंप्यूटर चालू नहीं हुआ। इसे एआई पेज पर हटाएं और पुनः प्रयास करें।",
+  "The computer is connected, but the tool is unavailable.": "कंप्यूटर जुड़ा है, लेकिन टूल उपलब्ध नहीं है।",
   "The computer is offline": "कंप्यूटर ऑफ़लाइन है",
   "The computer is offline. Open it and try again.": "कंप्यूटर ऑफ़लाइन है. इसे खोलें और पुनः प्रयास करें.",
   "The computer itself keeps running, and Nuphos on it starts again even if the install fails.": "कंप्यूटर स्वयं चलता रहता है, और इंस्टॉल विफल होने पर भी उस पर Nuphos फिर से प्रारंभ हो जाता है।",

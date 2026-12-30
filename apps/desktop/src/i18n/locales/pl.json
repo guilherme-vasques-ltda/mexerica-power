@@ -11405,6 +11405,7 @@
   "The computer could not start. Delete it on the Runtimes page and try again.": "Nie można uruchomić komputera. Usuń go na stronie narzędzi AI i spróbuj ponownie.",
   "The computer couldn’t open its screen. Check that it’s online, and on a Mac that Mexerica has Screen Recording and Accessibility.": "Komputer nie mógł otworzyć ekranu. Sprawdź, czy jest online, a na komputerze Mac Mexerica ma funkcję nagrywania ekranu i ułatwień dostępu.",
   "The computer has not started after 5 minutes. Delete it on the Runtimes page and try again.": "Komputer nie uruchomił się po 5 minutach. Usuń go na stronie narzędzi AI i spróbuj ponownie.",
+  "The computer is connected, but the tool is unavailable.": "Komputer jest połączony, ale narzędzie jest niedostępne.",
   "The computer is offline": "Komputer jest offline",
   "The computer is offline. Open it and try again.": "Komputer jest offline. Otwórz i spróbuj ponownie.",
   "The computer itself keeps running, and Nuphos on it starts again even if the install fails.": "Sam komputer nadal działa, a Nuphos uruchamia się ponownie, nawet jeśli instalacja się nie powiedzie.",

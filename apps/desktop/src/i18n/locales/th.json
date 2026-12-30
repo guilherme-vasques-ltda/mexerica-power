@@ -11405,6 +11405,7 @@
   "The computer could not start. Delete it on the Runtimes page and try again.": "คอมพิวเตอร์เริ่มทำงานไม่ได้ ลบเครื่องนี้ที่หน้าเอนจิน แล้วลองอีกครั้ง",
   "The computer couldn’t open its screen. Check that it’s online, and on a Mac that Mexerica has Screen Recording and Accessibility.": "คอมพิวเตอร์เปิดหน้าจอไม่ได้ ตรวจสอบว่าออนไลน์อยู่ และหากเป็น Mac ให้ตรวจสอบว่า Mexerica ได้รับสิทธิ์การบันทึกหน้าจอและการช่วยการเข้าถึง",
   "The computer has not started after 5 minutes. Delete it on the Runtimes page and try again.": "คอมพิวเตอร์ยังไม่เริ่มทำงานหลังผ่านไป 5 นาที ลบเครื่องนี้ที่หน้าเอนจิน แล้วลองอีกครั้ง",
+  "The computer is connected, but the tool is unavailable.": "คอมพิวเตอร์เชื่อมต่ออยู่ แต่เครื่องมือไม่พร้อมใช้งาน",
   "The computer is offline": "คอมพิวเตอร์ออฟไลน์อยู่",
   "The computer is offline. Open it and try again.": "คอมพิวเตอร์ออฟไลน์อยู่ เปิดเครื่องแล้วลองอีกครั้ง",
   "The computer itself keeps running, and Nuphos on it starts again even if the install fails.": "ตัวคอมพิวเตอร์ยังคงทำงานต่อ และ Nuphos บนเครื่องจะเริ่มใหม่แม้การติดตั้งจะล้มเหลว",
