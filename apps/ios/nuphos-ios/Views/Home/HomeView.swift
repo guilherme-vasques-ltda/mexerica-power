@@ -127,10 +127,10 @@ struct HomeView: View {
                    responding: openChat?.id == home.berga.chatId && openChat?.session?.isStreaming == true)
     }
 
-    // Each part of Home is its own `AnyView`. Together they are one type so deep that reading it at
-    // launch used up the main thread's stack, 1 MB on an iPhone, and the app closed (0.84.0).
-    private var sidebarRoot: AnyView {
-        AnyView(
+    private var split: some View {
+        // Collapses to a single stack when compact; side by side when wide,
+        // such as iPhone Duo's inner display and iPad.
+        NavigationSplitView(columnVisibility: columns, preferredCompactColumn: compactColumn) {
             Group {
                 if let store, let plans, let connectors {
                     pageContent
@@ -155,12 +155,6 @@ struct HomeView: View {
                     Theme.canvas
                 }
             }
-        )
-    }
-
-    private var sidebarBar: AnyView {
-        AnyView(
-            sidebarRoot
             .navigationSplitViewColumnWidth(min: 380, ideal: 400, max: 500)
             // The title and workspace actions stay above the native home tabs.
             #if os(iOS)
@@ -211,12 +205,6 @@ struct HomeView: View {
             }
             .toolbar(hidesHomeHeader ? .hidden : .automatic, for: .navigationBar)
             .toolbarBackground(page == .areas && usesMexericaBar && !home.searchOpen ? .hidden : .automatic, for: .navigationBar)
-        )
-    }
-
-    private var sidebar: AnyView {
-        AnyView(
-            sidebarBar
             #if DEBUG
             .onAppear { if ProcessInfo.processInfo.arguments.contains("-show-app-icons") { showProfile = true } }
             #endif
@@ -285,14 +273,6 @@ struct HomeView: View {
                 if CommandLine.arguments.contains("-preview-logos") { LogoPreviewGrid() }
             }
             #endif
-        )
-    }
-
-    private var split: AnyView {
-        // Collapses to a single stack when compact; side by side when wide,
-        // such as iPhone Duo's inner display and iPad.
-        AnyView(NavigationSplitView(columnVisibility: columns, preferredCompactColumn: compactColumn) {
-            sidebar
         } detail: {
             // One stable root. Collapsed, swapping the column's root between
             // these views made a reopened chat appear and vanish at once: its
@@ -303,11 +283,11 @@ struct HomeView: View {
         }
         // Wide, the list stays beside the detail. The automatic style overlays
         // it on a portrait-shaped window, where picking a chat put it away.
-        .navigationSplitViewStyle(.automatic))
+        .navigationSplitViewStyle(.automatic)
     }
 
-    private var conversationColumn: AnyView {
-        AnyView(ZStack {
+    private var conversationColumn: some View {
+        ZStack {
             if let channel = openChat?.channel {
                 ChannelView(
                     channel: channel,
@@ -358,11 +338,11 @@ struct HomeView: View {
                     .onAppear { store?.follow(botTask) }
                     .onDisappear { store?.follow(scenePhase == .active ? openChat?.session : nil) }
             }
-        })
+        }
     }
 
-    private var arrangedSplit: AnyView {
-        AnyView(split
+    private var panels: some View {
+        split
         .accessibilityHidden(panel != nil)
         .overlay { quickPanel }
         .quickBerga(quickBerga, current: switcherChat)
@@ -375,11 +355,7 @@ struct HomeView: View {
             portraitWindow = isPortrait
         }
         .onChange(of: sidebarLayout, initial: true) { _, _ in resetSidebarVisibility() }
-        .onChange(of: desktopOpen) { _, _ in resetSidebarVisibility() })
-    }
-
-    private var panels: AnyView {
-        AnyView(arrangedSplit
+        .onChange(of: desktopOpen) { _, _ in resetSidebarVisibility() }
         // On the split view itself, so the detail column and pushed
         // destinations see the store too — not only pageContent.
         .sheet(item: $mexericaSheet) { destination in
@@ -427,11 +403,11 @@ struct HomeView: View {
         .environment(home)
         // Wide, a conversation shows its desktop beside it, with the list put away meanwhile.
         .environment(\.desktopBeside, desktopBeside)
-        .tint(Theme.brandAccent))
+        .tint(Theme.brandAccent)
     }
 
-    private var connectedHome: AnyView {
-        AnyView(panels
+    private var connectedHome: some View {
+        panels
         .onAppear {
             var token = session.token
             #if DEBUG
@@ -525,7 +501,7 @@ struct HomeView: View {
                 await inbox?.refresh()
                 try? await Task.sleep(for: .seconds(15))
             }
-        })
+        }
     }
 
     var body: some View {
@@ -738,8 +714,8 @@ struct HomeView: View {
 
     private var inboxCount: Int { (inbox?.waiting.count ?? 0) + home.inboxExtras }
 
-    private var bergaLanding: AnyView {
-        AnyView(BergaHomePage(berga: home.berga, inboxCount: inboxCount, open: askBerga, select: show, openWork: openFromTower,
+    private var bergaLanding: some View {
+        BergaHomePage(berga: home.berga, inboxCount: inboxCount, open: askBerga, select: show, openWork: openFromTower,
                       question: inbox?.waiting.first, openQuestion: { question in
                           guard inbox?.waiting.contains(where: { $0.id == question.id }) == true else { return }
                           show(.inbox)
@@ -749,13 +725,13 @@ struct HomeView: View {
                 let left = -swipe.translation.width
                 if left > 60 && left > abs(swipe.translation.height) * 1.5 { showPanel(.tower) }
             })
-            .accessibilityAction(named: Text("Control Tower")) { showPanel(.tower) })
+            .accessibilityAction(named: Text("Control Tower")) { showPanel(.tower) }
     }
 
-    private var pageContent: AnyView {
+    private var pageContent: some View {
         // UIKit puts a sixth tab behind a second navigation bar, even when the
         // system tab strip is hidden. Areas and You share one native slot.
-        AnyView(TabView(selection: Binding(get: { page == .you ? HomePage.areas : page }, set: show)) {
+        TabView(selection: Binding(get: { page == .you ? HomePage.areas : page }, set: show)) {
             if usesMexericaBar, home.berga.enabled {
                 Tab("Berga", image: "mexeriquinha-berga", value: HomePage.berga) {
                     bergaLanding.mexericaTab(true)
@@ -784,7 +760,7 @@ struct HomeView: View {
             }
         }
         .modifier(MexericaHomeShell(enabled: usesMexericaBar, showBar: openChat == nil, page: page, user: user, inbox: inbox,
-                                    select: show, openConversation: openListed, openMessage: openFound, account: openAccount, openBerga: openSearchedBerga)))
+                                    select: show, openConversation: openListed, openMessage: openFound, account: openAccount, openBerga: openSearchedBerga))
     }
 
     /// Opens a conversation the lists already hold, as picking its row does; nothing else (MEP-413).
@@ -1044,14 +1020,16 @@ struct HomeView: View {
         }
     }
 
-    private func homeList(_ tab: HomePage) -> AnyView {
+    @ViewBuilder
+    private func homeList(_ tab: HomePage) -> some View {
         let list = AgentPage(page: .constant(tab),
                   openChat: $openChat, showNewBot: tab == .chats ? $showNewBot : .constant(false),
                   insetSelection: usesCompactWorkspaceSwitcher, separateBerga: usesMexericaBar)
         if tab == .agent {
-            return AnyView(MexericaTasksPage(openConversation: openListed) { list })
+            MexericaTasksPage(openConversation: openListed) { list }
+        } else {
+            list
         }
-        return AnyView(list)
     }
 
     @ViewBuilder
