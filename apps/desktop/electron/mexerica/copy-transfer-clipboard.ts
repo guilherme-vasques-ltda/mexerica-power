@@ -72,11 +72,9 @@ export function holdClipboard(
 
       if (types !== before.types) return 'changed'
       if (!types) return 'same'
-      const now = await digest()
 
-      if (!now || !before.digest) return 'unknown'
-
-      return now === before.digest ? 'same' : 'changed'
+      // Content in another program's own format has no digest: its list of types stands for it.
+      return (await digest()) === before.digest ? 'same' : 'changed'
     }, timeoutMs)
 
     return state ?? 'unknown'

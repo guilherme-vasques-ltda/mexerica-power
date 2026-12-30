@@ -94,9 +94,12 @@ test('a picture is read only when nothing cheaper identifies the copy', async ()
   assert.deepEqual(picture.reads, [PNG])
 })
 
+test('content only in another program’s own format does not block the copy', async () => {
+  assert.equal(await holdClipboard(fakeClipboard({ [RAW]: 'private' }))(), 'same')
+  assert.equal(await holdClipboard(fakeClipboard({ [TEXT]: '' }))(), 'same')
+})
+
 test('a clipboard that cannot be read is unknown, never the same', async () => {
-  assert.equal(await holdClipboard(fakeClipboard({ [RAW]: 'private' }))(), 'unknown')
-  assert.equal(await holdClipboard(fakeClipboard({ [TEXT]: '' }))(), 'unknown')
   assert.equal(
     await holdClipboard({ read: () => Promise.reject(new Error('Denied')) })(),
     'unknown',
