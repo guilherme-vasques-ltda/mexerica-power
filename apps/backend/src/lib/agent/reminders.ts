@@ -1,6 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
+
+import type { QuestionSchedule } from '@/mexerica/group-questions/schedule'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import {
@@ -40,6 +43,7 @@ export type Reminder = {
   createdBy?: 'owner' | 'conversation'
   /** Mexerica: the conversation scheduled it in a turn its owner did not ask for. */
   askedByOthers?: true
+  groupQuestion?: QuestionSchedule
   status: ReminderStatus
   /** When a `task` was accepted by its conversation. It is never dispatched again. */
   dispatchedAt?: Date
@@ -68,6 +72,13 @@ export async function setupReminderIndexes(): Promise<void> {
   await reminders().createIndex(
     { status: 1, nextAttemptAt: 1 },
     { name: 'reminder_status_next_attempt' },
+  )
+  await reminders().createIndex(
+    { status: 1, 'groupQuestion.retryAt': 1 },
+    {
+      name: 'scheduled_group_question',
+      partialFilterExpression: { 'groupQuestion.retryAt': { $exists: true } },
+    },
   )
   await reminders().createIndex({ userId: 1, createdAt: -1 }, { name: 'reminder_user_created' })
   await reminders().createIndex(

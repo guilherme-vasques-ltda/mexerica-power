@@ -128,6 +128,8 @@ export const queryKeys = {
   /** Whether the server lets teammates bring public Bots into chats. */
   publicBots: (userId: string | undefined) => ['user', userId, 'public-bots'] as const,
   boxCapability: (userId: string | undefined) => ['user', userId, 'box-capability'] as const,
+  groupQuestions: (teamId: string, channelId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'group-questions', channelId, userId] as const,
   channel: (teamId: string, channelId: string) =>
     [...queryKeys.team(teamId), 'channel', channelId] as const,
   /** One group of files a Bot posted: read through its chat, or with the team's access without one. */

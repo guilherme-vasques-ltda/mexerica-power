@@ -34,3 +34,11 @@ Configured by a team Admin under **Settings → General → Meeting bots** (BYOK
 - **Team channels & GitHub:** connect GitHub repositories, collaborate with teammates and Agents in shared channels, and mention `@` participants.
 - **Messaging bridges in backend:** Slack, Discord, Telegram, and Lark/Feishu integrations live under **Connectors**.
 - **X (`@mexericabot`):** handled via the Chrome extension on `x.com`/`twitter.com`; Agents draft replies and **you always publish them manually**.
+
+## Schedule a question in a group
+
+On Desktop, in an internal group, open **Scheduled questions**, choose the Agent, enter the question, check the date, time and zone, then choose **Schedule question**. The list shows your own requests. Open it again to cancel before delivery starts.
+
+Mexerica checks the group’s membership and sharing, the selected Agent and its pause at delivery. A change to who can read the question requires a new schedule. If the group or Agent is no longer available, the list shows why the question was held. After an interruption, Mexerica has up to an hour to post it. A posted question is not proof that the Agent has answered. The request waits for a busy Agent to finish its current work.
+
+This is a one-time text request. The controls are available on Desktop with an updated server. A self-hosted administrator can turn scheduling off.
