@@ -24,8 +24,11 @@ const checkQueue = z
 
 export type QueueCheck = z.output<typeof checkQueue>
 
+const overviewWithQueue = noEdit.extend({ checkQueue: checkQueue.optional() })
+export type OverviewInput = z.output<typeof overviewWithQueue>
+
 export const overviewInput = () =>
-  config.mexericaBergaQueueChoice ? noEdit.extend({ checkQueue: checkQueue.optional() }) : noEdit
+  config.mexericaBergaQueueChoice ? overviewWithQueue : noEdit
 
 export function overviewDescription() {
   const overview =
@@ -77,9 +80,9 @@ export function queueChoice(bots: BergaBot[], queues: BotQueue[], check: QueueCh
     return queue && workload(queue) === 0 && queue.needsUser === 0
   })
 
-  if (alternatives.length !== 1) return null
-  const [alternative] = alternatives
+  const [alternative, another] = alternatives
 
+  if (!alternative || another) return null
   if (check.alternativeId && alternative.botId !== check.alternativeId) return null
 
   return {

@@ -36,6 +36,7 @@ import type {
   PreviewToolContext,
   PreviewToolModule,
 } from '@/lib/claude-code-preview/preview-tool-context'
+import type { OverviewInput } from './queue-choice'
 import type { RequestSource } from './request-source'
 import type { ToolHandler, ToolResult } from '@/lib/mcp/protocol'
 
@@ -144,11 +145,8 @@ async function directory({ scope, actor }: Input) {
     }))
 }
 
-async function overview(
-  { scope, actor }: Input,
-  input: z.output<ReturnType<typeof overviewInput>>,
-) {
-  if ('checkQueue' in input && input.checkQueue) return recheckQueue(scope, input.checkQueue)
+async function overview({ scope, actor }: Input, { checkQueue }: OverviewInput) {
+  if (checkQueue) return recheckQueue(scope, checkQueue)
   const { towerPage, catalogBerga, listBergaOverviewRequests, bergaBrief } = berga()
   const [page, bots, { requests, more }, brief, guide] = await Promise.all([
     towerPage(scope, undefined, true),
