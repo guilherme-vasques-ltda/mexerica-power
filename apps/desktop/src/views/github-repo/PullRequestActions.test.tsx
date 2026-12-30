@@ -46,7 +46,7 @@ const pull = {
   additions: 1,
   deletions: 0,
 }
-const reviews: Array<{ head: string; event: GithubReviewEvent; body: string }> = []
+const reviews: { head: string; event: GithubReviewEvent; body: string }[] = []
 const merges: string[] = []
 let result: GithubCliResult = { ok: true }
 let refreshedPull: GithubPRDetail
@@ -137,6 +137,7 @@ function mountActions(view: 'actions' | 'pull' = 'actions') {
     type: (text: string) =>
       act(async () => {
         const field = host.querySelector('textarea')!
+
         Object.getOwnPropertyDescriptor(dom.HTMLTextAreaElement.prototype, 'value')?.set?.call(
           field,
           text,
