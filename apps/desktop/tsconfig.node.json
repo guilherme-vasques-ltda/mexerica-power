@@ -29,6 +29,7 @@
     "scripts/build-sidebar-gestures.ts",
     "scripts/copy-brand-assets.ts",
     "scripts/copy-brand-assets.test.ts",
+    "scripts/measure-chat-image-previews.ts",
     "scripts/release-news.ts",
     "scripts/release-news.test.ts",
     "scripts/windows-npm-claude-spawn.ts",
