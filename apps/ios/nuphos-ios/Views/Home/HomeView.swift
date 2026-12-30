@@ -537,7 +537,8 @@ struct HomeView: View {
             if !Task.isCancelled { privateRoomEnabled = enabled }
         }
         // The workspace loads with the shell, not with one tab: a page opened first needs it too (#4040).
-        .task(id: store != nil) { await loadWorkspace() }
+        // Read again once a Home opened offline is confirmed.
+        .task(id: "\(store != nil)/\(session.unverified)") { await loadWorkspace() }
         .onChange(of: store?.selectedTeam?.id) { _, teamID in
             panel = nil
             // Another team, or none left: the old team's questions leave the badge and the detail.

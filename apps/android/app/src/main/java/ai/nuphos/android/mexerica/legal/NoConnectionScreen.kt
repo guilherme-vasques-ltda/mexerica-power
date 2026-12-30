@@ -4,6 +4,7 @@ package ai.nuphos.android.mexerica.legal
 import ai.nuphos.android.R
 import ai.nuphos.android.mexerica.offline.OfflineSends
 import ai.nuphos.android.model.NuphosUser
+import ai.nuphos.android.session.AuthSession
 import ai.nuphos.android.ui.LocalAuthSession
 import ai.nuphos.android.ui.profile.ProfileSheet
 import androidx.compose.foundation.background
@@ -49,23 +50,9 @@ private const val ASK_AGAIN_MS = 15_000L
 @Composable
 fun NoConnectionScreen(user: NuphosUser, online: Boolean = OfflineSends.hub?.online ?: true) {
     val auth = LocalAuthSession.current
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var showAccount by remember(auth.generation) { mutableStateOf(false) }
-    var wasOffline by remember { mutableStateOf(false) }
 
-    LaunchedEffect(online) {
-        if (online && wasOffline) auth.reconnect()
-        wasOffline = !online
-    }
-    LaunchedEffect(auth, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (true) {
-                delay(ASK_AGAIN_MS)
-                auth.reconnect()
-            }
-        }
-    }
-
+    AsksForConnection(auth, online)
     Column(
         Modifier
             .fillMaxSize()
@@ -97,4 +84,24 @@ fun NoConnectionScreen(user: NuphosUser, online: Boolean = OfflineSends.hub?.onl
         TextButton(onClick = { showAccount = true }) { Text(stringResource(R.string.profile_consent_manage_account)) }
     }
     if (showAccount) ProfileSheet(user) { showAccount = false }
+}
+
+/** Asks the server again when the network returns and every few seconds, until it answers. */
+@Composable
+fun AsksForConnection(auth: AuthSession, online: Boolean = OfflineSends.hub?.online ?: true) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var wasOffline by remember { mutableStateOf(false) }
+
+    LaunchedEffect(online) {
+        if (online && wasOffline) auth.reconnect()
+        wasOffline = !online
+    }
+    LaunchedEffect(auth, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                delay(ASK_AGAIN_MS)
+                auth.reconnect()
+            }
+        }
+    }
 }

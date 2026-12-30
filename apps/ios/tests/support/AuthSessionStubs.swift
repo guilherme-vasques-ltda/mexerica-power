@@ -85,9 +85,15 @@ enum LaunchCache {
     nonisolated(unsafe) static var user: User?
     static func read(_ type: User.Type) -> User? { user }
     static func write(_ value: User) { user = value }
-    static func clear() { user = nil; clears += 1 }
+    static func clear() { user = nil; kept = nil; clears += 1 }
     nonisolated(unsafe) static var clears = 0
     static func dropExpired() {}
+    struct Terms { let token: String; let userId: String; let asked: Bool }
+    nonisolated(unsafe) static var kept: Terms?
+    nonisolated(unsafe) static var hasLists = true
+    static func terms(token: String, userId: String) -> Terms? { kept.flatMap { $0.token == token && $0.userId == userId ? $0 : nil } }
+    static func rememberTerms(token: String, userId: String, asked: Bool = true) { kept = Terms(token: token, userId: userId, asked: asked) }
+    static func forgetTerms() { kept = nil }
     static func signedIn(_ token: String?, after previous: String?) {}
 }
 

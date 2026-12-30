@@ -5,10 +5,7 @@ import SwiftUI
 /// The app could not ask the server whether the Terms were accepted. Says what is missing, as Desktop
 /// does, and opens the app by itself once the server answers.
 struct NoConnectionView: View {
-    private static let askAgain: Duration = .seconds(15)
-
     @Environment(AuthSession.self) private var session
-    @Environment(\.scenePhase) private var scenePhase
     let user: NuphosUser
     @State private var showAccount = false
     private let network = MexericaOfflineSend.shared
@@ -51,18 +48,32 @@ struct NoConnectionView: View {
         }
         .defaultScrollAnchor(.center)
         .background(Theme.canvas)
-        .onAppear { network.watchNetwork() }
-        .onChange(of: network.online) { _, online in
-            if online { Task { await session.reconnect() } }
-        }
-        // A system alert over the app, such as the notifications one, does not stop the waiting.
-        .task(id: scenePhase == .background) {
-            guard scenePhase != .background else { return }
-            while (try? await Task.sleep(for: Self.askAgain)) != nil {
-                Task { await session.reconnect() }
-            }
-        }
+        .modifier(AsksForConnection())
         .sheet(isPresented: $showAccount) { ProfileSheet(user: user) }
+    }
+}
+
+/// Asks the server again when the network returns and every few seconds, until it answers.
+struct AsksForConnection: ViewModifier {
+    private static let askAgain: Duration = .seconds(15)
+
+    @Environment(AuthSession.self) private var session
+    @Environment(\.scenePhase) private var scenePhase
+    private let network = MexericaOfflineSend.shared
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { network.watchNetwork() }
+            .onChange(of: network.online) { _, online in
+                if online { Task { await session.reconnect() } }
+            }
+            // A system alert over the app, such as the notifications one, does not stop the waiting.
+            .task(id: scenePhase == .background) {
+                guard scenePhase != .background else { return }
+                while (try? await Task.sleep(for: Self.askAgain)) != nil {
+                    Task { await session.reconnect() }
+                }
+            }
     }
 }
 #endif
