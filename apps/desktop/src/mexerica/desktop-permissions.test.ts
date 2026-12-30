@@ -20,6 +20,19 @@ import { ACCESSIBILITY_REQUIRED, SCREEN_RECORDING_REQUIRED } from './desktop-per
 
 const MESSAGES = loadAllLocalesForTest()
 
+test('stopping screen sharing explains the wait without asking for new permissions', () => {
+  setMessages(MESSAGES['pt-BR'])
+  const failure = screenHostPermissionError(3)
+
+  assert.ok(failure)
+  const shown = parseAtlasError(
+    localizeDesktopOpenError(buildAtlasError(failure.message, 'agent_instance_failed')),
+  )
+
+  assert.equal(shown.code, 'mac_sharing_stopped')
+  assert.match(shown.message, /dois minutos/u)
+})
+
 test('macOS permission failures reach the toast in Portuguese with the product name', () => {
   setMessages(MESSAGES['pt-BR'])
 

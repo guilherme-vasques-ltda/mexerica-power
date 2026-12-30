@@ -2,7 +2,7 @@
 <resources>
     <string name="phone_runtime_channel">Рушій ШІ цього телефона</string>
     <string name="phone_runtime_notification_title">Nuphos працює на цьому телефоні</string>
-    <string name="phone_runtime_notification_text">Агент можуть працювати, поки Nuphos у фоні.</string>
+    <string name="phone_runtime_notification_text">Агенти можуть працювати, поки Nuphos у фоні.</string>
     <string name="phone_runtime_this_phone">Цей телефон</string>
     <string name="phone_runtime_off">Вимкнено</string>
     <string name="phone_runtime_starting">Запуск</string>
@@ -15,6 +15,6 @@
     <string name="phone_runtime_failed">Не вдалося запустити</string>
     <string name="phone_runtime_failed_body">Рушій ШІ телефона зупинився одразу після запуску. Спробуйте ще раз.</string>
     <string name="phone_runtime_use">Використовувати цей телефон</string>
-    <string name="phone_runtime_use_body">Запускайте Агент на цьому телефоні. Він лишається підключеним, доки ви його не зупините.</string>
+    <string name="phone_runtime_use_body">Запускайте агентів на цьому телефоні. Він приєднується до ваших комп’ютерів, доки ви його не зупините.</string>
     <string name="phone_runtime_stop">СТІЙ</string>
 </resources>

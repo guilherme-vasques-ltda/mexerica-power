@@ -464,7 +464,9 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     <div className="flex min-h-0 flex-1">
       {!shown && (
         <ConversationPlaceholder
+          key={c.openingConversation?.sessionId}
           unavailable={c.openingConversation?.unavailable === true}
+          kept={c.openingConversation?.kept}
           onNewChat={c.startNewChat}
         />
       )}

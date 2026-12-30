@@ -316,6 +316,7 @@ export function createSkybergaRuntime(options: Options) {
     capturePointing: options.capturePointing,
     previewLost: options.previewLost,
     confirmCrop: options.confirmCrop,
+    look: options.look,
     pointPinCapture: options.pointPinCapture,
     pointReplyActions: {
       copy:

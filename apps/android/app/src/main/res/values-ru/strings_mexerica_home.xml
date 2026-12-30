@@ -4,7 +4,7 @@
     <string name="mexerica_home_tabs">Основные вкладки</string>
     <string name="mexerica_home_new_section">Новая сессия</string>
     <string name="mexerica_home_no_section">Мои Агенты</string>
-    <string name="mexerica_home_hint">Удерживайте Агент и перетащите в сессию. Нажмите на название, чтобы открыть или закрыть</string>
+    <string name="mexerica_home_hint">Удерживайте Агента и перетащите в сессию. Нажмите на название сессии, чтобы открыть или закрыть её</string>
     <string name="mexerica_home_hint_dismiss">Скрыть подсказку</string>
     <string name="mexerica_home_section_open">Открыть</string>
     <string name="mexerica_home_section_close">Закрыть</string>
@@ -13,7 +13,7 @@
     <string name="mexerica_home_rename_title">Переименовать сессию</string>
     <string name="mexerica_home_delete">Удалить</string>
     <string name="mexerica_home_delete_title">Удалить сессию %1$s?</string>
-    <string name="mexerica_home_delete_body">Его Агент возвращаются в Мои Агент. Ни один Агент не удаляется</string>
+    <string name="mexerica_home_delete_body">Его Агенты возвращаются в «Мои Агенты». Ни один Агент не удаляется</string>
     <string name="mexerica_home_section_name">Имя</string>
     <string name="mexerica_home_section_placeholder">Напр., Магазин, Клиенты, Личное</string>
     <string name="mexerica_home_create">Создать</string>
@@ -37,13 +37,13 @@
     <string name="mexerica_home_settings">Настройки</string>
     <string name="mexerica_home_sign_out_confirm">Выйти из этого аккаунта?</string>
     <string name="mexerica_home_search_label">Поиск</string>
-    <string name="mexerica_home_search_placeholder">Поиск Агент, работ и входящих</string>
+    <string name="mexerica_home_search_placeholder">Поиск Агентов, работ и входящих</string>
     <string name="mexerica_home_search_clear">Очистить поиск</string>
     <string name="mexerica_home_filter_all">Все</string>
     <string name="mexerica_home_recent">Недавние поиски</string>
     <string name="mexerica_home_searching">поиск</string>
     <string name="mexerica_home_nothing">Ничего не найдено</string>
-    <string name="mexerica_home_nothing_body">Нет Агент, работ или вопросов с «%1$s»</string>
+    <string name="mexerica_home_nothing_body">Нет Агентов, работ или вопросов с «%1$s»</string>
     <string name="mexerica_home_search_failed">Не удалось найти работы</string>
     <string name="mexerica_home_list">Список</string>
     <string name="mexerica_home_agenda">Расписание</string>
@@ -68,8 +68,8 @@
     <string name="mexerica_home_open_chat">Открытый разговор</string>
     <string name="mexerica_home_toggle_failed">Не удалось изменить автоматизацию</string>
     <string name="mexerica_home_automation_of">Автоматизация %1$s</string>
-    <string name="mexerica_home_drop_here">Перетащите Агент сюда</string>
-    <string name="mexerica_home_all_in_sections">Все Агент в сессиях</string>
+    <string name="mexerica_home_drop_here">Перетащите Агентов сюда</string>
+    <string name="mexerica_home_all_in_sections">Все Агенты в сессиях</string>
     <string name="mexerica_home_rule_daily">Каждый день в %1$s</string>
     <string name="mexerica_home_rule_weekdays">По будням в %1$s</string>
     <string name="mexerica_home_rule_on_days">%1$s и %2$s</string>

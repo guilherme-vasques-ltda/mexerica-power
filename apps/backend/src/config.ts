@@ -45,6 +45,7 @@ import { mexericaGmailReviewConfig } from './config/mexerica-gmail-review'
 import { mexericaGithubAccountRulesConfig } from './config/mexerica-github-account-rules'
 import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaIdleWarmCompactionEnabled } from './config/mexerica-idle-compaction'
+import { mexericaKeptChatsEnabled } from './config/mexerica-kept-chats'
 import { mexericaUsageSpikeEnabled } from './config/mexerica-usage-spike'
 import {
   mexericaIdleHibernationEnabled,
@@ -169,6 +170,7 @@ export const config = {
   mexericaMessageQueue: mexericaMessageQueueConfig(),
   mexericaIdleWarmCompaction: mexericaIdleWarmCompactionEnabled(),
   mexericaBotData: mexericaBotDataEnabled(),
+  mexericaKeptChats: mexericaKeptChatsEnabled(),
   mexericaUsageSpike: mexericaUsageSpikeEnabled(),
   mexericaIdleMemoryMinutes: mexericaIdleMemoryMinutes(),
   mexericaIdleHibernation: mexericaIdleHibernationEnabled(),

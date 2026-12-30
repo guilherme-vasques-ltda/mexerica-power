@@ -20,11 +20,15 @@ Object.assign(globalThis, {
 })
 let active = 'alex'
 let listFails = false
+let signedOut = false
 
 mock.module('../api', () => ({
   api: {
+    bootState: async () => null,
+    authStatus: async () => ({ loggedIn: false }),
     authListAccounts: async () => {
       if (listFails) throw new Error('unreadable')
+      if (signedOut) return [{ active: false, key: 'kim@fixture' }]
 
       return [
         { active: true, key: `${active}@fixture` },
@@ -38,6 +42,13 @@ const keptTerms: (readonly string[])[] = []
 mock.module('../mexerica/broadcast-mode/broadcastTermsStore', () => ({
   keepBroadcastTermsOf: (accounts: readonly string[]) => {
     keptTerms.push(accounts)
+  },
+}))
+const keptOpenings: (readonly string[])[] = []
+
+mock.module('../mexerica/opening/kept', () => ({
+  keepOnlyAccounts: (accounts: readonly string[]) => {
+    keptOpenings.push(accounts)
   },
 }))
 mock.module('../components/agent/panel/composerDrafts', () => ({ claimComposerDrafts: () => {} }))
@@ -95,6 +106,15 @@ test('a page that showed somebody else reloads for the next person, and goes on 
   putAway = false
   assert.equal((await enter('sam')).status, 'authenticated')
   assert.equal(reloads, 1)
+})
+
+test('with nobody signed in, nothing an account kept stays', async () => {
+  const { startupAuth } = await import('./startupAuth')
+
+  signedOut = true
+  assert.equal((await startupAuth()).status, 'anonymous')
+  signedOut = false
+  assert.deepEqual(keptOpenings.at(-1), ['kim@fixture'])
 })
 
 test('hidden terms are kept for every account signed in here, and untouched when the list cannot be read', async () => {

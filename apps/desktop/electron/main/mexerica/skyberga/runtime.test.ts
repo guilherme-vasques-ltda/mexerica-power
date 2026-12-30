@@ -315,6 +315,68 @@ test('B.1 capture and confirmation each require backend authorization for the de
   }
 })
 
+test('a crop is sent after a look at its own tab, whatever its title is by then', async () => {
+  const tab = '0F0E0D0C-0B0A-4908-8706-050403020100:1'
+  const named = (title: string) => ({
+    ...surface,
+    bundleId: 'com.apple.Safari',
+    appName: 'Safari',
+    identity: `page:${title}`,
+    windowTitle: title,
+    pages: ['https://mail.example/'],
+    startTime: '100:1',
+    tab,
+  })
+
+  for (const [now, sent] of [
+    [named('(1) Inbox'), 1],
+    [{ ...named('Other'), tab: tab.replace(/1$/, '2') }, 0],
+  ] as const) {
+    let front: ReturnType<typeof named> = named('Inbox')
+    let forwards = 0
+    const f = runtimeFixture({
+      surface: () => front,
+      browserPage: () => 'https://mail.example/',
+      look: async () => front,
+      capturePointing: async (recipient) => ({
+        bytes: Uint8Array.from([1, 2, 3]),
+        seen: front as never,
+        selection: {
+          windowId: surface.windowId,
+          appPid: surface.appPid,
+          displayId: 'display',
+          bounds: { x: 1, y: 1, width: 100, height: 100 },
+          scale: 2,
+          selectionId: 'selection',
+          cropPreviewRef: 'crop-probe',
+          createdAt: 10_000,
+          confirmation: 'pending',
+          redactionCount: 0,
+          ax: null,
+          recipientName: recipient.name,
+        },
+      }),
+      now: () => 10_000,
+      confirmCrop: () => {
+        forwards++
+      },
+    })
+
+    try {
+      await f.start()
+      f.runtime.controller.setPointingRecipient({ id: 'real', name: 'Recipient' })
+      await f.command('beginPointing')
+      await tick()
+      assert.equal(await f.runtime.controller.capturePointing({ seen: front }), true)
+      front = now
+      await f.command('confirmPointingCrop', { selectionId: 'selection', confirmed: true })
+      assert.equal(forwards, sent)
+    } finally {
+      f.runtime.dispose()
+    }
+  }
+})
+
 test('B.1 the legacy boundary rejects a valid show intent wrapped in a script, override or mismatched operation', async () => {
   const f = runtimeFixture()
   const accepted: unknown[] = []

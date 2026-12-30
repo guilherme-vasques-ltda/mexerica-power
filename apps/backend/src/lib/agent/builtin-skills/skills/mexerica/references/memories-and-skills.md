@@ -85,6 +85,8 @@ On Desktop, open the linked skill and choose **Review skill update**. **Your ver
 Other files changed here are listed by name, because updating replaces or removes them. To replace edited files, confirm after comparing. A skill linked before this review existed is treated as edited unless its files came from GitHub, so it also asks first. While a member's or an Agent's change to the skill waits for approval, updating is blocked until an administrator decides on that change. Changes made to the source or installed files during the review require a fresh check. The team's approval policy still applies.
 
 ## Connections and skills per Agent
+
+If a team skill set to **On request** is unavailable, the owner sees a notice in **Skills** and in chat details on Desktop. Select **Try again** to refresh the list without changing access or saved choices.
 The owner of an Agent can decide how the Agent sees each thing it may already use: connected tool servers, Mexerica Plugins connections, connected accounts such as Titanos, and team skills. Built-in skills are not in the list. On Desktop, open **Agent settings**, pick your Agent and select **Skills**. **Manage skills** opens the library. Pick **Team** or **Personal**, then discover a skill, import from your computer or install from GitHub. Team skills are offered by default once approved. Personal skills follow you on your turns with Claude Code.
 
 The Agent's own package lists its installed skills and required connections separately. The built-in AI does not load these skills. The choices below configure what a compatible AI is offered. They take effect for this Agent as soon as you choose. They also appear for services under **Connections**. In chat details look for **Connections and skills**.

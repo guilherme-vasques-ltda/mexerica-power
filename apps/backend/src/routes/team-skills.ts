@@ -24,7 +24,7 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
-import { isAppSession } from '@/mexerica/skill-packs/scope-gates'
+import { confirmSkillEditor, isAppSession } from '@/mexerica/skill-packs/scope-gates'
 import { holdLocalSkillEdit, holdSkillPackSkills } from '@/mexerica/skill-packs/stored-origins'
 import { requireTeamRole } from '@/middleware/auth'
 
@@ -214,6 +214,7 @@ teamSkillsRoutes.post(
     const installed = await installGithubSkills(resolveScope(c), input, {
       ...context,
       actor: { ...context.actor, source: 'import' },
+      confirmAccess: () => confirmSkillEditor(c),
     })
 
     return c.json({ installed }, 201)
@@ -254,7 +255,11 @@ teamSkillsRoutes.post(
     const updated = await updateGithubSkills(
       scope,
       { ...input, reviewed },
-      { ...context, actor: { ...context.actor, source: 'import' } },
+      {
+        ...context,
+        actor: { ...context.actor, source: 'import' },
+        confirmAccess: () => confirmSkillEditor(c),
+      },
     )
 
     return c.json({ updated })

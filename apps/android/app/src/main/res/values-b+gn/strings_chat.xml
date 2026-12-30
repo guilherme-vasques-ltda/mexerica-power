@@ -93,7 +93,7 @@
     <string name="chat_share_copied">Ojekopia</string>
     <string name="chat_share_copy_link">Enlace copia rehegua</string>
     <string name="chat_menu_copy_task_id">Ekopia tembiapo ID</string>
-    <string name="chat_menu_copy_bot_id">Ojekopia Agente ID rehegua</string>
+    <string name="chat_menu_copy_bot_id">Ekopia Agente ID</string>
     <string name="chat_share_link">Ekomparti link</string>
     <string name="chat_share_retry">Eha’ã jey komparti</string>
     <string name="chat_share_general_access">Jeike pavẽ</string>
@@ -227,7 +227,7 @@
     <string name="chat_bot_edit_character">Carácter rehegua</string>
     <string name="chat_bot_edit_background">Antecedentes rehegua</string>
     <string name="chat_bot_edit_instructions">Ñe’ẽmondo</string>
-    <string name="chat_bot_edit_instructions_placeholder">Emombe\'u kóvape Agente mba\'éichapa omba\'apova\'erã...</string>
+    <string name="chat_bot_edit_instructions_placeholder">Emombe\'u ko Agente-pe mba\'éichapa omba\'apova\'erã...</string>
     <string name="chat_bot_edit_save_failed">Ndaikatúi osalva Agente.</string>
     <string name="chat_trigger_run">Emomba’apo ko’ág̃a</string>
     <string name="chat_trigger_run_title">Emomba’apóta “%1$s” ko’ág̃a?</string>
@@ -236,4 +236,6 @@
     <string name="chat_trigger_run_paused">Opytu’u hína ha opytu’úta gueteri ko jeguata rire.</string>
     <string name="chat_trigger_run_started">Pe automatización oñepyrũma. Pe Agente oiko ramo hembiapo, omba’apóta opytu’u vove.</string>
     <string name="chat_trigger_run_failed">Ndaikatúi oñemomba’apo pe automatización</string>
+    <string name="attachment_ref_image">Ta’anga %1$d</string>
+    <string name="attachment_ref_video">Ta’angamýi %1$d</string>
 </resources>

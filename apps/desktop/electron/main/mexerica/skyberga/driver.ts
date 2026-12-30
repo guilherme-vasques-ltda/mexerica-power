@@ -238,6 +238,7 @@ export function desktopDriver(
   return {
     surface,
     probe: probe.read,
+    holdProbe: probe.hold,
     look: () => lookAtSurface(executable),
     glance: () => watch.read(),
     focus,

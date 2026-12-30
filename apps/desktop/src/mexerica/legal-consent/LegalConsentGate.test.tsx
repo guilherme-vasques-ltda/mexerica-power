@@ -80,6 +80,7 @@ Object.defineProperty(dom, 'api', {
 
 const { keyBlockedByConsent } = await import('./consentCover')
 const { LegalConsentGate } = await import('./LegalConsentGate')
+const { setStorageAccount } = await import('../../app/accountStorage')
 const { createRoot } = await import('react-dom/client')
 
 const body = dom.document.body
@@ -203,6 +204,95 @@ test('a failed check over the open workspace can be tried again', async () => {
   })
   assert.equal(cover(), null)
   await act(async () => root.unmount())
+})
+
+test('opening without internet says so, and opens by itself when it returns', async () => {
+  let onLine = false
+
+  Object.defineProperty(dom.navigator, 'onLine', { configurable: true, get: () => onLine })
+  offline = true
+  const root = await open()
+
+  assert.match(cover()?.textContent ?? '', /You are offline/)
+  assert.equal(draft(), null)
+
+  onLine = true
+  await act(async () => {
+    dom.dispatchEvent(new dom.Event('online'))
+  })
+  assert.match(cover()?.textContent ?? '', /Could not reach the server/)
+
+  offline = false
+  await act(async () => {
+    dom.dispatchEvent(new dom.Event('online'))
+  })
+  assert.equal(cover(), null)
+  assert.ok(draft())
+  await act(async () => root.unmount())
+})
+
+test('an account that had accepted goes in at once, and a new version covers what it opened', async () => {
+  setStorageAccount('u@https://a.example')
+  const first = await open()
+
+  await act(async () => first.unmount())
+  assert.equal(refreshes, 0)
+
+  const { promise, resolve: answer } = Promise.withResolvers<unknown>()
+  const read = window.api.mexericaLegalConsentRead
+
+  window.api.mexericaLegalConsentRead = () => promise as never
+  const root = await open()
+  const field = draft()
+
+  assert.equal(cover(), null)
+  assert.ok(field)
+  window.api.mexericaLegalConsentRead = read
+  accepted = false
+  await act(async () => answer({ supported: true, status: status(false) }))
+  assert.ok(cover())
+  assert.equal(draft(), field)
+
+  await acceptBoth()
+  assert.equal(cover(), null)
+  assert.equal(refreshes, 1)
+  await act(async () => root.unmount())
+  setStorageAccount(null)
+  dom.localStorage.clear()
+})
+
+test('an account that had accepted opens with no internet, and is asked again when it returns', async () => {
+  setStorageAccount('u@https://a.example')
+  const first = await open()
+
+  await act(async () => first.unmount())
+  offline = true
+  const root = await open()
+  const field = draft()
+
+  assert.ok(field)
+  assert.equal(cover(), null)
+  offline = false
+  await act(async () => {
+    dom.dispatchEvent(new dom.Event('online'))
+  })
+  assert.equal(cover(), null)
+  assert.equal(draft(), field)
+  await act(async () => root.unmount())
+
+  offline = true
+  const again = await open()
+
+  assert.ok(draft())
+  offline = false
+  accepted = false
+  await act(async () => {
+    dom.dispatchEvent(new dom.Event('online'))
+  })
+  assert.match(cover()?.textContent ?? '', /Accept and continue/)
+  await act(async () => again.unmount())
+  setStorageAccount(null)
+  dom.localStorage.clear()
 })
 
 test('no key reaches the covered workspace, and the dialogs over the screen keep theirs', () => {

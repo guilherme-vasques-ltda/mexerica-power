@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
@@ -241,6 +242,18 @@ export function RuntimeLoginBody({
       <SetupSteps key={state.retry} instance={instance} state={state} failure={rejected}>
         {signIn && withMethods()}
       </SetupSteps>
+      {onOwnSignIn && !signsInWithApiKey(instance.provider) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-control/60 pt-4">
+          <p className="text-xs leading-relaxed text-tertiary">
+            {t(
+              'This links the tool to your terminal account. Changes to the sign-in can affect both.',
+            )}
+          </p>
+          <Button size="sm" variant="secondary" type="button" onClick={onOwnSignIn}>
+            {t("Use this computer's sign-in")}
+          </Button>
+        </div>
+      )}
       {error && login && !failed && <p className="text-xs text-error">{error}</p>}
     </>
   )

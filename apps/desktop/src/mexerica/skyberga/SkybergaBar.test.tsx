@@ -20,7 +20,7 @@ for (const [key, value] of Object.entries(browser))
 const { SkybergaHudApp } = await import('./SkybergaHudApp')
 const { SkybergaBar } = await import('./SkybergaBar')
 const { HudErrorBoundary } = await import('./HudErrorBoundary')
-const { BAR_SHRINK_MS } = await import('./useBarShape.ts')
+const { BAR_GROW_MS, BAR_SHRINK_MS } = await import('./useBarShape.ts')
 const { CLICK_GUARD_MS } = await import('./useClickGuard.ts')
 const { NO_ACTIVITY, barView } = await import('./bar-view.ts')
 const { BAR_LOCALES, BAR_PT_BR } = await import('./copy.bar.ts')
@@ -50,7 +50,11 @@ const settle = async () => {
   for (let turn = 0; turn < 12; turn++) await Promise.resolve()
 }
 
-async function mount(snapshot: Snapshot | null, update: Partial<Update> = {}) {
+async function mount(
+  snapshot: Snapshot | null,
+  update: Partial<Update> = {},
+  onPoint?: (act: string) => void,
+) {
   const container = dom.document.createElement('div')
   const session = createMemoryBridge(snapshot)
   const commands: string[] = []
@@ -92,6 +96,7 @@ async function mount(snapshot: Snapshot | null, update: Partial<Update> = {}) {
             update: { ...NO_ACTIVITY, ...next },
             onMove: (move) => moves.push(move),
             onProof: (value) => proofs.push(value),
+            onPoint,
           },
         }),
       )
@@ -737,6 +742,33 @@ test('unused it shrinks to the face and the state, and the pointer opens it', as
   await r.fire('pointerout')
   await r.wait(BAR_SHRINK_MS)
   assert.equal(r.shape(), 'small')
+})
+
+test('the small bar keeps Point in sight, and does not grow away from the click on it', async () => {
+  jest.useFakeTimers()
+  const acts: string[] = []
+  const r = await mount(fixtures.idle!, {}, (act) => acts.push(act))
+  const point = () => r.container.querySelector('[data-bar-point]')!
+
+  await r.wait(BAR_SHRINK_MS)
+  assert.equal(r.shape(), 'small')
+  await r.fire('pointerover')
+  await r.wait(BAR_GROW_MS - 1)
+  await r.fire('pointerover', {}, point)
+  await r.wait(BAR_GROW_MS * 2)
+  assert.equal(r.shape(), 'small')
+  await act(async () => (point() as unknown as HTMLElement).click())
+  assert.deepEqual(acts, ['start'])
+  await r.fire('pointerover')
+  await r.wait(BAR_GROW_MS)
+  assert.equal(r.shape(), 'full')
+  assert.equal(point(), null, 'in full, the line below has it')
+  await r.fire('pointerout')
+  await r.wait(BAR_SHRINK_MS)
+  assert.ok(point())
+  await r.push({ ...fixtures.acting!, revision: 99 } as Snapshot)
+  assert.equal(r.shape(), 'small')
+  assert.equal(point(), null, 'not in the middle of an action')
 })
 
 test('it stays in full while the person is needed or something failed', async () => {

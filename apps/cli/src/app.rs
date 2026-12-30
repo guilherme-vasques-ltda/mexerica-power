@@ -1556,6 +1556,13 @@ impl App {
         if Instant::now() > deadline {
             return failed(self, "it took too long".into());
         }
+        if login["step"].is_object() {
+            self.signing = None;
+            let hint = crate::login_step::msg("Run this in a terminal");
+            let name = label.replace('\'', "'\\''");
+            self.notice = Some(format!("{hint} → mexerica agents '{name}' --login"));
+            return;
+        }
         let submitted = login["codeSubmitted"] == true;
         if let (Some(url), false) = (login["authorizationUrl"].as_str(), submitted) {
             open_https(url);
@@ -2223,8 +2230,22 @@ fn phase_label(phase: &str) -> String {
 mod tests {
     use serde_json::json;
 
-    use super::App;
+    use super::{App, Instant, SIGN_IN_TIMEOUT};
     use crate::{api::Api, config::tests::CONFIG_ENV, config::Prefs};
+
+    #[test]
+    fn a_sign_in_that_asks_questions_names_the_command_that_answers_them() {
+        let mut app = App::new(Api::new("http://127.0.0.1:9".into(), String::new()), Prefs::default());
+        app.signing = Some("Waiting for OpenCode to come online…".into());
+        let login = json!({
+            "attemptId": "a1",
+            "state": "awaiting_authorization",
+            "step": { "kind": "choose", "message": "Select provider", "options": [] },
+        });
+        app.on_login(json!({ "id": "r1", "name": "OpenCode" }), Ok(login), Instant::now() + SIGN_IN_TIMEOUT);
+        assert!(app.signing.is_none(), "the TUI kept waiting for an answer it cannot take");
+        assert!(app.notice.unwrap_or_default().contains("mexerica agents 'OpenCode' --login"));
+    }
 
     #[test]
     fn logout_stays_open_when_the_sign_out_cannot_be_saved() {
