@@ -2,6 +2,8 @@
 // let in, and the card where they confirm each image. An older server announces nothing.
 import { parseSavedKeys } from '../voice/saved-keys.ts'
 
+import { falBatchId } from './fal-batch.ts'
+
 import type { SavedKey } from '../voice/saved-keys'
 
 export const FAL = { name: 'fal.ai', keysUrl: 'https://fal.ai/dashboard/keys' }
@@ -166,4 +168,5 @@ export function imageOrderId(part: CardPart): string | null {
     : null
 }
 
-export const isImageCardPart = (part: CardPart) => imageOrderId(part) !== null
+export const isImageCardPart = (part: CardPart) =>
+  imageOrderId(part) !== null || falBatchId(part) !== null
