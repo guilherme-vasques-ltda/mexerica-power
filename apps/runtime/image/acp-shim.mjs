@@ -39,6 +39,7 @@ import {
   needsModelChoice,
   NO_MODEL_CHOSEN,
 } from './mexerica/opencode-model-choice.mjs'
+import { openCodeCallFirst } from './mexerica/opencode-call-first.mjs'
 import { openCodeConfigHome } from './mexerica/opencode-config-home.mjs'
 import { openCodeSessionPolicy } from './mexerica/opencode-shell.mjs'
 import { vaultMasker } from './mexerica/vault-mask.mjs'
@@ -724,6 +725,11 @@ export function runShim({
       superseded.clear()
       output.write('', () => onExit(1))
     })
+    const relay = (message) => {
+      if (agent === child) fromAgent(message)
+    }
+    // Mexerica: a request says what its call runs (mexerica/opencode-call-first.mjs).
+    const deliver = provider === 'opencode' ? openCodeCallFirst(relay) : relay
     createInterface({ input: child.stdout }).on('line', (line) => {
       if (agent !== child) return
       let message
@@ -740,7 +746,7 @@ export function runShim({
           initializeCache?.write(pendingInitialize.params, message.result)
         pendingInitialize = undefined
       }
-      fromAgent(message)
+      deliver(message)
     })
   }
   const forward = (message) => {

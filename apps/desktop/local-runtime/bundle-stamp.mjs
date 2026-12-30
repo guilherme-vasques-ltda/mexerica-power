@@ -55,6 +55,7 @@ export const RUNTIME_SOURCES = [
   'mexerica/opencode-model-choice.mjs',
   'mexerica/opencode-v2-config.mjs',
   'mexerica/opencode-shell.mjs',
+  'mexerica/opencode-call-first.mjs',
   'mexerica/opencode-config-home.mjs',
   'mexerica/mexerica-ai.mjs',
   'mexerica/vault-mask.mjs',
