@@ -3,28 +3,38 @@ import { useEffect, useLayoutEffect, useState } from 'react'
 
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import {
-  forgetOutdatedDraft,
   hasAnswer,
   latestDraft,
   OUTDATED,
   readDraft,
   rememberDraft,
+  settleRevisedDraft,
   subscribeDrafts,
 } from '../../../mexerica/question-drafts/drafts'
+import { offerRemovedWords, tellDictationStopped } from '../../../mexerica/question-drafts/dictated'
+import { reviewAfterEdit, reviewWords } from '../../../mexerica/question-drafts/review'
+import { stripPhotoMarkers } from '../../../mexerica/decision-answer-files/photoText'
 import { holdAnswer, sentStates, unsentStates } from '../../../views/inbox/unsentAnswers'
 
-import { blankStates, clickOptions, keepWords } from './decisionFormModel'
+import {
+  blankStates,
+  clickOptions,
+  keepWords,
+  matchingPlaces,
+  placesBefore,
+} from './decisionFormModel'
 import { useChangeNotice } from './useQuestionChange'
 
 import type { DecisionAnswer } from '../../../api/agent-chat-types'
+import type { Asked } from '../../../mexerica/question-drafts/dictated'
+import type { FieldReview, ReviewAction } from '../../../mexerica/question-drafts/review'
 import type { UnsentPlace } from '../../../views/inbox/unsentAnswers'
 import type { DecisionQuestion, QuestionState } from './decisionFormModel'
 
 /**
  * Where a question's form stands, and `onSubmit`, which holds the form as it is sent. It opens with
- * the answer that could not be sent, if there is one. A revision discards all saved answers and picks.
- * While the same card is open, keep only words the person is actively editing, without focus or
- * shortcut submission. They must review them again. Never transfer words across accounts or cards.
+ * the latest answer, including one that could not be sent. If the card changes while open, keep
+ * what it can still show as a draft to review. Never carry answers across accounts or requests.
  */
 export function useUnsentForm({
   questions,
@@ -32,6 +42,7 @@ export function useUnsentForm({
   typeable,
   unsent,
   closesWords = false,
+  carriedFiles,
   onSubmit,
   onTyping,
 }: {
@@ -41,62 +52,122 @@ export function useUnsentForm({
   typeable: boolean
   unsent?: UnsentPlace
   closesWords?: boolean
+  carriedFiles?: readonly number[]
   onSubmit: (answer: DecisionAnswer) => void
   onTyping?: (open: boolean) => void
 }) {
-  // The question whose words are being dictated, by its place.
-  const [dictating, setDictating] = useState<number>()
+  // The question whose words are being dictated, by its slot.
+  const [dictating, setDictating] = useState<string>()
   // `first` is what it last opened with, by itself; `kept` while that is an answer that failed.
-  const [form, setForm] = useState(() => {
+  const open = (opened: number) => {
     const kept = unsentStates(unsent)
-    const draft = kept ? undefined : readDraft(unsent)
-    const first = kept ?? draft ?? blankStates(questions, typeable)
+    const current = latestDraft(unsent)
+    const draft = kept ? undefined : readDraft(unsent, current)
+    const first = kept ?? draft?.states ?? blankStates(questions, typeable)
 
     return {
       questions,
+      // Each question's own mark, which its field and a recording in it keep as the Bot moves it.
+      slots: questions.map((_, index) => `${String(opened)}:${String(index)}`),
       revision,
       place: unsent?.of,
       scope: unsent?.scope,
-      restored: Boolean(draft && hasAnswer(draft)),
+      restored: Boolean(draft && (hasAnswer(first) || draft.review?.some(Boolean))),
+      review:
+        (current?.place.of === unsent?.of ? current?.review : undefined) ?? ([] as FieldReview[]),
       kept: kept && unsent?.of,
       // The newest draft it has seen: another card's correction is a different one.
-      draft: latestDraft(unsent)?.states,
+      draft: current?.states,
+      revisedFrom: undefined as { draft: typeof current } | undefined,
+      removed: [] as string[],
       first,
       states: first,
-      opened: 0,
+      opened,
       started: false,
     }
-  })
+  }
+  const [form, setForm] = useState(() => open(0))
 
   const changedPlace = unsent?.of !== form.place
 
-  if (changedPlace || (revision !== undefined && revision !== form.revision)) {
-    const latest = form.scope === unsent?.scope ? latestDraft(unsent) : undefined
+  const started = dictating !== undefined || hasAnswer(form.states) || Boolean(carriedFiles?.length)
+
+  // Another question, or the first time this one is listed: it opens as if it had just been drawn.
+  if (form.scope !== unsent?.scope) setForm({ ...open(form.opened + 1), started })
+  else if (changedPlace || (revision !== undefined && revision !== form.revision)) {
+    const matching = matchingPlaces(form.questions, questions)
+    const places = placesBefore(form.questions, questions, matching)
+    const latest = latestDraft(unsent)
+    // Already written for this version, while this card still showed the one before.
+    const written = readDraft(unsent, latest)
     const elsewhere = latest && latest.states !== form.draft
     // Words corrected on another card for the version this one still had; never the older ones.
     const states = elsewhere && latest.place.of === form.place ? latest.states : form.states
-    const first =
-      form.scope === unsent?.scope &&
+    const canCarry =
       form.kept === undefined &&
-      !form.restored &&
-      (!elsewhere || latest.place.of === form.place)
-        ? keepWords(states, form.questions, questions, typeable, dictating)
-        : blankStates(questions, typeable)
+      (!elsewhere || latest.place.of === form.place) &&
+      (form.revision === undefined || revision === undefined || revision >= form.revision)
+    const speaking = form.slots.indexOf(dictating ?? '')
+    const blank = blankStates(questions, typeable)
+    const first =
+      written?.states ??
+      (canCarry
+        ? keepWords(states, form.questions, questions, typeable, speaking, matching, places)
+        : blank)
+    const previousReview = elsewhere && latest.place.of === form.place ? latest.review : form.review
+    const review =
+      written?.review ??
+      places.map((from, index): FieldReview => {
+        const prior = canCarry ? states[from] : undefined
+
+        if (
+          questions.length > 1 &&
+          reviewWords(first[index]?.words) &&
+          (matching[index] < 0 || previousReview?.[from] === 'confirm')
+        )
+          return 'confirm'
+        if (
+          prior?.words.trim() ||
+          prior?.picked.length ||
+          carriedFiles?.includes(index) ||
+          (from >= 0 && from === speaking)
+        )
+          return 'notice'
+
+        return null
+      })
 
     setForm({
       questions,
+      slots: places.map(
+        (from, index) =>
+          (places.indexOf(from) === index ? form.slots[from] : undefined) ??
+          `${String(form.opened + 1)}:${String(index)}`,
+      ),
       revision,
       place: unsent?.of,
       scope: unsent?.scope,
-      restored: false,
+      restored: Boolean(written && (hasAnswer(first) || review.some(Boolean))),
+      review,
       kept: undefined,
       draft: latest && latest.place.of !== unsent?.of ? OUTDATED : latest?.states,
+      revisedFrom:
+        changedPlace && !written && (canCarry || latest?.place.of === form.place)
+          ? { draft: latest }
+          : undefined,
+      removed:
+        unsent && !written && canCarry && form.questions.length > 1
+          ? states.map(({ words }, index) =>
+              places.includes(index) ? '' : stripPhotoMarkers(words).trim(),
+            )
+          : [],
       first,
       states: first,
       opened: form.opened + 1,
-      started: hasAnswer(form.states),
+      started: !written && started,
     })
   }
+  const { box, changed, onAnswering } = useChangeNotice<HTMLDivElement>(form.opened, form.started)
   // The answer changed in this question's other card.
   const catchUp = useStableCallback(() => {
     const latest = latestDraft(unsent)
@@ -111,8 +182,10 @@ export function useUnsentForm({
       states,
       first: states,
       restored: false,
+      review: latest.review ?? [],
       kept: undefined,
     }))
+    if (!latest.review?.some(Boolean)) onAnswering()
     onTyping?.(clickOptions(questions) !== undefined && states[0]?.other && !closesWords)
   })
 
@@ -121,7 +194,6 @@ export function useUnsentForm({
 
     return subscribeDrafts(catchUp)
   }, [catchUp])
-  const { box, changed, onAnswering } = useChangeNotice<HTMLDivElement>(form.opened, form.started)
   const reopened = form.opened > 0 || form.kept !== undefined || form.restored
   const settle = useStableCallback(() => {
     // The card's option keys rest while the words are in their field, as while they are typed.
@@ -132,9 +204,41 @@ export function useUnsentForm({
     if (reopened) settle()
   }, [reopened, form.opened, settle])
 
-  const draftPlace = useStableCallback(() => forgetOutdatedDraft(unsent))
+  const onCutOff = useStableCallback((asked: Asked) => {
+    if (asked.scope === form.scope && asked.times !== form.opened) tellDictationStopped()
+  })
+  const draftPlace = useStableCallback(() => {
+    offerRemovedWords(unsent, form.removed)
+    if (settleRevisedDraft(unsent, form.revisedFrom, form.first, catchUp, form.review))
+      setForm((now) => ({ ...now, draft: form.first, revisedFrom: undefined, removed: [] }))
+  })
 
-  useEffect(() => draftPlace(), [form.place, draftPlace])
+  useLayoutEffect(() => draftPlace(), [form.place, draftPlace])
+
+  function setStates(states: QuestionState[], index: number, action?: ReviewAction) {
+    const before = form.review[index] ?? null
+    const after = reviewAfterEdit(
+      before,
+      action,
+      form.states[index]?.words,
+      states[index]?.words,
+      changed,
+    )
+    const review = states.map((_, at) => (at === index ? after : (form.review[at] ?? null)))
+
+    if ((before && !after) || (action !== 'earlier' && !review.some(Boolean))) onAnswering()
+    if (action !== 'click') holdAnswer(unsent)
+    rememberDraft(unsent, states, catchUp, states, review)
+    setForm((now) => ({
+      ...now,
+      draft: states,
+      states,
+      first: action === 'click' ? states : now.first,
+      restored: action === 'click' && now.restored,
+      review,
+      kept: action === 'click' ? now.kept : undefined,
+    }))
+  }
 
   return {
     restored: form.restored,
@@ -143,6 +247,7 @@ export function useUnsentForm({
 
       holdAnswer(unsent)
       rememberDraft(unsent, first, catchUp)
+      onAnswering()
       onTyping?.(false)
       setForm((now) => ({
         ...now,
@@ -150,25 +255,34 @@ export function useUnsentForm({
         states: first,
         first,
         restored: false,
+        review: [],
         kept: undefined,
       }))
     },
     box,
     changed,
-    setDictating,
-    asked: form.opened,
+    review: form.review,
+    /** What the field of the question at `index` needs to know of it. */
+    fieldOf: (index: number) => ({
+      asked: {
+        question: form.questions[index]?.question ?? '',
+        alone: form.questions.length === 1,
+        times: form.opened,
+        scope: form.scope,
+      },
+      onDictating: (on: boolean) => setDictating(on ? form.slots[index] : undefined),
+      onCutOff,
+      onReview: () => {
+        if (form.review[index]) setStates([...form.states], index, 'click')
+      },
+    }),
+    slots: form.slots,
     first: form.first,
     states: form.states,
-    setStates: (states: QuestionState[]) => {
-      onAnswering()
-      // What failed to send gives way to the correction, the one copy to come back to.
-      holdAnswer(unsent)
-      rememberDraft(unsent, states, catchUp)
-      setForm((now) => ({ ...now, draft: states, states, restored: false, kept: undefined }))
-    },
+    setStates,
     onSubmit: (answer: DecisionAnswer, states?: QuestionState[]) => {
       holdAnswer(unsent, states)
-      rememberDraft(unsent, OUTDATED, catchUp)
+      rememberDraft(unsent, OUTDATED, catchUp, states, form.review)
       setForm((now) => ({ ...now, draft: OUTDATED }))
       onSubmit(answer)
     },

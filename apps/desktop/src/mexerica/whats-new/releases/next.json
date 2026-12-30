@@ -185,6 +185,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "After signing back into the same account, use the Inbox to run an eligible missed private routine once or wait for its next time.",
+        "pt-BR": "Depois de entrar de novo na mesma conta, use a Caixa de entrada para rodar uma rotina privada que perdeu o horário, se disponível, ou esperar o próximo horário.",
+        "pt-PT": "Depois de voltar a iniciar sessão na mesma conta, usa a Caixa de entrada para executar uma rotina privada que perdeu a hora, se estiver disponível, ou aguardar pela próxima execução.",
+        "es": "Al volver a la misma cuenta, usa la Bandeja de entrada para ejecutar una vez una rutina privada que no se ejecutó, si está disponible, o espera al siguiente horario.",
+        "es-AR": "Al volver a la misma cuenta, usá la Bandeja de entrada para ejecutar una vez una rutina privada que no se ejecutó, si está disponible, o esperá al próximo horario.",
+        "fr": "Après avoir retrouvé le même compte, utilisez la Boîte de réception pour lancer une fois une routine privée manquée, si elle est disponible, ou attendre le prochain créneau.",
+        "it": "Dopo essere rientrato nello stesso account, usa la Posta in arrivo per eseguire una volta una routine privata saltata, se disponibile, o aspettare il prossimo orario.",
+        "de": "Melde dich wieder beim selben Konto an und führe eine verpasste private Routine im Posteingang einmal aus, falls sie verfügbar ist, oder warte auf den nächsten Termin.",
+        "pl": "Po ponownym zalogowaniu na to samo konto użyj Skrzynki odbiorczej, by raz uruchomić pominiętą prywatną procedurę, jeśli jest dostępna, lub poczekaj na kolejny termin.",
+        "ru": "Снова войдите в ту же учётную запись и запустите пропущенную частную задачу один раз из Входящих, если она доступна, или дождитесь следующего запуска.",
+        "uk": "Увійдіть знову до того самого облікового запису й один раз запустіть пропущену приватну задачу з Вхідних, якщо вона доступна, або дочекайтеся наступного запуску.",
+        "id": "Setelah masuk lagi ke akun yang sama, gunakan Kotak Masuk untuk menjalankan sekali rutinitas pribadi yang terlewat, jika tersedia, atau tunggu jadwal berikutnya.",
+        "ja": "同じアカウントに再ログインしたら、受信トレイから、対象となる未実行のプライベートルーチンを一度実行するか、次の予定時刻まで待てます。",
+        "ko": "같은 계정으로 다시 로그인한 후 받은 편지함에서 실행 가능한 비공개 루틴을 한 번 실행하거나 다음 예약 시간까지 기다릴 수 있습니다.",
+        "zh-CN": "重新登录同一账号后，可在收件箱中将符合条件的错过的私人例程运行一次，也可以等待下次运行。",
+        "zh-TW": "重新登入同一帳號後，可在收件匣中將符合條件的錯過的私人例行工作執行一次，或等待下次執行。",
+        "th": "เมื่อลงชื่อเข้าใช้บัญชีเดิมอีกครั้ง ให้ไปที่กล่องจดหมายเพื่อเรียกใช้กิจวัตรส่วนตัวที่พลาดไปหนึ่งครั้งหากทำได้ หรือรอรอบถัดไป",
+        "hi": "उसी खाते में फिर से साइन इन करने पर, इनबॉक्स में छूटी हुई निजी रूटीन उपलब्ध हो तो उसे एक बार चलाएँ, या अगली बार का इंतज़ार करें।",
+        "bn": "একই অ্যাকাউন্টে আবার সাইন ইন করে ইনবক্স থেকে পাওয়া গেলে ছুটে যাওয়া ব্যক্তিগত রুটিনটি একবার চালান, অথবা পরের সময় পর্যন্ত অপেক্ষা করুন।",
+        "ur": "اسی اکاؤنٹ میں دوبارہ سائن اِن کرنے کے بعد، ان باکس میں دستیاب ہونے پر چھوٹی ہوئی نجی روٹین ایک بار چلائیں یا اگلے وقت کا انتظار کریں۔",
+        "gn": "Reike jey rire upe cuéntape, eiporu Marandu renda emombaʼapo hag̃ua peteĩ jey ne rembiapo ndohasái vaʼekue ikatúramo, térã ehaʼarõ iñóra oúva."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "Open a video in a conversation or in **Video studio** and choose **Video review** to comment on a moment, with a screenshot if you want. **Add to draft** puts it all in the message, for you to send.",
         "pt-BR": "Abra um vídeo na conversa ou no **Estúdio de vídeo** e escolha **Revisão de vídeo** para comentar um momento, com captura de tela se quiser. **Juntar ao rascunho** põe tudo na mensagem, para você enviar.",
         "pt-PT": "Abra um vídeo na conversa ou no **Estúdio de vídeo** e escolha **Revisão de vídeo** para comentar um momento, com captura de ecrã se quiser. **Juntar ao rascunho** põe tudo na mensagem, para enviar quando quiser.",
@@ -237,6 +263,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "Select part of a finished reply and preview it before copying it as an image.",
+        "pt-BR": "Selecione parte de uma resposta concluída e confira a prévia antes de copiar como imagem.",
+        "pt-PT": "Seleciona parte de uma resposta concluída e vê a pré-visualização antes de a copiares como imagem.",
+        "es": "Selecciona parte de una respuesta terminada y revisa la vista previa antes de copiarla como imagen.",
+        "es-AR": "Seleccioná parte de una respuesta terminada y revisá la vista previa antes de copiarla como imagen.",
+        "fr": "Sélectionnez un passage d’une réponse terminée et vérifiez son aperçu avant de le copier sous forme d’image.",
+        "it": "Seleziona una parte di una risposta completata e controlla l’anteprima prima di copiarla come immagine.",
+        "de": "Wähle einen Ausschnitt aus einer fertigen Antwort und prüfe die Vorschau, bevor du ihn als Bild kopierst.",
+        "pl": "Zaznacz fragment ukończonej odpowiedzi i sprawdź podgląd, zanim skopiujesz go jako obraz.",
+        "ru": "Выберите отрывок из завершённого ответа и проверьте предпросмотр, прежде чем скопировать его как изображение.",
+        "uk": "Виберіть уривок завершеної відповіді й перегляньте його, перш ніж копіювати як зображення.",
+        "id": "Pilih bagian dari jawaban yang sudah selesai dan periksa pratinjaunya sebelum menyalin sebagai gambar.",
+        "ja": "完了した回答の一部を選び、プレビューを確認してから画像としてコピーできます。",
+        "ko": "완료된 답변의 일부를 선택하고 미리보기를 확인한 뒤 이미지로 복사하세요.",
+        "zh-CN": "选择已完成回复中的一段文字，预览后再将其复制为图片。",
+        "zh-TW": "選取已完成回覆中的一段文字，預覽後再複製為圖片。",
+        "th": "เลือกบางส่วนของคำตอบที่เสร็จแล้ว ดูตัวอย่างก่อนคัดลอกเป็นรูปภาพ",
+        "hi": "पूरा हो चुके जवाब का एक हिस्सा चुनें और इमेज के रूप में कॉपी करने से पहले उसका प्रीव्यू देखें।",
+        "bn": "সম্পূর্ণ উত্তরের একটি অংশ বেছে নিন এবং ছবি হিসেবে কপি করার আগে প্রিভিউ দেখুন।",
+        "ur": "مکمل جواب کا ایک حصہ منتخب کریں اور اسے تصویر کے طور پر کاپی کرنے سے پہلے پیش منظر دیکھیں۔",
+        "gn": "Eiporavo peteĩ vore mbohovái opámavagui, ha ehecha pe ta’ãnga embokuatia mboyve."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "In the conversation’s model picker, **Model details** shows how much each model can read at once, whether it accepts images, and its published price for your connection.",
         "pt-BR": "No seletor de modelos da conversa, **Detalhes do modelo** mostra quanto cada modelo consegue ler de uma vez, se aceita imagens e o preço publicado para a sua conexão.",
         "pt-PT": "No seletor de modelos da conversa, **Detalhes do modelo** mostra quanto cada modelo consegue ler de uma vez, se aceita imagens e o preço publicado para a sua ligação.",
@@ -258,6 +310,32 @@
         "bn": "কথোপকথনের মডেল বাছাইয়ে **মডেলের বিবরণ** দেখায় প্রতিটি মডেল একবারে কতটা পড়তে পারে, ছবি নেয় কি না এবং আপনার সংযোগের জন্য প্রকাশিত দাম।",
         "ur": "گفتگو کے ماڈل کے انتخاب میں **ماڈل کی تفصیلات** دکھاتی ہے کہ ہر ماڈل ایک بار میں کتنا پڑھ سکتا ہے، تصویریں لیتا ہے یا نہیں، اور آپ کے کنکشن کی شائع شدہ قیمت۔",
         "gn": "Ñemongeta modelo poravohápe, **Modelo rehegua** ohechauka mboýpa káda modelo omoñe'ẽkuaa peteĩ jeýpe, oguerohorýpa ta'anga ha hepy ojekuaaukáva ne joajuhápe g̃uarã."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "When a message has already started as you reorder the queue, the app tells you and keeps later changes.",
+        "pt-BR": "Se uma mensagem já tiver começado ao mudar a ordem da fila, o app avisa e mantém as mudanças mais novas.",
+        "pt-PT": "Se uma mensagem já tiver começado ao alterar a ordem da fila, a app avisa e mantém as alterações mais recentes.",
+        "es": "Si un mensaje ya se empezó a procesar al cambiar el orden de la cola, la app avisa y conserva los cambios más nuevos.",
+        "es-AR": "Si un mensaje ya empezó a procesarse al cambiar el orden de la cola, la app te avisa y mantiene los cambios más nuevos.",
+        "fr": "Si un message a déjà commencé à être traité lorsque vous changez l’ordre de la file, l’application vous prévient et garde les modifications les plus récentes.",
+        "it": "Se un messaggio è già in elaborazione quando cambi l’ordine della coda, l’app ti avvisa e mantiene le modifiche più recenti.",
+        "de": "Wird eine Nachricht beim Umsortieren bereits bearbeitet, weist dich die App darauf hin und behält neuere Änderungen bei.",
+        "pl": "Jeśli podczas zmiany kolejności wiadomość jest już przetwarzana, aplikacja powiadomi Cię i zachowa nowsze zmiany.",
+        "ru": "Если при изменении порядка сообщение уже обрабатывается, приложение предупредит и сохранит более поздние изменения.",
+        "uk": "Якщо під час зміни порядку повідомлення вже обробляється, застосунок попередить і збереже новіші зміни.",
+        "id": "Jika pesan sudah mulai diproses saat Anda mengubah urutan antrean, aplikasi akan memberi tahu dan menyimpan perubahan terbaru.",
+        "ja": "キューの順番を変えるときに処理が始まっているメッセージがあれば、アプリが知らせ、それ以降の変更を保持します。",
+        "ko": "대기열 순서를 바꿀 때 이미 처리 중인 메시지가 있으면 앱이 알려 주고 이후 변경 사항을 유지합니다.",
+        "zh-CN": "调整队列顺序时，如果消息已开始处理，应用会提醒你，并保留较新的更改。",
+        "zh-TW": "調整佇列順序時，如果訊息已開始處理，應用程式會通知你，並保留較新的變更。",
+        "th": "หากข้อความเริ่มประมวลผลแล้วขณะจัดคิวใหม่ แอปจะแจ้งให้ทราบและเก็บการเปลี่ยนแปลงล่าสุดไว้",
+        "hi": "कतार का क्रम बदलते समय किसी संदेश पर काम शुरू हो चुका हो, तो ऐप बताता है और बाद के बदलाव बनाए रखता है।",
+        "bn": "সারির ক্রম বদলানোর সময় কোনো বার্তার কাজ শুরু হয়ে গেলে অ্যাপ জানায় এবং পরের পরিবর্তনগুলো রাখে।",
+        "ur": "قطار کی ترتیب بدلتے وقت کسی پیغام پر کام شروع ہو چکا ہو تو ایپ بتاتی ہے اور بعد کی تبدیلیاں برقرار رکھتی ہے۔",
+        "gn": "Emoambuévo pe fila, oñepyrũmaramo peteĩ marandu rehe tembiapo, app omomarandu ha oñongatu ñemoambue ipyahuvéva."
       }
     },
     {
@@ -570,6 +648,32 @@
         "bn": "ওয়ার্কফ্লোর কোনো ধাপ আগে কাজটি করে থাকতে পারে বলে মনে হলে, সেটি আবার চালানো বা অন্য এজেন্টকে দেওয়ার আগে Desktop যাচাই করতে বলে।",
         "ur": "اگر کام کے کسی مرحلے میں کارروائی پہلے ہو چکی ہو سکتی ہے، تو Desktop اسے دہرانے یا دوسرے ایجنٹ کو دینے سے پہلے جانچنے کو کہتا ہے۔",
         "gn": "Peteĩ tembiapo pehẽ ikatúramo ojapóma upe mba’e, Desktop ojerure ehecha hag̃ua ejapo jey térã embohasa mboyve ambue Agente-pe."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "When a workflow step is repeated or handed over, the next Agent gets a short excerpt of the earlier failure only while the conversations and their access still match.",
+        "pt-BR": "Ao repetir ou passar uma etapa do fluxo, o próximo Agente recebe um trecho curto da falha anterior só se as conversas e o acesso continuarem os mesmos.",
+        "pt-PT": "Ao repetir ou passar uma etapa do fluxo, o Agente seguinte recebe um breve excerto da falha anterior apenas se as conversas e o acesso continuarem iguais.",
+        "es": "Al repetir o traspasar un paso del flujo, el siguiente Agente recibe un breve fragmento del fallo anterior solo si siguen siendo las mismas conversaciones y accesos.",
+        "es-AR": "Al repetir o pasar un paso del flujo, el próximo Agente recibe un fragmento breve del fallo anterior solo si no cambiaron las conversaciones ni los accesos.",
+        "fr": "Quand une étape est répétée ou transférée, l’Agent suivant reçoit un court extrait de l’échec précédent uniquement si les conversations et leurs accès n’ont pas changé.",
+        "it": "Quando ripeti o passi una fase del flusso, l’Agente successivo riceve un breve estratto dell’errore precedente solo se conversazioni e accessi non sono cambiati.",
+        "de": "Beim Wiederholen oder Übergeben eines Schritts erhält der nächste Agent nur dann einen kurzen Ausschnitt aus dem vorigen Fehler, wenn Unterhaltungen und Zugriff gleich geblieben sind.",
+        "pl": "Po ponowieniu lub przekazaniu kroku kolejny Agent otrzyma krótki fragment poprzedniego błędu tylko wtedy, gdy rozmowy i dostęp do nich się nie zmieniły.",
+        "ru": "При повторе или передаче этапа следующий Агент получает короткий отрывок из предыдущего отчёта об ошибке, только если разговоры и доступ к ним не изменились.",
+        "uk": "Після повторення чи передавання кроку наступний Агент отримує короткий уривок попереднього звіту про помилку, лише якщо розмови й доступ до них не змінилися.",
+        "id": "Saat langkah alur kerja diulang atau dialihkan, Agen berikutnya hanya menerima cuplikan singkat kegagalan sebelumnya jika percakapan dan aksesnya tetap sama.",
+        "ja": "ワークフローのステップを再実行または引き継ぐとき、会話とアクセス権が変わっていない場合に限り、次のエージェントに前回の失敗の短い抜粋が渡されます。",
+        "ko": "워크플로 단계가 반복되거나 인계될 때 대화와 접근 권한이 그대로인 경우에만 다음 에이전트에게 이전 실패의 짧은 발췌문이 전달됩니다.",
+        "zh-CN": "重复或交接工作流步骤时，只有会话及其访问权限没有变化，下一位智能体才会收到上一次失败的简短摘录。",
+        "zh-TW": "重試或交接工作流程步驟時，只有交談及其存取權限沒有變更，下一位代理才會收到上次失敗的簡短摘錄。",
+        "th": "เมื่อทำขั้นตอนเวิร์กโฟลว์ซ้ำหรือส่งต่อ เอเจนต์ถัดไปจะได้รับส่วนสั้น ๆ จากความล้มเหลวครั้งก่อนเฉพาะเมื่อการสนทนาและสิทธิ์เข้าถึงไม่เปลี่ยน",
+        "hi": "वर्कफ़्लो का चरण दोहराने या सौंपने पर, अगले एजेंट को पिछली विफलता का छोटा अंश तभी मिलता है जब बातचीत और उस तक पहुँच नहीं बदली हो।",
+        "bn": "ওয়ার্কফ্লোর ধাপ আবার চালানো বা হস্তান্তর করার সময়, কথোপকথন ও অ্যাক্সেস বদল না হলে তবেই পরের এজেন্ট আগের ব্যর্থতার একটি ছোট অংশ পায়।",
+        "ur": "ورک فلو کا مرحلہ دہرانے یا سونپنے پر اگلے ایجنٹ کو پچھلی ناکامی کا مختصر حصہ صرف تب ملتا ہے جب گفتگو اور اس تک رسائی نہ بدلی ہو۔",
+        "gn": "Ojejapo jeýrõ térã oñembohasárõ peteĩ tembiapo rape, Agente oúva ohupyty peteĩ vore mbyky mbaʼe nosẽ porãivaʼekuégui umi ñemongeta ha jeike nomoambuéiramo añoite."
       }
     },
     {
@@ -939,6 +1043,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "Skyberga checks the destination before opening an app or website.",
+        "pt-BR": "A Skyberga confere o destino antes de abrir um app ou site.",
+        "pt-PT": "A Skyberga verifica o destino antes de abrir uma aplicação ou um site.",
+        "es": "Skyberga comprueba el destino antes de abrir una aplicación o un sitio web.",
+        "es-AR": "Skyberga comprueba el destino antes de abrir una app o un sitio web.",
+        "fr": "Skyberga vérifie la destination avant d’ouvrir une application ou un site web.",
+        "it": "Skyberga verifica la destinazione prima di aprire un’app o un sito web.",
+        "de": "Skyberga prüft das Ziel, bevor es eine App oder Website öffnet.",
+        "pl": "Skyberga sprawdza cel przed otwarciem aplikacji lub strony internetowej.",
+        "ru": "Skyberga проверяет назначение перед открытием приложения или сайта.",
+        "uk": "Skyberga перевіряє, що саме відкриває, перш ніж запустити застосунок або відкрити сайт.",
+        "id": "Skyberga memeriksa tujuan sebelum membuka aplikasi atau situs web.",
+        "ja": "Skyberga は、アプリやウェブサイトを開く前に、開く先を確認します。",
+        "ko": "Skyberga는 앱이나 웹사이트를 열기 전에 대상을 확인합니다.",
+        "zh-CN": "Skyberga 会在打开应用或网站前检查目标。",
+        "zh-TW": "Skyberga 會在開啟應用程式或網站前確認目的地。",
+        "th": "Skyberga ตรวจสอบปลายทางก่อนเปิดแอปหรือเว็บไซต์",
+        "hi": "Skyberga ऐप या वेबसाइट खोलने से पहले देखती है कि क्या खुलने वाला है।",
+        "bn": "Skyberga কোনো অ্যাপ বা ওয়েবসাইট খোলার আগে গন্তব্য যাচাই করে।",
+        "ur": "Skyberga کسی ایپ یا ویب سائٹ کو کھولنے سے پہلے منزل کی جانچ کرتی ہے۔",
+        "gn": "Skyberga ohecha moõpa ohóta oipe’a mboyve peteĩ app térã sitio web."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "With OpenCode, an Agent no longer stops to ask for your approval just to answer you. What needs your approval still asks.",
         "pt-BR": "Com o OpenCode, um Agente não para mais para pedir sua autorização só para responder. O que precisa da sua autorização continua pedindo.",
         "pt-PT": "Com o OpenCode, um Agente já não para para pedir a sua autorização só para responder. O que precisa da sua autorização continua a pedi-la.",
@@ -1121,6 +1251,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "Before removing an isolated copy, see which folders have local files and open them to check.",
+        "pt-BR": "Antes de remover uma cópia isolada, veja quais pastas têm arquivos locais e abra-as para conferir.",
+        "pt-PT": "Antes de remover uma cópia isolada, veja que pastas têm ficheiros locais e abra-as para confirmar.",
+        "es": "Antes de quitar una copia aislada, mira qué carpetas tienen archivos locales y ábrelas para revisarlos.",
+        "es-AR": "Antes de quitar una copia aislada, mirá qué carpetas tienen archivos locales y abrilas para revisarlos.",
+        "fr": "Avant de supprimer une copie isolée, repérez les dossiers contenant des fichiers locaux et ouvrez-les pour les vérifier.",
+        "it": "Prima di rimuovere una copia isolata, vedi quali cartelle contengono file locali e aprile per controllare.",
+        "de": "Sieh vor dem Entfernen einer isolierten Kopie, welche Ordner lokale Dateien enthalten, und öffne sie zur Kontrolle.",
+        "pl": "Przed usunięciem odizolowanej kopii sprawdź, w których folderach są pliki lokalne, i otwórz te foldery do wglądu.",
+        "ru": "Перед удалением изолированной копии посмотрите, в каких папках есть локальные файлы, и откройте их для проверки.",
+        "uk": "Перед видаленням ізольованої копії подивіться, у яких папках є локальні файли, і відкрийте їх для перевірки.",
+        "id": "Sebelum menghapus salinan terpisah, lihat folder mana yang berisi file lokal lalu buka folder itu untuk memeriksanya.",
+        "ja": "分離コピーを削除する前に、ローカルファイルがあるフォルダーを確認し、開いて中身を確かめられます。",
+        "ko": "격리된 사본을 삭제하기 전에 로컬 파일이 있는 폴더를 확인하고 열어 볼 수 있습니다.",
+        "zh-CN": "移除隔离副本前，可以查看哪些文件夹含有本地文件，并打开它们确认。",
+        "zh-TW": "移除隔離副本前，可以查看哪些資料夾含有本機檔案，並開啟確認。",
+        "th": "ก่อนนำสำเนาแยกออก ให้ดูว่าโฟลเดอร์ใดมีไฟล์ในเครื่อง และเปิดโฟลเดอร์เพื่อตรวจสอบ",
+        "hi": "अलग कॉपी हटाने से पहले देखें कि किन फ़ोल्डरों में स्थानीय फ़ाइलें हैं और जाँचने के लिए उन्हें खोलें।",
+        "bn": "আলাদা কপি সরানোর আগে দেখুন কোন ফোল্ডারে স্থানীয় ফাইল আছে এবং সেগুলো খুলে যাচাই করুন।",
+        "ur": "الگ نقل ہٹانے سے پہلے دیکھیں کہ کن فولڈروں میں مقامی فائلیں ہیں اور انہیں کھول کر جانچ لیں۔",
+        "gn": "Embogue mboyve peteĩ kopia ijeheguíva, ehecha moõpa oĩ marandurenda ko komputadórape ha eipe’a umi ñongatuhápe ehecha hag̃ua."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "Find a setting by typing just the start of each word, in any order.",
         "pt-BR": "Encontre um ajuste digitando só o começo de cada palavra, em qualquer ordem.",
         "pt-PT": "Encontre uma definição escrevendo só o início de cada palavra, em qualquer ordem.",
@@ -1194,6 +1350,58 @@
         "bn": "লেখাটি আগে থেকেই থাকায় প্রকল্পের কোনো নোট প্রত্যাখ্যান হলে, বিজ্ঞপ্তি এখন আপনার ভাষায় কারণ জানায়।",
         "ur": "جب پروجیکٹ کا نوٹ اس لیے مسترد ہو کہ متن پہلے سے موجود ہے، تو اطلاع اب آپ کی زبان میں وجہ بتاتی ہے۔",
         "gn": "Peteĩ nota tembiaporã rehegua noñeñongatúi jave pe moñe’ẽrã oĩmágui, pe marandu omyesakã ko’ág̃a mba’érepa, ne ñe’ẽme."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Refreshing a code review no longer clears a comment you’re still writing.",
+        "pt-BR": "Atualizar uma revisão de código não apaga mais o comentário que você está escrevendo.",
+        "pt-PT": "Atualizar uma revisão de código já não apaga o comentário que está a escrever.",
+        "es": "Actualizar una revisión de código ya no borra el comentario que estás escribiendo.",
+        "es-AR": "Actualizar una revisión de código ya no borra el comentario que estás escribiendo.",
+        "fr": "Actualiser une revue de code n’efface plus le commentaire que vous écrivez.",
+        "it": "Aggiornare una revisione del codice non cancella più il commento che stai scrivendo.",
+        "de": "Beim Aktualisieren einer Code-Review bleibt der Kommentar erhalten, den du gerade schreibst.",
+        "pl": "Odświeżenie przeglądu kodu nie usuwa już komentarza, który piszesz.",
+        "ru": "При обновлении проверки кода комментарий, который вы пишете, больше не пропадает.",
+        "uk": "Оновлення перевірки коду більше не стирає коментар, який ви пишете.",
+        "id": "Memuat ulang tinjauan kode tidak lagi menghapus komentar yang sedang Anda tulis.",
+        "ja": "コードレビューを更新しても、入力中のコメントは消えなくなりました。",
+        "ko": "코드 리뷰를 새로고침해도 작성 중인 댓글이 지워지지 않습니다.",
+        "zh-CN": "刷新代码审查时，正在编辑的评论不会再被清除。",
+        "zh-TW": "重新整理程式碼審查時，正在編輯的留言不會再被清除。",
+        "th": "รีเฟรชการตรวจโค้ดแล้ว ความคิดเห็นที่กำลังเขียนจะไม่หายอีก",
+        "hi": "कोड समीक्षा रीफ़्रेश करने पर आपकी लिखी जा रही टिप्पणी अब नहीं मिटती।",
+        "bn": "কোড পর্যালোচনা রিফ্রেশ করলে আপনি যে মন্তব্য লিখছেন, তা আর মুছে যায় না।",
+        "ur": "کوڈ کا جائزہ تازہ کرنے پر وہ تبصرہ اب نہیں مٹتا جو آپ لکھ رہے ہیں۔",
+        "gn": "Embohekopyahúvo código jehechajey, noñemboguemo’ãi pe ñe’ẽmby ehaíva rehegua."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "A project rule you have not saved waits for you when you leave the project and come back.",
+        "pt-BR": "Uma regra que você ainda não salvou espera por você quando sai do projeto e volta.",
+        "pt-PT": "Uma regra que ainda não guardou espera por si quando sai do projeto e volta.",
+        "es": "Una regla del proyecto que aún no guardaste te espera cuando sales del proyecto y vuelves.",
+        "es-AR": "Una regla del proyecto que todavía no guardaste te espera cuando salís del proyecto y volvés.",
+        "fr": "Une règle de projet pas encore enregistrée vous attend quand vous quittez le projet et y revenez.",
+        "it": "Una regola del progetto non ancora salvata ti aspetta quando esci dal progetto e ci torni.",
+        "de": "Eine noch nicht gespeicherte Projektregel wartet auf dich, wenn du das Projekt verlässt und zurückkommst.",
+        "pl": "Niezapisana reguła projektu czeka na Ciebie, gdy wyjdziesz z projektu i wrócisz.",
+        "ru": "Несохранённое правило проекта дождётся вас, если вы выйдете из проекта и вернётесь.",
+        "uk": "Незбережене правило проєкту чекатиме на вас, якщо ви вийдете з проєкту й повернетеся.",
+        "id": "Aturan proyek yang belum Anda simpan tetap menunggu saat Anda keluar dari proyek lalu kembali.",
+        "ja": "まだ保存していないプロジェクトのルールは、プロジェクトを離れて戻ってきても残っています。",
+        "ko": "아직 저장하지 않은 프로젝트 규칙은 프로젝트를 나갔다가 돌아와도 그대로 남아 있습니다.",
+        "zh-CN": "尚未保存的项目规则会在您离开项目再返回时保留。",
+        "zh-TW": "尚未儲存的專案規則會在您離開專案再返回時保留。",
+        "th": "กฎของโปรเจกต์ที่คุณยังไม่ได้บันทึกจะยังรออยู่เมื่อคุณออกจากโปรเจกต์แล้วกลับมา",
+        "hi": "प्रोजेक्ट का जो नियम आपने अभी सहेजा नहीं है, वह प्रोजेक्ट से बाहर जाकर लौटने पर भी बना रहता है।",
+        "bn": "প্রকল্পের যে নিয়ম আপনি এখনও সংরক্ষণ করেননি, প্রকল্প থেকে বেরিয়ে ফিরে এলেও তা থেকে যায়।",
+        "ur": "پروجیکٹ کا جو اصول آپ نے ابھی محفوظ نہیں کیا، وہ پروجیکٹ سے نکل کر واپس آنے پر بھی باقی رہتا ہے۔",
+        "gn": "Peteĩ tembiaporã rembipota neñongatúiva gueteri nera’arõ resẽrõ tembiaporãgui ha rejevy jave."
       }
     }
   ]
