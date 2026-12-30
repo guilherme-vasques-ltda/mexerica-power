@@ -499,6 +499,28 @@ test('a status does not change which action a partial label names', () => {
   assert.ok(!standsIn('arquivo')('arquivo de teste', { description: '📤 Compartilhar arquivo' }))
 })
 
+test('compound words in a description keep their action', async () => {
+  const resolver = createAxResolver(async () => {
+    throw new Error('settled locally')
+  })
+  const pick = (description: string) =>
+    resolver.resolve(
+      {
+        ...snapshot,
+        nodes: [
+          snapshot.nodes[0]!,
+          { ...snapshot.nodes[1]!, label: 'Message thread', description },
+        ],
+      },
+      { ...query, label: 'Message', floor: 'allow' },
+      signal(),
+    )
+
+  assert.deepEqual(await pick('Auto-delete this message now'), { error: 'target_not_found' })
+  assert.deepEqual(await pick('📁 Auto‑delete this message now'), { error: 'target_not_found' })
+  assert.ok('target' in (await pick('Auto-save is on')))
+})
+
 test('a part of a name finds the button, except where a wrong click costs', async () => {
   const pick = (label: string, ...labels: string[]) =>
     createAxResolver(async () => {

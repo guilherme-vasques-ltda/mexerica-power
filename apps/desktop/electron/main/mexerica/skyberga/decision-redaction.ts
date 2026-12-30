@@ -131,7 +131,7 @@ const restOfWord = new RegExp(`^(?:${letter}|')+`, 'u')
 const sameVerb = /(?:^|\s)(?:za|за)$/u
 
 const undecorated = (text: string) => text.replace(/^[^\p{L}\p{N}]*/u, '')
-const beginning = (text: string) => /^[\p{L}\p{M}\p{N}']+/u.exec(text)?.[0] ?? ''
+const beginning = (text: string) => /^[\p{L}\p{M}\p{N}\p{Pd}']+/u.exec(text)?.[0] ?? ''
 const ending = (text: string) => text.slice(-128).trim().split(/\s+/u).slice(-2).join(' ')
 // A click on these opens an item, such as a conversation. Any other role may act.
 const itemRoles = new Set(['AXRow', 'AXCell'])
