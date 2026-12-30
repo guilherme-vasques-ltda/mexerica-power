@@ -37,7 +37,7 @@ const TABLE_STYLE = 'border-collapse:collapse'
 const CELL_STYLE = `border:1px solid ${tokenColor(mexericaLight, 'line.control')};padding:6px 12px;vertical-align:top`
 const HEADER_STYLE = `${CELL_STYLE};background-color:${tokenColor(mexericaLight, 'surface.panel')};color:${tokenColor(mexericaLight, 'text.primary')};font-weight:600`
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')

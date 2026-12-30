@@ -112,7 +112,6 @@ export function createBergaRoutes(options?: {
   const canPause = options?.requestPause === true
   const canResume = canPause || options?.requestPause === 'resume-only'
   const pauseCapability = canResume ? { requestPause: 1 } : {}
-
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store')
     if (
@@ -130,6 +129,7 @@ export function createBergaRoutes(options?: {
     c.json({
       berga: 1,
       missedRequests: 1,
+      ...(config.mexericaBergaRequiredReviewer ? { requiredReviewer: 1 } : {}),
       ...pauseCapability,
       autopilot: 1,
       autopilotAssisted: 1,

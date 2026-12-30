@@ -21,6 +21,8 @@ export type PromptTurnArgs = {
   turnKey?: string
   turnOrigin?: AgentSessionOrigin
   turnHuman?: boolean
+  /** The input of a native delegated turn, stamped by the backend. */
+  delegationInputId?: string
   /** Mexerica: the server's key of the round this turn starts on a person's computer (MEP-1488). */
   undoKey?: string
   /** Mexerica: the owner, when this turn is their own request (own-request.ts). */

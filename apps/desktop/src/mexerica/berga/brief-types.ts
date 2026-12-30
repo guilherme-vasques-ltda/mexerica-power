@@ -27,6 +27,7 @@ export type BriefItem = {
   keepDaily?: boolean
   /** The answers that teach Berga about notices like this one; an older server sends none. */
   answers?: BriefAnswer[]
+  replyRevision?: string
 }
 
 /** Show it when it happens, keep it for the daily summary, or do not show it. */
@@ -40,6 +41,7 @@ export type LearnedRule = {
   /** The Trigger it covers. */
   name?: string
   answer: BriefAnswer
+  confirmed?: boolean
   /** Notices it is holding back now. */
   silenced: number
 }
@@ -68,6 +70,7 @@ export type Brief = {
   learned?: LearnedRule[]
   /** The rule this answer completed. */
   ruleCreated?: string
+  noticeReply?: NoticeReply
   preferences: BriefPreferences
   /** False until the person saved any preference. */
   preferencesSaved: boolean
@@ -78,3 +81,7 @@ export type Brief = {
   interrupt: boolean
   cadence: { everyDays: number; ignored: number }
 }
+
+export type NoticeReply =
+  | { status: 'unclear' | 'postponed' }
+  | { status: 'confirm'; token: string; subject: Pick<LearnedRule, 'kind' | 'name'> }

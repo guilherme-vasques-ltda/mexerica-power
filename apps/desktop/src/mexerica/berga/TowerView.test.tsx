@@ -2250,6 +2250,7 @@ test('a step outcome shows its label, plain-text details and a held reply notice
         botId: 'agenda',
         title: 'Conferir valores',
         status: 'done',
+        reviewer: { requestedModel: 'reviewer-b', confirmedModel: 'reviewer-b' },
         outcome: {
           kind: 'done',
           summary: 'Os valores conferem.',
@@ -2262,6 +2263,7 @@ test('a step outcome shows its label, plain-text details and a held reply notice
         botId: 'agenda',
         title: 'Separar horários',
         status: 'ready',
+        reviewer: { requestedModel: 'reviewer-a', confirmedModel: null },
         reasonCode: 'missing_outcome',
       },
     ],
@@ -2299,6 +2301,9 @@ test('a step outcome shows its label, plain-text details and a held reply notice
   assert.match(view.text(), /Ready for review/)
   assert.match(view.text(), /It finished without evidence\./)
   assert.match(view.text(), /Incomplete · Agent Inbox/)
+  assert.match(view.text(), /Requested reviewer reviewer-a/)
+  assert.match(view.text(), /Reviewer not confirmed/)
+  assert.match(view.text(), /Confirmed reviewer reviewer-b/)
 
   const icon = (label: string) => {
     const node = view.container.querySelector(`svg[aria-label="${label}"]`)

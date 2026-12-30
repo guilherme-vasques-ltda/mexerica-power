@@ -6,7 +6,7 @@ import { ObjectId } from 'mongodb'
 import { getConversationBySessionId, setConversationInstructionsDigest } from '@/lib/agent/db'
 import { findScopeInstructions } from '@/lib/instructions/service'
 import { logEvent } from '@/lib/observability'
-import { contextPolicy } from '@/mexerica/context-policy'
+import { contextPolicy, pausedInstructions } from '@/mexerica/context-policy'
 import { contentRule } from '@/mexerica/agent-prompt/content-rule'
 import { renderBot } from '@/mexerica/agent-prompt/identity'
 import type { BotSelf } from '@/mexerica/agent-prompt/identity'
@@ -97,9 +97,10 @@ async function renderFor(
     contextPolicy(teamOid.toHexString(), userId),
   ])
 
+  const off = pausedInstructions(policy)
   const block = renderInstructionsBlock(
-    team.filter((doc) => policy.teamInstructions && doc.enabled),
-    personal.filter((doc) => policy.teamInstructions && policy.personalInstructions && doc.enabled),
+    team.filter((doc) => !off.team && doc.enabled),
+    personal.filter((doc) => !off.personal && doc.enabled),
     bot?.avatar && !task && !isBerga(bot)
       ? {
           name: bot.title,

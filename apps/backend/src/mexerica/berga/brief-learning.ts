@@ -18,11 +18,28 @@ export type BriefRule = {
   answer: BriefAnswer
   /** The answer this rule replaced, which undoing brings back. */
   replaced?: BriefAnswer
+  /** Explicitly confirmed in a written reply; only filters optional notices. */
+  confirmed?: true
+  replacedConfirmed?: true
   at: Date
 }
 
+/** Short-lived confirmation. The reply itself is never stored. */
+export type BriefReplyProof = {
+  token: string
+  cardId: string
+  key: string
+  binding: string
+  expiresAt: Date
+}
+
 /** Stored with the brief preferences. `revision` guards two devices answering at once. */
-export type BriefLearning = { revision: number; clues: BriefClue[]; rules: BriefRule[] }
+export type BriefLearning = {
+  revision: number
+  clues: BriefClue[]
+  rules: BriefRule[]
+  replyProofs?: BriefReplyProof[]
+}
 
 export const EMPTY_LEARNING: BriefLearning = { revision: 0, clues: [], rules: [] }
 export const MAX_RULES = 20
@@ -61,17 +78,46 @@ export function learn(
       clues: [...others, { key, answer, subject, at: now }].slice(-MAX_CLUES),
     }
   }
-  if (!rule && learning.rules.length >= MAX_RULES)
+
+  return saveRule({ ...next, clues: others }, { key, answer, at: now }, rule)
+}
+
+export function confirmDecline(
+  learning: BriefLearning,
+  key: string,
+  now: Date,
+): BriefLearning & { created?: string } {
+  const rule = learning.rules.find((entry) => entry.key === key)
+  const next = {
+    ...learning,
+    revision: learning.revision + 1,
+    clues: learning.clues.filter((clue) => clue.key !== key),
+  }
+
+  return rule?.answer === 'never'
+    ? next
+    : saveRule(next, { key, answer: 'never', confirmed: true, at: now }, rule)
+}
+
+function saveRule(
+  learning: BriefLearning,
+  rule: BriefRule,
+  previous: BriefRule | undefined,
+): BriefLearning & { created: string } {
+  if (!previous && learning.rules.length >= MAX_RULES)
     throw new AppError(409, 'berga_rules_full', 'Undo a learned rule before adding another')
 
   return {
-    ...next,
-    clues: others,
+    ...learning,
     rules: [
-      ...learning.rules.filter((entry) => entry.key !== key),
-      { key, answer, at: now, ...(rule ? { replaced: rule.answer } : {}) },
+      ...learning.rules.filter((entry) => entry.key !== rule.key),
+      {
+        ...rule,
+        ...(previous ? { replaced: previous.answer } : {}),
+        ...(previous?.confirmed ? { replacedConfirmed: true } : {}),
+      },
     ],
-    created: key,
+    created: rule.key,
   }
 }
 
@@ -82,12 +128,22 @@ export function unlearn(learning: BriefLearning, key: string, now: Date): BriefL
   if (!rule) return null
 
   return {
+    ...learning,
     revision: learning.revision + 1,
     clues: learning.clues.filter((clue) => clue.key !== key),
     rules: learning.rules.flatMap((entry) => {
       if (entry !== rule) return [entry]
 
-      return rule.replaced ? [{ key, answer: rule.replaced, at: now }] : []
+      return rule.replaced
+        ? [
+            {
+              key,
+              answer: rule.replaced,
+              at: now,
+              ...(rule.replacedConfirmed ? { confirmed: true as const } : {}),
+            },
+          ]
+        : []
     }),
   }
 }

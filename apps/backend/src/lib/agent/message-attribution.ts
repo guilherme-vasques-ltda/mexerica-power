@@ -13,6 +13,7 @@ import type { CliTokenPrincipal } from '@/lib/identity/cli-tokens'
 import type { UIMessage } from 'ai'
 
 import { getNuphosUserById } from '@/lib/identity/auth'
+import { AppError } from '@/lib/errors'
 import { parseModelHint } from '@/mexerica/model-hint'
 import { logError } from '@/lib/observability'
 import { resolveSessionReplyQuote } from '@/mexerica/quote/resolve-reply-quote'
@@ -106,6 +107,12 @@ export async function attributeAppMessages(
       (last.metadata as { modelHint?: unknown } | undefined)?.modelHint,
     )
 
+    if (
+      (last.metadata as { modelHint?: { required?: unknown } } | undefined)?.modelHint?.required ===
+        true &&
+      !modelHint
+    )
+      throw new AppError(400, 'invalid_request', 'Choose a reviewer before sending.')
     if (modelHint) fresh.modelHint = modelHint
   }
   if (fresh && last && teamId) await attachMentions(fresh, last, sessionId, teamId, actorId)
