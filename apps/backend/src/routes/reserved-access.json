@@ -1702,6 +1702,7 @@
     "POST /teams/:teamId/official-mcp/:provider/complete",
     "DELETE /teams/:teamId/official-mcp/:provider/connections/:connection",
     "PATCH /teams/:teamId/official-mcp/:provider/connections/:connection",
+    "PUT /teams/:teamId/official-mcp/:provider/connections/:connection/bots",
     "PUT /teams/:teamId/official-mcp/:provider/connections/:connection/new-bots",
     "POST /teams/:teamId/official-mcp/:provider/start",
     "GET /teams/:teamId/onprem-clusters",
