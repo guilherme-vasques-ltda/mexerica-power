@@ -3,6 +3,11 @@ import { BrowserWindow } from 'electron'
 
 import * as agent from '../agent'
 import {
+  readGroupQuestions,
+  saveGroupQuestion,
+  stopGroupQuestion,
+} from '../agent/group-questions.ts'
+import {
   inspectBotMigration,
   stageBotMigration,
   discardBotMigration,
@@ -22,6 +27,12 @@ import type { IpcMainInvokeEvent } from 'electron'
 
 // Channels: places where people and agents talk.
 export const agentChannelChannels = {
+  'agent:readGroupQuestions': (_e: unknown, ...args: Parameters<typeof readGroupQuestions>) =>
+    readGroupQuestions(...args),
+  'agent:saveGroupQuestion': (_e: unknown, ...args: Parameters<typeof saveGroupQuestion>) =>
+    saveGroupQuestion(...args),
+  'agent:stopGroupQuestion': (_e: unknown, ...args: Parameters<typeof stopGroupQuestion>) =>
+    stopGroupQuestion(...args),
   'agent:inspectBotMigration': (_e: unknown, teamId: string) => inspectBotMigration(teamId),
   'agent:stageBotMigration': (
     _e: unknown,

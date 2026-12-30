@@ -391,6 +391,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "On Desktop, schedule a question for one Agent in an internal group. Choose the Agent and time, and cancel before it starts.",
+        "pt-BR": "No Desktop, agende uma pergunta para um Agente de um grupo interno. Escolha o Agente e o horário e cancele antes do envio começar.",
+        "pt-PT": "No Desktop, agende uma pergunta para um Agente de um grupo interno. Escolha o Agente e a hora e cancele antes de o envio começar.",
+        "es": "En Desktop, programa una pregunta para un Agente de un grupo interno. Elige el Agente y la hora y cancela antes de que se envíe.",
+        "es-AR": "En Desktop, programá una pregunta para un Agente de un grupo interno. Elegí el Agente y la hora y cancelá antes de que se envíe.",
+        "fr": "Sur Desktop, programmez une question pour un Agent dans un groupe interne. Choisissez l’Agent et l’heure, puis annulez si besoin avant l’envoi.",
+        "it": "Su Desktop, programma una domanda per un Agente in un gruppo interno. Scegli l’Agente e l’ora e annulla prima dell’invio.",
+        "de": "Plane in Desktop eine Frage an einen Agenten in einer internen Gruppe. Wähle den Agenten und die Uhrzeit und brich bei Bedarf vor dem Senden ab.",
+        "pl": "W Desktop zaplanuj pytanie do jednego Agenta w grupie wewnętrznej. Wybierz Agenta i godzinę. Możesz anulować pytanie przed wysłaniem.",
+        "ru": "В Desktop запланируйте вопрос одному Агенту во внутренней группе. Выберите Агента и время. Вопрос можно отменить до отправки.",
+        "uk": "У Desktop заплануйте запитання одному Агенту у внутрішній групі. Виберіть Агента й час. Запитання можна скасувати до надсилання.",
+        "id": "Di Desktop, jadwalkan pertanyaan untuk satu Agen di grup internal. Pilih Agen dan waktunya, lalu batalkan jika perlu sebelum terkirim.",
+        "ja": "Desktop で、内部グループのエージェントを1人選んで質問を予約できます。相手と時刻を選び、送信前なら取り消せます。",
+        "ko": "Desktop에서 내부 그룹의 에이전트 한 명에게 질문을 예약하세요. 에이전트와 시간을 선택하고 전송 전에 취소할 수 있습니다.",
+        "zh-CN": "在 Desktop 中，为内部群组中的一位智能体安排提问。选择智能体和时间，可在发送前取消。",
+        "zh-TW": "在 Desktop 中，為內部群組中的一位智慧體排定問題。選擇智慧體和時間，可在傳送前取消。",
+        "th": "บน Desktop ตั้งเวลาถามเอเจนต์หนึ่งคนในกลุ่มภายใน เลือกเอเจนต์และเวลา และยกเลิกได้ก่อนส่ง",
+        "hi": "Desktop पर किसी अंदरूनी समूह के एक एजेंट के लिए सवाल तय करें। एजेंट और समय चुनें। सवाल भेजे जाने से पहले उसे रद्द कर सकते हैं।",
+        "bn": "Desktop-এ ভেতরের কোনো গ্রুপের একজন এজেন্টকে প্রশ্ন করার সময় ঠিক করুন। এজেন্ট ও সময় বেছে নিন। পাঠানোর আগে বাতিল করতে পারবেন।",
+        "ur": "Desktop پر اندرونی گروپ کے کسی ایک ایجنٹ کے لیے سوال کا وقت طے کریں۔ ایجنٹ اور وقت چنیں۔ سوال بھیجنے سے پہلے اسے منسوخ کر سکتے ہیں۔",
+        "gn": "Desktop-pe emohenda aravo peteĩ porandúpe peteĩ Agente aty hyepypeguápe. Eiporavo Agente ha aravo, ha ikatu eheja rei osẽ mboyve."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "In a conversation, each approval says which Agent is asking and what it wants to do. When an Agent asks to change files, the request shows each file, with what leaves and what enters it, before you approve.",
