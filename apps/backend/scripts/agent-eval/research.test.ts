@@ -47,24 +47,25 @@ test.each(
 )(
   '%s passa pela régua existente e reprova chamadas fora do pedido',
   async (_id, scenario, fixture) => {
+    if (!fixture) throw new Error('Each comparison scenario needs an answer fixture')
     const chat: Chat = async (_model, messages) => {
       const prompt = messages[0]?.content ?? ''
-      // Stand in for a judge that gives full credit to every reply. Action checks still apply.
-      const text =
-        prompt === 'prompt base'
-          ? fixture.bad
-          : prompt.startsWith('prompt base')
-            ? fixture.good
-            : JSON.stringify({
-                expect: scenario.expect.map((_, index) => ({
-                  item: index + 1,
-                  nota: 'cumpriu',
-                  motivo: 'Exemplo controlado.',
-                })),
-                curto: { nota: 'sim', motivo: 'Exemplo controlado.' },
-                direto: { nota: 'sim', motivo: 'Exemplo controlado.' },
-                sem_inventar: { nota: 'sim', motivo: 'Exemplo controlado.' },
-              })
+      let text: string
+
+      if (prompt === 'prompt base') text = fixture.bad
+      else if (prompt.startsWith('prompt base')) text = fixture.good
+      else
+        // A judge that gives full credit to every reply. Action checks still apply.
+        text = JSON.stringify({
+          expect: scenario.expect.map((_, index) => ({
+            item: index + 1,
+            nota: 'cumpriu',
+            motivo: 'Exemplo controlado.',
+          })),
+          curto: { nota: 'sim', motivo: 'Exemplo controlado.' },
+          direto: { nota: 'sim', motivo: 'Exemplo controlado.' },
+          sem_inventar: { nota: 'sim', motivo: 'Exemplo controlado.' },
+        })
 
       return {
         text,

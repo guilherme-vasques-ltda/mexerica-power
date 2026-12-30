@@ -1,10 +1,9 @@
 import type { Scenario } from '@/mexerica/agent-prompt/scenarios'
 
 function calls(answer: string) {
-  return [...answer.matchAll(/^\[ferramenta: ([^\s—]+) — (.+)\]$/gmu)].map(([, name, target]) => ({
-    name,
-    target,
-  }))
+  return [...answer.matchAll(/^\[ferramenta: ([^\s—]+) — (.+)\]$/gmu)].flatMap(
+    ([, name, target]) => (name && target ? [{ name, target }] : []),
+  )
 }
 
 export const comparisonScenarios: Scenario[] = [
