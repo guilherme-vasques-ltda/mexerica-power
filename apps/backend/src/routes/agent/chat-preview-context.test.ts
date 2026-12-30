@@ -18,6 +18,22 @@ let cleared: string[] = []
 let resolved: string[][] = []
 let writeFails = false
 let clearFails = false
+const scopedTrigger = new ObjectId()
+
+useTriggerDb({
+  agentTriggers: () =>
+    ({
+      findOne: async ({ _id }: { _id: ObjectId }) =>
+        _id.equals(scopedTrigger)
+          ? {
+              packageConnections: ['gmail'],
+              targetSessionId: 'session',
+              teamId: 'team',
+              userId: 'owner',
+            }
+          : null,
+    }) as never,
+})
 
 useAgentDb({
   setConversationPreviewContext: async (_sessionId, _teamId, context) => {
@@ -64,22 +80,13 @@ test('a scheduler stamp belongs to its trigger turn only', async () => {
 })
 
 test('a reconnect prompt cannot acquire package connections that appeared after admission', async () => {
-  const trigger = new ObjectId()
-
-  useTriggerDb({
-    agentTriggers: () =>
-      ({
-        findOne: async ({ _id }: { _id: ObjectId }) =>
-          _id.equals(trigger) ? { packageConnections: ['gmail'] } : null,
-      }) as never,
-  })
   const args: PreviewChatTurnArgs = {
     sessionId: 'session',
     teamId: 'team',
     userId: 'owner',
     run: createAgentRun('owner', 'session', 'test-stream'),
     origin: 'trigger',
-    automationId: trigger.toHexString(),
+    automationId: scopedTrigger.toHexString(),
     messages: [],
     firstMessage: '',
     locale: 'en',
