@@ -108,6 +108,35 @@ test('selects a 3 by 4 rectangle with Shift and copies cells that left the viewp
   assert.deepEqual(copies, [expected])
 })
 
+test('keeps focus on the grid and brings the next cell into view horizontally', async () => {
+  await act(async () => root.render(<SpreadsheetTable sheet={sheet} />))
+  const table = grid()
+  const scrollPane = table.parentElement!
+  const [first, second] = table.querySelectorAll('td')
+  const scrolls: unknown[][] = []
+
+  Object.defineProperty(scrollPane, 'clientWidth', { value: 90 })
+  scrollPane.getBoundingClientRect = () => new dom.DOMRect(30, 0, 90, 56)
+  scrollPane.scrollBy = (...args: unknown[]) => {
+    scrolls.push(args)
+  }
+  first.getBoundingClientRect = () => new dom.DOMRect(0, 0, 60, 28)
+  second.getBoundingClientRect = () => new dom.DOMRect(105, 0, 45, 28)
+
+  await mouse(0, 'mousedown', 1)
+  assert.equal(dom.document.activeElement, table)
+  assert.equal(table.getAttribute('aria-activedescendant'), first.id)
+  await press('ArrowRight')
+  assert.equal(table.getAttribute('aria-activedescendant'), second.id)
+  await press('ArrowLeft')
+  assert.equal(table.getAttribute('aria-activedescendant'), first.id)
+  assert.equal(dom.document.activeElement, table)
+  assert.deepEqual(scrolls, [
+    [30, 0],
+    [-30, 0],
+  ])
+})
+
 test('supports dragging, reports a failed write, and clears with Escape', async () => {
   viewport.height = 3
   await act(async () => root.render(<SpreadsheetTable sheet={sheet} />))

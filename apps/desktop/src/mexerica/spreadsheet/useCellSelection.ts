@@ -52,8 +52,8 @@ export function useCellSelection(sheet: XlsxSheet, scrollToRow: (row: number) =>
     const viewportRect = viewport.getBoundingClientRect()
     const end = viewportRect.left + viewport.clientWidth
 
-    if (left < viewportRect.left) viewport.scrollLeft += left - viewportRect.left
-    else if (right > end) viewport.scrollLeft += right - end
+    if (left < viewportRect.left) viewport.scrollBy(left - viewportRect.left, 0)
+    else if (right > end) viewport.scrollBy(right - end, 0)
   })
 
   const copy = async () => {
