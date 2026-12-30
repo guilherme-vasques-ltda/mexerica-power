@@ -6,10 +6,11 @@ export type PointAt = { x: number; y: number }
 type PointWindow = { windowId: number; appPid: number }
 /** What the person picked: the item under a click, or the area they dragged over. */
 export type PointAim = (PointAt | Bounds) & { picked?: string; window?: PointWindow }
-export type Gesture = 'begin' | 'end' | 'cancel' | 'drag' | 'pick'
+/** `miss` is a press with no window under it: nothing is taken, and the person is told. */
+export type Gesture = 'begin' | 'end' | 'cancel' | 'miss' | 'drag' | 'pick'
 type Pointing = { gesture: Gesture; aim?: PointAim; current: boolean }
 
-const PLAIN = ['begin', 'end', 'cancel'] as const
+const PLAIN = ['begin', 'end', 'cancel', 'miss'] as const
 
 export function sameScope(left: Scope, right: Scope): boolean {
   return left.sessionId === right.sessionId && left.generation === right.generation

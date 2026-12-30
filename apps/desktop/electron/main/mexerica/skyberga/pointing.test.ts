@@ -44,7 +44,8 @@ const sample = (front: typeof surface): Sample => ({
   ...{ category: 'ordinary', focused: true },
   windowFrame: { x: 0, y: 0, width: 800, height: 600 },
 })
-const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+const settle = () => delay(5)
 
 test('a Windows pick belongs to its own generation and cannot move to a different window', async () => {
   const scope = { sessionId: 's', generation: 2 }
@@ -324,6 +325,8 @@ test('a held region cannot capture a replacement window or pick a new one withou
     assert.deepEqual(r.now().dragRegion, region)
     r.set.front = { ...surface, windowId: surface.windowId + 1 }
     await r.helper('pick', { region, window })
+    // A region waits for the pressed window as long as a window may take to come to the front.
+    if (window) await delay(1_150)
     assert.deepEqual(r.aims, [])
     assert.equal(r.now().state, 'idle')
   }
@@ -336,6 +339,30 @@ test('a fast region uses its pressed window without waiting for a drag update or
   await r.helper('begin')
   r.set.front = { ...surface, identity: 'same-window-new-title' }
   await r.helper('pick', { region, window: pickedWindow })
+  assert.deepEqual(r.aims, [{ ...region, window: pickedWindow }])
+  assert.equal(r.now().state, 'confirming_crop')
+})
+
+test('a press with no window under it says why nothing was taken', async (t) => {
+  const r = await rig(t)
+
+  await r.helper('begin')
+  await r.helper('miss')
+  assert.deepEqual(r.aims, [])
+  assert.equal(r.now().state, 'idle')
+  assert.equal(r.pointing.help().problem, 'failed')
+})
+
+test('a drag begun on a window behind waits for that window to come to the front', async (t) => {
+  const r = await rig(t)
+  const region = { x: 100, y: 100, width: 80, height: 70 }
+
+  r.set.front = { ...surface, windowId: surface.windowId + 1 }
+  await r.helper('begin')
+  await r.helper('pick', { region, window: pickedWindow })
+  assert.deepEqual(r.aims, [])
+  r.set.front = surface
+  await delay(150)
   assert.deepEqual(r.aims, [{ ...region, window: pickedWindow }])
   assert.equal(r.now().state, 'confirming_crop')
 })

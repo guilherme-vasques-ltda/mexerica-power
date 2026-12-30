@@ -306,7 +306,7 @@ private final class SkybergaGuard {
         if let window {
             let aim = rect.map(box) ?? ["at": ["x": from.x, "y": from.y]]
             gesture("pick", aim.merging(window.fields) { a, _ in a })
-        } else { gesture("cancel") }
+        } else { gesture("miss") }
         return true
     }
 

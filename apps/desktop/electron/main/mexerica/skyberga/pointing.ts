@@ -155,7 +155,7 @@ export function createPointing(options: Options) {
     return false
   }
 
-  /** The window under what was picked, or the one in front when its time is over. */
+  /** The pressed window, or else the one under what was picked, or in front when time is over. */
   async function front(aim: PointAim, generation: number | undefined) {
     const x = 'width' in aim ? aim.x + aim.width / 2 : aim.x
     const y = 'width' in aim ? aim.y + aim.height / 2 : aim.y
@@ -169,11 +169,13 @@ export function createPointing(options: Options) {
         Date.now() >= until ||
         state() !== 'pointing' ||
         controller.grant()?.generation !== generation ||
-        (frame &&
-          x >= frame.x &&
-          y >= frame.y &&
-          x < frame.x + frame.width &&
-          y < frame.y + frame.height)
+        (aim.window
+          ? matchesPointWindow(aim, now)
+          : frame &&
+            x >= frame.x &&
+            y >= frame.y &&
+            x < frame.x + frame.width &&
+            y < frame.y + frame.height)
       )
         return now
       await wait(60)
@@ -214,7 +216,8 @@ export function createPointing(options: Options) {
       clearTimeout(aiming)
       undraw()
       controller.leavePointing()
-    } else if (gesture === 'drag') {
+    } else if (gesture === 'miss') void fail()
+    else if (gesture === 'drag') {
       if (aim) drag(aim)
     } else void take(aim)
   }
