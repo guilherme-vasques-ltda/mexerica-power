@@ -714,9 +714,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Personal task memory', () => {
 
   test('keeps informal questions on the named campaign across differences in case', async () => {
     const original = config.memoryEncoderDir
+
     config.memoryEncoderDir = undefined
     const earlier = new Date(now.getTime() - 1_000)
     const owner = { userId, sessionId }
+
     try {
       await agentMessages().insertOne({
         ...owner,
@@ -744,14 +746,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Personal task memory', () => {
         ['Na campanha Horizonte Norte, a verba é de mil reais.', 'Quanto a gente pode gastar?'],
       ] as const
       const ids: string[] = []
+
       for (const [text] of cases) {
         const key = await fact(text)
+
         expect((await set(key, 'relevant')).status).toBe(200)
         ids.push(key)
       }
       const other = await fact(
         'Na campanha Horizonte Sul, Celso aprova e é o responsável. O prazo é terça e a verba é curta.',
       )
+
       expect((await set(other, 'relevant')).status).toBe(200)
 
       for (const [index, [, ...questions]] of cases.entries()) {
@@ -765,8 +770,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Personal task memory', () => {
             },
             owner,
           )
+
           expect(subject).toBe('campanha horizonte norte')
           const result = await records.personalRecall!({ userId, teamId, query, subject })
+
           expect(result.map(({ id }) => id)).toEqual([ids[index]!])
         }
       }
@@ -778,17 +785,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Personal task memory', () => {
 
   test('preserves decomposed accents, spaces and the exact question when narrowing candidates', async () => {
     const original = config.memoryEncoderDir
+
     config.memoryEncoderDir = undefined
     try {
       const save = async (text: string) => {
         const key = await fact(text.normalize('NFD'))
+
         expect((await set(key, 'relevant')).status).toBe(200)
+
         return key
       }
       const approval = await save('Projeto Café  do Porto é a proposta que Ana vai aprovar.')
       const budget = await save(
         'Projeto Café do Porto é a iniciativa para a qual foi reservado o montante.',
       )
+
       await save('Projeto Cafe do Porto é a proposta que Rui vai aprovar.')
       await save('Projeto Café do Porto Sul é a proposta que a Bia vai aprovar.')
       for (const [query, target] of [
@@ -801,6 +812,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Personal task memory', () => {
           query,
           subject: 'projeto café do porto',
         })
+
         expect(result.map(({ id }) => id)).toEqual([target])
       }
     } finally {
@@ -810,13 +822,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Personal task memory', () => {
 
   test('a matching older campaign survives 128 or more recent names with a year suffix', async () => {
     const original = config.memoryEncoderDir
+
     config.memoryEncoderDir = undefined
     try {
       const key = await fact('Quem aprova é Beatriz.', { title: 'Campanha Horizonte Norte' })
+
       expect((await set(key, 'relevant')).status).toBe(200)
       const other = await fact('Quem aprova é Celso.', { title: 'Campanha Horizonte Norte 2000' })
+
       expect((await set(other, 'relevant')).status).toBe(200)
       const sample = await profiles().findOne({ _id: new ObjectId(other) })
+
       if (!sample) throw new Error('Missing fixture')
       const read = () =>
         records.personalRecall!({
@@ -826,6 +842,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Personal task memory', () => {
           subject: 'campanha horizonte norte',
         })
       let count = 1
+
       for (const total of [127, 128, 200]) {
         // Numeric suffixes are absent from recallTerms. Reuse an opted-in record's terms.
         await profiles().insertMany(

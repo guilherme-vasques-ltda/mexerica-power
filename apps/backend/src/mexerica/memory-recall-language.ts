@@ -1,68 +1,6 @@
-type Aspect = 'approval' | 'deadline' | 'owner' | 'budget'
-export const UNRESOLVED_RECALL_SUBJECT = 'unresolved'
+import { aspectWordsFor } from './memory-recall-aspects'
 
-const questions: readonly [Aspect, readonly RegExp[]][] = [
-  [
-    'approval',
-    [
-      /^a aprovacao$/u,
-      /^quem (?:aprovar?|autorizar?|validar?|assinar?|liberar?)$/u,
-      /^quem (?:da|deu) (?:o (?:aval|aceite)|a palavra final)$/u,
-      /^quem bateu? o martelo$/u,
-    ],
-  ],
-  [
-    'deadline',
-    [
-      /^(?:o prazo|a entrega|a data(?: limite| de entrega)?)(?: final| previst[oa])?$/u,
-      /^quando (?:vence|entrega|precisamos entregar|temos que entregar|a gente precisa entregar)$/u,
-      /^ate quando(?: (?:temos|(?:tem que|temos que|precisamos|a gente precisa|da para) entregar))?$/u,
-      /^tem data(?: para entregar)?$/u,
-    ],
-  ],
-  [
-    'owner',
-    [
-      /^[oa] responsavel$/u,
-      /^quem (?:cuida|cuidar|toca|tocar|fica|ficou)$/u,
-      /^(?:quem|pessoa) (?:e|fica|ficou|vai ficar|se torna) (?:[oa] )?(?:pessoa )?responsavel$/u,
-      /^quem (?:fica|ficou|vai ficar) com (?:a|essa|esta) parte$/u,
-      /^quem (?:e|era) [oa] don[oa] d(?:[ae]|ess[ae]|est[ae]) (?:entrega|tarefa|parte)$/u,
-      /^com quem (?:fica|ficou) (?:isso|a responsabilidade)$/u,
-    ],
-  ],
-  [
-    'budget',
-    [
-      /^[oa] (?:orcamento|verba|custo|valor)(?: total| previst[oa]| disponivel| estimad[oa])?$/u,
-      /^quanto (?:custa|vai custar|ficou|foi reservado)$/u,
-      /^quanto (?:se |podemos |a gente pode |da (?:para|pra) )?gastar$/u,
-      /^quanto (?:temos|ha|foi aprovado) de verba$/u,
-    ],
-  ],
-]
-const aspectWords: Record<Aspect, readonly string[]> = {
-  approval:
-    'aprova aprovar aprovação autoriza autorizar aval aceite validação valida validar assinatura assina assinar liberação libera liberar'.split(
-      ' ',
-    ),
-  deadline: ['prazo', 'data limite', 'entrega', 'entregar', 'vencimento', 'vence', 'cronograma'],
-  owner: 'responsável responsabilidade encarregado encarregada cuida cuidar dono dona toca'.split(
-    ' ',
-  ),
-  budget: [
-    'orçamento',
-    'verba',
-    'custo',
-    'custa',
-    'custar',
-    'valor',
-    'limite de gastos',
-    'gasta',
-    'gastar',
-    'reservado',
-  ],
-}
+export const UNRESOLVED_RECALL_SUBJECT = 'unresolved'
 
 const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const questionWithNoPreamble = (question: string) =>
@@ -96,9 +34,8 @@ export function recallFollowUpWords(question: string): readonly string[] | undef
     .replace(/^quem e que /u, 'quem ')
     .replace(/^quem (?:pode|deve|vai|precisa de|precisa) /u, 'quem ')
     .trim()
-  const aspect = questions.find(([, shapes]) => shapes.some((shape) => shape.test(core)))?.[0]
 
-  return aspect && aspectWords[aspect]
+  return aspectWordsFor(core)
 }
 
 /** An explicit mention can introduce the question or appear at its end. */
@@ -140,6 +77,7 @@ const word = /^[\p{L}\p{M}\p{N}]+(?:[-’'][\p{L}\p{M}\p{N}]+)*/u
 const named = /^[\p{Lu}\p{Lt}]/u
 const connector = /^(?:da|das|de|do|dos)$/u
 const nameTail = /^[,.;:!?)\]\n\r]/u
+
 export const recallSubjectBoundaryVerbs =
   'é era são está estão tem teve será vai fica ficou precisa requer aprova autorizou autoriza pediu entrega'.split(
     ' ',
@@ -152,8 +90,24 @@ const genericNameWords = new Set(
     'desse dessa deste desta passado passada regional local generico generica nao foi foram havia'
   ).split(' '),
 )
-const commaFact =
-  /^(?:quem (?:aprova|autoriza|assina|valida|libera|cuida|toca)|(?:[oa] )?(?:(?:prazo|entrega|data(?: limite| de entrega)?|verba|orcamento|responsavel|valor|custo|aprovacao)(?: final| previst[oa])?))(?::| (?:e|era|sera|foi|fica|ficou|vence|termina|acaba|esta|estao|tem)\b)/u
+const personClause = /^quem (?:aprova|autoriza|assina|valida|libera|cuida|toca)\b/u
+const factLabel = /^(?:prazo|entrega|data|verba|orcamento|responsavel|valor|custo|aprovacao)\b/u
+const factVerb = /^(?:e|era|sera|foi|fica|ficou|vence|termina|acaba|esta|estao|tem)\b/u
+
+function startsFact(clause: string) {
+  const person = personClause.exec(clause)?.[0]
+  const body = clause.replace(/^[oa] /u, '')
+  const prefix = person ?? factLabel.exec(body)?.[0]
+
+  if (!prefix) return false
+  let rest = (person ? clause : body).slice(prefix.length)
+
+  if (prefix === 'data') rest = rest.replace(/^ (?:limite|de entrega)\b/u, '')
+  if (!person) rest = rest.replace(/^ (?:final|previst[oa])\b/u, '')
+
+  return rest.startsWith(':') || (rest.startsWith(' ') && factVerb.test(rest.trimStart()))
+}
+
 const commaAction = /^(?:eu )?(?:preciso|quero|queria|gostaria|precisamos|vamos)\b/u
 const disallowedOwnerWords = new Set(
   'nao nem exceto ignore esqueca segundo disse dizem falou falaram comentou pediu escreveu relatou encaminhei recebi repasse troque troca mudamos substitua'.split(
@@ -180,15 +134,30 @@ function endsName(tail: string, lowercase: boolean) {
 
     return (
       (!lowercase && !named.test(afterComma)) ||
-      commaFact.test(clause) ||
+      startsFact(clause) ||
       commaAction.test(clause) ||
-      !!recallFollowUpWords(clause)
+      Boolean(recallFollowUpWords(clause))
     )
   }
 
   return (
     !next || nameTail.test(next) || (!lowercase && boundaryVerbs.has(word.exec(next)?.[0] ?? ''))
   )
+}
+
+function namePart(found: string, tail: string, parts: string[], lowercase: boolean) {
+  if (parts.length && /^\d{1,6}$/u.test(found)) return 'name'
+  if (connector.test(found)) {
+    if (!parts.length || connector.test(parts.at(-1) ?? '')) return
+    return lowercase || named.test(tail.trimStart()) ? 'join' : undefined
+  }
+  if (!lowercase) return named.test(found) ? 'name' : undefined
+  const folded = fold(found)
+
+  if (!/^\p{L}/u.test(found) || connector.test(folded) || genericNameWords.has(folded)) return
+  if (boundaryVerbs.has(found) && (found !== 'são' || parts.length)) return
+
+  return 'name'
 }
 
 function nameAfter(text: string) {
@@ -204,24 +173,12 @@ function nameAfter(text: string) {
 
     if (!found) break
     const tail = next.slice(found.length)
-    const folded = fold(found)
-    const joined =
-      connector.test(found) &&
-      (lowercase
-        ? meaningful > 0 && !connector.test(parts.at(-1) ?? '')
-        : parts.length > 0 && named.test(tail.trimStart()))
-    const number = parts.length > 0 && /^\d{1,6}$/u.test(found)
-    const spelling = lowercase
-      ? /^\p{L}/u.test(found) &&
-        !connector.test(folded) &&
-        !genericNameWords.has(folded) &&
-        (!boundaryVerbs.has(found) || (found === 'são' && !parts.length))
-      : named.test(found)
+    const part = namePart(found, tail, parts, lowercase)
 
-    if (!spelling && !joined && !number) break
+    if (!part) break
     parts.push(found)
     remaining = tail
-    if (!joined) meaningful++
+    if (part === 'name') meaningful++
   }
   const name = parts.join(' ')
 
@@ -269,7 +226,7 @@ export function subjectFromTurn(text: string): string | undefined {
 
   if (
     quoted.test(text) ||
-    words.some((word) => disallowedOwnerWords.has(word)) ||
+    words.some((token) => disallowedOwnerWords.has(token)) ||
     /\b(?:em vez d[aoe]|de acordo com)\b/u.test(normalized) ||
     /^(?:obrigad[oa]|valeu|ok|beleza)\b/u.test(normalized)
   )
