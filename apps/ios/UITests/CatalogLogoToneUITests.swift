@@ -56,7 +56,7 @@ final class CatalogLogoToneUITests: XCTestCase {
     private func openConnectors(style: String) throws {
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-preview-home", "-preview-no-push",
-                               "-page", "agent", "-AppleInterfaceStyle", style]
+                               "-page", "agent", "-mexerica.appearance", style.lowercased()]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
         app.openPlugins()

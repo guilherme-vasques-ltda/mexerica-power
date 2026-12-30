@@ -168,30 +168,31 @@ struct MexericaCatalogCardRow: View {
     }
 }
 
-/// The catalog's https logo through `RemoteImage`, the native connector's mark, else a coloured initial.
+/// The service's icon on its card.
 struct MexericaCatalogCardLogo: View {
     let card: MexericaCatalogGrid.Card
     var size: CGFloat = 20
 
     var body: some View {
-        MexericaCatalogLogo(slug: card.slug, name: card.name, url: card.logoURL, size: size)
+        MexericaCatalogLogo(slug: card.slug, url: card.logoURL, place: card.place, size: size)
     }
 }
 
-/// A catalog service's logo, the same on its card and on every row of its connections (`MexericaCatalogLogos`).
+/// A catalog service's icon, the same on its card and on every row of its connections (`MexericaCatalogLogos`):
+/// the brand's in the app, else the one the catalog sends, else ours for its kind.
 struct MexericaCatalogLogo: View {
     @Environment(\.colorScheme) private var colorScheme
     let slug: String
-    let name: String
     var url: URL? = nil
+    var place: MexericaCatalogGrid.Place? = nil
     var size: CGFloat = 28
 
     var body: some View {
         Group {
             switch MexericaCatalogLogos.shared.source(slug, known: url) {
             case .native(let key):
-                if let native = Connector.named(key) { BrandLogo(name: native.logo, size: size) } else { initial }
-            case .remote(let url):
+                BrandLogo(name: Connector.named(key)?.logo ?? slug, size: size)
+            case .remote(let url) where BotAvatars.brandLogos && !ServiceMarks.needsPermission(slug) && ServiceMarks.brandIcon(slug) == nil:
                 RemoteImage(url: url) { phase in
                     if let image = phase.image {
                         let dark = colorScheme == .dark
@@ -200,23 +201,45 @@ struct MexericaCatalogLogo: View {
                             .padding(plate ? 1 : 0)
                             .background(plate ? (dark ? Color.white : .black) : .clear, in: RoundedRectangle(cornerRadius: 3))
                     } else {
-                        initial
+                        ours
                     }
                 }
-            case .initial:
-                initial
+            default:
+                if ServiceMarks.brandIcon(slug) != nil { BrandLogo(name: slug, size: size) } else { ours }
             }
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
     }
 
-    private var initial: some View {
-        Text(verbatim: String(name.prefix(1)).uppercased())
-            .font(.system(size: size * 0.55, weight: .medium))
-            .foregroundStyle(.white)
-            .frame(width: size, height: size)
-            .background(Color(hue: MexericaCatalogGrid.initialHue(name), saturation: 0.55, brightness: 0.7), in: Circle())
+    private var ours: some View {
+        ServiceMark(kind: ServiceMarks.known(slug) ?? (place ?? MexericaCatalogGrid.place(slug) ?? .more).mark, size: size)
+    }
+}
+
+extension MexericaCatalogGrid.Place {
+    /// Our icon for the services filed here.
+    var mark: ServiceMarks.Kind {
+        switch self {
+        case .native(.infrastructure): .cloud
+        case .native(.observability): .monitor
+        case .native(.networking): .network
+        case .native(.compliance): .shield
+        case .native(.sourceControl): .code
+        case .native(.projectManagement): .tasks
+        case .native(.document): .notes
+        case .native(.design): .design
+        case .native(.email): .mail
+        case .meetings: .calendar
+        case .sales: .sales
+        case .research: .research
+        case .social: .social
+        case .media: .media
+        case .maps: .maps
+        case .finance: .finance
+        case .ai: .ai
+        case .more: .plugin
+        }
     }
 }
 

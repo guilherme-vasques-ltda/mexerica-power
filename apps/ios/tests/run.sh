@@ -229,6 +229,11 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
   tests/support/LinuxLocalized.swift \
   tests/MexericaCatalogLogosTests.swift -o "$test_dir/mexerica-catalog-logos-tests"
 "$test_dir/mexerica-catalog-logos-tests"
+# Every AI, connector and storage service has its brand's icon, and one of ours by kind behind it.
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Models/Connector.swift nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/ConnectAiCards.swift \
+  nuphos-ios/Mexerica/OfficialMcp/MexericaOfficialMcp.swift nuphos-ios/Mexerica/ServiceMark/ServiceMarks.swift BotAvatars/BotAvatars.swift BotAvatars/MexeriquinhaCatalog.swift \
+  tests/support/LinuxLocalized.swift tests/ServiceMarksTests.swift -o "$test_dir/service-marks-tests"
+"$test_dir/service-marks-tests"
 # The official MCP sign-ins: the six cards, the server's list, the broad permission, the return and disconnecting (MEP-1032).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/OfficialMcp/MexericaOfficialMcp.swift \
   nuphos-ios/Mexerica/OfficialMcp/MexericaOfficialMcpModel.swift tests/support/LinuxLocalized.swift tests/MexericaOfficialMcpTests.swift -o "$test_dir/mexerica-official-mcp-tests"
