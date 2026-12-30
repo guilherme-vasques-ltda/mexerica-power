@@ -243,3 +243,26 @@ test('with no connection, the messages kept stay on screen while the Task is ask
     { sessionId: 's1', title: '', kept: messages },
   ])
 })
+
+test('messages no longer kept leave the screen without waiting for the server', async (t) => {
+  const kept = [[{ id: 'm', role: 'user', text: 'kept' }], null]
+  let opening: unknown = null
+
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  Object.assign(globalThis, {
+    window: { api: { mexericaKeptChat: async () => kept.shift(), mexericaChatOpened: () => {} } },
+  })
+  t.after(() => Reflect.deleteProperty(globalThis, 'window'))
+  answer = Promise.reject(new TypeError('fetch failed'))
+  const { ctx } = panel()
+
+  ctx.setOpeningConversation = (value) => {
+    opening = typeof value === 'function' ? value(opening as never) : value
+  }
+  await runOpenConversation(ctx, 's1')
+  assert.ok((opening as { kept?: unknown }).kept)
+  answer = new Promise(() => {})
+  t.mock.timers.tick(5_000)
+  for (let i = 0; i < 20; i++) await Promise.resolve()
+  assert.deepEqual(opening, { sessionId: 's1', title: '', kept: undefined })
+})

@@ -14,7 +14,7 @@ const files = () => {
     return []
   }
 }
-let on: boolean | 'silent' = true
+let on: boolean | 'silent' | 'older' = true
 let vault = true
 let accounts: object[] = []
 let serve: () => unknown = () => null
@@ -61,7 +61,7 @@ mock.module('../../agent/http.ts', {
     callJson: async () => {
       if (on === 'silent') throw new Error('fetch failed')
 
-      return on ? { keptChats: 1 } : {}
+      return on ? { keptChats: on === 'older' ? 1 : 2 } : {}
     },
   },
 })
@@ -209,6 +209,12 @@ test('with the switch off nothing is written, and turning it off erases what the
   assert.ok(await read['mexerica:keptChat']({}, 't1', 'a'))
   on = false
   await keepOne('b')
+  assert.deepEqual(files(), [])
+})
+
+test('an offer meant for an older app is taken as off', async () => {
+  on = 'older'
+  await keepOne()
   assert.deepEqual(files(), [])
 })
 
