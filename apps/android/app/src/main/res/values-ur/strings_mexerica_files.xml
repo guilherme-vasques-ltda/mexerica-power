@@ -5,7 +5,7 @@
     <string name="mexerica_files_takes_up">%1$s لیتا ہے</string>
     <string name="mexerica_files_usage">%1$d%% استعمال · %3$s میں سے %2$s · %4$s خالی</string>
     <string name="mexerica_files_usage_near">تقریباً جگہ ختم۔ فائلوں کو حذف کریں یا کچھ خالی کرنے کے لیے کوڑے دان کو خالی کریں۔</string>
-    <string name="mexerica_files_usage_full">کوئی جگہ نہیں چھوڑی۔ ایجنٹ نئی فائلوں کو اس وقت تک نہیں رکھ سکتا جب تک کہ آپ کچھ خالی نہ کریں۔</string>
+    <string name="mexerica_files_usage_full">کوئی جگہ باقی نہیں۔ جب تک آپ کچھ جگہ خالی نہ کریں، ایجنٹ نئی فائلیں نہیں رکھ سکتا۔</string>
     <string name="mexerica_files_usage_zero">اس اکاؤنٹ پر فائلوں کے لیے کوئی جگہ نہیں ہے۔ ایجنٹ نئی فائلیں نہیں رکھ سکتا۔</string>
     <string name="mexerica_files_biggest">سب سے زیادہ جگہ لے رہا ہے</string>
     <string name="mexerica_files_folder_received">موصول ہوا</string>
@@ -27,7 +27,7 @@
     <string name="mexerica_files_move_to_trash">ٹریش میں منتقل کریں</string>
     <string name="mexerica_files_restore">بحال کریں</string>
     <string name="mexerica_files_download">ڈاؤن لوڈ کریں</string>
-    <string name="mexerica_files_deletion_title">ایجنٹ اچھے کے لیے فائلوں کو حذف کرنے کو کہتا ہے</string>
+    <string name="mexerica_files_deletion_title">ایجنٹ ہمیشہ کے لیے فائلوں کو حذف کرنے کو کہتا ہے</string>
     <string name="mexerica_files_deletion_lost">کیا ضائع ہو جائے گا: %1$s، %2$s۔ اسے کالعدم نہیں کیا جا سکتا۔</string>
     <string name="mexerica_files_and_more">اور %1$d مزید</string>
     <string name="mexerica_files_already_confirmed">آپ پہلے ہی تصدیق کر چکے ہیں۔ حذف کرنا ختم ہونے سے پہلے ہی رک گیا۔</string>

@@ -24,8 +24,8 @@
     <string name="mexerica_storage_move_retrying">se volverá a intentar</string>
     <string name="mexerica_storage_move_running">Ya hay un movimiento en curso. Espera a que termine.</string>
     <string name="mexerica_storage_backup_title">Copiá de seguridad y exportación</string>
-    <string name="mexerica_storage_backup_note">Guardá una copiá del Agente o de sus conversaciones como archivo en su propio espacio.</string>
-    <string name="mexerica_storage_backup_make">Hacer copiá del Agente</string>
+    <string name="mexerica_storage_backup_note">Guarda una copia del Agente o de sus conversaciones como archivo en su propio espacio.</string>
+    <string name="mexerica_storage_backup_make">Hacer copia del Agente</string>
     <string name="mexerica_storage_export_make">Exportar conversaciones</string>
     <string name="mexerica_storage_backup_done">Copiá guardada en Copias de seguridad.</string>
     <string name="mexerica_storage_backup_left">Algunos elementos no cupieron en la copiá: %1$d.</string>

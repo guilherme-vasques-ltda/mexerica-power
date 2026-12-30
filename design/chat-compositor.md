@@ -4,6 +4,11 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## 5.5 Chat
 
+- **Referências em mensagens diretas e grupos no Android**. Uma referência como `[Image #2]` abre a segunda imagem da mensagem. Imagens e vídeos têm numeração independente. Mostre o mesmo número na miniatura. Mantenha o texto original em código e quando faltar o arquivo ou a permissão de leitura.
+- **Tabelas no Android**. Nos grupos, dê às tabelas dos Agentes a largura da conversa. Preserve o texto e a citação em volta. Ajuste as colunas ao conteúdo, quebre linhas longas e indique quando for possível deslizar para o lado. Sublinhe links no texto.
+
+- No Android, ao reabrir a conversa, mostre as fotos salvas na própria mensagem mesmo quando ela não tem texto ou inclui outros arquivos. Para cada foto já mostrada no cartão de anexos, omita uma única cópia da mensagem. Preserve os nomes com vírgulas.
+
 - No Android, quando o Agente recusa uma orientação durante a resposta e o servidor aceita envios sem duplicação, a orientação e as mensagens seguintes passam juntas para **Na fila deste aparelho**. Até concluir a gravação, a lista mantém a ordem e bloqueia a retirada. Se faltar espaço, os textos ficam na conversa para revisão.
 - No Android e no iPhone, digitar `@` na conversa mostra até seis participantes antes dos Agentes. O e-mail distingue nomes iguais. Ao selecionar, o nome entra no rascunho. Apagar a menção antes do envio retira a pessoa da seleção.
 - No Desktop, o nome acessível do campo inclui o destino da mensagem, mesmo com rascunho. Cada conversa visível anuncia “Nome: Resposta concluída” uma vez, sem ler o conteúdo, mover o foco ou repetir o histórico ao trocar de aba.

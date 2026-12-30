@@ -8,7 +8,7 @@
     <string name="mexerica_live_pace_kept">इस एजेंट के साथ अगली कॉल के लिए भी लागू रहेगी।</string>
     <string name="mexerica_live_pace_once">सिर्फ़ इस कॉल के लिए।</string>
     <string name="mexerica_live_voice_next_bot">इस एजेंट के साथ अगली कॉल से लागू होगा।</string>
-    <string name="mexerica_live_voice_next_usual">अगली कॉल से लागू होगा। यह आपकी सामान्य आवाज़ है, इसलिए जिन एजेंट की अपनी आवाज़ नहीं है उनमें भी बदलेगी।</string>
+    <string name="mexerica_live_voice_next_usual">अगली कॉल से लागू होगा। यह आपकी सामान्य आवाज़ है, इसलिए जिन एजेंटों की अपनी आवाज़ नहीं है उनमें भी बदलेगी।</string>
     <string name="mexerica_live_voice_not_saved">आवाज सहेजी नहीं जा सकी</string>
     <string name="mexerica_live_voices_failed">आवाजें लोड नहीं हो सकीं</string>
 </resources>

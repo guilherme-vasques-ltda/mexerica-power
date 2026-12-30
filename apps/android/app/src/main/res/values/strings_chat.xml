@@ -236,4 +236,6 @@
     <string name="chat_bot_edit_instructions">Instructions</string>
     <string name="chat_bot_edit_instructions_placeholder">Tell this Agent how to work…</string>
     <string name="chat_bot_edit_save_failed">Could not save Agent</string>
+    <string name="attachment_ref_image">Image %1$d</string>
+    <string name="attachment_ref_video">Video %1$d</string>
 </resources>

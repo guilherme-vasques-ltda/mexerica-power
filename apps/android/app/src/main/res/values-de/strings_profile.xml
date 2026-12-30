@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="profile_consent_title">Bevor du KI-Agenten verwenden</string>
+    <string name="profile_consent_title">Bevor du KI-Agenten verwendest</string>
     <string name="profile_consent_recipients_title">Wer erhält diese Daten?</string>
     <string name="profile_consent_recipients_body_opencode">Je nach KI und Modell, die du nutzt, gehören dazu Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, der Modellanbieter der integrierten KI (OpenCode Zen, wenn sie mit keinem verbunden ist) oder Amazon Web Services. Wenn die Ablaufverfolgung aktiv ist, speichert Mexerica Aufzeichnungen der KI-Arbeit, die Gesprächs- und Tool-Inhalte enthalten können, um Probleme zu finden und den Dienst zu verbessern.</string>
     <string name="profile_consent_choice_title">Deine Wahl</string>

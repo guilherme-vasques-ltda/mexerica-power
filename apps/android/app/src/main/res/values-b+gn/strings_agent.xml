@@ -32,7 +32,7 @@
     <string name="agent_unlinking">Ojepe’a hína joaju…</string>
     <string name="agent_turn_into_task">Ojere peteĩ Tembiapópe</string>
     <string name="agent_make_bot">Ejapo kóvagui peteĩ Agente.</string>
-    <string name="agent_archive_bot">Archivo Agente rehegua.</string>
+    <string name="agent_archive_bot">Eñongatu Agente</string>
     <string name="agent_collapsed">Oñemomichĩ</string>
     <string name="agent_expanded">Oñemyasãi</string>
     <plurals name="agent_show_sub_agents">

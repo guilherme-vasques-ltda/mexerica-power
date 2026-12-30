@@ -101,13 +101,13 @@
     <string name="shell_workspace_rejected">Żądanie odrzucone. Sprawdź nazwę lub odśwież listę.</string>
     <string name="shell_workspace_conflict">Żądanie koliduje. Odśwież zespoły.</string>
     <string name="shell_workspace_unconfirmed">Nie udało się potwierdzić wyniku. Odśwież zespoły.</string>
-    <string name="shell_bot_no_runtime">Ten zespół nie ma jeszcze silnika AI. Najpierw dodaj jeden.</string>
-    <string name="shell_bot_chat_failed">Agent utworzony, ale nie udało się otworzyć czatu.</string>
+    <string name="shell_bot_no_runtime">Ten zespół nie ma jeszcze silnika AI. Dodaj go na stronie Silniki, a potem utwórz swojego Agenta.</string>
+    <string name="shell_bot_chat_failed">Utworzono Agenta, ale jego czat się nie otworzył. Spróbuj ponownie.</string>
     <string name="shell_bot_create_failed">Nie udało się utworzyć Agenta. Spróbuj ponownie.</string>
     <string name="shell_chat_fallback_title">Czat</string>
     <string name="shell_rename_failed">Nie udało się zmienić nazwy zadania. Spróbuj ponownie.</string>
     <string name="shell_action_failed">Działanie nie powiodło się. Odśwież listę i spróbuj ponownie.</string>
-    <string name="shell_bot_now_chat_failed">To już jest Agent, ale nie otwarto czatu. Otwórz go w sekcji Rozmowy.</string>
+    <string name="shell_bot_now_chat_failed">To już jest Agent, ale nie udało się otworzyć jego czatu. Otwórz go w sekcji Rozmowy, aby spróbować ponownie.</string>
     <string name="shell_watch_refresh_failed">Nie udało się odświeżyć statusu.</string>
     <string name="shell_watch_saved_refresh_failed">Zmiana zapisana, ale nie odświeżono statusu.</string>
     <string name="shell_watch_update_failed">Nie udało się zaktualizować statusu.</string>
@@ -116,7 +116,7 @@
     <string name="shell_unlink_failed">Nie udało się odłączyć zadania. Spróbuj ponownie.</string>
     <string name="shell_task_list_interrupted">Odświeżanie listy zleceń przerwane. Spróbuj ponownie.</string>
     <string name="shell_inbox_empty_title">Wszyscy jesteście zajęci</string>
-    <string name="shell_inbox_empty_body">Gdy Agent lub zlecenie wymaga decyzji, pojawi się tutaj.</string>
+    <string name="shell_inbox_empty_body">Gdy Agent lub zlecenie wymaga Twojej decyzji, pojawi się tutaj. Odpowiedz, a zniknie ze Skrzynki odbiorczej.</string>
     <string name="shell_inbox_no_team_body">Skrzynka pokaże prośby zespołu po dołączeniu.</string>
     <string name="shell_inbox_no_team_title">Brak zespołu</string>
     <string name="shell_clear">Wyczyść</string>

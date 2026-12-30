@@ -26,7 +26,7 @@
     <string name="chats_new_bot">Nuevo Agente</string>
     <string name="chats_loading">Cargando chats…</string>
     <string name="chats_empty_title">Todavía no hay Agentes</string>
-    <string name="chats_empty_body">Un Agente es un compañero de equipo con el que chateas y al que le encargas trabajo. Tocá + para crear el primero.</string>
+    <string name="chats_empty_body">Un Agente es un compañero de equipo con el que chateás y al que le encargás trabajo. Tocá + para crear el primero.</string>
     <string name="chats_more_actions">Más acciones</string>
     <string name="chats_is_typing">%1$s está escribiendo</string>
     <string name="chats_is_thinking">%1$s está pensando</string>
@@ -80,8 +80,8 @@
     <string name="chats_presence_next_new_owner">Necesita un nuevo propietario para poder responder.</string>
     <string name="chats_presence_next_usage_in">Podrá responder de nuevo en %1$s.</string>
     <string name="chats_presence_next_usage">Podrá responder de nuevo cuando se restablezca su uso.</string>
-    <string name="chats_presence_next_wake">Activá o vuelve a conectar el computadora, o abrí de nuevo Mexerica después de una actualización. También podés cambiar este Agente a un Box o a otro motor de IA.</string>
-    <string name="chats_presence_next_sign_in">Volvé a iniciar sesión en su computadora o cambia este Agente a otra IA.</string>
+    <string name="chats_presence_next_wake">Activá o volvé a conectar la computadora, o abrí de nuevo Mexerica después de una actualización. También podés cambiar este Agente a un Box o a otro motor de IA.</string>
+    <string name="chats_presence_next_sign_in">Volvé a iniciar sesión en su computadora o cambiá este Agente a otra IA.</string>
     <string name="chats_presence_next_switch">Cambiá este Agente a otra IA.</string>
     <string name="chats_presence_next_ask_owner">Pedí al propietario del Agente que lo solucione.</string>
     <string name="chats_presence_next_ask_reconnect">Pedí a %1$s que vuelva a conectar este Agente.</string>
@@ -112,10 +112,10 @@
     <string name="chats_new_group_name_note">Sin nombre, el chat se llama según las personas que hay en él.</string>
     <string name="chats_new_group_search">Buscar compañeros y Agentes</string>
     <string name="chats_new_group_alone_title">Por ahora solo estás tú</string>
-    <string name="chats_new_group_alone_body">No hay nadie más en %1$s y aún no tenés Agentes. Crea el chat ahora y agregá personas o Agentes más tarde desde Miembros.</string>
+    <string name="chats_new_group_alone_body">No hay nadie más en %1$s y aún no tenés Agentes. Creá el chat ahora y agregá personas o Agentes más tarde desde Miembros.</string>
     <string name="chats_new_group_failed_title">No se pudo crear el chat grupal</string>
     <string name="chats_new_group_failed_body">%1$s No se creó nada; tu nombre y tus selecciones se conservan para que puedas intentarlo de nuevo.</string>
-    <string name="chats_new_group_partial">No se pudo agregar a algunas personas o Agentes. Añádelos desde Miembros.</string>
+    <string name="chats_new_group_partial">No se pudo agregar a algunas personas o Agentes. Agregalos desde Miembros.</string>
     <string name="chats_load_failed_title">No se pudo cargar este chat</string>
     <string name="chats_empty_history">Ver mensajes anteriores con %1$s</string>
     <string name="chats_wake_starting">Iniciando la computadora…</string>
