@@ -12,6 +12,7 @@ import { viewerTimeZone } from '../../views/triggers/cronTime'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 import { useCreateTrigger } from '../trigger-editor/queries'
 import { TriggerScheduleFields } from '../trigger-editor/TriggerScheduleFields'
+import { usePageWatchEditor } from '../trigger-editor/usePageWatchEditor'
 
 import { dedupeKeys, newAutomationInput } from './newAutomation'
 import { nextRunLine } from './nextRunLine'
@@ -96,6 +97,7 @@ export function NewAutomationDialog({
   const present = useRef(false)
   const [preparing, setPreparing] = useState(false)
   const create = useCreateTrigger(teamId)
+  const pageWatch = usePageWatchEditor(teamId, preparing || create.isPending)
 
   useEffect(() => {
     present.current = true
@@ -124,6 +126,12 @@ export function NewAutomationDialog({
       setProblem(result.problem)
 
       return
+    }
+    if (!copy && !suggested) {
+      const watch = pageWatch.preparePrecheck()
+
+      if (!watch.ok) return
+      if (watch.precheck) result.input.precheck = watch.precheck
     }
     saving.current = true
 
@@ -251,6 +259,7 @@ export function NewAutomationDialog({
                   onChange={(next, zone) => change({ expression: next, zone })}
                 />
                 {next && <p className="text-xs text-secondary">{next}</p>}
+                {!suggested && pageWatch.field}
               </>
             )}
             {suggested && (

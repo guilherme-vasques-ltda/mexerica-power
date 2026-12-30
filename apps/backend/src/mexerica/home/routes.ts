@@ -40,6 +40,7 @@ export const MEXERICA_HOME_CAPABILITIES = {
   heldMessages: 1,
   statusSummary: 1,
   automationPermissions: 1,
+  pageWatch: 1,
 } as const
 
 /** The capabilities, with `loops` only while Loops are switched on and `gateReads` while checks by reads are. */

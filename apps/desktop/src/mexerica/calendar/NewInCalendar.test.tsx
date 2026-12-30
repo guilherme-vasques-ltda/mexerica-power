@@ -11,6 +11,7 @@ import type { PickedSlot } from './CalendarSlots'
 const sent: CreateAgentTriggerInput[] = []
 const shown: { kind: string; title: string; description?: string }[] = []
 let answer: () => Promise<unknown>
+let pageWatchSupport = false
 
 mock.module('../../api', () => ({
   api: {
@@ -33,6 +34,13 @@ mock.module('../../components/ui/toast', () => ({
 }))
 
 const dom = new Window()
+
+Object.assign(dom, {
+  api: {
+    mexericaHome: async () => ({ ok: true, value: pageWatchSupport ? { pageWatch: 1 } : {} }),
+  },
+})
+
 const browser: Record<string, unknown> = {
   window: dom,
   navigator: dom.navigator,
@@ -97,6 +105,8 @@ async function mount({ withGoogle = false, chats = 1 } = {}) {
     ),
   )
   await settle()
+
+  return client
 }
 
 const slot = (id: string) => dom.document.querySelector<HTMLElement>(`[data-slot="${id}"]`)
@@ -133,6 +143,7 @@ beforeEach(async () => {
   dom.document.body.replaceChildren()
   sent.length = 0
   shown.length = 0
+  pageWatchSupport = false
   answer = async () => ({ triggerType: 'cron', cronExpression: '0 9 * * 2', timeZone: 'UTC' })
 })
 
@@ -280,4 +291,51 @@ test('the empty times are one Tab stop, and the arrows walk through them', async
   await press('ArrowRight')
   assert.equal(dom.document.activeElement?.getAttribute('data-slot'), '1-3')
   assert.equal(stops().length, 1)
+})
+
+test('only a supported server offers page watching, and creating sends the chosen address', async () => {
+  pageWatchSupport = true
+  await mount()
+  await click(button('New automation'))
+  await fill()
+  await click(dom.document.querySelector('[aria-label="Watch page changes"]'))
+  await write('input[type="url"]', 'https://status.example.com')
+  await click(button('Create automation'))
+
+  assert.equal(sent.length, 1)
+  assert.deepEqual(sent[0].precheck, {
+    kind: 'http',
+    url: 'https://status.example.com/',
+    watchPage: true,
+  })
+})
+
+test('keeps the configured watch and refuses to create if server support goes away', async () => {
+  pageWatchSupport = true
+  const client = await mount()
+
+  await click(button('New automation'))
+  await fill()
+  await click(dom.document.querySelector('[aria-label="Watch page changes"]'))
+  await write('input[type="url"]', 'https://status.example.com')
+
+  async function announceSupport(value: boolean) {
+    pageWatchSupport = value
+    await act(async () => client.refetchQueries({ queryKey: ['team', 'team', 'page-watch'] }))
+    await settle()
+  }
+
+  await announceSupport(false)
+  await click(button('Create automation'))
+  assert.equal(sent.length, 0)
+  assert.equal(shown.at(-1)?.title, 'Could not change the check')
+  assert.equal(
+    dom.document.querySelector<HTMLInputElement>('input[type="url"]')?.value,
+    'https://status.example.com',
+  )
+
+  await announceSupport(true)
+  await click(button('Create automation'))
+  assert.equal(sent.length, 1)
+  assert.equal(sent[0].precheck?.url, 'https://status.example.com/')
 })

@@ -20,6 +20,7 @@ import { parsePlaceStart } from '@/mexerica/place-automations/place'
 import { assertAgentKeepsStopPoints, assertStopPointsTarget } from '@/mexerica/stop-points/points'
 import { assertAgentMayArm, humanArmUpdate } from '@/mexerica/trigger-guard'
 import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
+import { assertPageWatchIsOnlyCheck } from '@/mexerica/trigger-precheck-config'
 import { assertRepairRevision, repairInTime, repairMark } from '@/mexerica/trigger-repair-write'
 
 import { assertTriggerAccess } from '../trigger-access'
@@ -161,6 +162,7 @@ export async function updateTrigger(
         await assertReadsDestinationPrivate(trigger.userId, trigger.teamId, trigger.targetSessionId)
     }
   }
+  assertPageWatchIsOnlyCheck(nextPrecheck, nextGate ?? trigger.personalReads)
   let nextCronExpression = trigger.cronExpression
 
   if (trigger.triggerType === 'cron' && typeof patch.cronExpression === 'string') {

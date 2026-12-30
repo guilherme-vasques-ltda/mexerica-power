@@ -69,6 +69,10 @@ When you edit the schedule, time zone or expiry, the preview warns if the first 
 - **Limits:** the Agent chooses the id of each item. If it uses one that changes from run to run, the item can be handled twice. Work the Agent does by itself, without opening a job, is not in the list.
 - **Where it works:** the switch and the list are on **Desktop**, for automations that run in an Agent's own conversation or in a job. It is not available for ones that only post to a channel or that wake Berga, and it is hidden when the server is too old to support it.
 
+### Watch page changes (Desktop)
+
+Turn on **Watch page changes** when creating or editing a scheduled automation. Enter a public HTTPS address, pick the schedule and conversation, and write what the Agent should do when the page changes. For example, ask the Agent to tell you the page changed and include the public link. The first successful check saves a reference without starting the Agent. The server checks the whole page on schedule without using the Agent. A change can start a run, up to four starts per UTC day for that automation. A failed check keeps the last valid reference. Reopen **Edit automation** to see the last check. Whole-page checks can react to changes such as a footer update. Pause the automation to stop the checks. Turning off only the page check returns the automation to its regular schedule. On mobile, manage the schedule in the usual way. Configure the page on Desktop.
+
 ### Let a scheduled routine read personal data (Desktop)
 
 This pilot is off by default. On a server that offers it, open **Edit automation → What this routine can read** on an enabled schedule for your own private Task or Agent conversation. Select **Notes**, **People** or **My tasks**, choose the scope, and review what the selected AI model receives. The fields, a fictional example and the usage limits appear before **Allow reading**. Only the signed-in owner can confirm. Save draft changes before reviewing them.

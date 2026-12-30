@@ -1,23 +1,26 @@
 // Mexerica (MEP-902): zero-token HTTP SHA-256 precheck orchestration for cron triggers.
 import { randomUUID } from 'node:crypto'
 
-import { agentTriggers, triggerConfigRevisionFilter } from '@/lib/agent/trigger-db'
+import { agentTriggers } from '@/lib/agent/trigger-db'
 import { resolveExecutionAuthorization } from '@/lib/agent/trigger-executor-authorization'
 import { logEvent } from '@/lib/observability'
 
 import { countingTriggerFailures } from './trigger-auto-pause'
+import { buildClaimPlan, precheckRevisionFilter } from './trigger-precheck-claim'
+import { planPageWatch } from './trigger-page-watch'
 import { fetchPrecheckHash, sanitizePrecheckError } from './trigger-precheck-http'
 
+import type { PageWatchBudget } from './trigger-page-watch'
 import type { PrecheckFetchDeps, TriggerPrecheck } from './trigger-precheck-http'
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
 import type { Collection } from 'mongodb'
 
+export { parseTriggerPrecheck } from './trigger-precheck-config'
 export {
   PRECHECK_MAX_BODY_BYTES,
   PRECHECK_MAX_URL_LENGTH,
   PRECHECK_TIMEOUT_MS,
   fetchPrecheckHash,
-  parseTriggerPrecheck,
   precheckUrlReason,
   redactPrecheckForHistory,
   sanitizePrecheckError,
@@ -29,7 +32,7 @@ export type {
 } from './trigger-precheck-http'
 
 export const PRECHECK_LEASE_MS = 60_000
-export type TriggerPrecheckStatus = 'changed' | 'unchanged' | 'error'
+export type TriggerPrecheckStatus = 'changed' | 'unchanged' | 'error' | 'baseline' | 'limited'
 export type TriggerPrecheckLease = {
   token: string
   hash: string
@@ -44,6 +47,7 @@ export type TriggerPrecheckState = {
   lastError?: string
   /** Internal in-flight reservation preventing duplicate concurrent fires. */
   inFlight?: TriggerPrecheckLease
+  pageWatchBudget?: PageWatchBudget
 }
 export type CronPrecheckDeps = PrecheckFetchDeps & {
   triggers?: Pick<Collection<AgentTrigger>, 'updateOne'>
@@ -53,7 +57,7 @@ export type CronPrecheckDeps = PrecheckFetchDeps & {
 export type PrecheckEvaluation =
   | { status: 'changed'; hash: string }
   | { status: 'unchanged'; hash: string }
-  | { status: 'skipped'; hash: string }
+  | { status: 'skipped' | 'baseline' | 'limited'; hash: string }
   | { status: 'error'; error: string }
 
 /** Runs the HTTP precheck and compares its SHA-256 digest against `lastHash`. */
@@ -73,52 +77,6 @@ export async function evaluateTriggerPrecheck(
   }
 }
 
-function precheckRevisionFilter(revision: number) {
-  return revision === 0
-    ? { $or: [{ precheckRevision: 0 }, { precheckRevision: { $exists: false } }] }
-    : { precheckRevision: revision }
-}
-
-function buildClaimPlan(trigger: AgentTrigger, hash: string, now: Date) {
-  const configRevision = trigger.configRevision ?? 0
-  const precheckRevision = trigger.precheckRevision ?? 0
-  const previousHash = trigger.precheckState?.lastHash
-  const prior = trigger.precheckState?.inFlight
-  const reclaimingSameHash = Boolean(
-    prior?.deliveryKey && prior.hash === hash && prior.expiresAt.getTime() <= now.getTime(),
-  )
-  const deliveryKey = reclaimingSameHash && prior ? prior.deliveryKey : `precheck:${randomUUID()}`
-  const leaseGuard = prior
-    ? {
-        'precheckState.inFlight.token': prior.token,
-        'precheckState.inFlight.expiresAt': { $lte: now },
-        ...(reclaimingSameHash
-          ? {
-              'precheckState.inFlight.hash': hash,
-              'precheckState.inFlight.deliveryKey': prior.deliveryKey,
-            }
-          : {}),
-      }
-    : { 'precheckState.inFlight': { $exists: false } }
-
-  return {
-    deliveryKey,
-    filter: {
-      _id: trigger._id,
-      enabled: true,
-      $and: [
-        triggerConfigRevisionFilter(configRevision),
-        precheckRevisionFilter(precheckRevision),
-        { $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: now } }] },
-        previousHash === undefined
-          ? { 'precheckState.lastHash': { $exists: false } }
-          : { 'precheckState.lastHash': previousHash },
-        leaseGuard,
-      ],
-    },
-  }
-}
-
 async function recordPassivePrecheckOutcome(
   triggers: Pick<Collection<AgentTrigger>, 'updateOne'>,
   trigger: AgentTrigger,
@@ -127,9 +85,13 @@ async function recordPassivePrecheckOutcome(
   now: Date,
 ): Promise<void> {
   const precheckRevision = trigger.precheckRevision ?? 0
+  const lastHash = trigger.precheckState?.lastHash
   const filter = {
     _id: trigger._id,
     enabled: true,
+    ...(trigger.precheck?.watchPage
+      ? { 'precheckState.lastHash': lastHash ?? { $exists: false } }
+      : {}),
     $and: [
       precheckRevisionFilter(precheckRevision),
       { $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: now } }] },
@@ -176,11 +138,28 @@ async function claimAndDispatchPrecheck(input: ClaimDispatchInput): Promise<Prec
   const precheckRevision = trigger.precheckRevision ?? 0
   const leaseToken = randomUUID()
   const leaseExpiresAt = new Date(now.getTime() + PRECHECK_LEASE_MS)
-  const { deliveryKey, filter } = buildClaimPlan(trigger, hash, now)
-  const claim = await triggers.updateOne(filter, {
+  const { deliveryKey, filter, reclaimingSameHash } = buildClaimPlan(trigger, hash, now)
+  const watch = planPageWatch(trigger, now, reclaimingSameHash)
+  const guarded = { ...filter, ...watch?.budgetGuard }
+
+  if (watch?.status === 'baseline' || watch?.status === 'limited') {
+    const recorded = await triggers.updateOne(guarded, {
+      $set: {
+        lastFiredAt: now,
+        'precheckState.lastCheckedAt': now,
+        'precheckState.lastStatus': watch.status,
+        ...(watch.status === 'baseline' ? { 'precheckState.lastHash': hash } : {}),
+      },
+      $unset: { 'precheckState.lastError': '' },
+    })
+
+    return { status: recorded.matchedCount ? watch.status : 'skipped', hash }
+  }
+  const claim = await triggers.updateOne(guarded, {
     $set: {
       lastFiredAt: now,
       'precheckState.inFlight': { token: leaseToken, hash, deliveryKey, expiresAt: leaseExpiresAt },
+      ...(watch?.budget ? { 'precheckState.pageWatchBudget': watch.budget } : {}),
     },
   })
 

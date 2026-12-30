@@ -116,6 +116,7 @@ describe('capabilities', () => {
       heldMessages: 1,
       statusSummary: 1,
       automationPermissions: 1,
+      pageWatch: 1,
     })
     expect(MEXERICA_HOME_CAPABILITIES).toEqual({
       botSections: 1,
@@ -123,6 +124,7 @@ describe('capabilities', () => {
       heldMessages: 1,
       statusSummary: 1,
       automationPermissions: 1,
+      pageWatch: 1,
     })
   })
 
@@ -160,6 +162,7 @@ describe('capabilities', () => {
       heldMessages: 1,
       statusSummary: 1,
       automationPermissions: 1,
+      pageWatch: 1,
       loops: 1,
     })
     expect(homeCapabilities(false)).toEqual({
@@ -168,6 +171,7 @@ describe('capabilities', () => {
       heldMessages: 1,
       statusSummary: 1,
       automationPermissions: 1,
+      pageWatch: 1,
     })
     expect(await (await on.request('/capabilities')).json()).toEqual(homeCapabilities(true))
     expect((await harness().app.request('/loops')).status).toBe(404)
@@ -191,6 +195,7 @@ describe('capabilities', () => {
       heldMessages: 1,
       statusSummary: 1,
       automationPermissions: 1,
+      pageWatch: 1,
       scheduledChecks: 1,
     })
     expect((await harness().app.request('/scheduled-checks')).status).toBe(404)
@@ -215,6 +220,7 @@ describe('capabilities', () => {
       heldMessages: 1,
       statusSummary: 1,
       automationPermissions: 1,
+      pageWatch: 1,
       gateReads: 1,
     })
     expect(homeCapabilities(true, true)).toEqual({
@@ -223,6 +229,7 @@ describe('capabilities', () => {
       heldMessages: 1,
       statusSummary: 1,
       automationPermissions: 1,
+      pageWatch: 1,
       loops: 1,
       gateReads: 1,
     })
@@ -232,6 +239,7 @@ describe('capabilities', () => {
       heldMessages: 1,
       statusSummary: 1,
       automationPermissions: 1,
+      pageWatch: 1,
     })
     expect(await (await on.request('/capabilities')).json()).toEqual(homeCapabilities(false, true))
     expect((await harness().app.request(`/trigger-gate-reads/${id}`)).status).toBe(404)

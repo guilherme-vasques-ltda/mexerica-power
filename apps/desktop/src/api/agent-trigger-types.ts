@@ -44,6 +44,8 @@ export type AgentTriggerScheduledGate = { kind: string; [field: string]: unknown
 // Who created the trigger: absent/'user' = this UI or the API. 'agent' (the
 // removed agent trigger tools) and 'automation' only appear on older rows.
 export type AgentTriggerSource = 'user' | 'agent' | 'automation'
+export type AgentTriggerPageWatch = { kind: 'http'; url: string; watchPage: true }
+
 export type AgentTrigger = {
   scheduleDescription?: string
   canDelete?: boolean
@@ -98,6 +100,9 @@ export type AgentTrigger = {
   place?: { event: string }
   /** The check before waking, when the person set one. Absent from older servers. */
   scheduledGate?: AgentTriggerScheduledGate
+  personalReads?: unknown
+  precheck?: { kind: 'http'; url?: string; watchPage?: true }
+  precheckState?: { lastStatus: 'baseline' | 'changed' | 'unchanged' | 'limited' | 'error' }
   lastRunAt?: string
   /** A scheduled fire last reached the worker, whatever the turn's outcome. */
   lastFiredAt?: string
@@ -180,6 +185,7 @@ export type UpdateAgentTriggerInput = {
   notifyMode?: AgentTriggerNotifyMode
   /** `null` takes the check away; only sent when a server announced `gateReads`. */
   scheduledGate?: AgentTriggerReadsGateInput | AgentTriggerReadsRevokeInput | null
+  precheck?: AgentTriggerPageWatch | null
   enabled?: boolean
 }
 
@@ -195,6 +201,7 @@ export type CreateAgentTriggerInput = {
   cronExpression: string
   timeZone: string
   dedupeKey: string
+  precheck?: AgentTriggerPageWatch
   copyFrom?: { id: string; configRevision: number }
   itemJobs?: boolean
   requireQuote?: boolean
