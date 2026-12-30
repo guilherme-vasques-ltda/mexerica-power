@@ -13,9 +13,12 @@ final class AgeCheck {
     private(set) var waiting: Bool
     @ObservationIgnored private var answered = false
     @ObservationIgnored let policy: AgeCheckPolicy
+    @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let read: @MainActor (AgeCheckPolicy) async -> AgeAnswer
 
-    init(policy: AgeCheckPolicy = .current, read: @escaping @MainActor (AgeCheckPolicy) async -> AgeAnswer = AgeCheck.system) {
+    init(policy: AgeCheckPolicy = .current, defaults: UserDefaults = AgeCheckDoor.shared,
+         read: @escaping @MainActor (AgeCheckPolicy) async -> AgeAnswer = AgeCheck.system) {
+        self.defaults = defaults
         #if DEBUG
         // `-age-answer <under|under18|13|15|16|18|declined|unavailable|not-required>` stands in for the system's
         // answer (under18 and 15 are ranges that hold the minimum age inside), and `-age-closes` closes the app to who gave none.
@@ -49,6 +52,9 @@ final class AgeCheck {
         waiting = policy.isOn
     }
 
+    /// Whether the rest of this process may act for the person now.
+    var opens: Bool { !waiting && verdict == .opens }
+
     /// On opening, however many windows do, and on coming back while the system gave no answer.
     func start() async {
         if !answered { await check() }
@@ -60,6 +66,7 @@ final class AgeCheck {
         let answer = await read(policy)
         answered = answer != .unavailable
         verdict = policy.verdict(answer)
+        AgeCheckDoor.keep(verdict == .opens, in: defaults)
         waiting = false
         asking = false
     }

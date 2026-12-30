@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import nuphos_ios
 
@@ -37,9 +38,29 @@ struct AgeCheckTests {
         #expect(await AgeCheck.inTime(.milliseconds(50)) { await withUnsafeContinuation { (_: UnsafeContinuation<Bool, Never>) in } } == nil)
     }
 
+    private static func store() -> UserDefaults { UserDefaults(suiteName: "age-check-tests-\(UUID())")! }
+
+    @Test func theOtherPlacesFollowTheApp() async {
+        let store = Self.store()
+        let on = AgeCheckPolicy(isOn: true)
+        #expect(AgeCheckDoor.isOpen(in: store))
+        #expect(!AgeCheckDoor.isOpen(on, in: store))
+        var answers = [AgeAnswer.range(from: 18, to: nil), .range(from: nil, to: 18), .notRequired]
+        let check = AgeCheck(policy: on, defaults: store) { _ in answers.removeFirst() }
+        #expect(!check.opens)
+        for open in [true, false, true] {
+            await check.check()
+            #expect(check.opens == open)
+            #expect(AgeCheckDoor.isOpen(on, in: store) == open)
+        }
+        // Closed before, then the check is turned off again.
+        AgeCheckDoor.keep(false, in: store)
+        #expect(AgeCheckDoor.isOpen(in: store))
+    }
+
     @Test func offNeverAsks() async {
         #expect(!AgeCheckPolicy.current.isOn)
-        let check = AgeCheck(policy: AgeCheckPolicy()) { _ in
+        let check = AgeCheck(policy: AgeCheckPolicy(), defaults: Self.store()) { _ in
             Issue.record("Asked while off")
             return .unavailable
         }
@@ -50,7 +71,7 @@ struct AgeCheckTests {
 
     @Test func asksUntilThereIsAnAnswerAndAgainOnRequest() async {
         var answers = [AgeAnswer.unavailable, .range(from: 13, to: 16), .range(from: 16, to: 18)]
-        let check = AgeCheck(policy: AgeCheckPolicy(isOn: true)) { _ in answers.removeFirst() }
+        let check = AgeCheck(policy: AgeCheckPolicy(isOn: true), defaults: Self.store()) { _ in answers.removeFirst() }
         #expect(check.waiting)
         await check.start()
         #expect(!check.waiting)

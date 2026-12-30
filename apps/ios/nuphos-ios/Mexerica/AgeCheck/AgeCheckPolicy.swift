@@ -47,3 +47,21 @@ struct AgeCheckPolicy: Sendable {
 
     private func verdict(_ choice: WithoutAnswer) -> Verdict { choice == .opens ? .opens : .unconfirmed }
 }
+
+/// Whether what works away from the app's window may work: sharing, replies to a notification, the car
+/// and the Agents' requests. Only this yes or no stays on the device, never the age range.
+enum AgeCheckDoor {
+    private static let key = "mexerica.ageCheck.opens"
+    nonisolated(unsafe) static let shared = UserDefaults(suiteName: "group.computer.mexerica.appios") ?? .standard
+
+    /// Closed until the app opens once with the check on: these places cannot ask.
+    static func isOpen(_ policy: AgeCheckPolicy = .current, in defaults: UserDefaults = shared) -> Bool {
+        !policy.isOn || defaults.bool(forKey: key)
+    }
+
+    static func keep(_ opens: Bool, in defaults: UserDefaults = shared) { defaults.set(opens, forKey: key) }
+
+    struct Closed: LocalizedError {
+        var errorDescription: String? { String(localized: "Open Mexerica first.") }
+    }
+}
