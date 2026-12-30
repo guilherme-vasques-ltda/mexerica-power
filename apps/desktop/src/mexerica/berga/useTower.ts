@@ -22,6 +22,9 @@ import {
   withRequestAttention,
 } from './tower-model'
 
+import { towerQuestion } from './tower-question'
+import { towerQuestionPreference } from './tower-question-preference'
+
 import type { TowerPage } from './contract'
 import type { TowerFilter, TowerRow } from './tower-model'
 
@@ -39,6 +42,7 @@ export function useTower(teamId: string, userId: string, onOpenInbox: () => void
   const tower = useInfiniteQuery(towerQuery(teamId, userId), queryClient)
   const runtimes = useAgentRuntimeStates()
   const questions = useInboxQuestions(teamId)
+  const inlineQuestions = towerQuestionPreference.use()
   const [filter, setFilter] = useState<TowerFilter>(EMPTY_FILTER)
   const capabilities = useQuery(bergaCapabilitiesQuery(teamId, userId), queryClient)
   const enabled =
@@ -101,5 +105,13 @@ export function useTower(teamId: string, userId: string, onOpenInbox: () => void
     setFilter,
     change: (next: Partial<TowerFilter>) => setFilter({ ...filter, ...next }),
     answerInInbox,
+    questionFor: (sessionId: string) =>
+      inlineQuestions && !tower.isError
+        ? towerQuestion(
+            teamId,
+            page?.items.find((item) => item.sessionId === sessionId),
+            questions ?? [],
+          )
+        : undefined,
   }
 }

@@ -18,7 +18,9 @@ import {
   TowerNotice,
   TowerUnavailable,
 } from './TowerChrome'
-import { ItemDetail, RequestDetail } from './TowerDetail'
+import { RequestDetail } from './TowerDetail'
+import { ItemDetail } from './TowerItemDetail'
+import { TowerQuestionSlot } from './TowerQuestionCard'
 import { TowerList } from './TowerList'
 import { TowerOverview } from './TowerOverview'
 import { useTower } from './useTower'
@@ -106,6 +108,12 @@ function Tower({
   onOpenAdjustment,
 }: TowerViewProps) {
   const state = useTower(teamId, userId, onOpenInbox)
+  const renderQuestion = (sessionId: string) => (
+    <TowerQuestionSlot
+      question={state.questionFor(sessionId)}
+      onSettled={() => void state.tower.refetch()}
+    />
+  )
   const shell = useBergaShell(teamId, userId)
   const chat = useOpenBergaChat(teamId, userId, onOpenConversation)
   const [selected, setSelected] = useState<Selection>(null)
@@ -217,6 +225,7 @@ function Tower({
                 {item && (
                   <ItemDetail
                     row={item}
+                    question={renderQuestion(item.sessionId)}
                     onOpenInbox={() => state.answerInInbox(item)}
                     {...common}
                   />
@@ -228,6 +237,7 @@ function Tower({
                     teamId={teamId}
                     userId={userId}
                     onOpenAdjustment={onOpenAdjustment}
+                    renderQuestion={renderQuestion}
                     refresh={refresh}
                     {...common}
                   />

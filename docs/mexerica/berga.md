@@ -2,6 +2,8 @@
 
 O Berga fica na barra lateral do Mexerica Desktop. Abra a conversa e diga o resultado que quer obter. Cada pessoa tem uma conversa privada por equipe. Trocar de equipe troca o histórico, os especialistas disponíveis e as permissões. Um bot que já se chame Berga continua independente.
 
+No computador, o detalhe de um trabalho pode mostrar uma pergunta simples com opções. Confira a conversa de origem, escolha a resposta e pressione **Enviar**. Para autorizações e perguntas com arquivos, abra a Caixa ou a conversa.
+
 ## Primeiro pedido
 
 > Confira se a Aurora devolveu o contrato. Se estiver assinado, separe dois horários para uma reunião. Deixe a resposta para eu revisar.
