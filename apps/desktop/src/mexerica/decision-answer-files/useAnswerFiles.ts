@@ -236,7 +236,7 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
     answer: DecisionAnswer,
     states: readonly QuestionState[],
     questions: readonly DecisionQuestion[],
-  ) {
+  ): DecisionAnswer | undefined {
     if (preparing.some((item) => item.key === key)) return undefined
     if (!key || !place) return answer
     const sentAt = Date.now()
