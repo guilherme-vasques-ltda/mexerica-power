@@ -36,18 +36,26 @@ export function TriggerNewsOnlyFields({
 }
 
 /** The latest runs in this mode, newest first, with the Bot's reason when there was no news. */
-export function TriggerNewsRuns({ runs }: { runs?: AgentTriggerNewsRun[] }) {
+export function TriggerNewsRuns({
+  runs,
+  compact = false,
+}: {
+  runs?: AgentTriggerNewsRun[]
+  compact?: boolean
+}) {
   const shown = shownNewsRuns(runs)
 
   if (!shown.length) return null
+  const label = t('Latest runs')
 
   return (
-    <div className="space-y-1 pt-2">
-      <p id="trigger-news-runs">{t('Latest runs')}</p>
-      <ul aria-labelledby="trigger-news-runs" className="space-y-1">
+    <div className={compact ? 'text-xs leading-5 text-secondary' : 'space-y-1 pt-2'}>
+      {!compact && <p>{label}</p>}
+      <ul aria-label={label} className="space-y-1">
         {shown.map((run) => (
           <li key={run.id} className="break-words">
-            {clockLabel(run.at, dateTime)} · {newsRunLabel(run.result)}
+            <time dateTime={run.at}>{clockLabel(run.at, dateTime)}</time> ·{' '}
+            {newsRunLabel(run.result)}
             {run.reason && (
               <span dir="auto" className="block">
                 {run.reason}

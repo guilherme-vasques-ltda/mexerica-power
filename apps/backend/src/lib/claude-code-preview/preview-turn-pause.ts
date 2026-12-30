@@ -17,6 +17,7 @@ export type PreviewPauseWatcher = {
   sessionId: string
   signal: AbortSignal
   onPause: (wait: PreviewWait) => void | Promise<void>
+  onAnswered?: (wait: PreviewWait) => void
   onResume: (wait: PreviewWait, decision: PreviewDecision) => void | Promise<void>
   pollMs?: number
   /** What the runtime pushes: with nothing open, the watcher then looks when that changes. */
@@ -39,8 +40,9 @@ export async function watchPreviewTurnPauses(watcher: PreviewPauseWatcher): Prom
   const stopListening = onDecisionHeard(watcher.sessionId, async (wait, decision) => {
     const { waitId } = wait
 
-    if (wait.kind === 'agent-permission' || wait.userId !== watcher.userId) return
-    if (watcher.signal.aborted || resolved.has(waitId)) return
+    if (wait.userId !== watcher.userId || watcher.signal.aborted || resolved.has(waitId)) return
+    watcher.onAnswered?.(wait)
+    if (wait.kind === 'agent-permission') return
     const paused = seen.has(waitId)
 
     // Marked even when never listed: a list already in flight would close the new stream.
@@ -69,6 +71,7 @@ export async function watchPreviewTurnPauses(watcher: PreviewPauseWatcher): Prom
         // The waiting call may have told it while this read was on its way.
         if (!decision || resolved.has(waitId)) continue
         resolved.add(waitId)
+        watcher.onAnswered?.(wait)
         await watcher.onResume(wait, decision)
       }
       looked = true

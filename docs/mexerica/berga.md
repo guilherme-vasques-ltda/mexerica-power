@@ -100,6 +100,10 @@ Em **Ajustes de avisos**, escolha as fontes, o horário de silêncio e o modo Fo
 
 O horário da reunião é estimado pela antecedência do gatilho. Os avisos de e-mail podem sugerir que você confira uma renovação. Eles não comprovam uma cobrança e não fazem pagamentos.
 
+No Desktop, abra **Torre de controle → Para você** e escolha **Responder** em um aviso opcional. Escreva **Agora não** para deixar só aquele aviso de lado. Se escrever **Não quero**, o Berga mostra o assunto e pede confirmação antes de ocultar avisos opcionais semelhantes. Respostas ambíguas, citações e relatos sobre outra pessoa não criam preferência. Avisos obrigatórios continuam visíveis e as permissões para agir são independentes.
+
+Use **Ajustes de avisos → O que o Berga aprendeu → Desfazer** para voltar a ver os avisos do assunto. No iPhone e no Android, você também pode desfazer a preferência na Torre. O servidor anuncia a opção de responder no cartão e a habilita por padrão. Para desativar novas respostas escritas, configure `MEXERICA_BERGA_NOTICE_REPLIES=false`.
+
 ## Operação do servidor
 
 O Desktop mostra as entradas quando o servidor anuncia a versão 1 em `GET /teams/:teamId/berga/capabilities` (exibe **Tarefas paradas** quando `autopilot: 1` está anunciado, libera o envio assistido com `autopilotAssisted: 1`, exibe **Agenda** com `autopilotSchedule: 1`, libera **Respostas automáticas limitadas** com `autopilotAuto: 1` e exibe **Regras** com `autopilotRules: 1`; exibe **Modo Diretor** com `director: 1` e as lições com `directorLessons: 1`; as variáveis `MEXERICA_BERGA_AUTOPILOT_SCHEDULER=false`, `MEXERICA_BERGA_AUTOPILOT_AUTO=false` e `MEXERICA_BERGA_DIRECTOR=false` desligam cada recurso globalmente no servidor). Para delegar, habilite a fila Redis e o processamento nativo de tarefas. Se a fila estiver desligada, o servidor recusa a delegação antes de criar o pedido. A recuperação usa o processamento dos relatórios de tarefas.

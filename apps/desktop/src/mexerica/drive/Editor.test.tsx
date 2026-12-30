@@ -67,6 +67,8 @@ mock.module('../../lib/workspaceRowLink', () => ({
 
 mock.module('./browser', () => ({ DRIVE_RECHECK_MS: 15000 }))
 mock.module('./client', () => ({
+  driveSourceWatchesEnabled: async () => false,
+  request: async () => false,
   listDocuments: async () => [latest],
   changeDocument: async (_team: string, _id: string, version: number, action: DriveAction) => {
     actions.push({ version, action })

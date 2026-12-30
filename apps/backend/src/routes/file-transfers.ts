@@ -20,6 +20,13 @@ import {
   resolveDownloads,
 } from '@/lib/file-transfer/service'
 import { getTeamMembership } from '@/lib/identity'
+import {
+  ANSWER_FILE_PREFIX,
+  canAttachAnswers,
+  privateAnswerConversation,
+  questionsOf,
+} from '@/mexerica/decision-answer-files/scope'
+import { fromSignedInApp } from '@/mexerica/owner-typed'
 import { copiedItemIdsOf } from '@/mexerica/bot-storage/copied'
 import { reservedRootOf } from '@/mexerica/reserved-bots/boundary'
 import { reservedObserver } from '@/mexerica/reserved-bots/caller'
@@ -79,6 +86,34 @@ fileTransfersRoutes.post('/', zv('json', createSchema), async (c) => {
   const { direction, files, label } = c.req.valid('json')
   const scope = scopeOf(c)
   const maker = reservedObserver(c)
+
+  if (label?.startsWith(ANSWER_FILE_PREFIX)) {
+    const parts = /^mexerica:answer:(\d+):([0-3]):(.{1,200})$/u.exec(label)
+    const conversation =
+      scope.sessionId && fromSignedInApp(c)
+        ? await getReadableConversation(scope.sessionId, scope.userId, scope.teamId.toHexString())
+        : undefined
+    const request =
+      parts &&
+      conversation?.inputRequests?.find(
+        (item) =>
+          item.id === parts[3] &&
+          item.status === 'open' &&
+          (item.revision ?? 0) === Number(parts[1]),
+      )
+
+    if (
+      direction !== 'upload' ||
+      files.length !== 1 ||
+      !request ||
+      !conversation ||
+      !privateAnswerConversation(conversation, scope.userId) ||
+      !canAttachAnswers(request) ||
+      !questionsOf(request)[Number(parts?.[2])] ||
+      questionsOf(request)[Number(parts?.[2])]?.options?.length
+    )
+      throw new AppError(409, 'decision_not_answerable', 'This question cannot receive this file')
+  }
   // Mexerica (MEP-1574): what an agent sends from inside a reserved Bot's boundary stays in it, even here.
   const kept = !scope.sessionId && maker && (await reservedRootOf(maker)) !== null
   const result = await createTransfer(

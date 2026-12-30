@@ -1,6 +1,384 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "The Agent’s owner can read what is posted in this chat while the Agent is in it. Here it only replies and reacts, without its owner’s accounts, files or tools." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এজেন্ট যতক্ষণ এই চ্যাটে আছে, এর মালিক এখানে পোস্ট করা সবকিছু পড়তে পারেন। এখানে এটি শুধু উত্তর ও প্রতিক্রিয়া দেয়, মালিকের অ্যাকাউন্ট, ফাইল বা টুল ছাড়া।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Besitzer des Agenten kann lesen, was in diesem Chat gepostet wird, solange der Agent dabei ist. Hier antwortet und reagiert er nur, ohne die Konten, Dateien oder Werkzeuge seines Besitzers."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Agent’s owner can read what is posted in this chat while the Agent is in it. Here it only replies and reacts, without its owner’s accounts, files or tools."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El propietario del Agente puede leer lo que se publique en este chat mientras el Agente esté en él. Aquí solo responde y reacciona, sin las cuentas, los archivos ni las herramientas de su propietario."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El propietario del Agente puede leer lo que se publique en este chat mientras el Agente esté en él. Acá solo responde y reacciona, sin las cuentas, los archivos ni las herramientas de su propietario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le propriétaire de l’Agent peut lire ce qui est publié dans cette discussion tant que l’Agent y est. Ici, il ne fait que répondre et réagir, sans les comptes, les fichiers ni les outils de son propriétaire."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pe Agente jára ikatu omoñe’ẽ oñembohasáva ko ñomongetápe pe Agente oĩ aja ipype. Ko’ápe ombohovái ha ohechauka iñandu añoite, ijára mba’ete, marandurenda ha tembiporu’ỹre."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब तक एजेंट इस चैट में है, उसका मालिक यहाँ पोस्ट की गई बातें पढ़ सकता है। यहाँ यह केवल जवाब और प्रतिक्रिया देता है, मालिक के खातों, फ़ाइलों या टूल के बिना।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemilik Agen dapat membaca apa yang diposting di obrolan ini selama Agen ada di dalamnya. Di sini Agen hanya membalas dan memberi reaksi, tanpa akun, file, atau alat milik pemiliknya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il proprietario dell’Agente può leggere ciò che viene pubblicato in questa chat finché l’Agente ne fa parte. Qui risponde e reagisce soltanto, senza gli account, i file o gli strumenti del proprietario."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントがこのチャットにいる間、エージェントのオーナーはここでの投稿を読めます。 ここでは返信とリアクションだけを行い、オーナーのアカウント、ファイル、ツールは使いません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트가 이 채팅에 있는 동안 에이전트 소유자가 여기에 올라온 글을 읽을 수 있습니다. 여기서는 소유자의 계정, 파일, 도구 없이 답장과 반응만 합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Właściciel Agenta może czytać to, co jest publikowane w tym czacie, dopóki Agent w nim jest. Tutaj tylko odpowiada i reaguje, bez kont, plików i narzędzi właściciela."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O dono do Agente pode ler o que for publicado nesta conversa enquanto o Agente estiver nela. Aqui ele só responde e reage, sem as contas, os arquivos ou as ferramentas do dono."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O dono do Agente pode ler o que for publicado nesta conversa enquanto o Agente estiver nela. Aqui só responde e reage, sem as contas, os ficheiros ou as ferramentas do dono."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Владелец Агент может читать всё, что публикуется в этом чате, пока Агент в нём находится. Здесь он только отвечает и ставит реакции, без аккаунтов, файлов и инструментов владельца."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เจ้าของ เอเจนต์ อ่านสิ่งที่โพสต์ในแชตนี้ได้ตราบที่ เอเจนต์ ยังอยู่ในแชต ที่นี่ เอเจนต์ ทำได้แค่ตอบและแสดงความรู้สึก โดยไม่ใช้บัญชี ไฟล์ หรือเครื่องมือของเจ้าของ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Власник Агент може читати все, що публікують у цьому чаті, доки Агент у ньому. Тут він лише відповідає та ставить реакції, без облікових записів, файлів та інструментів власника."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جب تک ایجنٹ اس چیٹ میں ہے، اس کا مالک یہاں پوسٹ کی گئی باتیں پڑھ سکتا ہے۔ یہاں یہ صرف جواب اور ردعمل دیتا ہے، مالک کے اکاؤنٹس، فائلوں یا ٹولز کے بغیر۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体在此聊天中时，它的所有者可以阅读这里发布的内容。 在这里它只能回复和回应表情，不会使用所有者的账号、文件或工具。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智慧體在這個聊天中時，它的擁有者可以閱讀這裡發布的內容。 在這裡它只能回覆和回應表情，不會使用擁有者的帳號、檔案或工具。"
+          }
+        }
+      }
+    },
+    "Add search to your draft?" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "খোঁজার কথাগুলো খসড়ায় যোগ করবেন?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suchanfrage zum Entwurf hinzufügen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Añadir la búsqueda al borrador?"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Sumar la búsqueda al borrador?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter la recherche au brouillon ?"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Embojoaju ne jeheka borrador-pe?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खोज को अपने ड्राफ़्ट में जोड़ें?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambahkan pencarian ke draf Anda?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungere la ricerca alla bozza?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検索内容を下書きに追加しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "검색어를 초안에 추가할까요?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodać wyszukiwanie do szkicu?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juntar a busca ao rascunho?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juntar a pesquisa ao rascunho?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить запрос в черновик?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มคำค้นหาลงในฉบับร่างไหม"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додати запит до чернетки?"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تلاش کے الفاظ ڈرافٹ میں شامل کریں؟"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将搜索内容加到草稿中？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將搜尋內容加到草稿中？"
+          }
+        }
+      }
+    },
+    "Add to draft" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "খসড়ায় যোগ করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Entwurf hinzufügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir al borrador"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sumar al borrador"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter au brouillon"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Embojoaju borrador-pe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ड्राफ़्ट में जोड़ें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambahkan ke draf"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi alla bozza"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下書きに追加"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "초안에 추가"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodaj do szkicu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar ao rascunho"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Juntar ao rascunho"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить в черновик"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มลงในฉบับร่าง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додати до чернетки"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ڈرافٹ میں شامل کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加到草稿"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加到草稿"
+          }
+        }
+      }
+    },
     "Requests from the call" : {
       "localizations" : {
         "en" : {

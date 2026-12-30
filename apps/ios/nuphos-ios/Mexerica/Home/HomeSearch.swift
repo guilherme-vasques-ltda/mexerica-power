@@ -16,6 +16,13 @@ enum HomeSearch {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// Keep every existing character and append the question at most once.
+    static func addingBergaQuestion(_ question: String, to draft: String) -> String {
+        guard !normalized(draft).isEmpty else { return question }
+        guard !draft.split(whereSeparator: \.isNewline).contains(where: { $0 == question }) else { return draft }
+        return draft + (draft.last?.isNewline == true ? "" : "\n") + question
+    }
+
     /// Where `query` first appears in `text`, ignoring accents and case ("acao" finds "Ação").
     static func match(_ query: String, in text: String) -> Range<String.Index>? {
         let query = normalized(query)

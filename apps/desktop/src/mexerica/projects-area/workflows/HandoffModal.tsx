@@ -1,15 +1,19 @@
-import { useId, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useId, useState } from 'react'
 
 import { Modal } from '../../../components/Modal'
 import { Button } from '../../../components/ui/button'
 import { fieldClass } from '../../../components/ui/input-group'
 import { AppSelect } from '../../../components/ui/select'
 import { t } from '../../../i18n'
+import { queryClient } from '../../../lib/query/client'
+import { LoadFailed } from '../../../views/settings/shared'
 import { ModalBody, ModalFooter } from '../../dialog/ModalLayout'
 import { useTeamConversations } from '../useTeamConversations'
 
 import { GUIDANCE_LIMIT } from './contract'
-import { workflowConversations } from './queries'
+import { HandoffPreview } from './HandoffPreview'
+import { handoffPreviewQuery, workflowConversations } from './queries'
 
 import type { Workflow, WorkflowRun } from './contract'
 
@@ -28,6 +32,7 @@ export function HandoffModal({
   workflow,
   run,
   stageKey,
+  previewVersion,
   initialGuidance,
   sending,
   onSend,
@@ -39,6 +44,7 @@ export function HandoffModal({
   workflow: Workflow
   run: WorkflowRun
   stageKey: string
+  previewVersion: number | undefined
   initialGuidance: string
   sending: boolean
   onSend: (sessionId: string, guidance: string) => void
@@ -47,6 +53,8 @@ export function HandoffModal({
   const guidanceId = useId()
   const [chosenId, setChosenId] = useState('')
   const [guidance, setGuidance] = useState(initialGuidance)
+  const words = guidance.trim()
+  const [previewGuidance, setPreviewGuidance] = useState(words)
   const sessions = useTeamConversations(teamId, true)
   const current = currentConversation(workflow, run, stageKey)
   const others = workflowConversations(sessions, projectId, userId).filter(
@@ -54,6 +62,29 @@ export function HandoffModal({
   )
   const stage = workflow.stages.find((row) => row.key === stageKey)
   const instructions = stage?.kind === 'agent_step' ? stage.instructions : ''
+  const sessionId = others.some((row) => row.sessionId === chosenId) ? chosenId : ''
+  const needsPreview = previewVersion !== undefined
+  const previewMatches = words === previewGuidance
+
+  useEffect(() => {
+    if (!needsPreview || previewMatches) return
+    const timer = setTimeout(() => setPreviewGuidance(words), 250)
+
+    return () => clearTimeout(timer)
+  }, [needsPreview, previewMatches, words])
+
+  const preview = useQuery(
+    {
+      ...handoffPreviewQuery(teamId, userId, projectId, run.id, {
+        version: previewVersion ?? 0,
+        sessionId,
+        ...(previewGuidance ? { guidance: previewGuidance } : {}),
+      }),
+      enabled: needsPreview && !!sessionId && previewMatches,
+    },
+    queryClient,
+  )
+  const ready = previewMatches && preview.isSuccess && !preview.isFetching
 
   return (
     <Modal
@@ -74,8 +105,8 @@ export function HandoffModal({
           <Button
             type="button"
             size="sm"
-            disabled={!chosenId || sending}
-            onClick={() => onSend(chosenId, guidance.trim())}
+            disabled={!sessionId || (needsPreview && !ready) || sending}
+            onClick={() => onSend(sessionId, words)}
           >
             {t('Hand over')}
           </Button>
@@ -98,7 +129,7 @@ export function HandoffModal({
             <div className="space-y-1">
               <span className="block text-secondary">{t('Bot conversation')}</span>
               <AppSelect
-                value={chosenId}
+                value={sessionId}
                 onValueChange={setChosenId}
                 options={others.map((row) => ({
                   value: row.sessionId,
@@ -138,8 +169,32 @@ export function HandoffModal({
             </div>
             <p className="text-[12px] text-tertiary">
               {t(
-                'It does not read the other conversation: it gets the instructions of the step, what the run started with and the last result. Everyone who sees this project reads what it reports.',
+                'The request and previous result may be shortened. Add any missing instructions to the guidance.',
               )}
+            </p>
+            {sessionId && needsPreview && (
+              <div aria-live="polite">
+                {ready ? (
+                  <HandoffPreview preview={preview.data} />
+                ) : previewMatches && preview.isError && !preview.isFetching ? (
+                  <LoadFailed
+                    message={t('Could not load the handoff preview.')}
+                    onRetry={() => void preview.refetch()}
+                  />
+                ) : (
+                  <p role="status" className="text-secondary">
+                    {t('Loading…')}
+                  </p>
+                )}
+              </div>
+            )}
+            {!needsPreview && (
+              <p className="text-[12px] text-tertiary">
+                {t('This server cannot show a handoff preview.')}
+              </p>
+            )}
+            <p className="text-[12px] text-tertiary">
+              {t('Everyone who sees this project can read what the Agent reports.')}
             </p>
           </>
         )}

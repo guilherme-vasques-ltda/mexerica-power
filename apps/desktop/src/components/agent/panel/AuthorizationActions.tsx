@@ -5,14 +5,17 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import { t } from '../../../i18n'
 import { comboText } from '../../../lib/platform'
 import { ApprovalCard } from '../../../mexerica/approvals/ApprovalCard'
-import { approvalAction, computerActionText } from '../../../mexerica/chat/approval-copy'
+import { approvalAction } from '../../../mexerica/chat/approval-copy'
 import { externalMcpCopy } from '../../../mexerica/mcp-external-copy'
 import { ToolRiskNotice } from '../../../mexerica/outside-signals/ToolRiskNotice'
+import { NativeApprovalDetails } from '../../channels/NativeApprovalDetails'
+import { ApprovalReplyStatus } from '../../channels/ApprovalReplyStatus'
 
 import { CardConversationContext } from './connectCardContext'
 import { asksHere, AuthorizationActionContext } from './parts'
 import { useDecisionKeys } from './useDecisionKeys'
 
+import type { useToolApproval } from '../../channels/useToolApproval'
 import type { NativeCuaApprovalSummary } from '../../../api/agent-chat-types'
 import type { AutomationOffer } from '../../../mexerica/trigger-editor/automationAction'
 import type { ToolRisk } from '../../../mexerica/outside-signals/tool-risk'
@@ -20,6 +23,7 @@ import type { ReactNode } from 'react'
 
 export function AuthorizationApprovalActions({
   toolCallId,
+  approvalId,
   reason,
   nativeApprovalId,
   explainId,
@@ -29,9 +33,11 @@ export function AuthorizationApprovalActions({
   known = true,
   onAskAgain,
   details,
+  reply,
   children,
 }: {
   toolCallId: string
+  approvalId?: string
   reason?: string
   nativeApprovalId?: string
   /** The approval to ask about in plain words, where the server offers it (MEP-1830). */
@@ -45,6 +51,7 @@ export function AuthorizationApprovalActions({
   onAskAgain?: () => void
   /** The rest of what the tool receives, folded. */
   details?: () => ReactNode
+  reply?: ReturnType<typeof useToolApproval>
   /** Exactly what would run, always in sight, also where nobody can answer it. */
   children?: ReactNode
 }) {
@@ -54,7 +61,7 @@ export function AuthorizationApprovalActions({
   // Read-only sessions never expose approve/deny. Otherwise only the latest
   // unresolved authorization shows buttons; a superseded earlier block only says
   // what it asked (the newer attempt's card owns the prompt).
-  const live = asksHere(ctx, toolCallId)
+  const live = asksHere(ctx, toolCallId, approvalId)
   const loadSummary = ctx?.loadNativeCuaSummary
   const explain = ctx?.explain
   const [read, setRead] = useState<{ id: string; summary?: NativeCuaApprovalSummary }>()
@@ -75,14 +82,21 @@ export function AuthorizationApprovalActions({
     }
   }, [live, loadSummary, nativeApprovalId])
 
-  const decide = (decision: 'once' | 'deny') => ctx?.decide(toolCallId, decision)
+  const decide = (decision: 'once' | 'deny') =>
+    reply
+      ? void reply.decide(decision === 'once' ? 'allow' : 'reject')
+      : ctx?.decide(toolCallId, decision)
   const ownButtonsOnly = ctx?.ownButtonsOnly
-  const act = useDecisionKeys(cardRef, live && !ownButtonsOnly, (key) => {
-    if (key.kind === 'option' || (key.kind === 'approve' && !ready)) return false
-    decide(key.kind === 'approve' ? 'once' : 'deny')
+  const act = useDecisionKeys(
+    cardRef,
+    live && !ownButtonsOnly && !reply?.sending && !reply?.result?.ok,
+    (key) => {
+      if (key.kind === 'option' || (key.kind === 'approve' && !ready)) return false
+      decide(key.kind === 'approve' ? 'once' : 'deny')
 
-    return true
-  })
+      return true
+    },
+  )
   const press = (decision: 'once' | 'deny') =>
     ownButtonsOnly ? decide(decision) : act(() => decide(decision))
 
@@ -108,7 +122,9 @@ export function AuthorizationApprovalActions({
       details={details}
       explain={explain && explainId ? { id: explainId, ask: () => explain(explainId) } : undefined}
       automation={automation && ctx?.teamId ? { teamId: ctx.teamId, offer: automation } : undefined}
-      status={ctx?.problem}
+      status={reply ? <ApprovalReplyStatus {...reply} /> : ctx?.problem}
+      disabled={reply?.sending}
+      answered={reply?.result?.ok}
       incomplete={!ready}
       hints={
         ownButtonsOnly
@@ -125,30 +141,10 @@ export function AuthorizationApprovalActions({
       {children}
       <ToolRiskNotice risk={risk} />
       {nativeApprovalId && (
-        <div className="space-y-1 break-words text-[13px] text-main">
-          {summary ? (
-            <>
-              <div>{computerActionText(summary.tool)}</div>
-              {summary.pid && <div>{t('Target PID {pid}', { pid: summary.pid })}</div>}
-              {summary.frontmost && <div>{t('Target is the foreground application')}</div>}
-              {summary.origin && <div>{t('Origin {origin}', { origin: summary.origin })}</div>}
-              {summary.characters !== undefined && (
-                <div>{t('Text length {count} characters', { count: summary.characters })}</div>
-              )}
-              {summary.key && (
-                <div>
-                  {t('Keyboard shortcut {shortcut}', {
-                    shortcut: [...(summary.modifiers ?? []), summary.key].join(' + '),
-                  })}
-                </div>
-              )}
-            </>
-          ) : read?.id === nativeApprovalId || !loadSummary ? (
-            t('Could not load approval details')
-          ) : (
-            t('Loading…')
-          )}
-        </div>
+        <NativeApprovalDetails
+          summary={summary}
+          loading={Boolean(loadSummary && read?.id !== nativeApprovalId)}
+        />
       )}
     </ApprovalCard>
   )

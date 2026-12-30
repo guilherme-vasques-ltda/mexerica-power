@@ -227,6 +227,34 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA attention', () => {
     })
   })
 
+  test('notices distinguish two automations with the same name and omit a manual pause', async () => {
+    const onFailures = minutesAgo(5)
+    const { insertedIds } = await agentTriggers().insertMany([
+      trigger('Same name', {
+        executionAuthorizationStatus: 'valid',
+        autoPausedAt: onFailures,
+        autoPauseReason: 'Repeated failures',
+        configRevision: 8,
+      }),
+      trigger('Same name', { configRevision: 3 }),
+      trigger('Same name', {
+        executionAuthorizationStatus: 'unchecked',
+        executionAuthorizationError: undefined,
+      }),
+    ])
+    const items = await listBergaAttention(scope)
+
+    expect(
+      items.map(({ triggerId }) => String(triggerId)).sort((a, b) => a.localeCompare(b)),
+    ).toEqual([String(insertedIds[0]), String(insertedIds[1])].sort((a, b) => a.localeCompare(b)))
+    expect(items.find(({ triggerId }) => triggerId === String(insertedIds[0]))).toMatchObject({
+      title: 'Same name',
+      at: onFailures.toISOString(),
+      detail: 'Repeated failures',
+      configRevision: 8,
+    })
+  })
+
   test('a BERGA step that closed as failed is listed once, with its reason code, and not again as a loose Task', async () => {
     const stalled = task('Etapa parada', report('failed', 'Old report.', minutesAgo(12)))
     const doc = request([

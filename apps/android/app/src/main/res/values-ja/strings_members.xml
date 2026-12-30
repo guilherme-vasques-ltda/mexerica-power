@@ -53,4 +53,5 @@
     <string name="mex_team_call">呼び出す</string>
     <string name="mex_team_local_language">言語はこの端末にのみ保存されました。</string>
     <string name="mex_team_admin_rule">管理者権限を付与できるのは現任の管理者のみです。</string>
+    <string name="mex_guest_notice">エージェントがこのチャットにいる間、エージェントのオーナーはここでの投稿を読めます。 ここでは返信とリアクションだけを行い、オーナーのアカウント、ファイル、ツールは使いません。</string>
 </resources>
