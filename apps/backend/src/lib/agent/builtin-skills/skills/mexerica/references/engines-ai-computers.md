@@ -189,7 +189,7 @@ On Desktop, a live near-full disk reading is shown once above the message box. I
 
 ### Watching a Computer's Screen Live
 
-- If Desktop or iPhone says the Mac needs Screen Recording or Accessibility, allow the named app in System Settings → Privacy & Security on that Mac. If someone stopped sharing, wait two minutes instead.
+- If Desktop, iPhone or Android says the Mac needs Screen Recording or Accessibility, allow the named app in System Settings → Privacy & Security on that Mac. If someone stopped sharing, wait two minutes instead.
 - If someone stops sharing on the Mac, all viewers disconnect. Wait two minutes before opening the screen again. If capture fails instead, reopen the screen if it does not reconnect.
 
 - In Mexerica Desktop, a Mac or Linux computer's screen (including Boxes) can arrive over a faster direct connection when the server is set up for it; if that connection can't be made, the app quietly keeps the usual one. Nothing to turn on, and taking or handing back control works the same way.

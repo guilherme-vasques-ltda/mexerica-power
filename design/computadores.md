@@ -4,9 +4,9 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## Tela remota do Mac
 
-Se o Mac recusar a abertura, mostre no Desktop e no iPhone o motivo conhecido no idioma da pessoa. Diferencie a parada manual da falta de permissão para gravar a tela ou usar a acessibilidade. Preserve o aviso genérico quando não houver um motivo reconhecido.
+Se o Mac recusar a abertura, mostre no Desktop, no iPhone e no Android o motivo conhecido no idioma da pessoa. Diferencie a parada manual da falta de permissão para gravar a tela ou usar a acessibilidade. Preserve o aviso genérico quando não houver um motivo reconhecido.
 
-No iPhone, use o mesmo aviso na prévia e na tela cheia. Ao encerrar a conexão, libere o controle, as teclas e o acesso à área de transferência. Mantenha o botão para tentar de novo.
+No iPhone e no Android, use o mesmo aviso na prévia e na tela cheia. Ao encerrar a conexão, libere o controle, as teclas e o acesso à área de transferência. Mantenha o botão para tentar de novo.
 
 Quando a pessoa encerra o compartilhamento no Mac, desconecte todos os visualizadores. Ao tentar reabrir durante os dois minutos seguintes, explique a espera. Uma falha de captura encerra apenas a conexão afetada e permite nova tentativa.
 

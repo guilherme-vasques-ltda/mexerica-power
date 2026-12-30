@@ -164,6 +164,7 @@
     <string name="shell_inbox_unsnooze">स्नूज़ खोलें</string>
     <string name="desktop_fit_window">सामने की विंडो फिट करें</string>
     <string name="desktop_show_whole">पूरा डेस्कटॉप दिखाएँ</string>
+    <string name="shell_desktop_sharing_stopped">इस Mac पर स्क्रीन शेयर करना बंद कर दिया गया है। स्क्रीन दोबारा खोलने से पहले दो मिनट रुकें।</string>
     <string name="shell_desktop_permission_screen">Mac पर: सिस्टम सेटिंग्स &gt; गोपनीयता &gt; स्क्रीन रिकॉर्डिंग में %1$s की अनुमति दें।</string>
     <string name="shell_desktop_permission_accessibility">डेस्कटॉप को होस्ट करने वाले मैक पर: सिस्टम सेटिंग्स &gt; गोपनीयता और सुरक्षा &gt; एक्सेसिबिलिटी। %1$s को अनुमति दें और पुनः प्रयास करें।</string>
     <string name="shell_use_passkey">पासकी का प्रयोग करें</string>
