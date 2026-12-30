@@ -327,7 +327,10 @@ class AuthSession(
                 if (!matches(expected, current) || request != legalConsentRequest) return@launch
                 legalConsentError = app.getString(R.string.shell_auth_consent_load_failed)
             } finally {
-                if (generation == expected && request == legalConsentRequest) legalConsentBusy = false
+                if (generation == expected && request == legalConsentRequest) {
+                    legalConsentBusy = false
+                    reconnectingAs = null
+                }
             }
         }
     }
@@ -452,6 +455,25 @@ class AuthSession(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    /** The Terms could not be read and none is known to be pending: there is nothing to accept, only a connection to wait for. */
+    val waitingForConnection get() = legalConsentError != null && legalConsentStatus?.allAccepted != false
+    private var reconnectingAs: Long? by mutableStateOf(null)
+    /** The waiting screen stays while the server is asked again. */
+    val reconnecting get() = reconnectingAs == generation
+
+    /** Asks again for what the missing connection kept from being read. */
+    fun reconnect() {
+        val current = token ?: return
+        val id = user?.id ?: return
+        if (!waitingForConnection || reconnecting) return
+        reconnectingAs = generation
+        if (unverified) verify(generation, current, id)
+        else {
+            if (!consentBusy) loadAIConsent()
+            loadLegalConsent()
+        }
+    }
+
     init {
         scope.launch {
             LegalConsentRefresh.notices.collect { refusedToken ->
@@ -544,6 +566,7 @@ class AuthSession(
                 // Offline: the Home opened from the saved account stays, and the next resume checks again.
                 if (matches(expected, saved)) {
                     unverified = true
+                    reconnectingAs = null
                     if (!legalConsentLoaded) {
                         legalConsentError = app.getString(R.string.shell_auth_consent_load_failed)
                     }
@@ -733,7 +756,8 @@ class AuthSession(
     fun onHostResumed() {
         val current = token
         val signedIn = user
-        if (unverified && current != null && signedIn != null) verify(generation, current, signedIn.id)
+        if (waitingForConnection) reconnect()
+        else if (unverified && current != null && signedIn != null) verify(generation, current, signedIn.id)
         else if (state is State.SignedIn) {
             if (!consentBusy) loadAIConsent()
             if (!legalConsentBusy) loadLegalConsent()

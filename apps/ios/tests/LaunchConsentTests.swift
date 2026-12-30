@@ -15,6 +15,8 @@ import Foundation
             ("a refused token waits for no consent", { try await aRefusedToken(consents: .never) }),
             ("another user drops the consents", anotherUserDropsTheConsents),
             ("an offline launch checks again on return", anOfflineLaunchChecksAgainOnReturn),
+            ("an offline launch waits for the connection and opens Home", anOfflineLaunchWaitsForTheConnection),
+            ("pending consent is never taken for a missing connection", pendingConsentIsNotAMissingConnection),
             ("an offline launch without a cached user asks to retry", anOfflineLaunchWithoutACachedUserAsksToRetry),
             ("withdrawn AI consent known first never shows Home", withdrawnAIConsentKnownFirstNeverShowsHome),
             ("withdrawn AI consent that answers last never shows Home", withdrawnAIConsentThatAnswersLastNeverShowsHome),
@@ -261,6 +263,40 @@ import Foundation
         try await answer(me, user("u-alice"), nth: 2)
         await again.value
         try check(home(session) && !session.unverified && asked.count == 6, "the next check did not open Home")
+    }
+
+    private static func anOfflineLaunchWaitsForTheConnection() async throws {
+        let (session, restoring) = try await launch()
+        try await fail(me, offline)
+        await restoring.value
+        try check(session.waitingForConnection && !session.reconnecting, "the waiting screen did not show")
+
+        let failing = Task { await session.reconnect() }
+        try await until("asking again") { session.reconnecting }
+        await session.reconnect()
+        try await request(me, 2).answer(.failure(offline))
+        await failing.value
+        try check(session.waitingForConnection && !session.reconnecting && count(me) == 2, "a failed retry left the waiting screen")
+
+        let answered = Task { await session.reconnect() }
+        try await answer(ai, aiConsent(true), nth: 3)
+        try await answer(legal, legalConsent(true), nth: 3)
+        try await answer(me, user("u-alice"), nth: 3)
+        await answered.value
+        try check(home(session) && !session.waitingForConnection && !session.reconnecting, "the connection did not open Home")
+    }
+
+    private static func pendingConsentIsNotAMissingConnection() async throws {
+        let (session, restoring) = try await launch()
+        try await answer(ai, aiConsent(true))
+        try await answer(legal, legalConsent(false))
+        try await answer(me, user("u-alice"))
+        await restoring.value
+        let again = Task { await session.loadLegalConsent() }
+        try await request(legal, 2).answer(.failure(offline))
+        await again.value
+        try check(session.legalConsentError == unreachable && !session.waitingForConnection, "the documents to accept were hidden")
+        try check(!home(session), "Home was shown")
     }
 
     private static func anOfflineLaunchWithoutACachedUserAsksToRetry() async throws {
