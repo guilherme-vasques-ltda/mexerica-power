@@ -104,7 +104,7 @@ function Watches({
 
   return (
     <Modal open onClose={close} title={t('Follow sources')} width={620} closeOnBackdrop={false}>
-      <div className="space-y-4 text-sm">
+      <div className="space-y-4 px-5 py-4 text-sm">
         {list.isPending && <p role="status">{t('Loading…')}</p>}
         {list.isError && (
           <Button variant="secondary" onClick={() => void list.refetch()}>
