@@ -113,7 +113,9 @@ O botão de lista ao lado da conversa abre **Meus pedidos**. A pessoa pode busca
 
 ### Tirar dúvida sobre um trecho no Desktop
 
-A seleção de texto em uma conversa de trabalho oferece **Tirar dúvida sobre o trecho** quando o servidor oferece a consulta. A janela mostra o trecho escolhido e explica que a consulta pode consumir saldo. A pessoa pode cancelar enquanto espera ou fechar com Esc. **Juntar ao rascunho** acrescenta a resposta no fim do texto que já estava sendo escrito. A conversa só recebe a resposta se a pessoa enviar o rascunho.
+A seleção de texto em uma conversa de trabalho oferece **Tirar dúvida sobre o trecho** quando o servidor oferece a consulta. O cartão mostra o trecho e avisa que a consulta pode consumir saldo. O cartão fica acima da caixa de mensagem, inclusive em janela estreita. O corpo do cartão rola e mantém os controles do cabeçalho visíveis. **Recolher** mantém o botão **Reabrir** e conserva a consulta e a resposta sem tirar o foco da caixa de mensagem. A pessoa pode cancelar enquanto espera ou fechar com Esc dentro do cartão. **Juntar ao rascunho** acrescenta a resposta no fim do texto que já estava sendo escrito. A conversa só recebe a resposta se a pessoa enviar o rascunho.
+
+Quando a resposta oferece **Pergunta de acompanhamento**, a IA recebe o mesmo trecho, a última pergunta com a resposta e a nova dúvida. O aviso de saldo aparece antes de cada envio. Cancelar ou perder a conexão conserva a resposta anterior e o texto ainda digitado. Mudar de conversa ou perder acesso ao trecho encerra a consulta. Com um servidor anterior, o cartão continua aceitando a primeira pergunta.
 
 ### Continuar com outro Agente no Desktop
 
@@ -127,7 +129,7 @@ Em **Pesquisa na web** nos ajustes do Agente, o dono pode guardar uma página p�
 
 A pessoa ativa o ensaio em **Configurações → Este computador → Aparência**. Só uma proposta vigente pode aparecer na conversa, com as três escolhas no cartão. A revisão usa um diálogo com destino, motivo e rascunho editável. Se a pessoa mudar de conversa ou conta, ou desligar a opção, a revisão fecha. O texto confirmado abre no destino como rascunho.
 
-Em **Tirar dúvida sobre o trecho**, a consulta acompanha a conversa e a versão do texto selecionado. Ao mudar de conversa ou perder o acesso ao trecho, o diálogo fecha e a resposta não entra no rascunho. Quando a conversa tem um Agente identificado, o nome aparece no diálogo.
+Em **Tirar dúvida sobre o trecho**, a consulta acompanha a conversa e a versão do texto selecionado. Ao mudar de conversa ou perder o acesso ao trecho, o cartão fecha. Quando a conversa tem um Agente identificado, o nome aparece no cartão.
 
 ## Salvar uma seleção na Wiki
 

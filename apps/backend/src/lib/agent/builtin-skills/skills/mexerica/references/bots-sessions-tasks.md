@@ -660,7 +660,9 @@ Abra **Meus pedidos** no botão de lista ao lado da conversa. Digite uma palavra
 
 ### Dúvida rápida sobre um trecho no computador
 
-Em uma conversa de trabalho, selecione texto de uma mensagem já salva e escolha **Tirar dúvida sobre o trecho**. Apenas o trecho e a pergunta vão à IA da conversa, em uma consulta isolada sem ferramentas. A consulta pode consumir saldo e está sujeita às regras de retenção da IA conectada. A Mexerica não guarda a consulta no histórico nem na memória do Agente. Feche para voltar ao trabalho ou escolha **Juntar ao rascunho** para editar e enviar depois. O recurso depende de uma IA conectada que aceite consultas isoladas. Se a mensagem mudou ou deixou de estar disponível, selecione um trecho válido de novo.
+Em uma conversa de trabalho, selecione texto de uma mensagem já salva e escolha **Tirar dúvida sobre o trecho**. A consulta abre em um cartão na conversa, e você pode continuar usando a caixa de mensagem enquanto espera. Apenas o trecho e a pergunta vão à IA da conversa, em uma consulta isolada sem ferramentas. A consulta pode consumir saldo e está sujeita às regras de retenção da IA conectada. A Mexerica não guarda a consulta no histórico nem na memória do Agente. Feche o cartão para dispensar a consulta ou escolha **Juntar ao rascunho** para editar e enviar depois. O recurso depende de uma IA conectada que aceite consultas isoladas. Se a mensagem mudou ou deixou de estar disponível, selecione um trecho válido de novo.
+
+Se o campo **Pergunta de acompanhamento** aparecer, é possível aprofundar a resposta no mesmo cartão. A IA recebe o trecho escolhido, a última pergunta e resposta, e a nova pergunta. Cada pergunta pode consumir saldo. Use **Recolher** para deixar a consulta seguir enquanto trabalha e **Reabrir** para ver a resposta. Ao cancelar uma consulta, a resposta anterior e o que você digitou ficam no cartão. **Juntar ao rascunho** insere a resposta que está visível.
 
 ### Escolher outro Agente no computador
 
