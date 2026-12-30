@@ -77,6 +77,7 @@ export type BergaRequest = {
   originSessionId: string
   steps: BergaStep[]
   canStop: boolean
+  canInspectAdjustments?: true
 }
 
 export type BergaBot = {
@@ -188,6 +189,8 @@ export type BergaOperation =
   | { kind: 'chat'; locale?: string }
   | { kind: 'tower'; cursor?: string }
   | { kind: 'attention' }
+  | { kind: 'readAdjustments'; id: string }
+  | { kind: 'confirmAdjustment'; id: string; index: number; sessionId: string }
   | { kind: 'stop'; id: string }
   | { kind: 'pause'; id: string; expectedRevision: number }
   | { kind: 'resume'; id: string; expectedRevision: number }
@@ -197,6 +200,8 @@ export type BergaOperation =
   | { kind: 'dismiss'; id: string; told?: string[] }
   | { kind: 'opened'; id: string; told?: string[] }
   | { kind: 'briefAnswer'; id: string; answer: BriefAnswer }
+  | { kind: 'noticeReply'; id: string; revision: string; text: string }
+  | { kind: 'confirmNoticeReply'; id: string; token: string; accept: boolean }
   | { kind: 'undoBriefRule'; id: string }
   | { kind: 'preferences'; preferences: Partial<BriefPreferences> }
   | { kind: 'route'; botId: string }
