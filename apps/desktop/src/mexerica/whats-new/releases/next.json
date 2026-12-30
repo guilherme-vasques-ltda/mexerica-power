@@ -1169,6 +1169,32 @@
         "ur": "جب کوئی گفتگو کھلی ہو اور اس میں کچھ نہ ہو رہا ہو تو ایپ اب کمپیوٹر کا پروسیسر بہت کم استعمال کرتی ہے۔",
         "gn": "Peteĩ ñemongeta ojepe’a jave ha mba’eve ndoikói ipype, pe aplicación oipuru sa’ive ko’ág̃a computadora procesador."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Skyberga’s **Point** button now stays in sight when the bar is small. On the Mac, a short note beside the pointer says what to do the first few times.",
+        "pt-BR": "O botão **Apontar** da Skyberga agora fica à vista mesmo com a barra recolhida. No Mac, um aviso curto ao lado do mouse diz o que fazer nas primeiras vezes.",
+        "pt-PT": "O botão **Apontar** da Skyberga fica agora à vista mesmo com a barra recolhida. No Mac, um aviso curto ao lado do rato diz o que fazer nas primeiras vezes.",
+        "es": "El botón **Señalar** de Skyberga ahora sigue a la vista con la barra encogida. En el Mac, un aviso breve junto al puntero dice qué hacer las primeras veces.",
+        "es-AR": "El botón **Señalar** de Skyberga ahora sigue a la vista con la barra encogida. En la Mac, un aviso breve al lado del puntero dice qué hacer las primeras veces.",
+        "fr": "Le bouton **Pointer** de Skyberga reste maintenant visible quand la barre est réduite. Sur Mac, une courte note près du pointeur dit quoi faire les premières fois.",
+        "it": "Il pulsante **Indica** di Skyberga ora resta visibile anche con la barra ridotta. Sul Mac, una breve nota accanto al puntatore dice cosa fare le prime volte.",
+        "de": "Die Schaltfläche **Zeigen** von Skyberga bleibt jetzt auch bei kleiner Leiste sichtbar. Auf dem Mac sagt ein kurzer Hinweis neben dem Mauszeiger die ersten Male, was zu tun ist.",
+        "pl": "Przycisk **Wskaż** Skybergi jest teraz widoczny także na małym pasku. Na Macu krótka wskazówka obok wskaźnika przez pierwsze razy mówi, co zrobić.",
+        "ru": "Кнопка **Указать** в Skyberga теперь видна и на свёрнутой панели. На Mac короткая подсказка рядом с указателем первые несколько раз говорит, что делать.",
+        "uk": "Кнопка **Вказати** у Skyberga тепер видима й на згорнутій панелі. На Mac коротка підказка біля вказівника перші кілька разів каже, що робити.",
+        "id": "Tombol **Tunjuk** Skyberga kini tetap terlihat saat bilahnya mengecil. Di Mac, catatan singkat di samping penunjuk memberi tahu apa yang harus dilakukan pada beberapa kali pertama.",
+        "ja": "Skyberga の **指し示す** ボタンが、バーが小さいときも見えるようになりました。Mac では、最初の数回、ポインタの横に短い案内が出ます。",
+        "ko": "이제 막대가 작아져도 Skyberga의 **가리키기** 버튼이 보입니다. Mac에서는 처음 몇 번 동안 포인터 옆에 짧은 안내가 나옵니다.",
+        "zh-CN": "Skyberga 的 **指向** 按钮现在在栏缩小时也看得见。在 Mac 上，前几次使用时，指针旁会有简短提示告诉你怎么做。",
+        "zh-TW": "Skyberga 的 **指向** 按鈕現在在列縮小時也看得見。在 Mac 上，前幾次使用時，指標旁會有簡短提示告訴你怎麼做。",
+        "th": "ตอนนี้ปุ่ม **ชี้** ของ Skyberga มองเห็นได้แม้แถบจะย่ออยู่ บน Mac จะมีข้อความสั้น ๆ ข้างตัวชี้บอกว่าต้องทำอะไรในไม่กี่ครั้งแรก",
+        "hi": "Skyberga का **दिखाएँ** बटन अब पट्टी छोटी होने पर भी दिखता है। Mac पर शुरुआती कुछ बार पॉइंटर के पास एक छोटा संकेत बताता है कि क्या करना है।",
+        "bn": "বার ছোট থাকলেও Skyberga-র **দেখান** বোতাম এখন দেখা যায়। Mac-এ প্রথম কয়েকবার পয়েন্টারের পাশে একটি ছোট লেখা বলে দেয় কী করতে হবে।",
+        "ur": "Skyberga کا **دکھائیں** بٹن اب بار چھوٹی ہونے پر بھی نظر آتا ہے۔ Mac پر پہلی چند بار پوائنٹر کے پاس ایک مختصر نوٹ بتاتا ہے کہ کیا کرنا ہے۔",
+        "gn": "Skyberga votõ **Hechauka** ojehecha ko’ág̃a barra michĩ jave jepe. Mac-pe, peteĩ marandu mbyky puntero ykére he’i mba’épa ojejapova’erã umi ñepyrũme."
+      }
     }
   ]
 }

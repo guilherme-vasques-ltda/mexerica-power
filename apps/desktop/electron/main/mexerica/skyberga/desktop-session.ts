@@ -35,6 +35,7 @@ import { createLiveInput } from '../../skyberga/live/live-input.ts'
 import { setLiveOffer } from '../../skyberga/live/live-offer.ts'
 import { startSkybergaInputGuard } from './input-guard.ts'
 import { createOverlayHost } from './overlay-host.ts'
+import { createPointHint } from './point-hint.ts'
 import { preferences } from './preferences.ts'
 import { createSkybergaRuntime } from './runtime.ts'
 import { hasExecutionGrant, isExecutionMode } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -104,7 +105,9 @@ export function createDesktopSession(state: PanelState) {
   )
   let live: SkybergaGrant | null = null
   let exclusions: readonly number[] = []
+  const pointHint = createPointHint(join(dir, 'skyberga-point-hint'), activeLocaleCode)
   const overlay = createOverlayHost({
+    pointHint: pointHint.text,
     executable: join(root, 'skyberga-overlay'),
     deferLaunch: true,
     exclusions: (ids) => {
@@ -293,6 +296,7 @@ export function createDesktopSession(state: PanelState) {
     ...{ runtime, driver, live: () => live, dir, root, changed },
     look: surfaces.sight,
     ready: pointCapture.ready,
+    learned: pointHint.learned,
   })
   const work = createWork(controller)
   const hold = createHold(controller, work)
