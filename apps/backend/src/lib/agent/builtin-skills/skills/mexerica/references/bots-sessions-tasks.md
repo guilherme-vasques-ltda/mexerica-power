@@ -70,6 +70,10 @@ Running several conversation reads as one batch is not available to people or Ag
 
 Type `/` in the message box to see the actions offered here. `/new` starts a job. `/fork` branches a saved Agent or job. `/model` opens model selection where available. `/mapa` opens Architecture for a process map, `/tela` opens Designs for a clickable prototype and `/memories` opens team memories. Where supported, `/compact` shortens the conversation context and `/auto-compact` controls automatic compaction. Menu actions and connected accounts depend on this conversation.
 
+## Moving a queued message on Desktop
+
+Choose **Move up** to swap a waiting message with the one above it. If the Agent has already started on one of the two, Desktop reads the queue again and says whether it could refresh it. If the queue could not refresh, reopen the conversation to check its order. You do not need to resend the message.
+
 ## Stopping with a screen reader on Desktop
 
 Choose **Stop** in a conversation. The screen reader announces the request and then whether the stop was confirmed, even if the agent had not started writing. If the request fails or Mexerica can only stop the turn here, the notification says what happened. The announcements leave the message box where you were writing and stay with the conversation where you pressed Stop.

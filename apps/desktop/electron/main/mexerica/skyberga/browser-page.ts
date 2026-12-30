@@ -22,24 +22,32 @@ const PASSWORD_SITES = [
 const GREETING_PAGES = new Set(['whats-new', 'welcome', 'intro'])
 const BROWSER_SCHEMES = new Set(['chrome:', 'edge:', 'brave:'])
 
-/** A page of the open web, an empty tab or a browser's greeting; payments, passwords, settings and files are not. */
-function isOrdinary(value: string): boolean {
-  if (!URL.canParse(value)) return false
-  const { protocol, hostname, href } = new URL(value)
-
-  if (href === 'about:blank' || hostname === 'newtab' || hostname === 'new-tab-page') return true
-  if (BROWSER_SCHEMES.has(protocol) && GREETING_PAGES.has(hostname)) return true
-
+function ordinaryWeb({ protocol, hostname, href }: URL): boolean {
   // A final dot names the same host and would slip past every list of hosts.
   if (hostname.endsWith('.')) return false
 
   return (
     (protocol === 'https:' || protocol === 'http:') &&
-    !isOwnWebPage(value) &&
-    confirmReason({ url: value }) === null &&
+    !isOwnWebPage(href) &&
+    confirmReason({ url: href }) === null &&
     !PASSWORD_SITES.some((site) => hostname === site || hostname.endsWith('.' + site)) &&
     !bank.test(normalize(hostname.replaceAll('.', ' ')))
   )
+}
+
+export function ordinaryWebDestination(value: string): boolean {
+  return URL.canParse(value) && ordinaryWeb(new URL(value))
+}
+
+/** A page of the open web, an empty tab or a browser's greeting; payments, passwords, settings and files are not. */
+function isOrdinary(value: string): boolean {
+  if (!URL.canParse(value)) return false
+  const page = new URL(value)
+  const { protocol, hostname, href } = page
+
+  if (href === 'about:blank' || hostname === 'newtab' || hostname === 'new-tab-page') return true
+
+  return (BROWSER_SCHEMES.has(protocol) && GREETING_PAGES.has(hostname)) || ordinaryWeb(page)
 }
 
 /** The page this browser window shows, or null unless every page in it is an ordinary one. */
