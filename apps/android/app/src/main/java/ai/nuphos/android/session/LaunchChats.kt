@@ -3,6 +3,7 @@ package ai.nuphos.android.session
 
 import android.content.Context
 import ai.nuphos.android.data.Http
+import ai.nuphos.android.mexerica.keptchats.KeptChats
 import ai.nuphos.android.model.AgentConversationDetail
 import ai.nuphos.android.model.ChannelAgent
 import kotlinx.serialization.builtins.ListSerializer
@@ -23,8 +24,34 @@ class LaunchChats(private val dir: File, private val clock: () -> Long = System:
     fun agents(token: String, channelId: String): List<ChannelAgent>? =
         read(token, agentsName(channelId))?.let { runCatching { Http.json.decodeFromString(AGENTS, it) }.getOrNull() }
 
-    fun keep(token: String, sessionId: String, detail: AgentConversationDetail) =
-        write(token, sessionId, Http.json.encodeToString(AgentConversationDetail.serializer(), detail))
+    /** Writes the words of a read, or takes the chat out when it may not stay (Mexerica); true when it stayed. */
+    fun keep(token: String, sessionId: String, detail: AgentConversationDetail): Boolean = synchronized(known) {
+        val login = login(token)
+        val words = KeptChats.words(detail)
+        waiting[login]?.remove(sessionId)
+        if ((known[login] ?: KeptChats.Known()).mayKeep(sessionId, detail)) {
+            write(token, sessionId, Http.json.encodeToString(AgentConversationDetail.serializer(), words))
+            return true
+        }
+        dropWords(token, sessionId)
+        // No listing told it apart yet: it waits in memory until one does.
+        val reads = waiting.getOrPut(login) { mutableMapOf() }
+        if (sessionId !in known[login]?.shut.orEmpty() && reads.size < WAITING_LIMIT) reads[sessionId] = detail
+        false
+    }
+
+    /** Takes a whole listing: what may no longer stay goes, and what waited for it is written. */
+    fun learn(token: String, now: KeptChats.Known) = synchronized(known) {
+        val login = login(token)
+        known[login] = now
+        now.shut.forEach { dropWords(token, it) }
+        waiting.remove(login)?.forEach { (id, detail) -> keep(token, id, detail) }
+    }
+
+    /** This chat may not stay on the device. A model picked for its next reply still may. */
+    private fun dropWords(token: String, sessionId: String) = listOf(sessionId, agentsName(sessionId)).forEach { remove(token, it) }
+
+    private fun login(token: String) = File(dir, prefix(token)).path
 
     fun keep(token: String, channelId: String, agents: List<ChannelAgent>) =
         write(token, agentsName(channelId), Http.json.encodeToString(AGENTS, agents))
@@ -39,9 +66,12 @@ class LaunchChats(private val dir: File, private val clock: () -> Long = System:
     }
 
     /** Every chat this login kept, as it signs out: an answer still on its way is not kept either. */
-    fun forget(token: String) = synchronized(ended) {
-        ended += File(dir, prefix(token)).path
-        erase(token)
+    fun forget(token: String) {
+        synchronized(known) { waiting.remove(login(token)) }
+        synchronized(ended) {
+            ended += login(token)
+            erase(token)
+        }
     }
 
     private fun erase(token: String) {
@@ -50,8 +80,10 @@ class LaunchChats(private val dir: File, private val clock: () -> Long = System:
     }
 
     /** The server no longer gives this chat to the login. */
-    fun forgetChat(token: String, sessionId: String) =
+    fun forgetChat(token: String, sessionId: String) {
+        synchronized(known) { waiting[login(token)]?.remove(sessionId) }
         listOf(sessionId, agentsName(sessionId), "$sessionId.model").forEach { remove(token, it) }
+    }
 
     /**
      * The login's teams as the server lists them. Leaving one drops the chats kept while in it, and so
@@ -115,6 +147,10 @@ class LaunchChats(private val dir: File, private val clock: () -> Long = System:
         private val IDS = ListSerializer(String.serializer())
         /** Logins signed out since the app opened, by folder and prefix. */
         private val ended = mutableSetOf<String>()
+        /** What each login's listing told apart, and the reads that wait for one. */
+        private val known = mutableMapOf<String, KeptChats.Known>()
+        private val waiting = mutableMapOf<String, MutableMap<String, AgentConversationDetail>>()
+        private const val WAITING_LIMIT = 20
         private val UNSAFE = Regex("[^A-Za-z0-9._-]")
         private val AGENTS = ListSerializer(ChannelAgent.serializer())
 

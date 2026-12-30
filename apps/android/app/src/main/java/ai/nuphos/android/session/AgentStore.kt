@@ -18,6 +18,7 @@ import ai.nuphos.android.data.ConversationActions
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.data.NuphosApi
 import ai.nuphos.android.data.TransferDownloads
+import ai.nuphos.android.mexerica.keptchats.KeptChats
 import ai.nuphos.android.model.AgentConversation
 import ai.nuphos.android.model.Words
 import ai.nuphos.android.model.BotFaces
@@ -1573,13 +1574,21 @@ class AgentStore(
     /** The record last read from or written to the device, so a poll that changed nothing writes nothing. */
     private var savedLists: LaunchLists.Lists? = null
     private var listsSavedAt = 0L
+    private var knownChats: KeptChats.Known? = null
 
     private fun rememberLists(team: Team, conversations: List<AgentConversation>? = null,
         channels: List<AgentConversation>? = null, bots: List<AgentConversation>? = null, pins: List<String>? = null) {
         if (disposed || !hasAiAccess()) return
         val kept = savedLists?.takeIf { it.team.id == team.id }
-        val next = LaunchLists.Lists(team, conversations ?: kept?.conversations, channels ?: kept?.channels,
-            bots ?: kept?.bots, pins ?: kept?.pins).bounded()
+        // Mexerica: told apart over every list, since a chat is only as open as the Bot it belongs to.
+        val known = KeptChats.known(this.conversations + this.channels + this.bots)
+        if (known != knownChats) {
+            knownChats = known
+            storeScope.launch(kotlinx.coroutines.Dispatchers.IO) { launchChats.learn(token, known) }
+        }
+        fun words(rows: List<AgentConversation>?) = rows?.let { KeptChats.rows(it, known.open) }
+        val next = LaunchLists.Lists(team, words(conversations ?: kept?.conversations), words(channels ?: kept?.channels),
+            words(bots ?: kept?.bots), pins ?: kept?.pins).bounded()
         // Unchanged lists are written once a day, so they stay dated by the server's last answer.
         val now = System.currentTimeMillis()
         if (next == kept?.copy(savedAt = 0) && now - listsSavedAt in 0..86_400_000L) return
@@ -1606,6 +1615,10 @@ class AgentStore(
                 cachedPins = cached.pins
                 BotFaces.learn(cached.channels)
                 channelsLoaded = true
+            }
+            KeptChats.known(conversations + channels + bots).let { known ->
+                knownChats = known
+                storeScope.launch(kotlinx.coroutines.Dispatchers.IO) { launchChats.learn(token, known) }
             }
         }
     }
