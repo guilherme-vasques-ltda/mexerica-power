@@ -195,7 +195,7 @@ test('a stage waiting for a person says so in words and marks aria-current', asy
   assert.equal(items[0]?.textContent, 'TrabalhoConcluído')
   assert.equal(items[1]?.getAttribute('data-stage-state'), 'waiting')
   assert.equal(items[1]?.getAttribute('aria-current'), 'step')
-  assert.equal(items[1]?.textContent, 'AprovarAguardando aprovação')
+  assert.equal(items[1]?.textContent, 'AprovarAguardando aprovação de uma pessoa')
   assert.match(items[1]?.querySelector('svg')?.getAttribute('class') ?? '', /text-status-attention/)
   assert.equal(items[2]?.getAttribute('data-stage-state'), 'pending')
   assert.equal(items[2]?.textContent, 'AnunciarAinda não')
