@@ -76,3 +76,48 @@ test('order and receipt captions distinguish references from nearby fields', () 
     assert.equal(redactKeepingReceipt(sample, caption), sample, caption)
   }
 })
+
+test('inline captions name the reference in multiple languages', () => {
+  const sample = '48213490771'
+
+  for (const caption of [
+    '订单号',
+    '回执号',
+    '受理号',
+    'Order ID ',
+    'Your order is ',
+    'Protocolo: ',
+    'Comprovante de pagamento: ',
+    'Recibo de pago: ',
+    'Bestellnr. ',
+    'Auftragsnr. ',
+    'Ordine n. ',
+    'Ricevuta n. ',
+    'ऑर्डर नंबर: ',
+    'অর্ডার নম্বর: ',
+    '주문번호 ',
+  ]) {
+    assert.equal(redactKeepingReceipt(caption + sample).includes(sample), true, caption)
+  }
+  assert.equal(redactKeepingReceipt('Protocolo: 4821349077'), 'Protocolo: 4821349077')
+})
+
+test('a short number under a separate caption stays covered', () => {
+  const sample = '2025550142'
+
+  for (const caption of ['Order ID:', 'Número do pedido:', '订单号', 'Protocolo:']) {
+    assert.equal(redactKeepingReceipt(sample, caption), '[redacted]', caption)
+    assert.equal(redactKeepingReceipt('1' + sample, caption), '[redacted]', caption)
+  }
+})
+
+test('unmistakable formats stay covered even beside a reference caption', () => {
+  for (const [kind, value] of [
+    ['local phone', '555-0142'],
+    ['postal code', '00000-000'],
+    ['date', '2027-01-02'],
+    ['document without separators', ['00000001', '0000', '55'].join('')],
+  ] as const) {
+    assert.equal(redactKeepingReceipt(`Order number: ${value}`).includes(value), false, kind)
+  }
+})

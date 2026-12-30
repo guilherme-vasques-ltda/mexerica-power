@@ -1412,7 +1412,7 @@ test('successive order results carry only their own reference', async () => {
     { turn: 'first order', caption: 'Order number:', reference: '20270101-0401' },
     { turn: 'second order', caption: 'Número do pedido:', reference: '20270101-0402' },
   ]
-  const fictionalPhone = '202-555-0142'
+  const number = '2025550142'
   const { all, mac } = await rig((desk) => {
     const { controls } = desk.windows.Safari!
     const { press } = controls[2]!
@@ -1420,14 +1420,17 @@ test('successive order results carry only their own reference', async () => {
 
     controls[2]!.press = (current) => {
       press!(current)
-      const { caption, reference } = orders[submitted++]!
+      const index = submitted++
+      const { caption, reference } = orders[index]!
 
       controls.splice(
         3,
         controls.length - 3,
-        { role: 'AXStaticText', label: 'Order contact: ' + fictionalPhone },
+        { role: 'AXStaticText', label: 'Cliente' },
+        { role: 'AXStaticText', label: 'Telefone' },
         { role: 'AXStaticText', label: caption },
-        { role: 'AXStaticText', label: reference },
+        { role: 'AXStaticText', label: index ? '1' + number : number },
+        { role: 'AXStaticText', label: `${caption} ${reference}` },
       )
     }
   })
@@ -1439,9 +1442,9 @@ test('successive order results carry only their own reference', async () => {
     const labels = result?.screen?.controls.map(({ label }) => label) ?? []
     const other = orders.find((one) => one !== order)!
 
-    assert.ok(labels.includes(order.reference))
-    assert.ok(!labels.includes(other.reference))
-    assert.ok(labels.every((label) => !label.includes(fictionalPhone)))
+    assert.ok(labels.includes(`${order.caption} ${order.reference}`))
+    assert.ok(labels.every((label) => !label.includes(other.reference)))
+    assert.ok(labels.every((label) => !label.includes(number)))
   }
   assert.equal(mac.sent.length, orders.length)
 })
