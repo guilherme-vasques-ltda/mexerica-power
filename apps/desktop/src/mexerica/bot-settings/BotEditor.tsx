@@ -1,6 +1,6 @@
 import { Tabs } from '@base-ui/react/tabs'
 import { Loader2 } from 'lucide-react'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useId, useState } from 'react'
 
 import { BotTriggers, AdvancedPage, GeneralPage } from '../../components/agent/EditBotPages'
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
@@ -77,7 +77,7 @@ export function BotEditor({
   const draft = useBotDraft(teamId, bot, title, instructions)
   const { dirty } = draft
   const expanded = botSkillsAndCopy.use()
-  const tabs: readonly BotTab[] = expanded ? BOT_TABS : BOT_TABS.filter((id) => id !== 'skills')
+  const tabs = expanded ? BOT_TABS : BOT_TABS.filter((id) => id !== 'skills')
 
   const first = !expanded && initialTab === 'skills' ? 'connections' : initialTab
   const [tab, setTab] = useState<BotTab>(first)
@@ -88,7 +88,7 @@ export function BotEditor({
 
   useLeaveGuard(dirty, ask)
 
-  const list = useRef<HTMLDivElement>(null)
+  const ids = useId()
   const show = (next: BotTab) => {
     setTab(next)
     setSeen((held) => new Set([...held, next]))
@@ -96,7 +96,7 @@ export function BotEditor({
   // What asked for the tab hides with its own, so the focus goes on to the tab.
   const openTab = (next: BotTab) => {
     show(next)
-    list.current?.querySelectorAll<HTMLElement>('[role="tab"]')[tabs.indexOf(next)]?.focus()
+    document.getElementById(`${ids}-${next}`)?.focus()
   }
 
   const content: Record<BotTab, ReactNode> = {
@@ -152,12 +152,11 @@ export function BotEditor({
     <>
       <Tabs.Root value={tab} onValueChange={show}>
         <Tabs.List
-          ref={list}
           aria-label={t('Edit Bot')}
           className="flex flex-wrap gap-x-5 border-b border-line-control"
         >
           {tabs.map((id) => (
-            <Tabs.Tab key={id} value={id} className={tabClass}>
+            <Tabs.Tab key={id} id={`${ids}-${id}`} value={id} className={tabClass}>
               {LABELS[id]()}
             </Tabs.Tab>
           ))}
