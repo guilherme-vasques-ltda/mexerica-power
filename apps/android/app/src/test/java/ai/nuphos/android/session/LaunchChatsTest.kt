@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import ai.nuphos.android.data.Http
@@ -16,6 +17,15 @@ import org.junit.rules.TemporaryFolder
 class LaunchChatsTest {
     @get:Rule val folder = TemporaryFolder()
     private val chats by lazy { LaunchChats(folder.newFolder("launch-chats")) }
+
+    @Test fun launchDropsOnlyUnfinishedWrites() {
+        val root = folder.newFolder("partial-test")
+        val partial = root.resolve("chat.json123.partial").apply { writeText("unfinished") }
+        val saved = root.resolve("chat.json").apply { writeText("saved") }
+        LaunchChats(root).dropPartialWrites()
+        assertFalse(partial.exists())
+        assertEquals("saved", saved.readText())
+    }
 
     @Before fun setup() { Dispatchers.setMain(UnconfinedTestDispatcher()) }
     @After fun cleanup() { Dispatchers.resetMain() }
