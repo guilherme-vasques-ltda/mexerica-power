@@ -83,6 +83,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
   app.get('/:projectId/workflows', workflowOnly, project, async (c) => {
     const projectId = c.req.valid('param').projectId
     const { who, doc } = await visible(c, projectId)
+
     return c.json(await workflowList(who, doc, live.now()))
   })
   app.post('/:projectId/workflows', workflowOnly, project, createBody, async (c) => {

@@ -824,6 +824,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
     h.asAgent(true)
     expect((await action('apply')).status).toBe(403)
     h.asAgent(false)
+    const previousSwitch = config.mexericaWorkflowCorrections
+
+    try {
+      config.mexericaWorkflowCorrections = false
+      expect((await action('apply')).status).toBe(409)
+    } finally {
+      config.mexericaWorkflowCorrections = previousSwitch
+    }
     const results = await Promise.all([action('apply'), action('apply')])
 
     expect(results.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 409])
@@ -852,7 +860,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
     h.as(ANA, 'VIEWER')
     expect((await restore()).status).toBe(403)
     h.as(ANA)
-    expect((await restore()).status).toBe(200)
+    try {
+      config.mexericaWorkflowCorrections = false
+      expect((await restore()).status).toBe(200)
+    } finally {
+      config.mexericaWorkflowCorrections = previousSwitch
+    }
     expect((await decide(teamA, old._id.toHexString(), ANA, 'approve', true, NOW)).status).toBe(
       'completed',
     )
