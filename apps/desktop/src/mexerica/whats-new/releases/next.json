@@ -597,6 +597,32 @@
         "ur": "پرانے ریکارڈ حذف ہونے کی صورت میں، **آڈٹ لاگ** اب بتاتا ہے کہ سرور ایجنٹوں کی سرگرمی کتنے دن رکھتا ہے۔",
         "gn": "**Registro auditoría rehegua** ohechauka ko’ág̃a mboy ára Agente-kuéra rembiapo oñongatu pe servidor, oñemboguekuévo umi registro itujavéva."
       }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "In a private automation that only notifies you when there is news, **Test automation savings** shows how many runs could be skipped if the Agent waited for a task to be done. Nothing changes until you review and save.",
+        "pt-BR": "Em uma automação privada que só avisa quando há novidade, **Testar economia da automação** mostra quantas execuções poderiam ser poupadas se o Agente esperasse uma tarefa ser concluída. Nada muda até você revisar e salvar.",
+        "pt-PT": "Numa automação privada que só avisa quando há novidades, **Testar poupança da automação** mostra quantas execuções poderiam ser poupadas se o Agente esperasse pela conclusão de uma tarefa. Nada muda até rever e guardar.",
+        "es": "En una automatización privada que solo avisa cuando hay novedades, **Probar el ahorro de la automatización** muestra cuántas ejecuciones podrían ahorrarse si el Agente esperara a que se complete una tarea. Nada cambia hasta que revises y guardes.",
+        "es-AR": "En una automatización privada que solo avisa cuando hay novedades, **Probar el ahorro de la automatización** muestra cuántas ejecuciones podrían ahorrarse si el Agente esperara a que se complete una tarea. Nada cambia hasta que revises y guardes.",
+        "fr": "Dans une automatisation privée qui ne vous prévient qu’en cas de nouveauté, **Tester les économies de l’automatisation** montre combien d’exécutions pourraient être évitées si l’Agent attendait la fin d’une tâche. Rien ne change tant que vous n’avez pas vérifié et enregistré.",
+        "it": "In un’automazione privata che avvisa solo quando ci sono novità, **Valuta il risparmio dell’automazione** mostra quante esecuzioni si potrebbero evitare se l’Agente aspettasse il completamento di un compito. Nulla cambia finché non controlli e salvi.",
+        "de": "In einer privaten Automatisierung, die nur bei Neuigkeiten benachrichtigt, zeigt **Einsparungen der Automatisierung testen**, wie viele Ausführungen entfallen könnten, wenn der Agent auf eine erledigte Aufgabe wartet. Es ändert sich nichts, bis Sie es prüfen und speichern.",
+        "pl": "W prywatnej automatyzacji, która powiadamia tylko o nowościach, **Sprawdź oszczędności automatyzacji** pokazuje, ile uruchomień można by pominąć, gdyby Agent czekał na ukończenie zadania. Nic się nie zmieni, dopóki tego nie sprawdzisz i nie zapiszesz.",
+        "ru": "В личной автоматизации, которая уведомляет только о новостях, **Проверить экономию автоматизации** показывает, сколько запусков можно было бы пропустить, если бы Агент ждал завершения задачи. Ничего не изменится, пока вы не проверите и не сохраните.",
+        "uk": "В особистій автоматизації, яка сповіщає лише про новини, **Перевірити економію автоматизації** показує, скільки запусків можна було б пропустити, якби Агент чекав на завершення завдання. Нічого не зміниться, доки ви не перевірите й не збережете.",
+        "id": "Pada otomatisasi pribadi yang hanya memberi tahu saat ada kabar baru, **Uji penghematan otomatisasi** menunjukkan berapa kali proses bisa dilewati jika Agen menunggu sebuah tugas selesai. Tidak ada yang berubah sampai Anda meninjau dan menyimpan.",
+        "ja": "新しい情報があるときだけ通知する非公開の自動化で、**自動化の節約効果を試す** を使うと、タスクの完了を待ってからエージェントを動かした場合に省ける実行回数がわかります。確認して保存するまで何も変わりません。",
+        "ko": "새 소식이 있을 때만 알리는 비공개 자동화에서 **자동화 절약 효과 테스트** 기능은 에이전트가 할 일 완료를 기다릴 경우 건너뛸 수 있는 실행 횟수를 보여 줍니다. 검토하고 저장하기 전까지는 아무것도 바뀌지 않습니다.",
+        "zh-CN": "在仅有新情况时才通知的私密自动化中，**测试自动化的节省效果**会显示如果智能体等到任务完成再运行，可以省去多少次运行。在您审核并保存之前，不会有任何更改。",
+        "zh-TW": "在僅有新情況時才通知的私人自動化中，**測試自動化的節省效果**會顯示如果代理程式等到任務完成再執行，可以省去多少次執行。在您檢閱並儲存之前，不會有任何變更。",
+        "th": "ในระบบอัตโนมัติส่วนตัวที่แจ้งเตือนเฉพาะเมื่อมีเรื่องใหม่ **ทดสอบการประหยัดของระบบอัตโนมัติ** จะแสดงว่าลดการทำงานได้กี่ครั้งหากเอเจนต์รอให้งานเสร็จก่อน ไม่มีอะไรเปลี่ยนจนกว่าคุณจะตรวจทานและบันทึก",
+        "hi": "जो निजी स्वचालन केवल नई बात होने पर सूचित करता है, उसमें **स्वचालन में बचत का परीक्षण करें** दिखाता है कि एजेंट किसी कार्य के पूरा होने का इंतज़ार करे तो कितने रन बच सकते हैं। आपके जाँचने और सहेजने तक कुछ नहीं बदलता।",
+        "bn": "যে ব্যক্তিগত অটোমেশন শুধু নতুন কিছু থাকলে জানায়, সেখানে **অটোমেশনের সাশ্রয় পরীক্ষা করুন** দেখায় এজেন্ট কোনো টাস্ক শেষ হওয়ার অপেক্ষা করলে কতগুলো রান বাদ দেওয়া যেত। আপনি দেখে সংরক্ষণ না করা পর্যন্ত কিছুই বদলায় না।",
+        "ur": "جو نجی خودکاری صرف نئی بات ہونے پر اطلاع دیتی ہے، اس میں **خودکاری کی بچت آزمائیں** دکھاتا ہے کہ اگر ایجنٹ کسی کام کے مکمل ہونے کا انتظار کرے تو کتنی بار چلنا بچ سکتا ہے۔ جب تک آپ جائزہ لے کر محفوظ نہ کریں، کچھ نہیں بدلتا۔",
+        "gn": "Peteĩ automasión ñemiguápe oikuaaukáva oĩ jave mba’e pyahu añoite, **Eha’ã mba’éichapa oñeñongatu automasiónpe** ohechauka mboy jey ikatu noñemomba’apói pe Agénte oha’arõramo oñemohu’ã peteĩ tembiaporã. Mba’eve noñemoambuéi ehecha ha eñongatu peve."
+      }
     }
   ]
 }

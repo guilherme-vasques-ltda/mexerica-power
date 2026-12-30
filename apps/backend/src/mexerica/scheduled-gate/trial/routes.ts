@@ -9,6 +9,7 @@ import { agentTriggers, triggerConfigRevisionFilter } from '@/lib/agent/trigger-
 import { AppError } from '@/lib/errors'
 import { agentCallerOf } from '@/mexerica/trigger-guard'
 
+import { liveReadsPort } from '../reads/reader'
 import { mayReadTrialTask, trialEligible } from './access'
 import { MAX_TRIAL_RUNS, trialFinished, trialReport } from './model'
 
@@ -83,6 +84,13 @@ export function createSavingsTrialRoutes() {
         'trigger_changed',
         'Use a private scheduled automation that only reports news.',
       )
+    const status = await liveReadsPort.taskStatus(
+      { userId: trigger.userId, teamId: trigger.teamId! },
+      input.data.taskId,
+    )
+
+    if (status !== 'open')
+      throw new AppError(409, 'savings_trial_task_closed', 'Choose a task that is still open')
     const revision = trigger.configRevision ?? 0
     const result = await agentTriggers().updateOne(
       {

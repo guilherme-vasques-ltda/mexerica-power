@@ -7,12 +7,13 @@ import { Checkbox } from '../../components/ui/checkbox'
 import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { clockLabel } from '../clock-format/preference'
-import { askHome } from '../home/client'
+import { personalTasksQuery } from '../calendar/personalClient'
+import { askHome, HomeError } from '../home/client'
 
-import { savingsTrialQuery, trialTasksQuery } from './savingsTrialClient'
+import { openTaskChoices, savingsTrialQuery } from './savingsTrialClient'
+import { TrialReport } from './SavingsTrialReport'
 
-import type { SavingsTrialReport } from './savingsTrialClient'
+export { TrialReport } from './SavingsTrialReport'
 
 type TrialAction = { kind: 'start'; taskId: string } | { kind: 'discard'; id: string }
 
@@ -36,7 +37,13 @@ export function SavingsTrialPanel({
   const query = useQuery(key)
   const cache = useQueryClient()
   const view = query.data
-  const tasks = useQuery(trialTasksQuery(teamId, userId, Boolean(view?.eligible && !view.trial)))
+  const trial = view?.trial
+  const picksTask = view?.eligible && (!trial || (trial.state !== 'stopped' && trial.readyToReview))
+  const tasks = useQuery({
+    ...personalTasksQuery(teamId, userId),
+    enabled: picksTask === true,
+    select: (value) => value && openTaskChoices(value.items),
+  })
   const write = useMutation({
     mutationFn: (action: TrialAction) =>
       askHome(
@@ -45,15 +52,23 @@ export function SavingsTrialPanel({
           ? { kind: 'startSavingsTrial', triggerId, taskId: action.taskId, consent: true }
           : { kind: 'discardSavingsTrial', triggerId, id: action.id },
       ),
-    onSuccess: async () => {
+    onSuccess: () => {
       setConsent(false)
       setTaskId('')
-      await cache.invalidateQueries({ queryKey: key.queryKey })
     },
-    onError: (error) =>
-      toast.apiError(t('Could not save your choice'), error, {
-        fallback: t('Check your connection and try again.'),
-      }),
+    onError: (error) => {
+      if (error instanceof HomeError && error.status === 409)
+        toast.error(
+          t('Could not save your choice'),
+          t('This view was out of date. Reopen the editor before trying again.'),
+        )
+      else
+        toast.apiError(t('Could not save your choice'), error, {
+          fallback: t('Check your connection and try again.'),
+        })
+    },
+    onSettled: () =>
+      Promise.all([cache.invalidateQueries({ queryKey: key.queryKey }), tasks.refetch()]),
   })
 
   if (query.isError)
@@ -65,187 +80,114 @@ export function SavingsTrialPanel({
         </Button>
       </div>
     )
-  if (!view || (!view.eligible && !view.trial)) return null
+  if (!view || (!view.eligible && !trial)) return null
 
   return (
-    <fieldset className="space-y-2 border-t border-line-control pt-3" disabled={write.isPending}>
-      <legend className="font-medium text-primary">{t('Test automation savings')}</legend>
-      <p className="text-xs text-secondary">
-        {t('The Agent keeps running and using AI during the trial.')}
-      </p>
-      {view.trial ? (
-        <>
-          {view.trial.state === 'stopped' ? (
-            <p role="status" className="text-xs text-status-warning">
-              {t('The trial stopped because the automation, task or access changed.')}
-            </p>
-          ) : (
-            <TrialReport report={view.trial} disabled={disabled} onReview={onReview} />
+    <details open={Boolean(trial)} className="border-t border-line-control pt-3">
+      <summary className="cursor-pointer text-secondary">{t('Test automation savings')}</summary>
+      <fieldset
+        aria-label={t('Test automation savings')}
+        className="min-w-0 space-y-2 pt-2 text-xs text-secondary"
+        disabled={write.isPending}
+      >
+        <p className="leading-5">
+          {t(
+            'See how many runs could be skipped if the Agent only ran when a task you choose is done. The Agent keeps running and using AI during the test.',
           )}
-          <Button
-            type="button"
-            size="xs"
-            variant="ghost"
-            onClick={() => setDiscardId(view.trial?.id)}
-          >
-            {t('Discard')}
-          </Button>
-        </>
-      ) : (
-        <>
-          {tasks.isPending && (
-            <p role="status" className="text-xs">
-              {t('Loading…')}
-            </p>
-          )}
-          {tasks.isError && (
+        </p>
+        {trial ? (
+          <>
+            {trial.state === 'stopped' ? (
+              <p role="status" className="text-status-warning">
+                {t('The trial stopped because the automation, task or access changed.')}
+              </p>
+            ) : (
+              <TrialReport
+                report={trial}
+                tasks={tasks.data ?? undefined}
+                disabled={disabled}
+                onReview={onReview}
+              />
+            )}
             <Button
               type="button"
               size="xs"
-              variant="secondary"
-              onClick={() => void tasks.refetch()}
+              variant="ghost"
+              onClick={() => setDiscardId(trial.id)}
             >
-              {t('Try again')}
+              {t('Discard test')}
             </Button>
-          )}
-          {tasks.data?.length === 0 && (
-            <p role="status" className="text-xs text-secondary">
-              {t('No tasks to show.')}
-            </p>
-          )}
-          {tasks.data && tasks.data.length > 0 && !tasks.isError && (
-            <>
-              <AppSelect
-                ariaLabel={t('Task')}
-                placeholder={t('Task')}
-                value={taskId}
-                options={tasks.data}
-                disabled={disabled}
-                onValueChange={(id) => {
-                  setTaskId(id)
-                  setConsent(false)
-                }}
-              />
-              <label className="flex items-start gap-2 text-xs text-secondary">
-                <Checkbox
-                  checked={consent}
-                  disabled={!taskId || disabled}
-                  onCheckedChange={setConsent}
+          </>
+        ) : (
+          <>
+            {tasks.isPending && <p role="status">{t('Loading…')}</p>}
+            {(tasks.isError || tasks.data === null) && (
+              <>
+                <p role="status">{t('Could not load your tasks.')}</p>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="secondary"
+                  onClick={() => void tasks.refetch()}
+                >
+                  {t('Try again')}
+                </Button>
+              </>
+            )}
+            {tasks.data?.length === 0 && (
+              <p role="status">{t('No open tasks. Create one in My tasks first.')}</p>
+            )}
+            {!tasks.isError && tasks.data && tasks.data.length > 0 && (
+              <>
+                <AppSelect
+                  ariaLabel={t('Task|personalTasks')}
+                  placeholder={t('Task|personalTasks')}
+                  value={taskId}
+                  options={tasks.data}
+                  disabled={disabled}
+                  onValueChange={(id) => {
+                    setTaskId(id)
+                    setConsent(false)
+                  }}
                 />
-                <span>{t('Read only whether this task is done, to test the check.')}</span>
-              </label>
-              <Button
-                type="button"
-                size="xs"
-                variant="secondary"
-                disabled={disabled || !consent || !tasks.data.some((item) => item.value === taskId)}
-                onClick={() => write.mutate({ kind: 'start', taskId })}
-              >
-                {t('Start')}
-              </Button>
-            </>
-          )}
-        </>
-      )}
+                <label className="flex items-start gap-2">
+                  <Checkbox
+                    checked={consent}
+                    disabled={!taskId || disabled}
+                    onCheckedChange={setConsent}
+                  />
+                  <span>{t('Read only whether this task is done, to test the check.')}</span>
+                </label>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="secondary"
+                  disabled={
+                    disabled || !consent || !tasks.data.some((item) => item.value === taskId)
+                  }
+                  onClick={() => write.mutate({ kind: 'start', taskId })}
+                >
+                  {t('Start test')}
+                </Button>
+              </>
+            )}
+          </>
+        )}
+      </fieldset>
       <ConfirmDialog
         open={Boolean(discardId)}
         destructive
-        title={t('Discard')}
+        title={t('Discard test')}
         description={t(
           'The trial history will be removed. The automation will keep its current settings.',
         )}
-        confirmLabel={t('Discard')}
+        confirmLabel={t('Discard test')}
         onClose={() => setDiscardId(undefined)}
         onConfirm={() => {
           if (discardId) write.mutate({ kind: 'discard', id: discardId })
           setDiscardId(undefined)
         }}
       />
-    </fieldset>
+    </details>
   )
-}
-
-export function TrialReport({
-  report,
-  disabled,
-  onReview,
-}: {
-  report: SavingsTrialReport
-  disabled: boolean
-  onReview: (taskId: string) => void
-}) {
-  return (
-    <div className="space-y-2 text-xs text-secondary">
-      <p role="status">
-        {report.state === 'finished'
-          ? t('Completed')
-          : `${t('In progress')} · ${report.runs.length}/${report.maxRuns}`}
-      </p>
-      <p>
-        {t('{avoidable} of {count} comparable runs could leave the Agent asleep.', {
-          avoidable: report.avoidable,
-          count: report.comparable,
-        })}
-      </p>
-      {report.missed > 0 && (
-        <p className="text-status-warning">
-          {t('Keep your current settings. The check would have missed a run with news.')}
-        </p>
-      )}
-      {!report.readyToReview && !report.missed && (
-        <p>
-          {report.state === 'finished'
-            ? t(
-                'The trial ended without enough comparable results. Keep your settings or discard the trial to start over.',
-              )
-            : t('Review requires both a matching run with news and a matching quiet run.')}
-        </p>
-      )}
-      {report.runs.length > 0 && (
-        <details className="space-y-1">
-          <summary>
-            {t('History')} · {t('{count} excluded', { count: report.excluded })}
-          </summary>
-          <ol className="space-y-2">
-            {report.runs.toReversed().map((run) => (
-              <li key={run.at} className="flex flex-wrap gap-x-2">
-                <time dateTime={run.at}>
-                  {clockLabel(run.at, { dateStyle: 'medium', timeStyle: 'short' })}
-                </time>
-                <span>
-                  {checkLabel(run.check)} · {outcomeLabel(run.outcome)}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </details>
-      )}
-      {report.readyToReview && (
-        <Button
-          type="button"
-          size="xs"
-          variant="secondary"
-          disabled={disabled}
-          onClick={() => onReview(report.taskId)}
-        >
-          {t('Fill in check for review')}
-        </Button>
-      )}
-    </div>
-  )
-}
-
-function checkLabel(check: SavingsTrialReport['runs'][number]['check']) {
-  if (check === 'baseline') return t('Starting point recorded')
-  if (check === 'wake') return t('Would wake the Agent')
-  if (check === 'skip') return t('Would leave the Agent asleep')
-
-  return t('Unavailable')
-}
-
-function outcomeLabel(outcome: SavingsTrialReport['runs'][number]['outcome']) {
-  if (outcome === 'news') return t('Ran, with news')
-  if (outcome === 'quiet') return t('Ran, nothing new')
-
-  return t('Result not recorded')
 }

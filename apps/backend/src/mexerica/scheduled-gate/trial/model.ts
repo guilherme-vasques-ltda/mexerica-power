@@ -31,6 +31,16 @@ export function trialCheck(trial: SavingsTrial, completed: boolean): TrialCheck 
   return !prior && completed ? 'wake' : 'skip'
 }
 
+/** A read that failed keeps the last known state, as a saved check does. */
+export function trialReading(trial: SavingsTrial, at: Date, completed: boolean | undefined) {
+  const known = completed ?? trial.last?.completed
+
+  return {
+    check: completed === undefined ? ('unavailable' as const) : trialCheck(trial, completed),
+    last: { at, ...(known === undefined ? {} : { completed: known }) },
+  }
+}
+
 export function trialReport(trial: SavingsTrial) {
   let comparable = 0
   let avoidable = 0

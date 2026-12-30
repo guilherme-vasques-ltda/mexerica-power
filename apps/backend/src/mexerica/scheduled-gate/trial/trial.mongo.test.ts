@@ -7,7 +7,8 @@ import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { triggerMetadata } from '@/lib/agent/trigger-executor'
-import { getTrigger } from '@/lib/agent/trigger-service'
+import { readTriggerHistory } from '@/lib/agent/trigger-history'
+import { getTrigger, listTriggers, updateTrigger } from '@/lib/agent/trigger-service'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { teams, users } from '@/lib/identity/shared'
@@ -216,5 +217,57 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('automation savings trial', () =>
     expect((await discard(view.trial.id)).status).toBe(200)
     expect((await row()).savingsTrial).toBeUndefined()
     expect((await row()).enabled).toBe(true)
+  })
+
+  test('a trial needs an open task and stops for good when the automation is paused or edited', async () => {
+    const other = randomUUID()
+    const startWith = (task: string) =>
+      app().request(trialPath, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ taskId: task, consent: true }),
+      })
+
+    await agentConversations().updateOne({ sessionId }, { $set: { generalAccess: 'none' } })
+    expect((await startWith(randomUUID())).status).toBe(409)
+    // Finished in the test above: it could never go from open to done again by itself.
+    expect((await startWith(taskId)).status).toBe(409)
+    expect((await row()).savingsTrial).toBeUndefined()
+
+    await services().tasks.apply(scope, {
+      kind: 'item.create',
+      id: other,
+      opId: opId(),
+      fields: { title: 'Open task', due: null, listId: 'inbox', priority: 'none' },
+    })
+    expect((await startWith(other)).status).toBe(201)
+
+    await updateTrigger(id.toHexString(), owner, { enabled: false })
+    expect((await readTrial()).trial.state).toBe('stopped')
+    await updateTrigger(id.toHexString(), owner, { enabled: true })
+    const resumed = await readTrial()
+
+    expect(resumed.trial.state).toBe('stopped')
+    expect(resumed.trial.taskId).toBeUndefined()
+    await scheduledFire('after-resume', new Date(Date.now() + 1000), { ranToEnd: true })
+    expect((await row()).savingsTrial?.runs).toEqual([])
+
+    expect((await discard(resumed.trial.id)).status).toBe(200)
+    expect((await startWith(other)).status).toBe(201)
+  })
+
+  test('no other read carries the trial: list, detail, history or the edit answer', async () => {
+    const { savingsTrial } = await row()
+    const answers = JSON.stringify([
+      await listTriggers(owner),
+      await getTrigger(id.toHexString(), owner),
+      await updateTrigger(id.toHexString(), owner, { name: 'Renamed' }),
+      await readTriggerHistory(owner, id.toHexString()),
+    ])
+
+    expect(savingsTrial).toBeDefined()
+    expect(answers).toContain('Renamed')
+    expect(answers).not.toContain('savingsTrial')
+    expect(answers).not.toContain(savingsTrial!.taskId)
   })
 })

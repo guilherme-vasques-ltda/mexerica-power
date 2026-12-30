@@ -1,19 +1,20 @@
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { agentTriggers, triggerConfigRevisionFilter } from '@/lib/agent/trigger-db'
 import { logError } from '@/lib/observability'
 
+import { resolveMaxConcurrent } from '../concurrency'
 import { withTimeout } from '../reads/failure'
 import { liveReadsPort } from '../reads/reader'
 import { mayReadTrialTask, trialEligible } from './access'
-import { trialCheck, trialFinished } from './model'
+import { trialFinished, trialReading } from './model'
 
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
 import type { Filter } from 'mongodb'
 import type { TrialOutcome } from './model'
 
 const TRIAL_TIMEOUT_MS = 2_000
-const MAX_TRIAL_READS = 2
 let trialReads = 0
 
 /** A private data check must finish before this fire begins. Time outside the budget is excluded. */
@@ -49,8 +50,11 @@ export async function recordTrialCheck(
 
   try {
     const completed = await readForTrial(trigger, current, trigger.teamId, trial.taskId)
-    const last = typeof completed === 'boolean' ? { at, completed } : { at }
-    const check = typeof completed === 'boolean' ? trialCheck(trial, completed) : 'unavailable'
+    const { check, last } = trialReading(
+      trial,
+      at,
+      completed === 'access-lost' ? undefined : completed,
+    )
 
     await agentTriggers().updateOne(
       current,
@@ -76,7 +80,7 @@ async function readForTrial(
   teamId: string,
   taskId: string,
 ): Promise<boolean | 'access-lost' | undefined> {
-  if (trialReads >= MAX_TRIAL_READS) return undefined
+  if (trialReads >= resolveMaxConcurrent(config.mexericaScheduledGate.maxConcurrent)) return undefined
   trialReads++
   const read = async () => {
     if (!(await agentTriggers().findOne(current, { projection: { _id: 1 } }))) return undefined

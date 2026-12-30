@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { MAX_TRIAL_RUNS, trialCheck, trialFinished, trialReport } from './model'
+import { MAX_TRIAL_RUNS, trialCheck, trialFinished, trialReading, trialReport } from './model'
 
 import type { SavingsTrial, TrialRun } from './model'
 
@@ -25,6 +25,17 @@ test('the starting point does not count and only a change to done would wake the
   expect(trialCheck({ ...example(), last: { at, completed: false } }, true)).toBe('wake')
   expect(trialCheck({ ...example(), last: { at, completed: true } }, true)).toBe('skip')
   expect(trialCheck({ ...example(), last: { at, completed: true } }, false)).toBe('skip')
+})
+
+test('a failed read is never taken as nothing changed, and the change it hid is still seen', () => {
+  const failed = trialReading({ ...example(), last: { at, completed: false } }, at, undefined)
+
+  expect(failed).toEqual({ check: 'unavailable', last: { at, completed: false } })
+  expect(trialReading({ ...example(), last: failed.last }, at, true)).toEqual({
+    check: 'wake',
+    last: { at, completed: true },
+  })
+  expect(trialReading(example(), at, undefined)).toEqual({ check: 'unavailable', last: { at } })
 })
 
 test('counts only a quiet skip as avoidable and leaves incomplete evidence out', () => {
