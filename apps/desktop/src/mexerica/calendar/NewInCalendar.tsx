@@ -9,18 +9,21 @@ import {
   MenuGroupLabel,
   MenuItem,
   MenuSeparator,
+  MenuTrigger,
 } from '../../components/ui/menu'
 import { locale, t } from '../../i18n'
 import { formatEventTime } from '../../views/triggers/calendar/model'
 
 import { activeGoogleAccounts } from './calendarGoogle'
-import { slotCron, slotStart } from './newAutomation'
+import { dedupeKeys, slotCron, slotStart } from './newAutomation'
 import { NewAutomationDialog } from './NewAutomationDialog'
 import { NewGoogleEvent } from './NewGoogleEvent'
+import { readyRoutines, routineConversations } from './readyRoutines'
 
 import type { GoogleCalendarState } from '../../../shared/mexerica/google-calendar'
 import type { PickedSlot } from './CalendarSlots'
 import type { SlotRepeat } from './newAutomation'
+import type { ReadyRoutine, RoutineConversation } from './readyRoutines'
 
 const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long' })
 const MORNING = '0 9 * * *'
@@ -39,12 +42,14 @@ export function NewInCalendar({
   teamId: string
   day: Date
   google: GoogleCalendarState | null
-  conversations: { sessionId: string; title: string }[]
+  conversations: RoutineConversation[]
   picked?: PickedSlot
 }) {
   const [closed, setClosed] = useState<PickedSlot>()
   const [expression, setExpression] = useState<string>()
   const [eventStart, setEventStart] = useState<Date>()
+  const [routine, setRoutine] = useState<ReadyRoutine>()
+  const [routineKeyOf, setRoutineKeyOf] = useState(dedupeKeys)
   const slot = picked?.slot
   const repeats: { repeat: SlotRepeat; label: string }[] = slot
     ? [
@@ -60,6 +65,18 @@ export function NewInCalendar({
         <Plus aria-hidden className="size-3.5" />
         {t('New automation')}
       </Button>
+      <Menu>
+        <MenuTrigger render={<Button size="sm" variant="secondary" />}>
+          {t('Use a ready-made routine')}
+        </MenuTrigger>
+        <MenuContent>
+          {readyRoutines().map((model) => (
+            <MenuItem key={model.key} onClick={() => setRoutine(model)}>
+              {model.name}
+            </MenuItem>
+          ))}
+        </MenuContent>
+      </Menu>
       <NewGoogleEvent
         teamId={teamId}
         day={day}
@@ -98,6 +115,19 @@ export function NewInCalendar({
           )}
         </MenuContent>
       </Menu>
+      {routine && (
+        <NewAutomationDialog
+          teamId={teamId}
+          expression={routine.expression}
+          conversations={routineConversations(conversations, teamId)}
+          routine={{
+            ...routine,
+            keyOf: routineKeyOf,
+            onSaved: () => setRoutineKeyOf(() => dedupeKeys()),
+          }}
+          onClose={() => setRoutine(undefined)}
+        />
+      )}
       {expression !== undefined && (
         <NewAutomationDialog
           teamId={teamId}

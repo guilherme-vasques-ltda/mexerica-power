@@ -58,7 +58,9 @@ export async function createAgentTrigger(
     )
   }
 
-  return callJson<AgentTrigger>('POST', '/agent/triggers', { ...input, teamId })
+  const route = input.calendarRoutine ? '/agent/triggers/ready-routine' : '/agent/triggers'
+
+  return callJson<AgentTrigger>('POST', route, { ...input, teamId })
 }
 
 export async function runAgentTrigger(

@@ -196,6 +196,8 @@ export type CreateAgentTriggerInput = {
   timeZone: string
   dedupeKey: string
   copyFrom?: { id: string; configRevision: number }
+  calendarRoutine?: 'vencimentos-do-dia' | 'resumo-da-semana'
+  enabled?: false
   itemJobs?: boolean
   requireQuote?: boolean
 }

@@ -106,6 +106,8 @@ On **Desktop**, open the **Automation calendar** in **Week** or **Day** view and
 - **Limit:** each team has a maximum number of active automations. When it is reached, pause or delete one first.
 - On **iPhone**, use **Areas → Automations** (below). On **Android**, ask an Agent in chat to create the automation. This form is only for schedules; webhooks and account events are also set up in chat.
 
+On Desktop, **Use a ready-made routine** in the calendar offers **Payments due today** and **Weekly cash summary**. Pick a private conversation with an Agent you already use. Review the instructions, schedule and time zone, then choose **Save draft**. Saving leaves the routine paused without querying financial data or granting access. Check what the selected conversation can access before turning the routine on in its automation settings. The feature starts enabled and can be turned off in the server settings.
+
 ### Copy a scheduled automation on Desktop
 
 Open **Edit** on a scheduled automation you own and choose **Duplicate** when offered. Review the instructions for the new destination, choose a private conversation, and **Save draft**. The copy keeps the schedule, time zone, any future end date, and limits. It starts paused with its own history and permissions. Review which connections its destination uses before you rehearse or turn it on. Routines with separate account restrictions, a check before waking, or private reads cannot be copied with this form.

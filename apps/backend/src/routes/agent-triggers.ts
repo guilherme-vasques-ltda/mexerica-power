@@ -5,8 +5,9 @@ import { listTriggers } from '@/lib/agent/trigger-service'
 import { triggerHistoryResponseSchema } from '@/lib/api/trigger-history'
 import { redisEnabled } from '@/lib/redis'
 import { requireAuth } from '@/middleware/auth'
+import { createReadyRoutine } from '@/mexerica/calendar-routines/create'
 import { registerTriggerItemRoutes } from '@/routes/agent-triggers/items'
-import { triggerActor } from '@/routes/agent-triggers/shared'
+import { jsonObjectBody, triggerActor, withClient } from '@/routes/agent-triggers/shared'
 
 import type { AuthVariables } from '@/middleware/auth'
 
@@ -50,3 +51,10 @@ agentTriggersRoutes.get('/history', async (c) => {
 })
 
 registerTriggerItemRoutes(agentTriggersRoutes)
+
+agentTriggersRoutes.post('/ready-routine', async (c) => {
+  const body = await jsonObjectBody(c)
+  const actor = withClient(c, await triggerActor(c, body.teamId))
+
+  return c.json(await createReadyRoutine(body, actor))
+})
