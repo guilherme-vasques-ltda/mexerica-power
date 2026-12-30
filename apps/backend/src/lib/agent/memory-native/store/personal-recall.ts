@@ -1,14 +1,20 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MongoServerError, ObjectId } from 'mongodb'
 
-import { recallAlternatives } from '@/mexerica/memory-guidance'
 import { searchHybrid } from '@/mexerica/memory-hybrid/search'
+import { UNRESOLVED_RECALL_SUBJECT } from '@/mexerica/memory-recall-language'
 import { singularPortuguese } from '@/mexerica/portuguese-terms'
 
 import { memoryFreshness } from '../freshness'
 import { segmentCjk } from '../search-text'
 
 import { availableTo } from './availability'
+import {
+  noRelevantSubjects,
+  rankRecallQuery,
+  recallSubjectScope,
+  recordAboutSubject,
+} from './personal-recall-subject'
 import { recordText } from './search'
 import { agentMemories, findSecretBearingContent, LIVE_RECORD_FILTER } from './shared'
 
@@ -192,14 +198,17 @@ const items = (records: AgentMemoryRecord[], mode: 'profile' | 'relevant', now =
 export async function personalRecall(input: Owner & { query: string; subject?: string }) {
   if (!input.userId || !input.teamId) return []
   const filter = { ...personal(input), $and: [await availableTo(input.userId, input.teamId)] }
-  const words = input.query.trimStart().startsWith('/')
-    ? []
-    : terms([input.query.slice(0, 2048), ...recallAlternatives(input.query)].join(' '), 18)
-  const subject = input.subject && terms(input.subject, 1)[0]
-  const hits = { $size: { $setIntersection: ['$recallTerms', words] } }
-  const rank = subject
-    ? { $add: [hits, { $cond: [{ $in: [subject, '$recallTerms'] }, words.length + 1, 0] }] }
-    : hits
+  const subject = input.subject
+  const subjectWords = subject ? terms(subject, 12) : []
+  const { words, rank } = rankRecallQuery(input.query, subjectWords, terms)
+  const scoped =
+    subject === UNRESOLVED_RECALL_SUBJECT
+      ? noRelevantSubjects
+      : subject
+        ? await recallSubjectScope(filter, subject, subjectWords, rank).catch(
+            () => noRelevantSubjects,
+          )
+        : undefined
   const projection = {
     type: 1,
     text: 1,
@@ -216,7 +225,7 @@ export async function personalRecall(input: Owner & { query: string; subject?: s
       .sort({ profileSlot: 1 })
       .limit(SLOTS)
       .toArray(),
-    words.length
+    words.length && scoped !== noRelevantSubjects
       ? searchHybrid<AgentMemoryRecord>({
           collection: agentMemories(),
           viewer: JSON.stringify([input.teamId, input.userId]),
@@ -228,7 +237,7 @@ export async function personalRecall(input: Owner & { query: string; subject?: s
           projection: { ...projection, title: 1 },
           scope: async () => ({
             ...personal(input),
-            $and: [await availableTo(input.userId, input.teamId)],
+            $and: [await availableTo(input.userId, input.teamId), ...(scoped ? [scoped] : [])],
             recallTerms: { $exists: true },
           }),
           lexical: (current) =>
@@ -239,6 +248,7 @@ export async function personalRecall(input: Owner & { query: string; subject?: s
                   {
                     $project: {
                       ...projection,
+                      title: 1,
                       updatedAt: 1,
                       revision: 1,
                       hits: rank,
@@ -254,5 +264,8 @@ export async function personalRecall(input: Owner & { query: string; subject?: s
       : [],
   ])
 
-  return [...items(profile, 'profile'), ...items(relevant, 'relevant')]
+  const verified =
+    scoped && subject ? relevant.filter((row) => recordAboutSubject(row, subject)) : relevant
+
+  return [...items(profile, 'profile'), ...items(verified, 'relevant')]
 }
