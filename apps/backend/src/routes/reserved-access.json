@@ -769,6 +769,7 @@
     "POST /teams/:teamId/mexerica-projects/:projectId/workflows/:workflowId/runs",
     "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/cancel",
     "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/decide",
+    "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/handoff-preview",
     "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/pause",
     "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/recover",
     "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/resume",

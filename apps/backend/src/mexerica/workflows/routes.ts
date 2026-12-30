@@ -18,11 +18,12 @@ import {
 } from './management'
 import { presentLiveRun, presentWorkflow } from './present'
 import { queueWaits } from './queue-capacity'
-import { mayGuide, recover } from './recovery'
+import { mayGuide, previewHandoff, recover } from './recovery'
 import { stoppedAutomations } from './repair/automation-resume'
 import {
   createBody,
   decideBody,
+  handoffPreviewBody,
   patchBody,
   project,
   recoverBody,
@@ -260,6 +261,19 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
           await recover(who.teamId, runId, who.userId, c.req.valid('json'), live.now()),
         ),
       )
+    },
+  )
+  app.post(
+    '/:projectId/workflows/runs/:runId/handoff-preview',
+    workflowOnly,
+    run,
+    handoffPreviewBody,
+    async (c) => {
+      const { projectId, runId } = c.req.valid('param')
+      const { userId } = await decideable(c, projectId)
+      const workflowRun = await runInProject(c, projectId, runId)
+
+      return c.json(await previewHandoff(workflowRun, userId, c.req.valid('json'), live.now()))
     },
   )
   app.post('/:projectId/workflows/runs/:runId/cancel', workflowOnly, run, async (c) => {

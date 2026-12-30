@@ -1,6 +1,7 @@
 import type { ConfirmationReceipt, ConfirmationWait } from './confirmation.ts'
 import type { LibraryEdit } from './library.ts'
 import type {
+  HandoffPreviewRequest,
   RecoverAnswer,
   WorkflowFailure,
   WorkflowSetAside,
@@ -237,6 +238,7 @@ export type WorkflowsOperation =
       version?: number
     }
   | ({ kind: 'recoverWorkflowRun'; projectId: string; runId: string } & RecoverAnswer)
+  | ({ kind: 'previewWorkflowHandoff'; projectId: string; runId: string } & HandoffPreviewRequest)
   | { kind: 'pauseWorkflowRun'; projectId: string; runId: string }
   | { kind: 'resumeWorkflowRun'; projectId: string; runId: string }
   | { kind: 'cancelWorkflowRun'; projectId: string; runId: string }
@@ -252,6 +254,7 @@ const OPERATION_KINDS = new Set<string>([
   'startWorkflowRun',
   'decideWorkflowRun',
   'recoverWorkflowRun',
+  'previewWorkflowHandoff',
   'pauseWorkflowRun',
   'resumeWorkflowRun',
   'cancelWorkflowRun',
