@@ -69,6 +69,7 @@ type Props = {
   setup: Setup
   bots: Manifest['bots']
   children?: ReactNode
+  hideFiles?: boolean
   edit?: {
     choice: Choice
     blocked: boolean
@@ -79,7 +80,7 @@ type Props = {
 }
 
 /** The same content is selectable on this computer and read-only in the server preview. */
-export function SetupReview({ setup, bots, children, edit }: Props) {
+export function SetupReview({ setup, bots, children, edit, hideFiles }: Props) {
   const choice = edit?.choice
   const disabled = Boolean(edit && (!choice?.included || edit.blocked))
   const nameOf = (key: string) => bots.find((bot) => bot.key === key)?.name ?? t('Missing')
@@ -159,25 +160,27 @@ export function SetupReview({ setup, bots, children, edit }: Props) {
             change={(skills) => change({ skills })}
             disabled={disabled}
           />
-          <ItemList
-            title={t('Files')}
-            items={setup.files}
-            limit={limits.files}
-            value={(file) => file.path}
-            label={(file) => (
-              <>
-                {file.destination}
-                {file.destination !== file.path && (
-                  <span className="block text-xs text-tertiary" dir="auto">
-                    {file.path}
-                  </span>
-                )}
-              </>
-            )}
-            selected={choice?.files}
-            change={(files) => change({ files })}
-            disabled={disabled}
-          />
+          {!hideFiles && (
+            <ItemList
+              title={t('Files')}
+              items={setup.files}
+              limit={limits.files}
+              value={(file) => file.path}
+              label={(file) => (
+                <>
+                  {file.destination}
+                  {file.destination !== file.path && (
+                    <span className="block text-xs text-tertiary" dir="auto">
+                      {file.path}
+                    </span>
+                  )}
+                </>
+              )}
+              selected={choice?.files}
+              change={(files) => change({ files })}
+              disabled={disabled}
+            />
+          )}
         </>
       )}
       <ItemList
