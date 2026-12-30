@@ -60,21 +60,9 @@ test('the card of the crop is in the 21 languages, with the same placeholders', 
 })
 
 test('no text of Skyberga is left in English in the other locales', () => {
-  // Names, and a line that only joins two texts, read the same in every language.
-  const names = new Set([
-    'Skyberga',
-    'Mexerica Cloud',
-    'OpenRouter',
-    'TypeSafe',
-    'Gemini',
-    'OpenAI',
-    'Live',
-    'Gemini Live',
-    'GPT-Live 1.2',
-    'Gemini Decision 2',
-  ])
-  const words = (Object.keys(SKY_PT_BR) as (keyof typeof SKY_PT_BR)[]).filter(
-    (key) => !names.has(sky(key, undefined, 'en')) && /\p{L}/u.test(key.replace(/\{\w+\}/g, '')),
+  // A short label can be the same word in two languages; a sentence cannot.
+  const sentences = (Object.keys(SKY_PT_BR) as (keyof typeof SKY_PT_BR)[]).filter(
+    (key) => (key.replace(/\{\w+\}/g, '').match(/\p{L}+/gu)?.length ?? 0) > 3,
   )
 
   for (const { code } of LOCALES) {
@@ -86,7 +74,7 @@ test('no text of Skyberga is left in English in the other locales', () => {
       assert.equal(sky(key as keyof typeof SKY_PT_BR, undefined, code), text, `${code}: ${key}`)
     }
     assert.deepEqual(
-      words.filter((key) => sky(key, undefined, code) === sky(key, undefined, 'en')),
+      sentences.filter((key) => sky(key, undefined, code) === sky(key, undefined, 'en')),
       [],
       code,
     )

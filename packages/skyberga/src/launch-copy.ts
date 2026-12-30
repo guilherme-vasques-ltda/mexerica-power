@@ -61,6 +61,66 @@ const copy: Record<string, readonly string[]> = {
     '更換或移除金鑰',
     '只將篩選後的螢幕標籤傳送給 TypeSafe，不傳送您輸入的內容。',
   ],
+  'pt-pt': [
+    'Pronto',
+    'A pensar',
+    'Alterar ou remover a chave',
+    'Só os rótulos filtrados do ecrã vão para a TypeSafe. O que escreveu nunca é enviado.',
+  ],
+  it: [
+    'Pronto',
+    'Sta pensando',
+    'Cambia o rimuovi la chiave',
+    'Solo le etichette filtrate dello schermo vanno a TypeSafe, mai ciò che hai scritto.',
+  ],
+  de: [
+    'Bereit',
+    'Denkt nach',
+    'Schlüssel ändern oder entfernen',
+    'Nur gefilterte Beschriftungen vom Bildschirm gehen an TypeSafe, nie das, was du geschrieben hast.',
+  ],
+  pl: [
+    'Gotowe',
+    'Myślę',
+    'Zmień lub usuń klucz',
+    'Do TypeSafe trafiają tylko przefiltrowane etykiety z ekranu, nigdy to, co wpisujesz.',
+  ],
+  ru: [
+    'Готово',
+    'Думаю',
+    'Изменить или удалить ключ',
+    'В TypeSafe отправляются только отфильтрованные подписи с экрана, но не то, что вы ввели.',
+  ],
+  uk: [
+    'Готово',
+    'Думаю',
+    'Змінити або видалити ключ',
+    'До TypeSafe надсилаються лише відфільтровані підписи з екрана, але не те, що ви ввели.',
+  ],
+  hi: [
+    'तैयार',
+    'सोच रहा है',
+    'कुंजी बदलें या हटाएँ',
+    'TypeSafe को सिर्फ़ छने हुए स्क्रीन लेबल जाते हैं। आपका टाइप किया हुआ कभी नहीं।',
+  ],
+  bn: [
+    'প্রস্তুত',
+    'ভাবছে',
+    'কী বদলান বা সরান',
+    'TypeSafe-এ শুধু বাছাই করা স্ক্রিনের লেবেল যায়। আপনি যা টাইপ করেছেন তা কখনও নয়।',
+  ],
+  ur: [
+    'تیار',
+    'سوچ رہا ہے',
+    'کلید بدلیں یا ہٹائیں',
+    'TypeSafe کو صرف چھانے ہوئے اسکرین لیبل جاتے ہیں، آپ کا ٹائپ کیا ہوا کبھی نہیں۔',
+  ],
+  gn: [
+    'Oĩma',
+    'Ojepy’amongeta hína',
+    'Emoambue térã eipe’a pe llave',
+    'TypeSafe-pe oho umi pantálla réra oñembogua va’ekue añoite, araka’eve pe rehai va’ekue.',
+  ],
 }
 
 export function launchText(locale: string, key: (typeof english)[number]): string {
