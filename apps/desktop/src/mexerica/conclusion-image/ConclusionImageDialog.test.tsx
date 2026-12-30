@@ -7,6 +7,8 @@ const dom = new Window({ url: 'https://mexerica.local' })
 const shaped: { text: string; direction: string }[] = []
 const writes: { 'image/png': Blob }[][] = []
 let denyClipboard = false
+let holdEncoding = false
+let completeEncoding: (() => void) | undefined
 
 const previous = new Map<string, PropertyDescriptor | undefined>()
 
@@ -63,7 +65,12 @@ Object.defineProperty(dom.HTMLCanvasElement.prototype, 'getContext', {
 })
 Object.defineProperty(dom.HTMLCanvasElement.prototype, 'toBlob', {
   configurable: true,
-  value: (resolve: (blob: Blob) => void) => resolve(new Blob(['preview'], { type: 'image/png' })),
+  value: (resolve: (blob: Blob) => void) => {
+    const blob = new Blob([shaped.at(-1)?.text ?? ''], { type: 'image/png' })
+
+    if (holdEncoding) completeEncoding = () => resolve(blob)
+    else resolve(blob)
+  },
 })
 
 const { ConclusionImageDialog } = await import('./ConclusionImageDialog')
@@ -143,6 +150,70 @@ test('reviews the generated image, keeps cancellation private and copies only wh
     await render('Veja o https://example.com/account')
     expect(button('Copy image').disabled).toBe(true)
   } finally {
+    await act(async () => root.unmount())
+    mount.remove()
+  }
+})
+
+test('an edit hides the old preview and a late encoder cannot replace the new one', async () => {
+  const mount = document.createElement('div')
+
+  document.body.append(mount)
+  const root = createRoot(mount)
+  const writesBefore = writes.length
+
+  async function type(text: string) {
+    const field = document.querySelector('textarea')
+    const setValue = Object.getOwnPropertyDescriptor(
+      dom.HTMLTextAreaElement.prototype,
+      'value',
+    )?.set
+
+    if (!field || !setValue) throw new Error('Missing editor')
+
+    await act(async () => {
+      setValue.call(field, text)
+      field.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+    })
+  }
+
+  try {
+    await act(async () =>
+      root.render(
+        createElement(ConclusionImageDialog, {
+          text: 'Primeira versão',
+          onClose: () => {},
+          stillAllowed: () => true,
+        }),
+      ),
+    )
+    await act(waitPreview)
+    const first = document.querySelector('img[alt="Preview"]')?.getAttribute('src')
+
+    expect(first).toBeTruthy()
+    expect(button('Copy image').disabled).toBe(false)
+    holdEncoding = true
+    await type('Versão em revisão')
+    expect(document.querySelector('img[alt="Preview"]')).toBeNull()
+    expect(button('Copy image').disabled).toBe(true)
+    await act(waitPreview)
+    expect(completeEncoding).toBeDefined()
+
+    holdEncoding = false
+    await type('Segunda versão')
+    await act(waitPreview)
+    const latest = document.querySelector('img[alt="Preview"]')?.getAttribute('src')
+
+    expect(latest).toBeTruthy()
+    expect(latest).not.toBe(first)
+    await act(async () => completeEncoding?.())
+    expect(document.querySelector('img[alt="Preview"]')?.getAttribute('src')).toBe(latest)
+    await act(async () => button('Copy image').click())
+    expect(writes).toHaveLength(writesBefore + 1)
+    expect(await writes.at(-1)?.[0]?.['image/png'].text()).toBe('Segunda versão')
+  } finally {
+    holdEncoding = false
+    completeEncoding = undefined
     await act(async () => root.unmount())
     mount.remove()
   }

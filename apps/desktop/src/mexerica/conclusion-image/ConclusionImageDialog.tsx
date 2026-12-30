@@ -10,6 +10,10 @@ import { t } from '../../i18n'
 import { renderConclusion } from './paint'
 import { CONCLUSION_LIMIT, hasPrivateDetail } from './selection'
 
+type PreviewResult =
+  | { revision: number; kind: 'ready'; url: string; blob: Blob }
+  | { revision: number; kind: 'failed' }
+
 export function ConclusionImageDialog({
   text,
   stillAllowed,
@@ -19,34 +23,34 @@ export function ConclusionImageDialog({
   stillAllowed: () => boolean
   onClose: () => void
 }) {
-  const [draft, edit] = useState(text)
-  const [preview, setPreview] = useState<{ text: string; url: string; blob: Blob }>()
-  const [failedText, setFailedText] = useState<string>()
+  const [{ draft, revision }, setDraft] = useState({ draft: text, revision: 0 })
+  const [preview, setPreview] = useState<PreviewResult>()
   const [copying, setCopying] = useState(false)
-  const [retry, setRetry] = useState(0)
   const trimmed = draft.trim()
   const size = trimmed.length
   const privateDetail = hasPrivateDetail(trimmed)
   const tooLong = size > CONCLUSION_LIMIT || trimmed.split('\n').length > 24
   const canRender = size > 0 && !tooLong && !privateDetail
-  const current = canRender && preview?.text === trimmed ? preview : undefined
-  const failed = failedText === trimmed
+  const result = canRender && preview?.revision === revision ? preview : undefined
+  const current = result?.kind === 'ready' ? result : undefined
+  const failed = result?.kind === 'failed'
+  const edit = (next: string) =>
+    setDraft((previous) => ({ draft: next, revision: previous.revision + 1 }))
 
   useEffect(() => {
     if (!canRender) return
     let active = true
     let url: string | undefined
 
-    setFailedText(undefined)
     const timer = window.setTimeout(() => {
       void renderConclusion(trimmed)
         .then((blob) => {
           if (!active) return
           url = URL.createObjectURL(blob)
-          setPreview({ text: trimmed, url, blob })
+          setPreview({ revision, kind: 'ready', url, blob })
         })
         .catch(() => {
-          if (active) setFailedText(trimmed)
+          if (active) setPreview({ revision, kind: 'failed' })
         })
     }, 120)
 
@@ -54,9 +58,8 @@ export function ConclusionImageDialog({
       active = false
       window.clearTimeout(timer)
       if (url) URL.revokeObjectURL(url)
-      setPreview(undefined)
     }
-  }, [canRender, retry, trimmed])
+  }, [canRender, revision, trimmed])
 
   async function copy() {
     if (!current || copying || !stillAllowed()) return
@@ -124,7 +127,7 @@ export function ConclusionImageDialog({
         )}
         {canRender && !current && !failed && <p role="status">{t('Loading…')}</p>}
         {canRender && !current && failed && (
-          <Button variant="secondary" onClick={() => setRetry(retry + 1)}>
+          <Button variant="secondary" onClick={() => edit(draft)}>
             {t('Try again')}
           </Button>
         )}
