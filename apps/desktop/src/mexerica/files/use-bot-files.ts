@@ -87,6 +87,15 @@ export function useBotListing(teamId: string, bot: string, folder: string | null
   )
 }
 
+export function refreshBotFiles(teamId: string, bot: string) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: filesKey(teamId, bot) }),
+    queryClient.invalidateQueries({
+      predicate: ({ queryKey }) => queryKey[2] === 'mexerica-storage-quota',
+    }),
+  ])
+}
+
 /** Every change refreshes the bot's lists, its usage and the person's quota. */
 export function useBotFilesChange(teamId: string, bot: string) {
   return useMutation(
@@ -94,13 +103,7 @@ export function useBotFilesChange(teamId: string, bot: string) {
       mutationFn: (op: BotStorageOp) => window.api.mexericaBotStorage(teamId, bot, op),
       onError: (err) =>
         deviceOff(err) ? toastDeviceOff() : toast.apiError(t('Could not change the file'), err),
-      onSettled: () =>
-        Promise.all([
-          queryClient.invalidateQueries({ queryKey: filesKey(teamId, bot) }),
-          queryClient.invalidateQueries({
-            predicate: ({ queryKey }) => queryKey[2] === 'mexerica-storage-quota',
-          }),
-        ]),
+      onSettled: () => refreshBotFiles(teamId, bot),
     },
     queryClient,
   )
@@ -141,13 +144,7 @@ export function useBotUpload(teamId: string, bot: string) {
       },
       onError: (err) =>
         deviceOff(err) ? toastDeviceOff() : toast.apiError(t('Could not upload the file'), err),
-      onSettled: () =>
-        Promise.all([
-          queryClient.invalidateQueries({ queryKey: filesKey(teamId, bot) }),
-          queryClient.invalidateQueries({
-            predicate: ({ queryKey }) => queryKey[2] === 'mexerica-storage-quota',
-          }),
-        ]),
+      onSettled: () => refreshBotFiles(teamId, bot),
     },
     queryClient,
   )

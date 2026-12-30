@@ -139,21 +139,61 @@ test('a backup returns its file and adds up what was left out; unknown fields ar
 test('the export sends one conversation only when asked, and reads a plain count left out', async () => {
   const { request, seen } = server(() => ({
     file: { ...FILE, folder: 'conversas' },
-    conversations: 4,
     left: 1,
   }))
   const all = await runStoragePlace(request, 'team', { kind: 'exportConversations', bot: 'bot' })
 
-  await runStoragePlace(request, 'team', {
+  const scoped = await runStoragePlace(request, 'team', {
     kind: 'exportConversations',
     bot: 'bot',
     conversationId: 'c7',
   })
+
   assert.equal(all?.left, 1)
+  assert.equal(scoped?.left, 1)
+  assert.equal(scoped?.leftMessages, undefined)
   assert.deepEqual(seen, [
     'POST /agent/bots/bot/mexerica-storage/conversations/export?teamId=team {}',
     'POST /agent/bots/bot/mexerica-storage/conversations/export?teamId=team {"conversationId":"c7"}',
   ])
+})
+
+test('an empty or malformed selection can never fall back to exporting every conversation', async () => {
+  const { request, seen } = server(() => ({}))
+
+  for (const conversationId of ['', ' ', '../c7']) {
+    await assert.rejects(
+      runStoragePlace(request, 'team', { kind: 'exportConversations', bot: 'bot', conversationId }),
+    )
+  }
+  assert.deepEqual(seen, [])
+})
+
+test('a scoped copy distinguishes omitted messages and an omitted conversation', async () => {
+  const op = { kind: 'exportConversations', bot: 'bot', conversationId: 'c7' } as const
+  const file = { ...FILE, folder: 'conversas' }
+
+  for (const fixture of [
+    { counts: { conversations: 0, messages: 12, future: 3 }, total: 12, messages: 12 },
+    { counts: { conversations: 1, messages: 0 }, total: 1, messages: undefined },
+    { counts: { conversations: 0, messages: 0 }, total: 0, messages: 0 },
+  ]) {
+    const { request } = server(() => ({ file, left: fixture.counts }))
+    const copy = await runStoragePlace(request, 'team', op)
+
+    assert.equal(copy?.left, fixture.total)
+    assert.equal(copy?.leftMessages, fixture.messages)
+  }
+
+  for (const body of [
+    { file },
+    { file, left: { conversations: 0, messages: '12' } },
+    { file: { ...file, state: 'pending' }, left: 0 },
+  ]) {
+    const { request } = server(() => body)
+
+    assert.equal(await runStoragePlace(request, 'team', op), null)
+  }
 })
 
 test('an answer without a readable file is dropped, never shown half', async () => {

@@ -25,7 +25,12 @@ export type StorageMove = {
 }
 
 /** A copy a Bot saved into its own space, and how much did not fit in it. */
-export type SavedCopy = { file: StoredFile; left: number }
+export type SavedCopy = {
+  file: StoredFile
+  left: number
+  /** One conversation only. Older responses can report a total without breaking it down. */
+  leftMessages?: number
+}
 
 export type StoragePlaceOp =
   | { kind: 'connectPage' }
@@ -124,6 +129,21 @@ export function parseSavedCopy(raw: unknown): SavedCopy | null {
   return file && isObject(raw) ? { file, left: leftOut(raw.left) } : null
 }
 
+function parseConversationCopy(raw: unknown): SavedCopy | null {
+  const copy = parseSavedCopy(raw)
+  const left = isObject(raw) ? raw.left : undefined
+
+  if (!copy || copy.file.state !== 'ready' || copy.file.folder !== 'conversas') return null
+  if (isCount(left)) return copy
+  if (!isObject(left) || !isCount(left.conversations) || !isCount(left.messages)) return null
+
+  return {
+    ...copy,
+    left: left.conversations + left.messages,
+    ...(left.conversations === 0 ? { leftMessages: left.messages } : {}),
+  }
+}
+
 const PARSERS: Record<StoragePlaceOp['kind'], (raw: unknown) => unknown> = {
   connectPage: parseConnectPage,
   connect: parseConnectPage,
@@ -165,7 +185,7 @@ export function storagePlaceRequest(
       return {
         method: 'POST',
         path: botStoragePath(op.bot, 'conversations/export', { teamId }),
-        body: op.conversationId ? { conversationId: op.conversationId } : {},
+        body: op.conversationId === undefined ? {} : { conversationId: safeId(op.conversationId) },
       }
   }
 }
@@ -178,5 +198,10 @@ export async function runStoragePlace<Op extends StoragePlaceOp>(
   const { method, path, body } = storagePlaceRequest(teamId, op)
   const answer = await request(method, path, body)
 
-  return PARSERS[op.kind](answer) as StoragePlaceResult<Op['kind']>
+  const parse =
+    op.kind === 'exportConversations' && op.conversationId !== undefined
+      ? parseConversationCopy
+      : PARSERS[op.kind]
+
+  return parse(answer) as StoragePlaceResult<Op['kind']>
 }

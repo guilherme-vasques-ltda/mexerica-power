@@ -83,6 +83,10 @@ A caixa da conversa, a lista sob a resposta, **Onde você parou** e **Andamento*
 - **Estimativa** (`quantity-estimate`) usa o preço informado e permite ajustar a quantidade, quantas pessoas dividem cada unidade e a reserva. O total de unidades é arredondado para cima uma única vez. **Redefinir** recupera os valores iniciais.
 - As alterações ficam na resposta aberta. **Copiar** leva o resultado atual para a área de transferência. O rascunho não altera tarefas da equipe, não envia pedidos e não grava dados no servidor.
 
+## Exportar a conversa aberta no Desktop
+
+Na conversa direta editável de um Agente próprio, **Mais ações → Exportar esta conversa** abre a confirmação com o destino **Arquivos / Conversas**. **Cancelar** fecha sem criar o arquivo. **Exportar** mostra o andamento e confirma o nome e o destino no aviso, com **Baixar arquivo**. Uma cópia parcial informa quantas mensagens ficaram de fora quando a contagem existe. A opção depende das cópias de Arquivos oferecidas pelo servidor. O atalho pode ser desligado neste computador pelo ajuste local `mexerica.conversationExport.enabled` em `off`. Assuntos, grupos, salas incógnitas e aplicativos móveis ficam fora deste recorte.
+
 ## Participação e menções em grupos
 
 - **Denúncia e bloqueio (Android):** tocar e segurar uma mensagem de outra pessoa ou resposta do Agente abre **Denunciar mensagem**; mensagens de membros também oferecem **Denunciar membro**. Em um chat direto, o menu **Mais** permite bloquear e desbloquear. O formulário nativo explica o que é enviado; erro mantém o motivo para nova tentativa. O servidor indica se os controles estão disponíveis.

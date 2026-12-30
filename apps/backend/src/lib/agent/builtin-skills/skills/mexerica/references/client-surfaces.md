@@ -33,6 +33,10 @@ The full workspace app. Runs both the UI and your local computer host for Agents
 
 Sidebar and overview navigation include **Conversations** (with **Berga** pinned at the top), **Jobs**, **Inbox**, **Control tower**, **Catalog** (tabs for **Connectors**, **Plugins**, **Device apps** and **Marketplace**), **Automation calendar**, **My tasks**, **People**, **Notes**, **Projects**, **Drive / Documents / Wiki**, **Shared tasks**, **Stats**, **Archived**, and **Settings**. On the computer, open **Settings** from your profile picture at the bottom of the sidebar, or with `⌘,` (`Ctrl+,` on Windows and Linux); there is no separate gear.
 
+### Export the open conversation on Desktop
+
+Open a direct conversation with an Agent you own. In the heading, choose **More actions → Export this conversation**, check **Files / Conversations**, and confirm **Export**. This saves the selected conversation's available history as a JSON file in the Agent's space. Attachments are listed by name. A partial copy says which messages did not fit when the count is available. Use **Download file** on the notice or open **Files → Conversations** from the Agent's details. The shortcut appears only on servers with Agent file copies enabled. Group conversations, Agent topics, private rooms, and mobile do not have this shortcut.
+
 ### Import Agents from OpenBot or Grok Bot (Desktop only)
 
 Open **Conversations → + → New Agent → Import Agents**. You need a server with Agent imports enabled.

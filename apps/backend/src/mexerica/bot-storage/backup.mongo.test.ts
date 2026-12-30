@@ -395,10 +395,53 @@ describe.skipIf(!mongoEnabled)('a copy of a bot and of its conversations', () =>
     }
   })
 
-  test('one conversation the person cannot read is not found', async () => {
+  test('the selected conversation is exported alone with its entire readable history', async () => {
+    const history = Array.from({ length: 250 }, (_, n) => ({
+      sessionId: GROUP,
+      userId: OWNER,
+      messageId: `${GROUP}-selection-${n}`,
+      index: 100 + n,
+      role: 'assistant',
+      parts: [{ type: 'text', text: `Mensagem ${n}` }],
+      createdAt: now,
+    }))
+
+    await agentMessages().insertMany(history as never)
+    try {
+      const response = await post('conversations/export', { conversationId: GROUP })
+
+      expect(response.status).toBe(200)
+      const {
+        file,
+        conversations: count,
+        left,
+      } = (await response.json()) as {
+        file: { id: string }
+        conversations: number
+        left: { conversations: number; messages: number }
+      }
+      const { bytes } = await bytesOf(file.id)
+      const exported = JSON.parse(Buffer.from(bytes).toString('utf8')) as {
+        conversations: { id: string; messages: { id: string }[] }[]
+      }
+
+      expect(count).toBe(1)
+      expect(left).toEqual({ conversations: 0, messages: 0 })
+      expect(exported.conversations.map((row) => row.id)).toEqual([GROUP])
+      expect(exported.conversations[0]!.messages.slice(-250).map((row) => row.id)).toEqual(
+        history.map((row) => row.messageId),
+      )
+    } finally {
+      await agentMessages().deleteMany({ sessionId: GROUP, index: { $gte: 100 } })
+    }
+  })
+
+  test('one conversation the person cannot read is not found and writes no copy', async () => {
+    const before = await stored()
     const response = await post('conversations/export', { conversationId: HIDDEN })
 
     expect(response.status).toBe(404)
+    expect(await stored()).toBe(before)
   })
 
   test('past the file limit or the quota, it fails with a plain code and nothing is written', async () => {

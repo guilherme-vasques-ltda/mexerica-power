@@ -39,6 +39,7 @@ import { MotionChat } from '../../mexerica/motion/MotionPost'
 import { useMotionDock } from '../../mexerica/motion/useMotionDock'
 import { useReplySuggestions } from '../../mexerica/next-prompt/replies'
 import { useReopenChatAtMark } from '../../mexerica/mark-unread/useReopenChatAtMark'
+import { ConversationExportMenu } from '../../mexerica/files/ConversationExportMenu'
 import { useMethodProposalDock } from '../../mexerica/method-proposal/useMethodProposalDock'
 import { useAgendaSuggestion } from '../../mexerica/routine-suggestion/useAgendaSuggestion'
 import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
@@ -582,6 +583,14 @@ export function ChannelPane({
               visible={visible}
             />
             {bot && botOwned && <IncognitoToggle bot={bot} />}
+            {visible && bot && botOwned && detail && !detail.readOnly && !showConnection && (
+              <ConversationExportMenu
+                key={channelId}
+                teamId={teamId}
+                bot={bot}
+                conversationId={channelId}
+              />
+            )}
           </>
         }
         className={titlebarClassName}
