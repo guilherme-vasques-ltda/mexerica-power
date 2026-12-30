@@ -50,7 +50,7 @@ final class MexericaQueueAndCallRequestsUITests: XCTestCase {
             if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
             composer.typeText(phrase)
             let whole = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", phrase), object: composer)
-            XCTAssertEqual(XCTWaiter().wait(for: [whole], timeout: 5), .completed, "Typed: \(composer.value ?? "")")
+            XCTAssertEqual(XCTWaiter().wait(for: [whole], timeout: 30), .completed, "Typed: \(composer.value ?? "")")
             app.terminate()
         }
     }

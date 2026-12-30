@@ -65,9 +65,16 @@ consulta até três mensagens humanas do mesmo dono, no mesmo trabalho privado, 
 Uma pergunta direta com outro nome passa a usar esse novo assunto. Se a pergunta diz «desse
 projeto», a referência exige um projeto ao longo de toda a sequência.
 
-A busca compara o tipo e o nome completo no título e no texto da lembrança. Referências ambíguas,
-nomes incompletos e registros que misturam entidades ficam de fora. A checagem considera até 128
-candidatos autorizados, priorizando termos específicos da pergunta antes da data. Os resultados por
+A busca compara o tipo e o nome completo no título e no texto da lembrança. Quando os limites do
+nome são claros, «campanha horizonte norte» também encontra «Campanha Horizonte Norte». Acentos
+e ordem das palavras continuam importantes. Em «Quem é o dono dessa entrega?», a busca por
+palavras prioriza o responsável. «Até quando precisamos entregar?» procura o prazo.
+
+Antes de ordenar os candidatos e limitar a checagem a 128, a consulta exige uma menção compatível
+com o nome completo. Isso evita que centenas de variantes mais recentes como «Horizonte Norte
+2026» escondam «Horizonte Norte». A checagem final ainda exclui referências ambíguas, nomes
+incompletos e registros que misturam entidades. Valem as mesmas regras para lembranças antigas,
+sem precisar salvá-las novamente. Os resultados por
 palavras e por sentido usam os mesmos registros conferidos. A pergunta original continua no
 codificador. Se só houver uma lembrança pertinente, ela ocupa uma vaga. A outra fica livre.
 

@@ -59,6 +59,7 @@ import {
   mexericaWorkflowsEnabled,
 } from './config/mexerica-workflows'
 import { mexericaGateReadsConfig } from './config/mexerica-gate-reads'
+import { mexericaRoutineEmailsEnabled } from './config/mexerica-routine-emails'
 import { mexericaPlaceAutomationsEnabled } from './config/mexerica-place-automations'
 import { mexericaScheduledChecksEnabled } from './config/mexerica-scheduled-checks'
 import { mexericaScheduledGateConfig } from './config/mexerica-scheduled-gate'
@@ -193,6 +194,7 @@ export const config = {
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
   mexericaScheduledGate: mexericaScheduledGateConfig(),
   mexericaGateReads: mexericaGateReadsConfig(),
+  mexericaRoutineEmails: mexericaRoutineEmailsEnabled(),
   mexericaPlaceAutomations: mexericaPlaceAutomationsEnabled(),
   mexericaScheduledChecks: mexericaScheduledChecksEnabled(),
   mexericaOriginErasure: mexericaOriginErasureConfig(),

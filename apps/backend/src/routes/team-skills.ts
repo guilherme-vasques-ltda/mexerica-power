@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { installGithubSkills, previewGithubSkills } from '@/lib/agent/skill-store/github/install'
 import { getSkillOriginDTO } from '@/lib/agent/skill-store/github/origin'
+import { reviewedOrShown } from '@/lib/agent/skill-store/github/update-seen'
 import { checkGithubSkillUpdates, updateGithubSkills } from '@/lib/agent/skill-store/github/updates'
 import {
   deleteSkillByName,
@@ -19,7 +20,9 @@ import {
   teamSkillsScope,
 } from '@/lib/agent/skill-store/service'
 import { parseSkillUpload, skillUploadBodyLimit } from '@/lib/agent/skill-store/upload-body-limit'
+import { config } from '@/config'
 import { AppError } from '@/lib/errors'
+import { getTeamMembership } from '@/lib/identity'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { isAppSession } from '@/mexerica/skill-packs/scope-gates'
@@ -60,6 +63,7 @@ const githubUpdateSchema = z.object({
   overwriteEdited: z.array(z.string().trim().min(1)).max(50).default([]),
   /** The latest commit the member reviewed for each named skill. */
   commits: z.record(z.string(), z.string().regex(/^[0-9a-f]{40}$/)),
+  reviewed: z.record(z.string(), z.string().regex(/^[0-9a-f]{64}$/)).optional(),
 })
 
 type SkillsContext = Context<{ Variables: TeamSkillsVariables }>
@@ -91,6 +95,14 @@ function requireTeamSkillRole(
   const teamGate = requireTeamRole(...allowed)
 
   return (c, next) => (isPersonal(c) ? next() : teamGate(c, next))
+}
+
+/** The gate above, read again before what a download brought is saved. */
+async function confirmSkillEditor(c: SkillsContext) {
+  const role = (await getTeamMembership(c.get('userId'), c.get('teamId')))?.role
+
+  if (!role || (!isPersonal(c) && role === 'VIEWER'))
+    throw new AppError(403, 'forbidden', 'Your access to this team changed')
 }
 
 function mutationContext(c: SkillsContext) {
@@ -211,6 +223,7 @@ teamSkillsRoutes.post(
     const installed = await installGithubSkills(resolveScope(c), input, {
       ...context,
       actor: { ...context.actor, source: 'import' },
+      confirmAccess: () => confirmSkillEditor(c),
     })
 
     return c.json({ installed }, 201)
@@ -221,7 +234,20 @@ teamSkillsRoutes.post(
 teamSkillsRoutes.post(
   '/github/updates',
   requireTeamSkillRole('ADMINISTRATOR', 'EDITOR'),
-  async (c) => c.json({ updates: await checkGithubSkillUpdates(resolveScope(c)) }),
+  zv('query', z.object({ review: skillNameQuerySchema.shape.name.max(200).optional() })),
+  async (c) => {
+    const name = c.req.valid('query').review
+
+    if (name) c.header('Cache-Control', 'no-store')
+
+    return c.json({
+      updates: await checkGithubSkillUpdates(resolveScope(c), undefined, {
+        enabled: config.mexericaSkillLinks.enabled,
+        name,
+        userId: c.get('userId'),
+      }),
+    })
+  },
 )
 
 teamSkillsRoutes.post(
@@ -230,15 +256,20 @@ teamSkillsRoutes.post(
   zv('json', githubUpdateSchema),
   async (c) => {
     const context = mutationContext(c)
+    const input = c.req.valid('json')
+    const scope = resolveScope(c)
 
-    await using _skillPackHold = await holdSkillPackSkills(
-      resolveScope(c),
-      c.req.valid('json').names,
+    await using _skillPackHold = await holdSkillPackSkills(scope, input.names)
+    const reviewed = await reviewedOrShown(scope, c.get('userId'), input)
+    const updated = await updateGithubSkills(
+      scope,
+      { ...input, reviewed },
+      {
+        ...context,
+        actor: { ...context.actor, source: 'import' },
+        confirmAccess: () => confirmSkillEditor(c),
+      },
     )
-    const updated = await updateGithubSkills(resolveScope(c), c.req.valid('json'), {
-      ...context,
-      actor: { ...context.actor, source: 'import' },
-    })
 
     return c.json({ updated })
   },

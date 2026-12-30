@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 335] -- The Skyberga wiring stays in one place. */
+/* eslint max-lines: ["error", 345] -- The Skyberga wiring stays in one place. */
 import { join } from 'node:path'
 import { app, clipboard, screen } from 'electron'
 import { abortChat } from '../../../agent/chat-abort.ts'
@@ -35,6 +35,7 @@ import { createLiveInput } from '../../skyberga/live/live-input.ts'
 import { setLiveOffer } from '../../skyberga/live/live-offer.ts'
 import { startSkybergaInputGuard } from './input-guard.ts'
 import { createOverlayHost } from './overlay-host.ts'
+import { createPointHint } from './point-hint.ts'
 import { preferences } from './preferences.ts'
 import { createSkybergaRuntime } from './runtime.ts'
 import { hasExecutionGrant, isExecutionMode } from '../../../../../../packages/skyberga/src/v1.3.ts'
@@ -104,7 +105,9 @@ export function createDesktopSession(state: PanelState) {
   )
   let live: SkybergaGrant | null = null
   let exclusions: readonly number[] = []
+  const pointHint = createPointHint(join(dir, 'skyberga-point-hint'), activeLocaleCode)
   const overlay = createOverlayHost({
+    pointHint: pointHint.text,
     executable: join(root, 'skyberga-overlay'),
     deferLaunch: true,
     exclusions: (ids) => {
@@ -175,7 +178,7 @@ export function createDesktopSession(state: PanelState) {
   const ocr: ReturnType<typeof createOcrAdapter> = createOcrAdapter({
     ...captureOptions,
     executable: join(root, 'skyberga-ocr'),
-    surface: () => driver.surface(),
+    surface: (signal) => driver.probe(signal),
     timeoutMs: 1000,
   })
   const executor = nativeHelper(root, 'executor')
@@ -206,6 +209,7 @@ export function createDesktopSession(state: PanelState) {
     () => isExecutionMode(live?.mode),
     (id) => exclusions.includes(id) || state.hud?.captureExclusion() === id,
   )
+  const pointCapture = createLiveCapture({ ...captureOptions, look: surfaces.sight })
   const pointed = createPointed(decide)
   const runner = createActionRunner({
     current,
@@ -264,9 +268,10 @@ export function createDesktopSession(state: PanelState) {
       currentGrant: () => live,
       locate: driver.locate,
       metadata: driver.metadata,
+      look: surfaces.sight,
       cursor: () => screen.getCursorScreenPoint(),
-      checkCapture: (grant) => runtime.checkCapture(grant),
-      capture,
+      checkCapture: (grant, seen) => runtime.checkCapture(grant, seen),
+      capture: pointCapture,
     }),
     confirmCrop: crops.send,
     pointReplyActions: {
@@ -287,13 +292,21 @@ export function createDesktopSession(state: PanelState) {
   })
   const { controller } = runtime
   const changed = () => state.barMoved?.()
-  const pointing = desktopPointing({ runtime, driver, live: () => live, dir, root, changed })
+  const pointing = desktopPointing({
+    ...{ runtime, driver, live: () => live, dir, root, changed },
+    look: surfaces.sight,
+    ready: pointCapture.ready,
+    learned: pointHint.learned,
+  })
   const work = createWork(controller)
   const hold = createHold(controller, work)
   const chrome = createChromeHold(call, controller)
 
   work.onHalt(chrome)
-  const ink = createSessionInk({ overlay, runtime, driver, current, values })
+  const ink = createSessionInk({
+    ...{ overlay, runtime, driver, current, values },
+    look: surfaces.lookInFront,
+  })
 
   return {
     ink,
@@ -318,6 +331,8 @@ export function createDesktopSession(state: PanelState) {
     ocr,
     liveCapture: createLiveCapture({ ...captureOptions, look: driver.look }),
     visible: surfaces.visible,
+    sight: surfaces.sight,
+    lookInFront: surfaces.lookInFront,
     liveInput,
     screenAllowed: () => access('screen'),
     appsAllowed: () => access('apps'),

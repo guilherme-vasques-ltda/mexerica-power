@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
-import { attachDebugger, isAttached, setAttachCheck } from '../src/background/debugger-hub'
+import {
+  attachDebugger,
+  detachDebugger,
+  isAttached,
+  setAttachCheck,
+} from '../src/background/debugger-hub'
 
 const g = globalThis as unknown as { chrome?: unknown }
 const previousChrome = g.chrome
@@ -52,4 +57,18 @@ test('a tab that stops being allowed while attaching is released', async () => {
   await expect(attachDebugger(903)).rejects.toThrow()
   expect(calls).toEqual(['attach', 'detach'])
   expect(isAttached(903)).toBe(false)
+})
+
+test('the developer tools of the person do not keep a tab from being let go', async () => {
+  const debug = (g.chrome as { debugger: Record<string, unknown> }).debugger
+
+  debug.getTargets = async () => [{ tabId: 904, attached: true }]
+  debug.detach = async () => {
+    throw new Error('Debugger is not attached to the tab with id: 904.')
+  }
+  await detachDebugger(904, true)
+  debug.detach = async () => {
+    throw new Error('Something else went wrong.')
+  }
+  await expect(detachDebugger(904, true)).rejects.toThrow('Something else')
 })

@@ -4,6 +4,8 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## No chat
 
+- **Foto no iPhone e Android**. O dono vê o aviso de salvamento imediato, a prévia circular e o seletor de fotos no editor. Durante o envio, bloqueie a troca de personagem e as ações de salvar e fechar. Em caso de falha, mantenha a imagem anterior e as alterações de texto. Mostre as cores de fundo só para personagens.
+
 - **Assuntos no iPhone**. Em conversa particular com seu Agente, o botão de abas ao lado do **+** acima do campo de mensagem mostra o total de assuntos, incluindo **Principal**. A lista compacta permite buscar por título, abrir e criar assuntos. Cada assunto mantém seu histórico e seu rascunho. O botão só aparece quando o servidor devolve a lista para o dono.
 - **Perfil lateral no Desktop**. O rosto e o nome do Agente formam um botão com seta. O botão e ⌘/Ctrl + I alternam os detalhes. Em grupos, o rosto ou nome em uma mensagem abre o perfil daquele Agente. O topo reúne avatar de 56 px, nome, presença quando informada e ações permitidas. O lápis e **Instruções** levam o dono ao mesmo editor. **Entrevistar**, **Trabalho** e **Área de trabalho** respeitam a disponibilidade real. Computador, IA, cotas e arquivos aparecem conforme o serviço. **Puxar conversa** e **Ajustes avançados** começam recolhidos, sem esconder os pedidos de decisão nem os acessos.
 - **Grupos no Desktop**. O título mostra foto ou rostos sobrepostos. O dono pode editar o nome e, quando permitido, a foto. **Membros** mantém o link, os acessos e as ações de convite e remoção. No novo grupo, a prévia acompanha a seleção e explica quem vê as mensagens. Com um Agente próprio no grupo, lembra onde aprovar ações. Mesmo sem nome e com um único Agente, a ação cria um grupo. Para falar a sós, abra o Agente na lista.
@@ -70,6 +72,10 @@ A revisão espera meio segundo sem digitação e mantém a anterior enquanto a n
 - Campo de busca (`InputGroupInput`, 32 px) filtra por nome e descrição; sem resultado mostra "No pack matches your search".
 - Cada linha é uma lista simples: nome (`truncate`, `text-primary`), tipo ("Connected server", "Mexerica Plugins", "Connection" ou "Team skill", `text-secondary`) e um `AppSelect` `sm` com **Always**, **On request** e **Off**. A troca vale na hora e volta atrás com um toast traduzido se o servidor recusa.
 - Sem ícone novo, cor nova nem token novo; claro e escuro vêm dos tokens do cartão.
+
+### Revisar a atualização de uma Skill vinculada
+
+No painel da Skill, **Revisar atualização** busca a versão atual do GitHub. **Sua versão** e **Nova versão** alinham os trechos alterados, em duas colunas, com contraste também no modo de cores para daltonismo. **Suas edições desde a instalação** só aparece quando o ponto de partida pôde ser conferido. A lista de arquivos continua visível para indicar anexos e scripts. Os arquivos alterados aqui aparecem pelo nome, em aviso, porque a atualização substitui ou remove cada um. Se uma alteração aguarda aprovação da equipe, o painel explica e não atualiza. **Manter minha versão** conserva os arquivos e mostra **Revisar de novo** no mesmo lugar. A troca de uma Skill editada exige confirmação. Se o texto não puder ser exibido ou uma versão mudar durante a leitura, o painel mantém a versão atual. A lista de atualizações em lote encaminha Skills com edições ao painel de revisão individual.
 
 ## 5.32 Editor do Agente (Desktop)
 

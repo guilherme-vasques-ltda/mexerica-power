@@ -174,6 +174,14 @@ A scheduled automation can look at your own data first and wake the Agent only i
 - **If a read fails:** the Agent is not woken. After 3 failures in a row the automation is paused, you get one notice, and the editor says it was paused; fix the check and turn the automation on again.
 - **Loops:** this kind of check is for scheduled automations (Triggers) only; Loops do not use it.
 
+### Test automation savings
+
+In the Desktop Calendar, edit an enabled scheduled automation in a private task. When **Notify only when there is news** is on and there is no active check, **Test automation savings** opens a short section where you choose one of your open tasks and allow one read of whether it is done at each scheduled time. A finished or repeating task cannot be chosen, because it never moves to **Done** again. The automation still runs and uses AI. Manual runs and earlier history are outside the test.
+
+The first scheduled run records a starting point. The next runs compare whether a move to **Done** would wake the Agent with the run's own result. A run with no reliable result, one combined with another message, or one whose check cannot read the task stays outside the comparison. The test stops collecting after 20 scheduled runs or 30 days. Changing the automation, sharing its conversation, or losing access to the task stops the test.
+
+The report counts how many comparable runs the check would have left quiet. It cannot predict a bill. If the check would have missed a run with news, keep the current settings. Once the history includes both a matching run with news and a matching quiet run, **Fill in check for review** fills the regular check editor with your task. If that task is already done, choose the next open one first: a check on a finished task would never wake the Agent. Review the rule and give permission to save it there. A saved check starts from a new starting point. **Discard test** removes the test and its history at any time without editing the automation. Saving any edit, or pausing the automation, ends the test: discard it to start another. The section is hidden when the server has checks by reads switched off or does not support trials.
+
 ### What an automation can do alone
 
 When a scheduled automation runs with nobody there, a step that needs your permission is skipped and the Agent goes on with the rest. In **Edit**, under **What this automation can do alone**, the owner can allow just what that automation needs, instead of turning on full access for the whole Agent.
@@ -213,6 +221,12 @@ In **Edit**, choose **Insert field** to insert the automation name or start time
 - **When Always is missing:** the step is a command, a message, a deletion or something else that must always ask, or its folder cannot be allowed. It also goes away if someone writes in the conversation during the run.
 - **If the Agent is busy,** the rehearsal starts when it is free.
 - **Only the owner** can start it, on **Desktop**, for Agents that ask before acting. It is hidden when the server is too old or the Agent has full access.
+
+### Email when a private routine finishes
+
+On Desktop, open **Edit** on a private scheduled routine and find **Email when done**. **Enable** sends a one-time code to the address on your Mexerica account. Enter the code and **Confirm**. Use **Turn off** at any time. If the address changes, confirm it again. This choice is available on servers with email delivery configured.
+
+The email only says the result is ready. Its link opens a page of the Mexerica server that takes the person to the conversation in the app, on the computer or the phone. Customer names, routine titles and the result itself stay in the app. A **Do not disturb** period postpones delivery, for up to one day. Each person gets up to 20 of these emails a day, for all routines together. The routine's editor shows whether the most recent notice is waiting, sent, failed or over the daily limit. A failed email is not sent again, and the result stays available in the app. The notice covers runs that finish: one that fails is told in the app only.
 
 ### Notify only when there is news
 
@@ -328,3 +342,9 @@ On Desktop, edit your own scheduled automation. For a flexible read, choose the 
 The pilot covers local agents that ask before acting, with no automatic action grants. Automations that run private reports use the balance of their selected model, so the local reserve is unavailable there. It needs a fresh usage reading for the same account and a renewal before both your deadline and the next occurrence. Without that information the usual schedule applies. If the balance reading is unavailable or still low, the server checks again until the deadline. A change of account or settings cancels the wait. The editor shows a failed or cancelled result next to the original scheduled time. Review that result before retrying.
 
 The server checks the deadline and permissions when it hands the read to the conversation and again before the Agent starts. If another turn holds the conversation past the deadline, the reserved read is skipped. Other messages keep their place.
+
+## Use a time range in a new Google Calendar event
+
+With the Desktop app in Portuguese, type “Revisão sexta das 14h às 15h” as the new event title. You can also write a date, as in “Revisão 15/01 das 14h às 15h” or “Revisão dia 15 de janeiro das 14h às 15h”. A date that has gone by means next year. Check the proposed title, day and times. **Apply**, or Enter in the title, fills the form. **Dismiss** keeps your words and times. You can still edit, and nothing is created until you choose **Save**. A name in the title does not invite anyone.
+
+The suggestion is for new, timed events that start and end on the same day. It stays quiet when the day is missing or unclear, when there are two dates, and for events that repeat.

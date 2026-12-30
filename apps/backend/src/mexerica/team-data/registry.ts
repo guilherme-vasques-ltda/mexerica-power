@@ -17,6 +17,7 @@ import { composioConnections } from '../composio-connections'
 import { allBotsOf } from '../connection-policy-store'
 import { eraseGoogleRevocations } from '../google-direct-revocations'
 import { eraseResponseStyle, RESPONSE_STYLE_COLLECTION } from '../response-style/store'
+import { ROUTINE_NOTICE_DATA } from '../routine-notices/store'
 import { TEAM_NOTICE_TEAM_DATA } from '../team-notice/store'
 import { memberBlocks } from '../moderation/blocks'
 import { moderationReports } from '../moderation/queue'
@@ -107,6 +108,7 @@ export const identityGone = async (userId: string) =>
   !(await users().findOne({ _id: new ObjectId(userId) }, { projection: { _id: 1 } }))
 
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
+  ROUTINE_NOTICE_DATA,
   {
     collection: 'mexerica_moderation_reports',
     holds: 'Content reports and decisions without evidence',

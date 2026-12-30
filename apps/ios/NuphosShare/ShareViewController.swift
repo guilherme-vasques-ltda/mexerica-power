@@ -206,6 +206,7 @@ private final class ShareModel {
 
     func restore() async {
         do {
+            guard AgeCheckDoor.isOpen() else { throw AgeCheckDoor.Closed() }
             guard let lease = try SharedShareSession.read() else { throw SharedShareSession.Failure.signedOut }
             if let captured = self.lease, !SharedShareSession.matches(lease, lease: captured) {
                 forget()
@@ -236,6 +237,7 @@ private final class ShareModel {
             do {
                 // Making the chat is a post too: only in this share's sign-in.
                 try validateIdentity()
+                guard AgeCheckDoor.isOpen() else { throw AgeCheckDoor.Closed() }
                 guard let channel = try await store.botChannel(botId: bot.sessionId) else { throw URLError(.resourceUnavailable) }
                 try await channel.post(submission) { try self.validateIdentity() }
                 sent = true
