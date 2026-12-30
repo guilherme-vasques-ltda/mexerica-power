@@ -12,6 +12,7 @@ import { registerGuestReview } from '../drive/review-page'
 import { approvalsOn } from '../drive/approved-source'
 import { registerPublicPages } from '../drive/public-page'
 import { registerDrive } from '../drive/routes'
+import { sourceWatchesOn } from '../drive/source-watch/routes'
 import { registerPrototypeRoutes } from '../prototypes/routes'
 
 import { botAccess, groupAccess, teamAccess } from './access'
@@ -43,8 +44,10 @@ export function botStorageCapabilities(
     botDeletion?: boolean
     publicLinks?: boolean
     reviews?: boolean
+    wikiSuggestions?: boolean
     approvedCopies?: boolean
     pages?: boolean
+    sourceWatches?: boolean
   },
 ) {
   if (!settings.enabled) return {}
@@ -64,6 +67,8 @@ export function botStorageCapabilities(
           driveFolders: true,
           // The server copies a file, beside the original or into another folder of its space.
           driveCopy: true,
+          ...(settings.sourceWatches ? { driveSourceWatches: true } : {}),
+          ...(settings.wikiSuggestions ? { driveWikiSuggestions: true } : {}),
           ...(settings.approvedCopies ? { driveApprovedCopies: true } : {}),
           ...(settings.publicLinks && settings.reviews ? { driveReviews: true } : {}),
           ...(settings.publicLinks ? { drivePublicLinks: true } : {}),
@@ -118,6 +123,7 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
   app.get('/mexerica-storage/capabilities', (c) =>
     c.json(
       botStorageCapabilities({
+        sourceWatches: sourceWatchesOn(),
         ...settings(),
         approvedCopies: approvalsOn(),
         pages: config.mexericaPages !== null,
@@ -142,10 +148,19 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
 
   registerPublicLinks(app, '/channels/:sessionId', groupAccess, linksOn)
   registerPublicLinks(app, '/teams/:teamId', teamAccess, linksOn)
-  registerDrive(app, shared, requireShared, linksOn, () => {
-    linksOn()
-    if (!settings().reviews) unavailable()
-  })
+  registerDrive(
+    app,
+    shared,
+    requireShared,
+    linksOn,
+    () => {
+      linksOn()
+      if (!settings().reviews) unavailable()
+    },
+    () => {
+      if (!settings().wikiSuggestions) unavailable()
+    },
+  )
   registerPrototypeRoutes(app, ready, () => settings().pageComments !== false)
   registerBackupRoutes(app, ready)
   registerBotDeletionRoutes(app, () => {

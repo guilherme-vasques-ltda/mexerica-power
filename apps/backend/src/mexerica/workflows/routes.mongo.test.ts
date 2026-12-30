@@ -16,6 +16,7 @@ import { reportAgentResult, startRun } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
 
 import type { WorkflowRun } from './store'
+import type { WorkflowTemplate } from './templates'
 import type { NuphosTeamRole } from '@/lib/identity/types'
 import type { TeamAuthVariables } from '@/mexerica/projects/route-env'
 import type { ProjectDoc } from '@/mexerica/projects/schema'
@@ -32,6 +33,7 @@ const projectA = '11111111-1111-4111-8111-111111111111'
 const projectB = '22222222-2222-4222-8222-222222222222'
 const membersOnly = '33333333-3333-4333-8333-333333333333'
 const sessionA = `wf-routes-${teamA}`
+const destination = `${sessionA}-destination`
 
 function memoryStore(): ProjectStore {
   const docs: ProjectDoc[] = []
@@ -181,7 +183,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
   beforeEach(async () => {
     await workflows().deleteMany({ teamId: { $in: [teamA, teamB] } })
     await workflowRuns().deleteMany({ teamId: { $in: [teamA, teamB] } })
-    await agentConversations().deleteMany({ sessionId: sessionA })
+    await agentConversations().deleteMany({ sessionId: { $in: [sessionA, destination] } })
     await agentConversations().insertOne({
       sessionId: sessionA,
       teamId: teamA,
@@ -198,7 +200,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
     await workflows().deleteMany({ teamId: { $in: [teamA, teamB] } })
     await workflowRuns().deleteMany({ teamId: { $in: [teamA, teamB] } })
     await removeAccess(teamA)
-    await agentConversations().deleteOne({ sessionId: sessionA })
+    await agentConversations().deleteMany({ sessionId: { $in: [sessionA, destination] } })
     await closeDb()
   })
 
@@ -214,22 +216,126 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
     const list = await call('GET', `/${projectA}/workflows`)
 
     expect(list.status).toBe(200)
-    expect(await list.json()).toEqual({ workflows: [], runs: [] })
-    const templates = (await (
-      await call('GET', `/${projectA}/workflows/workflow-templates`)
-    ).json()) as { templates: { id: string; stages: { key: string; kind: string }[] }[] }
+    expect(await list.json()).toEqual({ workflows: [], runs: [], library: 1, canEdit: true })
+  })
 
-    expect(templates.templates.map((template) => template.id)).toEqual([
+  test('advertises the confirmation template and capability only when enabled', async () => {
+    const { call } = await harness()
+    const path = `/${projectA}/workflows/workflow-templates`
+    const previous = config.mexericaWorkflowConfirmations
+    const baseTemplates = [
       'triage-fix-approve-pr',
       'incident-triage',
       'review-and-publish',
-      'stopped-automation',
-    ])
-    for (const template of templates.templates)
-      for (const step of template.stages) {
-        expect(typeof step.key).toBe('string')
-        expect(typeof step.kind).toBe('string')
+      ...(config.mexericaWorkflowRepairs ? ['stopped-automation'] : []),
+    ]
+    const templatesAt = async (enabled: boolean) => {
+      config.mexericaWorkflowConfirmations = enabled
+      const response = await call('GET', path)
+
+      expect(response.status).toBe(200)
+
+      return (await response.json()) as {
+        confirmationWait?: boolean
+        templates: WorkflowTemplate[]
       }
+    }
+
+    try {
+      const active = await templatesAt(true)
+
+      expect(active).toHaveProperty('confirmationWait', true)
+      expect(active.templates.map(({ id }) => id)).toEqual([...baseTemplates, 'confirmation-wait'])
+      expect(active.templates.find(({ id }) => id === 'confirmation-wait')?.stages).toEqual([
+        {
+          key: 'confirmation',
+          kind: 'confirmation_wait',
+          title: 'Wait for a confirmation',
+          timeoutMinutes: 60,
+        },
+        {
+          key: 'announce',
+          kind: 'notify',
+          title: 'Announce the confirmation',
+          timeoutMinutes: 5,
+        },
+      ])
+      for (const template of active.templates)
+        for (const step of template.stages) {
+          expect(typeof step.key).toBe('string')
+          expect(typeof step.kind).toBe('string')
+        }
+
+      const inactive = await templatesAt(false)
+
+      expect(inactive).not.toHaveProperty('confirmationWait')
+      expect(inactive.templates.map(({ id }) => id)).toEqual(baseTemplates)
+    } finally {
+      config.mexericaWorkflowConfirmations = previous
+    }
+  })
+
+  test('reuses a version with new inputs and protects existing runs when a draft changes', async () => {
+    const { call, as } = await harness()
+    const base = `/${projectA}/workflows`
+    const created = await call('POST', base, createBody({ enabled: false }))
+
+    expect(created.status).toBe(201)
+    const draft = (await created.json()) as { id: string; revision: number; enabled: boolean }
+    const path = `${base}/${draft.id}`
+
+    expect(draft.enabled).toBe(false)
+    expect((await call('POST', `${path}/runs`, { input: 'October' })).status).toBe(409)
+    expect(await workflowRuns().countDocuments({ teamId: teamA })).toBe(0)
+
+    const enabled = await call('PATCH', path, { enabled: true })
+    const active = (await enabled.json()) as { revision: number }
+    const inputs = ['October', 'November']
+
+    for (const input of inputs) {
+      expect((await call('POST', `${path}/runs`, { input })).status).toBe(201)
+    }
+
+    const edit = {
+      revision: active.revision,
+      name: 'Updated',
+      stages: [{ ...stage, title: 'Check totals' }],
+    }
+
+    as(BIA, 'ADMINISTRATOR')
+    expect((await call('PATCH', path, edit)).status).toBe(403)
+    as(ANA)
+    const changed = await call('PATCH', path, edit)
+
+    expect(changed.status).toBe(200)
+    expect(await changed.json()).toMatchObject({ enabled: false, revision: active.revision + 1 })
+    expect((await call('PATCH', path, edit)).status).toBe(409)
+    for (const patch of [{ enabled: true }, { enabled: true, expectedRevision: active.revision }]) {
+      expect((await call('PATCH', path, patch)).status).toBe(409)
+      expect((await call('POST', `${path}/runs`, {})).status).toBe(409)
+    }
+    expect(
+      (await call('PATCH', path, { enabled: true, expectedRevision: active.revision + 1 })).status,
+    ).toBe(200)
+    for (const stale of [{}, { expectedRevision: active.revision }]) {
+      expect((await call('POST', `${path}/runs`, stale)).status).toBe(409)
+    }
+    expect((await call('POST', `${path}/runs`, { expectedRevision: 0 })).status).toBe(400)
+    const runs = await workflowRuns().find({ teamId: teamA }).toArray()
+
+    expect(
+      runs.map(({ input }) => input).toSorted((a, b) => (a ?? '').localeCompare(b ?? '')),
+    ).toEqual(['November', 'October'])
+    expect(runs.every((run) => run.workflowRevision === active.revision)).toBe(true)
+    expect(runs.every((run) => run.definitionSnapshot.stages[0]?.title === stage.title)).toBe(true)
+    const expectedRevision = active.revision + 2
+    const fresh = await call('POST', `${path}/runs`, { expectedRevision, input: 'December' })
+
+    expect(fresh.status).toBe(201)
+    expect(await workflowRuns().findOne({ teamId: teamA, input: 'December' })).toMatchObject({
+      workflowRevision: expectedRevision,
+      definitionSnapshot: { stages: [{ title: 'Check totals' }] },
+    })
   })
 
   test('a viewer cannot create, start or decide; an editor can', async () => {
@@ -459,8 +565,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
     }
     const recover = (body: unknown) =>
       h.call('POST', `/${projectA}/workflows/runs/${id}/recover`, body)
+    const preview = (body: unknown, projectId = projectA) =>
+      h.call('POST', `/${projectId}/workflows/runs/${id}/handoff-preview`, body)
     const run = await listed()
     const { version } = run.failure
+    const handoff = { version, sessionId: destination, guidance: 'Do not publish' }
+    const source = (await agentConversations().findOne({ sessionId: sessionA }))!
+
+    await agentConversations().insertOne({
+      ...source,
+      _id: new ObjectId(),
+      sessionId: handoff.sessionId,
+    })
 
     expect(run).toMatchObject({
       status: 'paused',
@@ -472,11 +588,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
         said: 'No access',
         choices: ['retry', 'handoff', 'skip', 'confirm', 'cancel'],
         canGuide: true,
+        canPreviewHandoff: true,
       },
     })
     h.as(CAIO, 'VIEWER')
     expect((await listed()).failure).toMatchObject({ choices: [], canGuide: false })
     expect((await recover({ choice: 'skip', version })).status).toBe(403)
+    expect((await listed()).failure).not.toHaveProperty('canPreviewHandoff')
+    expect((await preview(handoff)).status).toBe(403)
     // Who may run the workflow but not write to the Bot chooses, and gives it no instruction.
     h.as(BIA, 'EDITOR')
     expect((await listed()).failure).toMatchObject({
@@ -488,6 +607,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
 
     expect(refused.status).toBe(403)
     expect(await refused.json()).toMatchObject({ error: { code: 'conversation_read_only' } })
+    expect((await preview(handoff)).status).toBe(400)
     expect((await listed()).failure.version).toBe(version)
     await agentConversations().updateOne(
       { sessionId: sessionA },
@@ -495,6 +615,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
     )
     expect((await listed()).failure).toMatchObject({ canGuide: true })
     h.as(ANA)
+    expect((await preview(handoff, projectB)).status).toBe(404)
+    expect((await preview({ ...handoff, version: version - 1 })).status).toBe(409)
+    const reviewed = await preview(handoff)
+
+    expect(reviewed.headers.get('Cache-Control')).toBe('private, no-store')
+    expect(await reviewed.json()).toEqual({
+      input: { state: 'absent' },
+      previousOutput: { state: 'absent' },
+      guidance: 'Do not publish',
+    })
+    expect((await listed()).failure.version).toBe(version)
+    await agentConversations().deleteOne({ sessionId: handoff.sessionId })
     expect((await recover({ choice: 'skip' })).status).toBe(400)
     expect((await recover({ choice: 'skip', version, guidance: 'x' })).status).toBe(400)
     expect((await recover({ choice: 'handoff', version })).status).toBe(400)
@@ -508,6 +640,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
     expect(stale.status).toBe(409)
     expect(await stale.json()).toMatchObject({ error: { code: 'conflict' } })
     h.asAgent(true)
+    expect((await preview(handoff)).status).toBe(403)
     for (const path of ['recover', 'resume']) {
       const byBot = await h.call('POST', `/${projectA}/workflows/runs/${id}/${path}`, {
         choice: 'skip',

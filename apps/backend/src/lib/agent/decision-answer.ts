@@ -9,6 +9,10 @@ import { randomUUID } from 'node:crypto'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import * as chatConnect from '@/mexerica/chat-connect-publisher'
+import {
+  answerHasAttachments,
+  validateAnswerAttachments,
+} from '@/mexerica/decision-answer-files/validate'
 import { askMark } from '@/mexerica/chrome-extension/asker'
 import { withAskedBy } from '@/mexerica/own-request/mark'
 import { isSensitiveSecretRequest } from '@/mexerica/slack-decision-blocks'
@@ -25,6 +29,7 @@ import type { DecisionClosureMeta } from './db/closed-input-requests'
 import type { InputRequest, ResolveInputRequestOptions } from './db/pending-decision'
 import type { Actor, DecisionAnswer } from './decision-channel-reply'
 import type { MessageMetadata } from './message-metadata'
+import type { AnswerAttachment } from '@/mexerica/decision-answer-files/validate'
 
 export type { DecisionAnswer }
 
@@ -134,6 +139,8 @@ export async function answerDecision(args: {
   expectedRevision?: number
   /** Mexerica: requires the conversation to be unarchived in the atomic close filter. */
   requireUnarchived?: boolean
+  /** Mexerica: recovered answers only close a task that is still private. */
+  privateTeamId?: string
   activeTopic?: NonNullable<ResolveInputRequestOptions['activeTopic']>
   /** Mexerica: persisted closure origin/kind for bidirectional Slack reconciliation. */
   resolution?: DecisionClosureMeta
@@ -159,7 +166,14 @@ export async function answerDecision(args: {
   const asked = await placed(conversation, request)
   const who = { displayName: actor.displayName, owner: actor.id === conversation.userId }
   const notice = (said: DecisionAnswer) => answerNotice(asked, said, who)
-  const closed = await chatConnect.closeAnswer(args, asked, notice)
+  const attachments = answerHasAttachments(args.answer)
+    ? await validateAnswerAttachments({ ...args, request, actorId: actor.id })
+    : []
+  const closed = await chatConnect.closeAnswer(
+    { ...args, ...(attachments.length ? { privateAnswerFilesTeamId: teamId } : {}) },
+    asked,
+    notice,
+  )
   const answer = withHandBack(request, closed.answer)
   const freshSlackMessages = closed.slackMessages ?? request.slackMessages
   const askedWithRefs = freshSlackMessages?.length
@@ -173,13 +187,21 @@ export async function answerDecision(args: {
   // Only the original conversation may see the full card. Related conversations and
   // the model still receive only the excerpt in the notice.
   else
-    await wakeAsker(conversation, askedWithRefs, actor.id, teamId, notice(answer), {
-      body: ownBody(asked.body, asked.questions),
-      options: asked.questions?.length
-        ? asked.questions.map((q) => q.options ?? [])
-        : [asked.options ?? []],
-      ...(args.bergaSaidAt && { bergaSaidAt: args.bergaSaidAt }),
-    })
+    await wakeAsker(
+      conversation,
+      askedWithRefs,
+      actor.id,
+      teamId,
+      notice(answer),
+      {
+        body: ownBody(asked.body, asked.questions),
+        options: asked.questions?.length
+          ? asked.questions.map((q) => q.options ?? [])
+          : [asked.options ?? []],
+        ...(args.bergaSaidAt && { bergaSaidAt: args.bergaSaidAt }),
+      },
+      attachments,
+    )
   if (asked.channelId) {
     const visible = args.verifiedChatConnect
       ? chatConnect.channelAnswer(asked, answer, conversation.metadata?.locale)
@@ -305,6 +327,7 @@ async function wakeAsker(
   teamId: string,
   notice: string,
   answeredCard?: MessageMetadata['answeredCard'],
+  attachments?: AnswerAttachment[],
 ) {
   const { startConversationTurn } = await import('./conversation-turn')
   const { run } = await startConversationTurn(
@@ -317,6 +340,7 @@ async function wakeAsker(
       locale: conversation.metadata?.locale ?? 'en-US',
       answers: request,
       answerSessionId: conversation.sessionId,
+      ...(attachments?.length ? { answerAttachments: attachments } : {}),
     },
     conversation,
     notice,

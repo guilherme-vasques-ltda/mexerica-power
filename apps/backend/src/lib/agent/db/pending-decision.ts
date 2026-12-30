@@ -7,6 +7,7 @@ import { withTransaction } from '@/lib/db'
 import { logError } from '@/lib/observability'
 import { queueWebhookEvents } from '@/lib/webhooks/store'
 import { wakeConversationLifecycle } from '@/mexerica/conversation-lifecycle/wake'
+import { privateAnswerConversationFilter } from '@/mexerica/decision-answer-files/scope'
 import { slackDecisionCardHooks } from '@/mexerica/slack-decision-hooks'
 import {
   enqueueSlackDecisionReconcileRetry,
@@ -97,6 +98,8 @@ export type SlackDecisionMessageRef = {
 export type ResolveInputRequestOptions = {
   expectedRevision?: number
   requireUnarchived?: boolean
+  privateTeamId?: string
+  privateAnswerFilesTeamId?: string
   activeTopic?: { teamId: string; botTopicOf: string; request: Filter<InputRequest> }
   resolution?: DecisionClosureMeta
   skipSlackReconcile?: boolean
@@ -263,11 +266,13 @@ function buildResolveFilter(
   if (
     options?.expectedRevision === undefined &&
     !options?.requireUnarchived &&
+    !options?.privateTeamId &&
+    !options?.privateAnswerFilesTeamId &&
     !options?.activeTopic
   ) {
     return { sessionId, userId, 'inputRequests.id': id }
   }
-  const { activeTopic } = options
+  const { activeTopic, privateTeamId, privateAnswerFilesTeamId } = options
   const elemMatch: Record<string, unknown> = { ...activeTopic?.request, id, status: 'open' }
 
   if (options.expectedRevision !== undefined) {
@@ -278,11 +283,40 @@ function buildResolveFilter(
     }
   }
 
+  if (privateTeamId || privateAnswerFilesTeamId) {
+    Object.assign(elemMatch, {
+      category: 'preference',
+      ...(privateTeamId && { channelId: { $exists: false } }),
+      'about.0': { $exists: false },
+      'slackMessages.0': { $exists: false },
+      slackPublishPending: { $ne: true },
+      $and: [{ $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: new Date() } }] }],
+    })
+  }
+
   return {
     sessionId,
     userId,
+    ...(privateTeamId
+      ? {
+          teamId: privateTeamId,
+          generalAccess: 'none',
+          public: { $ne: true },
+          botTopicOf: { $exists: false },
+          external: { $exists: false },
+          webhookId: { $exists: false },
+          'guestAgentIds.0': { $exists: false },
+          participantIds: { $not: { $elemMatch: { $ne: userId } } },
+          'originChannelIds.0': { $exists: false },
+        }
+      : {}),
+    ...(privateAnswerFilesTeamId
+      ? privateAnswerConversationFilter(userId, privateAnswerFilesTeamId)
+      : {}),
     ...(activeTopic ? { teamId: activeTopic.teamId, botTopicOf: activeTopic.botTopicOf } : {}),
-    ...(options.requireUnarchived || activeTopic ? { archivedAt: { $exists: false } } : {}),
+    ...(options.requireUnarchived || privateTeamId || activeTopic
+      ? { archivedAt: { $exists: false } }
+      : {}),
     'inputRequests.id': id,
     inputRequests: { $elemMatch: elemMatch },
   }

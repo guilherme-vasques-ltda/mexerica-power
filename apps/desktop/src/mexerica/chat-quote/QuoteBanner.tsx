@@ -1,37 +1,49 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import clsx from 'clsx'
 import { ChevronDown, ChevronUp, CornerUpLeft, X } from 'lucide-react'
 import { useState } from 'react'
 
 import { t } from '../../i18n'
-import { stripMarkdown } from '../../lib/agentStopNotification'
 import { IconButton } from '../../components/ui/icon-button'
+
+import { quotePreview } from './quotePreview'
 
 import type { AgentMessageReply } from '../../api'
 
 /**
- * Removable quoted-excerpt banner displayed above the Task composer.
+ * What the next message answers, above the composer: an excerpt the person picked,
+ * or a whole post in a channel, inset past the faces on both sides.
  * Uses `data-composer-overlay` so `useComposerOverlay` keeps bottom transcript room.
  */
 export function QuoteBanner({
   quote,
+  wholeMessage = false,
   onCancel,
 }: {
   quote: AgentMessageReply
+  wholeMessage?: boolean
   onCancel: () => void
 }) {
   const [opened, setOpened] = useState<AgentMessageReply | null>(null)
   const expanded = opened === quote
-  const preview = expanded ? quote.text : stripMarkdown(quote.text)
+  const preview = expanded ? quote.text : quotePreview(quote.text)
 
   return (
     <div
       data-composer-overlay=""
-      className="mx-4 mb-1.5 flex items-start gap-2 rounded-xl border-s-2 border-line-control py-1.5 ps-3 pe-1 text-xs leading-4 [background:linear-gradient(var(--color-state-hover),var(--color-state-hover)),rgb(var(--color-surface-sheet))]"
+      className={clsx(
+        wholeMessage ? 'mx-[2.375rem]' : 'mx-4 mb-1.5',
+        'flex items-start gap-2 rounded-xl border-s-2 border-line-control py-1.5 ps-3 pe-1 text-xs leading-4 [background:linear-gradient(var(--color-state-hover),var(--color-state-hover)),rgb(var(--color-surface-sheet))]',
+      )}
     >
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1 font-medium text-secondary">
           <CornerUpLeft className="h-3 w-3 shrink-0" strokeWidth={2.2} aria-hidden />
-          <span className="truncate">{t('Quoting {name}', { name: quote.authorName })}</span>
+          <span className="truncate">
+            {wholeMessage
+              ? t('Replying to {name}', { name: quote.authorName })
+              : t('Quoting {name}', { name: quote.authorName })}
+          </span>
         </div>
         <div
           className={
@@ -52,7 +64,7 @@ export function QuoteBanner({
       />
       <IconButton
         size="sm"
-        label={t('Cancel quote')}
+        label={wholeMessage ? t('Cancel reply') : t('Cancel quote')}
         shortcut="Esc"
         icon={<X />}
         onClick={onCancel}

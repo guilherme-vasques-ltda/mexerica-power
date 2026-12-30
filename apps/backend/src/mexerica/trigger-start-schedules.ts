@@ -49,11 +49,18 @@ export async function upsertCronSchedule(queue: Queue, trigger: CronTrigger): Pr
  * only now, so a late job stands for every fire that came due while it waited: it runs once, as
  * the newest of them. The older ones are skipped.
  */
-export function newestFireOf(
-  job: Parameters<typeof scheduledFireOf>[0],
-  { _id, cronExpression, timeZone = CRON_TIME_ZONE }: AgentTrigger,
-) {
-  const fire = scheduledFireOf(job)
+type CronFireJob = Parameters<typeof scheduledFireOf>[0] & {
+  name?: string
+  repeatJobKey?: string
+  opts: { repeat?: { pattern?: string; tz?: string } }
+}
+
+export function newestFireOf(job: CronFireJob, trigger: AgentTrigger) {
+  const { _id, cronExpression, timeZone = CRON_TIME_ZONE } = trigger
+  const fire = {
+    ...scheduledFireOf(job),
+    ...(isOwnCronFire(job, trigger) ? { cronJob: true as const } : {}),
+  }
 
   if (!_id || !cronExpression) return fire
   const pattern = spreadWithinMinute(_id.toHexString(), cronExpression)
@@ -63,6 +70,24 @@ export function newestFireOf(
   return fire.scheduledFor && newest && newest > fire.scheduledFor
     ? { ...fire, scheduledFor: newest }
     : fire
+}
+
+/** Provenance for a protected fire. Only the worker has the repeat job, including its exact schedule. */
+export function isOwnCronFire(job: CronFireJob, trigger: AgentTrigger) {
+  if (!trigger._id || !trigger.cronExpression || job.name !== 'run-trigger' || !job.id) return false
+  const triggerId = trigger._id.toHexString()
+  const { repeat } = cronSchedule({
+    triggerId,
+    cronExpression: trigger.cronExpression,
+    timeZone: trigger.timeZone,
+  })
+
+  return (
+    job.repeatJobKey === cronScheduleId(triggerId) &&
+    typeof job.opts.prevMillis === 'number' &&
+    job.opts.repeat?.pattern === repeat.pattern &&
+    job.opts.repeat.tz === repeat.tz
+  )
 }
 
 /** One fire of a schedule: the schedule's id and the time it was set for. */

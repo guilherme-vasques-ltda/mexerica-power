@@ -46,6 +46,10 @@ export const channelsApi = {
 
     return listed
   },
+  agentReviewGroupBotPause: (...args: Parameters<typeof window.api.agentReviewGroupBotPause>) =>
+    window.api.agentReviewGroupBotPause(...args),
+  agentChangeGroupBotPause: (...args: Parameters<typeof window.api.agentChangeGroupBotPause>) =>
+    window.api.agentChangeGroupBotPause(...args),
   agentGetBotChatPlan: (channelId: string, teamId: string) =>
     window.api.agentGetBotChatPlan(channelId, teamId),
   agentGetWorkPlan: (sessionId: string, teamId: string) =>

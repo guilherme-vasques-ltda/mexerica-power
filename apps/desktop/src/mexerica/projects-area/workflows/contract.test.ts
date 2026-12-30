@@ -3,13 +3,13 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
 import { isOpenRun, isWorkflowsOperation, WORKFLOW_LIMITS, workflowsRequest } from './contract.ts'
+import { parseRepair, parseStoppedAutomations } from './parse-repair.ts'
 import {
   parseWorkflow,
   parseWorkflowList,
   parseWorkflowRun,
   parseWorkflowTemplates,
 } from './parse.ts'
-import { parseRepair, parseStoppedAutomations } from './parse-repair.ts'
 
 import type { Workflow, WorkflowDraft, WorkflowRun, WorkflowsOperation } from './contract.ts'
 
@@ -142,9 +142,24 @@ test('workflow operations are the routes the server mounts, per team', () => {
       projectId,
       workflowId,
       input: 'Nightly',
+      expectedRevision: 3,
     }),
-    { method: 'POST', path: `${base}/${workflowId}/runs`, body: { input: 'Nightly' } },
+    {
+      method: 'POST',
+      path: `${base}/${workflowId}/runs`,
+      body: { input: 'Nightly', expectedRevision: 3 },
+    },
   )
+  for (const expectedRevision of [0, -1, 1.1, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(() =>
+      workflowsRequest(team, {
+        kind: 'startWorkflowRun',
+        projectId,
+        workflowId,
+        expectedRevision,
+      }),
+    )
+  }
   assert.deepEqual(workflowsRequest(team, { kind: 'stoppedAutomations', projectId }), {
     method: 'GET',
     path: `${base}/stopped-automations`,
@@ -295,19 +310,38 @@ test('a workflow and its runs read back and unknown fields are ignored', () => {
   assert.equal(parseWorkflowRun({ ...run, stageIndex: -1 }), null)
   assert.equal(parseWorkflowRun({ ...run, status: 'paused|run' }), null)
   assert.equal(parseWorkflowRun({ ...run, lastVerdict: { parse: 'bad' } }), null)
+  assert.equal(isOpenRun('waiting_approval'), true)
+  assert.equal(isOpenRun('completed'), false)
+})
+
+test('only invalid workflows count toward an incomplete list', () => {
   assert.deepEqual(parseWorkflowList({ workflows: [workflow], runs: [run], extra: 1 }), {
     workflows: [workflow],
     runs: [run],
+    unreadableWorkflows: 0,
   })
+  const unreadable = { ...workflow, id: 'bad', name: 'Discarded workflow' }
   const mixed = parseWorkflowList({
-    workflows: [workflow, { ...workflow, id: 'bad' }],
+    workflows: [workflow, unreadable],
     runs: [run, { ...run, workflowId: 'bad' }],
   })
 
-  assert.deepEqual(mixed, { workflows: [workflow], runs: [run] })
-  assert.deepEqual(parseWorkflowList(null), { workflows: [], runs: [] })
-  assert.equal(isOpenRun('waiting_approval'), true)
-  assert.equal(isOpenRun('completed'), false)
+  assert.deepEqual(mixed, { workflows: [workflow], runs: [run], unreadableWorkflows: 1 })
+  assert.deepEqual(parseWorkflowList({ workflows: [unreadable, null], runs: [] }), {
+    workflows: [],
+    runs: [],
+    unreadableWorkflows: 2,
+  })
+  assert.deepEqual(parseWorkflowList({ workflows: [], runs: [false] }), {
+    workflows: [],
+    runs: [],
+    unreadableWorkflows: 0,
+  })
+})
+
+test('a response without a workflow array cannot establish that the project is empty', () => {
+  for (const value of [null, { runs: [] }, { workflows: {}, runs: [] }])
+    assert.equal(parseWorkflowList(value), null)
 })
 
 test('a repair reads back, and what only a newer server knows never breaks the page', () => {
@@ -356,6 +390,21 @@ test('a choice after a failed step crosses only with the version seen and a boun
   const handoff = { choice: 'handoff', sessionId: 's2', guidance: 'Shorter' } as const
 
   assert.deepEqual(workflowsRequest(team, { ...op, ...handoff }).body, { ...handoff, version: 7 })
+
+  const preview = {
+    ...op,
+    kind: 'previewWorkflowHandoff',
+    sessionId: 's2',
+    guidance: 'Shorter',
+  } as const
+
+  assert.equal(isWorkflowsOperation(preview), true)
+  assert.deepEqual(workflowsRequest(team, preview), {
+    method: 'POST',
+    path: `/teams/${team}/mexerica-projects/${projectId}/workflows/runs/${runId}/handoff-preview`,
+    body: { sessionId: 's2', guidance: 'Shorter', version: 7 },
+  })
+  assert.throws(() => workflowsRequest(team, { ...preview, sessionId: '' }))
   for (const bad of [
     { choice: 'cancel' },
     { choice: 'skip', version: undefined },
@@ -483,6 +532,20 @@ test('only a queued run with a confirmed cause retains a waiting reason', () => 
   assert.equal(parseWorkflowRun({ ...run, queueWait: 'team_capacity' })?.queueWait, undefined)
 })
 
+test('the approval proof can only name the nearest Agent step from the original run', () => {
+  const stages = [agentStage, { ...agentStage, key: 'verify' }, approvalStage]
+  const snapshot = { ...run, workflowRevision: 1, stages, stageIndex: 2 }
+  const proof = { stageKey: 'verify', attempt: 2, round: 4, status: 'withheld' }
+
+  assert.deepEqual(parseWorkflowRun({ ...snapshot, proof })?.proof, proof)
+  assert.equal(
+    parseWorkflowRun({ ...snapshot, proof: { ...proof, stageKey: 'build' } })?.proof,
+    null,
+  )
+  assert.equal(parseWorkflowRun({ ...snapshot, proof: { ...proof, round: -1 } })?.proof, null)
+  assert.equal(parseWorkflowRun(snapshot)?.proof, undefined)
+})
+
 test('step receipts are projected onto the original Bot steps, without hidden text', () => {
   const stages = [
     agentStage,
@@ -541,4 +604,72 @@ test('a malformed or ambiguous receipt never lends its text to a step', () => {
   assert.deepEqual(parseWorkflowRun({ ...run, workflowRevision: 1 })?.stages, [])
   assert.deepEqual(parseWorkflowRun({ ...original, stages: [agentStage, agentStage] })?.stages, [])
   assert.deepEqual(parseWorkflowRun({ ...original, stages: [null, approvalStage] })?.stages, [])
+})
+
+test('confirmation setup and request use the workflow routes and reject malformed values', () => {
+  const stage = {
+    key: 'confirmation',
+    title: 'Wait for confirmation',
+    kind: 'confirmation_wait',
+    timeoutMinutes: 60,
+    triggerId: automationId,
+    event: 'request.confirmed',
+  }
+
+  assert.deepEqual(create({ ...draft, stages: [stage] }), {
+    method: 'POST',
+    path: base,
+    body: { ...draft, name: 'Ship it', sessionId: 'session-a', stages: [stage] },
+  })
+  assert.throws(() => create({ ...draft, stages: [{ ...stage, triggerId: 'other' }] }))
+  assert.throws(() => create({ ...draft, stages: [{ ...stage, event: 'some event' }] }))
+  assert.throws(() => create({ ...draft, stages: [{ ...stage, timeoutMinutes: 1_441 }] }))
+  const start = (confirmationRequest: string) =>
+    workflowsRequest(team, { kind: 'startWorkflowRun', projectId, workflowId, confirmationRequest })
+
+  assert.deepEqual(start('482'), {
+    method: 'POST',
+    path: `${base}/${workflowId}/runs`,
+    body: { confirmationRequest: '482' },
+  })
+  assert.throws(() => start('482/483'))
+})
+
+test('confirmation snapshots keep stage order and never carry fields from the raw notice', () => {
+  const stage = {
+    key: 'confirmation',
+    title: 'Wait for confirmation',
+    kind: 'confirmation_wait',
+    timeoutMinutes: 60,
+  }
+  const receipt = {
+    stageKey: stage.key,
+    attempt: 0,
+    round: 1,
+    status: 'closed_attempt',
+    receivedAt: run.createdAt,
+    usedAt: null,
+  }
+  const parsed = parseWorkflowRun({
+    ...run,
+    workflowRevision: 1,
+    stages: [stage, approvalStage],
+    confirmationRequest: '482',
+    confirmationWait: {
+      stageKey: stage.key,
+      status: 'needs_review',
+      attempt: 0,
+      round: 2,
+      canSkip: true,
+    },
+    confirmationHistory: [
+      { ...receipt, payload: 'private notice', request: '483' },
+      { ...receipt, receivedAt: 'invalid' },
+    ],
+  })
+
+  assert.deepEqual(parsed?.stages, [stage, approvalStage])
+  assert.equal(parsed?.confirmationRequest, '482')
+  assert.equal(parsed?.confirmationWait?.canSkip, undefined)
+  assert.deepEqual(parsed?.confirmationHistory, [receipt])
 })

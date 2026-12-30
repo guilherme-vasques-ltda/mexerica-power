@@ -76,6 +76,18 @@ function trigger(overrides: Partial<AgentTrigger> = {}): AgentTrigger {
 }
 
 describe('findMissedRun', () => {
+  test('a newer ordinary edit keeps the schedule epoch and a reserved slot is not missed', () => {
+    const scheduled = trigger({
+      scheduleEffectiveAt: new Date(DUE.getTime() - 30 * 60 * 1000),
+      updatedAt: new Date(DUE.getTime() + 5 * 60 * 1000),
+    })
+    const earlier = new Date(DUE.getTime() - 60 * 60 * 1000)
+
+    expect(findMissedRun(scheduled, NOW, STARTED_EARLY)).toEqual(DUE)
+    expect(findMissedRun({ ...scheduled, reserveSlot: DUE }, NOW, STARTED_EARLY)).toBeNull()
+    expect(findMissedRun({ ...scheduled, reserveSlot: earlier }, NOW, STARTED_EARLY)).toEqual(DUE)
+  })
+
   test('reports the due fire when nothing has fired since', () => {
     const fired = new Date('2026-11-12T09:00:01.000Z')
 
@@ -183,7 +195,9 @@ describe('sweepMissedTriggerRuns', () => {
       const fired = row.lastFiredAt && row.lastFiredAt.getTime() >= expected.getTime()
       const edited = (row.configRevision ?? 0) !== state.readRevision
 
-      if (sameClaim || fired || edited || !row.enabled) return Promise.resolve(null)
+      const reserved = row.reserveSlot && row.reserveSlot >= expected
+
+      if (sameClaim || fired || reserved || edited || !row.enabled) return Promise.resolve(null)
       const before = { ...row }
 
       state.row = withEntry(row, entry)
@@ -285,6 +299,7 @@ describe('sweepMissedTriggerRuns', () => {
       $and: [
         { $or: [{ configRevision: 0 }, { configRevision: { $exists: false } }] },
         { $or: [{ lastFiredAt: { $exists: false } }, { lastFiredAt: { $lt: DUE } }] },
+        { $or: [{ reserveSlot: { $exists: false } }, { reserveSlot: { $lt: DUE } }] },
       ],
     })
   })

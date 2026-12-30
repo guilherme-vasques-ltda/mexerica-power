@@ -5,4 +5,6 @@
     <string name="mexerica_offline_unconfirmed">ยังไม่ยืนยันการส่ง</string>
     <string name="mexerica_offline_not_sent">ไม่ได้ส่งข้อความ</string>
     <string name="mexerica_offline_try_now">ลองตอนนี้</string>
+    <string name="mexerica_offline_read">ดูข้อความ</string>
+    <string name="mexerica_offline_read_first">ดูข้อความแรกที่ค้างอยู่</string>
 </resources>

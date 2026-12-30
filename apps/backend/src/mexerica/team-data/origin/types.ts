@@ -82,3 +82,10 @@ export type Parent = {
 }
 
 export type ParentCheck = 'ok' | 'superseded' | 'too_early' | 'missing'
+
+export type Plan = {
+  domains: Domain[]
+  parent: Parent
+  /** Collections of this kind no domain erases yet: the parents wait for them. */
+  pending: string[]
+}

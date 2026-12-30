@@ -61,6 +61,8 @@ With a direct OpenAI API key in Desktop, the server records the usage OpenAI rep
 
 When direct Google Gemini or Grok requests are available, usage is recorded separately for each request, including requests that continue a reply after using a tool. Grok can report what the request cost, including tools that ran on its side. If the provider does not report a cost, Mexerica only estimates it when the request has enough usage details and a known rate, using the rate at the time of the request. A missing cost does not mean the request was free. These records do not change who pays or recalculate earlier requests. If Mexerica recognizes the connection key or a distinctive part of it in a provider reply, it stops the reply instead of showing that text in the conversation.
 
+**OpenCode permissions**. The shell is off by default. When the computer enables approval requests, blocked commands stay blocked. Local restrictions also apply to edits, web requests and tools on connected MCP servers. If the computer cannot read its permission settings, correct the configuration before trying again.
+
 **When OpenCode does not open:** the reply says so in one sentence instead of showing the program's own error. Send the message again; if it keeps failing, update OpenCode on that computer or choose another AI for the Agent. Desktop and the Mexerica CLI show it in the app's or terminal's language; iPhone and Android show the sentence in English for now.
 
 **When a reply fails for something you can fix (Desktop):** next to **Turn failed.**, the conversation says what to do: check the internet, proxy or VPN of that computer, update Mexerica there, choose another model, or start a new conversation when this one is too long for the model.
@@ -89,6 +91,7 @@ Available by default, and nothing happens until a person saves a key and lets an
 - **Who can use it:** only the person who made the Agent, in messages they send to it themselves. Other people, automations and work passed on by another Agent do not spend their key.
 - **Cost and limits:** Exa or Firecrawl bills the person's own account. By default each Agent makes up to **10** searches and page reads per message and **50** per day (UTC); the administrator can change both. Letting an Agent in is the approval: it does not ask before each search.
 - **Privacy:** the key is stored encrypted, only its last four characters are shown, and it never reaches an Agent. The service in use receives the search text or the page address, so a request that looks like it holds a password or key is refused before it is sent. Only public addresses can be read.
+- **Long pages:** within the same answer, an Agent can read the next part of a page it already received without fetching it again or spending another call. The saved parts are available to the current request for a short time while research access remains active. If some text remains unread or the service only supplied part of the page, say so and cite the source. Firecrawl still reads at most ten pages of a PDF.
 - **Not included yet:** deep research, crawling whole sites, and setting it up on iOS, Android or the CLI. A search built into the AI model itself is a separate feature and does not follow this choice.
 
 ## Image Creation for Agents (`Settings → Image creation`, own fal.ai key)

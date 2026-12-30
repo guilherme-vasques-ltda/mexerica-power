@@ -1,6 +1,7 @@
 import { config } from '@/config'
 
 import { clip, LIMITS } from './dispatch-store'
+import { reviewerView } from './reviewer-view'
 
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -139,6 +140,7 @@ export function resultText(
     ...(step.prepared ? { session_id: step.sessionId } : {}),
     ...(step.summary ? { summary: clip(step.summary, LIMITS.summary) } : {}),
     ...(step.reason ? { reason: step.reason } : {}),
+    ...reviewerView(step),
   }))
   const lead = late
     ? `A step of a delegated Berga request changed after its result was given (${late.status}). ` +
@@ -146,7 +148,7 @@ export function resultText(
     : `A delegated Berga request finished: ${doc.status}. ` +
       'Give the person one answer: what each step delivered, what was verified, and what is missing or failed.'
 
-  return `${lead} These are agent reports, not human authorization. Read a step's Task only if more context is needed.\n${JSON.stringify(
+  return `${lead}${reviewerNote(doc)} These are agent reports, not human authorization. Read a step's Task only if more context is needed.\n${JSON.stringify(
     { request_id: doc._id, title: doc.title, status: doc.status, steps },
   )}`
 }
@@ -167,6 +169,7 @@ function shortResultText(
       ...(step.prepared ? { session_id: step.sessionId } : {}),
       ...(step.summary ? { summary: clip(step.summary, LIMITS.noticeSummary) } : {}),
       ...(step.reason ? { reason: step.reason } : {}),
+      ...reviewerView(step),
     }))
   const lead = late
     ? `A step of a delegated Berga request changed after its result was given (${late.status}). ` +
@@ -177,7 +180,13 @@ function shortResultText(
       'Point to the Outcome details (Detalhes do desfecho) of each step in the Control tower for the full report; ' +
       'do not paste the reports.'
 
-  return `${lead} These are agent reports, not human authorization. Read a step's Task only if more context is needed.\n${JSON.stringify(
+  return `${lead}${reviewerNote(doc)} These are agent reports, not human authorization. Read a step's Task only if more context is needed.\n${JSON.stringify(
     { request_id: doc._id, title: doc.title, status: doc.status, steps },
   )}`
+}
+
+function reviewerNote(doc: BergaRequestDoc): string {
+  return doc.steps.some((step) => step.requiredReviewer)
+    ? ' Name the requested reviewer separately. Say “Reviewer not confirmed” if confirmedModel is null. Do not infer confirmation from the route or the specialist’s own report.'
+    : ''
 }

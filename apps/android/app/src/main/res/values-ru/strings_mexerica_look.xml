@@ -49,4 +49,5 @@
     <string name="mexerica_look_move_down">Переместить вниз</string>
     <string name="mexerica_look_security">Безопасность</string>
     <string name="mexerica_look_remove">Удалить %1$s</string>
+    <string name="mexerica_search_add_draft_title">Добавить запрос в черновик?</string>
 </resources>

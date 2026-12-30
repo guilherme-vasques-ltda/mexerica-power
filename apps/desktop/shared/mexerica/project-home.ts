@@ -3,7 +3,15 @@
 import type { ProjectHttpRequest } from '../../src/mexerica/projects/http-request.ts'
 
 /** One rule of a project. Only a rule in force reaches its Bot and tasks; a draft never does. */
-export type ProjectRule = { id: string; text: string; active: boolean }
+export type RuleExpiry = { date: string; timeZone: string }
+
+export type ProjectRule = {
+  id: string
+  text: string
+  active: boolean
+  expiry?: RuleExpiry | null
+  state?: 'active' | 'expired' | 'draft'
+}
 
 export type ProjectBot = {
   sessionId: string
@@ -14,6 +22,8 @@ export type ProjectBot = {
 
 export type HomeOperation =
   | { kind: 'openBot'; projectId: string; locale?: string }
+  | { kind: 'rulePreview'; projectId: string }
+  | { kind: 'ruleReceipt'; projectId: string; sessionId: string }
   | { kind: 'saveRules'; projectId: string; expectedRevision: number; rules: ProjectRule[] }
 
 export const RULE_LIMITS = { count: 30, text: 400 } as const
@@ -35,16 +45,47 @@ function rule(value: unknown): ProjectRule {
   if (!text || text.length > RULE_LIMITS.text || typeof item?.active !== 'boolean')
     throw new Error('Invalid rule')
 
-  return { id: uuid(item.id), text, active: item.active }
+  const expiry = item.expiry
+
+  if (
+    expiry != null &&
+    (typeof expiry.date !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/u.test(expiry.date) ||
+      typeof expiry.timeZone !== 'string' ||
+      !/^[A-Za-z][A-Za-z0-9_+/-]{0,79}$/u.test(expiry.timeZone))
+  )
+    throw new Error('Invalid rule expiry')
+
+  return {
+    id: uuid(item.id),
+    text,
+    active: item.active,
+    ...(expiry !== undefined
+      ? { expiry: expiry && { date: expiry.date, timeZone: expiry.timeZone } }
+      : {}),
+  }
 }
 
 export const isHomeOperation = (op: { kind?: unknown } | null | undefined): op is HomeOperation =>
-  op?.kind === 'openBot' || op?.kind === 'saveRules'
+  op?.kind === 'openBot' ||
+  op?.kind === 'saveRules' ||
+  op?.kind === 'rulePreview' ||
+  op?.kind === 'ruleReceipt'
 
 export function homeRequest(teamId: string, op: HomeOperation): ProjectHttpRequest {
   if (typeof teamId !== 'string' || !SEGMENT.test(teamId)) throw new Error('Invalid id')
   const project = `/teams/${encodeURIComponent(teamId)}/mexerica-projects/${uuid(op.projectId)}`
 
+  if (op.kind === 'rulePreview') return { method: 'GET', path: `${project}/rule-receipt/preview` }
+  if (op.kind === 'ruleReceipt') {
+    if (typeof op.sessionId !== 'string' || !SEGMENT.test(op.sessionId))
+      throw new Error('Invalid id')
+
+    return {
+      method: 'GET',
+      path: `${project}/rule-receipt/included/${encodeURIComponent(op.sessionId)}`,
+    }
+  }
   if (op.kind === 'openBot') {
     if (op.locale !== undefined && (typeof op.locale !== 'string' || !LOCALE.test(op.locale)))
       throw new Error('Invalid locale')
@@ -81,7 +122,15 @@ export function parseProjectBot(value: unknown): ProjectBot | null {
 export function parseRules(value: unknown): ProjectRule[] {
   return (Array.isArray(value) ? value : []).flatMap((item: unknown) => {
     try {
-      return [rule(item)]
+      const parsed = rule(item)
+      const state = (item as ProjectRule).state
+
+      return [
+        {
+          ...parsed,
+          ...(state === 'active' || state === 'draft' || state === 'expired' ? { state } : {}),
+        },
+      ]
     } catch {
       return []
     }

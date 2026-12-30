@@ -5,4 +5,6 @@
     <string name="mexerica_offline_unconfirmed">送信を確認できません</string>
     <string name="mexerica_offline_not_sent">メッセージを送信できませんでした</string>
     <string name="mexerica_offline_try_now">今すぐ試す</string>
+    <string name="mexerica_offline_read">メッセージを表示</string>
+    <string name="mexerica_offline_read_first">最初の保留メッセージを見る</string>
 </resources>

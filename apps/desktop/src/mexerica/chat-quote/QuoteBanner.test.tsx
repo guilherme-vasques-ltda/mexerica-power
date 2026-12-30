@@ -79,6 +79,30 @@ describe('QuoteBanner & useConversationQuote', () => {
     await act(async () => root.unmount())
   })
 
+  test('a whole reply can be expanded, and quoted words never read as its author’s', async () => {
+    const mount = document.createElement('div')
+
+    document.body.append(mount)
+    const root = createRoot(mount)
+    const quote = { id: 'm1', authorName: 'Mei', text: '> João disse\n> Preço aprovado.' }
+
+    await act(async () =>
+      root.render(createElement(QuoteBanner, { quote, wholeMessage: true, onCancel: () => {} })),
+    )
+    expect(mount.textContent).toBe('Replying to Mei“João disse Preço aprovado.”')
+    expect(mount.querySelector('button[aria-label="Cancel reply"]')).not.toBeNull()
+    await act(async () =>
+      mount.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click(),
+    )
+    expect(mount.textContent).toContain(quote.text)
+
+    await act(async () =>
+      root.render(createElement(ReplyQuote, { reply: quote, mine: false, standalone: true })),
+    )
+    expect(mount.textContent).toContain('“João disse Preço aprovado.”')
+    await act(async () => root.unmount())
+  })
+
   test('useConversationQuote isolates per session, handles Escape, and restores on failed send', async () => {
     const mount = document.createElement('div')
     const composer = document.createElement('div')

@@ -186,3 +186,8 @@ export function writeHiddenSources(teamId: string, hidden: ReadonlySet<string>) 
 export const readPanelHidden = () => readLocalStorage(panelKey) !== '0'
 
 export const writePanelHidden = (hidden: boolean) => writeLocalStorage(panelKey, hidden ? '1' : '0')
+
+/** Showing everything in Upcoming must keep the other calendar's layer choices. */
+export function hiddenOutsideUpcoming(hidden: ReadonlySet<CalendarLayer>): Set<CalendarLayer> {
+  return new Set([...hidden].filter((layer) => layer !== 'automations' && layer !== 'loops'))
+}

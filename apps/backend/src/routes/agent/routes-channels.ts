@@ -24,6 +24,7 @@ import { channelUploadPart, resolveChannelFiles } from '@/lib/agent/channel-atta
 import { greetFromTask } from '@/lib/agent/bot-onboarding'
 import { withPresence } from '@/lib/agent/channel-agent-presence'
 import { channelFacesField } from '@/lib/agent/channel-faces'
+import { assertChannelModels } from '@/mexerica/ios-model-limits/guard'
 import { postChannelMessage } from '@/lib/agent/channel-chat'
 import { steerMembershipNotice } from '@/lib/agent/channel-membership-notice'
 import { replyQuote } from '@/lib/agent/channel-reply'
@@ -40,6 +41,7 @@ import { chatClient } from '@/mexerica/chat-ui/channel-client'
 import { buildConversationOwnerMap } from './conversation-view'
 import { refuseAgentIntoReserved } from './reserved-guard'
 import { postAsBot, readAsBot } from './routes-channels-bot'
+import { groupBotPauseRoutes } from './routes-group-bot-pause'
 import {
   assertConversationSendable,
   readTeamIdCandidate,
@@ -55,7 +57,10 @@ import type { Context } from 'hono'
 // A channel is a conversation that runs no agent: a channel where people and
 // agents talk. Its people are the conversation's participants, managed by the
 // participants routes; this router adds the agents and the messages.
-export const channelRoutes = new Hono<{ Variables: AuthVariables }>()
+export const channelRoutes = new Hono<{ Variables: AuthVariables }>().route(
+  '/',
+  groupBotPauseRoutes,
+)
 
 const MAX_TITLE_LENGTH = 200
 // A chat message, not a document.
@@ -273,6 +278,7 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
   if (channel.externalBotDirectLink)
     throw new AppError(403, 'bridge_direct', 'Send through the linked external Bot.')
   await assertDirectChannelContact(channel)
+  await assertChannelModels(c, channel, body.botMentions, userId)
   // A file may go without words, as in any chat.
   const upload =
     typeof body.upload === 'string' && body.upload

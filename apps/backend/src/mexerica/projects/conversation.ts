@@ -41,9 +41,17 @@ export async function placeNewTask(
     const project = await store.get(teamId, projectId)
 
     if (!project || !canSeeProject(project, userId)) return false
+    const opening = body.messages[0]?.id
     const placed = await agentConversations().updateOne(
       { sessionId, teamId, userId, mexericaProjectId: { $exists: false } },
-      { $set: { mexericaProjectId: projectId } },
+      {
+        $set: {
+          mexericaProjectId: projectId,
+          ...(config.projectsArea && project.visibility === 'private' && opening
+            ? { openingProjectRules: { messageId: opening } }
+            : {}),
+        },
+      },
     )
 
     if (placed.modifiedCount === 0) return false

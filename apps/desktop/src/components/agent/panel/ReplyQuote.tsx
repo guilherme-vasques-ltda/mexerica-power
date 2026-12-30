@@ -2,8 +2,8 @@
 import clsx from 'clsx'
 
 import { t } from '../../../i18n'
-import { stripMarkdown } from '../../../lib/agentStopNotification'
 import { useQuoteJump } from '../../../mexerica/chat-quote/jumpToMessage'
+import { quotePreview } from '../../../mexerica/chat-quote/quotePreview'
 
 import type { AgentMessageReply } from '../../../api'
 
@@ -30,7 +30,7 @@ export function ReplyQuote({
   standalone?: boolean
 }) {
   const { id } = reply
-  const text = stripMarkdown(reply.text)
+  const text = quotePreview(reply.text)
   const quoteJump = useQuoteJump()
 
   return (

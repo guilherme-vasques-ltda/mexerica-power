@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, setSystemTime, test } from 'bun:test'
 import { Hono } from 'hono'
 
@@ -178,4 +179,12 @@ test('a probe is in flight while served and released when done, logged or not', 
 
   expect(String(stalls[0]?.in_flight)).toContain('GET /health')
   expect(stalls[1]?.in_flight_count).toBe(0)
+})
+
+test('the logged path follows the same rule as a trace', async () => {
+  const lines: Record<string, unknown>[] = []
+
+  await buildApp(lines).request('/push/devices/fakeValue0123456789', { method: 'DELETE' })
+
+  expect(lines[0]).toMatchObject({ path: '/push/devices/***' })
 })

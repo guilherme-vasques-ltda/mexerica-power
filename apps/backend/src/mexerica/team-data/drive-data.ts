@@ -1,4 +1,5 @@
 import { publicLinks } from '../drive/public-link-store'
+import { wikiSuggestions } from '../drive/wiki-suggestions'
 
 import { eraseAccountStorage, eraseTeamStorage } from './storage-data'
 
@@ -21,4 +22,13 @@ export const DRIVE_LINKS_TEAM_DATA: TeamDataEntry = {
   why: 'A link opens its item to anyone who holds it',
   eraseTeam: (teamId) => publicLinks().deleteMany({ teamId: teamId.toLowerCase() }),
   eraseAccount: (userId) => publicLinks().deleteMany({ createdBy: userId }),
+}
+
+export const DRIVE_SUGGESTIONS_TEAM_DATA: TeamDataEntry = {
+  collection: 'mexerica_drive_wiki_suggestions',
+  holds: 'Private Wiki suggestions awaiting a decision and short-lived decision receipts',
+  exported: false,
+  why: 'Only the author and current reviewers can read a pending suggestion',
+  eraseTeam: (teamId) => wikiSuggestions().deleteMany({ teamId: teamId.toLowerCase() }),
+  eraseAccount: (userId) => wikiSuggestions().deleteMany({ authorId: userId }),
 }
