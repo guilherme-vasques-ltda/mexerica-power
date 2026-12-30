@@ -80,6 +80,7 @@ test('condition 4: only the owner, in a conversation of the team, while still a 
 test('a routine can use only its declared service, not an earlier chat credential', async () => {
   reset()
   const old = await resolveCatalogBot(bearer({ tky: 'earlier' }))
+
   conversation = {
     ...conversation,
     claudeCodePreviewContext: { activeTurnKey: 'turn-1', activePackageConnections: ['gmail'] },

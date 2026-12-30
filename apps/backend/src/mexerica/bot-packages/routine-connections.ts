@@ -44,6 +44,7 @@ export async function activePackageRoutineScope(claims: RoutinePrincipal) {
       },
     },
   )
+
   return current?.claudeCodePreviewContext
 }
 

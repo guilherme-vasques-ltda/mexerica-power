@@ -54,7 +54,7 @@ test('the running routine does not accept old grants and its grant cannot outliv
   const valid = { routineConnections: [], tky: 'routine' }
 
   expect(() => assertPackageRoutineCaller(valid, active)).not.toThrow()
-  expect(() => assertPackageRoutineCaller({}, undefined)).not.toThrow()
+  expect(() => assertPackageRoutineCaller({})).not.toThrow()
   expect(() => assertPackageRoutineCaller({ tky: 'earlier-chat' }, active)).toThrow()
   expect(() => assertPackageRoutineCaller(valid)).toThrow()
   expect(() =>
