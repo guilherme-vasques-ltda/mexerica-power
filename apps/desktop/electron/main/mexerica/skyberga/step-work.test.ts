@@ -1450,23 +1450,33 @@ test('successive order results carry only their own reference', async () => {
 })
 
 test('adjacent column captions do not identify the next value on their own', async () => {
-  const samples = [
-    ['55', '00000000104'],
-    ['44', '0000000104'],
-    ['49', '00000000105'],
-  ].map((parts) => parts.join(''))
-  const receipt = '482134907715'
+  const captions = [
+    'Telefone',
+    'Phone',
+    'Telefon',
+    'Contato',
+    'Telefone do cliente',
+    'Telefone fixo',
+    'Mobile phone',
+    'Móvil',
+    'Telepon',
+    'WhatsApp',
+  ]
+  const samples = ['440000000104', '5500000000104', '49000000000105', '550000000000106']
+  const protocol = '482134907715'
+  const order = 'Número do pedido: 482134907716'
+  const references = ['Número do pedido: 2026-1047', 'Protocolo 2026-1234']
   const { all } = await rig(({ windows }) => {
-    const labels = samples.flatMap((value, index) => [
+    const labels = captions.flatMap((caption, index) => [
       'Cliente',
-      ['Telefone', 'Phone', 'Telefon'][index]!,
+      caption,
       ...(index === 2 ? ['Status'] : []),
       'Número do pedido:',
-      value,
+      samples[index % samples.length]!,
     ])
 
     windows.Safari!.controls.push(
-      ...[...labels, 'Protocolo:', receipt].map((label) => ({
+      ...[...labels, 'Protocolo:', protocol, order, ...references].map((label) => ({
         role: 'AXStaticText',
         label,
       })),
@@ -1477,7 +1487,26 @@ test('adjacent column captions do not identify the next value on their own', asy
 
   assert.equal(result?.status, 'done')
   assert.equal(samples.filter((value) => labels.some((label) => label.includes(value))).length, 0)
-  assert.ok(labels.includes(receipt))
+  assert.ok(labels.includes(protocol))
+  assert.ok(labels.includes(order))
+  for (const reference of references) assert.ok(labels.includes(reference))
+})
+
+test('an order number still reaches the screen after an empty contact field', async () => {
+  const order = '4821349'
+  const { all } = await rig(({ windows }) => {
+    windows.Safari!.controls.push(
+      ...['Telefone', 'Não informado', 'Número do pedido:', order].map((label) => ({
+        role: 'AXStaticText',
+        label,
+      })),
+    )
+  })
+  const result = await all([site])
+  const labels = result?.screen?.controls.map(({ label }) => label) ?? []
+
+  assert.equal(result?.status, 'done')
+  assert.ok(labels.includes(order))
 })
 
 test('text never lands in the window the person moved to, even with no pause', async () => {

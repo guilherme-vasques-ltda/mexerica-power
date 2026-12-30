@@ -30,12 +30,6 @@ const secrets = [
   '\\bcep\\b|postal|zip\\s?code|documento|identidade|passport',
 ]
 const secret = new RegExp(secrets.join('|'), 'iu')
-const phoneHeadings = new Set(
-  (
-    'tel|tel.|telefone|teléfono|telefono|telefon|telephone|téléphone|phone|phone number|' +
-    'mobile|mobile number|celular|fone|телефон|携帯|電話|电话|手機|手机|전화|เบอร์โทร'
-  ).split('|'),
-)
 const number = /(?<![\p{N}+])\p{Nd}[\p{Nd}./-]{5,22}\p{Nd}(?![\p{L}\p{N}])/gu
 const phoneShape = /^(?:\p{Nd}{2,3}[.-])?\p{Nd}{3,5}[.-]\p{Nd}{4}$/u
 const documentShape = /^\p{Nd}{2}\.\p{Nd}{3}\.\p{Nd}{3}\/\p{Nd}{4}-\p{Nd}{2}$/u
@@ -43,11 +37,8 @@ const postalShape = /^\p{Nd}{5}-\p{Nd}{3}$/u
 const dateShape =
   /^(?:\p{Nd}{4}([./-])\p{Nd}{1,2}\1\p{Nd}{1,2}|\p{Nd}{1,2}([./-])\p{Nd}{1,2}\2\p{Nd}{2,4})$/u
 const personalShapes = [documentShape, postalShape, dateShape]
-const yearSequence = /^20\d{2}-0(?!000$)\d{3}$/u
+const yearSequence = /^20\d{2}-(?!0000$)\d{4}$/u
 const decimal = /^\p{Nd}$/u
-
-export const isPhoneHeading = (text: string) =>
-  phoneHeadings.has(text.normalize('NFKC').toLowerCase().trim().replace(/[:.]$/u, '').trimEnd())
 
 function asciiDigits(value: string) {
   return Array.from(value.replace(/\P{Nd}/gu, ''), (digit) => {
@@ -109,11 +100,18 @@ export function redactKeepingReceipt(raw: string, before = ''): string {
   for (const match of text.matchAll(number)) {
     const [found] = match
     const start = text.slice(0, match.index)
-    const inline = !!start.trim()
-    const said = inline ? start : before.normalize('NFKC').slice(-200)
+    const lines = start.split(/\r\n|[\r\n\u2028\u2029]/u)
+    const line = lines.at(-1)?.trim() ?? ''
+    const inline = !!line
+    const said = line || (lines.at(-2) ?? before.normalize('NFKC').slice(-200))
     const kind = named.exec(said)?.groups
 
-    if (!kind || secret.test(said) || personalShapes.some((shape) => shape.test(found))) continue
+    if (
+      !kind ||
+      secret.test(start.trim() || said) ||
+      personalShapes.some((shape) => shape.test(found))
+    )
+      continue
     const protocol = /^(?:protocolo?|protokoll?)\s*[:#]?$/iu.test(said.trim())
     const serial = inline && (kind.explicit || protocol) && yearSequence.test(found)
 
@@ -124,7 +122,7 @@ export function redactKeepingReceipt(raw: string, before = ''): string {
     const ambiguous =
       digits.length >= 10 &&
       digits.length <= 15 &&
-      (short ? !inline || !explicit : !inline && !explicit)
+      (short ? !inline || !explicit : !inline && !protocol)
 
     if (ambiguous || isCard(digits) || isCpf(digits) || isCnpj(digits)) continue
     const rest = redactAxLabel(text.slice(match.index + found.length))

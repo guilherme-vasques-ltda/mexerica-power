@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { redactAxLabel } from './decision-client.ts'
 import { ordinaryOrigin } from './browser-page.ts'
 import { formPair, openNames, showsPage } from './recipient.ts'
-import { isPhoneHeading, redactKeepingReceipt } from './receipt-number.ts'
+import { redactKeepingReceipt } from './receipt-number.ts'
 import { expectedDraft, messageItems } from './step-draft.ts'
 
 import type { AxSnapshot } from './ax-resolver.ts'
@@ -14,13 +14,6 @@ import type { WorkStep } from './work-step.ts'
 
 const MAX_CONTROLS = 150
 const FIELDS = new Set(['AXTextField', 'AXTextArea', 'AXComboBox', 'AXSearchField'])
-const COLUMN_CAPTIONS = new Set([
-  'AXStaticText',
-  'AXHeading',
-  'AXColumnHeader',
-  'AXColumn',
-  'AXCell',
-])
 
 export type WindowView = {
   app: string
@@ -218,21 +211,15 @@ export function sightOf(snapshot: AxSnapshot, probe?: MessageProbe): Sight {
 export function windowView(snapshot: AxSnapshot): WindowView {
   const typed = insideField(snapshot)
   let above = ''
-  let phoneColumn = false
   const controls = snapshot.nodes.flatMap((node) => {
     const { role, label, title, description, enabled, parent_index } = node
 
     if (role === 'AXSecureTextField' || enabled === false || typed(parent_index)) return []
     // The driver gives a field with no name what was typed in it as its label.
     const text = (FIELDS.has(role) ? '' : label) || title || description || ''
-    const name = redactKeepingReceipt(text, phoneColumn ? '' : above)
+    const name = redactKeepingReceipt(text, above)
 
     above = text
-    phoneColumn =
-      COLUMN_CAPTIONS.has(role) &&
-      !!text.trim() &&
-      !/\p{Nd}/u.test(text) &&
-      (phoneColumn || isPhoneHeading(text))
 
     return name || FIELDS.has(role)
       ? [{ role, label: name, ...(node.text && { text: node.text }) }]

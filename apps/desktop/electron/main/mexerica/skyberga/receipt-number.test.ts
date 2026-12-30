@@ -73,8 +73,19 @@ test('order and receipt captions distinguish references from nearby fields', () 
     '订单编号：',
   ]) {
     assert.equal(redactKeepingReceipt(`${caption} ${sample}`).includes(sample), true, caption)
-    assert.equal(redactKeepingReceipt(sample, caption), sample, caption)
+    assert.equal(redactKeepingReceipt(sample, caption).includes(sample), false, caption)
   }
+})
+
+test('a separate line names a long reference only with a protocol caption', () => {
+  const sample = '482134907715'
+
+  assert.equal(redactKeepingReceipt(`Número do pedido:\n${sample}`).includes(sample), false)
+  assert.equal(redactKeepingReceipt(`Protocolo:\r\n${sample}`).includes(sample), true)
+  assert.equal(
+    redactKeepingReceipt(`Resultado\nNúmero do pedido: ${sample}`).includes(sample),
+    true,
+  )
 })
 
 test('inline captions name the reference in multiple languages', () => {
@@ -114,7 +125,9 @@ test('a short number under a separate caption stays covered', () => {
 test('familiar order captions and their year-and-sequence references are preserved', () => {
   for (const text of [
     'Número do pedido: 2026-0047',
+    'Número do pedido: 2026-1047',
     'Protocolo 2026-0123',
+    'Protocolo 2026-1234',
     'Pedidos 4821349',
     'Order confirmed: 4821349',
     'Pedido realizado: 4821349',
@@ -125,11 +138,15 @@ test('familiar order captions and their year-and-sequence references are preserv
 })
 
 test('a year-shaped number still needs an unmistakable caption on the same line', () => {
-  const sample = '2026-0047'
-
-  assert.equal(redactKeepingReceipt(`Pedido ${sample}`).includes(sample), false)
-  assert.equal(redactKeepingReceipt(`Pedido realizado: ${sample}`).includes(sample), false)
-  assert.equal(redactKeepingReceipt(sample, 'Número do pedido:'), '[redacted]')
+  for (const sample of ['2026-0047', '2026-1047']) {
+    assert.equal(redactKeepingReceipt(`Pedido ${sample}`).includes(sample), false)
+    assert.equal(redactKeepingReceipt(`Pedido realizado: ${sample}`).includes(sample), false)
+    assert.equal(redactKeepingReceipt(sample, 'Número do pedido:'), '[redacted]')
+    assert.equal(redactKeepingReceipt(sample, 'Protocolo'), '[redacted]')
+    assert.equal(redactKeepingReceipt(`Número do pedido:\n${sample}`).includes(sample), false)
+    assert.equal(redactKeepingReceipt(`Protocolo:\n${sample}`).includes(sample), false)
+  }
+  assert.equal(redactKeepingReceipt('Número do pedido: 2026-0000').includes('2026-0000'), false)
   assert.equal(redactKeepingReceipt('Protocolo 2026.0123').includes('2026.0123'), false)
 })
 
