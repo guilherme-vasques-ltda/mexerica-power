@@ -783,6 +783,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "Pointing with Skyberga is more reliable on Mac.",
+        "pt-BR": "Apontar com a Skyberga ficou mais confiável no Mac.",
+        "pt-PT": "Apontar com o Skyberga ficou mais fiável no Mac.",
+        "es": "Señalar con Skyberga es más fiable en el Mac.",
+        "es-AR": "Señalar con Skyberga es más confiable en la Mac.",
+        "fr": "Pointer avec Skyberga est plus fiable sur Mac.",
+        "it": "Indicare con Skyberga è più affidabile su Mac.",
+        "de": "Das Zeigen mit Skyberga ist auf dem Mac zuverlässiger.",
+        "pl": "Wskazywanie ze Skybergą jest na Macu bardziej niezawodne.",
+        "ru": "Указывать со Skyberga на Mac теперь надёжнее.",
+        "uk": "Вказувати зі Skyberga на Mac тепер надійніше.",
+        "id": "Menunjuk dengan Skyberga kini lebih andal di Mac.",
+        "ja": "Mac で Skyberga に指し示す操作がより安定しました。",
+        "ko": "Mac에서 Skyberga로 가리키기 기능이 더 안정적으로 작동합니다.",
+        "zh-CN": "在 Mac 上使用 Skyberga 指向内容时，操作更加稳定。",
+        "zh-TW": "在 Mac 上使用 Skyberga 指向內容時，操作更加穩定。",
+        "th": "การชี้ด้วย Skyberga บน Mac ทำงานได้เสถียรขึ้น",
+        "hi": "Mac पर Skyberga से कुछ दिखाना अब ज़्यादा भरोसेमंद है।",
+        "bn": "Mac-এ Skyberga দিয়ে দেখানো এখন আরও নির্ভরযোগ্য।",
+        "ur": "Mac پر Skyberga سے دکھانا اب زیادہ قابل اعتماد ہے۔",
+        "gn": "Mac-pe, rehechauka porãve mba’e Skyberga ndive."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "After you confirm a crop in Skyberga, the panel shows when it’s sending the crop and when it’s waiting for the answer.",
         "pt-BR": "Depois de confirmar um recorte na Skyberga, o painel mostra quando está enviando o recorte e quando está esperando a resposta.",
         "pt-PT": "Depois de confirmar um recorte na Skyberga, o painel mostra quando está a enviar o recorte e quando está a aguardar a resposta.",

@@ -80,6 +80,8 @@ private struct PointingChord {
     /// Something was already picked with these keys down: they have to go up to start again.
     var spent = false
     var from: CGPoint?
+    var window: PointWindow?
+    var raise: PointRaise?
     var on: Bool { held || aiming }
 
     func matches(_ flags: CGEventFlags, _ chord: CGEventFlags) -> Bool {
@@ -105,16 +107,27 @@ private struct PointingChord {
         started = nil
         held = false
         spent = false
-        if ended { from = nil }
+        if ended {
+            from = nil
+            window = nil
+            cancelRaise()
+        }
         return ended
     }
 
+    mutating func cancelRaise() {
+        raise?.cancel()
+        raise = nil
+    }
+
     /// Picked, or given up: the keys that are still down no longer count.
-    mutating func finish() {
+    mutating func finish(raising: Bool = false) {
         spent = started != nil
         held = false
         aiming = false
         from = nil
+        window = nil
+        if !raising { cancelRaise() }
     }
 
     /// From where the button went down to `point`. Too small an area is a click, so nil. A long and
@@ -266,7 +279,14 @@ private final class SkybergaGuard {
                 gesture("begin")
             }
             pointing.from = point
-            DispatchQueue.global(qos: .userInitiated).async { bringForward(point) }
+            pointing.cancelRaise()
+            let hit = pointWindow(at: point)
+            pointing.window = hit
+            if let hit, hit.raise {
+                let raise = PointRaise()
+                pointing.raise = raise
+                DispatchQueue.global(qos: .userInitiated).async { bringForward(hit, raise) }
+            }
             return true
         }
         guard let from = pointing.from else { return false }
@@ -274,13 +294,19 @@ private final class SkybergaGuard {
             ["region": ["x": rect.minX, "y": rect.minY, "width": rect.width, "height": rect.height]]
         }
         if type == .leftMouseDragged {
-            if let rect = pointing.area(to: point) { gesture("drag", box(rect)) }
+            if let rect = pointing.area(to: point), let window = pointing.window {
+                gesture("drag", box(rect).merging(window.fields) { a, _ in a })
+            }
             return true
         }
         guard type == .leftMouseUp else { return false }
         let rect = pointing.area(to: point)
-        pointing.finish()
-        gesture("pick", rect.map(box) ?? ["at": ["x": from.x, "y": from.y]])
+        let window = pointing.window
+        pointing.finish(raising: window != nil)
+        if let window {
+            let aim = rect.map(box) ?? ["at": ["x": from.x, "y": from.y]]
+            gesture("pick", aim.merging(window.fields) { a, _ in a })
+        } else { gesture("cancel") }
         return true
     }
 
@@ -364,6 +390,7 @@ private final class SkybergaGuard {
     func tapLost() {
         tapHealthy = false
         _ = pointing.reset()
+        pointing.finish()
         health()
         event("tapLost", "eventTap")
     }
@@ -682,25 +709,62 @@ func sameFrame(_ a: CGRect, _ b: CGRect) -> Bool {
         abs(a.width - b.width) <= 1 && abs(a.height - b.height) <= 1
 }
 
-/// The click never reaches the app, so a window that was behind comes to the front from here.
-func bringForward(_ point: CGPoint) {
-    guard let rows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
-            as? [[String: Any]] else { return }
-    let ordinary = rows.filter { $0[kCGWindowLayer as String] as? Int == 0 }
-    func frame(_ row: [String: Any]) -> CGRect? {
-        (row[kCGWindowBounds as String] as? NSDictionary).flatMap { CGRect(dictionaryRepresentation: $0) }
+private struct PointWindow {
+    let id: CGWindowID
+    let pid: pid_t
+    let bounds: CGRect
+    let raise: Bool
+
+    var fields: [String: Any] { ["window": ["windowId": Int(id), "appPid": Int(pid)]] }
+}
+
+private final class PointRaise {
+    private let lock = NSLock()
+    private var cancelled = false
+
+    var active: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return !cancelled
     }
-    guard let index = ordinary.firstIndex(where: { frame($0)?.contains(point) == true }),
-          let bounds = frame(ordinary[index]), let pid = ordinary[index][kCGWindowOwnerPID as String] as? pid_t,
-          index > 0 || NSWorkspace.shared.frontmostApplication?.processIdentifier != pid else { return }
-    let app = AXUIElementCreateApplication(pid)
+
+    func cancel() {
+        lock.lock()
+        cancelled = true
+        lock.unlock()
+    }
+}
+
+private func pointWindow(at point: CGPoint) -> PointWindow? {
+    guard let rows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+            as? [[String: Any]] else { return nil }
+    var first = true
+    for row in rows where row[kCGWindowLayer as String] as? Int == 0 {
+        defer { first = false }
+        guard let dict = row[kCGWindowBounds as String] as? NSDictionary,
+              let bounds = CGRect(dictionaryRepresentation: dict), bounds.contains(point)
+        else { continue }
+        guard let id = row[kCGWindowNumber as String] as? CGWindowID, id != kCGNullWindowID,
+              let pid = row[kCGWindowOwnerPID as String] as? pid_t, pid > 1 else { return nil }
+        return PointWindow(id: id, pid: pid, bounds: bounds,
+                           raise: !first || NSWorkspace.shared.frontmostApplication?.processIdentifier != pid)
+    }
+    return nil
+}
+
+/// The click never reaches the app, so a window that was behind comes to the front from here.
+private func bringForward(_ target: PointWindow, _ raise: PointRaise) {
+    guard raise.active else { return }
+    let app = AXUIElementCreateApplication(target.pid)
     AXUIElementSetMessagingTimeout(app, 0.3)
     var value: AnyObject?
     if AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value) == .success,
-       let window = (value as? [AXUIElement])?.first(where: { axFrame($0).map { sameFrame($0, bounds) } == true }) {
+       raise.active,
+       let window = (value as? [AXUIElement])?.first(where: { raise.active && axFrame($0).map { sameFrame($0, target.bounds) } == true }),
+       raise.active {
         AXUIElementPerformAction(window, kAXRaiseAction as CFString)
     }
-    AXUIElementSetAttributeValue(app, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+    if raise.active { AXUIElementSetAttributeValue(app, kAXFrontmostAttribute as CFString, kCFBooleanTrue) }
 }
 
 // Tells one tab from another while a crop waits. It compares what the browser itself gives for each
@@ -1106,7 +1170,16 @@ if CommandLine.arguments.dropFirst().first == "--self-test" {
     precondition(mouse(.leftMouseDown, -9000) && mouse(.leftMouseDragged, -8900) && mouse(.leftMouseUp, -8900))
     precondition(!guarding.pointing.on && !mouse(.leftMouseDown, -9000))
     guarding.pointing.aiming = true
+    let oldRaise = PointRaise()
+    guarding.pointing.raise = oldRaise
     precondition(guarding.aim(.keyDown, esc) && !guarding.pointing.on)
+    precondition(!guarding.aim(.keyDown, esc) && !oldRaise.active)
+    guarding.pointing.aiming = true
+    let nextRaise = PointRaise()
+    guarding.pointing.raise = nextRaise
+    precondition(nextRaise.active && guarding.pointing.window == nil)
+    guarding.pointing.finish()
+    precondition(!nextRaise.active && !oldRaise.active)
     precondition(!escape.press(0, repeated: false))
     precondition(!escape.press(100 * milliseconds, repeated: true))
     precondition(!escape.press(401 * milliseconds, repeated: false))
