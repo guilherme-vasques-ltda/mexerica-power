@@ -34,6 +34,7 @@ export async function finalItems(
         ...draft
       } = item
       const linkedSession = sessionId && linked.has(sessionId)
+
       return {
         ...draft,
         ...(ruleKey ? { answers: answersFor(draft.kind) } : {}),

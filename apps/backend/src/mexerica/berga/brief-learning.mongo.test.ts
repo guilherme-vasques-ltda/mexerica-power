@@ -129,12 +129,14 @@ describe.skipIf(!mongoEnabled)('what the BERGA brief learned, in Mongo', () => {
     )
 
     if (noticeReply?.status !== 'confirm') throw new Error('Expected a confirmation offer')
+
     return noticeReply
   }
 
   test('only a clear written reply to the current card changes anything, and a postponement teaches nothing', async () => {
     const scope = await person()
     const news = await triggerFor(scope, 'Boletins')
+
     await mail(news, 1)
     const { id, replyRevision: revision } = (await card(scope, 1, news.name))!
 
@@ -168,6 +170,7 @@ describe.skipIf(!mongoEnabled)('what the BERGA brief learned, in Mongo', () => {
     expect(postponed.items.some((item) => item.id === id)).toBe(false)
     await mail(news, 2)
     const next = (await card(scope, 2, news.name))!
+
     expect(next.id).not.toBe(id)
     expect(
       await change(
@@ -187,6 +190,7 @@ describe.skipIf(!mongoEnabled)('what the BERGA brief learned, in Mongo', () => {
     const [scope, other] = await Promise.all([person(), person()])
     const news = await triggerFor(scope, 'Boletins')
     const bills = await triggerFor(scope, 'Faturas')
+
     await mail(news, 1)
     await mail(bills, 1)
     const id = (await card(scope, 1, news.name))!.id
@@ -205,6 +209,7 @@ describe.skipIf(!mongoEnabled)('what the BERGA brief learned, in Mongo', () => {
       change(scope, confirm, 2),
       change(scope, confirm, 2),
     ])
+
     expect(attempts.filter((entry) => entry.status === 'fulfilled')).toHaveLength(1)
     await mail(news, 3)
     const after = await read(scope, 3)
@@ -223,6 +228,7 @@ describe.skipIf(!mongoEnabled)('what the BERGA brief learned, in Mongo', () => {
   test('cancel, expiry, a different source conversation, and a changed subject invalidate the offer', async () => {
     const scope = await person()
     const news = await triggerFor(scope, 'Boletins')
+
     await mail(news, 1)
     const id = (await card(scope, 1, news.name))!.id
     const canceled = await decline(scope, id, 1)
@@ -233,10 +239,12 @@ describe.skipIf(!mongoEnabled)('what the BERGA brief learned, in Mongo', () => {
     await change(scope, confirmation(canceled.token, false), 1)
     await expect(change(scope, confirmation(canceled.token), 1)).rejects.toThrow('not found')
     const expired = await decline(scope, id, 1)
+
     await expect(change(scope, confirmation(expired.token), 16)).rejects.toThrow('not found')
 
     const session = await decline(scope, id, 2)
     const signalId = new ObjectId(id.split('.')[1])
+
     await briefSignals().updateOne(
       { ...scope, _id: signalId },
       { $set: { sessionId: 'other-conversation' } },
@@ -252,6 +260,7 @@ describe.skipIf(!mongoEnabled)('what the BERGA brief learned, in Mongo', () => {
 
     const subject = await decline(scope, id, 3)
     const stale = (await card(scope, 3, news.name))!.replyRevision
+
     await agentTriggers().updateOne(
       { _id: news._id },
       { $set: { 'composio.config.query': 'label:Faturas' } },
@@ -269,6 +278,7 @@ describe.skipIf(!mongoEnabled)('what the BERGA brief learned, in Mongo', () => {
       minutesBeforeStart: 15,
     })
     const changed = await triggerFor(scope, 'Mudanças', 'google-calendar.event_updated', {})
+
     await noteBergaComposioEvent(
       soon,
       { event: 'google-calendar.event_starting_soon', event_id: 'current' },

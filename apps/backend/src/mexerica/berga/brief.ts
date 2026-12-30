@@ -165,6 +165,7 @@ export async function updateBergaBrief(
       readCard: () => cardOf(cleanScope, response.id, options),
       deps: { ...defaultDeps, ...options.deps },
     }
+
     if ('text' in response) {
       const language = options.language ?? (await accountLanguage(scope.userId))
       const noticeReply = await replyToNotice(context, response, language)

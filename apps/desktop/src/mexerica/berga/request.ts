@@ -122,6 +122,7 @@ function briefWrite(base: string, op: BriefWrite): BergaHttpRequest {
     const token = checked(op.token, REPLY_TOKEN)
 
     if (typeof op.accept !== 'boolean') throw new Error('Invalid confirmation')
+
     return { method: 'PUT', path, body: { confirmNoticeReply: { id, token, accept: op.accept } } }
   }
   if (op.kind === 'undoBriefRule') return { method: 'PUT', path, body: { undoRule: id } }

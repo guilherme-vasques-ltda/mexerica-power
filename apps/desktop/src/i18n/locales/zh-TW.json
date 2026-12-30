@@ -12231,7 +12231,6 @@
   "Turns from Bots and tasks and shared-skill mutations appear here as activity occurs.": "智慧體與工作的輪次以及共用技能的變更會在發生時顯示在這裡。",
   "Turns off after (hours)": "多久後自動關機（小時）",
   "Twice in a row: {effect}": "連續兩次：{effect}",
-  "Two equal answers in a row become a rule. You can undo it here.": "連續兩次相同的回答會成為規則。你可以在這裡復原。",
   "Two-factor authentication": "兩步驟驗證",
   "Two-factor authentication is not available on this server. Tell whoever manages it.": "此伺服器無法使用兩步驟驗證。請告知管理員。",
   "Two-factor authentication is off": "已關閉兩步驟驗證",

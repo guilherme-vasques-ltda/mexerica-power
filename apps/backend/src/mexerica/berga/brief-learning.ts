@@ -78,6 +78,7 @@ export function learn(
       clues: [...others, { key, answer, subject, at: now }].slice(-MAX_CLUES),
     }
   }
+
   return saveRule({ ...next, clues: others }, { key, answer, at: now }, rule)
 }
 

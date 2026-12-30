@@ -160,6 +160,7 @@ test('written notice replies ask about the subject and require a distinct confir
   const id = 's.mail.n1'
   const revision = 'f'.repeat(64)
   const token = '15779a96-1ac8-4f4f-9b0e-a1be2e6df213'
+
   extra = {
     items: [{ id, title: 'New mail', answers: ['never'], replyRevision: revision }],
   }

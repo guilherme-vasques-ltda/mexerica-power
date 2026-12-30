@@ -91,6 +91,7 @@ export async function replyToNotice(
     const token = randomUUID()
     const written = await changeLearning(scope, now, async (learning) => {
       const { card, key, binding, subject } = await checkedOffer(context, id, learning)
+
       if (noticeReplyRevision(card) !== revision) throw notFound()
       const proof = {
         token,
@@ -114,6 +115,7 @@ export async function replyToNotice(
 
   const doc = await briefPreferences().findOne(scope)
   const { card } = await checkedOffer(context, id, doc?.learning ?? EMPTY_LEARNING)
+
   if (noticeReplyRevision(card) !== revision) throw notFound()
 
   if (intent === 'unclear') return { status: 'unclear' }

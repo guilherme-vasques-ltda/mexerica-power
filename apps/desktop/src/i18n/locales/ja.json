@@ -12231,7 +12231,6 @@
   "Turns from Bots and tasks and shared-skill mutations appear here as activity occurs.": "エージェントやジョブのターンや共有スキルの変更は、発生するとここに表示されます。",
   "Turns off after (hours)": "自動停止までの時間（時間）",
   "Twice in a row: {effect}": "2回続けて選ぶと: {effect}",
-  "Two equal answers in a row become a rule. You can undo it here.": "同じ回答が2回続くとルールになります。ここで取り消せます。",
   "Two-factor authentication": "二要素認証",
   "Two-factor authentication is not available on this server. Tell whoever manages it.": "このサーバーでは2段階認証を利用できません。管理者にお知らせください。",
   "Two-factor authentication is off": "二要素認証をオフにしました",
