@@ -4,7 +4,7 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## 5.5 Chat
 
-- No Android, digitar `@` na conversa mostra até seis participantes antes dos Agentes. O e-mail distingue nomes iguais. Ao selecionar, o nome entra no rascunho. Apagar a menção antes do envio retira a pessoa da seleção.
+- No Android e no iPhone, digitar `@` na conversa mostra até seis participantes antes dos Agentes. O e-mail distingue nomes iguais. Ao selecionar, o nome entra no rascunho. Apagar a menção antes do envio retira a pessoa da seleção.
 - No Desktop, o nome acessível do campo inclui o destino da mensagem, mesmo com rascunho. Cada conversa visível anuncia “Nome: Resposta concluída” uma vez, sem ler o conteúdo, mover o foco ou repetir o histórico ao trocar de aba.
 - Ao usar **Parar** no Desktop, o leitor de tela ouve o pedido e um desfecho. A conversa anuncia a parada confirmada pelo Agente, mesmo antes da primeira palavra, ou diz que faltou confirmação. Se o pedido falhar ou só der para parar aqui, o aviso da operação informa o desfecho. Trocar de conversa descarta o anúncio pendente.
 - No Desktop, **Perguntar ao Agente** sobre um painel abre a conversa e coloca a pergunta depois do que já espera no campo, inclusive mensagens que falharam. Reabrir não envia nem repete o texto.
@@ -70,5 +70,7 @@ Todo erro vira uma frase simples e traduzida; nome de peça interna e código cr
 Em uma conversa salva, `/auto-compact` abre esses mesmos controles da equipe sem enviar mensagem nem mudar `/compact`. Separe **Resumos em segundo plano**: os números são da conversa neste computador, não da equipe. Só mostre os campos **Preparar a partir de** e **Aplicar a partir de** quando o modelo compatível já informou um limite utilizável. Mostre o máximo e o estado em texto, informe que a chamada da OpenAI pode cobrar e peça confirmação antes de ativar. Desativar não apaga mensagens nem desliga a proteção própria do modelo.
 
 Na conversa privada da Berga no Desktop, `/compromissos` abre a lista de compromissos por e-mail e `/acompanhar` abre a escolha da mensagem original. O app executa o comando quando está sozinho e a capacidade de e-mail está disponível. Com texto ou anexos, mantém o rascunho e orienta a usar só o comando. Consulte o desenho da lista e das fichas em [Berga](berga.md).
+
+A prévia da resposta automática em canal prioriza as palavras de quem respondeu. Se a mensagem só cita alguém, o título é **Trecho citado por {nome}** e o texto fica entre aspas, também no balão enviado. Uma seleção acima de 500 caracteres avisa que foi encurtada. Expandir mostra o trecho literal, com rolagem limitada. Recolher preserva a seleção e o rascunho.
 
 - Na seleção, **Citar** mantém o limite curto. **Wiki** confere a seleção completa e mostra o limite do destino. Ao acrescentar a uma nota, mostre antes e depois. Tab percorre as duas ações.

@@ -35,7 +35,7 @@ Under a reply, **Looked up N memories** lists the memories the Agent searched or
 
 A memory the Agent opened directly, or one from an older conversation or server, has no search reason. Click a memory to open its details in **Memories and instructions**. If it was removed or you do not have access, the app says so and does not open it. Facts pinned to your profile are also given to the Agent automatically in private jobs; that automatic use is not listed in the chat. The iOS and Android apps and the CLI do not show these reasons yet.
 
-In private jobs, a clearly named client, project or campaign can guide automatic personal memory. In Portuguese, questions like “E quem aprova?”, “Qual o prazo?” and “Quanto temos de verba?” can follow the subject of your recent messages. A name in your current message takes priority. If several subjects could fit, name the one you want to use. Memories pinned to your profile remain eligible. The server operator can turn subject matching off.
+In private jobs, a clearly named client, project or campaign can guide automatic personal memory. In Portuguese, name the campaign first, for example “Vamos falar da campanha aurora norte”. Then ask “Quem toca isso?”, “Até quando precisamos entregar?” or “Quanto temos de verba?”. A full name in lowercase also works when its boundaries are clear. A name in your current message takes priority. If several subjects could fit, name the one you want to use. Memories pinned to your profile remain eligible. The server operator can turn subject matching off.
 
 ### If personal memories could not be looked up
 

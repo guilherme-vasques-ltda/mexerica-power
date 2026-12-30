@@ -11,7 +11,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Texto e tradução: [design/textos.md](design/textos.md)
 - Acessibilidade, claro e escuro, arte, anti slop completo, exceções: [design/regras.md](design/regras.md)
 - Conversa, navegação até a última mensagem, resposta do Agente e relatórios em PDF: [design/chat.md](design/chat.md)
-- Caixa de mensagem, menções no Android, envio e anexos: [design/chat-compositor.md](design/chat-compositor.md)
+- Caixa de mensagem, menções no Android e no iPhone, envio e anexos: [design/chat-compositor.md](design/chat-compositor.md)
 - Aprovações, revisão de respostas do WhatsApp (grupo, citação e contexto mais recente) e perguntas: [design/aprovacao.md](design/aprovacao.md)
 - Berga e Torre de controle: [design/berga.md](design/berga.md)
 - Agentes: criar, editar, copiar instruções e configurar skills: [design/bots.md](design/bots.md)
