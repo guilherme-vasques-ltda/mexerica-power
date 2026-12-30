@@ -91,6 +91,8 @@ If Desktop cannot confirm what happened to a message or the reply took too long,
 
 When you ask an Agent about a dashboard panel, the question goes after the text already waiting in that chat, including messages that failed to send. Opening the chat this way does not send anything.
 
+On Desktop, a dashboard indicator can show the change from a comparison period. It shows **Improved** or **Worsened** when the panel defines whether a higher or lower value is better. For example, lower spending and more completed orders can both be improvements. An unchanged value says **No change**. With no previous period to compare, the panel shows the current value by itself.
+
 ## A job that ends without an answer
 
 Sometimes an Agent does the work in a job and stops without writing anything. When that happens after a message of yours, Mexerica asks the Agent, once, to write the answer. A short line in the job says so, in your language. The Agent is told to answer from what it already did and not to run, repeat or undo any action.
@@ -502,6 +504,14 @@ Search (**⌘K** / **Ctrl+K**) also finds words inside messages, not only Agent 
 - **Limits:** up to **200 characters** per search; results come **20 at a time**, with **Load more** for the next ones.
 - **Indexing older messages…:** right after a server update, older messages are still being added. The search already works, but some older results may be missing until it finishes.
 - On an older server, the **Messages** filter shows nothing and the rest of search works as before.
+
+## Ask an Agent to find a passage
+
+Name the conversation and tell the Agent which words to look for. For a date range, give the dates and time zone, for example the previous week in São Paulo. Search uses when each message was written, with the start included and the end excluded. It shows the most recent matches first, even if an older conversation was reopened today.
+
+Ask the Agent to open a match before using it as a decision. It can read nearby messages, including a later condition such as “only on the annual plan” that does not repeat the search words. The excerpts show where text was left out. If two proposals disagree, ask the Agent to cite the conversation and the time of each proposal.
+
+The Agent checks access and the message version again when it opens a match. If the message changed or was removed, it can search again. From a group, the Agent cannot search private conversations. Search covers stored message text in eligible conversations. A server administrator can switch passage search off.
 
 ## Search messages (iPhone and Android)
 

@@ -213,7 +213,7 @@ In **Edit**, choose **Insert field** to insert the automation name or start time
 
 - **The Agent has to say so.** Only when the Agent records "nothing new" with a one-line reason is the run quiet. If it does not, you are notified as usual.
 - **What always notifies you:** an error, the time limit, an approval request, a question or a plan waiting for you, and any run in which someone wrote to the Agent. In an Agent's chat, what the Agent posts stays there and notifies as usual.
-- **History:** **Edit** lists the latest five runs since the switch was turned on, as **Ran, with news**, **Ran, nothing new** (with the Agent's reason, which only the automation's owner sees) or **Did not finish**.
+- **Check recent runs on Desktop:** When there are run records, the row in the conversation's **Automations** panel or **Edit Agent → Automations** counts up to five recent runs. **Completed** includes runs with and without news. **Failed** means the run did not finish, and **Unconfirmed** means the result has yet to be recorded. Expand the row to see each run's date and result, newest first. **Edit** also shows the history. The automation's owner can see the Agent's reason when it was recorded.
 - **With Check before waking:** the two add up. That check decides whether the Agent wakes at all; this switch decides whether a run that happened notifies you.
 - **Phones:** iPhone and Android follow the switch, but it is changed on Desktop. It is hidden when the server is too old to support it.
 
