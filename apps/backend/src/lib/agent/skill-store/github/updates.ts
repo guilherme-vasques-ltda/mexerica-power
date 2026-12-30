@@ -223,6 +223,7 @@ export async function updateGithubSkills(
   }
 
   for (const { origin, upstream, report, current } of chosen) {
+    await context.confirmAccess?.()
     const now = await skillPackageEtags(scope, origin.name)
 
     const reviewed = Object.hasOwn(input.reviewed ?? {}, origin.name)
