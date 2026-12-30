@@ -36,10 +36,18 @@ const started: {
   teamId?: string
   messages: { parts?: { text?: string }[] }[]
 }[] = []
+const mine = {
+  teamId: team,
+  isOwner: true,
+  readOnly: false,
+  generalAccess: 'none',
+  owner: { id: owner },
+}
 const conversations = [
   {
     sessionId: 's1',
     title: 'Ana',
+    ...mine,
     mexericaProjectId: projectId,
     agentRuntime: 'claude-code',
     lastActiveAt: at,
@@ -47,7 +55,8 @@ const conversations = [
   },
   {
     sessionId: 's2',
-    title: 'Bia',
+    title: 'Lívia',
+    ...mine,
     mexericaProjectId: projectId,
     agentRuntime: 'codex',
     lastActiveAt: at,
@@ -56,12 +65,14 @@ const conversations = [
   {
     sessionId: 's3',
     title: 'Bot incluído',
+    ...mine,
     mexericaProjectId: projectId,
     agentRuntime: 'mexerica-engine',
     lastActiveAt: at,
     createdAt: at,
   },
 ]
+let conversationMoved = false
 const project = {
   id: projectId,
   name: 'Loja',
@@ -124,7 +135,7 @@ const seed = (): Deliverable[] => [
     status: 'todo',
     folder: 'documentos',
     link: 'https://example.com/vendas',
-    source: { by: 'bot', userId: 'bot-1', sessionId: 's2' },
+    source: { by: 'bot', userId: 'bot-1', botId: 's2', sessionId: 's2' },
   }),
   item('10000000-0000-4000-8000-000000000004', {
     title: 'Revisão de dezembro',
@@ -163,6 +174,11 @@ let tell: (event: unknown) => void = () => {}
 Object.assign(dom, {
   api: {
     agentListConversations: async () => ({ conversations, nextCursor: null }),
+    agentGetConversation: async (id: string) => {
+      const row = conversations.find(({ sessionId }) => sessionId === id)!
+
+      return conversationMoved ? { ...row, mexericaProjectId: 'different' } : row
+    },
     onAgentEvent: (listener: (event: unknown) => void) => {
       tell = listener
 
@@ -250,11 +266,15 @@ mock.module('../../../app/workspace/openInApp', () => ({
 
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../../lib/query/client')
+const { claimComposerDrafts, composerDraftKey } =
+  await import('../../../components/agent/panel/composerDrafts')
+const { takeDraftLinks } = await import('../../draft-links/pendingLinks')
+const { deliverableMentionUrl } = await import('./mention')
 const { DeliverablesPage } = await import('./DeliverablesPage')
 const { clearGroupDeliverablesFilter, openGroupDeliverables } = await import('./navigation')
 
 function button(view: { container: Element }, label: string) {
-  const match = [...view.container.querySelectorAll('button')].find(
+  const match = [...dom.document.querySelectorAll('button')].find(
     (entry) => entry.textContent?.trim() === label,
   )
 
@@ -270,6 +290,7 @@ async function settle(check: () => boolean, what: string) {
   throw new Error(`Timed out waiting for ${what}`)
 }
 async function mount() {
+  claimComposerDrafts(owner)
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container)
@@ -288,7 +309,9 @@ async function mount() {
   }
 }
 async function choose(view: { container: Element }, label: string, value: string) {
-  const select = view.container.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`)
+  const select = (
+    label === 'Escolha uma conversa' ? dom.document : view.container
+  ).querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`)
 
   assert.ok(select, `Missing select ${label}`)
   await act(async () => {
@@ -319,6 +342,9 @@ afterEach(() => {
   messages.length = 0
   ops.length = 0
   started.length = 0
+  conversationMoved = false
+  takeDraftLinks(composerDraftKey(team, 's1'))
+  takeDraftLinks(composerDraftKey(team, 's2'))
   clearGroupDeliverablesFilter()
 })
 
@@ -546,6 +572,84 @@ test('an older server says deliverables are not available yet', async () => {
       'the unavailable message',
     )
     assert.ok(view.container.textContent?.includes(message))
+  } finally {
+    await view.close()
+  }
+})
+
+test('search combines title and available creator without leaving the group filter', async () => {
+  items = seed()
+  openGroupDeliverables(team, projectId, ['s1', 's2'], 'Front end')
+  const view = await mount()
+
+  try {
+    await settle(() => view.container.textContent?.includes('Lívia') === true, 'the Agent name')
+    await type(view, 'input[type="search"]', 'livia vendas')
+    assert.match(view.container.textContent ?? '', /Página de vendas/)
+    assert.equal([...view.container.querySelectorAll('li')].length, 1)
+    await type(view, 'input[type="search"]', 'vendas lívia')
+    assert.match(view.container.textContent ?? '', /Página de vendas/)
+    await type(view, 'input[type="search"]', 'revisao')
+    assert.doesNotMatch(view.container.textContent ?? '', /Revisão de dezembro/)
+    assert.match(view.container.textContent ?? '', /Nenhum entregável com esse filtro/)
+    assert.equal(button(view, 'Baixar tudo (.zip)').disabled, true)
+  } finally {
+    await view.close()
+  }
+})
+
+async function checkRow(view: { container: Element }, title: string) {
+  const toggle = view.container.querySelector<HTMLElement>(
+    `[role="checkbox"][aria-label="Selecionar ${title}"]`,
+  )
+
+  assert.ok(toggle, title)
+  await act(async () => toggle.click())
+}
+
+test('prepares only the selected visible deliverable links in a private project draft', async () => {
+  capabilities.deliverableMentions = 1
+  items = seed()
+  const view = await mount()
+
+  try {
+    await settle(() => view.container.textContent?.includes('Plano da vitrine') === true, 'rows')
+    await checkRow(view, 'Plano da vitrine')
+    await checkRow(view, 'Página de vendas')
+    await checkRow(view, 'Checklist de lançamento')
+    await type(view, 'input[type="search"]', 'da')
+    await act(async () => button(view, 'Juntar ao rascunho').click())
+    await choose(view, 'Escolha uma conversa', 's1')
+    await act(async () => button(view, 'Abrir conversa').click())
+    await settle(() => opened.length === 1, 'the selected conversation')
+
+    assert.deepEqual(takeDraftLinks(composerDraftKey(team, 's1')), [
+      deliverableMentionUrl(team, projectId, items[0]!.id),
+      deliverableMentionUrl(team, projectId, items[2]!.id),
+    ])
+    assert.deepEqual(takeDraftLinks(composerDraftKey(team, 's2')), [])
+    assert.match(opened[0] ?? '', /\/agent\/s1$/)
+    assert.deepEqual(started, [])
+  } finally {
+    await view.close()
+  }
+})
+
+test('refuses to seed the conversation if it moved to another project', async () => {
+  capabilities.deliverableMentions = 1
+  items = seed()
+  const view = await mount()
+
+  try {
+    await settle(() => view.container.textContent?.includes('Plano da vitrine') === true, 'rows')
+    await checkRow(view, 'Plano da vitrine')
+    await act(async () => button(view, 'Juntar ao rascunho').click())
+    await choose(view, 'Escolha uma conversa', 's1')
+    conversationMoved = true
+    await act(async () => button(view, 'Abrir conversa').click())
+    assert.equal(messages.length, 1)
+    assert.deepEqual(takeDraftLinks(composerDraftKey(team, 's1')), [])
+    assert.deepEqual(opened, [])
   } finally {
     await view.close()
   }

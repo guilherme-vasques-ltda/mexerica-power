@@ -114,7 +114,11 @@ export function useComposer({
     : Boolean(runtimeSendBlock ?? agentSendBlock ?? memoryHold.reason ?? retirement.reason) ||
       modelControl.saving
 
-  const clearStoredDraft = useComposerDraft(state, readOnly ? undefined : draftKey)
+  const clearStoredDraft = useComposerDraft(
+    state,
+    readOnly ? undefined : draftKey,
+    readOnly ? draftKey : undefined,
+  )
   const sources = useDraftSources(state, readOnly, draftKey, mentionScope?.teamId, imageScope)
   const mentions = useComposerMentions(state.ref, state.syncEmpty, mentionScope, credentialSelector)
   const compact = { teamId: mentionScope?.teamId, sessionId: mentionScope?.sessionId, newChat }

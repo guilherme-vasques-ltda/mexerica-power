@@ -93,6 +93,14 @@ Na etapa concluída de um Bot, clique em **Ver resultado** para ler o resumo e a
 
 **Resultado retido** preserva a privacidade. Uma etapa também pode ter terminado sem texto ou sem um registro disponível, especialmente em execuções antigas. Um cancelamento continua valendo se o Bot responder depois. Se precisar repetir uma parte, confira os novos resultados antes de aprovar. Quando as etapas originais estiverem indisponíveis, clique em **Tentar de novo**.
 
+## Buscar e rever entregáveis no Desktop
+
+Em **Entregáveis**, busque pelo título ou pelo nome de quem criou. A busca funciona junto dos filtros. Se o nome do Agente não estiver disponível, a lista mostra **Agente**.
+
+Marque os itens que quer discutir, escolha **Juntar ao rascunho** e selecione uma conversa privada do projeto. Ao abrir, confira os links acrescentados depois do seu texto. Seus anexos continuam no rascunho. O Mexerica só envia quando você escolher **Enviar**. Para baixar a versão aprovada para entrega, escolha **Baixar versões aprovadas**.
+
+Para desligar a busca e o atalho de rascunho, abra **Configurações → Aparência → Projetos**. A seleção para baixar continua disponível.
+
 ## Pela CLI
 
 ```bash

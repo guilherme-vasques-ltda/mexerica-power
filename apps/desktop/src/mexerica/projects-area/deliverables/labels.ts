@@ -59,8 +59,9 @@ export function authorName(
   source: DeliverableSource,
   currentUserId: string,
   members: TeamMember[],
+  agentNames?: ReadonlyMap<string, string>,
 ): string {
-  if (source.by === 'bot') return t('Bot')
+  if (source.by === 'bot') return (source.botId && agentNames?.get(source.botId)) || t('Bot')
   if (source.userId === currentUserId) return t('You')
   const member = members.find((item) => item.id === source.userId)
 
