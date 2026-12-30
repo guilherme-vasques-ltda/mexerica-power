@@ -11,6 +11,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { ModalBody } from '../dialog/ModalLayout'
 
 import { groupQuestionAgentChoices } from './agentChoices'
 
@@ -109,7 +110,7 @@ export function GroupQuestionsButton({ teamId, groupId, userId, title, agents }:
           if (!busy) setOpen(false)
         }}
       >
-        <div className="space-y-3">
+        <ModalBody className="space-y-3">
           {questions.data?.enabled && eligible.length > 0 && (
             <form
               className="space-y-3"
@@ -212,7 +213,7 @@ export function GroupQuestionsButton({ teamId, groupId, userId, title, agents }:
               {questions.isPending ? t('Loading…') : t('No scheduled questions')}
             </p>
           )}
-        </div>
+        </ModalBody>
       </Modal>
     </>
   )
