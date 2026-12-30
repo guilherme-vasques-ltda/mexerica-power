@@ -26,6 +26,7 @@ import type { OpenCredentialDialog } from './credential-window.ts'
 
 import type { SessionOwner as Owner, SkybergaSessionController } from './session-controller.ts'
 import type { TrustedFrame } from './ipc.ts'
+import type { Surface } from './safety-gate.ts'
 
 export type SettingsOptions = {
   trusted: (sender: WebContents) => TrustedFrame | undefined
@@ -34,6 +35,8 @@ export type SettingsOptions = {
     SkybergaSessionController,
     'snapshot' | 'readCropPreview' | 'subscribe' | 'pointProtectionChanged'
   >
+  /** The window in front, looked at without holding the process. Left out, the controller looks. */
+  look?: (signal: AbortSignal) => Promise<Surface | null>
   protocol: Pick<Protocol, 'handle' | 'unhandle'>
   load: (owner: Owner) => Promise<MutableSettings>
   /** Persist just the checked patch. The app setting does not override the backend feature flag. */
