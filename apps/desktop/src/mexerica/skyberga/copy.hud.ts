@@ -163,7 +163,6 @@ export const HUD_PT_BR = {
 
   'You pointed at “{target}”.': 'Você apontou para “{target}”.',
   'You pointed at an area of the screen.': 'Você apontou para uma área da tela.',
-  'Local crop': 'Recorte local',
   'Crop of what you pointed at, with the covered parts hidden':
     'Recorte do que você apontou, com os trechos cobertos escondidos',
   'Loading the crop…': 'Carregando o recorte…',
@@ -176,9 +175,7 @@ export const HUD_PT_BR = {
   'Skyberga is not available here': 'O Skyberga não está disponível aqui',
   'This window is not connected to Mexerica on this Mac. Nothing is running.':
     'Esta janela não está ligada ao Mexerica neste Mac. Nada está em execução.',
-  'It has not left this Mac yet.': 'Ainda não saiu deste Mac.',
   'It only goes to {name} if you send it.': 'Só vai para {name} se você enviar.',
-  'No part needed covering.': 'Nenhum trecho precisou ser coberto.',
   '1 part covered.': '1 trecho coberto.',
   '{n} parts covered.': '{n} trechos cobertos.',
   'Erased in {n} s': 'Apagado em {n} s',

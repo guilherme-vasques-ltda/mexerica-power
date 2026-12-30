@@ -80,7 +80,7 @@ export function createPointing(options: Options) {
     const now = await look()
 
     looking = false
-    if (now && state() === 'pointing') seen = now
+    if (state() === 'pointing') seen = now
     draw()
   }
 

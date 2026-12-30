@@ -711,8 +711,11 @@ sealed class Guard {
       int width = Math.Abs(to.Value.X - from.X), height = Math.Abs(to.Value.Y - from.Y);
       message["gesture"] = "pick";
       message["picked"] = surface["identity"];
-      if (width >= 16 && height >= 16)
-        message["region"] = new Fields { { "x", Math.Min(from.X, to.Value.X) }, { "y", Math.Min(from.Y, to.Value.Y) }, { "width", width }, { "height", height } };
+      // A long and thin area is a line of text or a column: it grows to the least a crop can have.
+      if (width >= 16 || height >= 16) {
+        int wide = Math.Max(16, width), tall = Math.Max(16, height);
+        message["region"] = new Fields { { "x", Math.Min(from.X, to.Value.X) - (wide - width) / 2 }, { "y", Math.Min(from.Y, to.Value.Y) - (tall - height) / 2 }, { "width", wide }, { "height", tall } };
+      }
       else message["at"] = new Fields { { "x", from.X }, { "y", from.Y } };
     }
     Tools.Print(message);
