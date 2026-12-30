@@ -31,6 +31,7 @@ function row(tab: ManagedTabInfo, options: TabOptions): HTMLLIElement {
   link.className = 'bg-tab-page'
   link.dataset.tabFocus = String(tab.tabId)
   title.className = 'bg-tab-title'
+  title.dir = 'auto'
   title.textContent = tab.title || host || t('browserTab')
   detail.className = 'bg-tab-detail'
   const state =
@@ -40,9 +41,14 @@ function row(tab: ManagedTabInfo, options: TabOptions): HTMLLIElement {
         ? t('waitingForTabControl')
         : tab.control === 'taking'
           ? t('tabControlNotConfirmed')
-          : tab.agentName || t('tabAgentUnknown')
+          : tab.control === 'elsewhere'
+            ? t('tabHeldElsewhere')
+            : tab.agentName || (tab.canCloseWithGroup ? t('tabAgentUnknown') : '')
 
-  detail.textContent = [host, state].filter(Boolean).join(' · ')
+  // In a narrow panel the end is cut, and who has control must not be what goes.
+  const parts = tab.control || pending ? [state, host] : [host, state]
+
+  detail.textContent = parts.filter(Boolean).join(' · ')
   link.append(title, detail)
   link.addEventListener('click', () => options.onFocus(tab.tabId))
   control.type = 'button'

@@ -127,6 +127,7 @@ export const IT: Record<MessageKey, string> = {
   tabControlNotConfirmed:
     'Impossibile confermare il controllo della scheda. Riprova o interrompi il lavoro dal pannello laterale.',
   tabAgentUnknown: 'Agente non confermato',
+  tabHeldElsewhere: 'La controlli in un’altra conversazione',
   closeBgTabs: 'Chiudi schede di Mexerica',
   connected: 'Browser connesso',
   connecting: 'Connessione…',

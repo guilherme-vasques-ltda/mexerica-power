@@ -127,6 +127,7 @@ export const GN: Record<MessageKey, string> = {
   tabControlNotConfirmed:
     'Ndojekuaái ojepytápa ndéve ko pestaña. Eha’ãjey térã ejoko tembiapo panel guive.',
   tabAgentUnknown: 'Ndojekuaái mba’e agente',
+  tabHeldElsewhere: 'Nde reñangareko hese ambue ñemongetápe',
   closeBgTabs: 'Emboty Mexerica pestaña-kuéra',
   connected: 'Navegador ojoaju',
   connecting: 'Ojoajuhína…',

@@ -184,13 +184,26 @@ export type BgToPanelMessage =
   | { type: 'debugger-detached'; tabId: number; reason: string }
   | { type: 'x-mention-ready'; mentionId: string }
 
+/** Tells the work of each side panel apart: the panel comes first, then whose conversation it is. */
+export function panelSessionKey(panel: string, conversation: readonly unknown[]): string {
+  return JSON.stringify([panel, ...conversation])
+}
+
+/** The conversation of a panel's session key, the same in every side panel it is open in. */
+export function conversationOf(sessionKey: string): string {
+  return sessionKey.startsWith('[')
+    ? JSON.stringify((JSON.parse(sessionKey) as unknown[]).slice(1))
+    : sessionKey
+}
+
 export type ManagedTabInfo = {
   tabId: number
   title: string
   url: string
   background: boolean
   canCloseWithGroup?: boolean
-  control?: 'taking' | 'person'
+  /** `elsewhere`: the person took it over in another conversation. */
+  control?: 'taking' | 'person' | 'elsewhere'
   agentName?: string
   windowId?: number
   groupId?: number

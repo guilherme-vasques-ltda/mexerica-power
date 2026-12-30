@@ -39,6 +39,7 @@ import {
   reserveTabForPerson,
   returnTabToAgent,
 } from './background/tab-manager'
+import { pageOf } from './background/held-pages'
 import { applyMexericaPageOverlay } from './content/page-overlay'
 import { MEXERICA_SYMBOL_SVG } from './shared/brand'
 import { setLocale, t } from './shared/i18n'
@@ -100,6 +101,12 @@ const pendingWaits = new Map<string, PendingWait>()
 const activeOverlayTabs = new Set<number>()
 const tabQueues = new Map<number, Promise<void>>()
 const changingTabControl = new Set<number>()
+let pushTimer: ReturnType<typeof setTimeout> | undefined
+/** A page that hangs never ends its step: past this the debugger lets go of it anyway. */
+const CUT_AFTER_MS = 3000
+const LOAD_WAIT_MS = 10_000
+/** Past this the panel says it could not confirm; the tab stays out of reach meanwhile. */
+const TAKE_WAIT_MS = 12_000
 /** Tabs of the person with a step running now; the queue allows one step per tab. */
 const borrowedSteps = new Set<number>()
 /** Steps going on or waiting for their tab: a stop has to reach them also when nothing waits for it. */
@@ -130,6 +137,11 @@ setAttachCheck(async (tabId) => {
   }
 
   return borrowedSteps.has(tabId) ? canBorrowTab(tabId) : !personHasTab(tabId)
+})
+chrome.tabs.onCreated.addListener(pushTabsSoon)
+chrome.tabs.onRemoved.addListener(pushTabsSoon)
+chrome.tabs.onUpdated.addListener((_tabId, change) => {
+  if (change.title || change.url) pushTabsSoon()
 })
 installTabManagerListeners((sessionKey) => {
   for (const entry of panels.values()) {
@@ -197,6 +209,7 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   }
 
   if (oldValue?.browserAccess && !newValue?.browserAccess) void stopAllWork()
+  if (oldValue?.browserAccess !== newValue?.browserAccess) pushTabsSoon()
 })
 
 onDebuggerDetach((tabId, reason) => {
@@ -285,12 +298,27 @@ async function enqueueTabWork<T>(tabId: number, fn: () => Promise<T>): Promise<T
   }
 }
 
+/** The tab the side panel is open on; a panel of the whole window follows the one in front. */
+async function primaryTabOf(entry: PanelEntry): Promise<number | undefined> {
+  return entry.tabId ?? (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.id
+}
+
+/** Every tab the Agent can reach from here, also before it works there, and those the person holds. */
+async function panelTabs(entry: PanelEntry, primary: number | undefined) {
+  const reach = new Set(entry.borrowedTabs)
+
+  if ((await loadSettings()).browserAccess) {
+    for (const tab of await openTabsOfPerson()) reach.add(tab.id)
+  }
+
+  return listSessionTabs(entry.sessionKey, primary, reach)
+}
+
 async function pushSessionTabs(entry: PanelEntry): Promise<void> {
   const { sessionKey } = entry
   const revision = ++entry.tabsRevision
-  const primary =
-    entry.tabId ?? (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.id
-  const tabs = await listSessionTabs(sessionKey, primary, entry.borrowedTabs)
+  const primary = await primaryTabOf(entry)
+  const tabs = await panelTabs(entry, primary)
 
   if (sessionKey !== entry.sessionKey || revision !== entry.tabsRevision) return
   postToPanel(entry, {
@@ -301,6 +329,19 @@ async function pushSessionTabs(entry: PanelEntry): Promise<void> {
       : null,
     tabs: tabs.map((tab) => ({ ...tab, agentName: entry.tabAgents.get(tab.tabId) })),
   })
+}
+
+async function pushAllTabs(): Promise<void> {
+  await Promise.allSettled([...panels.values()].map(pushSessionTabs))
+}
+
+/** Chrome tells of many tabs at once, such as when a window opens; the panels hear it once. */
+function pushTabsSoon(): void {
+  if (pushTimer || panels.size === 0) return
+  pushTimer = setTimeout(() => {
+    pushTimer = undefined
+    void pushAllTabs()
+  }, 250)
 }
 
 function abortTabWork(tabId: number): void {
@@ -335,31 +376,45 @@ async function changeTabControl(
       })
     }
 
-    const managed = isSessionManagedTab(sessionKey, tabId)
-    const primary =
-      entry.tabId ?? (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.id
     const belongsHere =
-      tabId === primary ||
-      managed ||
+      tabId === (await primaryTabOf(entry)) ||
+      isSessionManagedTab(sessionKey, tabId) ||
       entry.borrowedTabs.has(tabId) ||
-      heldBySession(sessionKey, tabId)
+      heldBySession(sessionKey, tabId) ||
+      (await canBorrowTab(tabId))
+    const tab = await chrome.tabs.get(tabId).catch(() => null)
 
-    if (sessionKey !== entry.sessionKey || !belongsHere || !reserveTabForPerson(sessionKey, tabId))
-      return false
+    if (!tab || sessionKey !== entry.sessionKey || !belongsHere) return false
+    if (!reserveTabForPerson(sessionKey, tabId, pageOf(tab))) return false
     abortTabWork(tabId)
-
-    return await enqueueTabWork(tabId, async () => {
-      await sendOverlay(tabId, { mode: 'clear' })
+    const cut = setTimeout(
+      () => void detachDebugger(tabId, true).catch(reportTabLoadFailure),
+      CUT_AFTER_MS,
+    )
+    const taken = enqueueTabWork(tabId, async () => {
+      clearTimeout(cut)
+      await Promise.race([sendOverlay(tabId, { mode: 'clear' }), wait(1000)])
       await detachDebugger(tabId, true)
       forgetCdpTab(tabId)
       if (!(await chrome.tabs.get(tabId).catch(() => null))) return false
 
       return confirmTabForPerson(sessionKey, tabId)
     })
+
+    return await Promise.race([
+      taken,
+      wait(TAKE_WAIT_MS).then(() => {
+        void taken.then(pushAllTabs, reportTabLoadFailure)
+
+        return false
+      }),
+    ])
   } finally {
     changingTabControl.delete(tabId)
   }
 }
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 async function buildDiagnostics(): Promise<DiagnosticsSnapshot> {
   await ensureTabManagerHydrated()
@@ -528,7 +583,20 @@ const TAB_RELEASED: ExtensionCallResult = {
   ok: false,
   code: 'no_tab',
   error:
-    'The person took control of this tab. Leave it open and wait for them to return it in the side panel.',
+    'The person took control of this tab. Leave it alone, also with Skyberga or any other tool, until they return it in the side panel; go on in other tabs. A step on its way may have gone out: once it is back, look at the page before repeating anything.',
+}
+
+/** The normal web pages the person has open and no conversation nor the person holds. */
+async function openTabsOfPerson() {
+  return (await chrome.tabs.query({})).flatMap((tab) =>
+    tab.id === undefined ||
+    personHasTab(tab.id) ||
+    ownerSessionOfTab(tab.id) ||
+    tab.incognito ||
+    !isWebUrl(tab.url)
+      ? []
+      : [{ ...tab, id: tab.id }],
+  )
 }
 
 async function listReachableTabs(entry: PanelEntry) {
@@ -539,19 +607,14 @@ async function listReachableTabs(entry: PanelEntry) {
 
   if (!browserAccess) return { tabs: available, browserAccess: false }
   const known = new Set(mine.map((tab) => tab.tabId))
-  const open = await chrome.tabs.query({})
+  const open = await openTabsOfPerson()
 
   return {
     browserAccess: true,
     tabs: [
       ...available.filter((tab) => !personHasTab(tab.tabId)),
       ...open.flatMap((tab) =>
-        tab.id === undefined ||
-        known.has(tab.id) ||
-        personHasTab(tab.id) ||
-        ownerSessionOfTab(tab.id) ||
-        tab.incognito ||
-        !isWebUrl(tab.url)
+        known.has(tab.id)
           ? []
           : [
               {
@@ -793,6 +856,7 @@ async function executeExtensionCall(
       anchorWindowId: anchor?.windowId,
     })
 
+    entry.tabAgents.set(opened.tabId, call.agentName)
     await pushSessionTabs(entry)
     await broadcastDiagnostics()
 
@@ -1179,6 +1243,14 @@ async function performBatch(
   }
 }
 
+/** After a restart Chrome leaves tabs behind unloaded, and nothing answers there until they load. */
+async function loadTab(tabId: number): Promise<void> {
+  const until = Date.now() + LOAD_WAIT_MS
+
+  await chrome.tabs.reload(tabId)
+  while (Date.now() < until && (await chrome.tabs.get(tabId)).status !== 'complete') await wait(100)
+}
+
 async function runSerializedTabOp(
   entry: PanelEntry,
   call: ExtensionCall,
@@ -1194,6 +1266,7 @@ async function runSerializedTabOp(
     return { ok: false, code: 'unsupported', error: 'Chrome internal pages cannot be inspected.' }
   }
 
+  if (tabInfo.status === 'unloaded') await loadTab(targetTabId)
   entry.working = true
   postToPanel(entry, {
     type: 'working-state',
@@ -1462,7 +1535,7 @@ chrome.runtime.onConnect.addListener((port) => {
       void changeTabControl(entry, msg)
         .catch(() => false)
         .then(async (ok) => {
-          await Promise.allSettled([...panels.values()].map(pushSessionTabs))
+          await pushAllTabs()
           if (entry.sessionKey !== msg.sessionKey) return
           postToPanel(entry, {
             type: 'tab-control-result',
@@ -1484,13 +1557,8 @@ chrome.runtime.onConnect.addListener((port) => {
     if (msg.type === 'focus-tab') {
       const { sessionKey } = entry
 
-      const primary =
-        entry.tabId === null
-          ? chrome.tabs.query({ active: true, currentWindow: true }).then((tabs) => tabs[0]?.id)
-          : Promise.resolve(entry.tabId)
-
-      void primary
-        .then((tabId) => listSessionTabs(sessionKey, tabId, entry.borrowedTabs))
+      void primaryTabOf(entry)
+        .then((primary) => panelTabs(entry, primary))
         .then((tabs) => {
           if (sessionKey === entry.sessionKey && tabs.some((tab) => tab.tabId === msg.tabId)) {
             void focusTab(msg.tabId).catch(() => {})

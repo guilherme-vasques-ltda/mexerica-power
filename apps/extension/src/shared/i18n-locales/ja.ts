@@ -127,6 +127,7 @@ export const JA: Record<MessageKey, string> = {
   tabControlNotConfirmed:
     'このタブの操作権を確認できませんでした。もう一度試すか、サイドパネルから作業を停止してください。',
   tabAgentUnknown: 'エージェントは未確認',
+  tabHeldElsewhere: '別の会話で操作中です',
   closeBgTabs: 'Mexerica のタブを閉じる',
   connected: 'ブラウザ接続済み',
   connecting: '接続中…',

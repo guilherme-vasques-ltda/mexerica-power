@@ -1,6 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { recordDiag } from './diagnostics'
+import {
+  claimPage,
+  claimRestored,
+  loadHeldPages,
+  pageOf,
+  saveHeldPages,
+  siteOf,
+} from './held-pages'
+import { conversationOf } from '../shared/protocol'
 
+import type { HeldPage } from './held-pages'
 import type { BackgroundMode, ManagedTabInfo } from '../shared/protocol'
 
 const GROUP_COLORS: chrome.tabGroups.ColorEnum[] = [
@@ -33,7 +43,13 @@ type PersistedBucket = {
 
 type PersonTab = { sessionKey: string; confirmed: boolean }
 
+/** Chrome may be closing the window or closing itself, and only then the page has to come back. */
+const CLOSING_MS = 10_000
+
 const personTabs = new Map<number, PersonTab>()
+const personPages = new Map<number, string>()
+const closingPages = new Map<number, HeldPage>()
+let waitingPages: Awaited<ReturnType<typeof loadHeldPages>>['waiting'] = []
 const sessions = new Map<string, SessionBucket>()
 const tabOwner = new Map<number, string>()
 let colorCursor = 0
@@ -66,11 +82,33 @@ async function writeBuckets(change?: { tabId: number; value?: PersonTab }): Prom
   const store = chrome.storage.session
 
   if (!store) throw new Error('Chrome session storage is unavailable.')
+  const pages = new Map(closingPages)
+
+  for (const [id, { sessionKey }] of Object.entries(held)) {
+    const url = personPages.get(Number(id))
+
+    if (url) pages.set(Number(id), { sessionKey, url })
+  }
+  await saveHeldPages(pages, waitingPages)
   await store.set({ [SESSION_STORAGE_KEY]: payload, [PERSON_TABS_KEY]: held })
   if (change && personTabs.has(change.tabId)) {
     if (change.value) personTabs.set(change.tabId, change.value)
-    else personTabs.delete(change.tabId)
+    else release(change.tabId)
   }
+}
+
+/** A tab that went away leaves its page for a moment, in case it is Chrome that is closing. */
+function keepWhileClosing(tabId: number, page: HeldPage): void {
+  closingPages.set(tabId, page)
+  setTimeout(() => {
+    closingPages.delete(tabId)
+    void persistBuckets()
+  }, CLOSING_MS)
+}
+
+function release(tabId: number): void {
+  personTabs.delete(tabId)
+  personPages.delete(tabId)
 }
 
 function persistBuckets(change?: { tabId: number; value?: PersonTab }): Promise<void> {
@@ -85,15 +123,18 @@ export function personHasTab(tabId: number): boolean {
   return personTabs.has(tabId)
 }
 
+/** The person may go on from the side panel of another tab, as long as it is the same conversation. */
 export function heldBySession(sessionKey: string, tabId: number): boolean {
-  return personTabs.get(tabId)?.sessionKey === sessionKey
+  const hold = personTabs.get(tabId)
+
+  return hold !== undefined && conversationOf(hold.sessionKey) === conversationOf(sessionKey)
 }
 
-export function reserveTabForPerson(sessionKey: string, tabId: number): boolean {
+/** Taking a tab held in another conversation moves it here, without a moment free in between. */
+export function reserveTabForPerson(sessionKey: string, tabId: number, page?: string): boolean {
   if (!hydrated) return false
-  const current = personTabs.get(tabId)
-
-  if (current) return current.sessionKey === sessionKey
+  if (page) personPages.set(tabId, page)
+  if (heldBySession(sessionKey, tabId)) return true
   personTabs.set(tabId, { sessionKey, confirmed: false })
   void persistBuckets()
 
@@ -102,7 +143,7 @@ export function reserveTabForPerson(sessionKey: string, tabId: number): boolean 
 
 export async function confirmTabForPerson(sessionKey: string, tabId: number): Promise<boolean> {
   await ensureTabManagerHydrated()
-  if (personTabs.get(tabId)?.sessionKey !== sessionKey) return false
+  if (!heldBySession(sessionKey, tabId)) return false
   await persistBuckets({ tabId, value: { sessionKey, confirmed: true } })
 
   return personTabs.has(tabId)
@@ -110,9 +151,19 @@ export async function confirmTabForPerson(sessionKey: string, tabId: number): Pr
 
 export async function returnTabToAgent(sessionKey: string, tabId: number): Promise<boolean> {
   await ensureTabManagerHydrated()
-  const current = personTabs.get(tabId)
 
-  if (!current?.confirmed || current.sessionKey !== sessionKey) return false
+  if (!personTabs.get(tabId)?.confirmed || !heldBySession(sessionKey, tabId)) return false
+  const owner = tabOwner.get(tabId)
+
+  // The Agent it goes back to is the one of the panel where the person returned it.
+  if (owner && owner !== sessionKey) {
+    sessions.get(owner)?.tabs.delete(tabId)
+    getOrCreateBucket(sessionKey, '').tabs.add(tabId)
+    tabOwner.set(tabId, sessionKey)
+  }
+  const site = siteOf(personPages.get(tabId) ?? '')
+
+  waitingPages = waitingPages.filter(({ url }) => siteOf(url) !== site)
   await persistBuckets({ tabId })
 
   return true
@@ -138,6 +189,7 @@ async function restoreTabManager(): Promise<void> {
   const restoredBuckets = new Map<string, SessionBucket>()
   const restoredOwners = new Map<number, string>()
   const restoredHolds = new Map<number, PersonTab>()
+  const pages = await loadHeldPages()
 
   if (saved && typeof saved === 'object') {
     for (const [sessionKey, item] of Object.entries(saved)) {
@@ -170,10 +222,37 @@ async function restoreTabManager(): Promise<void> {
     if (!Number.isSafeInteger(tabId) || typeof item?.sessionKey !== 'string') continue
     if (await lookupTab(tabId)) restoredHolds.set(tabId, item)
   }
+  const restoredPages = new Map<number, string>()
+
+  if (held) {
+    for (const [id, page] of Object.entries(pages.tabs)) {
+      if (restoredHolds.has(Number(id))) restoredPages.set(Number(id), page.url)
+      else if (held[Number(id)]) keepWhileClosing(Number(id), page)
+    }
+  } else {
+    // Chrome or the extension started again: an update keeps the tabs, a restart renumbers them.
+    pages.waiting = []
+    for (const [id, page] of Object.entries(pages.tabs)) {
+      if (await lookupTab(Number(id))) {
+        restoredHolds.set(Number(id), { sessionKey: page.sessionKey, confirmed: true })
+        restoredPages.set(Number(id), page.url)
+      } else pages.waiting.push(page)
+    }
+    if (pages.waiting.length > 0) {
+      const open = (await chrome.tabs.query({})).filter((tab) => !restoredHolds.has(tab.id ?? -1))
+
+      for (const [id, page] of claimRestored(pages.waiting, open)) {
+        restoredHolds.set(id, { sessionKey: page.sessionKey, confirmed: true })
+        restoredPages.set(id, page.url)
+      }
+    }
+  }
   // Do not publish partial information or write it back if any part of the load failed.
   for (const [key, bucket] of restoredBuckets) sessions.set(key, bucket)
   for (const [id, key] of restoredOwners) tabOwner.set(id, key)
   for (const [id, hold] of restoredHolds) personTabs.set(id, hold)
+  for (const [id, url] of restoredPages) personPages.set(id, url)
+  waitingPages = pages.waiting
   hydrated = true
   await persistBuckets()
 }
@@ -192,12 +271,32 @@ export async function ensureTabManagerHydrated(): Promise<void> {
 export function installTabManagerListeners(onChange?: (sessionKey: string) => void): void {
   if (listenersInstalled) return
   listenersInstalled = true
-  chrome.tabs.onRemoved.addListener((tabId) => {
+  chrome.tabs.onCreated.addListener((tab) => {
+    void ensureTabManagerHydrated()
+      .then(() => {
+        const url = pageOf(tab)
+
+        if (tab.id === undefined || !url || personTabs.has(tab.id) || tabOwner.has(tab.id)) return
+        const page = claimPage(waitingPages, url)
+
+        if (!page) return
+        personTabs.set(tab.id, { sessionKey: page.sessionKey, confirmed: true })
+        personPages.set(tab.id, url)
+        void persistBuckets()
+        onChange?.(page.sessionKey)
+      })
+      .catch(() => {})
+  })
+  chrome.tabs.onRemoved.addListener((tabId, info) => {
     const owner = tabOwner.get(tabId)
 
     const heldBy = personTabs.get(tabId)?.sessionKey
+    const url = personPages.get(tabId)
 
-    personTabs.delete(tabId)
+    if (heldBy && url && info?.isWindowClosing) {
+      keepWhileClosing(tabId, { sessionKey: heldBy, url })
+    }
+    release(tabId)
     if (!owner && !heldBy) return
     tabOwner.delete(tabId)
     const bucket = owner ? sessions.get(owner) : undefined
@@ -211,12 +310,19 @@ export function installTabManagerListeners(onChange?: (sessionKey: string) => vo
     const hold = personTabs.get(previousId)
 
     if (!hold) return
-    personTabs.set(tabId, { ...hold, confirmed: false })
-    personTabs.delete(previousId)
+    const url = personPages.get(previousId)
+
+    personTabs.set(tabId, hold)
+    if (url) personPages.set(tabId, url)
+    release(previousId)
     void persistBuckets()
     onChange?.(hold.sessionKey)
   })
   chrome.tabs.onUpdated.addListener((tabId, change) => {
+    if (change.url && personPages.has(tabId)) {
+      personPages.set(tabId, change.url)
+      void persistBuckets()
+    }
     if (!change.title && !change.url) return
     const sessionKey = personTabs.get(tabId)?.sessionKey ?? tabOwner.get(tabId)
 
@@ -302,6 +408,7 @@ export async function openBackgroundTab(args: {
       ...(args.anchorWindowId ? { windowId: args.anchorWindowId } : {}),
     })
     if (tab.id !== undefined) {
+      tabOwner.set(tab.id, args.sessionKey)
       try {
         let groupId = bucket.groupId
 
@@ -331,6 +438,8 @@ export async function openBackgroundTab(args: {
   if (tab.id === undefined) throw new Error('Chrome did not return a tab id')
   bucket.tabs.add(tab.id)
   tabOwner.set(tab.id, args.sessionKey)
+  // The Agent opened it just now, so it is not the page of the person coming back.
+  release(tab.id)
   await persistBuckets()
   recordDiag('info', `Opened background tab ${tab.id} (${args.mode})`)
 
@@ -360,24 +469,22 @@ export async function listSessionTabs(
 
   if (forPanel) {
     for (const id of forPanel) ids.add(id)
-    for (const [id, hold] of personTabs) {
-      if (hold.sessionKey === sessionKey) ids.add(id)
+    for (const id of personTabs.keys()) {
+      if (heldBySession(sessionKey, id)) ids.add(id)
     }
+  }
+  /** The panel shows a tab held in another conversation only when it is open on that very tab. */
+  const mayShow = (id: number, hold: PersonTab | undefined) => {
+    if (hold) return Boolean(forPanel) && (heldBySession(sessionKey, id) || id === primaryTabId)
+    const owner = tabOwner.get(id)
+
+    return !owner || owner === sessionKey
   }
   const out: ManagedTabInfo[] = []
   let pruned = false
 
   for (const id of ids) {
-    const hold = personTabs.get(id)
-
-    const owner = ownerSessionOfTab(id)
-
-    if (
-      (owner && owner !== sessionKey) ||
-      (hold && (!forPanel || hold.sessionKey !== sessionKey))
-    ) {
-      continue
-    }
+    if (!mayShow(id, personTabs.get(id))) continue
     let tab: chrome.tabs.Tab | null
 
     try {
@@ -391,11 +498,17 @@ export async function listSessionTabs(
       continue
     }
     // Ownership can change while Chrome resolves the tab information.
-    const currentHold = personTabs.get(id)
+    const hold = personTabs.get(id)
 
-    if (currentHold && (!forPanel || currentHold.sessionKey !== sessionKey)) continue
+    if (!mayShow(id, hold)) continue
     out.push({
-      ...(currentHold && { control: currentHold.confirmed ? 'person' : 'taking' }),
+      ...(hold && {
+        control: !heldBySession(sessionKey, id)
+          ? 'elsewhere'
+          : hold.confirmed
+            ? 'person'
+            : 'taking',
+      }),
       ...(forPanel && bucket?.tabs.has(id) && { canCloseWithGroup: true }),
       tabId: tab.id,
       title: tab.title ?? '',

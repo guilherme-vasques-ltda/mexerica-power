@@ -127,6 +127,7 @@ export const HI: Record<MessageKey, string> = {
   tabControlNotConfirmed:
     'इस टैब का नियंत्रण पक्का नहीं हो सका। फिर से कोशिश करें या साइड पैनल से काम रोकें।',
   tabAgentUnknown: 'एजेंट की पुष्टि नहीं हुई',
+  tabHeldElsewhere: 'आपने इसे दूसरी बातचीत में संभाला है',
   closeBgTabs: 'Mexerica टैब बंद करें',
   connected: 'ब्राउज़र जुड़ गया',
   connecting: 'जुड़ रहा है…',

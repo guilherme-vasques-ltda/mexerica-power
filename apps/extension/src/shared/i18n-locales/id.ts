@@ -128,6 +128,7 @@ export const ID: Record<MessageKey, string> = {
   tabControlNotConfirmed:
     'Kendali atas tab ini belum dapat dipastikan. Coba lagi atau hentikan pekerjaan dari panel samping.',
   tabAgentUnknown: 'Agen belum dikonfirmasi',
+  tabHeldElsewhere: 'Anda mengendalikannya di percakapan lain',
   closeBgTabs: 'Tutup tab Mexerica',
   connected: 'Browser terhubung',
   connecting: 'Menghubungkan…',

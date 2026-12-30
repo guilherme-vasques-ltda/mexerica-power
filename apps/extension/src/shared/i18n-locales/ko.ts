@@ -127,6 +127,7 @@ export const KO: Record<MessageKey, string> = {
   tabControlNotConfirmed:
     '이 탭의 제어권을 확인하지 못했습니다. 다시 시도하거나 측면 패널에서 작업을 중지하세요.',
   tabAgentUnknown: '에이전트 미확인',
+  tabHeldElsewhere: '다른 대화에서 직접 제어 중',
   closeBgTabs: 'Mexerica 탭 닫기',
   connected: '브라우저 연결됨',
   connecting: '연결 중…',

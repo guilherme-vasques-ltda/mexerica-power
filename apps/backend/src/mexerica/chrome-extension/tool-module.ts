@@ -3,6 +3,7 @@ import { toolError } from '@/lib/mcp/protocol'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { logEvent } from '@/lib/observability'
 
+import { agentNameOf } from './agent-name'
 import { askedByOwner } from './asker'
 import { callChrome } from './hold'
 import { listExtensionLinks } from './hub'
@@ -213,7 +214,7 @@ export function chromeExtensionToolModule(ctx: PreviewToolContext): PreviewToolM
           userId: ctx.userId,
           teamId: ctx.teamId,
           sessionId: ctx.sessionId,
-          agentName: 'Mexerica',
+          agentName: await agentNameOf(ctx.sessionId),
           op: input.op,
           params,
           ...(input.linkId ? { linkId: input.linkId } : {}),

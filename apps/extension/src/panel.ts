@@ -28,6 +28,7 @@ import {
   cleanPageRead,
   formatPageContextForPrompt,
   isWebUrl,
+  panelSessionKey,
   PANEL_PORT_NAME,
 } from './shared/protocol'
 import {
@@ -181,7 +182,7 @@ let bgReconnectBackoff = 500
 function currentSessionKey(): string {
   const panel = boundTabId !== null ? `tab-${boundTabId}` : `link-${linkId}`
 
-  return JSON.stringify([panel, auth ? accountKey(auth) : null, activeTeamId, activeSessionId])
+  return panelSessionKey(panel, [auth ? accountKey(auth) : null, activeTeamId, activeSessionId])
 }
 
 function currentConversationTitle(): string {

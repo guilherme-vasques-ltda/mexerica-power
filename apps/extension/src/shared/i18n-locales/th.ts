@@ -125,6 +125,7 @@ export const TH: Record<MessageKey, string> = {
   waitingForTabControl: 'กำลังหยุดงานในแท็บนี้…',
   tabControlNotConfirmed: 'ยืนยันการควบคุมแท็บนี้ไม่ได้ ลองใหม่หรือหยุดงานจากแผงด้านข้าง',
   tabAgentUnknown: 'ยังไม่ยืนยันเอเจนต์',
+  tabHeldElsewhere: 'คุณควบคุมแท็บนี้ในการสนทนาอื่น',
   closeBgTabs: 'ปิดแท็บของ Mexerica',
   connected: 'เชื่อมต่อเบราว์เซอร์แล้ว',
   connecting: 'กำลังเชื่อมต่อ…',

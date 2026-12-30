@@ -62,8 +62,12 @@ export async function detachDebugger(tabId: number, confirm = false): Promise<vo
   try {
     await chrome.debugger.detach({ tabId })
   } catch (error) {
+    // The developer tools of the person also count as attached, and they stay.
+    const free = /not attached|no tab with/i.test(error instanceof Error ? error.message : '')
+
     if (
       confirm &&
+      !free &&
       (await chrome.debugger.getTargets()).some((tab) => tab.tabId === tabId && tab.attached)
     ) {
       throw error

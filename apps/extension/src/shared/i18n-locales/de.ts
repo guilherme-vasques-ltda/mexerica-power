@@ -129,6 +129,7 @@ export const DE: Record<MessageKey, string> = {
   tabControlNotConfirmed:
     'Die Kontrolle über diesen Tab konnte nicht bestätigt werden. Versuche es erneut oder stoppe die Arbeit in der Seitenleiste.',
   tabAgentUnknown: 'Agent nicht bestätigt',
+  tabHeldElsewhere: 'In einer anderen Unterhaltung von dir übernommen',
   closeBgTabs: 'Mexerica-Tabs schließen',
   connected: 'Browser verbunden',
   connecting: 'Verbindet…',

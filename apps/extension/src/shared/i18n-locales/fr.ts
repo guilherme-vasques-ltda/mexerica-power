@@ -128,6 +128,7 @@ export const FR: Record<MessageKey, string> = {
   tabControlNotConfirmed:
     'Impossible de confirmer la prise en main de cet onglet. Réessayez ou arrêtez le travail depuis le panneau latéral.',
   tabAgentUnknown: 'Agent non confirmé',
+  tabHeldElsewhere: 'Vous avez la main dans une autre conversation',
   closeBgTabs: 'Fermer les onglets Mexerica',
   connected: 'Navigateur connecté',
   connecting: 'Connexion…',

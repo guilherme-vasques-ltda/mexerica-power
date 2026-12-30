@@ -127,6 +127,7 @@ export const PT_PT: Record<MessageKey, string> = {
   tabControlNotConfirmed:
     'Não foi possível confirmar o controlo deste separador. Tente novamente ou pare o trabalho no painel.',
   tabAgentUnknown: 'Agente não confirmado',
+  tabHeldElsewhere: 'Tem o controlo noutra conversa',
   closeBgTabs: 'Fechar separadores do Mexerica',
   connected: 'Ligado ao navegador',
   connecting: 'A ligar…',

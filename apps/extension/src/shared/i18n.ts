@@ -149,6 +149,7 @@ const PT_BR = {
   tabControlNotConfirmed:
     'Não deu para confirmar o controle desta aba. Tente novamente ou pare o trabalho pelo painel.',
   tabAgentUnknown: 'Agente não confirmado',
+  tabHeldElsewhere: 'Assumida em outra conversa',
   closeBgTabs: 'Fechar abas do Mexerica',
   connected: 'Conectado ao navegador',
   connecting: 'Conectando…',
@@ -379,6 +380,7 @@ const EN: Record<keyof typeof PT_BR, string> = {
   tabControlNotConfirmed:
     'Could not confirm control of this tab. Try again or stop work from the side panel.',
   tabAgentUnknown: 'Agent not confirmed',
+  tabHeldElsewhere: 'You have control in another conversation',
   closeBgTabs: 'Close Mexerica tabs',
   connected: 'Browser connected',
   connecting: 'Connecting…',

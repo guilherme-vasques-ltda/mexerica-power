@@ -122,6 +122,7 @@ const PAGES: Record<string, string> = {
     <button onclick="paid.textContent='Charged'">Pay now</button>`,
   '/jumps': `<title>Jumps</title><p>R$ 5,00</p><button onkeydown="location.href='/focused'" onmousedown="location.href='/focused'">Go on</button>`,
   '/focused': `<title>Focused</title><p id="paid"></p><button autofocus style="position:absolute;inset:0;width:100%;height:300px" onclick="paid.textContent='Charged'">Pay now</button>`,
+  '/stuck': `<title>Stuck</title><button onclick="setTimeout(()=>{for(;;);},700)">Freeze</button>`,
   '/hang': `<title>Hang</title><script>fetch('/never')</script>`,
   '/busy': `<title>Busy</title><p>private-text</p>
     <button onclick="setInterval(()=>fetch('/ping'),150)">Go</button><script>fetch('/never')</script>`,
@@ -1590,6 +1591,50 @@ describe.skipIf(!chromePath)('the extension working in this Chrome', () => {
     expect(await controlTab('return-tab', front)).toBe(true)
     expect(await call('look')).toMatchObject({ ok: true })
   }, 20_000)
+
+  test('a tab the Agent never touched is listed and can be taken before it gets there', async () => {
+    await setAccess(true)
+    const untouched = await inExtension<number>(
+      `return (await chrome.tabs.create({ url: '${server.url}untouched', active: false })).id`,
+    )
+    const { targetInfos } = await send<{ targetInfos: { targetId: string; url: string }[] }>(
+      'Target.getTargets',
+    )
+    const target = targetInfos.find(({ url }) => url.endsWith('/untouched'))
+    // As the developer tools of the person do.
+    const tools = await send<{ sessionId: string }>('Target.attachToTarget', {
+      targetId: target?.targetId,
+      flatten: true,
+    })
+
+    expect(await panelTabs()).toContainEqual(expect.objectContaining({ tabId: untouched }))
+    expect(await controlTab('take-tab', untouched)).toBe(true)
+    expect(await call('look', { tabId: untouched })).toMatchObject({ ok: false, code: 'no_tab' })
+    await send('Target.detachFromTarget', { sessionId: tools.sessionId })
+    await setAccess(false)
+    expect(await panelTabs()).toContainEqual(
+      expect.objectContaining({ tabId: untouched, control: 'person' }),
+    )
+    await setAccess(true)
+    expect(await controlTab('return-tab', untouched)).toBe(true)
+    expect(await call('look', { tabId: untouched })).toMatchObject({ ok: true })
+    await inExtension(`await chrome.tabs.remove(${untouched});`)
+  }, 20_000)
+
+  test('a page that hangs does not keep the person from taking it', async () => {
+    await setAccess(true)
+    const opened = await call('open_background', { url: `${server.url}stuck` })
+    const { tabId } = opened.data as { tabId: number }
+
+    expect(await call('look', { tabId })).toMatchObject({ ok: true })
+    const running = act('Freeze', {}, tabId)
+
+    await Bun.sleep(2500)
+    expect(await controlTab('take-tab', tabId)).toBe(true)
+    expect(await running).toMatchObject({ ok: false, code: 'no_tab' })
+    expect(await attachedTabs()).not.toContain(tabId)
+    await inExtension(`await chrome.tabs.remove(${tabId});`)
+  }, 40_000)
 
   test('taking the yes back stops the reach at once', async () => {
     await setAccess(false)

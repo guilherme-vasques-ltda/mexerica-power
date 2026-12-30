@@ -129,6 +129,7 @@ export const UK: Record<MessageKey, string> = {
   tabControlNotConfirmed:
     'Не вдалося підтвердити керування цією вкладкою. Спробуйте ще раз або зупиніть роботу в бічній панелі.',
   tabAgentUnknown: 'Агента не підтверджено',
+  tabHeldElsewhere: 'Ви керуєте нею в іншій розмові',
   closeBgTabs: 'Закрити вкладки Mexerica',
   connected: 'Браузер підключено',
   connecting: 'Підключення…',

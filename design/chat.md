@@ -95,7 +95,7 @@ Em **Solicitar alterações**, o dono pode incluir um motivo de uma linha, com a
 
 ### Abas do Chrome na extensão
 
-Abra **Abas do Chrome** para ver o título, o site e o último Agente conhecido em cada página da conversa. A lista rola. O título abre a página. Há uma ação por linha para **Assumir** ou **Devolver ao Agente**. Enquanto o controle muda, a linha aguarda confirmação. **Você assumiu** só aparece depois de o trabalho parar. Se a confirmação falhar, o painel explica como tentar de novo ou parar o trabalho. A escolha se aplica à aba e continua se o painel reconectar. Fechar as abas do Mexerica preserva as páginas que a pessoa assumiu.
+Abra **Abas do Chrome** para ver o título, o site e o último Agente conhecido em cada página que a conversa alcança, também antes de o Agente mexer nela. A lista rola. O título abre a página. Há uma ação por linha para **Assumir** ou **Devolver ao Agente**. Enquanto o controle muda, a linha aguarda confirmação. **Você assumiu** só aparece depois de o trabalho parar. Se a confirmação falhar, o painel explica como tentar de novo ou parar o trabalho. A escolha se aplica à aba e continua se o painel reconectar, se a extensão atualizar ou se o Chrome reiniciar. Qualquer painel na mesma conversa devolve a aba. Em outra conversa, a linha diz **Assumida em outra conversa** e só oferece **Assumir**. Fechar as abas do Mexerica preserva as páginas que a pessoa assumiu.
 
 ## Participação e menções em grupos
 

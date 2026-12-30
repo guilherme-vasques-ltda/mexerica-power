@@ -123,6 +123,7 @@ export const ZH_CN: Record<MessageKey, string> = {
   waitingForTabControl: '正在停止此标签页中的工作…',
   tabControlNotConfirmed: '无法确认此标签页的控制权。请重试，或在侧边栏停止工作。',
   tabAgentUnknown: '智能体未确认',
+  tabHeldElsewhere: '你在另一个对话中控制此标签页',
   closeBgTabs: '关闭 Mexerica 标签页',
   connected: '浏览器已连接',
   connecting: '正在连接…',

@@ -128,6 +128,7 @@ export const ES_AR: Record<MessageKey, string> = {
   tabControlNotConfirmed:
     'No se pudo confirmar el control de esta pestaña. Volvé a intentarlo o detené el trabajo desde el panel.',
   tabAgentUnknown: 'Agente sin confirmar',
+  tabHeldElsewhere: 'La controlás en otra conversación',
   closeBgTabs: 'Cerrar pestañas de Mexerica',
   connected: 'Navegador conectado',
   connecting: 'Conectando…',

@@ -127,6 +127,7 @@ export const PL: Record<MessageKey, string> = {
   tabControlNotConfirmed:
     'Nie udało się potwierdzić przejęcia tej karty. Spróbuj ponownie lub zatrzymaj pracę z panelu bocznego.',
   tabAgentUnknown: 'Agent niepotwierdzony',
+  tabHeldElsewhere: 'Kontrolujesz ją w innej rozmowie',
   closeBgTabs: 'Zamknij karty Mexerica',
   connected: 'Przeglądarka połączona',
   connecting: 'Łączenie…',

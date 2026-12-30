@@ -127,6 +127,7 @@ export const BN: Record<MessageKey, string> = {
   tabControlNotConfirmed:
     'এই ট্যাবের নিয়ন্ত্রণ নিশ্চিত করা যায়নি। আবার চেষ্টা করুন অথবা পাশের প্যানেল থেকে কাজ বন্ধ করুন।',
   tabAgentUnknown: 'এজেন্ট নিশ্চিত নয়',
+  tabHeldElsewhere: 'আপনি এটি অন্য কথোপকথনে নিয়ন্ত্রণ করছেন',
   closeBgTabs: 'Mexerica ট্যাব বন্ধ করুন',
   connected: 'ব্রাউজার যুক্ত',
   connecting: 'যুক্ত হচ্ছে…',

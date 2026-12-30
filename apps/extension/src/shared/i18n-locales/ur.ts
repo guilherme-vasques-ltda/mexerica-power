@@ -127,6 +127,7 @@ export const UR: Record<MessageKey, string> = {
   tabControlNotConfirmed:
     'اس ٹیب کا اختیار تصدیق نہیں ہو سکا۔ دوبارہ کوشش کریں یا سائیڈ پینل سے کام روکیں۔',
   tabAgentUnknown: 'ایجنٹ کی تصدیق نہیں ہوئی',
+  tabHeldElsewhere: 'آپ نے اسے دوسری گفتگو میں سنبھالا ہے',
   closeBgTabs: 'Mexerica ٹیبز بند کریں',
   connected: 'براؤزر جڑا ہوا ہے',
   connecting: 'جڑ رہا ہے…',
