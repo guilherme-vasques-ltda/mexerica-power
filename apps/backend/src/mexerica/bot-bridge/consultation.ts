@@ -1,27 +1,73 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { withTransaction } from '@/lib/db'
 
+import { linkProvider, supportsDelivery } from './providers'
 import { saveReceipts } from './receipts'
-import { activeClock, bridgeLinks, channelGuard, live, member, turnActive } from './store'
+import {
+  activeClock,
+  bridgeLinks,
+  channelGuard,
+  live,
+  member,
+  turnActive,
+  unavailable,
+} from './store'
+import { canFetch, checkout } from './turn-deadline'
 import { touch } from './turns'
 
 import type { Grant, Link, Scope } from './store'
 
-/** Record only an authorized inbox consultation. Discovery, ping and room enumeration do not call this. */
-export async function consulted(scope: Scope, binding: Link, grant: Grant, ids: string[]) {
+/** Reserve the whole inbox result and record its evidence in one transaction. */
+export async function claimInbox(scope: Scope, binding: Link, grant: Grant, limit: number) {
   const guard = await channelGuard(scope, grant.channel)
-  let completed = false
+  const filter = {
+    ...live(scope),
+    _id: binding._id,
+    bearer: binding.bearer,
+    'grants.epoch': grant.epoch,
+  }
+  let waiting: { id: string; question: string }[] = []
 
   await withTransaction(async (session) => {
-    completed = false
+    waiting = []
     await member(scope, session)
     await touch(guard, session)
-    const current = await bridgeLinks().findOneAndUpdate(
+    const current = await bridgeLinks()
+      .aggregate<Link & { mongoNow: Date }>([{ $match: filter }, { $set: { mongoNow: '$$NOW' } }], {
+        session,
+      })
+      .next()
+
+    if (!current) throw unavailable()
+    const ready = current.turns
+      .filter(
+        (turn) =>
+          turn.channel === grant.channel &&
+          turn.epoch === grant.epoch &&
+          canFetch(turn, current.mongoNow),
+      )
+      .slice(0, limit)
+
+    for (const turn of ready) {
+      const claimed = await bridgeLinks().updateOne(
+        { ...filter, $expr: { $and: [activeClock, turnActive(turn.id, grant.epoch, turn.state)] } },
+        checkout(current, turn, current.mongoNow),
+        {
+          session,
+          arrayFilters: [
+            { 'target.id': turn.id, 'target.epoch': grant.epoch, 'target.state': turn.state },
+          ],
+        },
+      )
+
+      if (claimed.matchedCount) waiting.push({ id: turn.id, question: turn.text })
+    }
+
+    if (!supportsDelivery(linkProvider(current))) return
+    const ids = waiting.map(({ id }) => id)
+    const recorded = await bridgeLinks().findOneAndUpdate(
       {
-        ...live(scope),
-        _id: binding._id,
-        bearer: binding.bearer,
-        'grants.epoch': grant.epoch,
+        ...filter,
         $expr: { $and: [activeClock, ...ids.map((id) => turnActive(id, grant.epoch, 'claimed'))] },
       },
       [
@@ -64,15 +110,14 @@ export async function consulted(scope: Scope, binding: Link, grant: Grant, ids: 
       { session, returnDocument: 'after' },
     )
 
-    if (!current) return
+    if (!recorded) throw unavailable()
     await saveReceipts(
       scope,
       binding._id,
-      current.turns.filter((turn) => ids.includes(turn.id)),
+      recorded.turns.filter((turn) => ids.includes(turn.id)),
       session,
     )
-    completed = true
   })
 
-  return completed
+  return waiting
 }

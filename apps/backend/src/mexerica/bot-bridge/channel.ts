@@ -18,6 +18,7 @@ import {
   member,
   unavailable,
 } from './store'
+import { DEFAULT_DOTS_HOURS } from './turn-deadline'
 import { touch } from './turns'
 
 import type { BridgeProvider } from './providers'
@@ -101,7 +102,38 @@ export async function schedule(scope: Scope, id: string, hours: Schedule) {
       bearer: { $exists: true },
       provider: { $in: externalBotProviderIds('poll') },
     },
-    { $set: { schedule: hours } },
+    [
+      {
+        $set: {
+          schedule: { $literal: hours },
+          scheduleChangedAt: {
+            $let: {
+              vars: {
+                previous: {
+                  $ifNull: [
+                    '$schedule',
+                    { $cond: [{ $eq: ['$provider', 'dots'] }, DEFAULT_DOTS_HOURS, {}] },
+                  ],
+                },
+              },
+              in: {
+                $cond: [
+                  {
+                    $and: [
+                      { $eq: ['$$previous.from', hours.from] },
+                      { $eq: ['$$previous.to', hours.to] },
+                      { $eq: ['$$previous.timeZone', { $literal: hours.timeZone }] },
+                    ],
+                  },
+                  '$scheduleChangedAt',
+                  '$$NOW',
+                ],
+              },
+            },
+          },
+        },
+      },
+    ],
   )
 
   if (!changed.matchedCount) throw unavailable()

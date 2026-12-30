@@ -26,6 +26,7 @@ export async function list(scope: Scope) {
           bell: 1,
           agent: 1,
           schedule: 1,
+          scheduleChangedAt: 1,
         },
       },
       { $set: { mongoNow: '$$NOW' } },
@@ -63,6 +64,9 @@ export async function list(scope: Scope) {
       renews: true,
       ...(providerId === 'grok' ? { bell: bellView(link) } : {}),
       ...(link.schedule ? { schedule: link.schedule } : {}),
+      ...(link.scheduleChangedAt
+        ? { scheduleChangedAt: link.scheduleChangedAt.toISOString() }
+        : {}),
       ...(providerId === 'capy' || providerId === 'devin' ? { agent: agentView(link) } : {}),
       seenAt: seenAt?.toISOString() ?? null,
       expiresAt: expiresAt.toISOString(),

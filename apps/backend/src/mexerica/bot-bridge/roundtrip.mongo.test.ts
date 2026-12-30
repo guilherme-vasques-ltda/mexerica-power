@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import { expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
+import { Collection } from 'mongodb'
 
 import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
@@ -16,6 +17,7 @@ import { messageSearchIndex } from '../search/store'
 import { seedTeam, seedUser } from '../team-data/origin/fixtures'
 
 import { ringDueBells } from './bell'
+import { connector } from './connector'
 import { externalBotProviders } from './providers'
 import { createBotBridge, GROK_BRIDGE_PATH } from './routes'
 import { bridgeLinks } from './store'
@@ -91,6 +93,7 @@ async function connect(provider: BridgeProvider, credential: string) {
     listTools: () => client.listTools(),
     checkIn: async (roomId?: string) =>
       (await call('check_in', roomId ? { room_id: roomId } : {})) as ReturnType<typeof checkInView>,
+    checkInResult: () => callTool('check_in', {}),
     blockedRoom: async (roomId: string) =>
       (await callTool('check_in', { room_id: roomId })).isError,
     pull: (roomId?: string) => call('pull_directed_message', roomId ? { room_id: roomId } : {}),
@@ -122,6 +125,7 @@ async function pair(
     name,
     channel,
     id,
+    credential,
     client: await connect(provider, credential),
     async reconnect() {
       this.client = await connect(provider, credential)
@@ -528,14 +532,102 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(JSON.stringify(await receipts(muse.channel, first.id, second.id))).not.toContain(
         'fixture question',
       )
-      expect((await grant(dots)).lastCheckInAt).toEqual(expect.any(String))
+      const late = await ask(muse, 'Available to recover while a late answer arrives')
+
+      expect((await muse.client.checkIn()).waiting.map((turn) => turn.request_id)).toEqual([
+        late.id,
+      ])
+      const previousCheckIn = (await grant(muse)).lastCheckInAt
+
+      await bridgeLinks().updateOne(
+        { _id: muse.id, 'turns.id': late.id },
+        { $set: { 'turns.$.claimUntil': new Date(0) } },
+      )
+      const next = await ask(muse, 'A new question next to the recovery')
+      const failedReceipt = spyOn(Collection.prototype, 'bulkWrite').mockRejectedValueOnce(
+        new Error('Fixture unavailable'),
+      )
+
+      try {
+        expect((await muse.client.checkInResult()).isError).toBe(true)
+      } finally {
+        failedReceipt.mockRestore()
+      }
+      const rolledBack = await grant(muse)
+
+      expect(rolledBack).toMatchObject({
+        lastCheckInAt: previousCheckIn,
+        pendingCount: 2,
+        recoverableCount: 1,
+      })
+      expect(rolledBack.receipts?.find((item) => item.requestId === late.id)).toMatchObject({
+        state: 'recoverable',
+        attempt: 1,
+      })
+      const pending = rolledBack.receipts?.find((item) => item.requestId === next.id)
+
+      expect(pending).toMatchObject({ state: 'pending' })
+      expect(pending).not.toHaveProperty('fetchedAt')
+      const [batch, lateAnswer] = await Promise.all([
+        muse.client.checkIn(),
+        muse.client.reply(late.id, 'Late fixture answer'),
+      ])
+
+      expect(lateAnswer).toEqual({ status: 'applied' })
+      expect(batch.waiting.map((turn) => turn.request_id)).toContain(next.id)
+      expect((await receipts(muse.channel, next.id)).receipts).toMatchObject([
+        { requestId: next.id, state: 'claimed', attempt: 1, fetchedAt: expect.any(String) },
+      ])
+
+      const checkInBeforeSchedule = (await grant(dots)).lastCheckInAt
+      const defaultSchedule = {
+        kind: 'schedule',
+        id: dots.id,
+        from: 9,
+        to: 17,
+        timeZone: 'America/Sao_Paulo',
+      }
+
+      expect(checkInBeforeSchedule).toEqual(expect.any(String))
+      await owner(defaultSchedule)
+      expect(await one(dots)).not.toHaveProperty('scheduleChangedAt')
+      const changedSchedule = { ...defaultSchedule, from: 10 }
+
+      await owner(changedSchedule)
+      expect((await one(dots)).scheduleChangedAt).toEqual(expect.any(String))
+      const oldScheduleDate = new Date('2000-01-01T00:00:00.000Z')
+
+      await bridgeLinks().updateOne(
+        { _id: dots.id },
+        { $set: { scheduleChangedAt: oldScheduleDate } },
+      )
+      await owner(changedSchedule)
+      expect((await one(dots)).scheduleChangedAt).toBe(oldScheduleDate.toISOString())
+      await owner({ ...changedSchedule, timeZone: 'Europe/Paris' })
+      expect((await one(dots)).scheduleChangedAt).not.toBe(oldScheduleDate.toISOString())
+      expect((await grant(dots)).lastCheckInAt).toBe(checkInBeforeSchedule)
+
+      const afterRotate = await ask(dots, 'Still available after credential rotation')
+      const stale = await connector(dots.credential, undefined, {
+        global: true,
+        allowed: [],
+        disabledTeams: [],
+      })
       const { credential } = await owner<{ credential: string }>({ kind: 'rotate', id: dots.id })
 
+      if (!stale) throw new Error('Fixture could not authenticate')
+      await expect(stale.checkIn()).rejects.toThrow()
       await expect(dots.client.ping()).rejects.toThrow()
       expect((await grant(dots)).lastCheckInAt).toBeNull()
+      expect((await receipts(dots.channel, afterRotate.id)).receipts).toMatchObject([
+        { requestId: afterRotate.id, state: 'pending' },
+      ])
       await dots.client.close()
       dots.client = await connect('dots', credential)
       expect((await grant(dots)).lastCheckInAt).toBeNull()
+      expect(await dots.client.pull()).toEqual({
+        request: { id: afterRotate.id, question: 'Still available after credential rotation' },
+      })
       expect(await dots.client.pull()).toEqual({ request: null })
       expect((await grant(dots)).lastCheckInAt).toEqual(expect.any(String))
     } finally {

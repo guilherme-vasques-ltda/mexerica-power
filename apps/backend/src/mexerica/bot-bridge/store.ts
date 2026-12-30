@@ -60,6 +60,7 @@ export type Link = Scope & {
   bell?: Bell
   /** Bots that come by on their own: when the owner asked them to check in. */
   schedule?: Schedule
+  scheduleChangedAt?: Date
   /** Capy and Devin chats only: where Mexerica sends and reads through their API. */
   agent?: AgentState
   grants: Grant[]
