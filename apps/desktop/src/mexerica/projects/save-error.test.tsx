@@ -81,5 +81,6 @@ test('a note with a repeated text, or changed first, says what to do, not the se
   assert.deepEqual(shown, [
     'Not saved / This text was already saved or forgotten in this project. Change it to save it again.',
     changed,
+    changed,
   ])
 })
