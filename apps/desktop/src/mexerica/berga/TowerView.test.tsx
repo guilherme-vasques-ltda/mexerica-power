@@ -156,6 +156,7 @@ const { TowerView } = await import('./TowerView')
 const { TowerFeed } = await import('./TowerFeed')
 const { bergaKeys } = await import('./queries')
 const { shortTime } = await import('./labels')
+const { editOutcomes, OUTCOMES_KEY } = await import('./outcomes-store')
 const { queryClient } = await import('../../lib/query/client')
 const { createRoot } = await import('react-dom/client')
 
@@ -365,6 +366,122 @@ test('the request detail shows the route and the owned Task report without dupli
   assert.match(view.text(), /Assinatura conferida/)
   assert.match(view.text(), /Mac da equipe por regra do bot/)
   await act(() => view.root.unmount())
+})
+
+test('keeps the expected results of each request and checks them without starting work', async () => {
+  const original = tower.requests[0]!
+
+  answer = (op) =>
+    op.kind === 'tower'
+      ? {
+          ok: true,
+          value: {
+            ...tower,
+            requests: [original, { ...original, id: 'req-2', title: 'Outro pedido' }],
+          },
+        }
+      : serve(op)
+
+  const view = await render()
+
+  function checklist() {
+    return [...view.container.querySelectorAll('h3')]
+      .find((node) => node.textContent === 'Expected results')!
+      .closest('section')!
+  }
+
+  async function fillTitle(title: string) {
+    const input = checklist().querySelector('input:not([type="checkbox"])')!
+
+    await act(() => {
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value')?.set?.call(
+        input,
+        title,
+      )
+      input.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+    })
+  }
+
+  async function add(title: string) {
+    await view.click('Add')
+    await fillTitle(title)
+    const select = checklist().querySelector('[role="combobox"]')!
+
+    await act(() => select.click())
+    const choice = [...dom.document.querySelectorAll('[role="option"]')].find(
+      (option) => option.textContent === 'Conferir contrato',
+    )
+
+    assert.ok(choice)
+    await act(() => choice.click())
+    await view.click('Save')
+  }
+
+  try {
+    await view.click('Contrato da Aurora')
+    assert.match(checklist().textContent ?? '', /Your checklist on this device/)
+    assert.doesNotMatch(checklist().textContent ?? '', /Conferir contrato/)
+    const before = calls.length
+
+    await add('Preços')
+    await add('Multas')
+    assert.match(checklist().textContent ?? '', /0 of 2 checked/)
+    const row = checklist().querySelector('[role="checkbox"][aria-label="Preços"]')!
+
+    await act(() => row.click())
+    assert.match(checklist().textContent ?? '', /1 of 2 checked/)
+    await act(() => row.click())
+    assert.match(checklist().textContent ?? '', /0 of 2 checked/)
+    assert.deepEqual(calls.slice(before), [])
+
+    const links = [...checklist().querySelectorAll('button')].filter(
+      (button) => button.textContent === 'Open conversation',
+    )
+
+    assert.equal(links.length, 2)
+    await act(() => links[1]!.click())
+    assert.deepEqual(view.opened, ['step-1'])
+
+    await act(() => row.click())
+    await view.click('Edit')
+    await fillTitle('Preços conferidos de novo')
+    await view.click('Save')
+    assert.match(checklist().textContent ?? '', /0 of 2 checked/)
+
+    await view.click('Outro pedido')
+    assert.doesNotMatch(checklist().textContent ?? '', /Preços/)
+    await view.click('Contrato da Aurora')
+    assert.match(checklist().textContent ?? '', /Preços conferidos de novo/)
+    await view.click('Expected results')
+    assert.doesNotMatch(checklist().textContent ?? '', /Preços/)
+    await view.click('Expected results')
+    assert.match(checklist().textContent ?? '', /Preços conferidos de novo/)
+
+    await view.show('team1', 'u2')
+    await view.click('Contrato da Aurora')
+    assert.doesNotMatch(checklist().textContent ?? '', /Preços/)
+    await view.show('team2', 'u1')
+    await view.click('Contrato da Aurora')
+    assert.doesNotMatch(checklist().textContent ?? '', /Preços/)
+    await view.show('team1', 'u1')
+    await view.click('Contrato da Aurora')
+    assert.match(checklist().textContent ?? '', /Preços conferidos de novo/)
+
+    await view.click('Edit')
+    await act(() => {
+      // Another mounted view removes the result being edited.
+      assert.ok(
+        editOutcomes({ teamId: 'team1', userId: 'u1', requestId: 'req-1' }, (rows) =>
+          rows.filter((item) => item.title === 'Multas'),
+        ),
+      )
+    })
+    assert.doesNotMatch(checklist().textContent ?? '', /Preços conferidos de novo/)
+    assert.ok(view.button('Add'))
+  } finally {
+    await act(() => view.root.unmount())
+    dom.localStorage.removeItem(OUTCOMES_KEY)
+  }
 })
 
 test('an open detail sits in the center, keeps the request rail clickable and returns with Back', async () => {

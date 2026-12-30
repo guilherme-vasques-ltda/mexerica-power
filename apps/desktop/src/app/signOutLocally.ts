@@ -1,5 +1,6 @@
 import { clearComposerDrafts } from '../components/agent/panel/composerDrafts'
 import { activeTeam, identifyUser, resetAnalytics, setActiveTeam, track } from '../lib/analytics'
+import { clearOutcomes, OUTCOMES_KEY } from '../mexerica/berga/outcomes-store'
 import { clearPhrases, PHRASES_KEY } from '../mexerica/phrase-complete/store'
 
 import { readLocalStorage, writeLocalStorage } from './localStorage'
@@ -7,7 +8,7 @@ import { readLocalStorage, writeLocalStorage } from './localStorage'
 import type { UserInfo } from '../types'
 
 // These stores live only in localStorage, so a copy restores them whole.
-const KEPT = ['nuphos.agent.composerDrafts.v1', PHRASES_KEY]
+const KEPT = ['nuphos.agent.composerDrafts.v1', PHRASES_KEY, OUTCOMES_KEY]
 
 /**
  * What this window keeps of the account it signs out of: drafts and the
@@ -22,6 +23,7 @@ export function signOutLocally(): (user: UserInfo) => void {
 
   clearComposerDrafts()
   clearPhrases()
+  clearOutcomes()
   track('logout')
   resetAnalytics()
 

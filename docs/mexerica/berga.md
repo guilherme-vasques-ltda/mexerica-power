@@ -18,6 +18,14 @@ A Torre reúne os pedidos e as tarefas que você já pode ver. Uma tarefa delega
 
 Se você pedir ajuda a um bot fora da especialidade dele, ele pode oferecer um repasse. Confira o destinatário e o texto antes de confirmar na Torre. A resposta só volta ao chat privado original enquanto ele continuar privado. Para envolver o bot de um colega, use uma conversa em grupo.
 
+## Conferir o que você pediu
+
+Na Torre do Desktop, abra um pedido seu e veja **Resultados esperados** acima de **Etapas**. Use **Adicionar** para anotar, por exemplo, “preços de três fornecedores” e “comparar os prazos”. Ao salvar, você pode indicar como origem a conversa original ou a conversa de uma etapa. Abra essa conversa para conferir o resultado e marque a caixa da anotação. Dois resultados podem apontar para a mesma conversa.
+
+A contagem mostra o que você conferiu. Se faltar algo, desmarque a caixa ou edite o resultado. Mudar a descrição ou a conversa de origem pede nova conferência. Nenhuma marca altera a etapa, autoriza uma entrega ou pede outro trabalho.
+
+A lista fica neste Desktop e é separada por pessoa, equipe e pedido. O controle **Resultados esperados** oculta a lista dos seus pedidos na equipe atual e mantém as anotações. Remova uma anotação dentro do pedido ou saia da conta para apagar as listas locais. Evite anotar senhas, chaves ou dados que devam ficar fora do aparelho.
+
 ## Aprovações automáticas
 
 > Você aprovou 5 de 5 repasses iguais. Posso aprovar os próximos seguindo esse critério?

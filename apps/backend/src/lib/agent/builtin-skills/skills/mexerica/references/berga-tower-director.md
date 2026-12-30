@@ -28,6 +28,8 @@ On Desktop, open the tower from Berga’s chat header. Shows **Overview** and **
 - **Workflow with a failed step:** it appears once in Inbox → Needs a look for the people who can act on it, with **Open workflow**, where they choose how the run goes on.
 - **Route limits** (per specialist): choose computers, models, effort, monthly run cap, and monthly spend cap (USD). The spend cap uses only measured costs. If a turn has only an estimate or an unverified amount, Berga blocks new delegated work under that cap; use a run cap instead.
 
+- **Expected results (Desktop):** open one of your own requests in the Control tower. Add your expected results and optionally select the origin conversation or a step conversation for each one. Check each result when satisfied and uncheck it to review again. Changing a result or its source clears that check. These manual notes stay on this Desktop for the current person, team and request. They never approve, pause, complete or restart work. Hide the list with the switch or remove notes individually. Signing out clears the local lists.
+
 ## History
 **History** (Desktop only for now), at the top of the Control tower and in Berga's details, lists what was done in your name in this team, newest first: replies to stalled jobs, work handed to your Agents, requests to outside services, and changes you can undo. Each line says what was done, by whom, how it was approved, where it went and how it ended. Filter by **period** (today, 7, 30 or 90 days), **Agent** and **type**.
 - **Private:** only you see your history. **Undo** appears only on changes you can undo (see below); nothing can be repeated from here.
