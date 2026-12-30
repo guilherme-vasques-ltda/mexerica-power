@@ -83,6 +83,7 @@ mock.module('../../components/ui/select', () => ({
 }))
 
 const { createRoot } = await import('react-dom/client')
+const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { History } = await import('./EditorHistory')
 const container = dom.document.createElement('div')
 let root: ReturnType<typeof createRoot>
@@ -103,7 +104,11 @@ async function open(changes: Partial<Session> = {}) {
 
   root = createRoot(container as unknown as HTMLElement)
   await act(async () =>
-    root.render(<History session={session} choices={choices} teamId="team" close={close} />),
+    root.render(
+      <CurrentUserContext value={{ id: 'me', name: 'Eu mesma', username: 'eu', email: '' }}>
+        <History session={session} choices={choices} teamId="team" close={close} />
+      </CurrentUserContext>,
+    ),
   )
 }
 const text = () => container.textContent ?? ''
@@ -151,9 +156,11 @@ test('a version names its author, never by id', async () => {
     (author, index) => ({ version: 2 - index, createdAt: at, author, title: 'Contrato' }),
   )
 
+  versions.push({ version: 0, createdAt: at, author: 'me', title: 'Contrato' })
   await open({ head: { ...head, versions } })
   assert.match(button('v2')?.textContent ?? '', /Ana · Contrato/)
   assert.match(button('v1')?.textContent ?? '', /Former member · Contrato/)
+  assert.match(button('v0')?.textContent ?? '', /Eu mesma · Contrato/)
   assert.doesNotMatch(text(), /6b352d/)
 })
 
