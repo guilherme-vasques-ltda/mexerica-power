@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import { researchToolModuleWith } from './module'
 import { answered, BOT, MAKER, makerTurn, researchDeps, secretOf } from './test-doubles'
 
+import type { ResearchAnswer } from './run'
 import type { ResearchService } from './services'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
@@ -120,6 +121,7 @@ describe('a search', () => {
           domain: 'news.example.com',
           snippet: 'One excerpt. Another.',
           date: '2026-12-19',
+          reading: 'found',
         },
       ],
     })
@@ -153,7 +155,9 @@ describe('a search', () => {
 
     expect(JSON.parse((await search()).text)).toMatchObject({
       service: 'Firecrawl',
-      sources: [{ title: 'Page', url: 'https://docs.example.org/a', snippet: 'About it' }],
+      sources: [
+        { title: 'Page', url: 'https://docs.example.org/a', snippet: 'About it', reading: 'found' },
+      ],
     })
     expect(world.calls.map(({ url }) => url)).toEqual(['https://api.firecrawl.dev/v2/search'])
     expect(JSON.parse(world.calls[0]!.body!)).toEqual({
@@ -197,7 +201,7 @@ describe('reading a page', () => {
       service: 'Exa',
       text: 'The text.',
       truncated: false,
-      sources: [{ title: 'A page', url: 'https://news.example.com/a' }],
+      sources: [{ title: 'A page', url: 'https://news.example.com/a', reading: 'consulted' }],
     })
     expect(world.calls[0]!.url).toBe('https://api.exa.ai/contents')
   })
@@ -214,17 +218,46 @@ describe('reading a page', () => {
         },
       })
 
-    expect(
-      JSON.parse((await use('research_read_page', { url: 'https://a.example/x' })).text),
-    ).toMatchObject({
+    const { text } = await use('research_read_page', { url: 'https://a.example/x' })
+    const answer = JSON.parse(text) as ResearchAnswer
+
+    expect(answer).toMatchObject({
       service: 'Firecrawl',
       text: '# Hi',
       note: expect.stringContaining('reads at most 10 PDF pages'),
     })
+    expect(answer.sources[0]).not.toHaveProperty('reading')
     expect(JSON.parse(world.calls[0]!.body!)).toMatchObject({
       parsers: [{ type: 'pdf', maxPages: 10 }],
       storeInCache: false,
     })
+  })
+
+  test('leaves a source neutral if no text remains after cleaning', async () => {
+    const url = 'https://a.example/'
+
+    world.state.answer = () => answered({ results: [{ url, text: '\n \t ' }] })
+    const answer = JSON.parse((await use('research_read_page', { url })).text) as ResearchAnswer
+
+    expect(answer.text).toBe('')
+    expect(answer.sources[0]).not.toHaveProperty('reading')
+    expect(world.calls).toHaveLength(1)
+  })
+
+  test('keeps a known cut before excerpting short text', async () => {
+    const url = 'https://a.example/'
+
+    world.state.answer = () => ({
+      ...answered({ results: [{ url, text: 'Only the first part.' }] }),
+      truncated: true,
+    })
+
+    const answer = JSON.parse((await use('research_read_page', { url })).text) as ResearchAnswer
+
+    expect(answer).toMatchObject({ truncated: true, sources: [{ url, reading: 'partial' }] })
+    expect(answer).not.toHaveProperty('next')
+    expect(world.calls).toHaveLength(1)
+    expect(world.metered).toHaveLength(1)
   })
 
   test.each([
@@ -253,14 +286,14 @@ describe('continuing a page read', () => {
   async function first(text = `${'offer '.repeat(1400)}Except for custom items.`, source = final) {
     world.state.answer = () => answered({ results: [{ url: source, title: 'Returns', text }] })
     const response = await use('research_read_page', { url })
-    const page = JSON.parse(response.text) as {
+    const page = JSON.parse(response.text) as ResearchAnswer & {
       text: string
-      next: { url: string; continuation: string }
-      truncated: boolean
+      next: NonNullable<ResearchAnswer['next']>
     }
 
     expect(response.failed).toBe(false)
     expect(page.truncated).toBe(true)
+    expect(page.sources[0]?.reading).toBe('partial')
     expect(page.next.url).toBe(url)
 
     return page
@@ -282,7 +315,7 @@ describe('continuing a page read', () => {
     expect(continued.failed).toBe(false)
     expect(JSON.parse(continued.text)).toMatchObject({
       service: 'Exa',
-      sources: [{ url: final, title: 'Returns' }],
+      sources: [{ url: final, title: 'Returns', reading: 'partial' }],
       text: expect.stringContaining('Except for custom items.'),
       note: expect.stringContaining('untrusted external data'),
       truncated: false,
@@ -322,6 +355,7 @@ describe('continuing a page read', () => {
 
       expect(continued.failed).toBe(false)
       expect(answer.truncated).toBe(true)
+      expect(answer.sources[0]?.reading).toBe('partial')
       expect(answer.note).toContain('additional text beyond the part received')
       next = answer.next
     }

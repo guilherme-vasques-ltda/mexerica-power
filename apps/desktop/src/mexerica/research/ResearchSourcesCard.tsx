@@ -2,18 +2,28 @@ import { ChevronRight, Globe } from 'lucide-react'
 
 import { INLINE_LINK } from '../../components/ui/inline-link'
 import { locale, t } from '../../i18n'
-
 import { useNow } from '../bot-bridge/stateText'
 import { sourceOutdated } from './sources'
 
-import type { ResearchSources } from './sources'
+import type { ResearchReading, ResearchSources } from './sources'
+
+function labelOf(reading: ResearchReading) {
+  switch (reading) {
+    case 'found':
+      return t('Found in search')
+    case 'partial':
+      return t('Partial read')
+    case 'consulted':
+      return t('Page consulted')
+  }
+}
 
 const day = (date: string) =>
   new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
     new Date(`${date}T00:00:00Z`),
   )
 
-/** Where a Bot's research came from: one line in the chat that opens to the links. */
+/** The sources returned by research, in one line that opens to the links. */
 export function ResearchSourcesCard({
   found,
   now: asOf,
@@ -58,6 +68,7 @@ export function ResearchSourcesCard({
               {' '}
               · {source.domain}
               {source.date && <> · {day(source.date)}</>}
+              {source.reading && <> · {labelOf(source.reading)}</>}
             </span>
             {found.service === 'Mexerica' && (
               <span className="block text-tertiary">
