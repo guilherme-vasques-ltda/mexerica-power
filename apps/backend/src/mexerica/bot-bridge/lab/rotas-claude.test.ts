@@ -115,7 +115,14 @@ function testRoutines(trigger: (work: Trigger) => Promise<Delivery> | Delivery) 
       }
 
       requests.set(requestId, work)
-      const delivery = await trigger({ project, routine: binding.routine, requestId })
+      let delivery: Delivery
+
+      try {
+        delivery = await trigger({ project, routine: binding.routine, requestId })
+      } catch {
+        // Losing the connection leaves the outcome unknown.
+        delivery = { state: 'uncertain' }
+      }
 
       if (!active(work)) return 'rejected'
       // MCP can confirm, claim or answer while the trigger call is still outstanding.
@@ -271,11 +278,42 @@ test('a Claude routine rejects another project’s session on both trigger and l
   expect(trigger).toHaveBeenCalledTimes(4)
 })
 
+test.each(['throws', 'rejects'] as const)(
+  'when the trigger %s before confirmation, dispatch records uncertainty and does not trigger again',
+  async (failure) => {
+    const trigger = mock(() => {
+      const error = new Error('Synthetic connection lost')
+
+      if (failure === 'throws') throw error
+
+      return Promise.reject(error)
+    })
+    const lab = testRoutines(trigger)
+    const requestId = randomUUID()
+    const receipt = {
+      project: 'orchard',
+      routine: 'orchard-routine',
+      requestId,
+      sessionId: sessions.orchard.id,
+    } as const
+
+    expect(lab.bind(receipt.project, receipt.routine)).toBe(true)
+    expect(await lab.dispatch(receipt.project, requestId)).toBe('uncertain')
+    expect(await lab.dispatch(receipt.project, requestId)).toBe('uncertain')
+    expect((await lab.rpc(sessions.orchard.credential, 'check_in')).status).toBe(401)
+    expect(lab.confirm(receipt)).toBe(true)
+    expect(await lab.dispatch(receipt.project, requestId)).toBe('accepted')
+    expect(trigger).toHaveBeenCalledTimes(1)
+  },
+)
+
 test.each([
   ['uncertain', 'accepted'],
   ['same receipt', 'accepted'],
+  ['connection loss', 'accepted'],
   ['uncertain', 'answered'],
   ['same receipt', 'answered'],
+  ['connection loss', 'answered'],
 ] as const)(
   'trigger return %s preserves %s work confirmed while the trigger is pending',
   async (outcome, state) => {
@@ -310,9 +348,11 @@ test.each([
         body: { result: { structuredContent: { status: 'applied' } } },
       })
     }
-    delivery.resolve(
-      outcome === 'uncertain' ? { state: 'uncertain' } : { state: 'accepted', receipt },
-    )
+    if (outcome === 'connection loss') delivery.reject(new Error('Synthetic connection lost'))
+    else
+      delivery.resolve(
+        outcome === 'uncertain' ? { state: 'uncertain' } : { state: 'accepted', receipt },
+      )
     expect(await dispatch).toBe(state)
     expect(await lab.dispatch(receipt.project, requestId)).toBe(state)
     expect(trigger).toHaveBeenCalledTimes(1)
