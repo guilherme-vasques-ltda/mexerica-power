@@ -856,6 +856,7 @@
     "GET /agent/conversations/:sessionId/interviews",
     "POST /agent/conversations/:sessionId/interviews",
     "POST /agent/conversations/:sessionId/interviews/suggest",
+    "POST /agent/conversations/:sessionId/automation-draft",
     "POST /agent/conversations/:sessionId/interviews/:id/cancel",
     "POST /agent/conversations/:sessionId/interviews/:id/review",
     "POST /agent/conversations/:sessionId/interviews/:id/adjust",
