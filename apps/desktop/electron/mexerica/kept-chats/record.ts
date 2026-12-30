@@ -68,10 +68,14 @@ const ROW_FIELDS = [
 ] as const satisfies readonly (keyof ListedConversation)[]
 
 /** The face of an Agent's own chat, which joins it to the Agent's row; never a person's. */
-const facesOf = ({ faces, group }: ListedConversation) =>
-  !group && faces?.length === 1 && faces[0]!.agent
-    ? faces.map(({ id, name, agent }) => ({ id, name, agent }))
-    : undefined
+function facesOf({ faces, group }: ListedConversation) {
+  const [face] = faces ?? []
+
+  if (group || faces?.length !== 1 || !face?.agent) return undefined
+  const { avatar, avatarBackground, provider } = face.agent
+
+  return [{ id: face.id, name: face.name, agent: { avatar, avatarBackground, provider } }]
+}
 
 const rowOf = (row: ListedConversation) =>
   Object.fromEntries(
