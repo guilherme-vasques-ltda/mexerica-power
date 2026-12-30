@@ -624,6 +624,32 @@
         "ur": "انٹرنیٹ کے بغیر ایپ کھولیں تو اب وہ یہ بتاتی ہے اور انٹرنیٹ واپس آنے پر خود کھل جاتی ہے۔",
         "gn": "Reipe’áramo pe aplicación internet’ỹre, ko’ág̃a he’i ndéve ha ojepe’a ijehegui ou jey vove internet."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "In the computer app, an Agent using OpenCode no longer stops to ask for your approval just to answer you. What needs your approval still asks.",
+        "pt-BR": "No aplicativo para computador, um Agente que usa o OpenCode não para mais para pedir sua autorização só para responder. O que precisa da sua autorização continua pedindo.",
+        "pt-PT": "Na aplicação para computador, um Agente que usa o OpenCode já não para para pedir a sua autorização só para responder. O que precisa da sua autorização continua a pedi-la.",
+        "es": "En la aplicación para ordenador, un Agente que usa OpenCode ya no se detiene a pedir tu autorización solo para responderte. Lo que necesita tu autorización la sigue pidiendo.",
+        "es-AR": "En la aplicación para computadora, un Agente que usa OpenCode ya no se detiene a pedir tu autorización solo para responderte. Lo que necesita tu autorización la sigue pidiendo.",
+        "fr": "Dans l’application pour ordinateur, un Agent qui utilise OpenCode ne s’arrête plus pour demander votre autorisation juste pour vous répondre. Ce qui nécessite votre autorisation la demande toujours.",
+        "it": "Nell’app per computer, un Agente che usa OpenCode non si ferma più a chiedere la tua autorizzazione solo per risponderti. Ciò che richiede la tua autorizzazione continua a chiederla.",
+        "de": "In der Computer-App hält ein Agent mit OpenCode nicht mehr an, um deine Freigabe nur für eine Antwort einzuholen. Was deine Freigabe braucht, fragt weiterhin danach.",
+        "pl": "W aplikacji na komputer Agent korzystający z OpenCode nie zatrzymuje się już, by prosić o Twoją zgodę tylko po to, żeby odpowiedzieć. To, co wymaga Twojej zgody, nadal o nią prosi.",
+        "ru": "В приложении для компьютера Агент с OpenCode больше не останавливается, чтобы спросить разрешение просто на ответ. Там, где ваше разрешение нужно, он по-прежнему спрашивает.",
+        "uk": "У застосунку для комп’ютера Агент з OpenCode більше не зупиняється, щоб просити дозвіл лише на відповідь. Там, де ваш дозвіл потрібен, він і далі запитує.",
+        "id": "Di aplikasi komputer, Agen yang memakai OpenCode tidak lagi berhenti untuk meminta persetujuan Anda hanya untuk menjawab. Hal yang memerlukan persetujuan Anda tetap memintanya.",
+        "ja": "パソコン版アプリで OpenCode を使うエージェントが、返信するだけのために承認を求めて止まることはなくなりました。承認が必要な操作では、これまでどおり確認します。",
+        "ko": "컴퓨터용 앱에서 OpenCode를 사용하는 에이전트가 답변만 하려고 승인을 요청하며 멈추는 일이 없어졌습니다. 승인이 필요한 작업은 계속 승인을 요청합니다.",
+        "zh-CN": "在电脑版应用中使用 OpenCode 时，智能体不会再仅仅为了回复你而停下来请求授权。需要你授权的操作仍会请求授权。",
+        "zh-TW": "在電腦版應用程式中使用 OpenCode 時，智慧體不會再只為了回覆你而停下來請求授權。需要你授權的操作仍會請求授權。",
+        "th": "ในแอปสำหรับคอมพิวเตอร์ เมื่อใช้ OpenCode เอเจนต์จะไม่หยุดเพื่อขอการอนุมัติจากคุณเพียงเพื่อตอบอีกต่อไป สิ่งที่ต้องได้รับการอนุมัติจากคุณยังคงขอเหมือนเดิม",
+        "hi": "कंप्यूटर ऐप में OpenCode के साथ, एजेंट अब सिर्फ़ जवाब देने के लिए आपकी मंज़ूरी माँगने को नहीं रुकता। जिसके लिए आपकी मंज़ूरी चाहिए, वह अब भी माँगी जाती है।",
+        "bn": "কম্পিউটারের অ্যাপে OpenCode ব্যবহার করলে এজেন্ট এখন আর শুধু উত্তর দেওয়ার জন্য আপনার অনুমোদন চাইতে থামে না। যে কাজে আপনার অনুমোদন দরকার, তা এখনও চাওয়া হয়।",
+        "ur": "کمپیوٹر کی ایپ میں OpenCode کے ساتھ، ایجنٹ اب صرف جواب دینے کے لیے آپ کی منظوری مانگنے کو نہیں رکتا۔ جس کام کے لیے آپ کی منظوری چاہیے، وہ اب بھی مانگی جاتی ہے۔",
+        "gn": "Aplicación computadora-pe g̃uarãme, OpenCode ndive, Agente ndopytavéima ojerure hag̃ua ne autorización ombohovái hag̃uánte. Umi mba’e oikotevẽva ne autorización ojerure gueteri."
+      }
     }
   ]
 }
