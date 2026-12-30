@@ -19,6 +19,10 @@ O caderno inteiro fica indisponível em canais com convidados externos, bots pú
 
 ## Corrigir, pausar e esquecer
 
+No Desktop, abra as ações da sua mensagem numa tarefa pessoal privada e escolha **Guardar na memória pessoal**. Confira se a frase faz sentido fora da conversa, edite se precisar e confirme para abrir a lembrança. Com o provedor nativo, ela fica na sua memória da equipe selecionada. O controle de uso automático fica no detalhe da lembrança.
+
+A ação respeita o controle de memória da equipe, a pausa pessoal, as origens bloqueadas e as tarefas temporárias. As conversas ligadas a canais externos, projetos e Agentes reservados ficam fora desse fluxo. Uma lembrança idêntica já disponível abre o registro existente. Para corrigir um fato anterior, abra a lembrança em Memórias.
+
 1. Na memória pessoal ou da equipe, abra um fato para conferir sua origem, histórico e validade. Uma correção guarda até 20 versões anteriores. A correção remove a seleção automática anterior. Confira o novo texto antes de fixá-lo de novo. O servidor rejeita edições sobre uma revisão vencida.
 2. Marcar um fato como incorreto o tira da recuperação do agente. Uma data de validade vencida tem o mesmo efeito. A interface de gestão continua disponível. A confiança indica o retorno explícito sobre a versão. Quantidade de leituras não comprova qualidade.
 3. Em **Preferências**, pause a memória naquela equipe ou marque uma tarefa privada como temporária. Bloquear uma origem também exclui da busca os fatos provenientes dela e os Playbooks com qualquer caso dessa origem. O bloqueio é individual. Uma informação que já foi compartilhada com outras pessoas deve ser corrigida ou retirada no escopo compartilhado.
@@ -26,6 +30,10 @@ O caderno inteiro fica indisponível em canais com convidados externos, bots pú
 5. O histórico dos chats, documentos, edições manuais de Skills, textos já copiados para outro projeto e cópias exportadas anteriormente têm ciclo próprio. A revogação vale para novas consultas. Para deixar de usar um contexto já entregue ao modelo, comece outra sessão.
 
 Os controles de correção de fatos se aplicam ao provedor nativo. Playbooks têm a própria retirada e restauração. O caderno separa data de expiração do registro e prazo da atividade descrita.
+
+No Desktop, em **Memórias e instruções → Pessoal → Memórias**, abra **Histórico de versões** depois de corrigir uma memória. **Conferir conversas anteriores** mostra a data de registro da consulta e o título de cada tarefa privada própria do app que continua ativa e acessível na equipe. Use **Abrir** para conferir a resposta e **Marcar como conferida** para guardar seu progresso naquela correção. Uma nova correção abre outra conferência para as consultas registradas desde a anterior.
+
+**Consultada antes da correção** confirma que houve uma consulta explícita registrada. A versão recebida e o uso na resposta precisam de confirmação na conversa. O histórico só oferece o atalho quando há registros verificáveis. A ausência da lista deixa o impacto em aberto. Pausar a memória, bloquear a origem ou marcá-la como temporária retira as conversas correspondentes da lista. Corrigir ou marcar uma conversa como conferida preserva as mensagens.
 
 ## Revisar o que mudou
 

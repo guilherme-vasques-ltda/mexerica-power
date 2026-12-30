@@ -18,6 +18,7 @@ import { registerReviews } from './reviews'
 import { registerPublicLinks } from './public-links'
 import { registerWikiSuggestions } from './wiki-suggestion-routes'
 import { changeFor, createFor, readFor, withdrawPublication } from './service'
+import { registerSourceWatches } from './source-watch/routes'
 
 import type { BotStorageContext } from '../bot-storage/files'
 import type { AuthVariables } from '@/middleware/auth'
@@ -52,6 +53,7 @@ export function registerDrive(
 
     return enter(c)
   })
+  registerSourceWatches(app, base, enter)
   registerReviews(app, base, (c) => {
     reviewsOn()
 

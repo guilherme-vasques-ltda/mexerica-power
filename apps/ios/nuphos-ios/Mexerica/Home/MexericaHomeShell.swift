@@ -12,7 +12,7 @@ struct MexericaHomeShell: ViewModifier {
     let openConversation: (String) -> Bool
     let openMessage: (MessageHit) -> Void
     let account: (MexericaAccountSheet.Destination) -> Void
-    let askBerga: (String) -> Void
+    let openBerga: (String) -> Void
     @Environment(AgentStore.self) private var store
     @Environment(MexericaHome.self) private var home
     @Environment(\.scenePhase) private var scenePhase
@@ -71,7 +71,7 @@ struct MexericaHomeShell: ViewModifier {
                             home.projectsRoute = .project(id)
                         },
                         openArea: account,
-                        askBerga: askBerga
+                        openBerga: openBerga
                     )
                 }
             }

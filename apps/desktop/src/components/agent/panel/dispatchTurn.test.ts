@@ -26,6 +26,7 @@ let startGate: Promise<void> = Promise.resolve()
 let importGate: Promise<void> | null = null
 const toasts: string[] = []
 let legacyApprovalUpdates = 0
+let streamEvent: ((value: { streamId: string; event: unknown }) => void) | undefined
 
 before(async () => {
   mock.module('../../../activeCanvas.ts', {
@@ -95,6 +96,13 @@ before(async () => {
           return (importGate ?? Promise.resolve()).then(() => {
             if (failImport) throw new Error('import failed')
           })
+        },
+        onAgentEvent: (listener: NonNullable<typeof streamEvent>) => {
+          streamEvent = listener
+
+          return () => {
+            streamEvent = undefined
+          }
         },
         agentStart: (args: StartArgs) => {
           calls.push(['start', args])
@@ -636,4 +644,57 @@ test('runDispatchTurn calls onSendFailed when aborted at early validation guards
   await settle()
   assert.equal(failures, 3)
   assert.equal(calls.length, 1)
+})
+
+test('a required review clears its draft only after the server durably accepts it', async () => {
+  const { ctx, tabs, synced } = context({ berga: true })
+  const outcomes: boolean[] = []
+  const pick = { model: 'reviewer-b', runtimeId: 'computer-b', required: true as const }
+
+  calls.length = 0
+  ctx.completeReview = (accepted) => outcomes.push(accepted)
+  await runDispatchTurn(ctx, 'tab', 'Review this', [], undefined, undefined, pick)
+  const start = calls.find(([kind]) => kind === 'start')?.[1] as StartArgs
+
+  assert.equal(start.requiredReview, true)
+  assert.equal(synced.length, 0)
+  streamEvent?.({
+    streamId: start.streamId,
+    event: { type: 'sse', data: { type: 'atlas-turn-start' } },
+  })
+  streamEvent?.({
+    streamId: start.streamId,
+    event: { type: 'sse', data: { type: 'phase', phase: 'saving-turn' } },
+  })
+  await Promise.resolve()
+  assert.deepEqual(outcomes, [])
+  streamEvent?.({
+    streamId: start.streamId,
+    event: { type: 'sse', data: { type: 'atlas-review-accepted' } },
+  })
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.deepEqual(outcomes, [true])
+  assert.equal(tabs()[0]?.messages.at(-1)?.id, 'Review this')
+})
+
+test('an admission refusal preserves a required review for editing', async () => {
+  const { ctx, tabs } = context({ berga: true })
+  const outcomes: boolean[] = []
+
+  calls.length = 0
+  ctx.completeReview = (accepted) => outcomes.push(accepted)
+  await runDispatchTurn(ctx, 'tab', 'Review again', [], undefined, undefined, {
+    model: 'reviewer-b',
+    runtimeId: 'computer-b',
+    required: true,
+  })
+  const start = calls.find(([kind]) => kind === 'start')?.[1] as StartArgs
+
+  streamEvent?.({
+    streamId: start.streamId,
+    event: { type: 'error', error: 'Agent chat request failed (404)' },
+  })
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.deepEqual(outcomes, [false])
+  assert.deepEqual(tabs()[0]?.messages, history)
 })
