@@ -111,6 +111,28 @@ test('a short number under a separate caption stays covered', () => {
   }
 })
 
+test('familiar order captions and their year-and-sequence references are preserved', () => {
+  for (const text of [
+    'Número do pedido: 2026-0047',
+    'Protocolo 2026-0123',
+    'Pedidos 4821349',
+    'Order confirmed: 4821349',
+    'Pedido realizado: 4821349',
+    'Order number is 4821349',
+    'Seu pedido é 4821349',
+  ])
+    assert.equal(redactKeepingReceipt(text), text)
+})
+
+test('a year-shaped number still needs an unmistakable caption on the same line', () => {
+  const sample = '2026-0047'
+
+  assert.equal(redactKeepingReceipt(`Pedido ${sample}`).includes(sample), false)
+  assert.equal(redactKeepingReceipt(`Pedido realizado: ${sample}`).includes(sample), false)
+  assert.equal(redactKeepingReceipt(sample, 'Número do pedido:'), '[redacted]')
+  assert.equal(redactKeepingReceipt('Protocolo 2026.0123').includes('2026.0123'), false)
+})
+
 test('unmistakable formats stay covered even beside a reference caption', () => {
   for (const [kind, value] of [
     ['local phone', '555-0142'],

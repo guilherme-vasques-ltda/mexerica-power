@@ -4,7 +4,7 @@
 import { redactAxLabel } from './decision-redaction.ts'
 
 const words =
-  'protocol|receipt|recibo|comprovante|comprobante|order|pedido|reference|referência|referencia|' +
+  'protocol|receipt|recibo|comprovante|comprobante|order|pedidos?|reference|referência|referencia|' +
   'ticket|chamado|reçu|commande|référence|beleg|bestellung|auftrag|vorgang|ricevuta|ordine|zamówienie|' +
   'zamówienia|protocolo|protokoll|protokół|protokol|заказа?|заявк[аи]|квитанци[яи]|замовлення|' +
   'pesanan|struk|ऑर्डर|रसीद|অর্ডার|রসিদ|آرڈر|رسید'
@@ -12,13 +12,15 @@ const joinedWords = '注文|領収書?|접수|주문|订单|訂單|回执|回執
 const numberWord =
   'number|id|no\\.?|n\\.|n[º°o]|número|numero|numéro|nr\\.?|nummer|numer|номер|nomor|नंबर|संख्या|নম্বর|نمبر'
 const exactCaptions =
-  'your\\sorder\\sis|comprovante\\sde\\spagamento|recibo\\sde\\spago|comprobante\\sde\\spago'
+  'your\\sorder\\sis|order\\snumber\\sis|seu\\spedido\\sé|' +
+  'comprovante\\sde\\spagamento|recibo\\sde\\spago|comprobante\\sde\\spago'
+const resultCaptions = 'order\\sconfirmed|pedido\\srealizado'
 const named = new RegExp(
   `(?:(?<explicit>` +
     `(?<![\\p{L}\\p{M}\\p{N}])(?:(?:${numberWord})\\s+(?:(?:do|da|de|del|of)\\s+)?(?:${words})|` +
     `(?:${words})\\s+(?:${numberWord})|(?:bestell|auftrags?|beleg|vorgangs?)(?:nummer|nr\\.?)|${exactCaptions})|` +
     `(?:受付|${joinedWords})\\s*(?:番号|번호|编号|編號|號碼|号码|号|號|เลขที่))|` +
-    `(?<![\\p{L}\\p{M}\\p{N}])(?:${words})|${joinedWords})(?<suffix>[\\s:#№º°.-]*)$`,
+    `(?<![\\p{L}\\p{M}\\p{N}])(?:${words}|${resultCaptions})|${joinedWords})(?<suffix>[\\s:#№º°.-]*)$`,
   'iu',
 )
 const secrets = [
@@ -34,7 +36,8 @@ const documentShape = /^\p{Nd}{2}\.\p{Nd}{3}\.\p{Nd}{3}\/\p{Nd}{4}-\p{Nd}{2}$/u
 const postalShape = /^\p{Nd}{5}-\p{Nd}{3}$/u
 const dateShape =
   /^(?:\p{Nd}{4}([./-])\p{Nd}{1,2}\1\p{Nd}{1,2}|\p{Nd}{1,2}([./-])\p{Nd}{1,2}\2\p{Nd}{2,4})$/u
-const personalShapes = [phoneShape, documentShape, postalShape, dateShape]
+const personalShapes = [documentShape, postalShape, dateShape]
+const yearSequence = /^20\d{2}-0(?!000$)\d{3}$/u
 const decimal = /^\p{Nd}$/u
 
 function asciiDigits(value: string) {
@@ -102,8 +105,11 @@ export function redactKeepingReceipt(raw: string, before = ''): string {
     const kind = named.exec(said)?.groups
 
     if (!kind || secret.test(said) || personalShapes.some((shape) => shape.test(found))) continue
-    const digits = asciiDigits(found)
     const protocol = /^(?:protocolo?|protokoll?)\s*[:#]?$/iu.test(said.trim())
+    const serial = inline && (kind.explicit || protocol) && yearSequence.test(found)
+
+    if (phoneShape.test(found) && !serial) continue
+    const digits = asciiDigits(found)
     const explicit = !!kind.explicit || protocol || /[#№]/u.test(kind.suffix ?? '')
     const short = digits.length === 10 || digits.length === 11
     const ambiguous =
