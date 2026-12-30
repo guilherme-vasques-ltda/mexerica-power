@@ -78,7 +78,7 @@ Object.assign(dom, {
 mock.module('../../hooks/useLocalRuntimeState', () => ({ useLocalRuntimeState: () => null }))
 mock.module('../connect-ai/state', () => ({
   useConnectAiLinks: () => [],
-  useConnectAiCard: () => undefined,
+  useConnectAiCard: () => {},
 }))
 
 const { createRoot } = await import('react-dom/client')
@@ -604,13 +604,18 @@ test('model and effort stay local until applied together, switching views discar
   }
 })
 
+const openCode: Partial<RuntimeControl> = {
+  value: { id: 'opencode-laptop', provider: 'opencode', label: 'OpenCode' },
+  options: [agent('opencode-laptop', 'opencode', 'laptop', 'Work laptop')],
+}
+
 test('inspect the selected model and navigate to another card without selecting a model', async () => {
   const offered: SessionConfigOption = {
     ...model,
     currentValue: 'openai/alpha',
     options: [
       { value: 'openai/alpha', name: 'Alpha' },
-      { value: 'openai/beta', name: 'Beta' },
+      { value: 'openrouter/openai/beta', name: 'Beta' },
     ],
   }
   const base = { provider: 'openai', isNew: false, retired: false, successors: [] }
@@ -624,12 +629,12 @@ test('inspect the selected model and navigate to another card without selecting 
         name: 'Alpha',
         contextWindow: 200_000,
         imageInput: true,
-        price: { input: 0, output: 2, cacheRead: 0 },
+        prices: { direct: { input: 0, output: 2, cacheRead: 0 } },
       },
       { ...base, id: 'openai/beta', name: 'Beta', variablePrice: true },
     ]),
   )
-  const view = await mount({}, offered)
+  const view = await mount(openCode, offered)
 
   try {
     await view.press('button', 'Model details for Alpha')
@@ -698,5 +703,114 @@ test('inspect the selected model and navigate to another card without selecting 
   } finally {
     await view.unmount()
     queryClient.removeQueries({ queryKey: queryKeys.modelCatalog('team-1') })
+  }
+})
+
+async function detailsList() {
+  let draws = 0
+  const offered: SessionConfigOption = {
+    ...model,
+    currentValue: 'openai/alpha',
+    options: [
+      {
+        value: 'openai/alpha',
+        // Read once each time the list is drawn.
+        get name() {
+          draws++
+
+          return 'Alpha'
+        },
+      },
+      { value: 'openai/beta', name: 'Beta' },
+      { value: 'openai/gamma', name: 'Gamma' },
+    ],
+  }
+  const fact = { provider: 'openai', isNew: false, retired: false, successors: [] }
+  const direct = { input: 1, output: 2, tiered: true as const }
+
+  queryClient.setQueryData(
+    queryKeys.modelCatalog('team-1'),
+    indexCatalog([
+      { ...fact, id: 'openai/alpha', name: 'Alpha', prices: { direct } },
+      { ...fact, id: 'openai/beta', name: 'Beta' },
+    ]),
+  )
+  const view = await mount(openCode, offered)
+  const key = (name: string) =>
+    act(() =>
+      view.body
+        .querySelector('input[aria-label="Search models"]')
+        ?.dispatchEvent(new dom.KeyboardEvent('keydown', { key: name, bubbles: true })),
+    )
+
+  return {
+    ...view,
+    key,
+    draws: () => draws,
+    card: () => view.body.querySelector('[role="dialog"]')?.textContent ?? '',
+    besideSearch: () =>
+      [...view.body.querySelectorAll('button[aria-label^="Model details for "]')]
+        .filter((button) => !button.closest('[role="listbox"]'))
+        .map((button) => button.getAttribute('aria-label')),
+    end: async () => {
+      await view.unmount()
+      queryClient.removeQueries({ queryKey: queryKeys.modelCatalog('team-1') })
+    },
+  }
+}
+
+test('moving the highlight changes the details button without drawing the list again', async () => {
+  const list = await detailsList()
+
+  try {
+    const drawn = list.draws()
+    const before = list.besideSearch()
+
+    await list.key('ArrowDown')
+    await list.key('ArrowDown')
+    assert.notDeepEqual(list.besideSearch(), before)
+    assert.equal(list.draws(), drawn)
+  } finally {
+    await list.end()
+  }
+})
+
+test('an open card keeps its model, and a click away only closes it', async () => {
+  const list = await detailsList()
+
+  try {
+    await list.press('button', 'Model details for Alpha')
+    assert.match(list.card(), /Alpha.*Input1.*Output2.*Long conversations cost more\./u)
+    await list.key('ArrowDown')
+    await list.key('ArrowDown')
+    assert.match(list.card(), /^Alpha/u)
+    const backdrop = list.body.querySelector<HTMLElement>('.fixed.inset-0')
+
+    assert.ok(backdrop)
+    await act(() => {
+      for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup'])
+        backdrop.dispatchEvent(new dom.MouseEvent(type, { bubbles: true }) as unknown as Event)
+      backdrop.click()
+    })
+    assert.equal(list.card(), '')
+    assert.deepEqual(list.steps, [])
+    assert.equal(
+      list.body
+        .querySelector('[role="option"][aria-selected="true"]')
+        ?.textContent?.includes('Alpha'),
+      true,
+    )
+  } finally {
+    await list.end()
+  }
+})
+
+test('without a public catalog no model offers details', async () => {
+  const view = await mount(openCode)
+
+  try {
+    assert.equal(view.body.querySelector('button[aria-label^="Model details for "]'), null)
+  } finally {
+    await view.unmount()
   }
 })

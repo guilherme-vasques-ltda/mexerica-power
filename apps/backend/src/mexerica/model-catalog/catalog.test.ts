@@ -288,6 +288,46 @@ describe('the contract with the Desktop', () => {
     expect(item(state, SONNET)).not.toHaveProperty('imageInput')
   })
 
+  test('each route keeps its own price, and one alone never stands in for the other', () => {
+    const state = planReading(
+      null,
+      [
+        {
+          source: 'models.dev',
+          models: [facts(OPUS, { price: { input: 5, output: 25 } }), facts(SONNET)],
+          makerPrices: new Map([
+            ['x-ai/grok-4-7', { input: 3, output: 15 }],
+            ['x-ai/never-listed', { input: 1, output: 1 }],
+          ]),
+        },
+        {
+          source: 'openrouter',
+          models: [
+            facts(OPUS, { price: { input: 5.5, output: 27.5, tiered: true } }),
+            facts(SONNET, { price: { input: 3, output: 15 } }),
+            facts('x-ai/grok-4-7', { price: { input: 2, output: 10 } }),
+          ],
+        },
+      ],
+      start,
+    )
+
+    expect(item(state, OPUS)).toMatchObject({
+      price: { input: 5, output: 25 },
+      prices: {
+        direct: { input: 5, output: 25 },
+        openRouter: { input: 5.5, output: 27.5, tiered: true },
+      },
+    })
+    expect(item(state, SONNET)?.prices).toEqual({ openRouter: { input: 3, output: 15 } })
+    expect(item(state, 'x-ai/grok-4-7')?.prices).toEqual({
+      direct: { input: 3, output: 15 },
+      openRouter: { input: 2, output: 10 },
+    })
+    // A price alone lists no model.
+    expect(item(state, 'x-ai/never-listed')).toBeUndefined()
+  })
+
   test('the view has the shape the Desktop reads', () => {
     const { models, version, readAt } = fixture.response.catalog
     const now = new Date(readAt)
@@ -310,6 +350,10 @@ describe('the contract with the Desktop', () => {
           ...facts('anthropic/claude-opus-5-5', { name: 'Claude Opus 5.5' }),
           contextWindow: 1_000_000,
           price: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+          prices: {
+            direct: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+            openRouter: { input: 4.4, output: 22, tiered: true },
+          },
           firstSeenAt: start,
           lastSeenAt: now,
           baseline: true,

@@ -1,8 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Combobox } from '@base-ui/react/combobox'
+import { Popover } from '@base-ui/react/popover'
 import clsx from 'clsx'
 import { Search } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { readLocalStorage } from '../../app/localStorage'
 import { openInApp } from '../../app/workspace/openInApp'
@@ -21,8 +22,9 @@ import { modelChoiceLabel } from '../../lib/configLabels'
 import { concreteModelChoices } from '../../lib/modelChoices'
 import { claudeModelGroups, isClaudeCatalog } from '../../lib/modelGroups'
 import { modelDetailsPreference } from '../model-catalog/detailsPreference'
+import { HighlightedModelDetails } from '../model-catalog/HighlightedModelDetails'
 import { isNewModel, listedModels } from '../model-catalog/match'
-import { ModelDetails } from '../model-catalog/ModelDetails'
+import { ModelDetailsCard, ModelDetailsRowButton } from '../model-catalog/ModelDetails'
 import { NewModelBadge } from '../model-catalog/NewModelBadge'
 import { useModelCatalog } from '../model-catalog/useModelCatalog'
 
@@ -31,9 +33,11 @@ import { ChatProviderRail } from './ChatProviderRail'
 import { FavoriteStar } from './FavoriteStar'
 import { groupModelChoices, TOKEN_PASS_PREF_KEY } from './modelChoiceGroups'
 import { isFavorite, toggleFavorite, useModelFavorites } from './modelFavorites'
+import { OtherEngineFavorites } from './OtherEngineFavorites'
 import { useNumberShortcuts } from './useNumberShortcuts'
 
 import type { SessionConfigOption } from '../../api/session-config-types'
+import type { ModelChoice } from '../model-catalog/match'
 import type { ModelFavorite } from './modelFavorites'
 import type { RefObject } from 'react'
 
@@ -45,6 +49,7 @@ export function ChatModelChoices({
   blocked,
   onSelect,
   runtimeId,
+  provider,
   teamId,
   searchRef,
   modelEngine,
@@ -55,6 +60,8 @@ export function ChatModelChoices({
   blocked: boolean
   onSelect: (value: string) => void
   runtimeId?: string
+  /** The program behind `runtimeId`. */
+  provider?: string
   teamId?: string
   searchRef: RefObject<HTMLInputElement | null>
   /** Set in the column layout: models can be starred, numbered, and the engine rail replaces the provider one. */
@@ -64,14 +71,16 @@ export function ChatModelChoices({
   onEngine?: (key: string) => void
 }) {
   const [search, setSearch] = useState('')
-  const [highlighted, setHighlighted] = useState<string>()
+  const highlight = useRef<(value?: string) => void>(null)
+  const [details] = useState(() => Popover.createHandle<ModelChoice>())
   const [providerFilter, setProviderFilter] = useState<string | null>(null)
   const favorites = useModelFavorites()
   const host = customProviderHost(useLocalRuntimeState(), runtimeId)
   const modelCatalog = useModelCatalog(teamId)
-  const showDetails = modelDetailsPreference.use()
   // A custom provider's models are its own, whatever they are called.
   const catalog = host ? null : modelCatalog
+  // With no public list there is nothing to tell.
+  const showDetails = modelDetailsPreference.use() && catalog !== null
   const { choices: offered, current } = concreteModelChoices(
     model.options.map((choice) => ({ ...choice, id: choice.value })),
     model.currentValue,
@@ -115,11 +124,6 @@ export function ChatModelChoices({
   })
   const byValue = new Map(choices.map((choice) => [choice.value, choice]))
   const visible = items.flatMap((group) => group.items)
-  const inspectedValue =
-    visible.find((value) => value === highlighted) ??
-    visible.find((value) => value === current) ??
-    (visible.length === 1 ? visible[0] : undefined)
-  const inspected = inspectedValue ? byValue.get(inspectedValue) : undefined
   const numbers = new Map(visible.slice(0, 9).map((value, index) => [value, index + 1]))
   const onNumberKey = useNumberShortcuts(
     Boolean(modelEngine),
@@ -145,7 +149,7 @@ export function ChatModelChoices({
           selected={activeProvider}
           onSelect={(provider) => {
             setProviderFilter(provider)
-            setHighlighted(undefined)
+            highlight.current?.()
           }}
         />
       )}
@@ -164,10 +168,10 @@ export function ChatModelChoices({
           inputValue={search}
           onInputValueChange={(value) => {
             setSearch(value)
-            setHighlighted(undefined)
+            highlight.current?.()
           }}
           onItemHighlighted={(value) => {
-            if (value) setHighlighted(value)
+            if (value) highlight.current?.(value)
           }}
           onValueChange={(value) => {
             if (!blocked && value !== null) onSelect(value)
@@ -188,7 +192,15 @@ export function ChatModelChoices({
               className={modelEngine ? 'w-full' : undefined}
               endAdornment={<Search aria-hidden className="me-2 size-4 shrink-0 text-tertiary" />}
             />
-            {showDetails && inspected && <ModelDetails choice={inspected} catalog={catalog} />}
+            {showDetails && (
+              <HighlightedModelDetails
+                report={highlight}
+                handle={details}
+                visible={visible}
+                byValue={byValue}
+                current={current}
+              />
+            )}
           </div>
           {favoritesOnly && allChoices.length > 0 && choices.length === 0 && !query ? (
             <p role="status" className="shrink-0 px-3 py-2 text-[12.5px] text-tertiary">
@@ -248,9 +260,7 @@ export function ChatModelChoices({
                             </span>
                           </ComboboxItem>
                           {showDetails && (
-                            <span className="absolute inset-y-0 end-2 flex items-center">
-                              <ModelDetails choice={choice} catalog={catalog} inRow />
-                            </span>
+                            <ModelDetailsRowButton choice={choice} handle={details} />
                           )}
                         </div>
                       )
@@ -261,22 +271,8 @@ export function ChatModelChoices({
             ))}
           </ComboboxList>
         </Combobox.Root>
-        {elsewhere.length > 0 && (
-          <div className="shrink-0 border-t border-line-control/60 p-1">
-            <p className="px-2 py-1 text-xs text-tertiary">{t('On other engines')}</p>
-            {elsewhere.map((entry) => (
-              <button
-                key={`${entry.engine}|${entry.value}`}
-                type="button"
-                onClick={() => onEngine?.(entry.engine)}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-[13px] text-secondary outline-none hover:bg-state-hover focus-visible:bg-state-selected"
-              >
-                <span className="min-w-0 flex-1 truncate text-main">{entry.label}</span>
-                <span className="shrink-0 text-xs">{entry.engineLabel}</span>
-              </button>
-            ))}
-          </div>
-        )}
+        {showDetails && <ModelDetailsCard handle={details} {...{ catalog, runtimeId, provider }} />}
+        <OtherEngineFavorites entries={elsewhere} onEngine={onEngine} />
         {host && teamId && (
           <button
             type="button"

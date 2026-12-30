@@ -2,6 +2,15 @@
 // and what could take their place. It only advises: what a connection offers stays with the
 // connection, and nothing here changes anybody's model.
 
+/** US dollars per million tokens. `tiered`: a short conversation's rates, a long one costs more. */
+export type ModelPrice = {
+  input: number
+  output: number
+  cacheRead?: number
+  cacheWrite?: number
+  tiered?: true
+}
+
 export type CatalogModel = {
   id: string
   provider: string
@@ -9,7 +18,9 @@ export type CatalogModel = {
   isNew: boolean
   retired: boolean
   contextWindow?: number
-  price?: { input: number; output: number; cacheRead?: number; cacheWrite?: number }
+  /** What the maker itself and OpenRouter charge; absent from an older server. */
+  prices?: { direct?: ModelPrice; openRouter?: ModelPrice }
+  /** OpenRouter has no single price for it. */
   variablePrice?: true
   imageInput?: boolean
   /** Best first, for a retired model. */
@@ -32,8 +43,8 @@ export async function fetchModelCatalog(teamId: string, read: (path: string) => 
 const isAmount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0
 
-function parsePrice(raw: unknown): CatalogModel['price'] {
-  const { input, output, cacheRead, cacheWrite } = (raw ?? {}) as Record<string, unknown>
+function parsePrice(raw: unknown): ModelPrice | undefined {
+  const { input, output, cacheRead, cacheWrite, tiered } = (raw ?? {}) as Record<string, unknown>
 
   if (!isAmount(input) || !isAmount(output)) return
 
@@ -42,6 +53,7 @@ function parsePrice(raw: unknown): CatalogModel['price'] {
     output,
     ...(isAmount(cacheRead) && { cacheRead }),
     ...(isAmount(cacheWrite) && { cacheWrite }),
+    ...(tiered === true && { tiered }),
   }
 }
 
@@ -54,10 +66,11 @@ function parseModel(raw: unknown): CatalogModel[] {
     retired,
     successors,
     contextWindow,
-    price,
+    prices,
     variablePrice,
     imageInput,
   } = (raw ?? {}) as Record<string, unknown>
+  const { direct, openRouter } = (prices ?? {}) as Record<string, unknown>
 
   if (typeof id !== 'string' || typeof provider !== 'string' || typeof name !== 'string') return []
 
@@ -71,7 +84,7 @@ function parseModel(raw: unknown): CatalogModel[] {
       ...(typeof contextWindow === 'number' &&
         Number.isSafeInteger(contextWindow) &&
         contextWindow > 0 && { contextWindow }),
-      price: parsePrice(price),
+      prices: { direct: parsePrice(direct), openRouter: parsePrice(openRouter) },
       ...(variablePrice === true && { variablePrice: true }),
       ...(typeof imageInput === 'boolean' && { imageInput }),
       successors: Array.isArray(successors)

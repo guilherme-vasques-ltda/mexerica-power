@@ -1,7 +1,7 @@
 // Finds a connection's models in the public catalog. Anything doubtful matches nothing: then the
 // model shows as it always did, neither new nor retired.
-import { modelChoiceLabel } from '../../lib/configLabels.ts'
 import { normalizeModel } from '../../../shared/mexerica/model-catalog.ts'
+import { modelChoiceLabel } from '../../lib/configLabels.ts'
 
 import type { CatalogModel } from '../../../shared/mexerica/model-catalog.ts'
 
@@ -47,7 +47,7 @@ function matchChoice({ byId, byName }: CatalogIndex, choice: ModelChoice): Match
   const found = (model: CatalogModel | null | undefined, retired: boolean) =>
     model ? { model, route, variant, retired: retired && model.retired } : undefined
 
-  if (CLAUDE_ALIAS.test(choice.value)) {
+  if (isClaudeAlias(choice)) {
     const label = modelChoiceLabel(choice).trim().replaceAll(/\s+/gu, '-')
 
     return found(byId.get(`anthropic/claude-${normalizeModel(label)}`), false)
@@ -69,18 +69,22 @@ function matchChoice({ byId, byName }: CatalogIndex, choice: ModelChoice): Match
   )
 }
 
+export const isClaudeAlias = ({ value }: ModelChoice) => CLAUDE_ALIAS.test(value)
+
 export const isNewModel = (index: CatalogIndex | null, choice: ModelChoice) =>
   Boolean(index && matchChoice(index, choice)?.model.isNew)
 
-/** Rates and limits only apply to the public base model, with no variant or moving alias. */
+/**
+ * Rates and limits only apply to the public base model, with no variant. A Claude Code alias counts
+ * once the runtime says which version it points to now.
+ */
 export function publicModelDetails(
   index: CatalogIndex | null,
   choice: ModelChoice,
 ): CatalogModel | undefined {
   const name = choice.value.split('/').at(-1)?.trim().toLowerCase() ?? ''
 
-  if (!index || CLAUDE_ALIAS.test(name) || name.replaceAll('.', '-') !== normalizeModel(name))
-    return
+  if (!index || name.replaceAll('.', '-') !== normalizeModel(name)) return
 
   return matchChoice(index, choice)?.model
 }
@@ -102,7 +106,7 @@ export function retiredModel<T extends ModelChoice>(
   const candidates = offered.flatMap((option) => {
     const other = matchChoice(index, option)
 
-    return other && other.route === match.route && !other.model.retired
+    return other?.route === match.route && !other.model.retired
       ? [{ option, id: other.model.id, variant: other.variant }]
       : []
   })

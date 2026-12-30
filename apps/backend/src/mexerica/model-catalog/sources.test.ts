@@ -95,6 +95,52 @@ test('OpenRouter: only the chosen makers, priced per million tokens, variants fo
   expect(models[0]?.imageInput).toBeUndefined()
 })
 
+test('a price that rises with the prompt says so, and one that moves with the hour does not', () => {
+  const pricing = { prompt: '0.000002', completion: '0.00001' }
+  const priced = (id: string, over: object) => ({ id, pricing: { ...pricing, ...over } })
+  const { models } = parseOpenRouter({
+    data: [
+      priced('openai/long', { overrides: [{ min_prompt_tokens: 272_000, prompt: '0.000004' }] }),
+      priced('openai/hourly', { overrides: [null, { utc_days: ['sunday'], prompt: '0.000001' }] }),
+      priced('openai/odd', { overrides: 'soon' }),
+    ],
+  })
+
+  expect(Object.fromEntries(models.map(({ id, price }) => [id, price]))).toEqual({
+    'openai/odd': { input: 2, output: 10 },
+    'openai/long': { input: 2, output: 10, tiered: true },
+    'openai/hourly': { input: 2, output: 10 },
+  })
+  const cost = { input: 2, output: 10, tiers: [{ input: 4, tier: { type: 'context' } }] }
+  const direct = parseModelsDev({ ...modelsDev, openai: { models: { long: { cost } } } })
+
+  expect(direct.models.find(({ id }) => id === 'openai/long')?.price?.tiered).toBe(true)
+})
+
+test('a model charged by the request never reads as free', () => {
+  const pricing = { prompt: '0', completion: '0' }
+  const { models } = parseOpenRouter({
+    data: [
+      { id: 'google/song', pricing: { ...pricing, request: '0.1' } },
+      { id: 'google/free', pricing: { ...pricing, request: '0' } },
+    ],
+  })
+
+  expect(models.map(({ price }) => price)).toEqual([undefined, { input: 0, output: 0 }])
+})
+
+test('other makers give their own prices without joining the list or failing the reading', () => {
+  const cost = { input: 1.4, output: 4.4 }
+  const { models, makerPrices } = parseModelsDev({
+    ...modelsDev,
+    zai: { models: { 'glm-5.3-20261101': { cost: { input: 9, output: 9 } }, 'glm-5.3': { cost } } },
+    xai: 'changed',
+  })
+
+  expect(models).toHaveLength(3)
+  expect([...(makerPrices ?? [])]).toEqual([['z-ai/glm-5-3', cost]])
+})
+
 test('an empty or unexpected answer is an error, never an empty catalog', () => {
   expect(() => parseModelsDev({})).toThrow()
   expect(() => parseModelsDev({ ...modelsDev, google: { models: {} } })).toThrow()

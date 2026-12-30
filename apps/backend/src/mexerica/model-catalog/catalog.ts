@@ -1,3 +1,7 @@
+import { routePrices } from './prices'
+
+import type { ModelPrice, RoutePrices } from './prices'
+
 /**
  * The public model catalog's rules, with no clock, network or database of its own: what a reading
  * changes, what counts as new, when a model is retired and what could take its place.
@@ -12,14 +16,6 @@ const MAX_SUCCESSORS = 10
 /** Outside its own line, a model is not replaced by one costing more than this many times as much. */
 const MAX_PRICE_RATIO = 2
 
-/** US dollars per million tokens. */
-export type ModelPrice = {
-  input: number
-  output: number
-  cacheRead?: number
-  cacheWrite?: number
-}
-
 export type ModelFacts = {
   /** `provider/model`, normalized so both catalogs name a model alike. */
   id: string
@@ -27,6 +23,8 @@ export type ModelFacts = {
   name: string
   contextWindow?: number
   price?: ModelPrice
+  prices?: RoutePrices
+  /** OpenRouter has no single price for it. */
   variablePrice?: true
   imageInput?: boolean
   releasedAt?: Date
@@ -52,7 +50,12 @@ export type CatalogState = {
   models: CatalogModel[]
 }
 
-export type SourceReading = { source: string; models: ModelFacts[] }
+export type SourceReading = {
+  source: string
+  models: ModelFacts[]
+  /** Makers' own prices for models another list names. */
+  makerPrices?: ReadonlyMap<string, ModelPrice>
+}
 
 /**
  * One name for a model across catalogs and apps: `claude-opus-5.6`, `claude-opus-5-6-20261221`
@@ -100,6 +103,12 @@ function mergeReadings(readings: readonly SourceReading[]) {
         releasedAt: facts.releasedAt ?? model.releasedAt,
       }
     }
+  }
+
+  for (const [id, prices] of routePrices(readings)) {
+    const held = seen.get(id)
+
+    if (held) held.facts = { ...held.facts, prices }
   }
 
   return seen
@@ -265,6 +274,7 @@ export function catalogView(state: CatalogState, now: Date) {
       name: model.name,
       contextWindow: model.contextWindow ?? null,
       price: model.variablePrice ? null : (model.price ?? null),
+      ...(model.prices && { prices: model.prices }),
       ...(model.variablePrice && { variablePrice: true }),
       ...(typeof model.imageInput === 'boolean' && { imageInput: model.imageInput }),
       isNew:
