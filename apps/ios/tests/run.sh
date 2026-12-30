@@ -19,7 +19,7 @@ liga() { local d; d=$(escolhe "$1"); U=$(xcrun simctl create ensaio $d) && xcrun
   xcrun simctl io "$U" screenshot "$W/t.png" >/dev/null 2>&1 && [ -s "$W/t.png" ] || { echo "ENSAIO sem foto da tela"; exit 1; }
   xcrun simctl terminate "$U" com.apple.Preferences; echo "ENSAIO simulador $d ok"; }
 liga '^iPhone 17 Pro$'
-monta() { local n=$1 sha st k a; sha=$(eval echo \$SHA_$n)
+monta() { local n=$1 sha st k a; xcrun simctl shutdown "$U" 2>/dev/null; sha=$(eval echo \$SHA_$n)
   git fetch -q --depth 1 origin "$sha" && git worktree add -q --detach "$W/$n" "$sha" && python3 "$T/ensaio-prepara.py" "$W/$n" || { echo "ENSAIO $n preparo falhou"; exit 1; }
   ( cd "$W/$n/apps/ios" && xcodebuild build -project nuphos-ios.xcodeproj -scheme nuphos-ios -configuration Release -destination 'generic/platform=iOS Simulator' \
     -derivedDataPath "$W/dd-$n" -clonedSourcePackagesDirPath "$W/spm" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= > "$W/$n.log" 2>&1 )
@@ -28,6 +28,7 @@ monta() { local n=$1 sha st k a; sha=$(eval echo \$SHA_$n)
     /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' -c 'Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true' "$a/Info.plist" 2>/dev/null
     python3 "$T/ensaio-pilha.py" "$a/nuphos-ios" $k && codesign -f -s - --preserve-metadata=identifier,entitlements "$a" 2>/dev/null; done
   rm -rf "$W/dd-$n/Build/Intermediates.noindex"
+  xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b >/dev/null; sleep 15
 }
 python3 "$T/ensaio-servidor.py" "$root/apps/ios/tests/fixtures/berga-responses.json" "$W/pedidos.log" "$v" & sv=$!; trap 'kill $sv' EXIT
 B=computer.mexerica.appios
