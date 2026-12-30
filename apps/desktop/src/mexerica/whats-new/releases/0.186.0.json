@@ -1,4 +1,5 @@
 {
+  "date": "2026-12-30",
   "items": [
     {
       "kind": "new",
@@ -341,27 +342,53 @@
     {
       "kind": "improved",
       "text": {
-        "en": "With many conversations, the app opens faster: the newest ones appear first and the rest arrive right after. With a conversation open and nothing happening in it, the app now uses much less of the computer’s processor.",
-        "pt-BR": "Com muitas conversas, o app abre mais rápido: as mais novas aparecem primeiro e as outras chegam logo depois. Com uma conversa aberta e nada acontecendo nela, o app agora usa bem menos o processador do computador.",
-        "pt-PT": "Com muitas conversas, a app abre mais depressa: as mais recentes aparecem primeiro e as outras chegam logo a seguir. Com uma conversa aberta e nada a acontecer nela, a aplicação usa agora muito menos o processador do computador.",
-        "es": "Con muchas conversaciones, la app se abre más rápido: las más recientes aparecen primero y el resto llega enseguida. Con una conversación abierta y sin actividad, la aplicación ahora usa mucho menos el procesador del equipo.",
-        "es-AR": "Con muchas conversaciones, la app se abre más rápido: las más recientes aparecen primero y el resto llega enseguida. Con una conversación abierta y sin actividad, la aplicación ahora usa mucho menos el procesador de la computadora.",
-        "fr": "Avec beaucoup de conversations, l’app s’ouvre plus vite : les plus récentes apparaissent d’abord et les autres arrivent juste après. Quand une conversation est ouverte et qu’il ne s’y passe rien, l’application sollicite maintenant beaucoup moins le processeur de l’ordinateur.",
-        "it": "Con molte conversazioni, l’app si apre più velocemente: le più recenti compaiono per prime e le altre arrivano subito dopo. Con una conversazione aperta e nessuna attività, l’app ora usa molto meno il processore del computer.",
-        "de": "Bei vielen Unterhaltungen öffnet sich die App schneller: Die neuesten erscheinen zuerst, die übrigen folgen gleich danach. Wenn eine Unterhaltung offen ist und nichts darin passiert, beansprucht die App den Prozessor des Computers jetzt deutlich weniger.",
-        "pl": "Przy wielu rozmowach aplikacja otwiera się szybciej: najnowsze pojawiają się od razu, a pozostałe zaraz po nich. Gdy rozmowa jest otwarta i nic się w niej nie dzieje, aplikacja znacznie mniej obciąża teraz procesor komputera.",
-        "ru": "Если бесед много, приложение открывается быстрее: сначала появляются самые новые, а остальные — сразу после них. Когда беседа открыта и в ней ничего не происходит, приложение теперь гораздо меньше нагружает процессор компьютера.",
-        "uk": "Якщо розмов багато, застосунок відкривається швидше: спочатку з’являються найновіші, а решта — одразу після них. Коли розмову відкрито й у ній нічого не відбувається, застосунок тепер значно менше навантажує процесор комп’ютера.",
-        "id": "Jika ada banyak percakapan, aplikasi terbuka lebih cepat: yang terbaru muncul lebih dulu dan sisanya segera menyusul. Saat percakapan terbuka dan tidak ada aktivitas, aplikasi kini jauh lebih sedikit memakai prosesor komputer.",
-        "ja": "会話が多くても、アプリがより速く開きます。新しい会話が先に表示され、残りはすぐ後に続きます。会話を開いたまま何も動いていないとき、アプリがコンピューターのプロセッサを使う量が大幅に減りました。",
-        "ko": "대화가 많아도 앱이 더 빨리 열립니다. 최신 대화가 먼저 나타나고 나머지는 바로 이어서 표시됩니다. 대화를 열어 두고 아무 일도 없을 때 앱이 컴퓨터 프로세서를 훨씬 적게 사용합니다.",
-        "zh-CN": "对话较多时，应用打开得更快：最新的对话先显示，其余的随后出现。打开对话但没有任何活动时，应用现在占用的电脑处理器资源少了很多。",
-        "zh-TW": "對話較多時，應用程式開啟得更快：最新的對話先顯示，其餘的隨後出現。開啟對話但沒有任何活動時，應用程式現在占用的電腦處理器資源少了很多。",
-        "th": "เมื่อมีการสนทนาจำนวนมาก แอปจะเปิดเร็วขึ้น โดยการสนทนาล่าสุดจะแสดงก่อน แล้วที่เหลือจะตามมาทันที เมื่อเปิดการสนทนาไว้โดยไม่มีอะไรเกิดขึ้น ตอนนี้แอปใช้โปรเซสเซอร์ของคอมพิวเตอร์น้อยลงมาก",
-        "hi": "बहुत सारी बातचीत होने पर भी ऐप तेज़ी से खुलता है: सबसे नई बातचीत पहले दिखती हैं और बाकी तुरंत बाद आती हैं। जब कोई बातचीत खुली हो और उसमें कुछ न हो रहा हो, तो ऐप अब कंप्यूटर के प्रोसेसर का बहुत कम इस्तेमाल करता है।",
-        "bn": "অনেক কথোপকথন থাকলেও অ্যাপ দ্রুত খোলে: সবচেয়ে নতুনগুলো আগে দেখা যায়, বাকিগুলো ঠিক পরেই আসে। কোনো কথোপকথন খোলা থাকলে এবং তাতে কিছু না ঘটলে অ্যাপ এখন কম্পিউটারের প্রসেসর অনেক কম ব্যবহার করে।",
-        "ur": "بہت سی گفتگوئیں ہوں تو ایپ زیادہ تیزی سے کھلتی ہے: تازہ ترین پہلے نظر آتی ہیں اور باقی فوراً بعد آ جاتی ہیں۔ جب کوئی گفتگو کھلی ہو اور اس میں کچھ نہ ہو رہا ہو تو ایپ اب کمپیوٹر کا پروسیسر بہت کم استعمال کرتی ہے۔",
-        "gn": "Heta ñomongeta oĩ jave, pe app ojepe'a pya'eve: umi ipyahuvéva ojehechauka raẽ ha umi ambue og̃uahẽ upe rire. Peteĩ ñemongeta ojepe’a jave ha mba’eve ndoikói ipype, pe aplicación oipuru sa’ive ko’ág̃a computadora procesador."
+        "en": "On the Mac, in Safari and Chrome, the crop you pointed at with Skyberga stays when the page only changes its title, such as a counter of messages. Changing tabs still erases it.",
+        "pt-BR": "No Mac, no Safari e no Chrome, o recorte do que você apontou com a Skyberga continua ali quando a página só muda de título, como num contador de mensagens. Trocar de aba ainda apaga o recorte.",
+        "pt-PT": "No Mac, no Safari e no Chrome, o recorte do que apontou com a Skyberga mantém-se quando a página só muda de título, como num contador de mensagens. Mudar de separador continua a apagar o recorte.",
+        "es": "En el Mac, en Safari y Chrome, el recorte de lo que señalaste con Skyberga se conserva cuando la página solo cambia de título, como con un contador de mensajes. Cambiar de pestaña lo sigue borrando.",
+        "es-AR": "En la Mac, en Safari y Chrome, el recorte de lo que señalaste con Skyberga se conserva cuando la página solo cambia de título, como con un contador de mensajes. Cambiar de pestaña lo sigue borrando.",
+        "fr": "Sur Mac, dans Safari et Chrome, l’extrait de ce que vous avez montré avec Skyberga reste en place quand seul le titre de la page change, par exemple avec un compteur de messages. Changer d’onglet l’efface toujours.",
+        "it": "Sul Mac, in Safari e Chrome, il ritaglio di ciò che hai indicato con Skyberga resta quando la pagina cambia solo titolo, per esempio con un contatore di messaggi. Cambiare scheda lo elimina ancora.",
+        "de": "Auf dem Mac bleibt in Safari und Chrome der Ausschnitt, auf den du mit Skyberga gezeigt hast, erhalten, wenn sich nur der Titel der Seite ändert, etwa durch einen Nachrichtenzähler. Ein Tabwechsel löscht ihn weiterhin.",
+        "pl": "Na Macu, w Safari i Chrome, wycinek wskazany w Skyberdze pozostaje, gdy zmienia się tylko tytuł strony, na przykład licznik wiadomości. Zmiana karty nadal go usuwa.",
+        "ru": "На Mac в Safari и Chrome фрагмент, на который вы указали в Skyberga, сохраняется, если у страницы меняется только заголовок, например счётчик сообщений. При переходе на другую вкладку он по-прежнему удаляется.",
+        "uk": "На Mac у Safari та Chrome фрагмент, на який ви вказали в Skyberga, зберігається, якщо у сторінки змінюється лише заголовок, наприклад лічильник повідомлень. Після переходу на іншу вкладку він і далі видаляється.",
+        "id": "Di Mac, di Safari dan Chrome, potongan gambar yang Anda tunjuk dengan Skyberga tetap ada saat hanya judul halaman yang berubah, misalnya penghitung pesan. Berpindah tab tetap menghapusnya.",
+        "ja": "Mac の Safari と Chrome で、メッセージ数の表示などでページのタイトルだけが変わった場合、Skyberga で指した切り抜きがそのまま残るようになりました。タブを切り替えると、これまでどおり消去されます。",
+        "ko": "Mac의 Safari와 Chrome에서 메시지 수 표시처럼 페이지 제목만 바뀔 때는 Skyberga로 가리켜 잘라낸 이미지가 그대로 남습니다. 탭을 바꾸면 여전히 삭제됩니다.",
+        "zh-CN": "在 Mac 的 Safari 和 Chrome 中，如果页面只是标题发生变化，例如消息计数，你用 Skyberga 指向的截图会保留。切换标签页仍会删除截图。",
+        "zh-TW": "在 Mac 的 Safari 和 Chrome 中，如果頁面只是標題改變，例如訊息計數，你用 Skyberga 指向的截圖會保留。切換分頁仍會刪除截圖。",
+        "th": "บน Mac ใน Safari และ Chrome ภาพที่ตัดจากสิ่งที่คุณชี้ด้วย Skyberga จะยังอยู่เมื่อหน้าเว็บเปลี่ยนแค่ชื่อ เช่น ตัวนับข้อความ การเปลี่ยนแท็บยังคงลบภาพนั้น",
+        "hi": "Mac पर Safari और Chrome में, जब पेज का सिर्फ़ शीर्षक बदलता है, जैसे संदेशों की गिनती, तो Skyberga से दिखाया गया कटा हुआ चित्र बना रहता है। टैब बदलने पर वह अब भी मिट जाता है।",
+        "bn": "Mac-এ Safari ও Chrome-এ পাতার শুধু শিরোনাম বদলালে, যেমন বার্তার সংখ্যা, Skyberga দিয়ে দেখানো কাটা ছবিটি থেকে যায়। ট্যাব বদলালে সেটি আগের মতোই মুছে যায়।",
+        "ur": "Mac پر Safari اور Chrome میں، جب صفحے کا صرف عنوان بدلے، جیسے پیغامات کی گنتی، تو Skyberga سے دکھائی گئی کٹی ہوئی تصویر برقرار رہتی ہے۔ ٹیب بدلنے پر وہ اب بھی مٹ جاتی ہے۔",
+        "gn": "Mac-pe, Safari ha Chrome-pe, pe ta’anga vore rehechaukava’ekue Skyberga ndive opyta pe página omoambuéramo héra añoite, umi marandu papapyrãicha. Remoambuéramo pestaña oñembogue gueteri."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "The app opens faster: it no longer waits for the server to confirm the Terms and your teams before showing your conversations, and this computer’s Agents start right after. With a conversation open and nothing happening in it, the app now uses much less of the computer’s processor.",
+        "pt-BR": "O app abre mais rápido: ele não espera mais o servidor confirmar os Termos e suas equipes para mostrar as conversas, e os Agentes deste computador ligam logo depois. Com uma conversa aberta e nada acontecendo nela, o app agora usa bem menos o processador do computador.",
+        "pt-PT": "A aplicação abre mais depressa: já não espera que o servidor confirme os Termos e as suas equipas para mostrar as conversas, e os Agentes deste computador ligam logo a seguir. Com uma conversa aberta e nada a acontecer nela, a aplicação usa agora muito menos o processador do computador.",
+        "es": "La aplicación se abre más rápido: ya no espera a que el servidor confirme los Términos y tus equipos para mostrar las conversaciones, y los Agentes de este equipo arrancan justo después. Con una conversación abierta y sin actividad, la aplicación ahora usa mucho menos el procesador del equipo.",
+        "es-AR": "La aplicación se abre más rápido: ya no espera a que el servidor confirme los Términos y tus equipos para mostrar las conversaciones, y los Agentes de esta computadora arrancan justo después. Con una conversación abierta y sin actividad, la aplicación ahora usa mucho menos el procesador de la computadora.",
+        "fr": "L’application s’ouvre plus vite : elle n’attend plus que le serveur confirme les Conditions et vos équipes pour afficher vos conversations, et les Agents de cet ordinateur démarrent juste après. Quand une conversation est ouverte et qu’il ne s’y passe rien, l’application sollicite maintenant beaucoup moins le processeur de l’ordinateur.",
+        "it": "L’app si apre più in fretta: non aspetta più che il server confermi i Termini e i tuoi team per mostrare le conversazioni, e gli Agenti di questo computer partono subito dopo. Con una conversazione aperta e nessuna attività, l’app ora usa molto meno il processore del computer.",
+        "de": "Die App öffnet sich schneller: Sie wartet nicht mehr darauf, dass der Server die Nutzungsbedingungen und deine Teams bestätigt, bevor sie deine Unterhaltungen zeigt. Die Agenten auf diesem Computer starten direkt danach. Wenn eine Unterhaltung offen ist und nichts darin passiert, beansprucht die App den Prozessor des Computers jetzt deutlich weniger.",
+        "pl": "Aplikacja otwiera się szybciej: nie czeka już, aż serwer potwierdzi Regulamin i Twoje zespoły, zanim pokaże rozmowy, a Agenci na tym komputerze uruchamiają się zaraz potem. Gdy rozmowa jest otwarta i nic się w niej nie dzieje, aplikacja znacznie mniej obciąża teraz procesor komputera.",
+        "ru": "Приложение открывается быстрее: оно больше не ждёт, пока сервер подтвердит Условия и ваши команды, чтобы показать беседы, а Агенты на этом компьютере запускаются сразу после этого. Когда беседа открыта и в ней ничего не происходит, приложение теперь гораздо меньше нагружает процессор компьютера.",
+        "uk": "Застосунок відкривається швидше: він більше не чекає, доки сервер підтвердить Умови й ваші команди, щоб показати розмови, а Агенти на цьому комп’ютері запускаються одразу після цього. Коли розмову відкрито й у ній нічого не відбувається, застосунок тепер значно менше навантажує процесор комп’ютера.",
+        "id": "Aplikasi terbuka lebih cepat: tidak lagi menunggu server mengonfirmasi Ketentuan dan tim Anda sebelum menampilkan percakapan, dan Agen di komputer ini mulai segera setelahnya. Saat percakapan terbuka dan tidak ada aktivitas, aplikasi kini jauh lebih sedikit memakai prosesor komputer.",
+        "ja": "アプリがより速く開くようになりました。利用規約とチームをサーバーが確認するのを待たずに会話を表示し、このコンピューターのエージェントはその直後に起動します。会話を開いたまま何も動いていないとき、アプリがコンピューターのプロセッサを使う量が大幅に減りました。",
+        "ko": "앱이 더 빨리 열립니다. 서버가 약관과 팀을 확인할 때까지 기다리지 않고 대화를 보여 주며, 이 컴퓨터의 에이전트는 바로 뒤에 시작됩니다. 대화를 열어 두고 아무 일도 없을 때 앱이 컴퓨터 프로세서를 훨씬 적게 사용합니다.",
+        "zh-CN": "应用打开得更快：不再等服务器确认条款和你的团队就会显示对话，这台电脑上的智能体随后立即启动。打开对话但没有任何活动时，应用现在占用的电脑处理器资源少了很多。",
+        "zh-TW": "應用程式開啟得更快：不再等伺服器確認條款和你的團隊就會顯示對話，這台電腦上的智慧體隨後立即啟動。開啟對話但沒有任何活動時，應用程式現在占用的電腦處理器資源少了很多。",
+        "th": "แอปเปิดเร็วขึ้น: ไม่ต้องรอให้เซิร์ฟเวอร์ยืนยันข้อกำหนดและทีมของคุณก่อนแสดงการสนทนา และเอเจนต์บนคอมพิวเตอร์เครื่องนี้จะเริ่มทำงานทันทีหลังจากนั้น เมื่อเปิดการสนทนาไว้โดยไม่มีอะไรเกิดขึ้น ตอนนี้แอปใช้โปรเซสเซอร์ของคอมพิวเตอร์น้อยลงมาก",
+        "hi": "ऐप ज़्यादा तेज़ी से खुलता है: बातचीत दिखाने से पहले वह अब सर्वर से शर्तों और आपकी टीमों की पुष्टि का इंतज़ार नहीं करता, और इस कंप्यूटर के एजेंट ठीक उसके बाद शुरू होते हैं। जब कोई बातचीत खुली हो और उसमें कुछ न हो रहा हो, तो ऐप अब कंप्यूटर के प्रोसेसर का बहुत कम इस्तेमाल करता है।",
+        "bn": "অ্যাপ আরও দ্রুত খোলে: কথোপকথন দেখানোর আগে এটি আর সার্ভারের শর্তাবলি ও আপনার টিম নিশ্চিত করার অপেক্ষা করে না, আর এই কম্পিউটারের এজেন্টরা ঠিক তার পরেই চালু হয়। কোনো কথোপকথন খোলা থাকলে এবং তাতে কিছু না ঘটলে অ্যাপ এখন কম্পিউটারের প্রসেসর অনেক কম ব্যবহার করে।",
+        "ur": "ایپ زیادہ تیزی سے کھلتی ہے: گفتگوئیں دکھانے سے پہلے اب وہ سرور سے شرائط اور آپ کی ٹیموں کی تصدیق کا انتظار نہیں کرتی، اور اس کمپیوٹر کے ایجنٹ اس کے فوراً بعد شروع ہوتے ہیں۔ جب کوئی گفتگو کھلی ہو اور اس میں کچھ نہ ہو رہا ہو تو ایپ اب کمپیوٹر کا پروسیسر بہت کم استعمال کرتی ہے۔",
+        "gn": "Pe aplicación ojepe’a pya’eve: noha’arõvéima pe servidor omoneĩ umi Término ha ne equipo-kuéra ohechauka hag̃ua ñemongeta, ha umi Agente ko computadora-pegua oñepyrũ upe rire voi. Peteĩ ñemongeta ojepe’a jave ha mba’eve ndoikói ipype, pe aplicación oipuru sa’ive ko’ág̃a computadora procesador."
       }
     },
     {
@@ -544,58 +571,6 @@
         "bn": "ইন্টারনেট ছাড়া অ্যাপ খুললে এখন তা জানায় এবং ইন্টারনেট ফিরলে নিজে থেকেই খোলে।",
         "ur": "انٹرنیٹ کے بغیر ایپ کھولیں تو اب وہ یہ بتاتی ہے اور انٹرنیٹ واپس آنے پر خود کھل جاتی ہے۔",
         "gn": "Reipe’áramo pe aplicación internet’ỹre, ko’ág̃a he’i ndéve ha ojepe’a ijehegui ou jey vove internet."
-      }
-    },
-    {
-      "kind": "improved",
-      "text": {
-        "en": "The app opens faster: it no longer waits for the server to confirm the Terms and your teams before showing your conversations, and this computer’s Agents start right after.",
-        "pt-BR": "O app abre mais rápido: ele não espera mais o servidor confirmar os Termos e suas equipes para mostrar as conversas, e os Agentes deste computador ligam logo depois.",
-        "pt-PT": "A aplicação abre mais depressa: já não espera que o servidor confirme os Termos e as suas equipas para mostrar as conversas, e os Agentes deste computador ligam logo a seguir.",
-        "es": "La aplicación se abre más rápido: ya no espera a que el servidor confirme los Términos y tus equipos para mostrar las conversaciones, y los Agentes de este equipo arrancan justo después.",
-        "es-AR": "La aplicación se abre más rápido: ya no espera a que el servidor confirme los Términos y tus equipos para mostrar las conversaciones, y los Agentes de esta computadora arrancan justo después.",
-        "fr": "L’application s’ouvre plus vite : elle n’attend plus que le serveur confirme les Conditions et vos équipes pour afficher vos conversations, et les Agents de cet ordinateur démarrent juste après.",
-        "it": "L’app si apre più in fretta: non aspetta più che il server confermi i Termini e i tuoi team per mostrare le conversazioni, e gli Agenti di questo computer partono subito dopo.",
-        "de": "Die App öffnet sich schneller: Sie wartet nicht mehr darauf, dass der Server die Nutzungsbedingungen und deine Teams bestätigt, bevor sie deine Unterhaltungen zeigt. Die Agenten auf diesem Computer starten direkt danach.",
-        "pl": "Aplikacja otwiera się szybciej: nie czeka już, aż serwer potwierdzi Regulamin i Twoje zespoły, zanim pokaże rozmowy, a Agenci na tym komputerze uruchamiają się zaraz potem.",
-        "ru": "Приложение открывается быстрее: оно больше не ждёт, пока сервер подтвердит Условия и ваши команды, чтобы показать беседы, а Агенты на этом компьютере запускаются сразу после этого.",
-        "uk": "Застосунок відкривається швидше: він більше не чекає, доки сервер підтвердить Умови й ваші команди, щоб показати розмови, а Агенти на цьому комп’ютері запускаються одразу після цього.",
-        "id": "Aplikasi terbuka lebih cepat: tidak lagi menunggu server mengonfirmasi Ketentuan dan tim Anda sebelum menampilkan percakapan, dan Agen di komputer ini mulai segera setelahnya.",
-        "ja": "アプリがより速く開くようになりました。利用規約とチームをサーバーが確認するのを待たずに会話を表示し、このコンピューターのエージェントはその直後に起動します。",
-        "ko": "앱이 더 빨리 열립니다. 서버가 약관과 팀을 확인할 때까지 기다리지 않고 대화를 보여 주며, 이 컴퓨터의 에이전트는 바로 뒤에 시작됩니다.",
-        "zh-CN": "应用打开得更快：不再等服务器确认条款和你的团队就会显示对话，这台电脑上的智能体随后立即启动。",
-        "zh-TW": "應用程式開啟得更快：不再等伺服器確認條款和你的團隊就會顯示對話，這台電腦上的智慧體隨後立即啟動。",
-        "th": "แอปเปิดเร็วขึ้น: ไม่ต้องรอให้เซิร์ฟเวอร์ยืนยันข้อกำหนดและทีมของคุณก่อนแสดงการสนทนา และเอเจนต์บนคอมพิวเตอร์เครื่องนี้จะเริ่มทำงานทันทีหลังจากนั้น",
-        "hi": "ऐप ज़्यादा तेज़ी से खुलता है: बातचीत दिखाने से पहले वह अब सर्वर से शर्तों और आपकी टीमों की पुष्टि का इंतज़ार नहीं करता, और इस कंप्यूटर के एजेंट ठीक उसके बाद शुरू होते हैं।",
-        "bn": "অ্যাপ আরও দ্রুত খোলে: কথোপকথন দেখানোর আগে এটি আর সার্ভারের শর্তাবলি ও আপনার টিম নিশ্চিত করার অপেক্ষা করে না, আর এই কম্পিউটারের এজেন্টরা ঠিক তার পরেই চালু হয়।",
-        "ur": "ایپ زیادہ تیزی سے کھلتی ہے: گفتگوئیں دکھانے سے پہلے اب وہ سرور سے شرائط اور آپ کی ٹیموں کی تصدیق کا انتظار نہیں کرتی، اور اس کمپیوٹر کے ایجنٹ اس کے فوراً بعد شروع ہوتے ہیں۔",
-        "gn": "Pe aplicación ojepe’a pya’eve: noha’arõvéima pe servidor omoneĩ umi Término ha ne equipo-kuéra ohechauka hag̃ua ñemongeta, ha umi Agente ko computadora-pegua oñepyrũ upe rire voi."
-      }
-    },
-    {
-      "kind": "improved",
-      "text": {
-        "en": "On the Mac, in Safari and Chrome, the crop you pointed at with Skyberga stays when the page only changes its title, such as a counter of messages. Changing tabs still erases it.",
-        "pt-BR": "No Mac, no Safari e no Chrome, o recorte do que você apontou com a Skyberga continua ali quando a página só muda de título, como num contador de mensagens. Trocar de aba ainda apaga o recorte.",
-        "pt-PT": "No Mac, no Safari e no Chrome, o recorte do que apontou com a Skyberga mantém-se quando a página só muda de título, como num contador de mensagens. Mudar de separador continua a apagar o recorte.",
-        "es": "En el Mac, en Safari y Chrome, el recorte de lo que señalaste con Skyberga se conserva cuando la página solo cambia de título, como con un contador de mensajes. Cambiar de pestaña lo sigue borrando.",
-        "es-AR": "En la Mac, en Safari y Chrome, el recorte de lo que señalaste con Skyberga se conserva cuando la página solo cambia de título, como con un contador de mensajes. Cambiar de pestaña lo sigue borrando.",
-        "fr": "Sur Mac, dans Safari et Chrome, l’extrait de ce que vous avez montré avec Skyberga reste en place quand seul le titre de la page change, par exemple avec un compteur de messages. Changer d’onglet l’efface toujours.",
-        "it": "Sul Mac, in Safari e Chrome, il ritaglio di ciò che hai indicato con Skyberga resta quando la pagina cambia solo titolo, per esempio con un contatore di messaggi. Cambiare scheda lo elimina ancora.",
-        "de": "Auf dem Mac bleibt in Safari und Chrome der Ausschnitt, auf den du mit Skyberga gezeigt hast, erhalten, wenn sich nur der Titel der Seite ändert, etwa durch einen Nachrichtenzähler. Ein Tabwechsel löscht ihn weiterhin.",
-        "pl": "Na Macu, w Safari i Chrome, wycinek wskazany w Skyberdze pozostaje, gdy zmienia się tylko tytuł strony, na przykład licznik wiadomości. Zmiana karty nadal go usuwa.",
-        "ru": "На Mac в Safari и Chrome фрагмент, на который вы указали в Skyberga, сохраняется, если у страницы меняется только заголовок, например счётчик сообщений. При переходе на другую вкладку он по-прежнему удаляется.",
-        "uk": "На Mac у Safari та Chrome фрагмент, на який ви вказали в Skyberga, зберігається, якщо у сторінки змінюється лише заголовок, наприклад лічильник повідомлень. Після переходу на іншу вкладку він і далі видаляється.",
-        "id": "Di Mac, di Safari dan Chrome, potongan gambar yang Anda tunjuk dengan Skyberga tetap ada saat hanya judul halaman yang berubah, misalnya penghitung pesan. Berpindah tab tetap menghapusnya.",
-        "ja": "Mac の Safari と Chrome で、メッセージ数の表示などでページのタイトルだけが変わった場合、Skyberga で指した切り抜きがそのまま残るようになりました。タブを切り替えると、これまでどおり消去されます。",
-        "ko": "Mac의 Safari와 Chrome에서 메시지 수 표시처럼 페이지 제목만 바뀔 때는 Skyberga로 가리켜 잘라낸 이미지가 그대로 남습니다. 탭을 바꾸면 여전히 삭제됩니다.",
-        "zh-CN": "在 Mac 的 Safari 和 Chrome 中，如果页面只是标题发生变化，例如消息计数，你用 Skyberga 指向的截图会保留。切换标签页仍会删除截图。",
-        "zh-TW": "在 Mac 的 Safari 和 Chrome 中，如果頁面只是標題改變，例如訊息計數，你用 Skyberga 指向的截圖會保留。切換分頁仍會刪除截圖。",
-        "th": "บน Mac ใน Safari และ Chrome ภาพที่ตัดจากสิ่งที่คุณชี้ด้วย Skyberga จะยังอยู่เมื่อหน้าเว็บเปลี่ยนแค่ชื่อ เช่น ตัวนับข้อความ การเปลี่ยนแท็บยังคงลบภาพนั้น",
-        "hi": "Mac पर Safari और Chrome में, जब पेज का सिर्फ़ शीर्षक बदलता है, जैसे संदेशों की गिनती, तो Skyberga से दिखाया गया कटा हुआ चित्र बना रहता है। टैब बदलने पर वह अब भी मिट जाता है।",
-        "bn": "Mac-এ Safari ও Chrome-এ পাতার শুধু শিরোনাম বদলালে, যেমন বার্তার সংখ্যা, Skyberga দিয়ে দেখানো কাটা ছবিটি থেকে যায়। ট্যাব বদলালে সেটি আগের মতোই মুছে যায়।",
-        "ur": "Mac پر Safari اور Chrome میں، جب صفحے کا صرف عنوان بدلے، جیسے پیغامات کی گنتی، تو Skyberga سے دکھائی گئی کٹی ہوئی تصویر برقرار رہتی ہے۔ ٹیب بدلنے پر وہ اب بھی مٹ جاتی ہے۔",
-        "gn": "Mac-pe, Safari ha Chrome-pe, pe ta’anga vore rehechaukava’ekue Skyberga ndive opyta pe página omoambuéramo héra añoite, umi marandu papapyrãicha. Remoambuéramo pestaña oñembogue gueteri."
       }
     }
   ]
