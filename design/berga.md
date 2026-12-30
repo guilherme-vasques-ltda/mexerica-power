@@ -32,6 +32,8 @@ No celular, `Mexerica/Berga/Notices/BergaNoticesSection.swift` (iOS) e `mexerica
 
 No Desktop, `NoticeReply.tsx` mostra **Responder** só em avisos opcionais que o servidor autoriza. O botão abre um campo rotulado no próprio aviso e leva o foco ao campo. **Agora não** deixa aquele aviso de lado e confirma em toast. **Não quero** apresenta no mesmo lugar a pergunta com o assunto da preferência e os botões **Confirmar** e **Cancelar**. Cancelar devolve o foco ao botão **Responder**. O resultado confirmado aparece em **O que o Berga aprendeu** com **Desfazer**, também na Torre do celular. Servidor anterior ou com o recurso desligado omite a resposta escrita.
 
+**Pauta da reunião:** no aviso com hora estimada, **Preparar pauta** abre o editor com os trechos recentes de Notas, quando existirem. Depois, **Abrir pauta** em qualquer fase do aviso volta ao mesmo rascunho privado. A folha mostra a hora estimada e oferece **Salvar** e **Fechar**. Se outro aparelho salvou a pauta primeiro, o editor mostra a versão mais recente junto ao texto que a pessoa estava escrevendo. Fechar com alterações pede confirmação. A área só aparece quando o servidor oferece a ação e a Agenda está ligada.
+
 Na Torre do Desktop, a etapa do especialista mostra **Limite de uso atingido** somente enquanto a fila daquela tarefa estiver parada por esse motivo. A lista resume a espera uma vez por pedido, sem encobrir uma pergunta da pessoa ou uma pausa manual. A próxima atualização retira o aviso ao retomar. Sem indicação do servidor, manter o andamento habitual. Não prometer horário nem sugerir iniciar o trabalho de novo.
 
 ## Compromissos por e-mail

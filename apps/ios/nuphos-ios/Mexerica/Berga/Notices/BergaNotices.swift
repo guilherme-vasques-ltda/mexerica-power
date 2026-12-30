@@ -15,6 +15,7 @@ struct BergaNotice: Equatable, Identifiable, Sendable {
     let answers: [NoticeAnswer]
     /// A summary that is, or is about to be, less than daily.
     let offersDaily: Bool
+    let meetingAgenda: BergaMeetingAgendaOffer?
 
     var isSummary: Bool { id.hasPrefix("digest.") }
 }
@@ -83,7 +84,8 @@ struct BergaNotices: Equatable, Sendable {
             id: id, title: text(raw, "title") ?? "", detail: text(raw, "detail") ?? "",
             sessionId: text(raw, "sessionId"), at: text(raw, "at").flatMap(date),
             urgent: raw["urgent"]?.boolValue == true, answers: NoticeAnswer.allCases.filter { said.contains($0.rawValue) },
-            offersDaily: raw["keepDaily"]?.boolValue == true)
+            offersDaily: raw["keepDaily"]?.boolValue == true,
+            meetingAgenda: raw["kind"]?.stringValue == "meeting" ? raw["meetingAgenda"].flatMap(BergaMeetingAgendaOffer.init) : nil)
     }
 
     private static func rule(_ raw: JSONValue) -> LearnedRule? {

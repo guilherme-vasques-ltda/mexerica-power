@@ -1,4 +1,5 @@
 // Turns one stored signal into its card, asking its source again and adding what the person said.
+import { agendaOffer } from './brief-agenda'
 import { gitDraft, mailDraft, meetingDraft } from './brief-cards'
 import { answersFor } from './brief-learning'
 
@@ -27,6 +28,7 @@ export async function signalDraft(
     return null
   let draft: Draft | null
   let filter: string | undefined
+  let meetingAgenda: Draft['meetingAgenda']
 
   if (signal.source === 'git') {
     const resource = await deps.gitResource(signal, scope)
@@ -38,12 +40,14 @@ export async function signalDraft(
     filter = check?.filter
 
     if (check && signal.source === 'calendar') {
+      const agenda = check.status === 'ok' ? agendaOffer(signal, words) : undefined
       const prep =
-        signal.kind === 'meeting' && signal.startsAt && deps.meetingPrep
+        signal.kind === 'meeting' && signal.startsAt && !agenda?.ready && deps.meetingPrep
           ? await deps.meetingPrep(scope).catch(() => undefined)
           : undefined
 
       draft = meetingDraft(signal, check, preferences, now, words, prep)
+      if (draft) meetingAgenda = agenda
     } else {
       draft = check && mailDraft(signal, check, words)
     }
@@ -52,6 +56,7 @@ export async function signalDraft(
 
   return {
     ...draft,
+    ...(meetingAgenda ? { meetingAgenda } : {}),
     ...(signal.sessionId ? { sessionId: signal.sessionId } : {}),
     dismissed: Boolean(signal.dismissedIds?.includes(draft.id)),
     ...(signal.answered?.id === draft.id ? { answered: signal.answered.answer } : {}),

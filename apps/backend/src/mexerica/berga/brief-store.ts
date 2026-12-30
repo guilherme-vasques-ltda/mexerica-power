@@ -1,14 +1,16 @@
 // Storage of the BERGA brief: one preferences document and a few signals per person and team.
 // A signal keeps ids only (trigger, account, event, message, session, resource), never a
-// subject, a sender or a body: what it shows is read again, with the source's own checks,
-// each time the brief is opened.
+// subject, sender or body from an event. What it shows is checked against the source each time.
+import { ObjectId } from 'mongodb'
+
 import { db } from '@/lib/db'
+import { personalCredentials } from '@/models'
 
 import { DEFAULT_PREFERENCES } from './brief-policy'
 
 import type { BriefAnswer, BriefLearning } from './brief-learning'
 import type { BriefPreferences, BriefSource, MailCategory } from './brief-policy'
-import type { Filter, ObjectId, UpdateFilter } from 'mongodb'
+import type { Filter, UpdateFilter } from 'mongodb'
 
 export type BriefScope = { teamId: string; userId: string }
 
@@ -50,6 +52,8 @@ export type BriefSignal = BriefScope & {
   startsAt?: Date
   /** The leads, in minutes, of the alerts that confirmed `startsAt`. */
   leads?: number[]
+  /** Explicitly prepared private draft. It expires and is revoked with its occurrence. */
+  agenda?: { version: string; revision: number; body: string }
   /** Last mail ids counted, so a redelivered or doubly-routed message counts once. */
   messageIds?: string[]
   count?: number
@@ -74,6 +78,22 @@ export const briefPreferences = () =>
   db().collection<BriefPreferencesDoc>('mexerica_berga_brief_preferences')
 
 export const briefSignals = () => db().collection<BriefSignal>('mexerica_berga_brief_signals')
+
+export async function hasBriefCredential(
+  scope: BriefScope,
+  accountId: string,
+  credentialId: string,
+): Promise<boolean> {
+  return (
+    ObjectId.isValid(credentialId) &&
+    Boolean(
+      await personalCredentials().findOne(
+        { _id: new ObjectId(credentialId), ...scope, composioAccountId: accountId },
+        { projection: { _id: 1 } },
+      ),
+    )
+  )
+}
 
 let indexes: Promise<unknown> | undefined
 
@@ -140,15 +160,17 @@ export async function upsertSignal(
   key: string,
   extra: Filter<BriefSignal>,
   update: UpdateFilter<BriefSignal>,
-): Promise<void> {
+): Promise<boolean> {
   for (let attempt = 0; ; attempt++) {
     try {
-      await briefSignals().updateOne({ ...scope, key, ...extra }, update, { upsert: true })
+      const result = await briefSignals().updateOne({ ...scope, key, ...extra }, update, {
+        upsert: true,
+      })
 
-      return
+      return Boolean(result.matchedCount || result.upsertedCount)
     } catch (error) {
       if (!isDuplicateKey(error)) throw error
-      if (attempt > 0) return
+      if (attempt > 0) return false
     }
   }
 }

@@ -70,6 +70,7 @@ internal fun BergaNoticesSection(
             act { model.refresh() }
         }
     }
+    model.agendaDraft?.let { MeetingAgendaEditor(it, model, act) }
     val notices = model.notices ?: return
     val title = stringResource(R.string.mexerica_notices_title)
 
@@ -118,6 +119,10 @@ private fun NoticeRow(
     }
     // The buttons' own padding, so their words line up with the title.
     FlowRow(Modifier.offset(x = (-12).dp)) {
+        notice.meetingAgenda?.let { offer ->
+            TextButton(onClick = { act { model.openAgenda(offer) } }, enabled = !model.saving,
+                modifier = Modifier.testTag("berga-meeting-agenda")) { Text(offer.label) }
+        }
         notice.sessionId?.let { sessionId ->
             TextButton(onClick = { open(notice, sessionId) }) { Text(stringResource(R.string.mexerica_open)) }
         }

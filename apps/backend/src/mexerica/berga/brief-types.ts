@@ -14,6 +14,7 @@ export type BergaBriefItem = {
   title: string
   detail: string
   sessionId?: string
+  meetingAgenda?: { id: string; label: string; ready: boolean }
   at: string
   /** Time-critical and allowed to interrupt now (outside quiet hours and focus). */
   urgent: boolean
@@ -66,6 +67,8 @@ export type NoticeReply =
   | { status: 'confirm'; token: string; subject: Pick<LearnedRule, 'kind' | 'name'> }
 
 export type BergaBrief = {
+  /** The editable draft is returned only after an explicit agenda action. */
+  meetingAgendaDraft?: BriefAgendaDraft
   items: BergaBriefItem[]
   /** Cards kept for the daily summary, which counts them. */
   later: BergaBriefItem[]
@@ -86,6 +89,15 @@ export type BergaBrief = {
   /** Daily summary cadence: days between summaries and summaries ignored in a row. */
   cadence: { everyDays: number; ignored: number }
   generatedAt: string
+}
+
+export type BriefAgendaDraft = {
+  id: string
+  title: string
+  estimate: string
+  body: string
+  revision: number
+  conflict?: string
 }
 
 export type TriggerCheck = {

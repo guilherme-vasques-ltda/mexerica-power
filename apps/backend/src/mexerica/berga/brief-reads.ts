@@ -7,7 +7,6 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { resolveConversationAccessList } from '@/lib/agent/devices/conversation-computer'
 import { resourceCredentialAllowed } from '@/lib/agent/session-resource-lookup'
 import { agentTriggers } from '@/lib/agent/trigger-db'
-import { personalCredentials } from '@/models'
 
 import { config } from '@/config'
 import { db } from '@/lib/db'
@@ -20,6 +19,7 @@ import {
   MAX_SOURCE_LENGTH,
 } from './brief-meeting-prep'
 import { filterOf, readRuleTriggers } from './brief-rule-triggers'
+import { hasBriefCredential } from './brief-store'
 import { readDirectorDraft } from './director-brief'
 
 import type { PreMeetingPrep } from './brief-meeting-prep'
@@ -70,23 +70,13 @@ async function checkTrigger(signal: BriefSignal, scope: BriefScope): Promise<Tri
   if (
     !trigger ||
     !binding ||
+    (signal.kind === 'meeting' && binding.event !== CALENDAR_SOON) ||
     binding.connectedAccountId !== signal.connectedAccountId ||
     binding.credentialId !== signal.credentialId
   )
     return null
-  const credential = ObjectId.isValid(binding.credentialId)
-    ? await personalCredentials().findOne(
-        {
-          _id: new ObjectId(binding.credentialId),
-          userId: scope.userId,
-          teamId: scope.teamId,
-          composioAccountId: binding.connectedAccountId,
-        },
-        { projection: { _id: 1 } },
-      )
-    : null
-
-  if (!credential) return null
+  if (!(await hasBriefCredential(scope, binding.connectedAccountId, binding.credentialId)))
+    return null
 
   return {
     status: trigger.enabled && binding.triggerInstanceId ? 'ok' : 'paused',

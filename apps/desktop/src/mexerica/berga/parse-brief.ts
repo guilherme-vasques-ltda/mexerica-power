@@ -10,6 +10,7 @@ import type {
   BriefSourceState,
   LearnedRule,
   NoticeReply,
+  MeetingAgendaDraft,
   RouteRuntime,
   RouteView,
 } from './types.ts'
@@ -39,6 +40,9 @@ function parseBriefItem(raw: Raw): BriefItem | null {
   const director = raw.kind === 'director' ? parseDirectorBrief(raw.director) : undefined
   const answers = BRIEF_ANSWERS.filter((answer) => strings(raw.answers).includes(answer))
   const revision = text(raw.replyRevision)
+  const agenda = raw.kind === 'meeting' && isRaw(raw.meetingAgenda) ? raw.meetingAgenda : undefined
+  const agendaId = text(agenda?.id)
+  const agendaLabel = text(agenda?.label)
 
   return optional(
     {
@@ -61,10 +65,33 @@ function parseBriefItem(raw: Raw): BriefItem | null {
       raw.held !== true
         ? { replyRevision: revision }
         : {}),
+      ...(agendaId && agendaLabel
+        ? {
+            meetingAgenda: { id: agendaId, label: agendaLabel, ready: agenda?.ready === true },
+          }
+        : {}),
     },
     raw,
     ['sessionId', 'kind', 'suggestion'],
   )
+}
+
+export function parseMeetingAgenda(value: unknown): MeetingAgendaDraft {
+  const raw = isRaw(value) && isRaw(value.meetingAgendaDraft) ? value.meetingAgendaDraft : {}
+  const { id, title, estimate, body, revision } = raw
+
+  if (
+    typeof id !== 'string' ||
+    typeof title !== 'string' ||
+    typeof estimate !== 'string' ||
+    typeof body !== 'string' ||
+    typeof revision !== 'number' ||
+    !Number.isSafeInteger(revision) ||
+    revision < 1
+  )
+    throw new Error('Invalid meeting agenda')
+
+  return optional({ id, title, estimate, body, revision }, raw, ['conflict'])
 }
 
 const RULE_KINDS = ['mail', 'meeting', 'git_recovered'] as const

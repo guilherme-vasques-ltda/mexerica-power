@@ -12,7 +12,7 @@ import type { AloneOperation } from '../act-alone/types.ts'
 import type { HistoryOperation } from './history/history-types.ts'
 import type { BergaProposal } from './proposal-types.ts'
 import type { BergaStep } from './step-types.ts'
-import type { BriefAnswer, BriefPreferences } from './brief-types.ts'
+import type { BriefAnswer, BriefPreferences, MeetingAgendaChange } from './brief-types.ts'
 
 export const TOWER_STATUSES = [
   'attention',
@@ -185,6 +185,7 @@ export type BergaAttentionItem = {
 }
 
 export type BergaOperation =
+  | ({ kind: 'meetingAgenda' } & MeetingAgendaChange)
   | { kind: 'capabilities' }
   | { kind: 'chat'; locale?: string }
   | { kind: 'tower'; cursor?: string }

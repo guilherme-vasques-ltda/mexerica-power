@@ -9,6 +9,14 @@ struct BergaNoticesSection<Header: View>: View {
     @State private var keptShown = false
 
     var body: some View {
+        Group { content }
+            .sheet(item: Binding(get: { model.agendaDraft }, set: { if $0 == nil { model.closeAgenda() } })) { draft in
+                BergaMeetingAgendaEditor(model: model, initial: draft)
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if model.loadFailed {
             message(Text("Could not load your notices."), action: "Try again") { await model.refresh() }
         }
@@ -65,13 +73,20 @@ struct BergaNoticesSection<Header: View>: View {
         }
         .buttonStyle(.plain)
         .padding(.leading, 14)
-        .padding(.bottom, notice.sessionId == nil && answers.isEmpty && !notice.offersDaily ? 12 : 2)
+        .padding(.bottom, notice.sessionId == nil && notice.meetingAgenda == nil && answers.isEmpty && !notice.offersDaily ? 12 : 2)
         .frame(maxWidth: .infinity, alignment: .leading)
         .raisedCard(cornerRadius: 14)
     }
 
     @ViewBuilder
     private func actions(_ notice: BergaNotice, _ answers: [NoticeAnswer]) -> some View {
+        if let offer = notice.meetingAgenda {
+            Button { Task { await model.openAgenda(offer) } } label: {
+                Text(verbatim: offer.label).foregroundStyle(Theme.link).modifier(ActionLabel())
+            }
+            .disabled(model.saving)
+            .accessibilityIdentifier("berga.meetingAgenda")
+        }
         if let sessionId = notice.sessionId {
             Button {
                 Task { await model.opened(notice) }

@@ -190,6 +190,58 @@ test('written notice replies ask about the subject and require a distinct confir
   await panel.unmount()
 })
 
+test('the first notice prepares the agenda and the urgent notice reopens the same draft', async () => {
+  const id = 's.638000000000000000000001.agenda.1700000000000.1699999000000.0'
+  const [meeting] = brief().items
+  const draft = {
+    id,
+    title: 'Meeting agenda',
+    estimate: 'Estimated start: Dec 11, 10:00',
+    body: 'Review the decisions',
+    revision: 1,
+  }
+  extra = {
+    items: [
+      { ...meeting, urgent: false, meetingAgenda: { id, label: 'Prepare agenda', ready: false } },
+    ],
+    meetingAgendaDraft: draft,
+  }
+  const panel = await render(BriefPanel)
+
+  assert.equal(dom.document.querySelector('textarea'), null)
+  assert.deepEqual(calls, [{ kind: 'brief' }])
+  await panel.press('Prepare agenda')
+  assert.ok(
+    calls.some((op) => op.kind === 'meetingAgenda' && op.intent === 'prepare' && op.id === id),
+  )
+  assert.equal(dom.document.querySelector('textarea')?.value, draft.body)
+  assert.deepEqual(panel.opened, [])
+  await panel.unmount()
+  queryClient.clear()
+  calls = []
+  extra = {
+    items: [
+      {
+        ...meeting,
+        id: 's.sig-1.imminent',
+        urgent: true,
+        meetingAgenda: { id, label: 'Open agenda', ready: true },
+      },
+    ],
+    meetingAgendaDraft: draft,
+  }
+  const urgent = await render(UrgentNotices)
+
+  await urgent.press('Open agenda')
+  assert.deepEqual(
+    calls.filter((op) => op.kind === 'meetingAgenda'),
+    [{ kind: 'meetingAgenda', id, intent: 'open' }],
+  )
+  assert.equal(dom.document.querySelector('textarea')?.value, draft.body)
+  assert.deepEqual(urgent.opened, [])
+  await urgent.unmount()
+})
+
 test('notices show what was checked, mark it opened and open the conversation', async () => {
   const panel = await render(BriefPanel)
   const text = () => panel.container.textContent ?? ''

@@ -16,6 +16,7 @@ export type BriefWords = {
   /** The text in the person's language; `n` picks the singular or the plural. */
   say: (key: BriefTextKey, values?: Record<string, string | number>) => string
   time: (at: Date, timeZone: string) => string
+  dateTime: (at: Date, timeZone: string) => string
   list: (values: readonly number[]) => string
 }
 
@@ -61,6 +62,13 @@ export function briefWords(language: SupportedLanguage, clock?: BriefClock): Bri
         timeZone,
         hour: 'numeric',
         minute: '2-digit',
+        ...(clock ? { hourCycle: clock === '12h' ? 'h12' : 'h23' } : {}),
+      }).format(at),
+    dateTime: (at, timeZone) =>
+      new Intl.DateTimeFormat(locale, {
+        timeZone,
+        dateStyle: 'medium',
+        timeStyle: 'short',
         ...(clock ? { hourCycle: clock === '12h' ? 'h12' : 'h23' } : {}),
       }).format(at),
     list: (values) => new Intl.ListFormat(locale).format(values.map((n) => number.format(n))),

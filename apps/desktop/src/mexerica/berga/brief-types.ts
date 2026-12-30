@@ -11,6 +11,7 @@ export type BriefItem = {
   /** Already holds the suggestion, when there is one. */
   detail: string
   sessionId?: string
+  meetingAgenda?: MeetingAgendaOffer
   at: string
   /** Critical and allowed to interrupt now. */
   urgent: boolean
@@ -29,6 +30,20 @@ export type BriefItem = {
   answers?: BriefAnswer[]
   replyRevision?: string
 }
+
+export type MeetingAgendaOffer = { id: string; label: string; ready: boolean }
+export type MeetingAgendaDraft = {
+  id: string
+  title: string
+  estimate: string
+  body: string
+  revision: number
+  conflict?: string
+}
+export type MeetingAgendaChange = { id: string } & (
+  { intent: 'prepare' | 'open' } | { intent: 'save'; revision: number; body: string }
+)
+export const MEETING_AGENDA_LIMIT = 5000
 
 /** Show it when it happens, keep it for the daily summary, or do not show it. */
 export const BRIEF_ANSWERS = ['earlier', 'later', 'never'] as const

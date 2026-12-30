@@ -1,7 +1,7 @@
 import { request } from './client'
-import { parseBrief } from './contract'
+import { parseBrief, parseMeetingAgenda } from './contract'
 
-import type { BriefAnswer, BriefPreferences } from './contract'
+import type { BriefAnswer, BriefPreferences, MeetingAgendaChange } from './contract'
 
 export const readBrief = async (teamId: string) =>
   parseBrief(await request(teamId, { kind: 'brief' }))
@@ -34,3 +34,6 @@ export const saveBriefPreferences = async (
   teamId: string,
   preferences: Partial<BriefPreferences>,
 ) => parseBrief(await request(teamId, { kind: 'preferences', preferences }))
+
+export const updateMeetingAgenda = async (teamId: string, change: MeetingAgendaChange) =>
+  parseMeetingAgenda(await request(teamId, { kind: 'meetingAgenda', ...change }))

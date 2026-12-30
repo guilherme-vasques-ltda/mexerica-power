@@ -4,7 +4,7 @@ export * from './types.ts'
 export * from './director/director-types.ts'
 export { bergaRequest } from './request.ts'
 export { parseAttention, parseTower } from './parse-tower.ts'
-export { parseBrief, parseRouteView } from './parse-brief.ts'
+export { parseBrief, parseMeetingAgenda, parseRouteView } from './parse-brief.ts'
 export {
   parseAutopilotActivity,
   parseAutopilotAudit,

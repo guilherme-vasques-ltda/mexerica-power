@@ -21,6 +21,7 @@ final class BergaNoticesModel {
     private(set) var failure: Failure?
     /// The rule the last answer made, until the person goes on or undoes it.
     private(set) var created: LearnedRule?
+    private(set) var agendaDraft: BergaMeetingAgendaDraft?
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var send: Send?
     @ObservationIgnored private var scope = ""
@@ -36,6 +37,7 @@ final class BergaNoticesModel {
         saving = false
         failure = nil
         created = nil
+        agendaDraft = nil
     }
 
     /// A failed read keeps what is shown.
@@ -80,6 +82,19 @@ final class BergaNoticesModel {
     /// The summary every day, even unread, or back to its own pace.
     func keepDaily(_ on: Bool) async { await change("preferences", .object(["keepDaily": .bool(on)])) }
 
+    func openAgenda(_ offer: BergaMeetingAgendaOffer) async {
+        await change("meetingAgenda", .object(["id": .string(offer.id), "intent": .string(offer.ready ? "open" : "prepare")]))
+    }
+
+    func saveAgenda(_ draft: BergaMeetingAgendaDraft, body: String) async {
+        await change("meetingAgenda", .object([
+            "id": .string(draft.id), "intent": .string("save"),
+            "revision": .number(Double(draft.revision)), "body": .string(body),
+        ]))
+    }
+
+    func closeAgenda() { agendaDraft = nil }
+
     private func change(_ key: String, _ value: JSONValue, told: [String]? = nil) async {
         guard let send, !saving else { return }
         generation += 1
@@ -90,8 +105,13 @@ final class BergaNoticesModel {
         var body = [key: value]
         if let told { body["told"] = .array(told.map(JSONValue.string)) }
         do {
-            let next = try BergaNotices(try await send(.object(body)))
+            let response = try await send(.object(body))
+            let next = try BergaNotices(response)
             guard mine == generation else { return }
+            if key == "meetingAgenda" {
+                guard let draft = response?["meetingAgendaDraft"].flatMap(BergaMeetingAgendaDraft.init) else { throw BergaNotices.Invalid() }
+                agendaDraft = value["intent"]?.stringValue == "save" && draft.conflict == nil ? nil : draft
+            }
             notices = next
             created = next.created
         } catch is Missing {
@@ -100,6 +120,7 @@ final class BergaNoticesModel {
             let current = scope
             await read()
             guard current == scope else { return }
+            if key == "meetingAgenda" { failure = .save }
         } catch {
             guard mine == generation else { return }
             failure = error is RulesFull ? .rulesFull : .save

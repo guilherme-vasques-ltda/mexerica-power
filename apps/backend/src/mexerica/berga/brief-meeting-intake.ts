@@ -2,7 +2,7 @@
 // A starting-soon alert sets the estimated start, a change voids it, and a cancellation leaves
 // a marker that no reminder may overwrite, whichever of the two arrives first.
 import { DAY, MINUTE } from './brief-policy'
-import { briefSignals, consent, upsertSignal } from './brief-store'
+import { briefSignals, consent, hasBriefCredential, upsertSignal } from './brief-store'
 
 import type { BriefScope, BriefSignal } from './brief-store'
 import type { AgentTrigger, ComposioTriggerBinding } from '@/lib/agent/trigger-db'
@@ -40,7 +40,7 @@ async function noteCanceled({ scope, key, now, base, insert }: Meeting) {
         receivedAt: now,
         expiresAt: new Date(now.getTime() + 2 * DAY),
       },
-      $unset: { startsAt: '', leads: '', dismissedIds: '' },
+      $unset: { startsAt: '', leads: '', dismissedIds: '', agenda: '' },
       ...insert,
     },
   )
@@ -60,7 +60,7 @@ async function noteChanged({ scope, key, now, existing, base }: Meeting) {
         dismissedIds: [],
         expiresAt: new Date(now.getTime() + 2 * 60 * MINUTE),
       },
-      $unset: { startsAt: '', leads: '' },
+      $unset: { startsAt: '', leads: '', agenda: '' },
     },
   )
 }
@@ -70,46 +70,70 @@ const validLead = (value: unknown): number | null =>
 
 async function noteUnknownStart({ scope, key, now, existing, base, insert }: Meeting) {
   // Without the Trigger's lead the start is unknown: a short-lived card, never re-announced.
-  if (existing?.kind === 'meeting' && !existing.startsAt) return
-  await upsertSignal(scope, key, notCanceled, {
-    $set: {
-      ...base,
-      kind: 'meeting',
-      receivedAt: now,
-      dismissedIds: [],
-      expiresAt: new Date(now.getTime() + 15 * MINUTE),
+  if (existing?.kind === 'meeting') return
+  await upsertSignal(
+    scope,
+    key,
+    { kind: { $nin: ['meeting', 'meeting_canceled'] } },
+    {
+      $set: {
+        ...base,
+        kind: 'meeting',
+        receivedAt: now,
+        dismissedIds: [],
+        expiresAt: new Date(now.getTime() + 15 * MINUTE),
+      },
+      $unset: { startsAt: '', leads: '', agenda: '' },
+      ...insert,
     },
-    $unset: { startsAt: '', leads: '' },
-    ...insert,
-  })
+  )
 }
 
 async function noteStartingSoon(meeting: Meeting, lead: number) {
-  const { scope, key, now, existing, base, insert } = meeting
+  const { scope, key, now, base, insert, existing } = meeting
   const startsAt = new Date(now.getTime() + lead * MINUTE)
-  const known = existing?.kind === 'meeting' ? existing.startsAt : undefined
-
-  if (known && Math.abs(known.getTime() - startsAt.getTime()) <= SAME_START_MS) {
-    // The same start again: a redelivery, or another Trigger's lead (say 15 and then 4).
-    await briefSignals().updateOne(
-      { ...scope, key, kind: 'meeting', startsAt: known },
-      { $addToSet: { leads: lead }, $set: base },
-    )
-
-    return
-  }
-  await upsertSignal(scope, key, notCanceled, {
-    $set: {
-      ...base,
-      kind: 'meeting',
-      startsAt,
-      leads: [lead],
-      receivedAt: now,
-      dismissedIds: [],
-      expiresAt: new Date(startsAt.getTime() + 60 * MINUTE),
+  const previous = existing?.credentialId
+  // A fresh alert on the same account can restore notices after reconnecting. Its old draft was
+  // authorized under the previous connection, so the new connection must start a fresh version.
+  const reconnect =
+    existing?.agenda &&
+    previous &&
+    existing.connectedAccountId &&
+    previous !== base.credentialId &&
+    !(await hasBriefCredential(scope, existing.connectedAccountId, previous))
+  const same = {
+    kind: 'meeting' as const,
+    consentRevision: base.consentRevision,
+    ...(reconnect ? { credentialId: { $ne: previous } } : {}),
+    startsAt: {
+      $gte: new Date(startsAt.getTime() - SAME_START_MS),
+      $lte: new Date(startsAt.getTime() + SAME_START_MS),
     },
-    ...insert,
-  })
+  }
+  const confirm = () =>
+    briefSignals().updateOne({ ...scope, key, ...same }, { $addToSet: { leads: lead }, $set: base })
+
+  // The write also excludes a simultaneous confirmation, so neither alert can erase its draft.
+  if ((await confirm()).matchedCount) return
+  const announced = await upsertSignal(
+    scope,
+    key,
+    { ...notCanceled, $nor: [same] },
+    {
+      $set: {
+        ...base,
+        kind: 'meeting',
+        startsAt,
+        leads: [lead],
+        receivedAt: now,
+        dismissedIds: [],
+        expiresAt: new Date(startsAt.getTime() + 60 * MINUTE),
+      },
+      $unset: { agenda: '' },
+      ...insert,
+    },
+  )
+  if (!announced) await confirm()
 }
 
 export async function noteMeeting(

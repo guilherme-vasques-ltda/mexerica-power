@@ -19,6 +19,7 @@ data class BergaNotice(
     val answers: List<NoticeAnswer>,
     /** A summary that is, or is about to be, less than daily. */
     val offersDaily: Boolean,
+    val meetingAgenda: MeetingAgendaOffer?,
 ) {
     val isSummary: Boolean get() = id.startsWith("digest.")
 }
@@ -80,6 +81,7 @@ data class BergaNotices(
                 urgent = raw["urgent"]?.boolValue == true,
                 answers = NoticeAnswer.entries.filter { it.raw in said },
                 offersDaily = raw["keepDaily"]?.boolValue == true,
+                meetingAgenda = if (raw["kind"]?.stringValue == "meeting") MeetingAgendaOffer.parse(raw["meetingAgenda"]) else null,
             )
         }
 

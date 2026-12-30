@@ -35,6 +35,8 @@ internal class BergaNoticesModel(private val send: BergaNoticesSend) {
     /** The rule the last answer made, until the person goes on or undoes it. */
     var created by mutableStateOf<LearnedRule?>(null)
         private set
+    var agendaDraft by mutableStateOf<MeetingAgendaDraft?>(null)
+        private set
     private var generation = 0
 
     /** A failed read keeps what is shown. */
@@ -75,6 +77,17 @@ internal class BergaNoticesModel(private val send: BergaNoticesSend) {
     /** The summary every day, even unread, or back to its own pace. */
     suspend fun keepDaily(on: Boolean) = change("preferences", JsonValue.obj("keepDaily" to JsonValue.Bool(on)))
 
+    suspend fun openAgenda(offer: MeetingAgendaOffer) = change("meetingAgenda", JsonValue.obj(
+        "id" to JsonValue.Str(offer.id), "intent" to JsonValue.Str(if (offer.ready) "open" else "prepare"),
+    ))
+
+    suspend fun saveAgenda(draft: MeetingAgendaDraft, body: String) = change("meetingAgenda", JsonValue.obj(
+        "id" to JsonValue.Str(draft.id), "intent" to JsonValue.Str("save"),
+        "revision" to JsonValue.Number(draft.revision.toDouble()), "body" to JsonValue.Str(body),
+    ))
+
+    fun closeAgenda() { agendaDraft = null }
+
     private fun told(notice: BergaNotice): Pair<String, JsonValue>? =
         notices?.told(notice.id)?.let { ids -> "told" to JsonValue.Arr(ids.map { JsonValue.Str(it) }) }
 
@@ -85,7 +98,12 @@ internal class BergaNoticesModel(private val send: BergaNoticesSend) {
         failure = null
         created = null
         try {
-            val next = BergaNotices.parse(JsonValue.parse(send("PUT", JsonValue.obj(*listOfNotNull(key to value, extra).toTypedArray()))))
+            val response = JsonValue.parse(send("PUT", JsonValue.obj(*listOfNotNull(key to value, extra).toTypedArray())))
+            val next = BergaNotices.parse(response)
+            if (key == "meetingAgenda") {
+                val draft = MeetingAgendaDraft.parse(response?.get("meetingAgendaDraft"))
+                agendaDraft = draft.takeUnless { value["intent"]?.stringValue == "save" && draft.conflict == null }
+            }
             notices = next
             created = next.created
         } catch (error: CancellationException) {
@@ -94,7 +112,10 @@ internal class BergaNoticesModel(private val send: BergaNoticesSend) {
             val refused = error as? AgentChatApi.Conflict.Other
             when {
                 // It already left, here or on another device: show what is there now.
-                refused?.status == 404 -> read()
+                refused?.status == 404 -> {
+                    read()
+                    if (key == "meetingAgenda") failure = Failure.Save
+                }
                 refused?.code == "berga_rules_full" -> failure = Failure.RulesFull
                 else -> failure = Failure.Save
             }
