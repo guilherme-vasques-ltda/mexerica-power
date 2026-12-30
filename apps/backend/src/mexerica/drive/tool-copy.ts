@@ -18,6 +18,8 @@ export const copy = {
       'Only at the owner’s request, read with bot_documents_read first. Pass its version as expectedVersion and replace one exact, unique anchor with replacement. Keep surrounding text intact. Never share or publish.',
     invalid: 'Invalid input.',
     none: 'Nothing has every word of this query. That does not mean there is no such content: search one key word, or omit query to list everything.',
+    companyOnly:
+      'These are company pages only. Beyond what this conversation already shows, project notes and decisions cannot be looked up here, nor through files, a shell or an API. Answer the company part and tell the person to ask about the project in a job of that project.',
     denied:
       'Document or operation unavailable. Do not guess or use earlier results. Reply only that you could not access the document.',
     conflict: 'Version conflict. Read the document again before editing.',
@@ -46,6 +48,8 @@ export const copy = {
       'Somente a pedido do proprietário, leia primeiro com bot_documents_read. Passe a versão em expectedVersion e substitua um trecho exato e único (anchor) por replacement. Preserve o restante do texto. Nunca compartilhe nem publique.',
     invalid: 'Entrada inválida.',
     none: 'Nada tem todas as palavras desta busca. Isso não quer dizer que o conteúdo não exista: busque uma palavra-chave ou omita query para listar tudo.',
+    companyOnly:
+      'Aqui só há páginas da empresa. Além do que esta conversa já mostra, notas e decisões de projeto não podem ser consultadas aqui, nem por arquivos, terminal ou API. Responda a parte da empresa e diga à pessoa para perguntar sobre o projeto em um trabalho daquele projeto.',
     denied:
       'Documento ou operação indisponível. Não deduza informações nem use resultados anteriores. Responda apenas que não foi possível consultar o documento.',
     conflict: 'Conflito de versão. Leia o documento novamente antes de editar.',

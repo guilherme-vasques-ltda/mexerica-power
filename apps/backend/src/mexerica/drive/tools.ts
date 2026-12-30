@@ -222,7 +222,7 @@ function handlers(
         ...(wiki && query ? coverage : {}),
         documents: docs.map((doc) => summary(doc, wiki)),
         ...(wiki && query && !docs.length ? { hint: t.none } : {}),
-        note: t.note,
+        note: wiki ? `${t.note} ${t.companyOnly}` : t.note,
       })
     })
   const reading = (wiki: boolean) =>
