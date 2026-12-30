@@ -77,6 +77,7 @@ export function useHudResult(
     ? `receipt:${result.receiptId}`
     : result && `message:${result.messageId}`
   const notice = !covered && sessionId && key && !current.keys.has(key) ? (result ?? null) : null
+
   return {
     notice,
     dismiss:

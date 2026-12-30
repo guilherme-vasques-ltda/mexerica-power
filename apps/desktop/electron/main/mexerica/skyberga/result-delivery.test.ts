@@ -209,11 +209,11 @@ for (const [name, response, retry] of replies) {
 
     assert.equal(await r.request(notice), true)
     await r.wait(0)
-    assert.deepEqual(r.shown, [])
+    assert.equal(r.shown.length, 0)
     assert.equal(r.calls.length, 1)
     r.respond(supported)
     await r.wait(7_499)
-    assert.deepEqual(r.shown, [])
+    assert.equal(r.shown.length, 0)
     await r.wait(1)
     assert.equal(r.calls.length, retry ? 2 : 1)
     assert.equal(r.shown.at(-1)?.status, retry ? 'finished' : undefined)
@@ -284,7 +284,10 @@ test('a finished result checks access eight times in the next minute without ext
 
 test('a late positive server answer is discarded when access changes during the query', async (t) => {
   let resolve!: (response: Response) => void
-  const r = server(t, () => new Promise<Response>((accept) => (resolve = accept)))
+  const answer = new Promise<Response>((accept) => {
+    resolve = accept
+  })
+  const r = server(t, () => answer)
 
   assert.equal(await r.request(notice), true)
   await r.wait(0)
