@@ -1,6 +1,6 @@
 // Writing and sending: one exact version, once, and an honest answer when nobody knows. Needs TEST_MONGODB_URI.
 import { afterAll, beforeAll, beforeEach, expect, spyOn, test } from 'bun:test'
-import { ObjectId } from 'mongodb'
+import { Collection, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { rewrapByokSecrets } from '@/lib/byos/rewrap'
@@ -12,7 +12,7 @@ import { MAIL_TEAM_DATA } from '../team-data/mail-data'
 
 import { LIMITS, connectBody, createDraftBody } from './contract'
 import { removeMailOnDeparture } from './departures'
-import { dropUntouched, mailDraftFiles, mailDrafts } from './drafts'
+import { claimForSending, dropUntouched, getDraft, mailDraftFiles, mailDrafts } from './drafts'
 import { messageId } from './message-view'
 import { activateMail, deactivateMail } from './plugin'
 import { createMailService } from './service'
@@ -267,6 +267,52 @@ test('the database failing right after the message left never sends it twice', a
   expect(await codeOf(service.send(scope, draft.id, yes(draft)))).toBe('mail_draft_changed')
   expect(servers.received).toHaveLength(1)
   expect((await service.reopenDraft(scope, draft.id, draft.revision)).state).toBe('draft')
+})
+
+test.each(['draft', 'sending'] as const)(
+  'a late confirmation keeps the reopened draft and its attachments in state %s',
+  async (state) => {
+    const written = await write()
+    const draft = await service.attach(scope, written.id, written.revision, file)
+
+    servers.sending.taken = async () => {
+      await mailDrafts().updateOne({ _id: draft.id }, { $set: { sendingSince: new Date(0) } })
+      const again = await service.reopenDraft(scope, draft.id, draft.revision)
+
+      await service.attach(scope, again.id, again.revision, { ...file, name: 'new.txt' })
+      if (state === 'sending') await claimForSending(await getDraft(scope, draft.id))
+    }
+    expect(await service.send(scope, draft.id, yes(draft))).toMatchObject({ state: 'sent' })
+    expect(await only()).toMatchObject({
+      revision: draft.revision + 2,
+      state,
+      attachments: [draft.attachments[0], { name: 'new.txt' }],
+    })
+    expect(await mailDraftFiles().countDocuments({ draftId: draft.id })).toBe(2)
+    expect(servers.received).toHaveLength(1)
+  },
+)
+
+test('discarding a draft cannot remove it once another request takes it for sending', async () => {
+  const written = await write()
+  const draft = await service.attach(scope, written.id, written.revision, file)
+  const row = await getDraft(scope, draft.id)
+  const deleteOne = Collection.prototype.deleteOne
+  const discard = spyOn(Collection.prototype, 'deleteOne').mockImplementationOnce(
+    async function (this: Collection, ...args) {
+      await claimForSending(row)
+
+      return deleteOne.apply(this, args)
+    },
+  )
+
+  try {
+    expect(await codeOf(service.removeDraft(scope, draft.id))).toBe('mail_draft_changed')
+    expect(await only()).toMatchObject({ state: 'sending', revision: draft.revision })
+    expect(await mailDraftFiles().countDocuments({ draftId: draft.id })).toBe(1)
+  } finally {
+    discard.mockRestore()
+  }
 })
 
 test('switched off after the message left, the answer says it may have gone out', async () => {
