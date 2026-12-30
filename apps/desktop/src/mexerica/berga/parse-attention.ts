@@ -57,12 +57,23 @@ export function parseAttention(raw: unknown): BergaAttentionItem[] {
       ]
     }
 
+    const { triggerId, configRevision } = entry
+    const routine =
+      entry.kind === 'routine_paused' &&
+      isWorkflowId(triggerId) &&
+      typeof configRevision === 'number' &&
+      Number.isSafeInteger(configRevision) &&
+      configRevision >= 0
+        ? { triggerId, configRevision }
+        : {}
+
     return [
       optional(
         {
           key,
           kind: entry.kind,
           title,
+          ...routine,
           at: text(entry.at) ?? '',
           ...(entry.reasonCode === 'stalled_after_retry' ? { reasonCode: entry.reasonCode } : {}),
           ...(typeof entry.unread === 'number' ? { unread: entry.unread } : {}),

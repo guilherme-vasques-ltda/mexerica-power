@@ -69,6 +69,7 @@ export const startBody = zv(
       input: z.string().max(MAX_INPUT).optional(),
       confirmationRequest: confirmationReference.optional(),
       automationId: z.string().regex(WORKFLOW_ID).optional(),
+      automationRevision: z.number().int().nonnegative().optional(),
     })
     .strict(),
 )

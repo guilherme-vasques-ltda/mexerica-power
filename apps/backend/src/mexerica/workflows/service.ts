@@ -45,6 +45,7 @@ export type StartRunInput = {
   confirmationRequest?: string
   /** The stopped automation a repair workflow is started for. */
   automationId?: string
+  automationRevision?: number
   /** A Bot starts it in a turn its owner did not ask for. */
   askedByOthers?: true
 }
@@ -54,7 +55,9 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
 
   // A legacy start has no reviewed version. It is safe only before the first step edit.
   if (
-    (definition.reviewedDraft || input.expectedRevision !== undefined) &&
+    (definition.reviewedDraft ||
+      input.expectedRevision !== undefined ||
+      input.automationRevision !== undefined) &&
     input.expectedRevision !== definition.revision
   )
     throw new AppError(
@@ -83,7 +86,13 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
   const first = definition.stages[0]
 
   if (!first) throw new AppError(500, 'workflow_invalid', 'The workflow has no stages')
-  const repair = await repairForRun(definition, input.startedBy, input.automationId, now)
+  const repair = await repairForRun(
+    definition,
+    input.startedBy,
+    input.automationId,
+    now,
+    input.automationRevision,
+  )
   const _id = new ObjectId()
   const runId = _id.toHexString()
   const snapshot: WorkflowSnapshot = {

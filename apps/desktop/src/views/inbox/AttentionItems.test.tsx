@@ -372,3 +372,111 @@ test('the monthly question shows the period, answers from the Inbox and refreshe
   }
   await act(async () => root.unmount())
 })
+
+test('a paused routine notice keeps its own ID and revision without interpreting the list key', () => {
+  const triggerId = 'd'.repeat(24)
+  const items = parseAttention({
+    items: [
+      { ...paused, key: 'unrelated-key', triggerId, configRevision: 7 },
+      { ...paused, triggerId, configRevision: -1 },
+    ],
+  })
+
+  assert.deepEqual(
+    items.map((item) => [item.triggerId, item.configRevision]),
+    [
+      [triggerId, 7],
+      [undefined, undefined],
+    ],
+  )
+})
+
+test('opening a routine notice reads only its own case, even when two routines share a name', async () => {
+  const triggerId = 'e'.repeat(24)
+  const otherId = 'f'.repeat(24)
+  let revision = 7
+  let enabled = false
+  let lost = false
+  const opened: string[] = []
+  const previousOps = ops.length
+
+  Object.assign(dom.api, {
+    agentListTriggers: () =>
+      Promise.resolve([
+        {
+          ...paused,
+          id: otherId,
+          userId: owner,
+          name: paused.title,
+          configRevision: 7,
+          executionAuthorizationStatus: 'invalid',
+          executionAuthorizationError: 'Other store failed',
+        },
+        ...(!lost
+          ? [
+              {
+                ...paused,
+                id: triggerId,
+                userId: owner,
+                name: paused.title,
+                configRevision: revision,
+                enabled,
+                autoPausedAt: at,
+                autoPauseReason: 'This store failed',
+              },
+            ]
+          : []),
+      ]),
+  })
+  const container = dom.document.createElement('div')
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as Element)
+  const items = [{ ...paused, key: 'case-at-revision-7', triggerId, configRevision: 7, at }]
+  const press = async (text: string) => {
+    const button = [...dom.document.querySelectorAll('button')].find(
+      (row) => row.textContent?.trim() === text,
+    )
+
+    assert.ok(button, text)
+    await act(() => button.click())
+    await act(() => Bun.sleep(50))
+  }
+
+  try {
+    await act(() =>
+      root.render(
+        createElement(AttentionItems, {
+          teamId,
+          items,
+          onOpen: (sessionId) => opened.push(sessionId),
+          onDismiss: () => {},
+        }),
+      ),
+    )
+    await press('Open automation')
+    assert.match(dom.document.body.textContent ?? '', /This store failed/u)
+    assert.doesNotMatch(dom.document.body.textContent ?? '', /Other store failed/u)
+    assert.deepEqual(opened, [])
+    assert.equal(ops.length, previousOps)
+    await press('Close')
+
+    revision++
+    await press('Open automation')
+    assert.match(dom.document.body.textContent ?? '', /The automation changed/u)
+    await press('Close')
+
+    revision--
+    enabled = true
+    await press('Open automation')
+    assert.match(dom.document.body.textContent ?? '', /The automation changed/u)
+    await press('Close')
+
+    lost = true
+    await press('Open automation')
+    assert.match(dom.document.body.textContent ?? '', /no longer available/u)
+    assert.equal(ops.length, previousOps)
+  } finally {
+    await act(() => root.unmount())
+    container.remove()
+  }
+})

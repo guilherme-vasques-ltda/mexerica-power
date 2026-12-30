@@ -131,6 +131,7 @@ export async function startWorkflowRun(
   options: {
     expectedRevision?: number
     automationId?: string
+    automationRevision?: number
     confirmationRequest?: string
     input?: string
   } = {},
