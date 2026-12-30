@@ -1156,6 +1156,8 @@ final class AgentStore {
     }
 
     private var poller: Task<Void, Never>?
+    /// What the server says of the team's conversations, which paces the poll.
+    @ObservationIgnored let listChanges = ListChanges()
     /// When a refused poll last read the teams again.
     private var teamsRecheckedAt: ContinuousClock.Instant?
 
@@ -1170,8 +1172,11 @@ final class AgentStore {
         poller = Task { [weak self] in
             while !Task.isCancelled {
                 guard let store = self else { return }
+                if let team = store.selectedTeam?.id { store.listChanges.follow(token: store.token, teamId: team) }
+                else { store.listChanges.stop() }
                 await store.pollOnce()
-                try? await Task.sleep(for: .seconds(3))
+                let changes = store.listChanges
+                await changes.pause { [weak self] in self?.listsBusy != false }
             }
         }
     }
