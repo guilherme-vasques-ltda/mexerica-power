@@ -26,6 +26,9 @@ function toolLog(): ToolLog {
     attribute: () => {},
     complete: () => {},
     fail: (_id, error) => error,
+    discard: (id) => {
+      states.delete(id)
+    },
     list: () => [],
   }
 }

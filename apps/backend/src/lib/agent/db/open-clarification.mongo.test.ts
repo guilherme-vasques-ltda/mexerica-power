@@ -49,7 +49,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('reuse an identical open clarific
     const [first, second] = await Promise.all([ask('one'), ask('two')])
 
     expect(first?.requestId).toBe(second?.requestId)
-    expect([first?.reused, second?.reused].sort()).toEqual([false, true])
+    expect([first?.reused, second?.reused]).toEqual(expect.arrayContaining([false, true]))
     expect(await listOpenInputRequests(scope.sessionId, owner)).toHaveLength(1)
     expect(
       await ask('different-choice', { ...question, options: ['November', 'October'] }),
