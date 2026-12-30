@@ -63,7 +63,7 @@ function Watches({
   }>()
   const selectedId = id || (!form && list.data?.[0]?.id) || ''
   const details = useQuery(watchDetail(teamId, userId, selectedId), queryClient)
-  const review = details.data
+  const review = details.isFetching || details.isError ? undefined : details.data
   const perform = useMutation(
     {
       mutationFn: (op: Exclude<SourceWatchOperation, { kind: 'sourceWatches' | 'sourceWatch' }>) =>
@@ -149,13 +149,15 @@ function Watches({
             submit={(input) => perform.mutate({ kind: 'createSourceWatch', input })}
           />
         )}
-        {selectedId && details.isPending && <p role="status">{t('Loading…')}</p>}
+        {selectedId && (details.isPending || details.isFetching) && (
+          <p role="status">{t('Loading…')}</p>
+        )}
         {selectedId && details.isError && (
           <Button variant="secondary" onClick={() => void details.refetch()}>
             {t('Try again')}
           </Button>
         )}
-        {review && !details.isError && (
+        {review && (
           <WatchDetails
             review={review}
             busy={busy}
@@ -174,7 +176,7 @@ function Watches({
           />
         )}
       </div>
-      {approve && (
+      {approve && review?.status === 'ready' && (
         <ConfirmDialog
           open
           title={t('Create revision')}

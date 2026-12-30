@@ -16,7 +16,7 @@ import { EditorActions } from './EditorActions'
 import { Conflict } from './EditorHistory'
 import { useEditor } from './EditorSession'
 import { useDriveMove } from './useDriveEnabled'
-import { revealWatchExcerpt } from './source-watch/position'
+import { locateWatchExcerpt } from './source-watch/position'
 import { SourceWatchAction } from './source-watch/SourceWatch'
 
 import type { EditorProps } from './contract'
@@ -257,14 +257,15 @@ function DocumentEditor(props: EditorProps & { storageKey?: string }) {
             onRevision={() => {
               if (!dirty) void session.reload()
             }}
-            onLocate={(proposal) => {
-              if (dirty || proposal.version !== version || proposal.sequence !== sequence)
-                return false
-              setPreview(false)
-              revealWatchExcerpt(() => editor.current, proposal)
-
-              return true
-            }}
+            onLocate={(proposal) =>
+              locateWatchExcerpt(
+                proposal,
+                dirty,
+                head,
+                () => editor.current,
+                () => setPreview(false),
+              )
+            }
           />
         )}
         <Ask choices={props.choices} selection={excerpt} onAsk={props.onAsk} />

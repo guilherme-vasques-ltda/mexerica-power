@@ -1,9 +1,14 @@
 import type { WatchProposal } from './contract'
 
-export function revealWatchExcerpt(
+export function locateWatchExcerpt(
+  { offset, original, version, sequence }: WatchProposal,
+  dirty: boolean,
+  head: { version: number; sequence?: number },
   area: () => HTMLTextAreaElement | null,
-  { offset, original }: WatchProposal,
+  showText: () => void,
 ) {
+  if (dirty || version !== head.version || sequence !== head.sequence) return false
+  showText()
   requestAnimationFrame(() => {
     const field = area()
 
@@ -11,4 +16,6 @@ export function revealWatchExcerpt(
     field.focus()
     field.setSelectionRange(offset, offset + original.length)
   })
+
+  return true
 }

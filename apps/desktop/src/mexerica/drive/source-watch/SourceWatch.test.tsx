@@ -24,6 +24,7 @@ const base: WatchView = {
 let shown = base
 let saved = 0
 let on = true
+let lookup: Promise<WatchView> | undefined
 
 Object.assign(dom, {
   api: {
@@ -31,7 +32,7 @@ Object.assign(dom, {
       if (op.kind === 'capabilities') return { ok: true, value: { driveSourceWatches: on } }
       calls.push(op)
       if (op.kind === 'sourceWatches') return { ok: true, value: { watches: [base] } }
-      if (op.kind === 'sourceWatch') return { ok: true, value: shown }
+      if (op.kind === 'sourceWatch') return { ok: true, value: lookup ? await lookup : shown }
       if (op.kind === 'approveSourceWatch') return { ok: true, value: { version: 2 } }
       if (op.kind === 'checkSourceWatch') {
         shown = {
@@ -120,6 +121,8 @@ afterEach(async () => {
   calls.length = 0
   shown = base
   saved = 0
+  on = true
+  lookup = undefined
 })
 
 test('reopening shows the last source and a revision requires a separate approval', async () => {
@@ -162,4 +165,33 @@ test('an older server does not show source watches', async () => {
   on = false
   await show()
   assert.doesNotMatch(slot.textContent!, /Follow sources/u)
+})
+
+test('a private proposal in cache stays hidden until access is checked again', async () => {
+  const staleText = 'An old private proposal'
+  let release: (answer: WatchView) => void = () => {}
+  lookup = new Promise<WatchView>((resolve) => {
+    release = resolve
+  })
+  queryClient.setQueryData(watchDetail('team', 'owner', 'watch-1').queryKey, {
+    ...base,
+    proposals: [
+      {
+        documentId: 'guide',
+        title: 'Guide',
+        version: 1,
+        sequence: 1,
+        offset: 0,
+        original: staleText,
+        replacement,
+      },
+    ],
+  })
+
+  await show()
+  await click('Follow sources')
+  assert.doesNotMatch(document.body.textContent!, /An old private proposal/u)
+  await settle(() => release({ ...base, status: 'blocked' }))
+  assert.match(document.body.textContent!, /The source or a document is unavailable/u)
+  assert.doesNotMatch(document.body.textContent!, /An old private proposal/u)
 })

@@ -20,6 +20,7 @@ export const watchDetail = (teamId: string, userId: string, id: string) =>
     queryFn: () => request<WatchView>(teamId, { kind: 'sourceWatch', id }),
     enabled: Boolean(id),
     staleTime: 0,
+    gcTime: 0,
   })
 
 export const watchDocuments = (teamId: string, userId: string) =>
