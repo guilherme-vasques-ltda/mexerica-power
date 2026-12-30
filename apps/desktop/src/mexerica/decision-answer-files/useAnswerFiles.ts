@@ -266,8 +266,6 @@ export function useAnswerFiles(place?: AnswerFilesPlace, questions?: readonly De
         : { choices: picked }
     })
 
-    if (files.length) touchDraft(key, place, files)
-
     return perQuestion.length === 1 ? perQuestion[0] : { questions: perQuestion }
   }
 
@@ -290,6 +288,9 @@ export function useAnswerFiles(place?: AnswerFilesPlace, questions?: readonly De
     isAnswered,
     missing,
     withFiles,
+    holdForSend: () => {
+      if (files.length) change((list) => list.map((file) => ({ ...file, submitted: true })))
+    },
   }
 }
 

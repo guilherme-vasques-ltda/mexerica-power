@@ -32,6 +32,7 @@ const detail = (ids?: string[]): Detail => ({
 let listing: () => Promise<Page>
 let conversation: () => Promise<Detail>
 let clock = Date.now()
+
 mock.method(Date, 'now', () => clock)
 const confirm = mock.fn((_sessionId: string, _teamId: string) => conversation())
 

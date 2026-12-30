@@ -51,7 +51,7 @@ export function carryMatchingFiles(
   const files = (savedDraft(prior.key) ?? []).flatMap((file): AnswerFile[] => {
     const index = order.indexOf(file.index)
 
-    return index < 0 || next.questions?.[index]?.options.length !== 0
+    return file.submitted || index < 0 || next.questions?.[index]?.options.length !== 0
       ? []
       : [{ ...file, index, state: 'failed', reference: undefined }]
   })

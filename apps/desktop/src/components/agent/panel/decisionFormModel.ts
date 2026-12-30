@@ -118,7 +118,7 @@ export function placesBefore(
 ) {
   return matching.map((same, index) => {
     if (same >= 0) return same
-    const old = before[index]?.question
+    const old = before.at(index)?.question
     const next = after[index]?.question
     const replaced =
       old !== undefined &&

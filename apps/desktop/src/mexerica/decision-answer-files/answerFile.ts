@@ -20,6 +20,7 @@ export type AnswerFile = {
   progress: number
   state: 'uploading' | 'ready' | 'failed'
   reference?: AttachmentReference
+  submitted?: true
 }
 
 export const ANSWER_FILE_LIMIT = 20

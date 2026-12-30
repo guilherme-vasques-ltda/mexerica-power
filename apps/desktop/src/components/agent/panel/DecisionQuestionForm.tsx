@@ -69,6 +69,7 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
 
       return
     }
+    upload.holdForSend()
     onSubmit(answer, next)
   }
 
