@@ -9,10 +9,12 @@ const actor = { sessionId: 'session', teamId: 'team', userId: 'owner' }
 const emptyId = new ObjectId()
 const namedId = new ObjectId()
 const legacyId = new ObjectId()
+const invalidId = new ObjectId()
 const rows = [
   { ...actor, targetSessionId: actor.sessionId, _id: emptyId, packageConnections: [] },
   { ...actor, targetSessionId: actor.sessionId, _id: namedId, packageConnections: ['gmail'] },
   { ...actor, targetSessionId: actor.sessionId, _id: legacyId },
+  { ...actor, targetSessionId: actor.sessionId, _id: invalidId, packageConnections: null },
 ]
 
 useTriggerDb({
@@ -46,6 +48,9 @@ test('scheduled, manual and recovered turns keep their exact scope and owner', a
       userId: 'other',
       scheduledTriggerId: emptyId.toHexString(),
     }),
+  ).rejects.toMatchObject({ status: 403, code: 'routine_connection_scope_invalid' })
+  await expect(
+    packageRoutineConnections({ ...actor, automationId: invalidId.toHexString() }),
   ).rejects.toMatchObject({ status: 403, code: 'routine_connection_scope_invalid' })
 })
 

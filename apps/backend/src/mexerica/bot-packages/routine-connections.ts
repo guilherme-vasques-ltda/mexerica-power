@@ -1,6 +1,7 @@
 import { ObjectId } from 'mongodb'
 
 import { agentTriggers } from '@/lib/agent/trigger-db'
+import { validRoutineConnections } from '@/lib/claude-code-preview/mcp-token-paths'
 import { AppError } from '@/lib/errors'
 
 import type { PreviewMcpClaims } from '@/lib/claude-code-preview/mcp-token'
@@ -25,6 +26,7 @@ export async function packageRoutineConnections(turn: RoutineTurn): Promise<stri
 
   if (routine?.packageConnections === undefined) return
   if (
+    !validRoutineConnections(routine.packageConnections) ||
     routine.targetSessionId !== turn.sessionId ||
     routine.teamId !== turn.teamId ||
     routine.userId !== turn.userId
