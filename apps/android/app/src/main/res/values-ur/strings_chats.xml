@@ -73,7 +73,7 @@
     <string name="chats_presence_note">%1$s %2$s</string>
     <string name="chats_presence_why_computer">یہ ایجنٹ جس کمپیوٹر پر چلتا ہے وہ سو رہا ہے یا منقطع ہے۔</string>
     <string name="chats_presence_why_sign_in">یہ ایجنٹ اپنے کمپیوٹر پر سائن آؤٹ ہے۔</string>
-    <string name="chats_presence_why_usage">یہ ایجنٹ استعمال سے باہر ہو گیا ہے۔</string>
+    <string name="chats_presence_why_usage">اس ایجنٹ کے استعمال کی حد ختم ہو گئی ہے۔</string>
     <string name="chats_presence_why_deleted">اس ایجنٹ کی AI کو حذف کر دیا گیا تھا۔</string>
     <string name="chats_presence_why_disabled">اس ایجنٹ کا AI بند کر دیا گیا تھا۔</string>
     <string name="chats_presence_why_owner_left">اس ایجنٹ کے مالک نے ٹیم چھوڑ دی۔</string>
@@ -85,13 +85,13 @@
     <string name="chats_presence_next_switch">اس ایجنٹ کو دوسرے AI میں تبدیل کریں۔</string>
     <string name="chats_presence_next_ask_owner">ایجنٹ کے مالک سے اسے ٹھیک کرنے کو کہیں۔</string>
     <string name="chats_presence_next_ask_reconnect">%1$s سے اس ایجنٹ کو دوبارہ جوڑنے کے لیے کہیں۔</string>
-    <string name="chats_presence_next_ask_sign_in">%1$s سے اس ایجنٹ پر دوبارہ دستخط کرنے کو کہیں۔</string>
+    <string name="chats_presence_next_ask_sign_in">%1$s سے اس ایجنٹ میں دوبارہ سائن ان کرنے کو کہیں۔</string>
     <string name="chats_presence_next_ask_switch">%1$s سے اس ایجنٹ کو دوسرے AI پر سوئچ کرنے کے لیے کہیں۔</string>
     <string name="chats_members">ممبران</string>
     <string name="chats_members_people">لوگ</string>
     <string name="chats_members_add_bot">ایجنٹ شامل کریں</string>
     <string name="chats_members_your_bots">آپ کے ایجنٹ</string>
-    <string name="chats_members_add_bot_note">اپنا ایجنٹ شامل کرنے سے یہاں موجود ہر شخص اس سے بات کر سکتا ہے۔ کوئی بھی چیز جس کی منظوری کی ضرورت ہوتی ہے وہ اب بھی اپنے چیٹ میں آپ کا انتظار کر رہی ہے۔</string>
+    <string name="chats_members_add_bot_note">اپنا ایجنٹ شامل کرنے سے یہاں موجود ہر شخص اس سے بات کر سکتا ہے۔ کوئی بھی چیز جس کی منظوری کی ضرورت ہوتی ہے وہ اب بھی اپنی چیٹ میں آپ کا انتظار کر رہی ہے۔</string>
     <string name="chats_members_you">%1$s (آپ)</string>
     <string name="chats_members_add">%1$s شامل کریں</string>
     <string name="chats_members_leave">چیٹ چھوڑ دو</string>
@@ -110,9 +110,9 @@
     <string name="chats_new_group_chat">نیا گروپ چیٹ</string>
     <string name="chats_new_group_name">نام (اختیاری)</string>
     <string name="chats_new_group_name_note">نام کے بغیر چیٹ کا نام اس کے اراکین کے نام پر ہوگا۔</string>
-    <string name="chats_new_group_search">ساتھیوں اور ایجنٹ کو تلاش کریں</string>
+    <string name="chats_new_group_search">ساتھیوں اور ایجنٹوں کو تلاش کریں</string>
     <string name="chats_new_group_alone_title">ابھی صرف آپ ہیں</string>
-    <string name="chats_new_group_alone_body">%1$s میں کوئی اور نہیں اور آپ کے پاس ابھی کوئی ایجنٹ نہیں۔ ابھی چیٹ بنائیں اور بعد میں اراکین سے لوگوں یا ایجنٹ کو شامل کریں۔</string>
+    <string name="chats_new_group_alone_body">%1$s میں کوئی اور نہیں اور آپ کے پاس ابھی کوئی ایجنٹ نہیں۔ ابھی چیٹ بنائیں اور بعد میں اراکین سے لوگوں یا ایجنٹوں کو شامل کریں۔</string>
     <string name="chats_new_group_failed_title">گروپ چیٹ نہیں بن سکی</string>
     <string name="chats_new_group_failed_body">%1$s کچھ نہیں بنا؛ آپ کا نام اور انتخاب محفوظ ہیں تاکہ دوبارہ کوشش کر سکیں۔</string>
     <string name="chats_new_group_partial">کچھ لوگ یا ایجنٹ شامل نہیں ہو سکے۔ انہیں اراکین سے شامل کریں۔</string>

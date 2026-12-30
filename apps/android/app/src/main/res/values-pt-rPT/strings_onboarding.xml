@@ -56,7 +56,7 @@
     <string name="onboarding_tools_monitoring">Monitorização</string>
     <string name="onboarding_tools_more">AWS, Grafana, bases de dados e mais de 20 se conectam pelo Nuphos no seu computador.</string>
     <string name="onboarding_notifications_title">Saiba quando seu Agente precisa de você</string>
-    <string name="onboarding_notifications_detail">Acompanhe o trabalho em andamento na Ecrã de Bloqueio e receba uma notificação quando terminar ou precisar de uma resposta.</string>
+    <string name="onboarding_notifications_detail">Receba uma notificação quando o trabalho do seu Agente terminar ou precisar de uma resposta, e responda diretamente a partir dela.</string>
     <string name="onboarding_notifications_date">Sexta-feira, 20 de novembro</string>
     <string name="onboarding_notifications_now">agora</string>
     <string name="onboarding_notifications_standup_done">Concluído. 5 pontos principais e 2 itens de ação.</string>
@@ -122,4 +122,19 @@
     <string name="onboarding_try_prompt_github">O GitHub está ligado. Liste até três pull requests ou issues recentes que precisam da minha atenção.</string>
     <string name="onboarding_try_prompt_sentry">O Sentry está ligado. Liste até três erros recentes ainda não resolvidos.</string>
     <string name="my_workspace">Meu espaço de trabalho</string>
+    <string name="onboarding_greeting_box">Damos-te as boas-vindas! Esta é a tua primeira Box, um computador Mexerica. Traz crédito gratuito de IA para experimentares: dá-me um trabalho pequeno e vê o que um Agente consegue fazer.</string>
+    <string name="onboarding_greeting_trial">Esta Box destina-se a um período experimental limitado. Quando quiseres continuar, posso ajudar-te a ligar a tua própria subscrição de IA ou o teu computador.</string>
+    <string name="onboarding_greeting_ask">O que queres experimentar primeiro?</string>
+    <string name="onboarding_greeting_picked">Escolheste: %1$s. Toca em Ligar abaixo e podemos experimentar um trabalho pequeno com o teu crédito experimental, por exemplo: %2$s.</string>
+    <string name="onboarding_greeting_google">As ferramentas da Google usam a tua própria conta Google.</string>
+    <string name="onboarding_task_gmail">resumir os teus e-mails recentes</string>
+    <string name="onboarding_task_google_drive">encontrar os documentos em que trabalhaste recentemente</string>
+    <string name="onboarding_task_google_calendar">ver os próximos eventos do teu calendário</string>
+    <string name="onboarding_task_linear">ver o que está na tua lista de pendentes</string>
+    <string name="onboarding_task_jira">ver que pedidos te estão atribuídos</string>
+    <string name="onboarding_task_asana">ver que tarefas tens em mãos</string>
+    <string name="onboarding_task_trello">resumir o que está nos teus quadros</string>
+    <string name="onboarding_task_plaud">resumir as tuas gravações recentes</string>
+    <string name="onboarding_task_github">pôr-te a par dos pull requests e issues recentes</string>
+    <string name="onboarding_task_sentry">ver que erros ocorreram recentemente</string>
 </resources>

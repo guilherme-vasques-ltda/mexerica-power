@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_my_storage_title">เชื่อมต่อพื้นที่จัดเก็บของฉัน</string>
-    <string name="mexerica_my_storage_intro">เก็บไฟล์ใหม่ของ เอเจนต์ ไว้ในบักเก็ตของคุณเอง Mexerica จะทดสอบบักเก็ตก่อนบันทึก และคีย์ลับของคุณจะไม่กลับมาที่แอปอีก</string>
+    <string name="mexerica_my_storage_intro">เก็บไฟล์ใหม่ของเอเจนต์ไว้ในบักเก็ตของคุณเอง Mexerica จะทดสอบบักเก็ตก่อนบันทึก และคีย์ลับของคุณจะไม่กลับมาที่แอปอีก</string>
     <string name="mexerica_my_storage_choose">เลือกบริการ</string>
     <string name="mexerica_my_storage_testing">กำลังทดสอบ</string>
     <string name="mexerica_my_storage_bucket">ชื่อบักเก็ต</string>

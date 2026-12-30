@@ -5,6 +5,7 @@ import { publishRuntimeStates } from '../../../lib/agentRuntimeStates.ts'
 import { trackError } from '../../../lib/analytics.ts'
 import { rememberOpenedConversation } from '../../../lib/openedConversation.ts'
 import { queryClient } from '../../../lib/query/client.ts'
+import { chatOpened, showKeptMessages } from '../../../mexerica/kept-chats/showKeptMessages.ts'
 import { toast } from '../../ui/toast.ts'
 
 import { finalizeIncompleteTools } from './clientTools.ts'
@@ -19,6 +20,7 @@ import { cachedTask, fetchTask, readTask } from './taskTranscript.ts'
 import { getAgentLocale } from './textUtils.ts'
 import { toUiMessages } from './toUiMessages.ts'
 
+import type { KeptMessage } from '../../../../shared/mexerica/kept-chats.ts'
 import type { PanelCtx } from './ctx.ts'
 import type { Tab } from './model.ts'
 import type { AgentConversationDetail, AgentCredentialOptions } from '../../../api.ts'
@@ -51,7 +53,7 @@ export async function runOpenConversation(
   ctx: OpenConversationCtx,
   sessionId: string,
   titleHint?: string,
-  opts?: { forceReadOnly?: boolean },
+  opts?: { forceReadOnly?: boolean; kept?: KeptMessage[] },
 ) {
   const {
     clearPendingOpen,
@@ -90,6 +92,7 @@ export async function runOpenConversation(
   }
   const show = (detail: AgentConversationDetail, options: AgentCredentialOptions) => {
     rememberOpenedConversation(detail)
+    if (!opts?.forceReadOnly) chatOpened(teamId, detail.sessionId)
     const historyBaseIndex = detail.messagesFirstIndex ?? 0
     const messages = fromPersistedMessages(detail.messages)
     const activeRun = detail.activeRun ?? null
@@ -138,6 +141,7 @@ export async function runOpenConversation(
       canManage: detail.canManage === true ? true : undefined,
       canArchive: detail.canArchive,
       canRewind: detail.canRewind,
+      canStartSelectedProject: detail.canStartSelectedProject,
       rewinds: detail.rewinds,
       ...(detail.berga ? { berga: true } : {}),
       ...(detail.kind !== 'channel' && (detail.avatar != null || detail.berga)
@@ -243,7 +247,13 @@ export async function runOpenConversation(
     // Empty when the conversation isn't cached anywhere — the spinner then
     // shows its neutral "Opening chat" label instead of "Untitled chat".
     title: summary?.title || summary?.firstMessage || titleHint || '',
+    ...(opts?.kept && { kept: opts.kept }),
   })
+  const isOpening = () => openGenerationRef.current === generation
+  const kept = opts?.forceReadOnly
+    ? null
+    : showKeptMessages(teamId, sessionId, isOpening, setOpeningConversation)
+
   try {
     // The runtime probe is skipped unless a run needs confirming; the catch-up
     // poll fetches runtime state as soon as the tab is active. A read the row's
@@ -271,6 +281,14 @@ export async function runOpenConversation(
 
       return
     }
+    // With its last messages on screen, no connection is no failure: it is asked for again.
+    if (
+      await kept?.askAgain(err, (messages) =>
+        runOpenConversation(ctx, sessionId, titleHint, { ...opts, kept: messages }),
+      )
+    )
+      return
+    if (!isOpening()) return
     const settled = openingAfterFailure(sessionId, err)
 
     if (!settled) toast.apiError(t('Failed to open task'), err)

@@ -83,7 +83,7 @@
     <string name="chats_presence_next_switch">Ganti Agen ini ke runtime lain.</string>
     <string name="chats_presence_next_ask_owner">Minta pemilik Agen untuk memperbaikinya.</string>
     <string name="chats_presence_next_ask_reconnect">Minta %1$s untuk menghubungkan ulang Agen ini.</string>
-    <string name="chats_presence_next_ask_sign_in">Minta %1$s untuk memasukkan Agen ini lagi.</string>
+    <string name="chats_presence_next_ask_sign_in">Minta %1$s untuk membuat Agen ini masuk lagi.</string>
     <string name="chats_presence_next_ask_switch">Minta %1$s untuk mengganti Agen ini ke runtime lain.</string>
     <!-- A group chat's Members (#5313). -->
     <string name="chats_members">Anggota</string>

@@ -199,3 +199,21 @@ describe('contract with an app from before the other kinds', () => {
       expect(parsePackStates({ [id]: 'off' })).toBeNull()
   })
 })
+
+test('only a missing on-request skill signals the owner, without exposing saved names', () => {
+  const states = {
+    'skill:private': 'catalog',
+    'skill:hidden': 'off',
+    'plugin:abc': 'catalog',
+  } as const
+  const view = packView({ states, items: [] })
+
+  expect(view).toEqual({ packs: [], otherPacks: [], missingRequestedSkill: true })
+  expect(JSON.stringify(view)).not.toContain('private')
+  const skill = { id: 'skill:private', name: 'private', kind: 'skill', description: '' } as const
+
+  expect(packView({ states, items: [skill] }).missingRequestedSkill).toBeUndefined()
+  expect(
+    packView({ states: { 'skill:hidden': 'off' }, items: [] }).missingRequestedSkill,
+  ).toBeUndefined()
+})

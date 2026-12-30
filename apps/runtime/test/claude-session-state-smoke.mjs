@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable sonarjs/no-internal-api-use -- Regression tests exercise the exact pinned adapter bundle patched in the runtime image. */
 import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
@@ -257,7 +258,7 @@ test('loading a session publishes its state and records restoration phases', asy
   const conversation = randomUUID()
   const file = join(
     home,
-    '.nuphos',
+    '.mexerica',
     'session-homes',
     createHash('sha256').update(conversation).digest('hex'),
     'session-restore.json',

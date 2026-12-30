@@ -28,6 +28,10 @@ No iPhone (MEP-2204), o Drive abre em **Grade** e guarda no aparelho a escolha e
 
 **No Android**, o Drive abre em **Grade**, adaptada à largura, com o nome em até duas linhas, e guarda a escolha entre **Grade** e **Lista** no aparelho, igual para Pessoal e Equipe. As seis pastas iniciais têm um símbolo na raiz, e cada arquivo o ícone do seu tipo. A ordenação é por nome, última modificação ou tamanho, com as pastas primeiro; data e tamanho só aparecem quando algum item tem o dado. Uma pasta bloqueada (as iniciais da raiz do Drive e todas as de um Agente) mostra o cadeado **Pasta bloqueada** e não oferece renomear, mover nem excluir. **Detalhes** é uma folha inferior que não abre nem baixa nada. Tocar e segurar, ou **Selecionar** no menu, marca itens; a barra embaixo tem a contagem, **Mover** e **Cancelar**, e só o que não foi movido continua marcado, com um aviso. **Copiar link** dá o link interno do Desktop; um link que o app não pode mostrar diz **Indisponível**, com **Tentar de novo** e **Drive**.
 
+No editor Desktop de um documento pessoal salvo e privado, selecione uma afirmação única para abrir **Conferir afirmação**. O Modal mostra a frase, o Agente autorizado, a URL pública e qual serviço pode cobrar pela leitura. Depois mostra a origem, a hora do servidor, as leituras contabilizadas e, quando existe, o trecho literal com a diferença de valores. Só um conflito permite conferir a correção, com nova leitura da mesma fonte. Se houver prova, **Copiar correção** deixa a pessoa decidir onde usar o texto. Sem prova ou com mudança de acesso ou versão, a tela pede revisão pela pessoa. Esc fecha e devolve o foco.
+
+No editor Desktop de um documento pessoal, **Acompanhar fontes** abre o Modal. A pessoa escolhe o Agente autorizado, uma URL pública, uma afirmação com um valor e os documentos privados. O formulário informa o serviço e o possível custo. **Verificar fonte** faz a leitura. Ao reabrir, o painel localiza os trechos na versão salva e mostra origem, hora, evidência, original e correção. Se faltar acesso ou prova, o painel indica o estado e oferece a ação disponível. **Criar revisão** abre a confirmação e preserva a versão anterior no histórico do Drive. **Parar acompanhamento** remove o vínculo. O ícone de texto usa o detalhe cítrico e o Modal devolve o foco ao fechar.
+
 ## Telas (seção 6)
 
 - **Desktop › Drive e Documentos:** quando o servidor informa por que o lugar do documento não responde, como um computador desligado, mostre o motivo e o que fazer junto do erro geral, com **Tentar de novo**. Sem motivo conhecido, fica só o erro geral.
@@ -51,6 +55,10 @@ Quando o servidor anuncia o recurso, a ação secundária na conta abre o seleto
 
 O nome do PDF abre a prévia no painel da conversa. O botão de baixar continua independente. Durante a leitura, mostre o indicador de carregamento com o nome acessível do arquivo.
 
+### Planilha anexada no Desktop
+
+Na prévia completa, o clique marca uma célula. Arrastar, usar Shift ao clicar ou combinar Shift com as setas amplia o retângulo. O fundo de seleção e o contorno da célula de foco usam os tokens de seleção e foco. **Copiar células** e Ctrl+C (Cmd+C no Mac) copiam os valores com as linhas, as colunas e as células vazias. Esc limpa a seleção, e trocar de aba também. Quando o intervalo excede o limite, um aviso pede que a pessoa selecione menos células.
+
 ## Pedidos de ajuste do Drive
 
 Em Compartilhar, o link de revisão de um documento aparece separado do link público comum. Quem gerencia o documento confere o título, a versão e o texto antes de criar o convite. O documento de um Agente não oferece esse convite. A pessoa copia o link de revisão ou desliga o acesso. Há um convite aberto por documento, com prazo de sete dias e uma resposta de até 2.000 caracteres. Qualquer pessoa com o endereço pode responder. O convite registra a versão apresentada, sem atestar a identidade do visitante nem comprovar leitura.
@@ -58,3 +66,7 @@ Em Compartilhar, o link de revisão de um documento aparece separado do link pú
 A página do visitante mostra só título, versão, texto simples e um campo para pedir alterações. Editar o próximo rascunho preserva a versão do convite. Arquivar o documento, sair da equipe, revogar o convite ou responder encerra o acesso. No computador, a Caixa mostra o pedido externo, data, versão comentada e versão atual se houver diferença. Recusar encerra o pedido. Preparar ajuste pede a escolha de um Agente e verifica a conversa privada. A versão e o pedido são inseridos como citações no rascunho. Se a conversa não abrir, quem aceitou encontra **Retomar** na Caixa enquanto puder gerenciar o documento. A retomada abre a versão comentada e termina quando o rascunho aparece na conversa. A pessoa decide se envia e quando compartilha uma versão nova. Se a versão não estiver disponível, não se usa a mais recente em seu lugar.
 
 O convite de revisão distingue quando foi criado, o primeiro acesso pelo endereço e o recebimento do pedido. Um acesso pode ser automático e não identifica quem leu. Para uma cópia aprovada, a pessoa autorizada a ver o projeto encontra a versão de origem ao lado da versão do Drive. A página do visitante recebe somente o título e o texto da revisão do Drive, sem acesso ao vínculo interno.
+
+### Documento Markdown no painel da conversa
+
+Ao reabrir o painel no Desktop, a posição volta ao primeiro bloco que estava visível, mesmo com outra largura. A posição fica em memória durante o uso do aplicativo e vale para a mesma conta, equipe, conversa e versão do documento. Alterar o conteúdo de um anexo inicia a prévia no topo. Navegar pelo mapa continua levando ao trecho escolhido.

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_berga_needs_computer">بات چیت کے لیے کمپیوٹر کی ضرورت ہے</string>
-    <string name="mexerica_berga_delegates">مندوبین آپ کے ایجنٹ پر کام کرتے ہیں</string>
+    <string name="mexerica_berga_delegates">آپ کے ایجنٹوں کو کام سونپتا ہے</string>
     <string name="mexerica_berga_chat">Berga کے ساتھ چیٹ کریں</string>
     <string name="mexerica_berga_handoff_approved">ہینڈ آف کی منظوری دے دی گئی</string>
     <string name="mexerica_berga_bot_created">ایجنٹ بنایا گیا</string>
     <string name="mexerica_berga_create_title">%1$s بنائیں؟</string>
-    <string name="mexerica_berga_create_body">ایجنٹ بغیر کسی کنکشن کے بنایا گیا ہے۔ آپ اس کی ترتیبات میں منتخب کرتے ہیں کہ یہ بعد میں کیا پہنچ سکتا ہے۔</string>
+    <string name="mexerica_berga_create_body">ایجنٹ بغیر کسی کنکشن کے بنایا گیا ہے۔ آپ اس کی ترتیبات میں منتخب کرتے ہیں کہ یہ بعد میں کس تک پہنچ سکتا ہے۔</string>
     <string name="mexerica_berga_cancel">منسوخ کریں</string>
     <string name="mexerica_berga_create_bot">ایجنٹ بنائیں</string>
     <string name="mexerica_berga_needs_computer_title">Berga کو کمپیوٹر کی ضرورت ہے</string>
@@ -14,7 +14,7 @@
     <string name="mexerica_berga_answer_failed">تجویز کا جواب نہ دے سکے</string>
     <string name="mexerica_berga_ok">ٹھیک ہے</string>
     <string name="mexerica_berga_proposals">تجاویز</string>
-    <string name="mexerica_berga_handoff_kind">ایجنٹ کے درمیان ہینڈ آف</string>
+    <string name="mexerica_berga_handoff_kind">ایجنٹوں کے درمیان ہینڈ آف</string>
     <string name="mexerica_berga_specialist_kind">نیا ماہر</string>
     <string name="mexerica_berga_pass_to">%1$s پر منتقل کریں</string>
     <string name="mexerica_berga_approve_handoff">ہینڈ آف کو منظور کریں</string>

@@ -195,8 +195,7 @@ describe('turn notifier', () => {
       'user-1',
       { kind: 'mention', sessionId: 'session-1', title: 'Read this', body: 'Hello' },
     )
-    expect(sent[0]?.payload).not.toHaveProperty('agentIdentity')
-    expect(sent[0]?.payload).not.toHaveProperty('sessionId')
+    expect(sent).toHaveLength(0)
   })
 
   test('sends the finished answer to every device of each user watching the session', async () => {
@@ -726,6 +725,83 @@ describe('nudge', () => {
 
     expect(sent).toHaveLength(2)
   })
+
+  describe('a mention', () => {
+    const mention = { ...push, title: 'Mei mentioned you in Release', kind: 'mention' as const }
+    const titles = () =>
+      sent.map((r) => (r.payload.aps as { alert: { title: string } }).alert.title)
+
+    beforeEach(() => {
+      devices = [device('aa')]
+    })
+
+    test('still arrives right after another push from the same conversation', async () => {
+      const n = notifier()
+
+      await n.nudge('user-1', push)
+      await n.nudge('user-1', mention)
+
+      expect(titles()).toEqual(['Sign-in requested', 'Mei mentioned you in Release'])
+    })
+
+    test("still arrives once other pushes used up the minute's allowance", async () => {
+      const n = notifier()
+
+      for (let i = 0; i <= USER_PUSHES_PER_MINUTE; i += 1)
+        await n.nudge('user-1', { ...push, sessionId: `busy-${i}` })
+      expect(sent).toHaveLength(USER_PUSHES_PER_MINUTE)
+      await n.nudge('user-1', mention)
+
+      expect(titles().at(-1)).toBe('Mei mentioned you in Release')
+    })
+
+    test('has the same limits of its own', async () => {
+      const n = notifier()
+
+      await n.nudge('user-1', mention)
+      await n.nudge('user-1', mention)
+      expect(sent).toHaveLength(1)
+
+      for (let i = 0; i <= USER_PUSHES_PER_MINUTE; i += 1)
+        await n.nudge('user-1', { ...mention, sessionId: `busy-${i}` })
+      expect(sent).toHaveLength(USER_PUSHES_PER_MINUTE)
+    })
+
+    test("is not replaced by the conversation's next push, and stays in its thread", async () => {
+      const n = notifier()
+
+      await n.nudge('user-1', mention)
+      now += SESSION_COALESCE_MS
+      await n.nudge('user-1', push)
+
+      expect(sent.map((r) => r.collapseId)).toEqual(['mention:session-9', 'session-9'])
+      expect(sent[0]?.payload).toMatchObject({
+        sessionId: 'session-9',
+        aps: { 'thread-id': 'session-9' },
+      })
+    })
+
+    test('names its own alert to Android; other pushes name none', async () => {
+      devices = [
+        { ...device('fcm'), platform: 'android', environment: 'production', projectId: 'p' },
+      ]
+      const android: FcmRequest[] = []
+      const n = notifier({
+        fcmProject: () => 'p',
+        sendFcm: async (_project, request) => {
+          android.push(request)
+
+          return { status: 200, deadToken: false }
+        },
+      })
+
+      await n.nudge('user-1', mention)
+      now += SESSION_COALESCE_MS
+      await n.nudge('user-1', push)
+
+      expect(android.map((request) => request.collapseId)).toEqual(['mention:session-9', undefined])
+    })
+  })
 })
 
 describe('notify on completion preference', () => {
@@ -947,7 +1023,7 @@ describe('while the person silenced their notices', () => {
     now = 200_001
     sent = []
     await n.nudge('user-1', { ...nudge, kind: 'mention' })
-    expect(sent.map((r) => r.collapseId)).toEqual(['s-nudge', 's-nudge'])
+    expect(sent.map((r) => r.collapseId)).toEqual(['mention:s-nudge', 'mention:s-nudge'])
   })
 
   test("another person's silence changes nothing", async () => {

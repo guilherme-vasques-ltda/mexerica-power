@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_turn_pause_repeat">ایجنٹ نے ایک ہی عمل %1$s بار دہرایا اور رک گیا۔</string>
-    <string name="mexerica_turn_pause_cycle">ایجنٹ ایک ہی مراحل کے درمیان %1$s بار آگے پیچھے گیا اور رک گیا۔</string>
+    <string name="mexerica_turn_pause_cycle">ایجنٹ انہی مراحل کے درمیان %1$s بار آگے پیچھے گیا اور رک گیا۔</string>
     <string name="mexerica_turn_pause_error">ایجنٹ کو ایک ہی مسئلہ %1$s بار پیش آیا اور وہ رک گیا۔</string>
     <string name="mexerica_turn_pause_label">ایجنٹ رک گیا ہے اور اسے آپ کی ضرورت ہے</string>
     <string name="mexerica_turn_pause_nothing_lost">کچھ ضائع نہیں ہوا۔ چنیں کہ آگے کیا ہو۔</string>

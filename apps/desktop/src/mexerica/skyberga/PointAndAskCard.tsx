@@ -18,8 +18,8 @@ import type { PointingSelection } from '../../../../../packages/skyberga/src/v1.
 import type { PointPinsProps } from './PointPins'
 import type { KeyboardEvent } from 'react'
 
-/** Enter on Send with the crop counts only this long after the button took focus. */
-export const SEND_FOCUS_GUARD_MS = 250
+/** Enter counts only this long after the crop is on screen: before that nobody has seen it. */
+export const ENTER_GUARD_MS = 250
 
 const sendModifier = (event: KeyboardEvent) => (isWindows ? event.ctrlKey : event.metaKey)
 
@@ -92,17 +92,15 @@ type ReviewProps = PointAndAskCardProps & {
 
 /**
  * The crop, seen before it goes. It leaves this Mac only by a click on Send with the crop, by
- * ⌘↵, or by Enter on that button once its focus has settled. Enter in the question field only
- * moves focus to the button, and nothing is sent after the 60 s the crop lives.
+ * Enter with a question written, or by ⌘↵ with or without one. Nothing is sent before the crop
+ * is on screen, nor after the 60 s it lives.
  */
 function CropReview({ selection, previewSrc = null, now = Date.now, ...props }: ReviewProps) {
   const { leftMs } = props
   const [typed, setText] = useState<string | null>(null)
   const text = typed ?? props.initialText ?? ''
   // Which address drew, or failed to. Another address starts unseen, whatever the last one did.
-  const [drawn, setDrawn] = useState<{ src: string; ok: boolean } | null>(null)
-  const sendRef = useRef<HTMLButtonElement>(null)
-  const focusedAt = useRef<number | null>(null)
+  const [drawn, setDrawn] = useState<{ src: string; ok: boolean; at: number } | null>(null)
   const deadline = selection.createdAt + CROP_TTL_MS
   const expired = leftMs === 0
   const question = text.trim()
@@ -129,16 +127,9 @@ function CropReview({ selection, previewSrc = null, now = Date.now, ...props }: 
   function onQuestionKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key !== 'Enter' || sendModifier(event) || event.nativeEvent.isComposing) return
     event.preventDefault()
-    if (!event.repeat) sendRef.current?.focus()
-  }
+    const settled = drawn !== null && now() - drawn.at >= ENTER_GUARD_MS
 
-  function onSendKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-    if (event.key !== 'Enter' || sendModifier(event)) return
-    // Handled here in full, so the browser's own Enter-presses-button never fires as well.
-    event.preventDefault()
-    const settled = focusedAt.current !== null && now() - focusedAt.current >= SEND_FOCUS_GUARD_MS
-
-    if (!event.repeat && settled) sendWithCrop()
+    if (!event.repeat && question && settled) sendWithCrop()
   }
 
   return (
@@ -159,8 +150,8 @@ function CropReview({ selection, previewSrc = null, now = Date.now, ...props }: 
         failed={seen === false || (previewSrc === null && props.previewFailed === true)}
         expired={expired}
         secondsLeft={Math.ceil(leftMs / 1000)}
-        onLoad={(src) => setDrawn({ src, ok: true })}
-        onError={(src) => setDrawn({ src, ok: false })}
+        onLoad={(src) => setDrawn({ src, ok: true, at: now() })}
+        onError={(src) => setDrawn({ src, ok: false, at: now() })}
       />
       <input
         type="text"
@@ -173,21 +164,9 @@ function CropReview({ selection, previewSrc = null, now = Date.now, ...props }: 
         className={INPUT}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Button
-          ref={sendRef}
-          size="sm"
-          disabled={expired || !loaded}
-          onFocus={() => {
-            focusedAt.current = now()
-          }}
-          onBlur={() => {
-            focusedAt.current = null
-          }}
-          onKeyDown={onSendKeyDown}
-          onClick={sendWithCrop}
-        >
+        <Button size="sm" disabled={expired || !loaded} onClick={sendWithCrop}>
           {sky('Send with the crop')}
-          <Kbd combo="mod+enter" className={KEY_ON_FILL} />
+          <Kbd combo="enter" className={KEY_ON_FILL} />
         </Button>
         <Button
           size="sm"
@@ -196,11 +175,6 @@ function CropReview({ selection, previewSrc = null, now = Date.now, ...props }: 
           onClick={() => props.onSend({ text: question, withCrop: false })}
         >
           {sky('Text only')}
-        </Button>
-        <span className="flex-1" />
-        <Button size="sm" variant="ghost" onClick={props.onDiscard}>
-          {sky('Discard')}
-          <Kbd combo="esc" />
         </Button>
       </div>
     </PointShell>

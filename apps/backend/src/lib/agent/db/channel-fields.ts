@@ -26,6 +26,7 @@ export type ChannelFields = {
   guestSpans?: GuestSpan[]
   /** An ordinary member selected as the group's lead; never an access grant. */
   leadAgentSessionId?: string
+  groupBotPauses?: Record<string, import('@/mexerica/group-bot-pause/state').GroupBotPause>
   /** The index of the last channel message each agent has read, by session id. */
   agentReadIndex?: Record<string, number>
   /** The last person's post each agent was woken again to answer, and how many times, by session id. */
