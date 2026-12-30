@@ -53,6 +53,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "Before you confirm an email reminder, Berga shows the next check, the time zone and whether it keeps checking with the app closed. If you change the account, time or condition, it asks for your approval again.",
+        "pt-BR": "Antes de você confirmar um lembrete de e-mail, o Berga mostra a próxima conferência, o fuso e se ele continua conferindo com o aplicativo fechado. Se você mudar a conta, o horário ou a condição, ele pede sua autorização de novo.",
+        "pt-PT": "Antes de confirmar um lembrete de e-mail, o Berga mostra a próxima verificação, o fuso horário e se continua a verificar com a aplicação fechada. Se mudar a conta, a hora ou a condição, volta a pedir a sua autorização.",
+        "es": "Antes de que confirmes un recordatorio de correo, Berga muestra la próxima comprobación, la zona horaria y si sigue comprobando con la aplicación cerrada. Si cambias la cuenta, la hora o la condición, vuelve a pedirte autorización.",
+        "es-AR": "Antes de que confirmes un recordatorio de correo, Berga muestra la próxima revisión, la zona horaria y si sigue revisando con la aplicación cerrada. Si cambiás la cuenta, la hora o la condición, te vuelve a pedir autorización.",
+        "fr": "Avant que vous confirmiez un rappel d’e-mail, Berga affiche la prochaine vérification, le fuseau horaire et s’il continue à vérifier quand l’appli est fermée. Si vous changez le compte, l’heure ou la condition, il vous redemande votre accord.",
+        "it": "Prima che tu confermi un promemoria per un’email, Berga mostra il prossimo controllo, il fuso orario e se continua a controllare con l’app chiusa. Se cambi l’account, l’ora o la condizione, ti chiede di nuovo l’autorizzazione.",
+        "de": "Bevor du eine E-Mail-Erinnerung bestätigst, zeigt Berga die nächste Prüfung, die Zeitzone und ob auch bei geschlossener App weiter geprüft wird. Änderst du Konto, Uhrzeit oder Bedingung, fragt Berga erneut nach deiner Zustimmung.",
+        "pl": "Zanim potwierdzisz przypomnienie o e-mailu, Berga pokazuje następne sprawdzenie, strefę czasową i to, czy sprawdza dalej po zamknięciu aplikacji. Gdy zmienisz konto, godzinę lub warunek, ponownie prosi o zgodę.",
+        "ru": "Перед подтверждением напоминания о письме Berga показывает следующую проверку, часовой пояс и то, продолжатся ли проверки при закрытом приложении. Если изменить аккаунт, время или условие, Berga снова запросит разрешение.",
+        "uk": "Перед підтвердженням нагадування про лист Berga показує наступну перевірку, часовий пояс і те, чи триватимуть перевірки із закритим застосунком. Якщо змінити обліковий запис, час або умову, Berga знову попросить дозвіл.",
+        "id": "Sebelum Anda mengonfirmasi pengingat email, Berga menampilkan pemeriksaan berikutnya, zona waktu, dan apakah pemeriksaan berlanjut saat aplikasi ditutup. Jika Anda mengubah akun, waktu, atau syarat, Berga meminta izin lagi.",
+        "ja": "メールのリマインダーを確定する前に、Berga が次の確認日時、タイムゾーン、アプリを閉じても確認を続けるかどうかを表示します。アカウント、時刻、条件を変えると、もう一度許可を求めます。",
+        "ko": "이메일 알림을 확정하기 전에 Berga가 다음 확인 시각, 시간대, 앱을 닫아도 계속 확인하는지를 보여 줍니다. 계정, 시간 또는 조건을 바꾸면 다시 허락을 요청합니다.",
+        "zh-CN": "在你确认邮件提醒之前，Berga 会显示下次检查时间、时区，以及关闭应用后是否继续检查。如果更改账户、时间或条件，它会再次征求你的同意。",
+        "zh-TW": "在你確認郵件提醒之前，Berga 會顯示下次檢查時間、時區，以及關閉應用程式後是否繼續檢查。如果變更帳號、時間或條件，它會再次徵求你的同意。",
+        "th": "ก่อนที่คุณจะยืนยันการเตือนอีเมล Berga จะแสดงการตรวจสอบครั้งถัดไป เขตเวลา และบอกว่าจะตรวจสอบต่อเมื่อปิดแอปหรือไม่ หากคุณเปลี่ยนบัญชี เวลา หรือเงื่อนไข Berga จะขออนุญาตอีกครั้ง",
+        "hi": "ईमेल अनुस्मारक की पुष्टि करने से पहले Berga अगली जाँच, समय क्षेत्र और यह दिखाता है कि ऐप बंद होने पर जाँच जारी रहेगी या नहीं। खाता, समय या शर्त बदलने पर वह फिर से अनुमति माँगता है।",
+        "bn": "ইমেল অনুস্মারক নিশ্চিত করার আগে Berga পরবর্তী পরীক্ষা, সময় অঞ্চল এবং অ্যাপ বন্ধ থাকলেও পরীক্ষা চলবে কি না তা দেখায়। অ্যাকাউন্ট, সময় বা শর্ত বদলালে আবার অনুমতি চায়।",
+        "ur": "ای میل یاد دہانی کی تصدیق سے پہلے Berga اگلا چیک، ٹائم زون اور یہ دکھاتا ہے کہ ایپ بند ہونے پر جانچ جاری رہے گی یا نہیں۔ اکاؤنٹ، وقت یا شرط بدلنے پر وہ دوبارہ اجازت مانگتا ہے۔",
+        "gn": "Remoañete mboyve peteĩ mandu’arã correo rehegua, Berga ohechauka araka’épa ohecha jeýta, pe zona horaria ha ohechápa gueteri oñembotýramo pe tembipuru. Remoambuéramo pe cuenta, aravo térã condición, ojerure jey ndéve permiso."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On your own Mac, **See space** opens the **Maintenance Agent**. It shows what takes space and removes only the idle caches and builds you approve there. You can also ask Berga what fills it.",

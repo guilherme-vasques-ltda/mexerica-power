@@ -23,7 +23,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Barra lateral e listas: [design/barra-lateral.md](design/barra-lateral.md)
 - Busca: [design/busca.md](design/busca.md)
 - Tarefas, notas, pessoas, reuniões: [design/pessoal.md](design/pessoal.md)
-- E-mail: [design/email.md](design/email.md)
+- E-mail: [design/email.md](design/email.md) e [quando o Berga confere cada compromisso](design/berga.md#compromissos-por-e-mail)
 - Arquivos, Drive, armazenamento: [design/arquivos.md](design/arquivos.md)
 - Computadores, pastas isoladas, navegador e comentários na prévia privada: [design/computadores.md](design/computadores.md)
 - Configurações, instruções pessoais e da equipe, conta, clientes MCP, equipe, Sobre: [design/configuracoes.md](design/configuracoes.md)
