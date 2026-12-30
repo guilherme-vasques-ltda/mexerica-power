@@ -135,6 +135,14 @@ export function parseMessageMetadata(value: unknown): AgentMessageMetadata | und
           answeredCard: {
             ...(typeof m.answeredCard.body === 'string' ? { body: m.answeredCard.body } : {}),
             options: m.answeredCard.options,
+            ...(Array.isArray(m.answeredCard.files) && {
+              files: m.answeredCard.files.filter(
+                (file) =>
+                  Number.isSafeInteger(file?.index) &&
+                  /^[0-9a-f]{24}$/u.test(file.groupId) &&
+                  typeof file.fileName === 'string',
+              ),
+            }),
             ...(typeof m.answeredCard.bergaSaidAt === 'string'
               ? { bergaSaidAt: m.answeredCard.bergaSaidAt }
               : {}),

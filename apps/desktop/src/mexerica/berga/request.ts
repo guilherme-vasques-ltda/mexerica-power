@@ -165,6 +165,12 @@ const HANDLERS: {
   [K in BergaOperation['kind']]: (base: string, op: Op<K>) => BergaHttpRequest
 } = {
   capabilities: (base) => ({ method: 'GET', path: `${base}/capabilities` }),
+  missedRequests: (base) => ({ method: 'GET', path: `${base}/missed-requests` }),
+  changeMissedRequests: (base, op) => ({
+    method: 'PATCH',
+    path: `${base}/missed-requests`,
+    body: op.change,
+  }),
   brief: (base) => ({ method: 'GET', path: `${base}/brief` }),
   attention: (base) => ({ method: 'GET', path: `${base}/attention` }),
   chat: chatRequest,
