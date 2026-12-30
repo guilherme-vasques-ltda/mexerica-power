@@ -19,6 +19,10 @@ O caderno inteiro fica indisponível em canais com convidados externos, bots pú
 
 ## Corrigir, pausar e esquecer
 
+No Desktop, abra as ações da sua mensagem numa tarefa pessoal privada e escolha **Guardar na memória pessoal**. Confira se a frase faz sentido fora da conversa, edite se precisar e confirme para abrir a lembrança. Com o provedor nativo, ela fica na sua memória da equipe selecionada. O controle de uso automático fica no detalhe da lembrança.
+
+A ação respeita o controle de memória da equipe, a pausa pessoal, as origens bloqueadas e as tarefas temporárias. As conversas ligadas a canais externos, projetos e Agentes reservados ficam fora desse fluxo. Uma lembrança idêntica já disponível abre o registro existente. Para corrigir um fato anterior, abra a lembrança em Memórias.
+
 1. Na memória pessoal ou da equipe, abra um fato para conferir sua origem, histórico e validade. Uma correção guarda até 20 versões anteriores. A correção remove a seleção automática anterior. Confira o novo texto antes de fixá-lo de novo. O servidor rejeita edições sobre uma revisão vencida.
 2. Marcar um fato como incorreto o tira da recuperação do agente. Uma data de validade vencida tem o mesmo efeito. A interface de gestão continua disponível. A confiança indica o retorno explícito sobre a versão. Quantidade de leituras não comprova qualidade.
 3. Em **Preferências**, pause a memória naquela equipe ou marque uma tarefa privada como temporária. Bloquear uma origem também exclui da busca os fatos provenientes dela e os Playbooks com qualquer caso dessa origem. O bloqueio é individual. Uma informação que já foi compartilhada com outras pessoas deve ser corrigida ou retirada no escopo compartilhado.

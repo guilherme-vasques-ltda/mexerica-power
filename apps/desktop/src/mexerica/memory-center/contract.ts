@@ -117,6 +117,15 @@ export type CenterCommand =
   | ({ op: 'share'; audience: string } & EntryRef)
   | ({ op: 'remove'; purge: boolean } & EntryRef)
   | { op: 'takeHome'; sourceChannelId: string; messageId: string; targetBotSessionId: string }
+  | { op: 'personalMessageTask'; sessionId: string }
+  | { op: 'personalMessageDraft'; sessionId: string; messageId: string }
+  | {
+      op: 'rememberPersonalMessage'
+      sessionId: string
+      messageId: string
+      fingerprint: string
+      text: string
+    }
 
 type Results = {
   settings: Preferences
@@ -135,5 +144,8 @@ type Results = {
   share: { item: NotebookItem }
   remove: { ok: true }
   takeHome: { item: NotebookItem }
+  personalMessageTask: { eligible: boolean }
+  personalMessageDraft: { text: string; fingerprint: string }
+  rememberPersonalMessage: { memoryId: string; existing: boolean }
 }
 export type CenterResult<C extends CenterCommand> = Results[C['op']]

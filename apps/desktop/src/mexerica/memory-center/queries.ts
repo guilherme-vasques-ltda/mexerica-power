@@ -12,12 +12,24 @@ import type { CenterCommand, CenterResult } from './contract'
 export type Owner = { teamId: string; userId: string }
 type Read = Extract<
   CenterCommand,
-  { op: 'settings' | 'reviews' | 'targets' | 'entries' | 'history' }
+  {
+    op:
+      | 'settings'
+      | 'reviews'
+      | 'targets'
+      | 'entries'
+      | 'history'
+      | 'personalMessageTask'
+      | 'personalMessageDraft'
+  }
 >
 type Write = Exclude<CenterCommand, Read>
 
+export const centerTeamKey = (teamId: string) =>
+  [...queryKeys.team(teamId), 'memory-center'] as const
+
 export function centerKey({ teamId, userId }: Owner) {
-  return [...queryKeys.team(teamId), 'memory-center', userId] as const
+  return [...centerTeamKey(teamId), userId] as const
 }
 
 export function useCenterRead<C extends Read>(owner: Owner, cmd: C, enabled = true) {
@@ -61,15 +73,18 @@ export function useCenterWrite<C extends Write>(owner: Owner) {
       }
       await client.invalidateQueries({
         queryKey: key,
-        ...(cmd.op === 'configure'
-          ? {
-              predicate: ({ queryKey }) => {
+        predicate:
+          cmd.op === 'configure'
+            ? ({ queryKey }) => {
                 const read = queryKey[key.length] as Read | undefined
 
-                return read?.op === 'settings' || read?.op === 'history'
-              },
-            }
-          : {}),
+                return (
+                  read?.op === 'settings' ||
+                  read?.op === 'history' ||
+                  read?.op === 'personalMessageTask'
+                )
+              }
+            : undefined,
       })
     },
   })

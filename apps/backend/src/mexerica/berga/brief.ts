@@ -5,6 +5,11 @@
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import {
+  withAdditionalHiddenSessions,
+  withoutHiddenSessions,
+} from '@/lib/identity/token-team-scope'
+import { reservedViewFor } from '@/mexerica/reserved-bots/boundary'
 import { accountLanguage } from '@/mexerica/push-copy'
 
 import { clearFollowUps } from '../mail/clear-follow-ups'
@@ -29,6 +34,7 @@ import type { SupportedLanguage } from '@/mexerica/error-copy'
 export { briefView } from './brief-copy'
 
 export type BriefOptions = {
+  forAgent?: true
   now?: Date
   deps?: Partial<BriefDeps>
   /** The app's language; without it, the one saved in the account. */
@@ -43,6 +49,16 @@ export async function bergaBrief(
   scope: BriefScope,
   options: BriefOptions = {},
 ): Promise<BergaBrief> {
+  if (options.forAgent) {
+    const { roots, hide } = await reservedViewFor(scope.teamId, '')
+
+    return withAdditionalHiddenSessions([...roots, ...hide], () => readBrief(scope, options))
+  }
+
+  return readBrief(scope, options)
+}
+
+async function readBrief(scope: BriefScope, options: BriefOptions): Promise<BergaBrief> {
   const now = options.now ?? new Date()
   const deps = { ...defaultDeps, ...options.deps }
   const cleanScope = { teamId: scope.teamId, userId: scope.userId }
@@ -53,7 +69,7 @@ export async function bergaBrief(
   const [signals, sources, decisions, tasks, director] = await Promise.all([
     // Past cards are filtered here: the TTL monitor removes them only up to a minute later.
     briefSignals()
-      .find({ ...cleanScope, expiresAt: { $gt: now } })
+      .find({ ...cleanScope, ...withoutHiddenSessions(), expiresAt: { $gt: now } })
       .sort({ receivedAt: -1 })
       .limit(200)
       .toArray(),
@@ -74,7 +90,14 @@ export async function bergaBrief(
   const placed = placeCards(drafts, rules, dailySummary(doc, preferences, now))
   const summary = (day: string, pace?: SummaryPace) =>
     tasks ? digestDraft(day, tasks, now, words, placed.later, pace) : null
-  const digest = await digestDay(cleanScope, doc, preferences, Boolean(summary('today')), now)
+  const digest = await digestDay(
+    cleanScope,
+    doc,
+    preferences,
+    Boolean(summary('today')),
+    now,
+    !options.forAgent,
+  )
   const dismissed = new Set(doc?.dismissedIds ?? [])
   const extra = [
     decisionsDraft(decisions, words),

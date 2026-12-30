@@ -24,28 +24,13 @@ import { answerableTopicDecision, openTopicDecisionFilter } from '@/mexerica/bot
 import { resolveBotTopicRoot } from '@/mexerica/bot-topics/root'
 import { setChatConnectPublisher } from '@/mexerica/chat-connect-publisher'
 import { resolveByReply } from '@/mexerica/chat-connect-reply'
+import { answerBody } from '@/mexerica/decision-answer-files/schema'
+import { answerHasAttachments } from '@/mexerica/decision-answer-files/validate'
 import { answeringRevision } from '@/mexerica/decision-revision'
 import { explainDecision } from '@/mexerica/question-explain/request'
 
 import type { AgentConversation } from '@/lib/agent/db'
 
-const choices = z.array(z.string().trim().min(1).max(300)).max(10)
-const text = z.string().trim().min(1).max(8_000)
-const answerBody = z
-  .object({
-    choices: choices.optional(),
-    text: text.optional(),
-    questions: z
-      .array(z.object({ choices: choices.optional(), text: text.optional() }).strict())
-      .max(4)
-      .optional(),
-    answeredIn: z.literal('inbox').optional(),
-    suggestedFrom: z.string().min(1).max(200).optional(),
-    editedSuggestion: z.literal(true).optional(),
-    revision: z.number().int().nonnegative().optional(),
-  })
-  .strict()
-  .refine((answer) => answer.choices?.length || answer.text || answer.questions?.length)
 const resolveBody = z.object({
   resolution: z.enum(['answered', 'dismissed']),
   reason: z.string().trim().max(1_000).optional(),
@@ -193,6 +178,13 @@ agent.post('/conversations/:sessionId/decisions/:requestId/answer', async (c) =>
     throw new AppError(400, 'invalid_request', 'An answer needs choices, text or questions')
   const { suggestedFrom, revision, editedSuggestion, ...answer } = body.data
   const byOwner = conversation.userId === userId && fromSignedInApp(c)
+
+  if (answerHasAttachments(answer) && (!byOwner || suggestedFrom || botTopicOf !== undefined))
+    throw new AppError(
+      403,
+      'decision_not_answerable',
+      'Only the owner can attach files to this question',
+    )
   const recovered = suggestedFrom !== undefined && isRequestPeriod(suggestedFrom)
   const suggestion =
     suggestedFrom !== undefined && byOwner && botTopicOf === undefined
@@ -259,7 +251,8 @@ agent.post('/conversations/:sessionId/decisions/:requestId/answer', async (c) =>
     )
   } else await answeringRevision(asked, revision, () => answerWithSameScreen(args))
   // A confirmed suggestion is not a new source: the date shown stays the one the person said it on.
-  if (byOwner && !suggestion) await rememberAnswer(conversation, requestId, answer)
+  if (byOwner && !suggestion && !answerHasAttachments(answer))
+    await rememberAnswer(conversation, requestId, answer)
   logEvent('info', 'agent.pending_decision.answered', {
     user_id: userId,
     session_id: sessionId,
