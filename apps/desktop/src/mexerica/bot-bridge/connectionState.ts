@@ -109,7 +109,7 @@ export function bridgeState(link: BridgeLink, channel: string, now: number): Bri
   if (link.expiresAt && Date.parse(link.expiresAt) <= now) return { kind: 'expired' }
   const at = conversationCheckIn(link, channel)
   const bell = link.bell?.configured ? link.bell : undefined
-  const failed = bell?.failed !== undefined && bell.failed !== bell.test?.status
+  const failed = bell?.failed !== undefined && !bell.testOnlyFailure
   const missed = Boolean(grant?.waiting && bell?.on && (bell.state === 'missed' || failed))
 
   if (at !== undefined) return missed ? { kind: 'missed' } : { kind: 'checked-in', at }

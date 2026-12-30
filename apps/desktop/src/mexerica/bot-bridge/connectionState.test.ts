@@ -284,17 +284,19 @@ test('Grok still shows a missed notice for waiting requests when check-ins are s
 
 test('a rejected test on its own does not report a missed message', () => {
   const at = '2026-12-19T11:57:00Z'
-  const bot = link({
-    bell: {
-      configured: true,
-      on: true,
-      host: 'grok.com',
-      state: 'idle',
-      failed: 'rejected',
-      test: { status: 'rejected', scheduledAt: at, completedAt: at },
-    },
-    conversations: [{ channel, kind: 'direct', lastCheckInAt: at, waiting: true }],
-  })
+  const bell = {
+    configured: true,
+    on: true,
+    host: 'grok.com',
+    state: 'idle',
+    failed: 'rejected',
+    test: { status: 'rejected', scheduledAt: at, completedAt: at },
+  } as const
+  const conversations = [{ channel, kind: 'direct' as const, lastCheckInAt: at, waiting: true }]
 
-  assert.deepEqual(bridgeState(bot, channel, now), { kind: 'checked-in', at })
+  assert.deepEqual(
+    bridgeState(link({ bell: { ...bell, testOnlyFailure: true }, conversations }), channel, now),
+    { kind: 'checked-in', at },
+  )
+  assert.deepEqual(bridgeState(link({ bell, conversations }), channel, now), { kind: 'missed' })
 })

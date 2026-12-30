@@ -4,13 +4,14 @@ import { checkInHours } from './check-in-hours.ts'
 import { personalCapyRequest } from './personal-capy-contract.ts'
 
 import type { AgentProviderId } from './bot-bridge-agent-providers'
-import type { BridgeGrant, BellTestView, ReceiptRequest } from './bot-bridge-receipts'
+import type { BellView, BridgeGrant, ReceiptRequest } from './bot-bridge-receipts'
 import type { CheckInHours } from './check-in-hours'
 import type { PersonalCapyOp } from './personal-capy-contract'
 
 export { botSetupPage } from './bot-bridge-setup.ts'
 export { agentProviders, isAgentProvider } from './bot-bridge-agent-providers.ts'
 export type { AgentProviderId, AgentRemote } from './bot-bridge-agent-providers'
+export type { BellView } from './bot-bridge-receipts'
 
 export const isBridgeId = (id: unknown): id is string =>
   typeof id === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u.test(id)
@@ -76,19 +77,6 @@ export type BridgeLink = {
   schedule?: CheckInHours
   conversations: BridgeGrant[]
 }
-export type BellView =
-  | { configured: false }
-  | {
-      configured: true
-      on: boolean
-      /** Only the host of the routine address; the key never comes back. */
-      host: string
-      state: 'off' | 'idle' | 'rung' | 'missed'
-      notifiedAt?: string
-      failed?: 'rejected' | 'unreachable'
-      test?: BellTestView
-    }
-
 export type BridgeOp =
   | { kind: 'list' }
   | { kind: 'capabilities' }

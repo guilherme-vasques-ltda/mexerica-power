@@ -39,3 +39,18 @@ export type BellTestView = {
   scheduledAt: string
   completedAt?: string
 }
+
+export type BellView =
+  | { configured: false }
+  | {
+      configured: true
+      on: boolean
+      /** Only the host of the routine address; the key never comes back. */
+      host: string
+      state: 'off' | 'idle' | 'rung' | 'missed'
+      notifiedAt?: string
+      failed?: 'rejected' | 'unreachable'
+      /** The failure was for a test notice without any waiting requests to signal. */
+      testOnlyFailure?: true
+      test?: BellTestView
+    }

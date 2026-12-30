@@ -5,7 +5,11 @@ import { GrokBell } from './GrokBell'
 
 import type { BellTestView } from '../../../shared/mexerica/bot-bridge-receipts'
 
-const show = (testStatus?: BellTestView['status'], failed?: 'rejected' | 'unreachable') =>
+const show = (
+  testStatus?: BellTestView['status'],
+  failed?: 'rejected' | 'unreachable',
+  testOnlyFailure?: true,
+) =>
   renderToStaticMarkup(
     <GrokBell
       bell={{
@@ -14,6 +18,7 @@ const show = (testStatus?: BellTestView['status'], failed?: 'rejected' | 'unreac
         host: 'grok.com',
         state: 'rung',
         failed,
+        testOnlyFailure,
         notifiedAt: '2026-12-20T11:08:00.000Z',
         ...(testStatus && {
           test: { status: testStatus, scheduledAt: '2026-12-20T11:09:00.000Z' },
@@ -35,15 +40,25 @@ test('the scheduled notice test shows no delivery or answer', () => {
 })
 
 test('a failed test is shown once and does not promise another attempt', () => {
-  expect(show('rejected', 'rejected').match(/Grok refused the last notice/g)).toHaveLength(1)
-  const offline = show('unreachable', 'unreachable')
+  const rejected = show('rejected', 'rejected', true)
+  const offline = show('unreachable', 'unreachable', true)
 
-  expect(offline.match(/Could not notify Grok/g)).toHaveLength(1)
+  expect(rejected).toContain('Grok rejected the test notice')
+  expect(rejected).not.toContain('Grok refused the last notice')
+  expect(offline).toContain('Could not reach Grok for the test')
+  expect(offline).not.toContain('Could not notify Grok')
   expect(offline).not.toContain('Mexerica tries again.')
+})
+
+test('a failed real notice appears even if the previous test failed the same way', () => {
+  const rejected = show('rejected', 'rejected')
+
+  expect(rejected).toContain('Grok rejected the test notice')
+  expect(rejected).toContain('Grok refused the last notice')
 })
 
 test('only a confirmed test outcome describes an accepted notice', () => {
   expect(show('accepted')).toContain('Notice accepted')
-  expect(show('rejected')).toContain('Grok refused the last notice')
-  expect(show('unreachable')).toContain('Could not notify Grok')
+  expect(show('rejected')).toContain('Grok rejected the test notice')
+  expect(show('unreachable')).toContain('Could not reach Grok for the test')
 })

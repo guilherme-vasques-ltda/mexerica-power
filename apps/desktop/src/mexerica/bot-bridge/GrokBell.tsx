@@ -4,12 +4,11 @@ import { useRef, useState } from 'react'
 import { Button } from '../../components/ui/button'
 import { Switch } from '../../components/ui/Switch'
 import { toast } from '../../components/ui/toast'
-import { locale, t } from '../../i18n'
+import { t } from '../../i18n'
 import { inputClasses } from '../../views/settings/styles'
 
-import { ago, isDate } from './connectionState'
+import { BellTestStatus } from './BellTestStatus'
 import { grokRoutineInstruction, grokSetupMessage } from './grokSetup'
-import { useNow } from './stateText'
 import { CopyButton, Step } from './steps'
 import { bridgeCall } from './useExternalBots'
 
@@ -149,7 +148,7 @@ function BellOn({
           {t('Grok did not come to fetch the last message. See below what to check.')}
         </p>
       )}
-      {bell.failed && bell.failed !== bell.test?.status && (
+      {bell.failed && !bell.testOnlyFailure && (
         <p className="text-[12px] text-status-warning" role="status">
           {bell.failed === 'rejected'
             ? t('Grok refused the last notice. Check the routine’s key, or that it is not paused.')
@@ -190,26 +189,6 @@ function BellOn({
       </div>
     </>
   )
-}
-
-function BellTestStatus({ test }: { test: NonNullable<Saved['test']> }) {
-  const now = useNow()
-  const time = isDate(test.completedAt) ? ago(test.completedAt, now, locale) : undefined
-  const failed = test.status === 'rejected' || test.status === 'unreachable'
-  const messages = {
-    scheduled: () => t('Test scheduled'),
-    accepted: () => (time ? t('Notice accepted {time}', { time }) : t('Notice accepted')),
-    rejected: () =>
-      t('Grok refused the last notice. Check the routine’s key, or that it is not paused.'),
-    unreachable: () => t('Could not notify Grok. Try again.'),
-  }
-  const text = messages[test.status]?.()
-
-  return text ? (
-    <p role="status" className={failed ? 'text-status-warning' : 'text-secondary'}>
-      {text}
-    </p>
-  ) : null
 }
 
 function BellForm({

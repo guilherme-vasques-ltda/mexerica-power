@@ -39,6 +39,7 @@ const { createRoot } = await import('react-dom/client')
 
 test('a rotated Dots address stays copyable across the next check-in refresh', async () => {
   const host = document.createElement('div')
+
   document.body.append(host)
   const root = createRoot(host)
   const render = (checkedAt: string | null) => {
