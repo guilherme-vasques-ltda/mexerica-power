@@ -646,8 +646,40 @@ test('inspect the selected model and navigate to another card without selecting 
         new dom.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
       ),
     )
+    // A tap on the second option's details must work without highlighting or applying it first.
+    const betaDetails = view.body.querySelector<HTMLButtonElement>(
+      '[role="listbox"] button[aria-label="Model details for Beta"]',
+    )
+
+    assert.ok(betaDetails)
+    assert.equal(betaDetails.closest('[role="option"]'), null)
+    await act(() => {
+      betaDetails.dispatchEvent(
+        new dom.PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }),
+      )
+      betaDetails.dispatchEvent(
+        new dom.PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' }),
+      )
+      betaDetails.click()
+    })
+    assert.match(
+      view.body.querySelector('[role="dialog"]')?.textContent ?? '',
+      /Beta.*Variable price/u,
+    )
+    assert.deepEqual(view.steps, [])
+    await act(() =>
+      dom.document.activeElement?.dispatchEvent(
+        new dom.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      ),
+    )
     await view.search('Beta')
     const input = view.body.querySelector('input[aria-label="Search models"]')
+    const searchDetails = [...view.body.querySelectorAll('button')]
+      .filter((button) => !button.closest('[role="listbox"]'))
+      .map((button) => button.getAttribute('aria-label'))
+      .filter((label) => label?.startsWith('Model details for '))
+
+    assert.deepEqual(searchDetails, ['Model details for Beta'])
 
     await act(() =>
       input?.dispatchEvent(new dom.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })),

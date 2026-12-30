@@ -218,40 +218,41 @@ export function ChatModelChoices({
 
                     return (
                       choice && (
-                        <ComboboxItem
-                          key={value}
-                          value={value}
-                          disabled={blocked}
-                          aria-description={choice.description ?? undefined}
-                          title={choice.description ?? undefined}
-                          className="group rounded-md"
-                        >
-                          {modelEngine ? (
+                        <div key={value} className="relative">
+                          <ComboboxItem
+                            value={value}
+                            disabled={blocked}
+                            aria-description={choice.description ?? undefined}
+                            title={choice.description ?? undefined}
+                            className={clsx('group rounded-md', showDetails && 'pe-10')}
+                          >
                             <span className="flex w-full items-center gap-2">
                               <span className="min-w-0 flex-1 truncate">{name}</span>
                               {badge}
-                              <FavoriteStar
-                                on={starred(value)}
-                                onToggle={() =>
-                                  toggleFavorite({
-                                    engine: modelEngine.key,
-                                    engineLabel: modelEngine.label,
-                                    value,
-                                    label: name ?? value,
-                                  })
-                                }
-                              />
-                              {number !== undefined && <Kbd combo={`mod+${String(number)}`} />}
+                              {modelEngine && (
+                                <FavoriteStar
+                                  on={starred(value)}
+                                  onToggle={() =>
+                                    toggleFavorite({
+                                      engine: modelEngine.key,
+                                      engineLabel: modelEngine.label,
+                                      value,
+                                      label: name ?? value,
+                                    })
+                                  }
+                                />
+                              )}
+                              {modelEngine && number !== undefined && (
+                                <Kbd combo={`mod+${String(number)}`} />
+                              )}
                             </span>
-                          ) : badge ? (
-                            <span className="flex w-full items-center gap-2">
-                              <span className="min-w-0 flex-1 truncate">{name}</span>
-                              {badge}
+                          </ComboboxItem>
+                          {showDetails && (
+                            <span className="absolute inset-y-0 end-2 flex items-center">
+                              <ModelDetails choice={choice} catalog={catalog} inRow />
                             </span>
-                          ) : (
-                            name
                           )}
-                        </ComboboxItem>
+                        </div>
                       )
                     )
                   }}

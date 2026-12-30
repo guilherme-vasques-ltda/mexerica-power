@@ -26,9 +26,11 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 export function ModelDetails({
   choice,
   catalog,
+  inRow = false,
 }: {
   choice: ModelChoice
   catalog: CatalogIndex | null
+  inRow?: boolean
 }) {
   const name = splitProvider(modelChoiceLabel(choice))[1]
   const details = publicModelDetails(catalog, choice)
@@ -40,7 +42,13 @@ export function ModelDetails({
     <Popover.Root>
       <Popover.Trigger
         render={
-          <IconButton size="sm" label={label} icon={<Info aria-hidden />} className="text-link" />
+          <IconButton
+            size={inRow ? 'md' : 'sm'}
+            label={label}
+            icon={<Info aria-hidden />}
+            className="text-link"
+            tabIndex={inRow ? -1 : undefined}
+          />
         }
       />
       <Popover.Portal>
