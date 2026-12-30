@@ -18,6 +18,10 @@ Em **Semana** e **Dia**, cada hora ocupa 56 px e cresce quando há eventos simul
 
 Em **Mês**, depois dos filtros, quatro ou mais horários futuros da mesma automação no mesmo dia do fuso exibido ocupam uma linha na posição do primeiro horário. A linha usa a cor da origem e mostra o nome truncável e a quantidade legível, como **Estoque · 8 horários**. O rótulo acessível inclui o nome completo, o Agente responsável quando disponível, a data, a quantidade e **Abrir o dia**. A linha abre o dia com os horários individuais e os mesmos filtros. Até três horários, pausas, falhas, registros e itens de outras fontes mantêm linhas individuais. A grade larga mostra até três linhas, ou duas e **+N mais** quando há excedente. O número soma as ocorrências das linhas ocultas. Na grade estreita, há um ponto por linha visível, até quatro, com **+** quando sobram linhas. O rótulo da data anuncia o total de ocorrências depois dos filtros.
 
+### Sugestão ao criar no Calendário
+
+Em uma automação nova, escolha a conversa, descreva o que quer acompanhar e use **Pedir ao Agente**. Nome, instruções, horário e dias preenchidos pela sugestão ficam marcados. Por exemplo, “me avise na sexta se houver atrasos” mantém a condição nas instruções e propõe sexta-feira na agenda. Se você editou a hora, o Agente pode propor o dia sem alterar a hora. Trocar a conversa ou o fuso descarta uma resposta que ainda esteja a caminho. Confira o destino e a próxima execução antes de escolher **Criar automação**. A sugestão usa a IA da conversa e está disponível quando o servidor anuncia o recurso.
+
 ## 5.21 Editor de automações
 
 **Duplicar no Desktop.** Em **Editar**, uma automação com horário que pode ser copiada tem a ação secundária **Duplicar**. O diálogo mostra o agendamento e o fuso originais, pede revisão das instruções e exige que a pessoa escolha uma conversa privada. **Salvar rascunho** abre a cópia nova e pausada no editor. O histórico e as permissões da original ficam de fora. O diálogo avisa que valem as conexões do novo destino.

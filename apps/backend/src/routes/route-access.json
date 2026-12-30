@@ -1847,6 +1847,7 @@
   "GET /agent/conversations/:sessionId/interviews": "user",
   "POST /agent/conversations/:sessionId/interviews": "user",
   "POST /agent/conversations/:sessionId/interviews/suggest": "user",
+  "POST /agent/conversations/:sessionId/automation-draft": "user",
   "POST /agent/conversations/:sessionId/interviews/:id/cancel": "user",
   "POST /agent/conversations/:sessionId/interviews/:id/review": "user",
   "POST /agent/conversations/:sessionId/interviews/:id/adjust": "user",

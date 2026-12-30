@@ -48,6 +48,7 @@ import { createManualCompactionRoutes } from '@/mexerica/manual-compaction/route
 import { createRewindRoutes } from '@/mexerica/rewind/routes'
 import { createSessionRecentsRoutes } from '@/mexerica/session-recents/routes'
 import { createSharedProjectRoutes } from '@/mexerica/shared-projects/routes'
+import { createAutomationDraftRoutes } from '@/mexerica/automation-draft/routes'
 import { createBotInterviewRoutes } from '@/mexerica/bot-interview/routes'
 import { createInstructionVersionRoutes } from '@/mexerica/instruction-versions/routes'
 import { createPagesRoutes } from '@/mexerica/pages/routes'
@@ -165,6 +166,12 @@ agent.route(
 agent.route(
   '/',
   createInstructionVersionRoutes((c, bodyTeamId) =>
+    resolveVerifiedTeamId(c, readTeamIdCandidate(c, bodyTeamId)),
+  ),
+)
+agent.route(
+  '/',
+  createAutomationDraftRoutes((c, bodyTeamId) =>
     resolveVerifiedTeamId(c, readTeamIdCandidate(c, bodyTeamId)),
   ),
 )
