@@ -59,6 +59,7 @@
     <string name="chat_plan_still_drafting">Agent 仍在草擬此計畫。步驟、成本與風險都完成後即可核准。</string>
     <string name="chat_plan_change_prompt">需要修改什麼？</string>
     <string name="chat_memory_recalled">已回想記憶 · %1$d</string>
+    <string name="chat_personal_recall_unavailable">這次我未能查詢你的個人記憶。</string>
     <string name="chat_memory_details_unavailable">無法取得詳細資料</string>
     <string name="chat_memory_hide_details">隱藏記憶詳細資料</string>
     <string name="chat_memory_show_details">顯示記憶詳細資料</string>

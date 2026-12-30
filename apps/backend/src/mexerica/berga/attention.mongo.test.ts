@@ -12,6 +12,7 @@ import { agentTriggers } from '@/lib/agent/trigger-db'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { projects } from '@/mexerica/projects/store'
+import { recordReceipt } from '@/mexerica/workflows/receipts'
 import { workflowRuns, workflows } from '@/mexerica/workflows/store'
 
 import { listBergaAttention } from './attention'
@@ -418,6 +419,44 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA attention', () => {
     } finally {
       config.mexericaWorkflows = true
     }
+  })
+
+  test('an approval in the Inbox says when the result from its Agent step was withheld', async () => {
+    const place = project()
+    const definition = workflow(place._id)
+    const approval = waitingRun(definition)
+    const agentStep = { ...approval, stageIndex: 0, attempt: 1, round: 0 }
+    const withheld = recordReceipt(agentStep, null, now) ?? []
+    const legacy = waitingRun(definition, {
+      receipts: [{ stageKey: 'work', status: 'withheld', output: null, at: now }],
+    })
+    const recorded = 'An Agent result reserved for the workflow'
+
+    await projects().insertOne(place)
+    await workflows().insertOne(definition)
+    await workflowRuns().insertMany([{ ...approval, receipts: withheld }, legacy])
+    const listed = async () =>
+      new Map((await listBergaAttention(scope, 'EDITOR')).map((item) => [item.runId, item]))
+    const items = await listed()
+
+    expect(items.get(approval._id.toHexString())).toMatchObject({
+      kind: 'workflow_waiting',
+      detail: 'Aprovar o deploy?',
+      resultWithheld: true,
+    })
+    expect(items.get(legacy._id.toHexString())).not.toHaveProperty('resultWithheld')
+
+    const retried = { ...agentStep, attempt: 2, round: 1, receipts: withheld }
+
+    await workflowRuns().updateOne(
+      { _id: approval._id },
+      { $set: { receipts: recordReceipt(retried, recorded, now), round: 1 } },
+    )
+    const refreshed = (await listed()).get(approval._id.toHexString())
+
+    expect(refreshed).toMatchObject({ kind: 'workflow_waiting', detail: 'Aprovar o deploy?' })
+    expect(refreshed).not.toHaveProperty('resultWithheld')
+    expect(JSON.stringify(refreshed)).not.toContain(recorded)
   })
 
   test('a waiting run is listed only for a known deciding role, and private runs never crowd it out', async () => {

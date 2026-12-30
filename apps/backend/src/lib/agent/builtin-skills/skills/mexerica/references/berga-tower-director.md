@@ -26,6 +26,7 @@ On Desktop, open the tower from Berga’s chat header. Shows **Overview** and **
 - Each delegated step shows its outcome in words (Completed, Blocked, Incomplete, Needs handoff, or Awaiting review) and an expandable **Outcome details** section with **Summary**, **Evidence** and **Next steps** as plain text. Blocked and failed steps appear in **Needs a look** before routine results.
 - **Workflow approvals:** a workflow run waiting for a human approval appears in Inbox → Needs a look with the workflow name and approval prompt, plus **Approve** and **Open workflow** (and **Dismiss** sets it aside on this device). A repair of a stopped automation appears only for its owner and has no **Approve** there: it is approved on the workflow page, where the change is shown.
 - **Workflow with a failed step:** it appears once in Inbox → Needs a look for the people who can act on it, with **Open workflow**, where they choose how the run goes on.
+- In the Desktop Inbox, **Result withheld** appears on an approval when the Agent step it reviews has a verified record of a withheld result. The row shows the approval prompt and the reason the result is unavailable.
 - **Route limits** (per specialist): choose computers, models, effort, monthly run cap, and monthly spend cap (USD). The spend cap uses only measured costs. If a turn has only an estimate or an unverified amount, Berga blocks new delegated work under that cap; use a run cap instead.
 
 ### Review earlier requests
