@@ -20,6 +20,7 @@ import {
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { isActiveTeamMember } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
+import { holdsTurns } from '@/mexerica/box-idle/pausing'
 import {
   ENGINE,
   enginePlatform,
@@ -229,11 +230,7 @@ export async function resolveLocalRuntimeEndpoint(
 ): Promise<TeamRuntimeEndpoint & { runtimeId: string }> {
   const ref = parseLocalRuntimeId(runtimeId)
   const gone = (reason: RuntimeGoneReason, device?: AgentDevice) =>
-    runtimeGone({
-      reason,
-      kind: ref && localRuntimeKind(ref, device),
-      purpose,
-    })
+    runtimeGone({ reason, kind: ref && localRuntimeKind(ref, device), purpose })
 
   if (!ref) throw gone('invalid_id')
   if (!(await deps.isMember(userId, teamId))) throw gone('not_member')
@@ -269,7 +266,7 @@ export async function resolveLocalRuntimeEndpoint(
   if (!agent && !kept && purpose !== 'login') throw gone('not_kept', device)
   // Signing in needs only the computer: an agent added a moment ago may not be in its last
   // report yet, and the host's own sign-in answers for it (the login retries while it starts).
-  if (!presence || (!agent && purpose !== 'login'))
+  if (!presence || (!agent && purpose !== 'login') || holdsTurns(device.box, purpose))
     throw new AppError(
       409,
       'runtime_offline',

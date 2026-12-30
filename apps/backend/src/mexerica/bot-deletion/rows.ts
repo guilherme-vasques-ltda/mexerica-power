@@ -99,6 +99,8 @@ export const BY_BOT: Record<string, string> = {
   mexerica_bot_packs: '_id',
   mexerica_bot_pack_sessions: 'botId',
   mexerica_image_orders: 'botId',
+  mexerica_fal_passes: 'botId',
+  mexerica_fal_requests: 'botId',
   mexerica_bot_dispatch_deliveries: 'botId',
   mexerica_bot_dispatch_sessions: 'botId',
   mexerica_connection_policies: 'botId',
@@ -175,7 +177,7 @@ async function unlink(ids: Ids) {
     $pull: { botIds: botId },
   } as never)
   await rows('mexerica_image_choices').updateMany({ _id: ids.userId as never }, {
-    $pull: { bots: botId },
+    $pull: { bots: botId, relayBots: botId },
   } as never)
   for (const each of ['mexerica_calendly_connections', 'mexerica_todoist_connections'])
     await rows(each).updateMany({ 'bots.botId': botId }, { $pull: { bots: { botId } } } as never)
