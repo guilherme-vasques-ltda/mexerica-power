@@ -12,6 +12,7 @@ import { test } from 'node:test'
 import { GithubGitError } from '../github-git/network.ts'
 import { Worktrees } from '../../project-workspaces/worktrees.ts'
 import { commitIdentity } from './commit-identity.ts'
+import { publishOverview } from './preview.ts'
 import { publishStep } from './publish.ts'
 
 import type { TestContext } from 'node:test'
@@ -109,6 +110,36 @@ function context(
     },
   }
 }
+
+test('overview separates saved commits, selected files and newer local edits without writing', async (t) => {
+  const { store, record, bare } = await fixture(t, { origin: null })
+  const root = record.worktreeRoot
+  const selected = path.join(root, 'catálogo.txt')
+
+  await writeFile(path.join(root, 'readme.txt'), 'already saved\n')
+  git(root, 'commit', '-am', 'Save the first change')
+  await writeFile(selected, 'selected version\n')
+  git(root, 'add', 'catálogo.txt')
+  await writeFile(selected, 'later draft\n')
+  await writeFile(path.join(root, 'draft.txt'), 'local only\n')
+  const index = git(root, 'rev-parse', '--path-format=absolute', '--git-path', 'index')
+  const staged = git(root, 'show', ':catálogo.txt')
+  const head = git(root, 'rev-parse', 'HEAD')
+  const indexBefore = await readFile(index)
+  const ctx = context(store, { bare })
+
+  assert.deepEqual(await publishOverview(ctx, record.id), {
+    savedCount: 1,
+    selectedCount: 1,
+    selectedFiles: ['catálogo.txt'],
+    draftCount: 2,
+  })
+  assert.deepEqual(await readFile(index), indexBefore)
+  assert.equal(git(root, 'rev-parse', 'HEAD'), head)
+  assert.equal(git(root, 'show', ':catálogo.txt'), staged)
+  assert.equal(await readFile(selected, 'utf8'), 'later draft\n')
+  assert.equal(git(bare, 'for-each-ref'), '')
+})
 
 test('commits local changes with the local identity, signoff and no changes stays clean', async (t) => {
   const { store, record } = await fixture(t, { origin: null })

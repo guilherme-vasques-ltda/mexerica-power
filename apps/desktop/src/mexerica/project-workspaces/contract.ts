@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { TaskChanges } from '../../../shared/mexerica/task-changes.ts'
+import type { WorkspaceSetRemoval } from '../../../shared/mexerica/workspace-set-removal.ts'
+import type { WorktreePublishOverview } from '../../../shared/mexerica/worktree-publish-overview.ts'
 
 export type {
   ChangedFileStatus,
@@ -143,7 +145,7 @@ export type WorkspaceRequests = {
   'project-workspaces:set-status': { input: { id: string }; result: WorkspaceSetStatus }
   'project-workspaces:set-action': {
     input: { id: string; action: 'complete' | 'discard' }
-    result: boolean
+    result: WorkspaceSetRemoval
   }
   'project-workspaces:create': {
     input: { projectId: string; sessionId: string; runtimeId: string; branchSlug: string }
@@ -169,6 +171,7 @@ export type WorkspaceRequests = {
     result: TaskChanges
   }
   'project-workspaces:action': { input: { id: string; action: WorktreeAction }; result: boolean }
+  'project-workspaces:publish-overview': { input: { id: string }; result: WorktreePublishOverview }
   'project-workspaces:publish': {
     input: { id: string; step: WorktreePublishStep; message?: string }
     result: { sha?: string | null; pullUrl?: string; pullNumber?: number }

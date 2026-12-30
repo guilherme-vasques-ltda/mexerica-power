@@ -69,6 +69,7 @@ import { agent } from './agent/router'
 import { createBotChatPlanRoutes } from './agent/routes-bot-chat-plan'
 import { createBotTopicRoutes } from './agent/routes-bot-topics'
 import { channelRoutes } from './agent/routes-channels'
+import { scheduledGroupQuestions } from './agent/scheduled-group-questions'
 import { conversationParticipantsRoutes } from './agent/routes-conversation-participants'
 import { createDeviceAccessAuditRoutes } from './agent/routes-devices-access-audit'
 import { createDeviceShareRoutes } from './agent/routes-devices-share'
@@ -87,6 +88,7 @@ agent.route('/', sessionConfigRoutes)
 agent.route('/', createDeviceShareRoutes())
 agent.route('/', createDeviceAccessAuditRoutes())
 agent.route('/', channelRoutes)
+agent.route('/', scheduledGroupQuestions)
 agent.route('/', createBotChatPlanRoutes())
 agent.route('/', createWorkPlanRoutes())
 agent.route('/', publicSearchRoutes)

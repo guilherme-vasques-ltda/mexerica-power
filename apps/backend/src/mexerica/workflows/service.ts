@@ -21,12 +21,14 @@ import { receiptsBefore, recordStep, stageOrigin } from './receipts'
 import { decideRepair } from './repair/flow'
 import { repairHolds } from './repair/machine'
 import { repairForRun } from './repair/start'
+import { assertRepeat, recoveryFailure } from './repetition'
 import { mayRunIn, stepRoom } from './step-bot'
 import { insertOpenRun, workflowRuns } from './store'
 import { movedBy, saveTransition, transitionUpdate } from './transition-write'
 import { withdrawStageReminder } from './withdraw'
 
 import type { Decision, StageOutcome } from './policy'
+import type { RepeatMode } from './repeat-client'
 import type { RepairDecision } from './repair/types'
 import type { WorkflowRun, WorkflowSnapshot } from './store'
 import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
@@ -189,8 +191,11 @@ export async function resumeRun(
   runId: string,
   now = new Date(),
   by?: string,
+  mode: RepeatMode = 'confirm',
 ): Promise<WorkflowRun> {
   const run = await getWorkflowRun(teamId, runId)
+
+  if (mode === 'confirm' && run.status === 'paused') assertRepeat(run, await recoveryFailure(run))
   const result = resumeTransition(run, run.definitionSnapshot, now, by)
 
   if (!result.ok) throw new AppError(409, result.error, `Illegal transition: ${result.error}`)

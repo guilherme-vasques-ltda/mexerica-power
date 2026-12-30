@@ -142,6 +142,15 @@ test('opening a site alone waits for the requested page, not just a front window
   assert.deepEqual(mac.acted, ['open:com.apple.Safari'])
 })
 
+test('a refused web destination does not open or run the next step', async () => {
+  const { all, mac } = await rig()
+  const report = await all([{ ...site, url: 'https://bank.example.test/' }, ...form.slice(1)])
+
+  assert.equal(report?.steps[0]?.reason, 'locked')
+  assert.deepEqual(mac.acted, [])
+  assert.deepEqual(mac.sent, [])
+})
+
 test('a missing name on the same returned form goes back to the Bot without a loading wait', async () => {
   const { all, mac } = await rig()
   const opened = await all([site])

@@ -5,7 +5,15 @@ import { isActionIntent } from '../../../../../packages/skyberga/src/v1.3.ts'
 import { skybergaModules } from './wiring'
 
 const owner = { userId: 'owner', deviceId: 'computer', conversationId: 'chat' }
-const ctx = { userId: 'owner', teamId: 'team', sessionId: 'chat', turnKey: 'turn', locale: 'en' }
+const ctx = {
+  userId: 'owner',
+  teamId: 'team',
+  sessionId: 'chat',
+  turnKey: 'turn',
+  locale: 'en',
+  turnOrigin: 'user',
+  turnHuman: true,
+} as const
 const origin = 'https://example.test'
 const url = origin + '/'
 const input = { action: 'browser_navigate', args: { url } }

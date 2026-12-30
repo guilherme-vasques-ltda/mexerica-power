@@ -14,6 +14,7 @@ import { useAttention } from '../mexerica/berga/useAttention'
 import { atRevision } from '../mexerica/decision-revision'
 import { ReviewRequest } from '../mexerica/drive/ReviewInbox'
 import { useDriveRequests } from '../mexerica/drive/useDriveEnabled'
+import { readsApprovalDetails } from '../mexerica/inbox-approval/useApprovalScroll'
 import { waitingMessages } from '../mexerica/held-messages/contract'
 import { HeldMessageCard } from '../mexerica/held-messages/HeldMessageCard'
 import { InboxHeldMessages } from '../mexerica/held-messages/HeldMessages'
@@ -110,6 +111,7 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
         return
       if (target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName ?? ''))
         return
+      if (readsApprovalDetails(target)) return
       if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
       const index = at + (event.key === 'ArrowDown' ? 1 : -1)
       const next = index >= 0 ? rows.at(index) : undefined

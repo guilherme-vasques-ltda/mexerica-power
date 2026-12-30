@@ -11,6 +11,7 @@ import { identifyUser } from '../lib/analytics'
 import { keepBroadcastTermsOf } from '../mexerica/broadcast-mode/broadcastTermsStore'
 import { keepOnlyAccounts } from '../mexerica/opening/kept'
 import { returnKeptMeeting } from '../mexerica/meetings/meetingOwner'
+import { claimAnswerDrafts } from '../mexerica/question-drafts/kept'
 import { rememberAccounts } from '../mexerica/whats-new/seen'
 
 import { readLocalStorage, writeLocalStorage } from './localStorage'
@@ -42,6 +43,7 @@ function enterWithAccounts(user: UserInfo, accounts: AccountSummary[]): AuthStat
   startSidebarAccount(account)
   identifyUser(user)
   claimComposerDrafts(user.id)
+  claimAnswerDrafts(user.id)
   void returnKeptMeeting(user.id)
 
   return { status: 'authenticated', user }
