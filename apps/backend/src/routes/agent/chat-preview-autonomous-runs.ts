@@ -53,7 +53,7 @@ export const autonomous = createClaudeCodeAutonomousUpdateHandler({
       sessionId: context.conversationId,
     })
     const tools = createPreviewToolLog()
-    const calls = callsById(context.provider)
+    const calls = callsById(context.provider, tools.states)
     const journal = journalTurnTools(
       {
         userId: context.userId,

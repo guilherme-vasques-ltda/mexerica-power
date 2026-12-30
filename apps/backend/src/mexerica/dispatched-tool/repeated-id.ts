@@ -1,5 +1,6 @@
-// OpenCode asks about a call by an id the model's provider chose. Once an id has named two
-// calls, neither the request nor an update under it says which one is being asked about.
+// OpenCode and Codex ask about a call by an id the model's provider chose, and some providers
+// number the calls of each reply from zero. A call is told from an earlier one under its id by the
+// notice that starts it, once that one ended. Two calls at once under an id cannot be told apart.
 import { UNRESOLVED_DISPATCH } from './permission-name'
 
 import type { OpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-acp-session'
@@ -12,30 +13,59 @@ type Asked = { request: OpenAbPermissionRequest; knownTool?: KnownTool }
 const hasFields = (input: unknown) =>
   typeof input === 'object' && input !== null && Object.keys(input).length > 0
 
-/** One turn's calls: a request under an id that named two of them is read as an unknown tool. */
-export function callsById(provider: string | undefined) {
+const onlyFolder = (input: unknown) =>
+  !hasFields(input) || Object.keys(input as object).every((field) => field === 'cwd')
+
+/**
+ * One turn's calls: a request that cannot be told which call it is about is an unknown tool.
+ * `known` is what the turn keeps of each call by its id; a new call inherits nothing from it.
+ */
+export function callsById(provider: string | undefined, known: Map<string, KnownTool>) {
   const calls = new Map<string, string>()
+  const open = new Set<string>()
+  const ended = new Set<string>()
   const askedEmpty = new Set<string>()
   const repeated = new Set<string>()
+  const byId = provider === 'opencode' || provider === 'codex'
 
   return {
-    tool: ({ toolCallId, acpCall, mcpToolId, rawInput }: ToolUpdate) => {
+    tool: ({ toolCallId, acpCall, mcpToolId, rawInput, status }: ToolUpdate) => {
       // Only the runtime's own updates carry `acpCall`; the ones the server adds do not.
-      // A shell call is announced with its folder alone, before its command is known.
-      if (provider !== 'opencode' || !acpCall || acpCall.started || !hasFields(rawInput)) return
+      if (!byId || !acpCall) return
+      if (status === 'completed' || status === 'failed') {
+        open.delete(toolCallId)
+        ended.add(toolCallId)
+
+        return
+      }
+      // OpenCode announces a new call before its input is known, a shell call with its folder
+      // alone. One announced with its input was already running beside the call that ended.
+      const announced = acpCall.started && (provider === 'codex' || onlyFolder(rawInput))
+
+      if (acpCall.started && open.has(toolCallId)) repeated.add(toolCallId)
+      else if (announced && ended.delete(toolCallId)) {
+        calls.delete(toolCallId)
+        askedEmpty.delete(toolCallId)
+        known.delete(toolCallId)
+      }
+      if (acpCall.started) open.add(toolCallId)
+      if (!hasFields(rawInput) || (provider === 'opencode' && acpCall.started)) return
       const call = JSON.stringify([mcpToolId ?? acpCall.callKind, rawInput])
 
       if ((calls.get(toolCallId) ?? call) !== call) repeated.add(toolCallId)
       calls.set(toolCallId, call)
     },
     asked: ({ request, knownTool }: Asked): Asked => {
-      if (provider !== 'opencode') return { request, knownTool }
+      if (!byId) return { request, knownTool }
       const { toolCallId, rawInput } = request.toolCall
+      // The request can arrive before the notice of its call: what is known is the ended one's.
+      const early = ended.has(toolCallId)
 
-      // The input of the call asked about empty can arrive in time for the next request.
-      if (hasFields(rawInput) && askedEmpty.has(toolCallId)) repeated.add(toolCallId)
+      // Asked about empty, a call can have its input taken for that of the next request.
+      if (askedEmpty.has(toolCallId)) repeated.add(toolCallId)
       if (rawInput !== undefined && !hasFields(rawInput)) askedEmpty.add(toolCallId)
-      if (!repeated.has(toolCallId)) return { request, knownTool }
+      if (!repeated.has(toolCallId) && !(early && !hasFields(rawInput)))
+        return { request, knownTool: early ? undefined : knownTool }
 
       return {
         request: { ...request, toolCall: { ...request.toolCall, rawInput: {} } },
