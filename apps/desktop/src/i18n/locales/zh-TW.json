@@ -5761,6 +5761,7 @@
   "Last output": "上次輸出",
   "Last push": "最後推送",
   "Last read: {date}": "上次讀取：{date}",
+  "Last returned evidence": "最近一次退回的證明",
   "Last round": "最後一輪",
   "Last run": "上次執行",
   "Last run that worked: {date}": "上次成功執行：{date}",

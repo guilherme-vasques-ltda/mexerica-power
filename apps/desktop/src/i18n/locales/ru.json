@@ -5761,6 +5761,7 @@
   "Last output": "Последний вывод",
   "Last push": "Последний толчок",
   "Last read: {date}": "Последнее чтение: {date}",
+  "Last returned evidence": "Последнее возвращённое доказательство",
   "Last round": "Последний раунд",
   "Last run": "Последний запуск",
   "Last run that worked: {date}": "Последний успешный запуск: {date}",

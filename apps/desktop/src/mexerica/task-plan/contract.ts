@@ -2,7 +2,8 @@ export type PlanScope = { teamId: string; userId: string; sessionId: string }
 export type PlanEdit =
   | { action: 'draft'; goal: string; steps: string[] }
   | { action: 'submit'; evidence: string }
-  | { action: 'approve' | 'pause' | 'resume' | 'accept' | 'return' | 'cancel' }
+  | { action: 'return'; reason?: string }
+  | { action: 'approve' | 'pause' | 'resume' | 'accept' | 'cancel' }
 
 export type PlanChange = PlanEdit & { revision: number }
 
@@ -12,11 +13,17 @@ export type TaskPlan = {
   status: (typeof states)[number]
   revision: number
   goal: string
-  steps: { title: string; accepted: boolean; evidence?: string }[]
+  steps: {
+    title: string
+    accepted: boolean
+    evidence?: string
+    lastReturn?: { evidence: string; reason?: string }
+  }[]
 }
 
 export type PlanView = {
   version: 1
+  supportsReturnReason?: boolean
   owner: boolean
   canSubmit: boolean
   plan: TaskPlan | null
@@ -29,7 +36,12 @@ export type PlanRequest = (...args: PlanArgs) => Promise<PlanResponse>
 export function readPlan(value: unknown): PlanView | null {
   const view = value as PlanView | null
 
-  if (view?.version !== 1 || typeof view.owner !== 'boolean' || typeof view.canSubmit !== 'boolean')
+  if (
+    view?.version !== 1 ||
+    (view.supportsReturnReason !== undefined && typeof view.supportsReturnReason !== 'boolean') ||
+    typeof view.owner !== 'boolean' ||
+    typeof view.canSubmit !== 'boolean'
+  )
     return null
   const p = view.plan as TaskPlan | null | undefined
 
@@ -49,6 +61,10 @@ export function readPlan(value: unknown): PlanView | null {
         typeof step.title !== 'string' ||
         typeof step.accepted !== 'boolean' ||
         (step.evidence !== undefined && typeof step.evidence !== 'string') ||
+        (step.lastReturn !== undefined &&
+          (!step.lastReturn ||
+            typeof step.lastReturn.evidence !== 'string' ||
+            (step.lastReturn.reason !== undefined && typeof step.lastReturn.reason !== 'string'))) ||
         (step.accepted && !step.evidence?.trim()),
     )
   )

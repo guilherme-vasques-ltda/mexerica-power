@@ -320,7 +320,7 @@ A person can let one of their Agents write to them first. It is **off** for ever
 
 - **Helper jobs & background jobs:** Agents can delegate background work to child sessions that inherit their permissions and report back when done.
 - **Fork (`/fork`):** from `/` slash commands or **More actions**, **Fork job** / **Fork Agent** (or **Continue in an isolated copy** when applicable) branches a conversation without altering the original.
-- **Job plan:** structured multi-step plan card with **Approve**, **Approve step**, **Request changes**, **Pause**, **Resume**, **Cancel plan**, **Evidence**, and **Expected outcome**. Everyone who can read the job sees its plan; approving a plan does not auto-trigger an Agent.
+- **Job plan (Desktop):** open **Job plan** from the job summary. The owner can approve the plan and review the evidence for each step in order. Choose **Accept step** to continue or **Request changes** to return the evidence. With an up-to-date server, you can add an optional reason in one line (up to 300 characters). Everyone who can read the job can see the plan, including the **Last returned evidence** and its reason. A new return replaces that record. Use **Submit evidence** to send fresh evidence before the step can be accepted. Approving the plan does not start an Agent.
 - **Shared tasks (human-to-human 1:1):** separate **Shared tasks** area to assign tasks directly between two people in a team (**Assigned to me**, **Assigned by me**, **Closed**, with Start, Complete, Cancel, and History). Visible only to the assigner and assignee.
 
 ### Private OpenAI text jobs (server preview)
