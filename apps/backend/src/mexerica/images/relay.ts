@@ -1,12 +1,13 @@
 // A Bot's own script sends its requests to fal.ai through this server, on its maker's saved key. The
-// script holds a pass instead of the key: it lasts an hour, sends only the contents it was given
-// for, each once, and asks only about what the same Bot sent. The key and the permission are read
+// script holds a pass instead of the key: it sends only the batch the person approved on its card
+// (`batch.ts`), each request once, and asks only about what the same Bot sent. The key and the permission are read
 // again at every step.
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 import { redactSecretsSync } from '@/lib/secrets/scan'
 
+import { withoutFiles } from './estimate'
 import { falApp, falRelayFollow, falRelaySubmit, falTicket, isFalEndpoint } from './fal'
 import { imageAccess, sendOutcome } from './orders'
 import { ORDER_KEPT_MS } from './store'
@@ -33,7 +34,7 @@ export type FalRelayDeps = Pick<
 export const PASS_TTL_MS = 60 * 60_000
 export const PASS_MAX_REQUESTS = 20
 
-const sha256 = (...parts: (string | Uint8Array)[]) => {
+export const sha256 = (...parts: (string | Uint8Array)[]) => {
   const hash = createHash('sha256')
 
   for (const part of parts) hash.update(part)
@@ -45,13 +46,16 @@ const sha256 = (...parts: (string | Uint8Array)[]) => {
 export const falDigest = (endpoint: string, body: string | Uint8Array) =>
   sha256(`${endpoint}\n`, body)
 
-const botOfPass = (pass: FalPass): StorageBot => ({
+export const botOfPass = (pass: FalPass): StorageBot => ({
   teamId: pass.teamId,
   sessionId: pass.botId,
   userId: pass.ownerUserId,
 })
 
-/** A pass for these contents, or for none, to ask about what was already sent. */
+/**
+ * A pass for these contents, which sends nothing until the person approves them; or for none, to ask
+ * about what was already sent.
+ */
 export async function giveFalPass(
   deps: FalRelayDeps,
   bot: StorageBot,
@@ -63,16 +67,9 @@ export async function giveFalPass(
   if (typeof access === 'string') return access
   const digests = [...new Set(asked)]
   const now = deps.now()
-  const day = `fal:${now.toISOString().slice(0, 10)}`
-
-  for (const [taken] of digests.entries()) {
-    if (await deps.usage.reserve(bot, day, deps.requestsPerDay())) continue
-    for (let back = 0; back < taken; back++) await deps.usage.release(bot, day)
-
-    return 'fal_daily_limit' as const
-  }
   const token = randomBytes(32).toString('base64url')
-  const expiresAt = new Date(now.getTime() + PASS_TTL_MS)
+  const batchId = randomUUID()
+  const validUntil = new Date(now.getTime() + PASS_TTL_MS)
 
   await deps.relay.give({
     _id: sha256(token),
@@ -81,11 +78,15 @@ export async function giveFalPass(
     ownerUserId: bot.userId,
     turnKey,
     digests,
-    expiresAt,
+    batchId,
+    state: digests.length ? 'waiting' : 'approved',
+    items: [],
+    validUntil,
+    purgeAt: new Date(now.getTime() + ORDER_KEPT_MS),
   })
   deps.log('mexerica.fal.pass_given', { requests: digests.length })
 
-  return { token, expiresAt }
+  return { token, batchId: digests.length ? batchId : null, validUntil }
 }
 
 export const readFalPass = (deps: Pick<FalRelayDeps, 'relay' | 'now'>, token: string) =>
@@ -106,18 +107,20 @@ export async function passKey(deps: FalRelayDeps, pass: FalPass) {
 const keyRefused = () =>
   new AppError(409, 'fal_key_refused', 'fal.ai did not accept the saved key; check it in Settings')
 
-function readRequest(bytes: Uint8Array): string {
+export function readRequest(endpoint: string, bytes: Uint8Array) {
+  if (!isFalEndpoint(endpoint))
+    throw new AppError(422, 'fal_input_invalid', 'This is not a fal.ai model')
   try {
     const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)
     const input: unknown = JSON.parse(text)
 
     if (typeof input === 'object' && input !== null && !Array.isArray(input)) {
-      const { prompt } = input as { prompt?: unknown }
+      const said = JSON.stringify(input, withoutFiles)
 
-      if (typeof prompt === 'string' && redactSecretsSync(prompt) !== prompt)
+      if (redactSecretsSync(said) !== said)
         throw new AppError(422, 'fal_secret', 'The text looks like it holds a password or key')
 
-      return text
+      return { text, input: input as Record<string, unknown> }
     }
   } catch (error) {
     if (error instanceof AppError) throw error
@@ -132,13 +135,19 @@ export async function relaySubmit(
   endpoint: string,
   bytes: Uint8Array,
 ) {
-  if (!isFalEndpoint(endpoint))
-    throw new AppError(422, 'fal_input_invalid', 'This is not a fal.ai model')
   const digest = falDigest(endpoint, bytes)
 
   if (!pass.digests.includes(digest))
     throw new AppError(403, 'fal_not_approved', 'This pass was not given for this content')
-  const body = readRequest(bytes)
+  if (pass.state === 'waiting')
+    throw new AppError(
+      409,
+      'fal_waiting_approval',
+      'Nothing was sent: the person has not approved this batch on its card yet',
+    )
+  if (pass.state !== 'approved')
+    throw new AppError(403, 'fal_batch_refused', 'Nothing was sent: this batch was refused')
+  const { text: body } = readRequest(endpoint, bytes)
   const { stored, key } = await passKey(deps, pass)
   const id = sha256(JSON.stringify([pass.botId, pass.turnKey, digest]))
   const app = falApp(endpoint)

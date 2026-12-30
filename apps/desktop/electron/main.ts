@@ -30,6 +30,7 @@ import { runtimeDesktops } from './runtime-desktop'
 import { runtimeTerminals } from './runtime-terminal'
 import { localTerminals } from './local-terminal'
 import { stopTerminalBrowser } from './mexerica/terminal-browser.ts'
+import { cleanExpiredClipboardFiles } from './mexerica/copy-transfer-ipc.ts'
 import { registerAppProtocolHandler, registerAppScheme } from './main/app-protocol'
 import { routeFetchThroughChromium } from './main/chromium-fetch'
 import { accountsChannels } from './main/channels-accounts'
@@ -104,6 +105,7 @@ import {
   startCalendlyNotices,
   startSkillPackNotices,
 } from './mexerica/main-channels'
+import { openingShown } from './mexerica/opening-shown.ts'
 import { registerOwnOrigins, registerOwnProcesses } from './mexerica/own-desktop.ts'
 import * as plaudInstall from './plaud-install'
 import * as podExec from './pod-exec'
@@ -203,9 +205,11 @@ function clearDeferredStartupTimer() {
 }
 
 function startDeferredStartup() {
+  const shown = openingShown()
+
   initLocalDiagnostics()
   // Warm the shell env cache so the first local exec skips the shell probe.
-  void resolveShellEnv().catch(() => {})
+  void shown.then(() => resolveShellEnv()).catch(() => {})
   void initMainAnalytics().catch(() => {})
   captureMain('app_launched', {
     version: app.getVersion(),
@@ -217,7 +221,10 @@ function startDeferredStartup() {
   // The tunnel's first dial must already know the proxy.
   void routeBackendSocketsThroughSystemProxy(session.defaultSession, apiUrl())
     .catch(() => {})
-    .finally(initLocalRuntime)
+    .then(() => shown)
+    .then(() => {
+      if (!quitting) initLocalRuntime()
+    })
   applyAppIcon(readAppIcon())
   setDockBadge(0)
   void installTray(showMainWindow).catch((err: unknown) => {
@@ -302,6 +309,7 @@ app
   .whenReady()
   .then(async () => {
     if (!(await instanceLock)) return
+    cleanExpiredClipboardFiles()
     routeFetchThroughChromium(net)
     registerAppProtocolHandler()
     registerOwnProcesses(() => app.getAppMetrics().map((metric) => metric.pid))

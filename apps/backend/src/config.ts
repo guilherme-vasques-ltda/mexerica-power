@@ -45,6 +45,8 @@ import { mexericaGmailReviewConfig } from './config/mexerica-gmail-review'
 import { mexericaGithubAccountRulesConfig } from './config/mexerica-github-account-rules'
 import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaIdleWarmCompactionEnabled } from './config/mexerica-idle-compaction'
+import { mexericaKeptChatsEnabled } from './config/mexerica-kept-chats'
+import { mexericaUsageImageConfig } from './config/mexerica-usage-image'
 import { mexericaUsageSpikeEnabled } from './config/mexerica-usage-spike'
 import {
   mexericaIdleHibernationEnabled,
@@ -59,6 +61,7 @@ import {
   mexericaWorkflowsEnabled,
 } from './config/mexerica-workflows'
 import { mexericaGateReadsConfig } from './config/mexerica-gate-reads'
+import { mexericaRoutineEmailsEnabled } from './config/mexerica-routine-emails'
 import { mexericaPlaceAutomationsEnabled } from './config/mexerica-place-automations'
 import { mexericaScheduledChecksEnabled } from './config/mexerica-scheduled-checks'
 import { mexericaScheduledGateConfig } from './config/mexerica-scheduled-gate'
@@ -168,6 +171,8 @@ export const config = {
   mexericaMessageQueue: mexericaMessageQueueConfig(),
   mexericaIdleWarmCompaction: mexericaIdleWarmCompactionEnabled(),
   mexericaBotData: mexericaBotDataEnabled(),
+  mexericaKeptChats: mexericaKeptChatsEnabled(),
+  mexericaUsageImage: mexericaUsageImageConfig(),
   mexericaUsageSpike: mexericaUsageSpikeEnabled(),
   mexericaIdleMemoryMinutes: mexericaIdleMemoryMinutes(),
   mexericaIdleHibernation: mexericaIdleHibernationEnabled(),
@@ -193,6 +198,7 @@ export const config = {
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
   mexericaScheduledGate: mexericaScheduledGateConfig(),
   mexericaGateReads: mexericaGateReadsConfig(),
+  mexericaRoutineEmails: mexericaRoutineEmailsEnabled(),
   mexericaPlaceAutomations: mexericaPlaceAutomationsEnabled(),
   mexericaScheduledChecks: mexericaScheduledChecksEnabled(),
   mexericaOriginErasure: mexericaOriginErasureConfig(),

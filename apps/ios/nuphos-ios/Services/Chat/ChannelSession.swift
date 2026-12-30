@@ -153,8 +153,26 @@ final class ChannelSession {
     /// A pushed change waits to be read: more changes before that read need no read of their own.
     private var changePending = false
 
-    /// Follows the team's changes, waking the chat for its own, and reconnects with backoff.
+    /// Follows the team's changes, waking the chat for its own.
     private func followChanges(_ wake: AsyncStream<Wake>.Continuation) async {
+        // Three missed 5 s heartbeats is a dead stream.
+        await Self.followChanges(token: token, teamId: teamId, idleTimeout: .seconds(15)) { [self] change in
+            switch change {
+            case .up: wake.yield(.up)
+            case .down: wake.yield(.down)
+            case .changed(let sessionId):
+                guard !changePending, sessionId == channelId else { return }
+                changePending = true
+                wake.yield(.changed)
+            }
+        }
+    }
+
+    /// The team's change stream coming up or going down, or a conversation it names.
+    enum TeamChange: Sendable { case up, down, changed(String) }
+
+    /// Follows which of the team's conversations change and reconnects with backoff, until cancelled.
+    static func followChanges(token: String, teamId: String, idleTimeout: Duration, heard: @escaping @MainActor (TeamChange) -> Void) async {
         var failures = 0
         while !Task.isCancelled {
             var request = URLRequest(url: NuphosAPI.baseURL(for: token).appending(path: "teams/\(teamId)/agent-changes"))
@@ -165,17 +183,17 @@ final class ChannelSession {
             request.timeoutInterval = 60
             let started = ContinuousClock.now
             do {
-                // Three missed 5 s heartbeats is a dead stream.
-                for try await event in SSEClient.events(for: request, idleTimeout: .seconds(15), onOpen: { wake.yield(.up) })
-                where !changePending && JSONValue.parse(event.data)?["sessionId"]?.stringValue == channelId {
-                    changePending = true
-                    wake.yield(.changed)
+                let (opens, open) = AsyncStream.makeStream(of: Void.self)
+                let opened = Task { for await _ in opens where !Task.isCancelled { heard(.up) } }
+                defer { open.finish(); opened.cancel() }
+                for try await event in SSEClient.events(for: request, idleTimeout: idleTimeout, onOpen: { open.yield() }) {
+                    if let sessionId = JSONValue.parse(event.data)?["sessionId"]?.stringValue { heard(.changed(sessionId)) }
                 }
             } catch SSEClient.Failure.badStatus(404, _) {
-                // A backend from before the push has no such route: the chat keeps polling.
+                // A backend from before the push has no such route: who follows keeps polling.
                 return
             } catch {}
-            wake.yield(.down)
+            heard(.down)
             failures = ContinuousClock.now - started > .seconds(30) ? 1 : failures + 1
             try? await Task.sleep(for: .milliseconds(min(30_000, 500 << min(failures, 6))))
         }
@@ -237,6 +255,14 @@ final class ChannelSession {
         } catch {
             // Cancelled (the chat closed, the app left the foreground): not a
             // failure, and not loaded, so the next poll reads it (#3620).
+            if !fresh, NuphosAPI.refusesChat(error) {
+                // On screen is only what this device kept of a chat the server refuses.
+                loaded = false
+                lastRead = ([], 0)
+                stored = []
+                events = []
+                agents = []
+            }
             if !loaded, !Task.isCancelled { loadError = error.localizedDescription; loaded = true }
         }
     }
@@ -476,12 +502,12 @@ final class ChannelSession {
         let text = submission.text.trimmingCharacters(in: .whitespacesAndNewlines)
         let upload = submission.attachments.isEmpty ? nil : SendingUpload(attachments: submission.attachments)
         let id = postID(text: text, reply: nil, attachments: submission.attachments)
-        try await deliver(id: id, text: text, reply: nil, upload: upload, mentions: submission.botMentions, check: check)
+        try await deliver(id: id, text: text, reply: nil, upload: upload, mentions: submission.botMentions, people: submission.mentions, check: check)
     }
 
     /// A post sent again unchanged keeps its id, so the server takes it once.
     private func postID(text: String, reply: ChannelReply?, attachments: [ComposerAttachment]) -> String {
-        let key = ([reply?.id ?? "", text] + attachments.map(\.name)).joined(separator: "\n")
+        let key = ([reply?.id ?? "", text] + attachments.map { $0.id.uuidString }).joined(separator: "\n")
         let id = retry?.key == key ? retry!.id : UUID().uuidString.lowercased()
         retry = (key, id)
         return id
@@ -491,7 +517,7 @@ final class ChannelSession {
         let upload = sendingUploads[id]
         Task {
             do {
-                try await deliver(id: id, text: text, reply: reply, upload: upload, mentions: submission.botMentions)
+                try await deliver(id: id, text: text, reply: reply, upload: upload, mentions: submission.botMentions, people: submission.mentions)
                 await refresh(force: true)
             } catch {
                 sending.removeAll { $0.id == id }
@@ -504,16 +530,18 @@ final class ChannelSession {
                 unsent = ComposerSubmission(
                     text: [unsent?.text ?? "", failed.text].filter { !$0.isEmpty }.joined(separator: "\n\n"),
                     attachments: (unsent?.attachments ?? []) + failed.attachments,
-                    botMentions: (unsent?.botMentions ?? [:]).merging(failed.botMentions) { _, later in later })
+                    botMentions: (unsent?.botMentions ?? [:]).merging(failed.botMentions) { _, later in later },
+                    mentions: (unsent?.mentions ?? []) + failed.mentions)
                 replying = reply ?? replying
             }
         }
     }
 
     private func deliver(id: String, text: String, reply: ChannelReply?, upload: SendingUpload?,
-                         mentions: [String: ChannelAgent.Mention],
+                         mentions: [String: ChannelAgent.Mention], people: [ComposerMention],
                          check: (() throws -> Void)? = nil) async throws {
         var body: [String: JSONValue] = ["text": .string(text), "id": .string(id), "clientCapabilities": .object(["turnPause": .bool(true)])]
+        if !people.isEmpty { body["mentions"] = .array(people.map { .string($0.id) }) }
         if !mentions.isEmpty {
             body["botMentions"] = .array(mentions.values.map { .object(["id": .string($0.id), "mode": .string($0.mode)]) })
         }

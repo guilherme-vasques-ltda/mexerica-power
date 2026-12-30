@@ -9,8 +9,8 @@
     <string name="mexerica_chat_connect_add_as_new">Додати як новий</string>
     <string name="mexerica_chat_connect_cancel">Скасувати</string>
     <string name="mexerica_chat_connect_name">Назва підключення</string>
-    <string name="mexerica_chat_connect_which_bots">Який Агенти це використовує?</string>
-    <string name="mexerica_chat_connect_no_bots">У вас немає Агенти для ввімкнення.</string>
+    <string name="mexerica_chat_connect_which_bots">Які Агенти це використовують?</string>
+    <string name="mexerica_chat_connect_no_bots">У вас немає Агентів, яких можна ввімкнути.</string>
     <string name="mexerica_chat_connect_this_chat">%1$s (цей чат)</string>
     <string name="mexerica_chat_connect_what_they_may_do">Що вони можуть зробити</string>
     <string name="mexerica_chat_connect_effect_read">Прочитайте</string>
@@ -20,19 +20,19 @@
     <string name="mexerica_chat_connect_back">Назад</string>
     <string name="mexerica_chat_connect_finish">Готово</string>
     <plurals name="mexerica_chat_connect_done_this">
-        <item quantity="one">Підключено. Увімкнено для %1$d Агент: цього.</item>
-        <item quantity="few">Підключено. Увімкнено для %1$d Агент, включно з цим.</item>
-        <item quantity="many">Підключено. Увімкнено для %1$d Агент, включно з цим.</item>
-        <item quantity="other">Підключено. Увімкнено для %1$d Агент, включно з цим.</item>
+        <item quantity="one">Підключено. Увімкнено для %1$d Агента: цього.</item>
+        <item quantity="few">Підключено. Увімкнено для Агентів: %1$d, включно з цим.</item>
+        <item quantity="many">Підключено. Увімкнено для Агентів: %1$d, включно з цим.</item>
+        <item quantity="other">Підключено. Увімкнено для Агентів: %1$d, включно з цим.</item>
     </plurals>
-    <string name="mexerica_chat_connect_done_not_this">Підключено. Цей Агент не може використовувати його.</string>
+    <string name="mexerica_chat_connect_done_not_this">Підключено. Цей Агент не може це використовувати.</string>
     <string name="mexerica_chat_connect_finish_failed">Не вдалося завершити підключення</string>
     <string name="mexerica_chat_connect_refused">Цей Агент не може використовувати те, що ви вибрали.</string>
     <plurals name="mexerica_chat_connect_partial">
-        <item quantity="one">Увімкнено для %1$d Агент до помилки. Перевірте в деталях Агент.</item>
-        <item quantity="few">Увімкнено для %1$d Агент до помилки. Перевірте в деталях Агент.</item>
-        <item quantity="many">Увімкнено для %1$d Агент до помилки. Перевірте в деталях Агент.</item>
-        <item quantity="other">Увімкнено для %1$d Агент до помилки. Перевірте в деталях Агент.</item>
+        <item quantity="one">Було ввімкнено для %1$d Агента до помилки. Перевірте у відомостях про Агента.</item>
+        <item quantity="few">Було ввімкнено для %1$d з Агентів до помилки. Перевірте їх у відомостях про Агента.</item>
+        <item quantity="many">Було ввімкнено для %1$d з Агентів до помилки. Перевірте їх у відомостях про Агента.</item>
+        <item quantity="other">Було ввімкнено для %1$d з Агентів до помилки. Перевірте їх у відомостях про Агента.</item>
     </plurals>
     <string name="mexerica_chat_connect_connect_failed">Не вдалося підключити послугу</string>
     <string name="mexerica_chat_connect_error_limit">Ви досягли ліміту підключень до каталогу.</string>
@@ -41,9 +41,9 @@
     <string name="mexerica_chat_connect_error_not_configured">На цьому сервері не налаштовано підключення служб каталогу.</string>
     <string name="mexerica_chat_connect_error_failed">Не вдалося завершити підключення. Спробуйте знову.</string>
     <plurals name="mexerica_chat_connect_too_many_bots">
-        <item quantity="one">Виберіть не більше %1$d Агент.</item>
-        <item quantity="few">Виберіть не більше %1$d Агент.</item>
-        <item quantity="many">Виберіть не більше %1$d Агент.</item>
-        <item quantity="other">Виберіть не більше %1$d Агент.</item>
+        <item quantity="one">Виберіть не більше %1$d Агента.</item>
+        <item quantity="few">Виберіть не більше %1$d Агентів.</item>
+        <item quantity="many">Виберіть не більше %1$d Агентів.</item>
+        <item quantity="other">Виберіть не більше %1$d Агентів.</item>
     </plurals>
 </resources>

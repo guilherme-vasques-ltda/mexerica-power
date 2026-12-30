@@ -23,6 +23,10 @@ type Evidence = Pick<
 export type StoredReceipt = Evidence & { linkId: string; epoch: string }
 
 const REQUEST_PREFIX = 'bridge-request-'
+const visibleReceiptMessage = {
+  moderationRemovedAt: { $exists: false },
+  textRemovedAt: { $exists: false },
+} as const
 
 export const requestMessageId = (id: string) => `${REQUEST_PREFIX}${id}`
 
@@ -100,6 +104,7 @@ export async function saveReceipts(
       return {
         updateOne: {
           filter: {
+            ...visibleReceiptMessage,
             userId: scope.userId,
             sessionId: turn.channel,
             messageId: requestMessageId(turn.id),
@@ -173,6 +178,7 @@ export async function requestReceipts(scope: Scope, channel: string, requestIds:
     .aggregate<{ messageId: string; externalBotReceipt: StoredReceipt; now: Date }>([
       {
         $match: {
+          ...visibleReceiptMessage,
           userId: scope.userId,
           sessionId: channel,
           messageId: { $in: requestIds.map(requestMessageId) },

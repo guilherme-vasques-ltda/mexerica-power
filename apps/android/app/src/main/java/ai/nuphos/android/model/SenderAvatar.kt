@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.model
 
 import java.net.URI
@@ -7,7 +8,12 @@ internal object SenderAvatar {
     private val google = setOf("lh3.googleusercontent.com", "lh4.googleusercontent.com", "lh5.googleusercontent.com", "lh6.googleusercontent.com")
     private val uploaded = Regex("/avatars/[0-9a-f]{24}/[0-9a-f]{64}\\.webp")
 
-    fun trusted(raw: String?, apiBase: String = ai.nuphos.android.data.BackendOrigin.current): String? {
+    fun trusted(raw: String?, apiBase: String = ai.nuphos.android.data.BackendOrigin.current): String? =
+        validate(raw, apiBase, allowGoogle = true)
+
+    fun uploadedPhoto(raw: String?, apiBase: String): String? = validate(raw, apiBase, allowGoogle = false)
+
+    private fun validate(raw: String?, apiBase: String, allowGoogle: Boolean): String? {
         if (raw.isNullOrEmpty() || raw.length > 2048) return null
         return try {
             val url = URI(raw)
@@ -15,7 +21,7 @@ internal object SenderAvatar {
             if (url.scheme != "https" || url.rawUserInfo != null || url.host == null) return null
             val fromBackend = url.scheme == base.scheme && url.host == base.host && url.port == base.port &&
                 url.rawQuery == null && url.rawFragment == null && uploaded.matches(url.rawPath.orEmpty())
-            if (fromBackend || (url.host in google && url.port == -1)) raw else null
+            if (fromBackend || (allowGoogle && url.host in google && url.port == -1)) raw else null
         } catch (_: Exception) { null }
     }
 }

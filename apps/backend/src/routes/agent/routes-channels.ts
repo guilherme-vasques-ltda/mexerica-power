@@ -35,7 +35,9 @@ import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { AppError } from '@/lib/errors'
 import { ownerTopicReply } from '@/mexerica/bot-topics/human-answer'
 import { appDirectory, assertGuestNoticed } from '@/mexerica/guest-turn/add'
+import { withRequestReads } from '@/mexerica/request-reads/reads'
 import { refuseMakingOutsideProject } from '@/mexerica/reserved-bots/caller'
+import { presenceForApp } from '@/mexerica/computer-wait/older-app-presence'
 import { chatClient } from '@/mexerica/chat-ui/channel-client'
 
 import { buildConversationOwnerMap } from './conversation-view'
@@ -89,12 +91,11 @@ function requireText(value: unknown, name: string, max: number): string {
   return text
 }
 
-async function agentsResponse(channel: AgentConversation | null) {
+async function agentsResponse(c: Context, channel: AgentConversation | null) {
   const found = channelOrNotFound(channel)
+  const agents = await withPresence(found.teamId, await listChannelAgents(found), found.sessionId)
 
-  return {
-    agents: await withPresence(found.teamId, await listChannelAgents(found), found.sessionId),
-  }
+  return { agents: presenceForApp(agents, c.req.header('x-atlas-client')) }
 }
 
 channelRoutes.post('/channels', async (c) => {
@@ -169,6 +170,7 @@ channelRoutes.get('/conversations/:sessionId/agents', async (c) => {
 
   return c.json(
     await agentsResponse(
+      c,
       await getReadableConversation(c.req.param('sessionId'), c.get('userId'), teamId),
     ),
   )
@@ -207,7 +209,7 @@ channelRoutes.post('/conversations/:sessionId/agents', async (c) => {
   await greetFromTask(userId, teamId, agentSessionId, channel)
   if (channel && joins) await steerMembershipNotice(agentSessionId, teamId, channel, true)
 
-  return c.json(await agentsResponse(channel))
+  return c.json(await agentsResponse(c, channel))
 })
 
 // Either side may end it: the channel's owner, or the agent's owner, even when
@@ -258,6 +260,9 @@ channelRoutes.get('/conversations/:sessionId/channel-messages', async (c) => {
 })
 
 // Records the message and wakes the channel's agents; each decides whether to answer.
+channelRoutes.use('/conversations/:sessionId/channel-messages', (_c, next) =>
+  withRequestReads(next),
+)
 channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
   const userId = c.get('userId')
   const body = await readBody(c)

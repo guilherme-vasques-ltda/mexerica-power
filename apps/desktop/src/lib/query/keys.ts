@@ -16,6 +16,7 @@ export const queryKeys = {
   engineOffer: (userId: string | undefined) => ['user', userId, 'engine-offer'] as const,
   pageOutcomes: (userId: string) => ['user', userId, 'page-outcomes'] as const,
   botTemplates: () => ['bot-templates'] as const,
+  pages: (userId: string | undefined) => ['user', userId, 'mexerica-pages'] as const,
   team: (teamId: string) => ['team', teamId] as const,
   approvalDetails: (teamId: string, sessionId: string, waitId: string | undefined) =>
     [...queryKeys.team(teamId), accountScoped('approval-details'), sessionId, waitId] as const,
@@ -90,6 +91,12 @@ export const queryKeys = {
     [...queryKeys.architectureDiagrams(teamId), id] as const,
   architectureDiagrams: (teamId: string) =>
     [...queryKeys.team(teamId), 'architecture-diagrams'] as const,
+  driveChoices: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'drive', userId, 'choices'] as const,
+  drivePublicLinks: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'drive', userId, 'public-links'] as const,
+  driveLinkInventory: (teamId: string, userId: string, target: string) =>
+    [...queryKeys.drivePublicLinks(teamId, userId), 'inventory', target] as const,
   driveSourceWatches: (teamId: string, userId: string) =>
     [...queryKeys.team(teamId), 'drive', userId, 'source-watches'] as const,
   driveWatchDocuments: (teamId: string, userId: string) =>

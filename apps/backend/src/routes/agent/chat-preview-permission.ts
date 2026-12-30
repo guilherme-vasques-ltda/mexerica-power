@@ -8,6 +8,7 @@ import { skybergaAnswer } from '@/mexerica/skyberga/session-permission'
 import { openToolCalls } from './chat-preview-tool-update'
 
 import type { ReadPermissions } from '@/mexerica/berga/autonomy-read'
+import type { callsById } from '@/mexerica/dispatched-tool/repeated-id'
 import type { AskedCall } from '@/mexerica/skyberga/session-permission'
 import type { PreviewChatTurnArgs, PreviewRunState, createPreviewToolLog } from './chat-preview-run'
 import type {
@@ -135,7 +136,12 @@ export function turnPermissions(
   servers: AcpHttpMcpServer[],
   turnKey: string,
   toolLog: ToolLog,
-  callbacks: Pick<Bridge, 'handleTool' | 'onDecision' | 'automation' | 'beforeAsk'>,
+  {
+    asked,
+    ...callbacks
+  }: Pick<Bridge, 'handleTool' | 'onDecision' | 'automation' | 'beforeAsk'> & {
+    asked: ReturnType<typeof callsById>['asked']
+  },
 ): OpenAbPermissionHandler {
   const turn = ownerReadTurn(args, servers, state, turnKey, toolLog)
   const { teamId, sessionId, userId } = args
@@ -153,8 +159,7 @@ export function turnPermissions(
       userId: args.actorUserId ?? args.userId,
       conversationOwnerUserId: args.userId,
       conversationId: args.sessionId,
-      request,
-      knownTool: toolLog.states.get(request.toolCall.toolCallId),
+      ...asked({ request, knownTool: toolLog.states.get(request.toolCall.toolCallId) }),
       ...(args.endpoint.provider === 'codex' && request.mcpApproval
         ? { otherCalls: openBeside(toolLog, request.toolCall.toolCallId) }
         : {}),

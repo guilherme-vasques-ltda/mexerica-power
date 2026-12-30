@@ -6,6 +6,7 @@ import { USER_SETUP_MESSAGE, userSetupFailure } from '@/lib/claude-code-preview/
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 
+import { isMissingTool } from '@/mexerica/computer-wait/agent-reachability'
 import { isAccountDisabled } from '@/mexerica/account-standing'
 import { accountLanguage, fillTemplate, pushTemplate } from '@/mexerica/push-copy'
 import { recordTriggerFailures } from '@/mexerica/trigger-auto-pause'
@@ -130,7 +131,14 @@ export async function recordFailedFires(
     if (!triggerId) continue
     try {
       if (reason) await recordFailedFire(triggerId, reason, deps)
-      else await recordDroppedFire(triggerId, droppedFireOf(triggerId, message), deps)
+      else
+        await recordDroppedFire(
+          triggerId,
+          droppedFireOf(triggerId, message),
+          deps,
+          'did-not-run',
+          isMissingTool(error),
+        )
     } catch (err) {
       logError('agent.trigger.dropped_fire_record_failed', err, { trigger_id: triggerId })
     }

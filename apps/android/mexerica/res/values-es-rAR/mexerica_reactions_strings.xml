@@ -9,6 +9,6 @@
     <string name="mexerica_reactions_too_many">Este mensaje tiene demasiadas reacciones.</string>
     <string name="mexerica_reactions_failed">No se pudo guardar tu reacción.</string>
     <string name="mexerica_reactions_bot_setting">Reacciones y emojis de los Agentes</string>
-    <string name="mexerica_reactions_bot_setting_help">Los Agentes reaccionan a tus mensajes con emoji, usan emojis en sus respuestas y ven cómo reaccionaste a sus mensajes. Desactívalo para recibir respuestas solo de texto, sin reacciones de los Agentes. Tú podés seguir reaccionando a los mensajes.</string>
+    <string name="mexerica_reactions_bot_setting_help">Los Agentes reaccionan a tus mensajes con emoji, usan emojis en sus respuestas y ven cómo reaccionaste a sus mensajes. Desactivalo para recibir respuestas solo de texto, sin reacciones de los Agentes. Tú podés seguir reaccionando a los mensajes.</string>
     <string name="mexerica_reactions_setting_failed">No se pudo guardar este ajuste.</string>
 </resources>

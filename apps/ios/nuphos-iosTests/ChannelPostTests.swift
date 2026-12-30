@@ -290,6 +290,9 @@ enum ChannelPostTests {
             #expect(tag.tone == tone && tag.word == word, Comment(rawValue: json))
         }
         #expect(agent("bot", nil).presence == nil)
+        let missing = agent("bot", #"{"state":"offline","reason":"agent_unavailable"}"#)
+        #expect(missing.presence?.tag.word == "Unavailable")
+        #expect(BotPresence.offlineStrip([missing], botId: nil) == nil)
         #expect(agent("bot", cases[4].0).presence?.resetsAt == "2026-11-23T00:00:00Z")
 
         let away = agent("scribe", cases[2].0), online = agent("atlas", cases[0].0)
@@ -305,6 +308,10 @@ enum ChannelPostTests {
         func note(_ reason: String, _ viewer: BotPresence.Viewer, resetsAt: String? = nil) -> String? {
             BotPresence(state: "offline", reason: reason, resetsAt: resetsAt).note(viewer, now: now)
         }
+        let missing = "The computer is connected, but the tool is unavailable."
+        #expect(note("agent_unavailable", owner) == "\(missing) Switch this Agent to another runtime.")
+        #expect(note("agent_unavailable", mate) == "\(missing) Ask Mia to switch this Agent to another runtime.")
+        #expect(note("agent_unavailable", .init(owner: false)) == "\(missing) Ask the Agent’s owner to fix this.")
         let asleep = "The computer this Agent runs on is asleep or disconnected."
         #expect(note("computer_offline", owner) == "\(asleep) Wake or reconnect the computer, or reopen Mexerica after an update. You can also switch this Agent to a Box or another runtime.")
         #expect(note("computer_offline", mate) == "\(asleep) Ask Mia to reconnect this Agent.")

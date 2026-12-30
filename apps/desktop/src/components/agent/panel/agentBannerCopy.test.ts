@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -213,4 +214,14 @@ test('a nearly full computer with nothing to clear from here says so, with no bu
 
   assert.equal(copy.text, 'Studio Mac’s disk is almost full (93%). Agents and jobs on it may fail.')
   assert.equal(copy.action, null)
+})
+
+test('a missing agent on a connected computer offers retry without showing diagnostics', () => {
+  const copy = banner(
+    agent('u-alex', { online: false, agentUnavailable: true, probeError: 'private path' }),
+  )
+
+  assert.match(copy.text, /Unavailable/)
+  assert.doesNotMatch(copy.text, /offline|private path/i)
+  assert.deepEqual(copy.runs, [{ kind: 'retry' }])
 })

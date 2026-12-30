@@ -325,6 +325,11 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         ],
       })
       expect(await receipts(separate, expired.id)).toEqual({ receipts: [] })
+      await agentMessages().updateOne(
+        { userId, sessionId: room, messageId: `bridge-request-${expired.id}` },
+        { $set: { moderationRemovedAt: new Date() } },
+      )
+      expect(await receipts(room, expired.id)).toEqual({ receipts: [] })
       expect(
         (await teammate({ kind: 'receipts', channel: room, requestIds: [expired.id] })).status,
       ).toBe(404)

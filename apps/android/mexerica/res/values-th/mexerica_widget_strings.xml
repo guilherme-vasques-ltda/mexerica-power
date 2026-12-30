@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_bot_description">สถานะของ เอเจนต์ แสดง เอเจนต์ ที่ต้องการคุณ หรือเลือกเองได้</string>
-    <string name="widget_bots_description">สถานะ เอเจนต์ ของคุณ โดยแสดงตัวที่ต้องการคุณก่อน</string>
-    <string name="widget_signed_out_message">เอเจนต์ และสถานะของคุณจะแสดงที่นี่</string>
+    <string name="widget_bot_description">สถานะของเอเจนต์ แสดงเอเจนต์ที่ต้องการคุณ หรือเลือกเองได้</string>
+    <string name="widget_bots_description">สถานะเอเจนต์ของคุณ โดยแสดงตัวที่ต้องการคุณก่อน</string>
+    <string name="widget_signed_out_message">เอเจนต์และสถานะของคุณจะแสดงที่นี่</string>
 </resources>

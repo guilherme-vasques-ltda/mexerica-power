@@ -33,7 +33,7 @@ export type LegalConsentStatus = {
   allAccepted: boolean
 }
 
-export const LEGAL_CONSENT_VERSION = '2026-12-28.3'
+export const LEGAL_CONSENT_VERSION = '2026-12-30'
 export const LEGAL_TERMS_VERSION = LEGAL_CONSENT_VERSION
 export const LEGAL_PRIVACY_VERSION = LEGAL_CONSENT_VERSION
 

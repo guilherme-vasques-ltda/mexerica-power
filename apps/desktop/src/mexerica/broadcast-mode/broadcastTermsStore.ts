@@ -149,3 +149,16 @@ export function clearBroadcastTerms(everyAccount: boolean): () => void {
     notify()
   }
 }
+
+/** Erases the lists of accounts this computer no longer has signed in, as when a sign-in expired. */
+export function keepBroadcastTermsOf(accounts: readonly string[]): void {
+  const kept = new Set(accounts.map((account) => `${STORAGE_KEY}@${account}`))
+
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith(`${STORAGE_KEY}@`) && !kept.has(key)) localStorage.removeItem(key)
+    }
+  } catch {
+    // Blocked storage has nothing to clear.
+  }
+}

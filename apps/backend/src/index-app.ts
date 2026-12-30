@@ -17,7 +17,7 @@ import {
 import { startCouncilWorker, stopCouncilWorker } from '@/mexerica/berga/council/worker'
 import { noteBergaRunEnd } from '@/mexerica/berga/run-crash-hook'
 import { createBotBridge, GROK_BRIDGE_PATH } from '@/mexerica/bot-bridge/routes'
-import { startBridgeSweeps } from '@/mexerica/bot-bridge/sweeps'
+import { retryBridgeStartup, startBridgeSweeps } from '@/mexerica/bot-bridge/sweeps'
 import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { createPageOpenerRoutes } from '@/mexerica/pages/opener'
 import { startPlanBoxSweep } from '@/mexerica/box-idle/plan-sweep'
@@ -135,6 +135,7 @@ import { gitlabAppRoutes } from '@/routes/gitlab-app'
 import { health } from '@/routes/health'
 import { invitationsRoutes } from '@/routes/invitations'
 import { inviteLandingRoutes } from '@/routes/invite-landing'
+import { conversationLandingRoutes } from '@/mexerica/routine-notices/landing'
 import { jiraAppRoutes } from '@/routes/jira-app'
 import { larkRoutes } from '@/routes/lark'
 import { linearAppRoutes } from '@/routes/linear-app'
@@ -328,6 +329,7 @@ app.route('/oauth', oauthRoutes)
 // Team-invitation email landing page (deep-links into the app, download
 // fallback). Unauthenticated by design — reached from an email click.
 app.route('/invite', inviteLandingRoutes)
+app.route('/open', conversationLandingRoutes)
 app.route('/github-app', githubAppRoutes)
 app.route('/gitlab-app', gitlabAppRoutes)
 app.route('/cloudflare-app', cloudflareAppRoutes)
@@ -365,17 +367,21 @@ let stopIdleBoxSweep: (() => void) | undefined
 let stopPlanBoxSweep: (() => void) | undefined
 let stopImageSweep: (() => void) | undefined
 let stopUnfinishedUploadSweep: (() => void) | undefined
+let stopCompletionNoticeSweep: (() => Promise<void>) | undefined
 let stopModelCatalogRefresh: (() => void) | undefined
 
 export async function startMexericaJobs(): Promise<void> {
   await renameGuideBots()
+  stopBellSweep = retryBridgeStartup(() => startBridgeSweeps(config.botBridge))
   setupComputerWaitReceipts()
   stopComputerWaitSweep = startComputerWaitSweep()
-  stopBellSweep = startBridgeSweeps(config.botBridge)
   stopSlackDecisionReconcileSweep = startSlackDecisionReconcileSweep()
   startMexericaDataErasure()
   startPluginWorker()
   startPublicBotsSweep()
+  const { startRoutineNoticeSweep } = await import('@/mexerica/routine-notices/sweep')
+
+  stopCompletionNoticeSweep ??= startRoutineNoticeSweep()
   startGmailReviewSweep()
   startGoogleRevocationSweep()
   startAutopilotScheduler()
@@ -424,6 +430,7 @@ export async function stopMexericaJobs(): Promise<void> {
     stopPdfReading(),
     stopSlackDecisionReconcileSweep?.(),
     stopAutopilotScheduler(),
+    stopCompletionNoticeSweep?.(),
     stopCouncilWorker(),
   ])
 }

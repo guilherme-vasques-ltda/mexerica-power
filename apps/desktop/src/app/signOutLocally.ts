@@ -1,6 +1,7 @@
 import { clearComposerDrafts } from '../components/agent/panel/composerDrafts'
 import { activeTeam, identifyUser, resetAnalytics, setActiveTeam, track } from '../lib/analytics'
 import { clearBroadcastTerms } from '../mexerica/broadcast-mode/broadcastTermsStore'
+import { forgetKept } from '../mexerica/opening/kept'
 import { clearPhrases, PHRASES_KEY } from '../mexerica/phrase-complete/store'
 
 import { readLocalStorage, writeLocalStorage } from './localStorage'
@@ -12,9 +13,10 @@ const KEPT = ['nuphos.agent.composerDrafts.v1', PHRASES_KEY]
 
 /**
  * What this window keeps of the account it signs out of: drafts, the terms it
- * hides while sharing the screen and the analytics identity. Runs before the main process signs out,
- * which reloads every window. Returns how to put it all back if that sign-out
- * fails and the account stays signed in.
+ * hides while sharing the screen, what the next opening would show and the
+ * analytics identity. Runs before the main process signs out, which reloads
+ * every window. Returns how to put it all back if that sign-out fails and the
+ * account stays signed in.
  */
 export function signOutLocally(everyAccount = false): (user: UserInfo) => void {
   // Best effort, like the stores themselves: storage that throws never blocks a sign-out.
@@ -24,6 +26,7 @@ export function signOutLocally(everyAccount = false): (user: UserInfo) => void {
   clearComposerDrafts()
   clearPhrases()
   const restoreTerms = clearBroadcastTerms(everyAccount)
+  const restoreOpening = forgetKept(everyAccount)
 
   track('logout')
   resetAnalytics()
@@ -31,6 +34,7 @@ export function signOutLocally(everyAccount = false): (user: UserInfo) => void {
   return (user) => {
     for (const [key, value] of kept) if (value !== null) writeLocalStorage(key, value)
     restoreTerms()
+    restoreOpening()
     identifyUser(user)
     setActiveTeam(team)
   }

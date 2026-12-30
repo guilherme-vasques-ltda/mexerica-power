@@ -15,6 +15,6 @@
     <string name="phone_runtime_failed">Nie udało się uruchomić</string>
     <string name="phone_runtime_failed_body">Silnik AI telefonu zatrzymał się zaraz po starcie. Spróbuj ponownie.</string>
     <string name="phone_runtime_use">Użyj tego telefonu</string>
-    <string name="phone_runtime_use_body">Uruchamiaj Agenci na tym telefonie. Pozostaje połączony, aż go zatrzymasz.</string>
+    <string name="phone_runtime_use_body">Uruchamiaj agentów na tym telefonie. Należy do Twoich komputerów, dopóki go nie zatrzymasz.</string>
     <string name="phone_runtime_stop">Zatrzymywać się</string>
 </resources>
