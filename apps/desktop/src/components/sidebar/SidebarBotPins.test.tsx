@@ -509,3 +509,31 @@ test('a pinned Bot stays compact: a short cell with a one-line name', async () =
     assert.ok(button.querySelector('span.line-clamp-1'))
   })
 })
+
+test('a pinned inactive conversation shows only the draft marker and leaves approval visible', async () => {
+  const pins: Item[] = [
+    { ...bot, key: 'draft', label: 'Budget', hasDraft: true },
+    { ...bot, key: 'approval', label: 'Review', hasDraft: true, dot: 'waiting' },
+  ]
+
+  await withDom(
+    createElement(SidebarBotPins, {
+      bots: pins,
+      pinned: () => true,
+      toggle: ignore,
+      onSelect: ignore,
+      onItemMenu: ignore,
+      teamId: 'team',
+      children: null,
+    }),
+    (container) => {
+      const draft = container.querySelector('[data-bot-pin-key="draft"]')
+      const approval = container.querySelector('[data-bot-pin-key="approval"]')
+
+      assert.equal(draft?.textContent, 'BudgetDraft')
+      assert.equal(draft?.getAttribute('aria-description'), 'Draft')
+      assert.equal(approval?.textContent, 'Review')
+      assert.equal(approval?.getAttribute('aria-description'), 'Needs your input')
+    },
+  )
+})
