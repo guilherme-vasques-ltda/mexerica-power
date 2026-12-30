@@ -106,14 +106,14 @@ final class MexericaMarcasCapturasUITests: XCTestCase {
         let catalog = [("gmail", "Gmail", "messaging"), ("googlecalendar", "Google Calendar", "meetings"), ("googledrive", "Google Drive", "document"),
                        ("outlook", "Outlook", "messaging"), ("zoom", "Zoom", "meetings"), ("hubspot", "HubSpot", "sales"),
                        ("instagram", "Instagram", "social"), ("stripe", "Stripe", "finance"), ("youtube", "YouTube", "media"),
-                       ("slack", "Slack", "messaging"), ("discordbot", "Discord", "messaging")]
-        responses["GET /composio-catalog/services"] = ok(["nextCursor": NSNull(), "items": catalog.map { slug, name, category in
+                       ("slack", "Slack", "messaging"), ("discordbot", "Discord", "messaging"), ("canva", "Canva", "design")]
+        responses["GET /composio-catalog/pages"] = ok(["nextCursor": NSNull(), "items": catalog.map { slug, name, category in
             ["slug": slug, "name": name, "description": "", "authState": "composio_managed", "category": category,
              "logoUrl": "https://api.preview.invalid/composio-catalog/logos/\(slug)?v=1"]
         }])
         // A red disc stands for the logos the app must not draw.
         let disc = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"12\" fill=\"#ff0000\"/></svg>"
-        for slug in ["slack", "discordbot"] {
+        for slug in ["slack", "discordbot", "canva"] {
             responses["GET /composio-catalog/logos/\(slug)"] = ["status": 200, "headers": ["Content-Type": "image/svg+xml"],
                                                                 "bodyBase64": Data(disc.utf8).base64EncodedString()]
         }
