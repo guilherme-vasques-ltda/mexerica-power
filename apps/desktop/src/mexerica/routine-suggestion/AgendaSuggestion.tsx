@@ -1,17 +1,19 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { useRef, useState } from 'react'
 
+import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
-import { showBotTrigger } from '../../lib/botDetailsPanel'
+import { toast } from '../../components/ui/toast'
 import { queryKeys } from '../../lib/query/keys'
 import { viewerTimeZone } from '../../views/triggers/cronTime'
 import { calendarQuery } from '../calendar/calendarData'
-import { NewAutomationDialog } from '../calendar/NewAutomationDialog'
 import { nextRunLine } from '../calendar/nextRunLine'
 import { clockLabel } from '../clock-format/preference'
 
-import { agendaCreationKey, equivalentRoutine, upcomingAgenda } from './agenda'
+import { upcomingAgenda } from './agenda'
+
+import type { RoutineAgendaChoice, RoutineAgendaOffer } from '../../api/agent-trigger-types'
 
 const WEEKLY = '0 9 * * 1'
 
@@ -25,17 +27,33 @@ export type AgendaScope = {
 
 export function AgendaSuggestion({
   teamId,
+  channelId,
   botId,
   botName,
   userId,
   offerId,
-  onDismiss,
-  onSaved,
-}: AgendaScope & { offerId: string; onDismiss: () => void; onSaved: () => void }) {
+  onChoice,
+  onTrialDismiss,
+}: AgendaScope & {
+  offerId: string
+  onChoice: (offer: RoutineAgendaOffer) => void
+  onTrialDismiss?: () => void
+}) {
   const [phase, setPhase] = useState<'offer' | 'confirm' | 'preview'>('offer')
-  const [schedule, setSchedule] = useState(false)
   const [zone] = useState(viewerTimeZone)
-  const client = useQueryClient()
+  const choosing = useRef(false)
+  const choice = useMutation({
+    mutationFn: (input: RoutineAgendaChoice) =>
+      api.chooseRoutineAgenda(teamId, channelId, botId, input),
+    onSuccess: onChoice,
+    onSettled: () => {
+      choosing.current = false
+    },
+    onError: (error) =>
+      toast.apiError(t('Could not update triggers. Try again.'), error, {
+        fallback: t('Check your connection and try again.'),
+      }),
+  })
   const base = calendarQuery(teamId, userId)
   const read = useQuery({
     ...base,
@@ -49,6 +67,14 @@ export function AgendaSuggestion({
     select: (rows) => upcomingAgenda(rows, userId, teamId, new Date()),
   })
   const name = t('Weekly automation agenda')
+  const instructions = t(
+    'Summarize my automation agenda for the next seven days in this conversation. Read the schedule only.',
+  )
+  const choose = (input: RoutineAgendaChoice) => {
+    if (choosing.current) return
+    choosing.current = true
+    choice.mutate(input)
+  }
   const next = nextRunLine({ triggerType: 'cron', cronExpression: WEEKLY, timeZone: zone }, zone)
 
   return (
@@ -115,37 +141,25 @@ export function AgendaSuggestion({
           </Button>
         )}
         {phase === 'preview' && read.isSuccess && (
-          <Button size="xs" onClick={() => setSchedule(true)}>
-            {t('Choose a schedule')}
+          <Button
+            size="xs"
+            disabled={choice.isPending}
+            onClick={() =>
+              choose({ action: 'draft', name, timeZone: zone, legacyInstructions: instructions })
+            }
+          >
+            {t('Review schedule')}
           </Button>
         )}
-        <Button size="xs" variant="ghost" onClick={onDismiss}>
-          {t('Dismiss')}
+        <Button
+          size="xs"
+          variant="ghost"
+          disabled={choice.isPending}
+          onClick={onTrialDismiss ?? (() => choose({ action: 'decline' }))}
+        >
+          {onTrialDismiss ? t('Dismiss') : t("Don't suggest in this conversation")}
         </Button>
       </div>
-      {schedule && (
-        <NewAutomationDialog
-          teamId={teamId}
-          expression={WEEKLY}
-          conversations={[{ sessionId: botId, title: botName }]}
-          suggested={{
-            name,
-            instructions: t(
-              'Summarize my automation agenda for the next seven days in this conversation. Read the schedule only.',
-            ),
-            prepare: async (input) => {
-              const rows = await client.fetchQuery({ ...base, staleTime: 0 })
-              const existing = equivalentRoutine(rows, input, userId, teamId)
-              const dedupeKey = await agendaCreationKey(input, userId, teamId)
-
-              return { existing, dedupeKey }
-            },
-            onOpen: (id) => showBotTrigger(botId, id),
-            onSaved,
-          }}
-          onClose={() => setSchedule(false)}
-        />
-      )}
     </section>
   )
 }

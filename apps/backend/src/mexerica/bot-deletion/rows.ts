@@ -122,9 +122,17 @@ const rows = (name: string) => db().collection<Row>(name)
 const mine = ({ teamId, userId }: Ids) => ({ teamId, userId })
 
 /** Triggers go by the product's own path, which also takes their schedule and provider side. */
-export async function eraseTriggers({ sessionIds }: Ids) {
+export async function eraseTriggers({ sessionIds, _id, teamId, userId }: Ids) {
   for (const trigger of await agentTriggers()
-    .find({ targetSessionId: { $in: sessionIds } }, { projection: { _id: 1, userId: 1 } })
+    .find(
+      {
+        $or: [
+          { targetSessionId: { $in: sessionIds } },
+          { routineAgendaBotId: _id, teamId, userId },
+        ],
+      },
+      { projection: { _id: 1, userId: 1 } },
+    )
     .toArray())
     if (trigger._id) await deleteTrigger(trigger._id.toHexString(), trigger.userId)
 }

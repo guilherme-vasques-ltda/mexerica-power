@@ -5,6 +5,7 @@ import { listTriggers } from '@/lib/agent/trigger-service'
 import { triggerHistoryResponseSchema } from '@/lib/api/trigger-history'
 import { redisEnabled } from '@/lib/redis'
 import { requireAuth } from '@/middleware/auth'
+import { registerAgendaRoutes } from '@/routes/agent-triggers/agenda'
 import { registerTriggerItemRoutes } from '@/routes/agent-triggers/items'
 import { triggerActor } from '@/routes/agent-triggers/shared'
 
@@ -49,4 +50,5 @@ agentTriggersRoutes.get('/history', async (c) => {
   )
 })
 
+registerAgendaRoutes(agentTriggersRoutes)
 registerTriggerItemRoutes(agentTriggersRoutes)

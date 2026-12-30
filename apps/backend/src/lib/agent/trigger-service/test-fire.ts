@@ -2,6 +2,7 @@
 import { logError } from '@/lib/observability'
 
 import { assertAgentMayFire } from '@/mexerica/trigger-guard'
+import { assertAgendaCanRun } from '@/mexerica/routine-agenda/review'
 import { claimRunNow, releaseRunNow } from '@/mexerica/trigger-run-now'
 
 import { assertTriggerAccess } from '../trigger-access'
@@ -31,6 +32,7 @@ export async function testFireTrigger(
 
   await assertTriggerAccess(trigger, actor, 'manage')
   assertAgentMayFire(actor)
+  assertAgendaCanRun(trigger)
 
   // A Composio Trigger's test carries only its event name, as no real id exists to read.
   const payload =

@@ -20,6 +20,7 @@ import { parseNotifyMode } from '@/mexerica/news-only/mode'
 import { parseRunRequestId } from '@/mexerica/trigger-run-now'
 import { parseStopPoints } from '@/mexerica/stop-points/points'
 import { parseTriggerTimeout } from '@/mexerica/trigger-timeout'
+import { readAgendaRevision } from '@/routes/agent-triggers/agenda'
 import {
   jsonObjectBody,
   triggerActor,
@@ -181,6 +182,7 @@ export function registerTriggerItemRoutes(agentTriggersRoutes: Hono<{ Variables:
     }
     const updated = await updateTrigger(triggerId, actor, {
       ...(body.reserve !== undefined ? { reserve: readReserve(body.reserve, actor) } : {}),
+      ...readAgendaRevision(body),
       ...(typeof body.name === 'string' ? { name: body.name } : {}),
       ...(typeof body.messageTemplate === 'string'
         ? { messageTemplate: body.messageTemplate }

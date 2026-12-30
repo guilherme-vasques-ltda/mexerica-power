@@ -3,7 +3,7 @@ import { parseMessageMetadata } from '../../components/agent/panel/messageMetada
 import { nextOccurrencesAfter } from '../../views/triggers/calendar/occurrences.ts'
 
 import type { AgentPersistedMessage } from '../../api/agent-types'
-import type { AgentTrigger, CreateAgentTriggerInput } from '../../api/agent-trigger-types'
+import type { AgentTrigger } from '../../api/agent-trigger-types'
 
 const week = 7 * 24 * 60 * 60 * 1_000
 
@@ -107,44 +107,4 @@ export function upcomingAgenda(
   })
 
   return occurrences.sort((a, b) => a.start.getTime() - b.start.getTime())
-}
-
-export function equivalentRoutine(
-  rows: readonly AgentTrigger[],
-  input: Omit<CreateAgentTriggerInput, 'dedupeKey'>,
-  userId: string,
-  teamId: string,
-): AgentTrigger | undefined {
-  return rows.find(
-    (row) =>
-      row.userId === userId &&
-      row.teamId === teamId &&
-      row.triggerType === 'cron' &&
-      row.targetSessionId === input.targetSessionId &&
-      row.cronExpression === input.cronExpression &&
-      row.timeZone === input.timeZone &&
-      row.messageTemplate.trim() === input.messageTemplate.trim() &&
-      !row.expiresAt,
-  )
-}
-
-/** Stable across chats, windows and identical submissions whose first response was lost. */
-export async function agendaCreationKey(
-  input: Omit<CreateAgentTriggerInput, 'dedupeKey'>,
-  userId: string,
-  teamId: string,
-): Promise<string> {
-  const data = new TextEncoder().encode(
-    JSON.stringify([
-      userId,
-      teamId,
-      input.targetSessionId,
-      input.cronExpression,
-      input.timeZone,
-      input.messageTemplate,
-    ]),
-  )
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', data))
-
-  return `agenda-preview:${Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join('')}`
 }

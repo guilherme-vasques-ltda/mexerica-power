@@ -40,7 +40,13 @@ export async function standingAutomation(scope: {
   if (!ObjectId.isValid(triggerId)) return null
   const trigger = await agentTriggers().findOne({ _id: new ObjectId(triggerId), teamId, userId })
 
-  if (!trigger || !STANDING.has(trigger.triggerType) || !trigger.targetSessionId) return null
+  if (
+    !trigger ||
+    trigger.routineAgenda ||
+    !STANDING.has(trigger.triggerType) ||
+    !trigger.targetSessionId
+  )
+    return null
   const [conversation, member] = await Promise.all([
     getConversationBySessionId(trigger.targetSessionId),
     getTeamMembership(userId, teamId),

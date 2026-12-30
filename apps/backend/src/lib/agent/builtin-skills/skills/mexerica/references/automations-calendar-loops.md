@@ -92,7 +92,9 @@ When you ask for the same automation agenda twice, Desktop may offer a weekly su
 
 In the optional Desktop trial, only matching requests answered on different local days within a week count. Dismissing the offer hides it for that Agent, account and team on this device for 14 days. You can still schedule it yourself.
 
-After the preview, **Choose a schedule** opens the editor. Check the Agent, instructions, time zone and next run. **Create automation** saves the schedule. If the same routine already exists, Desktop opens it. Future runs may use the Agent’s balance. An Agent running this routine can read names and times in its owner's private internal conversation while access continues. No connector contents are part of the agenda. Turning off chat suggestions hides the offer.
+After the preview, **Review schedule** saves one paused draft in the private conversation. Check the Agent, task, weekly time, time zone, next run and destination. **Edit schedule** saves a change for review. **Activate routine** accepts the schedule shown on the card. If another window changes it, check the previous and current schedules and accept again. **Don’t suggest in this conversation** dismisses the draft in this conversation and leaves it off. If access is lost or the draft is deleted, it becomes unavailable.
+
+The weekly summary appears in the private conversation where you reviewed it, while it is still linked to the same Agent. It reads the names and times of the owner's enabled scheduled automations. It uses no Agent balance and sends nothing to external services or channels. In **Edit**, saving a new time or time zone pauses the routine until you approve it in the conversation. The offer is available on Desktop when the server supports it and chat suggestions are enabled.
 
 ### Create an automation in the calendar
 

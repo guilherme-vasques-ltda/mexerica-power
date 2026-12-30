@@ -5,8 +5,15 @@ import { beforeEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
+import { atlasError } from '../../api/errors'
+
 import type { AgentPersistedMessage } from '../../api'
-import type { AgentTrigger, CreateAgentTriggerInput } from '../../api/agent-trigger-types'
+import type {
+  AgentTrigger,
+  RoutineAgendaChoice,
+  RoutineAgendaOffer,
+  UpdateAgentTriggerInput,
+} from '../../api/agent-trigger-types'
 
 const dom = new Window()
 const globals: Record<string, unknown> = {
@@ -42,7 +49,11 @@ const run: AgentTrigger = {
 let reads = 0
 let denied = false
 let rows: AgentTrigger[] = []
-const writes: CreateAgentTriggerInput[] = []
+const writes: RoutineAgendaChoice[] = []
+const chosenChats: string[] = []
+const updates: UpdateAgentTriggerInput[] = []
+let model: RoutineAgendaOffer = { state: 'available' }
+let unsupported = false
 const opened: string[] = []
 
 mock.module('../../api', () => ({
@@ -53,10 +64,68 @@ mock.module('../../api', () => ({
 
       return rows
     },
-    agentCreateTrigger: async (input: CreateAgentTriggerInput) => {
-      writes.push(input)
+    readRoutineAgenda: async (_team: string, channel: string, bot: string) => {
+      if (unsupported) throw atlasError({ code: 'invalid_id', message: 'Invalid triggerId' })
+      assert.equal(bot, 'bot')
+      if (model.state === 'created' && model.trigger.targetSessionId !== channel)
+        return { state: 'unavailable' }
 
-      return { ...run, ...input, id: 'created' }
+      return model
+    },
+    chooseRoutineAgenda: async (
+      _team: string,
+      channel: string,
+      bot: string,
+      input: RoutineAgendaChoice,
+    ) => {
+      assert.equal(bot, 'bot')
+      assert.notEqual(channel, bot)
+      chosenChats.push(channel)
+      writes.push(input)
+      if (input.action === 'decline') {
+        model = { state: 'closed' }
+
+        return model
+      }
+
+      const existing = rows.find((row) => row.messageTemplate === input.legacyInstructions)
+
+      if (existing) {
+        model = { state: 'existing', triggerId: existing.id }
+
+        return model
+      }
+      model = {
+        state: 'created',
+        trigger: {
+          ...run,
+          id: 'proposal',
+          targetSessionId: channel,
+          enabled: false,
+          routineAgenda: 'review',
+          configRevision: 1,
+          name: input.name,
+          canManage: true,
+        },
+      }
+
+      return model
+    },
+    agentUpdateTrigger: async (id: string, patch: UpdateAgentTriggerInput) => {
+      updates.push(patch)
+      if (model.state !== 'created' || model.trigger.id !== id) throw new Error('Missing proposal')
+      if (model.trigger.configRevision !== patch.configRevision)
+        throw atlasError({ code: 'trigger_changed', message: 'Review the schedule again' })
+      const next: AgentTrigger = {
+        ...model.trigger,
+        enabled: patch.enabled ?? false,
+        routineAgenda: patch.routineAgendaDecision === 'accept' ? 'accepted' : 'review',
+        configRevision: (patch.configRevision ?? 0) + 1,
+      }
+
+      model = { state: 'created', trigger: next }
+
+      return next
     },
   },
 }))
@@ -71,7 +140,7 @@ mock.module('../../lib/botDetailsPanel', () => ({
 
 const { createRoot } = await import('react-dom/client')
 const { useAgendaSuggestion } = await import('./useAgendaSuggestion')
-const { agendaCreationKey, agendaSuggestion, upcomingAgenda } = await import('./agenda')
+const { agendaSuggestion, upcomingAgenda } = await import('./agenda')
 const ask = 'Show my next automations'
 const instructions =
   'Summarize my automation agenda for the next seven days in this conversation. Read the schedule only.'
@@ -106,6 +175,10 @@ beforeEach(() => {
   denied = false
   rows = [run, { ...run, id: 'other', name: 'Other team', teamId: 'different' }]
   writes.length = 0
+  chosenChats.length = 0
+  updates.length = 0
+  model = { state: 'available' }
+  unsupported = false
   opened.length = 0
 })
 
@@ -127,6 +200,7 @@ async function mount(channelId: string) {
     )
 
   await draw(channelId)
+  await settle()
 
   return {
     draw,
@@ -165,7 +239,7 @@ test('two answered and matching requests in this Bot chat qualify, across case a
   )
 })
 
-test('the agenda reads only current team and account cron runs and computes a stable create key', async () => {
+test('the agenda reads only current team and account cron runs', () => {
   const next = upcomingAgenda(
     [run, { ...run, userId: 'other' }, { ...run, teamId: 'other' }, { ...run, enabled: false }],
     'ana',
@@ -177,26 +251,9 @@ test('the agenda reads only current team and account cron runs and computes a st
     next.map((row) => [row.name, row.start.toISOString()]),
     [['Check inventory', '2026-12-28T09:00:00.000Z']],
   )
-  const draft = {
-    triggerType: 'cron' as const,
-    targetSessionId: 'bot',
-    cronExpression: schedule,
-    timeZone: 'UTC',
-    name: 'Agenda',
-    messageTemplate: instructions,
-  }
-
-  assert.equal(
-    await agendaCreationKey(draft, 'ana', 'team'),
-    await agendaCreationKey({ ...draft, name: 'Another name' }, 'ana', 'team'),
-  )
-  assert.notEqual(
-    await agendaCreationKey(draft, 'ana', 'team'),
-    await agendaCreationKey({ ...draft, timeZone: 'America/Sao_Paulo' }, 'ana', 'team'),
-  )
 })
 
-test('trial reads only after confirmation and cancelling the editor still leaves no recurring work', async () => {
+test('the preview reads the calendar only after confirmation and preparing the proposal leaves it off', async () => {
   const app = await mount('trial')
 
   try {
@@ -208,52 +265,108 @@ test('trial reads only after confirmation and cancelling the editor still leaves
     assert.equal(writes.length, 0)
     assert.match(document.body.textContent ?? '', /Check inventory/)
     assert.doesNotMatch(document.body.textContent ?? '', /Other team/)
-    await press('Choose a schedule')
+    await press('Review schedule', true)
     assert.match(document.body.textContent ?? '', /Next run:/)
-    await press('Cancel')
-    assert.equal(writes.length, 0)
-    await app.draw('other-visit')
-    assert.equal(reads, 1)
-    assert.doesNotMatch(document.body.textContent ?? '', /Check inventory/)
+    assert.match(document.body.textContent ?? '', /ResponsibleBerga/)
+    assert.match(document.body.textContent ?? '', /DestinationThis conversation/)
+    assert.equal(writes.length, 1)
+    assert.deepEqual(chosenChats, ['trial'])
+    assert.equal(updates.length, 0)
+    const state = model as RoutineAgendaOffer
+
+    assert.equal(state.state === 'created' && state.trigger.enabled, false)
   } finally {
     await app.close()
   }
 })
 
-test('a denied read offers a retry and a double confirmation creates only one schedule', async () => {
+test('a denied preview offers a retry and a stale window must review the latest schedule', async () => {
   const app = await mount('fail')
 
   try {
     denied = true
     await press('Try once')
     await press('Read schedule')
-    assert.ok(!buttons().some(({ textContent }) => textContent === 'Choose a schedule'))
+    assert.ok(!buttons().some(({ textContent }) => textContent === 'Review schedule'))
     assert.equal(writes.length, 0)
     denied = false
     await press('Try again')
-    await press('Choose a schedule')
-    await press('Create automation', true)
-    for (let attempt = 0; !writes.length && attempt < 20; attempt++) await settle()
-    assert.equal(writes.length, 1)
-    assert.equal(writes[0]?.targetSessionId, 'bot')
-    assert.match(writes[0]?.dedupeKey ?? '', /^agenda-preview:/)
+    await press('Review schedule')
+    const state = model as RoutineAgendaOffer
+
+    assert.ok(state.state === 'created')
+    model = {
+      state: 'created',
+      trigger: { ...state.trigger, configRevision: 2, cronExpression: '30 11 * * 5' },
+    }
+    await press('Activate routine')
+    assert.match(document.body.textContent ?? '', /The schedule changed/)
+    assert.match(document.body.textContent ?? '', /Previous schedule:.*09:00/)
+    assert.match(document.body.textContent ?? '', /11:30/)
+    assert.deepEqual(updates, [
+      { enabled: true, routineAgendaDecision: 'accept', configRevision: 1 },
+    ])
+    await press('Activate routine', true)
+    assert.equal(updates.length, 2)
+    assert.equal(updates[1]?.configRevision, 2)
+    assert.doesNotMatch(document.body.textContent ?? '', /Activate routine/)
   } finally {
     await app.close()
   }
 })
 
-test('a matching manual routine opens the existing one at confirmation', async () => {
+test('a matching manual routine opens the existing one from the preview', async () => {
   const app = await mount('existing')
 
   try {
     await press('Try once')
     await press('Read schedule')
-    await press('Choose a schedule')
     rows = [{ ...run, id: 'same', messageTemplate: instructions }]
-    await press('Create automation')
-    for (let attempt = 0; !opened.length && attempt < 20; attempt++) await settle()
-    assert.equal(writes.length, 0)
+    await press('Review schedule')
+    assert.equal(updates.length, 0)
     assert.deepEqual(opened, ['same'])
+  } finally {
+    await app.close()
+  }
+})
+
+test('the offer requires server support and a persisted dismissal survives reopening', async () => {
+  unsupported = true
+  const oldServer = await mount('old-server')
+
+  assert.equal(buttons().length, 0)
+  await oldServer.close()
+  unsupported = false
+  const first = await mount('one')
+
+  await press("Don't suggest in this conversation")
+  await first.close()
+  const second = await mount('one')
+
+  try {
+    assert.equal(buttons().length, 0)
+    assert.deepEqual(writes, [{ action: 'decline' }])
+    assert.equal(reads + updates.length, 0)
+  } finally {
+    await second.close()
+  }
+})
+
+test('changing the visible conversation does not carry the previous review with it', async () => {
+  const app = await mount('origin')
+
+  try {
+    await press('Try once')
+    await press('Read schedule')
+    await press('Review schedule')
+    assert.ok(buttons().some(({ textContent }) => textContent === 'Activate routine'))
+    await app.draw('another-conversation')
+    await settle()
+    assert.equal(buttons().length, 0)
+    await app.draw('origin')
+    await settle()
+    assert.ok(buttons().some(({ textContent }) => textContent === 'Activate routine'))
+    assert.equal(updates.length, 0)
   } finally {
     await app.close()
   }

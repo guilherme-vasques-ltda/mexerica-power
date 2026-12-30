@@ -10,5 +10,6 @@ export function mexericaGateReadsConfig() {
     personalRoutineReads: bool('MEXERICA_ROUTINE_PERSONAL_READS', false),
     peopleDates: bool('MEXERICA_SCHEDULED_PEOPLE_DATES', false),
     enabled: bool('MEXERICA_SCHEDULED_READS_GATES', true),
+    reviewedAgenda: bool('MEXERICA_REVIEWED_AGENDA', true),
   }
 }

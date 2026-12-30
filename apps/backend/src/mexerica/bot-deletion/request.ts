@@ -131,7 +131,12 @@ export async function previewBotDeletion(owner: BotOwner, botId: string) {
       documentsOf(ids),
       documents().countDocuments(sharedWithBot(ids)),
       agentMessages().countDocuments({ sessionId: { $in: sessionIds } }),
-      agentTriggers().countDocuments({ targetSessionId: { $in: sessionIds } }),
+      agentTriggers().countDocuments({
+        $or: [
+          { targetSessionId: { $in: sessionIds } },
+          { routineAgendaBotId: botId, teamId: owner.teamId, userId: owner.userId },
+        ],
+      }),
       agentConversations().countDocuments({
         ...NOT_A_BOT,
         teamId: owner.teamId,

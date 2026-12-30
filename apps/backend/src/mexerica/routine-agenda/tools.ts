@@ -12,6 +12,8 @@ import { postedInOwnChat, typedToBot } from '@/mexerica/own-bot-turn'
 import { redactReportText } from '@/mexerica/redaction'
 import { liveOwnerReadsAlone } from '@/mexerica/scheduled-gate/reads/destination'
 
+import { LEGACY_AGENDA_KEY } from './review'
+
 import type {
   PreviewToolContext,
   PreviewToolModule,
@@ -88,7 +90,7 @@ const live: AgendaAccess = {
           targetSessionId: ctx.sessionId,
           triggerType: 'cron',
           enabled: true,
-          dedupeKey: /^agenda-preview:[a-f0-9]{64}$/u,
+          dedupeKey: LEGACY_AGENDA_KEY,
           $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: new Date() } }],
         },
         { projection: { _id: 1 } },

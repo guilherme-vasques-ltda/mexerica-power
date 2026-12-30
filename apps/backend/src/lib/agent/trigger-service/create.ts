@@ -11,6 +11,8 @@ import { logError } from '@/lib/observability'
 
 import { assertQuoteTarget } from '@/mexerica/item-jobs/quote-target'
 import { assertItemJobsTarget } from '@/mexerica/item-jobs/target'
+import { agendaDestinationFilter, fenceAgendaBot } from '@/mexerica/routine-agenda/destination'
+import { AGENDA_DEDUPE_PREFIX, LEGACY_AGENDA_KEY } from '@/mexerica/routine-agenda/review'
 import { parseScheduledGate } from '@/mexerica/scheduled-gate'
 import { assertReadsDestinationPrivate } from '@/mexerica/scheduled-gate/reads/destination'
 import { assertStopPointsTarget } from '@/mexerica/stop-points/points'
@@ -19,6 +21,7 @@ import { draftForAgent, isAgentCaller } from '@/mexerica/trigger-guard'
 import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
 
 import { agentConversations } from '../db/shared'
+import { privateBotChat } from '../decision-channel-reply'
 import { assertCanCreateTrigger } from '../trigger-access'
 import { agentTriggers, generateWebhookSecret } from '../trigger-db'
 import { changedBy, writeTrigger } from '../trigger-history'
@@ -53,11 +56,15 @@ const COMPOSIO_DEFAULT_MIN_INTERVAL_SECONDS = 60
 export async function createTrigger(
   input: CreateTriggerInput,
   ctx: TriggerCallerContext,
+  routineAgendaBotId?: string,
 ): Promise<SerializedTrigger> {
   // Keep the role check at the service boundary so HTTP, Agent tools, and
   // automation cannot disagree about who may create a team Trigger.
   await assertCanCreateTrigger(ctx)
   const agentDraft = isAgentCaller(ctx)
+  const agendaDraft = routineAgendaBotId
+    ? { targetSessionId: input.targetSessionId, botId: routineAgendaBotId }
+    : null
 
   input = draftForAgent(input, ctx)
 
@@ -127,6 +134,14 @@ export async function createTrigger(
       await assertReadsDestinationPrivate(ctx.userId, ctx.teamId, input.targetSessionId)
   }
   const { dedupeKey } = input
+  const legacyAgenda = Boolean(dedupeKey && LEGACY_AGENDA_KEY.test(dedupeKey))
+
+  if (!agendaDraft && dedupeKey?.startsWith(AGENDA_DEDUPE_PREFIX))
+    throw new AppError(
+      400,
+      'invalid_request',
+      'This idempotency key is reserved for the weekly agenda',
+    )
 
   // Idempotency: a dedupeKey that already exists returns the existing trigger
   // instead of erroring, so automation retries are no-ops.
@@ -171,6 +186,9 @@ export async function createTrigger(
       targetSessionId: input.targetSessionId,
       messageTemplate,
       enabled: input.enabled ?? true,
+      ...(agendaDraft
+        ? { routineAgenda: 'review' as const, routineAgendaBotId: agendaDraft.botId }
+        : {}),
       ...(agentDraft ? { lifecycle: 'draft' as const } : {}),
       ...(ctx.source !== 'user' ? { source: ctx.source } : {}),
       ...(ctx.sourceContext ? { sourceContext: ctx.sourceContext } : {}),
@@ -203,6 +221,14 @@ export async function createTrigger(
             teamId: ctx.teamId,
             archivedAt: { $exists: false },
             archiveTriggersPendingAt: { $exists: false },
+            ...(agendaDraft
+              ? {
+                  ...agendaDestinationFilter(agendaDraft, ctx),
+                  routineAgendaOffer: { $exists: false },
+                }
+              : legacyAgenda
+                ? { routineAgendaOffer: { $exists: false } }
+                : {}),
           }
           // This write shares Mongo's transaction with the Trigger insert. Archive
           // writes the same conversation, so either the Trigger lands before archive
@@ -221,7 +247,10 @@ export async function createTrigger(
           const fence = await agentConversations().updateOne(
             filter,
             {
-              $set: { triggerBindingFence: randomUUID() },
+              $set: {
+                triggerBindingFence: randomUUID(),
+                ...(agendaDraft ? { routineAgendaOffer: doc._id } : {}),
+              },
             },
             { session },
           )
@@ -232,6 +261,37 @@ export async function createTrigger(
               'invalid_target_session',
               'The Task is archived or its Trigger cleanup is pending.',
             )
+          if (agendaDraft) await fenceAgendaBot(agendaDraft.botId, ctx, session)
+          if (
+            agendaDraft &&
+            (await agentTriggers().findOne(
+              {
+                userId: ctx.userId,
+                teamId: ctx.teamId,
+                targetSessionId: { $in: [input.targetSessionId, agendaDraft.botId] },
+                dedupeKey: LEGACY_AGENDA_KEY,
+              },
+              { session, projection: { _id: 1 } },
+            ))
+          )
+            throw new AppError(409, 'agenda_unavailable', 'A weekly agenda already exists')
+          // Older Desktop versions bound the agenda to the Bot instead of its private channel.
+          if (
+            legacyAgenda &&
+            (await agentConversations().findOne(
+              {
+                ...privateBotChat(input.targetSessionId, ctx.userId),
+                teamId: ctx.teamId,
+                routineAgendaOffer: { $exists: true },
+              },
+              { session, projection: { _id: 1 } },
+            ))
+          )
+            throw new AppError(
+              409,
+              'agenda_review_required',
+              'Review the weekly agenda in its conversation',
+            )
           doc.archiveEpoch = target.triggerArchiveEpoch ?? 0
           await agentTriggers().insertOne(doc, { session })
 
@@ -241,7 +301,7 @@ export async function createTrigger(
     } catch (err) {
       await releaseComposioInstanceLocked(composio)
       // Lost the dedupe race to a concurrent creator — return theirs.
-      if (dedupeKey && isDuplicateKeyError(err)) {
+      if (dedupeKey && (agendaDraft || isDuplicateKeyError(err))) {
         const existing = await findDedupedTrigger(dedupeKey, input, ctx)
 
         if (existing) return { existing }

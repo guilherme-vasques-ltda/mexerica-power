@@ -11,6 +11,7 @@ import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 import { clockLabel, useClockPresentation } from '../clock-format/preference'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
+import { AgendaReview } from '../routine-suggestion/AgendaReview'
 
 import { triggerAnomalyLabel } from './anomalyLabel'
 import { AutomationPermissions } from './AutomationPermissions'
@@ -93,6 +94,36 @@ export function TriggerEditModal({
   useEffect(() => {
     if (query.error) toast.apiError(t('Could not load automations'), query.error)
   }, [query.error])
+
+  if (query.isFetchedAfterMount && query.data?.canManage && query.data.routineAgenda) {
+    const agenda = query.data
+
+    return (
+      <Modal open onClose={onClose} title={t('Edit automation')} width={540}>
+        <ModalBody>
+          {agenda.routineAgenda === 'accepted' ? (
+            <AgendaReview
+              trigger={agenda}
+              teamId={teamId}
+              botName=""
+              onUpdated={() => void query.refetch()}
+              onReload={query.refetch}
+            />
+          ) : (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                if (agenda.targetSessionId) onOpenConversation?.(agenda.targetSessionId)
+                onClose()
+              }}
+            >
+              {t('Review in private chat')}
+            </Button>
+          )}
+        </ModalBody>
+      </Modal>
+    )
+  }
 
   if (query.isFetchedAfterMount && query.data?.canManage) {
     return (

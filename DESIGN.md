@@ -50,6 +50,8 @@ O centro é para a conversa ou o app em uso. Escolher o [Berga](design/berga.md)
 
 Em [Notas](design/pessoal.md), o mural dá prioridade ao texto e às cores escolhidas pela pessoa. No [Calendário](design/automacoes.md), a semana ocupa a folha. A cor identifica a origem de cada evento e o ícone indica o estado.
 
+A [agenda semanal proposta](design/automacoes.md#experimentar-a-agenda-no-chat-privado) fica desligada até o aceite da versão mostrada na conversa.
+
 A [leitura de dados pessoais](design/pessoal.md) por uma rotina com horário exige uma revisão separada em [Editar automação](design/automacoes.md). O resultado aparece no histórico privado da própria rotina.
 
 ## 1. Princípios

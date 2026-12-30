@@ -136,6 +136,7 @@ function mayWake(trigger: AgentTrigger | null, at: number): trigger is WakeableT
     !trigger.scheduledGate &&
     !trigger.precheck &&
     !trigger.personalReads &&
+    !trigger.routineAgenda &&
     !(trigger.expiresAt && trigger.expiresAt.getTime() <= at),
   )
 }

@@ -9,6 +9,7 @@ import { BERGA_SOURCE } from '@/mexerica/berga/marker'
 
 import { agentTriggers } from '../trigger-db'
 
+import { triggerListFilter } from './list-filter'
 import { listTriggers } from './read'
 
 const TEAM = new ObjectId()
@@ -56,6 +57,49 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a member’s Trigger list', () =
 
     expect(listed).toHaveLength(101)
     expect(listed.some((trigger) => trigger.id === OLDEST.toHexString())).toBe(true)
+  })
+
+  test('selects direct Triggers and only the owner’s reviewed weekly agenda for a Bot', async () => {
+    const botId = new ObjectId().toHexString()
+    const channelId = new ObjectId().toHexString()
+    const agenda = {
+      targetSessionId: channelId,
+      routineAgendaBotId: botId,
+      routineAgenda: 'accepted' as const,
+    }
+    const at = new Date()
+    const base = {
+      teamId,
+      userId,
+      triggerType: 'cron' as const,
+      cronExpression: '0 9 * * 1',
+      enabled: true,
+      messageTemplate: 'Summarize the agenda',
+      createdAt: at,
+      updatedAt: at,
+    }
+    const { insertedIds } = await agentTriggers().insertMany([
+      { ...base, targetSessionId: botId, name: 'Direct' },
+      { ...base, ...agenda, name: 'Reviewed' },
+      { ...base, ...agenda, name: 'Another member', userId: new ObjectId().toHexString() },
+      { ...base, ...agenda, name: 'Another team', teamId: new ObjectId().toHexString() },
+      { ...base, ...agenda, name: 'Pending', routineAgenda: 'review', enabled: false },
+      { ...base, ...agenda, name: 'Declined', routineAgenda: 'declined', enabled: false },
+    ])
+
+    try {
+      const rows = await agentTriggers()
+        .find(triggerListFilter({ userId, teamId }, botId))
+        .toArray()
+
+      expect(rows).toHaveLength(2)
+      expect(new Set(rows.map(({ name }) => name))).toEqual(new Set(['Direct', 'Reviewed']))
+      expect(rows.find(({ routineAgenda }) => routineAgenda === 'accepted')?.targetSessionId).toBe(
+        channelId,
+      )
+    } finally {
+      await agentTriggers().deleteMany({ _id: { $in: Object.values(insertedIds) } })
+    }
   })
 
   test('only marks a destination with the viewer’s Berga identity in the active team', async () => {
