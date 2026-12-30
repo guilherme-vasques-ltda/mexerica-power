@@ -58,6 +58,7 @@ import {
   mexericaWorkflowsEnabled,
 } from './config/mexerica-workflows'
 import { mexericaGateReadsConfig } from './config/mexerica-gate-reads'
+import { mexericaWorkUsageEnabled } from './config/mexerica-work-usage'
 import { mexericaPlaceAutomationsEnabled } from './config/mexerica-place-automations'
 import { mexericaScheduledChecksEnabled } from './config/mexerica-scheduled-checks'
 import { mexericaScheduledGateConfig } from './config/mexerica-scheduled-gate'
@@ -188,6 +189,7 @@ export const config = {
   mexericaScheduledGate: mexericaScheduledGateConfig(),
   mexericaGateReads: mexericaGateReadsConfig(),
   mexericaPlaceAutomations: mexericaPlaceAutomationsEnabled(),
+  mexericaWorkUsage: mexericaWorkUsageEnabled(),
   mexericaScheduledChecks: mexericaScheduledChecksEnabled(),
   mexericaOriginErasure: mexericaOriginErasureConfig(),
   mexericaAccountErasure: mexericaAccountErasureConfig(),

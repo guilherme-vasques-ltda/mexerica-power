@@ -1,3 +1,5 @@
+import { workUsageRequest } from '../work-usage/contract.ts'
+import type { WorkUsageOperation } from '../work-usage/contract.ts'
 import { personalReadRequest } from '../trigger-editor/personalReadContract.ts'
 import { goalRequest } from '../goals/contract.ts'
 import { PERMISSION_KINDS } from '../trigger-editor/automationAction.ts'
@@ -20,6 +22,7 @@ export type HomeOperation =
   | { kind: 'sections' }
   | { kind: 'saveSections'; expectedRevision: number; sections: BotSection[] }
   | { kind: 'statusSummary' }
+  | WorkUsageOperation
   | { kind: 'loops' }
   | { kind: 'reminders' }
   | { kind: 'pauseLoop' | 'resumeLoop' | 'removeLoop'; loopId: string }
@@ -195,7 +198,6 @@ function checkedSections(value: unknown): BotSection[] {
 export function homeRequest(teamId: string, op: HomeOperation): HomeHttpRequest {
   if (typeof teamId !== 'string' || !SEGMENT.test(teamId)) throw new Error('Invalid id')
   const base = `/teams/${encodeURIComponent(teamId)}/mexerica-home`
-  // The renderer's value crosses IPC: it is checked, not trusted to match the type.
   const unchecked = op as HomeOperation | null | undefined
 
   if (!unchecked) throw new Error('Invalid home request')
@@ -218,6 +220,8 @@ export function homeRequest(teamId: string, op: HomeOperation): HomeHttpRequest 
     }
     case 'statusSummary':
       return { method: 'GET', path: `${base}/status-summary` }
+    case 'workUsage':
+      return workUsageRequest(base, unchecked)
     case 'goals':
     case 'createGoal':
     case 'commandGoal':

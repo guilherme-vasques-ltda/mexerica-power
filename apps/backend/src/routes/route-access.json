@@ -1003,6 +1003,7 @@
   "POST /teams/:teamId/mexerica-home/trigger-gate-reads/:triggerId/test": "member",
   "GET /teams/:teamId/mexerica-home/sections": "member",
   "GET /teams/:teamId/mexerica-home/status-summary": "member",
+  "GET /teams/:teamId/mexerica-home/work-usage": "member",
   "GET /teams/:teamId/mexerica-project-deliverables/:projectId": "member",
   "GET /teams/:teamId/mexerica-project-deliverables/:projectId/decisions/:noteId/delivery-check": "member",
   "GET /teams/:teamId/mexerica-project-deliverables/deadline-alerts": "member",

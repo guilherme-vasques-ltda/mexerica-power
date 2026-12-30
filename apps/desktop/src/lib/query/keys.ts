@@ -55,6 +55,8 @@ export const queryKeys = {
       messageId,
       revision,
     ] as const,
+  workUsage: (teamId: string, userId: string, month: string, zone?: string, author?: string) =>
+    [...queryKeys.team(teamId), 'work-usage', userId, month, zone, author] as const,
   usageSpike: (teamId: string, userId: string | undefined) =>
     [...queryKeys.team(teamId), 'usage-spike', userId] as const,
   answerSuggestion: (teamId: string, sessionId: string, requestId: string, updatedAt?: string) =>

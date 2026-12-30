@@ -8,6 +8,8 @@ import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { useWorkspaceTab } from '../../hooks/useWorkspaceTab'
 import { locale, t } from '../../i18n'
+import { useWorkUsageOffered } from '../work-usage/queries'
+import { WorkUsageSection } from '../work-usage/WorkUsageSection'
 
 import { shownRows } from './model'
 import { ResourceTable } from './ResourceTable'
@@ -20,6 +22,7 @@ const counts = new Intl.NumberFormat(locale)
 
 export function ResourceMonitorPage({ team, user }: { team: string; user: string }) {
   const offer = useMonitorOffer(user)
+  const workUsage = useWorkUsageOffered(team, user)
   let body = <MonitorLoading />
 
   if (offer.data === true) body = <Monitor key={`${user}:${team}`} team={team} />
@@ -40,6 +43,7 @@ export function ResourceMonitorPage({ team, user }: { team: string; user: string
           </p>
         </header>
         {body}
+        {workUsage && <WorkUsageSection key={`${user}:${team}`} teamId={team} userId={user} />}
       </section>
     </div>
   )
