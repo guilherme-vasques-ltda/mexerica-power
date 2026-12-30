@@ -16,3 +16,7 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 ### Documento com página ilegível
 
 Se uma página falhar, o resultado no computador mantém a numeração do original e avisa quais páginas não puderam ser lidas. Abrir o trecho continua levando à página correta. Uma página em branco ou um limite de leitura não contam como defeito. Se não houver texto aproveitável, mantenha o tratamento de documento sem texto.
+
+## Trechos encontrados por um Agente
+
+Quando a pessoa pede que um Agente procure em uma Conversa, o resultado pode reunir passagens distantes da mesma mensagem, na ordem em que apareceram. As lacunas são sinalizadas. Para abrir o contexto de um resultado, o servidor confere de novo o acesso e a versão da mensagem.

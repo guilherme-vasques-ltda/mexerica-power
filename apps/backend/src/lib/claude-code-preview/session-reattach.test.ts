@@ -767,7 +767,10 @@ test('a stale waiter that wakes after a newer reattach succeeded changes nothing
     expect(session.client).toBe(newer)
     expect(newer.loads).toEqual([])
     expect(workLost).toBeNull()
-    expect(warn).not.toHaveBeenCalled()
+    // Only this session's lines: a client another suite left open may warn meanwhile.
+    expect(
+      warn.mock.calls.filter(([line]) => String(line).includes('agent.openab_session')),
+    ).toEqual([])
   } finally {
     warn.mockRestore()
   }

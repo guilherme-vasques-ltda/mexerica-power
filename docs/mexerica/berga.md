@@ -78,6 +78,10 @@ O servidor junta os registros que já existem (`GET /berga/history`), sem gravar
 - As tarefas coordenadas não herdam o acesso total do especialista. O servidor restringe as ferramentas de coordenação e recusa outros pedidos de execução que passam pela ponte de permissões. O provedor ainda controla o que seu processo pode acessar sem perguntar. Use uma máquina e uma conta adequadas ao trabalho.
 - A troca de provedor mantém a conversa no Mexerica. O novo modelo recebe um resumo e as mensagens recentes. Arquivos locais podem não estar disponíveis em outra máquina. A importação de históricos externos aceita sessões compatíveis do Claude Code e do Codex.
 
+## Conselho privado
+
+[Como comparar alternativas e guardar uma decisão](conselho-berga.md).
+
 ## Modo Diretor
 
 O **Modo Diretor** amplia as Tarefas paradas. Ele já vem ligado, em **Aprendizado**, e acorda a cada 60 minutos. Você pode trocar o intervalo (de 5 minutos a 1 dia) ou desligar o modo na janela **Modo Diretor**. O servidor ativa o Diretor na primeira vez que você abre a Torre ou os avisos. Ele continua funcionando com o app fechado.
@@ -91,6 +95,8 @@ O modelo vem da sua escolha em **Modelos**. O padrão é "Igual ao Berga". Você
 Você também pode ajustar o Diretor conversando com o Berga no chat privado: pedir para ver ou mudar os ajustes e para listar, ensinar ou editar lições. Só você, e só nesse chat, consegue fazer isso. Texto de tarefa, mensagem ou arquivo nunca muda os ajustes. O Berga mostra o antes e o depois de cada mudança, e tudo aparece na **Atividade**. Para remover uma lição, use a janela **Modo Diretor**.
 
 O Diretor nunca age sozinho. Ele não faz o trabalho e não arquiva, para, apaga nem inicia tarefas. Também não responde a pedidos de permissão. Texto de tarefa, e-mail ou página é tratado como dado, nunca como ordem. O modo **Autônomo** fica guardado, mas funciona como Aprendizado até o Berga ganhar as ferramentas com aprovação. A janela **Atividade** mostra o que o Diretor olhou, o que fez e o que deixou para você, com o motivo de cada caso.
+
+No Desktop, a **Atividade** explica quando o horário de silêncio, o modo Foco, os limites, a falta de um modelo ou um erro impediu toda ou parte da verificação. Se o Diretor chegou a resumir alguns trabalhos, você pode abrir os resultados na mesma entrada.
 
 ## Avisos
 

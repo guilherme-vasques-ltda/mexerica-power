@@ -58,6 +58,8 @@ mock.module('../../components/ui/select', () => ({
 let manageOn = false
 let wikiFeatures: string[] = []
 
+let listRead = true
+let retries = 0
 const projectQueries = { ...(await import('../projects/queries')) }
 
 mock.module('../projects/queries', () => ({
@@ -67,8 +69,11 @@ mock.module('../projects/queries', () => ({
   useProjectManagementEnabled: () => manageOn,
   useProjectBotEnabled: () => false,
   useProjectCatalog: () => ({
-    projects: [{ id: P, name: 'Mexerica', folder: 'Mexerica/mexerica' }],
-    complete: true,
+    projects: listRead ? [{ id: P, name: 'Mexerica', folder: 'Mexerica/mexerica' }] : [],
+    complete: listRead,
+    loading: false,
+    failed: !listRead,
+    retry: () => retries++,
   }),
 }))
 let chatOffered = true
@@ -256,6 +261,31 @@ test('projects show groups, work going on and what waits for the person', async 
     assert.deepEqual(view.opened, [['filter', P]])
   } finally {
     await view.close()
+  }
+})
+
+test('a list that could not be read says so and tries again, never that there are no projects', async () => {
+  listRead = false
+  const view = await render('')
+
+  try {
+    assert.match(view.container.textContent ?? '', /Could not load the projects/)
+    assert.doesNotMatch(view.container.textContent ?? '', /0 projects|No projects yet/)
+    await act(() => button(view.container, 'Retry').click())
+    assert.equal(retries, 1)
+    enabled = false
+    const offline = await render('')
+
+    try {
+      assert.match(offline.container.textContent ?? '', /Could not load the projects/)
+      assert.doesNotMatch(offline.container.textContent ?? '', /not available on this server/)
+    } finally {
+      await offline.close()
+    }
+  } finally {
+    await view.close()
+    listRead = true
+    enabled = true
   }
 })
 

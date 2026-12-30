@@ -57,7 +57,7 @@ class ChannelSession(
         suspend fun upload(attachments: List<ComposerAttachment>, onProgress: (AttachmentTransfers.Progress) -> Unit): String = upload(attachments)
         /** `POST …/channel-messages` with `{text, id, upload, replyTo}`; a repeated id is not posted twice. */
         suspend fun post(text: String, id: String, upload: String?, replyTo: String?)
-        suspend fun post(text: String, id: String, upload: String?, replyTo: String?, bots: List<Pair<String, String>>) =
+        suspend fun post(text: String, id: String, upload: String?, replyTo: String?, bots: List<Pair<String, String>>, mentions: List<String>) =
             post(text, id, upload, replyTo)
         /**
          * Follows which of the team's conversations change (#3906) until the stream ends or fails:
@@ -96,10 +96,11 @@ class ChannelSession(
             return transfers.prepare(token, teamId, pending, allowed = { AiAccess.bind(token)() }, onProgress = onProgress).groupId
         }
         override suspend fun post(text: String, id: String, upload: String?, replyTo: String?) =
-            post(text, id, upload, replyTo, emptyList())
+            post(text, id, upload, replyTo, emptyList(), emptyList())
 
-        override suspend fun post(text: String, id: String, upload: String?, replyTo: String?, bots: List<Pair<String, String>>) {
+        override suspend fun post(text: String, id: String, upload: String?, replyTo: String?, bots: List<Pair<String, String>>, mentions: List<String>) {
             val body = buildList {
+                if (mentions.isNotEmpty()) add("mentions" to JsonValue.Arr(mentions.map { JsonValue.Str(it) }))
                 if (bots.isNotEmpty()) add("botMentions" to JsonValue.Arr(bots.map { (botId, mode) ->
                     JsonValue.obj("id" to JsonValue.Str(botId), "mode" to JsonValue.Str(mode))
                 }))
@@ -111,7 +112,9 @@ class ChannelSession(
             AgentChatApi.send("POST", "agent/conversations/${android.net.Uri.encode(channelId)}/channel-messages", token,
                 query = listOf("teamId" to teamId), body = JsonValue.obj(*body.toTypedArray()))
         }
-        override suspend fun changes(opened: () -> Unit, changed: (String) -> Unit): Boolean {
+        override suspend fun changes(opened: () -> Unit, changed: (String) -> Unit): Boolean = changes(15_000, opened, changed)
+        /** Nothing comes until the first change or 5 s heartbeat: after [idleMs] without either, the stream is dead. */
+        suspend fun changes(idleMs: Long, opened: () -> Unit, changed: (String) -> Unit): Boolean {
             val request = okhttp3.Request.Builder()
                 .url("${NuphosApi.baseUrl(token)}/teams/${android.net.Uri.encode(teamId)}/agent-changes")
                 .header("Authorization", "Bearer $token")
@@ -120,8 +123,7 @@ class ChannelSession(
                 .header("x-atlas-client", ai.nuphos.android.data.Http.clientHeader())
                 .build()
             try {
-                // Nothing comes until the first change or 5 s heartbeat; three missed is a dead stream.
-                SseClient.events(request, firstByteTimeoutMs = 15_000, idleTimeoutMs = 15_000, onOpen = opened).collect { event ->
+                SseClient.events(request, firstByteTimeoutMs = 15_000, idleTimeoutMs = idleMs, onOpen = opened).collect { event ->
                     JsonValue.parse(event.data)?.get("sessionId")?.stringValue?.let(changed)
                 }
             } catch (e: SseClient.Failure.BadStatus) {
@@ -358,7 +360,7 @@ class ChannelSession(
                 // Once on its way, the post finishes even if the screen that sent it leaves: cancelling here would drop
                 // a post the server may already have, with no error and no Retry.
                 kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
-                    transport.post(text, id, upload, reply?.id, submission.botMentions.values.toList())
+                    transport.post(text, id, upload, reply?.id, submission.botMentions.values.toList(), submission.mentions.map { it.id })
                     retry = null
                     // Only for the identity that posted: a Direct Share suggestion never outlives a sign-out (#5751).
                     if (allowed()) posted()
@@ -377,6 +379,7 @@ class ChannelSession(
                 unsent = if (earlier == null) submission else submission.copy(
                     text = listOf(earlier.text, submission.text).filter { it.isNotEmpty() }.joinToString("\n\n"),
                     attachments = earlier.attachments + submission.attachments,
+                    mentions = earlier.mentions + submission.mentions,
                     botMentions = earlier.botMentions + submission.botMentions)
                 replying = reply ?: replying.takeIf { earlier != null }
             }
@@ -458,7 +461,20 @@ class ChannelSession(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (!loaded) { loadError = Words(R.string.mexerica_compact_connection); loaded = true }
+            val refused = e is NuphosApi.Failure.Http && e.code in setOf(403, 404)
+            if (refused) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { kept?.forgetChat(channelId) }
+                // On screen is only what this device kept of a chat the server refuses.
+                if (fromDevice) {
+                    fromDevice = false
+                    loaded = false
+                    tail = emptyList<ai.nuphos.android.model.ChatMessage>() to 0
+                    stored = emptyList()
+                    events = emptyList()
+                    agents = emptyList()
+                }
+            }
+            if (!loaded) { loadError = e.message.takeIf { refused } ?: Words(R.string.mexerica_compact_connection); loaded = true }
             return false
         } finally {
             reads++
@@ -521,25 +537,10 @@ class ChannelSession(
         }
     }
 
-    /** Follows the team's changes, waking the chat for its own, and reconnects with backoff. */
-    private suspend fun followChanges(wakes: Channel<Wake>) {
-        var failures = 0
-        while (true) {
-            val started = System.nanoTime()
-            val pushes = try {
-                transport.changes(opened = { wakes.trySend(Wake.UP) }) { sessionId ->
-                    if (sessionId == channelId && changePending.compareAndSet(false, true)) wakes.trySend(Wake.CHANGED)
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                true
-            }
-            // A backend from before the push: the chat keeps polling.
-            if (!pushes) return
-            wakes.send(Wake.DOWN)
-            failures = if (System.nanoTime() - started > 30_000_000_000L) 1 else failures + 1
-            delay(minOf(30_000L, 500L shl minOf(failures, 6)))
+    /** Follows the team's changes, waking the chat for its own. */
+    private suspend fun followChanges(wakes: Channel<Wake>) = followChanges(down = { wakes.send(Wake.DOWN) }) {
+        transport.changes(opened = { wakes.trySend(Wake.UP) }) { sessionId ->
+            if (sessionId == channelId && changePending.compareAndSet(false, true)) wakes.trySend(Wake.CHANGED)
         }
     }
 
@@ -655,6 +656,25 @@ class ChannelSession(
     init { openOnKept() }
 
     companion object {
+        /** Runs [changes] again whenever it ends, with backoff, until cancelled or it answers that the backend has none. */
+        internal suspend fun followChanges(down: suspend () -> Unit, changes: suspend () -> Boolean) {
+            var failures = 0
+            while (true) {
+                val started = System.nanoTime()
+                val pushes = try {
+                    changes()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    true
+                }
+                // A backend from before the push: who follows keeps polling.
+                if (!pushes) return
+                down()
+                failures = if (System.nanoTime() - started > 30_000_000_000L) 1 else failures + 1
+                delay(minOf(30_000L, 500L shl minOf(failures, 6)))
+            }
+        }
         /** How often a waking computer is asked whether it is up, and how many times: about 90 s, as iOS. Tests shorten them. */
         @Volatile internal var wakeCheckMs = 2_000L
         @Volatile internal var wakeChecks = 45

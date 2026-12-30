@@ -5,8 +5,8 @@
     <string name="mexerica_instruction_versions_intro">Кожна зміна зберігає попередній текст. Ці версії бачите лише ви.</string>
     <string name="mexerica_instruction_versions_current">Поточна версія · v%1$d</string>
     <string name="mexerica_instruction_versions_person">Змінено вами</string>
-    <string name="mexerica_instruction_versions_card">Запропоновано Агент, схвалено вами</string>
-    <string name="mexerica_instruction_versions_bot">Написано Агент</string>
+    <string name="mexerica_instruction_versions_card">Запитано Агентом, схвалено вами</string>
+    <string name="mexerica_instruction_versions_bot">Написано Агентом</string>
     <string name="mexerica_instruction_versions_restored">Відновлено вами</string>
     <string name="mexerica_instruction_versions_earlier">До початку історії</string>
     <string name="mexerica_instruction_versions_empty_title">Немає попередніх версій</string>
@@ -15,7 +15,7 @@
     <string name="mexerica_instruction_versions_unsaved">Збережіть або скасуйте зміни, перш ніж відновлювати версію.</string>
     <string name="mexerica_instruction_versions_restore">Відновити версію</string>
     <string name="mexerica_instruction_versions_confirm_title">Відновити версію %1$d?</string>
-    <string name="mexerica_instruction_versions_confirm">Агент дотримуватиметься цього тексту з наступного повідомлення. Поточний текст залишиться у версіях, а все інше в Агент не зміниться.</string>
+    <string name="mexerica_instruction_versions_confirm">Агент дотримуватиметься цього тексту з наступного повідомлення. Поточний текст залишиться у версіях, а все інше в Агенті не зміниться.</string>
     <string name="mexerica_instruction_versions_confirm_action">Відновити</string>
     <string name="mexerica_instruction_versions_changed">Інструкції змінено в іншому місці. Перевірте версії ще раз.</string>
     <string name="mexerica_instruction_versions_load_failed">Не вдалося завантажити історію</string>

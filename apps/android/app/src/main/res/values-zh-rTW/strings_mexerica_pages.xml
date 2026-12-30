@@ -50,7 +50,7 @@
     <string name="mexerica_pages_outdated_card">Drive 中有較新的版本。請在聊天中的卡片上更新。</string>
     <string name="mexerica_pages_renew">續期頁面</string>
     <string name="mexerica_pages_deletion_incomplete">刪除未完成</string>
-    <string name="mexerica_pages_delete_all">頁面及其在BotDrive 中的所有版本都會永久刪除。</string>
+    <string name="mexerica_pages_delete_all">頁面及其在智慧體 Drive 中的所有版本都會永久刪除。</string>
     <string name="mexerica_pages_expires">到期時間: %1$s</string>
     <string name="mexerica_pages_expired">已過期</string>
 </resources>

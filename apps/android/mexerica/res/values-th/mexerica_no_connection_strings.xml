@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_no_connection_offline">คุณออฟไลน์อยู่</string>
+    <string name="mexerica_no_connection_server">ติดต่อเซิร์ฟเวอร์ไม่ได้</string>
+    <string name="mexerica_no_connection_check">ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง</string>
+    <string name="mexerica_no_connection_opens">Mexerica จะเปิดเองเมื่ออินเทอร์เน็ตกลับมา</string>
+</resources>

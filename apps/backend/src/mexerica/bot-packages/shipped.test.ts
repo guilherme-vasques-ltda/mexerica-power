@@ -23,15 +23,22 @@ const root = new URL(
 const read = (path: string) => readFileSync(new URL(path, root), 'utf8')
 const at = { sessionId: OWNER.botId, teamId: OWNER.teamId }
 
+async function shippedPackage(id: string) {
+  const files = JSON.parse(read(`${id}/files.json`)) as Record<string, string>
+
+  const archive = await readBotBundle(
+    zipSync({
+      'manifest.json': strToU8(read(`${id}/manifest.json`)),
+      ...Object.fromEntries(Object.entries(files).map(([path, text]) => [path, strToU8(text)])),
+    }),
+  )
+
+  return { files, archive }
+}
+
 for (const id of readdirSync(root))
   test(`${id} installs whole and the Bot can use every part with no connection it does not need`, async () => {
-    const files = JSON.parse(read(`${id}/files.json`)) as Record<string, string>
-    const archive = await readBotBundle(
-      zipSync({
-        'manifest.json': strToU8(read(`${id}/manifest.json`)),
-        ...Object.fromEntries(Object.entries(files).map(([path, text]) => [path, strToU8(text)])),
-      }),
-    )
+    const { files, archive } = await shippedPackage(id)
     const deps = fakePackageDeps([])
 
     await installPackage(OWNER, archive, deps)
@@ -61,3 +68,34 @@ for (const id of readdirSync(root))
       expect(sent.startsWith(command.prompt)).toBe(command.needs.length === 0)
     }
   })
+
+test('Conta and its delegated reviewer can run the shipped demo without private data', async () => {
+  const deps = fakePackageDeps([])
+
+  const { archive } = await shippedPackage('contabilidade-brasil')
+
+  await installPackage(OWNER, archive, deps)
+  for (const sessionId of [OWNER.botId, 'task-of-bot-a']) {
+    const ctx = { ...at, sessionId, userId: OWNER.ownerId } as PreviewToolContext
+    const module = await botPackageToolModule(ctx, deps)
+    const handlers = module.handlers(ctx)
+    const prompt = await withPackageCommand('/demo', ctx, deps)
+
+    expect(prompt).toContain('demo.md')
+    const demo = await handlers.read_bot_package?.({ name: 'conferir', file: 'demo.md' })
+    const { text } = demo?.structuredContent as { text: string }
+    const results = []
+
+    for (const line of text.split('\n').filter((line) => line.startsWith('{'))) {
+      const result = await handlers.conferir_conta?.(JSON.parse(line))
+
+      results.push(result?.structuredContent)
+    }
+    expect(results).toMatchObject([
+      { tipo: 'marketplace', repasseEsperado: 70000, bancoMenosEsperado: -2000 },
+      { tipo: 'dre', depois: { resultadoLiquido: 35000 }, variacaoResultadoLiquido: 15000 },
+      { tipo: 'tributo', declaradoMenosDevido: -1000, pagoMenosDevido: -2000 },
+    ])
+  }
+  expect(deps.reads()).toBe(0)
+})

@@ -23,6 +23,7 @@ import type {
   GithubSkillCandidate,
   GithubSkillPreview,
   GithubSkillUpdate,
+  GithubSkillUpdateInput,
   SkillScope,
   TeamSkillHistory,
   TeamSkillManifest,
@@ -314,10 +315,11 @@ export type WindowAppApi = MexericaWindowApi &
     teamSkillsGithubUpdates(
       teamId: string,
       scope?: SkillScope,
+      review?: string,
     ): Promise<{ updates: GithubSkillUpdate[] }>
     teamSkillsGithubUpdate(
       teamId: string,
-      input: { names: string[]; overwriteEdited: string[]; commits: Record<string, string> },
+      input: GithubSkillUpdateInput,
       scope?: SkillScope,
     ): Promise<{ updated: GithubSkillUpdate[] }>
     teamSkillsGithubPreview(

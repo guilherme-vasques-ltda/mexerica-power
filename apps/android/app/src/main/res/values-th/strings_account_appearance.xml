@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="account_bot_avatars">รูปโปรไฟล์เอเจนต์</string>
-    <string name="account_bot_avatars_help">ให้บอตมีรูปโปรไฟล์ตัวละคร ปิดเพื่อแสดงไอคอนของ AI</string>
+    <string name="account_bot_avatars_help">ให้เอเจนต์มีรูปโปรไฟล์ตัวละคร ปิดเพื่อแสดงไอคอนของ AI</string>
     <string name="account_connectors">ตัวเชื่อมต่อ</string>
     <string name="account_signed_in_accounts">บัญชีที่ลงชื่อเข้าใช้</string>
 </resources>

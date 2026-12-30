@@ -13,7 +13,13 @@ import { OPENCODE_MCP_TIMEOUT_MS, openCodeShellPolicy } from '../image/mexerica/
 
 const permission = (env) => JSON.parse(env.OPENCODE_CONFIG_CONTENT).permission
 // The runtime's own rules for every other tool, with the shell rule in force.
-const runtimeRules = (shell) => ({ ...permission(openCodePermissions({})), bash: shell, shell })
+const runtimeRules = (shell) => ({
+  ...permission(openCodePermissions({})),
+  bash: shell,
+  shell,
+  execute: 'deny',
+  'opencode_session_*': 'deny',
+})
 const agents = (env) => JSON.parse(env.OPENCODE_CONFIG_CONTENT).agent
 
 test('the OpenCode shell is denied by default', () => {
@@ -244,6 +250,52 @@ test('relinks stale shared paths and leaves private directories intact', (t) => 
   assert.equal(fs.readFileSync(join(link, 'notes'), 'utf8'), 'mine')
 })
 
+// OpenCode 2.x runs the tools from a script and asks about them as `execute`, without saying which.
+test('Code Mode is denied last, globally and in every agent, whatever a configuration allows', () => {
+  const allow = { execute: 'allow', '*': 'allow' }
+  const config = sessionPolicy({
+    permission: allow,
+    agent: { explore: { permission: allow }, review: { permission: 'allow' } },
+  })
+
+  for (const { permission: rules } of [config, ...Object.values(config.agent)])
+    assert.deepEqual(Object.entries(rules).at(-1), ['execute', 'deny'])
+  assert.deepEqual(Object.keys(config.agent).sort(), [
+    'build',
+    'explore',
+    'general',
+    'plan',
+    'review',
+    'title',
+  ])
+})
+
+test('OpenCode 2.x starts nothing that runs outside the conversation, whatever a configuration allows', () => {
+  const allow = { 'opencode_session_*': 'allow', '*': 'allow' }
+  const config = sessionPolicy({
+    automations: true,
+    permission: allow,
+    agent: { explore: { permission: allow }, review: { permission: 'allow' } },
+  })
+
+  assert.equal(config.automations, false)
+  for (const { permission: rules } of [config, ...Object.values(config.agent)])
+    assert.deepEqual(Object.entries(rules).slice(-2), [
+      ['opencode_session_*', 'deny'],
+      ['execute', 'deny'],
+    ])
+})
+
+test('the experiments of OpenCode 1.x do not leave Code Mode as the only way to the tools', () => {
+  const env = agentEnv('opencode', undefined, {
+    HOME: tmpdir(),
+    OPENCODE_EXPERIMENTAL: 'true',
+    OPENCODE_EXPERIMENTAL_CODE_MODE: 'true',
+  })
+
+  assert.equal(env.OPENCODE_EXPERIMENTAL_CODE_MODE, 'false')
+})
+
 test('overlapping MCP resource rules do not turn an earlier denial into an approval', () => {
   const config = sessionPolicy(
     {
@@ -256,4 +308,35 @@ test('overlapping MCP resource rules do not turn an earlier denial into an appro
     .map(([, rule]) => (typeof rule === 'string' ? rule : (rule.public ?? rule['*'])))
     .filter(Boolean)
   assert.equal(decisions.at(-1), 'deny')
+})
+
+test('a teammate follows the current OpenCode installation even after removal, without moving the owner', (t) => {
+  const home = fs.mkdtempSync(join(tmpdir(), 'mexerica-switch-'))
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }))
+  const prepare = (name, actor) => {
+    const env = agentEnv(
+      'opencode',
+      { env: { NUPHOS_SESSION_ID: 'chat', NUPHOS_SESSION_ACTOR: actor } },
+      { HOME: join(home, name), MEXERICA_SESSION_HOMES_ROOT: join(home, 'sessions') },
+    )
+    return join(env.XDG_DATA_HOME, 'opencode')
+  }
+  const owner = prepare('first')
+  const link = prepare('first', 'guest')
+  assert.notEqual(link, owner)
+  fs.writeFileSync(join(owner, 'auth.json'), 'first')
+  assert.equal(prepare('second', 'guest'), link)
+  assert.equal(fs.existsSync(join(link, 'auth.json')), false)
+  assert.equal(
+    fs.realpathSync(link),
+    fs.realpathSync(join(home, 'second', '.local', 'share', 'opencode')),
+  )
+  fs.rmSync(join(home, 'second'), { recursive: true })
+  assert.equal(fs.existsSync(link), false)
+  assert.equal(prepare('third', 'guest'), link)
+  assert.equal(
+    fs.realpathSync(link),
+    fs.realpathSync(join(home, 'third', '.local', 'share', 'opencode')),
+  )
+  assert.equal(fs.readFileSync(join(owner, 'auth.json'), 'utf8'), 'first')
 })

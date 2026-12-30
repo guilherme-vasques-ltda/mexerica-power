@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_catalog_add">ক্যাটালগ থেকে যোগ করুন</string>
-    <string name="mexerica_catalog_empty">আপনার নিজের অ্যাকাউন্টের সাথে অন্যান্য পরিষেবাগুলি সংযুক্ত করুন। প্রতিটি এজেন্ট এজেন্টের বিবরণে অনুমতি দিন।</string>
-    <string name="mexerica_catalog_each_starts_empty">প্রতিটি সংযোগ কোন এজেন্ট অনুমতি ছাড়া শুরু হয়. এজেন্ট বিশদে এজেন্ট প্রতি এটির অনুমতি দিন।</string>
+    <string name="mexerica_catalog_empty">আপনার নিজের অ্যাকাউন্ট দিয়ে অন্যান্য পরিষেবা সংযুক্ত করুন। এজেন্টের বিবরণে প্রতিটি এজেন্টকে অনুমতি দিন।</string>
+    <string name="mexerica_catalog_each_starts_empty">প্রতিটি সংযোগ কোনো অনুমোদিত এজেন্ট ছাড়াই শুরু হয়। এজেন্টের বিবরণে প্রতিটি এজেন্টের জন্য আলাদাভাবে অনুমতি দিন।</string>
     <string name="mexerica_catalog_reconnect_required">পুনরায় সংযোগ প্রয়োজন</string>
     <string name="mexerica_catalog_reconnect">পুনরায় সংযোগ করুন</string>
     <string name="mexerica_catalog_rename">নাম পরিবর্তন করুন</string>
@@ -11,7 +11,7 @@
     <string name="mexerica_catalog_only_me">শুধু আমি</string>
     <string name="mexerica_catalog_project_confirmed">প্রকল্প নিশ্চিত করা হয়েছে</string>
     <string name="mexerica_catalog_remove_title">এই সংযোগ সরান?</string>
-    <string name="mexerica_catalog_remove_body">এজেন্ট অবিলম্বে %1$s-এ অ্যাক্সেস হারাবে, এবং পরিষেবাতে অ্যাকাউন্টটি সংযোগ বিচ্ছিন্ন করা হয়েছে।</string>
+    <string name="mexerica_catalog_remove_body">এজেন্ট অবিলম্বে %1$s-এর অ্যাক্সেস হারাবে, এবং পরিষেবাতে অ্যাকাউন্টটির সংযোগ বিচ্ছিন্ন করা হয়।</string>
     <string name="mexerica_catalog_remove_failed">সংযোগ সরানো যায়নি</string>
     <string name="mexerica_catalog_remove_changed">সংযোগ বদলেছে; তালিকা রিলোড হয়েছে। আবার চেষ্টা করুন।</string>
     <string name="mexerica_catalog_stays_private">সরাসরি Google সংযোগ থেকে আনা অ্যাকাউন্ট: এটি শুধুমাত্র আপনার সাথে থাকে।</string>
@@ -23,7 +23,7 @@
     <string name="mexerica_catalog_connected">%1$s যুক্ত</string>
     <string name="mexerica_catalog_cancelled">সংযোগ বাতিল করা হয়েছে.</string>
     <string name="mexerica_catalog_search">সার্চ সার্ভিস</string>
-    <string name="mexerica_catalog_sign_in_note">আপনি পরিষেবা পৃষ্ঠায় সাইন ইন করুন; Mexerica কখনই আপনার পাসওয়ার্ড দেখে না। এজেন্ট অনুমতি ছাড়াই নতুন সংযোগ শুরু হয়।</string>
+    <string name="mexerica_catalog_sign_in_note">আপনি পরিষেবার পৃষ্ঠায় সাইন ইন করেন; Mexerica কখনো আপনার পাসওয়ার্ড দেখে না। নতুন সংযোগ কোনো অনুমোদিত এজেন্ট ছাড়াই শুরু হয়।</string>
     <string name="mexerica_catalog_connect">সংযোগ করুন</string>
     <string name="mexerica_catalog_show_more">আরও দেখান</string>
     <string name="mexerica_catalog_none_found">এই অনুসন্ধানের সাথে কোনো পরিষেবা মেলে না।</string>

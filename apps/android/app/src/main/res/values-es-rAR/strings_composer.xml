@@ -94,7 +94,7 @@
     <string name="composer_take_back">Retirar</string>
     <string name="composer_send_into_turn">Enviar al turno en curso</string>
     <string name="composer_secret_saved">%1$s · Guardado en la computadora del Agente.</string>
-    <string name="composer_secret_closed">La solicitud de %1$s se cerró. Pide al agente que la solicite de nuevo.</string>
+    <string name="composer_secret_closed">La solicitud de %1$s se cerró. Pedí al agente que la solicite de nuevo.</string>
     <string name="composer_secret_owner_only">Solo el propietario de este trabajo puede proporcionar este secreto.</string>
     <string name="composer_secret_busy">El Agente está trabajando. Podés enviarlo cuando termine la respuesta.</string>
     <string name="composer_secret_save_failed">No se pudo guardar en la computadora del Agente. Volvé a intentarlo. (%1$s)</string>

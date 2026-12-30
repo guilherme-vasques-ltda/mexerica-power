@@ -78,7 +78,9 @@ export function BoxAgentSetup({
     isCustomProviderAgent(provider) && provider !== 'antigravity' && onThisComputer
       ? provider
       : undefined
-  const ownable = ownSignIn(useLocalRuntimeState(), provider) && onThisComputer
+  const local = useLocalRuntimeState()
+  const ownable = ownSignIn(local, provider) && onThisComputer
+  const adopting = useRef(false)
   const custom = draft.kind === 'none' ? undefined : ownProvider
   const blocked =
     creating ||
@@ -138,15 +140,19 @@ export function BoxAgentSetup({
 
   /** This computer's own sign-in lists its agent again, under the id it had; the new one goes. */
   const linkOwnSignIn = async () => {
-    if (!created || !(await login.cancel())) return
+    if (!created || adopting.current || !ownable) return
+    adopting.current = true
     try {
-      await api.localRuntimeAdopt(provider)
+      if (!(await login.cancel()) || left.current) return
+      await api.localRuntimeAdopt(provider, local?.agents[provider]?.terminalOffer)
       remove(created.instanceId)
       setCreated(null)
       setReady('account')
     } catch (cause) {
       login.restart()
       toast.apiError(t("Could not use this computer's sign-in"), cause)
+    } finally {
+      adopting.current = false
     }
   }
 
