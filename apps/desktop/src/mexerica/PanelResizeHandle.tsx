@@ -94,6 +94,7 @@ export function PanelResizeHandle({
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
         event.preventDefault()
         event.stopPropagation()
+        if (fold && start.current) return
         const grow = (event.key === 'ArrowRight') === appIsRtl
 
         onWidth(width + (grow ? 16 : -16))

@@ -220,6 +220,21 @@ test('pointer cancellation and Escape restore the width without closing the towe
     await act(() => void view.handle()?.dispatchEvent(pointer('pointerdown', 500)))
     await act(() => void dom.dispatchEvent(pointer('pointermove', 800)))
     assert.equal(view.width(), '320px')
+    await act(() => {
+      const handle = dom.document.querySelector<HTMLElement>(
+        '[data-tower-panel] [role="separator"]',
+      )
+      const key = new dom.KeyboardEvent('keydown', {
+        key: 'ArrowLeft',
+        bubbles: true,
+        cancelable: true,
+      })
+
+      handle?.focus()
+      handle?.dispatchEvent(key)
+      assert.equal(key.defaultPrevented, true)
+    })
+    assert.equal(stored().width, 512, 'the arrow key cannot commit a pointer preview')
     await act(() => void cancel())
     assert.equal(view.width(), '512px')
     assert.deepEqual(stored(), { open: true, expanded: false, width: 512 })
