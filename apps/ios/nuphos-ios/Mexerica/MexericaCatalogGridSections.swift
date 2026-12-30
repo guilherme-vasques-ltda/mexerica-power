@@ -27,6 +27,7 @@ struct MexericaCatalogGridSections<NativeRow: View>: View {
                 }
             }
             MexericaOfficialMcpNoticeRow(model: model.official)
+            MexericaPluginsNotice().font(Theme.Text.caption).foregroundStyle(Theme.muted)
         }
         .listRowBackground(Theme.surface)
         ForEach(MexericaCatalogGrid.order(enabled: true), id: \.self) { place in
