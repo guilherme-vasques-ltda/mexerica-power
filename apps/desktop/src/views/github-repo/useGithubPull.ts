@@ -64,7 +64,12 @@ export function useGithubPull(
 ) {
   const { isActive } = useWorkspaceTab()
   const options = githubPullQuery(teamId, installationId, repo, pullNumber)
-  const { data: pull, isError, fetchStatus, refetch } = useQuery({
+  const {
+    data: pull,
+    isError,
+    fetchStatus,
+    refetch,
+  } = useQuery({
     ...options,
     refetchInterval: isActive ? 30_000 : false,
   })
