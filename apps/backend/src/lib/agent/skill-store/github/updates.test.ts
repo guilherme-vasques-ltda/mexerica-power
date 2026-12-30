@@ -46,6 +46,7 @@ const origin: SkillOrigin = {
   contentHash: skillContentHash(files),
   fileHashes: skillFileHashes(files),
   installedEtags,
+  linkedWithEdits: false,
   installedAt: new Date(0),
   installedByUserId: 'u1',
 }
@@ -119,6 +120,8 @@ useDb({
             ? [{ name: 'pdf', skippedCommit: v2 }]
             : [legacyOrigin ?? origin],
       }),
+      // No change to a skill waits for approval.
+      aggregate: () => ({ toArray: async () => [] }),
       replaceOne: async (_filter: unknown, doc: SkillOrigin) => {
         recorded.push(doc)
 
@@ -459,6 +462,13 @@ describe('review of a linked skill', () => {
         throw new Error('could not read')
       }),
     ).toBeNull()
+  })
+
+  test('compares instructions far longer than one screen', async () => {
+    const long = skillMd('One of our rules.\n'.repeat(1_500))
+
+    expect((await compare(origin, async () => Buffer.from(long)))?.current).toBe(long)
+    expect(await compare(origin, async () => Buffer.from('line\n'.repeat(2_001)))).toBeNull()
   })
 
   test('stops the review if a file changes while the snapshot is being read', async () => {

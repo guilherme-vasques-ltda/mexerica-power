@@ -65,6 +65,11 @@ function UpdateRow({
               {updateStatusText(update)}
             </span>
           )}
+          {canUpdate(update) && !!update.executables?.length && (
+            <span className="text-[11px] text-status-warning">
+              {t('This version brings scripts. Nothing runs when it is installed.')}
+            </span>
+          )}
           {update.edited && (
             <span className="text-[11px] text-status-warning">
               {individual ? t('Open this skill to review your edits.') : t('Edited in Nuphos')}

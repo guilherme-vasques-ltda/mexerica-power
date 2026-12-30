@@ -4,10 +4,10 @@ import { skillObjectKey } from '@/lib/agent/skill-store/scope'
 import { skillObjectKeyForName, skillPackageEtags } from '@/lib/agent/skill-store/service'
 import { requireSkillsStore } from '@/lib/agent/skill-store/service/shared'
 import { byCodeUnit } from '@/lib/agent/sort-order'
+import { findEmbeddedSecret } from '@/lib/secrets/scan'
 import { sameSkillEtags, skillSnapshotChanged } from '@/mexerica/skill-validation/store-snapshot'
 
 import { discoverSkills } from './discover'
-import { safePreviewLabels } from './install'
 import { skillContentHash } from './origin'
 import { parseGithubSource } from './source'
 
@@ -16,8 +16,10 @@ import type { SkillOrigin } from './origin'
 import type { SkillsS3Client } from '@/lib/agent/skill-store/skills-s3'
 import type { Inspected } from './update-inspect'
 
-const MAX_INSTRUCTION_BYTES = 16_000
-const MAX_INSTRUCTION_LINES = 300
+// As much as the app's comparison aligns line by line (text-compare/lineDiff.ts).
+const MAX_INSTRUCTION_BYTES = 128_000
+const MAX_INSTRUCTION_LINES = 2_000
+const SECRET_SCAN_MS = 2_000
 
 export type InstructionComparison = {
   current: string
@@ -52,7 +54,7 @@ async function previewText(bytes: Uint8Array | undefined): Promise<string | null
 
     return text.includes('\0') ||
       text.split('\n', MAX_INSTRUCTION_LINES + 1).length > MAX_INSTRUCTION_LINES ||
-      !(await safePreviewLabels([text]))
+      (await findEmbeddedSecret(text, AbortSignal.timeout(SECRET_SCAN_MS)))
       ? null
       : text
   } catch {

@@ -85,7 +85,7 @@ function sourceUnavailable(): never {
   throw new AppError(502, 'source_unavailable', 'The skill source is unavailable')
 }
 
-export async function safePreviewLabels(labels: string[]): Promise<boolean> {
+async function safePreviewLabels(labels: string[]): Promise<boolean> {
   if (labels.length === 0) return true
   const text = labels.join('\n')
 
@@ -244,6 +244,7 @@ async function writeSkill(
     contentHash: skillContentHash(skill.files),
     fileHashes: skillFileHashes(skill.files),
     installedEtags: Object.fromEntries(saved.map((object) => [object.key, object.etag])),
+    linkedWithEdits: false,
     installedAt: new Date(),
     installedByUserId: context.actor.userId,
   })

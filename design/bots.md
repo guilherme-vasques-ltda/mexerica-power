@@ -71,7 +71,7 @@ A revisão espera meio segundo sem digitação e mantém a anterior enquanto a n
 
 ### Revisar a atualização de uma Skill vinculada
 
-No painel da Skill, **Revisar atualização** busca a versão atual do GitHub. **Sua versão** e **Nova versão** alinham os trechos alterados, em duas colunas, com contraste também no modo de cores para daltonismo. **Suas edições desde a instalação** só aparece quando o ponto de partida pôde ser conferido. A lista de arquivos continua visível para indicar anexos e scripts. **Manter minha versão** conserva os arquivos e mostra **Revisar de novo** no mesmo lugar. A troca de uma Skill editada exige confirmação. Se o texto não puder ser exibido ou uma versão mudar durante a leitura, o painel mantém a versão atual. A lista de atualizações em lote encaminha Skills com edições ao painel de revisão individual.
+No painel da Skill, **Revisar atualização** busca a versão atual do GitHub. **Sua versão** e **Nova versão** alinham os trechos alterados, em duas colunas, com contraste também no modo de cores para daltonismo. **Suas edições desde a instalação** só aparece quando o ponto de partida pôde ser conferido. A lista de arquivos continua visível para indicar anexos e scripts. Os arquivos alterados aqui aparecem pelo nome, em aviso, porque a atualização substitui ou remove cada um. Se uma alteração aguarda aprovação da equipe, o painel explica e não atualiza. **Manter minha versão** conserva os arquivos e mostra **Revisar de novo** no mesmo lugar. A troca de uma Skill editada exige confirmação. Se o texto não puder ser exibido ou uma versão mudar durante a leitura, o painel mantém a versão atual. A lista de atualizações em lote encaminha Skills com edições ao painel de revisão individual.
 
 ## 5.32 Editor do Agente (Desktop)
 

@@ -192,6 +192,10 @@ export type GithubSkillUpdate = {
   edited: boolean
   changes: { added: string[]; changed: string[]; removed: string[] }
   problem: { code: string; message: string } | null
+  /** Files changed, added or deleted here since install, which updating undoes. */
+  edits?: string[]
+  /** Scripts and binaries among the added and changed files. */
+  executables?: string[]
   skipped?: boolean
   reviewKey?: string
   instructions?: { current: string; incoming: string; original: string | null } | null

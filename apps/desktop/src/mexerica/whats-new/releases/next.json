@@ -597,6 +597,32 @@
         "ur": "پرانے ریکارڈ حذف ہونے کی صورت میں، **آڈٹ لاگ** اب بتاتا ہے کہ سرور ایجنٹوں کی سرگرمی کتنے دن رکھتا ہے۔",
         "gn": "**Registro auditoría rehegua** ohechauka ko’ág̃a mboy ára Agente-kuéra rembiapo oñongatu pe servidor, oñemboguekuévo umi registro itujavéva."
       }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "Before updating a skill from GitHub, **Review skill update** shows your instructions and the new ones side by side, and lists the files changed here. Choose **Keep my version** to leave everything as it is. Your edits are replaced only if you confirm.",
+        "pt-BR": "Antes de atualizar uma Skill do GitHub, **Revisar atualização** mostra lado a lado as suas instruções e as novas, e lista os arquivos alterados aqui. Escolha **Manter minha versão** para deixar tudo como está. Suas edições só são substituídas se você confirmar.",
+        "pt-PT": "Antes de atualizar uma Skill do GitHub, **Rever atualização** mostra lado a lado as suas instruções e as novas, e lista os ficheiros alterados aqui. Escolha **Manter a minha versão** para deixar tudo como está. As suas edições só são substituídas se o confirmar.",
+        "es": "Antes de actualizar una Skill de GitHub, **Revisar actualización** muestra tus instrucciones y las nuevas lado a lado, y enumera los archivos cambiados aquí. Elige **Conservar mi versión** para dejar todo como está. Tus ediciones solo se reemplazan si lo confirmas.",
+        "es-AR": "Antes de actualizar una Skill de GitHub, **Revisar actualización** muestra tus instrucciones y las nuevas lado a lado, y enumera los archivos cambiados acá. Elegí **Conservar mi versión** para dejar todo como está. Tus ediciones solo se reemplazan si lo confirmás.",
+        "fr": "Avant de mettre à jour une Skill venue de GitHub, **Examiner la mise à jour** affiche vos instructions et les nouvelles côte à côte, et liste les fichiers modifiés ici. Choisissez **Conserver ma version** pour tout laisser en l’état. Vos modifications ne sont remplacées que si vous le confirmez.",
+        "it": "Prima di aggiornare una Skill da GitHub, **Esamina l’aggiornamento** mostra le tue istruzioni e quelle nuove fianco a fianco ed elenca i file modificati qui. Scegli **Mantieni la mia versione** per lasciare tutto com’è. Le tue modifiche vengono sostituite solo se lo confermi.",
+        "de": "Bevor du eine Skill von GitHub aktualisierst, zeigt **Update prüfen** deine Anweisungen und die neuen nebeneinander und listet die hier geänderten Dateien auf. Mit **Meine Version behalten** bleibt alles, wie es ist. Deine Änderungen werden nur ersetzt, wenn du es bestätigst.",
+        "pl": "Zanim zaktualizujesz Skill z GitHuba, **Sprawdź aktualizację** pokaże obok siebie Twoje instrukcje i nowe oraz listę plików zmienionych tutaj. Wybierz **Zachowaj moją wersję**, aby zostawić wszystko bez zmian. Twoje zmiany zostaną zastąpione tylko wtedy, gdy to potwierdzisz.",
+        "ru": "Перед обновлением Skill из GitHub **Проверить обновление** показывает рядом ваши инструкции и новые, а также список файлов, изменённых здесь. Выберите **Оставить мою версию**, чтобы оставить всё как есть. Ваши правки заменяются, только если вы это подтвердите.",
+        "uk": "Перед оновленням Skill із GitHub **Переглянути оновлення** показує поруч ваші інструкції та нові, а також список файлів, змінених тут. Виберіть **Зберегти мою версію**, щоб залишити все як є. Ваші зміни буде замінено, лише якщо ви це підтвердите.",
+        "id": "Sebelum memperbarui Skill dari GitHub, **Tinjau pembaruan** menampilkan instruksi Anda dan yang baru secara berdampingan, serta mencantumkan berkas yang diubah di sini. Pilih **Pertahankan versi saya** agar semuanya tetap sama. Suntingan Anda hanya diganti jika Anda mengonfirmasi.",
+        "ja": "GitHubのSkillを更新する前に、**更新を確認**であなたの指示と新しい指示を並べて確認でき、ここで変更したファイルも一覧で表示されます。そのまま残すには**自分の版を維持**を選びます。あなたの編集が置き換えられるのは、確認した場合だけです。",
+        "ko": "GitHub에서 가져온 Skill을 업데이트하기 전에 **업데이트 검토**에서 내 지침과 새 지침을 나란히 보고, 여기서 변경한 파일 목록도 확인할 수 있습니다. 그대로 두려면 **내 버전 유지**를 선택하세요. 수정한 내용은 직접 확인한 경우에만 바뀝니다.",
+        "zh-CN": "更新来自 GitHub 的 Skill 之前，**查看更新**会并排显示你的指令和新的指令，并列出在此处修改过的文件。选择**保留我的版本**可保持一切不变。只有在你确认后，你的修改才会被替换。",
+        "zh-TW": "更新來自 GitHub 的 Skill 之前，**查看更新**會並排顯示你的指令和新的指令，並列出在此處修改過的檔案。選擇**保留我的版本**可讓一切維持不變。只有在你確認後，你的修改才會被取代。",
+        "th": "ก่อนอัปเดต Skill จาก GitHub ปุ่ม **ตรวจสอบการอัปเดต** จะแสดงคำสั่งของคุณกับคำสั่งใหม่เทียบกัน พร้อมรายชื่อไฟล์ที่ถูกแก้ไขที่นี่ เลือก **เก็บเวอร์ชันของฉัน** เพื่อคงทุกอย่างไว้ตามเดิม สิ่งที่คุณแก้ไขจะถูกแทนที่ก็ต่อเมื่อคุณยืนยันเท่านั้น",
+        "hi": "GitHub से आई किसी Skill को अपडेट करने से पहले **अपडेट की समीक्षा करें** आपके निर्देश और नए निर्देश साथ-साथ दिखाता है, और यहाँ बदली गई फ़ाइलों की सूची देता है। सब कुछ वैसा ही रखने के लिए **मेरा संस्करण रखें** चुनें। आपके बदलाव तभी बदले जाते हैं जब आप पुष्टि करते हैं।",
+        "bn": "GitHub থেকে নেওয়া কোনো Skill আপডেট করার আগে **আপডেট পর্যালোচনা করুন** আপনার নির্দেশনা আর নতুনটি পাশাপাশি দেখায়, আর এখানে বদলানো ফাইলগুলোর তালিকা দেয়। কিছু না বদলাতে **আমার সংস্করণ রাখুন** বেছে নিন। আপনার সম্পাদনা কেবল আপনি নিশ্চিত করলেই প্রতিস্থাপিত হয়।",
+        "ur": "GitHub کی کسی Skill کو اپ ڈیٹ کرنے سے پہلے **اپ ڈیٹ کا جائزہ لیں** آپ کی ہدایات اور نئی ہدایات ساتھ ساتھ دکھاتا ہے، اور یہاں تبدیل کی گئی فائلوں کی فہرست دیتا ہے۔ سب کچھ ویسا ہی رکھنے کے لیے **میرا ورژن برقرار رکھیں** منتخب کریں۔ آپ کی ترامیم صرف آپ کی تصدیق پر بدلی جاتی ہیں۔",
+        "gn": "Embopyahu mboyve peteĩ Skill oúva GitHub-gui, **Ehecha ñembopyahu** ohechauka nde instruccionkuéra ha umi ipyahúva ojoykére, ha omoĩ lista umi archivo oñemoambuéva ko’ápe. Eiporavo **Eheja che versión** eheja hag̃ua opa mba’e oĩháicha. Umi remoambuéva oñemyengovia remoneĩ ramo añoite."
+      }
     }
   ]
 }

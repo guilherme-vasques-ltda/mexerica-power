@@ -14,7 +14,7 @@ import { appSessionGate, requireRole, scopeOf } from '../skill-packs/scope-gates
 import { holdSkillPackSkills, storedScopeOrigins } from '../skill-packs/stored-origins'
 
 import { linkSkill } from './link'
-import { LINK_MODES, linkId, modeOf, pendingUpdate, skillLinks, teamOfScope } from './store'
+import { LINK_MODES, linkId, modeOf, pendingUpdate, saveLink, skillLinks } from './store'
 import { startSkillLinkWatch } from './watch'
 
 import type { ScopeVariables as Variables } from '../skill-packs/scope-gates'
@@ -64,6 +64,9 @@ export async function listSkillLinks(scope: string): Promise<SkillLinkDTO[]> {
       const link = links.get(linkId(origin.scope, origin.name))
       // A check made before the skill was last installed, linked or updated tells nothing now.
       const current = link?.checkedAt && link.checkedAt >= origin.installedAt ? link : null
+      const update = origin.packId ? null : pendingUpdate(current)
+      const kept =
+        !origin.packId && !update && link?.skippedAt && link.skippedAt >= origin.installedAt
 
       return {
         name: origin.name,
@@ -73,13 +76,8 @@ export async function listSkillLinks(scope: string): Promise<SkillLinkDTO[]> {
         commitSha: origin.commitSha,
         fromPack: Boolean(origin.packId),
         mode: modeOf(link),
-        update: origin.packId ? null : pendingUpdate(current),
-        skippedCommit:
-          !origin.packId &&
-          link?.skippedCommit !== origin.commitSha &&
-          (!current?.update || current.update.latestCommit === link?.skippedCommit)
-            ? (link?.skippedCommit ?? null)
-            : null,
+        update,
+        skippedCommit: kept ? (link.skippedCommit ?? null) : null,
         missing: Boolean(current?.missing),
         checkedAt: link?.checkedAt?.toISOString() ?? null,
       }
@@ -87,21 +85,23 @@ export async function listSkillLinks(scope: string): Promise<SkillLinkDTO[]> {
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 
-async function setLink(scope: string, skill: string, fields: Record<string, unknown>) {
-  const teamId = teamOfScope(scope)
-
-  if (!teamId) throw new AppError(400, 'invalid_input', 'Unknown skill scope')
+async function setLink(scope: string, skill: string, fields: Parameters<typeof saveLink>[2]) {
   if (
     !(await db()
       .collection(SKILL_ORIGINS_COLLECTION)
       .findOne({ _id: skillOriginId(scope, skill) } as never))
   )
     throw new AppError(404, 'skill_not_linked', 'This skill is not linked to GitHub')
-  await skillLinks().updateOne(
-    { _id: linkId(scope, skill) },
-    { $set: fields, $setOnInsert: { scope, teamId, name: skill } },
-    { upsert: true },
-  )
+  await saveLink(scope, skill, fields)
+}
+
+/** The folder behind `commit`, from the review or the background check that showed it. */
+async function contentAt(scope: string, skill: string, commit: string): Promise<string | null> {
+  const link = await skillLinks().findOne({ _id: linkId(scope, skill) })
+
+  if (link?.offered?.commit === commit) return link.offered.content
+
+  return link?.update?.latestCommit === commit ? (link.update.content ?? null) : null
 }
 
 export function createSkillLinkRoutes(enabled: () => boolean = skillLinksEnabled) {
@@ -139,7 +139,13 @@ export function createSkillLinkRoutes(enabled: () => boolean = skillLinksEnabled
     async (c) => {
       const input = c.req.valid('json')
 
-      await setLink(scopeOf(c), input.name, { skippedCommit: input.commit })
+      const scope = scopeOf(c)
+
+      await setLink(scope, input.name, {
+        skippedCommit: input.commit,
+        skippedContent: await contentAt(scope, input.name, input.commit),
+        skippedAt: new Date(),
+      })
 
       return c.json({ ok: true })
     },

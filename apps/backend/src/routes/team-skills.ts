@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import { installGithubSkills, previewGithubSkills } from '@/lib/agent/skill-store/github/install'
 import { getSkillOriginDTO } from '@/lib/agent/skill-store/github/origin'
+import { reviewedOrShown } from '@/lib/agent/skill-store/github/update-seen'
 import { checkGithubSkillUpdates, updateGithubSkills } from '@/lib/agent/skill-store/github/updates'
 import {
   deleteSkillByName,
@@ -233,6 +234,7 @@ teamSkillsRoutes.post(
       updates: await checkGithubSkillUpdates(resolveScope(c), undefined, {
         enabled: config.mexericaSkillLinks.enabled,
         name,
+        userId: c.get('userId'),
       }),
     })
   },
@@ -244,15 +246,16 @@ teamSkillsRoutes.post(
   zv('json', githubUpdateSchema),
   async (c) => {
     const context = mutationContext(c)
+    const input = c.req.valid('json')
+    const scope = resolveScope(c)
 
-    await using _skillPackHold = await holdSkillPackSkills(
-      resolveScope(c),
-      c.req.valid('json').names,
+    await using _skillPackHold = await holdSkillPackSkills(scope, input.names)
+    const reviewed = await reviewedOrShown(scope, c.get('userId'), input)
+    const updated = await updateGithubSkills(
+      scope,
+      { ...input, reviewed },
+      { ...context, actor: { ...context.actor, source: 'import' } },
     )
-    const updated = await updateGithubSkills(resolveScope(c), c.req.valid('json'), {
-      ...context,
-      actor: { ...context.actor, source: 'import' },
-    })
 
     return c.json({ updated })
   },

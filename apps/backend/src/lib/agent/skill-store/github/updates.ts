@@ -7,17 +7,20 @@ import {
 } from '@/lib/agent/skill-store/service'
 import { AppError } from '@/lib/errors'
 import { heldForApproval } from '@/mexerica/skill-approval/edits'
-import { skillLinks } from '@/mexerica/skill-links/store'
+import { changeAwaitsApproval, skillChangeWaiting } from '@/mexerica/skill-approval/gate'
+import { saveLink, skillLinks, skips } from '@/mexerica/skill-links/store'
 import { scanProblemError } from '@/mexerica/skill-validation/problem'
 import { sameSkillEtags, skillSnapshotChanged } from '@/mexerica/skill-validation/store-snapshot'
 
 import { fetchRepoArchive } from './install'
-import { listSkillOrigins, recordSkillOrigin, skillContentHash, skillFileHashes } from './origin'
+import { listSkillOrigins, recordSkillOrigin, skillContentHash } from './origin'
 import { parseGithubSource } from './source'
+import { originAt, settleApplied } from './update-applied'
 import { downloadFor } from './update-download'
 import { inspect, sourceGone } from './update-inspect'
 import { appliedPut, onlyOurChanges } from './update-retry'
 import { compareInstructions, reviewKey } from './update-review'
+import { rememberShown } from './update-seen'
 
 import type { GithubSkillUpdate, Inspected, Tracked } from './update-inspect'
 import type { SkillMutationContext } from '@/lib/agent/skill-store/service'
@@ -27,6 +30,27 @@ export type { GithubSkillUpdate } from './update-inspect'
 /** A stale file saved again just before its delete stays, as one saved before the check does. */
 function keepIfEdited(err: unknown) {
   if (!(err instanceof AppError && err.code === 'skill_edited')) throw err
+}
+
+const WAITING = 'skill_change_waiting'
+
+const problemError = (problem: { code: string }) =>
+  problem.code === WAITING ? skillChangeWaiting() : scanProblemError(problem)
+
+/** A check a person asked for: what they may compare, and who is shown the result. */
+export type SkillReview = { enabled: boolean; name?: string; userId?: string }
+
+async function prepareReview(
+  entry: Inspected,
+  review: SkillReview,
+  download: typeof fetchRepoArchive,
+) {
+  const { report } = entry
+
+  if (review.userId && report.edited && (await settleApplied(entry))) return
+  if (!review.enabled) return
+  report.reviewKey = reviewKey(entry)
+  if (review.name === report.name) report.instructions = await compareInstructions(entry, download)
 }
 
 /**
@@ -40,8 +64,7 @@ async function inspectAll(
   options: {
     pins?: Record<string, string>
     reviewed?: Record<string, string>
-    issueReviewKeys?: boolean
-    reviewName?: string
+    review?: SkillReview
   } = {},
 ) {
   const origins = (await listSkillOrigins(scope)).filter((o) => !names || names.includes(o.name))
@@ -65,14 +88,13 @@ async function inspectAll(
         ? await inspect(entry.origin, archive, entry.current)
         : sourceGone(entry)
 
-      if (
-        options.issueReviewKeys &&
-        result.report.status === 'update_available' &&
-        !result.report.problem
-      ) {
-        result.report.reviewKey = reviewKey(result)
-        if (options.reviewName === entry.origin.name)
-          result.report.instructions = await compareInstructions(result, download)
+      if (result.report.status === 'update_available' && !result.report.problem) {
+        if (await changeAwaitsApproval(scope, entry.origin.name))
+          result.report.problem = {
+            code: WAITING,
+            message: 'A change to this skill is waiting for approval',
+          }
+        else if (options.review) await prepareReview(result, options.review, download)
       }
       // A report-only check keeps no file bytes, so each archive is freed before the next download.
       inspected.push(options.pins ? result : { ...result, upstream: null })
@@ -85,27 +107,44 @@ async function inspectAll(
 export async function checkGithubSkillUpdates(
   scope: string,
   download = fetchRepoArchive,
-  review: { enabled: boolean; name?: string } = { enabled: false },
+  review: SkillReview = { enabled: false },
 ): Promise<GithubSkillUpdate[]> {
-  const reports = (
-    await inspectAll(scope, review.enabled && review.name ? [review.name] : null, download, {
-      issueReviewKeys: review.enabled,
-      reviewName: review.enabled ? review.name : undefined,
-    })
-  ).map((entry) => entry.report)
+  const one = review.enabled ? review.name : undefined
+  const entries = await inspectAll(scope, one ? [one] : null, download, { review })
+  const reports = entries.map((entry) => entry.report)
+  const updatable = entries.filter(
+    ({ report }) => report.status === 'update_available' && !report.problem,
+  )
 
-  if (review.enabled && !review.name && reports.length) {
+  if (review.userId)
+    await rememberShown(
+      scope,
+      review.userId,
+      Object.fromEntries(
+        updatable
+          .filter(({ report }) => report.edited)
+          .map((entry) => [entry.report.name, reviewKey(entry)]),
+      ),
+    )
+  if (one && review.userId)
+    for (const { report, content } of updatable)
+      if (report.latestCommit && content)
+        await saveLink(scope, one, { offered: { commit: report.latestCommit, content } })
+  if (review.enabled && !one && updatable.length > 0) {
     const links = await skillLinks()
       .find(
         { scope, skippedCommit: { $type: 'string' } },
-        { projection: { name: 1, skippedCommit: 1 } },
+        { projection: { name: 1, skippedCommit: 1, skippedContent: 1 } },
       )
       .toArray()
-    const skipped = new Map(links.map((link) => [link.name, link.skippedCommit]))
+    const linkOf = new Map(links.map((link) => [link.name, link]))
 
-    for (const report of reports)
-      if (report.latestCommit && skipped.get(report.name) === report.latestCommit)
+    for (const { report, content } of updatable) {
+      const link = linkOf.get(report.name)
+
+      if (link && report.latestCommit && skips(link, report.latestCommit, content))
         report.skipped = true
+    }
   }
 
   return reports
@@ -118,7 +157,7 @@ function assertUpdatable(entry: Inspected | undefined, name: string, overwrite: 
 
   if (report.status !== 'update_available' || !entry.upstream)
     throw new AppError(409, 'no_update', 'This skill has no update to apply')
-  if (report.problem) throw scanProblemError(report.problem)
+  if (report.problem) throw problemError(report.problem)
   if (report.edited && !overwrite.includes(name))
     throw new AppError(
       409,
@@ -160,7 +199,7 @@ export async function updateGithubSkills(
     const upstream = entry?.upstream
     const written = upstream ? await appliedPut(mutationOf(name, 'put')) : null
 
-    if (entry?.report.problem) throw scanProblemError(entry.report.problem)
+    if (entry?.report.problem) throw problemError(entry.report.problem)
 
     // A retry after this request's write resumes the cleanup and origin, unless the
     // origin already records the update, in which case it reports it as done.
@@ -221,15 +260,11 @@ export async function updateGithubSkills(
         await deleteSkillObject(scope, stale, step(`delete:${stale}`), {
           expectedEtag: now[stale],
         }).catch(keepIfEdited)
+    // The update's own ETags: an edit saved meanwhile must still read as an edit.
+    const etags = Object.fromEntries(saved.map((object) => [object.key, object.etag]))
+
     await recordSkillOrigin({
-      ...origin,
-      linkedWithEdits: false,
-      commitSha: report.latestCommit ?? origin.commitSha,
-      contentHash: skillContentHash(upstream.files),
-      fileHashes: skillFileHashes(upstream.files),
-      // The update's own ETags: an edit saved meanwhile must still read as an edit.
-      installedEtags: Object.fromEntries(saved.map((object) => [object.key, object.etag])),
-      installedAt: new Date(),
+      ...originAt(origin, upstream, report.latestCommit, etags),
       installedByUserId: context.actor.userId,
     })
   }

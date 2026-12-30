@@ -45,7 +45,9 @@ export function Review({
 }) {
   const [report, setReport] = useState<GithubSkillUpdate | null>(null)
   const [confirmed, setConfirmed] = useState(false)
-  const [kept, setKept] = useState(Boolean(link.skippedCommit))
+  const [keptNow, setKeptNow] = useState(false)
+  // The pane can reload before the list says it was kept, and says so once it does.
+  const kept = keptNow || Boolean(link.skippedCommit)
   const [failed, setFailed] = useState(false)
   const { pending, run } = useSkillRun(() => {
     setConfirmed(false)
@@ -58,7 +60,7 @@ export function Review({
       const { updates } = await api.teamSkillsGithubUpdates(teamId, scope, link.name)
 
       setReport(updates.find((update) => update.name === link.name) ?? null)
-      setKept(false)
+      setKeptNow(false)
       setFailed(false)
       setConfirmed(false)
     })
@@ -93,7 +95,7 @@ export function Review({
 
       setConfirmed(false)
       setReport(null)
-      setKept(true)
+      setKeptNow(true)
       onDone()
     })
 
@@ -127,7 +129,10 @@ export function Review({
       </p>
     )
   const latest = report.latestCommit
-  const scripts = link.update?.latestCommit === latest ? link.update.executables : []
+  // An older server says which files are scripts only in what its background check found.
+  const found = link.update?.latestCommit === latest ? link.update.executables : []
+  const scripts = report.executables ?? found
+  const edits = report.edits ?? []
 
   return (
     <div className="flex flex-col gap-2">
@@ -147,6 +152,18 @@ export function Review({
         <p className="text-[12px] text-status-warning">
           {t('This version brings scripts. Nothing runs when it is installed.')}
         </p>
+      )}
+      {edits.length > 0 && !report.problem && (
+        <div className="text-[12px] text-status-warning">
+          <p>{t('These files were changed here. Updating replaces or removes them.')}</p>
+          <ul className="max-h-24 overflow-auto font-mono text-[11px]">
+            {edits.map((path) => (
+              <li key={path} className="break-all">
+                <bdi dir="ltr">{path}</bdi>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {report.edited && !report.problem && report.instructions !== null && (
         <label className="flex items-start gap-2 text-[12px]">
@@ -178,8 +195,7 @@ export function Review({
           disabled={
             pending ||
             Boolean(report.problem) ||
-            report.instructions === null ||
-            (report.edited && !confirmed)
+            (report.edited && (!confirmed || report.instructions === null))
           }
           onClick={() => void apply(latest)}
         >

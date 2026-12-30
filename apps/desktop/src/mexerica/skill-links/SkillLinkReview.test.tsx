@@ -148,6 +148,21 @@ test('reopening a kept update starts without replacement consent', async () => {
   )
 })
 
+test('says the version was kept once the reloaded list does', async () => {
+  const node = dom.document.createElement('div')
+  const root = createRoot(node as unknown as HTMLElement)
+  const show = (skill: SkillLink) =>
+    act(() => root.render(<Review teamId="team" scope="personal" link={skill} onDone={() => {}} />))
+
+  dom.document.body.append(node)
+  await show({ ...link, update: null })
+  assert.doesNotMatch(body().textContent, /Your version was kept/)
+  await show({ ...link, update: null, skippedCommit: oldCommit })
+  assert.match(body().textContent, /Your version was kept/)
+  await act(() => root.unmount())
+  node.remove()
+})
+
 test('the reviewed snapshot is sent only after the person confirms replacement', async () => {
   await open(async () => {
     await press('Review skill update')
@@ -178,6 +193,44 @@ test('the prior confirmation is cleared when the server asks for a fresh review'
     await press('Update to bbbbbbb')
     assert.deepEqual(updates, [])
     await press('Review again')
+    assert.equal(button('Update to bbbbbbb')?.disabled, true)
+  })
+})
+
+test('names the files edited here that the update would replace', async () => {
+  reported = { ...review, edits: ['limits.md', 'run.py'], executables: ['run.py'] }
+  await open(async () => {
+    await press('Review skill update')
+    assert.match(body().textContent, /These files were changed here/)
+    assert.deepEqual(
+      [...body().querySelectorAll('li')].map((node) => node.textContent),
+      ['limits.md', 'run.py'],
+    )
+    assert.match(body().textContent, /This version brings scripts/)
+  })
+})
+
+test('a skill nobody edited can update when its text cannot be shown', async () => {
+  reported = { ...review, edited: false, instructions: null }
+  await open(async () => {
+    await press('Review skill update')
+    assert.match(body().textContent, /The instructions could not be compared/)
+    await press('Update to bbbbbbb')
+    assert.equal(updates.length, 1)
+    assert.deepEqual(updates[0]?.overwriteEdited, [])
+  })
+})
+
+test('a change waiting for approval blocks the update and says who decides', async () => {
+  reported = {
+    ...review,
+    reviewKey: undefined,
+    instructions: undefined,
+    problem: { code: 'skill_change_waiting', message: '' },
+  }
+  await open(async () => {
+    await press('Review skill update')
+    assert.match(body().textContent, /An administrator decides on it before the update/)
     assert.equal(button('Update to bbbbbbb')?.disabled, true)
   })
 })
