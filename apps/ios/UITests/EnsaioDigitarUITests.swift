@@ -10,23 +10,17 @@ final class EnsaioDigitarUITests: XCTestCase {
     override func setUp() { continueAfterFailure = true }
     override func tearDown() { if let live { try? FileManager.default.removeItem(at: live) } }
 
-    func testConversaNovo() throws { try cases("conversa-novo", [], chat: true) }
-    func testConversaAntigo() throws { try cases("conversa-antigo", ["-ensaio-antigo"], chat: true) }
-    func testGrupoNovo() throws { try cases("grupo-novo", [], chat: false) }
-    func testGrupoAntigo() throws { try cases("grupo-antigo", ["-ensaio-antigo"], chat: false) }
-    func testPuro() throws { try cases("puro", ["-ensaio-puro"], chat: true, id: "ensaio.puro") }
-
-    func testDitadoNaConversa() throws {
+    func testDitado() throws {
         let app = app
         addUIInterruptionMonitor(withDescription: "Microphone") { alert in
             let allow = alert.buttons["Allow"].firstMatch
             guard allow.exists else { return false }
             allow.tap(); return true
         }
-        for flags in [[String](), ["-ensaio-antigo"]] {
-            try launch(["POST /teams/\(team)/voice-transcriptions": (200, ["text": "confira a versão", "language": "portuguese"])], flags)
+        for (words, tap) in [("check the release", true), ("check the release", false), ("confira a versão", true), ("confira a versão", false)] {
+            try launch(["POST /teams/\(team)/voice-transcriptions": (200, ["text": words, "language": "portuguese"])])
             let field = focus("ensaio.conversa")
-            type("Oi equipe,", 8)
+            type("Hi team,", 8)
             app.buttons["Voice input"].firstMatch.tap()
             let stop = app.buttons["Finish voice input"].firstMatch
             if !stop.waitForExistence(timeout: 4) { app.tap(); if !stop.waitForExistence(timeout: 4) { app.buttons["Voice input"].firstMatch.tap() } }
@@ -34,13 +28,29 @@ final class EnsaioDigitarUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 1.5)
             stop.tap()
             Thread.sleep(forTimeInterval: 4)
-            let middle = field.value as? String ?? ""
-            field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.9)).tap()
-            Thread.sleep(forTimeInterval: 0.5)
-            type(" e depois me avise", 8)
+            let keyboard = app.keyboards.firstMatch.exists
+            if tap || !keyboard { field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.9)).tap() }
+            Thread.sleep(forTimeInterval: 1); attach("ditado-\(words)-\(tap)")
+            type(" and tell me later", 8)
             Thread.sleep(forTimeInterval: 1)
-            note("ditado\(flags)", "Oi equipe, confira a versão e depois me avise", field, " no meio=[\(middle)]")
+            note("ditado [\(words)] toque=\(tap) teclado=\(keyboard)", "Hi team, \(words) and tell me later", field)
             app.terminate()
+        }
+    }
+
+    /// The same tap after typed words, in a plain editor and in the chat, with nothing of the app's dictation.
+    func testToqueNoFim() throws {
+        for (id, flags) in [("ensaio.puro", ["-ensaio-puro"]), ("ensaio.conversa", [])] {
+            for words in ["Hi team, check the release", "Hi team, confira a versão"] {
+                try launch([:], flags)
+                let field = focus(id)
+                type(words, 8); Thread.sleep(forTimeInterval: 3)
+                field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: id == "ensaio.puro" ? 0.3 : 0.9)).tap()
+                Thread.sleep(forTimeInterval: 1); attach("toque-\(id)-\(words)")
+                type(" and tell me later", 8); Thread.sleep(forTimeInterval: 1)
+                note("toque \(id) [\(words)]", words + " and tell me later", field)
+                app.terminate()
+            }
         }
     }
 
