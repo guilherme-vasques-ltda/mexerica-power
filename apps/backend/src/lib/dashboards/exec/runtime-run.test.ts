@@ -46,7 +46,14 @@ describe('parseRunnerError', () => {
 })
 
 const panel = { _id: new ObjectId(), kind: 'scalar' } as DashboardPanel
-const scalar = { kind: 'scalar', title: 'Total', value: 42, unit: 'usd' }
+const scalar = {
+  kind: 'scalar',
+  title: 'Total',
+  value: 42,
+  unit: 'usd',
+  deltaPct: -8,
+  betterWhen: 'lower',
+}
 const token = 'panel-token-value'
 
 function runtime(

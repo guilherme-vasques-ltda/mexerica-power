@@ -138,6 +138,7 @@ export type DashboardPanelOutput =
       value: number
       unit: 'usd' | 'count' | 'percent'
       deltaPct?: number
+      betterWhen?: 'higher' | 'lower'
       sublabel?: string
     }
   | {
