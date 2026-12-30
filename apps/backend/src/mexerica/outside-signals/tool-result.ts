@@ -26,7 +26,7 @@ function fieldsOf(value: unknown): Fields | undefined {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Fields) : undefined
 }
 
-function parsedJson(text: string): unknown {
+export function parsedJson(text: string): unknown {
   if (text.length > MAX_JSON_CHARS || !/^\s*[[{]/.test(text)) return undefined
   try {
     return JSON.parse(text) as unknown

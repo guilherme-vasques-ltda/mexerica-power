@@ -1,0 +1,114 @@
+// The addresses each person's Agents read in text from outside, and the ones the person approved.
+// The address itself is never stored, only its hash with the person's id.
+import { createHash } from 'node:crypto'
+
+import { db } from '@/lib/db'
+
+import type { FoundAddress } from './addresses'
+
+export type ReadFrom = 'mail' | 'page' | 'service'
+export type DestinationDoc = {
+  _id: string
+  userId: string
+  from: ReadFrom
+  /** Names it was shown with, when it came alone in a field. */
+  names: string[]
+  /** It came alone in a field, as a sender or a guest does, not only inside a text. */
+  field?: true
+  /** It came from the person's own contacts. */
+  contact?: true
+  allowedAt?: Date
+  /** The turn in which the person said no. */
+  refusedIn?: string
+  expiresAt?: Date
+}
+
+const KEPT_MS = 7 * 24 * 60 * 60 * 1000
+const MAX_PER_READ = 500
+const MAX_NAMES = 5
+
+export const destinations = () =>
+  db().collection<DestinationDoc>('mexerica_outside_destinations')
+
+export const setupDestinationIndexes = () =>
+  destinations().createIndexes([
+    { key: { expiresAt: 1 }, expireAfterSeconds: 0 },
+    { key: { userId: 1 } },
+  ])
+
+export const eraseAccountDestinations = (userId: string) => destinations().deleteMany({ userId })
+
+const idOf = (userId: string, address: string) =>
+  createHash('sha256').update(JSON.stringify([userId, address])).digest('hex')
+
+export async function rememberRead(
+  userId: string,
+  found: FoundAddress[],
+  from: ReadFrom,
+  contact: boolean,
+  now = new Date(),
+): Promise<void> {
+  if (found.length === 0) return
+  await destinations().bulkWrite(
+    found.slice(0, MAX_PER_READ).map(({ address, names, field }) => ({
+      updateOne: {
+        filter: { _id: idOf(userId, address) },
+        update: [
+          {
+            $set: {
+              userId: { $literal: userId },
+              from: { $ifNull: ['$from', from] },
+              names: {
+                $slice: [
+                  { $setUnion: [{ $ifNull: ['$names', []] }, { $literal: names }] },
+                  MAX_NAMES,
+                ],
+              },
+              ...(field ? { field: true } : {}),
+              ...(field && contact ? { contact: true } : {}),
+              expiresAt: {
+                $cond: [
+                  { $gt: ['$allowedAt', null] },
+                  '$$REMOVE',
+                  new Date(now.getTime() + KEPT_MS),
+                ],
+              },
+            },
+          },
+        ],
+        upsert: true,
+      },
+    })),
+    { ordered: false },
+  )
+}
+
+/** What is known of each address that was read outside and not approved. */
+export async function readOutside(userId: string, addresses: string[]) {
+  const byId = new Map(addresses.map((address) => [idOf(userId, address), address]))
+  const rows = await destinations()
+    .find({ _id: { $in: [...byId.keys()] }, allowedAt: { $exists: false } })
+    .toArray()
+
+  return rows.flatMap((row) => {
+    const address = byId.get(row._id)
+
+    return address ? [{ ...row, address }] : []
+  })
+}
+
+export type OutsideAddress = Awaited<ReturnType<typeof readOutside>>[number]
+
+export async function allowDestinations(userId: string, addresses: string[]) {
+  await destinations().updateMany(
+    { _id: { $in: addresses.map((address) => idOf(userId, address)) } },
+    { $set: { allowedAt: new Date() }, $unset: { expiresAt: '', refusedIn: '' } },
+  )
+}
+
+export async function refuseDestinations(userId: string, addresses: string[], turnKey: string) {
+  await destinations().updateMany(
+    { _id: { $in: addresses.map((address) => idOf(userId, address)) } },
+    { $set: { refusedIn: turnKey } },
+  )
+}

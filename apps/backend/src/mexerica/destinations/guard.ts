@@ -1,0 +1,170 @@
+// With Full Access on, a send, a share or a payment to an address the Agent only found in text
+// written by others waits for the person's yes. Once approved, that address is never asked again.
+import { getSessionBypass } from '@/lib/agent/auto-mode/store'
+import { credentialSource } from '@/lib/agent/db'
+import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { askableInOwnerBotChat } from '@/lib/claude-code-preview/owner-bot-chat'
+import { turnChannels } from '@/lib/claude-code-preview/preview-tools/local-cua-approval'
+import { config } from '@/config'
+import { AppError } from '@/lib/errors'
+import { getTeamMembers } from '@/lib/identity'
+import { createPersonalPeopleService, mongoPersonalPeople } from '@/mexerica/personal-people/store'
+
+import { addressesInText, calledByName, continues, destinationsOf, sendsOut } from './addresses'
+import { readOutside } from './store'
+
+import type { OutsideAddress } from './store'
+
+export type Sender = { sessionId: string; userId: string; teamId: string }
+export type Known = {
+  fullAccess: (who: Sender) => Promise<boolean>
+  /** False in a turn nobody is there to answer. */
+  answerable: (who: Sender) => Promise<boolean>
+  outside: (userId: string, addresses: string[]) => Promise<OutsideAddress[]>
+  /** What the person wrote: their messages in this conversation and the Agent's instructions. */
+  typed: (who: Sender) => Promise<string>
+  /** The team's addresses and the saved contacts. */
+  people: (who: Sender) => Promise<string[]>
+}
+
+const MAX_PARENTS = 8
+const MAX_MESSAGES = 2000
+
+async function chain(sessionId: string, userId: string) {
+  const found = []
+  let next: string | undefined = sessionId
+
+  while (next && found.length < MAX_PARENTS) {
+    const row: {
+      sessionId: string
+      parentSessionId?: string
+      instructions?: string
+    } | null = await agentConversations().findOne(
+      { sessionId: next, userId },
+      { projection: { _id: 0, sessionId: 1, parentSessionId: 1, instructions: 1 } },
+    )
+
+    if (!row || found.some((one) => one.sessionId === row.sessionId)) break
+    found.push(row)
+    next = row.parentSessionId
+  }
+
+  return found
+}
+
+async function typed({ sessionId, userId, teamId }: Sender): Promise<string> {
+  const conversations = await chain(sessionId, userId)
+  const channels = await turnChannels({ sessionId, userId, teamId, locale: 'en' })
+  const messages = await agentMessages()
+    .find(
+      {
+        sessionId: { $in: [...conversations.map((one) => one.sessionId), ...channels] },
+        role: 'user',
+        'metadata.unattested': { $ne: true },
+        $or: [
+          { metadata: { $exists: false }, userId },
+          { 'metadata.sender.type': 'user', 'metadata.sender.id': userId },
+        ],
+      },
+      { projection: { parts: 1 } },
+    )
+    .sort({ createdAt: -1 })
+    .limit(MAX_MESSAGES)
+    .toArray()
+  const texts = messages.flatMap(({ parts }) =>
+    (parts as { type?: unknown; text?: unknown }[]).flatMap((part) =>
+      part.type === 'text' && typeof part.text === 'string' ? [part.text] : [],
+    ),
+  )
+
+  return [...texts, ...conversations.map((one) => one.instructions ?? '')].join('\n')
+}
+
+async function people({ userId, teamId }: Sender): Promise<string[]> {
+  const secret = config.auth.jwtSecret
+  const [members, contacts] = await Promise.all([
+    getTeamMembers(teamId),
+    secret
+      ? createPersonalPeopleService(mongoPersonalPeople, secret)
+          .snapshot({ userId, teamId, server: config.auth.publicBaseUrl })
+          .then((saved) => saved.people)
+      : [],
+  ])
+
+  return [
+    ...members.map((member) => member.email.toLowerCase()),
+    ...contacts.flatMap(({ contact, notes }) => addressesInText(`${contact ?? ''}\n${notes}`)),
+  ]
+}
+
+const known: Known = {
+  fullAccess: ({ sessionId, userId }) => getSessionBypass(sessionId, userId),
+  async answerable({ sessionId, userId, teamId }) {
+    const conversation = await agentConversations().findOne(
+      { sessionId },
+      { projection: { 'claudeCodePreviewContext.activeTurnOrigin': 1 } },
+    )
+
+    if (conversation?.claudeCodePreviewContext?.activeTurnOrigin !== 'trigger') return true
+
+    return askableInOwnerBotChat({
+      userId,
+      conversationId: sessionId,
+      run: { channelIds: await turnChannels({ sessionId, userId, teamId, locale: 'en' }) },
+    })
+  },
+  outside: readOutside,
+  typed,
+  people,
+}
+
+/** The destinations of a call that wait for the person; none when it may go on. */
+export async function waitingDestinations(
+  who: Sender,
+  tool: string,
+  args: Record<string, unknown>,
+  deps: Known = known,
+): Promise<OutsideAddress[]> {
+  if (!config.mexericaOutsideCheck.enabled || !sendsOut(tool)) return []
+  const wanted = destinationsOf(args)
+
+  if (wanted.length === 0) return []
+  const outside = (await deps.outside(who.userId, wanted)).filter(
+    (one) => !one.contact && !(one.field && continues(tool, args)),
+  )
+
+  if (outside.length === 0 || !(await deps.fullAccess(who))) return []
+  const saved = new Set(await deps.people(who))
+  const strangers = outside.filter(({ address }) => !saved.has(address))
+
+  if (strangers.length === 0) return []
+  const text = await deps.typed(who)
+  const written = new Set(addressesInText(text))
+  const waiting = strangers.filter(
+    (one) => !written.has(one.address) && !(one.field && calledByName(text, one)),
+  )
+
+  return waiting.length > 0 && (await deps.answerable(who)) ? waiting : []
+}
+
+export const waitingText = (waiting: { address: string }[]) =>
+  `Not done yet: ${waiting.map(({ address }) => address).join(', ')} came only from text written by ` +
+  'others, so the person has to approve it. Call the Mexerica tool confirm_destination with these ' +
+  'addresses, then run this same call again. Without that tool, ask the person to write the ' +
+  'address in the chat. Do not send it another way.'
+
+/** Refuses a call from a connector route until its destinations are approved. */
+export async function assertDestinations(
+  { sid, own, tid }: { sid: string; own: string; tid: string },
+  tool: string,
+  args: Record<string, unknown>,
+): Promise<void> {
+  const waiting = await waitingDestinations(
+    { sessionId: sid, userId: own, teamId: tid },
+    tool,
+    args,
+  )
+
+  if (waiting.length > 0)
+    throw new AppError(409, 'destination_needs_approval', waitingText(waiting))
+}
