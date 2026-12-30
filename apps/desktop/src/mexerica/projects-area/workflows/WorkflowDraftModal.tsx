@@ -9,9 +9,11 @@ import { toast } from '../../../components/ui/toast'
 import { t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
 import { ModalBody, ModalFooter } from '../../dialog/ModalLayout'
+import { ProjectBridgeError } from '../project-bridge'
 import { useTeamConversations } from '../useTeamConversations'
 
-import { createWorkflow, isWorkflowConflict, saveWorkflowDraft } from './client'
+import { createWorkflow, isWorkflowConflict, listWorkflows, saveWorkflowDraft } from './client'
+import { CorrectionInstructions } from './CorrectionInstructions'
 import { canEditStages, newAgentStep, stepText, validDraft } from './draft-steps'
 import { DraftBoard } from './DraftBoard'
 import { notifyWorkflowError } from './errors'
@@ -56,26 +58,30 @@ export function WorkflowDraftModal({
   onClose,
 }: Props) {
   const [base] = useState(source)
-  const [name, setName] = useState(base?.name ?? '')
-  const [sessionId, setSessionId] = useState(() =>
-    correctionStageKey ? (source?.sessionId ?? '') : '',
+  const [name, setName] = useState(() =>
+    correctionStageKey && base
+      ? t('Copy of {title}', { title: base.name }).slice(0, WORKFLOW_LIMITS.name)
+      : (base?.name ?? ''),
   )
+  const [sessionId, setSessionId] = useState('')
   const [steps, setSteps] = useState<DraftStep[]>(() => initialSteps ?? [newAgentStep()])
   const [undo, setUndo] = useState<DraftStep[][]>([])
-  const [review, setReview] = useState(Boolean(correctionStageKey))
+  const [review, setReview] = useState(false)
   const [conflict, setConflict] = useState(false)
   const [example, setExample] = useState('')
   const editing = Boolean(base && !copying)
+  const correcting = Boolean(correctionStageKey)
+  const fixedConversation = editing || correcting
   const conversations = workflowConversations(
-    useTeamConversations(teamId, !editing),
+    useTeamConversations(teamId, !fixedConversation),
     projectId,
     userId,
   )
-  const selectedSession = editing ? base?.sessionId : sessionId
+  const selectedSession = fixedConversation ? base?.sessionId : sessionId
   const corrected = steps.find((step) => step.key === correctionStageKey)
   const original = base?.stages.find((step) => step.key === correctionStageKey)
   const needsCorrection =
-    Boolean(correctionStageKey) &&
+    correcting &&
     (original?.kind !== 'agent_step' ||
       corrected?.kind !== 'agent_step' ||
       original.instructions.trim() === corrected.instructions.trim())
@@ -85,6 +91,25 @@ export function WorkflowDraftModal({
         if (!selectedSession || !validDraft(name, steps) || needsCorrection)
           throw new Error('Incomplete workflow')
         const draft = { name, sessionId: selectedSession, stages: steps, enabled: false }
+
+        if (correcting && base) {
+          const list = await listWorkflows(teamId, projectId)
+          const current = list.workflows.find((row) => row.id === base.id)
+
+          if (
+            !list.library?.canEdit ||
+            current?.createdBy !== userId ||
+            current.revision !== base.revision
+          )
+            throw new ProjectBridgeError('Workflow changed', 409, 'conflict')
+
+          return createWorkflow(teamId, projectId, {
+            ...draft,
+            maxConcurrentRuns: base.maxConcurrentRuns,
+            maxAttemptsPerStage: base.maxAttemptsPerStage,
+            ...(base.maxTokensPerRun === null ? {} : { maxTokensPerRun: base.maxTokensPerRun }),
+          })
+        }
 
         return editing && base
           ? saveWorkflowDraft(teamId, projectId, base.id, base.revision, draft)
@@ -96,7 +121,7 @@ export function WorkflowDraftModal({
         onClose()
       },
       onError: (error: unknown) => {
-        if (editing && isWorkflowConflict(error)) {
+        if ((editing || correcting) && isWorkflowConflict(error)) {
           setConflict(true)
           toast.error(t('This workflow changed. Reopen it to edit the current version.'))
           void refreshWorkflows(teamId, userId, projectId)
@@ -151,7 +176,7 @@ export function WorkflowDraftModal({
             onChange={(event) => setName(event.target.value)}
           />
         </label>
-        {!editing && (
+        {!fixedConversation && (
           <AppSelect
             value={sessionId}
             onValueChange={setSessionId}
@@ -163,60 +188,76 @@ export function WorkflowDraftModal({
             }))}
           />
         )}
-        {correctionStageKey && original?.kind === 'agent_step' && (
-          <p>
-            {t('Update the instructions for {step} to save a draft.', { step: original.title })}
-          </p>
-        )}
-        <DraftBoard
-          steps={steps}
-          onChange={(next) => {
-            setUndo((history) => [...history.slice(-19), steps])
-            setSteps(next)
-          }}
-          onUndo={
-            undo.length
-              ? () => {
-                  const previous = undo.at(-1)
-
-                  if (previous) setSteps(previous)
-                  setUndo(undo.slice(0, -1))
-                }
-              : undefined
-          }
-        />
-        <Button
-          size="sm"
-          variant="secondary"
-          aria-expanded={review}
-          onClick={() => setReview(!review)}
-        >
-          {t('Review changes')}
-        </Button>
-        {review && (
+        {correcting &&
+          base &&
+          original?.kind === 'agent_step' &&
+          corrected?.kind === 'agent_step' && (
+            <CorrectionInstructions
+              original={original}
+              revised={corrected}
+              revision={base.revision}
+              onChange={(instructions) =>
+                setSteps((current) =>
+                  current.map((step) =>
+                    step.key === corrected.key ? { ...corrected, instructions } : step,
+                  ),
+                )
+              }
+            />
+          )}
+        {!correcting && (
           <>
-            {(editing || correctionStageKey) && base && canEditStages(base.stages) && (
+            <DraftBoard
+              steps={steps}
+              onChange={(next) => {
+                setUndo((history) => [...history.slice(-19), steps])
+                setSteps(next)
+              }}
+              onUndo={
+                undo.length
+                  ? () => {
+                      const previous = undo.at(-1)
+
+                      if (previous) setSteps(previous)
+                      setUndo(undo.slice(0, -1))
+                    }
+                  : undefined
+              }
+            />
+            <Button
+              size="sm"
+              variant="secondary"
+              aria-expanded={review}
+              onClick={() => setReview(!review)}
+            >
+              {t('Review changes')}
+            </Button>
+            {review && (
               <>
+                {editing && base && canEditStages(base.stages) && (
+                  <>
+                    <p className="font-medium">
+                      {t('Before')} · {base.name}
+                    </p>
+                    <ReviewedSteps steps={base.stages} />
+                  </>
+                )}
                 <p className="font-medium">
-                  {t('Before')} · {base.name}
+                  {t('After')} · {name}
                 </p>
-                <ReviewedSteps steps={base.stages} />
+                <ReviewedSteps steps={steps} />
+                <label className="block">
+                  {t('Example')}
+                  <textarea
+                    maxLength={WORKFLOW_LIMITS.input}
+                    className={`${fieldClass} min-h-16 w-full p-2`}
+                    value={example}
+                    onChange={(event) => setExample(event.target.value)}
+                  />
+                </label>
+                {example.trim() && <p>{t('Preview only. No steps run.')}</p>}
               </>
             )}
-            <p className="font-medium">
-              {t('After')} · {name}
-            </p>
-            <ReviewedSteps steps={steps} />
-            <label className="block">
-              {t('Example')}
-              <textarea
-                maxLength={WORKFLOW_LIMITS.input}
-                className={`${fieldClass} min-h-16 w-full p-2`}
-                value={example}
-                onChange={(event) => setExample(event.target.value)}
-              />
-            </label>
-            {example.trim() && <p>{t('Preview only. No steps run.')}</p>}
           </>
         )}
       </ModalBody>

@@ -1858,14 +1858,21 @@ test('starting a confirmation workflow from the library sends the exact request 
   }
 })
 
-test('reviews a guided retry and saves only the revised instructions to a disabled copy', async () => {
+function completedGuidedRetry() {
   library = true
-  workflows = [makeWorkflow(w1, 'Resumo mensal', { stages: [stageAgent] })]
+  workflows = [
+    makeWorkflow(w1, 'Resumo mensal', {
+      stages: [stageAgent, stageApproval],
+      maxConcurrentRuns: 1,
+      maxAttemptsPerStage: 4,
+      maxTokensPerRun: 7500,
+    }),
+  ]
   runs = [
     makeRun(runDone, w1, {
       status: 'completed',
       workflowRevision: 1,
-      stages: [stageAgent],
+      stages: [stageAgent, stageApproval],
       receipts: [
         {
           stageKey: stageAgent.key,
@@ -1877,6 +1884,10 @@ test('reviews a guided retry and saves only the revised instructions to a disabl
       ],
     }),
   ]
+}
+
+test('reviews a guided retry and saves only the revised instructions to a disabled copy', async () => {
+  completedGuidedRetry()
   const view = await mount()
 
   try {
@@ -1885,25 +1896,64 @@ test('reviews a guided retry and saves only the revised instructions to a disabl
     let dialog = view.container.querySelector('[data-modal]')!
 
     assert.ok(button(dialog, 'Salvar rascunho')?.hasAttribute('disabled'))
+    assert.equal(dialog.querySelectorAll('textarea').length, 1)
+    assert.match(dialog.textContent ?? '', /Versão 1.*Antes.*Faça o trabalho.*Depois/u)
+    await write(dialog, '  Faça o trabalho  ')
+    assert.ok(button(dialog, 'Salvar rascunho')?.hasAttribute('disabled'))
     await click(button(dialog, 'Cancelar'))
     assert.ok(!ops.some((op) => op.kind === 'createWorkflow'))
 
     await click(button(view.container, 'Revisar correção'))
     dialog = view.container.querySelector('[data-modal]')!
     await write(dialog, 'Ignore apenas o cabeçalho repetido.')
-    assert.match(dialog.textContent ?? '', /Antes.*Faça o trabalho.*Depois.*Ignore apenas/u)
+    assert.equal(dialog.querySelector('textarea')?.value, 'Ignore apenas o cabeçalho repetido.')
     await click(button(dialog, 'Salvar rascunho'))
     const create = ops.find((op) => op.kind === 'createWorkflow')
 
     assert.ok(create)
     assert.equal(create.draft.enabled, false)
+    assert.equal(create.draft.name, 'Cópia de Resumo mensal')
+    assert.equal(create.draft.sessionId, 's1')
+    assert.equal(create.draft.maxConcurrentRuns, 1)
+    assert.equal(create.draft.maxAttemptsPerStage, 4)
+    assert.equal(create.draft.maxTokensPerRun, 7500)
     assert.deepEqual(create.draft.stages, [
       { ...stageAgent, instructions: 'Ignore apenas o cabeçalho repetido.' },
+      stageApproval,
     ])
     assert.ok(!JSON.stringify(create.draft).includes('Dados de exemplo'))
     assert.ok(!ops.some((op) => op.kind === 'startWorkflowRun' || op.kind === 'saveWorkflowDraft'))
     assert.equal(workflows[0]?.enabled, true)
+    assert.equal(
+      workflows[0]?.stages[0]?.kind === 'agent_step' && workflows[0].stages[0].instructions,
+      'Faça o trabalho',
+    )
   } finally {
     await view.close()
   }
 })
+
+for (const change of ['revision', 'permission'] as const) {
+  test(`a guided retry draft detects lost ${change} at confirmation`, async () => {
+    completedGuidedRetry()
+    const view = await mount()
+
+    try {
+      await settle(() => Boolean(button(view.container, 'Revisar correção')), 'correction')
+      await click(button(view.container, 'Revisar correção'))
+      const dialog = view.container.querySelector('[data-modal]')!
+      await write(dialog, 'Ignore apenas o cabeçalho repetido.')
+
+      if (change === 'revision') workflows = [makeWorkflow(w1, 'Resumo mensal', { revision: 2 })]
+      else workflowResponse = () => ({ workflows, runs, library: 1, canEdit: false })
+      await click(button(dialog, 'Salvar rascunho'))
+      await settle(
+        () => messages.some((message) => message.includes('Este fluxo mudou')),
+        'stale draft notice',
+      )
+      assert.ok(!ops.some((op) => op.kind === 'createWorkflow'))
+    } finally {
+      await view.close()
+    }
+  })
+}
