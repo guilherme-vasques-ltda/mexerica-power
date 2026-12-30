@@ -20,6 +20,7 @@ import { createBotBridge, GROK_BRIDGE_PATH } from '@/mexerica/bot-bridge/routes'
 import { startBridgeSweeps } from '@/mexerica/bot-bridge/sweeps'
 import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { createPageOpenerRoutes } from '@/mexerica/pages/opener'
+import { startPlanBoxSweep } from '@/mexerica/box-idle/plan-sweep'
 import { startIdleBoxSweep } from '@/mexerica/box-idle/sweep'
 import { calendlyHookRoutes, createCalendlyNoticeRoutes } from '@/mexerica/calendly/hook-routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
@@ -93,7 +94,8 @@ import { createVaultEntryRoutes } from '@/mexerica/vault-entries/routes'
 import { createOutsideCheckRoutes } from '@/mexerica/outside-check/routes'
 import { outsideCheckRouteDeps } from '@/mexerica/outside-check/wiring'
 import { createImageRoutes } from '@/mexerica/images/routes'
-import { imageRouteDeps, startImageSweep } from '@/mexerica/images/wiring'
+import { createFalRelayRoutes } from '@/mexerica/images/relay-routes'
+import { falRelayDeps, imageRouteDeps, startImageSweep } from '@/mexerica/images/wiring'
 import { createReplySuggestionRoutes } from '@/mexerica/next-prompt/replies/routes'
 import { createResearchRoutes } from '@/mexerica/research/routes'
 import { researchRouteDeps } from '@/mexerica/research/wiring'
@@ -257,6 +259,7 @@ app.route('/mexerica-voice', createMexericaVoiceRoutes())
 app.route('/mexerica-research', createResearchRoutes(researchRouteDeps(), requireAuth))
 app.route('/mexerica-outside-check', createOutsideCheckRoutes(outsideCheckRouteDeps(), requireAuth))
 app.route('/mexerica-images', createImageRoutes(imageRouteDeps(), requireAuth))
+app.route('/mexerica-fal', createFalRelayRoutes(falRelayDeps(), requireAuth))
 app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route('/mexerica-pages', createPageOpenerRoutes())
 app.route('/mexerica-private', createPrivateRoomRoutes())
@@ -359,6 +362,7 @@ let stopBellSweep: (() => void) | undefined
 let stopSlackDecisionReconcileSweep: (() => Promise<void>) | undefined
 let stopIdleReplaySweep: (() => void) | undefined
 let stopIdleBoxSweep: (() => void) | undefined
+let stopPlanBoxSweep: (() => void) | undefined
 let stopImageSweep: (() => void) | undefined
 let stopUnfinishedUploadSweep: (() => void) | undefined
 let stopModelCatalogRefresh: (() => void) | undefined
@@ -388,6 +392,7 @@ export async function startMexericaJobs(): Promise<void> {
   stopIdleReplaySweep ??= startIdleReplaySweeper()
   startComposioCatalogRefresh()
   stopIdleBoxSweep = startIdleBoxSweep()
+  stopPlanBoxSweep = startPlanBoxSweep()
   stopModelCatalogRefresh = startModelCatalogRefresh()
   startMessageSearchBackfill()
   startPdfReading()
@@ -408,6 +413,7 @@ export async function stopMexericaJobs(): Promise<void> {
   stopIdleReplaySweep?.()
   stopIdleReplaySweep = undefined
   stopIdleBoxSweep?.()
+  stopPlanBoxSweep?.()
   stopImageSweep?.()
   stopImageSweep = undefined
   stopUnfinishedUploadSweep?.()

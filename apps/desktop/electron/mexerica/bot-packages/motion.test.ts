@@ -14,7 +14,7 @@ test('Motion direction commands are available without a media account', () => {
   assert.match(files['skills/estudio/motor/volume.py']!, /studio\(\)/u)
 
   assert.ok(motion)
-  assert.equal(motion.version, '2.0.0')
+  assert.equal(motion.version, '2.1.0')
   assert.match(motion.instructions, /primeiro rascunho/u)
   assert.ok(motion.examples.includes('/demo ficha'))
   for (const key of ['direcao', 'storyboard', 'fotografia', 'tipografia', 'volume', 'comparar']) {
