@@ -55,14 +55,14 @@ function conversationConsent() {
     ) {
       const grant = issued.get(token)
 
-      return Boolean(
+      return (
         grant?.audience === context.audience &&
         grant.teamId === context.teamId &&
         grant.ownerId === context.ownerId &&
         grant.linkId === context.linkId &&
         grant.epoch === context.epoch &&
         grant.expiresAt > now &&
-        grant.scopes.includes(permission),
+        grant.scopes.includes(permission)
       )
     },
     revoke: (key: symbol) => issued.delete(key),
