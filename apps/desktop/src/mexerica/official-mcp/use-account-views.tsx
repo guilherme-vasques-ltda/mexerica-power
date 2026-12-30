@@ -33,7 +33,7 @@ export function useAccountViews(
     const keepa = provider.id === 'keepa'
     const reconnecting = connecting && 'connection' in connecting && connecting.connection === id
 
-    const view = {
+    const view: AccountView = {
       key: id ?? account.createdAt,
       name: account.name ?? provider.name,
       ...(keepa && usable && { detail: t('Connected') }),
@@ -112,7 +112,7 @@ export function useAccountViews(
             }),
           }
         : { note: t('It works in your own conversations. Bots cannot use it yet.') }),
-    } satisfies AccountView
+    }
 
     if (id && view.access && provider.botAccessReview)
       return {

@@ -36,7 +36,6 @@ const PENDING_MS = 10 * 60 * 1000
  * finish it; a newer start replaces the older one, as it does on the server.
  */
 const pending = new Map<
-  OfficialMcpAccessReview,
   OfficialMcpId,
   {
     account: SignedIn
