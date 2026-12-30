@@ -2,7 +2,7 @@ import { tokenUsageWindow } from '../../views/settings/tokenUsagePresentation.ts
 
 import type { TeamUsageQuery, TeamUsageRow } from '../../types/usage'
 
-const HALF_DAY_MS = 12 * 60 * 60 * 1000
+const DAY_MS = 24 * 60 * 60 * 1000
 
 export type UsageImage = {
   from: string
@@ -34,11 +34,15 @@ export function usageImageSummary(
   const values = days.map(() => 0)
 
   for (const row of rows) {
-    // The server may keep older time zone rules, which move the start of a day by an hour.
+    // The server may keep older time zone rules, which move the start of a day by an hour. At the
+    // edges of the period, that hour comes back as part of the day before or after it.
     const time = Date.parse(row?.keys?.time ?? '')
-    const day = starts.findIndex((start) => Math.abs(start - time) < HALF_DAY_MS)
+    const distances = starts.map((start) => Math.abs(start - time))
+    const distance = Math.min(...distances)
+    const day = distances.indexOf(distance)
 
-    if (day < 0 || !Number.isFinite(row.totalTokens) || row.totalTokens < 0) return undefined
+    if (!(distance <= DAY_MS) || !Number.isFinite(row.totalTokens) || row.totalTokens < 0)
+      return undefined
     values[day] = (values[day] ?? 0) + row.totalTokens
   }
 

@@ -83,3 +83,17 @@ test('counts a day the server starts an hour earlier or later', () => {
   assert.equal(summary?.activeDays, 3)
   assert.deepEqual(summary?.distribution, [0.5, 1, ...Array<number>(27).fill(0), 1])
 })
+
+test('keeps the hour that the server places just outside the period', () => {
+  const { days } = usageImageWindow(new Date(2026, 11, 29))
+  const at = (day: string, hours: number) =>
+    new Date(Date.parse(day) + hours * 3_600_000).toISOString()
+  const summary = usageImageSummary(days, [
+    row(at(days[0]!, -23), 400),
+    row(at(days[0]!, 1), 400),
+    row(at(days.at(-1)!, 23), 800),
+  ])
+
+  assert.deepEqual(summary?.distribution, [1, ...Array<number>(28).fill(0), 1])
+  assert.equal(usageImageSummary(days, [row(at(days[0]!, -47), 1)]), undefined)
+})
