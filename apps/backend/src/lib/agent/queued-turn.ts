@@ -64,14 +64,6 @@ async function ready(userId: string, sessionId: string, target: AgentConversatio
  * runtime to reattach, as it does for an offline computer; after the same grace its
  * senders are told. `waiting` when the head was not taken from the queue (a person's send).
  */
-const requeueWaiting = (
-  target: AgentConversation,
-  rest: PendingUserMessage[],
-  head: PendingUserMessage,
-  waiting: boolean,
-  epoch?: number,
-) => requeueTurnQueue(target.userId, target.sessionId, rest, head, undefined, waiting, epoch)
-
 async function holdForReattach(
   target: AgentConversation,
   head: PendingUserMessage[],
@@ -84,9 +76,13 @@ async function holdForReattach(
   if (waiting && (await recoverAbandonedComputerWait(target, first)) !== 'none') {
     retryQueuedTurn(target.userId, target.sessionId)
   } else if (withinOfflineGrace(first)) {
-    const held = { ...first, offlineSince: first.offlineSince ?? new Date().toISOString() }
+    const offlineSince = first.offlineSince ?? new Date().toISOString()
 
-    await requeueWaiting(target, rest, held, waiting, expectedEpoch)
+    await requeueTurnQueue(target.userId, target.sessionId, rest, first, {
+      waiting,
+      expectedEpoch,
+      offlineSince,
+    })
   } else {
     const told = waiting
       ? await takePendingUserMessages(target.userId, target.sessionId, head)
@@ -331,9 +327,12 @@ async function launchChat(
     if (failing ? withinOfflineGrace(item) : mayStartLater(error)) {
       // Only an unbroken run of such tries counts toward the grace.
       const offlineSince = failing ? (item.offlineSince ?? new Date().toISOString()) : undefined
-      const retry = { ...item, offlineSince }
 
-      await requeueWaiting(target, [], retry, true, expectedEpoch)
+      await requeueTurnQueue(target.userId, target.sessionId, [], item, {
+        waiting: true,
+        expectedEpoch,
+        offlineSince,
+      })
     } else if (code === 'computer_wait_conflict_pending')
       retryQueuedTurn(target.userId, target.sessionId)
     else if ((await takePendingUserMessages(target.userId, target.sessionId, [item])).length) {
