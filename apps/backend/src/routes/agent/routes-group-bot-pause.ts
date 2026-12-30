@@ -76,13 +76,12 @@ groupBotPauseRoutes.get(groupBotPath, async (c) => {
 })
 
 groupBotPauseRoutes.patch(groupBotPath, async (c) => {
+  const { channel, bot } = await ownedGroupBot(c)
   const parsed = change.safeParse(await c.req.json().catch(() => null))
 
   if (!parsed.success) throw new AppError(400, 'invalid_request', 'A pause or review is required.')
   if (parsed.data.paused && !config.mexericaGroupBotPauseEnabled)
     throw new AppError(403, 'group_bot_pause_disabled', 'Pausing agents is disabled.')
-  const { channel, bot } = await ownedGroupBot(c)
-
   await setGroupBotPause(
     channel,
     bot.sessionId,
