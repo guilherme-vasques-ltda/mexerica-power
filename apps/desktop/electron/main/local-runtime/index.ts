@@ -270,7 +270,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       version: () => app.getVersion(),
       state: getUpdaterState,
       ready: readyUpdate,
-      install: installUpdate,
+      install: () => void installUpdate(),
       autoInstall: { read: readAutoInstall, write: writeAutoInstall },
       changed: () => tunnel?.sendStatus(),
     })
