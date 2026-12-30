@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
-import { act, useState } from 'react'
+import { act, createRef, useImperativeHandle, useState } from 'react'
+
+import type { Ref } from 'react'
 
 import type {
   AutomationDraftRequest,
@@ -48,67 +50,67 @@ const initial = {
   zone: 'UTC',
 }
 
-let result: ReturnType<typeof useAutomationCoauthor>
-let current = initial
+type FormState = { draft: typeof initial; coauthor: ReturnType<typeof useAutomationCoauthor> }
 
-function Form() {
+function Form({ ref }: { ref: Ref<FormState> }) {
   const [draft, setDraft] = useState(initial)
+  const coauthor = useAutomationCoauthor('team', draft, setDraft)
 
-  current = draft
-  result = useAutomationCoauthor('team', draft, setDraft)
+  useImperativeHandle(ref, () => ({ draft, coauthor }), [draft, coauthor])
 
   return null
 }
 
 test('a pending reply respects edits and cannot fill a different or cancelled destination', async () => {
   const host = dom.document.createElement('div')
+  const form = createRef<FormState>()
 
   dom.document.body.append(host)
   const root = createRoot(host as unknown as HTMLElement)
 
-  await act(() => root.render(<Form />))
-  await act(() => result.setGoal('Tell me on Fridays about overdue orders'))
+  await act(() => root.render(<Form ref={form} />))
+  await act(() => form.current!.coauthor.setGoal('Tell me on Fridays about overdue orders'))
   let writing = Promise.resolve()
 
   await act(() => {
-    writing = result.ask()
+    writing = form.current!.coauthor.ask()
   })
-  await act(() => result.change({ name: 'My name', expression: '30 10 * * 1' }))
+  await act(() => form.current!.coauthor.change({ name: 'My name', expression: '30 10 * * 1' }))
   await act(async () => {
     answer.resolve({ name: 'Other name', hour: 8, minute: 0, days: [5] })
     await writing
   })
-  assert.equal(current.name, 'My name')
-  assert.equal(current.expression, '30 10 * * 1')
-  assert.equal(result.preview?.expression, '30 10 * * 5')
-  assert.deepEqual(result.suggested, [])
-  await act(() => result.applySchedule())
-  assert.equal(current.expression, '30 10 * * 5')
-  assert.deepEqual(result.suggested, ['days'])
+  assert.equal(form.current!.draft.name, 'My name')
+  assert.equal(form.current!.draft.expression, '30 10 * * 1')
+  assert.equal(form.current!.coauthor.preview?.expression, '30 10 * * 5')
+  assert.deepEqual(form.current!.coauthor.suggested, [])
+  await act(() => form.current!.coauthor.applySchedule())
+  assert.equal(form.current!.draft.expression, '30 10 * * 5')
+  assert.deepEqual(form.current!.coauthor.suggested, ['days'])
   answer = Promise.withResolvers()
   await act(() => {
-    writing = result.ask()
+    writing = form.current!.coauthor.ask()
   })
-  await act(() => result.change({ sessionId: 'returns' }))
+  await act(() => form.current!.coauthor.change({ sessionId: 'returns' }))
   await act(async () => {
     answer.resolve({ instructions: 'Ask in the old destination' })
     await writing
   })
-  assert.equal(current.sessionId, 'returns')
-  assert.equal(current.instructions, '')
+  assert.equal(form.current!.draft.sessionId, 'returns')
+  assert.equal(form.current!.draft.instructions, '')
   answer = Promise.withResolvers()
   await act(() => {
-    writing = result.ask()
+    writing = form.current!.coauthor.ask()
   })
-  await act(() => result.cancel())
+  await act(() => form.current!.coauthor.cancel())
   await act(async () => {
     answer.resolve({ instructions: 'Cancelled' })
     await writing
   })
-  assert.equal(current.instructions, '')
+  assert.equal(form.current!.draft.instructions, '')
   answer = Promise.withResolvers()
   await act(() => {
-    writing = result.ask()
+    writing = form.current!.coauthor.ask()
   })
   const failure = new Error('offline')
 
@@ -117,8 +119,8 @@ test('a pending reply respects edits and cannot fill a different or cancelled de
     await writing
   })
   assert.deepEqual(failures, [failure])
-  assert.equal(result.writing, false)
-  assert.equal(current.instructions, '')
+  assert.equal(form.current!.coauthor.writing, false)
+  assert.equal(form.current!.draft.instructions, '')
   assert.deepEqual(
     sent.map(({ sessionId }) => sessionId),
     ['orders', 'orders', 'returns', 'returns'],
@@ -128,28 +130,29 @@ test('a pending reply respects edits and cannot fill a different or cancelled de
 
 test('a suggested time stays in preview until the calendar owner applies it', async () => {
   const host = dom.document.createElement('div')
+  const form = createRef<FormState>()
 
   dom.document.body.append(host)
   const root = createRoot(host as unknown as HTMLElement)
 
   try {
     answer = Promise.withResolvers()
-    await act(() => root.render(<Form />))
-    await act(() => result.setGoal('Please check on Fridays at midday'))
+    await act(() => root.render(<Form ref={form} />))
+    await act(() => form.current!.coauthor.setGoal('Please check on Fridays at midday'))
     let writing = Promise.resolve()
 
     await act(() => {
-      writing = result.ask()
+      writing = form.current!.coauthor.ask()
     })
     await act(async () => {
       answer.resolve({ hour: 12, minute: 0, days: [5] })
       await writing
     })
-    assert.equal(current.expression, initial.expression)
-    assert.equal(result.preview?.expression, '0 12 * * 5')
-    await act(() => result.applySchedule())
-    assert.equal(current.expression, '0 12 * * 5')
-    assert.equal(result.preview, undefined)
+    assert.equal(form.current!.draft.expression, initial.expression)
+    assert.equal(form.current!.coauthor.preview?.expression, '0 12 * * 5')
+    await act(() => form.current!.coauthor.applySchedule())
+    assert.equal(form.current!.draft.expression, '0 12 * * 5')
+    assert.equal(form.current!.coauthor.preview, undefined)
   } finally {
     await act(() => root.unmount())
     host.remove()
