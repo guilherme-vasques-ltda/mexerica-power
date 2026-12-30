@@ -597,6 +597,32 @@
         "ur": "پرانے ریکارڈ حذف ہونے کی صورت میں، **آڈٹ لاگ** اب بتاتا ہے کہ سرور ایجنٹوں کی سرگرمی کتنے دن رکھتا ہے۔",
         "gn": "**Registro auditoría rehegua** ohechauka ko’ág̃a mboy ára Agente-kuéra rembiapo oñongatu pe servidor, oñemboguekuévo umi registro itujavéva."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "When an Agent only says it will check something, does the work and stops, Mexerica now asks it once for the result. Nothing it already did is repeated.",
+        "pt-BR": "Quando um Agente só diz que vai conferir algo, faz o trabalho e para, o Mexerica agora pede o resultado uma vez. Nada do que ele já fez é repetido.",
+        "pt-PT": "Quando um Agente só diz que vai verificar algo, faz o trabalho e para, o Mexerica pede agora o resultado uma vez. Nada do que já fez é repetido.",
+        "es": "Cuando un Agente solo dice que va a revisar algo, hace el trabajo y se detiene, Mexerica ahora le pide el resultado una vez. Nada de lo que ya hizo se repite.",
+        "es-AR": "Cuando un Agente solo dice que va a revisar algo, hace el trabajo y se detiene, Mexerica ahora le pide el resultado una vez. Nada de lo que ya hizo se repite.",
+        "fr": "Quand un Agent dit seulement qu’il va vérifier quelque chose, fait le travail puis s’arrête, Mexerica lui demande maintenant le résultat une fois. Rien de ce qu’il a déjà fait n’est répété.",
+        "it": "Quando un Agente dice solo che controllerà qualcosa, svolge il lavoro e si ferma, Mexerica ora gli chiede il risultato una volta. Nulla di ciò che ha già fatto viene ripetuto.",
+        "de": "Wenn ein Agent nur sagt, dass er etwas prüft, die Arbeit erledigt und dann aufhört, fragt Mexerica jetzt einmal nach dem Ergebnis. Nichts, was er schon getan hat, wird wiederholt.",
+        "pl": "Gdy Agent mówi tylko, że coś sprawdzi, wykonuje pracę i milknie, Mexerica prosi go teraz raz o wynik. Nic z tego, co już zrobił, nie jest powtarzane.",
+        "ru": "Если Агент только обещает что-то проверить, выполняет работу и замолкает, Mexerica теперь один раз просит у него результат. Ничего из уже сделанного не повторяется.",
+        "uk": "Якщо Агент лише обіцяє щось перевірити, виконує роботу й замовкає, Mexerica тепер один раз просить у нього результат. Нічого з уже зробленого не повторюється.",
+        "id": "Saat Agen hanya bilang akan memeriksa sesuatu, mengerjakannya, lalu berhenti, Mexerica kini meminta hasilnya satu kali. Yang sudah dikerjakan tidak diulang.",
+        "ja": "エージェントが「確認します」とだけ言い、作業をして止まった場合、Mexericaが結果を一度だけ求めるようになりました。すでに行った作業は繰り返されません。",
+        "ko": "에이전트가 확인하겠다고만 말하고 작업한 뒤 멈추면, 이제 Mexerica가 결과를 한 번 요청합니다. 이미 한 작업은 반복되지 않습니다.",
+        "zh-CN": "如果智能体只说要去查看，完成工作后就停下，Mexerica 现在会向它要一次结果。已经做过的事不会重复。",
+        "zh-TW": "如果智慧體只說要去查看，完成工作後就停下，Mexerica 現在會向它要一次結果。已經做過的事不會重複。",
+        "th": "เมื่อเอเจนต์บอกแค่ว่าจะตรวจสอบ ทำงานแล้วหยุดไป ตอนนี้ Mexerica จะขอผลลัพธ์หนึ่งครั้ง สิ่งที่ทำไปแล้วจะไม่ถูกทำซ้ำ",
+        "hi": "जब कोई एजेंट सिर्फ़ कहता है कि वह कुछ जाँचेगा, काम करता है और रुक जाता है, तो Mexerica अब उससे एक बार नतीजा माँगता है। जो काम हो चुका है, वह दोहराया नहीं जाता।",
+        "bn": "কোনো এজেন্ট শুধু কিছু যাচাই করবে বলে কাজ করে থেমে গেলে, Mexerica এখন একবার ফলাফল চায়। যা করা হয়ে গেছে তা আবার করা হয় না।",
+        "ur": "جب کوئی ایجنٹ صرف کہتا ہے کہ وہ کچھ دیکھے گا، کام کرتا ہے اور رک جاتا ہے، تو Mexerica اب ایک بار نتیجہ مانگتا ہے۔ جو کام ہو چکا ہو وہ دہرایا نہیں جاتا۔",
+        "gn": "Peteĩ Agente he’írõ ohechataha mba’e añónte, omba’apo ha opyta, Mexerica ko’ág̃a ojerure chupe peteĩ jey pe osẽva’ekue. Pe ojapómava ndojejapói jey."
+      }
     }
   ]
 }

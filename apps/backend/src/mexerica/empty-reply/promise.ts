@@ -25,7 +25,8 @@ const SAYS_MORE = new RegExp(
   'iu',
 )
 /** What may follow the comma of a plain promise: the wait, never a finding. */
-const WAIT = /,\s*(?:(?:só )?um (?:momento|instante|minuto)|já volto|one (?:moment|sec(?:ond)?)|un momento)[.!…]*$/iu
+const WAIT =
+  /,\s*(?:(?:só )?um (?:momento|instante|minuto)|já volto|one (?:moment|sec(?:ond)?)|un momento)[.!…]*$/iu
 const MAX_CHARS = 160
 
 /** Whether the text only says the agent is about to look something up. */
