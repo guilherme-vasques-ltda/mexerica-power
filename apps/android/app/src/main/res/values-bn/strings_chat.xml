@@ -93,7 +93,7 @@
     <string name="chat_share_copied">কপি করা হয়েছে</string>
     <string name="chat_share_copy_link">লিঙ্ক কপি করুন</string>
     <string name="chat_menu_copy_task_id">জব কোড কপি করুন</string>
-    <string name="chat_menu_copy_bot_id">এজেন্ট কোড কপি করুন</string>
+    <string name="chat_menu_copy_bot_id">এজেন্ট ID কপি করুন</string>
     <string name="chat_share_link">লিংক শেয়ার করুন</string>
     <string name="chat_share_retry">শেয়ার আবার চেষ্টা করুন</string>
     <string name="chat_share_general_access">সাধারণ অ্যাক্সেস</string>
@@ -227,7 +227,7 @@
     <string name="chat_bot_edit_character">চরিত্র</string>
     <string name="chat_bot_edit_background">পটভূমি</string>
     <string name="chat_bot_edit_instructions">নির্দেশনা</string>
-    <string name="chat_bot_edit_instructions_placeholder">এই এজেন্ট কে কীভাবে কাজ করবেন তা বলুন...</string>
+    <string name="chat_bot_edit_instructions_placeholder">এই এজেন্টকে বলুন কীভাবে কাজ করবে...</string>
     <string name="chat_bot_edit_save_failed">এজেন্ট সংরক্ষণ করা যায়নি</string>
     <string name="chat_trigger_run">এখনই চালান</string>
     <string name="chat_trigger_run_title">“%1$s” এখনই চালাবেন?</string>

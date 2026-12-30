@@ -93,7 +93,7 @@
     <string name="chat_share_copied">Скопировано</string>
     <string name="chat_share_copy_link">Копировать ссылку</string>
     <string name="chat_menu_copy_task_id">Копировать идентификатор работы</string>
-    <string name="chat_menu_copy_bot_id">Скопировать идентификатор Агент</string>
+    <string name="chat_menu_copy_bot_id">Скопировать ID Агента</string>
     <string name="chat_share_link">Поделиться ссылкой</string>
     <string name="chat_share_retry">Повторить доступ</string>
     <string name="chat_share_general_access">Общий доступ</string>

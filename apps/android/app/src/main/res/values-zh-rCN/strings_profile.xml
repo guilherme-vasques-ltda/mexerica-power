@@ -1,6 +1,6 @@
 <!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
-    <string name="profile_consent_title">使用 AI Agent 之前</string>
+    <string name="profile_consent_title">使用 AI 智能体之前</string>
     <string name="profile_consent_recipients_title">谁会收到这些数据</string>
     <string name="profile_consent_choice_title">由你选择</string>
     <string name="profile_consent_read_privacy_policy">阅读隐私政策</string>
@@ -121,7 +121,7 @@
     <plurals name="profile_two_factor_recovery_codes_left">
         <item quantity="other">剩余 %1$d 个恢复码</item>
     </plurals>
-    <string name="profile_consent_intro">使用 Agent 时，你的提示词、对话记录、上传的图片和文件，以及已连接工具的相关结果，会发送给执行你的请求所需的提供商。</string>
+    <string name="profile_consent_intro">使用智能体时，你的提示词、对话记录、上传的图片和文件，以及已连接工具的相关结果，会发送给执行你的请求所需的提供商。</string>
     <string name="profile_consent_recipients_body">根据你使用的 AI 和模型，这包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek、内置 AI 使用的模型提供方（未连接任何提供方时为 OpenCode Zen）或 Amazon Web Services。开启追踪时，Mexerica 会保存 AI 工作记录（可能包含对话和工具内容），用于诊断问题和改进服务。</string>
     <string name="profile_consent_recipients_body_opencode">根据你使用的 AI 和模型，这包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek、内置 AI 使用的模型提供方（未连接任何提供方时为 OpenCode Zen）或 Amazon Web Services。开启追踪时，Mexerica 会保存 AI 工作记录（可能包含对话和工具内容），用于诊断问题和改进服务。</string>
     <string name="profile_consent_choice_body">请只分享你有权分享的信息。即使拒绝，你仍然可以管理账号或申请删除账号。你可以随时在“设置 → 隐私”中撤回同意。撤回后，此 App 将停止新的 AI 使用；已完成的传输不会被撤销，正在运行的工作也不会停止，包括在其他设备上或由定时 Bot 启动的工作。</string>

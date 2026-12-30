@@ -56,7 +56,7 @@
     <string name="chat_plan_approvals">审批</string>
     <string name="chat_plan_request_changes">要求修改</string>
     <string name="chat_plan_reject">拒绝</string>
-    <string name="chat_plan_still_drafting">Agent 仍在起草此计划。步骤、成本和风险都完成后即可批准。</string>
+    <string name="chat_plan_still_drafting">智能体仍在起草此计划。步骤、成本和风险都完成后即可批准。</string>
     <string name="chat_plan_change_prompt">需要修改什么？</string>
     <string name="chat_memory_recalled">已调取记忆 · %1$d</string>
     <string name="chat_personal_recall_unavailable">这次我未能查询你的个人记忆。</string>
@@ -92,7 +92,7 @@
     <string name="chat_share_copied">已复制</string>
     <string name="chat_share_copy_link">复制链接</string>
     <string name="chat_menu_copy_task_id">复制工作 ID</string>
-    <string name="chat_menu_copy_bot_id">复制BotID</string>
+    <string name="chat_menu_copy_bot_id">复制智能体 ID</string>
     <string name="chat_share_link">分享链接</string>
     <string name="chat_share_retry">重试共享</string>
     <string name="chat_share_general_access">常规访问权限</string>

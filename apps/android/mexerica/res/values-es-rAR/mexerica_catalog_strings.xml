@@ -2,7 +2,7 @@
 <resources>
     <string name="mexerica_catalog_add">Agregar del catálogo</string>
     <string name="mexerica_catalog_empty">Conectá otros servicios con tu propia cuenta. Permití cada Agente en los detalles del Agente.</string>
-    <string name="mexerica_catalog_each_starts_empty">Cada conexión empieza sin ningún Agente permitido. Permítela por Agente en los detalles del Agente.</string>
+    <string name="mexerica_catalog_each_starts_empty">Cada conexión empieza sin ningún Agente permitido. Permitila por Agente en los detalles del Agente.</string>
     <string name="mexerica_catalog_reconnect_required">Es necesario volver a conectar</string>
     <string name="mexerica_catalog_reconnect">Volver a conectar</string>
     <string name="mexerica_catalog_rename">Cambiar nombre</string>

@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import * as atlas from '../atlas'
+import { listTeamsKept } from '../mexerica/kept-chats/requests'
 import * as discordInstall from '../discord-install'
 import * as slackInstall from '../slack-install'
 
@@ -97,7 +98,7 @@ export const teamChannels = {
     runtimeId: string,
     hours: number,
   ) => atlas.getRuntimeInstanceMetrics(teamId, runtimeId, hours),
-  'atlas:listTeams': () => atlas.listTeams(),
+  'atlas:listTeams': () => listTeamsKept(),
   'atlas:getSidebarFavorites': (_e: unknown, teamId: string) => atlas.getSidebarFavorites(teamId),
   'atlas:putSidebarFavorites': (
     _e: unknown,
