@@ -420,6 +420,50 @@ test('browser pages reserved for manual input still allow reading', () => {
   assert.deepEqual(f.gate.action(typeText('Amostra')), denied)
 })
 
+test('an action bound to a page left to the person is refused whatever is in front', () => {
+  const f = fixture()
+
+  f.setSurface({
+    bundleId: 'com.google.Chrome',
+    appName: 'Chrome',
+    windowTitle: 'Exemplo',
+    pages: ['https://example.test/'],
+  })
+  f.setBrowser()
+  const actions = (url: string): ActionIntent[] => {
+    const browser = {
+      target_id: 'target',
+      tab_id: 'tab',
+      url,
+      origin: new URL(url).origin,
+      profile: { authenticated: false } as const,
+      mutation_allowed: true,
+    }
+
+    return [
+      { ...intent, action: 'browser_type', args: { text: 'Amostra' }, browser },
+      { ...intent, action: 'browser_click', args: {}, browser },
+    ]
+  }
+
+  for (const url of [
+    'http://localhost:8888/terminals/1',
+    'http://[::1]:8888/notebooks/a.ipynb',
+    'http://127.0.0.1:8888/lab/tree/pasta/a.ipynb',
+    'http://demo.localhost:8888/lab/workspaces/demo/tree/a.ipynb',
+  ])
+    for (const action of actions(url)) assert.deepEqual(f.gate.action(action), denied, url)
+  for (const url of [
+    'http://localhost:8888/lab',
+    'http://localhost:8888/projeto/lab/',
+    'http://localhost:8888/?next=/terminals/1',
+    'http://127.example.test/terminals/1',
+    'https://example.test/notebooks/a.ipynb',
+  ])
+    for (const action of actions(url))
+      assert.deepEqual(f.gate.action(action), { kind: 'allowed' }, url)
+})
+
 test('native browser typing admits text but not an address reserved for manual input', () => {
   const f = fixture()
 

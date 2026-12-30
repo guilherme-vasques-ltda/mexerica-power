@@ -4,13 +4,20 @@ import { isQuickShortcut } from './quick-input.ts'
 import { destructive } from './surface-policy.ts'
 import type { Surface } from './safety-gate.ts'
 
+const LOCAL_HOST = /^(?:(?:.*\.)?localhost|127(?:\.\d{1,3}){3}|\[::1\])$/u
+const EXECUTION_PATH =
+  /^\/(?:terminals\/\d+\/?|(?:notebooks|lab\/(?:workspaces\/[^/]+\/)?tree)\/[^?#]+\.ipynb\/?)$/u
+
+/** The same rule the native helpers apply to whole addresses; an origin alone only matches Colab. */
 export function isExecutionPage(value: unknown): boolean {
   if (typeof value !== 'string' || !URL.canParse(value)) return false
-  const { protocol, hostname } = new URL(value)
+  const { protocol, hostname, pathname } = new URL(value)
+
+  if (protocol !== 'http:' && protocol !== 'https:') return false
+  const host = hostname.replace(/\.$/u, '')
 
   return (
-    (protocol === 'http:' || protocol === 'https:') &&
-    hostname.replace(/\.$/u, '') === 'colab.research.google.com'
+    host === 'colab.research.google.com' || (LOCAL_HOST.test(host) && EXECUTION_PATH.test(pathname))
   )
 }
 

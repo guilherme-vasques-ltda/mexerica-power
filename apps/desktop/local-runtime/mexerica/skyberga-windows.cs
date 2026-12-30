@@ -340,8 +340,12 @@ static class Windows {
     if (url.Scheme != "http" && url.Scheme != "https") return false;
     var host = url.Host.ToLowerInvariant().TrimEnd('.');
     if (host == "colab.research.google.com") return true;
+    // This runtime may spell ::1 out in full, so the address is compared, not its text.
+    System.Net.IPAddress address;
     var local = host == "localhost" || host.EndsWith(".localhost", StringComparison.Ordinal) ||
-      host == "::1" || host == "[::1]" || Regex.IsMatch(host, @"^127(?:\.[0-9]{1,3}){3}$");
+      Regex.IsMatch(host, @"^127(?:\.[0-9]{1,3}){3}$") ||
+      (url.HostNameType == UriHostNameType.IPv6 && System.Net.IPAddress.TryParse(url.DnsSafeHost, out address) &&
+        address.Equals(System.Net.IPAddress.IPv6Loopback));
     return local && Regex.IsMatch(url.AbsolutePath,
       @"^/(?:terminals/[0-9]+/?|(?:notebooks|lab/(?:workspaces/[^/]+/)?tree)/[^?#]+\.ipynb/?)$");
   }
