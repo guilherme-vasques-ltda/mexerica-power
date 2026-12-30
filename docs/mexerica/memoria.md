@@ -27,6 +27,10 @@ O caderno inteiro fica indisponível em canais com convidados externos, bots pú
 
 Os controles de correção de fatos se aplicam ao provedor nativo. Playbooks têm a própria retirada e restauração. O caderno separa data de expiração do registro e prazo da atividade descrita.
 
+No Desktop, em **Memórias e instruções → Pessoal → Memórias**, abra **Histórico de versões** depois de corrigir uma memória. **Conferir conversas anteriores** mostra a data de registro da consulta e o título de cada tarefa privada própria do app que continua ativa e acessível na equipe. Use **Abrir** para conferir a resposta e **Marcar como conferida** para guardar seu progresso naquela correção. Uma nova correção abre outra conferência para as consultas registradas desde a anterior.
+
+**Consultada antes da correção** confirma que houve uma consulta explícita registrada. A versão recebida e o uso na resposta precisam de confirmação na conversa. O histórico só oferece o atalho quando há registros verificáveis. A ausência da lista deixa o impacto em aberto. Pausar a memória, bloquear a origem ou marcá-la como temporária retira as conversas correspondentes da lista. Corrigir ou marcar uma conversa como conferida preserva as mensagens.
+
 ## Revisar o que mudou
 
 A revisão periódica começa desligada. Ative-a em **Preferências**. O servidor verifica uma página de até oito memórias pessoais por hora e por conta na equipe. A cada minuto cada processo pode reservar até quatro contas elegíveis. O cursor percorre os registros. A leitura de evidências limita-se às tarefas de origem e a seis tarefas recentes, com até 16 mensagens da pessoa por tarefa. Não há chamada de modelo nessa rotina.

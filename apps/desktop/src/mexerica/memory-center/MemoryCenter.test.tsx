@@ -10,7 +10,7 @@ import type { AgentMemoryItem } from '../../api'
 import type { Column } from '../../components/Table'
 import type { AtlasTeam } from '../../types'
 import type { Instruction, InstructionScope } from '../../types/instructions'
-import type { CenterCommand, Preferences } from './contract'
+import type { CenterCommand, HistoryVersion, Preferences } from './contract'
 import type { MemorySettingsTab } from './settings-route'
 
 const dom = new Window()
@@ -31,6 +31,8 @@ const commands: CenterCommand[] = []
 let user = 'owner'
 let enabled = false
 let settings: Preferences
+let history: HistoryVersion[]
+let consultationsUnavailable: boolean
 let revoked = false
 let targetsFail = false
 let writeFails = false
@@ -109,9 +111,21 @@ Object.assign(dom, {
         return settings
       }
       if (cmd.op === 'history')
-        return {
-          history: [{ text: 'Earlier text', revision: 1, at: '2026-01-01', origin: 'legacy' }],
-        }
+        return { history, ...(consultationsUnavailable ? { consultationsUnavailable: true } : {}) }
+      if (cmd.op === 'reviewConsultation') {
+        history = history.map((row) =>
+          row.revision === cmd.revision
+            ? {
+                ...row,
+                consultations: row.consultations?.map((item) =>
+                  item.sessionId === cmd.sessionId ? { ...item, reviewed: true } : item,
+                ),
+              }
+            : row,
+        )
+
+        return { ok: true }
+      }
       if (cmd.op === 'reviews')
         return {
           items: [
@@ -276,6 +290,8 @@ beforeEach(() => {
   empty = false
   openFailure = undefined
   listed = [memory]
+  history = [{ text: 'Earlier text', revision: 1, at: '2026-01-01', origin: 'legacy' }]
+  consultationsUnavailable = false
   conflicts = []
   role = 'VIEWER'
   managesInstructions = false
@@ -579,6 +595,68 @@ test('history and confidence appear, team viewers cannot write and erasure requi
     commands.filter((cmd) => cmd.op === 'manage').map((cmd) => cmd.change),
     [{ action: 'feedback', feedback: 'useful' }, { action: 'forget' }],
   )
+})
+
+test('the current correction shows consultations and opening requires fresh access', async () => {
+  enabled = true
+  history = [
+    {
+      ...history[0]!,
+      consultations: [
+        { sessionId: 'task', title: 'Private proposal', at: '2026-01-02', reviewed: false },
+      ],
+    },
+  ]
+  const opens: unknown[] = []
+  const recordOpen = (event: Event) => opens.push((event as CustomEvent<unknown>).detail)
+
+  window.addEventListener('nuphos:open-in-app', recordOpen)
+  try {
+    await render()
+    await click('One fact')
+    await click('Version history')
+    assert.doesNotMatch(body.textContent, /Private proposal/)
+    await click('Review earlier conversations')
+    assert.match(body.textContent, /Consulted before the correction/)
+    assert.match(body.textContent, /Private proposal/)
+    await click('Mark as reviewed')
+    assert.deepEqual(
+      commands.find(({ op }) => op === 'reviewConsultation'),
+      {
+        op: 'reviewConsultation',
+        id: 'm',
+        revision: 1,
+        sessionId: 'task',
+      },
+    )
+    assert.match(body.textContent, /Reviewed/)
+    await click('Open')
+    assert.equal(opens.length, 1)
+    assert.match(String(opens[0]), /\/teams\/t\/agent\/task$/)
+
+    history = [{ ...history[0]!, consultations: undefined }]
+    await click('Open')
+    assert.equal(opens.length, 1)
+    assert.doesNotMatch(body.textContent, /Private proposal|Review earlier conversations/)
+    assert.match(body.textContent, /Earlier text/)
+  } finally {
+    window.removeEventListener('nuphos:open-in-app', recordOpen)
+  }
+})
+
+test('a failed consultation lookup keeps history visible and offers a retry', async () => {
+  enabled = true
+  consultationsUnavailable = true
+  await render()
+  await click('One fact')
+  await click('Version history')
+  assert.match(body.textContent, /Earlier text/)
+  assert.match(body.textContent, /Could not load this section/)
+  assert.doesNotMatch(body.textContent, /Review earlier conversations/)
+  consultationsUnavailable = false
+  await click('Retry')
+  assert.match(body.textContent, /Earlier text/)
+  assert.doesNotMatch(body.textContent, /Could not load this section/)
 })
 
 test('switching scopes only mounts the active list and opens its default filter', async () => {

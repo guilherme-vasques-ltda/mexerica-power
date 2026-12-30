@@ -7,10 +7,11 @@ import { fieldClass } from '../../components/ui/input-group'
 import { locale, t } from '../../i18n'
 import { DetailBlock } from '../../views/memories/DetailBlocks'
 
-import { Expiry, ReadStatus } from './Controls'
+import { Expiry } from './Controls'
+import { History, origin } from './History'
 import { expiration, localTime } from './dates'
 import { needsCheck } from './freshness'
-import { useCenterRead, useCenterWrite } from './queries'
+import { useCenterWrite } from './queries'
 
 import type { CenterCommand, Governance, MemoryChange } from './contract'
 import type { Owner } from './queries'
@@ -23,31 +24,6 @@ type Props = {
   governance: Governance
   removed: boolean
   canManage: boolean
-}
-
-function origin(value: Governance['origin']) {
-  return { saved: t('Saved'), legacy: t('Legacy'), human: t('Human'), review: t('Reviews') }[value]
-}
-
-function History({ owner, scope, id }: { owner: Owner; scope: AgentMemoryScope; id: string }) {
-  const versions = useCenterRead(owner, { op: 'history', scope, id })
-
-  if (versions.isError || !versions.data) return <ReadStatus query={versions} />
-  if (!versions.data.history.length)
-    return <p className="text-secondary">{t('No previous versions.')}</p>
-
-  return (
-    <ol className="space-y-2">
-      {versions.data.history.map((row) => (
-        <li key={row.revision} className="space-y-1 rounded-lg bg-surface-sunken p-2.5">
-          <div className="text-xs text-secondary">
-            {origin(row.origin)} · {new Date(row.at).toLocaleString(locale)}
-          </div>
-          <p className="whitespace-pre-wrap break-words">{row.text}</p>
-        </li>
-      ))}
-    </ol>
-  )
 }
 
 function validCorrection(text: string, original: string) {
@@ -227,7 +203,14 @@ export function GovernancePanel(props: Props) {
           {history ? t('Hide history') : t('Version history')}
         </Button>
       )}
-      {canManage && history && <History owner={owner} scope={scope} id={memory.id} />}
+      {canManage && history && (
+        <History
+          key={JSON.stringify([owner.teamId, owner.userId, scope, memory.id])}
+          owner={owner}
+          scope={scope}
+          id={memory.id}
+        />
+      )}
       {canManage && <GovernanceActions {...props} />}
     </DetailBlock>
   )

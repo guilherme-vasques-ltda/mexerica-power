@@ -995,6 +995,7 @@
     "DELETE /agent/memories/:memoryId",
     "GET /agent/memories/:memoryId",
     "GET /agent/memories/:memoryId/history",
+    "POST /agent/memories/:memoryId/history/review",
     "POST /agent/memories/:memoryId/manage",
     "POST /agent/memories/:memoryId/restore",
     "GET /agent/memories/attribution/:sessionId",
