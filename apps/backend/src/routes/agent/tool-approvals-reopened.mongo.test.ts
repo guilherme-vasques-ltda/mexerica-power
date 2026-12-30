@@ -237,6 +237,7 @@ test('a card asked while another waits is replayed and can be answered on its ow
 
     return cards.length === 2 ? cards : null
   })
+
   expect(typesOf(c.run).some((frame) => frame.toolCallId === second!.waitId)).toBe(false)
 
   await c.details(first!.waitId)
