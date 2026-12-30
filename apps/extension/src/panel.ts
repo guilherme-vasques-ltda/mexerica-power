@@ -5,6 +5,7 @@ import { probeFrameworkAtPoint } from './content/framework-probe'
 import { readCurrentPageInTab } from './content/read-page'
 import { compactCommand, compactConversation, renewalCard } from './mexerica/compact'
 import { composerKeyAction, readComposerSendKeyMode } from './mexerica/composer-send'
+import { mountReadLater } from './mexerica/read-later'
 import { compositeAnnotatedScreenshot } from './panel/annotate-canvas'
 import {
   assignAttachmentTags,
@@ -157,6 +158,7 @@ let conversationLoadGen = 0
 let modelLoadGen = 0
 let claimingXMention = false
 let errorBanner = ''
+let refreshReadLater: (() => void) | undefined
 let stopShownAt = 0
 let initGen = 0
 /** What `/compact` said last in each conversation (MEP-1981). */
@@ -519,7 +521,11 @@ function installStorageSyncListener(): void {
 
         return
       }
-      if (nextAuth.token !== prevToken || nextAuth.serverUrl !== prevServer) {
+      if (
+        nextAuth.token !== prevToken ||
+        nextAuth.serverUrl !== prevServer ||
+        nextAuth.user.id !== auth?.user.id
+      ) {
         void init()
 
         return
@@ -555,6 +561,7 @@ function installStorageSyncListener(): void {
       }
 
       if (prev && prev.browserAccess !== next.browserAccess) renderAccessCard()
+      if (prev && prev.savePagesToNotes !== next.savePagesToNotes) refreshReadLater?.()
 
       if (prev && prev.language !== next.language) {
         if (auth) renderMainShell()
@@ -617,6 +624,7 @@ function leaveSession(): void {
   }
   auth = null
   client = null
+  refreshReadLater = undefined
   cancelActiveVoice()
   if (annotatedTabId !== null) void destroyAnnotatorInTab(annotatedTabId)
   annotatedTabId = null
@@ -919,6 +927,7 @@ function renderMainShell(): void {
         <span id="status-dot" class="status-dot" title="${t('disconnected')}"></span>
       </div>
       <div class="topbar-actions">
+        <button id="btn-save-page" type="button" class="icon-btn" title="${t('savePage')}" aria-label="${t('savePage')}" hidden>${ICONS.bookmark}</button>
         <button id="btn-new" type="button" class="icon-btn" title="${t('newChat')}" aria-label="${t('newChat')}">${ICONS.plus}</button>
         <button id="btn-prefs" type="button" class="icon-btn" title="${t('prefsToggle')}" aria-label="${t('prefsToggle')}">${ICONS.sliders}</button>
         <button id="btn-opts" type="button" class="icon-btn" title="${t('openSettings')}" aria-label="${t('openSettings')}">${ICONS.settings}</button>
@@ -966,6 +975,11 @@ function renderMainShell(): void {
       <button id="btn-stop-work" type="button" class="btn-stop-sm">${t('stop')}</button>
     </div>
     <div id="error-banner" class="error-banner" role="alert" hidden></div>
+    <div id="save-page-feedback" class="save-page-feedback" hidden>
+      <span role="status"></span>
+      <button id="btn-summary-draft" type="button" class="chip-btn" hidden>${t('pageSummaryDraft')}</button>
+      <button id="btn-close-save-page" type="button" class="icon-btn" aria-label="${t('closeSavePage')}">${ICONS.x}</button>
+    </div>
 
     <div id="access-slot" class="access-slot" hidden></div>
     <section id="chat-list" class="chat-list"></section>
@@ -1321,6 +1335,32 @@ function bindShellEvents(): void {
   const input = document.getElementById('composer-input') as HTMLTextAreaElement
   const sendBtn = document.getElementById('btn-send') as HTMLButtonElement
   const fileInput = document.getElementById('file-input') as HTMLInputElement
+  const updateReadLater = mountReadLater({
+    root,
+    context: () =>
+      client && auth && activeTeamId && settings.savePagesToNotes
+        ? { client, teamId: activeTeamId, userId: auth.user.id }
+        : null,
+    tab: resolveCurrentTab,
+    summaryAvailable: () => Boolean(bergaSessionId),
+    prepareSummary: async (prompt, current) => {
+      const target = bergaSessionId
+      const draftIsEmpty = () =>
+        !input.value.trim() && !attachedPage && !attachedFiles.length && voiceState === 'idle'
+
+      if (!target || !draftIsEmpty()) return false
+      if (activeSessionId !== target && !(await selectConversationTarget(target))) return false
+      if (!current() || activeSessionId !== target || !draftIsEmpty()) return false
+      input.value = prompt
+      input.focus()
+      updateSendButton()
+
+      return true
+    },
+  })
+
+  refreshReadLater = updateReadLater
+  updateReadLater()
 
   document.getElementById('btn-new')?.addEventListener('click', async () => {
     startFreshConversationState()
@@ -1368,6 +1408,8 @@ function bindShellEvents(): void {
   teamSel.addEventListener('change', async () => {
     cancelActiveVoice()
     activeTeamId = teamSel.value
+    bergaSessionId = ''
+    updateReadLater()
     await saveSettings({ lastTeamId: activeTeamId, lastSessionId: undefined })
     await loadWorkspaceData(activeTeamId)
     populateSelectors()

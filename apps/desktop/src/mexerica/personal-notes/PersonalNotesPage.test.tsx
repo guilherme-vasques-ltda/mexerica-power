@@ -28,6 +28,7 @@ const A: NotesScope = {
 }
 const B: NotesScope = { ...A, userId: '2'.repeat(24) }
 const stores = new Map<string, Note[]>()
+const openedLinks: string[] = []
 let gate: ((scope: NotesScope, request: NotesRequest) => Promise<void>) | undefined
 let offline = false
 let extras = false
@@ -95,7 +96,13 @@ async function server(scope: NotesScope, request: NotesRequest): Promise<NotesRe
   return ok({ id: op.id, rev: note.rev + 1 })
 }
 
-Object.assign(dom, { api: { apiUrlSync: () => A.server, mexericaPersonalNotes: server } })
+Object.assign(dom, {
+  api: {
+    apiUrlSync: () => A.server,
+    mexericaPersonalNotes: server,
+    appOpenExternal: async (href: string) => openedLinks.push(href),
+  },
+})
 const { createRoot } = await import('react-dom/client')
 const { queryClient } = await import('../../lib/query/client')
 const { PersonalNotesPage } = await import('./PersonalNotesPage')
@@ -153,6 +160,7 @@ afterEach(async () => {
   await act(() => root?.unmount())
   root = undefined
   stores.clear()
+  openedLinks.length = 0
   gate = undefined
   offline = false
   extras = false
@@ -206,6 +214,37 @@ test('new note in a dialog, edit with save state, find after reopening, markup a
   await settle()
   await mount()
   assert.deepEqual(titles(), [])
+})
+
+test('a saved page opens only an eligible address and keeps the written note', async () => {
+  const now = new Date().toISOString()
+  const url = 'https://www.example.org/guide'
+  const body = `${url}\nMinha referência`
+
+  stores.set(JSON.stringify(A), [
+    {
+      id: crypto.randomUUID(),
+      title: 'Guia',
+      category: 'Links',
+      body,
+      rev: 1,
+      createdAt: now,
+      updatedAt: now,
+    },
+  ])
+  await mount()
+  await act(() => (container.querySelector('li button') as unknown as HTMLButtonElement).click())
+  await settle()
+  await press('Open in browser')
+  assert.deepEqual(openedLinks, [url])
+  assert.equal((field('Note text') as unknown as HTMLTextAreaElement).value, body)
+  type(field('Note text'), 'file:///private/guide.txt')
+  await settle()
+  assert.ok(
+    ![...container.querySelectorAll('button')].some(
+      (el) => el.textContent?.trim() === 'Open in browser',
+    ),
+  )
 })
 
 test('a failed save keeps the text, and a conflict offers both versions', async () => {

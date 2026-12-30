@@ -1,7 +1,14 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
 
 import { MEETINGS_CATEGORY } from '../../../../../packages/personal-areas/src/meeting-note'
+import {
+  savedPageUrl,
+  SAVED_PAGE_CATEGORY,
+} from '../../../../../packages/personal-areas/src/saved-page'
+import { api } from '../../api'
 import { Button } from '../../components/ui/button'
+import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
 import { MAX_BODY } from './contract'
@@ -22,6 +29,7 @@ export function NoteBody({
   const { body, category } = draft
   const marker = `\n\n${t('Transcript')}\n`
   const at = category === MEETINGS_CATEGORY ? body.indexOf(marker) : -1
+  const link = category === SAVED_PAGE_CATEGORY ? savedPageUrl(body.split('\n', 1)[0]) : null
 
   if (at >= 0 && !editing)
     return (
@@ -45,18 +53,32 @@ export function NoteBody({
     )
 
   return (
-    <textarea
-      autoFocus={editing}
-      className="min-h-[280px] w-full resize-y rounded-md border border-transparent bg-transparent py-3 text-[15px] leading-relaxed outline-none [field-sizing:content] focus:border-line-focus"
-      aria-label={t('Note text')}
-      placeholder={t('Write here…')}
-      value={body}
-      maxLength={MAX_BODY}
-      readOnly={readOnly}
-      onChange={(event) => {
-        setEditing(true)
-        edit({ body: event.target.value })
-      }}
-    />
+    <>
+      {link && (
+        <Button
+          size="sm"
+          variant="secondary"
+          className="self-start"
+          onClick={() =>
+            void api.appOpenExternal(link.href).catch(() => toast.error(t('Failed to open link')))
+          }
+        >
+          {t('Open in browser')}
+        </Button>
+      )}
+      <textarea
+        autoFocus={editing}
+        className="min-h-[280px] w-full resize-y rounded-md border border-transparent bg-transparent py-3 text-[15px] leading-relaxed outline-none [field-sizing:content] focus:border-line-focus"
+        aria-label={t('Note text')}
+        placeholder={t('Write here…')}
+        value={body}
+        maxLength={MAX_BODY}
+        readOnly={readOnly}
+        onChange={(event) => {
+          setEditing(true)
+          edit({ body: event.target.value })
+        }}
+      />
+    </>
   )
 }

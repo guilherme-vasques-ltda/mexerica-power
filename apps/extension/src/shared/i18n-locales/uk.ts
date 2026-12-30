@@ -45,6 +45,18 @@ export const UK: Record<MessageKey, string> = {
   send: 'Надіслати',
   stop: 'Зупинити',
   usePage: 'Використати сторінку',
+  savePage: 'Зберегти в Нотатках',
+  savePagePending: 'Збереження посилання…',
+  savePageDone: 'Посилання збережено в Нотатках.',
+  savePageExisting: 'Це посилання вже є в Нотатках.',
+  savePageUnavailable: 'Цю адресу не можна зберегти.',
+  savePageFailed: 'Не вдалося зберегти посилання. Спробуйте знову.',
+  pageSummaryDraft: 'Підготувати запит на підсумок',
+  pageSummaryDraftUnavailable:
+    'Відкрийте Berga з порожнім полем повідомлення, щоб підготувати запит.',
+  pageSummaryPrompt:
+    'Підсумуй цю публічну сторінку в трьох пунктах: {url}. Використовуй лише вміст, доступний без входу, і повідом, якщо сторінка недоступна.',
+  closeSavePage: 'Закрити сповіщення',
   annotate: 'Позначити на екрані',
   annotating: 'Позначаємо…',
   attachFile: 'Прикріпити файл',

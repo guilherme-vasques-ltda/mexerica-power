@@ -45,6 +45,18 @@ export const GN: Record<MessageKey, string> = {
   send: 'Emondo',
   stop: 'Epyta',
   usePage: 'Eipuru página',
+  savePage: 'Eñongatu Nota-pe',
+  savePagePending: 'Oñeñongatu joajuha…',
+  savePageDone: 'Joajuha oñeñongatu Nota-pe.',
+  savePageExisting: 'Ko joajuha oĩma Nota-pe.',
+  savePageUnavailable: 'Ndaikatúi eñongatu ko kundaharape.',
+  savePageFailed: 'Ndaikatúi oñeñongatu joajuha. Ehaʼã jey.',
+  pageSummaryDraft: 'Embosakoʼi mbykyjerure',
+  pageSummaryDraftUnavailable:
+    'Eipeʼa Berga ha eheja nandi pe marandu renda embosakoʼi hag̃ua pe jerure.',
+  pageSummaryPrompt:
+    'Emombyky ko kuatiarogue opavave ohecháva mbohapy hendápe: {url}. Eipuru umi mbaʼe ojehecháva eikeʼỹre ha emombeʼu ndaikatúiramo eipeʼa.',
+  closeSavePage: 'Emboty marandu',
   annotate: 'Emongurusu pantalla',
   annotating: 'Oñemongurusuhína…',
   attachFile: 'Embojoapy archivo',

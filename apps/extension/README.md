@@ -8,6 +8,7 @@ Chrome Manifest V3 extension ready for unpacked development and Chrome Web Store
    - Connects directly to Mexerica Cloud or any self-hosted Mexerica server (email OTP, password + 2FA, or session token).
    - Switch workspaces and conversations, stream replies in real time, attach files/images (including paste), and record voice transcribed by the backend.
    - **Use this page**: attaches the current tab's URL, title, selected text, and readable content (never reads form input values).
+   - **Save to Notes**: keeps the tab's title and link in the private **Links** category for the selected account and workspace. Saving again finds the same note. For a public HTTPS page, **Draft summary request** opens a draft in Berga for you to review and send. Turn off **Save to Notes** in the extension settings to hide the button.
 2. **Visual Annotation Mode (`#1..#10`)**:
    - Click elements directly on any webpage to drop numbered Mexerica pins, write inline notes, inspect React/Vue/Svelte component ancestry (read-only), and attach a composited JPEG screenshot + structured metadata to chat.
 3. **Browser Control via CDP (`chrome.debugger`) + Background Tabs**:

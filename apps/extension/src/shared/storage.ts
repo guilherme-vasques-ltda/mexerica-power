@@ -53,6 +53,7 @@ export type ExtensionSettings = {
   theme: ThemePref
   language: LanguagePref
   notifications: boolean
+  savePagesToNotes: boolean
   composerSendKeyMode: ComposerSendKeyMode
   xMentionsEnabled: boolean
   xMentionsHandles: string
@@ -72,6 +73,7 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   theme: 'system',
   language: 'auto',
   notifications: false,
+  savePagesToNotes: true,
   composerSendKeyMode: 'enter-to-send',
   xMentionsEnabled: true,
   xMentionsHandles: DEFAULT_X_HANDLES_SETTING,

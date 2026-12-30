@@ -45,6 +45,18 @@ export const FR: Record<MessageKey, string> = {
   send: 'Envoyer',
   stop: 'Arrêter',
   usePage: 'Utiliser la page',
+  savePage: 'Enregistrer dans Notes',
+  savePagePending: 'Enregistrement du lien…',
+  savePageDone: 'Lien enregistré dans Notes.',
+  savePageExisting: 'Ce lien est déjà dans Notes.',
+  savePageUnavailable: 'Cette adresse ne peut pas être enregistrée.',
+  savePageFailed: 'Impossible d’enregistrer le lien. Réessayez.',
+  pageSummaryDraft: 'Préparer une demande de résumé',
+  pageSummaryDraftUnavailable:
+    'Ouvrez Berga avec le champ de message vide pour préparer la demande.',
+  pageSummaryPrompt:
+    'Résume cette page publique en trois points : {url}. Utilise uniquement le contenu accessible sans connexion et préviens-moi si la page est inaccessible.',
+  closeSavePage: 'Fermer la notification',
   annotate: 'Annoter l’écran',
   annotating: 'Annotation…',
   attachFile: 'Joindre un fichier',

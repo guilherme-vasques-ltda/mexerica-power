@@ -45,6 +45,18 @@ export const DE: Record<MessageKey, string> = {
   send: 'Senden',
   stop: 'Stoppen',
   usePage: 'Seite nutzen',
+  savePage: 'In Notizen speichern',
+  savePagePending: 'Link wird gespeichert…',
+  savePageDone: 'Link in Notizen gespeichert.',
+  savePageExisting: 'Dieser Link steht bereits in Notizen.',
+  savePageUnavailable: 'Diese Adresse kann nicht gespeichert werden.',
+  savePageFailed: 'Der Link konnte nicht gespeichert werden. Versuche es erneut.',
+  pageSummaryDraft: 'Zusammenfassungsanfrage vorbereiten',
+  pageSummaryDraftUnavailable:
+    'Öffne Berga mit leerem Nachrichtenfeld, um die Anfrage vorzubereiten.',
+  pageSummaryPrompt:
+    'Fasse diese öffentliche Seite in drei Punkten zusammen: {url}. Verwende nur Inhalte ohne Anmeldung. Sag Bescheid, wenn die Seite nicht verfügbar ist.',
+  closeSavePage: 'Hinweis schließen',
   annotate: 'Bildschirm markieren',
   annotating: 'Markieren…',
   attachFile: 'Datei anhängen',
