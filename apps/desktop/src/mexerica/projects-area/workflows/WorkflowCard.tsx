@@ -2,7 +2,6 @@ import { useMutation } from '@tanstack/react-query'
 import { Loader2, MessageSquare, MoreHorizontal, Play, Trash2 } from 'lucide-react'
 import { useId, useState } from 'react'
 
-import { AppAlertDialog } from '../../../components/ui/alert-dialog'
 import { Button } from '../../../components/ui/button'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../../components/ui/menu'
 import { Switch } from '../../../components/ui/Switch'
@@ -10,6 +9,8 @@ import { toast } from '../../../components/ui/toast'
 import { t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
 
+import { AppliedSalesCorrection } from './AppliedSalesCorrection'
+import { isInvalidSalesInput } from './correction-client'
 import { isWorkflowConflict, removeWorkflow, setWorkflowEnabled, startWorkflowRun } from './client'
 import { canEditStages } from './draft-steps'
 import { StepSummary } from './DraftBoard'
@@ -22,6 +23,7 @@ import { RunInputModal } from './RunInputModal'
 import { StartConfirmationModal } from './StartConfirmationModal'
 import { StartRepairModal } from './StartRepairModal'
 import { WorkflowDraftModal } from './WorkflowDraftModal'
+import { WorkflowRemoveDialog } from './WorkflowRemoveDialog'
 
 import type { Workflow, WorkflowRun } from './contract'
 
@@ -86,6 +88,15 @@ export function WorkflowCard({
 
           return
         }
+        if (isInvalidSalesInput(error)) {
+          toast.error(
+            t(
+              'Only CSV with the product and quantity columns, no quotes, and up to 400 characters is accepted.',
+            ),
+          )
+
+          return
+        }
         notifyWorkflowError(error, t('Could not start a run'), confirmationRequest !== undefined)
         const list = await rereadWorkflows(teamId, userId, projectId)
         const known = new Set(runs.map((run) => run.id))
@@ -113,6 +124,7 @@ export function WorkflowCard({
     },
     queryClient,
   )
+  const appliedCorrection = workflow.correction?.state === 'applied'
   const safeStages = canEditStages(workflow.stages) ? workflow.stages : undefined
   const canDraft = library?.canEdit && safeStages
   const repairs = repairsAutomation(workflow.stages)
@@ -184,7 +196,7 @@ export function WorkflowCard({
               </MenuTrigger>
               <MenuContent align="end">
                 {canDraft && <MenuItem onClick={() => setDraft('copy')}>{t('Duplicate')}</MenuItem>}
-                {canDraft && workflow.createdBy === userId && (
+                {canDraft && workflow.createdBy === userId && !appliedCorrection && (
                   <MenuItem onClick={() => setDraft('edit')}>{t('Edit')}</MenuItem>
                 )}
                 <MenuItem
@@ -205,6 +217,12 @@ export function WorkflowCard({
             </p>
             <StepSummary steps={workflow.stages} />
           </div>
+        )}
+        {appliedCorrection && (
+          <AppliedSalesCorrection
+            context={{ teamId, userId, projectId, workflow }}
+            canEdit={library?.canEdit === true}
+          />
         )}
         {ordered.length > 0 && (
           <div className="border-t border-line-control/60 px-4 py-3">
@@ -229,11 +247,12 @@ export function WorkflowCard({
         <RunInputModal
           name={workflow.name}
           starting={start.isPending}
+          salesCorrection={appliedCorrection}
           onStart={(input) => start.mutate(input ? { input } : {})}
           onClose={() => setLaunch(undefined)}
         />
       )}
-      {draft && safeStages && (
+      {draft && safeStages && (draft !== 'edit' || !appliedCorrection) && (
         <WorkflowDraftModal
           teamId={teamId}
           projectId={projectId}
@@ -261,7 +280,7 @@ export function WorkflowCard({
           onClose={() => setLaunch(undefined)}
         />
       )}
-      <RemoveDialog
+      <WorkflowRemoveDialog
         workflow={workflow}
         open={removing}
         onConfirm={async () => {
@@ -270,29 +289,5 @@ export function WorkflowCard({
         onClose={() => setRemoving(false)}
       />
     </>
-  )
-}
-
-function RemoveDialog({
-  workflow,
-  open,
-  onConfirm,
-  onClose,
-}: {
-  workflow: Workflow
-  open: boolean
-  onConfirm: () => Promise<void>
-  onClose: () => void
-}) {
-  return (
-    <AppAlertDialog
-      open={open}
-      destructive
-      title={t('Remove “{name}”?', { name: workflow.name })}
-      description={t('The workflow is removed. This cannot be undone.')}
-      confirmLabel={t('Remove workflow')}
-      onConfirm={onConfirm}
-      onClose={onClose}
-    />
   )
 }

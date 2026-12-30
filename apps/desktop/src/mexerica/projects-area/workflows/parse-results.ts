@@ -146,7 +146,10 @@ export function parseReceipts(value: unknown, stages: WorkflowStage[]): Workflow
           status,
           output,
           ...(row.guidedRetry === true && row.completion === undefined
-            ? { guidedRetry: true }
+            ? {
+                guidedRetry: true,
+                ...(row.salesCorrection === true ? { salesCorrection: true } : {}),
+              }
             : {}),
         },
       ]

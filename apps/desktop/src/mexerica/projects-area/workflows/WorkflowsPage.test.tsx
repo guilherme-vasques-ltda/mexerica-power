@@ -27,6 +27,8 @@ const team = 'team-a'
 const projectId = '00000000-0000-4000-8000-000000000001'
 const owner = 'owner'
 const at = '2026-12-20T12:00:00.000Z'
+const cleanSales = 'produto,quantidade\nCaderno,3\nCaneta,7\n'
+const repeatedSales = `produto,quantidade\n${cleanSales}`
 const ops: WorkflowsOperation[] = []
 const messages: string[] = []
 const opened: string[] = []
@@ -257,6 +259,26 @@ Object.assign(dom, {
           },
         }
       if (op.kind === 'stoppedAutomations') return { ok: true, value: { automations: stopped } }
+      if (op.kind === 'workflowCorrection') {
+        const found = workflows.find((item) => item.id === op.workflowId)
+
+        assert.ok(found)
+        if (op.revision !== found.revision) return errorResponse(409, 'conflict', 'Review again')
+        if (op.action === 'rehearse') {
+          return {
+            ok: true,
+            value: {
+              normal: { before: cleanSales, after: cleanSales },
+              duplicate: { before: repeatedSales, after: cleanSales },
+            },
+          }
+        }
+        found.correction =
+          op.action === 'apply' ? { state: 'applied', at, by: owner } : { state: 'available' }
+        found.revision += 1
+
+        return { ok: true, value: { revision: found.revision } }
+      }
       if (op.kind === 'createWorkflow') {
         const draft = makeWorkflow('cccccccccccccccccccccccc', op.draft.name, {
           enabled: false,
@@ -2208,3 +2230,141 @@ for (const change of ['revision', 'permission'] as const) {
     }
   })
 }
+
+function eligibleSalesCorrection() {
+  completedGuidedRetry()
+  workflows[0]!.correction = { state: 'available' }
+  const receipt = runs[0]?.receipts?.[0]
+
+  if (receipt?.status !== 'recorded') throw new Error('Missing guided retry receipt')
+  receipt.salesCorrection = true
+}
+
+const correctionOps = () => ops.filter((op) => op.kind === 'workflowCorrection')
+
+test('rehearses both sales inputs and explicitly enables and restores the correction', async () => {
+  eligibleSalesCorrection()
+  const view = await mount()
+
+  try {
+    await settle(() => Boolean(button(view.container, 'Testar em uma cópia')), 'sales correction')
+    await click(button(view.container, 'Testar em uma cópia'))
+    const modal = view.container.querySelector('[data-modal]')!
+
+    assert.ok(modal)
+    assert.match(modal.textContent ?? '', /Exemplo sem repetição.*Linhas removidas — 0/su)
+    assert.match(modal.textContent ?? '', /Exemplo com cabeçalho repetido.*Linhas removidas — 1/su)
+    assert.deepEqual(
+      [...modal.querySelectorAll('pre')].map((row) => row.textContent),
+      [cleanSales, cleanSales, repeatedSales, cleanSales],
+    )
+    assert.deepEqual(correctionOps(), [
+      {
+        kind: 'workflowCorrection',
+        projectId,
+        workflowId: w1,
+        action: 'rehearse',
+        revision: 1,
+        runId: runDone,
+      },
+    ])
+    assert.ok(button(view.container, 'Revisar correção'), 'ordinary disabled copy still offered')
+    await click(button(modal, 'Usar nas próximas execuções'))
+    await settle(() => Boolean(button(view.container, 'Restaurar instruções originais')), 'applied')
+    assert.ok(!button(view.container, 'Editar'))
+    assert.ok(view.container.textContent?.includes('produto,quantidade'))
+    assert.equal(correctionOps()[1]?.action, 'apply')
+    assert.equal(correctionOps()[1]?.revision, 1)
+
+    await click(button(view.container, 'Restaurar instruções originais'))
+    const confirmation = view.container.querySelector('[data-alert]')!
+
+    assert.ok(
+      confirmation.textContent?.includes('As próximas execuções usarão as instruções originais.'),
+    )
+    assert.equal(correctionOps().length, 2)
+    await click(button(confirmation, 'Restaurar instruções originais'))
+    await settle(() => Boolean(button(view.container, 'Editar')), 'restored')
+    assert.deepEqual(correctionOps()[2], {
+      kind: 'workflowCorrection',
+      projectId,
+      workflowId: w1,
+      action: 'restore',
+      revision: 2,
+    })
+    assert.deepEqual(workflows[0]?.stages, [stageAgent, stageApproval])
+  } finally {
+    await view.close()
+  }
+})
+
+test('withholding the sales receipt keeps the disabled copy and hides the pilot', async () => {
+  completedGuidedRetry()
+  workflows[0]!.correction = { state: 'available' }
+  const view = await mount()
+
+  try {
+    await settle(() => Boolean(button(view.container, 'Revisar correção')), 'ordinary correction')
+    assert.ok(!button(view.container, 'Testar em uma cópia'))
+    assert.equal(correctionOps().length, 0)
+  } finally {
+    await view.close()
+  }
+})
+
+test('applied sales correction shows the input requirement without sharing an owner ID', async () => {
+  library = true
+  workflows = [
+    makeWorkflow(w1, 'Vendas', {
+      createdBy: 'private-owner-id',
+      stages: [stageAgent, stageApproval],
+      correction: { state: 'applied', by: 'private-owner-id', at },
+    }),
+  ]
+  runs = []
+  const view = await mount()
+
+  try {
+    await settle(
+      () => view.container.textContent?.includes('A correção de vendas está ativa.') === true,
+      'applied rule',
+    )
+    assert.ok(!view.container.textContent?.includes('private-owner-id'))
+    assert.ok(!button(view.container, 'Restaurar instruções originais'))
+    await click(button(view.container, 'Iniciar execução'))
+    const modal = view.container.querySelector('[data-modal]')!
+    const field = modal.querySelector('textarea')
+
+    assert.equal(field?.maxLength, 400)
+    assert.equal(field?.required, true)
+    assert.ok(modal.textContent?.includes('produto,quantidade'))
+    assert.ok(button(modal, 'Iniciar execução')?.hasAttribute('disabled'))
+    await write(modal, cleanSales)
+    await click(button(modal, 'Iniciar execução'))
+    const start = ops.find((op) => op.kind === 'startWorkflowRun')
+
+    assert.equal(start?.input, cleanSales)
+  } finally {
+    await view.close()
+  }
+})
+
+test('a sales correction refuses an obsolete rehearsal and reloads the workflow', async () => {
+  eligibleSalesCorrection()
+  const view = await mount()
+
+  try {
+    await settle(() => Boolean(button(view.container, 'Testar em uma cópia')), 'sales correction')
+    await click(button(view.container, 'Testar em uma cópia'))
+    const modal = view.container.querySelector('[data-modal]')!
+
+    workflows[0]!.revision = 2
+    await click(button(modal, 'Usar nas próximas execuções'))
+    await settle(() => !button(view.container, 'Testar em uma cópia'), 'reloaded version')
+    assert.equal(correctionOps()[1]?.revision, 1)
+    assert.equal(workflows[0]?.correction?.state, 'available')
+    assert.ok(!button(view.container, 'Restaurar instruções originais'))
+  } finally {
+    await view.close()
+  }
+})

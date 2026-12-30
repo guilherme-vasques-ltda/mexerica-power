@@ -7,6 +7,7 @@ import {
   isWorkflowRunStatus,
   isWorkflowStageKind,
 } from './contract.ts'
+import { parseWorkflowCorrection } from './correction-client.ts'
 import { parseConfirmation } from './parse-confirmation.ts'
 import { parseFailure, parseSetAside, parseStepBots } from './parse-recovery.ts'
 import { parseRepair } from './parse-repair.ts'
@@ -109,6 +110,7 @@ export function parseWorkflow(value: unknown): Workflow | null {
   const stages = parseStages(workflow.stages)
 
   if (stages.length === 0) return null
+  const correction = parseWorkflowCorrection(workflow.correction)
 
   return {
     id: workflow.id,
@@ -121,6 +123,7 @@ export function parseWorkflow(value: unknown): Workflow | null {
     maxConcurrentRuns: workflow.maxConcurrentRuns,
     maxAttemptsPerStage: workflow.maxAttemptsPerStage,
     maxTokensPerRun: workflow.maxTokensPerRun,
+    ...(correction ? { correction } : {}),
     stages,
     createdAt: workflow.createdAt,
     updatedAt: workflow.updatedAt,

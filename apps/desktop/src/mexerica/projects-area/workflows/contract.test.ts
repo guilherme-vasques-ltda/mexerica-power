@@ -673,3 +673,55 @@ test('confirmation snapshots keep stage order and never carry fields from the ra
   assert.equal(parsed?.confirmationWait?.canSkip, undefined)
   assert.deepEqual(parsed?.confirmationHistory, [receipt])
 })
+
+test('the sales correction bridge binds the action to the reviewed workflow and run', () => {
+  for (const action of ['rehearse', 'apply'] as const) {
+    const request = workflowsRequest(team, {
+      kind: 'workflowCorrection',
+      projectId,
+      workflowId,
+      action,
+      revision: 2,
+      runId,
+    })
+
+    assert.deepEqual(request, {
+      method: 'POST',
+      path: `${base}/${workflowId}/correction`,
+      body: { action, revision: 2, runId },
+    })
+  }
+  assert.deepEqual(
+    workflowsRequest(team, {
+      kind: 'workflowCorrection',
+      projectId,
+      workflowId,
+      action: 'restore',
+      revision: 3,
+    }),
+    {
+      method: 'POST',
+      path: `${base}/${workflowId}/correction`,
+      body: { action: 'restore', revision: 3 },
+    },
+  )
+  assert.throws(() =>
+    workflowsRequest(team, {
+      kind: 'workflowCorrection',
+      projectId,
+      workflowId,
+      action: 'apply',
+      revision: 2,
+      runId: 'other',
+    }),
+  )
+  assert.throws(() =>
+    workflowsRequest(team, {
+      kind: 'workflowCorrection',
+      projectId,
+      workflowId,
+      action: 'restore',
+      revision: 0,
+    }),
+  )
+})

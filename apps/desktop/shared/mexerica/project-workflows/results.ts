@@ -32,7 +32,7 @@ export type WorkflowReceipt = {
   completion?: Completion
   at: string
 } & (
-  | { status: 'recorded'; output: string; guidedRetry?: true }
+  | { status: 'recorded'; output: string; guidedRetry?: true; salesCorrection?: true }
   | { status: 'withheld' | 'empty'; output: null }
 )
 

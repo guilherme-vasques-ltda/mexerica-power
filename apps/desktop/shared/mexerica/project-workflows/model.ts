@@ -1,12 +1,6 @@
 import type { ConfirmationReceipt, ConfirmationWait } from './confirmation.ts'
-import type { LibraryEdit } from './library.ts'
-import type {
-  HandoffPreviewRequest,
-  RecoverAnswer,
-  WorkflowFailure,
-  WorkflowSetAside,
-  WorkflowStepBot,
-} from './recovery.ts'
+import type { WorkflowCorrection } from './correction.ts'
+import type { WorkflowFailure, WorkflowSetAside, WorkflowStepBot } from './recovery.ts'
 import type {
   WorkflowProof,
   WorkflowProofOrigin,
@@ -16,6 +10,8 @@ import type {
 
 export type { WorkflowList } from './library.ts'
 export * from './confirmation.ts'
+export * from './correction.ts'
+export * from './operations.ts'
 export * from './recovery.ts'
 export * from './results.ts'
 
@@ -86,6 +82,7 @@ export type Workflow = {
   maxConcurrentRuns: number
   maxAttemptsPerStage: number
   maxTokensPerRun: number | null
+  correction?: WorkflowCorrection
   stages: WorkflowStage[]
   createdAt: string
   updatedAt: string
@@ -213,64 +210,6 @@ export type WorkflowDraft = {
 
 export const RUN_DECISIONS = ['approve', 'reject', 'undo', 'keep'] as const
 export type RunDecision = (typeof RUN_DECISIONS)[number]
-
-export type WorkflowsOperation =
-  | { kind: 'workflows'; projectId: string }
-  | { kind: 'workflowTemplates'; projectId: string }
-  | { kind: 'createWorkflow'; projectId: string; draft: WorkflowDraft }
-  | ({ kind: 'saveWorkflowDraft'; projectId: string; workflowId: string } & LibraryEdit)
-  | {
-      kind: 'setWorkflowEnabled'
-      projectId: string
-      workflowId: string
-      enabled: boolean
-      expectedRevision?: number
-    }
-  | { kind: 'removeWorkflow'; projectId: string; workflowId: string }
-  | { kind: 'stoppedAutomations'; projectId: string }
-  | {
-      kind: 'startWorkflowRun'
-      projectId: string
-      workflowId: string
-      expectedRevision?: number
-      input?: string
-      automationId?: string
-      automationRevision?: number
-      confirmationRequest?: string
-    }
-  | {
-      kind: 'decideWorkflowRun'
-      projectId: string
-      runId: string
-      decision: RunDecision
-      version?: number
-    }
-  | ({ kind: 'recoverWorkflowRun'; projectId: string; runId: string } & RecoverAnswer)
-  | ({ kind: 'previewWorkflowHandoff'; projectId: string; runId: string } & HandoffPreviewRequest)
-  | { kind: 'pauseWorkflowRun'; projectId: string; runId: string }
-  | { kind: 'resumeWorkflowRun'; projectId: string; runId: string }
-  | { kind: 'cancelWorkflowRun'; projectId: string; runId: string }
-
-const OPERATION_KINDS = new Set<string>([
-  'workflows',
-  'workflowTemplates',
-  'createWorkflow',
-  'setWorkflowEnabled',
-  'saveWorkflowDraft',
-  'removeWorkflow',
-  'stoppedAutomations',
-  'startWorkflowRun',
-  'decideWorkflowRun',
-  'recoverWorkflowRun',
-  'previewWorkflowHandoff',
-  'pauseWorkflowRun',
-  'resumeWorkflowRun',
-  'cancelWorkflowRun',
-])
-
-export const isWorkflowsOperation = (
-  op: { kind?: unknown } | null | undefined,
-): op is WorkflowsOperation => typeof op?.kind === 'string' && OPERATION_KINDS.has(op.kind)
 
 const PROJECT_ID = /^[a-f0-9-]{36}$/u
 const OBJECT_ID = /^[a-f0-9]{24}$/u

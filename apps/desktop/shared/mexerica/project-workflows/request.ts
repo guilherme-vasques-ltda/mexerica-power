@@ -83,6 +83,23 @@ export function workflowsRequest(
       },
     }
   }
+  if (unchecked.kind === 'workflowCorrection') {
+    const { action, revision } = unchecked
+
+    if (!Number.isSafeInteger(revision) || revision < 1) fail('Invalid revision')
+    if (action !== 'rehearse' && action !== 'apply' && action !== 'restore')
+      fail('Invalid correction action')
+
+    return {
+      method: 'POST',
+      path: `${workflowPath(base, unchecked.workflowId)}/correction`,
+      body: {
+        action,
+        revision,
+        ...(action === 'restore' ? {} : { runId: objectId(unchecked.runId) }),
+      },
+    }
+  }
   if (unchecked.kind === 'removeWorkflow')
     return { method: 'DELETE', path: workflowPath(base, unchecked.workflowId) }
   if (unchecked.kind === 'startWorkflowRun') {

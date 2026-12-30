@@ -4,6 +4,7 @@ import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
 
 import { canEditStages } from './draft-steps'
+import { SalesCorrectionPilot } from './SalesCorrectionPilot'
 import { WorkflowDraftModal } from './WorkflowDraftModal'
 
 import type { Workflow, WorkflowRun } from './model'
@@ -25,6 +26,13 @@ export function CorrectionReview({
   const [reviewing, setReviewing] = useState(false)
   const { workflow } = context
   const receipt = run.receipts?.findLast((row) => row.status === 'recorded' && row.guidedRetry)
+  const pilotReceipt = run.receipts?.find(
+    (row) =>
+      row.status === 'recorded' &&
+      row.guidedRetry &&
+      row.salesCorrection &&
+      row.stageKey === workflow.stages[0]?.key,
+  )
   const stage = workflow.stages.find((row) => row.key === receipt?.stageKey)
 
   if (
@@ -42,6 +50,11 @@ export function CorrectionReview({
       <Button size="xs" variant="secondary" onClick={() => setReviewing(true)}>
         {t('Review correction')}
       </Button>
+      {workflow.correction?.state === 'available' &&
+        pilotReceipt &&
+        workflow.stages[0]?.kind === 'agent_step' && (
+          <SalesCorrectionPilot key={workflow.revision} context={context} runId={run.id} />
+        )}
       {reviewing && (
         <WorkflowDraftModal
           teamId={context.teamId}
