@@ -50,10 +50,9 @@ export function ToolCreditsCard({
   if (!data?.enabled) return null
 
   const balanceText =
-    data.balanceLabel ??
-    (data.balanceCredits !== null
-      ? t('{n} credits', { n: data.balanceCredits.toLocaleString() })
-      : null)
+    data.balanceCredits === null
+      ? data.balanceLabel
+      : t('{n} credits', { n: data.balanceCredits.toLocaleString() })
 
   async function buyCredits() {
     if (openingCheckout) return

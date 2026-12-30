@@ -21,6 +21,7 @@ const source: AgentTrigger = {
   timeoutSeconds: 360,
   stopPoints: ['Ask before sharing'],
   notifyMode: 'news',
+  reserve: { hours: 3, percent: 10 },
   createdAt: now,
   updatedAt: now,
   lastRunAt: now,
@@ -48,6 +49,7 @@ test('preserves the schedule and limits, discards history, approvals and the ori
     timeoutSeconds: 360,
     stopPoints: ['Ask before sharing'],
     notifyMode: 'news',
+    reserve: { hours: 3, percent: 10 },
   })
   expect(source.enabled).toBe(true)
   expect(source.targetSessionId).toBe('first')

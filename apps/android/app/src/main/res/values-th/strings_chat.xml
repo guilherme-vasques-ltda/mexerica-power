@@ -41,7 +41,7 @@
     <string name="chat_trigger_edit">แก้ไข</string>
     <string name="chat_trigger_edit_draft">"แก้ไขทริกเกอร์ “%1$s”: "</string>
     <string name="chat_trigger_ask_to_change">ขอที่นี่เพื่อเปลี่ยนทริกเกอร์นี้</string>
-    <string name="chat_trigger_event_only_hint">ระบบอัตโนมัตินี้ใช้เฉพาะข้อความที่เข้ามา หากต้องการให้ เอเจนต์ ทำงาน ให้เขียนสิ่งที่ เอเจนต์ ต้องทำ เช่น: ทำตามที่ข้อความด้านล่างขอ</string>
+    <string name="chat_trigger_event_only_hint">ระบบอัตโนมัตินี้ใช้เฉพาะข้อความที่เข้ามา หากต้องการให้เอเจนต์ทำงาน ให้เขียนสิ่งที่เอเจนต์ต้องทำ เช่น: ทำตามที่ข้อความด้านล่างขอ</string>
     <string name="chat_trigger_event_only_short">เฉพาะข้อความที่เข้ามา</string>
     <string name="chat_image_preparing">กำลังเตรียมรูปภาพ…</string>
     <string name="chat_image_share">แชร์รูปภาพ</string>
@@ -59,6 +59,7 @@
     <string name="chat_plan_still_drafting">เอเจนต์ยังร่างแผนนี้อยู่ จะอนุมัติได้เมื่อขั้นตอน ค่าใช้จ่าย และความเสี่ยงครบถ้วน</string>
     <string name="chat_plan_change_prompt">ควรแก้ไขอะไร</string>
     <string name="chat_memory_recalled">เรียกความจำแล้ว · %1$d</string>
+    <string name="chat_personal_recall_unavailable">ครั้งนี้ฉันไม่สามารถค้นความทรงจำส่วนตัวของคุณได้</string>
     <string name="chat_memory_details_unavailable">ไม่มีรายละเอียด</string>
     <string name="chat_memory_hide_details">ซ่อนรายละเอียดความจำ</string>
     <string name="chat_memory_show_details">แสดงรายละเอียดความจำ</string>
@@ -222,13 +223,15 @@
     <string name="chat_bot_edit_character">ตัวละคร</string>
     <string name="chat_bot_edit_background">พื้นหลัง</string>
     <string name="chat_bot_edit_instructions">คำสั่ง</string>
-    <string name="chat_bot_edit_instructions_placeholder">บอก เอเจนต์ นี้ว่าควรทำงานอย่างไร…</string>
-    <string name="chat_bot_edit_save_failed">บันทึก เอเจนต์ ไม่สำเร็จ</string>
+    <string name="chat_bot_edit_instructions_placeholder">บอกเอเจนต์นี้ว่าควรทำงานอย่างไร…</string>
+    <string name="chat_bot_edit_save_failed">บันทึกเอเจนต์ไม่สำเร็จ</string>
     <string name="chat_trigger_run">เรียกใช้ตอนนี้</string>
     <string name="chat_trigger_run_title">เรียกใช้ “%1$s” ตอนนี้ไหม</string>
     <string name="chat_trigger_run_body">ระบบจะทำงานจริงด้วยสิทธิ์ของงานอัตโนมัตินี้ เวลาที่กำหนดครั้งถัดไปไม่เปลี่ยน</string>
     <string name="chat_trigger_run_body_event">ระบบจะทำงานจริงด้วยสิทธิ์ของงานอัตโนมัตินี้ โดยใช้เหตุการณ์ทดสอบแทนเหตุการณ์จริง</string>
     <string name="chat_trigger_run_paused">งานนี้หยุดชั่วคราวอยู่ และจะยังหยุดต่อไปหลังการทำงานครั้งนี้</string>
-    <string name="chat_trigger_run_started">งานอัตโนมัติเริ่มแล้ว หาก เอเจนต์ ไม่ว่าง งานจะเริ่มทันทีที่ เอเจนต์ ว่าง</string>
+    <string name="chat_trigger_run_started">งานอัตโนมัติเริ่มแล้ว หากเอเจนต์ไม่ว่าง งานจะเริ่มทันทีที่เอเจนต์ว่าง</string>
     <string name="chat_trigger_run_failed">เรียกใช้งานอัตโนมัติไม่ได้</string>
+    <string name="attachment_ref_image">รูปภาพ %1$d</string>
+    <string name="attachment_ref_video">วิดีโอ %1$d</string>
 </resources>

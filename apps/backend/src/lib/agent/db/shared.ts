@@ -69,6 +69,8 @@ export type ConversationPreviewContext = {
   handoffEpoch?: number
   ownerRequestId?: string
   directTurnNonce?: string
+  /** The signed-in owner chose this reviewer for the active Berga turn. */
+  requiredReviewer?: import('@/mexerica/berga/reviewer-pick').ReviewerPick
   /** Mexerica: text the owner did not send from their signed-in app joined that turn. */
   unsignedText?: true
   /** Origin of that active turn; conversation-principal writes that must come
@@ -82,11 +84,13 @@ export type ConversationPreviewContext = {
   /** Mexerica (MEP-1783): the runs in this turn that open one job per item. */
   itemRuns?: import('@/mexerica/item-jobs/run').ItemRun[]
   /** Mexerica (MEP-1768): that turn may end without telling anyone; `noNews` once its agent said so. */
-  newsTurn?: { noNews?: string }
+  newsTurn?: { noNews?: string; fire?: { triggerId: string; messageId: string } }
   /** Mexerica (MEP-1782): the owner's stop points that turn runs under. */
   runStopPoints?: string[]
   /** Server-stamped delivery of local plugin work or a receipt, bound to the active stream. */
   pluginWake?: { streamId: string; messageId: string }
+  /** The child's server-authored outcome notice opened this exact, channel-less turn. */
+  threadReportRead?: { streamId: string; childSessionId: string }
   /** Server-attested app send or single channel wake. Discarded at turn end. */
   notebookSource?: { messageId: string; channelId?: string; streamId: string; singlePost?: true }
   /** Whether that turn's client declared it can run local (Desktop) tools. */

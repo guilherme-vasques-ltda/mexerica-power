@@ -291,10 +291,14 @@ test('the queue is told that the turn ended once its reply is stored, or could n
       const began = Date.now()
 
       await h.handler.update({ ...context, update: { kind: 'text', text: 'Done' } })
+      const seenStart = Date.now()
+
       await Bun.sleep(5)
       const ended = Date.now()
 
       await h.handler.update({ ...context, update: { kind: 'complete' } })
+      const seenEnd = Date.now()
+
       await Bun.sleep(10)
       // The run is over already; a message queued behind it would not find the reply yet.
       expect(h.calls).toEqual(['emit', 'finish'])
@@ -305,8 +309,8 @@ test('the queue is told that the turn ended once its reply is stored, or could n
       await Bun.sleep(10)
       expect(queueTold).toEqual(['owner-1/conversation-1'])
       // When the clients saw it start and end, not when its reply was stored.
-      expect(told.startedAt - began).toBeWithin(0, 4)
-      expect(told.endedAt - ended).toBeWithin(0, 9)
+      expect(told.startedAt).toBeWithin(began, seenStart + 1)
+      expect(told.endedAt).toBeWithin(ended, seenEnd + 1)
     } finally {
       persist = async () => false
     }

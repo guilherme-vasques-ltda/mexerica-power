@@ -1,7 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useRef } from 'react'
 
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n'
+import { AnswerPhotoInput } from '../../../mexerica/decision-answer-files/AnswerPhotoInput'
+import { stripPhotoMarkers } from '../../../mexerica/decision-answer-files/photoText'
 import { isMac } from '../../../lib/platform'
 import { Button } from '../../ui/button'
 import { InputGroupInput } from '../../ui/input-group'
@@ -10,6 +13,9 @@ import { ComposerVoiceButton } from './ComposerVoiceButton'
 import { DictationBar } from './DictationBar'
 import { useVoiceDictation } from './useVoiceDictation'
 import { dictationInsert, isVoiceShortcut } from './voiceDictation'
+
+import type { PhotoField } from '../../../mexerica/decision-answer-files/AnswerPhotoInput'
+import type { KeyboardEvent } from 'react'
 
 /**
  * A question answered in words: a field and "Send", opened by "Other…"; in a form,
@@ -33,6 +39,7 @@ export function AnswerField({
   autoFocus = true,
   asked,
   onDictating,
+  photos,
 }: {
   text: string
   onText: (text: string) => void
@@ -54,15 +61,18 @@ export function AnswerField({
   asked?: number
   /** Words started, or stopped, being dictated in it. */
   onDictating?: (on: boolean) => void
+  photos?: PhotoField
 }) {
   const field = useRef<HTMLInputElement>(null)
+  const editable = useRef<HTMLDivElement>(null)
+  const visible = photos ? text : stripPhotoMarkers(text)
   const sendFor = useRef(asked)
   const voice = useVoiceDictation({
     teamId: voiceTeamId,
     meter: true,
     retry: true,
     onText: (spoken, { send }) => {
-      const next = text + dictationInsert(spoken, text)
+      const next = visible + dictationInsert(spoken, visible)
 
       onText(next)
       if (send && sendFor.current === asked && next.trim()) onSend(next.trim())
@@ -76,7 +86,7 @@ export function AnswerField({
 
   useEffect(() => {
     if (!idle) focusNext.current = true
-    else if (focusNext.current) field.current?.focus()
+    else if (focusNext.current) (editable.current ?? field.current)?.focus()
   }, [idle])
 
   const dictating = useStableCallback((on: boolean) => onDictating?.(on))
@@ -87,6 +97,19 @@ export function AnswerField({
 
     return () => dictating(false)
   }, [idle, dictating])
+
+  function keyDown(event: KeyboardEvent<HTMLElement>) {
+    if (voice.available && isVoiceShortcut(event.nativeEvent, isMac)) {
+      event.preventDefault()
+      voice.toggle()
+
+      return
+    }
+    if (event.key !== 'Escape') return
+    event.preventDefault()
+    event.stopPropagation()
+    onClose()
+  }
 
   if (!idle)
     return (
@@ -108,31 +131,32 @@ export function AnswerField({
       className="surface-raised composer-surface flex min-w-0 items-center gap-1 rounded-[14px] bg-composer py-2 pl-3 pr-2"
       onSubmit={(event) => {
         event.preventDefault()
-        if (optional || text.trim()) onSend(text.trim())
+        if (optional || visible.trim()) onSend(visible.trim())
       }}
     >
-      <InputGroupInput
-        ref={field}
-        type="text"
-        value={text}
-        maxLength={maxLength}
-        onChange={(event) => onText(event.target.value)}
-        onKeyDown={(event) => {
-          if (voice.available && isVoiceShortcut(event.nativeEvent, isMac)) {
-            event.preventDefault()
-            voice.toggle()
-
-            return
-          }
-          if (event.key !== 'Escape') return
-          event.preventDefault()
-          event.stopPropagation()
-          onClose()
-        }}
-        aria-label={label}
-        placeholder={label}
-        className="h-7 text-[14.5px] text-main placeholder:text-secondary"
-      />
+      {photos ? (
+        <AnswerPhotoInput
+          key={asked}
+          field={editable}
+          text={visible}
+          label={label}
+          photos={photos}
+          onText={onText}
+          onKeyDown={keyDown}
+        />
+      ) : (
+        <InputGroupInput
+          ref={field}
+          type="text"
+          value={visible}
+          maxLength={maxLength}
+          onChange={(event) => onText(event.target.value)}
+          onKeyDown={keyDown}
+          aria-label={label}
+          placeholder={label}
+          className="h-7 text-[14.5px] text-main placeholder:text-secondary"
+        />
+      )}
       {voice.available && <ComposerVoiceButton hero={false} onStart={() => void voice.start()} />}
       {action !== null && (
         <Button

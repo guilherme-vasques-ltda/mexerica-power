@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_my_storage_title">আমার স্টোরেজ সংযোগ করুন</string>
-    <string name="mexerica_my_storage_intro">আপনার এজেন্ট\' নতুন ফাইলগুলিকে একটি বালতিতে রাখুন যা আপনার। Mexerica সংরক্ষণ করার আগে বালতি পরীক্ষা করে এবং আপনার গোপন কী কখনই অ্যাপে ফিরে আসে না।</string>
+    <string name="mexerica_my_storage_intro">আপনার এজেন্টদের নতুন ফাইল আপনার নিজের একটি বাকেটে রাখুন। সংরক্ষণের আগে Mexerica বাকেটটি পরীক্ষা করে, এবং আপনার গোপন কী কখনো অ্যাপে ফিরে আসে না।</string>
     <string name="mexerica_my_storage_choose">পরিষেবাটি বেছে নিন</string>
     <string name="mexerica_my_storage_testing">পরীক্ষা করা হচ্ছে</string>
     <string name="mexerica_my_storage_bucket">বালতির নাম</string>

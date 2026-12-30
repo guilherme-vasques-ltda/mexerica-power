@@ -25,7 +25,7 @@
     </plurals>
     <string name="mexerica_chat_connect_done_not_this">Oñembojoajúva. Kóva Agente ndojehejái ojepuru hag̃ua.</string>
     <string name="mexerica_chat_connect_finish_failed">Ndaikatúi omohu’ã oñembojoaju</string>
-    <string name="mexerica_chat_connect_refused">Kóva Agente ndaikatúi oipuru pe reiporavóva.</string>
+    <string name="mexerica_chat_connect_refused">Ko Agente ndaikatúi oipuru pe reiporavóva.</string>
     <plurals name="mexerica_chat_connect_partial">
         <item quantity="one">Oñemyendy %1$d Agente-pe ojavy mboyve. Ehecha Agente marandúpe.</item>
         <item quantity="other">%1$d Agente-pe oñemyendy ojavy mboyve. Ehecha Agente marandúpe.</item>

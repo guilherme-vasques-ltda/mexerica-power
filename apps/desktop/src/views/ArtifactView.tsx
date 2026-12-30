@@ -14,7 +14,6 @@ import { artifactSourceLanguage, fencedSource } from '../components/agent/artifa
 import { svgDataUrl } from '../components/agent/artifacts/artifactSandbox'
 import { ArtifactToolbar } from '../components/agent/artifacts/ArtifactToolbar'
 import { FilePreviewFrame } from '../components/agent/artifacts/FilePreviewFrame'
-import { ARTIFACT_DOCUMENT_TYPE } from '../components/agent/artifacts/artifactTypography'
 import { toolbarDensity } from '../components/agent/artifacts/toolbarDensity'
 import {
   useArtifactLine,
@@ -37,7 +36,7 @@ import {
   subscribeFilePreviews,
 } from '../lib/filePreviews'
 import { ARTIFACT_PAGE, pickArtifactVersion } from '../lib/sessionArtifacts'
-import { DocumentScroll } from '../mexerica/minimap/DocumentScroll'
+import { MarkdownArtifact } from '../mexerica/minimap/MarkdownArtifact'
 
 import { PdfView } from './PdfView'
 import { SpreadsheetView } from './SpreadsheetView'
@@ -271,22 +270,6 @@ function ArtifactBody({
   }
 
   return (
-    <DocumentScroll content={version.content}>
-      <article
-        ref={(el) => {
-          citeRef.current = el
-        }}
-        className="mx-auto w-full max-w-[72ch] px-4 pb-12 pt-6 @[480px]:px-8 @[480px]:pb-16 @[480px]:pt-10"
-      >
-        <MessageResponse className={ARTIFACT_DOCUMENT_TYPE} teamId={teamId}>
-          {version.content}
-        </MessageResponse>
-      </article>
-      <SelectionCiteToolbar
-        rootRef={citeRef}
-        draftKey={draftKey}
-        target={{ kind: 'file', filePath: version.title, mode: 'document' }}
-      />
-    </DocumentScroll>
+    <MarkdownArtifact teamId={teamId} draftKey={draftKey} version={version} attachment={locked} />
   )
 }

@@ -4,6 +4,6 @@
     <string name="mexerica_swipe_right">Смахнути вправо</string>
     <string name="mexerica_swipe_left">Смахнути вліво</string>
     <string name="mexerica_swipe_full">Повне змахування</string>
-    <string name="mexerica_swipe_full_help">У розділі «Розмови» смахніть до кінця, щоб виконати дію, не натискаючи кнопку. Архівування Агент, як і раніше, спершу запитує підтвердження.</string>
+    <string name="mexerica_swipe_full_help">У розділі «Розмови» смахніть до кінця, щоб виконати дію, не натискаючи кнопку. Архівування Агента, як і раніше, спершу запитує підтвердження.</string>
     <string name="mexerica_swipe_none">Немає</string>
 </resources>

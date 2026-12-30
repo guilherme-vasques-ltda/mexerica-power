@@ -123,6 +123,7 @@ export function useConversationCatchUp(acc: Acc) {
                     answeredInChat: probe.answeredInChat,
                     approvalCards: probe.approvalCards,
                     canRewind: probe.canRewind,
+                    canStartSelectedProject: probe.canStartSelectedProject,
                     // The backend can move the conversation to another agent (fallback, #1149).
                     ...(probe.runtimeId && {
                       agentRuntime: probe.agentRuntime,

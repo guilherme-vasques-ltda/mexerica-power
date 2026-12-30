@@ -6,18 +6,9 @@
 // This block restates them from server state, without AI, so the new provider
 // picks the same intent up and does not redo what already ran. It is rendered
 // into the prompt only; nothing here is written back to the transcript.
-import { carriesOutsideSpans } from '@/mexerica/stored-message-text'
-
 import { renderContinuity } from './history-budget'
-import {
-  answerOf,
-  clip,
-  LINE_CHARS,
-  messageText,
-  newest,
-  recentStart,
-  transcriptFacts,
-} from './history-parts'
+import { intentSections } from './history-intent'
+import { clip, LINE_CHARS, newest, transcriptFacts } from './history-parts'
 import { BERGA_SOURCE } from './marker'
 
 import type { TranscriptFacts } from './history-parts'
@@ -27,7 +18,6 @@ import type { UIMessage } from 'ai'
 export { BERGA_SOURCE }
 export { bergaToolName } from './history-parts'
 
-const INTENT_CHARS = 1_500
 /** A prompt never waits long on the delegation lookup. */
 const OPEN_WORK_TIMEOUT_MS = 1_500
 const TERMINAL_STATUSES = new Set([
@@ -116,24 +106,6 @@ function listSection(title: string, lines: string[]): string | null {
   return lines.length > 0 ? `${title}:\n${newest(lines).join('\n')}` : null
 }
 
-/** The person's own words older than the recent turns: the first request and later instructions. */
-function intentSections(prior: UIMessage[]): (string | null)[] {
-  const requests = prior
-    .slice(0, recentStart(prior))
-    .filter((m) => m.role === 'user' && !answerOf(m) && !carriesOutsideSpans(m.metadata))
-  const [first, ...earlier] = requests
-
-  return [
-    first
-      ? `Original request (message ${first.id}):\n${clip(messageText(first), INTENT_CHARS)}`
-      : null,
-    listSection(
-      'Later instructions older than the recent turns; a newer one overrides an older one',
-      earlier.map((m) => `- ${clip(messageText(m), LINE_CHARS)} (message ${m.id})`),
-    ),
-  ]
-}
-
 /**
  * The continuity block for a fresh session in BERGA's chat: the person's
  * original intent and latest instructions, open questions and delegated work,
@@ -161,7 +133,7 @@ export function bergaContinuity(args: {
   const visible = work.slice(0, 12)
   const more = Boolean(args.openWorkMore) || work.length > visible.length
   const context = [
-    ...intentSections(prior),
+    ...intentSections(prior, conversation.userId),
     listSection(
       'Questions still waiting for the person; do not ask them again',
       openLines(conversation),

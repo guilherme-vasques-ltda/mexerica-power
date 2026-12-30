@@ -39,7 +39,13 @@ struct MailConnectView: View {
     var body: some View {
         Form {
             Section {
-                Text(verbatim: MailText.s("connect_intro")).font(.subheadline).foregroundStyle(Theme.body).listRowBackground(Color.clear)
+                // Gmail is the Mexerica Plugins connection: its access is not kept here, and Agents allowed there use it.
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(verbatim: "\(MailText.s("connect_intro")) \(MailText.s(isGmail ? "connect_gmail" : "connect_privacy"))")
+                        .accessibilityIdentifier("mail-connect-notice")
+                    if isGmail { MexericaPluginsNotice() }
+                }
+                .font(.subheadline).foregroundStyle(Theme.body).listRowBackground(Color.clear)
             }
             Section {
                 Picker(MailText.s("provider"), selection: $provider) {

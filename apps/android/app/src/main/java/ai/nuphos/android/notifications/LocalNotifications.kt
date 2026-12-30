@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.notifications
 
+import ai.nuphos.android.mexerica.notifications.ConversationAlerts
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -33,16 +34,18 @@ class LocalNotifications(
 
     fun updateBadge(count: Int) {
         if (count == 0) { clear(clearPending = false); return }
-        manager.activeNotifications.filter { it.tag == TAG }.forEach {
-            manager.notify(TAG, it.id, android.app.Notification.Builder.recoverBuilder(context, it.notification).setNumber(count).setOnlyAlertOnce(true).build())
+        manager.activeNotifications.filter { it.tag in ConversationAlerts.tags }.forEach {
+            manager.notify(it.tag, it.id, android.app.Notification.Builder.recoverBuilder(context, it.notification).setNumber(count).setOnlyAlertOnce(true).build())
         }
     }
 
-    fun dismiss(target: LocalNotificationTarget) { manager.cancel(TAG, target.hashCode()) }
+    fun dismiss(target: LocalNotificationTarget) {
+        ConversationAlerts.tags.forEach { manager.cancel(it, target.hashCode()) }
+    }
 
     fun clear(clearPending: Boolean = true) {
         if (clearPending) { pending.clear(); clearComputerAlerts() }
-        manager.activeNotifications.filter { it.tag == TAG }.forEach { manager.cancel(TAG, it.id) }
+        manager.activeNotifications.filter { it.tag in ConversationAlerts.tags }.forEach { manager.cancel(it.tag, it.id) }
     }
 
     fun clearComputerAlerts() {
@@ -80,7 +83,7 @@ class LocalNotifications(
     }
 
     fun post(target: LocalNotificationTarget, title: String = "Mexerica", body: String? = null, badge: Int? = null,
-             sender: NotificationFace? = null): Boolean {
+             sender: NotificationFace? = null, collapseId: String? = null): Boolean {
         if (LocalNotificationTarget.from(target.accountId, target.teamId, target.sessionId) != target ||
             account() != target.accountId || !aiAllowed() ||
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED ||
@@ -115,7 +118,7 @@ class LocalNotifications(
             val you = Person.Builder().setName(context.getString(R.string.shell_notification_you)).build()
             builder.setLargeIcon(sender.bitmap).setStyle(NotificationCompat.MessagingStyle(you).addMessage(text, System.currentTimeMillis(), bot))
         }
-        manager.notify(TAG, target.hashCode(), builder.build())
+        manager.notify(ConversationAlerts.tag(target, collapseId), target.hashCode(), builder.build())
         return true
     }
 
@@ -123,7 +126,7 @@ class LocalNotifications(
         const val COMPUTER_TAG = "nuphos-computers"
         private const val COMPUTER_CHANNEL = "computer_status"
         const val CHANNEL = "conversation_updates"
-        const val TAG = "nuphos-local"
+        const val TAG = ConversationAlerts.NORMAL
         const val ACTION = "ai.nuphos.android.LOCAL_NOTIFICATION"
         const val ACCOUNT = "notification_account"
         const val TEAM = "notification_team"

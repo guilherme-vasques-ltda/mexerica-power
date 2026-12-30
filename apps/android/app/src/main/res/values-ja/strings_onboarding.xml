@@ -122,4 +122,19 @@
     <string name="onboarding_try_prompt_github">GitHub を接続しました。対応が必要な最近の pull request か issue を最大 3 件挙げてください。</string>
     <string name="onboarding_try_prompt_sentry">Sentry を接続しました。最近の未解決エラーを最大 3 件挙げてください。</string>
     <string name="my_workspace">マイワークスペース</string>
+    <string name="onboarding_greeting_box">ようこそ！これはあなたの最初の Box で、Mexerica のコンピュータです。無料の AI お試しクレジットが付いているので、小さな作業を頼んで、エージェントに何ができるか試してみてください。</string>
+    <string name="onboarding_greeting_trial">この Box は期間限定のお試し用です。続けて使いたくなったら、ご自分の AI サブスクリプションやコンピュータの接続をお手伝いします。</string>
+    <string name="onboarding_greeting_ask">まず何を試しますか？</string>
+    <string name="onboarding_greeting_picked">選んだツール：%1$s。下の「接続」をタップすると、お試しクレジットで小さな作業を試せます。例：%2$s。</string>
+    <string name="onboarding_greeting_google">Google のツールには、ご自分の Google アカウントでログインします。</string>
+    <string name="onboarding_task_gmail">最近のメールを要約する</string>
+    <string name="onboarding_task_google_drive">最近作業したドキュメントを探す</string>
+    <string name="onboarding_task_google_calendar">カレンダーの今後の予定を確認する</string>
+    <string name="onboarding_task_linear">やることリストの内容を確認する</string>
+    <string name="onboarding_task_jira">自分に割り当てられたチケットを確認する</string>
+    <string name="onboarding_task_asana">担当しているタスクを確認する</string>
+    <string name="onboarding_task_trello">ボードの内容を要約する</string>
+    <string name="onboarding_task_plaud">最近の録音を要約する</string>
+    <string name="onboarding_task_github">最近の pull request と issue をまとめる</string>
+    <string name="onboarding_task_sentry">最近発生したエラーを確認する</string>
 </resources>
