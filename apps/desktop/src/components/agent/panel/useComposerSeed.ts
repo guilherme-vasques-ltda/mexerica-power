@@ -19,6 +19,7 @@ export function useComposerSeed(
     readOnly,
     sendBlocked,
     streaming,
+    hasExtraDraft,
     pendingSeed,
     onSend,
     onSeedConsumed,
@@ -29,6 +30,7 @@ export function useComposerSeed(
     readOnly: boolean
     sendBlocked: boolean
     streaming: boolean
+    hasExtraDraft?: () => boolean
     pendingSeed?: AgentPromptSeed | null
     onSend: (
       text: string,
@@ -48,6 +50,25 @@ export function useComposerSeed(
     if (pendingSeed.autoSend && (streaming || sendBlocked)) return
     const frame = requestAnimationFrame(() => {
       if (state.seedAlreadySeen(pendingSeed.nonce)) return
+      if (pendingSeed.onlyIfEmpty) {
+        const editor = state.ref.current
+
+        if (
+          !editor ||
+          streaming ||
+          state.readText() ||
+          state.readFilePaths().length > 0 ||
+          state.composingRef.current ||
+          hasExtraDraft?.()
+        ) {
+          editor?.focus({ preventScroll: true })
+        } else {
+          insertText(pendingSeed.text, { appendToEnd: true })
+        }
+        onSeedConsumed?.()
+
+        return
+      }
       const seedFiles = pendingSeed.filePaths ?? []
       const addSeedFiles = () => {
         if (seedFiles.length === 0) return

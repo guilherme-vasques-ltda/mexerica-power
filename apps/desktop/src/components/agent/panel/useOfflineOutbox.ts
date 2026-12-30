@@ -130,6 +130,7 @@ export function useOfflineOutbox(
   return {
     isOffline,
     keeps,
+    ready: !location || Boolean(scope.data && list.isSuccess),
     busy: command.isPending,
     items:
       location && scope.data && !scope.isError && !list.isError

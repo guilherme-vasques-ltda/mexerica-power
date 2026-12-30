@@ -41,4 +41,6 @@ export type ConversationProps = {
   onQuote?: (quote: QuoteSelectionTarget) => void
   /** Sends a quick-ask prompt directly in the active conversation. */
   onSendPrompt?: (text: string) => unknown
+  /** Offer the local first-session example. Null means the draft must be left alone. */
+  firstTaskDraft?: ((text: string) => void) | null
 }

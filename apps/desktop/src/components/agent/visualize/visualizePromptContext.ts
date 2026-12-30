@@ -30,9 +30,13 @@ export function useLocalPromptSeed(
   onPendingConsumed: (() => void) | undefined,
   enabled: boolean,
   scope: string,
+  allowEmptyPrefill = false,
 ) {
   const [local, setLocal] = useState<{ scope: string; seed: AgentPromptSeed } | null>(null)
-  const current = local?.scope === scope ? local.seed : null
+  const current =
+    local?.scope === scope && (!local.seed.onlyIfEmpty || (allowEmptyPrefill && !pending))
+      ? local.seed
+      : null
 
   if (local && !current) setLocal(null)
   const seed = useStableCallback(
@@ -42,8 +46,10 @@ export function useLocalPromptSeed(
       autoSend: boolean,
       filePaths?: string[],
       mentions?: AgentMessageMention[],
+      onlyIfEmpty?: boolean,
     ) => {
       if (origin !== scope || !enabled) return
+      if (onlyIfEmpty && (!allowEmptyPrefill || pending || current)) return
       // Far above the workspace's nonces, so the composer never takes one for an old seed.
       const next = Date.now() * 1000 + (nonce++ % 1000)
 
@@ -52,6 +58,7 @@ export function useLocalPromptSeed(
         seed: {
           text,
           autoSend,
+          ...(onlyIfEmpty && { onlyIfEmpty }),
           nonce: next,
           ...(filePaths?.length ? { filePaths } : {}),
           ...(mentions?.length ? { mentions } : {}),
@@ -74,5 +81,18 @@ export function useLocalPromptSeed(
     [enabled, scope, seed],
   )
 
-  return { seed: current ?? pending ?? null, consumed, actions }
+  const insertIntoEmpty = useMemo(
+    () =>
+      allowEmptyPrefill && !pending && !current
+        ? (text: string) => seed(scope, text, false, undefined, undefined, true)
+        : undefined,
+    [allowEmptyPrefill, current, pending, scope, seed],
+  )
+
+  return {
+    seed: current ?? pending ?? null,
+    consumed,
+    actions,
+    insertIntoEmpty,
+  }
 }

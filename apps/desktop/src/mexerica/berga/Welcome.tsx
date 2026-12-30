@@ -1,8 +1,10 @@
 import { t } from '../../i18n'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 
+import type { ReactNode } from 'react'
+
 /** A first-use suggestion in the empty transcript. It never becomes a stored user message. */
-export function BergaWelcome() {
+export function BergaWelcome({ children }: { children?: ReactNode }) {
   return (
     <div
       data-berga-welcome=""
@@ -18,16 +20,20 @@ export function BergaWelcome() {
       <h2 className="text-[17px] font-semibold tracking-tight text-primary">
         {t('Hi, I’m Berga — your team’s CEO')}
       </h2>
-      <p className="text-[13px] leading-5 text-secondary">
-        {t(
-          'Tell me what you do or what takes too much of your time. I’ll help right away and suggest specialist Bots — nothing is created or sent without your OK.',
-        )}
-      </p>
-      <p className="mt-2 text-xs leading-5 text-tertiary">
-        {t(
-          'Try asking “Help me organize my day”, “Create my first Bot” or “How do I connect another computer?”.',
-        )}
-      </p>
+      {children ?? (
+        <>
+          <p className="text-[13px] leading-5 text-secondary">
+            {t(
+              'Tell me what you do or what takes too much of your time. I’ll help right away and suggest specialist Bots — nothing is created or sent without your OK.',
+            )}
+          </p>
+          <p className="mt-2 text-xs leading-5 text-tertiary">
+            {t(
+              'Try asking “Help me organize my day”, “Create my first Bot” or “How do I connect another computer?”.',
+            )}
+          </p>
+        </>
+      )}
     </div>
   )
 }
