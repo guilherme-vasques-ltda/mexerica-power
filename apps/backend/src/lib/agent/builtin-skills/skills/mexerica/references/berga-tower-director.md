@@ -98,6 +98,8 @@ Turn on **Email** in Berga’s notices and use a Gmail account connected with di
 - On iPhone and Android, open **For you** in the Tower to see the same watches, open the email text, retry, snooze or dismiss. Set up and edit watches on Desktop. CLI and extension have no email follow-up controls.
 - Turning off Email or its notices, revoking the connection or removing the account ends the watches. Agents cannot read the list, use Sent or confirm a watch on your behalf. Email can be followed only after a person picks a source. Generic waits use their own scheduling.
 
+On Desktop, **Link a decision** is available for your reply or a reply you’re waiting for when the server offers it. If the project moves delivery from Friday to Monday, the promised reply stays due Friday at 17:00. When your reply is still open after the mail check, **Check deadline** appears on that private commitment. A reply confirmed in Sent closes it. The link only appears while you can open the project decision.
+
 ## Notices (Briefing) & Focus Mode
 Configured in **Settings → Appearance → Notices and focus** or **Notice settings** in the Tower:
 - **Sources:** Calendar, E-mail, and Git — **all off by default**. Without active sources, zero notices does not mean nothing is pending.

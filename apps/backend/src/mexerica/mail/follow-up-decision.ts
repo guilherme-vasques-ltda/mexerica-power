@@ -40,15 +40,27 @@ export function matchesDeadline(value: Deadline, dueAt: string, timeZone: string
   return value.date === [part('year'), part('month'), part('day')].join('-')
 }
 
-export async function privateDecisionDeadline(scope: MailScope, item: FollowUp) {
+export async function privateDecisionDeadline(
+  scope: MailScope,
+  item: FollowUp,
+  state: FollowUp['state'] | 'scheduled' = item.state,
+) {
   const link = item.decisionLink
 
-  if (!config.projectNotes || item.mode !== 'reply' || !link) return
+  if (!config.projectNotes || item.mode === 'approval' || !link) return
   try {
     await decisionAccess(scope, link.projectId)
     const row = await currentDecision(scope, link.projectId, link.decisionId)
 
     if (!row) return
+    const linkedDecision = { ...link, version: row.version }
+
+    // An own reply can already be in Sent. Wait for the mail check before flagging its deadline.
+    if (item.mode === 'mine' && state !== 'pending' && state !== 'review') {
+      await decisionAccess(scope, link.projectId)
+
+      return { linkedDecision }
+    }
     const latest = deadline(row.decision)
     const baseline =
       !latest && row.version !== link.version
@@ -68,7 +80,7 @@ export async function privateDecisionDeadline(scope: MailScope, item: FollowUp) 
     await decisionAccess(scope, link.projectId)
 
     return {
-      linkedDecision: { ...link, version: row.version },
+      linkedDecision,
       ...(decisionNeedsReview ? { decisionNeedsReview: true as const } : {}),
     }
   } catch {
