@@ -52,14 +52,15 @@ async function endCredential(doc: PersonalCredential) {
 }
 
 /** The owner written on a connection set aside to end: no longer the person, so nothing uses it. */
-const setAside = (userId: string) => `ended:${userId}:`
+const SET_ASIDE = 'ended:'
+const setAside = (userId: string) => `${SET_ASIDE}${userId}:`
 
 /** Matches the connections set aside for a person. */
 export const setAsideOf = (userId: string) => ({ $regex: `^${setAside(userId)}` })
 
 /**
  * Takes the person's own GitHub and Linear sign-ins out of use now. One the service does not
- * confirm keeps its row, out of anyone's reach, for the account's eraser to end later.
+ * confirm keeps its row, out of anyone's reach, to be tried again.
  */
 export async function setAsideSignIns(userId: string) {
   const mine = { userId, provider: { $in: ['github' as const, 'linear' as const] } }
@@ -71,9 +72,12 @@ export async function setAsideSignIns(userId: string) {
       { _id, userId },
       { $set: { userId: `${setAside(userId)}${_id.toHexString()}` } },
     )
-  for (const doc of await personalCredentials()
-    .find({ userId: setAsideOf(userId) })
-    .toArray())
+  await endSetAside(setAsideOf(userId))
+}
+
+/** Tries again to end what was set aside, everyone's unless told whose. */
+export async function endSetAside(userId = { $regex: `^${SET_ASIDE}` }) {
+  for (const doc of await personalCredentials().find({ userId }).toArray())
     try {
       await endCredential(doc)
       await personalCredentials().deleteOne({ _id: doc._id })
