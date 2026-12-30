@@ -20,7 +20,7 @@ Vale para tudo que a pessoa vê: Desktop, iOS, Android, CLI, extensão do Chrome
 - Capy, Devin, Grok, Muse, Dots e apps conectados: [design/agentes-externos.md](design/agentes-externos.md)
 - Projetos, código, fluxos, entregáveis: [design/projetos.md](design/projetos.md)
 - Automações: [design/automacoes.md](design/automacoes.md)
-- Barra lateral e listas: [design/barra-lateral.md](design/barra-lateral.md)
+- Barra lateral, listas e localização de não lidas: [design/barra-lateral.md](design/barra-lateral.md)
 - Busca: [design/busca.md](design/busca.md)
 - Tarefas, notas, pessoas, reuniões: [design/pessoal.md](design/pessoal.md)
 - E-mail: [design/email.md](design/email.md) e [quando o Berga confere cada compromisso](design/berga.md#compromissos-por-e-mail)
