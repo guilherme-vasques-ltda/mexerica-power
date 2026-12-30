@@ -10,6 +10,7 @@ import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
 
 import { liveSkillNotice } from '../live-teams'
+import { archivedSkillNames } from '../skill-archive/version'
 import { storedLinkedOrigins } from '../skill-packs/stored-origins'
 
 import { compare, COMPARE_RULES } from './compare'
@@ -72,6 +73,7 @@ export const defaultLinkWatchDeps: LinkWatchDeps = {
 
     // Nothing is written again for a team, or a person's own skills, that were deleted.
     if (!teamId || !(await liveSkillNotice({ teamId, scope: origin.scope, userIds: [] }))) return
+    if ((await archivedSkillNames(origin.scope, [origin.name])).size) return
     await skillLinks().updateOne(
       { _id: linkId(origin.scope, origin.name) },
       {

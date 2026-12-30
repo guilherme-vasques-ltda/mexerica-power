@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   MAX_APPLIED_MUTATION_RECEIPTS,
   skillEvents,
@@ -224,6 +225,7 @@ export class SkillMetadataRepository {
           { mutationId: input.mutationId, revision },
         ],
         ...(input.scan !== undefined ? { scan: input.scan } : {}),
+        ...(current?.archive && !resetsLifecycle ? { archive: current.archive } : {}),
       }
 
       if (!current) {
@@ -241,6 +243,7 @@ export class SkillMetadataRepository {
         {
           _id: current._id,
           revision: current.revision,
+          'archive.mutationId': current.archive?.mutationId ?? { $exists: false },
           'appliedMutations.mutationId': { $ne: input.mutationId },
         },
         next,

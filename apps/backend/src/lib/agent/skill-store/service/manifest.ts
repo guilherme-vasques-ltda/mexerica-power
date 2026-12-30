@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { byCodeUnit } from '@/lib/agent/sort-order'
 import { AppError } from '@/lib/errors'
+import { archiveVersion } from '@/mexerica/skill-archive/version'
 import { readSkillDescriptions } from '@/mexerica/skill-descriptions'
 
 import {
@@ -15,6 +16,7 @@ import {
   listSkillPackageObjects,
   parseSkillDescription,
   requireSkillsStore,
+  skillNameFromObjectKey,
   toApiObject,
   validateSkillName,
   validateSkillObjectKey,
@@ -114,14 +116,35 @@ function legacySkillMetadata(lastModified: string | null): SkillMetadataDTO {
   }
 }
 
-export async function getSkillManifest(scope: string): Promise<SkillManifestResponse> {
+export async function getSkillManifest(
+  scope: string,
+  includeArchive = false,
+): Promise<SkillManifestResponse> {
   const normalized = normalizeSkillScope(scope)
-  const listing = await listSkillObjects(normalized)
-  const { skills, orphans } = groupSkillObjects(listing.objects)
+  const listing = await listSkillObjects(normalized, Number.MAX_SAFE_INTEGER)
   const s3 = requireSkillsStore(normalized)
+  const names = [
+    ...new Set(listing.objects.flatMap((object) => skillNameFromObjectKey(object.key) ?? [])),
+  ]
+  const records = await listSkillRecords(normalized, names)
+  const recordsByName = new Map(records.map((record) => [record.name, record]))
+  const activeFiles: SkillObject[] = []
+  const archivedFiles: SkillObject[] = []
+  const limit = MAX_SKILL_LIST_OBJECTS
+
+  for (const object of listing.objects) {
+    const name = skillNameFromObjectKey(object.key)
+
+    if (name && recordsByName.get(name)?.archive?.archived) {
+      if (includeArchive) archivedFiles.push(object)
+    } else activeFiles.push(object)
+  }
+  const { skills: active, orphans } = groupSkillObjects(activeFiles.slice(0, limit))
+  const { skills: archived } = groupSkillObjects(archivedFiles.slice(0, limit))
+  const shown = [...active, ...archived]
 
   const descriptions = await readSkillDescriptions(
-    skills.flatMap((skill) => {
+    shown.flatMap((skill) => {
       const skillMdKey = `${SKILL_OBJECT_KEY_PREFIX}${skill.name}/SKILL.md`
       const skillMd = skill.files.find((f) => f.key === skillMdKey)
 
@@ -132,31 +155,24 @@ export async function getSkillManifest(scope: string): Promise<SkillManifestResp
     (key) => s3.getObjectBody(key),
     parseSkillDescription,
   )
-  const summaries = skills.map((skill) =>
-    summarizeSkill(skill, descriptions.get(skill.name) ?? null),
-  )
+  const summaryFor = (skill: SkillAggregate): SkillSummary => {
+    const summary = summarizeSkill(skill, descriptions.get(skill.name) ?? null)
+    const record = recordsByName.get(summary.name)
 
-  const records = await listSkillRecords(
-    normalized,
-    summaries.map((summary) => summary.name),
-  )
-  const recordsByName = new Map(records.map((record) => [record.name, record]))
+    return {
+      ...summary,
+      metadata: record ? serializeSkillMetadata(record) : legacySkillMetadata(summary.lastModified),
+      ...(includeArchive ? { archiveVersion: archiveVersion(record) } : {}),
+    }
+  }
 
   return {
     scope: normalized,
-    skills: summaries.map((summary) => {
-      const record = recordsByName.get(summary.name)
-
-      return {
-        ...summary,
-        metadata: record
-          ? serializeSkillMetadata(record)
-          : legacySkillMetadata(summary.lastModified),
-      }
-    }),
+    skills: active.map(summaryFor),
+    ...(includeArchive ? { archivedSkills: archived.map(summaryFor) } : {}),
     orphans,
-    truncated: listing.truncated,
-    limit: listing.limit,
+    truncated: Math.max(activeFiles.length, archivedFiles.length) > limit,
+    limit,
   }
 }
 

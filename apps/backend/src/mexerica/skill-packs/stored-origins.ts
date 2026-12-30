@@ -8,9 +8,11 @@ import {
 } from '@/lib/agent/skill-store/service'
 import { db } from '@/lib/db'
 
+import { assertSkillsUnarchived } from '../skill-archive/write-guard'
+
 import { skillPacksEnabled } from './flag'
 import { locks } from './locks'
-import { holdPlainSkills } from './pack-writes'
+import { holdPlainSkills, holdSkills } from './pack-writes'
 import { installId, provenance, withoutLocalEdits } from './provenance'
 
 import type { PackOrigin } from './provenance'
@@ -51,10 +53,11 @@ async function storedWithPacks(
 }
 
 /** The same lifecycle check as GitHub installs: a skill deleted and created again is not this origin's. */
-async function createdBefore(origin: SkillOrigin): Promise<boolean> {
-  const createdAt = (await getSkillRecord(origin.scope, origin.name))?.createdAt
+async function currentForWatch(origin: SkillOrigin): Promise<boolean> {
+  const record = await getSkillRecord(origin.scope, origin.name)
+  const createdAt = record?.createdAt
 
-  return !createdAt || createdAt <= origin.installedAt
+  return !record?.archive?.archived && (!createdAt || createdAt <= origin.installedAt)
 }
 
 /** Origins of skills from `repo` at its default branch still stored, across every scope. */
@@ -64,7 +67,7 @@ export async function storedOrigins(repo: string): Promise<PackOrigin[]> {
     .find({ repo, ref: null })
     .toArray()
 
-  return storedWithPacks(origins, createdBefore)
+  return storedWithPacks(origins, currentForWatch)
 }
 
 /**
@@ -74,7 +77,7 @@ export async function storedOrigins(repo: string): Promise<PackOrigin[]> {
 export async function storedLinkedOrigins(): Promise<PackOrigin[]> {
   const origins = await db().collection<SkillOrigin>(SKILL_ORIGINS_COLLECTION).find({}).toArray()
 
-  return (await storedWithPacks(origins, createdBefore)).filter((origin) => !origin.packId)
+  return (await storedWithPacks(origins, currentForWatch)).filter((origin) => !origin.packId)
 }
 
 /** Origins whose skill is still stored: deleting a skill keeps its origin record. */
@@ -94,8 +97,20 @@ const deps = {
  * For the plain GitHub install and update on the Skills page: `await using` it
  * before writing. Holds the skills until the write ends, and refuses a pack's.
  */
-export const holdSkillPackSkills = (scope: string, names: string[]) =>
-  holdPlainSkills(scope, names, deps, skillPacksEnabled)
+export async function holdSkillPackSkills(scope: string, names: string[]) {
+  const held = skillPacksEnabled()
+    ? await holdPlainSkills(scope, names, deps, skillPacksEnabled)
+    : await holdSkills(scope, names, { locks })
+
+  try {
+    await assertSkillsUnarchived(scope, names)
+  } catch (error) {
+    await held[Symbol.asyncDispose]()
+    throw error
+  }
+
+  return held
+}
 
 /**
  * For a file edited or deleted on the Skills page (`key`), or a skill deleted
@@ -106,6 +121,8 @@ export const holdSkillPackSkills = (scope: string, names: string[]) =>
 export const holdLocalSkillEdit = (scope: string, target: { key?: string; name?: string }) => {
   const name =
     target.name ?? (target.key ? skillNameFromObjectKey(validateSkillObjectKey(target.key)) : null)
+
+  if (name && !skillPacksEnabled()) return holdSkills(scope, [name], { locks })
 
   return holdPlainSkills(scope, name ? [name] : [], deps, skillPacksEnabled, undefined, {
     abandon: Boolean(target.name),

@@ -1,4 +1,5 @@
-import { Trash2, Users } from 'lucide-react'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { Archive, ArchiveRestore, Trash2, Users } from 'lucide-react'
 import { useCallback, useMemo } from 'react'
 
 import { api } from '../../api'
@@ -16,13 +17,14 @@ type MenuArgs = {
   menu: MenuState | null
   canDelete: boolean
   canPromote: boolean
+  archive?: { archived: boolean; open: (skill: TeamSkillSummary) => void }
   deleteSkill: (skill: TeamSkillSummary) => Promise<void>
   /** Called once a personal skill has moved to the team store. */
   onPromoted: (name: string) => Promise<void>
 }
 
 export function useSkillMenu(args: MenuArgs): ContextMenuItem[] {
-  const { teamId, scope, menu, canDelete, canPromote, deleteSkill, onPromoted } = args
+  const { teamId, scope, menu, canDelete, canPromote, archive, deleteSkill, onPromoted } = args
   const promoteSkill = useCallback(
     async (skill: TeamSkillSummary) => {
       try {
@@ -39,8 +41,21 @@ export function useSkillMenu(args: MenuArgs): ContextMenuItem[] {
   // Built with useMemo, not a helper called from the JSX: a function invoked
   // during render may not reach a ref, and deleteSkill transitively does.
   return useMemo<ContextMenuItem[]>(() => {
-    if (!menu || !canDelete) return []
+    if (!menu) return []
     const skill = menu.skill
+    const archiveItems: ContextMenuItem[] =
+      archive && skill.archiveVersion
+        ? [
+            {
+              key: 'archive-skill',
+              label: archive.archived ? t('Restore Skills') : t('Archive Skills'),
+              icon: archive.archived ? ArchiveRestore : Archive,
+              onSelect: () => archive.open(skill),
+            },
+          ]
+        : []
+
+    if (archive?.archived || !canDelete) return archiveItems
     const promote: ContextMenuItem[] =
       scope === 'personal' && canPromote
         ? [
@@ -58,6 +73,7 @@ export function useSkillMenu(args: MenuArgs): ContextMenuItem[] {
         : []
 
     return [
+      ...archiveItems,
       ...promote,
       {
         key: 'delete-skill',
@@ -71,5 +87,5 @@ export function useSkillMenu(args: MenuArgs): ContextMenuItem[] {
         onSelect: () => void deleteSkill(skill),
       },
     ]
-  }, [menu, canDelete, canPromote, scope, deleteSkill, promoteSkill])
+  }, [menu, canDelete, canPromote, archive, scope, deleteSkill, promoteSkill])
 }

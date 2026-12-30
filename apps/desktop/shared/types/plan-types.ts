@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 export type PlanCommandStatus = 'pending' | 'running' | 'done' | 'failed'
 
 export type PlanLifecycleStatus =
@@ -151,6 +152,7 @@ export type TeamSkillSummary = {
   totalBytes: number
   lastModified: string | null
   metadata?: TeamSkillMetadata
+  archiveVersion?: string
 }
 
 export type TeamSkillMutationSource = 'desktop' | 'admin' | 'agent' | 'import' | 'legacy'
@@ -243,6 +245,7 @@ export type TeamSkillHistory = {
 export type TeamSkillManifest = {
   scope: string
   skills: TeamSkillSummary[]
+  archivedSkills?: TeamSkillSummary[]
   orphans: TeamSkillObject[]
   truncated: boolean
   limit: number

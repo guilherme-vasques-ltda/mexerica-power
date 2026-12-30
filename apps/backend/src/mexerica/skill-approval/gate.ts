@@ -163,6 +163,10 @@ async function gateDirectChange(scope: string, name: string, actor: Actor): Prom
   if (!waiting || waiting.edit) throw skillEditBlocked()
 }
 
+/** Changes availability without editing or publishing any of the files. */
+export const gateSkillArchive = (scope: string, name: string, userId: string) =>
+  gateDirectChange(scope, name, { source: 'desktop', appSession: true, userId })
+
 /** Called by the store before it deletes a skill or one of its files. */
 export const gateSkillDelete = (mutation: { scope: string; skillName: string; actor: Actor }) =>
   gateDirectChange(mutation.scope, mutation.skillName, mutation.actor)

@@ -27,6 +27,7 @@ type WriteDeps = {
   provenance: Provenance
   locks: Locks
   timing?: LockTiming
+  assertUnarchived?: (scope: string, names: string[]) => Promise<void>
   /** Current ETags of one skill's files, for a local write to tell whether it changed any. */
   etags?: (scope: string, name: string) => Promise<Record<string, string>>
 }
@@ -124,12 +125,16 @@ async function settleOthers(
 export async function withSkillLocks<T>(
   scope: string,
   names: string[],
-  deps: Pick<WriteDeps, 'origins' | 'provenance' | 'skillExists' | 'locks' | 'timing'>,
+  deps: Pick<
+    WriteDeps,
+    'origins' | 'provenance' | 'skillExists' | 'locks' | 'timing' | 'assertUnarchived'
+  >,
   write: () => Promise<T>,
   now: () => Date = () => new Date(),
 ): Promise<T> {
   await using _held = await holdSkills(scope, names, deps)
 
+  await deps.assertUnarchived?.(scope, names)
   await settleOthers(scope, names, deps, now(), 'abandon')
 
   return await write()
@@ -160,6 +165,7 @@ export async function writeAsPack<T>(
   )
   const since = new Date()
 
+  await deps.assertUnarchived?.(scope, names)
   await settleOthers(scope, names, deps, since, 'edited')
   await deps.provenance.begin(
     scope,

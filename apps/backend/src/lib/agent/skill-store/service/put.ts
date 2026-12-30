@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
+import { guardSkillContent } from '@/mexerica/skill-archive/write-guard'
 import { AppError } from '@/lib/errors'
 import {
   checkStoredSkill,
@@ -31,9 +33,6 @@ import type { WriteCondition } from '../write-condition'
 import type { SkillMutationContext, SkillObject, SkillObjectWrite } from './types'
 import type { SkillReadinessWarning } from '@/mexerica/skill-validation/readiness'
 import type { PriorSkillObject } from '@/mexerica/skill-validation/store-snapshot'
-
-const skillWriteFailed = () => new Error('The skill could not be saved')
-
 export async function putSkillObject(
   scope: string,
   key: string,
@@ -103,6 +102,7 @@ export async function putSkillObjects(
   const skillName = normalizedWrites[0]!.skillName
 
   await assertSkillNameNotBuiltinOverlay(skillName)
+  await using _content = await guardSkillContent(normalized, skillName)
 
   const s3 = requireSkillsStore(normalized)
   const repository = skillMetadataRepository()
@@ -268,7 +268,7 @@ export async function putSkillObjects(
       await repository.fail({ ...mutation, error: 'skill_write_failed' })
       if (err instanceof PreconditionFailedError) throw skillSnapshotChanged()
       if (err instanceof AppError && err.code === 'skill_edited') throw err
-      throw skillWriteFailed()
+      throw new Error('The skill could not be saved')
     }
 
     const afterObjects = await listSkillPackageObjects(s3, normalized, skillName)

@@ -2,6 +2,8 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import { config } from '@/config'
+
 import { installGithubSkills, previewGithubSkills } from '@/lib/agent/skill-store/github/install'
 import { getSkillOriginDTO } from '@/lib/agent/skill-store/github/origin'
 import { checkGithubSkillUpdates, updateGithubSkills } from '@/lib/agent/skill-store/github/updates'
@@ -22,6 +24,8 @@ import { parseSkillUpload, skillUploadBodyLimit } from '@/lib/agent/skill-store/
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
+import { createSkillArchiveRoutes } from '@/mexerica/skill-archive/routes'
+import { assertSkillUnarchived } from '@/mexerica/skill-archive/write-guard'
 import { isAppSession } from '@/mexerica/skill-packs/scope-gates'
 import { holdLocalSkillEdit, holdSkillPackSkills } from '@/mexerica/skill-packs/stored-origins'
 import { requireTeamRole } from '@/middleware/auth'
@@ -107,8 +111,14 @@ function mutationContext(c: SkillsContext) {
   }
 }
 
+teamSkillsRoutes.route(
+  '/archive',
+  createSkillArchiveRoutes(resolveScope, requireTeamSkillRole('ADMINISTRATOR', 'EDITOR')),
+)
+
 teamSkillsRoutes.get('/manifest', async (c) => {
-  const manifest = await getSkillManifest(resolveScope(c))
+  const includeArchive = config.mexericaSkillArchive && isAppSession(c)
+  const manifest = await getSkillManifest(resolveScope(c), includeArchive)
 
   return c.json(manifest)
 })
@@ -253,12 +263,11 @@ teamSkillsRoutes.post(
     const { name } = c.req.valid('query')
     const teamId = parseObjectId(c.get('teamId'), 'teamId').toHexString()
     const userId = parseObjectId(c.get('userId'), 'userId').toHexString()
-    const objects = await promoteSkill(
-      personalSkillsScope(teamId, userId),
-      teamSkillsScope(teamId),
-      name,
-      mutationContext(c),
-    )
+    const from = personalSkillsScope(teamId, userId)
+
+    await using _source = await holdLocalSkillEdit(from, { name })
+    await assertSkillUnarchived(from, name)
+    const objects = await promoteSkill(from, teamSkillsScope(teamId), name, mutationContext(c))
 
     return c.json({ scope: teamSkillsScope(teamId), name, objects })
   },

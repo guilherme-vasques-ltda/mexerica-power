@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { db } from '@/lib/db'
 
 import { normalizeSkillScope } from './scope'
@@ -50,6 +51,8 @@ export type SkillRecord = {
   appliedMutations: { mutationId: string; revision: number }[]
   /** Current package check, absent on records predating validation. */
   scan?: { digest: string; policy: number } | null
+  /** Lifecycle state independent of content revisions and their scan receipts. */
+  archive?: { archived: boolean; mutationId: string; updatedAt: Date; userId: string }
 }
 
 /**

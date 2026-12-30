@@ -10,6 +10,9 @@ import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
+import { locks } from '../skill-packs/locks'
+import { holdSkills } from '../skill-packs/pack-writes'
+import { assertSkillUnarchived } from '../skill-archive/write-guard'
 import { appSessionGate, requireRole, scopeOf } from '../skill-packs/scope-gates'
 import { holdSkillPackSkills, storedScopeOrigins } from '../skill-packs/stored-origins'
 
@@ -84,6 +87,8 @@ async function setLink(scope: string, skill: string, fields: Record<string, unkn
   const teamId = teamOfScope(scope)
 
   if (!teamId) throw new AppError(400, 'invalid_input', 'Unknown skill scope')
+  await using _hold = await holdSkills(scope, [skill], { locks })
+  await assertSkillUnarchived(scope, skill)
   if (
     !(await db()
       .collection(SKILL_ORIGINS_COLLECTION)

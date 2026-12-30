@@ -1,5 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
+import type {
+  SkillArchiveChange,
+  SkillArchiveResult,
+  SkillArchiveStatus,
+} from '../../shared/mexerica/skill-archive'
 import type { ProfileUpdate } from '../../shared/mexerica/profile.ts'
 import type {
   AgentChatDeepLinkPayload,
@@ -245,6 +250,16 @@ export type WindowAppApi = MexericaWindowApi &
       dashboardId: string,
       panelId: string,
     ): Promise<{ ok: boolean }>
+    teamSkillsChangeArchive(
+      teamId: string,
+      scope: SkillScope,
+      input: SkillArchiveChange,
+    ): Promise<{ results: SkillArchiveResult[] }>
+    teamSkillsArchiveStatus(
+      teamId: string,
+      scope: SkillScope,
+      input: SkillArchiveStatus,
+    ): Promise<{ confirmed: string[] }>
     teamSkillsGetManifest(teamId: string, scope?: SkillScope): Promise<TeamSkillManifest>
     teamSkillsListObjects(
       teamId: string,
