@@ -339,32 +339,6 @@
       }
     },
     {
-      "kind": "improved",
-      "text": {
-        "en": "The first reply in a conversation left idle comes sooner, because its AI starts as you begin to write. You also see sooner that an Agent is working, and large file changes open much faster.",
-        "pt-BR": "A primeira resposta de uma conversa parada chega mais cedo, porque a IA dela liga quando você começa a escrever. Você também vê antes que um Agente está trabalhando, e mudanças grandes em arquivos abrem muito mais rápido.",
-        "pt-PT": "A primeira resposta de uma conversa parada chega mais cedo, porque a IA arranca quando começa a escrever. Também vê mais cedo que um Agente está a trabalhar, e as alterações grandes em ficheiros abrem muito mais depressa.",
-        "es": "La primera respuesta de una conversación inactiva llega antes, porque su IA arranca cuando empiezas a escribir. También ves antes que un Agente está trabajando, y los cambios grandes en archivos se abren mucho más rápido.",
-        "es-AR": "La primera respuesta de una conversación inactiva llega antes, porque su IA arranca cuando empezás a escribir. También ves antes que un Agente está trabajando, y los cambios grandes en archivos se abren mucho más rápido.",
-        "fr": "La première réponse d’une conversation au repos arrive plus tôt, car son IA démarre dès que vous commencez à écrire. Vous voyez aussi plus tôt qu’un Agent travaille, et les gros changements de fichiers s’ouvrent bien plus vite.",
-        "it": "La prima risposta di una conversazione ferma arriva prima, perché la sua IA si avvia quando inizi a scrivere. Vedi prima anche che un Agente sta lavorando, e le modifiche grandi ai file si aprono molto più in fretta.",
-        "de": "Die erste Antwort in einem ruhenden Gespräch kommt früher, weil die KI schon startet, wenn du zu schreiben beginnst. Du siehst auch früher, dass ein Agent arbeitet, und große Dateiänderungen öffnen sich viel schneller.",
-        "pl": "Pierwsza odpowiedź w nieaktywnej rozmowie przychodzi szybciej, bo jej AI uruchamia się, gdy zaczynasz pisać. Szybciej też widać, że Agent pracuje, a duże zmiany w plikach otwierają się znacznie szybciej.",
-        "ru": "Первый ответ в неактивном разговоре приходит раньше: ИИ запускается, как только вы начинаете писать. Вы также раньше видите, что Агент работает, а большие изменения в файлах открываются намного быстрее.",
-        "uk": "Перша відповідь у неактивній розмові надходить раніше: ШІ запускається, щойно ви починаєте писати. Ви також раніше бачите, що Агент працює, а великі зміни у файлах відкриваються набагато швидше.",
-        "id": "Balasan pertama di percakapan yang lama diam datang lebih cepat, karena AI-nya mulai saat Anda mulai menulis. Anda juga lebih cepat melihat bahwa Agen sedang bekerja, dan perubahan file yang besar terbuka jauh lebih cepat.",
-        "ja": "しばらく使っていない会話でも、書き始めるとAIが起動するため、最初の返信が早く届きます。エージェントが作業中であることも早く表示され、大きなファイル変更もずっと速く開きます。",
-        "ko": "한동안 쉬던 대화도 글을 쓰기 시작하면 AI가 켜져 첫 답변이 더 빨리 옵니다. 에이전트가 작업 중이라는 표시도 더 빨리 보이고, 큰 파일 변경 내용도 훨씬 빨리 열립니다.",
-        "zh-CN": "闲置对话的首条回复来得更早，因为您一开始输入，AI 就会启动。您也能更早看到智能体正在工作，大量文件更改的打开速度也快得多。",
-        "zh-TW": "閒置對話的第一則回覆來得更早，因為您一開始輸入，AI 就會啟動。您也能更早看到智慧體正在工作，大量檔案變更的開啟速度也快得多。",
-        "th": "คำตอบแรกในการสนทนาที่ไม่ได้ใช้งานมาถึงเร็วขึ้น เพราะ AI เริ่มทำงานทันทีที่คุณเริ่มพิมพ์ คุณยังเห็นเร็วขึ้นว่าเอเจนต์กำลังทำงาน และการเปลี่ยนแปลงไฟล์ขนาดใหญ่เปิดได้เร็วขึ้นมาก",
-        "hi": "निष्क्रिय बातचीत में पहला जवाब जल्दी आता है, क्योंकि आपके लिखना शुरू करते ही उसका AI चालू हो जाता है। एजेंट काम कर रहा है, यह भी जल्दी दिखता है, और फ़ाइलों के बड़े बदलाव बहुत तेज़ी से खुलते हैं।",
-        "bn": "নিষ্ক্রিয় কথোপকথনে প্রথম উত্তর আগে আসে, কারণ আপনি লেখা শুরু করলেই তার AI চালু হয়। এজেন্ট কাজ করছে কি না তাও আগে দেখা যায়, আর ফাইলের বড় পরিবর্তন অনেক দ্রুত খোলে।",
-        "ur": "فارغ پڑی بات چیت میں پہلا جواب جلد آتا ہے، کیونکہ آپ کے لکھنا شروع کرتے ہی اس کا AI چل پڑتا ہے۔ ایجنٹ کا کام کرنا بھی جلد نظر آتا ہے، اور فائلوں کی بڑی تبدیلیاں بہت تیزی سے کھلتی ہیں۔",
-        "gn": "Ñemongeta opytáva oke ñembohovái peteĩha og̃uahẽ pya'eve, IA oñepyrũgui rehai ñepyrũvo. Avei rehecha pya'eve peteĩ Agente omba'apoha, ha marandurenda ñemoambue tuicháva ojepe'a pya'eterei."
-      }
-    },
-    {
       "kind": "new",
       "text": {
         "en": "With the app in Portuguese, write “Revisão sexta das 14h às 15h” as the title of a new Google Calendar event. Check the suggested day and times, then choose **Apply**. Nothing is saved until you save it.",
@@ -388,6 +362,32 @@
         "bn": "অ্যাপটি পর্তুগিজ ভাষায় থাকলে, নতুন Google Calendar ইভেন্টের শিরোনামে “Revisão sexta das 14h às 15h” লিখুন। প্রস্তাবিত দিন ও সময় দেখে নিন, তারপর **প্রয়োগ করুন** বেছে নিন। আপনি সেভ না করা পর্যন্ত কিছুই সেভ হয় না।",
         "ur": "ایپ پرتگالی میں ہو تو نئے Google Calendar ایونٹ کے عنوان میں “Revisão sexta das 14h às 15h” لکھیں۔ تجویز کردہ دن اور وقت دیکھیں، پھر **لگائیں** منتخب کریں۔ جب تک آپ محفوظ نہ کریں، کچھ محفوظ نہیں ہوتا۔",
         "gn": "Pe app oĩrõ portugués-pe, ehai “Revisão sexta das 14h às 15h” peteĩ evento pyahu Google Calendar réraramo. Ehecha pe ára ha aravo oñeikuave’ẽva, ha eiporavo **Eiporu**. Ndoñeñongatúi mba’eve reñongatu peve nde."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "The first reply in a conversation left idle comes sooner, because its AI starts as you begin to write. You also see sooner that an Agent is working, and large file changes open much faster.",
+        "pt-BR": "A primeira resposta de uma conversa parada chega mais cedo, porque a IA dela liga quando você começa a escrever. Você também vê antes que um Agente está trabalhando, e mudanças grandes em arquivos abrem muito mais rápido.",
+        "pt-PT": "A primeira resposta de uma conversa parada chega mais cedo, porque a IA arranca quando começa a escrever. Também vê mais cedo que um Agente está a trabalhar, e as alterações grandes em ficheiros abrem muito mais depressa.",
+        "es": "La primera respuesta de una conversación inactiva llega antes, porque su IA arranca cuando empiezas a escribir. También ves antes que un Agente está trabajando, y los cambios grandes en archivos se abren mucho más rápido.",
+        "es-AR": "La primera respuesta de una conversación inactiva llega antes, porque su IA arranca cuando empezás a escribir. También ves antes que un Agente está trabajando, y los cambios grandes en archivos se abren mucho más rápido.",
+        "fr": "La première réponse d’une conversation au repos arrive plus tôt, car son IA démarre dès que vous commencez à écrire. Vous voyez aussi plus tôt qu’un Agent travaille, et les gros changements de fichiers s’ouvrent bien plus vite.",
+        "it": "La prima risposta di una conversazione ferma arriva prima, perché la sua IA si avvia quando inizi a scrivere. Vedi prima anche che un Agente sta lavorando, e le modifiche grandi ai file si aprono molto più in fretta.",
+        "de": "Die erste Antwort in einem ruhenden Gespräch kommt früher, weil die KI schon startet, wenn du zu schreiben beginnst. Du siehst auch früher, dass ein Agent arbeitet, und große Dateiänderungen öffnen sich viel schneller.",
+        "pl": "Pierwsza odpowiedź w nieaktywnej rozmowie przychodzi szybciej, bo jej AI uruchamia się, gdy zaczynasz pisać. Szybciej też widać, że Agent pracuje, a duże zmiany w plikach otwierają się znacznie szybciej.",
+        "ru": "Первый ответ в неактивном разговоре приходит раньше: ИИ запускается, как только вы начинаете писать. Вы также раньше видите, что Агент работает, а большие изменения в файлах открываются намного быстрее.",
+        "uk": "Перша відповідь у неактивній розмові надходить раніше: ШІ запускається, щойно ви починаєте писати. Ви також раніше бачите, що Агент працює, а великі зміни у файлах відкриваються набагато швидше.",
+        "id": "Balasan pertama di percakapan yang lama diam datang lebih cepat, karena AI-nya mulai saat Anda mulai menulis. Anda juga lebih cepat melihat bahwa Agen sedang bekerja, dan perubahan file yang besar terbuka jauh lebih cepat.",
+        "ja": "しばらく使っていない会話でも、書き始めるとAIが起動するため、最初の返信が早く届きます。エージェントが作業中であることも早く表示され、大きなファイル変更もずっと速く開きます。",
+        "ko": "한동안 쉬던 대화도 글을 쓰기 시작하면 AI가 켜져 첫 답변이 더 빨리 옵니다. 에이전트가 작업 중이라는 표시도 더 빨리 보이고, 큰 파일 변경 내용도 훨씬 빨리 열립니다.",
+        "zh-CN": "闲置对话的首条回复来得更早，因为您一开始输入，AI 就会启动。您也能更早看到智能体正在工作，大量文件更改的打开速度也快得多。",
+        "zh-TW": "閒置對話的第一則回覆來得更早，因為您一開始輸入，AI 就會啟動。您也能更早看到智慧體正在工作，大量檔案變更的開啟速度也快得多。",
+        "th": "คำตอบแรกในการสนทนาที่ไม่ได้ใช้งานมาถึงเร็วขึ้น เพราะ AI เริ่มทำงานทันทีที่คุณเริ่มพิมพ์ คุณยังเห็นเร็วขึ้นว่าเอเจนต์กำลังทำงาน และการเปลี่ยนแปลงไฟล์ขนาดใหญ่เปิดได้เร็วขึ้นมาก",
+        "hi": "निष्क्रिय बातचीत में पहला जवाब जल्दी आता है, क्योंकि आपके लिखना शुरू करते ही उसका AI चालू हो जाता है। एजेंट काम कर रहा है, यह भी जल्दी दिखता है, और फ़ाइलों के बड़े बदलाव बहुत तेज़ी से खुलते हैं।",
+        "bn": "নিষ্ক্রিয় কথোপকথনে প্রথম উত্তর আগে আসে, কারণ আপনি লেখা শুরু করলেই তার AI চালু হয়। এজেন্ট কাজ করছে কি না তাও আগে দেখা যায়, আর ফাইলের বড় পরিবর্তন অনেক দ্রুত খোলে।",
+        "ur": "فارغ پڑی بات چیت میں پہلا جواب جلد آتا ہے، کیونکہ آپ کے لکھنا شروع کرتے ہی اس کا AI چل پڑتا ہے۔ ایجنٹ کا کام کرنا بھی جلد نظر آتا ہے، اور فائلوں کی بڑی تبدیلیاں بہت تیزی سے کھلتی ہیں۔",
+        "gn": "Ñemongeta opytáva oke ñembohovái peteĩha og̃uahẽ pya'eve, IA oñepyrũgui rehai ñepyrũvo. Avei rehecha pya'eve peteĩ Agente omba'apoha, ha marandurenda ñemoambue tuicháva ojepe'a pya'eterei."
       }
     },
     {
