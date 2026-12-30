@@ -8,6 +8,7 @@ import { authSession } from '../auth-session.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 import { beginGet, notModified, readJson } from '../conditional-get.ts'
 import { backendFailure, tagRequest } from '../fetch-error.ts'
+import { BOT_CAPABILITIES_ROUTE, sharedBotCapabilities } from '../mexerica/bot-capabilities.ts'
 import {
   holdForLegalConsent,
   LEGAL_CONSENT_REQUIRED,
@@ -82,6 +83,21 @@ export async function callJson<T>(
 ): Promise<T> {
   assertSafeRequestRoute(route)
   const account = context ?? (await agentAccount())
+  const ask = () => request<T>(account, method, route, body, timeoutMs, cancel)
+
+  return method === 'GET' && route === BOT_CAPABILITIES_ROUTE && !cancel
+    ? sharedBotCapabilities(account.signal, ask)
+    : ask()
+}
+
+async function request<T>(
+  account: SignedIn,
+  method: string,
+  route: string,
+  body?: unknown,
+  timeoutMs?: number,
+  cancel?: AbortSignal,
+): Promise<T> {
   const asksConsent = accountSource === requestContext
   const refusal = asksConsent ? legalConsentRefusal(account, route) : null
 
