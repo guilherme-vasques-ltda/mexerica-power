@@ -20,7 +20,7 @@ const LABEL: &str = "computer.mexerica.agent";
 /// What the service needs from the shell that installed it. HOME keeps the agent's data
 /// where that shell keeps it: launchd and systemd would start the service in the
 /// account's own home. PATH finds node, claude and codex.
-const FORWARD: [&str; 10] = [
+const FORWARD: [&str; 11] = [
     "HOME",
     "PATH",
     "XDG_CONFIG_HOME",
@@ -29,6 +29,7 @@ const FORWARD: [&str; 10] = [
     "NUPHOS_API_URL",
     "MEXERICA_DOWNLOAD_URL",
     "NUPHOS_DOWNLOAD_URL",
+    "MEXERICA_TOOL_UPDATES",
     "MEXERICA_AGENT_HOME",
     "NUPHOS_AGENT_HOME",
 ];
@@ -447,6 +448,7 @@ mod tests {
             ("HTTPS_PROXY", "http://user:pass@proxy.test:3128"),
             ("https_proxy", "http://lower.test:3128"),
             ("no_proxy", "localhost"),
+            ("MEXERICA_TOOL_UPDATES", "codex"),
             ("NODE_USE_ENV_PROXY", "1"),
             ("NODE_EXTRA_CA_CERTS", "/etc/ca.pem"),
             ("SSL_CERT_FILE", "/etc/ca-all.pem"),
