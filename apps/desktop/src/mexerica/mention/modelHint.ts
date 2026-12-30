@@ -1,5 +1,7 @@
 // The model chips the composer offers when typing @, and the structured preference
 // they send with the turn. Never the conversation's own model.
+import { t } from '../../i18n/index.ts'
+
 import { mentionMatches } from './query.ts'
 
 import type { AgentMessageModelHint } from '../../api/mention-types'
@@ -9,11 +11,14 @@ export type MentionModel = {
   label: string
   provider: string
   runtimeId?: string
+  reviewerComputer?: string
+  required?: true
 }
 
 export const MODEL_HINT_ATTR = 'data-model-hint'
 export const MODEL_HINT_LABEL_ATTR = 'data-model-label'
 export const MODEL_HINT_RUNTIME_ATTR = 'data-model-runtime'
+export const REQUIRED_REVIEWER_ATTR = 'data-required-reviewer'
 
 /** The clean `@Name` chip; its model travels in data attributes, not in the text. */
 export function modelChip(model: MentionModel): HTMLElement {
@@ -24,6 +29,11 @@ export function modelChip(model: MentionModel): HTMLElement {
   chip.setAttribute(MODEL_HINT_LABEL_ATTR, model.label)
   if (model.runtimeId) chip.setAttribute(MODEL_HINT_RUNTIME_ATTR, model.runtimeId)
   chip.className = 'rounded px-0.5 font-medium text-primary bg-state-selected'
+  if (model.required) {
+    chip.setAttribute(REQUIRED_REVIEWER_ATTR, '')
+    chip.classList.add('underline')
+    chip.title = t('Use only this model for one review step')
+  }
   chip.textContent = `@${model.label}`
 
   return chip
@@ -43,9 +53,16 @@ export function mentionedModelHint(
   const runtimeId = chip?.getAttribute(MODEL_HINT_RUNTIME_ATTR) ?? undefined
 
   if (!model || !label) return undefined
-  if (sentText !== undefined && !sentText.includes(`@${label}`)) return undefined
+  const required = chip?.hasAttribute(REQUIRED_REVIEWER_ATTR)
 
-  return { model, label, ...(runtimeId ? { runtimeId } : {}) }
+  if (!required && sentText !== undefined && !sentText.includes(`@${label}`)) return undefined
+
+  return {
+    model,
+    label,
+    ...(runtimeId ? { runtimeId } : {}),
+    ...(required ? { required: true as const } : {}),
+  }
 }
 
 /** Active models whose name or provider contains the query, in catalog order. */

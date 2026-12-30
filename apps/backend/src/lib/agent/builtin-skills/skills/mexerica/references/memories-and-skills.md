@@ -11,6 +11,8 @@ On iPhone, open **You → Skill packs** when available to see the skills availab
 ## Memories and instructions (`Desktop → Settings → Memories and instructions`)
 Memories are what Agents remember. Instructions are rules they should follow. The settings are in one place, but memories and instructions keep their own access and controls.
 
+On Desktop, open either instruction list to switch directly between personal and team instructions. Each card shows whether the rule is active or paused. Active rules apply from the next turn. A team administrator can pause both lists with the team switch. Personal choices stay saved and take effect again when the team resumes instructions.
+
 - **Personal → Memories:** private facts and preferences used for you in this team. **Personal instructions** are your own rules for your Agents and jobs in this team. If you use **Sync my setup**, the instructions from `CLAUDE.md` also appear here; a later sync can update them. Account information is still in **Profile**.
   - In a private job on Desktop, choose **Save to personal memory** on a message you wrote. Edit it into a complete fact, then save to open the memory. It belongs to you in the selected team. This action uses native memory and follows the team switch, your pause and source restrictions. Use the memory detail to select automatic recall or correct a fact you previously saved.
 - **Personal → Preferences:** **Pause personal memory** stops recording, recall, and reviews in this team (also pauses Autopilot operational rule suggestions). **Periodic reviews** toggles suggestions in **Reviews**. **Private jobs** supports up to **100 blocked sources** and **100 temporary jobs** that neither read nor save memories.

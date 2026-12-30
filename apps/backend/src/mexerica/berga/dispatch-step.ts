@@ -19,6 +19,7 @@ import {
 import { hasStopped } from './dispatch-idle'
 import { ingestReport } from './dispatch-report'
 import { activeDispatch, bergaRequests, dependenciesOf } from './dispatch-store'
+import { assertLaunchReviewer } from './reviewer-dispatch'
 import { crashedStepNext, isCrashed, resumeCrashedStep } from './run-crash'
 import { checkRepeat, firstAttempt } from './until/run'
 
@@ -71,6 +72,8 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
   if (!(await setStep(doc, step, ['starting'], { route, brief, ...firstAttempt(step) })))
     throw refuseStep('The request ended before preparation.')
   const actor = botActor(doc, bot.sessionId)
+
+  await assertLaunchReviewer(doc, step, bot, route)
   // Under the specialist, so its Bot is the Task's credential source and permission mode.
   const { threadId, messageId } = await bergaDispatchDeps.prepareThread(
     actor,
@@ -82,6 +85,7 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
       ...(route.model ? { model: route.model } : {}),
       ...(route.effort ? { effort: route.effort } : {}),
       requestId: step.key,
+      ...(step.requiredReviewer ? { requiredReviewer: step.requiredReviewer } : {}),
       ...(doc.stopPoints ? { stopPoints: doc.stopPoints } : {}),
     },
   )
@@ -168,7 +172,12 @@ async function retryStep(doc: BergaRequestDoc, step: StoredStep) {
       [stepField(step.index, 'status')]: 'running',
       [stepField(step.index, 'retriedAt')]: { $exists: false },
     },
-    { $set: { [stepField(step.index, 'retriedAt')]: at, updatedAt: at } },
+    {
+      $set: { [stepField(step.index, 'retriedAt')]: at, updatedAt: at },
+      ...(step.requiredReviewer
+        ? { $unset: { [stepField(step.index, 'confirmedReviewer')]: '' } }
+        : {}),
+    },
   )
 
   if (!claimed.modifiedCount) return false
@@ -176,7 +185,9 @@ async function retryStep(doc: BergaRequestDoc, step: StoredStep) {
     // The Bot may have been archived, shared out or marked since the step began.
     if (!(await getTeamMembership(doc.userId, doc.teamId)))
       throw refuseStep('You no longer belong to this team.')
-    await eligibleBot(scopeOf(doc), step.botId, doc.originSessionId)
+    const bot = await eligibleBot(scopeOf(doc), step.botId, doc.originSessionId)
+
+    await assertLaunchReviewer(doc, step, bot, step.route)
     if (step.projectDeadline) await activeDeadline(doc, step)
     await bergaDispatchDeps.startTurn({
       ...botActor(doc, step.botId),

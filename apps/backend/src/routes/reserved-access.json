@@ -319,6 +319,7 @@
     "DELETE /agent/teams/:teamId/personal/mexerica-storage/links/:linkId",
     "PATCH /agent/teams/:teamId/personal/mexerica-storage/folders",
     "GET /agent/teams/:teamId/shared-projects",
+    "POST /agent/review/chat",
     "POST /agent/teams/:teamId/shared-projects",
     "GET /agent/teams/:teamId/shared-projects/:id",
     "PATCH /agent/teams/:teamId/shared-projects/:id",

@@ -5,6 +5,7 @@ import { UserRound, UsersRound } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { AgentMemoriesView } from '../../views/AgentMemoriesView'
 import { InstructionsSection } from '../../views/settings/InstructionsSection'
@@ -33,6 +34,16 @@ function MemoryNavigation({
   if (within(personal, tab)) scope = 'personal'
   else if (within(shared, tab)) scope = 'team'
 
+  const destinations =
+    tab === 'personal-instructions' || tab === 'team-instructions'
+      ? ([
+          'personal-instructions',
+          'team-instructions',
+          ...(scope === 'personal' ? (['personal', 'preferences'] as const) : (['team'] as const)),
+        ] as const)
+      : scope === 'personal'
+        ? personal
+        : shared
   const renderRoute = (id: MemorySettingsTab, current: boolean, label = memoryTabLabel(id)) => (
     <Button
       key={id}
@@ -62,10 +73,16 @@ function MemoryNavigation({
       </nav>
       {scope && (
         <nav
-          aria-label={scope === 'personal' ? t('Personal') : t('Team')}
+          aria-label={
+            tab.endsWith('-instructions')
+              ? t('Instructions')
+              : scope === 'personal'
+                ? t('Personal')
+                : t('Team')
+          }
           className="mt-1 flex flex-wrap gap-1 border-t border-line-control/60 pt-1"
         >
-          {(scope === 'personal' ? personal : shared).map((id) => renderRoute(id, id === tab))}
+          {destinations.map((id) => renderRoute(id, id === tab))}
         </nav>
       )}
       {tab === 'personal-instructions' && (
@@ -101,6 +118,7 @@ export function MemorySettings({
   initialFilter?: string
   onOpenAgentChat?: (prompt: string, options?: { send?: boolean }) => void
 }) {
+  const userId = useCurrentUser()?.id
   const [filter, setFilter] = useState(initialFilter)
   const [count, setCount] = useState<number>()
 
@@ -117,7 +135,7 @@ export function MemorySettings({
       <div className="min-h-0 flex-1 overflow-auto scrollbar-thin">
         <div className="mx-auto max-w-[640px] px-6 py-5">
           <InstructionsSection
-            key={tab}
+            key={JSON.stringify([team.id, userId, tab])}
             team={team}
             scope={tab === 'team-instructions' ? 'team' : 'personal'}
           />

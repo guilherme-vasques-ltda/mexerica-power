@@ -7,6 +7,7 @@ import { resultText } from './dispatch-brief'
 import { bergaDispatchDeps, isBergaOrigin, reasonOf, requestMarks } from './dispatch-deps'
 import { bergaRequests, isAwaitingOutcome, isSatisfied, LIMITS } from './dispatch-store'
 import { BERGA_NAME } from './marker'
+import { waitingForReviewerEvidence } from './reviewer-evidence'
 
 import type { BergaRequestDoc, BergaRequestStatus, StoredStep } from './dispatch-store'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -105,7 +106,7 @@ export async function deliverResult(doc: BergaRequestDoc, opts: { inline?: boole
 
     return
   }
-  if (!(await claimDelivery(doc, now))) return
+  if ((await waitingForReviewerEvidence(doc)) || !(await claimDelivery(doc, now))) return
   const origin = await liveOrigin(doc)
 
   if (!origin) {
@@ -122,7 +123,11 @@ export async function deliverResult(doc: BergaRequestDoc, opts: { inline?: boole
     return
   }
   try {
-    await sendToOrigin(doc, origin, `berga-result-${doc._id}`)
+    const result = doc.steps.some((step) => step.requiredReviewer)
+      ? ((await bergaRequests().findOne({ _id: doc._id })) ?? doc)
+      : doc
+
+    await sendToOrigin(result, origin, `berga-result-${doc._id}`)
   } catch (error) {
     await bergaRequests().updateOne(
       { _id: doc._id },

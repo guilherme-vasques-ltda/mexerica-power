@@ -450,7 +450,13 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     conversationLabel: shown.berga ? t('Berga') : topicName || shown.title || t('New conversation'),
     voiceVisible: c.visible && !c.homeShown,
     onOpenConversation: () => void c.openConversation(shown.sessionId, shown.title),
-    mentionScope: teamId ? { teamId, sessionId: inviteSessionId } : undefined,
+    mentionScope: teamId
+      ? {
+          teamId,
+          sessionId: inviteSessionId,
+          berga: shown.berga && !shown.foreign && !shown.readOnly,
+        }
+      : undefined,
     imageScope,
   }
 
