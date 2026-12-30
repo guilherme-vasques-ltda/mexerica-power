@@ -3,8 +3,6 @@
 // here too, and a guest with no account is not.
 import { ObjectId } from 'mongodb'
 
-import { users } from '@/lib/identity/shared'
-
 import { signInEvents, signInsRecordedSince } from '../sign-in-events/store'
 
 import { ACCOUNT_PROJECTION, accountRows, decodeCursor, encodeCursor, IN_FULL } from './accounts'
@@ -16,6 +14,8 @@ import type { AccountDoc, GestaoAccountRow } from './accounts'
 import type { GestaoDevice } from './devices'
 import type { Signal } from './presence'
 import type { GestaoAccountProfile } from './profiles'
+
+import { users } from '@/lib/identity/shared'
 
 export type GestaoPerson = GestaoAccountRow & {
   /** The latest sign-in on record; null when none was recorded. */
@@ -81,7 +81,17 @@ export async function listPeople(
   const match = {
     ...live,
     ...(options.online ? { _id: { $in: onlineIds.map((id) => new ObjectId(id)) } } : {}),
-    ...(text ? { $or: [{ name: text }, { email: text }] } : {}),
+    ...(text
+      ? {
+          $or: [
+            { name: text },
+            { email: text },
+            ...(/^[a-f0-9]{24}$/i.test(options.query ?? '')
+              ? [{ _id: new ObjectId(options.query) }]
+              : []),
+          ],
+        }
+      : {}),
   }
   const after = decodeCursor(options.cursor)
   const page = after
