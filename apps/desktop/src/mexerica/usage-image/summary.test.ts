@@ -68,6 +68,8 @@ test('keeps zero distinct from no records and invalid or out-of-range totals', (
   assert.equal(usageImageSummary(days, [row(days[0]!, 0)])?.activeDays, 0)
   assert.equal(usageImageSummary(days, [row('2020-01-01T00:00:00.000Z', 12)]), undefined)
   assert.equal(usageImageSummary(days, [row(days[0]!, Number.NaN)]), undefined)
+  assert.equal(usageImageSummary(days, [{ ...row(days[0]!, 12), keys: {} }]), undefined)
+  assert.equal(usageImageSummary(days, [row('not a date', 12)]), undefined)
 })
 
 test('counts a day the server starts an hour earlier or later', () => {

@@ -41,7 +41,7 @@ export function usageImageSummary(
     const distance = Math.min(...distances)
     const day = distances.indexOf(distance)
 
-    if (!(distance <= DAY_MS) || !Number.isFinite(row.totalTokens) || row.totalTokens < 0)
+    if (day < 0 || distance > DAY_MS || !Number.isFinite(row.totalTokens) || row.totalTokens < 0)
       return undefined
     values[day] = (values[day] ?? 0) + row.totalTokens
   }
