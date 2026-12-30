@@ -35,6 +35,25 @@ export function outcomeLabel(outcome: DirectorOutcome | undefined): string {
   }
 }
 
+export function wakeNoteLabel(note: string): string {
+  switch (note) {
+    case 'quiet_hours':
+      return t('Quiet hours were active.')
+    case 'focus':
+      return t('Focus mode was on.')
+    case 'daily_limit':
+      return t('The Director reached its daily limit for model checks.')
+    case 'usage_limit':
+      return t('AI usage reached the limit set for the Director.')
+    case 'no_model':
+      return t('No AI model was available for this check.')
+    case 'error':
+      return t('An error kept the Director from finishing the check.')
+    default:
+      return note
+  }
+}
+
 export function verdictLabel(verdict: DirectorVerdict): string {
   switch (verdict) {
     case 'unblocked':
