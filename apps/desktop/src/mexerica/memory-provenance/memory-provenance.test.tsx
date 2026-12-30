@@ -235,6 +235,7 @@ test('replayed transcript tail and reopened history show one read failure on the
     { streamId: 'stream', sessionId: 's', messages: [] },
     { streamId: 'other-stream', sessionId: 'other-team-session', messages: [] },
   ]
+
   for (let replay = 0; replay < 2; replay += 1)
     handleSseControlFrame(
       {
@@ -250,6 +251,7 @@ test('replayed transcript tail and reopened history show one read failure on the
   assert.equal(tabs[0]?.messages.length, 1)
   assert.equal(tabs[1]?.messages.length, 0)
   const history = fromPersistedMessages([reply, next] as never)
+
   assert.deepEqual(tabs[0]?.messages, history.slice(0, 1))
   assert.equal(
     history[1]?.parts.some((part) => part.type === notice.type),
@@ -257,6 +259,7 @@ test('replayed transcript tail and reopened history show one read failure on the
   )
 
   const part = history[0]?.parts[0]
+
   assert.ok(part?.type === 'data-personal-memory-recall')
   const root = createRoot(host as unknown as HTMLElement)
 

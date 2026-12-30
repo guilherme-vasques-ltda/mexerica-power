@@ -195,7 +195,7 @@ export async function personalRecall(input: Owner & { query: string }) {
   const allowed = await eligibility()
 
   if (!allowed) return []
-  const policyUnavailable = Symbol('personal recall policy unavailable')
+  const policyUnavailable = new Error('Personal recall policy unavailable')
   const filter = { ...personal(input), $and: [allowed] }
   const words = input.query.trimStart().startsWith('/')
     ? []

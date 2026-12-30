@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { prepareDelta, skipAutomaticRecall } from '@/lib/agent/memory-slots/delta'
+import { PERSONAL_RECALL_UNAVAILABLE } from '@/lib/agent/memory-slots/recall-notice'
 import { stripPromptControlChars } from '@/lib/agent/prompt-text'
 import { fenceUntrusted } from '@/lib/agent/untrusted-content'
 import {
@@ -7,7 +8,6 @@ import {
   privateTaskForTurn,
   typedTaskText,
 } from '@/lib/claude-code-preview/private-task'
-import { PERSONAL_RECALL_UNAVAILABLE } from '@/mexerica/memory-control/recall-notice'
 import { projectBotAbove } from '@/mexerica/projects/bot-marker'
 
 import type { PreviewChatTurnArgs } from './chat-preview-run'

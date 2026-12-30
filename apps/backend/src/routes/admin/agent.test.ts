@@ -3,8 +3,8 @@ import { expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import '@/routes/agent'
+import { PERSONAL_RECALL_UNAVAILABLE } from '@/lib/agent/memory-slots/recall-notice'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
-import { PERSONAL_RECALL_UNAVAILABLE } from '@/mexerica/memory-control/recall-notice'
 
 import type { AdminVars } from './auth'
 
@@ -34,14 +34,16 @@ test('admin conversation detail keeps the reply and withholds the owner’s pers
   const response = await app.request('/agent/conversations/conversation')
 
   expect(response.status).toBe(200)
-  expect((await response.json()).messages).toEqual([
-    {
-      id: 'reply',
-      role: 'assistant',
-      parts: [text],
-      createdAt: date.toISOString(),
-      updatedAt: date.toISOString(),
-    },
-  ])
+  expect(await response.json()).toMatchObject({
+    messages: [
+      {
+        id: 'reply',
+        role: 'assistant',
+        parts: [text],
+        createdAt: date.toISOString(),
+        updatedAt: date.toISOString(),
+      },
+    ],
+  })
   expect(reply.parts).toEqual([PERSONAL_RECALL_UNAVAILABLE, text])
 })

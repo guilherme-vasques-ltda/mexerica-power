@@ -6,11 +6,11 @@ import {
   getAdminFeedback,
   listAgentEvents,
 } from '@/lib/agent/db'
+import { withoutPersonalRecallNotice } from '@/lib/agent/memory-slots/recall-notice'
 import { AppError } from '@/lib/errors'
 import { signNuphosToken } from '@/lib/identity'
 import { logError, logEvent } from '@/lib/observability'
 import { isBotTopicSession } from '@/mexerica/bot-topics/root'
-import { withoutPersonalRecallNotice } from '@/mexerica/memory-control/recall-notice'
 import {
   cleanQuery,
   parseFilterOp,

@@ -191,6 +191,7 @@ test('a delayed failed read cannot release a notice after a scope or consent cha
       fail: true,
       read: () => {
         started.resolve()
+
         return proceed.promise
       },
     }

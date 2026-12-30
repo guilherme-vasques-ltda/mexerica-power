@@ -1,13 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BSON } from 'mongodb'
 
-import { redactSignedTokens } from '@/lib/claude-code-preview/mcp-token'
-import { findSecrets, redactTokenShapes } from '@/lib/secrets/scan'
-import { withStoredUiBlocks } from '@/mexerica/chat-ui/stored-ui-blocks'
 import {
   isPersonalRecallNotice,
   PERSONAL_RECALL_UNAVAILABLE,
-} from '@/mexerica/memory-control/recall-notice'
+} from '@/lib/agent/memory-slots/recall-notice'
+import { redactSignedTokens } from '@/lib/claude-code-preview/mcp-token'
+import { findSecrets, redactTokenShapes } from '@/lib/secrets/scan'
+import { withStoredUiBlocks } from '@/mexerica/chat-ui/stored-ui-blocks'
 import { keepOutsideSignals, storedOutsideSignals } from '@/mexerica/outside-signals/tool-result'
 import { decodedText, fieldPrefix, maskedObject } from '@/mexerica/secrets/decoded-text'
 

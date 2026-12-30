@@ -4,12 +4,12 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { getConversationWithMessages, upsertConversationShell } from '@/lib/agent/db/conversations'
-import { getMemoryProvider } from '@/lib/agent/memory-slots'
 import { setupAgentIndexes } from '@/lib/agent/db/events'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { appendTranscriptMessages, syncConversationTranscript } from '@/lib/agent/db/transcript'
+import { getMemoryProvider } from '@/lib/agent/memory-slots'
+import { PERSONAL_RECALL_UNAVAILABLE } from '@/lib/agent/memory-slots/recall-notice'
 import { closeDb, connectDb } from '@/lib/db'
-import { PERSONAL_RECALL_UNAVAILABLE } from '@/mexerica/memory-control/recall-notice'
 import { TURN_PART, runTurnKey } from '@/mexerica/turn-undo/reply-key'
 
 import {

@@ -8,7 +8,7 @@ import { logError } from '@/lib/observability'
 import { buildTurnMemoryPromise } from './chat-prep'
 
 import type { TurnMemoryResult } from './chat-prep'
-import type { PERSONAL_RECALL_UNAVAILABLE } from '@/mexerica/memory-control/recall-notice'
+import type { PERSONAL_RECALL_UNAVAILABLE } from '@/lib/agent/memory-slots/recall-notice'
 
 export type PreviewTurnMemory = {
   turnMemory: TurnMemoryResult

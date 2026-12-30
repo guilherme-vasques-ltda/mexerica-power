@@ -3,11 +3,11 @@
 // From the registry-free stamp module, NOT runtime.ts — runtime pulls the
 // provider registry, whose native adapter reaches identity.ts and back into
 // this file (import cycle).
+import { withoutPersonalRecallNotice } from '@/lib/agent/memory-slots/recall-notice'
 import { resolveForNewSession } from '@/lib/agent/memory-slots/session-stamp'
 import { AppError } from '@/lib/errors'
 import { admitToProject } from '@/lib/identity/token-team-scope'
 import { queueWebhookEvents } from '@/lib/webhooks/store'
-import { withoutPersonalRecallNotice } from '@/mexerica/memory-control/recall-notice'
 import { wasDeletedWithBot } from '@/mexerica/bot-deletion/store'
 
 import { fallbackTitle } from '../title-fallback'

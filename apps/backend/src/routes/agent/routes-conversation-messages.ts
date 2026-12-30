@@ -2,9 +2,9 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { getConversationMessages, getReadableConversation } from '@/lib/agent/db'
+import { withoutPersonalRecallNotice } from '@/lib/agent/memory-slots/recall-notice'
 import { withCurrentAgentNames } from '@/lib/agent/sender-names'
 import { AppError } from '@/lib/errors'
-import { withoutPersonalRecallNotice } from '@/mexerica/memory-control/recall-notice'
 import { personOnly } from '@/mexerica/bot-storage/http'
 import { workImageAlbum } from '@/mexerica/work-images/album'
 
