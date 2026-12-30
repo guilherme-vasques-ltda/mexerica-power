@@ -99,6 +99,7 @@ export const recoverBody = zv(
       choice: z.enum(RECOVER_CHOICES),
       ...recoveryDetails,
       sessionId: handoffSession.optional(),
+      checked: z.literal(true).optional(),
     })
     .strict()
     .refine(
@@ -108,5 +109,9 @@ export const recoverBody = zv(
     )
     .refine(({ choice, sessionId }) => (sessionId !== undefined) === (choice === 'handoff'), {
       message: 'sessionId',
-    }),
+    })
+    .refine(
+      ({ choice, checked }) => !checked || choice === 'retry' || choice === 'handoff',
+      'checked',
+    ),
 )

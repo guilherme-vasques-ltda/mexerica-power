@@ -393,6 +393,32 @@
     {
       "kind": "improved",
       "text": {
+        "en": "If a workflow step may already have acted, Desktop asks you to check before you repeat it or hand it to another Agent.",
+        "pt-BR": "Se uma etapa do fluxo pode já ter feito a ação, o Desktop pede que você confira antes de repetir ou passar para outro Agente.",
+        "pt-PT": "Se uma etapa do fluxo já puder ter realizado a ação, o Desktop pede que confirme antes de a repetir ou passar a outro Agente.",
+        "es": "Si un paso del flujo pudo haber ejecutado la acción, Desktop te pide que lo compruebes antes de repetirlo o pasarlo a otro Agente.",
+        "es-AR": "Si un paso del flujo pudo haber hecho la acción, Desktop te pide que lo revises antes de repetirlo o pasarlo a otro Agente.",
+        "fr": "Si une étape a peut-être déjà effectué l’action, Desktop vous demande de vérifier avant de la répéter ou de la confier à un autre Agent.",
+        "it": "Se un passaggio potrebbe avere già eseguito l’azione, Desktop ti chiede di verificare prima di ripeterlo o assegnarlo a un altro Agente.",
+        "de": "Wenn ein Arbeitsschritt die Aktion möglicherweise schon ausgeführt hat, bittet Desktop dich um Prüfung, bevor du ihn wiederholst oder an einen anderen Agenten übergibst.",
+        "pl": "Jeśli krok mógł już wykonać działanie, Desktop poprosi o sprawdzenie przed powtórzeniem go lub przekazaniem innemu Agentowi.",
+        "ru": "Если этап мог уже выполнить действие, Desktop попросит проверить это перед повтором или передачей другому Агенту.",
+        "uk": "Якщо крок міг уже виконати дію, Desktop просить перевірити це перед повтором або передачею іншому Агенту.",
+        "id": "Jika langkah alur kerja mungkin sudah bertindak, Desktop meminta Anda memeriksa sebelum mengulanginya atau menyerahkannya ke Agen lain.",
+        "ja": "ワークフローのステップがすでに処理を行った可能性がある場合、再実行や別のエージェントへの引き継ぎの前に Desktop が確認を求めます。",
+        "ko": "워크플로 단계에서 이미 작업을 했을 수 있다면 Desktop에서 다시 시도하거나 다른 에이전트에게 넘기기 전에 확인을 요청합니다.",
+        "zh-CN": "如果工作流步骤可能已执行操作，Desktop 会要求你先确认，再重试或交给其他智能体。",
+        "zh-TW": "如果工作流程的步驟可能已執行動作，Desktop 會請你先確認，再重試或交給其他智慧體。",
+        "th": "หากขั้นตอนในเวิร์กโฟลว์อาจทำงานไปแล้ว Desktop จะขอให้ตรวจสอบก่อนทำซ้ำหรือส่งต่อให้เอเจนต์อื่น",
+        "hi": "अगर वर्कफ़्लो का कोई चरण काम पहले ही कर चुका हो सकता है, तो Desktop उसे दोहराने या दूसरे एजेंट को देने से पहले जाँचने को कहता है।",
+        "bn": "ওয়ার্কফ্লোর কোনো ধাপ আগে কাজটি করে থাকতে পারে বলে মনে হলে, সেটি আবার চালানো বা অন্য এজেন্টকে দেওয়ার আগে Desktop যাচাই করতে বলে।",
+        "ur": "اگر کام کے کسی مرحلے میں کارروائی پہلے ہو چکی ہو سکتی ہے، تو Desktop اسے دہرانے یا دوسرے ایجنٹ کو دینے سے پہلے جانچنے کو کہتا ہے۔",
+        "gn": "Peteĩ tembiapo pehẽ ikatúramo ojapóma upe mba’e, Desktop ojerure ehecha hag̃ua ejapo jey térã embohasa mboyve ambue Agente-pe."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
         "en": "Pointing with Skyberga is much faster on the Mac: the area follows the mouse as you drag, and the crop appears soon after you let go. After you point at something with Skyberga, write the question and press Return once to send it with the crop.",
         "pt-BR": "Apontar com a Skyberga ficou bem mais rápido no Mac: a área acompanha o mouse enquanto você arrasta, e o recorte aparece logo depois que você solta. Depois de apontar com a Skyberga, escreva a pergunta e aperte Enter uma vez para enviar com o recorte.",
         "pt-PT": "Apontar com a Skyberga ficou muito mais rápido no Mac: a área acompanha o rato enquanto arrasta, e o recorte aparece logo depois de soltar. Depois de apontar com a Skyberga, escreva a pergunta e prima Enter uma vez para a enviar com o recorte.",
