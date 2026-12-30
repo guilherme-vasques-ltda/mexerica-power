@@ -276,6 +276,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a workflow after a plugin read',
         lastActiveAt: now(),
       })) as never,
     )
+  })
+  beforeEach(async () => {
+    await workflows().deleteMany({ teamId })
+    await workflowRuns().deleteMany({ teamId })
+    await reminders().deleteMany({ userId })
+    await pluginReads().deleteMany({ teamId })
+    await pluginConnections().deleteMany({ teamId })
+    await agentConversations().updateMany({ teamId, userId }, { $unset: { pluginReadAt: '' } })
+    await agentMessages().deleteMany({ userId })
+
+    // The overview budget is shared by turns on the same connection.
     const scope = { teamId, userId }
     const { destinations } = (await respond(services, scope, {
       kind: 'connect',
@@ -287,14 +298,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a workflow after a plugin read',
 
     destination = destinations[0]!.id
     await respond(services, scope, { kind: 'overview', id: destination, bots: [bot] })
-  })
-  beforeEach(async () => {
-    await workflows().deleteMany({ teamId })
-    await workflowRuns().deleteMany({ teamId })
-    await reminders().deleteMany({ userId })
-    await pluginReads().deleteMany({ teamId })
-    await agentConversations().updateMany({ teamId, userId }, { $unset: { pluginReadAt: '' } })
-    await agentMessages().deleteMany({ userId })
   })
   afterAll(async () => {
     for (const spy of spies) spy.mockRestore()
