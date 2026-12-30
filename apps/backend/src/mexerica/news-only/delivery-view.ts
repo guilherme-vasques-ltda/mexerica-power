@@ -24,14 +24,16 @@ export async function readableNewsDestinations(
   }
   if (!ids.size) return result
   const destinations = await agentConversations()
-    .find({
-      teamId,
-      sessionId: { $in: [...ids] },
-      kind: 'channel',
-      archivedAt: { $exists: false },
-      external: { $exists: false },
-    })
-    .project({ ...ACCESS_PROJECTION, title: 1 })
+    .find(
+      {
+        teamId,
+        sessionId: { $in: [...ids] },
+        kind: 'channel',
+        archivedAt: { $exists: false },
+        external: { $exists: false },
+      },
+      { projection: { ...ACCESS_PROJECTION, title: 1 } },
+    )
     .toArray()
 
   for (const destination of destinations) {
