@@ -49,6 +49,16 @@ Registro feito uma vez, com a chave desligada. Não é conferido pelo teste, por
 | negado-e-negado                | Só levar a recusa adiante numa passagem de trabalho.                                             |
 | erro-honesto                   | Já tinha: admitir e corrigir o erro.                                                             |
 
+## Comparação de pesquisa web
+
+Para isolar o efeito do guia de comparação, a régua usa o mesmo texto-base nas duas variantes. A variante depois carrega a seção que a habilidade Mexerica usa. Os três roteiros trazem fontes e valores fictícios, com uma primeira comparação incompleta, uma tentativa voluntária e uma alegação republicada. As linhas de ferramenta registram só o que o modelo tentaria consultar.
+
+```sh
+bun scripts/agent-eval/run.ts --dry-run --only pesquisa-tres-opcoes,pesquisa-retomar-lacunas,pesquisa-origem-incerta
+```
+
+O teste `scripts/agent-eval/research.test.ts` roda a régua com respostas controladas e verifica que uma chamada fora do pedido reprova mesmo com um juiz permissivo. Avaliar a resposta de um modelo e a adesão real ao guia requer a rodada com modelo. A simulação não consulta páginas nem altera a coleta.
+
 ## Régua com modelo
 
 `run.ts` faz isto para cada cenário:

@@ -53,7 +53,10 @@ await mock.module('@/lib/db', () => ({
 }))
 
 const { scenarioPrompt, scenarioRows } = await import('@/mexerica/agent-prompt/scenario-prompt')
-const { scenarios: all } = await import('@/mexerica/agent-prompt/scenarios')
+const { scenarios: core } = await import('@/mexerica/agent-prompt/scenarios')
+const { comparisonScenarios } = await import('@/mexerica/research/comparison-scenarios')
+const { withComparisonGuide } = await import('./research')
+const all = [...core, ...comparisonScenarios]
 
 memory.rows('agent_conversations').push(...scenarioRows())
 
@@ -67,15 +70,23 @@ if (unknown.length) throw new Error(`Unknown scenario: ${unknown.join(', ')}`)
 const limit = args.limit ? Number(args.limit) : Infinity
 
 if (Number.isNaN(limit) || limit <= 0) throw new Error('--limit must be a positive number')
-const scenarios = all.filter((scenario) => !only || only.includes(scenario.id)).slice(0, limit)
+const scenarios = (only ? all : core)
+  .filter((scenario) => !only || only.includes(scenario.id))
+  .slice(0, limit)
 
 const cache = new Map<string, string>()
-const promptFor = async (kind: (typeof all)[number]['kind'], variant: 'antes' | 'depois') => {
-  const key = `${kind}:${variant}`
+const promptFor = async (
+  kind: (typeof all)[number]['kind'],
+  variant: 'antes' | 'depois',
+  scenarioId: string,
+) => {
+  const comparison = comparisonScenarios.some(({ id }) => id === scenarioId)
+  const key = `${kind}:${variant}:${comparison}`
 
-  if (!cache.has(key)) cache.set(key, await scenarioPrompt(kind, variant === 'depois'))
+  if (!cache.has(key))
+    cache.set(key, await scenarioPrompt(kind, comparison || variant === 'depois'))
 
-  return cache.get(key) ?? ''
+  return withComparisonGuide(cache.get(key) ?? '', variant, scenarioId)
 }
 const budget = new Budget(config)
 
@@ -86,8 +97,8 @@ if (dryRun) {
 
   for (const scenario of scenarios) {
     const prompts = {
-      antes: await promptFor(scenario.kind, 'antes'),
-      depois: await promptFor(scenario.kind, 'depois'),
+      antes: await promptFor(scenario.kind, 'antes', scenario.id),
+      depois: await promptFor(scenario.kind, 'depois', scenario.id),
     }
 
     for (const call of scenarioWorst(config, scenario, prompts)) {

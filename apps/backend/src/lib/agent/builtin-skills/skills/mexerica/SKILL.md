@@ -19,7 +19,7 @@ Use the app’s labels in the person's language. Explain one step and the expect
 - `references/personal-areas.md` — My tasks, People, Notes
 - `references/projects-drive-files.md` — start with **Two separate Wikis on Desktop** for a comparison, correction, citation, review or withdrawal. Check availability for this job before offering a lookup. For project folders and storage, use the matching section in the same guide.
 - `references/memories-and-skills.md` — instructions, memory, skills
-- `references/engines-ai-computers.md` — AI, search, images, devices, VPS
+- `references/engines-ai-computers.md` — AI, search, images, devices, VPS. For a private owner’s web comparison or retry, read **Compare options with Web Research** before using the search tools.
 - `references/connectors-plugins-webhooks.md` — apps, MCP, webhooks
 - `references/keepa-precos.md` — products and prices
 - `references/voice-and-transcription.md` — dictation, calls, audio

@@ -11,6 +11,7 @@ import { MAX_RESULTS } from '@/mexerica/websearch/sanitize'
 
 import { readManagedSource, refreshSource, sourceAnswer } from './sources/refresh'
 
+import { COMPARISON_HINT } from './comparison'
 import { researchAccess, runResearch } from './run'
 
 import type { ManagedSourceDeps } from './sources/refresh'
@@ -53,13 +54,12 @@ const PAYS =
 const DEFINITIONS = [
   {
     name: 'research_search',
-    description: `Search the web with the research service the person picked; \`days\` keeps only recent results. Returns sources (title, link, date, excerpt): cite the ones you use. Leave private data out of the query. ${PAYS}`,
+    description: `Search the web with the chosen service. \`days\` limits recency. Cite links and omit private data. ${COMPARISON_HINT} ${PAYS}`,
     inputSchema: toolInputJsonSchema(searchInput),
   },
   {
     name: 'research_read_page',
-    description:
-      'Omit url to read the monitored source. Cite its recorded date and set requireCurrent for time-sensitive decisions. Other public pages use the chosen research service. The first read spends credit. If the result has next, pass that object back in the same turn without another request. Say if relevant parts remain unread.',
+    description: `Omit url for the monitored source. Cite its date and use requireCurrent for time-sensitive decisions. New public-page reads spend credit on the chosen service. Pass next back in the same turn without another request. Say what remains unread. ${COMPARISON_HINT}`,
     inputSchema: toolInputJsonSchema(readInput),
   },
 ]
