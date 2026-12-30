@@ -10,6 +10,7 @@ import { AppSelect } from '../../components/ui/select'
 import { locale, t } from '../../i18n'
 
 import { useWorkspaceRowLink } from '../../lib/workspaceRowLink'
+import { authorName } from './author'
 import { DRIVE_BROWSER } from './contract'
 import { changeGrant } from './EditorDraft'
 import { PublicLinks } from './PublicLinks'
@@ -96,9 +97,7 @@ export function Comments({ session, choices, close, selection }: Props & { selec
             className="selectable space-y-2 border-t border-line-control pt-3 break-words"
           >
             <header className="text-xs text-tertiary">
-              <strong className="text-main">
-                {choices.users.find((user) => user.id === comment.author)?.name ?? comment.author}
-              </strong>
+              <strong className="text-main">{authorName(choices, comment.author)}</strong>
               {' · '}v{comment.version} · {new Date(comment.createdAt).toLocaleString(locale)}
             </header>
             {comment.quote && (
