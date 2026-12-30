@@ -18,7 +18,6 @@ import type { BellView } from '../../../shared/mexerica/bot-bridge'
 type Shared = { teamId: string; id: string; refresh: () => Promise<unknown> }
 type Saved = Extract<BellView, { configured: true }>
 
-/** Setup and controls for the notice routine. */
 export function GrokBell({
   bell,
   ready,

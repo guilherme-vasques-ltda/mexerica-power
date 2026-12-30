@@ -145,7 +145,7 @@ export function dotsScheduleMessage(connector: string, hours: CheckInHours) {
   return dotsMessage(
     connector,
     t(
-      'If ChatGPT supports a recurring task, check in {when} ({cron}, {zone}) with the “{name}” plugin. Each time, fetch and answer waiting messages. Tell me if scheduling is unavailable.',
+      'If ChatGPT supports recurring check-ins, check in {when} ({cron}, {zone}) with the “{name}” plugin. Each time, fetch and answer waiting messages. Tell me if scheduling is unavailable.',
       { when: when.text, cron: when.cron, zone: hours.timeZone, name: connector },
     ),
   )

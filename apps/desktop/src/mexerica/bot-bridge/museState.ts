@@ -54,7 +54,7 @@ export function museScheduleMessage(connector: string) {
   return museMessage(
     connector,
     t(
-      'If Muse supports a recurring task, use the {name} connector every {n} minutes to fetch and answer waiting messages. Tell me if scheduling is unavailable.',
+      'If Muse supports recurring check-ins, use the {name} connector every {n} minutes to fetch and answer waiting messages. Tell me if scheduling is unavailable.',
       { n: MUSE_EVERY_MINUTES, name: connector },
     ),
   )
