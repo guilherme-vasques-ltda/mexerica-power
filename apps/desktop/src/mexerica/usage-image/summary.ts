@@ -2,6 +2,8 @@ import { tokenUsageWindow } from '../../views/settings/tokenUsagePresentation.ts
 
 import type { TeamUsageQuery, TeamUsageRow } from '../../types/usage'
 
+const HALF_DAY_MS = 12 * 60 * 60 * 1000
+
 export type UsageImage = {
   from: string
   through: string
@@ -28,17 +30,18 @@ export function usageImageSummary(
 ): UsageImage | null | undefined {
   if (!Array.isArray(rows)) return undefined
   if (rows.length === 0) return null
-  const totals = new Map(days.map((date) => [date, 0]))
+  const starts = days.map((day) => Date.parse(day))
+  const values = days.map(() => 0)
 
   for (const row of rows) {
-    const time = row?.keys?.time
+    // The server may keep older time zone rules, which move the start of a day by an hour.
+    const time = Date.parse(row?.keys?.time ?? '')
+    const day = starts.findIndex((start) => Math.abs(start - time) < HALF_DAY_MS)
 
-    if (!time || !totals.has(time) || !Number.isFinite(row.totalTokens) || row.totalTokens < 0)
-      return undefined
-    totals.set(time, (totals.get(time) ?? 0) + row.totalTokens)
+    if (day < 0 || !Number.isFinite(row.totalTokens) || row.totalTokens < 0) return undefined
+    values[day] = (values[day] ?? 0) + row.totalTokens
   }
 
-  const values = [...totals.values()]
   const peak = Math.max(...values)
 
   return {

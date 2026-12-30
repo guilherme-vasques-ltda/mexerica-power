@@ -69,3 +69,17 @@ test('keeps zero distinct from no records and invalid or out-of-range totals', (
   assert.equal(usageImageSummary(days, [row('2020-01-01T00:00:00.000Z', 12)]), undefined)
   assert.equal(usageImageSummary(days, [row(days[0]!, Number.NaN)]), undefined)
 })
+
+test('counts a day the server starts an hour earlier or later', () => {
+  const { days } = usageImageWindow(new Date(2026, 11, 29))
+  const moved = (day: string, hours: number) =>
+    new Date(Date.parse(day) + hours * 3_600_000).toISOString()
+  const summary = usageImageSummary(days, [
+    row(moved(days[0]!, -1), 400),
+    row(moved(days[1]!, 1), 800),
+    row(moved(days.at(-1)!, -1), 800),
+  ])
+
+  assert.equal(summary?.activeDays, 3)
+  assert.deepEqual(summary?.distribution, [0.5, 1, ...Array<number>(27).fill(0), 1])
+})
