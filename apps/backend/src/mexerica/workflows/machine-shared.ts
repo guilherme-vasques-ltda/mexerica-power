@@ -8,6 +8,7 @@ import type {
   SetAside,
   StageDef,
   StageFailure,
+  RetryContext,
   StepBot,
   WorkflowDefinition,
 } from './policy'
@@ -39,6 +40,7 @@ export type MachineRun = {
   round?: number
   /** Set only while the run waits for a person because its agent step failed. */
   failure?: StageFailure
+  retryContext?: RetryContext
   setAside?: SetAside[]
   stepBots?: StepBot[]
   /** A person's words for the next tries of the current step. */
@@ -62,6 +64,7 @@ export type RunState = {
   round?: number
   cancelledStage?: CancelledStage
   failure?: StageFailure
+  retryContext?: RetryContext
   setAside?: SetAside[]
   stepBots?: StepBot[]
   /** Null clears it; absent leaves it as it is. */
@@ -115,6 +118,7 @@ export function stateFrom(
     expireAt: null,
     history,
     ...(run.round === undefined ? {} : { round: run.round }),
+    ...(run.retryContext ? { retryContext: run.retryContext } : {}),
     ...patch,
   }
 }

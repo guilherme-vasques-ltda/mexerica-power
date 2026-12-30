@@ -235,6 +235,8 @@ export const isConfirmationSourceInvalid = hasCode('invalid_confirmation_source'
 export const isConfirmationRequestInvalid = hasCode('invalid_confirmation_request')
 export const isConfirmationOff = hasCode('confirmations_off')
 
+export const isWorkflowRepeatCheckRequired = hasCode('workflow_repeat_check_required')
+
 export const isWorkflowCreatorGone = hasCode('workflow_creator_without_access')
 
 export const isWorkflowDisabled = (error: unknown): boolean =>

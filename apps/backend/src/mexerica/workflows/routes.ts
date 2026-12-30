@@ -18,7 +18,7 @@ import {
 } from './management'
 import { presentLiveRun, presentWorkflow } from './present'
 import { queueWaits } from './queue-capacity'
-import { mayGuide, recover } from './recovery'
+import { recover, recoveryViewer } from './recovery'
 import { stoppedAutomations } from './repair/automation-resume'
 import {
   createBody,
@@ -80,8 +80,12 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
 
     return workflowRun
   }
-  const present = (c: Context<Env>, workflowRun: WorkflowRun) =>
-    presentLiveRun(workflowRun, live.now(), { userId: c.get('userId'), canDecide: true })
+  const present = async (c: Context<Env>, workflowRun: WorkflowRun) =>
+    presentLiveRun(
+      workflowRun,
+      live.now(),
+      await recoveryViewer(workflowRun, { userId: c.get('userId'), canDecide: true }),
+    )
   const app = new Hono<Env>()
 
   app.get('/:projectId/workflows', workflowOnly, project, async (c) => {
@@ -101,10 +105,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
           presentLiveRun(
             row,
             now,
-            {
-              ...viewer,
-              canGuide: viewer.canDecide && row.failure ? await mayGuide(row, who.userId) : false,
-            },
+            await recoveryViewer(row, viewer),
             waits.get(row._id.toHexString()),
           ),
         ),

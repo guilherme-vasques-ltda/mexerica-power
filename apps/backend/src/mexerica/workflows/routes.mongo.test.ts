@@ -566,6 +566,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
       h.call('POST', `/${projectA}/workflows/runs/${id}/recover`, body)
     const run = await listed()
     const { version } = run.failure
+    const repeat = run.failure.repeat as { retry: string; handoff: string }
 
     expect(run).toMatchObject({
       status: 'paused',
@@ -579,8 +580,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
         canGuide: true,
       },
     })
+    await agentConversations().updateOne(
+      { sessionId: sessionA },
+      { $set: { generalAccess: 'none' } },
+    )
     h.as(CAIO, 'VIEWER')
-    expect((await listed()).failure).toMatchObject({ choices: [], canGuide: false })
+    expect((await listed()).failure).toMatchObject({ choices: [], canGuide: false, said: null })
     expect((await recover({ choice: 'skip', version })).status).toBe(403)
     // Who may run the workflow but not write to the Bot chooses, and gives it no instruction.
     h.as(BIA, 'EDITOR')
@@ -623,6 +628,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
       expect(await byBot.json()).toMatchObject({ error: { code: 'project_people_only' } })
     }
     h.asAgent(false)
+    for (const rejected of [
+      await recover({ choice: 'retry', version }),
+      await recover({ choice: 'retry', version, repeat: repeat.handoff }),
+      await h.call('POST', `/${projectA}/workflows/runs/${id}/resume`),
+    ]) {
+      expect(rejected.status).toBe(409)
+      expect(await rejected.json()).toMatchObject({
+        error: { code: 'workflow_repeat_check_required' },
+      })
+    }
+    expect((await listed()).failure.version).toBe(version)
     const done = await recover({ choice: 'confirm', version })
 
     expect(await done.json()).toMatchObject({

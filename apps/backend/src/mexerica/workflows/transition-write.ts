@@ -31,6 +31,7 @@ export function transitionUpdate(
   now: Date,
   extra: TransitionExtra = {},
 ): UpdateFilter<WorkflowRun> {
+  const retryContext = state.endedAt === null && !state.failure ? state.retryContext : undefined
   const set: Record<string, unknown> = {
     status: state.status,
     stageIndex: state.stageIndex,
@@ -48,6 +49,7 @@ export function transitionUpdate(
     ...(state.notBefore === null ? {} : { notBefore: state.notBefore }),
     ...(state.round === undefined ? {} : { round: state.round }),
     ...(state.cancelledStage ? { cancelledStage: state.cancelledStage } : {}),
+    ...(retryContext ? { retryContext } : {}),
     ...(state.failure ? { failure: state.failure } : {}),
     ...(state.setAside ? { setAside: state.setAside } : {}),
     ...(state.stepBots ? { stepBots: state.stepBots } : {}),
@@ -71,6 +73,7 @@ export function transitionUpdate(
   if (state.pendingEffectKey === null) unset.pendingEffectKey = ''
   if (state.notBefore === null) unset.notBefore = ''
   if (state.endedAt !== null) unset.openSlot = ''
+  if (!retryContext) unset.retryContext = ''
   if (!state.failure) unset.failure = ''
   if (state.guidance === null) unset.guidance = ''
 

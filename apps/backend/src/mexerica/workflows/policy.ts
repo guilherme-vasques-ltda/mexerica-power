@@ -145,9 +145,19 @@ export type CancelledStage = {
 /** Why the current agent step failed. `said` is what its Bot reported, when it reported anything. */
 export type StageFailure = {
   stageKey: string
-  cause: 'attempts_exhausted' | 'no_answer' | 'reported' | 'bot_missing'
+  cause: 'attempts_exhausted' | 'no_answer' | 'interrupted' | 'reported' | 'bot_missing'
   said?: string
   at: Date
+}
+
+/** A bounded report carried only into the next wake-up of the same step. */
+export type RetryContext = {
+  sessionId: string
+  userId: string
+  effectKey: string
+  said: string
+  /** Null means every teammate could read the source when this report was carried. */
+  readers: string[] | null
 }
 
 /** A failed step the run went past because a person said so, never because its Bot finished. */

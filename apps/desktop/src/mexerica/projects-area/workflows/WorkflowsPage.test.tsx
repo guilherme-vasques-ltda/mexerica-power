@@ -716,6 +716,9 @@ test('each cause of a failed step is told in words, and only a clear one suggest
   }
 })
 
+const confirmRetry = (root: ParentNode) =>
+  click(button(root.querySelector('[data-alert]')!, 'Tentar de novo'))
+
 test('every way on sends the choice for the version seen, and cancelling still asks first', async () => {
   for (const [label, sent] of [
     ['Tentar de novo', { choice: 'retry' }],
@@ -730,6 +733,10 @@ test('every way on sends the choice for the version seen, and cancelling still a
     try {
       await settle(() => button(view.container, label) !== undefined, label)
       await click(button(view.container, label))
+      if (sent.choice === 'retry') {
+        assert.equal(recoveries().length, 0)
+        await confirmRetry(view.container)
+      }
       await settle(() => recoveries().length === 1, 'the choice')
       assert.deepEqual(recoveries(), [
         { kind: 'recoverWorkflowRun', projectId, runId: runPaused, version: 7, ...sent },
@@ -770,10 +777,12 @@ test('a choice that could not be sent keeps the guidance to send again', async (
     await write(view.container as unknown as ParentNode, '  Só o resumo ')
     failures = { recoverWorkflowRun: { status: 409, code: 'conflict', message: 'changed' } }
     await click(button(view.container, label))
+    await confirmRetry(view.container)
     await settle(() => messages.length === 1, 'the notice')
     await settle(() => button(view.container, label)?.hasAttribute('disabled') === false, 'retry')
     assert.equal(view.container.querySelector('textarea')?.value, '  Só o resumo ')
     await click(button(view.container, label))
+    await confirmRetry(view.container)
     await settle(() => recoveries().length === 2, 'the second try')
     assert.equal((recoveries()[1] as { guidance?: string }).guidance, 'Só o resumo')
   } finally {
@@ -792,52 +801,89 @@ const choose = async (root: ParentNode, label: string, value: string) => {
 }
 const second = { ...conversations[0]!, sessionId: 's2', title: 'Bia' }
 
-test('a failed step goes to another Bot of the person, with the guidance already written', async () => {
-  conversations.push(second)
-  failedStep()
+test('an uncertain retry can be postponed or confirmed for the attempt on screen', async () => {
+  const repeat = { retry: 'run:publish:0:7:retry', handoff: 'run:publish:0:7:handoff' }
+
+  failedStep({ repeat })
   const view = await mount()
-  const modal = () => view.container.querySelector('[data-modal]') as unknown as ParentNode
+  const alert = () => view.container.querySelector('[data-alert]') as unknown as ParentNode
 
   try {
-    await settle(
-      () => button(view.container, 'Passar para outro Agente') !== undefined,
-      'hand over',
-    )
-    await write(view.container as unknown as ParentNode, 'Só o resumo')
-    await click(button(view.container, 'Passar para outro Agente'))
-    await settle(() => modal()?.querySelector('select') !== null, 'the conversations')
-    assert.match(
-      (modal() as Element).textContent ?? '',
-      /Faça o trabalho.*Ele não lê a outra conversa/,
-    )
-    assert.deepEqual(
-      [...modal().querySelectorAll('option')].map((entry) => entry.getAttribute('value')),
-      ['s2'],
-    )
-    assert.ok(button(modal(), 'Passar')?.hasAttribute('disabled'))
-    await choose(modal(), 'Conversa com Agente', 's2')
-    failures = { recoverWorkflowRun: { status: 409, code: 'conflict', message: 'changed' } }
-    await click(button(modal(), 'Passar'))
-    await settle(() => messages.length === 1, 'the notice')
-    await settle(() => button(modal(), 'Passar')?.hasAttribute('disabled') === false, 'again')
-    assert.equal(modal().querySelector('textarea')?.value, 'Só o resumo')
-    await click(button(modal(), 'Passar'))
-    await settle(() => recoveries().length === 2, 'the choice')
-    assert.deepEqual(recoveries()[1], {
+    await settle(() => button(view.container, 'Tentar de novo') !== undefined, 'retry')
+    await click(button(view.container, 'Tentar de novo'))
+    assert.match((alert() as Element).textContent ?? '', /Confira antes de repetir/)
+    assert.equal(recoveries().length, 0)
+    await click(button(alert(), 'Cancelar'))
+    assert.equal(recoveries().length, 0)
+    await click(button(view.container, 'Tentar de novo'))
+    await click(button(alert(), 'Tentar de novo'))
+    await settle(() => recoveries().length === 1, 'confirmed retry')
+    assert.deepEqual(recoveries()[0], {
       kind: 'recoverWorkflowRun',
       projectId,
       runId: runPaused,
-      choice: 'handoff',
+      choice: 'retry',
       version: 7,
-      sessionId: 's2',
-      guidance: 'Só o resumo',
+      repeat: repeat.retry,
     })
-    await settle(() => modal() === null, 'the dialog to close')
   } finally {
-    conversations.pop()
     await view.close()
   }
 })
+
+test.each([{ retry: 'run:publish:0:7:retry', handoff: 'run:publish:0:7:handoff' }, undefined])(
+  'an uncertain step needs a check before another Agent may take it (%#)',
+  async (repeat) => {
+    conversations.push(second)
+    failedStep({ repeat })
+    const view = await mount()
+    const modal = () => view.container.querySelector('[data-modal]') as unknown as ParentNode
+
+    try {
+      await settle(
+        () => button(view.container, 'Passar para outro Agente') !== undefined,
+        'hand over',
+      )
+      await write(view.container as unknown as ParentNode, 'Só o resumo')
+      await click(button(view.container, 'Passar para outro Agente'))
+      await settle(() => modal()?.querySelector('select') !== null, 'the conversations')
+      assert.match(
+        (modal() as Element).textContent ?? '',
+        /Faça o trabalho.*Ele não lê a outra conversa/,
+      )
+      assert.deepEqual(
+        [...modal().querySelectorAll('option')].map((entry) => entry.getAttribute('value')),
+        ['s2'],
+      )
+      assert.ok(button(modal(), 'Passar')?.hasAttribute('disabled'))
+      await choose(modal(), 'Conversa com Agente', 's2')
+      assert.ok(button(modal(), 'Passar')?.hasAttribute('disabled'))
+      await click(modal().querySelector('input[type="checkbox"]') ?? undefined)
+      assert.equal(button(modal(), 'Passar')?.hasAttribute('disabled'), false)
+      failures = { recoverWorkflowRun: { status: 409, code: 'conflict', message: 'changed' } }
+      await click(button(modal(), 'Passar'))
+      await settle(() => messages.length === 1, 'the notice')
+      await settle(() => button(modal(), 'Passar')?.hasAttribute('disabled') === false, 'again')
+      assert.equal(modal().querySelector('textarea')?.value, 'Só o resumo')
+      await click(button(modal(), 'Passar'))
+      await settle(() => recoveries().length === 2, 'the choice')
+      assert.deepEqual(recoveries()[1], {
+        kind: 'recoverWorkflowRun',
+        projectId,
+        runId: runPaused,
+        choice: 'handoff',
+        version: 7,
+        sessionId: 's2',
+        guidance: 'Só o resumo',
+        ...(repeat ? { repeat: repeat.handoff } : {}),
+      })
+      await settle(() => modal() === null, 'the dialog to close')
+    } finally {
+      conversations.pop()
+      await view.close()
+    }
+  },
+)
 
 test('with no other conversation the person is told, and nothing can be sent', async () => {
   failedStep()
@@ -914,6 +960,7 @@ test('who cannot write to the Bot goes on without a guidance field', async () =>
     assert.equal(view.container.querySelector('textarea'), null)
     assert.match(view.container.textContent ?? '', /confira se já foi enviado antes/)
     await click(button(view.container, 'Tentar de novo'))
+    await confirmRetry(view.container)
     await settle(() => recoveries().length === 1, 'the choice')
     assert.equal('guidance' in recoveries()[0]!, false)
   } finally {

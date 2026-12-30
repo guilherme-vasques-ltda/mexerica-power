@@ -30,6 +30,8 @@ import { removeAccess, seedProject } from './access-test-support'
 import { STAGE_REPORT_TOOL } from './policy'
 import { resetStageRunners, setStageRunners } from './ports'
 import { presentRun } from './present'
+import { recover } from './recovery'
+import { repeatCheck } from './repetition'
 import { workflowStageRunners } from './runners'
 import { createWorkflow, startRun } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
@@ -42,11 +44,12 @@ import type { Snapshot } from '@/mexerica/plugins/contract'
 import type { UIMessage } from 'ai'
 
 type Tools = Record<string, ToolHandler>
-type Prompt = { onTextDelta: (text: string) => void }
+type Prompt = { onTextDelta: (text: string) => void; message: string }
 
 /** What the simulated AI does in its turn. */
 let work: (tools: Tools) => Promise<void> = async () => {}
 let ended: (error?: unknown) => void = () => {}
+let lead = ''
 
 useClaudeCodePreviewRuntime({
   resolveConversationChatRuntime: () =>
@@ -60,6 +63,7 @@ useClaudeCodePreviewRuntime({
       },
     }),
   runClaudeCodePreviewPrompt: async (args: unknown) => {
+    lead = (args as Prompt).message
     const context = await resolvePreviewToolContext({ teamId, userId, sessionId: bot })
 
     await work((await nuphosToolsMcp(context)).tools).then(() => ended(), ended)
@@ -407,6 +411,31 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a workflow after a plugin read',
     expect((await read(other._id)).stageIndex).toBe(0)
     expect(await workflowRuns().countDocuments({ teamId })).toBe(2)
   }, 30_000)
+
+  test('a prior failure is delivered in the model prompt without entering the transcript', async () => {
+    const run = await start([agent('first')])
+    const summary = 'The accounting site stopped responding'
+
+    await stage(run._id, async (tools, effectKey) => {
+      await tools[STAGE_REPORT_TOOL]!(report(run._id, effectKey, { outcome: 'fail', summary }))
+    })
+    const failed = await read(run._id)
+
+    await recover(teamId, run._id.toHexString(), userId, {
+      choice: 'retry',
+      version: failed.version,
+      repeat: repeatCheck(failed, failed.failure, 'retry'),
+    })
+    await stage(run._id, async (tools, effectKey) => {
+      expect(lead).toContain(summary)
+      expect(lead).toContain('<workflow-last-failure>')
+      await tools[STAGE_REPORT_TOOL]!(report(run._id, effectKey, { summary: 'Finished' }))
+    })
+    const saved = await agentMessages().find({ sessionId: bot }).toArray()
+
+    expect(saved.length).toBeGreaterThan(0)
+    expect(JSON.stringify(saved.map(({ parts }) => parts))).not.toContain(summary)
+  }, 40_000)
 
   test('with nothing read, or once the owner writes again, the summary is kept as before', async () => {
     const run = await start([agent('first'), agent('second')])

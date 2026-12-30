@@ -12,6 +12,7 @@ import type {
   RunStatus,
   SetAside,
   StageFailure,
+  RetryContext,
   StepBot,
   WorkflowDefinition,
 } from './policy'
@@ -53,6 +54,7 @@ export type WorkflowRun = {
   confirmationReceipts?: ConfirmationReceipt[]
   /** Set only while the run waits for a person because its agent step failed. */
   failure?: StageFailure
+  retryContext?: RetryContext
   /** The failed steps a person skipped or marked as done. */
   setAside?: SetAside[]
   /** The steps a person handed to another of their Bots. */
