@@ -112,6 +112,7 @@ export function createBergaRoutes(options?: {
   const canPause = options?.requestPause === true
   const canResume = canPause || options?.requestPause === 'resume-only'
   const pauseCapability = canResume ? { requestPause: 1 } : {}
+
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store')
     if (

@@ -16,6 +16,7 @@ import type { BriefScope } from '../brief-store'
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
 
 const DAY = 24 * 60 * 60 * 1000
+
 export const REVIEW_DAYS = 7
 const BOT_REPLIES = 5
 const ROOM_LIMIT = 20
