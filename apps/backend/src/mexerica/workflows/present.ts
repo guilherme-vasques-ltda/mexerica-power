@@ -6,8 +6,9 @@ import { presentConfirmation } from './confirmation/present'
 import { liveConfirmationSource } from './confirmation/source'
 import { presentProof, visibleReceipts } from './proof'
 import { failureView } from './recovery'
-import { mayReviewCorrection } from './review-correction'
 import { isRepairPrivate, repairView } from './repair/view'
+import { mayReviewCorrection } from './review-correction'
+import { compatibleRecovery } from './sales-correction'
 
 import type { StageDef, WorkflowDefinition } from './policy'
 import type { QueueWait } from './queue-capacity'
@@ -90,7 +91,12 @@ export function presentRun(
       origin.attempt !== undefined &&
       origin.round !== undefined &&
       mayReviewCorrection(workflowRun, viewer, origin.stageKey, at)
-        ? { guidedRetry: true as const }
+        ? {
+            guidedRetry: true as const,
+            ...(compatibleRecovery(workflowRun, origin.stageKey)
+              ? { salesCorrection: true as const }
+              : {}),
+          }
         : {}),
     })),
     status: workflowRun.status,

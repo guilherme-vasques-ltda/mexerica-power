@@ -42,7 +42,14 @@ export async function saveWorkflowDraft(
     )
 
   const updated = await workflows().findOneAndUpdate(
-    { _id: previous._id, teamId, projectId, createdBy: userId, revision: edit.revision },
+    {
+      _id: previous._id,
+      teamId,
+      projectId,
+      createdBy: userId,
+      revision: edit.revision,
+      salesCorrection: { $exists: false },
+    },
     {
       $set: {
         name: modified.value.name,

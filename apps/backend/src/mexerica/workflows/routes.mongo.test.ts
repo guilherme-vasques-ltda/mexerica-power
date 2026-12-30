@@ -12,7 +12,7 @@ import { createProjectRoutes } from '@/mexerica/projects/routes'
 
 import { removeAccess, seedProject, seedTeam } from './access-test-support'
 import { MAX_RUNNING_PER_TEAM } from './policy'
-import { reportAgentResult, startRun } from './service'
+import { decide, reportAgentResult, startRun } from './service'
 import { setupWorkflowIndexes, workflowRuns, workflows } from './store'
 
 import type { WorkflowRun } from './store'
@@ -735,5 +735,130 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
     }
 
     expect(listed.workflows[0]?.enabled).toBe(false)
+  })
+
+  test('only a verified sales retry can change subsequent inputs and the owner can undo it', async () => {
+    const h = await harness()
+    const root = `/${projectA}/workflows`
+    const created = await h.call(
+      'POST',
+      root,
+      createBody({
+        maxConcurrentRuns: 3,
+        stages: [
+          stage,
+          {
+            key: 'approve',
+            kind: 'human_approval',
+            title: 'Review sales',
+            prompt: 'Approve?',
+            timeoutMinutes: 60,
+          },
+        ],
+      }),
+    )
+    const { id: workflowId, revision } = (await created.json()) as { id: string; revision: number }
+    const base = { teamId: teamA, projectId: projectA, workflowId, startedBy: ANA }
+    const header = 'produto,quantidade\n'
+    const clean = `${header}Café,2\n`
+    const input = header + clean
+    const original = await startRun({ ...base, input }, NOW)
+    const runId = original._id.toHexString()
+    const route = `${root}/${workflowId}/correction`
+    const action = (action: string) => h.call('POST', route, { action, revision, runId })
+    const report = async (row: WorkflowRun, outcome: 'fail' | 'advance') => {
+      await workflowRuns().updateOne(
+        { _id: row._id },
+        { $set: { status: 'running', pendingEffectKey: row.idempotencyKey } },
+      )
+
+      return reportAgentResult(
+        teamA,
+        row._id.toHexString(),
+        row.idempotencyKey,
+        outcome,
+        'sample',
+        1,
+        undefined,
+        NOW,
+      )
+    }
+
+    expect((await action('apply')).status).toBe(409)
+    const failed = await report(original, 'fail')
+    const retry = await h.call('POST', `${root}/runs/${runId}/recover`, {
+      choice: 'retry',
+      version: failed?.version,
+      guidance: 'Remove repeated heading',
+    })
+
+    expect(retry.status).toBe(200)
+    const restarted = await workflowRuns().findOne({ _id: original._id })
+
+    if (!restarted) throw new Error('Expected retry')
+    expect((await report(restarted, 'advance'))?.status).toBe('waiting_approval')
+    expect((await action('rehearse')).status).toBe(409)
+    expect((await decide(teamA, runId, ANA, 'approve', true, NOW)).status).toBe('completed')
+    expect(await (await h.call('GET', root)).json()).toMatchObject({
+      runs: [{ receipts: [{ guidedRetry: true, salesCorrection: true }] }],
+    })
+    const preview = await action('rehearse')
+
+    expect(preview.status).toBe(200)
+    const samples = (await preview.json()) as {
+      normal: { before: string; after: string }
+      duplicate: { after: string }
+    }
+
+    expect(samples.normal.before).toBe(samples.normal.after)
+    expect(samples.duplicate.after).toBe(samples.normal.before)
+    expect(JSON.stringify(samples)).not.toContain('Café')
+    const old = await startRun({ ...base, input }, NOW)
+
+    expect((await report(old, 'advance'))?.status).toBe('waiting_approval')
+    h.as(BIA, 'ADMINISTRATOR')
+    expect((await action('apply')).status).toBe(403)
+    h.as(ANA, 'VIEWER')
+    expect((await action('apply')).status).toBe(403)
+    h.as(ANA)
+    h.asAgent(true)
+    expect((await action('apply')).status).toBe(403)
+    h.asAgent(false)
+    const results = await Promise.all([action('apply'), action('apply')])
+
+    expect(results.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 409])
+    const next = revision + 1
+    const current = await workflows().findOne({ _id: original.workflowId })
+
+    expect(current?.salesCorrection).toEqual({ by: ANA, at: NOW })
+    expect(current?.stages).toEqual(original.definitionSnapshot.stages)
+    expect(await workflowRuns().findOne({ _id: old._id })).toMatchObject({
+      input,
+      workflowRevision: revision,
+      status: 'waiting_approval',
+      stageIndex: 1,
+      definitionSnapshot: old.definitionSnapshot,
+    })
+    const start = (input: string, expectedRevision?: number) =>
+      h.call('POST', `${root}/${workflowId}/runs`, { input, expectedRevision })
+
+    expect((await start(input)).status).toBe(409)
+    expect((await start('not a table', next)).status).toBe(400)
+    const corrected = await startRun({ ...base, input, expectedRevision: next }, NOW)
+
+    expect(corrected.input).toBe(clean)
+    const restore = () => h.call('POST', route, { action: 'restore', revision: next })
+
+    h.as(ANA, 'VIEWER')
+    expect((await restore()).status).toBe(403)
+    h.as(ANA)
+    expect((await restore()).status).toBe(200)
+    expect((await decide(teamA, old._id.toHexString(), ANA, 'approve', true, NOW)).status).toBe(
+      'completed',
+    )
+    expect((await restore()).status).toBe(409)
+    expect((await workflowRuns().findOne({ _id: corrected._id }))?.input).toBe(clean)
+    expect((await startRun({ ...base, input, expectedRevision: next + 1 }, NOW)).input).toBe(input)
+    expect((await action('apply')).status).toBe(409)
   })
 })

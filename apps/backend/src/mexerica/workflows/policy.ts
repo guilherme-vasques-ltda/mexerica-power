@@ -110,6 +110,7 @@ export type WorkflowDefinition = {
   maxAttemptsPerStage: number
   maxTokensPerRun?: number
   enabled: boolean
+  salesCorrection?: { by: string; at: Date }
   reviewedDraft?: boolean
   revision: number
   createdAt: Date

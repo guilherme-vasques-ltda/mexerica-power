@@ -14,3 +14,8 @@ export function mexericaWorkflowRepairsEnabled(): boolean {
 export function automationDraftEnabled(): boolean {
   return bool('MEXERICA_AUTOMATION_DRAFT', true)
 }
+
+/** Disable new sales rules without silently bypassing one already applied. */
+export function mexericaWorkflowCorrectionsEnabled(): boolean {
+  return bool('MEXERICA_WORKFLOW_CORRECTIONS', true)
+}

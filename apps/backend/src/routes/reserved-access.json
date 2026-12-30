@@ -766,6 +766,7 @@
     "POST /teams/:teamId/mexerica-projects/:projectId/workflows",
     "DELETE /teams/:teamId/mexerica-projects/:projectId/workflows/:workflowId",
     "PATCH /teams/:teamId/mexerica-projects/:projectId/workflows/:workflowId",
+    "POST /teams/:teamId/mexerica-projects/:projectId/workflows/:workflowId/correction",
     "POST /teams/:teamId/mexerica-projects/:projectId/workflows/:workflowId/runs",
     "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/cancel",
     "POST /teams/:teamId/mexerica-projects/:projectId/workflows/runs/:runId/decide",

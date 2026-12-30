@@ -21,6 +21,7 @@ import { receiptsBefore, recordStep, stageOrigin } from './receipts'
 import { decideRepair } from './repair/flow'
 import { repairHolds } from './repair/machine'
 import { repairForRun } from './repair/start'
+import { correctedInput } from './sales-input'
 import { mayRunIn, stepRoom } from './step-bot'
 import { insertOpenRun, workflowRuns } from './store'
 import { movedBy, saveTransition, transitionUpdate } from './transition-write'
@@ -95,6 +96,9 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
   )
   const _id = new ObjectId()
   const runId = _id.toHexString()
+  const runInput = definition.salesCorrection
+    ? correctedInput(input.input)
+    : input.input?.slice(0, MAX_INPUT)
   const snapshot: WorkflowSnapshot = {
     stages: definition.stages.map((stage) => ({ ...stage })),
     maxAttemptsPerStage: definition.maxAttemptsPerStage,
@@ -119,7 +123,7 @@ export async function startRun(input: StartRunInput, now = new Date()): Promise<
     idempotencyKey: `${runId}:${first.key}:0`,
     completedEffects: [],
     ...(confirmation && request.success ? { confirmationRequest: request.data } : {}),
-    ...(input.input === undefined ? {} : { input: input.input.slice(0, MAX_INPUT) }),
+    ...(runInput === undefined ? {} : { input: runInput }),
     ...repair,
     tokens: 0,
     startedBy: input.startedBy,

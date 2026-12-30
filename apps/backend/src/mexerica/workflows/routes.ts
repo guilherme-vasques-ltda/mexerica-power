@@ -2,23 +2,17 @@
 // settle them. Only while the operator keeps Workflows on; a project the caller cannot see is 404.
 import { Hono } from 'hono'
 
-import { AppError } from '@/lib/errors'
 import { config } from '@/config'
+import { AppError } from '@/lib/errors'
 import { canEditProject } from '@/mexerica/projects/access'
 import { readProject } from '@/mexerica/projects/service'
 import { agentCallerOf } from '@/mexerica/trigger-guard'
 
 import { saveWorkflowDraft } from './library'
-import {
-  canDecideOnRun,
-  deleteWorkflow,
-  getWorkflowRun,
-  listProjectWorkflows,
-  setWorkflowEnabled,
-} from './management'
+import { canDecideOnRun, deleteWorkflow, getWorkflowRun, setWorkflowEnabled } from './management'
 import { presentLiveRun, presentWorkflow } from './present'
-import { queueWaits } from './queue-capacity'
-import { mayGuide, previewHandoff, recover } from './recovery'
+import { workflowList } from './workflow-list'
+import { previewHandoff, recover } from './recovery'
 import { stoppedAutomations } from './repair/automation-resume'
 import {
   createBody,
@@ -31,6 +25,7 @@ import {
   startBody,
   workflow,
 } from './route-schemas'
+import { correctSales, correctionBody } from './sales-correction'
 import { cancelRun, createWorkflow, decide, pauseRun, resumeRun, startRun } from './service'
 import { workflowTemplates } from './templates'
 
@@ -88,29 +83,7 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
   app.get('/:projectId/workflows', workflowOnly, project, async (c) => {
     const projectId = c.req.valid('param').projectId
     const { who, doc } = await visible(c, projectId)
-    const viewer = { userId: who.userId, canDecide: canDecideOnRun(doc, who.userId, who.role) }
-    const now = live.now()
-    const list = await listProjectWorkflows(who.teamId, projectId, now)
-    const waits = await queueWaits(who.teamId, list)
-
-    return c.json({
-      library: 1,
-      canEdit: canEditProject(doc, who.userId, who.role),
-      workflows: list.workflows.map(presentWorkflow),
-      runs: await Promise.all(
-        list.runs.map(async (row) =>
-          presentLiveRun(
-            row,
-            now,
-            {
-              ...viewer,
-              canGuide: viewer.canDecide && row.failure ? await mayGuide(row, who.userId) : false,
-            },
-            waits.get(row._id.toHexString()),
-          ),
-        ),
-      ),
-    })
+    return c.json(await workflowList(who, doc, live.now()))
   })
   app.post('/:projectId/workflows', workflowOnly, project, createBody, async (c) => {
     const projectId = c.req.valid('param').projectId
@@ -147,6 +120,30 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
       })),
     })
   })
+  app.post(
+    '/:projectId/workflows/:workflowId/correction',
+    workflowOnly,
+    workflow,
+    correctionBody,
+    async (c) => {
+      const { projectId, workflowId } = c.req.valid('param')
+      const who = await editable(c, projectId)
+
+      if (agentCallerOf(c).agentCaller)
+        throw new AppError(403, 'forbidden', 'A person must review corrections')
+
+      return c.json(
+        await correctSales(
+          who.teamId,
+          projectId,
+          workflowId,
+          who.userId,
+          c.req.valid('json'),
+          live.now(),
+        ),
+      )
+    },
+  )
   app.patch('/:projectId/workflows/:workflowId', workflowOnly, workflow, patchBody, async (c) => {
     const { projectId, workflowId } = c.req.valid('param')
     const who = await editable(c, projectId)
