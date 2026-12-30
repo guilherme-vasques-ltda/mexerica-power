@@ -63,6 +63,7 @@ import { continuedChatPost } from '@/mexerica/turn-pause/chat'
 import { withSpokenRequest } from '@/mexerica/voice/relay/spoken-note'
 import { resumedInputs } from '@/mexerica/turn-human'
 import { withReactionsContext } from '@/mexerica/reactions/turn-note'
+import { workflowFailureLead } from '@/mexerica/workflows/failure-excerpt'
 
 import { personalMemoryForTurn } from './chat-personal-memory'
 import { resolvePreviewTurnMemory } from './chat-preview-memory'
@@ -531,7 +532,14 @@ export async function preparePreviewTurn(
             withUnattendedRun(
               await withStopPoints(
                 await withItemJobs(
-                  args.turnContext,
+                  [
+                    args.turnContext,
+                    args.resume
+                      ? ''
+                      : await workflowFailureLead(delivered, { sessionId, teamId, userId }),
+                  ]
+                    .filter(Boolean)
+                    .join('\n\n') || undefined,
                   { sessionId, teamId, turnKey: requestId },
                   args.origin,
                   delivered,
