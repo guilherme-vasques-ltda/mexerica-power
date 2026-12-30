@@ -86,6 +86,7 @@ export type PendingUserMessage = {
   speaksIn?: string
   /** Mexerica (MEP-1647): it runs alone, so what else waits does not change what its turn may do. */
   ownTurn?: true
+  packageRoutineId?: string
   /**
    * Mexerica (MEP-796): its sender chose to hold it for an offline computer until `expiresAt`.
    * Its record (mexerica/computer-wait) decides whether it may still run.

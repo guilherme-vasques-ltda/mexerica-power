@@ -12,10 +12,11 @@ type RoutineTurn = {
   userId: string
   automationId?: string
   scheduledTriggerId?: string
+  packageRoutineId?: string
 }
 
 export async function packageRoutineConnections(turn: RoutineTurn): Promise<string[] | undefined> {
-  const id = turn.automationId ?? turn.scheduledTriggerId
+  const id = turn.packageRoutineId ?? turn.automationId ?? turn.scheduledTriggerId
 
   if (!id || !ObjectId.isValid(id)) return
   const routine = await agentTriggers().findOne(

@@ -343,7 +343,17 @@ export async function preparePreviewTurn(
   const { sessionId, userId, teamId } = args
   const actorUserId = args.actorUserId ?? userId
   const userTexts = getUserMessageTexts(args.messages)
-  const connections = args.origin === 'trigger' ? await packageRoutineConnections(args) : undefined
+  const connections =
+    args.origin === 'trigger' || args.packageRoutineId
+      ? await packageRoutineConnections(args)
+      : undefined
+
+  if (args.packageRoutineId && !connections)
+    throw new AppError(
+      403,
+      'routine_connection_scope_invalid',
+      'This routine is no longer available',
+    )
 
   if (connections && args.endpoint.provider === 'mexerica-engine')
     throw new AppError(
