@@ -45,12 +45,7 @@ export async function promptFailure(
         : error.code === -32000 && error.message.startsWith('Too many in-flight prompts')))
 
   if (refused || error instanceof OpenAbConnectError) {
-    await Promise.all(putBack.map(async (restore) => restore())).catch((writeError: unknown) => {
-      logError('agent.openab_session.restore_notices_failed', writeError, {
-        team_id: session.teamId,
-        session_id: session.conversationId,
-      })
-    })
+    await restoreNotices(session, putBack)
 
     return refused ? refusal(error.message) : error
   }
@@ -76,4 +71,16 @@ export async function promptFailure(
     })
 
   return error
+}
+
+export async function restoreNotices(
+  session: Pick<TeamSession, 'conversationId' | 'teamId'>,
+  putBack: (() => Promise<unknown>)[],
+): Promise<void> {
+  await Promise.all(putBack.map(async (restore) => restore())).catch((writeError: unknown) => {
+    logError('agent.openab_session.restore_notices_failed', writeError, {
+      team_id: session.teamId,
+      session_id: session.conversationId,
+    })
+  })
 }
