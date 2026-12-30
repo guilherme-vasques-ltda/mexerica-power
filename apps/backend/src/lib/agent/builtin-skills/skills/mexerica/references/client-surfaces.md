@@ -26,6 +26,8 @@ When you sign out of one of these six tools in Desktop, Mexerica removes the lin
 
 Before installing the service with `agent`, set `HTTPS_PROXY` or `ALL_PROXY` to an HTTP or HTTPS URL. Use `NO_PROXY` for exceptions. For an internal certificate, set `NODE_EXTRA_CA_CERTS` to the trusted PEM file. Keep proxy passwords private.
 
+Images in Agent replies use the proxy set in the service environment for both Mexerica and file storage. Allow both destinations. Local connections and addresses in `NO_PROXY` go directly.
+
 ## Optional CLI tool updates
 
 On a managed computer, follow the CLI guide to opt in before installing the service. With automatic updates on and no active tasks, the service prepares a separate copy of the selected npm tool at least seven days after publication. The next launch uses it. Reinstall the service without the pilot setting to use the original. Personal installations stay unchanged.
