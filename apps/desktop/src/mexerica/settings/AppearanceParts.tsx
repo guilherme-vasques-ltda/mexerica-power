@@ -5,6 +5,7 @@ import { LoadFailed, SectionHeader } from '../../views/settings/shared'
 import { BriefSettings } from '../berga/BriefSettings'
 import { useBergaEnabled } from '../berga/queries'
 import { useBrief } from '../berga/useBrief'
+import { ModelDetailsPreference } from '../model-catalog/ModelDetailsPreference'
 import { NoticeSilenceRow } from '../notice-silence/NoticeSilenceRow'
 import { useNoticeSilence } from '../notice-silence/useNoticeSilence'
 import { NextPromptPreference } from '../next-prompt/NextPromptPreference'
@@ -77,6 +78,7 @@ export function AppearanceWithParts({
       <div>
         {appearance}
         <TimeFormatPreference />
+        <ModelDetailsPreference />
         <ContentMinimapPreference />
         <ConversationLifecyclePreference />
         <TurnChangesPreference />
