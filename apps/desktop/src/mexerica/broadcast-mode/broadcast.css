@@ -6,6 +6,7 @@
 /* A block with custom terms stays covered from discovery until the scan can paint its masks. */
 [data-broadcast-mode] [data-broadcast-pending] {
   opacity: 0 !important;
+  transition-property: none !important;
 }
 
 ::highlight(broadcast) {
