@@ -1,3 +1,4 @@
+import { withContentRule } from '../../agent-prompt/content-rule'
 import { withDelivery } from '../voice-tuning'
 
 import { operatorInstructions } from './requests'
@@ -41,8 +42,16 @@ export const startOpenAICall = ({
   startReopening({
     ...session,
     open: async (listener, opening, before) => {
-      if (before && !(await allowed().catch(() => false))) refuse()
+      if (before && !(await allowed().catch(() => false))) {
+        refuse()
+        throw new DOMException('Call access ended', 'AbortError')
+      }
       const now = before && pace()
+      const authorize = async () => {
+        if (await allowed().catch(() => false)) return
+        refuse()
+        throw new DOMException('Call access ended', 'AbortError')
+      }
 
       return startOpenAILive({
         key,
@@ -50,14 +59,14 @@ export const startOpenAICall = ({
         voice: ticket.voice,
         instructions: Promise.resolve(who).then((lines) =>
           withDelivery(
-            operatorInstructions(ticket.language, lines),
+            withContentRule(operatorInstructions(ticket.language, lines)),
             now ? { ...ticket.delivery, pace: now } : ticket.delivery,
           ),
         ),
         onEvent: listener,
         open,
         signal: opening,
-        ...(before ? { before, timeoutMs: REOPEN_TIMEOUT_MS } : {}),
+        ...(before ? { before, authorize, timeoutMs: REOPEN_TIMEOUT_MS } : {}),
       })
     },
   })

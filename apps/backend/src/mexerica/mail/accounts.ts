@@ -48,6 +48,7 @@ export type ImapRow = CommonRow & {
 }
 /** What the provider gave when the person signed in here. */
 export type DirectGrant = {
+  uploads?: { id: string; until: Date }[]
   /** The provider's own id for the account, never its address. */
   subject: string
   access: MailAccess[]

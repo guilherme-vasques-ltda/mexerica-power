@@ -92,6 +92,86 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('migration receipts', () => {
     expect(await records().countDocuments({ teamId: owner.teamId })).toBe(0)
   })
 
+  // Recovery exercises the same owner and database as the preview.
+  test.each(['none', 'instructions', 'package', 'skill failure'])(
+    'recovery after interrupted import (%s)',
+    async (scenario) => {
+      const edited = scenario === 'instructions' || scenario === 'package'
+      const bytes = zipSync({
+        'manifest.json': strToU8(
+          JSON.stringify({
+            format: 'nuphos-bot-bundle',
+            version: 1,
+            source: { application: 'mexerica-migration', origin: 'grok-bot' },
+            bots: [
+              {
+                key: 'brief',
+                name: 'Brief',
+                instructions: 'Write a summary.',
+                skills: [{ key: 'notes', directory: 'notes' }],
+              },
+            ],
+          }),
+        ),
+        'notes/SKILL.md': strToU8('---\nname: notes\ndescription: Prepare notes\n---\nBe brief.'),
+      })
+      const staged = await stageBotBundle(owner, bytes, randomUUID(), true)
+      const claim = await claimBotImport(staged.id, owner)
+      const item = claim.batch.items[0]!
+      const { sessionId } = item
+      const filter = { sessionId, teamId: owner.teamId }
+
+      try {
+        const archive = await readStagedBotBundle(staged)
+        const source = claim.batch.manifest.bots[0]!
+        const operations = importOperations(
+          claim.batch,
+          scenario === 'skill failure' ? { ...archive, files: new Map() } : archive,
+          async () => {
+            if (scenario === 'package')
+              await botPackages().updateOne({ _id: sessionId }, { $inc: { revision: 1 } })
+            if (scenario === 'instructions')
+              await agentConversations().updateOne(filter, {
+                $set: { instructions: 'My revision.' },
+              })
+            throw new Error('File staging failed')
+          },
+        )
+
+        if (scenario === 'skill failure') {
+          await expect(operations.bot(source, item, false)).rejects.toThrow()
+        } else
+          await expect(
+            operations.bot(
+              { ...source, files: [{ path: 'missing', destination: 'missing' }] },
+              item,
+              false,
+            ),
+          ).rejects.toThrow('File staging failed')
+        const bot = await agentConversations().findOne(filter)
+
+        if (edited)
+          expect(bot?.instructions).toBe(
+            scenario === 'instructions' ? 'My revision.' : source.instructions,
+          )
+        else expect(bot).toBeNull()
+        expect(await botPackages().countDocuments({ _id: sessionId })).toBe(Number(edited))
+        expect(
+          await db()
+            .collection('auto_mode_authorizations')
+            .countDocuments({ conversationId: sessionId }),
+        ).toBe(Number(edited))
+        await importOperations(claim.batch, archive, claim.save).bot(source, item, false)
+        expect((await agentConversations().findOne(filter))?.instructions).toBe(
+          scenario === 'instructions' ? 'My revision.' : source.instructions,
+        )
+        expect(await botPackages().countDocuments({ _id: sessionId })).toBe(1)
+      } finally {
+        await claim.release()
+        await discardBotImport(staged.id, owner)
+      }
+    },
+  )
   test('expiry drops preview contents, and restaging recalls completed work', async () => {
     const bytes = zip()
     const original = await stageBotBundle(owner, bytes, '', true)
@@ -180,8 +260,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('migration receipts', () => {
         claim.batch,
         await readStagedBotBundle(staged),
         claim.save,
-        true,
-        true,
       )
 
       await applyImportBatch(claim.batch, owner, choice, operations)
@@ -251,8 +329,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('migration receipts', () => {
         claim.batch,
         await readStagedBotBundle(staged),
         claim.save,
-        true,
-        true,
       )
 
       await applyImportBatch(claim.batch, owner, fallback, operations)
@@ -305,8 +381,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('migration receipts', () => {
         claim.batch,
         await readStagedBotBundle(staged),
         claim.save,
-        true,
-        true,
       )
 
       await applyImportBatch(claim.batch, owner, choice, operations)

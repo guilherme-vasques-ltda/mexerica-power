@@ -47,7 +47,7 @@ export const googleRevocations = () =>
  * `revoked` once Google confirms; `unknown` when Google no longer knows this token, which
  * proves nothing about the grant's other tokens. Anything else throws.
  */
-async function revokeAtGoogle(token: string): Promise<'revoked' | 'unknown'> {
+export async function revokeAtGoogle(token: string): Promise<'revoked' | 'unknown'> {
   const res = await fetch(REVOKE_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

@@ -9,6 +9,8 @@ import { canSeeProject } from '../access'
 import { canChangeDeliverable, canCreateDeliverable } from './access'
 import { DELIVERABLE_LIMITS, linkFits } from './schema'
 
+import type { QuoteWriter } from '@/mexerica/item-jobs/quote-origin'
+
 import type { ProjectActor } from '../service'
 import type { ProjectStore } from '../store'
 import type {
@@ -98,6 +100,7 @@ export async function createDeliverable(
   projectId: string,
   input: CreateDeliverable,
   bot?: DeliverableBot,
+  quote?: QuoteWriter,
 ) {
   const project = await seen(deps, actor, projectId)
 
@@ -121,7 +124,10 @@ export async function createDeliverable(
     updatedAt: now,
   }
 
-  await deps.store.insert(doc)
+  const inserted = await deps.store.insert(doc, quote)
+
+  if (inserted === false)
+    throw new AppError(409, 'quote_not_confirmed', 'The quote could not be linked to this order')
 
   return full(doc, true)
 }

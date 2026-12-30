@@ -21,6 +21,7 @@ import {
   buildWebhookFilterView,
   dropWebhookDelivery,
 } from '@/mexerica/webhook-inbound'
+import { confirmationWebhook } from '@/mexerica/workflows/confirmation/webhook'
 import { takeWebhookDelivery, webhookFireId } from '@/mexerica/webhook-inbound/take-delivery'
 import {
   deliveryOutcomeStatus,
@@ -125,6 +126,10 @@ webhooksRoutes.post('/:triggerId', async (c) => {
 
     return c.json({ ok: true, skipped: true, reason: 'filtered' }, 200)
   }
+
+  const confirmation = await confirmationWebhook(c, trigger, payload, replayKey, receivedAt)
+
+  if (confirmation) return confirmation
 
   return deliverWithAntiReplay(c, {
     trigger,

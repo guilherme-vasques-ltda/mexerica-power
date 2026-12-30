@@ -5,11 +5,12 @@ import { waitingInputRequests } from '../../lib/agentInputRequests'
 import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
 import {
   chatRowIndicator,
+  isToolApproval,
   runtimeTurnActive,
   runtimeBackgroundRunning,
 } from '../../lib/runtimeExecution'
 import { sidebarTaskState } from '../../lib/sidebarTaskState'
-import { awaitsToolApproval, rowDot } from '../../lib/subAgentState'
+import { rowDot } from '../../lib/subAgentState'
 import { WokeBadge } from '../../mexerica/conversation-lifecycle/WokeBadge'
 import { conversationProjectId } from '../../mexerica/projects/sidebar'
 import { runFailed } from '../../mexerica/home/runFailed'
@@ -38,6 +39,7 @@ export function chatSidebarItem({
   conversation,
   teamId,
   active,
+  hasDraft = false,
   runtimeState,
   unread,
   picked,
@@ -46,6 +48,7 @@ export function chatSidebarItem({
   conversation: AgentConversation
   teamId: string
   active: boolean
+  hasDraft?: boolean
   runtimeState: RuntimeExecution | undefined
   unread: boolean
   /** A face picked in this app since the list loaded (null: taken away), which wins. */
@@ -54,10 +57,15 @@ export function chatSidebarItem({
   lifecycleEnabled?: boolean
 }): Item {
   const isBot = isBotRow(conversation, picked)
+  const questions = waitingInputRequests(conversation)
+  const approvals = runtimeState?.requests?.filter(isToolApproval) ?? []
   const waiting =
-    waitingInputRequests(conversation).length > 0 ||
-    Boolean(conversation.signInRequest) ||
-    awaitsToolApproval(runtimeState)
+    questions.length > 0 || Boolean(conversation.signInRequest) || approvals.length > 0
+  const inputRequestedAt = Math.max(
+    Date.parse(conversation.signInRequest?.askedAt ?? '') || 0,
+    ...questions.map((question) => Date.parse(question.askedAt) || 0),
+    ...approvals.map((approval) => approval.createdAt || 0),
+  )
   const dot = waiting ? 'waiting' : unread ? 'unread' : rowDot(conversation, runtimeState, unread)
   const status = <ChatRowStatus runtimeState={runtimeState} />
   const foldedIndicator = chatRowIndicator(runtimeState, false)
@@ -85,6 +93,7 @@ export function chatSidebarItem({
     provider: conversation.agentRuntime,
     enabled: true,
     active,
+    ...(hasDraft && !waiting && { hasDraft: true }),
     ...(conversation.kind === 'channel'
       ? {
           channel: true,
@@ -145,6 +154,7 @@ export function chatSidebarItem({
     foldedStatus: foldedIndicator === 'none' ? undefined : status,
     foldedIndicator,
     dot,
+    ...(inputRequestedAt && { inputRequestedAt }),
     failed: runFailed(runtimeState),
     taskState:
       isBot || conversation.kind === 'channel'

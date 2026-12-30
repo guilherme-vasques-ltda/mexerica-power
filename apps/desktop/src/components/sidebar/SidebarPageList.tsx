@@ -36,6 +36,7 @@ export function SidebarPageList({
   onScroll,
   lifecycle,
   activePage = true,
+  sidebarVisible = true,
 }: {
   page: 0 | 1
   sections: Section[]
@@ -45,6 +46,7 @@ export function SidebarPageList({
   onScroll: UIEventHandler<HTMLElement>
   lifecycle?: SidebarLifecycle
   activePage?: boolean
+  sidebarVisible?: boolean
 }) {
   const taskList = useRef<HTMLElement | null>(null)
   const [unreadOnly, setUnreadOnly] = useState(false)
@@ -238,6 +240,7 @@ export function SidebarPageList({
             onItemMenu={listProps.onItemMenu}
             onSelect={listProps.onSelect}
             teamId={listProps.scope.teamId}
+            visible={activePage && sidebarVisible}
           >
             {!capyArranged && capy}
             {content(

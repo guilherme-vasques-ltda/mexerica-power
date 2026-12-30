@@ -86,12 +86,13 @@ export function nativeTask(
 }
 
 /** The person's tasks of each project: Bots, chats and archived tasks stay out. */
-export function useNativeTasks(teamId: string): Map<string, AreaTask[]> {
-  const sessions = useAgentSessions(teamId).data
+export function useNativeTasks(teamId: string) {
+  const list = useAgentSessions(teamId)
+  const sessions = list.data
   const live = useAgentRuntimeStates()
   const waiting = waitingKey(sessions ?? [])
 
-  return useMemo(() => {
+  const byProject = useMemo(() => {
     const byProject = new Map<string, AreaTask[]>()
     const bots = new Map(
       (sessions ?? []).filter((row) => isBotRow(row)).map((row) => [row.sessionId, row]),
@@ -117,6 +118,8 @@ export function useNativeTasks(teamId: string): Map<string, AreaTask[]> {
     // `waiting` is not read here, but a snooze that ends changes what a task says.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessions, live, waiting])
+
+  return { byProject, settled: !list.isPending && !list.isFetching && !list.isPlaceholderData }
 }
 
 /** Capy connections the person tied to a Mexerica project; only they show here. */
@@ -167,6 +170,7 @@ export function useExternalTasks(teamId: string, projectId?: string) {
 
   return {
     byProject,
+    settled: !plugins.isPending && reads.every((read) => !read.isPending && !read.isFetching),
     failed: reads.some((read) => read.isError && !read.data),
     behindSince: behind.length
       ? (behind.filter((at): at is string => Boolean(at)).sort((a, b) => a.localeCompare(b))[0] ??

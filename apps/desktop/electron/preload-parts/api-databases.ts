@@ -55,6 +55,7 @@ export const databasesApi = {
   fileTransferReadOne: (args: {
     channelId?: string
     teamId: string
+    sessionId?: string
     groupId: string
     fileId: string
     maxBytes: number

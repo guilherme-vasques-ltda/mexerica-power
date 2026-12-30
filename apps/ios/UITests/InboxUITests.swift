@@ -43,9 +43,7 @@ final class InboxUITests: XCTestCase {
     /// An answer given in the Inbox says so (#3548), so the chat can say "Answered in Inbox".
     func testAnInboxAnswerSaysItWasGivenInTheInbox() throws {
         app = launch(page: "agent")
-        let inboxTab = app.tabBars.buttons["Inbox"].firstMatch
-        XCTAssertTrue(inboxTab.waitForExistence(timeout: 10), "No Inbox tab")
-        inboxTab.tap()
+        openInbox()
         openQuestion("Roll out 1.4 to production?")
         XCTAssertTrue(app.buttons["Ship it"].waitForExistence(timeout: 5), "The question did not open")
         // Sent at once: the answer leaves the question and opens the next, with nothing to undo.
@@ -173,11 +171,9 @@ final class InboxUITests: XCTestCase {
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
 
-        let inboxTab = app.tabBars.buttons["Inbox"].firstMatch
-        XCTAssertTrue(inboxTab.waitForExistence(timeout: 10), "No Inbox tab")
-        // Native tab badges render visually but are not exposed as the button's
-        // value on iOS 26. The populated Inbox and screenshots verify this flow.
-        inboxTab.tap()
+        // The count is drawn on the tab but not exposed as its value; the populated
+        // Inbox and the screenshots verify it.
+        openInbox()
 
         // Grouped under who asked; still badged on the Inbox title.
         let row = listed("Roll out 1.4 to production?")
@@ -188,7 +184,7 @@ final class InboxUITests: XCTestCase {
         }
         XCTAssertTrue(app.staticTexts["Release Lead"].exists, "No group for the Bot that asked")
         XCTAssertTrue(app.staticTexts["Check the staging cluster"].exists, "No group for the Task that asked")
-        XCTAssertTrue(inboxTab.isSelected)
+        XCTAssertTrue(app.buttons["home.dock.areas"].isSelected || app.homeTab("inbox").isSelected, "The Inbox is not the open page")
         XCTAssertFalse(app.buttons["Mark as done"].exists, "A to-do is still marked done")
         shot("2-list")
 
@@ -375,7 +371,9 @@ final class InboxUITests: XCTestCase {
             .matching(NSPredicate(format: "identifier == %@ AND label BEGINSWITH %@", "inbox.row", "Link the migration guide?")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), "The Task's question is not listed")
         shot("bot-task-group")
-        XCTAssertEqual(row.label, "Link the migration guide? · Write the changelog", "The row does not name the Task that asked")
+        let task = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Write the changelog · ")).firstMatch
+        XCTAssertTrue(task.exists, "The row does not name the Task that asked")
+        XCTAssertLessThan(abs(task.frame.minY - row.frame.maxY), 30, "The Task's name is not on its question's row")
         XCTAssertFalse(app.staticTexts["Write the changelog"].exists, "The Bot's Task has a group of its own")
         let lead = app.staticTexts["Release Lead"].firstMatch
         XCTAssertTrue(lead.exists, "No group for the Bot")
@@ -386,7 +384,7 @@ final class InboxUITests: XCTestCase {
     func testAnswersInWordsWithOther() throws {
         try listQuestions([deploy, staging, plan])
         app = launch(page: "agent")
-        app.tabBars.buttons["Inbox"].firstMatch.tap()
+        openInbox()
 
         listed("Roll out 1.4 to production?").tap()
         XCTAssertTrue(app.buttons["Other…"].waitForExistence(timeout: 10), "No Other…")
@@ -414,7 +412,7 @@ final class InboxUITests: XCTestCase {
     /// The keyboard's return key sends an answer in words, as the arrow beside it does.
     func testTheReturnKeySendsAnAnswerInWords() throws {
         app = launch(page: "agent")
-        app.tabBars.buttons["Inbox"].firstMatch.tap()
+        openInbox()
         openQuestion("Roll out 1.4 to production?")
         XCTAssertTrue(app.buttons["Other…"].waitForExistence(timeout: 10), "No Other…")
         app.buttons["Other…"].tap()
@@ -539,7 +537,7 @@ final class InboxUITests: XCTestCase {
         XCTAssertEqual(Set(field.value as? String ?? ""), ["•"], "The value is not masked")
         shot("16-bot-chat-secret-typed")
         app.buttons["Send securely"].tap()
-        XCTAssertTrue(app.staticTexts["DEPLOY_TOKEN saved on the job's runtime."].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.staticTexts["DEPLOY_TOKEN · Saved on the Agent’s computer."].waitForExistence(timeout: 10),
                       "The secret was not saved on the conversation that asked")
         XCTAssertFalse(app.buttons["Dismiss"].exists, "A saved secret can still be dismissed")
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "fixture-value")).firstMatch.exists,
@@ -555,7 +553,7 @@ final class InboxUITests: XCTestCase {
             "id": "q-token", "category": "credential", "question": "The rollout needs a deploy token.",
             "secretName": "DEPLOY_TOKEN", "askedAt": "2026-11-03T09:40:00Z", "status": "open"])])
         app = launch(page: "agent")
-        app.buttons["Inbox"].firstMatch.tap()
+        openInbox()
         openQuestion("The rollout needs a deploy token.")
 
         XCTAssertTrue(app.buttons["inbox.source"].waitForExistence(timeout: 10), "The question did not open")
@@ -568,7 +566,7 @@ final class InboxUITests: XCTestCase {
         field.tap()
         field.typeText("fixture-value")
         app.buttons["Send securely"].tap()
-        XCTAssertTrue(app.staticTexts["DEPLOY_TOKEN saved on the job's runtime."].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.staticTexts["DEPLOY_TOKEN · Saved on the Agent’s computer."].waitForExistence(timeout: 10),
                       "The secret was not saved on the conversation that asked")
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "fixture-value")).firstMatch.exists,
                        "The value shows in the Inbox")
@@ -601,7 +599,7 @@ final class InboxUITests: XCTestCase {
         let body = try sentBody("POST /agent/conversations/agent-ops/decisions/q-token/resolve")
         XCTAssertEqual(body["reason"] as? String, "Use the token already in CI")
         try listQuestions([])
-        XCTAssertFalse(app.staticTexts["DEPLOY_TOKEN saved on the job's runtime."].exists, "A value was sent")
+        XCTAssertFalse(app.staticTexts["DEPLOY_TOKEN · Saved on the Agent’s computer."].exists, "A value was sent")
         XCTAssertFalse(listed("The rollout needs a deploy token.").exists, "The dismissed secret is still listed")
     }
 
@@ -678,7 +676,7 @@ final class InboxUITests: XCTestCase {
                                     "askedAt": "2026-11-03T09:41:00Z", "status": "open"]]
         try listQuestions([github])
         app = launch(page: "agent")
-        app.tabBars.buttons["Inbox"].firstMatch.tap()
+        openInbox()
         openQuestion("Select your own GitHub so I can open the PR as you.")
         let choose = app.buttons["Choose credentials"]
         XCTAssertTrue(choose.waitForExistence(timeout: 10), "The integration card does not offer its credentials")
@@ -710,7 +708,7 @@ final class InboxUITests: XCTestCase {
                                    "askedAt": "2026-11-03T09:41:00Z", "status": "open"]]
         try listQuestions([gmail])
         app = launch(page: "agent")
-        app.tabBars.buttons["Inbox"].firstMatch.tap()
+        openInbox()
         openQuestion("Connect your Gmail so I can summarize your mail.")
         let own = app.buttons["Use your own Gmail"]
         XCTAssertTrue(own.waitForExistence(timeout: 10), "The own-Gmail question does not offer the member's credential")
@@ -754,7 +752,7 @@ final class InboxUITests: XCTestCase {
         ops["inputRequests"] = [gcp, play, signIn, repo]
         try listQuestions([ops])
         app = launch(page: "agent")
-        app.buttons["Inbox"].firstMatch.tap()
+        openInbox()
         openQuestion("Select a Google Cloud account so I can read the release bucket.")
         let choose = app.buttons["Choose credentials"]
         XCTAssertTrue(choose.waitForExistence(timeout: 10), "The integration card does not offer its credentials")
@@ -841,7 +839,7 @@ final class InboxUITests: XCTestCase {
              "multiSelect": true, "askedAt": "2026-11-03T09:41:00Z", "status": "open"])
         try listQuestions([single, multi])
         app = launch(page: "agent")
-        app.tabBars.buttons["Inbox"].firstMatch.tap()
+        openInbox()
 
         openQuestion("Which region ships first?")
         XCTAssertTrue(app.buttons["eu-west"].waitForExistence(timeout: 10), "No options")
@@ -915,7 +913,7 @@ final class InboxUITests: XCTestCase {
              "askedAt": "2026-11-03T09:40:00Z", "status": "open"])
         try listQuestions([rollout])
         app = launch(page: "agent")
-        app.tabBars.buttons["Inbox"].firstMatch.tap()
+        openInbox()
         XCTAssertTrue(listed("How should the staging rollout go?").waitForExistence(timeout: 10),
                       "The question is not listed")
         openQuestion("How should the staging rollout go?")
@@ -958,7 +956,7 @@ final class InboxUITests: XCTestCase {
              "askedAt": "2026-11-03T09:40:00Z", "status": "open"])
         try listQuestions([rollout])
         app = launch(page: "agent")
-        app.tabBars.buttons["Inbox"].firstMatch.tap()
+        openInbox()
         openQuestion("How should the rollout go?")
         let other = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Other"))
         XCTAssertTrue(other.firstMatch.waitForExistence(timeout: 10))
@@ -990,6 +988,14 @@ final class InboxUITests: XCTestCase {
         XCTAssertEqual(answers.map { $0["text"] as? String }, ["ap-south", "Next Monday"])
     }
 
+    private func openInbox() {
+        let areas = app.buttons["home.dock.areas"]
+        if areas.waitForExistence(timeout: 15) { areas.tap() }
+        let inbox = areas.exists ? app.buttons["areas.inbox"] : app.homeTab("inbox")
+        XCTAssertTrue(inbox.waitForExistence(timeout: 10), "No way to the Inbox")
+        inbox.tap()
+    }
+
     /// Its row in the list; wide, it may already be open beside it.
     private func openQuestion(_ question: String) {
         let back = app.navigationBars.buttons.firstMatch
@@ -1004,7 +1010,7 @@ final class InboxUITests: XCTestCase {
         try listQuestions([InboxUITests.row("agent-avery", "Avery", signIn)])
         let server = ProcessInfo.processInfo.environment["NUPHOS_DESKTOP_URL"]
         app = launch(page: "agent", extra: ["-AppleInterfaceStyle", "Light"] + (server.map { ["-apiBaseURL", $0] } ?? []))
-        app.tabBars.buttons["Inbox"].firstMatch.tap()
+        openInbox()
         openQuestion("Sign in to analytics.northwind.example")
 
         let title = app.descendants(matching: .any)["computer.title"]
@@ -1080,9 +1086,7 @@ final class InboxUITests: XCTestCase {
             ["id": "q-short", "category": "approval", "question": short, "body": "CI passed on `main`.",
              "options": ["Ship it", "Wait for QA"], "askedAt": "2026-11-03T09:30:00Z", "status": "open"])])
         app = launch(page: "agent", extra: ["-AppleInterfaceStyle", "Light"])
-        let inboxTab = app.tabBars.buttons["Inbox"].firstMatch
-        XCTAssertTrue(inboxTab.waitForExistence(timeout: 10), "No Inbox tab")
-        inboxTab.tap()
+        openInbox()
 
         let row = listed(Self.longQuestion)
         XCTAssertTrue(row.waitForExistence(timeout: 10), "The long question is not listed")
@@ -1131,9 +1135,7 @@ final class InboxUITests: XCTestCase {
             ["id": "q-deploy", "category": "preference", "question": "選項的版面要怎麼調整？",
              "options": long + [short], "askedAt": "2026-11-03T09:40:00Z", "status": "open"])])
         app = launch(page: "agent")
-        let inboxTab = app.tabBars.buttons["Inbox"].firstMatch
-        XCTAssertTrue(inboxTab.waitForExistence(timeout: 10), "No Inbox tab")
-        inboxTab.tap()
+        openInbox()
         openQuestion("選項的版面要怎麼調整？")
 
         let line = app.buttons[short]
@@ -1167,9 +1169,7 @@ final class InboxUITests: XCTestCase {
              "body": "Each row is the design on the left and the build on the right.\n\nA1 ![](\(image)) ![](\(image))",
              "options": ["Looks good", "Needs changes"], "askedAt": "2026-11-03T09:40:00Z", "status": "open"])])
         app = launch(page: "agent")
-        let inboxTab = app.tabBars.buttons["Inbox"].firstMatch
-        XCTAssertTrue(inboxTab.waitForExistence(timeout: 10), "No Inbox tab")
-        inboxTab.tap()
+        openInbox()
         openQuestion("Does the members sheet match the design?")
         XCTAssertTrue(app.buttons["Looks good"].waitForExistence(timeout: 10), "The question did not open")
 
@@ -1195,9 +1195,7 @@ final class InboxUITests: XCTestCase {
             ["id": "q-shots", "category": "approval", "question": "Does the members sheet match the design?",
              "body": body, "options": ["Looks good", "Needs changes"], "askedAt": "2026-11-03T09:40:00Z", "status": "open"])])
         app = launch(page: "agent")
-        let inboxTab = app.tabBars.buttons["Inbox"].firstMatch
-        XCTAssertTrue(inboxTab.waitForExistence(timeout: 10), "No Inbox tab")
-        inboxTab.tap()
+        openInbox()
         openQuestion("Does the members sheet match the design?")
         XCTAssertTrue(app.buttons["Looks good"].waitForExistence(timeout: 10), "The question did not open")
 

@@ -5,6 +5,10 @@ import type { AgentMessage } from './shared'
 
 import { withoutEmptyTurnSentinel } from '@/lib/claude-code-preview/codex-turn-failure'
 import { scheduleSessionMessagesDelete } from '@/mexerica/search/indexer'
+import {
+  eraseVoiceRequestPreviews,
+  queueVoiceRequestsAgain,
+} from '@/mexerica/voice/relay/call-requests'
 
 export type RetractOutcome = 'retracted' | 'not_found' | 'not_sender' | 'answered'
 
@@ -84,6 +88,7 @@ export async function retractTrailingUserMessage(args: {
     if (verdict.outcome !== 'retracted' || args.dryRun) return verdict.outcome
     const retractedMessageIds = stored.slice(verdict.index).map((message) => message.messageId)
 
+    await eraseVoiceRequestPreviews(ownerUserId, sessionId, retractedMessageIds)
     await agentMessages().deleteMany({
       sessionId,
       userId: ownerUserId,
@@ -135,6 +140,7 @@ export async function unstoreRequeuedMessages(args: {
     })
 
     if (deletedCount === 0) return
+    await queueVoiceRequestsAgain(ownerUserId, sessionId, args.messageIds).catch(() => undefined)
     scheduleSessionMessagesDelete({
       sessionId,
       teamId: args.teamId,

@@ -44,7 +44,7 @@ export async function runMcpServerProbe(
       message:
         parsed.code === 'validation_error'
           ? t('Check that the MCP URL uses HTTPS and is allowed by your server.')
-          : parsed.message || t('Couldn’t test the MCP server'),
+          : t('Couldn’t test the MCP server'),
     }
   }
 }

@@ -10,7 +10,7 @@ function objectIds(ids: readonly string[]): ObjectId[] {
   ).map((id) => new ObjectId(id))
 }
 
-type DirectoryUser = { name: string; username: string; avatarURL: string; removed?: true }
+export type DirectoryUser = { name: string; username: string; avatarURL: string; removed?: true }
 
 /**
  * Display names for user ids, read from the accounts themselves so they are

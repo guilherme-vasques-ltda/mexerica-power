@@ -192,16 +192,7 @@ botImportRoutes.post('/bot-imports/:batchId/apply', (c) =>
         enableSchedules: parsed.data.enableSchedules,
       })
       const archive = await readStagedBotBundle(claimed.batch)
-      // A task or agent token is refused before this (`cli-token-access`); were one let
-      // through, its Bots would still start without Full Access.
-      const fullAccess = !c.get('agentRun') && c.get('cliToken')?.kind !== 'agent'
-      const operations = importOperations(
-        claimed.batch,
-        archive,
-        claimed.save,
-        fullAccess,
-        fromSignedInApp(c),
-      )
+      const operations = importOperations(claimed.batch, archive, claimed.save)
 
       await applyImportBatch(claimed.batch, owner, parsed.data, operations)
 

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import android.graphics.Bitmap
@@ -53,7 +54,8 @@ class ChannelMembersFixtureDeviceTest {
             people = (people - gone).let { rest -> if (gone.isOwner && rest.isNotEmpty()) listOf(rest[0].copy(isOwner = true, role = "owner")) + rest.drop(1) else rest }
             return access()
         }
-        override suspend fun addBot(botId: String) = call("addBot $botId")
+        override suspend fun directory() = emptyList<ai.nuphos.android.model.TeamDirectoryMember>()
+        override suspend fun addBot(botId: String, noticed: Boolean) = call("addBot $botId")
         override suspend fun removeBot(botId: String) = call("removeBot $botId")
     }
 
@@ -125,7 +127,7 @@ class ChannelMembersFixtureDeviceTest {
         waitFor("Your Bots")
         // A Bot that cannot reply now says so, as on iOS; a ready one shows only its add mark.
         compose.onNodeWithText("Offline").assertIsDisplayed()
-        compose.onNodeWithText("Adding your Bot lets everyone here talk to it. Anything that needs approval still waits for you in its own chat.").assertIsDisplayed()
+        compose.onNodeWithText("Adding your Agent lets everyone here talk to it. Anything that needs approval still waits for you in its own chat.").assertIsDisplayed()
         capture("A4")
         compose.onNodeWithContentDescription("Add Support Lead").performClick()
         // Added, it goes back to the chat's Members.

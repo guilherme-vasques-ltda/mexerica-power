@@ -60,6 +60,7 @@
     <string name="chat_plan_still_drafting">Die KI erstellt diesen Plan noch. Die Genehmigung ist verfügbar, sobald Schritte, Kosten und Risiken vollständig sind.</string>
     <string name="chat_plan_change_prompt">Was soll geändert werden?</string>
     <string name="chat_memory_recalled">Erinnerung abgerufen · %1$d</string>
+    <string name="chat_personal_recall_unavailable">Diesmal konnte ich deine persönlichen Erinnerungen nicht abrufen.</string>
     <string name="chat_memory_details_unavailable">Details nicht verfügbar</string>
     <string name="chat_memory_hide_details">Speicherdetails ausblenden</string>
     <string name="chat_memory_show_details">Speicherdetails anzeigen</string>

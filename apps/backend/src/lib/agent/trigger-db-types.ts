@@ -93,6 +93,8 @@ export type AgentTrigger = {
   triggerType: TriggerType
   cronExpression?: string
   timeZone?: string
+  /** When the current cron schedule took effect. Older rows may have only updatedAt. */
+  scheduleEffectiveAt?: Date
   /** Mexerica (MEP-902): optional zero-token HTTP SHA-256 precheck for cron Triggers. */
   precheck?: TriggerPrecheck
   /** Mexerica (MEP-902): incremented only when `precheck` changes, independent of unrelated edits. */
@@ -122,7 +124,12 @@ export type AgentTrigger = {
   stopPoints?: string[]
   /** Mexerica (MEP-1783): each run opens one job per item and skips what it already handled. */
   itemJobs?: boolean
+  requireQuote?: boolean
   /** Mexerica (MEP-1768): `news` tells the owner only when a run found something; absent is `always`. */
+  reserve?: import('@/mexerica/reserve-policy').Reserve | null
+  reserveWait?: import('@/mexerica/reserve-policy').Waiting
+  reserveSlot?: Date
+  reserveOutcome?: import('@/mexerica/reserve-policy').ReserveOutcome
   notifyMode?: NotifyMode
   /** Mexerica (MEP-1768): how the latest runs in `news` mode ended, oldest first. */
   newsRuns?: NewsRun[]
@@ -144,6 +151,10 @@ export type AgentTrigger = {
    * field are revision 0; new triggers start at revision 1.
    */
   configRevision?: number
+  /** Mexerica (MEP-1660): revisions of the instructions and schedule that a read grant covers. */
+  personalReadRevision?: string
+  /** Mexerica (MEP-1660): this schedule runs in the private reader, even after access is withdrawn. */
+  personalReads?: true
   lastRunAt?: Date
   /** Task archive epoch in which this Trigger was created. */
   archiveEpoch?: number

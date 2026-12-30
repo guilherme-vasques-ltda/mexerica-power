@@ -7,7 +7,12 @@ export type ConversationTaskState = ConversationInputRequests &
   TaskCompletionFields &
   ArchiveCleanupState &
   CreatedTriggersState & {
-    delegation?: { requestId: string; promptHash: string; ready?: boolean }
+    delegation?: {
+      requestId: string
+      promptHash: string
+      ready?: boolean
+      requiredReviewer?: import('@/mexerica/berga/reviewer-pick').ReviewerPick
+    }
     /** Channels that supplied the request when this Task was delegated. Context, not posting authority. */
     originChannelIds?: string[]
     taskReport?: {

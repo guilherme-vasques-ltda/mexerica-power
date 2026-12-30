@@ -2,6 +2,7 @@
 // A post an agent never got while it was away reaches it once it is back.
 import { authRefusedRuntimes } from '@/lib/claude-code-preview/runtime-auth-refusal'
 import { logError } from '@/lib/observability'
+import { groupBotPause } from '@/mexerica/group-bot-pause/state'
 
 import { notifyAgent } from './channel-chat'
 import { readChannelMessages } from './db/channels'
@@ -37,6 +38,7 @@ function missedIn(
     channel.teamId !== undefined &&
     channel.agentSessionIds?.includes(sessionId) === true &&
     channel.agentReadIndex?.[sessionId] !== undefined &&
+    !groupBotPause(channel, sessionId)?.paused &&
     !lastTurnTooLong(channel, sessionId)
   )
 }

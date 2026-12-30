@@ -5,6 +5,7 @@ import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 
 import { ChangesNotice, TasksPlaceholder } from './ChangesNotice'
+import { CompletionNotices } from './CompletionNotices'
 import { INBOX } from './contract'
 import { dayIn, groupTasks, todayProgress } from './groups'
 import { ListActions } from './ListActions'
@@ -17,6 +18,7 @@ import { filters, history, matchingTasks } from './filters'
 import { TaskSidebar } from './TaskSidebar'
 import { usePersonalTasks } from './usePersonalTasks'
 import { useQuickTasks } from './useQuickTasks'
+import { useTaskTarget } from './useTaskTarget'
 
 import type { Command, Item, TaskScope } from './contract'
 import type { ListModal } from './ListDialog'
@@ -24,11 +26,11 @@ import './personal-tasks.css'
 import './task-view.css'
 
 type Modal = { kind: 'editor'; item?: Item } | ListModal
-
 type PageProps = {
   scope: TaskScope
   teamName?: string
   beforeLeave?: Ref<(proceed: () => void) => void>
+  taskId?: string
 }
 type Tasks = ReturnType<typeof usePersonalTasks>
 
@@ -38,19 +40,13 @@ export function PersonalTasksPage(props: PageProps) {
   return <ScopedPersonalTasks key={JSON.stringify([server, teamId, userId])} {...props} />
 }
 
-function ScopedPersonalTasks({ scope, teamName, beforeLeave }: PageProps) {
+function ScopedPersonalTasks({ scope, ...props }: PageProps) {
   const tasks = usePersonalTasks(scope)
 
   if (tasks.load.kind !== 'ready') return <TasksPlaceholder tasks={tasks} />
 
   return (
-    <PersonalTasksContent
-      key={tasks.accessVersion}
-      tasks={tasks}
-      load={tasks.load}
-      teamName={teamName}
-      beforeLeave={beforeLeave}
-    />
+    <PersonalTasksContent key={tasks.accessVersion} tasks={tasks} load={tasks.load} {...props} />
   )
 }
 
@@ -59,11 +55,10 @@ function PersonalTasksContent({
   load,
   teamName,
   beforeLeave,
-}: {
+  taskId,
+}: Omit<PageProps, 'scope'> & {
   tasks: Tasks
   load: Extract<Tasks['load'], { kind: 'ready' }>
-  teamName?: string
-  beforeLeave?: PageProps['beforeLeave']
 }) {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('today')
@@ -127,6 +122,7 @@ function PersonalTasksContent({
     replace(next, same && dirty)
   }
   const finish = (command: Command) => {
+    if (command.kind === 'item.completion_notice') return
     const typedInField = quick.confirm(command.id)
 
     if (command.kind === 'item.create') {
@@ -147,6 +143,8 @@ function PersonalTasksContent({
     })
   }
   const openItem = useStableCallback((item: Item) => open({ kind: 'editor', item }))
+
+  useTaskTarget(taskId, items, load.stale, openItem)
   const sendRow = useStableCallback((command: Command) => {
     if (dirty && command.id === editing?.id) setLeaving({ command })
     else send(command)
@@ -169,8 +167,13 @@ function PersonalTasksContent({
     } else if (to) open(task && item ? { ...task, item } : to, true)
     else close()
   }
-  const notice = <ChangesNotice tasks={tasks} closeAfterRetry={finish} />
-  const contextName = teamName ?? load.teamName
+  const completion = { tasks, blocked, task: editing, onOpen: modal ? undefined : openItem }
+  const notice = (
+    <>
+      <ChangesNotice tasks={tasks} closeAfterRetry={finish} />
+      <CompletionNotices {...completion} />
+    </>
+  )
 
   return (
     <div className="personal-tasks" data-detail={modal?.kind === 'editor' ? '' : undefined}>
@@ -183,7 +186,7 @@ function PersonalTasksContent({
         items={items}
         lists={lists}
         features={features}
-        contextName={contextName}
+        contextName={teamName ?? load.teamName}
         blocked={blocked}
         setFilter={setFilter}
         newList={() => open({ kind: 'list' })}
