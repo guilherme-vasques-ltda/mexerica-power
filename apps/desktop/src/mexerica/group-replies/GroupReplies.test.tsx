@@ -13,6 +13,22 @@ const agents: ChannelAgent[] = [
   { sessionId: 'c', title: 'Operations', ownerId: 'z' },
 ]
 
+test('only shows Agents whose names can be distinguished', () => {
+  const request = post('request', 'user', 'me', { groupRequestAgentIds: ['a', 'b', 'c', 'd'] })
+  const reply = post('reply', 'agent', 'c', { groupResponseTo: request.id })
+  const sameNames: ChannelAgent[] = [
+    { sessionId: 'a', title: 'Review', ownerId: 'x', ownerName: 'Ana' },
+    { sessionId: 'b', title: 'Review', ownerId: 'x', ownerName: 'Ana' },
+    { sessionId: 'c', title: 'Review', ownerId: 'y', ownerName: 'Ben' },
+    { sessionId: 'd', title: 'Review', ownerId: 'z' },
+  ]
+
+  expect(groupReplyStatuses([request, reply], sameNames).get(request.id)).toEqual([
+    { agentId: 'c', name: 'Review (Ben)', responseId: reply.id },
+  ])
+  expect(groupReplyStatuses([request, reply], sameNames.slice(0, 2)).size).toBe(0)
+})
+
 function post(
   id: string,
   type: 'user' | 'agent',
