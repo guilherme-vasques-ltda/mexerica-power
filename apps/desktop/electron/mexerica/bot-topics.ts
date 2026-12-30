@@ -24,6 +24,20 @@ export function listBotTopics(teamId: string, botSessionId: string): Promise<unk
   )
 }
 
+export function readTopicResults(
+  teamId: string,
+  botSessionId: string,
+  channelId: string,
+  messageIds: readonly string[],
+): Promise<unknown> {
+  return callJson(
+    'POST',
+    `${route(botSessionId)}/results`,
+    { teamId, channelId, messageIds },
+    BOT_TOPICS_TIMEOUT_MS,
+  )
+}
+
 /**
  * Only what the person chose travels: the connection and model, the topic it starts like, and the
  * topic's own rule.
@@ -90,6 +104,13 @@ export function answerTopicDecision(
 export const botTopicsChannels = {
   'agent:mexericaListBotTopics': (_e: unknown, teamId: string, botSessionId: string) =>
     listBotTopics(teamId, botSessionId),
+  'agent:mexericaReadTopicResults': (
+    _e: unknown,
+    teamId: string,
+    botSessionId: string,
+    channelId: string,
+    messageIds: readonly string[],
+  ) => readTopicResults(teamId, botSessionId, channelId, messageIds),
   'agent:mexericaCreateBotTopic': (
     _e: unknown,
     teamId: string,

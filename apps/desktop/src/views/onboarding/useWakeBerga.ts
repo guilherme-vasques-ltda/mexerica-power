@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
@@ -13,14 +13,17 @@ export function useOnboardingTeam(onCreateWorkspace: (name: string) => Promise<A
   const [teamId, setTeamId] = useState<string | undefined>(undefined)
   const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const resolving = useRef<Promise<string> | null>(null)
   const createWorkspace = useStableCallback(onCreateWorkspace)
 
   useEffect(() => {
     let active = true
 
-    void resolveOwnTeam((name) =>
+    // A replay of the effect must share the pending first workspace creation.
+    resolving.current ??= resolveOwnTeam((name) =>
       createWorkspace(name === 'My workspace' ? t('My workspace') : name),
-    ).then(
+    )
+    void resolving.current.then(
       (id) => {
         if (active) setTeamId(id)
       },
@@ -36,6 +39,7 @@ export function useOnboardingTeam(onCreateWorkspace: (name: string) => Promise<A
   }, [attempt, createWorkspace])
 
   const retry = () => {
+    resolving.current = null
     setError(false)
     setAttempt((n) => n + 1)
   }

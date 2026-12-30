@@ -65,7 +65,11 @@ mock.module('../../lib/workspaceRowLink', () => ({
   }),
 }))
 
+mock.module('./browser', () => ({ DRIVE_RECHECK_MS: 15000 }))
 mock.module('./client', () => ({
+  driveSourceWatchesEnabled: async () => false,
+  request: async () => false,
+  listDocuments: async () => [latest],
   changeDocument: async (_team: string, _id: string, version: number, action: DriveAction) => {
     actions.push({ version, action })
 
@@ -253,6 +257,24 @@ test('conflicts retain the draft on reload and require explicit confirmation to 
   assert.ok(actions.every(({ action }) => !('automatic' in action)))
   assert.equal(dom.sessionStorage.length, 0)
 })
+
+for (const lost of [{ archived: true }, { canEdit: false }])
+  test(`text left in a document now ${JSON.stringify(lost)} is shown and can be discarded`, async () => {
+    await open({ ...doc, scope: 'group', ref: 'g' })
+    await type('mine')
+    await act(async () => root.unmount())
+    latest = { ...doc, scope: 'group', ref: 'g', ...lost }
+    await open(latest)
+    assert.equal(container.querySelector('article')?.textContent, 'mine')
+    await click('Check latest version')
+    assert.equal(button('Duplicate to my Drive').disabled, false)
+    assert.equal(Boolean(button('Save my version')), false)
+    await click('Discard draft')
+    await click('Confirm')
+    assert.equal(container.querySelector('article')?.textContent, doc.content)
+    assert.equal(dom.sessionStorage.length, 0)
+    assert.equal(actions.length, 0)
+  })
 
 test('publishing confirms the team audience and only publishes the current saved revision', async () => {
   const { content, ...metadata } = doc
@@ -509,4 +531,67 @@ test('old copies are dropped only after confirmation, and old servers show no mo
   assert.match(container.textContent, /owner of this group left the team/)
   assert.equal(button('Delete old copies'), undefined)
   assert.equal(button('Move to my place'), undefined)
+})
+
+test('a citation can be reviewed only after reading its current publication and saves no new text', async () => {
+  const old = [{ id: 'policy', revision: 'old' }]
+  const current = [{ id: 'policy', revision: 'new' }]
+
+  latest = {
+    ...doc,
+    id: 'policy',
+    title: 'Returns',
+    edition: 'new',
+    content: '30 days',
+    references: [],
+  }
+  write = async () => ({ ...doc, sequence: 8, references: current })
+  await open({ ...doc, references: old })
+  await click('Citations')
+  const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 45)))
+
+  await settle()
+  assert.ok(!button('Mark as reviewed'))
+  const policy = [...container.querySelectorAll('button')].find((b) =>
+    b.textContent.includes('Returns'),
+  )
+
+  assert.ok(policy)
+  await act(async () => policy.click())
+  await settle()
+  assert.ok(container.textContent.includes('30 days'))
+  await click('Mark as reviewed')
+  assert.deepEqual(actions, [
+    { version: 1, action: { action: 'review', expectedSequence: 7, references: current } },
+  ])
+})
+
+test('retrying stale citations in the editor reopens the saved original, not just the catalog', async () => {
+  latest = { ...doc, version: 2, sequence: 8, edition: 'current', references: [] }
+  await open({ ...doc, edition: 'old', references: [] })
+  await click('Citations')
+  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 45)))
+  assert.match(container.textContent, /The document has changed/)
+  const before = reads
+
+  await click('Try again')
+  assert.ok(reads > before)
+  assert.doesNotMatch(container.textContent, /The document has changed/)
+  assert.equal(actions.length, 0)
+})
+
+test('losing publication rights closes a comparison and restoring them does not reopen it', async () => {
+  const original = { ...doc, references: [], edition: 'active' }
+
+  latest = original
+  await open(original)
+  await click('Citations')
+  await act(() => new Promise<void>((resolve) => setTimeout(resolve, 45)))
+  assert.match(container.textContent, /Published · Title/)
+  await render({ ...original, canEdit: false, canPublish: false })
+  assert.doesNotMatch(container.textContent, /Published · Title/)
+  assert.equal(button('Citations'), undefined)
+  await render(original)
+  assert.doesNotMatch(container.textContent, /Published · Title/)
+  assert.deepEqual(actions, [])
 })

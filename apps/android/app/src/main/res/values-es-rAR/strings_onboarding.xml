@@ -24,7 +24,7 @@
     <string name="onboarding_app_inbox_replies_detail">Frida necesita tu respuesta</string>
     <string name="onboarding_app_inbox_move">¿Mover la llamada con Acme a las 15:00?</string>
     <string name="onboarding_app_inbox_move_detail">Leonardo necesita tu respuesta</string>
-    <string name="onboarding_computer_title">Tus Agentes tienen su propio computadora</string>
+    <string name="onboarding_computer_title">Tus Agentes tienen su propia computadora</string>
     <string name="onboarding_computer_detail">Un computadora gratis nuestro, o tu propio Mac o PC. En ambos casos siguen trabajando cuando el teléfono está bloqueado, y podés abrir el Dock cuando quieras para ver qué hacen.</string>
     <string name="onboarding_computer_work_tools">Herramientas de trabajo</string>
     <string name="onboarding_computer_ask">Buscá un hueco con Dana la semana que viene y responde a su correo.</string>
@@ -55,8 +55,8 @@
     <string name="onboarding_tools_code">Código</string>
     <string name="onboarding_tools_monitoring">Supervisión</string>
     <string name="onboarding_tools_more">AWS, Grafana, bases de datos y más de 20 se conectan desde Nuphos en tu computadora.</string>
-    <string name="onboarding_notifications_title">Entérate cuando tu Agente te necesite</string>
-    <string name="onboarding_notifications_detail">Recibe un aviso cuando el trabajo termine o necesite una respuesta, y responde desde el propio aviso.</string>
+    <string name="onboarding_notifications_title">Enterate cuando tu Agente te necesite</string>
+    <string name="onboarding_notifications_detail">Recibí un aviso cuando el trabajo termine o necesite una respuesta, y respondé desde el propio aviso.</string>
     <string name="onboarding_notifications_date">Viernes, 20 de noviembre</string>
     <string name="onboarding_notifications_now">ahora</string>
     <string name="onboarding_notifications_standup_done">Hecho. 5 puntos clave y 2 tareas pendientes.</string>
@@ -72,12 +72,12 @@
     <string name="onboarding_claim_title_ready">Tu computadora está listo</string>
     <string name="onboarding_claim_title_naming">Ponele nombre a tu primer Agente</string>
     <string name="onboarding_claim_title_created">Saluda a %1$s</string>
-    <string name="onboarding_claim_detail_offer">Mexerica ya está listo, así que tus Agentes pueden empezar ahora. También podés conectar tu propio computadora cuando quieras.</string>
-    <string name="onboarding_claim_detail_offer_opencode">OpenCode ya está listo, así que tus Agentes pueden empezar ahora. También podés conectar tu propio computadora cuando quieras.</string>
+    <string name="onboarding_claim_detail_offer">Mexerica ya está listo, así que tus Agentes pueden empezar ahora. También podés conectar tu propia computadora cuando quieras.</string>
+    <string name="onboarding_claim_detail_offer_opencode">OpenCode ya está listo, así que tus Agentes pueden empezar ahora. También podés conectar tu propia computadora cuando quieras.</string>
     <string name="onboarding_claim_detail_claimed">Abriendo tu computadora…</string>
     <string name="onboarding_claim_detail_starting">Mientras arranca, elegí una cara para tu primer Agente.</string>
     <string name="onboarding_claim_detail_slow">Ya podés continuar. Tu computadora seguirá iniciándose en segundo plano.</string>
-    <string name="onboarding_claim_detail_ready">Ahora, ponle un nombre a tu primer Agente.</string>
+    <string name="onboarding_claim_detail_ready">Ahora, ponele un nombre a tu primer Agente.</string>
     <string name="onboarding_claim_detail_naming">Podés cambiar su cara y su nombre cuando quieras.</string>
     <string name="onboarding_claim_detail_created">Tu primer Agente está en tu computadora, listo para trabajar.</string>
     <string name="onboarding_claim_claim">Reclamar mi computadora</string>
@@ -88,7 +88,7 @@
     <string name="onboarding_claim_computer">Tu computadora de Nuphos</string>
     <string name="onboarding_claim_powered_by">Con tecnología de [InstaBox](https://instabox.sh)</string>
     <string name="onboarding_claim_face">La cara de tu primer Agente</string>
-    <string name="onboarding_claim_name_field">Ponle nombre a tu Agente</string>
+    <string name="onboarding_claim_name_field">Ponele nombre a tu Agente</string>
     <string name="onboarding_claim_name_label">Nombre del Agente</string>
     <string name="onboarding_claim_greeting">¡Hola! Soy %1$s. Puedo leer tu correo, llevar tu calendario y tomar notas en las reuniones. ¿Por dónde empezamos?</string>
     <string name="onboarding_claim_idea_inbox">Ordenar mi bandeja de entrada</string>
@@ -100,7 +100,7 @@
     <string name="onboarding_claim_check_connecting">Conectando con Nuphos</string>
     <string name="onboarding_claim_slow">Está tardando más de lo habitual</string>
     <string name="onboarding_claim_ready">Listo</string>
-    <string name="onboarding_claim_instabox_body">InstaBox pone en marcha ordenadores. Tu computadora de Nuphos es uno de ellos, así que tus Agentes guardan archivos y herramientas en un solo lugar y siguen trabajando cuando el teléfono está bloqueado.</string>
+    <string name="onboarding_claim_instabox_body">InstaBox pone en marcha computadoras. Tu computadora de Nuphos es una de ellas, así que tus Agentes guardan archivos y herramientas en un solo lugar y siguen trabajando cuando el teléfono está bloqueado.</string>
     <string name="onboarding_claim_instabox_visit">Visitar instabox.sh</string>
     <string name="onboarding_claim_failed">Tu computadora gratis no arrancó. Podés usar el tuyo.</string>
     <string name="onboarding_claim_nubie_failed">No se pudo configurar Mexeriquinha. Inténtalo de nuevo.</string>
@@ -122,4 +122,19 @@
     <string name="onboarding_try_prompt_github">GitHub está conectado. Muéstrame hasta tres pull requests o issues recientes que necesiten mi atención.</string>
     <string name="onboarding_try_prompt_sentry">Sentry está conectado. Muéstrame hasta tres errores recientes sin resolver.</string>
     <string name="my_workspace">Mi espacio de trabajo</string>
+    <string name="onboarding_greeting_box">¡Hola! Esta es tu primera Box, una computadora de Mexerica. Incluye crédito de IA gratis de prueba: dame un trabajo chico y vas a ver lo que puede hacer un Agente.</string>
+    <string name="onboarding_greeting_trial">Esta Box es para una prueba limitada. Cuando quieras seguir, puedo ayudarte a conectar tu propia suscripción de IA o tu computadora.</string>
+    <string name="onboarding_greeting_ask">¿Qué te gustaría probar primero?</string>
+    <string name="onboarding_greeting_picked">Elegiste: %1$s. Tocá Conectar abajo y podemos probar un trabajo chico con tu crédito de prueba, por ejemplo: %2$s.</string>
+    <string name="onboarding_greeting_google">Las herramientas de Google usan tu propia cuenta de Google.</string>
+    <string name="onboarding_task_gmail">resumir tus correos recientes</string>
+    <string name="onboarding_task_google_drive">encontrar los documentos en los que trabajaste hace poco</string>
+    <string name="onboarding_task_google_calendar">ver los próximos eventos de tu calendario</string>
+    <string name="onboarding_task_linear">ver qué hay en tu lista de pendientes</string>
+    <string name="onboarding_task_jira">ver qué tickets tenés asignados</string>
+    <string name="onboarding_task_asana">ver qué tareas tenés entre manos</string>
+    <string name="onboarding_task_trello">resumir lo que hay en tus tableros</string>
+    <string name="onboarding_task_plaud">resumir tus grabaciones recientes</string>
+    <string name="onboarding_task_github">ponerte al día con los pull requests e issues recientes</string>
+    <string name="onboarding_task_sentry">ver qué errores hubo hace poco</string>
 </resources>

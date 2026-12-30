@@ -26,10 +26,20 @@ void mock.module('../components/Modal', () => ({
     ) : null,
 }))
 
-const create = mock(async () => ({ id: 'created' }))
+const create = mock(async () => ({
+  id: 'created',
+  name: 'tools',
+  url: 'https://example.com/mcp',
+  headers: [],
+}))
 const error = mock()
 
-void mock.module('../api', () => ({ api: { atlasCreateMcpServer: create } }))
+void mock.module('../api', () => ({
+  api: {
+    atlasCreateMcpServer: create,
+    atlasProbeMcpServer: async () => ({ ok: true, tools: [], latencyMs: 2 }),
+  },
+}))
 void mock.module('../components/ui/toast', () => ({ toast: { error, success: mock() } }))
 
 const { createRoot } = await import('react-dom/client')
@@ -84,6 +94,7 @@ test('validates the name before saving and creates even without a creation callb
       url: 'https://example.com/mcp',
       headers: [],
     })
+    await act(save) // Done
     const onCreated = mock()
 
     await act(() => root.render(<Editor teamId="first" onCreated={onCreated} />))
@@ -92,7 +103,13 @@ test('validates the name before saving and creates even without a creation callb
     await act(() => type(1, 'https://example.com/mcp'))
     await act(save)
     expect(create).toHaveBeenCalledTimes(2)
-    expect(onCreated).toHaveBeenCalledWith({ id: 'created' })
+    await act(save) // Done
+    expect(onCreated).toHaveBeenCalledWith({
+      id: 'created',
+      name: 'tools',
+      url: 'https://example.com/mcp',
+      headers: [],
+    })
   } finally {
     await act(() => root.unmount())
   }

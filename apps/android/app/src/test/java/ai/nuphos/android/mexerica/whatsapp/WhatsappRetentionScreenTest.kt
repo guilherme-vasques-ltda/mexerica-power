@@ -32,8 +32,8 @@ class WhatsappRetentionScreenTest {
     @get:Rule val compose = createComposeRule()
 
     private val unset = "Ainda não escolhido"
-    private val unsetHelp = "Enquanto você não escolher, as mensagens ficam no computador do bot, mas saem do app depois de 90 dias."
-    private val help = "Depois desse prazo, as mensagens também são apagadas do computador do bot."
+    private val unsetHelp = "Enquanto você não escolher, as mensagens ficam no computador do Agente, mas saem do app depois de 90 dias."
+    private val help = "Depois desse prazo, as mensagens também são apagadas do computador do Agente."
 
     private fun show(name: String, chosen: Boolean, host: Boolean, dark: Boolean = false) {
         val model = WhatsappModel(WhatsappApi { _, _, _, _ -> error("not asked") }, "t1", "b1")

@@ -2,6 +2,7 @@ import { Collapsible } from '@base-ui/react/collapsible'
 import { ChevronDown } from 'lucide-react'
 
 import { Button } from '../../components/ui/button'
+import { openDecisionSource } from '../projects/decision-navigation'
 import { locale, t } from '../../i18n'
 
 import type { FollowUpCard } from '../../../shared/mexerica/mail-follow-ups'
@@ -55,15 +56,19 @@ export function FollowUpTiming({
   item,
   now,
   deadlineId,
+  teamId,
   children,
 }: {
   item: FollowUpCard
   now: Date
   deadlineId: string
+  teamId: string
   children: ReactNode
 }) {
   const { checkedAt, dueAt, nextAt, state, timeZone } = item
   const deadline = new Date(dueAt)
+  const linked = item.linkedDecision
+  const review = state !== 'paused' && item.decisionNeedsReview && linked
   const clockFormat = clock(timeZone)
   const exact = new Intl.DateTimeFormat(locale, {
     timeZone,
@@ -92,6 +97,7 @@ export function FollowUpTiming({
       >
         <span className="sr-only">{t('Deadline')}</span>
         <time id={deadlineId} dateTime={dueAt} className="min-w-0">
+          {review && <span className="block text-link">{t('Check deadline')}</span>}
           <bdi className="block text-[16px] leading-tight font-semibold whitespace-nowrap tabular-nums">
             {clockFormat.format(deadline)}
           </bdi>
@@ -122,6 +128,15 @@ export function FollowUpTiming({
             <bdi>{timeZone.replaceAll('_', ' ')}</bdi>
           </dd>
         </dl>
+        {review && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => openDecisionSource(teamId, review.projectId, review.decisionId)}
+          >
+            {t('Open in Wiki')}
+          </Button>
+        )}
       </Collapsible.Panel>
     </Collapsible.Root>
   )

@@ -12,7 +12,7 @@ import { mongoAiGatewayStore } from '../ai-gateway-store'
 import { buildStableChatMessages } from '../cache-prefix'
 import { meterAiUsage } from '../metering/sources'
 
-import type { AiGatewaySettings, AiGatewayStore } from '../ai-gateway'
+import type { AiGatewaySettings, AiGatewayStore, ForwardInput } from '../ai-gateway'
 import type { Scope } from './proposal-store'
 
 const MAX_TOKENS = 512
@@ -44,6 +44,7 @@ export type GatewayClassifyDeps = {
   strict?: boolean
   /** The longest answer asked for; the Director's short verdict when absent. */
   maxTokens?: number
+  retry?: NonNullable<ForwardInput['retry']>
 }
 
 export async function readTeamPlan(teamId: string): Promise<string> {
@@ -111,6 +112,7 @@ export async function completeViaMexericaAi(
       messages,
     },
     signal,
+    retry: overrides.retry,
     ...(overrides.fetch ? { fetch: overrides.fetch } : {}),
     meter: overrides.meter ?? meterAiUsage,
   })

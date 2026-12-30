@@ -175,6 +175,8 @@ struct ConversationTriggers: View {
             ran[trigger.id] = (String(localized: "Automation started. If the Bot is busy, it runs as soon as the Bot is free."), false)
             revision += 1
             await reload()
+        } catch AgentChatAPI.Conflict.modelNotOnIOS {
+            ran[trigger.id] = (AgentChatAPI.Conflict.modelNotOnIOS.localizedDescription, true)
         } catch { ran[trigger.id] = (String(localized: "Could not run the automation"), true) }
     }
 

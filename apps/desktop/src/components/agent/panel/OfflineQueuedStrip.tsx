@@ -1,6 +1,7 @@
 import { Paperclip } from 'lucide-react'
+import { useState } from 'react'
 
-import { t } from '../../../i18n'
+import { locale, t } from '../../../i18n'
 import { Button } from '../../ui/button'
 
 import type { OutboxItem } from '../../../../shared/mexerica/offline-outbox'
@@ -34,41 +35,82 @@ export function OfflineQueuedStrip({
   onDiscard: (id: string) => void
   onTry: (id: string) => void
 }) {
-  if (!items.length) return null
+  const [openId, setOpenId] = useState<string>()
+  const first = items[0]
+
+  if (!first) return null
 
   return (
     <section aria-label={t('Queued on this device')} className="space-y-1.5 py-2">
-      <div className="text-xs text-tertiary">{t('Queued on this device')}</div>
-      {items.map((item) => (
-        <div
-          key={item.id}
-          className="flex items-center gap-2 rounded-lg border border-line-control bg-surface-muted px-2.5 py-1.5"
+      <div className="flex flex-wrap items-center justify-between gap-1">
+        <div className="text-xs text-tertiary" role="status">
+          {t('Queued on this device')} · {items.length.toLocaleString(locale)}
+        </div>
+        <Button
+          size="xs"
+          variant="ghost"
+          aria-expanded={openId === first.id}
+          onClick={() => setOpenId(openId === first.id ? undefined : first.id)}
         >
-          <div className="min-w-0 flex-1">
-            {item.text && <div className="truncate text-[12.5px] text-secondary">{item.text}</div>}
-            {item.files.length > 0 && (
-              <div className="flex items-center gap-1 text-[12px] text-secondary">
-                <Paperclip aria-hidden className="h-3 w-3 shrink-0" strokeWidth={2} />
-                <span className="truncate">{item.files.join(', ')}</span>
+          {t('View first pending message')}
+        </Button>
+      </div>
+      {items.map((item) => {
+        const expanded = openId === item.id
+
+        return (
+          <div
+            key={item.id}
+            className="space-y-1 rounded-lg border border-line-control bg-surface-muted px-2.5 py-1.5"
+          >
+            <div className="min-w-0 flex-1">
+              {item.text && (
+                <div
+                  className={
+                    expanded
+                      ? 'max-h-48 overflow-auto whitespace-pre-wrap break-words text-[12.5px] text-secondary'
+                      : 'truncate text-[12.5px] text-secondary'
+                  }
+                >
+                  {item.text}
+                </div>
+              )}
+              {item.files.length > 0 && (
+                <div className="flex items-center gap-1 text-[12px] text-secondary">
+                  <Paperclip aria-hidden className="h-3 w-3 shrink-0" strokeWidth={2} />
+                  <span className={expanded ? 'break-words' : 'truncate'}>
+                    {item.files.join(', ')}
+                  </span>
+                </div>
+              )}
+              <div className="text-[11px] tabular-nums text-tertiary" role="status">
+                {statusOf(item, !offline && waitsForAi(item, items))}
               </div>
-            )}
-            <div className="text-[11px] tabular-nums text-tertiary" role="status">
-              {statusOf(item, !offline && waitsForAi(item, items))}
+            </div>
+            <div className="flex flex-wrap justify-end gap-1">
+              <Button
+                size="xs"
+                variant="ghost"
+                aria-expanded={expanded}
+                onClick={() => setOpenId(expanded ? undefined : item.id)}
+              >
+                {expanded ? t('Close') : t('View message')}
+              </Button>
+              <Button
+                size="xs"
+                variant="ghost"
+                disabled={offline || busy}
+                onClick={() => onTry(item.id)}
+              >
+                {t('Try now')}
+              </Button>
+              <Button size="xs" variant="ghost" disabled={busy} onClick={() => onDiscard(item.id)}>
+                {t('Cancel')}
+              </Button>
             </div>
           </div>
-          <Button
-            size="xs"
-            variant="ghost"
-            disabled={offline || busy}
-            onClick={() => onTry(item.id)}
-          >
-            {t('Try now')}
-          </Button>
-          <Button size="xs" variant="ghost" disabled={busy} onClick={() => onDiscard(item.id)}>
-            {t('Cancel')}
-          </Button>
-        </div>
-      ))}
+        )
+      })}
     </section>
   )
 }

@@ -53,6 +53,7 @@ import { sealedPreloadApi } from './sealed-preload'
 import { mcpCallAuditPreloadApi } from './mcp-call-audit-preload'
 import { outsideCheckPreloadApi } from './outside-check-preload'
 import { imagesPreloadApi } from './images-preload'
+import { videoFramePreloadApi } from './video-frame-preload'
 import { publicBotsPreloadApi } from './public-bots-preload'
 import { researchPreloadApi } from './research-preload'
 import { markUnreadPreloadApi } from './mark-unread-preload'
@@ -350,6 +351,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ),
     mexericaStopLiveCallPreview: (requestId: string) =>
       ipcRenderer.invoke('mexerica:stopLiveCallPreview', requestId),
+    mexericaVoiceRequests: (sessionId: string, teamId?: string, remove?: true) =>
+      ipcRenderer.invoke('mexerica:voiceRequests', sessionId, teamId, remove),
     mexericaLiveCallStart: (callKey: string, request: unknown) =>
       ipcRenderer.invoke('mexerica:liveCallStart', callKey, request),
     mexericaLiveCallSend: (callKey: string, message: unknown) =>
@@ -417,6 +420,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...researchPreloadApi,
     ...outsideCheckPreloadApi,
     ...imagesPreloadApi,
+    ...videoFramePreloadApi,
     ...voiceCostPreloadApi,
     ...transcriptionPreloadApi,
     ...computerUsePreloadApi,

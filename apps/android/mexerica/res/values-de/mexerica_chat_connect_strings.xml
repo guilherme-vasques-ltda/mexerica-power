@@ -10,7 +10,7 @@
     <string name="mexerica_chat_connect_cancel">Abbrechen</string>
     <string name="mexerica_chat_connect_name">Verbindungsname</string>
     <string name="mexerica_chat_connect_which_bots">Welche Agenten verwenden es?</string>
-    <string name="mexerica_chat_connect_no_bots">Du musst keine Agenten aktivieren.</string>
+    <string name="mexerica_chat_connect_no_bots">Du hast keine Agenten, die du aktivieren kannst.</string>
     <string name="mexerica_chat_connect_this_chat">%1$s (dieser Chat)</string>
     <string name="mexerica_chat_connect_what_they_may_do">Was sie tun dürfen</string>
     <string name="mexerica_chat_connect_effect_read">Lesen</string>
@@ -20,14 +20,14 @@
     <string name="mexerica_chat_connect_back">Zurück</string>
     <string name="mexerica_chat_connect_finish">Fertig</string>
     <plurals name="mexerica_chat_connect_done_this">
-        <item quantity="one">Verbunden. Für %1$d Agent aktiviert: diesen hier.</item>
-        <item quantity="other">Verbunden. Für %1$d Agenten aktiviert, einschließlich dieses.</item>
+        <item quantity="one">Verbunden. Für %1$d Agenten aktiviert: diesen hier.</item>
+        <item quantity="other">Verbunden. Für %1$d Agenten aktiviert, diesen eingeschlossen.</item>
     </plurals>
-    <string name="mexerica_chat_connect_done_not_this">Verbunden. Dieses Agenten ist nicht für die Verwendung aktiviert.</string>
+    <string name="mexerica_chat_connect_done_not_this">Verbunden. Dieser Agent darf es nicht verwenden.</string>
     <string name="mexerica_chat_connect_finish_failed">Die Verbindung konnte nicht abgeschlossen werden</string>
-    <string name="mexerica_chat_connect_refused">Dieses Agenten kann nicht verwenden, was du ausgewählt hast.</string>
+    <string name="mexerica_chat_connect_refused">Dieser Agent kann nicht verwenden, was du ausgewählt hast.</string>
     <plurals name="mexerica_chat_connect_partial">
-        <item quantity="one">Vor dem Fehler für %1$d Agent aktiviert. Prüfe es in den Agenten-Details.</item>
+        <item quantity="one">Vor dem Fehler für %1$d Agenten aktiviert. Prüfe ihn in den Agenten-Details.</item>
         <item quantity="other">Vor dem Fehler für %1$d der Agenten aktiviert. Prüfe sie in den Agenten-Details.</item>
     </plurals>
     <string name="mexerica_chat_connect_connect_failed">Der Dienst konnte nicht verbunden werden</string>
@@ -37,7 +37,7 @@
     <string name="mexerica_chat_connect_error_not_configured">Die Verbindung mit Katalogdiensten ist auf diesem Server nicht eingerichtet.</string>
     <string name="mexerica_chat_connect_error_failed">Die Verbindung konnte nicht abgeschlossen werden. Versuche es erneut.</string>
     <plurals name="mexerica_chat_connect_too_many_bots">
-        <item quantity="one">Wähle bis zu %1$d Agent.</item>
+        <item quantity="one">Wähle bis zu %1$d Agenten.</item>
         <item quantity="other">Wähle bis zu %1$d Agenten.</item>
     </plurals>
 </resources>

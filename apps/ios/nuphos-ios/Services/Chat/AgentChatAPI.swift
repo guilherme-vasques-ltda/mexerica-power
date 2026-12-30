@@ -175,6 +175,17 @@ enum AgentChatAPI {
         )
     }
 
+    /// `PUT …/avatar/image` — a photo for a Bot's face, as Desktop uploads it. The backend re-encodes
+    /// it to a 256px WebP and answers with the URL it now serves it from.
+    static func uploadAvatar(token: String, teamId: String, sessionId: String, image: Data) async throws -> String {
+        struct Uploaded: Decodable { let avatar: String }
+        let data = try await send(
+            "PUT", "agent/conversations/\(sessionId)/avatar/image",
+            query: [URLQueryItem(name: "teamId", value: teamId)], token: token, body: nil as String?, timeout: 60, imageBody: image
+        )
+        return try JSONDecoder().decode(Uploaded.self, from: data).avatar
+    }
+
     /// `PATCH …/avatar` — a Bot's face and the tint it sits on; `none` clears the tint.
     static func setAvatar(token: String, teamId: String, sessionId: String, avatar: String, background: String) async throws {
         struct Body: Encodable { let avatar: String; let background: String }
@@ -182,6 +193,15 @@ enum AgentChatAPI {
             "PATCH", "agent/conversations/\(sessionId)/avatar",
             query: [URLQueryItem(name: "teamId", value: teamId)], token: token, body: Body(avatar: avatar, background: background)
         )
+    }
+
+    /// `GET /agent/team-directory` — the team's people, each with their Bots, public or not.
+    static func teamDirectory(token: String, teamId: String) async throws -> [TeamDirectoryMember] {
+        struct Directory: Decodable { let members: [TeamDirectoryMember] }
+        let data = try await send("GET", "agent/team-directory", query: [URLQueryItem(name: "guests", value: "1"), URLQueryItem(name: "teamId", value: teamId)], token: token, body: nil as String?)
+        let members = try JSONDecoder().decode(Directory.self, from: data).members
+        await BotFaces.shared.learn(members)
+        return members
     }
 
     /// `PATCH …/instructions` — the owner rewrites a Bot's standing instructions; returns them as saved.
@@ -535,6 +555,7 @@ enum AgentChatAPI {
         case runtimeDisabled
         case runtimeNotFound
         case runtimeOffline
+        case modelNotOnIOS
         case runtimeUnavailable(String)
         case runtimeBusy
         case conversationNotRunning
@@ -552,6 +573,7 @@ enum AgentChatAPI {
             case .runtimeDisabled: String(localized: "This task's runtime is disabled. Switch to another runtime to continue.")
             case .runtimeNotFound: String(localized: "This runtime is no longer available in this team. Switch to another runtime to continue.")
             case .runtimeOffline: String(localized: "The computer running this runtime is offline. Open Mexerica on it, or switch to another runtime.")
+            case .modelNotOnIOS: String(localized: "This AI model is not available on iPhone and iPad. Choose another model, or continue on a computer.")
             case .runtimeUnavailable(let message): message
             case .runtimeBusy: String(localized: "Wait for the current reply to finish before changing model settings.")
             case .conversationNotRunning: String(localized: "This task is no longer running.")
@@ -589,6 +611,7 @@ enum AgentChatAPI {
         case "runtime_disabled": return .runtimeDisabled
         case "runtime_not_found": return .runtimeNotFound
         case "runtime_offline": return .runtimeOffline
+        case "model_not_on_ios": return .modelNotOnIOS
         case "runtime_unavailable": return .runtimeUnavailable(message)
         case "runtime_busy": return .runtimeBusy
         case "conversation_not_running": return .conversationNotRunning
@@ -606,15 +629,15 @@ enum AgentChatAPI {
     @discardableResult
     static func send<B: Encodable>(
         _ method: String, _ path: String, query: [URLQueryItem] = [], token: String, body: B?,
-        timeout: TimeInterval = 30, zipBody: Data? = nil, headers: [String: String] = [:]
+        timeout: TimeInterval = 30, zipBody: Data? = nil, imageBody: Data? = nil, headers: [String: String] = [:]
     ) async throws -> Data {
         try await StepUp.retrying(token: token) {
-            try await sendOnce(method, path, query: query, token: token, body: body, timeout: timeout, zipBody: zipBody, headers: headers)
+            try await sendOnce(method, path, query: query, token: token, body: body, timeout: timeout, zipBody: zipBody, imageBody: imageBody, headers: headers)
         }
     }
 
     private static func sendOnce<B: Encodable>(
-        _ method: String, _ path: String, query: [URLQueryItem], token: String, body: B?, timeout: TimeInterval, zipBody: Data?,
+        _ method: String, _ path: String, query: [URLQueryItem], token: String, body: B?, timeout: TimeInterval, zipBody: Data?, imageBody: Data?,
         headers: [String: String]
     ) async throws -> Data {
         var components = URLComponents(url: NuphosAPI.baseURL(for: token).appending(path: path), resolvingAgainstBaseURL: false)!
@@ -634,6 +657,9 @@ enum AgentChatAPI {
         if let zipBody {
             request.setValue("application/zip", forHTTPHeaderField: "content-type")
             request.httpBody = zipBody
+        } else if let imageBody {
+            request.setValue("application/octet-stream", forHTTPHeaderField: "content-type")
+            request.httpBody = imageBody
         } else if let body {
             request.setValue("application/json", forHTTPHeaderField: "content-type")
             let data = try encoder.encode(body)

@@ -14,6 +14,8 @@ import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 import { requireTeamRole } from '@/middleware/auth'
 
+import { assertLoginChoice, limitedLogin } from '@/mexerica/ios-model-limits/guard'
+
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { Hono, MiddlewareHandler } from 'hono'
 
@@ -54,7 +56,10 @@ export function registerRuntimeLoginRoutes(teamScoped: Hono<{ Variables: TeamAut
     c.header('Cache-Control', 'no-store')
 
     return c.json(
-      await startRuntimeLogin(c.get('teamId'), c.req.param('runtimeId'), c.get('userId')),
+      limitedLogin(
+        c,
+        await startRuntimeLogin(c.get('teamId'), c.req.param('runtimeId'), c.get('userId')),
+      ),
       202,
     )
   })
@@ -63,8 +68,11 @@ export function registerRuntimeLoginRoutes(teamScoped: Hono<{ Variables: TeamAut
     await requireLoginInstance(c.get('teamId'), c.req.param('runtimeId'), c.get('userId'))
 
     return c.json(
-      publicLogin(
-        await readRuntimeLogin(c.get('teamId'), c.req.param('runtimeId'), c.get('userId')),
+      limitedLogin(
+        c,
+        publicLogin(
+          await readRuntimeLogin(c.get('teamId'), c.req.param('runtimeId'), c.get('userId')),
+        ),
       ),
     )
   })
@@ -105,13 +113,18 @@ export function registerRuntimeLoginRoutes(teamScoped: Hono<{ Variables: TeamAut
       c.header('Cache-Control', 'no-store')
       const { attemptId, code } = c.req.valid('json')
 
+      assertLoginChoice(c, code)
+
       return c.json(
-        await submitRuntimeLoginCode(
-          c.get('teamId'),
-          c.req.param('runtimeId'),
-          c.get('userId'),
-          attemptId,
-          code,
+        limitedLogin(
+          c,
+          await submitRuntimeLoginCode(
+            c.get('teamId'),
+            c.req.param('runtimeId'),
+            c.get('userId'),
+            attemptId,
+            code,
+          ),
         ),
       )
     },

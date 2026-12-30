@@ -4,7 +4,7 @@ import { agentEvents, agentLog } from './agent-log.ts'
 import { must } from './binding-access-scenarios.ts'
 import { checkDockToggleClear } from './chat-presentation.ts'
 import { artifacts, until } from './processes.ts'
-import { openBotTask, pickInRow, send, setBotDetails } from './ui.ts'
+import { openBotTask, pickInRow, send, setBotDetails, settingButton, USAGE_LIMIT } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 
@@ -17,7 +17,7 @@ export const botTurnScenarios: Scenario[] = [
 
       await page.getByRole('tab', { name: 'Conversations' }).click()
       await page.locator('[data-sidebar-row]').filter({ hasText: 'E2E Bot' }).first().click()
-      await page.getByText('Message E2E Bot', { exact: true }).waitFor()
+      await page.getByText('Message E2E Bot', { exact: true }).filter({ visible: true }).waitFor()
       await openBotTask(page)
       const task = page.locator('.t-bot-task-mode:visible')
 
@@ -52,7 +52,7 @@ export const botTurnScenarios: Scenario[] = [
       await task.getByRole('textbox').last().click()
       await page.keyboard.type(`Out of usage E2E_USAGE_LIMIT ${marker}`)
       await page.keyboard.press('Enter')
-      await task.getByText('You’ve hit your usage limit').last().waitFor()
+      await task.getByText(USAGE_LIMIT).last().waitFor()
       await task.getByRole('button', { name: 'Switch AI' }).click()
       const lists = page.getByRole('menu')
 
@@ -102,6 +102,10 @@ export const botTurnScenarios: Scenario[] = [
           agentEvents(stack).filter((event) => event === 'finish E2E_DELIVERY:missing').length >
           introductions,
       )
+      // A new Agent may start on Codex; the settings checked below are Claude Code's.
+      await (await settingButton(page, /^AI:/)).click()
+      await pickInRow(page, 'E2E fixture agent', /^Claude Code/)
+      await setBotDetails(page, false)
       // E2E_SLOW keeps the turn going long enough for the 4 s poll to see it start.
       await send(page, `Work a while E2E_SLOW ${marker}`)
       await thinking.first().waitFor({ timeout: 30_000 })

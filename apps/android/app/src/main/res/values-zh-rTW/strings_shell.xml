@@ -18,9 +18,9 @@
     <string name="shell_no_team_body">建立或加入團隊即可開始。</string>
     <string name="shell_link_error_title">無法開啟工作</string>
     <string name="shell_link_unavailable">此工作無法使用，或你的帳號沒有存取權限。</string>
-    <string name="shell_link_expired">登入已過期。請重新登入以開啟此 Agent。</string>
-    <string name="shell_link_retry">無法開啟此 Agent。請再試一次連結。</string>
-    <string name="shell_link_offline">無法開啟此 Agent。請檢查網路連線，然後再試一次連結。</string>
+    <string name="shell_link_expired">登入已過期。請重新登入以開啟此智慧體。</string>
+    <string name="shell_link_retry">無法開啟此智慧體。請再試一次連結。</string>
+    <string name="shell_link_offline">無法開啟此智慧體。請檢查網路連線，然後再試一次連結。</string>
     <string name="shell_server_settings">伺服器設定</string>
     <string name="shell_server_body">使用 Nuphos Cloud，或輸入自架後端的 HTTPS 位址。</string>
     <string name="shell_server_address">伺服器位址</string>
@@ -108,7 +108,7 @@
     <string name="shell_bot_chat_failed">智慧體已建立，但無法開啟它的聊天。請再試一次。</string>
     <string name="shell_bot_create_failed">無法建立這個智慧體。請再試一次。</string>
     <string name="shell_chat_fallback_title">聊天</string>
-    <string name="shell_rename_failed">無法重新命名此 Agent。請再試一次。</string>
+    <string name="shell_rename_failed">無法重新命名此智慧體。請再試一次。</string>
     <string name="shell_action_failed">操作失敗。請重新整理清單後再試一次。</string>
     <string name="shell_bot_now_chat_failed">它現在是智慧體了，但無法開啟它的聊天。請從「對話」頁面開啟後再試一次。</string>
     <string name="shell_watch_refresh_failed">無法重新整理監看狀態。請再試一次。</string>
@@ -116,7 +116,7 @@
     <string name="shell_watch_update_failed">無法更新監看狀態。請重新整理後再試一次。</string>
     <string name="shell_session_expired">你的登入已過期。請重新登入。</string>
     <string name="shell_unlink_forbidden">此工作無法使用，或你已沒有取消連結的權限。</string>
-    <string name="shell_unlink_failed">無法取消連結 Agent。請再試一次。</string>
+    <string name="shell_unlink_failed">無法取消連結智慧體。請再試一次。</string>
     <string name="shell_task_list_interrupted">工作清單重新整理中斷。請再試一次。</string>
     <string name="shell_inbox_empty_title">你都處理完了</string>
     <string name="shell_inbox_empty_body">當智慧體或工作需要你做決定時，會顯示在這裡。回答後就會離開收件匣。</string>
@@ -168,6 +168,7 @@
     <string name="shell_inbox_unsnooze">取消延後</string>
     <string name="desktop_fit_window">符合最前方的視窗</string>
     <string name="desktop_show_whole">顯示整個桌面</string>
+    <string name="shell_desktop_sharing_stopped">這台 Mac 已停止螢幕共享。請等兩分鐘後再重新開啟螢幕。</string>
     <string name="shell_desktop_permission_screen">在託管桌面的 Mac 上，打開「系統設定」&gt;「隱私權與安全性」&gt;「螢幕錄製」。允許 %1$s，然後重新打開該 App 並再試一次。</string>
     <string name="shell_desktop_permission_accessibility">在託管桌面的 Mac 上，打開「系統設定」&gt;「隱私權與安全性」&gt;「輔助使用」。允許 %1$s，然後再試一次。</string>
     <string name="shell_use_passkey">改用密碼金鑰</string>

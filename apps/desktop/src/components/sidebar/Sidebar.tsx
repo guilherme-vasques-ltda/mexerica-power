@@ -100,6 +100,7 @@ export const Sidebar = memo(function Sidebar({
     ...chats
   } = useSidebarChats({
     teamId,
+    userId: user?.id,
     agentSessionId,
     chatShown,
     onArchived: onChatArchived,
@@ -286,6 +287,7 @@ export const Sidebar = memo(function Sidebar({
             partial={chats.partial}
             listProps={listProps}
             lifecycle={lifecycle}
+            sidebarVisible={showSidebar}
             onScroll={chrome.handleNavScroll}
           />
         ) : (

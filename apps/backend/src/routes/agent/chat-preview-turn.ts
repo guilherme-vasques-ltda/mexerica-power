@@ -57,6 +57,7 @@ import { compactionStep } from '@/mexerica/manual-compaction/outcome'
 import { observeElicitationTurnFrame } from '@/mexerica/mcp-extras/watchdog-registry'
 import { noNewsReason } from '@/mexerica/news-only/turn'
 import { observeRunProof } from '@/mexerica/run-proof/observe'
+import { callsById } from '@/mexerica/dispatched-tool/repeated-id'
 import { observeTodoAdoption } from '@/mexerica/todo-policy/adoption'
 import { putBackHeld } from '@/mexerica/queue-delivery/holds'
 import { TriggerTimedOut } from '@/mexerica/trigger-timeout'
@@ -137,6 +138,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const acc = { text: '', reasoning: '' }
   const orderedParts = createPreviewAssistantPartAccumulator()
   const toolLog = createPreviewToolLog()
+  const calls = callsById(args.endpoint.provider, toolLog.states)
   const journal = journalTurnTools(
     {
       userId: actorUserId,
@@ -180,7 +182,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         observeElicitationTurnFrame(teamId, sessionId, frame)
       }
       pausing.frame(frame)
-      cards.frame(frame)
+
+      return cards.frame(frame, state.current().done)
     },
   })
 
@@ -223,7 +226,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   if (args.observeRepeatedFailures && !prepared.carried.every(isAutomationQueueEntry))
     repeats.stopFailures()
 
-  installPreviewFrameConsumer(state, toolLog, prepared.memory)
+  installPreviewFrameConsumer(state, toolLog, prepared.memory, orderedParts)
 
   const access = await previewTurnAccess(args, prepared, () => state.unbind(), executionId)
   const isolated = Boolean(prepared.publicSearchRevision)
@@ -242,12 +245,15 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       sessionId,
       actorUserId,
     })
-  steered.push(...carriedUserMessages(prepared.carried))
+  steered.push(...carriedUserMessages(prepared.carriedForTurn ?? prepared.carried))
   const automation = automationRun(args, prepared.carried.length > 0)
 
   appendAgentRunPhase(run, 'thinking')
   const adopt = (decision: PreviewDecision) => {
-    if (state.onResume(decision)) args.onRunHandoff?.(state.current())
+    if (state.onResume(decision)) {
+      cards.resumed(state.emit)
+      args.onRunHandoff?.(state.current())
+    }
   }
 
   const pushed = pushedRequests()
@@ -262,9 +268,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       pausing.decision(wait.waitId, false)
       cards.waiting(wait)
     },
+    onAnswered: cards.answered,
     onResume: (wait, decision) => {
       pausing.decision(wait.waitId, true)
-      cards.answered(wait)
       adopt(decision)
     },
   })
@@ -288,6 +294,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
   await outside?.started
   const handleTool = (update: Parameters<typeof handlePreviewToolUpdate>[2]) => {
+    calls.tool(update)
     repeats.tool(update)
     proof.tool(update)
     pausing.tool(update)
@@ -318,8 +325,13 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       conversationOwnerUserId: userId,
       turnKey: executionId,
       turnOrigin: args.origin,
+      turnHuman: args.humanTurn,
+      ...(args.turnSource === 'agent.thread' && !args.resume && !prepared.carried.length
+        ? { delegationInputId: args.messages.at(-1)?.id }
+        : {}),
       undoKey: runTurnKey(run),
       ownRequest: prepared.ownRequest,
+      openingProjectRequest: prepared.openingProjectRequest,
       engineTopicRelay,
       triggerTimeoutMs: args.triggerTimeoutMs,
       locale: args.locale,
@@ -459,6 +471,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       onPermissionRequest: pausing.permission(
         turnPermissions(args, state, access.mcpServers, executionId, toolLog, {
           handleTool,
+          asked: calls.asked,
           onDecision: adopt,
           // Asking means the agent started on this send: it leaves the queue first.
           beforeAsk: handOff.take,

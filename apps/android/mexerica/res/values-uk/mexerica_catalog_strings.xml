@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_catalog_add">Додати з каталогу</string>
-    <string name="mexerica_catalog_empty">Підключіть інші служби до свого облікового запису. Дозволити кожен Агент у Агента деталей.</string>
-    <string name="mexerica_catalog_each_starts_empty">Кожне підключення починається без дозволу Агент. Дозволити відповідно до Агента у Агента деталей.</string>
+    <string name="mexerica_catalog_empty">Підключіть інші служби до свого облікового запису. Дозвольте їх кожному Агенту у відомостях про Агента.</string>
+    <string name="mexerica_catalog_each_starts_empty">Кожне підключення спочатку не має дозволених Агентів. Дозвольте його кожному Агенту окремо у відомостях про Агента.</string>
     <string name="mexerica_catalog_reconnect_required">Потрібне повторне підключення</string>
     <string name="mexerica_catalog_reconnect">Повторне підключення</string>
     <string name="mexerica_catalog_rename">Перейменувати</string>
@@ -11,7 +11,7 @@
     <string name="mexerica_catalog_only_me">Тільки я</string>
     <string name="mexerica_catalog_project_confirmed">Проект підтверджено</string>
     <string name="mexerica_catalog_remove_title">Вилучити це підключення?</string>
-    <string name="mexerica_catalog_remove_body">Агенти відразу втрачає доступ до %1$s, і обліковий запис відключається в сервісі.</string>
+    <string name="mexerica_catalog_remove_body">Агенти одразу втрачають доступ до %1$s, а обліковий запис відключається в сервісі.</string>
     <string name="mexerica_catalog_remove_failed">Не вдалося видалити з\'єднання</string>
     <string name="mexerica_catalog_remove_changed">Підключення змінилося; список оновлено. Спробуйте ще раз.</string>
     <string name="mexerica_catalog_stays_private">Обліковий запис, отриманий із прямого підключення Google: він залишається лише у вас.</string>
@@ -23,7 +23,7 @@
     <string name="mexerica_catalog_connected">%1$s підключено</string>
     <string name="mexerica_catalog_cancelled">Підключення було скасовано.</string>
     <string name="mexerica_catalog_search">Пошукові служби</string>
-    <string name="mexerica_catalog_sign_in_note">Ви входите на сторінку сервісу; Mexerica ніколи не бачить ваш пароль. Нові підключення починаються без дозволу Агент.</string>
+    <string name="mexerica_catalog_sign_in_note">Ви входите на сторінці сервісу; Mexerica ніколи не бачить ваш пароль. Нові підключення спочатку не мають дозволених Агентів.</string>
     <string name="mexerica_catalog_connect">Підключитися</string>
     <string name="mexerica_catalog_show_more">Показати більше</string>
     <string name="mexerica_catalog_none_found">Жодна послуга не відповідає цьому пошуку.</string>

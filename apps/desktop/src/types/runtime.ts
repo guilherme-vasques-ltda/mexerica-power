@@ -82,6 +82,8 @@ export type LocalRuntimeSummary = {
   signedIn: boolean | null
   /** Someone lost access since it was signed in; only a sign-in through Nuphos renews it. */
   signInEnded?: true
+  /** Connected computer reporting its inventory without this agent. */
+  agentUnavailable?: boolean
   /** Why the runtime CLI failed its existing startup probe. */
   probeError?: string
   /** Who signed it in through Nuphos, and when, while it is signed in. */

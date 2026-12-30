@@ -30,6 +30,8 @@ function linkLabel(id: AboutLinkId): string {
       return t('License')
     case 'notices':
       return t('Copyright notices')
+    case 'support':
+      return t('Contact support')
     case 'artLicense':
       return t('Art license')
     case 'desktopDownload':

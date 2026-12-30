@@ -142,3 +142,35 @@ test('one chat draft for a single viewed revision with two captures and no parti
   assert.equal(channelSeed('chat')?.text, 'Sales: ' + batch.text)
   consumeChannelSeed('chat')
 })
+
+test('a failed two-option draft can retry with the same files and text only once', async () => {
+  const staged: string[] = []
+
+  window.api.mexericaStagePage = async (id, html) => {
+    staged.push(id, String(html[0]))
+
+    return { id, files: [id] }
+  }
+  window.api.mexericaFinishPage = async (_id, keep) => {
+    finished.push(keep)
+  }
+  const reply = {
+    text: 'Use B with the photo from A.',
+    otherPage: { name: 'option-b-v4', bytes: Uint8Array.of(4) },
+    current: () => true,
+    verify: async () => true,
+  }
+  const prepare = () => preparePageChat(origin, 'Sales', bytes, open, 'owner', reply)
+
+  destination = null
+  await assert.rejects(prepare(), /Private chat unavailable/)
+  assert.equal(channelSeed('chat'), null)
+  destination = 'bot'
+  assert.equal(await prepare(), true)
+  assert.deepEqual(staged, ['sales', '1', 'option-b-v4', '4', 'sales', '1', 'option-b-v4', '4'])
+  assert.deepEqual(finished.splice(0), [false, false, true, true])
+  assert.equal(channelSeed('chat')?.text, 'Sales: ' + reply.text)
+  assert.deepEqual(channelSeed('chat')?.filePaths, ['sales', 'option-b-v4'])
+  consumeChannelSeed('chat')
+  assert.equal(channelSeed('chat'), null)
+})

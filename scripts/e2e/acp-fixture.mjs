@@ -3,7 +3,7 @@
 // Deterministic model substitute, behind the real OpenAB executable and ACP transport.
 // No network tools, GitHub credentials, or real inference are used.
 import { randomUUID } from 'node:crypto'
-import { appendFileSync, existsSync } from 'node:fs'
+import { appendFileSync, existsSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
 
@@ -92,8 +92,9 @@ async function delegate(sessionId, fast) {
 }
 const permission = (...args) => askPermission({ send, log }, ...args)
 
-// Sessions whose answer the first agent refuses as out of usage (#3055).
-const late = new Set()
+// A session whose answer the first agent refuses as out of usage (#3055). On disk: the agent can
+// be started again between the question and its answer.
+const lateMark = (sessionId) => `${process.env.E2E_ACP_LOG}.late-${sessionId}`
 
 async function prompt({ sessionId, prompt: parts, _meta }) {
   const text = parts
@@ -114,9 +115,10 @@ async function prompt({ sessionId, prompt: parts, _meta }) {
   })
   if (streams(text)) return stream({ call, send, log, sessionId, text })
   // #3051, #3055: the first agent refuses this prompt, or an E2E_ASK_LATE answer, as out of usage.
-  if (text.includes('E2E_ASK_LATE')) late.add(sessionId)
+  if (text.includes('E2E_ASK_LATE')) writeFileSync(lateMark(sessionId), '')
   const outOfUsage =
-    text.includes('E2E_USAGE_LIMIT') || (late.has(sessionId) && !text.includes('E2E_ASK'))
+    text.includes('E2E_USAGE_LIMIT') ||
+    (existsSync(lateMark(sessionId)) && !text.includes('E2E_ASK'))
 
   refuse(text, outOfUsage && process.env.E2E_AGENT !== 'second', { send, sessionId })
   // Nuphos tells the agent when a person dismisses its question.

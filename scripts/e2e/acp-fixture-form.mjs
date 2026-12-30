@@ -1,13 +1,16 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The fixture agent's part in filling a website's form: it asks for the details in one
 // secure card, then enters the saved files with local_browser `fill`. It never opens them.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 
 /** `call`, `log` and `refused` are the fixture's own; the result handles one prompt's text. */
 export function formSteps({ call, log, refused }) {
-  // The site each session asked a form's details for, as `host:port`.
-  const forms = new Map()
+  // The site each session asked a form's details for, as `host:port`: kept in a file, since the
+  // session can be loaded by another process before the card is answered.
+  const kept = (sessionId) => `${process.env.E2E_ACP_LOG}.form-${sessionId}`
 
   async function ask(sessionId, site, device) {
-    forms.set(sessionId, { site, device })
+    writeFileSync(kept(sessionId), JSON.stringify({ site, device }))
     const message = await call(sessionId, 'request_user_decision', {
       label: 'Ask for the form details',
       category: 'credential',
@@ -41,10 +44,10 @@ export function formSteps({ call, log, refused }) {
     const site = /E2E_FORM:(\S+)/.exec(text)?.[1]
 
     if (site) await ask(sessionId, site, /E2E_DEVICE:(\S+)/.exec(text)?.[1])
-    if (!forms.has(sessionId) || !text.includes('saved to these files')) return
+    if (!text.includes('saved to these files') || !existsSync(kept(sessionId))) return
     // The card's answer names one file per field.
     const saved = [...text.matchAll(/^(E2E_\w+): (\S+)$/gm)].map(([, name, path]) => [name, path])
-    const { site: asked, device } = forms.get(sessionId)
+    const { site: asked, device } = JSON.parse(readFileSync(kept(sessionId), 'utf8'))
 
     // The same page under another host name is another origin: tried first, then the site itself.
     await fillAt(

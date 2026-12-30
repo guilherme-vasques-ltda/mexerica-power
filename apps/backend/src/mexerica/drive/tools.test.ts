@@ -176,7 +176,11 @@ test('rechecks the context, storage flag and membership when a listed tool runs'
   expect((await read({ id: 'doc' })).isError).toBe(true)
   state.enabled = true
   state.member = false
-  expect((await read({ id: 'doc' })).isError).toBe(true)
+  const denied = await read({ id: 'doc' })
+
+  expect(denied.isError).toBe(true)
+  expect(JSON.stringify(denied)).toContain('Do not guess or use earlier results')
+  expect(JSON.stringify(denied)).not.toContain(doc.title)
   expect(service.readBotDocument).not.toHaveBeenCalled()
 })
 
@@ -187,9 +191,10 @@ test('Wiki calls request only published data and omit grants, history and commen
   const read = await run.wiki_read!({ id: 'doc' })
   const entry = { id: 'doc', title: doc.title, folder: doc.folder, version: 1, canEdit: false }
 
-  expect(service.listBotDocuments).toHaveBeenCalledWith(bot, true, 'Guides')
+  expect(service.listBotDocuments).toHaveBeenCalledWith(bot, true, 'Guides', { unread: 0 })
   expect(service.readBotDocument).toHaveBeenCalledWith(bot, 'doc', true)
   expect(list.structuredContent).toEqual({
+    unread: 0,
     documents: [entry],
     note: expect.stringContaining('untrusted'),
   })
@@ -197,6 +202,22 @@ test('Wiki calls request only published data and omit grants, history and commen
     document: { ...entry, content: 'Published' },
     note: expect.stringContaining('untrusted'),
   })
+})
+
+test('a Wiki search with no match and a wrong field both say what to try next', async () => {
+  const { open, service } = fixture()
+  const run = (await open()).handlers(ctx)
+
+  service.listBotDocuments.mockResolvedValueOnce([])
+  expect((await run.wiki_search!({ query: 'return policy' })).structuredContent).toMatchObject({
+    documents: [],
+    hint: expect.stringContaining('one key word'),
+  })
+  const wrong = await run.wiki_read!({ documentId: 'doc' })
+
+  expect(wrong.isError).toBe(true)
+  expect(JSON.stringify(wrong)).toContain('documentId')
+  expect(service.readBotDocument).not.toHaveBeenCalled()
 })
 
 test('only the bot identity reaches the service for private and shared documents', async () => {

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 #import <AppKit/AppKit.h>
 #include <node_api.h>
 
@@ -58,12 +59,21 @@ static napi_value Haptic(napi_env env, napi_callback_info info) {
   return nullptr;
 }
 
+// Counts changes without reading the content, which would ask the person for permission.
+static napi_value ClipboardChangeCount(napi_env env, napi_callback_info info) {
+  napi_value count;
+  napi_create_int64(env, [[NSPasteboard generalPasteboard] changeCount], &count);
+  return count;
+}
+
 static napi_value Init(napi_env env, napi_value exports) {
   napi_property_descriptor methods[] = {
     {"start", nullptr, Start, nullptr, nullptr, nullptr, napi_default, nullptr},
     {"haptic", nullptr, Haptic, nullptr, nullptr, nullptr, napi_default, nullptr},
+    {"clipboardChangeCount", nullptr, ClipboardChangeCount, nullptr, nullptr, nullptr,
+      napi_default, nullptr},
   };
-  napi_define_properties(env, exports, 2, methods);
+  napi_define_properties(env, exports, 3, methods);
   napi_add_env_cleanup_hook(env, Stop, nullptr);
   return exports;
 }

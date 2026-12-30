@@ -2,12 +2,14 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { getConversationMessages } from '@/lib/agent/db/conversations'
 import { agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 import { AppError, errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
+import { replyMessageId } from './reply-id'
 import { sendOnce } from './send-once'
 import { chatReceipts, RECEIVING_LEASE_MS, takeDelivery } from './store'
 
@@ -35,6 +37,7 @@ type Turn = 'store' | 'queue' | 'refuse' | 'lose' | 'never'
 /** The chat route in place of the real one: it counts what ran. */
 function server(turn: { now: Turn }, enabled = true) {
   const ran: string[] = []
+  const sessionId = `chat-${new ObjectId().toHexString()}`
   const app = new Hono<{ Variables: AuthVariables }>()
 
   app.onError(errorHandler)
@@ -51,7 +54,11 @@ function server(turn: { now: Turn }, enabled = true) {
     }),
   )
   app.post('/chat', async (c) => {
-    const body = await c.req.json<{ id: string; messages: { id: string }[] }>()
+    const body = await c.req.json<{
+      id: string
+      streamId?: string
+      messages: { id: string; role: 'user'; parts: unknown[] }[]
+    }>()
     const { id } = body.messages[0]!
 
     if (turn.now === 'refuse') throw new AppError(409, 'runtime_offline', 'offline')
@@ -67,14 +74,25 @@ function server(turn: { now: Turn }, enabled = true) {
       parts: [],
       metadata: { sender: { id: c.get('userId') } },
     } as never)
-    // The message is kept, and the answer never reaches the app.
-    if (turn.now === 'lose') throw new Error('connection reset')
+    // The turn's reply is kept, but the first connection drops before the device sees it.
+    if (turn.now === 'lose') {
+      await agentMessages().insertOne({
+        sessionId: body.id,
+        userId: owner,
+        messageId: replyMessageId(body.streamId!, body.messages),
+        index: ran.length + 1,
+        role: 'assistant',
+        parts: [{ type: 'text', text: 'The budget is ready.' }],
+      } as never)
+      throw new Error('connection reset')
+    }
 
     return new Response('data: x\n\n')
   })
 
   return {
     ran,
+    sessionId,
     send: (
       message = new ObjectId().toHexString(),
       extra: object = {},
@@ -84,7 +102,7 @@ function server(turn: { now: Turn }, enabled = true) {
         method: 'POST',
         headers: { 'content-type': 'application/json', ...headers },
         body: JSON.stringify({
-          id: `chat-${teamId}`,
+          id: sessionId,
           teamId,
           sendOnce: true,
           messages: [{ id: message, role: 'user', parts: [{ type: 'text', text: 'Oi' }] }],
@@ -95,20 +113,29 @@ function server(turn: { now: Turn }, enabled = true) {
 }
 
 test.skipIf(!process.env.TEST_MONGODB_URI)(
-  'a message sent again after its answer was lost runs once',
+  'a message sent again after its connection was lost runs once and keeps one visible reply',
   async () => {
     const turn: { now: Turn } = { now: 'lose' }
-    const { ran, send } = server(turn)
-    const first = await send('lost-answer')
+    const { ran, send, sessionId } = server(turn)
+    const id = 'lost-answer'
+    const streamId = `${id}-turn`
+    const first = await send(id, { streamId })
 
     expect(first.status).toBe(500)
     turn.now = 'store'
-    const again = await send('lost-answer')
+    const again = await send(id, { streamId })
 
     expect(again.status).toBe(202)
-    expect(await again.json()).toEqual({ status: 'accepted', messageId: 'lost-answer' })
-    expect((await send('lost-answer')).status).toBe(202)
-    expect(ran).toEqual(['lost-answer'])
+    expect(await again.json()).toEqual({ status: 'accepted', messageId: id })
+    expect((await send(id, { streamId })).status).toBe(202)
+    expect(ran).toEqual([id])
+    const messages = await getConversationMessages(sessionId, owner)
+
+    expect(messages.map(({ messageId, role }) => [messageId, role])).toEqual([
+      [id, 'user'],
+      [streamId, 'assistant'],
+    ])
+    expect(messages[1]?.parts).toEqual([{ type: 'text', text: 'The budget is ready.' }])
   },
 )
 
@@ -207,5 +234,58 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
 
     expect((await off.send('off')).status).toBe(409)
     expect(off.ran).toEqual([])
+  },
+)
+
+test.skipIf(!process.env.TEST_MONGODB_URI)(
+  'a receipt never acknowledges a different message',
+  async () => {
+    const { send, ran } = server({ now: 'queue' })
+    const id = 'changed-content'
+
+    expect((await send(id)).status).toBe(202)
+    const changed = await send(id, {
+      messages: [{ id, role: 'user', parts: [{ type: 'text', text: 'Another request' }] }],
+    })
+
+    expect(changed.status).toBe(409)
+    expect((await send(id)).status).toBe(202)
+    expect(ran).toEqual([id])
+  },
+)
+
+test.skipIf(!process.env.TEST_MONGODB_URI)(
+  'taking over an expired legacy receipt binds the content of the new delivery',
+  async () => {
+    const { send, ran, sessionId } = server({ now: 'queue' })
+    const id = 'legacy-expired'
+    const scope = { teamId, actorUserId: owner, sessionId, messageId: id }
+
+    expect(await takeDelivery(scope, new Date(Date.now() - RECEIVING_LEASE_MS))).toBeObject()
+    expect((await send(id)).status).toBe(202)
+    const changed = await send(id, {
+      messages: [{ id, role: 'user', parts: [{ type: 'text', text: 'A different request' }] }],
+    })
+
+    expect(changed.status).toBe(409)
+    expect(await changed.json()).toMatchObject({ error: { code: 'message_id_conflict' } })
+    expect((await send(id)).status).toBe(202)
+    expect(ran).toEqual([id])
+  },
+)
+
+test.skipIf(!process.env.TEST_MONGODB_URI)(
+  'an accepted legacy receipt stays accepted without inventing a hash from a resend',
+  async () => {
+    const { send, ran, sessionId } = server({ now: 'queue' })
+    const id = 'legacy-accepted'
+    const scope = { teamId, actorUserId: owner, sessionId, messageId: id }
+    const legacy = await takeDelivery(scope)
+
+    if (typeof legacy === 'string') throw new Error('expected a new receipt')
+    await legacy.accept()
+    expect((await send(id)).status).toBe(202)
+    expect((await chatReceipts().findOne(scope))?.contentHash).toBeUndefined()
+    expect(ran).toEqual([])
   },
 )

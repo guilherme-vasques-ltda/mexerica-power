@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { t } from '../../../i18n'
+import { MyRequests } from '../../../mexerica/my-requests/MyRequests'
 
 import { MIN_RAIL_TURNS, pickRailTurns, turnPreview } from './railTurns'
 import { TurnRailCard } from './TurnRailCard'
@@ -53,10 +55,18 @@ export function TurnRail({
   messages,
   scrollRef,
   onBeforeJump,
+  visible,
+  userId,
+  foreign,
+  hasEarlier,
 }: {
   messages: Message[]
   scrollRef: RefObject<HTMLDivElement | null>
   onBeforeJump: () => void
+  visible?: boolean
+  userId?: string
+  foreign?: boolean
+  hasEarlier?: boolean
 }) {
   const turns = useMemo(() => pickRailTurns(messages), [messages])
   const { inView, jumpTo } = useTurnRail(scrollRef, turns, onBeforeJump)
@@ -92,7 +102,6 @@ export function TurnRail({
     [messages, previewTurn],
   )
 
-  if (turns.length < MIN_RAIL_TURNS) return null
   const tabStop = Math.max(0, firstInView)
   const focus = pointed ?? card?.index ?? null
 
@@ -139,45 +148,50 @@ export function TurnRail({
   return (
     <div
       ref={railRef}
-      className="absolute right-3 top-1/2 z-10 -translate-y-1/2"
+      className="absolute end-3 top-1/2 z-10 -translate-y-1/2"
       onPointerEnter={() => window.clearTimeout(timerRef.current)}
       onPointerLeave={leave}
     >
-      <nav
-        ref={navRef}
-        aria-label={t('Conversation turns')}
-        onKeyDown={onKeyDown}
-        onPointerLeave={() => setPointed(null)}
-        onBlur={leave}
-        className="scrollbar-none flex max-h-[60vh] flex-col overflow-y-auto overscroll-contain py-1"
-      >
-        {turns.map((turn, i) => {
-          const lit = inView.has(turn.id)
+      {visible !== false && (
+        <MyRequests {...{ messages, userId, foreign, hasEarlier }} jumpTo={jump} />
+      )}
+      {turns.length >= MIN_RAIL_TURNS && (
+        <nav
+          ref={navRef}
+          aria-label={t('Conversation turns')}
+          onKeyDown={onKeyDown}
+          onPointerLeave={() => setPointed(null)}
+          onBlur={leave}
+          className="scrollbar-none flex max-h-[60vh] flex-col overflow-y-auto overscroll-contain py-1"
+        >
+          {turns.map((turn, i) => {
+            const lit = inView.has(turn.id)
 
-          return (
-            <button
-              key={turn.id}
-              type="button"
-              data-turn-id={turn.id}
-              tabIndex={i === tabStop ? 0 : -1}
-              aria-label={t('Turn {n}: {title}', { n: String(i + 1), title: turn.title })}
-              aria-current={i === firstInView ? 'location' : undefined}
-              onClick={() => jump(turn.id)}
-              onPointerEnter={(e) => point(i, e.currentTarget, false)}
-              onFocus={(e) => point(i, e.currentTarget, true)}
-              className="flex h-2.5 w-7 shrink-0 items-center justify-end rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-line-focus"
-            >
-              <span
-                style={{ transform: `scaleX(${String(tickScale(i, focus))})` }}
-                className={clsx(
-                  'block h-0.5 w-[26px] origin-right rounded-full bg-current transition-[transform,opacity,color] duration-150 ease-out motion-reduce:transition-none',
-                  tickTone(i === focus, lit && focus === null),
-                )}
-              />
-            </button>
-          )
-        })}
-      </nav>
+            return (
+              <button
+                key={turn.id}
+                type="button"
+                data-turn-id={turn.id}
+                tabIndex={i === tabStop ? 0 : -1}
+                aria-label={t('Turn {n}: {title}', { n: String(i + 1), title: turn.title })}
+                aria-current={i === firstInView ? 'location' : undefined}
+                onClick={() => jump(turn.id)}
+                onPointerEnter={(e) => point(i, e.currentTarget, false)}
+                onFocus={(e) => point(i, e.currentTarget, true)}
+                className="flex h-2.5 w-7 shrink-0 items-center justify-end rounded-sm outline-none focus-visible:ring-1 focus-visible:ring-line-focus"
+              >
+                <span
+                  style={{ transform: `scaleX(${String(tickScale(i, focus))})` }}
+                  className={clsx(
+                    'block h-0.5 w-[26px] origin-[inline-end] rounded-full bg-current transition-[transform,opacity,color] duration-150 ease-out motion-reduce:transition-none',
+                    tickTone(i === focus, lit && focus === null),
+                  )}
+                />
+              </button>
+            )
+          })}
+        </nav>
+      )}
       {cardTurn && (
         <TurnRailCard
           title={cardTurn.title}
