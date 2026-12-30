@@ -45,6 +45,7 @@ import { appendAgentRunFrame } from './run-frames'
 import { agentRunKey, agentRuns, createAgentRun } from './run-registry'
 import { streamAgentRunResponse } from './run-stream'
 import { isQueued, queuedReply } from './session-queue-sign-in'
+import { isAnsweredResend } from './session-queue-resend'
 import { queuedChatContext, queuedChatReply } from './session-queue-turn'
 import { readTeamIdCandidate, resolveVerifiedTeamId, sanitizeKubeContextHeader } from './team-scope'
 import { heldTopic, tellOlderDesktop } from './topic-held-send'
@@ -242,6 +243,21 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
     const { releaseAgentRunClaim, queuedItem } = admission
 
     try {
+      // Queue admission already checked its own item under the claim. Legacy
+      // and direct-only sends reach this point without a queue item.
+      if (
+        resumeParams.conversation &&
+        releaseAgentRunClaim &&
+        !queuedItem &&
+        (await isAnsweredResend(resumeParams))
+      ) {
+        if (media) throw attachmentsUnavailable()
+        const reply = queuedChatReply(body, { status: 'queued', streamId })
+
+        releaseAgentRunClaim()
+
+        return reply
+      }
       const slackPlan =
         slackThread || conversationForResume
           ? await buildSlackBoundTurnPlan({
