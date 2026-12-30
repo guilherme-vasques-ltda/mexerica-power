@@ -232,4 +232,6 @@
     <string name="chat_trigger_run_paused">一時停止中です。実行後も一時停止のままです。</string>
     <string name="chat_trigger_run_started">自動化を開始しました。エージェントが作業中の場合は、手が空きしだい実行されます。</string>
     <string name="chat_trigger_run_failed">自動化を実行できませんでした</string>
+    <string name="attachment_ref_image">画像 %1$d</string>
+    <string name="attachment_ref_video">動画 %1$d</string>
 </resources>

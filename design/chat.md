@@ -6,6 +6,8 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## 5.5 Chat
 
+- **Tabelas no iPhone**. O VoiceOver percorre as células de cada linha antes de passar à seguinte. A primeira linha é de cabeçalhos. Atualize os rótulos e a ordem à medida que a resposta chega. Preserve a seleção por toque longo.
+
 - **Guardar na memória pessoal** aparece nas ações da mensagem escrita pelo dono de uma tarefa particular elegível no Desktop. O diálogo reapresenta o texto, permite editar a frase e identifica o alcance pessoal na equipe atual. **Cancelar** fecha o diálogo. **Salvar** confirma e abre a lembrança em Memórias. Se a tentativa falhar, o rascunho fica disponível no diálogo.
 
 - **Estúdio de jogos** no Desktop. A proposta no chat direto abre uma partida em prévia isolada. Abaixo de 820 px, o painel ocupa a conversa. Compare as mudanças ou teste uma fase com vidas completas. O Estúdio sinaliza fases que permitem vencer parado, em uma direção ou com o ímã. Para pedir uma revisão, confira o projeto, os alertas e a tentativa antes de enviar. Os arquivos ficam fora da mensagem. Aplicar guarda até dez versões locais por pessoa, equipe, Agente e conversa. Desfazer volta à anterior. O HTML permite jogar offline. Para editar depois, guarde o ZIP com mídia ou o JSON sem mídia.
