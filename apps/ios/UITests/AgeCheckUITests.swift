@@ -41,7 +41,7 @@ final class AgeCheckUITests: XCTestCase {
     }
 
     func testEveryoneElseEnters() {
-        for answer in [nil, "15", "16", "18", "not-required", "declined", "unavailable"] {
+        for answer in [nil, "16", "18", "not-required", "declined", "unavailable"] {
             launch(answer)
             XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 20), answer ?? "off")
             XCTAssertFalse(again.waitForExistence(timeout: 2), answer ?? "off")
@@ -49,8 +49,8 @@ final class AgeCheckUITests: XCTestCase {
     }
 
     func testNoAnswerWhereThePolicyCloses() {
-        for answer in ["15", "declined", "unavailable"] {
-            launch(answer, closes: true)
+        for answer in ["under18", "15", "declined", "unavailable"] {
+            launch(answer, closes: !answer.hasPrefix("under") && answer != "15")
             XCTAssertTrue(app.staticTexts["We could not confirm your age range"].waitForExistence(timeout: 20), answer)
         }
         keep("idade-sem-resposta-en")

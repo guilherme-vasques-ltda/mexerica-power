@@ -17,12 +17,13 @@ final class AgeCheck {
 
     init(policy: AgeCheckPolicy = .current, read: @escaping @MainActor (AgeCheckPolicy) async -> AgeAnswer = AgeCheck.system) {
         #if DEBUG
-        // `-age-answer <under|13|15|16|18|declined|unavailable|not-required>` stands in for the system's
-        // answer (15 is a range that crosses the minimum age), and `-age-closes` closes the app to who gave none.
+        // `-age-answer <under|under18|13|15|16|18|declined|unavailable|not-required>` stands in for the system's
+        // answer (under18 and 15 are ranges that hold the minimum age inside), and `-age-closes` closes the app to who gave none.
         let arguments = CommandLine.arguments
         if let at = arguments.firstIndex(of: "-age-answer"), at + 1 < arguments.count {
             let answer: AgeAnswer = switch arguments[at + 1] {
             case "under": .range(from: nil, to: 13)
+            case "under18": .range(from: nil, to: 18)
             case "13": .range(from: 13, to: 16)
             case "15": .range(from: 15, to: 18)
             case "16": .range(from: 16, to: 18)
@@ -34,7 +35,6 @@ final class AgeCheck {
             var simulated = policy
             simulated.isOn = true
             if arguments.contains("-age-closes") {
-                simulated.whenRangeCrosses = .closes
                 simulated.whenDeclined = .closes
                 simulated.whenUnavailable = .closes
             }

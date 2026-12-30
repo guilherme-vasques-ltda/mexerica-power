@@ -18,10 +18,13 @@ struct AgeCheckTests {
     }
 
     @Test func noAnswerAndARangeThatCrossesFollowThePolicy() {
-        let closed = AgeCheckPolicy(whenRangeCrosses: .closes, whenDeclined: .closes, whenUnavailable: .closes)
-        for answer in [AgeAnswer.declined, .unavailable, .range(from: 15, to: 18), .range(from: nil, to: 18), .range(from: 13, to: nil)] {
+        for answer in [AgeAnswer.declined, .unavailable] {
             #expect(AgeCheckPolicy().verdict(answer) == .opens)
-            #expect(closed.verdict(answer) == .unconfirmed)
+            #expect(AgeCheckPolicy(whenDeclined: .closes, whenUnavailable: .closes).verdict(answer) == .unconfirmed)
+        }
+        for answer in [AgeAnswer.range(from: 15, to: 18), .range(from: nil, to: 18), .range(from: 13, to: nil)] {
+            #expect(AgeCheckPolicy().verdict(answer) == .unconfirmed)
+            #expect(AgeCheckPolicy(whenRangeCrosses: .opens).verdict(answer) == .opens)
         }
     }
 

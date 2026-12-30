@@ -23,8 +23,9 @@ struct AgeCheckPolicy: Sendable {
     /// One of `gates`.
     var minimumAge = 16
     var places = Places.whereTheLawAsks
-    /// The system can use the ranges of the local law instead of `gates`, so one may hold the minimum age inside it.
-    var whenRangeCrosses = WithoutAnswer.opens
+    /// The system can use the ranges of the local law instead of `gates`, so one may hold the minimum age inside it,
+    /// such as "under 18", which can be a child.
+    var whenRangeCrosses = WithoutAnswer.closes
     var whenDeclined = WithoutAnswer.opens
     var whenUnavailable = WithoutAnswer.opens
 
