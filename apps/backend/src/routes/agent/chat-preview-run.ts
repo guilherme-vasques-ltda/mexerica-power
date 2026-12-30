@@ -244,18 +244,19 @@ export function createPreviewRunState(args: {
   run: AgentRun
   userId: string
   sessionId: string
-  observeFrame?: (frame: Record<string, unknown>) => void
+  observeFrame?: PreviewFrameConsumer
 }): PreviewRunState {
   let current = args.run
   let handedOff = false
   let frameConsumer: PreviewFrameConsumer | undefined
-  const bindCurrent = () =>
-    bindPreviewRunFrameBridge(current, args.userId, args.sessionId, (frame) => {
-      args.observeFrame?.(frame)
-
-      return frameConsumer ? frameConsumer(frame) : false
-    })
-  let unbind = bindCurrent()
+  const unbind = bindPreviewRunFrameBridge(
+    () => current,
+    args.userId,
+    args.sessionId,
+    (frame) => {
+      return frameConsumer?.(frame) || args.observeFrame?.(frame) || current.done
+    },
+  )
   const turnAbort = new AbortController()
   const follow = (run: AgentRun) => {
     const { signal } = run.abortController
@@ -275,7 +276,7 @@ export function createPreviewRunState(args: {
   follow(current)
 
   const emit = (frame: Record<string, unknown>) => {
-    args.observeFrame?.(frame)
+    if (args.observeFrame?.(frame)) return
     appendAgentRunFrame(current, `data: ${JSON.stringify({ ...frame, emittedAt: Date.now() })}\n\n`)
   }
   const close = () => {
@@ -298,14 +299,12 @@ export function createPreviewRunState(args: {
       // the stream ends; client tools additionally report the classic finish.
       current.lastFinishReason = wait.kind === 'client-tool' ? 'tool-calls' : 'stop'
       current.awaitingDecision = wait.kind
-      unbind()
       close()
     },
     onResume: (decision) => {
       if (!current.done) {
         if (!decision.streamId) return false
         current.lastFinishReason = 'stop'
-        unbind()
         close()
       }
       const next = createAgentRun(
@@ -320,15 +319,14 @@ export function createPreviewRunState(args: {
       follow(next)
       current = next
       handedOff = true
-      unbind = bindCurrent()
       appendAgentRunPhase(next, 'thinking')
 
       return true
     },
     finish: () => {
+      unbind()
       if (current.done) return
       current.lastFinishReason = 'stop'
-      unbind()
       close()
     },
     unbind: () => {

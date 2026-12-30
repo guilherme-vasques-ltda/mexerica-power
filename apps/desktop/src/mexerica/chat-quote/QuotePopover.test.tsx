@@ -268,6 +268,7 @@ test('the image action receives only selected prose from a finished reply', asyn
   </div>`
   document.body.append(root, mount)
   const images: { messageId: string; text: string }[] = []
+  const projects: QuoteSelectionTarget[] = []
   const app = createRoot(mount)
 
   await act(async () =>
@@ -276,6 +277,7 @@ test('the image action receives only selected prose from a finished reply', asyn
         rootRef: { current: root },
         active: true,
         onImage: (image) => images.push(image),
+        onSelectProject: (selection) => projects.push(selection),
       }),
     ),
   )
@@ -286,6 +288,25 @@ test('the image action receives only selected prose from a finished reply', asyn
 
   expect(readSelectionQuote(root, selectText(technical, 0, technical, 9))?.conclusion).toBe(false)
   expect(readSelectionQuote(root, selectText(first, 0, last, 7))?.conclusion).toBe(false)
+
+  await act(async () => {
+    selectText(technical, 0, technical, 9)
+    document.dispatchEvent(new dom.MouseEvent('mouseup', { bubbles: true }) as unknown as Event)
+    await new Promise((resolve) => setTimeout(resolve, 65))
+  })
+  const project = Array.from(document.querySelectorAll('button')).find(
+    (el) => el.textContent?.trim() === 'Create project',
+  )
+
+  assert.ok(project)
+  assert.equal(
+    Array.from(document.querySelectorAll('button')).some(
+      (el) => el.textContent?.trim() === 'Prepare image',
+    ),
+    false,
+  )
+  await act(async () => project.click())
+  expect(projects[0]?.text).toBe('Technical')
 
   await act(async () => {
     selectText(first, 0, first, 10)

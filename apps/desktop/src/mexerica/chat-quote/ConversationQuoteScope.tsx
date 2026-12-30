@@ -10,6 +10,8 @@ import { canWriteClipboardItems } from '../chat-ui/tableClipboard'
 import { useExcerptQuestionAvailable } from '../excerpt-question/useExcerptQuestionAvailable'
 import { ExcerptQuestion } from '../excerpt-question/ExcerptQuestion'
 import { ReopenTaskAtMark } from '../mark-unread/UnreadFromHere'
+import { useCapability } from '../projects/queries'
+import { SelectedProject } from '../projects/SelectedProject'
 
 import { QuoteJumpContext, useScopedQuoteJump } from './jumpToMessage'
 import { IndicatorQuote } from './indicatorQuote'
@@ -45,6 +47,7 @@ export function ConversationQuoteScope({
     loadingEarlier?: boolean
     readOnly?: boolean
     foreign?: boolean
+    canStartSelectedProject?: boolean
     unsaved?: boolean
     archived?: boolean
     slackThread?: unknown
@@ -112,6 +115,7 @@ export function ConversationQuoteScope({
 
   if (picked && !excerpt) setPicked(undefined)
   const canAsk = useExcerptQuestionAvailable(visible && !tab.readOnly && !!teamId)
+  const canStartProject = useCapability(teamId, 'projectFromSelection')
   const askAbout = (quote: QuoteSelectionTarget) => {
     const selected = tab.messages.find(({ id }) => id === quote.messageId)
 
@@ -140,6 +144,23 @@ export function ConversationQuoteScope({
     onLoadEarlier,
     revision: tab.messages.length,
   })
+  const quotePopover = (
+    onSelectProject?: (quote: QuoteSelectionTarget) => void,
+    reviewing = false,
+  ) => (
+    <WikiQuotePopover
+      teamId={tab.isBot || tab.unsaved || tab.archived || tab.slackThread ? undefined : teamId}
+      sessionId={tab.sessionId}
+      rootRef={root}
+      active={visible && !tab.readOnly && !excerpt && !showImage && !reviewing}
+      onQuote={onQuote}
+      onImage={canImage ? prepareImage : undefined}
+      onAskExcerpt={canAsk && composer ? askAbout : undefined}
+      onSelectProject={onSelectProject}
+    />
+  )
+  const canCollect =
+    canStartProject && visible && !tab.readOnly && tab.canStartSelectedProject && !accountLeft()
 
   return (
     <QuoteJumpContext.Provider value={jumpToQuoted}>
@@ -152,15 +173,20 @@ export function ConversationQuoteScope({
       <IndicatorQuote.Provider value={visible && !tab.readOnly ? onQuote : undefined}>
         {children}
       </IndicatorQuote.Provider>
-      <WikiQuotePopover
-        teamId={tab.isBot || tab.unsaved || tab.archived || tab.slackThread ? undefined : teamId}
-        sessionId={tab.sessionId}
-        rootRef={root}
-        active={visible && !tab.readOnly && !excerpt && !showImage}
-        onQuote={onQuote}
-        onImage={canImage ? prepareImage : undefined}
-        onAskExcerpt={canAsk && composer ? askAbout : undefined}
-      />
+      {canCollect && teamId && userId ? (
+        <SelectedProject
+          key={scope}
+          teamId={teamId}
+          userId={userId}
+          sessionId={tab.sessionId}
+          messages={tab.messages}
+          onReturn={() => root.current?.focus({ preventScroll: true })}
+        >
+          {quotePopover}
+        </SelectedProject>
+      ) : (
+        quotePopover()
+      )}
       {showImage && image && (
         <ConclusionImageDialog
           text={image.text}

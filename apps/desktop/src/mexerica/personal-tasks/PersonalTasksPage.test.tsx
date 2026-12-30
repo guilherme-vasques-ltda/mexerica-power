@@ -28,7 +28,10 @@ const { createRoot } = await import('react-dom/client')
 
 const scope = { teamId: 'test-team', userId: 'test-user', server: 'test-server' }
 
-async function mount(api: (scope: unknown, op: { kind: string }) => Promise<unknown>) {
+async function mount(
+  api: (scope: unknown, op: { kind: string }) => Promise<unknown>,
+  taskId?: string,
+) {
   const container = dom.document.createElement('div')
 
   dom.document.body.append(container)
@@ -37,7 +40,9 @@ async function mount(api: (scope: unknown, op: { kind: string }) => Promise<unkn
 
   const render = (next: TaskScope) =>
     act(() =>
-      root.render(createElement(PersonalTasksPage, { scope: next, teamName: 'Sample team' })),
+      root.render(
+        createElement(PersonalTasksPage, { scope: next, teamName: 'Sample team', taskId }),
+      ),
     )
 
   await render(scope)
@@ -100,6 +105,30 @@ const button = (container: ReturnType<typeof dom.document.createElement>, label:
   return match
 }
 const focus = () => act(() => void dom.dispatchEvent(new dom.Event('focus')))
+
+test('opens the linked task by ID even after it is renamed and completed', async () => {
+  const item = {
+    ...saved.value.items[0],
+    rev: 3,
+    title: 'Renamed private task',
+    completedAt: '2026-12-20T12:00:00.000Z',
+  }
+  const view = await mount(
+    async (_, op) =>
+      op.kind === 'capability' ? ready : { ...saved, value: { ...saved.value, items: [item] } },
+    item.id,
+  )
+
+  try {
+    assert.equal(
+      view.container.querySelector<HTMLInputElement>('input[name="title"]')?.value,
+      item.title,
+    )
+    assert.ok(button(view.container, 'Reopen'))
+  } finally {
+    await view.close()
+  }
+})
 
 test('starts a private completion notice from the editor and can open or dismiss it', async () => {
   const id = 'synthetic-id'

@@ -60,3 +60,13 @@ an account-scoped, protected local store with a durable outbox; then verify
 restart, lost responses, reconciliation, logout and missing system protection.
 There are no notification or external-account side effects, and reserved time never
 starts a Bot or an automation.
+
+Meeting steps on Desktop can create and open tasks in the owner’s list. The `meetingTasks`
+capability enables the link. The same replacement that creates the task stores the link, scoped
+to the owner, team, note, and normalized step text and quote. A retry reconciles with that
+link, including after its task is deleted. Recreating requires the ID of the task whose deletion
+was confirmed. The record holds up to 10,000 links per private scope and keeps deleted links to
+stop old requests from bringing back deleted tasks. Team or account erasure removes the links
+with the tasks. Older Desktop versions and servers still allow ordinary task creation. They
+create tasks from meeting steps without durable links. A server rollback that writes to a list
+can discard links, as with other additions to the task record.
