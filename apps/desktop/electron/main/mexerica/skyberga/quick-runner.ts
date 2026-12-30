@@ -3,16 +3,15 @@
 // Enforces mode/flag policy (Option B: light navigation in Show me when instantInShow is on),
 // SafetyGate checks, protected-app/HUD/lock boundaries, label approval at the fixed lock only and pixel revalidation.
 /* eslint max-lines: ['error', { max: 392 }] */
-import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
-
 import { frameChanged } from './capture-adapter.ts'
-import { confirmReason } from './confirm-policy.ts'
+import { appOpenLocked, confirmReason } from './confirm-policy.ts'
 import { instantScope, parseInstantCommand } from './instant.ts'
 import { createLabelCache, matchExactLabel, validateOcrLabels } from './label-match.ts'
 import { knownSite } from './open-names.ts'
 import { inBrowser, shortcutFor } from './quick-runner-types.ts'
 import { sameSurface } from './safety-gate.ts'
 
+import type { CuaGateResult, SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3.ts'
 import type { InstantIntent, ScrollDirection } from './instant.ts'
 import type { OcrLabel } from './label-match.ts'
 import type { QuickRunError, QuickRunnerDeps, QuickRunResult } from './quick-runner-types.ts'
@@ -292,7 +291,7 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
         }
         // Not sure which app the person means: the whole request goes to the model.
         if (app === 'ambiguous') return { handled: false }
-        if (app.sensitive || app.ownApp)
+        if (app.sensitive || app.ownApp || appOpenLocked(app))
           return fail(intent.kind, grant.mode, start, 'quick_protected_app')
         if (signal.aborted) return fail(intent.kind, grant.mode, start, 'quick_paused')
         cache.invalidate()

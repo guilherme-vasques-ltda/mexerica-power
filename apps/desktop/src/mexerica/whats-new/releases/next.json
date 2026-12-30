@@ -1017,6 +1017,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "Skyberga checks the destination before opening an app or website.",
+        "pt-BR": "A Skyberga confere o destino antes de abrir um app ou site.",
+        "pt-PT": "A Skyberga verifica o destino antes de abrir uma aplicação ou um site.",
+        "es": "Skyberga comprueba el destino antes de abrir una aplicación o un sitio web.",
+        "es-AR": "Skyberga comprueba el destino antes de abrir una app o un sitio web.",
+        "fr": "Skyberga vérifie la destination avant d’ouvrir une application ou un site web.",
+        "it": "Skyberga verifica la destinazione prima di aprire un’app o un sito web.",
+        "de": "Skyberga prüft das Ziel, bevor es eine App oder Website öffnet.",
+        "pl": "Skyberga sprawdza cel przed otwarciem aplikacji lub strony internetowej.",
+        "ru": "Skyberga проверяет назначение перед открытием приложения или сайта.",
+        "uk": "Skyberga перевіряє, що саме відкриває, перш ніж запустити застосунок або відкрити сайт.",
+        "id": "Skyberga memeriksa tujuan sebelum membuka aplikasi atau situs web.",
+        "ja": "Skyberga は、アプリやウェブサイトを開く前に、開く先を確認します。",
+        "ko": "Skyberga는 앱이나 웹사이트를 열기 전에 대상을 확인합니다.",
+        "zh-CN": "Skyberga 会在打开应用或网站前检查目标。",
+        "zh-TW": "Skyberga 會在開啟應用程式或網站前確認目的地。",
+        "th": "Skyberga ตรวจสอบปลายทางก่อนเปิดแอปหรือเว็บไซต์",
+        "hi": "Skyberga ऐप या वेबसाइट खोलने से पहले देखती है कि क्या खुलने वाला है।",
+        "bn": "Skyberga কোনো অ্যাপ বা ওয়েবসাইট খোলার আগে গন্তব্য যাচাই করে।",
+        "ur": "Skyberga کسی ایپ یا ویب سائٹ کو کھولنے سے پہلے منزل کی جانچ کرتی ہے۔",
+        "gn": "Skyberga ohecha moõpa ohóta oipe’a mboyve peteĩ app térã sitio web."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "With OpenCode, an Agent no longer stops to ask for your approval just to answer you. What needs your approval still asks.",
         "pt-BR": "Com o OpenCode, um Agente não para mais para pedir sua autorização só para responder. O que precisa da sua autorização continua pedindo.",
         "pt-PT": "Com o OpenCode, um Agente já não para para pedir a sua autorização só para responder. O que precisa da sua autorização continua a pedi-la.",
