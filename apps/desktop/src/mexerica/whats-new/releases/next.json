@@ -183,6 +183,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "In narrow Desktop windows, draft recovery buttons no longer cover the expired-wait notice.",
+        "pt-BR": "Em janelas estreitas do Desktop, os botões de recuperar o rascunho não cobrem mais o aviso de espera vencida.",
+        "pt-PT": "Em janelas estreitas do Desktop, os botões para recuperar o rascunho já não tapam o aviso de espera expirada.",
+        "es": "En ventanas estrechas de Desktop, los botones para recuperar el borrador ya no tapan el aviso de espera vencida.",
+        "es-AR": "En ventanas angostas de Desktop, los botones para recuperar el borrador ya no tapan el aviso de espera vencida.",
+        "fr": "Dans les fenêtres étroites de Desktop, les boutons de récupération du brouillon ne masquent plus l’avis de fin d’attente.",
+        "it": "Nelle finestre strette di Desktop, i pulsanti per recuperare la bozza non coprono più l’avviso di attesa scaduta.",
+        "de": "In schmalen Desktop-Fenstern verdecken die Schaltflächen zum Wiederherstellen des Entwurfs nicht mehr den Hinweis auf die abgelaufene Wartezeit.",
+        "pl": "W wąskich oknach aplikacji Desktop przyciski odzyskiwania wersji roboczej nie zasłaniają już komunikatu o końcu oczekiwania.",
+        "ru": "В узких окнах Desktop кнопки восстановления черновика больше не закрывают уведомление об истечении времени ожидания.",
+        "uk": "У вузьких вікнах Desktop кнопки відновлення чернетки більше не затуляють сповіщення про завершення очікування.",
+        "id": "Di jendela Desktop yang sempit, tombol pemulihan draf tidak lagi menutupi pemberitahuan bahwa waktu tunggu telah habis.",
+        "ja": "Desktop のウィンドウが狭くても、下書きを復元するボタンが待機期限切れの通知に重ならなくなりました。",
+        "ko": "Desktop 창이 좁아도 초안 복구 버튼이 대기 시간 만료 알림을 더 이상 가리지 않습니다.",
+        "zh-CN": "在较窄的 Desktop 窗口中，恢复草稿的按钮不再遮挡等待超时提示。",
+        "zh-TW": "在較窄的 Desktop 視窗中，復原草稿的按鈕不再遮住等候逾時通知。",
+        "th": "ในหน้าต่าง Desktop แคบ ปุ่มกู้คืนฉบับร่างจะไม่บังข้อความแจ้งว่าหมดเวลารออีกต่อไป",
+        "hi": "Desktop की संकरी विंडो में, ड्राफ़्ट वापस लाने वाले बटन अब इंतज़ार खत्म होने की सूचना को नहीं ढकते।",
+        "bn": "Desktop-এর সরু উইন্ডোতে খসড়া ফেরানোর বোতাম আর অপেক্ষার সময় শেষ হওয়ার বার্তা ঢেকে রাখে না।",
+        "ur": "Desktop کی تنگ ونڈو میں مسودہ واپس لانے والے بٹن اب انتظار کی مدت ختم ہونے کی اطلاع نہیں چھپاتے۔",
+        "gn": "Desktop ovetã ipo’ívo, umi votõ ogueru jeýva kuatia mbohekopyre ndojaho’ivéima marandu opa hague ñeha’arõ."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "In a private scheduled automation, turn on **Email when done** to get an email when it finishes. **Duplicate automation** makes a paused copy for you to adjust.",
