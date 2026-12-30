@@ -87,6 +87,7 @@ import { mexericaTodoistConfig } from './config/mexerica-todoist'
 import { mexericaOpenAIAsyncConfig } from './config/mexerica-openai-async'
 import { mexericaSkillPacksConfig } from './config/mexerica-skill-packs'
 import { mexericaSkillApprovalConfig } from './config/mexerica-skill-approval'
+import { mexericaSkillArchiveEnabled } from './config/mexerica-skill-archive'
 import { mexericaSkillsDiscoverConfig } from './config/mexerica-skills-discover'
 import { mexericaChatMapsConfig } from './config/mexerica-chat-maps'
 import { mexericaBotDataEnabled } from './config/mexerica-bot-data'
@@ -213,6 +214,7 @@ export const config = {
   mexericaGithubAccountRules: mexericaGithubAccountRulesConfig(),
   mexericaRuntimeReleases: mexericaRuntimeReleasesConfig(),
   mexericaSkillPacks: mexericaSkillPacksConfig(),
+  mexericaSkillArchive: mexericaSkillArchiveEnabled(),
   mexericaCalendly: mexericaCalendlyConfig(),
   mexericaTodoist: mexericaTodoistConfig(),
   mexericaOpenAIAsync: mexericaOpenAIAsyncConfig(),

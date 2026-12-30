@@ -7,6 +7,8 @@ import { checkGithubSkillUpdates, updateGithubSkills } from '@/lib/agent/skill-s
 import { deleteSkillByName, skillPackageExists } from '@/lib/agent/skill-store/service'
 import { AppError } from '@/lib/errors'
 
+import { assertSkillsUnarchived } from '../skill-archive/write-guard'
+
 import { executablesIn } from './executables'
 import { stillBehind } from './notices'
 import { locks } from './locks'
@@ -45,6 +47,7 @@ export type SkillPackDeps = {
   reviews: Reviews
   provenance: Provenance
   locks: Locks
+  assertUnarchived?: (scope: string, names: string[]) => Promise<void>
   /** What the last background check found for this pack in this scope. */
   pendingUpdate: (scope: string, packId: string) => Promise<ScopeUpdate | null>
 }
@@ -63,6 +66,7 @@ export const defaultSkillPackDeps: SkillPackDeps = {
   reviews,
   provenance,
   locks,
+  assertUnarchived: assertSkillsUnarchived,
   pendingUpdate: (scope, packId) => scopeUpdates().findOne({ _id: scopeUpdateId(scope, packId) }),
 }
 

@@ -5,6 +5,8 @@ import { localSetupApi } from './api-local-setup'
 import { runtimeApi } from './api-runtimes'
 import { teamDataApi } from './api-team-data'
 
+import type { SkillArchiveChange, SkillArchiveStatus } from '../../shared/mexerica/skill-archive'
+import type { SkillScope } from '../../shared/types/plan-types'
 import type { DashboardViewRange } from '../../src/dashboards/schema'
 
 export const teamApi = {
@@ -107,6 +109,10 @@ export const teamApi = {
     ipcRenderer.invoke('dashboards:saveAlert', teamId, dashboardId, panelId, input),
   dashboardsDeleteAlert: (teamId: string, dashboardId: string, panelId: string) =>
     ipcRenderer.invoke('dashboards:deleteAlert', teamId, dashboardId, panelId),
+  teamSkillsChangeArchive: (teamId: string, scope: SkillScope, input: SkillArchiveChange) =>
+    ipcRenderer.invoke('teamSkills:changeArchive', teamId, scope, input),
+  teamSkillsArchiveStatus: (teamId: string, scope: SkillScope, input: SkillArchiveStatus) =>
+    ipcRenderer.invoke('teamSkills:archiveStatus', teamId, scope, input),
   teamSkillsGetManifest: (teamId: string, scope?: string) =>
     ipcRenderer.invoke('teamSkills:getManifest', teamId, scope),
   teamSkillsListObjects: (teamId: string, scope?: string) =>

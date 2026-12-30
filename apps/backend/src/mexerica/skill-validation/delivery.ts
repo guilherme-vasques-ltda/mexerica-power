@@ -120,6 +120,7 @@ export async function approvedScopePackages(
     if (
       (stale?.has(scope) && !record?.scan) ||
       record?.status === 'deleted' ||
+      record?.archive?.archived ||
       record?.scan === null ||
       pending.has(name) ||
       held.has(name)
@@ -148,6 +149,13 @@ export async function approvedScopePackages(
   }
 
   const latest = await readScopeManifest(scope)
+
+  // Archive metadata can change without a new storage generation while scans are in flight.
+  if (configured) {
+    const delivered = await listSkillRecords(scope, [...packages.keys()])
+
+    for (const record of delivered) if (record.archive?.archived) packages.delete(record.name)
+  }
 
   return latest && (latest.revision ?? latest.syncedAt) === (manifest.revision ?? manifest.syncedAt)
     ? packages

@@ -799,6 +799,8 @@
     "GET /teams/:teamId/otto/scheduled",
     "POST /teams/:teamId/personal-credentials/gmail/send",
     "PATCH /teams/:teamId/response-style",
+    "POST /teams/:teamId/skills/archive",
+    "POST /teams/:teamId/skills/archive/status",
     "POST /teams/:teamId/skyberga/chat",
     "POST /teams/:teamId/skyberga/live/session",
     "GET /teams/:teamId/skyberga/live/voice-vault/availability",

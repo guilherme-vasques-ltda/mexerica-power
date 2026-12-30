@@ -5,6 +5,7 @@ import {
   skillObjectKeyForName,
   skillPackageEtags,
 } from '@/lib/agent/skill-store/service'
+import { archivedSkillNames } from '@/mexerica/skill-archive/version'
 import { AppError } from '@/lib/errors'
 import { heldForApproval } from '@/mexerica/skill-approval/edits'
 import { scanProblemError } from '@/mexerica/skill-validation/problem'
@@ -139,7 +140,14 @@ async function inspectAll(
   pins: Record<string, string> | null = null,
 ) {
   const origins = (await listSkillOrigins(scope)).filter((o) => !names || names.includes(o.name))
-  const groups = Map.groupBy(origins, (origin) => `${origin.repo}#${origin.ref ?? ''}`)
+  const archived = await archivedSkillNames(
+    scope,
+    origins.map((origin) => origin.name),
+  )
+  const groups = Map.groupBy(
+    origins.filter((origin) => !archived.has(origin.name)),
+    (origin) => `${origin.repo}#${origin.ref ?? ''}`,
+  )
   const inspected: Inspected[] = []
 
   for (const group of groups.values()) {

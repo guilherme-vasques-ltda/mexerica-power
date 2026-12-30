@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { readBoundedBody } from '@/lib/agent/inbound-files'
 import {
   getSkillManifest,
@@ -160,10 +161,15 @@ export async function assess(
 }
 
 async function candidates(scope: string, archive: RepoArchive, subpath: string | null) {
-  const [builtin, manifest] = await Promise.all([listBuiltinSkillNames(), getSkillManifest(scope)])
+  const [builtin, manifest] = await Promise.all([
+    listBuiltinSkillNames(),
+    getSkillManifest(scope, true),
+  ])
   const found = discoverSkills(archive.files, subpath)
   const listed = found.slice(0, GITHUB_SKILL_LIMITS.listed)
-  const existing = new Set(manifest.skills.map((s) => s.name))
+  const existing = new Set(
+    [...manifest.skills, ...(manifest.archivedSkills ?? [])].map((s) => s.name),
+  )
 
   // A truncated manifest can miss stored skills, so look each candidate up directly.
   if (manifest.truncated)

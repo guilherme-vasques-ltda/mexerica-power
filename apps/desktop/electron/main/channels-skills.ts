@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import * as atlas from '../atlas'
+import { skillArchiveChannels } from '../mexerica/skill-archive'
 
 import { approveLinkedSkill } from './local-setup-snapshot'
 import { readTeam, stateKey } from './local-setup-state'
@@ -13,6 +15,7 @@ import type { SkillScope } from '../atlas'
 
 // `scope` selects the team store (default) or the caller's personal skills.
 export const skillChannels = {
+  ...skillArchiveChannels,
   'teamSkills:getManifest': (_e: unknown, teamId: string, scope?: SkillScope) =>
     atlas.teamSkillsGetManifest(teamId, scope),
   'teamSkills:listObjects': (_e: unknown, teamId: string, scope?: SkillScope) =>

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { SkillMetadataDTO, SkillMutationActor } from '../metadata'
 
 export const SKILL_OBJECT_KEY_PREFIX = 'skills/'
@@ -53,11 +54,13 @@ export type SkillSummary = {
   totalBytes: number
   lastModified: string | null
   metadata: SkillMetadataDTO
+  archiveVersion?: string
 }
 
 export type SkillManifestResponse = {
   scope: string
   skills: SkillSummary[]
+  archivedSkills?: SkillSummary[]
   orphans: SkillObject[]
   truncated: boolean
   limit: number

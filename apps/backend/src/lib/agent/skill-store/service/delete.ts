@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
+import { guardSkillContent } from '@/mexerica/skill-archive/write-guard'
 import { AppError } from '@/lib/errors'
 import { forgetHeldSkill, gateSkillDelete } from '@/mexerica/skill-approval/gate'
 import { isSkillScanRefusal } from '@/mexerica/skill-validation/problem'
@@ -43,6 +44,7 @@ export async function deleteSkillObject(
   if (!skillName) {
     throw new AppError(400, 'invalid_input', 'key must be skills/<name>/...')
   }
+  await using _content = await guardSkillContent(normalized, skillName)
   const s3Key = skillObjectKey(normalized, relKey)
   const s3 = requireSkillsStore(normalized)
   const repository = skillMetadataRepository()
@@ -134,6 +136,8 @@ export async function deleteSkillByName(
 ): Promise<DeleteSkillResult> {
   const normalized = normalizeSkillScope(scope)
   const skillName = validateSkillName(name)
+
+  await using _content = await guardSkillContent(normalized, skillName)
   const s3 = requireSkillsStore(normalized)
   const repository = skillMetadataRepository()
   const mutationId = context.mutationId ?? randomUUID()
