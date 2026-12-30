@@ -62,6 +62,8 @@ export function TokenUsage({
   const groups = useTeamUsageQuery(teamId, { ...span, ...where, groupBy })
   // The cost is read by model whatever the grouping, so every grouping shows the same total.
   const models = useTeamUsageQuery(teamId, { ...span, ...where, groupBy: 'model' })
+  // The answer kept from another team while this one loads does not count.
+  const imageOffered = models.data?.usageImage === true && !models.isPlaceholderData
   // The same days just before, so a group that grew stands out.
   const previous = useTeamUsageQuery(teamId, {
     ...previousTokenUsageWindow(span),
@@ -119,17 +121,19 @@ export function TokenUsage({
     <section className="@container mt-6" aria-label={t('Token usage')}>
       <PanelHeading
         title={t('Token usage')}
-        right={imageEnabled && <UsageImageButton key={teamId} teamId={teamId} />}
+        right={imageOffered && imageEnabled && <UsageImageButton key={teamId} teamId={teamId} />}
         hint={t(
           'Tokens the team’s runtimes reported. Input includes cached tokens; cost is estimated at list prices. Before {date}, Input left out cached tokens; Total included them.',
           { date: usageCacheCutoff() },
         )}
       />
       <UsageSpikeSetting teamId={teamId} />
-      <div className="mb-3 flex items-center justify-between gap-3 text-[13px]">
-        <span>{t('Usage image')}</span>
-        <Switch label={t('Usage image')} checked={imageEnabled} onChange={usageImage.set} />
-      </div>
+      {imageOffered && (
+        <div className="mb-3 flex items-center justify-between gap-3 text-[13px]">
+          <span>{t('Usage image')}</span>
+          <Switch label={t('Usage image')} checked={imageEnabled} onChange={usageImage.set} />
+        </div>
+      )}
       {body}
     </section>
   )

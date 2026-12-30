@@ -56,7 +56,13 @@ export function paintUsageImage(canvas: HTMLCanvasElement, image: UsageImage) {
     width: number,
     strong?: boolean,
   ) => {
-    context.font = `${strong ? 600 : 400} ${size}px system-ui, sans-serif`
+    const font = (px: number) => `${strong ? 600 : 400} ${px}px system-ui, sans-serif`
+
+    context.font = font(size)
+    // A long translation gets smaller letters, not squeezed ones.
+    const wide = context.measureText(text).width
+
+    if (wide > width) context.font = font(Math.floor((size * width) / wide))
     context.fillStyle = color
     context.fillText(text, x, y, width)
   }
