@@ -5,7 +5,7 @@ import { logError } from '@/lib/observability'
 
 import { runConfirmationWait } from './confirmation/advance'
 import { deliverConfirmationDeadlines } from './confirmation/deadline'
-import { applyStageOutcome, enterApproval } from './machine'
+import { applyStageOutcome, endForTokenCap, enterApproval, remainingTokens } from './machine'
 import { MAX_RUNNING_PER_TEAM } from './policy'
 import { runStage, setStageRunners } from './ports'
 import { cancelRunsOfGoneProjects } from './project-gone'
@@ -116,6 +116,12 @@ async function executeRunning(now: Date): Promise<number> {
 
     if (!stage) continue
     try {
+      if (stage.kind === 'agent_step' && remainingTokens(run, run.definitionSnapshot) <= 0) {
+        const result = endForTokenCap(run, now, { stageKey: stage.key })
+
+        if (result.ok && (await applyTransition(run, result.state, now))) executed += 1
+        continue
+      }
       if (stage.kind === 'confirmation_wait') {
         if (await runConfirmationWait(run, stage, now)) executed += 1
         continue

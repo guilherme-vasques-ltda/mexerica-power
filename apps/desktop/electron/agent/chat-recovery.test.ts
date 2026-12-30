@@ -222,3 +222,31 @@ test('an ambiguous gateway error follows the original turn; a queued send stays 
     ['queued', 'end'],
   )
 })
+
+test('a server without review support never receives a normal send instead', async (t) => {
+  account = new AbortController()
+  events.length = 0
+  const freshPosts: string[] = []
+
+  t.mock.method(globalThis, 'fetch', (url: unknown, request?: RequestInit) => {
+    const path = new URL(String(url)).pathname
+
+    if (path === '/agent/review/chat' || isChat(url)) {
+      const { resume } = JSON.parse(String(request?.body))
+
+      if (!resume) freshPosts.push(path)
+
+      return responseError(404, 'not_found')
+    }
+
+    return new Response(null, { status: 204 })
+  })
+
+  await startChat({
+    ...args,
+    continueAfterInterruption: false,
+    resumeReason: undefined,
+    requiredReview: true,
+  })
+  assert.deepEqual(freshPosts, ['/agent/review/chat'])
+})

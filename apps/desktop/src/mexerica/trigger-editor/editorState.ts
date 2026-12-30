@@ -59,7 +59,14 @@ export function initialTriggerDraft(trigger: AgentTrigger) {
 
 export type TriggerDraft = ReturnType<typeof initialTriggerDraft>
 
-export function previewRuns(expression: string, zone: string, now: Date, expiry?: Date) {
+/** The date field shows minutes, but an unchanged expiry keeps its stored instant. */
+export function triggerDraftExpiry(expiry: string, baseline: string, saved?: string) {
+  const value = expiry === baseline ? saved : expiry
+
+  return value ? new Date(value) : undefined
+}
+
+function upcomingRuns(expression: string, zone: string, now: Date) {
   if (expression.trim().split(/\s+/u).length !== 5) return []
   try {
     new Intl.DateTimeFormat('en', { timeZone: zone })
@@ -67,7 +74,21 @@ export function previewRuns(expression: string, zone: string, now: Date, expiry?
     return []
   }
 
-  return nextOccurrencesAfter(expression, now, 3, zone).filter((run) => !expiry || run < expiry)
+  return nextOccurrencesAfter(expression, now, 3, zone)
+}
+
+export function previewSchedule(expression: string, zone: string, now: Date, expiry?: Date) {
+  const upcoming = upcomingRuns(expression, zone, now)
+  const first = upcoming[0]
+
+  return {
+    runs: expiry ? upcoming.filter((run) => run < expiry) : upcoming,
+    conflict: expiry && expiry > now && first && first >= expiry ? { first, expiry } : undefined,
+  }
+}
+
+export function previewRuns(expression: string, zone: string, now: Date, expiry?: Date) {
+  return previewSchedule(expression, zone, now, expiry).runs
 }
 
 type Problem = 'name' | 'instructions' | 'schedule' | 'expiry' | 'timeout' | 'stopPoints'
@@ -97,7 +118,7 @@ export function triggerEditPatch(
     patch.timeZone = draft.zone
   }
   if (draft.expiry !== before.expiry) {
-    const expiry = draft.expiry ? new Date(draft.expiry) : null
+    const expiry = triggerDraftExpiry(draft.expiry, before.expiry, trigger.expiresAt)
 
     if (expiry && (!Number.isFinite(expiry.getTime()) || expiry.getTime() <= now.getTime()))
       return { problem: 'expiry' }

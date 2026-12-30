@@ -5,7 +5,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import * as agentDb from '@/lib/agent/db'
-import { agentConversations } from '@/lib/agent/db/shared'
+import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { createMemoryRecord } from '@/lib/agent/memory-native/store'
 import { getMemoryProvider } from '@/lib/agent/memory-slots'
 import { closeDb, connectDb, db } from '@/lib/db'
@@ -15,15 +15,22 @@ import { teams, users } from '@/lib/identity/shared'
 import { signNuphosToken } from '@/lib/identity/token'
 import { BotTopicPromptUnavailable } from '@/lib/instructions/prompt'
 import { createBotTopic } from '@/mexerica/bot-topics/store'
+import { digest, settings } from '@/mexerica/memory-control/settings'
+import { fingerprint, pack } from '@/mexerica/memory-hybrid/cache'
+import * as encoder from '@/mexerica/memory-hybrid/encoder'
+import { DIMENSIONS, semanticQuery } from '@/mexerica/memory-hybrid/rank'
+import { recallSubject } from '@/mexerica/memory-recall-subject'
 import { agent } from '@/routes/agent'
 
+import { personalMemoryForTurn } from './chat-personal-memory'
 import * as previewMemory from './chat-preview-memory'
 import { preparePreviewTurn } from './chat-preview-prepare'
 import { agentRuns, createAgentRun, registerAgentRun } from './run-registry'
 
 import type { PreviewChatTurnArgs } from './chat-preview-run'
-import type { AgentConversation } from '@/lib/agent/db'
+import type { AgentConversation, AgentMessage } from '@/lib/agent/db'
 import type { AgentMemoryRecord } from '@/lib/agent/memory-native/types'
+import type { TurnResolution } from '@/lib/agent/memory-slots/runtime'
 import type { TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
 
 const id = () => new ObjectId().toHexString()
@@ -69,6 +76,36 @@ const call = (path: string, method = 'GET', body?: unknown, auth = token) =>
 const set = (key: string, mode: string, params = query, auth = token) =>
   call(`/${key}/recall?${params}`, 'PUT', { mode }, auth)
 const recall = (text: string) => records.personalRecall!({ userId, teamId, query: text })
+
+const subjects = [
+  ['Aurora', 'Sol'],
+  ['Lima', 'Pera'],
+  ['Verde', 'Rosa'],
+  ['Norte', 'Sul'],
+  ['Caju', 'Manga'],
+  ['Rio', 'Mar'],
+] as const
+const situations = ['follow-up', 'switch', 'ambiguous', 'changed', 'private'] as const
+const shortQuestion = 'E quem aprova?'
+
+const directAuthor = (at: Date) => ({
+  version: 1 as const,
+  source: 'nuphos' as const,
+  sender: { type: 'user' as const, id: userId, displayName: 'Pessoa fictícia' },
+  sentAt: at.toISOString(),
+})
+
+async function seedCampaign(name: string, approver: string, vector: number[]) {
+  const text = `Na campanha ${name}, quem aprova é ${approver}.`
+  const key = await fact(text, {
+    conversationId: 'synthetic-memory-source',
+    hybridVector: pack(fingerprint(text), vector),
+  })
+
+  expect((await set(key, 'relevant')).status).toBe(200)
+
+  return key
+}
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('Personal task memory', () => {
   beforeAll(async () => {
@@ -192,6 +229,297 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Personal task memory', () => {
     expect((await set(item, 'off')).status).toBe(200)
     expect(await recall('produto')).toEqual([])
   })
+
+  test('a follow-up never inherits an unverified or older message', async () => {
+    const earlier = new Date(now.getTime() - 1000)
+    const metadata = directAuthor(earlier)
+    const own = {
+      sessionId,
+      userId,
+      messageId: id(),
+      role: 'user',
+      index: 0,
+      parts: [{ type: 'text', text: 'Sobre a campanha Aurora.' }],
+      metadata,
+      createdAt: earlier,
+      updatedAt: earlier,
+    } satisfies AgentMessage
+    const ask = (text = shortQuestion) =>
+      recallSubject(
+        { id: id(), role: 'user', parts: [{ type: 'text', text }], metadata: directAuthor(now) },
+        { userId, sessionId },
+      )
+    const variants: Partial<AgentMessage>[] = [
+      { sessionId: id() },
+      { role: 'assistant' },
+      { metadata: { ...metadata, sentAt: '2026-02-31T12:00:00Z' } },
+      { metadata: { ...metadata, sentAt: now.toISOString() } },
+      { metadata: { ...metadata, sourceSessionId: id() } },
+      {
+        metadata: {
+          ...metadata,
+          sender: {
+            ...metadata.sender,
+            onBehalfOf: { id: otherUser, displayName: 'Outra pessoa' },
+          },
+        },
+      },
+      {
+        metadata: {
+          ...metadata,
+          replyTo: { authorName: 'Outra pessoa', text: 'Pergunta anterior' },
+        },
+      },
+      { origin: { surface: 'slack', channelId: 'test', workspaceId: 'test' } },
+      { turnOrigin: 'autonomous' },
+      { turnKind: 'plan-approval' },
+      { moderationRemovedAt: now },
+      { textRemovedAt: now },
+      { parts: [{ type: 'text', text: '“Sobre a campanha Aurora.”' }] },
+      { parts: [{ type: 'text', text: 'Sobre a campanha Aurora 2026.' }] },
+    ]
+
+    try {
+      for (const marker of variants) {
+        const { insertedId } = await agentMessages().insertOne({ ...own, ...marker })
+
+        expect(await ask()).toBeUndefined()
+        await agentMessages().deleteOne({ _id: insertedId })
+      }
+      await agentMessages().insertOne(own)
+      expect(await ask()).toBe('Aurora')
+      for (const text of ['E quem não aprova?', 'Obrigado!', 'E na campanha Sol, quem aprova?'])
+        expect(await ask(text)).toBeUndefined()
+      await agentMessages().insertOne({
+        ...own,
+        _id: new ObjectId(),
+        index: 1,
+        messageId: id(),
+        parts: [{ type: 'text', text: 'Mudamos de assunto.' }],
+      })
+      expect(await ask()).toBeUndefined()
+    } finally {
+      await agentMessages().deleteMany({ userId, sessionId })
+    }
+  })
+
+  test('compares 30 Portuguese conversations through real private recall, with and without the subject', async () => {
+    const originalFlag = config.memoryRecallSubject
+    const originalEncoder = config.memoryEncoderDir
+    const vector = [1, ...Array<number>(DIMENSIONS - 1).fill(0)]
+    const queries: string[] = []
+    const embedding = spyOn(encoder, 'localEncoder').mockReturnValue({
+      close() {},
+      async encode(texts) {
+        queries.push(...texts)
+
+        return texts.map(() => vector)
+      },
+    })
+    const run = createAgentRun(userId, sessionId, id())
+    const requestId = id()
+    const endpoint = { url: 'runtime', authKey: 'key' }
+    const provider = getMemoryProvider('native')!
+    const known = { userId, teamId, sessionId }
+    const team = { _id: new ObjectId(teamId) }
+    const start = performance.now()
+    const totals = { lexical: [0, 0], hybrid: [0, 0] }
+    const durations = { lexical: [0, 0], hybrid: [0, 0] }
+
+    registerAgentRun(run)
+    await agentConversations().insertOne({
+      ...known,
+      title: 'Campanhas fictícias',
+      firstMessage: '',
+      messageCount: 1,
+      generalAccess: 'none',
+      createdAt: now,
+      lastActiveAt: now,
+      metadata: { source: 'app' },
+      claudeCodePreview: { openabSessionId: 'live', runtimeUrl: endpoint.url },
+      claudeCodePreviewContext: { activeTurnKey: requestId, activeTurnOrigin: 'user' },
+    })
+    try {
+      for (const situation of situations) {
+        for (const [index, [name, next]] of subjects.entries()) {
+          await settings().deleteOne({ _id: digest(userId, teamId) })
+          await teams().updateOne(team, { $unset: { memoryOff: '', 'members.0.deletedAt': '' } })
+          await agentConversations().updateOne({ sessionId }, { $unset: { projectBotId: '' } })
+          const previous =
+            situation === 'ambiguous'
+              ? `Sobre as campanhas ${name} e ${next}.`
+              : `Sobre a campanha ${name}.`
+          const question =
+            situation === 'switch' ? `E na campanha ${next}, quem aprova?` : shortQuestion
+          const earlier = new Date(now.getTime() - 1000)
+          const turns = {
+            ...known,
+            run,
+            endpoint,
+            firstMessage: previous,
+            locale: 'pt-BR',
+            origin: 'user',
+            signedIn: true,
+            humanTurn: true,
+            messages: [
+              {
+                id: id(),
+                role: 'user',
+                parts: [{ type: 'text', text: question }],
+                metadata: directAuthor(now),
+              },
+            ],
+          } satisfies PreviewChatTurnArgs
+          const sent = {
+            userId,
+            teamId,
+            conversationId: sessionId,
+            openabSessionId: 'live',
+            endpoint,
+          } as TeamSession
+
+          await agentMessages().deleteMany({ userId, sessionId })
+          await agentMessages().insertOne({
+            sessionId,
+            userId,
+            messageId: id(),
+            role: 'user',
+            index: 0,
+            parts: [{ type: 'text', text: previous }],
+            metadata: directAuthor(earlier),
+            createdAt: earlier,
+            updatedAt: earlier,
+          })
+          await profiles().deleteMany({ ownerUserId: userId })
+          const campaigns = [
+            [name, 'Aline'],
+            [next, 'Beto'],
+            ['Ramo', 'Cris'],
+          ] as const
+          const keys = new Map<string, string>()
+
+          for (let offset = 0; offset < campaigns.length; offset++) {
+            const [campaign, approver] = campaigns[(index + offset) % campaigns.length]!
+
+            keys.set(campaign, await seedCampaign(campaign, approver, vector))
+          }
+          const expected = keys.get(situation === 'switch' ? next : name)!
+
+          if (situation === 'changed') {
+            if (index % 2 === 0) {
+              await records.controls!.manage(
+                { userId, teamId, memoryId: expected, scope: 'personal' },
+                {
+                  action: 'correct',
+                  text: `Na campanha ${name}, quem aprova é Duda.`,
+                  revision: 0,
+                },
+              )
+              expect(await profiles().findOne({ _id: new ObjectId(expected) })).toMatchObject({
+                text: expect.stringContaining('Duda'),
+              })
+            } else expect((await call(`/${expected}?${query}`, 'DELETE')).status).toBe(200)
+          }
+          if (situation === 'private') {
+            if (index === 0) {
+              turns.teamId = otherTeam
+              sent.teamId = otherTeam
+              await profiles().updateMany({ ownerUserId: userId }, { $set: { teamId: otherTeam } })
+            }
+            if (index === 1 || index === 2)
+              await settings().insertOne({
+                _id: digest(userId, teamId),
+                userId,
+                teamId,
+                revision: 1,
+                paused: index === 2,
+                reviewEnabled: false,
+                ignoredSources: [],
+                temporaryTasks: index === 1 ? [sessionId] : [],
+              })
+            if (index === 3) await teams().updateOne(team, { $set: { memoryOff: true } })
+            if (index === 4) await teams().updateOne(team, { $set: { 'members.0.deletedAt': now } })
+            if (index === 5)
+              await agentConversations().updateOne({ sessionId }, { $set: { projectBotId: id() } })
+          }
+          const before = await profiles().countDocuments({ ownerUserId: userId })
+
+          for (const mode of ['lexical', 'hybrid'] as const) {
+            config.memoryEncoderDir = mode === 'hybrid' ? '/local/fixture' : undefined
+            const results: (string | undefined)[] = []
+
+            for (const [variant, enabled] of [false, true].entries()) {
+              config.memoryRecallSubject = enabled
+              const request: { query: string; subject?: string }[] = []
+              const resolution: TurnResolution = {
+                kind: 'active',
+                source: 'session',
+                providerId: 'native',
+                provider: {
+                  ...provider,
+                  records: {
+                    ...records,
+                    personalRecall(input) {
+                      request.push(input)
+
+                      return records.personalRecall!(input)
+                    },
+                  },
+                },
+              }
+
+              queries.length = 0
+              const at = performance.now()
+              const result = await personalMemoryForTurn(turns, requestId, 0, resolution)!({
+                ...sent,
+              })
+
+              durations[mode][variant]! += performance.now() - at
+              results.push(result)
+              if (situation === 'private') {
+                expect(request).toEqual([])
+                expect(result).toBeUndefined()
+              } else {
+                expect(request).toHaveLength(1)
+                expect(request[0]?.query).toBe(question)
+                expect(request[0]?.subject).toBe(
+                  enabled && situation !== 'switch' && situation !== 'ambiguous' ? name : undefined,
+                )
+              }
+              expect(queries).toEqual(
+                mode === 'hybrid' && situation !== 'private' && semanticQuery(question)
+                  ? [question]
+                  : [],
+              )
+              if (situation === 'follow-up' && result?.includes(expected))
+                totals[mode][variant]! += 1
+              if (situation === 'switch') expect(result).toContain(expected)
+              if (situation === 'changed') expect(result ?? '').not.toContain(expected)
+            }
+            if (situation === 'follow-up') {
+              expect(results[1]).toContain(expected)
+            } else if (situation !== 'changed') expect(results[1]).toBe(results[0])
+          }
+          expect(await profiles().countDocuments({ ownerUserId: userId })).toBe(before)
+        }
+      }
+      for (const [before, after] of Object.values(totals)) expect(after!).toBeGreaterThan(before!)
+      console.info(
+        'Synthetic Portuguese recall',
+        JSON.stringify({ totals, durations, elapsedMs: Math.round(performance.now() - start) }),
+      )
+    } finally {
+      config.memoryRecallSubject = originalFlag
+      config.memoryEncoderDir = originalEncoder
+      embedding.mockRestore()
+      run.releaseOwnership()
+      agentRuns.delete(run.key)
+      await settings().deleteOne({ _id: digest(userId, teamId) })
+      await teams().updateOne(team, { $unset: { memoryOff: '', 'members.0.deletedAt': '' } })
+      await agentMessages().deleteMany({ userId, sessionId })
+      await profiles().deleteMany({ ownerUserId: userId })
+    }
+  }, 45_000)
 
   test('an old note verified recently is not flagged stale, an unverified one is', async () => {
     const old = new Date(now.getTime() - 200 * 86_400_000)
