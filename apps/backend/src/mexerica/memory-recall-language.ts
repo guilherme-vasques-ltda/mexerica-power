@@ -149,6 +149,7 @@ function namePart(found: string, tail: string, parts: string[], lowercase: boole
   if (parts.length && /^\d{1,6}$/u.test(found)) return 'name'
   if (connector.test(found)) {
     if (!parts.length || connector.test(parts.at(-1) ?? '')) return
+
     return lowercase || named.test(tail.trimStart()) ? 'join' : undefined
   }
   if (!lowercase) return named.test(found) ? 'name' : undefined
