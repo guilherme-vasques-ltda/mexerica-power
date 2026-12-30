@@ -60,6 +60,8 @@ export type AgentTrigger = {
   executionAuthorizationStatus?: 'unchecked' | 'valid' | 'invalid'
   executionAuthorizationCheckedAt?: string
   executionAuthorizationError?: string
+  autoPausedAt?: string
+  autoPauseReason?: string
   teamId?: string
   name: string
   triggerType: AgentTriggerType

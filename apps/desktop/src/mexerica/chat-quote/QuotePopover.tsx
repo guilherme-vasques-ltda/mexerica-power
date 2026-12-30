@@ -24,18 +24,20 @@ export function QuotePopover({
   onQuote,
   onAskExcerpt,
   onSave,
+  onSelectProject,
 }: {
   rootRef: RefObject<HTMLElement | null>
   active: boolean
   onSave?: (selection: { messageId: string; text: string }) => void
   onQuote?: (quote: QuoteSelectionTarget) => void
   onAskExcerpt?: (quote: QuoteSelectionTarget) => void
+  onSelectProject?: (quote: QuoteSelectionTarget) => void
 }) {
   const [candidate, setCandidate] = useState<ReadSelectionResult | null>(null)
   const popoverRef = useRef<HTMLDivElement | null>(null)
   const buttonRef = useRef<HTMLButtonElement | null>(null)
   const settleTimerRef = useRef<number | null>(null)
-  const enabled = active && Boolean(onQuote || onAskExcerpt || onSave)
+  const enabled = active && Boolean(onQuote || onAskExcerpt || onSave || onSelectProject)
   const shown = enabled ? candidate : null
 
   const clearSettleTimer = useCallback(() => {
@@ -237,6 +239,17 @@ export function QuotePopover({
           onClick={() => choose(() => onSave({ messageId: shown.messageId, text: shown.fullText }))}
         >
           {t('Wiki')}
+        </button>
+      )}
+      {onSelectProject && (
+        <button
+          type="button"
+          ref={onQuote || onAskExcerpt || onSave ? undefined : buttonRef}
+          className="h-7 rounded-md px-2.5 text-xs font-medium hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-line-focus"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => choose(onSelectProject)}
+        >
+          {t('Create project')}
         </button>
       )}
     </div>,

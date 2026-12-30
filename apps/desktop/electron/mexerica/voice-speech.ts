@@ -11,13 +11,11 @@ import { buildAtlasError } from '../atlas/error.ts'
 import { AccountChangedError } from '../auth-session.ts'
 import { accountOf } from '../main/account-leave-core.ts'
 
-import { VOICE_ERRORS } from './voice-errors.ts'
+import { VOICE_AUDIO_TOO_LARGE, VOICE_ERRORS } from './voice-errors.ts'
 import { requireSafeVoice, voiceHeaders } from './voice-request.ts'
 
 import type { VoiceModelProvider } from '../../shared/mexerica/voice/model-catalog.ts'
 import type { SpeechChoice } from '../../shared/mexerica/voice/providers.ts'
-
-const AUDIO_TOO_LARGE = 'The audio for this text was too large to play'
 
 /**
  * The audio of `text` in the provider's voice, made with the person's own key on the server and
@@ -84,8 +82,11 @@ export async function requestSpeech(
       error?: { code?: string }
     } | null
     const code = answer?.error?.code
-    const known = code === undefined ? undefined : VOICE_ERRORS[code]
+    const known =
+      typeof code === 'string' && Object.hasOwn(VOICE_ERRORS, code) ? VOICE_ERRORS[code] : undefined
 
+    stillCurrent(account)
+    stop?.throwIfAborted()
     throw known ? buildAtlasError(known, code) : new Error(`HTTP ${String(res.status)}`)
   }
 
@@ -101,7 +102,7 @@ export async function requestSpeech(
     stillCurrent(account)
     stop?.throwIfAborted()
     throw error instanceof VoiceAnswerTooLarge
-      ? buildAtlasError(AUDIO_TOO_LARGE, 'voice_audio_too_large')
+      ? buildAtlasError(VOICE_AUDIO_TOO_LARGE, 'voice_audio_too_large')
       : error
   })
 

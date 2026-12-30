@@ -182,19 +182,20 @@ export function GithubPullRequestView({
         </div>
       </div>
 
-      {tab === 'conversation' ? (
-        <PullRequestConversation
-          pull={pull}
-          status={status}
-          pullRef={{
-            owner: repo.fullName.split('/')[0],
-            repo: repo.name,
-            number: pull.number,
-            headSha: pull.headSha,
-          }}
-          onChanged={reload}
-        />
-      ) : (
+      {/* Keep the draft and its confirmed head while the person reads the files. */}
+      <PullRequestConversation
+        hidden={tab !== 'conversation'}
+        pull={pull}
+        status={status}
+        pullRef={{
+          owner: repo.fullName.split('/')[0],
+          repo: repo.name,
+          number: pull.number,
+          headSha: pull.headSha,
+        }}
+        onChanged={reload}
+      />
+      {tab === 'files' && (
         <div className="flex min-h-0 flex-1">
           <aside className="hidden w-64 shrink-0 overflow-y-auto border-r border-line-control/70 px-1.5 scrollbar-thin @3xl:block">
             <ChangedFilesTree files={pull.files} />

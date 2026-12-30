@@ -120,6 +120,7 @@ export function WaitingApproval({
       <div onClickCapture={(event) => event.detail > 1 && event.stopPropagation()}>
         <ToolPartView
           now={now}
+          restoredApproval
           part={{
             type: 'tool',
             toolCallId,

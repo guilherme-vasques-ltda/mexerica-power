@@ -16,6 +16,8 @@ import { answeredIn, inboxCount } from './inboxItems.ts'
 import { inboxListingQuery } from './inboxListing.ts'
 import { answerFailed, dropUnsent } from './unsentAnswers.ts'
 
+import { clearAnswerFiles } from '../../mexerica/decision-answer-files/drafts.ts'
+
 import type { DecisionAnswer } from '../../api/agent-chat-types'
 import type { AgentConversation } from '../../api/agent-types'
 import type { DecisionCardRef, ReplyQuestion } from '../../components/agent/panel/replyTarget.ts'
@@ -126,6 +128,7 @@ export function answerDecision(
   return answeringInbox(
     requestId,
     api.agentAnswerDecision(sessionId, requestId, teamId, answer).then(() => {
+      clearAnswerFiles({ teamId, sessionId, requestId })
       refreshInputRequests()
     }),
   ).then(
