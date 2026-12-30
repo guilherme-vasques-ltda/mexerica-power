@@ -9,7 +9,8 @@ import { t } from '../../i18n'
 
 import { folderLabel } from './labels'
 import { conversationExport } from './conversation-export-preference'
-import { useExportConversation, useStorageCapabilities } from './use-bot-files'
+import { useStorageCapabilities } from './use-bot-files'
+import { useExportConversation } from './use-export-conversation'
 
 /** The open, owned Agent conversation's desktop menu. No history is fetched by this component. */
 export function ConversationExportMenu({
