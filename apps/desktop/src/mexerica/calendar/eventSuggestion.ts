@@ -36,8 +36,11 @@ const REPEATS =
   /(?<!\p{L})(?:tod[ao]s?|cada|semanal(?:mente)?|quinzenal(?:mente)?|mensal(?:mente)?)(?!\p{L})/iu
 
 /** "sexta a domingo" or "sexta até domingo" is more than one day. */
-const SPAN_OF_DAYS =
-  /(?<!\p{L})(?:segunda|terça|quarta|quinta|sexta|sábado|domingo|hoje|amanhã)(?:-feira)? (?:a|à|ao|e|até(?: [ao])?) (?:segunda|terça|quarta|quinta|sexta|sábado|domingo|amanhã)(?!\p{L})/iu
+const NAMED_DAY = '(?:segunda|terça|quarta|quinta|sexta|sábado|domingo|hoje|amanhã)(?:-feira)?'
+const SPAN_OF_DAYS = new RegExp(
+  String.raw`(?<!\p{L})${NAMED_DAY} (?:a|à|ao|e|até(?: [ao])?) ${NAMED_DAY}(?!\p{L})`,
+  'iu',
+)
 
 type Groups = Record<string, string | undefined>
 
