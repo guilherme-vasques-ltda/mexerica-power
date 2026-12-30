@@ -89,7 +89,7 @@ export function FirstTaskExample({
               ref={exampleTitle}
               id={titleId}
               tabIndex={-1}
-              className="mt-1 text-[15px] font-semibold text-primary"
+              className="mt-1 rounded-sm text-[15px] font-semibold text-primary outline-none focus-visible:ring-1 focus-visible:ring-line-focus"
             >
               {t('Fictional order for 20 kits')}
             </h3>
