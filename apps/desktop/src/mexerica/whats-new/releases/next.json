@@ -183,6 +183,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "In narrow Desktop windows, draft recovery buttons no longer cover the expired-wait notice.",
+        "pt-BR": "Em janelas estreitas do Desktop, os botões de recuperar o rascunho não cobrem mais o aviso de espera vencida.",
+        "pt-PT": "Em janelas estreitas do Desktop, os botões para recuperar o rascunho já não tapam o aviso de espera expirada.",
+        "es": "En ventanas estrechas de Desktop, los botones para recuperar el borrador ya no tapan el aviso de espera vencida.",
+        "es-AR": "En ventanas angostas de Desktop, los botones para recuperar el borrador ya no tapan el aviso de espera vencida.",
+        "fr": "Dans les fenêtres étroites de Desktop, les boutons de récupération du brouillon ne masquent plus l’avis de fin d’attente.",
+        "it": "Nelle finestre strette di Desktop, i pulsanti per recuperare la bozza non coprono più l’avviso di attesa scaduta.",
+        "de": "In schmalen Desktop-Fenstern verdecken die Schaltflächen zum Wiederherstellen des Entwurfs nicht mehr den Hinweis auf die abgelaufene Wartezeit.",
+        "pl": "W wąskich oknach aplikacji Desktop przyciski odzyskiwania wersji roboczej nie zasłaniają już komunikatu o końcu oczekiwania.",
+        "ru": "В узких окнах Desktop кнопки восстановления черновика больше не закрывают уведомление об истечении времени ожидания.",
+        "uk": "У вузьких вікнах Desktop кнопки відновлення чернетки більше не затуляють сповіщення про завершення очікування.",
+        "id": "Di jendela Desktop yang sempit, tombol pemulihan draf tidak lagi menutupi pemberitahuan bahwa waktu tunggu telah habis.",
+        "ja": "Desktop のウィンドウが狭くても、下書きを復元するボタンが待機期限切れの通知に重ならなくなりました。",
+        "ko": "Desktop 창이 좁아도 초안 복구 버튼이 대기 시간 만료 알림을 더 이상 가리지 않습니다.",
+        "zh-CN": "在较窄的 Desktop 窗口中，恢复草稿的按钮不再遮挡等待超时提示。",
+        "zh-TW": "在較窄的 Desktop 視窗中，復原草稿的按鈕不再遮住等候逾時通知。",
+        "th": "ในหน้าต่าง Desktop แคบ ปุ่มกู้คืนฉบับร่างจะไม่บังข้อความแจ้งว่าหมดเวลารออีกต่อไป",
+        "hi": "Desktop की संकरी विंडो में, ड्राफ़्ट वापस लाने वाले बटन अब इंतज़ार खत्म होने की सूचना को नहीं ढकते।",
+        "bn": "Desktop-এর সরু উইন্ডোতে খসড়া ফেরানোর বোতাম আর অপেক্ষার সময় শেষ হওয়ার বার্তা ঢেকে রাখে না।",
+        "ur": "Desktop کی تنگ ونڈو میں مسودہ واپس لانے والے بٹن اب انتظار کی مدت ختم ہونے کی اطلاع نہیں چھپاتے۔",
+        "gn": "Desktop ovetã ipo’ívo, umi votõ ogueru jeýva kuatia mbohekopyre ndojaho’ivéima marandu opa hague ñeha’arõ."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "In a private scheduled automation, turn on **Email when done** to get an email when it finishes. **Duplicate automation** makes a paused copy for you to adjust.",
@@ -856,6 +882,32 @@
         "bn": "শুধু নতুন স্বয়ংক্রিয় কার্যকলাপ দেখা দিলে ডিরেক্টর একই ব্যক্তিগত অনুরোধের শেষ হওয়া যাচাই আবার করে না।",
         "ur": "صرف نئی خودکار سرگرمی کی وجہ سے ڈائریکٹر اسی نجی درخواست کی مکمل شدہ جانچ نہیں دہراتا۔",
         "gn": "Pe Mohendaha ndohechajeýi peteĩ jerure ñemigua ohechámava oiko haguére peteĩ tembiapo ijeheguíva añoite."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Find a setting by typing just the start of each word, in any order.",
+        "pt-BR": "Encontre um ajuste digitando só o começo de cada palavra, em qualquer ordem.",
+        "pt-PT": "Encontre uma definição escrevendo só o início de cada palavra, em qualquer ordem.",
+        "es": "Encuentra un ajuste escribiendo solo el principio de cada palabra, en cualquier orden.",
+        "es-AR": "Encontrá un ajuste escribiendo solo el comienzo de cada palabra, en cualquier orden.",
+        "fr": "Retrouvez un réglage en tapant seulement le début de chaque mot, dans n’importe quel ordre.",
+        "it": "Trova un’impostazione digitando solo l’inizio di ogni parola, in qualsiasi ordine.",
+        "de": "Finde eine Einstellung, indem du nur den Anfang jedes Worts eingibst, in beliebiger Reihenfolge.",
+        "pl": "Znajdź ustawienie, wpisując tylko początek każdego słowa w dowolnej kolejności.",
+        "ru": "Чтобы найти настройку, введите только начало каждого слова в любом порядке.",
+        "uk": "Щоб знайти налаштування, введіть лише початок кожного слова в будь-якому порядку.",
+        "id": "Temukan pengaturan dengan mengetik awal setiap kata, dalam urutan apa pun.",
+        "ja": "設定を検索するときは、各単語の先頭だけを好きな順番で入力できます。",
+        "ko": "각 단어의 앞부분만 순서에 상관없이 입력해 설정을 찾을 수 있습니다.",
+        "zh-CN": "查找设置时，只需输入每个词的开头，顺序不限。",
+        "zh-TW": "搜尋設定時，只需輸入每個詞的開頭，順序不限。",
+        "th": "ค้นหาการตั้งค่าโดยพิมพ์แค่ส่วนต้นของแต่ละคำ เรียงลำดับอย่างไรก็ได้",
+        "hi": "सेटिंग ढूँढने के लिए हर शब्द की शुरुआत किसी भी क्रम में लिखें।",
+        "bn": "কোনো সেটিং খুঁজতে প্রতিটি শব্দের শুরুর অংশ যেকোনো ক্রমে লিখুন।",
+        "ur": "کوئی ترتیب ڈھونڈنے کے لیے ہر لفظ کا صرف شروع کا حصہ کسی بھی ترتیب میں لکھیں۔",
+        "gn": "Eheka peteĩ ñemboheko ehaívo peteĩteĩ ñe’ẽ ñepyrũnte, oimeraẽ orden-pe."
       }
     }
   ]
