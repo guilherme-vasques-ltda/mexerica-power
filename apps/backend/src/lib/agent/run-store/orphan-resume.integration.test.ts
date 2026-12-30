@@ -32,6 +32,7 @@ const dataFrames = (text: string): unknown[] =>
     .map((part) => JSON.parse(part.slice(dataPrefix.length)) as unknown)
 
 const responseReader = (response: Response | null) => response?.body?.getReader()
+
 type ResponseReader = NonNullable<ReturnType<typeof responseReader>>
 
 async function firstDataFrame(reader: ResponseReader) {
