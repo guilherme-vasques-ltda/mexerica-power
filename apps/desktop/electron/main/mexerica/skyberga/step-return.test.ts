@@ -191,6 +191,89 @@ test('a Bot cannot supply its own proof for a button or a key', () => {
   assert.equal(readWorkSteps([{ action: 'keys', keys: 'return', to: 'Bia', draft }]), null)
 })
 
+for (const scenario of [
+  'same text',
+  'changed text',
+  'new window',
+  'changed destination',
+  'rewritten',
+  'uncertain edit',
+]) {
+  test(`an edit followed by Return keeps its proof in the same request: ${scenario}`, async () => {
+    const mac = fakeMac()
+    const chat = mac.windows.Messenger!
+    const field = chat.controls[0]!
+    const { controller, steps, hold } = await fakeSession(mac)
+    const notices = new Map<string, string>()
+    let returns = 0
+
+    const original = 'Sample draft'
+    const edited = 'Revised draft'
+    const edit = { action: 'keys', keys: 'shift+delete' }
+    const enter = { action: 'keys', keys: 'return', to: 'Bia' }
+
+    mac.checkDraft = (proof) =>
+      proof.text === hash(field.value ?? '') && proof.title === hash(chat.title)
+    chat.key = (desktop, keys) => {
+      if (keys === 'shift+delete') {
+        if (scenario === 'changed text' || scenario === 'rewritten') field.value = edited
+        else if (scenario !== 'uncertain edit') chat.file = 1
+      } else {
+        assert.equal(keys, 'return')
+        returns++
+        chat.controls[1]!.press!(desktop)
+      }
+    }
+    hold.subscribe((notice) => {
+      if (notice) notices.set(notice.id, notice.kind)
+    })
+    const run = (id: string, actions: object[]) => {
+      steps.start(controller.grant()!, 'request', id, readWorkSteps(actions)!)
+
+      return steps.wait(id, 12_000)
+    }
+
+    assert.equal(
+      (await run('draft', [message[0]!, { ...message[1], text: original }]))?.status,
+      'done',
+    )
+    if (scenario === 'uncertain edit') {
+      assert.equal((await run('edit', [edit]))?.steps.at(-1)?.status, 'unconfirmed')
+      assert.equal((await run('again', [edit]))?.steps.at(-1)?.reason, 'already_handled')
+      assert.equal((await run('send', [enter]))?.steps.at(-1)?.reason, 'target_changed')
+      assert.equal(mac.acted.filter((act) => act === 'Messenger:shift+delete').length, 1)
+      assert.deepEqual([...notices.values()], [])
+      assert.equal(returns, 0)
+
+      return
+    }
+    if (scenario === 'rewritten') {
+      const result = await run('edit-and-send', [
+        edit,
+        { ...message[1], text: edited + ' final' },
+        enter,
+      ])
+
+      assert.equal(result?.status, 'done')
+      assert.deepEqual([...notices.values()], ['send'])
+      assert.deepEqual(mac.sent, ['message:Revised draft final'])
+
+      return
+    }
+    assert.equal((await run('edit', [edit]))?.status, 'done')
+    assert.deepEqual([...notices.values()], [])
+    if (scenario === 'new window') chat.id++
+    if (scenario === 'changed destination') chat.title = 'Caio - Messenger'
+    const result = await run('send', [enter])
+    const blocked = scenario !== 'same text'
+
+    assert.equal(result?.status, blocked ? 'failed' : 'done')
+    if (blocked) assert.equal(result?.steps.at(-1)?.reason, 'target_changed')
+    assert.deepEqual([...notices.values()], blocked ? [] : ['send'])
+    assert.equal(returns, blocked ? 0 : 1)
+  })
+}
+
 for (const incoming of [true, false]) {
   test(`Return with no changed control ${incoming ? 'stops on an incoming echo' : 'continues on a new marked display item'}`, async () => {
     const mac = fakeMac()

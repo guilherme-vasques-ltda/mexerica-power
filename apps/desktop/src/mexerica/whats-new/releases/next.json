@@ -1225,6 +1225,32 @@
     {
       "kind": "fixed",
       "text": {
+        "en": "Skyberga better distinguishes editing a message from sending it and doesn’t count the same attempt twice.",
+        "pt-BR": "A Skyberga separa melhor a edição de uma mensagem do envio e não conta a mesma tentativa duas vezes.",
+        "pt-PT": "A Skyberga distingue melhor a edição de uma mensagem do seu envio e não conta a mesma tentativa duas vezes.",
+        "es": "Skyberga distingue mejor entre editar un mensaje y enviarlo, y no cuenta el mismo intento dos veces.",
+        "es-AR": "Skyberga distingue mejor cuándo edita un mensaje y cuándo lo envía, y no cuenta dos veces el mismo intento.",
+        "fr": "Skyberga distingue mieux la modification d’un message de son envoi et ne compte pas deux fois la même tentative.",
+        "it": "Skyberga distingue meglio la modifica di un messaggio dal suo invio e non conta due volte lo stesso tentativo.",
+        "de": "Skyberga unterscheidet besser zwischen dem Bearbeiten und dem Senden einer Nachricht und zählt denselben Versuch nicht doppelt.",
+        "pl": "Skyberga lepiej odróżnia edytowanie wiadomości od jej wysyłania i nie liczy tej samej próby dwa razy.",
+        "ru": "Skyberga лучше отличает редактирование сообщения от его отправки и не считает одну попытку дважды.",
+        "uk": "Skyberga краще розрізняє редагування й надсилання повідомлення та не рахує ту саму спробу двічі.",
+        "id": "Skyberga lebih baik dalam membedakan pengeditan pesan dari pengirimannya dan tidak menghitung percobaan yang sama dua kali.",
+        "ja": "Skyberga はメッセージの編集と送信をより正確に区別し、同じ試行を二重に数えません。",
+        "ko": "Skyberga가 메시지 편집과 전송을 더 정확히 구분하며 같은 시도를 두 번 세지 않습니다.",
+        "zh-CN": "Skyberga 能更准确地区分编辑消息和发送消息，不会重复计入同一次尝试。",
+        "zh-TW": "Skyberga 能更準確地區分編輯與傳送訊息，不會重複計算同一次嘗試。",
+        "th": "Skyberga แยกการแก้ไขข้อความออกจากการส่งได้แม่นยำขึ้น และไม่นับความพยายามเดิมซ้ำ",
+        "hi": "Skyberga अब संदेश में बदलाव करने और उसे भेजने के बीच बेहतर फ़र्क करता है और एक ही कोशिश को दो बार नहीं गिनता।",
+        "bn": "Skyberga এখন বার্তা সম্পাদনা আর পাঠানোর মধ্যে আরও ভালোভাবে পার্থক্য করে এবং একই চেষ্টা দুবার গোনে না।",
+        "ur": "Skyberga اب پیغام میں ترمیم اور اسے بھیجنے میں بہتر فرق کرتا ہے اور ایک ہی کوشش کو دو بار نہیں گنتا۔",
+        "gn": "Skyberga oikuaa porãve mba’épa emohenda peteĩ marandu ha mba’épa emondo, ha ndoipapái mokõi jey peteĩ ñeha’ã."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
         "en": "When you ask where words are or ask to circle them, Skyberga marks them without covering or cutting across the text.",
         "pt-BR": "Quando você pede para apontar ou circular palavras na tela, a Skyberga marca o texto sem cobrir nem cortar as palavras.",
         "pt-PT": "Quando pede para apontar ou circundar palavras no ecrã, a Skyberga marca o texto sem tapar nem atravessar as palavras.",

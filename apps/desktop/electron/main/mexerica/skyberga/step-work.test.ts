@@ -1182,7 +1182,7 @@ test('keyboard steps share the countdown by kind and respect cancellation', asyn
       hold.cancel(notice.id)
     })
     const action = { action: 'keys', keys, to: 'Bia' }
-    const batch = [action, click('Finish', { ends: kind, to: 'Bia' })]
+    const batch = [action, click('Finish', { ends: kind, to: 'Caio' })]
     const result = await all(batch)
 
     assert.equal(result?.status, 'cancelled')
@@ -1190,7 +1190,7 @@ test('keyboard steps share the countdown by kind and respect cancellation', asyn
     assert.equal((await all([action]))?.status, 'cancelled')
     assert.deepEqual(
       seen.map((n) => [n.kind, n.count, n.to, n.seconds]),
-      [[kind, 2, 'Bia', 3]],
+      [[kind, 2, null, 3]],
     )
     assert.deepEqual(mac.acted, [])
   }
