@@ -152,6 +152,36 @@ test('one this device cannot keep, or refused for a full machine, says so as bef
   })
 })
 
+test('a send a stopping server refuses is handed to this device at once', async () => {
+  const why: string[] = []
+  let calls = 0
+
+  mock.method(globalThis, 'fetch', async (url: unknown) => {
+    if (!String(url).endsWith('/agent/chat')) return new Response(null, { status: 204 })
+    calls += 1
+
+    return Response.json(
+      { error: { code: 'server_draining', message: 'Server is shutting down; please retry' } },
+      { status: 503 },
+    )
+  })
+  onUnsentMessage(async (_account, _args, _teamId, reason) => {
+    why.push(reason)
+
+    return true
+  })
+  events.length = 0
+  await startChat({ ...args, keepUnsent: 'first' })
+  assert.equal(calls, 1)
+  assert.deepEqual(why, ['draining'])
+  assert.deepEqual(typesOf(), ['kept', 'end'])
+
+  onUnsentMessage(async () => false)
+  events.length = 0
+  await startChat({ ...args, keepUnsent: 'first' })
+  assert.deepEqual(typesOf(), ['chat-unconfirmed', 'end'])
+})
+
 test('a turn that no window shows is heard by who started it, and by no window', async () => {
   const heard: string[] = []
 
