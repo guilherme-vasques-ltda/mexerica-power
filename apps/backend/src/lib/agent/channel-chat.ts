@@ -154,7 +154,11 @@ export async function wakeChannelAgents(
   const waits = authorSessionId !== undefined || post?.newsOnly === true
   let handoff: Promise<boolean> | undefined
   const admitHandoff = authorSessionId
-    ? () => (handoff ??= takeChannelHandoff(channel, authorSessionId))
+    ? () => {
+        handoff ??= takeChannelHandoff(channel, authorSessionId)
+
+        return handoff
+      }
     : undefined
   const woken = await Promise.all(
     recipients.map((sessionId) =>
