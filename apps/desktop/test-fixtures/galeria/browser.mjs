@@ -51,6 +51,44 @@ try {
     )
   }
 
+  async function assertQueueLayout(section, texts) {
+    const bounds = await section.boundingBox()
+    const buttons = await section.getByRole('button').all()
+    const controls = await Promise.all(buttons.map((button) => button.boundingBox()))
+
+    assert.ok(bounds && controls.length > 0 && texts.length > 0)
+    const fits = (box) =>
+      box.x >= bounds.x &&
+      box.x + box.width <= bounds.x + bounds.width &&
+      box.y >= bounds.y &&
+      box.y + box.height <= bounds.y + bounds.height
+
+    for (const control of controls) assert.ok(control && fits(control), 'Botão fora da fila')
+    for (const text of texts) {
+      const lines = await text.evaluate((node) => {
+        const range = document.createRange()
+
+        range.selectNodeContents(node)
+
+        return Array.from(range.getClientRects(), (rect) => rect.toJSON())
+      })
+
+      assert.ok(lines.length > 0)
+      for (const line of lines) {
+        assert.ok(fits(line), 'Texto fora da fila')
+        for (const button of controls) {
+          const separated =
+            line.x + line.width <= button.x ||
+            button.x + button.width <= line.x ||
+            line.y + line.height <= button.y ||
+            button.y + button.height <= line.y
+
+          assert.ok(separated, 'Texto sobreposto a um botão da fila')
+        }
+      }
+    }
+  }
+
   if (mode === '--capture') {
     const { scenario, width, theme } = parseAddress(search)
 
@@ -87,6 +125,10 @@ try {
     await preview.getByRole('status').waitFor()
 
     await open('queue-waiting')
+    await assertQueueLayout(
+      preview,
+      await preview.getByText('Executa depois do turno anterior', { exact: true }).all(),
+    )
     await preview.getByRole('button', { name: 'Mover para cima' }).click()
     assert.match(await preview.innerText(), /Separe os produtos[\s\S]*Confira se a planilha/)
     await preview.getByRole('button', { name: 'Retomar' }).first().click()
@@ -99,9 +141,17 @@ try {
       .waitFor()
 
     await open('queue-error')
-    await preview.getByText(/O computador perdeu a conexão/).waitFor()
+    await assertQueueLayout(preview, [preview.getByText(/O computador perdeu a conexão/)])
     await preview.getByRole('button', { name: 'Tentar de novo', exact: true }).click()
     assert.equal(await preview.getByText(/O computador perdeu a conexão/).count(), 0)
+
+    await open('queue-expired', 360, 'light')
+    const recovery = preview.getByRole('alert')
+
+    await assertQueueLayout(recovery, [
+      recovery.getByText('O prazo de 24 horas terminou', { exact: true }),
+      recovery.getByText(/Esta mensagem não foi enviada/),
+    ])
 
     await open('queue-expired', 720)
     await preview.getByRole('button', { name: 'Preparar rascunho de reenvio' }).click()
