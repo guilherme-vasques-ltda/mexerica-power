@@ -33,12 +33,9 @@ static class PreviewForm {
       return 0;
     }
     var password = args[0] == "password";
-    var full = args[0] == "full";
     var f = new Form {
       Text = "Demonstration " + args[0], Left = 140, Top = 165, Width = 480, Height = 280,
-      BackColor = Color.Blue, StartPosition = FormStartPosition.Manual,
-      FormBorderStyle = full ? FormBorderStyle.None : FormBorderStyle.Sizable,
-      WindowState = full ? FormWindowState.Maximized : FormWindowState.Normal
+      BackColor = Color.Blue, StartPosition = FormStartPosition.Manual
     };
     var entry = new TextBox { Left = 22, Top = 22, Width = 118, UseSystemPasswordChar = password };
     if (password) entry.Text = "fixture-only";
@@ -46,13 +43,27 @@ static class PreviewForm {
     f.Controls.Add(entry);
     f.Controls.Add(button);
     button.Click += delegate { File.AppendAllText(args[1] + ".click", "1"); };
-    f.Shown += delegate {
-      f.Activate();
-      entry.Focus();
+    Action note = delegate {
       var at = button.PointToScreen(new Point(48, 18));
       File.WriteAllText(args[1], String.Format("{0},{1},{2}", f.Handle.ToInt64(), at.X, at.Y));
     };
-    Application.Run(f);
+    using (var monitor = new System.Windows.Forms.Timer { Interval = 50 }) {
+      monitor.Tick += delegate {
+        var command = args[1] + ".action";
+        if (!File.Exists(command)) return;
+        var action = File.ReadAllText(command);
+        File.Delete(command);
+        if (action == "move") { f.Left += 48; f.Top += 40; }
+        if (action == "full") {
+          f.FormBorderStyle = FormBorderStyle.None;
+          f.Bounds = Screen.FromControl(f).Bounds;
+          f.Activate();
+        }
+        note();
+      };
+      f.Shown += delegate { f.Activate(); entry.Focus(); note(); monitor.Start(); };
+      Application.Run(f);
+    }
     return 0;
   }
 }

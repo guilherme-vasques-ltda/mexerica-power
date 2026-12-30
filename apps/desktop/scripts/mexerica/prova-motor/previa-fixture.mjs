@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
@@ -36,7 +36,8 @@ export function fixtures(raiz) {
     const processo = spawn(form, [tipo, arquivo], { stdio: 'ignore' })
     processo.on('error', () => {})
     filhos.push(processo)
-    const visto = await ate(() => existsSync(arquivo) && readFileSync(arquivo, 'utf8'))
+    const dados = () => existsSync(arquivo) && readFileSync(arquivo, 'utf8')
+    const visto = await ate(dados)
     if (!visto) throw new Error('fixture')
     const [id, x, y] = visto.split(',')
     const click = () => existsSync(`${arquivo}.click`)
@@ -45,12 +46,19 @@ export function fixtures(raiz) {
     const ver = () =>
       ate(() => {
         const atual = frente()
-        return atual?.appPid === processo.pid && atual.windowId === Number(id) && atual.focused
+        const hwnd = Number(dados()?.split(',')[0])
+        return atual?.appPid === processo.pid && atual.windowId === hwnd && atual.focused
           ? atual
           : null
       })
 
-    return { processo, click, entrada, ver }
+    return {
+      processo,
+      click,
+      entrada,
+      ver,
+      change: (acao) => writeFileSync(`${arquivo}.action`, acao),
+    }
   }
   return {
     helper,

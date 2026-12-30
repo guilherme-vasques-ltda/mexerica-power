@@ -118,7 +118,10 @@ async function executar() {
     live = createLiveController({
       grant: () => grant,
       consent: (selected) => permitsLive(selected, prefs),
-      blocked: () => (guard.health().secureInput ? 'secure_input' : null),
+      blocked: (_grant, selected) => {
+        if (!permitsLive(selected, prefs)) return 'consent_revoked'
+        return guard.health().secureInput ? 'secure_input' : null
+      },
       connect: async () => {
         opens++
         return {
@@ -245,12 +248,26 @@ async function executar() {
       })
       await sleep(450)
     }
-    const full = await janela('full')
+    const before = await ordinary.ver()
+    ordinary.change('move')
+    const moved = await ate(async () => {
+      const after = await ordinary.ver()
+      return after?.windowFrame.x !== before?.windowFrame.x ? after : null
+    })
+    await teste('native crop refuses a stale position after a window move', async () => {
+      if (!before || !moved) return false
+      const bytes = await png(before, admits)
+      bytes?.fill(0)
+      return bytes === null
+    })
+    ordinary.change('full')
     await teste('native look sees the full-screen-sized form', async () => {
-      const frame = (await full.ver())?.windowFrame
-      return (
-        frame && frame.width > plain.windowFrame.width && frame.height > plain.windowFrame.height
-      )
+      return ate(async () => {
+        const frame = (await ordinary.ver())?.windowFrame
+        return (
+          frame && frame.width > plain.windowFrame.width && frame.height > plain.windowFrame.height
+        )
+      })
     })
   } finally {
     live?.dispose()
