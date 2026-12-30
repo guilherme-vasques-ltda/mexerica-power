@@ -53,6 +53,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "Before you confirm an email reminder, Berga shows the next check, the time zone and whether it keeps checking with the app closed. If you change the account, time or condition, it asks for your approval again.",
+        "pt-BR": "Antes de você confirmar um lembrete de e-mail, o Berga mostra a próxima conferência, o fuso e se ele continua conferindo com o aplicativo fechado. Se você mudar a conta, o horário ou a condição, ele pede sua autorização de novo.",
+        "pt-PT": "Antes de confirmar um lembrete de e-mail, o Berga mostra a próxima verificação, o fuso horário e se continua a verificar com a aplicação fechada. Se mudar a conta, a hora ou a condição, volta a pedir a sua autorização.",
+        "es": "Antes de que confirmes un recordatorio de correo, Berga muestra la próxima comprobación, la zona horaria y si sigue comprobando con la aplicación cerrada. Si cambias la cuenta, la hora o la condición, vuelve a pedirte autorización.",
+        "es-AR": "Antes de que confirmes un recordatorio de correo, Berga muestra la próxima revisión, la zona horaria y si sigue revisando con la aplicación cerrada. Si cambiás la cuenta, la hora o la condición, te vuelve a pedir autorización.",
+        "fr": "Avant que vous confirmiez un rappel d’e-mail, Berga affiche la prochaine vérification, le fuseau horaire et s’il continue à vérifier quand l’appli est fermée. Si vous changez le compte, l’heure ou la condition, il vous redemande votre accord.",
+        "it": "Prima che tu confermi un promemoria per un’email, Berga mostra il prossimo controllo, il fuso orario e se continua a controllare con l’app chiusa. Se cambi l’account, l’ora o la condizione, ti chiede di nuovo l’autorizzazione.",
+        "de": "Bevor du eine E-Mail-Erinnerung bestätigst, zeigt Berga die nächste Prüfung, die Zeitzone und ob auch bei geschlossener App weiter geprüft wird. Änderst du Konto, Uhrzeit oder Bedingung, fragt Berga erneut nach deiner Zustimmung.",
+        "pl": "Zanim potwierdzisz przypomnienie o e-mailu, Berga pokazuje następne sprawdzenie, strefę czasową i to, czy sprawdza dalej po zamknięciu aplikacji. Gdy zmienisz konto, godzinę lub warunek, ponownie prosi o zgodę.",
+        "ru": "Перед подтверждением напоминания о письме Berga показывает следующую проверку, часовой пояс и то, продолжатся ли проверки при закрытом приложении. Если изменить аккаунт, время или условие, Berga снова запросит разрешение.",
+        "uk": "Перед підтвердженням нагадування про лист Berga показує наступну перевірку, часовий пояс і те, чи триватимуть перевірки із закритим застосунком. Якщо змінити обліковий запис, час або умову, Berga знову попросить дозвіл.",
+        "id": "Sebelum Anda mengonfirmasi pengingat email, Berga menampilkan pemeriksaan berikutnya, zona waktu, dan apakah pemeriksaan berlanjut saat aplikasi ditutup. Jika Anda mengubah akun, waktu, atau syarat, Berga meminta izin lagi.",
+        "ja": "メールのリマインダーを確定する前に、Berga が次の確認日時、タイムゾーン、アプリを閉じても確認を続けるかどうかを表示します。アカウント、時刻、条件を変えると、もう一度許可を求めます。",
+        "ko": "이메일 알림을 확정하기 전에 Berga가 다음 확인 시각, 시간대, 앱을 닫아도 계속 확인하는지를 보여 줍니다. 계정, 시간 또는 조건을 바꾸면 다시 허락을 요청합니다.",
+        "zh-CN": "在你确认邮件提醒之前，Berga 会显示下次检查时间、时区，以及关闭应用后是否继续检查。如果更改账户、时间或条件，它会再次征求你的同意。",
+        "zh-TW": "在你確認郵件提醒之前，Berga 會顯示下次檢查時間、時區，以及關閉應用程式後是否繼續檢查。如果變更帳號、時間或條件，它會再次徵求你的同意。",
+        "th": "ก่อนที่คุณจะยืนยันการเตือนอีเมล Berga จะแสดงการตรวจสอบครั้งถัดไป เขตเวลา และบอกว่าจะตรวจสอบต่อเมื่อปิดแอปหรือไม่ หากคุณเปลี่ยนบัญชี เวลา หรือเงื่อนไข Berga จะขออนุญาตอีกครั้ง",
+        "hi": "ईमेल अनुस्मारक की पुष्टि करने से पहले Berga अगली जाँच, समय क्षेत्र और यह दिखाता है कि ऐप बंद होने पर जाँच जारी रहेगी या नहीं। खाता, समय या शर्त बदलने पर वह फिर से अनुमति माँगता है।",
+        "bn": "ইমেল অনুস্মারক নিশ্চিত করার আগে Berga পরবর্তী পরীক্ষা, সময় অঞ্চল এবং অ্যাপ বন্ধ থাকলেও পরীক্ষা চলবে কি না তা দেখায়। অ্যাকাউন্ট, সময় বা শর্ত বদলালে আবার অনুমতি চায়।",
+        "ur": "ای میل یاد دہانی کی تصدیق سے پہلے Berga اگلا چیک، ٹائم زون اور یہ دکھاتا ہے کہ ایپ بند ہونے پر جانچ جاری رہے گی یا نہیں۔ اکاؤنٹ، وقت یا شرط بدلنے پر وہ دوبارہ اجازت مانگتا ہے۔",
+        "gn": "Remoañete mboyve peteĩ mandu’arã correo rehegua, Berga ohechauka araka’épa ohecha jeýta, pe zona horaria ha ohechápa gueteri oñembotýramo pe tembipuru. Remoambuéramo pe cuenta, aravo térã condición, ojerure jey ndéve permiso."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "On your own Mac, **See space** opens the **Maintenance Agent**. It shows what takes space and removes only the idle caches and builds you approve there. You can also ask Berga what fills it.",
@@ -79,32 +105,6 @@
       }
     },
     {
-      "kind": "improved",
-      "text": {
-        "en": "In **Connectors**, each service now has a single card, with a sentence that says what your Agents can do in it. The ways to connect are on the service’s page.",
-        "pt-BR": "Em **Conectores**, cada serviço agora tem um cartão só, com uma frase que diz o que seus Agentes podem fazer nele. Os jeitos de conectar ficam na página do serviço.",
-        "pt-PT": "Em **Conectores**, cada serviço tem agora um só cartão, com uma frase que diz o que os seus Agentes podem fazer nele. As formas de ligar estão na página do serviço.",
-        "es": "En **Conectores**, cada servicio tiene ahora una sola tarjeta, con una frase que dice qué pueden hacer tus Agentes en él. Las formas de conectar están en la página del servicio.",
-        "es-AR": "En **Conectores**, cada servicio ahora tiene una sola tarjeta, con una frase que dice qué pueden hacer tus Agentes ahí. Las formas de conectar están en la página del servicio.",
-        "fr": "Dans **Connecteurs**, chaque service a désormais une seule carte, avec une phrase qui dit ce que vos Agents peuvent y faire. Les façons de le connecter sont sur la page du service.",
-        "it": "In **Connettori**, ogni servizio ha ora una sola scheda, con una frase che dice cosa possono fare lì i tuoi Agenti. I modi per collegarlo sono nella pagina del servizio.",
-        "de": "Unter **Konnektoren** hat jeder Dienst jetzt eine einzige Karte mit einem Satz, der sagt, was deine Agenten dort tun können. Die Wege zum Verbinden stehen auf der Seite des Dienstes.",
-        "pl": "W sekcji **Konektory** każda usługa ma teraz jedną kartę ze zdaniem, które mówi, co mogą w niej robić Twoi Agenci. Sposoby połączenia są na stronie usługi.",
-        "ru": "В разделе **Коннекторы** у каждого сервиса теперь одна карточка с фразой о том, что в нём могут делать ваши Агенты. Способы подключения находятся на странице сервиса.",
-        "uk": "У розділі **Конектори** кожен сервіс тепер має одну картку з реченням про те, що в ньому можуть робити ваші Агенти. Способи підключення є на сторінці сервісу.",
-        "id": "Di **Konektor**, setiap layanan kini hanya punya satu kartu, dengan kalimat yang menjelaskan apa yang bisa dilakukan Agen Anda di sana. Cara menghubungkannya ada di halaman layanan.",
-        "ja": "**コネクタ**では、サービスごとのカードが1枚になり、エージェントがそこでできることを短い文で示します。接続方法はサービスのページにまとまっています。",
-        "ko": "**커넥터**에서 이제 서비스마다 카드가 하나이고, 에이전트가 그 서비스에서 할 수 있는 일을 한 문장으로 알려 줍니다. 연결 방법은 서비스 페이지에 있습니다.",
-        "zh-CN": "在**连接器**中，每个服务现在只有一张卡片，并用一句话说明你的智能体能在其中做什么。各种连接方式都在该服务的页面里。",
-        "zh-TW": "在**連接器**中，每項服務現在只有一張卡片，並用一句話說明你的智慧體能在其中做什麼。各種連接方式都在該服務的頁面裡。",
-        "th": "ใน **ตัวเชื่อมต่อ** ตอนนี้แต่ละบริการมีการ์ดเดียว พร้อมประโยคที่บอกว่าเอเจนต์ของคุณทำอะไรในบริการนั้นได้บ้าง วิธีเชื่อมต่ออยู่ในหน้าของบริการ",
-        "hi": "**कनेक्टर्स** में अब हर सेवा का एक ही कार्ड है, जिस पर एक वाक्य बताता है कि आपके एजेंट उसमें क्या कर सकते हैं। कनेक्ट करने के तरीके सेवा के पेज पर हैं।",
-        "bn": "**সংযোগকারী**-তে এখন প্রতিটি সেবার একটিই কার্ড, আর একটি বাক্য জানায় আপনার এজেন্ট সেখানে কী করতে পারে। যুক্ত করার উপায়গুলো সেবার পেজে আছে।",
-        "ur": "**کنیکٹرز** میں اب ہر سروس کا ایک ہی کارڈ ہے، جس پر ایک جملہ بتاتا ہے کہ آپ کے ایجنٹ اس میں کیا کر سکتے ہیں۔ جوڑنے کے طریقے سروس کے صفحے پر ہیں۔",
-        "gn": "**Conectores**-pe, peteĩteĩ servicio oguereko ko’ág̃a peteĩ tarjeta añónte, peteĩ ñe’ẽjoaju ndive he’íva mba’épa ikatu ojapo ne Agente-kuéra upépe. Umi tape embojuaju hag̃ua oĩ servicio páginape."
-      }
-    },
-    {
       "kind": "new",
       "text": {
         "en": "Join the trial in **Settings** → **This computer** → **Appearance** → **Try specialist suggestions** and, after an Agent answers you, the chat can suggest one specialist of yours for the topic. Consult and get the answer back, or continue there with a draft. Nothing is sent without your review.",
@@ -128,6 +128,32 @@
         "bn": "**সেটিংস** → **এই কম্পিউটার** → **চেহারা** → **বিশেষজ্ঞের পরামর্শের সুবিধা পরীক্ষা করুন**-এ পরীক্ষাটি চালু করুন। এজেন্ট উত্তর দেওয়ার পরে কথোপকথন সেই বিষয়ে আপনার একজন বিশেষজ্ঞের প্রস্তাব দিতে পারে। পরামর্শ নিয়ে উত্তর এখানেই পান, অথবা খসড়া নিয়ে সেখানে চালিয়ে যান। আপনার পর্যালোচনা ছাড়া কিছুই পাঠানো হয় না।",
         "ur": "**ترتیبات** ← **یہ کمپیوٹر** ← **ظاہری شکل** ← **ماہرین کی تجاویز آزمائیں** میں آزمائش آن کریں۔ ایجنٹ کے جواب کے بعد گفتگو اس موضوع کے لیے آپ کا ایک ماہر تجویز کر سکتی ہے۔ مشورہ کریں اور جواب یہیں پائیں، یا مسودے کے ساتھ وہاں جاری رکھیں۔ آپ کے جائزے کے بغیر کچھ نہیں بھیجا جاتا۔",
         "gn": "Eike pe ñeha’ãme **Ñemboheko** → **Ko komputadóra** → **Apariencia rehegua** → **Eha’ã tapicha katupyry jehechauka**-pe. Peteĩ Agente ombohovái rire, pe ñomongeta ikatu ohechauka peteĩ ne especialista upe temarã. Eporandu ha ehupyty ko’ápe pe ñembohovái, térã eku’e upépe peteĩ borrador reheve. Ndojeguerahái mba’eve nde rehecha’ỹre."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "In **Connectors**, each service now has a single card, with a sentence that says what your Agents can do in it. The ways to connect are on the service’s page.",
+        "pt-BR": "Em **Conectores**, cada serviço agora tem um cartão só, com uma frase que diz o que seus Agentes podem fazer nele. Os jeitos de conectar ficam na página do serviço.",
+        "pt-PT": "Em **Conectores**, cada serviço tem agora um só cartão, com uma frase que diz o que os seus Agentes podem fazer nele. As formas de ligar estão na página do serviço.",
+        "es": "En **Conectores**, cada servicio tiene ahora una sola tarjeta, con una frase que dice qué pueden hacer tus Agentes en él. Las formas de conectar están en la página del servicio.",
+        "es-AR": "En **Conectores**, cada servicio ahora tiene una sola tarjeta, con una frase que dice qué pueden hacer tus Agentes ahí. Las formas de conectar están en la página del servicio.",
+        "fr": "Dans **Connecteurs**, chaque service a désormais une seule carte, avec une phrase qui dit ce que vos Agents peuvent y faire. Les façons de le connecter sont sur la page du service.",
+        "it": "In **Connettori**, ogni servizio ha ora una sola scheda, con una frase che dice cosa possono fare lì i tuoi Agenti. I modi per collegarlo sono nella pagina del servizio.",
+        "de": "Unter **Konnektoren** hat jeder Dienst jetzt eine einzige Karte mit einem Satz, der sagt, was deine Agenten dort tun können. Die Wege zum Verbinden stehen auf der Seite des Dienstes.",
+        "pl": "W sekcji **Konektory** każda usługa ma teraz jedną kartę ze zdaniem, które mówi, co mogą w niej robić Twoi Agenci. Sposoby połączenia są na stronie usługi.",
+        "ru": "В разделе **Коннекторы** у каждого сервиса теперь одна карточка с фразой о том, что в нём могут делать ваши Агенты. Способы подключения находятся на странице сервиса.",
+        "uk": "У розділі **Конектори** кожен сервіс тепер має одну картку з реченням про те, що в ньому можуть робити ваші Агенти. Способи підключення є на сторінці сервісу.",
+        "id": "Di **Konektor**, setiap layanan kini hanya punya satu kartu, dengan kalimat yang menjelaskan apa yang bisa dilakukan Agen Anda di sana. Cara menghubungkannya ada di halaman layanan.",
+        "ja": "**コネクタ**では、サービスごとのカードが1枚になり、エージェントがそこでできることを短い文で示します。接続方法はサービスのページにまとまっています。",
+        "ko": "**커넥터**에서 이제 서비스마다 카드가 하나이고, 에이전트가 그 서비스에서 할 수 있는 일을 한 문장으로 알려 줍니다. 연결 방법은 서비스 페이지에 있습니다.",
+        "zh-CN": "在**连接器**中，每个服务现在只有一张卡片，并用一句话说明你的智能体能在其中做什么。各种连接方式都在该服务的页面里。",
+        "zh-TW": "在**連接器**中，每項服務現在只有一張卡片，並用一句話說明你的智慧體能在其中做什麼。各種連接方式都在該服務的頁面裡。",
+        "th": "ใน **ตัวเชื่อมต่อ** ตอนนี้แต่ละบริการมีการ์ดเดียว พร้อมประโยคที่บอกว่าเอเจนต์ของคุณทำอะไรในบริการนั้นได้บ้าง วิธีเชื่อมต่ออยู่ในหน้าของบริการ",
+        "hi": "**कनेक्टर्स** में अब हर सेवा का एक ही कार्ड है, जिस पर एक वाक्य बताता है कि आपके एजेंट उसमें क्या कर सकते हैं। कनेक्ट करने के तरीके सेवा के पेज पर हैं।",
+        "bn": "**সংযোগকারী**-তে এখন প্রতিটি সেবার একটিই কার্ড, আর একটি বাক্য জানায় আপনার এজেন্ট সেখানে কী করতে পারে। যুক্ত করার উপায়গুলো সেবার পেজে আছে।",
+        "ur": "**کنیکٹرز** میں اب ہر سروس کا ایک ہی کارڈ ہے، جس پر ایک جملہ بتاتا ہے کہ آپ کے ایجنٹ اس میں کیا کر سکتے ہیں۔ جوڑنے کے طریقے سروس کے صفحے پر ہیں۔",
+        "gn": "**Conectores**-pe, peteĩteĩ servicio oguereko ko’ág̃a peteĩ tarjeta añónte, peteĩ ñe’ẽjoaju ndive he’íva mba’épa ikatu ojapo ne Agente-kuéra upépe. Umi tape embojuaju hag̃ua oĩ servicio páginape."
       }
     },
     {
