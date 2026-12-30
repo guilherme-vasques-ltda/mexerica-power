@@ -97,6 +97,7 @@ export async function getTrigger(
   return {
     // The secret is shown on create and rotate only; a read would put it in every transcript.
     ...serializeTrigger(trigger, {
+      exposePrecheckUrl: canManage && trigger.precheck?.watchPage === true,
       exposeReadsGate: trigger.userId === (typeof actor === 'string' ? actor : actor.userId),
     }),
     // As in the list, so a card shows its switch only to whoever may flip it.

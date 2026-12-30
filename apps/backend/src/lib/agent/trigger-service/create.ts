@@ -17,6 +17,7 @@ import { assertStopPointsTarget } from '@/mexerica/stop-points/points'
 import { placeOfNewTrigger } from '@/mexerica/place-automations/place'
 import { draftForAgent, isAgentCaller } from '@/mexerica/trigger-guard'
 import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
+import { assertPageWatchIsOnlyCheck } from '@/mexerica/trigger-precheck-config'
 
 import { agentConversations } from '../db/shared'
 import { assertCanCreateTrigger } from '../trigger-access'
@@ -126,6 +127,7 @@ export async function createTrigger(
     if (scheduledGate.kind === 'reads')
       await assertReadsDestinationPrivate(ctx.userId, ctx.teamId, input.targetSessionId)
   }
+  assertPageWatchIsOnlyCheck(precheck, scheduledGate)
   const { dedupeKey } = input
 
   // Idempotency: a dedupeKey that already exists returns the existing trigger

@@ -103,6 +103,8 @@ export function useUpdateTrigger(teamId: string) {
             notifyMode: updated.notifyMode,
             newsRuns: updated.newsRuns,
             scheduledGate: updated.scheduledGate,
+            precheck: updated.precheck,
+            precheckState: updated.precheckState,
             updatedAt: updated.updatedAt,
             enabled,
             nextRunAt:

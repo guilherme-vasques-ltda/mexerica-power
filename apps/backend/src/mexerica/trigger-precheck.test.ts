@@ -1168,3 +1168,62 @@ describe('runCronTriggerPrecheck orchestration, authorization and concurrency', 
     })
   })
 })
+
+describe('public page watch', () => {
+  const initial = makeCronTrigger({
+    precheck: { kind: 'http', url: 'https://status.example.com/', watchPage: true },
+  })
+
+  test('records the first valid read without starting the Agent, including concurrent reads', async () => {
+    const store = createInMemoryTriggerStore(initial)
+    const dispatch = async () => {
+      throw new Error('The first read must stay quiet')
+    }
+    const check = (body: string) =>
+      runCronTriggerPrecheck(initial, dispatch, {
+        authorize: allowAuthorized,
+        lookup: publicLookup,
+        request: () => Promise.resolve(new Response(body)),
+        triggers: store.collection,
+      })
+    const outcomes = await Promise.all([check('today'), check('yesterday')])
+
+    expect(outcomes.map((outcome) => outcome.status).sort()).toEqual(['baseline', 'skipped'])
+    const saved = outcomes.find((outcome) => outcome.status === 'baseline')
+
+    expect(saved && 'hash' in saved && saved.hash).toBe(store.doc.precheckState?.lastHash)
+    expect(store.doc.precheckState).toMatchObject({ lastStatus: 'baseline' })
+  })
+
+  test('ignores unchanged content and failed reads, caps starts, and reevaluates the next day', async () => {
+    const store = createInMemoryTriggerStore(initial)
+    const deliveries: string[] = []
+    const check = (body: string, status = 200, day = 10) =>
+      runCronTriggerPrecheck(
+        cloneTrigger(store.doc),
+        async (accept, key) => {
+          deliveries.push(key)
+          await accept()
+        },
+        {
+          authorize: allowAuthorized,
+          lookup: publicLookup,
+          request: () => Promise.resolve(new Response(body, { status })),
+          now: () => new Date(Date.UTC(2026, 11, day)),
+          triggers: store.collection,
+        },
+      )
+
+    expect(await check('day one')).toMatchObject({ status: 'baseline' })
+    expect(await check('day one')).toMatchObject({ status: 'unchanged' })
+    expect(await check('unavailable', 503)).toMatchObject({ status: 'error' })
+    expect(store.doc.precheckState?.lastHash).toBe(sha256('day one'))
+    for (const body of ['first', 'second', 'third', 'fourth'])
+      expect(await check(body)).toMatchObject({ status: 'changed' })
+    expect(await check('fifth')).toMatchObject({ status: 'limited' })
+    expect(store.doc.precheckState?.lastHash).toBe(sha256('fourth'))
+    expect(deliveries).toHaveLength(4)
+    expect(await check('fifth', 200, 11)).toMatchObject({ status: 'changed' })
+    expect(new Set(deliveries).size).toBe(5)
+  })
+})

@@ -40,6 +40,7 @@ import { TriggerItemJobsField } from './TriggerItemJobsField'
 import { TriggerNewsOnlyFields, TriggerNewsRuns } from './TriggerNewsOnly'
 import { TriggerScheduleFields } from './TriggerScheduleFields'
 import { TriggerStopPointsField } from './TriggerStopPointsField'
+import { usePageWatchEditor } from './usePageWatchEditor'
 import { useReadsGateEditor } from './useReadsGateEditor'
 
 import type { AgentTrigger } from '../../api/agent-trigger-types'
@@ -151,6 +152,7 @@ function TriggerEditForm({
   const [invalid, setInvalid] = useState<keyof typeof invalidMessage>()
   const mutation = useUpdateTrigger(teamId)
   const gate = useReadsGateEditor(teamId, trigger, mutation.isPending)
+  const pageWatch = usePageWatchEditor(teamId, mutation.isPending, trigger)
   const saving = useRef(false)
   const form = useId()
   const formElement = useRef<HTMLFormElement>(null)
@@ -159,6 +161,7 @@ function TriggerEditForm({
   const latestAnomaly = trigger.runAnomalies?.at(-1)
   const edit = triggerEditPatch(trigger, draft, new Date())
   const changed =
+    pageWatch.changed ||
     gate.changed ||
     (edit.problem
       ? Object.values(draft).some((value, index) => value !== Object.values(baseline)[index])
@@ -187,9 +190,12 @@ function TriggerEditForm({
 
       return false
     }
+    const precheck = pageWatch.precheck()
     const patch = gate.save(result.patch)
 
-    if (!patch || !Object.keys(patch).length) return false
+    if (!patch || precheck === false) return false
+    if (precheck !== undefined) patch.precheck = precheck
+    if (!Object.keys(patch).length) return false
     saving.current = true
     try {
       await mutation.mutateAsync({ id: trigger.id, patch })
@@ -378,7 +384,8 @@ function TriggerEditForm({
                 onChange={(reserve) => setDraft({ ...draft, reserve })}
               />
             )}
-            {gate.fields}
+            {!pageWatch.active && gate.fields}
+            {!gate.changed && pageWatch.field}
             {trigger.triggerType === 'cron' && (
               <PersonalReadPermissions
                 teamId={teamId}
