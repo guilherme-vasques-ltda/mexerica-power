@@ -1,4 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_deletion_project_notes">Notas ha desisión rehaiva’ekue proyectos-pe oñembogue ne cuenta ndive.</string>
+    <string name="mexerica_deletion_full_when">30 ára ryepýpe ejerure rire, ne kuénta oñemboty ha roñepyrũ rombogue tapiaite ne dáto. Ambue servicio nomoañetéiramo ne joaju opa hague, roñeha\'ãve romohu\'ã mboyve.</string>
+    <string name="mexerica_deletion_full_now">Rejerure vove, roipe\'a ne joaju ambue servicio ndive, umi servicio clave reñongatuva\'ekue ha ne ra\'ãnga.</string>
+    <string name="mexerica_deletion_full_shared_team">Nde ha\'éramo peteĩ aty jára ha upépe oĩ ambue tapicha, eipe\'a raẽ chupekuéra Miembro-kuéra-pe, térã embogue aty Ñemboheko → General-pe, komputadórape.</string>
+    <string name="mexerica_deletion_goes">Mba\'épa oñembogue</string>
+    <string name="mexerica_deletion_goes_profile">Ne correo, téra, ta\'anga, teléfono, jeikeha, contraseña bóveda, mandu\'a, ñe\'ẽhekombo\'e ha Skills nemba\'éva.</string>
+    <string name="mexerica_deletion_goes_chats">Umi ñomongeta nde añónte ikatúva reipe\'a, iñarchivo, imomandu\'a ha iautomatización ndive.</string>
+    <string name="mexerica_deletion_goes_text">Pe jehaipyre rehaiva\'ekue ñomongeta ambue tapicha oiporuvétavape. Hendaguépe ojehecha peteĩ marandu he\'íva pe ñe\'ẽmondo ojeipe\'a hague.</string>
+    <string name="mexerica_deletion_goes_computers">Ne komputadóra tee registro Mexerica-pe. Ojeipe\'a ijoajúgui.</string>
+    <string name="mexerica_deletion_goes_teams">Umi aty nemba\'éva avave ambue ndaipórihápe. Peteĩ vore idatokuéragui oñembogue 30 ára rire.</string>
+    <string name="mexerica_deletion_stays">Mba\'épa ikatu opyta</string>
+    <string name="mexerica_deletion_stays_history">Pe rejapova\'ekue ambue tapicha komputadórape opyta hembiasakuépe 90 ára peve, “Tapicha ojeipe’áva” ramo. Pe comando remomba\'apova\'ekue upépe opyta ojehai haguéicha.</string>
+    <string name="mexerica_deletion_stays_files">Umi archivo oĩva ne komputadóra teépe. Peteĩ equipo Mexerica komputadóra remoheñóiva\'ekue ohasa equipo járape, umi archivo oĩva ipype ndive.</string>
+    <string name="mexerica_deletion_stays_team">Umi archivo, documento ha Skills reñongatuva\'ekue peteĩ equipo-pe g̃uarã opyta equipo ndive.</string>
+    <string name="mexerica_deletion_stays_records">Umi registro ne aty oikotevẽva, IA jeporu, base de datos jerure ha plan-kuéra, opyta nde réra\'ỹre. Peteĩ plan jehaipyre, térã ambue tapicha ñe\'ẽmondo, ikatu gueteri nde rérare oñe\'ẽ.</string>
+    <string name="mexerica_deletion_stays_backups">Mexerica copia de seguridad ikatu oñongatu ne dáto 30 ára rupi peve oñembogue rire. Reiporúramo Mexerica Plugins, pe empresa ome\'ẽva umi joaju ikatu oñongatu upe jeporu registro peteĩ ary peve.</string>
+    <string name="mexerica_deletion_apple">Emohu\'ã Mexerica jeike ne Cuenta Apple-pe</string>
+    <string name="mexerica_deletion_apple_how">Ne kuénta ñembogue ndojapói kóva nderehe. Ne iPhone térã iPad-pe, eipe\'a Ajustes, epoko nde réra rehe, upéi Iniciar sesión con Apple, eiporavo Mexerica ha embogue. Ejapo nereikotevẽvéima vove reike ko\'ápe.</string>
+    <string name="mexerica_deletion_apple_steps">Ehecha Apple rapykuere</string>
 </resources>
