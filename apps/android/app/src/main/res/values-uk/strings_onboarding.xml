@@ -122,4 +122,19 @@
     <string name="onboarding_try_prompt_github">GitHub підключено. Перелічи до трьох останніх pull request або завдань, які потребують уваги.</string>
     <string name="onboarding_try_prompt_sentry">Sentry підключено. Перелічи до трьох недавніх невирішених помилок.</string>
     <string name="my_workspace">Моє робоче місце</string>
+    <string name="onboarding_greeting_box">Вітаємо! Це ваш перший Box, комп’ютер Mexerica. Він містить безкоштовний пробний кредит на ШІ: доручіть мені невелику роботу й подивіться, що вміє Агент.</string>
+    <string name="onboarding_greeting_trial">Цей Box призначений для обмеженого пробного періоду. Коли захочете продовжити, я допоможу підключити вашу підписку на ШІ або ваш комп’ютер.</string>
+    <string name="onboarding_greeting_ask">Що хочете спробувати спочатку?</string>
+    <string name="onboarding_greeting_picked">Ви вибрали: %1$s. Натисніть «Підключити» нижче, і ми спробуємо невелику роботу за рахунок пробного кредиту, наприклад: %2$s.</string>
+    <string name="onboarding_greeting_google">Для інструментів Google використовується ваш власний обліковий запис Google.</string>
+    <string name="onboarding_task_gmail">підбити підсумок останніх листів</string>
+    <string name="onboarding_task_google_drive">знайти документи, над якими ви нещодавно працювали</string>
+    <string name="onboarding_task_google_calendar">переглянути найближчі події у вашому календарі</string>
+    <string name="onboarding_task_linear">переглянути, що є у вашому списку справ</string>
+    <string name="onboarding_task_jira">переглянути, які заявки призначено вам</string>
+    <string name="onboarding_task_asana">переглянути, які завдання зараз на вас</string>
+    <string name="onboarding_task_trello">коротко описати, що є на ваших дошках</string>
+    <string name="onboarding_task_plaud">підбити підсумок останніх записів</string>
+    <string name="onboarding_task_github">розповісти про останні pull requests та issues</string>
+    <string name="onboarding_task_sentry">переглянути, які помилки сталися нещодавно</string>
 </resources>

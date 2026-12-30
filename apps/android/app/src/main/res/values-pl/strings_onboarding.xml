@@ -122,4 +122,19 @@
     <string name="onboarding_try_prompt_github">GitHub jest połączony. Wymień do trzech ostatnich pull requestów lub zgłoszeń wymagających uwagi.</string>
     <string name="onboarding_try_prompt_sentry">Sentry jest połączone. Wymień do trzech ostatnich nierozwiązanych błędów.</string>
     <string name="my_workspace">Mój obszar pracy</string>
+    <string name="onboarding_greeting_box">Witaj! To Twój pierwszy Box, komputer Mexerica. Zawiera darmowe środki próbne na AI: zleć mi coś małego i zobacz, co potrafi Agent.</string>
+    <string name="onboarding_greeting_trial">Ten Box służy do ograniczonego okresu próbnego. Gdy zechcesz kontynuować, pomogę Ci połączyć własną subskrypcję AI lub komputer.</string>
+    <string name="onboarding_greeting_ask">Co chcesz wypróbować najpierw?</string>
+    <string name="onboarding_greeting_picked">Twój wybór: %1$s. Stuknij Połącz poniżej, a wypróbujemy coś małego w ramach środków próbnych, na przykład: %2$s.</string>
+    <string name="onboarding_greeting_google">Narzędzia Google korzystają z Twojego własnego konta Google.</string>
+    <string name="onboarding_task_gmail">podsumować Twoje ostatnie maile</string>
+    <string name="onboarding_task_google_drive">znaleźć dokumenty, nad którymi ostatnio pracujesz</string>
+    <string name="onboarding_task_google_calendar">sprawdzić najbliższe wydarzenia w Twoim kalendarzu</string>
+    <string name="onboarding_task_linear">sprawdzić, co jest na Twojej liście rzeczy do zrobienia</string>
+    <string name="onboarding_task_jira">sprawdzić, które zgłoszenia są przypisane do Ciebie</string>
+    <string name="onboarding_task_asana">sprawdzić, jakie zadania na Ciebie czekają</string>
+    <string name="onboarding_task_trello">podsumować zawartość Twoich tablic</string>
+    <string name="onboarding_task_plaud">podsumować Twoje ostatnie nagrania</string>
+    <string name="onboarding_task_github">streścić ostatnie pull requesty i issues</string>
+    <string name="onboarding_task_sentry">sprawdzić, jakie błędy ostatnio wystąpiły</string>
 </resources>

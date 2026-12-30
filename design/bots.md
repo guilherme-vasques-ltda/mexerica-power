@@ -4,6 +4,8 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## No chat
 
+- **Skill indisponível no Desktop**. Em Skills e nos detalhes da conversa, o dono vê um aviso único se uma Skill da equipe marcada como “Sob pedido” faltar na lista autorizada. “Tentar de novo” relê a lista sem mudar escolhas. Ocultar nomes e quantidades. O aviso desaparece quando a lista volta a incluir as Skills solicitadas.
+
 - **Foto no iPhone e Android**. O dono vê o aviso de salvamento imediato, a prévia circular e o seletor de fotos no editor. Durante o envio, bloqueie a troca de personagem e as ações de salvar e fechar. Em caso de falha, mantenha a imagem anterior e as alterações de texto. Mostre as cores de fundo só para personagens.
 
 - **Assuntos no iPhone**. Em conversa particular com seu Agente, o botão de abas ao lado do **+** acima do campo de mensagem mostra o total de assuntos, incluindo **Principal**. A lista compacta permite buscar por título, abrir e criar assuntos. Cada assunto mantém seu histórico e seu rascunho. O botão só aparece quando o servidor devolve a lista para o dono.

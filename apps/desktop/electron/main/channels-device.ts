@@ -107,7 +107,8 @@ export const deviceChannels = {
     await shell.openExternal(pathToFileURL(target).href)
   },
   'localRuntime:refresh': () => refreshLocalRuntime(),
-  'localRuntime:adopt': (_e: unknown, provider: unknown) => adoptLocalAgent(provider),
+  'localRuntime:adopt': (_e: unknown, provider: unknown, offer: unknown) =>
+    adoptLocalAgent(provider, offer),
   // Read-only: which runtimes are on this computer, even where detection is off.
   'localRuntime:findInstalled': async () => findInstalledAgents(await userEnv()),
   // The person picks a CLI the scan could not find; it is kept once it runs.

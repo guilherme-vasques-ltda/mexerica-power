@@ -23,6 +23,7 @@ import {
   stableDeviceId,
 } from '../device-identity-core.ts'
 import { readDeviceMetrics } from '../device-metrics.ts'
+import { toolPilot } from '../mexerica/tool-pilot.ts'
 import { startVps } from '../mexerica/engine/vps.ts'
 
 import { probeAgentCli } from './agent-cli.ts'
@@ -155,6 +156,11 @@ if (!bundle()) {
 const engine = MEXERICA_ENGINE_VPS_ENABLED
   ? startVps(deviceCredential, dataDir, bundleRoot, vaultCli, () => tunnel?.sendStatus())
   : undefined
+const pilot = toolPilot(
+  dataDir,
+  ownsMachine(deviceCredential) && !!process.env.NUPHOS_CLI_EXE && process.platform !== 'win32',
+  process.env.MEXERICA_TOOL_UPDATES,
+)
 const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
   bundle,
   ownsMachine: ownsMachine(deviceCredential),
@@ -162,7 +168,8 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
   nodeExecPath: process.execPath,
   backendUrl: apiUrl(),
   ...agentHostDeps(deviceCredential, vaultCli),
-  probeCli: probeAgentCli,
+  probeCli: (provider, env, home) =>
+    probeAgentCli(provider, pilot.environment(provider, env), home),
   readUsage: readAgentUsage,
   readCliCache: (userId) => readCliCache(dataDir, userId),
   writeCliCache: (userId, cli) => writeCliCache(dataDir, userId, cli),
@@ -274,8 +281,16 @@ const macScreen = enableMacScreen(
 )
 const macScreenHost = cliMacScreenHost(bundleRoot, () => owner)
 // Keeps this computer's Nuphos current when idle (cli-auto-update.ts) and an agent CLI on request.
-const autoUpdate = cliAutoUpdate(apiUrl, sendStatus)
 const agentUpdates = npmAgentUpdate(deps.ownsMachine, deps.userEnv, controller, sendStatus)
+const autoUpdate = cliAutoUpdate(apiUrl, sendStatus, process.env, undefined, async (idle) => {
+  await pilot
+    .check(
+      async () => (await idle()) && !agentUpdates.updating(),
+      (provider) => !!controller.state().agents[provider].cli?.installed,
+      deps.userEnv,
+    )
+    .catch(() => log('Tool update deferred'))
+})
 const whatsappProgram = cliWhatsappProgram({
   enabled: () => readCliAutoInstall(dataDir).enabled,
 })

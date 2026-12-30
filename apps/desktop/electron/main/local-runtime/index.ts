@@ -8,6 +8,7 @@ import { createMetaImageConnection } from '../mexerica/chat-images/meta-image-co
 import { engineActive, engineCardsOff, modelListEnabled } from '../mexerica/engine/activation.ts'
 import { directGoogleAccess } from '../mexerica/engine/google-access-binding.ts'
 import { createGoogleAccess } from '../mexerica/google-access.ts'
+import { terminalLogins } from '../mexerica/terminal-login.ts'
 import { hostMemoryLimit } from '../mexerica/machine-memory/host.ts'
 import { logLocalTool } from '../../agent/local-exec.ts'
 import { apiUrl, deviceRegistrationAllowed } from '../../api-endpoint.ts'
@@ -507,8 +508,25 @@ watchUpdater(() => {
   tunnel?.sendStatus()
 })
 
-export const adoptLocalAgent = (provider: unknown) =>
-  controller.instanceRequest({ method: 'adopt', provider }).then(getLocalRuntimeState)
+const terminalOffers = terminalLogins()
+
+export async function adoptLocalAgent(provider: unknown, offer?: unknown) {
+  const adopt = () => controller.instanceRequest({ method: 'adopt', provider })
+
+  if (offer !== undefined)
+    await terminalOffers.confirm(
+      provider,
+      offer,
+      app.getPath('home'),
+      dataDir(),
+      controller.state(),
+      authSession.context(),
+      adopt,
+    )
+  else await adopt()
+
+  return getLocalRuntimeState()
+}
 
 const logins = localLogins({
   changed: broadcastState,
@@ -626,6 +644,9 @@ export function stopLocalRuntime(): Promise<void> {
 }
 export function getLocalRuntimeState(): LocalRuntimeViewState {
   const state = controller.state()
+
+  if (deviceRegistrationAllowed(isDev))
+    terminalOffers.preview(app.getPath('home'), dataDir(), state, authSession.context())
 
   return {
     ...state,

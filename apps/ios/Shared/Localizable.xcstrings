@@ -1,6 +1,1866 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Welcome! This is your first Box, a Mexerica computer. It comes with free AI trial credit, so you can give me a small job and see what an Agent can do." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "স্বাগতম! এটি আপনার প্রথম Box, একটি Mexerica কম্পিউটার। এতে বিনামূল্যের AI ট্রায়াল ক্রেডিট আছে, তাই আমাকে একটি ছোট কাজ দিন আর দেখুন একটি এজেন্ট কী করতে পারে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Willkommen! Das ist deine erste Box, ein Mexerica-Computer. Sie enthält kostenloses KI-Testguthaben: Gib mir einen kleinen Auftrag und sieh, was ein Agent kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Hola! Esta es tu primera Box, un ordenador de Mexerica. Incluye crédito de IA gratis de prueba: dame un trabajo pequeño y verás lo que puede hacer un Agente."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Hola! Esta es tu primera Box, una computadora de Mexerica. Incluye crédito de IA gratis de prueba: dame un trabajo chico y vas a ver lo que puede hacer un Agente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bienvenue ! Voici votre première Box, un ordinateur Mexerica. Elle est fournie avec un crédit d’essai IA gratuit : confiez-moi un petit travail et voyez ce qu’un Agent peut faire."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eg̃uahẽporãite! Kóva ha’e ne Box peteĩha, peteĩ Mexerica computadora. Oguereko crédito IA rehegua gratis reipuru hag̃ua ñeha’ãrã: eme’ẽ chéve peteĩ tembiapo michĩva ha ehecha mba’épa ikatu ojapo peteĩ Agente."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्वागत है! यह आपका पहला Box है, एक Mexerica कंप्यूटर। इसके साथ मुफ़्त AI ट्रायल क्रेडिट मिलता है, इसलिए मुझे कोई छोटा काम दें और देखें कि एजेंट क्या कर सकता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selamat datang! Ini Box pertama Anda, sebuah komputer Mexerica. Box ini dilengkapi kredit uji coba AI gratis, jadi beri saya pekerjaan kecil dan lihat apa yang bisa dilakukan Agen."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ti diamo il benvenuto! Questa è la tua prima Box, un computer Mexerica. Include un credito IA di prova gratuito: affidami un piccolo lavoro e scopri cosa può fare un Agente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ようこそ！これはあなたの最初の Box で、Mexerica のコンピュータです。無料の AI お試しクレジットが付いているので、小さな作業を頼んで、エージェントに何ができるか試してみてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "환영합니다! 첫 번째 Box인 Mexerica 컴퓨터예요. 무료 AI 체험 크레딧이 들어 있으니, 작은 일을 맡겨 에이전트가 무엇을 할 수 있는지 확인해 보세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Witaj! To Twój pierwszy Box, komputer Mexerica. Zawiera darmowe środki próbne na AI: zleć mi coś małego i zobacz, co potrafi Agent."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boas-vindas! Esta é a sua primeira Box, um computador do Mexerica. Ela vem com crédito grátis de IA para teste: me passe um trabalho pequeno e veja o que um Agente pode fazer."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Damos-te as boas-vindas! Esta é a tua primeira Box, um computador Mexerica. Traz crédito gratuito de IA para experimentares: dá-me um trabalho pequeno e vê o que um Agente consegue fazer."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добро пожаловать! Это ваш первый Box, компьютер Mexerica. В него входит бесплатный пробный кредит на ИИ: поручите мне небольшую работу и посмотрите, что умеет Агент."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยินดีต้อนรับ! นี่คือ Box เครื่องแรกของคุณ ซึ่งเป็นคอมพิวเตอร์ Mexerica มาพร้อมเครดิตทดลองใช้ AI ฟรี ลองมอบงานเล็กๆ ให้ฉัน แล้วดูว่าเอเจนต์ทำอะไรได้บ้าง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вітаємо! Це ваш перший Box, комп’ютер Mexerica. Він містить безкоштовний пробний кредит на ШІ: доручіть мені невелику роботу й подивіться, що вміє Агент."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "خوش آمدید! یہ آپ کا پہلا Box ہے، ایک Mexerica کمپیوٹر۔ اس کے ساتھ مفت AI ٹرائل کریڈٹ ملتا ہے، اس لیے مجھے کوئی چھوٹا کام دیں اور دیکھیں کہ ایجنٹ کیا کر سکتا ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "欢迎！这是你的第一台 Box，也就是一台 Mexerica 电脑。它附有免费 AI 试用额度，你可以先交给我一件小事，看看智能体能怎么帮你。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歡迎！這是你的第一台 Box，也就是一台 Mexerica 電腦。它附有免費 AI 試用額度，讓你先交給我一件小事，看看智慧體能怎麼幫你。"
+          }
+        }
+      }
+    },
+    "This Box is for a limited trial. When you’re ready to keep going, I can help you connect your own AI subscription or computer." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই Box সীমিত ট্রায়ালের জন্য। আপনি চালিয়ে যেতে চাইলে আমি আপনার নিজের AI সাবস্ক্রিপশন বা কম্পিউটার সংযুক্ত করতে সাহায্য করতে পারি।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Box ist für einen begrenzten Test gedacht. Wenn du weitermachen möchtest, helfe ich dir, dein eigenes KI-Abo oder deinen Computer zu verbinden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta Box es para una prueba limitada. Cuando quieras continuar, puedo ayudarte a conectar tu propia suscripción de IA o tu ordenador."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta Box es para una prueba limitada. Cuando quieras seguir, puedo ayudarte a conectar tu propia suscripción de IA o tu computadora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette Box est destinée à un essai limité. Quand vous voudrez continuer, je pourrai vous aider à connecter votre propre abonnement IA ou votre ordinateur."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ko Box oĩ peteĩ ñeha’ã sapy’aguápe g̃uarã. Reku’eséramo tenonde, ikatu roipytyvõ rembojuaju hag̃ua ne IA suscripción térã ne computadóra teete."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह Box सीमित ट्रायल के लिए है। जब आप आगे बढ़ना चाहें, मैं आपका अपना AI सब्सक्रिप्शन या कंप्यूटर कनेक्ट करने में मदद कर सकता हूँ।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Box ini untuk uji coba terbatas. Saat Anda siap melanjutkan, saya bisa membantu menghubungkan langganan AI atau komputer Anda sendiri."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa Box è per una prova limitata. Quando vorrai continuare, posso aiutarti a collegare il tuo abbonamento IA o il tuo computer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Box は期間限定のお試し用です。続けて使いたくなったら、ご自分の AI サブスクリプションやコンピュータの接続をお手伝いします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Box는 제한된 체험용이에요. 계속 사용하고 싶을 때 본인의 AI 구독이나 컴퓨터를 연결하도록 도와드릴게요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten Box służy do ograniczonego okresu próbnego. Gdy zechcesz kontynuować, pomogę Ci połączyć własną subskrypcję AI lub komputer."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta Box é para um teste por tempo limitado. Quando quiser continuar, eu ajudo você a conectar sua própria assinatura de IA ou seu computador."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta Box destina-se a um período experimental limitado. Quando quiseres continuar, posso ajudar-te a ligar a tua própria subscrição de IA ou o teu computador."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот Box предназначен для ограниченного пробного периода. Когда захотите продолжить, я помогу подключить вашу подписку на ИИ или ваш компьютер."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Box นี้มีไว้ให้ทดลองใช้ในเวลาจำกัด เมื่อพร้อมใช้งานต่อ ฉันช่วยคุณเชื่อมต่อการสมัคร AI หรือคอมพิวเตอร์ของคุณเองได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цей Box призначений для обмеженого пробного періоду. Коли захочете продовжити, я допоможу підключити вашу підписку на ШІ або ваш комп’ютер."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "یہ Box محدود ٹرائل کے لیے ہے۔ جب آپ جاری رکھنا چاہیں، میں آپ کی اپنی AI سبسکرپشن یا کمپیوٹر کو مربوط کرنے میں مدد کر سکتا ہوں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台 Box 是暂时给你试用的。等你想继续使用，我再帮你连接自己的 AI 订阅或电脑。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這台 Box 是暫時給你試用的。等你想繼續使用，我再帶你連接自己的 AI 訂閱或電腦。"
+          }
+        }
+      }
+    },
+    "What would you like to try first?" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "প্রথমে কী চেষ্টা করতে চান?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was möchtest du zuerst ausprobieren?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Qué te gustaría probar primero?"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Qué te gustaría probar primero?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que souhaitez-vous essayer en premier ?"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mba’épa reñeha’ãse raẽ?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आप सबसे पहले क्या आज़माना चाहेंगे?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apa yang ingin Anda coba lebih dulu?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Che cosa vuoi provare per prima cosa?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まず何を試しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "무엇을 먼저 해 볼까요?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Co chcesz wypróbować najpierw?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que você quer testar primeiro?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que queres experimentar primeiro?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что хотите попробовать сначала?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อยากลองอะไรก่อนดี"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Що хочете спробувати спочатку?"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ سب سے پہلے کیا آزمانا چاہیں گے؟"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想先试哪件小事？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想先試哪件小事？"
+          }
+        }
+      }
+    },
+    "You picked: %@. Tap Connect below and we can try a small job with your trial credit, for example: %@." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনি বেছে নিয়েছেন: %@। নিচে সংযোগ করুন-এ ট্যাপ করুন, তারপর আপনার ট্রায়াল ক্রেডিট দিয়ে একটি ছোট কাজ চেষ্টা করা যাবে, যেমন: %@।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Auswahl: %@. Tippe unten auf „Verbinde“, dann können wir mit deinem Testguthaben einen kleinen Auftrag ausprobieren, zum Beispiel: %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has elegido: %@. Toca Conectar abajo y podemos probar un trabajo pequeño con tu crédito de prueba, por ejemplo: %@."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegiste: %@. Tocá Conectar abajo y podemos probar un trabajo chico con tu crédito de prueba, por ejemplo: %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez choisi : %@. Touchez Connecter ci-dessous et nous pourrons essayer un petit travail avec votre crédit d’essai, par exemple : %@."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reiporavo: %@. Epoko Ombojoaju rehe iguýpe ha ikatu ñañeha’ã peteĩ tembiapo michĩva ne crédito ñeha’ãrã reheve, techapyrã: %@."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपने चुना: %@। नीचे कनेक्ट करें पर टैप करें और हम आपके ट्रायल क्रेडिट से कोई छोटा काम आज़मा सकते हैं, जैसे: %@।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anda memilih: %@. Ketuk Hubungkan di bawah dan kita bisa mencoba pekerjaan kecil dengan kredit uji coba Anda, misalnya: %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai scelto: %@. Tocca Collega qui sotto e possiamo provare un piccolo lavoro con il tuo credito di prova, per esempio: %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選んだツール：%@。下の「接続」をタップすると、お試しクレジットで小さな作業を試せます。例：%@。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 도구: %@. 아래의 연결 버튼을 누르면 체험 크레딧으로 작은 일을 해 볼 수 있어요. 예: %@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twój wybór: %@. Stuknij Połącz poniżej, a wypróbujemy coś małego w ramach środków próbnych, na przykład: %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você escolheu: %@. Toque em Conectar abaixo e podemos testar um trabalho pequeno com seu crédito de teste, por exemplo: %@."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolheste: %@. Toca em Ligar abaixo e podemos experimentar um trabalho pequeno com o teu crédito experimental, por exemplo: %@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вы выбрали: %@. Нажмите «Подключите» ниже, и мы попробуем небольшую работу за счёт пробного кредита, например: %@."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณเลือก: %@ แตะเชื่อมต่อด้านล่าง แล้วเราจะลองทำงานเล็กๆ ด้วยเครดิตทดลองใช้ของคุณได้ เช่น %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ви вибрали: %@. Натисніть «Підключити» нижче, і ми спробуємо невелику роботу за рахунок пробного кредиту, наприклад: %@."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ نے منتخب کیا: %@۔ نیچے مربوط کریں پر ٹیپ کریں اور ہم آپ کے ٹرائل کریڈٹ سے کوئی چھوٹا کام آزما سکتے ہیں، مثلاً: %@۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你刚才选了：%@。点下方的“连接”，就能用试用额度一起完成一件小工作，例如：%@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你剛才選了：%@。點下方的「連接」，就能用試用額度一起完成一件小工作，例如：%@。"
+          }
+        }
+      }
+    },
+    "Google tools sign in with your own Google account." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google টুলগুলো আপনার নিজের Google অ্যাকাউন্ট দিয়ে সাইন ইন করে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für Google-Tools meldest du dich mit deinem eigenen Google-Konto an."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las herramientas de Google usan tu propia cuenta de Google."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las herramientas de Google usan tu propia cuenta de Google."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les outils Google utilisent votre propre compte Google."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google rembipurukuéra oike ne cuenta Google teete rupive."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google के टूल आपके अपने Google खाते से साइन इन करते हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alat Google masuk dengan akun Google Anda sendiri."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli strumenti Google usano il tuo account Google."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google のツールには、ご自分の Google アカウントでログインします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google 도구는 본인의 Google 계정으로 로그인해요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Narzędzia Google korzystają z Twojego własnego konta Google."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As ferramentas do Google usam a sua própria conta do Google."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As ferramentas da Google usam a tua própria conta Google."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для инструментов Google используется ваш собственный аккаунт Google."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เครื่องมือของ Google จะลงชื่อเข้าใช้ด้วยบัญชี Google ของคุณเอง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для інструментів Google використовується ваш власний обліковий запис Google."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google کے ٹولز آپ کے اپنے Google اکاؤنٹ سے سائن اِن ہوتے ہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google 的工具会用你自己的 Google 账号登录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google 的工具會用你自己的 Google 帳號登入。"
+          }
+        }
+      }
+    },
+    "sum up your recent mail" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার সাম্প্রতিক ইমেলের সারসংক্ষেপ করা"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "deine neuesten E-Mails zusammenfassen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "resumir tus correos recientes"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "resumir tus correos recientes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "résumer vos e-mails récents"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "amombyky ne correo ipahaguéva"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके हालिया ईमेल का सार बताना"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "meringkas email terbaru Anda"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "riassumere le tue email recenti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近のメールを要約する"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최근 이메일 요약하기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "podsumować Twoje ostatnie maile"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "resumir seus e-mails recentes"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "resumir os teus e-mails recentes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "подвести итог последним письмам"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สรุปอีเมลล่าสุดของคุณ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "підбити підсумок останніх листів"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کی حالیہ ای میلز کا خلاصہ کرنا"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整理最近的邮件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整理最近的信"
+          }
+        }
+      }
+    },
+    "find the documents you worked on recently" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনি সম্প্রতি যে নথিতে কাজ করেছেন তা খোঁজা"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Dokumente finden, an denen du zuletzt gearbeitet hast"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "encontrar los documentos en los que has trabajado hace poco"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "encontrar los documentos en los que trabajaste hace poco"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "retrouver les documents sur lesquels vous avez travaillé récemment"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ajuhu umi kuatia remba’apo ramoite hague"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वे दस्तावेज़ ढूँढना जिन पर आपने हाल ही में काम किया"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "menemukan dokumen yang baru-baru ini Anda kerjakan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "trovare i documenti su cui hai lavorato di recente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近作業したドキュメントを探す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최근 작업한 문서 찾기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "znaleźć dokumenty, nad którymi ostatnio pracujesz"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "encontrar os documentos em que você trabalhou há pouco"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "encontrar os documentos em que trabalhaste recentemente"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "найти документы, над которыми вы недавно работали"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หาเอกสารที่คุณทำล่าสุด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "знайти документи, над якими ви нещодавно працювали"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وہ دستاویزات تلاش کرنا جن پر آپ نے حال ہی میں کام کیا"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找出最近编辑过的文档"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找出最近編輯過的文件"
+          }
+        }
+      }
+    },
+    "see what’s coming up on your calendar" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার ক্যালেন্ডারের আসন্ন ইভেন্ট দেখা"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die nächsten Termine in deinem Kalender ansehen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ver los próximos eventos de tu calendario"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ver los próximos eventos de tu calendario"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "voir les prochains événements de votre agenda"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ahecha mba’épa ou ne calendario-pe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके कैलेंडर के आने वाले कार्यक्रम देखना"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "melihat acara mendatang di kalender Anda"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vedere i prossimi impegni nel tuo calendario"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カレンダーの今後の予定を確認する"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "캘린더의 다가오는 일정 보기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sprawdzić najbliższe wydarzenia w Twoim kalendarzu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ver os próximos compromissos da sua agenda"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ver os próximos eventos do teu calendário"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "посмотреть ближайшие события в вашем календаре"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูกำหนดการที่กำลังจะมาถึงในปฏิทินของคุณ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "переглянути найближчі події у вашому календарі"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کے کیلنڈر کے آنے والے ایونٹس دیکھنا"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看看接下来的日程"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看看接下來的行程"
+          }
+        }
+      }
+    },
+    "see what’s on your to-do list" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার করণীয় তালিকা দেখা"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nachsehen, was auf deiner To-do-Liste steht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ver qué hay en tu lista de pendientes"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ver qué hay en tu lista de pendientes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "voir ce qui figure sur votre liste de choses à faire"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ahecha mba’épa oĩ ne rembiaporã rysýipe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी टू-डू सूची देखना"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "melihat isi daftar tugas Anda"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vedere che cosa c’è nella tua lista di cose da fare"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "やることリストの内容を確認する"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "할 일 목록 확인하기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sprawdzić, co jest na Twojej liście rzeczy do zrobienia"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ver o que está na sua lista de pendências"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ver o que está na tua lista de pendentes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "посмотреть, что есть в вашем списке дел"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูสิ่งที่ต้องทำในรายการของคุณ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "переглянути, що є у вашому списку справ"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کی کرنے والے کاموں کی فہرست دیکھنا"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看看手上有哪些待办"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看看手上有哪些待辦"
+          }
+        }
+      }
+    },
+    "see which tickets are assigned to you" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনাকে দেওয়া টিকিটগুলো দেখা"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nachsehen, welche Tickets dir zugewiesen sind"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ver qué incidencias tienes asignadas"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ver qué tickets tenés asignados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "voir quels tickets vous sont attribués"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ahecha mba’e ticket-pa oñeme’ẽ ndéve"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपको सौंपे गए टिकट देखना"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "melihat tiket yang ditugaskan kepada Anda"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vedere quali ticket ti sono assegnati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自分に割り当てられたチケットを確認する"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나에게 할당된 티켓 확인하기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sprawdzić, które zgłoszenia są przypisane do Ciebie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ver quais chamados estão atribuídos a você"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ver que pedidos te estão atribuídos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "посмотреть, какие заявки назначены вам"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูทิกเก็ตที่มอบหมายให้คุณ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "переглянути, які заявки призначено вам"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کو تفویض کردہ ٹکٹس دیکھنا"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看看指派给你的工单"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看看指派給你的工單"
+          }
+        }
+      }
+    },
+    "see which tasks are on your plate" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার হাতে থাকা কাজগুলো দেখা"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nachsehen, welche Aufgaben bei dir liegen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ver qué tareas tienes entre manos"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ver qué tareas tenés entre manos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "voir quelles tâches vous attendent"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ahecha mba’e tembiapópa oĩ nde pópe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके ज़िम्मे के काम देखना"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "melihat tugas yang sedang Anda tangani"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vedere quali attività hai in carico"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "担当しているタスクを確認する"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "맡고 있는 작업 확인하기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sprawdzić, jakie zadania na Ciebie czekają"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ver quais tarefas estão com você"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ver que tarefas tens em mãos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "посмотреть, какие задачи сейчас на вас"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูงานที่คุณรับผิดชอบอยู่"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "переглянути, які завдання зараз на вас"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کے ذمے کام دیکھنا"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看看你手上的任务"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看看你手上的任務"
+          }
+        }
+      }
+    },
+    "sum up what’s on your boards" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার বোর্ডের সারসংক্ষেপ করা"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "den Inhalt deiner Boards zusammenfassen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "resumir lo que hay en tus tableros"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "resumir lo que hay en tus tableros"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "résumer le contenu de vos tableaux"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "amombyky mba’épa oĩ ne tablero-kuérape"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके बोर्ड का सार बताना"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "meringkas isi papan Anda"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "riassumere il contenuto delle tue bacheche"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ボードの内容を要約する"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보드 내용 요약하기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "podsumować zawartość Twoich tablic"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "resumir o que está nos seus quadros"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "resumir o que está nos teus quadros"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "кратко описать, что есть на ваших досках"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สรุปสิ่งที่อยู่บนบอร์ดของคุณ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "коротко описати, що є на ваших дошках"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کے بورڈز کا خلاصہ کرنا"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整理看板上的卡片"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整理看板上的卡片"
+          }
+        }
+      }
+    },
+    "sum up your recent recordings" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনার সাম্প্রতিক রেকর্ডিংয়ের সারসংক্ষেপ করা"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "deine neuesten Aufnahmen zusammenfassen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "resumir tus grabaciones recientes"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "resumir tus grabaciones recientes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "résumer vos enregistrements récents"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "amombyky ne grabación ipahaguéva"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी हालिया रिकॉर्डिंग का सार बताना"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "meringkas rekaman terbaru Anda"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "riassumere le tue registrazioni recenti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近の録音を要約する"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최근 녹음 요약하기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "podsumować Twoje ostatnie nagrania"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "resumir suas gravações recentes"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "resumir as tuas gravações recentes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "подвести итог последним записям"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สรุปการบันทึกเสียงล่าสุดของคุณ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "підбити підсумок останніх записів"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ کی حالیہ ریکارڈنگز کا خلاصہ کرنا"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整理最近的录音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整理最近的錄音"
+          }
+        }
+      }
+    },
+    "catch you up on recent pull requests and issues" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সাম্প্রতিক pull request ও issue সম্পর্কে জানানো"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dich über neue Pull Requests und Issues auf den Stand bringen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ponerte al día con los pull requests e issues recientes"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ponerte al día con los pull requests e issues recientes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "faire le point sur les pull requests et issues récentes"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "amombe’u ndéve umi pull request ha issue ipahaguéva"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हाल के pull request और issue की जानकारी देना"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "merangkum pull request dan issue terbaru"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aggiornarti sulle pull request e sulle issue recenti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近の pull request と issue をまとめる"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최근 pull request와 issue 정리하기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "streścić ostatnie pull requesty i issues"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pôr você em dia com os pull requests e issues recentes"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pôr-te a par dos pull requests e issues recentes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "рассказать о последних pull requests и issues"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สรุป pull request และ issue ล่าสุด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "розповісти про останні pull requests та issues"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حالیہ pull requests اور issues سے آگاہ کرنا"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整理最近的 PR 和 issue"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整理最近的 PR 和 issue"
+          }
+        }
+      }
+    },
+    "see which errors happened recently" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সম্প্রতি ঘটা ত্রুটিগুলো দেখা"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nachsehen, welche Fehler zuletzt aufgetreten sind"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ver qué errores ha habido hace poco"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ver qué errores hubo hace poco"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "voir quelles erreurs se sont produites récemment"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ahecha mba’e javýpa oiko ramoite"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हाल में हुई त्रुटियाँ देखना"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "melihat kesalahan yang baru-baru ini terjadi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vedere quali errori si sono verificati di recente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近発生したエラーを確認する"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최근 발생한 오류 확인하기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sprawdzić, jakie błędy ostatnio wystąpiły"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ver quais erros aconteceram há pouco"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ver que erros ocorreram recentemente"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "посмотреть, какие ошибки возникли недавно"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูข้อผิดพลาดที่เกิดขึ้นล่าสุด"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "переглянути, які помилки сталися нещодавно"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "حال ہی میں ہونے والی خرابیاں دیکھنا"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看看最近发生了哪些错误"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看看最近發生了哪些錯誤"
+          }
+        }
+      }
+    },
     "Screen sharing was stopped on this Mac. Wait two minutes before opening the screen again." : {
       "localizations" : {
         "en" : {
@@ -61702,7 +63562,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trading bot"
+            "value" : "Trading Agent"
           }
         },
         "es" : {
@@ -163688,6 +165548,130 @@
         }
       }
     },
+    "Couldn’t prepare this photo." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই ছবিটি প্রস্তুত করা যায়নি।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Foto konnte nicht vorbereitet werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo preparar esta foto."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo preparar esta foto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de préparer cette photo."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ndaikatúi oñembosako’i ko ta’anga."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह फ़ोटो तैयार नहीं हो सकी।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto ini tidak dapat disiapkan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile preparare questa foto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この写真を準備できませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 사진을 준비하지 못했습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się przygotować tego zdjęcia."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível preparar esta foto."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível preparar esta fotografia."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось подготовить это фото."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เตรียมรูปภาพนี้ไม่ได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося підготувати це фото."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "یہ تصویر تیار نہیں ہو سکی۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法准备这张照片。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法準備這張照片。"
+          }
+        }
+      }
+    },
     "Couldn’t prepare this photo or video. Try a different one or choose it from Files." : {
       "localizations" : {
         "es" : {
@@ -181041,6 +183025,130 @@
         }
       }
     },
+    "This photo is too large to keep in the draft." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই ছবিটি খসড়ায় রাখার জন্য খুব বড়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Foto ist zu groß für den Entwurf."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta foto es demasiado grande para el borrador."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta foto es demasiado grande para el borrador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette photo est trop volumineuse pour le brouillon."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ko ta’anga tuichaiterei oñeñongatu hag̃ua kuatiahaipyre ñepyrũme."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "यह फ़ोटो ड्राफ़्ट में रखने के लिए बहुत बड़ी है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto ini terlalu besar untuk disimpan di draf."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa foto è troppo grande per la bozza."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この写真はサイズが大きすぎて下書きに保存できません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 사진은 크기가 너무 커서 임시 저장할 수 없습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To zdjęcie jest za duże, by zapisać je w szkicu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta foto é grande demais para o rascunho."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta fotografia é demasiado grande para o rascunho."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это фото слишком большое для черновика."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รูปภาพนี้มีขนาดใหญ่เกินกว่าจะเก็บในฉบับร่าง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Це фото завелике для чернетки."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "یہ تصویر مسودے میں رکھنے کے لیے بہت بڑی ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这张照片太大，无法保存在草稿中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這張照片太大，無法儲存在草稿中。"
+          }
+        }
+      }
+    },
     "This project is no longer available." : {
       "localizations" : {
         "es" : {
@@ -188373,6 +190481,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Завантажте Mexerica з www.mexerica.app на комп’ютер і відкрийте програму."
+          }
+        }
+      }
+    },
+    "Draft photo limit reached. Remove a photo and try again." : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "খসড়ায় ছবি রাখার সীমা পূর্ণ হয়েছে। একটি ছবি সরিয়ে আবার চেষ্টা করুন।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Fotolimit für Entwürfe ist erreicht. Entferne ein Foto und versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has alcanzado el límite de fotos en borradores. Quita una foto y vuelve a intentarlo."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alcanzaste el límite de fotos en borradores. Quitá una foto y volvé a intentar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez atteint la limite de photos dans les brouillons. Retirez une photo, puis réessayez."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ojehupytýma ta’anga ñongatu rehegua límite. Eipe’a peteĩ ta’anga ha eha’ã jey."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ड्राफ़्ट में फ़ोटो की सीमा पूरी हो गई है। एक फ़ोटो हटाकर फिर कोशिश करें।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batas foto dalam draf tercapai. Hapus satu foto, lalu coba lagi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai raggiunto il limite di foto nelle bozze. Rimuovi una foto e riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下書きの写真が上限に達しました。写真を1枚削除してから、もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "임시 저장할 수 있는 사진 수가 한도에 도달했습니다. 사진을 하나 삭제한 뒤 다시 시도하세요."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Osiągnięto limit zdjęć w szkicach. Usuń jedno zdjęcie i spróbuj ponownie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite de fotos do rascunho atingido. Remova uma foto e tente de novo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atingiu o limite de fotografias em rascunho. Remova uma fotografia e tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Достигнут лимит фотографий в черновиках. Удалите одну фотографию и попробуйте снова."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รูปภาพในฉบับร่างถึงขีดจำกัดแล้ว นำรูปภาพออกหนึ่งรูปแล้วลองอีกครั้ง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Досягнуто ліміту фотографій у чернетках. Видаліть одну фотографію та спробуйте ще раз."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مسودوں میں تصاویر کی حد پوری ہو گئی ہے۔ ایک تصویر ہٹا کر دوبارہ کوشش کریں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "草稿中的照片已达到上限。请移除一张照片后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "草稿中的照片已達上限。請移除一張照片後再試一次。"
           }
         }
       }
@@ -232053,127 +234285,127 @@
         }
       }
     },
-    "Files on your own computers. A team’s cloud computer you created passes to the team’s owner, with the files on it." : {
+    "Files on your own computers. A team’s Mexerica computer you created passes to the team’s owner, with the files on it." : {
       "comment" : "Legal text",
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "আপনার নিজের কম্পিউটারে থাকা ফাইল। আপনার তৈরি করা টিমের ক্লাউড কম্পিউটার তাতে থাকা ফাইলসহ টিমের মালিকের কাছে চলে যায়।"
+            "value" : "আপনার নিজের কম্পিউটারে থাকা ফাইল। আপনার তৈরি করা টিমের Mexerica কম্পিউটার তাতে থাকা ফাইলসহ টিমের মালিকের কাছে চলে যায়।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dateien auf deinen eigenen Computern. Ein von dir erstellter Cloud-Computer eines Teams geht mit den Dateien darauf an den Inhaber des Teams über."
+            "value" : "Dateien auf deinen eigenen Computern. Ein von dir erstellter Mexerica-Computer eines Teams geht mit den Dateien darauf an den Inhaber des Teams über."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los archivos en tus propias computadoras. Una computadora en la nube del equipo que creaste pasa al propietario del equipo, con los archivos que contiene."
+            "value" : "Los archivos en tus propios ordenadores. Un ordenador de Mexerica que creaste para un equipo pasa al propietario del equipo, con los archivos que contiene."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los archivos en tus propias computadoras. Una computadora en la nube del equipo que creaste pasa al propietario del equipo, con los archivos que contiene."
+            "value" : "Los archivos en tus propias computadoras. Una computadora de Mexerica que creaste para un equipo pasa al propietario del equipo, con los archivos que contiene."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les fichiers sur vos propres ordinateurs. Un ordinateur cloud d’équipe que vous avez créé passe au propriétaire de l’équipe, avec les fichiers qu’il contient."
+            "value" : "Les fichiers sur vos propres ordinateurs. Un ordinateur Mexerica d’équipe que vous avez créé passe au propriétaire de l’équipe, avec les fichiers qu’il contient."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Umi archivo oĩva ne komputadóra teépe. Peteĩ equipo komputadóra nube-pegua remoheñóiva'ekue ohasa equipo járape, umi archivo oĩva ipype ndive."
+            "value" : "Umi archivo oĩva ne komputadóra teépe. Peteĩ equipo Mexerica komputadóra remoheñóiva'ekue ohasa equipo járape, umi archivo oĩva ipype ndive."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "आपके अपने कंप्यूटरों पर मौजूद फ़ाइलें। टीम का जो क्लाउड कंप्यूटर आपने बनाया था, वह उसमें मौजूद फ़ाइलों के साथ टीम के मालिक को मिल जाता है।"
+            "value" : "आपके अपने कंप्यूटरों पर मौजूद फ़ाइलें। टीम का जो Mexerica कंप्यूटर आपने बनाया था, वह उसमें मौजूद फ़ाइलों के साथ टीम के मालिक को मिल जाता है।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "File di komputer Anda sendiri. Komputer cloud tim yang Anda buat beralih ke pemilik tim, beserta file di dalamnya."
+            "value" : "File di komputer Anda sendiri. Komputer Mexerica tim yang Anda buat beralih ke pemilik tim, beserta file di dalamnya."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I file sui tuoi computer. Un computer cloud del team creato da te passa al proprietario del team, con i file che contiene."
+            "value" : "I file sui tuoi computer. Un computer Mexerica del team creato da te passa al proprietario del team, con i file che contiene."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ご自身のパソコンにあるファイル。あなたが作成したチームのクラウドパソコンは、中のファイルごとチームの所有者に引き継がれます。"
+            "value" : "ご自身のパソコンにあるファイル。あなたが作成したチームの Mexerica パソコンは、中のファイルごとチームの所有者に引き継がれます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "본인 컴퓨터에 있는 파일. 직접 만든 팀의 클라우드 컴퓨터는 그 안의 파일과 함께 팀 소유자에게 넘어갑니다."
+            "value" : "본인 컴퓨터에 있는 파일. 직접 만든 팀의 Mexerica 컴퓨터는 그 안의 파일과 함께 팀 소유자에게 넘어갑니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pliki na Twoich własnych komputerach. Utworzony przez Ciebie komputer zespołu w chmurze przechodzi na właściciela zespołu wraz z plikami, które się na nim znajdują."
+            "value" : "Pliki na Twoich własnych komputerach. Utworzony przez Ciebie komputer Mexerica zespołu przechodzi na właściciela zespołu wraz z plikami, które się na nim znajdują."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os arquivos nos seus próprios computadores. Um computador de nuvem da equipe que você criou passa para o dono da equipe, com os arquivos que estão nele."
+            "value" : "Os arquivos nos seus próprios computadores. Um computador do Mexerica que você criou para uma equipe passa para o dono da equipe, com os arquivos que estão nele."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os ficheiros nos seus próprios computadores. Um computador na nuvem da equipa que criou passa para o proprietário da equipa, com os ficheiros que lá estão."
+            "value" : "Os ficheiros nos seus próprios computadores. Um computador Mexerica que criou para uma equipa passa para o proprietário da equipa, com os ficheiros que lá estão."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Файлы на ваших собственных компьютерах. Созданный вами облачный компьютер команды переходит к владельцу команды вместе с файлами на нём."
+            "value" : "Файлы на ваших собственных компьютерах. Созданный вами компьютер Mexerica команды переходит к владельцу команды вместе с файлами на нём."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ไฟล์ในคอมพิวเตอร์ของคุณเอง คอมพิวเตอร์คลาวด์ของทีมที่คุณสร้างจะโอนไปยังเจ้าของทีมพร้อมไฟล์ที่อยู่ในเครื่อง"
+            "value" : "ไฟล์ในคอมพิวเตอร์ของคุณเอง คอมพิวเตอร์ Mexerica ของทีมที่คุณสร้างจะโอนไปยังเจ้าของทีมพร้อมไฟล์ที่อยู่ในเครื่อง"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Файли на ваших власних комп’ютерах. Створений вами хмарний комп’ютер команди переходить до власника команди разом із файлами на ньому."
+            "value" : "Файли на ваших власних комп’ютерах. Створений вами комп’ютер Mexerica команди переходить до власника команди разом із файлами на ньому."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "آپ کے اپنے کمپیوٹرز پر موجود فائلیں۔ ٹیم کا جو کلاؤڈ کمپیوٹر آپ نے بنایا تھا وہ اس میں موجود فائلوں سمیت ٹیم کے مالک کو منتقل ہو جاتا ہے۔"
+            "value" : "آپ کے اپنے کمپیوٹرز پر موجود فائلیں۔ ٹیم کا جو Mexerica کمپیوٹر آپ نے بنایا تھا وہ اس میں موجود فائلوں سمیت ٹیم کے مالک کو منتقل ہو جاتا ہے۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "您自己电脑上的文件。您创建的团队云电脑会连同其中的文件转给团队所有者。"
+            "value" : "您自己电脑上的文件。您创建的团队 Mexerica 电脑会连同其中的文件转给团队所有者。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "您自己電腦上的檔案。您建立的團隊雲端電腦會連同其中的檔案轉給團隊擁有者。"
+            "value" : "您自己電腦上的檔案。您建立的團隊 Mexerica 電腦會連同其中的檔案轉給團隊擁有者。"
           }
         }
       }
@@ -248775,6 +251007,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在準備指令…"
+          }
+        }
+      }
+    },
+    "Preparing photo…" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ছবি প্রস্তুত করা হচ্ছে…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto wird vorbereitet…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparando foto…"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparando foto…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparation de la photo…"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oñembosako’i ta’anga…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फ़ोटो तैयार हो रही है…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menyiapkan foto…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparazione della foto…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真を準備中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진 준비 중…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przygotowywanie zdjęcia…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparando foto…"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A preparar a fotografia…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подготовка фото…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังเตรียมรูปภาพ…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підготовка фото…"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تصویر تیار ہو رہی ہے…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在准备照片…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在準備照片…"
           }
         }
       }
@@ -476421,6 +478777,130 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "捨棄"
+          }
+        }
+      }
+    },
+    "Discard draft" : {
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "খসড়া বাতিল করুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entwurf verwerfen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descartar borrador"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descartar borrador"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le brouillon"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omboyke borrador"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ड्राफ्ट त्यागें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buang draf"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina bozza"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下書きを破棄"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "초안 삭제"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odrzuć wersję roboczą"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descartar rascunho"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descartar rascunho"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отменить черновик"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทิ้งฉบับร่าง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відкинути чернетку"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مسودہ مسترد کریں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "舍弃草稿"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "捨棄草稿"
           }
         }
       }

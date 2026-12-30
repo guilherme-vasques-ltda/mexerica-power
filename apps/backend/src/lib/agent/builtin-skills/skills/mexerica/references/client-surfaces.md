@@ -16,9 +16,19 @@ If Messages fails to load, you can still open results from other sources. From t
 
 After signing in, review the Terms of Service and the Privacy Policy separately. Both have an in-app reader and a link to the official page. Check both boxes to continue, or leave the screen without agreeing. In **Account**, you can see each document's status, version and acceptance date. When a new version is required, the app asks you to review it again. If that happens while the desktop app is open, the review screen appears over your work right away: nothing you were writing is lost, and the app loads again as soon as you accept, there or on another device. On iPhone, the screen also appears with the app open; after you accept, the app returns to Home, and the message you were writing is still there when you open its conversation again. On Android, close the app completely and open it again to see the screen. Consent for AI is separate. Older self-hosted servers that do not offer this feature do not show the screen.
 
+## Sign in on this computer
+
+When adding a tool in Desktop, choose **Use this computer's sign-in** to link an available terminal account. For Grok Build, DeepSeek, Hermes Agent, Cursor, CodeBuddy and MiniMax Code, changes to that sign-in may affect both. To keep accounts separate, continue with the regular sign-in. The option only appears on the computer itself.
+
+When you sign out of one of these six tools in Desktop, Mexerica removes the link to the terminal login. It leaves the original file in place. If a whole login folder points elsewhere, Desktop skips it and may be unable to confirm sign-out. Check the account in the tool before trying again.
+
 ## CLI behind a proxy
 
 Before installing the service with `agent`, set `HTTPS_PROXY` or `ALL_PROXY` to an HTTP or HTTPS URL. Use `NO_PROXY` for exceptions. For an internal certificate, set `NODE_EXTRA_CA_CERTS` to the trusted PEM file. Keep proxy passwords private.
+
+## Optional CLI tool updates
+
+On a managed computer, follow the CLI guide to opt in before installing the service. With automatic updates on and no active tasks, the service prepares a separate copy of the selected npm tool at least seven days after publication. The next launch uses it. Reinstall the service without the pilot setting to use the original. Personal installations stay unchanged.
 
 ## Desktop behind a proxy
 
@@ -174,6 +184,7 @@ If one part of the window cannot be shown (a chat, a side panel, the sidebar, th
 - **Important limit:** Agents **do not run on phones**. You chat, approve Inbox cards, manage computers/Boxes, and control computer access permissions (`screen`, `apps`, `terminal`) from mobile. Holding a computer's screen on mobile pauses the Agent.
 - **Stop Agents from the phone:** in computer access, each computer that reports whether its Agents are paused has **Stop Agents** (_Parar Agentes_). It asks for confirmation and says what stops: the screen, apps and terminal of that computer. The computer then shows **Agents paused on this computer**, and only the computer itself can resume them. Computers or servers on an older version show neither.
 - **Attachments in a chat:** the composer has **Take photo** (opens the camera; on iPhone it asks for camera access the first time), **Photos**, **Files** and **Paste**. The photo is sent with your message and the Agent sees it, in a new or an existing conversation. If a photo or file can't be used in that conversation, the app says so in your language: attach it again there and send.
+- **Photo drafts on iPhone and iPad:** While the app is open, switching conversations keeps the text and photos in the original conversation. This includes photos selected from **Photos** that are still loading and photos taken with **Take photo**. Wait until the photo is ready to send, or remove it. If preparation fails, use **Try again** or remove the photo. You can keep up to six photos per draft. Open the attachment menu and choose **Discard draft** to clear it. Signing out or closing the app clears the photo drafts. Returning to a conversation leaves the microphone off.
 - **Files in a message that did not load (iPhone and iPad):** the app tries each failed group twice more, after 2 and 6 seconds. Under **Could not load the files**, tap **Retry** to try just that group right away. The files and names already shown stay visible while you wait. A file that expired, was deleted or is not shared with you is not tried again.
 - **Notifications per phone:** in **Settings → Notifications** you can turn **Notify when a reply is ready** on or off on each phone. With it off, the phone still alerts you only when a conversation needs you: approvals, questions, plans, errors and reminders. The unread badge keeps updating either way. The switch appears only when the server supports it. To pause alerts for a while on every device, use **Do not disturb**, just above it.
 - **iOS extras:** supports **Device apps** (Calendar, Reminders, Contacts, Location — not Notes), home screen Widgets, Live Activities, and Share Extension. **Android** cannot connect Device apps; where the server supports it, **Settings → Computers → Device apps** lists your devices and what each one can connect, read-only.
@@ -212,6 +223,7 @@ Talks to the same API as Desktop for interactive terminal use and scripting.
 
 - In a terminal, run `mexerica --version` to see the installed CLI version. `mexerica update` is the CLI's update command; the app's About screen shows the version of that app, not the CLI.
 - Main commands: `login`, `logout`, `auth` (`status`, `list`, `switch`), `token`, `team`, `exec`, `resume`, `conversations`, `bots` (your Agents), `agents` (the AIs available to them), `model`, `stop`, `triggers` (`usage`), `projects`, `files` (`list`, `usage`, `download`, `trash`, `restore`), `vault` (`enroll`, `devices`, `approve`, `confirm`, `remove-device`, `restart`, `password`, `set`, `get`, `list`, `rm`, `keygen`), `voice`, `transcription`, `wacli` (`install`, `status`, `uninstall`: the official wacli on this computer, to run by hand; no sign-in), `private` (Incognito E2E chat over stdin/stdout, never written to disk), `agent`, `agent-profile`, `update`, and Linux-only `vps`.
+- With `mexerica agents NAME --login`, choose by number or name. For a secret key, code or full return address, type or paste it at the hidden prompt. Never put it in the command. Time spent answering pauses the local timer. The provider can still expire the request.
 - In the interactive terminal, the once-a-day notice of unusual use appears below a reply that just ended, when no other device told it first.
 - Prebuilt CLI binaries are not yet published for general download; currently compiled from source (`apps/cli`).
 

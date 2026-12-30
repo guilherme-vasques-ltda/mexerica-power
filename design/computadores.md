@@ -2,6 +2,10 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
+## Login do terminal no Desktop
+
+Ao adicionar uma ferramenta neste computador, mostre **Usar o login deste computador** como ação secundária se houver um login compatível disponível. Antes do botão, avise que alterar o login pode afetar tanto o terminal quanto a ferramenta. O aviso e o botão podem ocupar linhas separadas. Mantenha o fluxo normal de entrada e não mostre a opção para um computador remoto. Só vincule após o clique e a nova conferência da sessão e do arquivo. Se a conferência falhar, retome o login normal.
+
 ## Tela remota do Mac
 
 Se o Mac recusar a abertura, mostre no Desktop, no iPhone e no Android o motivo conhecido no idioma da pessoa. Diferencie a parada manual da falta de permissão para gravar a tela ou usar a acessibilidade. Preserve o aviso genérico quando não houver um motivo reconhecido.

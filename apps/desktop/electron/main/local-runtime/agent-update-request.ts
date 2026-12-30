@@ -105,6 +105,7 @@ export function agentUpdate(deps: AgentUpdateDeps) {
   }
 
   return {
+    updating: () => !!state.updating,
     wrap: <S extends object>(
       status: () => S,
       instances?: (request: unknown) => Promise<unknown>,
