@@ -257,3 +257,34 @@ test('overlapping MCP resource rules do not turn an earlier denial into an appro
     .filter(Boolean)
   assert.equal(decisions.at(-1), 'deny')
 })
+
+test('a teammate follows the current OpenCode installation even after removal, without moving the owner', (t) => {
+  const home = fs.mkdtempSync(join(tmpdir(), 'mexerica-switch-'))
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }))
+  const prepare = (name, actor) => {
+    const env = agentEnv(
+      'opencode',
+      { env: { NUPHOS_SESSION_ID: 'chat', NUPHOS_SESSION_ACTOR: actor } },
+      { HOME: join(home, name), MEXERICA_SESSION_HOMES_ROOT: join(home, 'sessions') },
+    )
+    return join(env.XDG_DATA_HOME, 'opencode')
+  }
+  const owner = prepare('first')
+  const link = prepare('first', 'guest')
+  assert.notEqual(link, owner)
+  fs.writeFileSync(join(owner, 'auth.json'), 'first')
+  assert.equal(prepare('second', 'guest'), link)
+  assert.equal(fs.existsSync(join(link, 'auth.json')), false)
+  assert.equal(
+    fs.realpathSync(link),
+    fs.realpathSync(join(home, 'second', '.local', 'share', 'opencode')),
+  )
+  fs.rmSync(join(home, 'second'), { recursive: true })
+  assert.equal(fs.existsSync(link), false)
+  assert.equal(prepare('third', 'guest'), link)
+  assert.equal(
+    fs.realpathSync(link),
+    fs.realpathSync(join(home, 'third', '.local', 'share', 'opencode')),
+  )
+  assert.equal(fs.readFileSync(join(owner, 'auth.json'), 'utf8'), 'first')
+})
