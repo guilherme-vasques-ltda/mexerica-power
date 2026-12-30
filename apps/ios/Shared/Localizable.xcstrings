@@ -104712,6 +104712,137 @@
         }
       }
     },
+    "mail.connect_gmail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সংযোগকারীতে আপনি যেসব এজেন্টকে অনুমতি দেন, তারা এই Gmail ব্যবহার করতে পারে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agenten, die du unter Konnektoren zulässt, können dieses Gmail nutzen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agents you allow in Connectors can use this Gmail."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los Agentes que autorices en Conectores pueden usar este Gmail."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los Agentes que autorices en Conectores pueden usar este Gmail."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les Agents que vous autorisez dans Connecteurs peuvent utiliser ce Gmail."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umi Agente remonéĩva Conectores-pe ikatu oipuru ko Gmail."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कनेक्टर्स में आप जिन एजेंटों को अनुमति देते हैं, वे इस Gmail का इस्तेमाल कर सकते हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agen yang Anda izinkan di Konektor dapat memakai Gmail ini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli Agenti che autorizzi in Connettori possono usare questo Gmail."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「コネクタ」で許可したエージェントは、この Gmail を使えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "커넥터에서 허용한 에이전트는 이 Gmail을 사용할 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agenci, którym zezwolisz w Konektorach, mogą używać tego Gmaila."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os Agentes que você liberar em Conectores podem usar este Gmail."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os Agentes que autorizar em Conectores podem usar este Gmail."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Агенты, которым вы разрешите доступ в разделе «Коннекторы», могут использовать этот Gmail."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เอเจนต์ที่คุณอนุญาตในตัวเชื่อมต่อสามารถใช้ Gmail นี้ได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Агенти, яким ви дозволите доступ у розділі «Конектори», можуть використовувати цей Gmail."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کنیکٹرز میں آپ جن ایجنٹس کو اجازت دیتے ہیں وہ یہ Gmail استعمال کر سکتے ہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您在“连接器”中允许的智能体可以使用此 Gmail。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您在「連接器」中允許的智慧代理可以使用此 Gmail。"
+          }
+        }
+      }
+    },
     "mail.connect_intro" : {
       "extractionState" : "manual",
       "localizations" : {
