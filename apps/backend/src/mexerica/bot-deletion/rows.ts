@@ -49,6 +49,7 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_berga_autopilot_audit: 'sessionId',
   mexerica_berga_autopilot_proposals: 'sessionId',
   mexerica_berga_brief_signals: 'sessionId',
+  mexerica_berga_specialist_receipts: 'sessionId',
   mexerica_computer_access_grants: 'sessionId',
   mexerica_computer_waits: 'sessionId',
   mexerica_chat_receipts: 'sessionId',
@@ -98,6 +99,8 @@ export const BY_BOT: Record<string, string> = {
   mexerica_bot_packs: '_id',
   mexerica_bot_pack_sessions: 'botId',
   mexerica_image_orders: 'botId',
+  mexerica_fal_passes: 'botId',
+  mexerica_fal_requests: 'botId',
   mexerica_bot_dispatch_deliveries: 'botId',
   mexerica_bot_dispatch_sessions: 'botId',
   mexerica_connection_policies: 'botId',
@@ -174,7 +177,7 @@ async function unlink(ids: Ids) {
     $pull: { botIds: botId },
   } as never)
   await rows('mexerica_image_choices').updateMany({ _id: ids.userId as never }, {
-    $pull: { bots: botId },
+    $pull: { bots: botId, relayBots: botId },
   } as never)
   for (const each of ['mexerica_calendly_connections', 'mexerica_todoist_connections'])
     await rows(each).updateMany({ 'bots.botId': botId }, { $pull: { bots: { botId } } } as never)
@@ -242,6 +245,10 @@ async function eraseImported({ teamId, userId, sessionIds }: Ids) {
 export async function eraseRows(ids: Ids) {
   const sessions = { $in: ids.sessionIds }
 
+  await rows('mexerica_berga_specialist_receipts').deleteMany({
+    ...mine(ids),
+    botId: sessions,
+  })
   // A held send keeps its attachments past their short life; they go back to it.
   for (const wait of await computerWaits().find({ sessionId: sessions }).toArray())
     await releaseAttachments(wait)

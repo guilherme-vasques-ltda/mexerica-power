@@ -316,8 +316,8 @@ struct HomeView: View {
                     // Wide layouts expose the same task-creation sheet.
                     .toolbar { newAgentItem }
             } else if page == .inbox, let inbox, let question = inbox.list.first(where: { $0.id == inbox.selected }) {
-                InboxQuestionView(inbox: inbox, question: question)
-                    .id(question.id)
+                InboxQuestionView(inbox: inbox, question: question, store: store)
+                    .id([inbox.teamId, session.user?.id ?? "", question.id, String(question.request.revision ?? 0)])
             } else {
                 Theme.canvas.ignoresSafeArea()
             }

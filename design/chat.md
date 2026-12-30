@@ -111,6 +111,10 @@ Na conversa editável, o número de um indicador tem a ação **Citar**. Clique 
 
 Na visualização ampliada, um vídeo que começou sem imagem mantém os controles de áudio e informa a limitação. Quando a imagem chega, o aviso some. O comando de baixar continua disponível somente onde já era permitido.
 
+Na prévia de vídeo de uma conversa editável e no Estúdio de vídeo, **Revisão de vídeo** abre os comentários do corte em exibição. **Adicionar comentário** pausa a reprodução. O horário na lista volta ao trecho, e os botões da marca permitem editar ou remover o comentário. **Captura de tela** permite escolher o quadro inteiro ou **Selecionar região**. Quando a imagem ainda não está disponível, é possível comentar pelo horário. Fechar a prévia ou o Estúdio, ir a outro arquivo ou mudar de etapa não apaga nada: os comentários e o texto em digitação esperam naquele vídeo, naquela conversa, e o botão mostra quantos são. Ficam só na memória do aplicativo aberto. **Juntar ao rascunho** acrescenta os comentários e as imagens escolhidas à caixa da mesma conversa, preservando o texto e os anexos existentes, e esvazia a revisão. Na prévia, o painel ocupa até 45% da altura da janela e rola por dentro, com **Salvar** sempre à vista. Depois de salvar, cancelar ou remover, o foco volta para **Adicionar comentário**. A pessoa decide quando enviar. Desative **Revisão de vídeo** nas preferências de Aparência do Desktop.
+
+No Estúdio, cada comentário carrega a versão em que foi criado. Uma versão nova só começa quando a anterior tem comentário, e desfazer uma mudança volta à versão dela. Durante uma comparação, a identificação mostra **Antes** ou **Depois**. Para voltar a um horário, abra a versão e a cena correspondentes. O rascunho agrupa as marcações pela versão registrada.
+
 ### Conferir o pedido inicial e as imagens no resumo do Trabalho
 
 **Ver pedido inicial** abre o texto visível do primeiro pedido em um diálogo. Só aparece em Trabalhos próprios no Desktop. O pedido é lido sob demanda do início da conversa, mesmo que a janela do histórico mostre apenas o final. Quando o aplicativo não consegue confirmar o começo e a autoria, ele informa que o pedido está indisponível.
@@ -131,7 +135,7 @@ Quando a resposta oferece **Pergunta de acompanhamento**, a IA recebe o mesmo tr
 
 ### Continuar com outro Agente no Desktop
 
-Uma sugestão de consulta existente pode aparecer no fim da conversa que a originou. O cartão mostra o especialista e sua função. **Continuar aqui** dispensa a sugestão. **Consultar e trazer a resposta** permite conferir o pedido que o Agente sugeriu antes de aprovar a consulta. **Continuar com {name}** abre a revisão do texto, começando com o campo vazio. O texto que a pessoa escreveu entra no rascunho da conversa de destino. O histórico, as conexões, os anexos e os privilégios da origem não acompanham o rascunho.
+No ensaio, uma sugestão pode aparecer no fim da conversa: a que o Agente propôs ou, se ele não propôs nada, a de um especialista único para o assunto do pedido que ele acabou de responder. É sempre um cartão só, com o especialista e o motivo, e um pedido já respondido não volta a sugerir. **Continuar aqui** dispensa a sugestão. **Consultar e trazer a resposta** permite conferir o pedido que o Agente sugeriu antes de aprovar a consulta. **Continuar com {name}** abre a revisão do texto, começando com o campo vazio. O texto que a pessoa escreveu entra no rascunho da conversa de destino, onde **Voltar para {name}** abre a origem. Na sugestão por assunto, a consulta também passa por um campo editável, e só o que ficou nele é enviado. Uma falha conserva o texto. O histórico, as conexões, os anexos e os privilégios da origem não acompanham o rascunho.
 
 ### Fontes acompanhadas
 

@@ -3,6 +3,7 @@
 import type { BrowserProfilesApi } from '../../shared/mexerica/browser-profiles'
 import type { AgentCredentialsWindowApi } from '../../shared/mexerica/agent-credentials'
 import type { ApprovalDefaultWindowApi } from '../../shared/mexerica/approval-default'
+import type { VideoFrameWindowApi } from '../../shared/mexerica/video-frame'
 import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
 import type { TerminalKeyWindowApi } from '../../shared/mexerica/terminal-key'
 import type { CheckpointsWindowApi } from '../../shared/mexerica/turn-undo-screen'
@@ -171,6 +172,7 @@ export type MexericaWindowApi = BrowserProfilesApi &
   ResearchWindowApi &
   OutsideCheckWindowApi &
   ImagesWindowApi &
+  VideoFrameWindowApi &
   VoiceCostWindowApi &
   TranscriptionWindowApi &
   ComputerUseWindowApi &
