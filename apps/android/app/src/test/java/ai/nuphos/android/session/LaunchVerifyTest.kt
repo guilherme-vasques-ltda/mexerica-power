@@ -453,6 +453,19 @@ class LaunchVerifyTest {
         assertFalse(home)
     }
 
+    @Test fun aRefusalWithTheTermsOnScreenLeavesThemAsTheyAre() {
+        launch()
+        answer(AI, 200, ai(true))
+        answer(LEGAL, 200, legal(false))
+        answer(ME, 200, user())
+        until("the Terms") { auth.legalConsentLoaded }
+        settle()
+        LegalConsentRefresh.onForbidden(token, """{"error":{"code":"legal_consent_required"}}""")
+        settle()
+        assertTrue("the Terms left the screen", auth.legalConsentLoaded)
+        assertEquals("asked again", 1, count(LEGAL))
+    }
+
     @Test fun aBackgroundedAppChecksTheNewConsentWhenItResumes() {
         launch()
         answer(AI, 200, ai(true))

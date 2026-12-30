@@ -507,7 +507,8 @@ class AuthSession(
     init {
         scope.launch {
             LegalConsentRefresh.notices.collect { refusedToken ->
-                if (refusedToken == token && (!legalConsentBusy || legalConsentLoaded)) {
+                // Terms already known to be pending stay as they are: a kept message is refused again and again until they are accepted.
+                if (refusedToken == token && legalConsentStatus?.allAccepted != false && (!legalConsentBusy || legalConsentLoaded)) {
                     legalConsentLoaded = false
                     legalConsentFromDevice = false
                     launchTerms.clear()
