@@ -110,7 +110,7 @@ struct ProfileSheet: View {
             #else
             false
             #endif
-        case .voice: !VoiceOffer.shared.cannotDictate(for: session.token) || !VoiceOffer.shared.savedKeys(for: session.token).isEmpty
+        case .voice: !VoiceOffer.shared.cannotDictate(for: session.token) || VoiceSettingsLink.leadsSomewhere(session)
         default: true
         }
     }

@@ -66,6 +66,13 @@ final class OnDeviceDictationUITests: XCTestCase {
         shot("device-dictation-no-microphone")
     }
 
+    /// The page also holds the transcription of audio and video, which needs no recognizer on this iPhone.
+    func testSettingsKeepTranscriptionWithoutAMicrophone() throws {
+        try launch("mexerica-home-responses.json", hears: "", ["-page", "chats"])
+        app.openSettings("voice")
+        shot("device-dictation-transcription-only")
+    }
+
     /// The offer could not be read when the app opened: it is read before the recording goes anywhere.
     func testAnOfferThatFailedAtFirstStillKeepsTheTakeHere() throws {
         try launch("channel-responses.json", hears: "Ship it", status: 500)
@@ -76,6 +83,18 @@ final class OnDeviceDictationUITests: XCTestCase {
         let draft = app.descendants(matching: .any).matching(NSPredicate(format: "value == 'Ship it'")).firstMatch
         XCTAssertTrue(draft.waitForExistence(timeout: 10), "The words did not join the draft")
         XCTAssertFalse(requests().contains("voice-transcriptions"), "The recording left the iPhone")
+    }
+
+    /// The arrow was still there while the offer was unknown: the words wait in the draft all the same.
+    func testTheArrowNeverSendsWordsThisIPhoneHeard() throws {
+        try launch("channel-responses.json", hears: "Ship it", status: 500)
+        tap(app.staticTexts["release-planning"])
+        record()
+        try respond("channel-responses.json", says: "0", status: 200)
+        app.buttons["Send voice input"].tap()
+        let draft = app.descendants(matching: .any).matching(NSPredicate(format: "value == 'Ship it'")).firstMatch
+        XCTAssertTrue(draft.waitForExistence(timeout: 10), "The words did not join the draft")
+        XCTAssertFalse(requests().contains("channel-messages"), "Words nobody read were sent")
     }
 
     /// A server from before the header keeps the standard dictation, with its own refusal.

@@ -77,7 +77,7 @@ final class VoiceOffer {
     /// One that never arrived is asked for again: without it, a server with no dictation would be sent the recording.
     func dictationProvider(for token: String, consent: Bool) async throws -> String? {
         if session == token, let loading { await loading.value }
-        if consent, session != token || !loaded { await refresh(token: token, consent: consent) }
+        if consent, account?.token == token, session != token || !loaded { await refresh(token: token, consent: consent) }
         let confirmed = account?.token == token
         let chosen = confirmed ? VoiceToText.chosen(for: VoiceToText.account(account?.userID, token: token)) : nil
         let read = session == token && loaded

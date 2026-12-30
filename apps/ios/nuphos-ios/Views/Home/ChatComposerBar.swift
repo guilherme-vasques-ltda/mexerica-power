@@ -774,7 +774,8 @@ struct ChatComposerBar<Controls: View>: View {
                 if !Task.isCancelled, let note = VoiceReserveStore.shared.takeDictationNote(token: scope.token) { voiceNote = note }
                 if !Task.isCancelled, !words.isEmpty {
                     text = text.isEmpty || text.last?.isWhitespace == true ? text + words : text + " " + words
-                    if thenSend { send() }
+                    // The offer may have arrived after the arrow was tapped.
+                    if thenSend, !VoiceOffer.shared.onlyDevice(for: scope.token) { send() }
                 }
             } catch {
                 // The notice just tapped may still be closing; another one asked for now might not show.
