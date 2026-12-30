@@ -1,4 +1,3 @@
-import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
@@ -43,27 +42,13 @@ function catalogRequest(args: z.infer<typeof input>) {
 }
 
 export function routineCatalogHandler(
-  authorization: string,
-  teamId: string,
-  locale: string,
+  send: (request: ReturnType<typeof catalogRequest>) => Promise<Response>,
 ): ToolHandler {
   return async (raw) => {
     const args = input.safeParse(raw)
 
     if (!args.success) return toolError('Choose a catalog operation and name the connection.')
-    const { path, method, body } = catalogRequest(args.data)
-    const { teamsRoutes } = await import('@/routes/teams')
-    const response = await new Hono()
-      .route('/teams', teamsRoutes)
-      .request(`/teams/${encodeURIComponent(teamId)}/composio-catalog-actions${path}`, {
-        method,
-        headers: {
-          Authorization: authorization,
-          'Content-Type': 'application/json',
-          'X-Atlas-Locale': locale,
-        },
-        body,
-      })
+    const response = await send(catalogRequest(args.data))
 
     if (!response.ok)
       return toolError('This connection or action is not available to this routine.')

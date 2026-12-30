@@ -32,7 +32,6 @@ import {
 import { createTeamMcpProxyHandler } from '@/lib/mcp/proxy'
 import { countPluginExecute } from '@/mexerica/connector-usage/count'
 import { assertPackageRoutineCaller } from '@/mexerica/bot-packages/routine-connections'
-import { routineCatalogHandler } from '@/mexerica/bot-packages/routine-catalog'
 import { chatTools } from '@/mexerica/engine/chat'
 import { auditNativeTools } from '@/mexerica/mcp-call-audit/native'
 import { runtimeMcpCatalog } from '@/mexerica/mcp-discovery/runtime-catalog'
@@ -49,6 +48,7 @@ import {
 } from '@/routes/agent-sessions/cloud-accounts'
 import { cnCloudScoped } from '@/routes/agent-sessions/cn-clouds'
 import { projectScoped } from '@/routes/agent-sessions/gcp'
+import { routineCatalogForAgent } from '@/routes/agent-sessions/routine-catalog'
 import { asanaScoped, jiraScoped, linearScoped } from '@/routes/agent-sessions/issue-trackers'
 import { requireCloudCredentialRole } from '@/routes/agent-sessions/shared'
 import { tailscaleScoped } from '@/routes/agent-sessions/tailscale'
@@ -239,7 +239,7 @@ teamScoped.post('/mcp-tools', (c) =>
         blockCodingPlugins: !c.get('previewConversationOwnerUserId'),
         ...(ctx.packageRoutine && agent.activePackageScope?.connections.length
           ? {
-              routineCatalog: routineCatalogHandler(
+              routineCatalog: routineCatalogForAgent(
                 c.req.header('Authorization') ?? '',
                 ctx.teamId,
                 ctx.locale,

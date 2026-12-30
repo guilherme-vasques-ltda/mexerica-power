@@ -228,7 +228,7 @@ export async function runRestrictedTurn(
     const credential = await turn.credential(runtime, started + TURN_MAX_MS)
 
     if (lost) return 'lost'
-    ;({ sessionId } = await client.createSession(
+    const created = await client.createSession(
       '/workspace',
       [
         {
@@ -240,7 +240,9 @@ export async function runRestrictedTurn(
       ],
       undefined,
       { env: { [turn.env]: '1' } },
-    ))
+    )
+
+    sessionId = created.sessionId
     if (lost) return 'lost'
     const prompt = withContentRule(await turn.prompt())
 
