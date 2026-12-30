@@ -29,7 +29,7 @@ export function ExternalBotHint({
   const now = useNow()
   const { pending: bot, hasPending } = conversationLinks(bots, channel, now, lastAsk)
 
-  if (!bot) return hasPending ? null : (fallback ?? null)
+  if (!bot) return <>{hasPending ? null : fallback}</>
   if (bot.providerId === 'dots')
     return (
       <p role="status" className="px-3 py-1.5 text-[12px] text-secondary">
