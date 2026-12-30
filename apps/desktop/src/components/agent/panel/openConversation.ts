@@ -5,6 +5,7 @@ import { publishRuntimeStates } from '../../../lib/agentRuntimeStates.ts'
 import { trackError } from '../../../lib/analytics.ts'
 import { rememberOpenedConversation } from '../../../lib/openedConversation.ts'
 import { queryClient } from '../../../lib/query/client.ts'
+import { chatOpened, showKeptMessages } from '../../../mexerica/kept-chats/showKeptMessages.ts'
 import { toast } from '../../ui/toast.ts'
 
 import { finalizeIncompleteTools } from './clientTools.ts'
@@ -90,6 +91,7 @@ export async function runOpenConversation(
   }
   const show = (detail: AgentConversationDetail, options: AgentCredentialOptions) => {
     rememberOpenedConversation(detail)
+    if (!opts?.forceReadOnly) chatOpened(teamId, detail.sessionId)
     const historyBaseIndex = detail.messagesFirstIndex ?? 0
     const messages = fromPersistedMessages(detail.messages)
     const activeRun = detail.activeRun ?? null
@@ -245,6 +247,11 @@ export async function runOpenConversation(
     // shows its neutral "Opening chat" label instead of "Untitled chat".
     title: summary?.title || summary?.firstMessage || titleHint || '',
   })
+  const isOpening = () => openGenerationRef.current === generation
+  const kept = opts?.forceReadOnly
+    ? null
+    : showKeptMessages(teamId, sessionId, isOpening, setOpeningConversation)
+
   try {
     // The runtime probe is skipped unless a run needs confirming; the catch-up
     // poll fetches runtime state as soon as the tab is active. A read the row's
@@ -272,6 +279,10 @@ export async function runOpenConversation(
 
       return
     }
+    // With its last messages on screen, no connection is no failure: it is asked for again.
+    if (await kept?.askAgain(err, () => runOpenConversation(ctx, sessionId, titleHint, opts)))
+      return
+    if (!isOpening()) return
     const settled = openingAfterFailure(sessionId, err)
 
     if (!settled) toast.apiError(t('Failed to open task'), err)

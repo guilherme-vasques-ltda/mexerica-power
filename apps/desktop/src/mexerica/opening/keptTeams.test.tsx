@@ -77,3 +77,18 @@ test('the teams kept show at once, and only the server drops the tabs of a team'
   )
   await act(async () => root.unmount())
 })
+
+test('a window with no team yet shows the first kept, and one left in a lost team waits', () => {
+  const store = createWorkspaceStore(createWorkspaceState())
+
+  store.actions.showKeptTeams([JOINED, OLD])
+  assert.equal(selectScope(store.getState())?.teamId, JOINED)
+
+  const lost = createWorkspaceStore({
+    ...createWorkspaceState(),
+    teamScope: { kind: 'team', teamId: 'lost' },
+  })
+
+  lost.actions.showKeptTeams([JOINED, OLD])
+  assert.equal(lost.getState().teamsKnown, false)
+})

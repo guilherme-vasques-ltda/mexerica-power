@@ -182,7 +182,12 @@ export function useWorkspaceTeams(a: Args) {
     const kept = keptTeams()
 
     if (!workspaceStore.getState().teamsKnown) {
-      workspaceActions.showKeptTeams(kept.map((team) => team.id))
+      const last = readAccountStorage(LAST_TEAM_STORAGE_KEY)
+      const ids = kept.map((team) => team.id)
+
+      workspaceActions.showKeptTeams(
+        last && ids.includes(last) ? [last, ...ids.filter((id) => id !== last)] : ids,
+      )
       if (workspaceStore.getState().teamsKnown) {
         setTeams(kept)
         setTeamsLoaded(true)
