@@ -175,7 +175,7 @@ export const HUD_PT_BR = {
   'Skyberga is not available here': 'O Skyberga não está disponível aqui',
   'This window is not connected to Mexerica on this Mac. Nothing is running.':
     'Esta janela não está ligada ao Mexerica neste Mac. Nada está em execução.',
-  'It only goes to {name} if you send it.': 'Só vai para {name} se você enviar.',
+  'It only goes to {name} if you send it.': 'Só vai para a {name} se você enviar.',
   '1 part covered.': '1 trecho coberto.',
   '{n} parts covered.': '{n} trechos cobertos.',
   'Erased in {n} s': 'Apagado em {n} s',

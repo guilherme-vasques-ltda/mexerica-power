@@ -507,7 +507,7 @@ Painel de 444 pt de largura, na posição que `cardBounds` dá.
      Safari.” + fechar (`x`).
   2. **O recorte**, até 424 × 206 pt. Trechos cobertos são
      retângulos **Noite sólidos** (nunca desfoque).
-  3. `shield-check` Só vai para o Mike se você enviar. Só quando houver: `eye-off` **3 trechos
+  3. `shield-check` Só vai para a Skyberga se você enviar. Só quando houver: `eye-off` **3 trechos
      cobertos.** O tempo que falta aparece nos últimos 15 s.
   4. Composer de uma linha, em foco, com o que foi dito enquanto a pessoa apontava (editável).
   5. Botões: **Enviar com o recorte** (primário, `↵`) e **Só o texto** (secundário). Descartar é o `x` ou `esc`.

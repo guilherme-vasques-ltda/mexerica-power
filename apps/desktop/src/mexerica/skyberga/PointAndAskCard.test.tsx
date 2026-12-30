@@ -200,6 +200,18 @@ test('an Enter that was already on its way when the card opened sends nothing', 
   assert.deepEqual(sent, [{ text: 'explica', withCrop: true }])
 })
 
+test('the Enter that accepts a word still being composed sends nothing, the next one sends', async () => {
+  const { sent, clock, question, press } = await mount({ initialText: 'これは何' })
+
+  clock.now += ENTER_GUARD_MS
+  for (const init of [{ isComposing: true }, { isComposing: true, metaKey: true }]) {
+    await press(question(), 'Enter', init)
+    assert.deepEqual(sent, [])
+  }
+  await press(question(), 'Enter')
+  assert.deepEqual(sent, [{ text: 'これは何', withCrop: true }])
+})
+
 test('Enter sends nothing while the crop is not on screen', async () => {
   const { sent, clock, question, press } = await mount({ initialText: 'explica' }, false)
 
