@@ -63,7 +63,11 @@ test('focus, order and delete follow the focused tab and respect RTL and modifie
       {
         tabs: tabs as Parameters<typeof tabKeyDown>[1]['tabs'],
         onSelect: (id) => calls.push(id),
-        onClose: (id) => calls.push('close ' + id),
+        onClose: (id) => {
+          calls.push('close ' + id)
+
+          return 'a'
+        },
         onReorder: (...args) => calls.push(args.join(' ')),
       },
       refs,
@@ -79,6 +83,7 @@ test('focus, order and delete follow the focused tab and respect RTL and modifie
   press('Delete', false, true)
   press('Delete')
   expect(calls).toEqual(['c', 'a', 'b c after', 'a', 'c', 'close b'])
+  expect(doc.activeElement).toBe(refs.get('a')!.firstElementChild)
   void dom.close()
 })
 

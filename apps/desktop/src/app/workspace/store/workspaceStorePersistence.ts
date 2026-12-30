@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   restoreBrowserAudio,
   subscribeBrowserAudioPreferences,
@@ -60,10 +61,12 @@ function hydrateBucket(persisted: PersistedWorkspace, isDock: boolean): TabBucke
 
   if (restored.length === 0) return null
   const activeIndex = Math.min(Math.max(0, persisted.activeIndex), restored.length - 1)
+  const activeTabId = restored[activeIndex].id
 
   return {
     tabs: restored,
-    activeTabId: restored[activeIndex].id,
+    activeTabId,
+    recentTabIds: [activeTabId],
     mountedTabIds: new Set(),
     dockOpen: false,
   }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -159,23 +160,76 @@ test('a tab opened into a freshly seeded dock replaces the seed', () => {
   assert.deepEqual(tabIds(selectCurrentBucket(store.getState()).tabs), [target.id])
 })
 
-test('closing a tab falls back to its left neighbour and keeps the dock open', () => {
+test('closing the active tab returns to the last selection regardless of strip order', () => {
   const { store, actions, createTab } = setup()
 
   actions.retainTeams([TEAM_A], TEAM_A)
   actions.setDockOpen(true)
   actions.openTab(createTab(TEAM_A))
+  actions.openTab(createTab(TEAM_A), { background: true })
   actions.openTab(createTab(TEAM_A))
-  const [first, second, third] = tabIds(selectCurrentBucket(store.getState()).tabs)
+  const [first, second, third, fourth] = tabIds(selectCurrentBucket(store.getState()).tabs)
 
-  actions.activateTab(second)
-  actions.closeTab(second)
+  actions.mountTab(null, third)
+  actions.activateTab(first)
+  actions.selectTabAt('last')
+  actions.reorderTab(first, fourth, 'after')
+  actions.closeTab(fourth)
 
   const bucket = selectCurrentBucket(store.getState())
 
-  assert.deepEqual(tabIds(bucket.tabs), [first, third])
+  assert.deepEqual(tabIds(bucket.tabs), [second, third, first])
   assert.equal(bucket.activeTabId, first)
   assert.equal(bucket.dockOpen, true)
+
+  actions.closeTab(first)
+  assert.equal(selectCurrentBucket(store.getState()).activeTabId, second)
+})
+
+test('closing a background tab preserves selection and a dock without history uses its neighbor', () => {
+  const { store, actions, createTab } = setup()
+
+  actions.retainTeams([TEAM_A], TEAM_A)
+  actions.setDockOpen(true)
+  actions.openTab(createTab(TEAM_A))
+  actions.openTab(createTab(TEAM_A), { background: true })
+  actions.openTab(createTab(TEAM_A), { background: true })
+  const [first, second, third, fourth] = tabIds(selectCurrentBucket(store.getState()).tabs)
+
+  actions.closeTab(first)
+  assert.equal(selectCurrentBucket(store.getState()).activeTabId, second)
+
+  actions.reorderTab(second, third, 'after')
+  actions.closeTab(second)
+  assert.equal(selectCurrentBucket(store.getState()).activeTabId, third)
+
+  actions.closeTab(third)
+  assert.equal(selectCurrentBucket(store.getState()).activeTabId, fourth)
+})
+
+test('tab cycling and closing respect each split pane’s selection history', () => {
+  const left = setup()
+  const right = setup()
+
+  for (const { actions, createTab } of [left, right]) {
+    actions.selectSession('shared-session', { teamId: TEAM_A })
+    actions.openTab(createTab(TEAM_A))
+    actions.openTab(createTab(TEAM_A))
+    actions.openTab(createTab(TEAM_A))
+  }
+  const [first, second, third] = tabIds(selectCurrentBucket(left.store.getState()).tabs)
+
+  left.actions.activateTab(first)
+  left.actions.selectAdjacentTab(-1)
+  right.actions.selectTabAt(1)
+  right.actions.selectAdjacentTab(1)
+
+  left.actions.closeTab(third)
+  assert.equal(selectCurrentBucket(left.store.getState()).activeTabId, first)
+  assert.equal(selectCurrentBucket(right.store.getState()).activeTabId, third)
+
+  right.actions.closeTab(third)
+  assert.equal(selectCurrentBucket(right.store.getState()).activeTabId, second)
 })
 
 test('switchTeam leaves the open session’s dock alone and lands on a new chat', () => {

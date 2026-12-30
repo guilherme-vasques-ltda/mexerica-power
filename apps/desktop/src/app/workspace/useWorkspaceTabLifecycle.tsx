@@ -8,6 +8,7 @@ import { collectLocalTerminalTabIds, planSshTeardownForLogout } from '../../lib/
 
 import {
   selectAllResidentTabs,
+  selectBucket,
   selectCurrentBucket,
   selectMainPageTab,
   selectTabLocation,
@@ -73,11 +74,13 @@ export function useWorkspaceTabLifecycle(a: Args) {
 
   const closeTab = useCallback(
     (tabId: string) => {
-      const closing = selectTabLocation(workspaceStore.getState(), tabId)?.tab
+      const closing = selectTabLocation(workspaceStore.getState(), tabId)
 
-      if (!closing) return
-      pushClosedTabSnapshot(closedTabSnapshotsRef.current, closing)
+      if (!closing) return null
+      pushClosedTabSnapshot(closedTabSnapshotsRef.current, closing.tab)
       workspaceActions.closeTab(tabId)
+
+      return selectBucket(workspaceStore.getState(), closing.sessionKey).activeTabId
     },
     [closedTabSnapshotsRef, workspaceActions, workspaceStore],
   )

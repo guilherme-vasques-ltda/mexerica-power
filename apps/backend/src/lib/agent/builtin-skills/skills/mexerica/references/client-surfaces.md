@@ -71,6 +71,8 @@ On Desktop, **New tab** shows favorites and up to six recent destinations. Searc
 
 The tab count opens the list of pages. Choose a page, duplicate the active tab, close the others or reopen the last closed tab. With a tab title focused, use Left and Right to switch, Shift with an arrow to reorder, Home or End to jump to either end and Delete to close.
 
+Closing the active tab in a desktop dock returns to the most recently visited tab still open in that dock. If none has been visited, it selects the tab to the left, or the tab to the right when closing the first tab. Closing a background tab keeps the current selection. Each split pane remembers its own visits.
+
 Opening a **New tab** alongside an Agent or Job chat gives access to:
 
 - **Projects** (when enabled on the server)

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { canStepNavigation } from '../../../lib/navHistory.ts'
 import { isTeamManagementKey } from '../../../lib/teamOverviewNav.ts'
 import { NO_SESSION_TAB_BUCKET_KEY } from '../../workspaceTabState.ts'
@@ -14,6 +15,8 @@ export type TeamScope = Extract<Scope, { kind: 'team' }>
 export type TabBucket = {
   tabs: WorkspaceTabState[]
   activeTabId: string | null
+  /** Tabs selected in this dock, most recent first. Runtime-only. */
+  recentTabIds?: readonly string[]
   mountedTabIds: ReadonlySet<string>
   dockOpen: boolean
 }

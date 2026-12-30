@@ -28,10 +28,9 @@ export function tabKeyDown(
   if (key === 'Delete' && !shiftKey) {
     event.preventDefault()
     if (event.repeat) return
-    const neighbor = tabs[index + 1] ?? tabs[index - 1]
+    const selected = onClose(id)
 
-    if (neighbor) focus(neighbor.id)
-    onClose(id)
+    if (selected !== null) focus(selected)
 
     return
   }
