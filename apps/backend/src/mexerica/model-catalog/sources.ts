@@ -41,7 +41,7 @@ type Fetch = (url: string, init: RequestInit) => Promise<Response>
 const amount = z.number().finite().nonnegative().optional().catch(undefined)
 const count = z.number().int().positive().optional().catch(undefined)
 const words = z.string().trim().min(1).max(200).optional().catch(undefined)
-const outputs = z.array(z.string()).optional().catch(undefined)
+const modalities = z.array(z.string()).optional().catch(undefined)
 
 const modelsDevModel = z.object({
   name: words,
@@ -52,7 +52,7 @@ const modelsDevModel = z.object({
     .object({ input: amount, output: amount, cache_read: amount, cache_write: amount })
     .optional()
     .catch(undefined),
-  modalities: z.object({ output: outputs }).optional().catch(undefined),
+  modalities: z.object({ input: modalities, output: modalities }).optional().catch(undefined),
 })
 const modelsDevProvider = z.object({ models: z.record(z.string(), z.unknown()) })
 const modelsDevShape = z.object({
@@ -67,7 +67,10 @@ const openRouterModel = z.object({
   name: words,
   created: count,
   context_length: count,
-  architecture: z.object({ output_modalities: outputs }).optional().catch(undefined),
+  architecture: z
+    .object({ input_modalities: modalities, output_modalities: modalities })
+    .optional()
+    .catch(undefined),
   pricing: z
     .object({
       prompt: words,
@@ -81,6 +84,9 @@ const openRouterModel = z.object({
 
 const isChat = (model: string, output: string[] | undefined) =>
   !/(?:^|-)embedding(?:-|$)/u.test(model) && (!output || output.includes('text'))
+
+const imageInput = (inputs: string[] | undefined) =>
+  inputs?.length ? inputs.includes('image') : undefined
 
 function dateOf(value: string | number | undefined) {
   if (value === undefined) return
@@ -148,6 +154,7 @@ export function parseModelsDev(raw: unknown): SourceReading {
             provider,
             name: model?.name ?? key,
             contextWindow: model?.limit?.context,
+            imageInput: imageInput(model?.modalities?.input),
             price: priceOf(
               model?.cost?.input,
               model?.cost?.output,
@@ -184,6 +191,7 @@ export function parseOpenRouter(raw: unknown): SourceReading {
     if (!name || !isChat(name, facts?.architecture?.output_modalities)) return []
     // A variant's price is its own, not the model's.
     const pricing = model.includes(':') ? undefined : facts?.pricing
+    const variablePrice = [pricing?.prompt, pricing?.completion].some((rate) => Number(rate) === -1)
 
     return [
       {
@@ -197,6 +205,10 @@ export function parseOpenRouter(raw: unknown): SourceReading {
               .replace(/\([a-z]+\)$/u, '')
               .trim() || model,
           contextWindow: facts?.context_length,
+          imageInput: model.includes(':')
+            ? undefined
+            : imageInput(facts?.architecture?.input_modalities),
+          ...(variablePrice && { variablePrice: true as const }),
           price: priceOf(
             perMillion(pricing?.prompt),
             perMillion(pricing?.completion),

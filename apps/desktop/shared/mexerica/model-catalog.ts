@@ -8,6 +8,10 @@ export type CatalogModel = {
   name: string
   isNew: boolean
   retired: boolean
+  contextWindow?: number
+  price?: { input: number; output: number; cacheRead?: number; cacheWrite?: number }
+  variablePrice?: true
+  imageInput?: boolean
   /** Best first, for a retired model. */
   successors: string[]
 }
@@ -25,8 +29,35 @@ export async function fetchModelCatalog(teamId: string, read: (path: string) => 
   return read(`/teams/${encodeURIComponent(teamId)}/model-catalog`)
 }
 
+const isAmount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0
+
+function parsePrice(raw: unknown): CatalogModel['price'] {
+  const { input, output, cacheRead, cacheWrite } = (raw ?? {}) as Record<string, unknown>
+
+  if (!isAmount(input) || !isAmount(output)) return
+
+  return {
+    input,
+    output,
+    ...(isAmount(cacheRead) && { cacheRead }),
+    ...(isAmount(cacheWrite) && { cacheWrite }),
+  }
+}
+
 function parseModel(raw: unknown): CatalogModel[] {
-  const { id, provider, name, isNew, retired, successors } = (raw ?? {}) as Record<string, unknown>
+  const {
+    id,
+    provider,
+    name,
+    isNew,
+    retired,
+    successors,
+    contextWindow,
+    price,
+    variablePrice,
+    imageInput,
+  } = (raw ?? {}) as Record<string, unknown>
 
   if (typeof id !== 'string' || typeof provider !== 'string' || typeof name !== 'string') return []
 
@@ -37,6 +68,12 @@ function parseModel(raw: unknown): CatalogModel[] {
       name,
       isNew: isNew === true,
       retired: retired === true,
+      ...(typeof contextWindow === 'number' &&
+        Number.isSafeInteger(contextWindow) &&
+        contextWindow > 0 && { contextWindow }),
+      price: parsePrice(price),
+      ...(variablePrice === true && { variablePrice: true }),
+      ...(typeof imageInput === 'boolean' && { imageInput }),
       successors: Array.isArray(successors)
         ? successors.filter((value): value is string => typeof value === 'string')
         : [],

@@ -27,6 +27,8 @@ export type ModelFacts = {
   name: string
   contextWindow?: number
   price?: ModelPrice
+  variablePrice?: true
+  imageInput?: boolean
   releasedAt?: Date
   /** Still listed, but its provider already points elsewhere: never offered as a successor. */
   deprecated?: boolean
@@ -88,6 +90,13 @@ function mergeReadings(readings: readonly SourceReading[]) {
         ...facts,
         contextWindow: facts.contextWindow ?? model.contextWindow,
         price: facts.price ?? model.price,
+        variablePrice: facts.variablePrice ?? model.variablePrice,
+        imageInput:
+          facts.imageInput !== undefined &&
+          model.imageInput !== undefined &&
+          facts.imageInput !== model.imageInput
+            ? undefined
+            : (facts.imageInput ?? model.imageInput),
         releasedAt: facts.releasedAt ?? model.releasedAt,
       }
     }
@@ -255,7 +264,9 @@ export function catalogView(state: CatalogState, now: Date) {
       provider: model.provider,
       name: model.name,
       contextWindow: model.contextWindow ?? null,
-      price: model.price ?? null,
+      price: model.variablePrice ? null : (model.price ?? null),
+      ...(model.variablePrice && { variablePrice: true }),
+      ...(typeof model.imageInput === 'boolean' && { imageInput: model.imageInput }),
       isNew:
         !model.baseline &&
         !model.retiredAt &&

@@ -45,7 +45,7 @@ const openRouter = {
       name: 'Anthropic: Claude Opus 5.6',
       created: 1_797_877_359,
       context_length: 1_000_000,
-      architecture: { output_modalities: ['text'] },
+      architecture: { input_modalities: ['text', 'image'], output_modalities: ['text'] },
       pricing: { prompt: '0.000004', completion: '0.00002', input_cache_read: '0.0000002' },
     },
     { id: 'nvidia/switchyard', name: 'NVIDIA: Switchyard', pricing: { prompt: '-1' } },
@@ -71,6 +71,7 @@ test('models.dev: chat models of three providers, one entry for a dated and an u
     provider: 'anthropic',
     name: 'Claude Opus 4.5',
     contextWindow: 200_000,
+    imageInput: false,
     price: { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.25 },
     releasedAt: new Date('2025-11-24'),
     deprecated: true,
@@ -86,9 +87,12 @@ test('OpenRouter: only the chosen makers, priced per million tokens, variants fo
   expect(models[1]).toMatchObject({
     name: 'Claude Opus 5.6',
     contextWindow: 1_000_000,
+    imageInput: true,
     price: { input: 4, output: 20, cacheRead: 0.2 },
   })
   expect(models[0]?.price).toBeUndefined()
+  expect(models[0]?.variablePrice).toBe(true)
+  expect(models[0]?.imageInput).toBeUndefined()
 })
 
 test('an empty or unexpected answer is an error, never an empty catalog', () => {

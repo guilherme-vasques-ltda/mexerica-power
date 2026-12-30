@@ -20,7 +20,9 @@ import { t } from '../../i18n'
 import { modelChoiceLabel } from '../../lib/configLabels'
 import { concreteModelChoices } from '../../lib/modelChoices'
 import { claudeModelGroups, isClaudeCatalog } from '../../lib/modelGroups'
+import { modelDetailsPreference } from '../model-catalog/detailsPreference'
 import { isNewModel, listedModels } from '../model-catalog/match'
+import { ModelDetails } from '../model-catalog/ModelDetails'
 import { NewModelBadge } from '../model-catalog/NewModelBadge'
 import { useModelCatalog } from '../model-catalog/useModelCatalog'
 
@@ -62,10 +64,12 @@ export function ChatModelChoices({
   onEngine?: (key: string) => void
 }) {
   const [search, setSearch] = useState('')
+  const [highlighted, setHighlighted] = useState<string>()
   const [providerFilter, setProviderFilter] = useState<string | null>(null)
   const favorites = useModelFavorites()
   const host = customProviderHost(useLocalRuntimeState(), runtimeId)
   const modelCatalog = useModelCatalog(teamId)
+  const showDetails = modelDetailsPreference.use()
   // A custom provider's models are its own, whatever they are called.
   const catalog = host ? null : modelCatalog
   const { choices: offered, current } = concreteModelChoices(
@@ -111,6 +115,11 @@ export function ChatModelChoices({
   })
   const byValue = new Map(choices.map((choice) => [choice.value, choice]))
   const visible = items.flatMap((group) => group.items)
+  const inspectedValue =
+    visible.find((value) => value === highlighted) ??
+    visible.find((value) => value === current) ??
+    (visible.length === 1 ? visible[0] : undefined)
+  const inspected = inspectedValue ? byValue.get(inspectedValue) : undefined
   const numbers = new Map(visible.slice(0, 9).map((value, index) => [value, index + 1]))
   const onNumberKey = useNumberShortcuts(
     Boolean(modelEngine),
@@ -134,7 +143,10 @@ export function ChatModelChoices({
         <ChatProviderRail
           providers={providers}
           selected={activeProvider}
-          onSelect={setProviderFilter}
+          onSelect={(provider) => {
+            setProviderFilter(provider)
+            setHighlighted(undefined)
+          }}
         />
       )}
       <div
@@ -150,15 +162,21 @@ export function ChatModelChoices({
           filter={null}
           value={current ?? null}
           inputValue={search}
-          onInputValueChange={setSearch}
+          onInputValueChange={(value) => {
+            setSearch(value)
+            setHighlighted(undefined)
+          }}
+          onItemHighlighted={(value) => {
+            if (value) setHighlighted(value)
+          }}
           onValueChange={(value) => {
             if (!blocked && value !== null) onSelect(value)
           }}
         >
           <div
             className={clsx(
-              'shrink-0 border-b border-line-control/60 px-2',
-              modelEngine ? 'flex h-10 items-center' : 'py-1.5',
+              'flex shrink-0 items-center border-b border-line-control/60 px-2',
+              modelEngine ? 'h-10' : 'py-1.5',
             )}
           >
             <ComboboxInput
@@ -170,6 +188,7 @@ export function ChatModelChoices({
               className={modelEngine ? 'w-full' : undefined}
               endAdornment={<Search aria-hidden className="me-2 size-4 shrink-0 text-tertiary" />}
             />
+            {showDetails && inspected && <ModelDetails choice={inspected} catalog={catalog} />}
           </div>
           {favoritesOnly && allChoices.length > 0 && choices.length === 0 && !query ? (
             <p role="status" className="shrink-0 px-3 py-2 text-[12.5px] text-tertiary">

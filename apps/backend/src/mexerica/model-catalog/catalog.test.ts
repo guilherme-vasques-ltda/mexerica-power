@@ -261,6 +261,33 @@ describe('the contract with the Desktop', () => {
       expect(normalizeModel(raw)).toBe(normalized as string)
   })
 
+  test('only confirmed image input and known prices become public facts', () => {
+    const state = planReading(
+      null,
+      [
+        {
+          source: 'models.dev',
+          models: [
+            facts(OPUS, { imageInput: true, price: { input: 0, output: 2 } }),
+            facts(SONNET, { imageInput: true }),
+          ],
+        },
+        {
+          source: 'openrouter',
+          models: [
+            facts(OPUS, { variablePrice: true }),
+            facts(SONNET, { imageInput: false, variablePrice: true }),
+          ],
+        },
+      ],
+      start,
+    )
+
+    expect(item(state, OPUS)).toMatchObject({ imageInput: true, price: null, variablePrice: true })
+    expect(item(state, SONNET)).toMatchObject({ price: null, variablePrice: true })
+    expect(item(state, SONNET)).not.toHaveProperty('imageInput')
+  })
+
   test('the view has the shape the Desktop reads', () => {
     const { models, version, readAt } = fixture.response.catalog
     const now = new Date(readAt)

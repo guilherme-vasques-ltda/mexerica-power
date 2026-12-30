@@ -72,6 +72,19 @@ function matchChoice({ byId, byName }: CatalogIndex, choice: ModelChoice): Match
 export const isNewModel = (index: CatalogIndex | null, choice: ModelChoice) =>
   Boolean(index && matchChoice(index, choice)?.model.isNew)
 
+/** Rates and limits only apply to the public base model, with no variant or moving alias. */
+export function publicModelDetails(
+  index: CatalogIndex | null,
+  choice: ModelChoice,
+): CatalogModel | undefined {
+  const name = choice.value.split('/').at(-1)?.trim().toLowerCase() ?? ''
+
+  if (!index || CLAUDE_ALIAS.test(name) || name.replaceAll('.', '-') !== normalizeModel(name))
+    return
+
+  return matchChoice(index, choice)?.model
+}
+
 /**
  * What the catalog says of `choice` once its model is retired: the best successor among the models
  * offered by the very same route, so a suggestion never moves anyone to another account or price list.

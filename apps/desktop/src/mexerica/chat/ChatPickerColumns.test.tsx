@@ -356,7 +356,7 @@ test('where it runs is a detail: another computer can be chosen, and its models 
 
   await view.press('[role="toolbar"] button', 'Claude Code')
   await settle()
-  await view.press('button[aria-expanded]')
+  await view.press('button[aria-expanded]', 'Where it runs')
   const places = [
     ...view.body.querySelectorAll('ul[aria-label="Where Claude Code runs"] button'),
   ].map((button) => button.textContent)
@@ -601,5 +601,70 @@ test('model and effort stay local until applied together, switching views discar
     assert.deepEqual(view.steps, ['model:astra/low'])
   } finally {
     await view.unmount()
+  }
+})
+
+test('inspect the selected model and navigate to another card without selecting a model', async () => {
+  const offered: SessionConfigOption = {
+    ...model,
+    currentValue: 'openai/alpha',
+    options: [
+      { value: 'openai/alpha', name: 'Alpha' },
+      { value: 'openai/beta', name: 'Beta' },
+    ],
+  }
+  const base = { provider: 'openai', isNew: false, retired: false, successors: [] }
+
+  queryClient.setQueryData(
+    queryKeys.modelCatalog('team-1'),
+    indexCatalog([
+      {
+        ...base,
+        id: 'openai/alpha',
+        name: 'Alpha',
+        contextWindow: 200_000,
+        imageInput: true,
+        price: { input: 0, output: 2, cacheRead: 0 },
+      },
+      { ...base, id: 'openai/beta', name: 'Beta', variablePrice: true },
+    ]),
+  )
+  const view = await mount({}, offered)
+
+  try {
+    await view.press('button', 'Model details for Alpha')
+    const details = view.body.querySelector('[role="dialog"]')
+
+    assert.ok(details)
+    assert.match(
+      details.textContent ?? '',
+      /Alpha.*Context window200,000 tokens.*Image inputYes.*Input0.*Output2.*Cache read0/u,
+    )
+    assert.deepEqual(view.steps, [])
+    await act(() =>
+      dom.document.activeElement?.dispatchEvent(
+        new dom.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      ),
+    )
+    await view.search('Beta')
+    const input = view.body.querySelector('input[aria-label="Search models"]')
+
+    await act(() =>
+      input?.dispatchEvent(new dom.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })),
+    )
+    await view.press('button', 'Model details for Beta')
+    assert.match(
+      view.body.querySelector('[role="dialog"]')?.textContent ?? '',
+      /Beta.*Context windowNot reported.*Image inputNot reported.*Variable price/u,
+    )
+    assert.deepEqual(view.steps, [])
+    const apply = [...view.body.querySelectorAll('button')].find(
+      (item) => item.textContent === 'Apply',
+    )
+
+    assert.equal(apply?.disabled, true)
+  } finally {
+    await view.unmount()
+    queryClient.removeQueries({ queryKey: queryKeys.modelCatalog('team-1') })
   }
 })
