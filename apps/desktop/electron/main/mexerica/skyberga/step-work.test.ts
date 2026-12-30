@@ -1434,6 +1434,7 @@ test('successive order results carry only their own reference', async () => {
 
   for (const order of orders) {
     const result = await all(form, order.turn)
+
     assert.equal(result?.status, 'done', result?.steps.at(-1)?.reason)
     const labels = result?.screen?.controls.map(({ label }) => label) ?? []
     const other = orders.find((one) => one !== order)!
