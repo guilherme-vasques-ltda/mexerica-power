@@ -143,6 +143,7 @@ export const config = {
   mexericaBotStorage: mexericaBotStorageConfig(),
   mexericaWorkImages: bool('MEXERICA_WORK_IMAGES', true),
   mexericaPages: mexericaPagesConfig(),
+  mexericaPageOutcomes: bool('MEXERICA_PAGE_OUTCOMES', true),
   mexericaChannelRouter: mexericaChannelRouterConfig(),
   mexericaGroupBotPauseEnabled: bool('MEXERICA_GROUP_BOT_PAUSE_ENABLED', true),
   mexericaSkyberga: mexericaSkybergaConfig(),

@@ -15,6 +15,15 @@ import { changePage } from './change'
 import { deletePage } from './delete'
 import { callPages } from './gateway'
 import { openerUrl } from './opener'
+import {
+  checkOutcome,
+  listOutcomes,
+  previewOutcomeInput,
+  recordOutcomeInput,
+  saveOutcome,
+  startOutcome,
+  startOutcomeInput,
+} from './outcomes/store'
 import { prototypeOf, publicationOf, publicationsOf, publish } from './publish'
 
 import type { FetchAsset } from '../../../../../packages/page-export/src/assemble.ts'
@@ -74,7 +83,38 @@ export function createPagesRoutes(
   app.get('/mexerica-pages', async (c) => {
     const { current, owner } = ready(c)
 
-    return c.json(await publicationsOf(current, owner))
+    return c.json({
+      ...(await publicationsOf(current, owner)),
+      ...(config.mexericaPageOutcomes ? { pageOutcomes: true } : {}),
+    })
+  })
+
+  app.get('/mexerica-pages/outcomes', async (c) => {
+    const { owner } = ready(c)
+
+    if (!config.mexericaPageOutcomes) return unavailable()
+
+    return c.json({ outcomes: await listOutcomes(owner) })
+  })
+
+  app.post('/mexerica-pages/outcomes', bodyLimit({ maxSize: 4096 }), async (c) => {
+    const { current, owner } = ready(c)
+
+    if (!config.mexericaPageOutcomes) return unavailable()
+
+    return c.json(await startOutcome(current, owner, parsed(startOutcomeInput, await json(c))), 201)
+  })
+
+  app.post('/mexerica-pages/outcomes/:id', bodyLimit({ maxSize: 4096 }), async (c) => {
+    const { current, owner } = ready(c)
+
+    if (!config.mexericaPageOutcomes) return unavailable()
+    const id = parsed(z.string().regex(/^[a-f0-9]{64}$/u), c.req.param('id'))
+    const input = parsed(z.union([recordOutcomeInput, previewOutcomeInput]), await json(c))
+
+    return 'preview' in input
+      ? c.json(await checkOutcome(current, owner, id, input))
+      : c.json(await saveOutcome(current, owner, id, input))
   })
 
   // A link that opens the private page once, within a minute.
