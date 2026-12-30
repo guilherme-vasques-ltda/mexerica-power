@@ -64,6 +64,8 @@ export const opencodeModel = (provider: CustomProvider, id: string) =>
 
 const MAX_MODELS = 50
 const MODEL_ID = /^[\w.:/@[\]-]{1,200}$/u
+// A pasted endpoint URL: each CLI appends its own. Matched in the path only, not a host or query.
+const ENDPOINT = /^([^/]+\/\/[^/?#]+(?:\/[^/?#]*)*?)\/(?:chat\/completions|responses)\/*$/u
 const AZURE = /^https:\/\/[a-z0-9][a-z0-9-]{1,62}\.openai\.azure\.com$/iu
 
 export const isAgent = (provider: unknown): provider is CustomProviderAgent =>
@@ -125,7 +127,7 @@ export function parseCustomProvider(
 
   return azure
     ? { baseUrl: url.origin, models: ids, type: 'azure' }
-    : { baseUrl: (baseUrl as string).trim(), models: ids }
+    : { baseUrl: (baseUrl as string).trim().replace(ENDPOINT, '$1'), models: ids }
 }
 
 export const readCustomProviders = (userDir: string) =>
