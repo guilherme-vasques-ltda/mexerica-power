@@ -28,6 +28,7 @@ export function LocalAgentSignIn({
 }) {
   const [open, setOpen] = useState(initiallyOpen)
   const [method, setMethod] = useState<SignInMethod>('account')
+  const [keySaved, setKeySaved] = useState(false)
   const { name, login, busy, retry, connected, start, applyApiKey, cancel, resume } =
     useLocalAgentLogin(provider, open)
 
@@ -53,6 +54,7 @@ export function LocalAgentSignIn({
     if (!(await cancel())) return
     setOpen(false)
     setMethod('account')
+    setKeySaved(false)
     onClosed?.(connected)
   }
 
@@ -89,23 +91,34 @@ export function LocalAgentSignIn({
                 provider={provider}
                 onSubmit={async (key) => {
                   await applyApiKey(key)
+                  setKeySaved(true)
                   setMethod('account')
                 }}
               />
             ) : (
               <>
                 <p className="text-[13px] text-secondary">
-                  {connected
-                    ? t('{name} is connected. Your local runtime is ready.', { name })
-                    : login?.state === 'checking'
-                      ? t('Verifying your sign-in…')
-                      : busy
-                        ? t('Finish signing in in your browser. This updates on its own.')
-                        : retry
-                          ? t('Sign-in did not finish. Try again.')
-                          : t(
-                              'Sign in with ChatGPT using the one-time code. Device-code login must be enabled in ChatGPT security settings. This updates your terminal Codex login and restarts your local Codex runtime.',
-                            )}
+                  {connected ? (
+                    keySaved ? (
+                      <>
+                        {t('API key saved')}
+                        <br />
+                        {t('The connection is checked on the first request.')}
+                      </>
+                    ) : (
+                      t('{name} is connected. Your local runtime is ready.', { name })
+                    )
+                  ) : login?.state === 'checking' ? (
+                    t('Verifying your sign-in…')
+                  ) : busy ? (
+                    t('Finish signing in in your browser. This updates on its own.')
+                  ) : retry ? (
+                    t('Sign-in did not finish. Try again.')
+                  ) : (
+                    t(
+                      'Sign in with ChatGPT using the one-time code. Device-code login must be enabled in ChatGPT security settings. This updates your terminal Codex login and restarts your local Codex runtime.',
+                    )
+                  )}
                 </p>
                 {busy && login?.userCode && (
                   <div className="space-y-2">

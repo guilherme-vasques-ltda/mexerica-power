@@ -115,7 +115,7 @@ export function RuntimeLoginBody({
       return (
         <div className="flex items-center gap-3 text-[13px] text-secondary">
           <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-          {t('Verifying your sign-in…')}
+          {t('Saving…')}
         </div>
       )
     if (current === 'key' && onSignOut)
@@ -133,7 +133,7 @@ export function RuntimeLoginBody({
             }
           : {})}
         onSubmit={async (key) => {
-          await state.submitCode(key)
+          await state.submitCode(key, 'key')
           setKeyFor(login?.attemptId ?? null)
         }}
       />
