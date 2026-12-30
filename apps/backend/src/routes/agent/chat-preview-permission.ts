@@ -1,7 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { privateRun, readPermissions } from '@/mexerica/berga/autonomy-read'
-import { settledCall } from '@/mexerica/dispatched-tool/settled-call'
 import { planStatusPermissions } from '@/mexerica/plan-status-approval/permission'
 import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
 import { skybergaAnswer } from '@/mexerica/skyberga/session-permission'
@@ -149,15 +148,13 @@ export function turnPermissions(
     (await ownerReads?.(...input)) ?? (await planReads?.(...input))
 
   // Mexerica: after a plugin read, every native or MCP call asks the person (MEP-593).
-  return async (request) => {
-    const knownTool = await settledCall(request, (id) => toolLog.states.get(id))
-
-    return permissionAfterPluginRead({
+  return (request) =>
+    permissionAfterPluginRead({
       userId: args.actorUserId ?? args.userId,
       conversationOwnerUserId: args.userId,
       conversationId: args.sessionId,
       request,
-      knownTool,
+      knownTool: toolLog.states.get(request.toolCall.toolCallId),
       ...(args.endpoint.provider === 'codex' && request.mcpApproval
         ? { otherCalls: openBeside(toolLog, request.toolCall.toolCallId) }
         : {}),
@@ -173,5 +170,4 @@ export function turnPermissions(
         : {}),
       ...callbacks,
     })
-  }
 }
