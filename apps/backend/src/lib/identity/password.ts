@@ -4,8 +4,9 @@ import { createHash } from 'node:crypto'
 import { ObjectId } from 'mongodb'
 
 import type { Context } from 'hono'
+import type { ClientSession } from 'mongodb'
 
-import { db } from '@/lib/db'
+import { db, withTransaction } from '@/lib/db'
 import { consumeLocal, consumeQuota } from '@/lib/download-handoff-rate-limit'
 import { consumeEmailOtp, verifyEmailOtp } from '@/lib/email-otp'
 import { AppError } from '@/lib/errors'
@@ -160,7 +161,11 @@ export const supportAccount = {
 }
 
 /** Support can request a code. Only its recipient can choose the new password. */
-export async function resetFromSupport(input: unknown, barred: (id: string) => Promise<boolean>) {
+export async function resetFromSupport(
+  input: unknown,
+  barred: (id: string) => Promise<boolean>,
+  record: (id: string, session: ClientSession) => Promise<void>,
+) {
   const { email, password } = credentials(input)
   const { code } = input as { code?: unknown }
 
@@ -176,36 +181,45 @@ export async function resetFromSupport(input: unknown, barred: (id: string) => P
 
   if (await barred(id)) throw new AppError(400, 'invalid_code', 'Invalid code')
   await consumeEmailOtp(email, code, `support-password:${id}`)
-  await updateVerifiedPassword(id, email, password, person.passwordHash)
+  await updateVerifiedPassword(id, email, password, { previousHash: person.passwordHash, record })
 }
 
 async function updateVerifiedPassword(
   id: string,
   email: string,
   password: string,
-  previousHash?: string,
+  support?: {
+    previousHash: string | undefined
+    record: (id: string, session: ClientSession) => Promise<void>
+  },
 ) {
   const passwordHash = await passwordWork(() =>
     Bun.password.hash(password, { algorithm: 'argon2id' }),
   )
-  const result = await users().updateOne(
-    {
-      _id: new ObjectId(id),
-      email,
-      deletedAt: { $exists: false },
-      ...(previousHash !== undefined ? { ...supportAccount, passwordHash: previousHash } : {}),
-    },
-    {
-      $set: {
-        passwordHash,
-        sessionsInvalidBefore: Math.floor(Date.now() / 1000),
-        updatedAt: new Date(),
+  const change = async (session?: ClientSession) => {
+    const result = await users().updateOne(
+      {
+        _id: new ObjectId(id),
+        email,
+        deletedAt: { $exists: false },
+        ...(support ? { ...supportAccount, passwordHash: support.previousHash } : {}),
       },
-    },
-  )
+      {
+        $set: {
+          passwordHash,
+          sessionsInvalidBefore: Math.floor(Date.now() / 1000),
+          updatedAt: new Date(),
+        },
+      },
+      { session },
+    )
 
-  if (!result.matchedCount)
-    throw new AppError(401, 'unauthorized', 'Account is no longer available')
+    if (!result.matchedCount)
+      throw new AppError(401, 'unauthorized', 'Account is no longer available')
+    if (support && session) await support.record(id, session)
+  }
+
+  await (support ? withTransaction(change) : change())
 
   await signOutEverywhere(id)
 }
