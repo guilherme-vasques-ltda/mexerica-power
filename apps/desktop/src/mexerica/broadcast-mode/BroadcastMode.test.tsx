@@ -23,7 +23,7 @@ const { BROADCAST_MODE_STORAGE_KEY, getBroadcastMode, setBroadcastMode, toggleBr
   await import('./broadcastStore')
 const { BroadcastModeSetting } = await import('./BroadcastModeSetting')
 const { BroadcastModeHost } = await import('./BroadcastModeHost')
-const { broadcastTermsKey, saveBroadcastTerms, setBroadcastTermsDraft } =
+const { broadcastTermsKey, keepBroadcastTermsOf, saveBroadcastTerms, setBroadcastTermsDraft } =
   await import('./broadcastTermsStore')
 const { toastManager } = await import('../../components/ui/toast')
 const { signOutLocally } = await import('../../app/signOutLocally')
@@ -206,6 +206,25 @@ test('signing out erases the list, keeps it covering until the reload, and resto
   await act(() => undo(user))
   assert.equal(dom.localStorage.getItem(keyB), 'Oval South')
   await settings.close()
+})
+
+test('the list of an account no longer signed in here is erased, and nothing else', () => {
+  const terms = ['a', 'b', 'c'].map((id) => {
+    setStorageAccount(`${id}@example.invalid`)
+    const key = broadcastTermsKey()!
+
+    saveBroadcastTerms(key, 'Aster North')
+
+    return key
+  })
+
+  dom.localStorage.setItem('other-setting@c@example.invalid', 'kept')
+  keepBroadcastTermsOf(['a@example.invalid', 'b@example.invalid'])
+  assert.deepEqual(
+    terms.map((key) => dom.localStorage.getItem(key)),
+    ['Aster North', 'Aster North', null],
+  )
+  assert.equal(dom.localStorage.getItem('other-setting@c@example.invalid'), 'kept')
 })
 
 test('an unsaved list is not written back when the mode is turned on after signing out', async () => {

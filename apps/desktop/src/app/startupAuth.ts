@@ -8,6 +8,7 @@ import { claimComposerDrafts } from '../components/agent/panel/composerDrafts'
 import { startSidebarAccount } from '../components/sidebar/sidebarModeStore'
 import { identifyUser } from '../lib/analytics'
 
+import { keepBroadcastTermsOf } from '../mexerica/broadcast-mode/broadcastTermsStore'
 import { returnKeptMeeting } from '../mexerica/meetings/meetingOwner'
 import { rememberAccounts } from '../mexerica/whats-new/seen'
 
@@ -27,10 +28,11 @@ function readAccounts(): Promise<AccountSummary[]> {
 
 function enterWithAccounts(user: UserInfo, accounts: AccountSummary[]): AuthState {
   // Without the list, state is still kept apart: under the user, never unscoped.
-  const account =
-    accounts.find((a) => a.active && a.key.startsWith(`${user.id}@`))?.key ?? `${user.id}@unlisted`
+  const listed = accounts.find((a) => a.active && a.key.startsWith(`${user.id}@`))?.key
+  const account = listed ?? `${user.id}@unlisted`
 
   setStorageAccount(account)
+  if (listed) keepBroadcastTermsOf(accounts.map((a) => a.key))
   startSidebarAccount(account)
   identifyUser(user)
   claimComposerDrafts(user.id)
