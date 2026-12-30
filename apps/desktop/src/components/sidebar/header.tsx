@@ -134,7 +134,7 @@ export function SidebarUserEntry({
 
   async function logOutOfAll() {
     if (!(await api.authMayLeave())) return
-    const undo = signOutLocally()
+    const undo = signOutLocally(true)
 
     try {
       await api.authSignOutAllAccounts()

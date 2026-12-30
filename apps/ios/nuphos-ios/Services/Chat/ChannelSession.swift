@@ -476,7 +476,7 @@ final class ChannelSession {
         let text = submission.text.trimmingCharacters(in: .whitespacesAndNewlines)
         let upload = submission.attachments.isEmpty ? nil : SendingUpload(attachments: submission.attachments)
         let id = postID(text: text, reply: nil, attachments: submission.attachments)
-        try await deliver(id: id, text: text, reply: nil, upload: upload, mentions: submission.botMentions, check: check)
+        try await deliver(id: id, text: text, reply: nil, upload: upload, mentions: submission.botMentions, people: submission.mentions, check: check)
     }
 
     /// A post sent again unchanged keeps its id, so the server takes it once.
@@ -491,7 +491,7 @@ final class ChannelSession {
         let upload = sendingUploads[id]
         Task {
             do {
-                try await deliver(id: id, text: text, reply: reply, upload: upload, mentions: submission.botMentions)
+                try await deliver(id: id, text: text, reply: reply, upload: upload, mentions: submission.botMentions, people: submission.mentions)
                 await refresh(force: true)
             } catch {
                 sending.removeAll { $0.id == id }
@@ -504,16 +504,18 @@ final class ChannelSession {
                 unsent = ComposerSubmission(
                     text: [unsent?.text ?? "", failed.text].filter { !$0.isEmpty }.joined(separator: "\n\n"),
                     attachments: (unsent?.attachments ?? []) + failed.attachments,
-                    botMentions: (unsent?.botMentions ?? [:]).merging(failed.botMentions) { _, later in later })
+                    botMentions: (unsent?.botMentions ?? [:]).merging(failed.botMentions) { _, later in later },
+                    mentions: (unsent?.mentions ?? []) + failed.mentions)
                 replying = reply ?? replying
             }
         }
     }
 
     private func deliver(id: String, text: String, reply: ChannelReply?, upload: SendingUpload?,
-                         mentions: [String: ChannelAgent.Mention],
+                         mentions: [String: ChannelAgent.Mention], people: [ComposerMention],
                          check: (() throws -> Void)? = nil) async throws {
         var body: [String: JSONValue] = ["text": .string(text), "id": .string(id), "clientCapabilities": .object(["turnPause": .bool(true)])]
+        if !people.isEmpty { body["mentions"] = .array(people.map { .string($0.id) }) }
         if !mentions.isEmpty {
             body["botMentions"] = .array(mentions.values.map { .object(["id": .string($0.id), "mode": .string($0.mode)]) })
         }
@@ -544,7 +546,7 @@ final class ChannelSession {
     }
 
     /// The server's roster, not the outcome of any one write, decides who is missing.
-    func addGroupSelection(people: Set<String>, bots: Set<String>, retry: Bool) async throws -> Set<String> {
+    func addGroupSelection(people: Set<String>, bots: Set<String>, confirmedGuests: Set<String> = [], retry: Bool) async throws -> Set<String> {
         let requested = people.union(bots)
         if requested.isEmpty { return [] }
         func present() async throws -> Set<String> {
@@ -562,7 +564,7 @@ final class ChannelSession {
         }
         for id in bots.intersection(absent).sorted() {
             try Task.checkCancellation()
-            try? await addAgent(id)
+            try? await addAgent(id, noticed: confirmedGuests.contains(id))
         }
         return requested.subtracting(try await present())
     }
@@ -571,11 +573,17 @@ final class ChannelSession {
         try await NuphosAPI.teamMembers(token: token, teamId: teamId, includeRemoved: false)
     }
 
-    /// Brings one of the viewer's Bots in; the server answers with who is here now.
-    func addAgent(_ agentId: String) async throws {
+    /// The team's people and their Bots, to offer teammates' public ones.
+    func teamDirectory() async throws -> [TeamDirectoryMember] {
+        try await AgentChatAPI.teamDirectory(token: token, teamId: teamId)
+    }
+
+    /// Brings in one of the viewer's Bots or a teammate's public one; the server answers with who is here now.
+    func addAgent(_ agentId: String, noticed: Bool = false) async throws {
+        struct InviteAgent: Encodable { let sessionId: String; let ownerReadsNoticed: Bool? }
         let data = try await AgentChatAPI.send(
             "POST", "agent/conversations/\(channelId)/agents",
-            query: [URLQueryItem(name: "teamId", value: teamId)], token: token, body: ["sessionId": agentId])
+            query: [URLQueryItem(name: "teamId", value: teamId)], token: token, body: InviteAgent(sessionId: agentId, ownerReadsNoticed: noticed ? true : nil))
         agents = try JSONDecoder().decode(AgentsEnvelope.self, from: data).agents
     }
 

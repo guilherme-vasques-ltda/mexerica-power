@@ -60,6 +60,7 @@
     <string name="chat_plan_still_drafting">AI wciąż tworzy ten plan. Zatwierdzenie będzie dostępne po uzupełnieniu kroków, kosztów i ryzyk.</string>
     <string name="chat_plan_change_prompt">Co powinno się zmienić?</string>
     <string name="chat_memory_recalled">Przywołano pamięć · %1$d</string>
+    <string name="chat_personal_recall_unavailable">Tym razem nie udało mi się sprawdzić Twoich osobistych wspomnień.</string>
     <string name="chat_memory_details_unavailable">Szczegóły niedostępne</string>
     <string name="chat_memory_hide_details">Ukryj szczegóły pamięci</string>
     <string name="chat_memory_show_details">Pokaż szczegóły pamięci</string>

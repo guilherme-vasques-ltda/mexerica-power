@@ -6,12 +6,14 @@ import { createReminder } from '@/lib/agent/reminders'
 import { AppError } from '@/lib/errors'
 import { BRAND_NAME } from '@/mexerica/brand'
 
+import { preserveStepReads } from './after-read'
 import { workflowHasConfirmation } from './confirmation/source'
-import { MAX_STAGE_PROMPT, stagePrompt } from './policy'
+import { MAX_STAGE_PROMPT } from './policy'
 import { defaultStageRunners } from './ports'
-import { BOT_MISSING, HANDED_OVER_NOTE, previousOutputOf, setAsideNotes } from './recover'
+import { BOT_MISSING } from './recover'
 import { onlyOwnerReads } from './repair/audience'
-import { handedBot, mayRunIn, stepRoom } from './step-bot'
+import { workflowStagePrompt } from './run-prompt'
+import { mayRunIn, stepRoom } from './step-bot'
 import { stageReminderKey } from './withdraw'
 
 import type { StageRunners } from './ports'
@@ -29,14 +31,6 @@ export function workflowStageRunners(): StageRunners {
     agentStep: async (run, stage, effectKey) => {
       const room = stepRoom(run)
       const { sessionId, userId } = room
-      const handed = handedBot(run) !== undefined
-      const previousOutput = previousOutputOf(run)
-      const notes = [
-        ...(handed ? [HANDED_OVER_NOTE] : []),
-        setAsideNotes(run, run.definitionSnapshot.stages) ?? '',
-      ]
-        .join(' ')
-        .trim()
       const dueAt = new Date(Date.now() + REMINDER_DELAY_MS).toISOString()
 
       // It may have been shared since the start, while the run waited for its turn.
@@ -45,6 +39,7 @@ export function workflowStageRunners(): StageRunners {
       // Moved out of the project since, or its owner lost their access to it.
       if (!(await mayRunIn(run.projectId, room))) return { outcome: 'fail', reason: BOT_MISSING }
 
+      await preserveStepReads(run, room)
       try {
         await createReminder({
           userId,
@@ -55,16 +50,7 @@ export function workflowStageRunners(): StageRunners {
           dueAt,
           maxText: MAX_STAGE_PROMPT,
           ...(onlyCreatorsRequest(run, userId) ? {} : { askedByOthers: true as const }),
-          text: stagePrompt({
-            runId: run._id.toHexString(),
-            effectKey,
-            title: stage.title,
-            instructions: stage.instructions,
-            ...(run.input === undefined ? {} : { input: run.input }),
-            ...(previousOutput === undefined ? {} : { previousOutput }),
-            ...(run.guidance === undefined ? {} : { guidance: run.guidance }),
-            ...(notes ? { notes } : {}),
-          }),
+          text: workflowStagePrompt(run, stage, effectKey).text,
         })
       } catch (error) {
         if (error instanceof AppError && (error.status === 404 || error.code === 'not_found'))

@@ -171,7 +171,9 @@ function acpUsageTokens(usage: unknown): AgentTokenUsageTokens {
 // `_meta.quota.model_usage`: one token count per model the turn used. Claude's
 // also counts Task sub-agents, sidechains and compaction, which its `usage`
 // leaves out, so it is the fuller record when present.
-function quotaModelTokens(quota: unknown): { modelId: string; tokens: AgentTokenUsageTokens }[] {
+export function quotaModelTokens(
+  quota: unknown,
+): { modelId: string; tokens: AgentTokenUsageTokens }[] {
   const models = (quota as { model_usage?: unknown } | null | undefined)?.model_usage
 
   if (!Array.isArray(models)) return []

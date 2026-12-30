@@ -15,6 +15,7 @@ export type NewsFire = {
   channelId?: string
   /** False when the notice brought other posts too, which may be a person's. */
   alone: boolean
+  trial?: true
 }
 
 type Delivered = { id: string; metadata?: unknown }
@@ -55,9 +56,16 @@ export async function newsFires(messages: readonly Delivered[]): Promise<NewsFir
       _id: { $in: [...new Set(fires.map((fire) => fire.triggerId))].map((id) => new ObjectId(id)) },
       notifyMode: 'news',
     })
-    .project<{ _id: ObjectId }>({ _id: 1 })
+    .project<{ _id: ObjectId; savingsTrial?: { id: string } }>({ _id: 1, 'savingsTrial.id': 1 })
     .toArray()
-  const news = new Set(rows.map((row) => row._id.toHexString()))
+  const news = new Map(rows.map((row) => [row._id.toHexString(), row]))
 
-  return fires.filter((fire) => news.has(fire.triggerId))
+  return fires.flatMap((fire) => {
+    const row = news.get(fire.triggerId)
+
+    if (!row) return []
+    if (!row.savingsTrial) return [fire]
+
+    return [{ ...fire, trial: true as const }]
+  })
 }

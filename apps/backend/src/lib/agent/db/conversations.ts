@@ -3,6 +3,7 @@
 // From the registry-free stamp module, NOT runtime.ts — runtime pulls the
 // provider registry, whose native adapter reaches identity.ts and back into
 // this file (import cycle).
+import { withoutPersonalRecallNotice } from '@/lib/agent/memory-slots/recall-notice'
 import { resolveForNewSession } from '@/lib/agent/memory-slots/session-stamp'
 import { AppError } from '@/lib/errors'
 import { admitToProject } from '@/lib/identity/token-team-scope'
@@ -342,5 +343,9 @@ export async function getConversationWithMessages(
       ? []
       : await getConversationMessages(sessionId, conversation.userId, { tail: options?.tail })
 
-  return { conversation, messages }
+  return {
+    conversation,
+    messages:
+      viewerUserId === conversation.userId ? messages : messages.map(withoutPersonalRecallNotice),
+  }
 }

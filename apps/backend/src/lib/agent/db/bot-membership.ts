@@ -2,6 +2,7 @@
 import { AppError } from '@/lib/errors'
 import { guardBotJoin } from '@/mexerica/plugins/private-bots'
 import { keepChatPrivate } from '@/mexerica/plugins/private-history'
+import { discardedGroupBotPosts, groupBotPauseField } from '@/mexerica/group-bot-pause/state'
 import { refuseProjectBot } from '@/mexerica/projects/bot-marker'
 import {
   guardReservedJoin,
@@ -102,6 +103,8 @@ export async function removeChannelAgent(
     {
       $pull: { agentSessionIds: agentSessionId, guestAgentIds: agentSessionId },
       $inc: { [`notebookEpochs.${notebookMemberKey('bot', agentSessionId)}`]: 1 },
+      $unset: { [groupBotPauseField(agentSessionId)]: '' },
+      ...(await discardedGroupBotPosts(channelId, agentSessionId)),
     },
     { returnDocument: 'after' },
   )
@@ -161,7 +164,11 @@ async function leaveChat(chat: AgentConversation, agentSessionId: string) {
       $pull: { agentSessionIds: agentSessionId, guestAgentIds: agentSessionId },
       $inc: { [`notebookEpochs.${notebookMemberKey('bot', agentSessionId)}`]: 1 },
       // A lead that left leads no more.
-      ...(chat.leadAgentSessionId === agentSessionId ? { $unset: { leadAgentSessionId: '' } } : {}),
+      $unset: {
+        [groupBotPauseField(agentSessionId)]: '',
+        ...(chat.leadAgentSessionId === agentSessionId ? { leadAgentSessionId: '' } : {}),
+      },
+      ...(await discardedGroupBotPosts(chat.sessionId, agentSessionId)),
     },
   )
 }
