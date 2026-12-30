@@ -71,4 +71,6 @@ Em uma conversa salva, `/auto-compact` abre esses mesmos controles da equipe sem
 
 Na conversa privada da Berga no Desktop, `/compromissos` abre a lista de compromissos por e-mail e `/acompanhar` abre a escolha da mensagem original. O app executa o comando quando está sozinho e a capacidade de e-mail está disponível. Com texto ou anexos, mantém o rascunho e orienta a usar só o comando. Consulte o desenho da lista e das fichas em [Berga](berga.md).
 
+A prévia da resposta automática em canal prioriza as palavras de quem respondeu. Se a mensagem só cita alguém, o título é **Trecho citado por {nome}** e o texto fica entre aspas, também no balão enviado. Uma seleção acima de 500 caracteres avisa que foi encurtada. Expandir mostra o trecho literal, com rolagem limitada. Recolher preserva a seleção e o rascunho.
+
 - Na seleção, **Citar** mantém o limite curto. **Wiki** confere a seleção completa e mostra o limite do destino. Ao acrescentar a uma nota, mostre antes e depois. Tab percorre as duas ações.

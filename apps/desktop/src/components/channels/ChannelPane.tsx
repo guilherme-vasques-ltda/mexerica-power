@@ -72,7 +72,6 @@ import { botOfChannel, ownsBot } from './botChannel'
 import { BotDetailsPanel } from './BotDetails'
 import { ChannelEmptyState } from './ChannelEmptyState'
 import { ChannelMessages } from './ChannelMessages'
-import { ReplyingBanner } from './channelParts'
 import { ChannelTitlebar } from './ChannelTitlebar'
 import { GroupBotDetails } from './GroupBotDetails'
 import { OnboardingConnectorActions } from './OnboardingConnectorActions'
@@ -741,11 +740,11 @@ export function ChannelPane({
                           />
                         )}
                       {replying ? (
-                        replying.excerpt ? (
-                          <QuoteBanner quote={replying} onCancel={() => setReplying(null)} />
-                        ) : (
-                          <ReplyingBanner reply={replying} onCancel={setReplying} />
-                        )
+                        <QuoteBanner
+                          quote={replying}
+                          wholeMessage={!replying.excerpt}
+                          onCancel={() => setReplying(null)}
+                        />
                       ) : bridgeBots.length > 0 ? (
                         <ExternalBotHint
                           bots={bridgeBots}
