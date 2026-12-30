@@ -13,6 +13,7 @@ import { mayRunIn } from '../step-bot'
 import { workflowRuns } from '../store'
 
 import { deadlineCopy } from './deadline-copy'
+import { CONFIRMATION_REASON } from './model'
 
 import type { WorkflowRun } from '../store'
 
@@ -20,6 +21,8 @@ export type ConfirmationDeadlineNotice = { key: string; stageKey: string; at: Da
 
 const BATCH = 200
 const RETRY_MS = 5 * 60_000
+
+class SupersededDeadlineNotice extends Error {}
 
 const messageId = ({ teamId }: WorkflowRun, { key }: ConfirmationDeadlineNotice) =>
   `workflow-confirmation-deadline:${teamId}:${key}`
@@ -34,14 +37,15 @@ async function privateDestination(place: { teamId: string; userId: string; sessi
   return (await onlyOwnerReads(fallback)) ? fallback : null
 }
 
-async function clearNotice(run: WorkflowRun, notice: ConfirmationDeadlineNotice) {
-  const result = await workflowRuns().updateOne(
-    { _id: run._id, teamId: run.teamId, 'confirmationDeadlineNotices.key': notice.key },
-    { $pull: { confirmationDeadlineNotices: { key: notice.key } } },
-  )
-
-  return result.modifiedCount > 0
-}
+const noticeScope = (run: WorkflowRun, notice: ConfirmationDeadlineNotice) => ({
+  _id: run._id,
+  teamId: run.teamId,
+  'confirmationDeadlineNotices.key': notice.key,
+})
+const removeNotice = (notice: ConfirmationDeadlineNotice) => ({
+  $pull: { confirmationDeadlineNotices: { key: notice.key } },
+})
+const waitScope = { status: 'paused', reason: CONFIRMATION_REASON } as const
 
 async function deliver(
   run: WorkflowRun,
@@ -52,8 +56,14 @@ async function deliver(
   const place = { teamId: run.teamId, userId, sessionId }
   const stage = stages.find((entry) => entry.key === notice.stageKey)
 
-  if (!stage || !(await mayRunIn(run.projectId, place))) {
-    await clearNotice(run, notice)
+  if (
+    run.status !== waitScope.status ||
+    run.reason !== waitScope.reason ||
+    run.idempotencyKey !== notice.key ||
+    !stage ||
+    !(await mayRunIn(run.projectId, place))
+  ) {
+    await workflowRuns().updateOne(noticeScope(run, notice), removeNotice(notice))
 
     return true
   }
@@ -75,6 +85,16 @@ async function deliver(
         { generalAccess: 'none', 'participantIds.0': { $exists: false } },
       ],
     },
+    beforeAppend: async (session) => {
+      // Consume the notice with the transcript write. A newer human decision can win this race.
+      const claimed = await workflowRuns().updateOne(
+        { ...noticeScope(run, notice), ...waitScope, idempotencyKey: notice.key },
+        removeNotice(notice),
+        { session },
+      )
+
+      if (!claimed.modifiedCount) throw new SupersededDeadlineNotice()
+    },
     messages: [
       {
         id: messageId(run, notice),
@@ -86,16 +106,14 @@ async function deliver(
   })
 
   if (!written) return false
-  if (await clearNotice(run, notice)) {
-    await bumpConversationActivity(destination.sessionId, userId)
-    notify([userId], {
-      sessionId: destination.sessionId,
-      teamId: run.teamId,
-      kind: 'routine',
-      title: BRAND_NAME,
-      body,
-    })
-  }
+  await bumpConversationActivity(destination.sessionId, userId)
+  notify([userId], {
+    sessionId: destination.sessionId,
+    teamId: run.teamId,
+    kind: 'routine',
+    title: BRAND_NAME,
+    body,
+  })
 
   return true
 }
@@ -115,6 +133,7 @@ export async function deliverConfirmationDeadlines(now: Date, notify = notifyNud
       try {
         if (await deliver(run, notice, notify)) continue
       } catch (error) {
+        if (error instanceof SupersededDeadlineNotice) continue
         logError('mexerica.workflow.confirmation_notice_failed', error, {
           run_id: run._id.toHexString(),
         })

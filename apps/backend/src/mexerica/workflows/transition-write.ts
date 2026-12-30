@@ -1,6 +1,7 @@
 // Workflows (MEP-1389): the conditional update shared by every run transition.
 import { AppError } from '@/lib/errors'
 
+import { CONFIRMATION_REASON } from './confirmation/model'
 import { workflowRuns } from './store'
 
 import type { ConfirmationDeadlineNotice } from './confirmation/deadline'
@@ -59,6 +60,9 @@ export function transitionUpdate(
     ...(extra.lastOutputStage === undefined ? {} : { lastOutputStage: extra.lastOutputStage }),
     ...(extra.receipts ? { receipts: extra.receipts } : {}),
     ...(extra.confirmationReceipts ? { confirmationReceipts: extra.confirmationReceipts } : {}),
+    ...(extra.confirmationDeadlineNotice && {
+      confirmationDeadlineNotices: [extra.confirmationDeadlineNotice],
+    }),
     ...(extra.lastVerdict ? { lastVerdict: extra.lastVerdict } : {}),
     ...(extra.repair === undefined ? {} : { repair: extra.repair }),
     ...(extra.askedByOthers ? { askedByOthers: true } : {}),
@@ -75,15 +79,10 @@ export function transitionUpdate(
   if (state.endedAt !== null) unset.openSlot = ''
   if (!state.failure) unset.failure = ''
   if (state.guidance === null) unset.guidance = ''
+  if (state.status !== 'paused' || state.reason !== CONFIRMATION_REASON)
+    unset.confirmationDeadlineNotices = ''
 
-  return {
-    $set: set,
-    $unset: unset,
-    $inc: { version: 1 },
-    ...(extra.confirmationDeadlineNotice && {
-      $push: { confirmationDeadlineNotices: extra.confirmationDeadlineNotice },
-    }),
-  }
+  return { $set: set, $unset: unset, $inc: { version: 1 } }
 }
 
 export async function applyTransition(

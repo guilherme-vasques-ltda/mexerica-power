@@ -368,7 +368,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed workflow confirmations in
     const open = (await status(run))!
     const stage = open.definitionSnapshot.stages[open.stageIndex]
 
-    if (stage.kind !== 'confirmation_wait') throw new Error('Expected a confirmation wait')
+    if (stage?.kind !== 'confirmation_wait') throw new Error('Expected a confirmation wait')
     const deadline = open.stageDeadlineAt!
     const id = `workflow-confirmation-deadline:${teamId}:${open.idempotencyKey}`
     const notice = { sessionId, userId, messageId: id }
@@ -408,11 +408,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed workflow confirmations in
     const messages = await agentMessages().find(notice).toArray()
 
     expect(messages).toHaveLength(1)
-    expect(JSON.stringify(messages[0].parts)).toContain('The confirmation deadline passed')
-    expect(JSON.stringify(messages[0].parts)).not.toContain('482')
+    const delivered = JSON.stringify(messages[0]?.parts ?? [])
+
+    expect(delivered).toContain('The confirmation deadline passed')
+    expect(delivered).not.toContain('482')
     expect((await status(run))?.confirmationDeadlineNotices).toEqual([])
 
-    await resumeRun(teamId, run._id.toHexString(), new Date(deadline.getTime() + 2), userId)
+    const resumeAt = new Date(deadline.getTime() + 2)
+
+    await resumeRun(teamId, run._id.toHexString(), resumeAt, userId)
+    expect(await status(run)).toMatchObject({ status: 'queued', round: 1 })
+    await sweepWorkflows(resumeAt)
     const reopened = (await status(run))!
 
     expect(reopened).toMatchObject({ status: 'running', round: 1 })
@@ -437,6 +443,41 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed workflow confirmations in
       }),
     ).toBe(1)
     await cancelRun(teamId, run._id.toHexString(), new Date(reopenedDeadline.getTime() + 1), userId)
+  })
+
+  test('cancel or resume discards a pending notice for the closed attempt', async () => {
+    const runs = await Promise.all([runFor('482'), runFor('483')])
+
+    await sweepWorkflows(at(1000))
+    const deadline = at(62_000)
+    const messageIds: string[] = []
+
+    for (const run of runs) {
+      const open = (await status(run))!
+      const stage = open.definitionSnapshot.stages[open.stageIndex]
+
+      if (stage?.kind !== 'confirmation_wait') throw new Error('Expected a confirmation wait')
+      expect(await runConfirmationWait(open, stage, deadline)).toBe(true)
+      expect((await status(run))?.confirmationDeadlineNotices).toHaveLength(1)
+      messageIds.push(`workflow-confirmation-deadline:${teamId}:${open.idempotencyKey}`)
+    }
+    const decidedAt = new Date(deadline.getTime() + 1)
+    const [cancelled, resumed] = runs
+
+    await cancelRun(teamId, cancelled._id.toHexString(), decidedAt, userId)
+    await resumeRun(teamId, resumed._id.toHexString(), decidedAt, userId)
+    const recipients: string[] = []
+
+    await deliverConfirmationDeadlines(decidedAt, (ids) => recipients.push(...ids))
+    expect(recipients).toEqual([])
+    expect(
+      await agentMessages().countDocuments({ sessionId, messageId: { $in: messageIds } }),
+    ).toBe(0)
+    expect((await status(cancelled))?.confirmationDeadlineNotices).toBeUndefined()
+    expect((await status(resumed))?.confirmationDeadlineNotices).toBeUndefined()
+    expect(await status(cancelled)).toMatchObject({ status: 'cancelled' })
+    expect(await status(resumed)).toMatchObject({ status: 'queued', round: 1 })
+    await cancelRun(teamId, resumed._id.toHexString(), decidedAt, userId)
   })
 
   test('an earlier receipt from a superseded source revision cannot hide its valid replacement', async () => {
@@ -630,7 +671,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed workflow confirmations in
     const open = (await status(run))!
     const stage = open.definitionSnapshot.stages[open.stageIndex]
 
-    if (stage.kind !== 'confirmation_wait') throw new Error('Expected a confirmation wait')
+    if (stage?.kind !== 'confirmation_wait') throw new Error('Expected a confirmation wait')
     const deadline = open.stageDeadlineAt!
 
     expect(await runConfirmationWait(open, stage, deadline)).toBe(true)
@@ -664,7 +705,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed workflow confirmations in
     const open = (await status(run))!
     const stage = open.definitionSnapshot.stages[open.stageIndex]
 
-    if (stage.kind !== 'confirmation_wait') throw new Error('Expected a confirmation wait')
+    if (stage?.kind !== 'confirmation_wait') throw new Error('Expected a confirmation wait')
     const deadline = open.stageDeadlineAt!
     const messageId = `workflow-confirmation-deadline:${teamId}:${open.idempotencyKey}`
 
