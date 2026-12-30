@@ -17,9 +17,11 @@ import {
   MASK_ATTR,
   maskFieldIfSensitive,
   MODE_ATTR,
+  PENDING_ATTR,
 } from './broadcastDomHelpers.ts'
-import { scanBroadcastWindow } from './broadcastPatterns.ts'
+import { findBroadcastRanges, scanBroadcastWindow } from './broadcastPatterns.ts'
 import { compileBroadcastTerms } from './broadcastTerms.ts'
+import { watchBroadcastText } from './watchBroadcastText.ts'
 
 import type { Segment } from './broadcastDomHelpers.ts'
 
@@ -36,6 +38,26 @@ type BlockScan = {
   from: number
   ranges: AbstractRange[]
   masked: Set<Element>
+}
+
+/** Also check each original text container for built-in matches when spans are joined. */
+function maskInlineParts(doc: Document, scan: BlockScan, useHighlights: boolean) {
+  const byParent = new Map<Element | null, Segment[]>()
+
+  for (const segment of scan.segments) {
+    const parent = segment.node.parentElement
+    const part = byParent.get(parent) ?? []
+    const start = part.at(-1)?.end ?? 0
+
+    part.push({ node: segment.node, start, end: start + segment.end - segment.start })
+    byParent.set(parent, part)
+  }
+  if (byParent.size < 2) return
+  for (const part of byParent.values()) {
+    const text = part.map(({ node }) => node.data).join('')
+
+    mapRangesToDom(doc, part, findBroadcastRanges(text), scan.ranges, scan.masked, useHighlights)
+  }
 }
 
 export type MaskBroadcastOptions = {
@@ -55,9 +77,9 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
 
   if (!root) return () => undefined
 
-  const debounceMs = options.debounceMs ?? DEBOUNCE_MS
-  const maxNodesPerFlush = options.maxNodesPerFlush ?? MAX_NODES_PER_FLUSH
   const customTerms = compileBroadcastTerms(options.terms ?? [])
+  const debounceMs = options.debounceMs ?? (customTerms ? 0 : DEBOUNCE_MS)
+  const maxNodesPerFlush = options.maxNodesPerFlush ?? MAX_NODES_PER_FLUSH
   const registry = getHighlightRegistry(doc)
   const HighlightCtor = getHighlightCtor(doc)
   const useHighlights = Boolean(registry && HighlightCtor)
@@ -103,7 +125,7 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
 
       return
     }
-    const textNodes = collectBlockTextNodes(block)
+    const textNodes = collectBlockTextNodes(block, customTerms !== null)
 
     if (textNodes.length === 0) {
       blockRanges.delete(block)
@@ -120,7 +142,10 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
       joined += node.nodeValue ?? ''
       segments.push({ node, start, end: joined.length })
     }
-    readWindow({ block, segments, joined, from: 0, ranges: [], masked: new Set() })
+    const scan: BlockScan = { block, segments, joined, from: 0, ranges: [], masked: new Set() }
+
+    if (customTerms && !block.matches(BLOCK_SELECTOR)) maskInlineParts(doc, scan, useHighlights)
+    readWindow(scan)
   }
 
   /** Reads one window of a block; until the last one, the text not read yet is masked whole. */
@@ -158,48 +183,14 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
     }
   }
 
-  const queueForNode = (parent: Element | null) => {
-    if (!parent || isSkippedElement(parent)) return
-    const block = parent.closest(BLOCK_SELECTOR)
-
-    if (block && !isSkippedElement(block)) dirtyQueue.add(block)
-    else if (!isFormField(parent)) dirtyQueue.add(parent)
-  }
-
-  const scanSubtree = (node: Node) => {
-    if (node.nodeType === 3) {
-      queueForNode(node.parentElement)
-
-      return
+  const queueBlock = (block: Element) => {
+    if (dirtyQueue.has(block)) return
+    if (customTerms) {
+      // A CSS range from the last scan cannot cover changed or unscanned text.
+      block.setAttribute(PENDING_ATTR, '')
+      unfinished.delete(block)
     }
-    if (node.nodeType !== 1) return
-    const el = node as Element
-
-    if (isSkippedElement(el)) return
-    if (isFormField(el)) {
-      maskFieldIfSensitive(el, customTerms)
-
-      return
-    }
-    // Always re-scan an enclosing block (handles inline elements added/removed inside <p>/<code>).
-    const enclosing = el.closest(BLOCK_SELECTOR)
-
-    if (enclosing && !isSkippedElement(enclosing)) dirtyQueue.add(enclosing)
-
-    const walker = doc.createTreeWalker(el, 1 | 4)
-    let current: Node | null = el
-
-    while (current) {
-      if (current.nodeType === 3) {
-        if (current.nodeValue) queueForNode(current.parentElement)
-      } else if (current.nodeType === 1) {
-        const curEl = current as Element
-
-        if (isFormField(curEl)) maskFieldIfSensitive(curEl, customTerms)
-        else if (curEl.matches(BLOCK_SELECTOR) && !isSkippedElement(curEl)) dirtyQueue.add(curEl)
-      }
-      current = walker.nextNode()
-    }
+    dirtyQueue.add(block)
   }
 
   const flush = () => {
@@ -216,7 +207,10 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
     }
     const deadline = performance.now() + SLICE_MS
 
-    for (const el of batch) scanBlock(el)
+    for (const el of batch) {
+      scanBlock(el)
+      if (customTerms) el.removeAttribute(PENDING_ATTR)
+    }
     for (const [block, scan] of unfinished) {
       while (unfinished.has(block) && performance.now() < deadline) readWindow(scan)
     }
@@ -235,39 +229,20 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
 
   doc.addEventListener('input', handleFieldEvent, true)
   doc.addEventListener('focusout', handleFieldEvent, true)
-  scanSubtree(root)
-  flush()
-
-  const ObserverCtor = doc.defaultView?.MutationObserver ?? globalThis.MutationObserver
-  const observer = ObserverCtor
-    ? new ObserverCtor((mutations) => {
-        if (disposed) return
-        for (const m of mutations) {
-          if (m.type === 'characterData' || m.type === 'attributes') scanSubtree(m.target)
-          else if (m.type === 'childList') {
-            if (m.target) scanSubtree(m.target)
-            for (const added of m.addedNodes) scanSubtree(added)
-          }
-        }
-        if (dirtyQueue.size > 0 && timer === null) timer = setTimeout(flush, debounceMs)
-      })
-    : null
-
-  observer?.observe(root, {
-    childList: true,
-    subtree: true,
-    characterData: true,
-    attributeFilter: ['value'],
+  const stopWatching = watchBroadcastText(doc, root, customTerms, queueBlock, () => {
+    if (!disposed && dirtyQueue.size > 0 && timer === null) timer = setTimeout(flush, debounceMs)
   })
+  flush()
 
   return () => {
     if (disposed) return
     disposed = true
     if (timer !== null) clearTimeout(timer)
     timer = null
-    observer?.disconnect()
+    stopWatching()
     doc.removeEventListener('input', handleFieldEvent, true)
     doc.removeEventListener('focusout', handleFieldEvent, true)
+    for (const el of dirtyQueue) el.removeAttribute(PENDING_ATTR)
     dirtyQueue.clear()
     unfinished.clear()
     blockRanges.clear()

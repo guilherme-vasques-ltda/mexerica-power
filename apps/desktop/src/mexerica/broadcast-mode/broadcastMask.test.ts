@@ -115,6 +115,69 @@ test('custom terms mask rich text and form fields while keeping selections and m
   assert.equal(selection.toString(), 'Show Aster North')
 })
 
+test('custom terms cover blocks beyond the initial batch until their masks are ready', async () => {
+  const { doc } = createDoc(
+    '<p id="first">Public</p><div id="client"><span>As</span><strong>ter North</strong></div>',
+  )
+  const cleanup = maskBroadcastText(doc, {
+    terms: ['Aster North'],
+    maxNodesPerFlush: 1,
+    debounceMs: 20,
+  })
+  const first = doc.getElementById('first')!
+  const client = doc.getElementById('client')!
+
+  assert.equal(first.hasAttribute('data-broadcast-pending'), false)
+  assert.equal(client.hasAttribute('data-broadcast-pending'), true)
+  await waitFor(() => !client.hasAttribute('data-broadcast-pending'), 'client mask')
+  assert.equal(client.querySelector('span')!.hasAttribute('data-broadcast-mask'), true)
+  assert.equal(client.querySelector('strong')!.hasAttribute('data-broadcast-mask'), true)
+  assert.equal(client.textContent, 'Aster North')
+  cleanup()
+})
+
+test('joining spans for custom terms preserves the built-in masks within a span', () => {
+  const address = ['10', '0', '0', '1'].join('.')
+  const { win, doc } = createDoc(
+    `<div><span id="host">node ${address}</span><span>connected</span></div>`,
+  )
+  const highlights = withHighlights(win)
+  const cleanup = maskBroadcastText(doc, { terms: ['Aster North'] })
+
+  assert.deepEqual(maskedIn(highlights, doc.getElementById('host')!.firstChild!), [address])
+  cleanup()
+})
+
+test('changed inline text stays covered during the observer callback until it is rescanned', async () => {
+  const { win, doc } = createDoc(
+    '<div id="listing"><div id="name"><span>Aster </span><span id="revision">South</span></div><p id="public">Public</p></div>',
+  )
+  const cleanup = maskBroadcastText(doc, { terms: ['Aster North'], debounceMs: 20 })
+  const name = doc.getElementById('name')!
+  const publicLine = doc.getElementById('public')!
+  const revision = doc.getElementById('revision')!
+  const observed = new Promise<void>((resolve) => {
+    const observer = new win.MutationObserver(() => {
+      observer.disconnect()
+      resolve()
+    })
+
+    observer.observe(win.document.getElementById('revision')!, {
+      characterData: true,
+      subtree: true,
+    })
+  })
+
+  assert.equal(name.hasAttribute('data-broadcast-pending'), false)
+  revision.firstChild!.nodeValue = 'North'
+  await observed
+  assert.equal(name.hasAttribute('data-broadcast-pending'), true)
+  assert.equal(publicLine.hasAttribute('data-broadcast-pending'), false)
+  await waitFor(() => !name.hasAttribute('data-broadcast-pending'), 'changed name mask')
+  assert.equal(revision.hasAttribute('data-broadcast-mask'), true)
+  cleanup()
+})
+
 test('masks sensitive input and textarea visually without altering .value', () => {
   const { doc } = createDoc('<input id="email" type="text" /><textarea id="notes"></textarea>')
   const input = doc.getElementById('email') as HTMLInputElement

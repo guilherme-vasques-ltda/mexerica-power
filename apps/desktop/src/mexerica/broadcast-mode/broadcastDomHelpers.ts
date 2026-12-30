@@ -8,11 +8,39 @@ export const HIGHLIGHT_NAME = 'broadcast'
 export const STYLE_ATTR = 'data-broadcast-style'
 export const MODE_ATTR = 'data-broadcast-mode'
 export const MASK_ATTR = 'data-broadcast-mask'
+export const PENDING_ATTR = 'data-broadcast-pending'
 export const HIGHLIGHT_ATTR = 'data-broadcast-highlight'
 export const BLOCK_SELECTOR =
   'p, .line, [data-line], li, td, th, h1, h2, h3, h4, h5, h6, blockquote, pre, code'
 
 const SKIP_TAG_NAMES = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'SVG'])
+const INLINE_TEXT_TAGS = new Set([
+  'A',
+  'ABBR',
+  'B',
+  'BDI',
+  'BDO',
+  'BR',
+  'CITE',
+  'DEL',
+  'EM',
+  'I',
+  'INS',
+  'KBD',
+  'MARK',
+  'Q',
+  'S',
+  'SAMP',
+  'SMALL',
+  'SPAN',
+  'STRONG',
+  'SUB',
+  'SUP',
+  'TIME',
+  'U',
+  'VAR',
+  'WBR',
+])
 
 export type Segment = { node: Text; start: number; end: number }
 export type HighlightRegistryLike = {
@@ -92,19 +120,30 @@ export function maskFieldIfSensitive(
   else field.removeAttribute(MASK_ATTR)
 }
 
-export function collectBlockTextNodes(container: Element): Text[] {
-  const nodes: Text[] = []
+export function isInlineTextNode(node: Node): boolean {
+  return (
+    node.nodeType === 3 || (node.nodeType === 1 && INLINE_TEXT_TAGS.has((node as Element).tagName))
+  )
+}
 
-  // Outside rich-text blocks (e.g. a plain div/span in sidebar, toast, or tool output),
-  // collect only direct text children so nested containers aren't scanned redundantly.
-  if (!container.matches(BLOCK_SELECTOR)) {
-    for (let child = container.firstChild; child; child = child.nextSibling) {
-      if (child.nodeType === 3 && child.nodeValue) nodes.push(child as Text)
-    }
+/** Group styled spans within one label without joining independent rows or controls. */
+export function inlineTextContainer(element: Element, root: Element): Element {
+  let block = element
+  let parent = block.parentElement
 
-    return nodes
+  while (isInlineTextNode(block) && parent && parent !== root && !isSkippedElement(parent)) {
+    block = parent
+    parent = block.parentElement
   }
 
+  return block
+}
+
+export function collectBlockTextNodes(container: Element, joinInline: boolean): Text[] {
+  const nodes: Text[] = []
+  const richText = container.matches(BLOCK_SELECTOR)
+
+  // Rich text can nest formatting freely. In other blocks consider only the label's inline text.
   const walk = (current: Node) => {
     for (let child = current.firstChild; child; child = child.nextSibling) {
       if (child.nodeType === 3) {
@@ -114,7 +153,13 @@ export function collectBlockTextNodes(container: Element): Text[] {
       } else if (child.nodeType === 1) {
         const el = child as Element
 
-        if (!isSkippedElement(el) && !el.matches(BLOCK_SELECTOR)) walk(el)
+        if (
+          (richText || (joinInline && isInlineTextNode(el))) &&
+          !isSkippedElement(el) &&
+          !el.matches(BLOCK_SELECTOR)
+        ) {
+          walk(el)
+        }
       }
     }
   }

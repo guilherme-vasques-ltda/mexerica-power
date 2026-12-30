@@ -3,6 +3,11 @@
  * light, and Classic themes all work without hardcoded colors.
  */
 
+/* A block with custom terms stays covered from discovery until the scan can paint its masks. */
+[data-broadcast-mode] [data-broadcast-pending] {
+  opacity: 0 !important;
+}
+
 ::highlight(broadcast) {
   background-color: rgb(var(--color-text-tertiary));
   color: transparent;
