@@ -81,9 +81,11 @@ function forgetSnapshots() {
   render()
 }
 
-function startWatching() {
-  if (started) return
+/** Start at app readiness so locking before the first question is observed. */
+export function installQuestionIndicator(): void {
+  if (process.platform !== 'darwin' || started) return
   started = true
+  locked = powerMonitor.getSystemIdleState(1) === 'locked'
   app.on('browser-window-focus', render)
   app.on('before-quit', forgetSnapshots)
   onMainLocaleChange(render)
@@ -106,7 +108,6 @@ export function setQuestionIndicator(sender: WebContents, raw: unknown): void {
   const value = parsePendingQuestionIndicator(raw)
 
   if (value && !locked && value.owner === accountOf(authSession.context())) {
-    startWatching()
     if (!watching.has(sender)) {
       watching.add(sender)
       const forget = () => {

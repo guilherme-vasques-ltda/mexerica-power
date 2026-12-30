@@ -6,7 +6,7 @@ import type { WebContents } from 'electron'
 
 test('the Mac item opens the indicated question and clears on account change or logout', async () => {
   const app = new EventEmitter()
-  const powerMonitor = new EventEmitter()
+  const powerMonitor = Object.assign(new EventEmitter(), { getSystemIdleState: () => 'active' })
   const sender = new EventEmitter()
   const workspace = { isDestroyed: () => false, webContents: sender }
   const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
@@ -73,16 +73,23 @@ test('the Mac item opens the indicated question and clears on account change or 
     },
   })
 
-  const { setQuestionIndicator } = await import('./question-indicator.ts')
+  const { installQuestionIndicator, setQuestionIndicator } = await import('./question-indicator.ts')
   const publish = (value: unknown) => setQuestionIndicator(sender as unknown as WebContents, value)
   const question = { count: 1, owner, teamId: 'team', sessionId: 'chat', questionId: 'question' }
 
   try {
     Object.defineProperty(process, 'platform', { ...platform, value: 'linux' })
+    installQuestionIndicator()
     publish(question)
     assert.equal(trays.length, 0)
 
     Object.defineProperty(process, 'platform', { ...platform, value: 'darwin' })
+    installQuestionIndicator()
+    powerMonitor.emit('lock-screen')
+    publish(question)
+    assert.equal(trays.length, 0)
+
+    powerMonitor.emit('unlock-screen')
     publish({ ...question, title: 'Private question' })
     const tray = trays.at(-1)!
 
