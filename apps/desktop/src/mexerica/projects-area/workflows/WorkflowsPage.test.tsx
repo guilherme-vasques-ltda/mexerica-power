@@ -487,6 +487,7 @@ test('lists workflows, conversation names, open runs before ended and run detail
     const first = firstArticle.textContent ?? ''
 
     assert.ok(first.indexOf('Aguardando sua aprovação') < first.indexOf('Concluído'))
+    assert.match(first, /Aguardando aprovação de uma pessoa/u)
     assert.ok(first.indexOf('Pausado') === -1)
     assert.match(first, /Aprovar o deploy\?/)
     assert.match(first, /Última saída/)
@@ -1663,7 +1664,7 @@ test('the previous notice for 482 stays on its closed attempt while the reopened
 
     assert.ok(current)
     assert.equal(view.container.textContent?.match(/Referência do pedido 482/gu)?.length, 2)
-    assert.match(current.textContent ?? '', /Aguardando confirmação/u)
+    assert.match(current.textContent ?? '', /Aguardando confirmação externa/u)
     assert.match(current.textContent ?? '', /Tentativa 1 · Período de espera 1/u)
     assert.equal(current.querySelector('time')?.getAttribute('datetime'), deadline)
     assert.doesNotMatch(current.textContent ?? '', /Aviso ignorado/u)
@@ -1678,11 +1679,22 @@ test('the previous notice for 482 stays on its closed attempt while the reopened
     assert.equal(previous?.querySelectorAll('time').length, 1)
     assert.equal(current.querySelector('time')?.getAttribute('datetime'), deadline)
 
-    const receivedAt = '2026-12-20T13:15:40.000Z'
-    const usedAt = '2026-12-20T13:15:42.000Z'
     const reopenedRun = runs[0]
 
-    assert.ok(reopenedRun)
+    assert.ok(reopenedRun?.confirmationWait)
+    reopenedRun.confirmationWait.status = 'received'
+    await act(() => queryClient.invalidateQueries())
+    assert.match(current.textContent ?? '', /Confirmação recebida/u)
+    assert.doesNotMatch(current.textContent ?? '', /Retomado automaticamente/u)
+
+    reopenedRun.status = 'paused'
+    reopenedRun.confirmationWait.status = 'expired'
+    await act(() => queryClient.invalidateQueries())
+    assert.match(current.textContent ?? '', /Prazo da confirmação encerrado/u)
+    assert.doesNotMatch(current.textContent ?? '', /Retomado automaticamente/u)
+
+    const receivedAt = '2026-12-20T13:15:40.000Z'
+    const usedAt = '2026-12-20T13:15:42.000Z'
     Object.assign(reopenedRun, {
       status: 'completed',
       stageIndex: 1,
@@ -1697,6 +1709,7 @@ test('the previous notice for 482 stays on its closed attempt while the reopened
     const confirmed = view.container.querySelector('[data-stage-state="done"]')
 
     assert.ok(confirmed)
+    assert.match(confirmed.textContent ?? '', /Retomado automaticamente/u)
     await click(button(confirmed, 'Histórico de confirmações'))
     assert.match(confirmed.textContent ?? '', /A confirmação fez o fluxo avançar/u)
     assert.deepEqual(
