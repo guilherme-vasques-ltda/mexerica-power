@@ -159,7 +159,7 @@ export function ReplyImage({
     let active = true
 
     if (!teamId) return
-    void api.fileTransferResolve({ teamId, groupId }).then(
+    void api.fileTransferResolve({ teamId, groupId, imagePreviews: true }).then(
       (result) => {
         if (active) setGroup(result)
       },

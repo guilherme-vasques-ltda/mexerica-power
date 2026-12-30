@@ -83,6 +83,8 @@ export type FileTransferFile = {
   contentType: string | null
   status: 'pending' | 'ready' | 'failed' | 'expired'
   downloadUrl?: string
+  /** Optional small in-memory WebP. The download URL remains the original. */
+  imagePreview?: string
 }
 
 export type FileTransferGroup = {

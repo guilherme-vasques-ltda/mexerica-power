@@ -20,6 +20,7 @@ export type ResolvedFile = {
   contentType: string | null
   status: string
   downloadUrl?: string
+  imagePreview?: string
 }
 export type TransferGroup = {
   groupId: string

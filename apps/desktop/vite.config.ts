@@ -29,6 +29,7 @@ export const electronMainBuild = {
       'pdf-lib',
       'undici',
       'tldts',
+      'sharp',
     ],
   },
 } satisfies NonNullable<InlineConfig['build']>

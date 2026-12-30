@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 
 import { t } from '../../../i18n'
 import { renderMentionChip } from '../../../lib/atlasLinkMention'
+import { TransferImage } from '../../../mexerica/chat/TransferImage'
 import { UiIcon } from '../../ui/ui-icon'
 
 import { fileNameFromPath } from './textUtils'
@@ -52,6 +53,7 @@ const THUMB_SIZE = { sm: 'h-12 w-12', md: MEDIA_BOX } as const
 // the ImageLightbox so one preview can step through the whole group.
 export function ImageAttachmentThumb({
   url,
+  preview,
   fileName,
   onRemove,
   onOpen,
@@ -61,6 +63,7 @@ export function ImageAttachmentThumb({
   transfer,
 }: {
   url?: string
+  preview?: string
   fileName: string
   /** Corner label, e.g. the composer's `#2` for an inline image reference. */
   badge?: string
@@ -84,12 +87,22 @@ export function ImageAttachmentThumb({
             data-transfer-content-type={transfer?.contentType ?? undefined}
             className="block h-full w-full cursor-zoom-in outline-none"
           >
-            <img
-              src={url}
-              alt={fileName}
-              onError={onError}
-              className="h-full w-full object-cover"
-            />
+            {transfer ? (
+              <TransferImage
+                url={url}
+                preview={preview}
+                alt={fileName}
+                onError={onError}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <img
+                src={url}
+                alt={fileName}
+                onError={onError}
+                className="h-full w-full object-cover"
+              />
+            )}
           </button>
         ) : (
           <div className="flex h-full w-full items-center justify-center text-tertiary">

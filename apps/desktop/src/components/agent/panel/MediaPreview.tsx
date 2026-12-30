@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 
 import { api } from '../../../api'
 import { t } from '../../../i18n'
+import { TransferImage } from '../../../mexerica/chat/TransferImage'
 
 import { MEDIA_BOX, MEDIA_FRAME, PDF_PREVIEW_BYTES_MAX } from './transferDownloads'
 
@@ -69,7 +70,13 @@ export function MediaPreview({
 
   return (
     <button type="button" onClick={onOpen} aria-label={t('Preview {name}', { name })}>
-      <img src={url} alt={name} onError={onError} className={`object-cover ${MEDIA_FRAME}`} />
+      <TransferImage
+        url={url}
+        preview={file.imagePreview}
+        alt={name}
+        onError={onError}
+        className={`object-cover ${MEDIA_FRAME}`}
+      />
     </button>
   )
 }

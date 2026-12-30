@@ -24,6 +24,7 @@ export const monitoringApi = {
     sessionId?: string
     groupId: string
     channelId?: string
+    imagePreviews?: boolean
   }) => window.api.fileTransferResolve(args),
   fileTransferReadText: (args: {
     teamId: string

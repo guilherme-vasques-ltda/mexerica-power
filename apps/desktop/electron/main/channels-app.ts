@@ -238,8 +238,21 @@ export const appChannels = {
   ) => uploadResumable(args),
   'fileTransfer:resolve': (
     _e: IpcMainInvokeEvent,
-    args: { teamId: string; sessionId?: string; groupId: string; channelId?: string },
-  ) => fileTransfer.resolveDownloads(args.teamId, args.sessionId, args.groupId, args.channelId),
+    args: {
+      teamId: string
+      sessionId?: string
+      groupId: string
+      channelId?: string
+      imagePreviews?: boolean
+    },
+  ) =>
+    fileTransfer.resolveDownloads(
+      args.teamId,
+      args.sessionId,
+      args.groupId,
+      args.channelId,
+      args.imagePreviews === true,
+    ),
   // An HTML or Markdown file's text for the in-app preview; capped, never written to disk.
   'fileTransfer:readText': (
     _e: IpcMainInvokeEvent,

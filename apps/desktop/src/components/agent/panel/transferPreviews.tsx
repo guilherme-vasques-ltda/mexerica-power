@@ -48,7 +48,12 @@ export function TransferPreviews({
       queryKey: queryKeys.transferPreviews(teamId, channelId, id),
       queryFn: () =>
         api
-          .fileTransferResolve({ teamId, groupId: id, ...(channelId ? { channelId } : {}) })
+          .fileTransferResolve({
+            teamId,
+            groupId: id,
+            imagePreviews: true,
+            ...(channelId ? { channelId } : {}),
+          })
           .then((resolved) => resolved.files.map((f) => ({ ...f, groupId: id })))
           .catch((error: unknown) => {
             // An expired group has nothing to show; the others still do.
@@ -118,6 +123,7 @@ export function TransferPreviews({
                 key={f.id}
                 size="md"
                 url={f.url}
+                preview={f.imagePreview}
                 fileName={f.fileName}
                 transfer={f}
                 onOpen={() => setPreview(f.id)}

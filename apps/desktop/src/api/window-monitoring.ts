@@ -30,6 +30,7 @@ export type WindowMonitoringApi = {
     sessionId?: string
     groupId: string
     channelId?: string
+    imagePreviews?: boolean
   }): Promise<FileTransferGroup>
   fileTransferReadText(args: {
     teamId: string

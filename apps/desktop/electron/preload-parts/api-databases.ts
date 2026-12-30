@@ -42,6 +42,7 @@ export const databasesApi = {
     sessionId?: string
     groupId: string
     channelId?: string
+    imagePreviews?: boolean
   }) => ipcRenderer.invoke('fileTransfer:resolve', args),
   fileTransferReadText: (args: {
     teamId: string

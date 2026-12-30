@@ -1,6 +1,8 @@
 import { MediaPreview } from '../../components/agent/panel/MediaPreview'
 import { t } from '../../i18n'
 
+import { TransferImage } from './TransferImage'
+
 import type { ViewerKind } from '../../components/agent/panel/transferDownloads'
 import type { FileTransferFile } from '../../types'
 
@@ -10,11 +12,13 @@ import type { FileTransferFile } from '../../types'
  */
 export function WideReplyImage({
   url,
+  preview,
   name,
   onOpen,
   onError,
 }: {
   url: string
+  preview?: string
   name: string
   onOpen: () => void
   onError: () => void
@@ -26,8 +30,9 @@ export function WideReplyImage({
       aria-label={t('Preview {name}', { name })}
       className="block max-w-full cursor-zoom-in"
     >
-      <img
-        src={url}
+      <TransferImage
+        url={url}
+        preview={preview}
         alt={name}
         onError={onError}
         className="block max-h-96 max-w-full rounded-lg border border-line-control bg-surface-sheet object-contain"
@@ -51,6 +56,7 @@ export function CitedMedia(props: {
   return (
     <WideReplyImage
       url={file.downloadUrl}
+      preview={file.imagePreview}
       name={alt?.trim() ? alt : file.fileName}
       onOpen={onOpen}
       onError={onError}

@@ -24,7 +24,7 @@ Object.assign(api, { fileTransferResolve: () => resolve() })
 const { ReplyImage } = await import('../../components/agent/ReplyImage')
 const { createRoot } = await import('react-dom/client')
 
-const group = (fileName: string, contentType: string) => () =>
+const group = (fileName: string, contentType: string, imagePreview?: string) => () =>
   Promise.resolve({
     id: 'group-1',
     expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
@@ -36,6 +36,7 @@ const group = (fileName: string, contentType: string) => () =>
         status: 'ready',
         size: 1,
         downloadUrl: `https://example.test/${fileName}`,
+        imagePreview,
       },
     ],
   })
@@ -71,6 +72,18 @@ test('an image a Bot cites shows whole at the message width, named by its captio
     container.querySelector('button')?.getAttribute('aria-label'),
     'Preview Antes e depois da tela',
   )
+  await unmount()
+})
+
+test('a lightweight image is displayed until opening the original', async () => {
+  const src = 'data:image/webp;base64,YQ=='
+  const url = 'https://example.test/sample.png'
+  const { container, unmount } = await rendered(group('sample.png', 'image/png', src))
+  const inline = container.querySelector('img')
+
+  assert.equal(inline?.getAttribute('src'), src)
+  await act(async () => inline?.closest('button')?.click())
+  assert.ok(dom.document.querySelector(`[role="dialog"] img[src="${url}"]`))
   await unmount()
 })
 

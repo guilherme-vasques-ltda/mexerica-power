@@ -5,6 +5,7 @@ import { pipeline } from 'node:stream/promises'
 import { resolveChannelAttachment } from '../agent/channels'
 import { getFileTransfer } from '../atlas'
 
+import { transferImagePreviews } from './image-previews'
 import { readBoundedFile } from './read'
 import { safeZipEntryName, toNodeStream } from './zip'
 
@@ -20,11 +21,15 @@ export async function resolveDownloads(
   sessionId: string | undefined,
   groupId: string,
   channelId?: string,
+  imagePreviews = false,
 ): Promise<TransferGroup> {
-  if (channelId)
-    return (await resolveChannelAttachment(channelId, teamId, groupId)) as unknown as TransferGroup
+  const group = channelId
+    ? ((await resolveChannelAttachment(channelId, teamId, groupId)) as unknown as TransferGroup)
+    : await getFileTransfer<TransferGroup>(teamId, sessionId, `/${groupId}/download`)
 
-  return getFileTransfer<TransferGroup>(teamId, sessionId, `/${groupId}/download`)
+  return imagePreviews && process.env.MEXERICA_CHAT_IMAGE_PREVIEWS === '1'
+    ? transferImagePreviews(group)
+    : group
 }
 
 export async function downloadTo(url: string, destPath: string): Promise<void> {
