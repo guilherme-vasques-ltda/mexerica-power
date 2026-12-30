@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Discord as the backend sees it: a REST API and a Gateway on one local port, and the key that
 // signs its interactions. Nothing here reaches Discord.
 import { createHash, generateKeyPairSync, sign } from 'node:crypto'
