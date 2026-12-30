@@ -8,6 +8,7 @@ import { sameSurface } from './safety-gate.ts'
 import { showsSaved } from './step-evidence.ts'
 import { goesOnIn, openedOrigin, refreshedForm, safariForm, settledPage } from './step-retry.ts'
 import { atWindow, sameWindow } from './window-view.ts'
+import { editsDraft, goesOut } from './work-step.ts'
 
 import type { Sight, StepWindow } from './window-view.ts'
 import type { Drafts } from './recipient.ts'
@@ -40,12 +41,6 @@ export const opens = ({ direct }: WorkStep) =>
   direct?.action === 'open_app' || direct?.action === 'switch_app' || direct?.action === 'open_url'
 /** Anything but typing may bring up another window of the same app, or change what this one shows. */
 const moves = ({ step }: WorkStep) => step?.action !== 'type_text'
-export const editsDraft = ({ direct }: WorkStep) => direct?.action === 'keys' && !!direct.draft
-/** It goes out to whatever is open. */
-const goesOut = ({ ends, direct, stays }: WorkStep) =>
-  ends !== null ||
-  (!stays && direct?.action === 'keys' && /(?:^|\+)(?:return|enter)$/i.test(direct.keys))
-
 export function createStepPlace({
   steps,
   turnId,
@@ -246,10 +241,14 @@ export function createStepPlace({
     },
     /** The only place where this step may land. */
     of(index: number, bind = false): Place | null {
-      if (bind) place ??= atWindow(here())
-
-      if (bind && place?.content && !place.draft) {
-        return { ...place, draft: draftForShortcut(place, pending.get(app(place.window)), turnId) }
+      if (bind) {
+        place ??= atWindow(here())
+        if (place?.content && !place.draft) {
+          return {
+            ...place,
+            draft: draftForShortcut(place, pending.get(app(place.window)), turnId),
+          }
+        }
       }
 
       return place && (feeds(index) ? place : { ...place, content: null })
