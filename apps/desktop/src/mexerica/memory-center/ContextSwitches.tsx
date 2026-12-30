@@ -5,6 +5,8 @@ import { Switch } from '../../components/ui/Switch'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
+import { centerTeamKey } from './queries'
+
 import type { ContextChange, InstructionScope } from '../../types/instructions'
 
 export function ContextSwitches({
@@ -21,7 +23,10 @@ export function ContextSwitches({
   const read = useQuery({ queryKey, queryFn: () => api.atlasContextPolicy(teamId) })
   const write = useMutation({
     mutationFn: (change: ContextChange) => api.atlasContextPolicy(teamId, change),
-    onSuccess: (policy) => client.setQueryData(queryKey, policy),
+    onSuccess: (policy, { field }) => {
+      client.setQueryData(queryKey, policy)
+      if (field === 'memory') void client.invalidateQueries({ queryKey: centerTeamKey(teamId) })
+    },
     onError: (error) => toast.apiError(t('Couldn’t update the instruction'), error),
   })
 

@@ -75,7 +75,7 @@ export function createSaveMemoryTool(deps: {
       `Both scopes take effect immediately; the user (or any teammate, for team memories) can inspect and remove them in the Memories view. ` +
       `Before saving either scope, search with memory_get(query) for a memory on the same subject: if a saved personal memory is now wrong or outdated, save the corrected version with \`supersedes\` set to the old id instead of stacking a near-duplicate; if a Playbook for the same problem class already exists, load it with memory_get and mention the overlap to the user instead. ` +
       `For personal memories, always provide \`title\` and \`keywords\` — they are what a future memory_get search matches. Never save a plan approval or an instruction to proceed; the Plan records its own approval, so save what the work established instead. ` +
-      `Convert relative dates to absolute dates. Never include credentials, tokens, or secret-bearing configuration — the save is rejected if any are detected.`,
+      `A clarification is for the current work. Do not save it as a lasting personal memory unless the owner explicitly asks to keep that fact. The owner can also review and save their message in the app. Convert relative dates to absolute dates. Never include credentials, tokens, or secret-bearing configuration — the save is rejected if any are detected.`,
     inputSchema: z
       .object({
         label,

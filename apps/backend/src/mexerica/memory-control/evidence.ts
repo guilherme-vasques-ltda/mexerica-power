@@ -22,7 +22,7 @@ const sensitive = [
   /\p{Nd}(?:[ ().+-]*\p{Nd}){9}/u,
 ]
 
-function attestedOwner(row: AgentMessage, userId: string): boolean {
+export function attestedOwner(row: AgentMessage, userId: string): boolean {
   const raw = row.metadata
   const meta = parseMessageMetadata(raw)
 

@@ -7,6 +7,7 @@ import { t } from '../../../i18n'
 import { parseAtlasLink } from '../../../lib/atlasLinkMention'
 import { trustedAvatarURL } from '../../../lib/avatarUrl'
 import { pastedTextLabel, splitPastedText } from '../../../lib/pastedText'
+import { SavePersonalMessage } from '../../../mexerica/memory-center/PersonalMessageMemory'
 import { VoiceMarkChip } from '../../../mexerica/voice/VoiceMarkChip'
 import { Avatar } from '../../Avatar'
 import { AddReactionButton, ReactionChips } from '../../reactions/MessageReactions'
@@ -248,6 +249,7 @@ export const UserMessage = memo(
                   />
                 )}
                 {canEdit && <EditMessageButton onClick={() => setEditing(true)} />}
+                <SavePersonalMessage message={message} />
                 {copyableText && (
                   <CopyMessageButton text={copyableText} label={t('Copy message')} />
                 )}

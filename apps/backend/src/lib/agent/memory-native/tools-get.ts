@@ -2,7 +2,7 @@
 import { tool } from 'ai'
 import { z } from 'zod'
 
-import { MEMORY_LOOKUP_DISCIPLINE } from '@/mexerica/memory-guidance'
+import { MEMORY_LOOKUP_DISCIPLINE, PERSONAL_FACT_CLARIFICATION } from '@/mexerica/memory-guidance'
 
 import { memoryFreshness } from './freshness'
 import {
@@ -31,7 +31,7 @@ export function createMemoryGetTool(deps: {
       `Load a memory by \`memoryId\` (from an earlier search result) OR search the full memory pool by \`query\`. ` +
       `Private tasks may include a few user-selected memories. When more relevant memory may exist, search with \`query\` (text search with optional local semantic matches over saved memories AND team experience entries you can read) instead of assuming none exists. ` +
       `Memories have no names or keys: a name your instructions cite is only a keyword, so also search the concrete terms at hand (places, IPs, devices). ` +
-      `Search in the language the user used. Keep exact identifiers, names and error strings. Include known English or original-language equivalents in the same query when useful. ${MEMORY_LOOKUP_DISCIPLINE}Team experience matches come back as one-line summaries — load the full strategy with memory_get(memoryId). ` +
+      `Search in the language the user used. Keep exact identifiers, names and error strings. Include known English or original-language equivalents in the same query when useful. ${MEMORY_LOOKUP_DISCIPLINE}${PERSONAL_FACT_CLARIFICATION}Team experience matches come back as one-line summaries — load the full strategy with memory_get(memoryId). ` +
       `Re-verify against live state before applying — it is historical experience, not current truth.`,
     inputSchema: z
       .object({
