@@ -1,5 +1,6 @@
 import { openBotChannel } from '../../components/channels/botChannel'
 import { seedChannelComposer } from '../../components/channels/channelSeed'
+import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { privateDestination } from '../chat/private-bot'
 
@@ -21,6 +22,7 @@ export async function prepareAdjustment(
   botId: string,
   item: DriveRequest,
   active: () => boolean,
+  onPrepared?: () => void,
 ) {
   const channel = await new Promise<string | null>((resolve) =>
     openBotChannel(
@@ -38,7 +40,10 @@ export async function prepareAdjustment(
     !active()
   )
     throw new Error('Private chat unavailable')
-  const draft = await reviewAction(teamId, item.documentId, { action: 'accept', id: item.id })
+  const draft = await reviewAction(teamId, item.documentId, {
+    action: item.accepted ? 'recover' : 'accept',
+    id: item.id,
+  })
 
   if (
     !('content' in draft) ||
@@ -61,7 +66,19 @@ export async function prepareAdjustment(
     `${t('Drive')} · v${String(draft.version)} · ${item.documentId}\n${quote(draft.title)}\n${quote(draft.content)}`,
   ].join('\n\n')
 
-  seedChannelComposer(channel, text, { append: true })
+  async function markPrepared() {
+    try {
+      await reviewAction(teamId, item.documentId, { action: 'prepared', id: item.id })
+      onPrepared?.()
+    } catch (error) {
+      toast.apiError(t('Something went wrong. Try again.'), error)
+    }
+  }
+
+  seedChannelComposer(channel, text, {
+    append: true,
+    onConsumed: draft.recoverable ? () => void markPrepared() : undefined,
+  })
 
   return channel
 }

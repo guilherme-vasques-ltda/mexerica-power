@@ -11,6 +11,8 @@ let active = true
 let allowed = true
 let revision = 3
 let requests = 0
+let disconnectAfterAccept = false
+const actions: unknown[] = []
 
 mock.module('../chat/private-bot', () => ({
   privateDestination: async () => (allowed ? 'bot' : null),
@@ -20,12 +22,22 @@ mock.module('../../components/channels/botChannel', () => ({
     open('agent-session:private'),
 }))
 mock.module('../../i18n', () => ({ t: (text: string) => text }))
+mock.module('../../components/ui/toast', () => ({ toast: { apiError: () => {} } }))
 mock.module('./client', () => ({
-  reviewAction: async (team: string, doc: string, action: unknown) => {
+  reviewAction: async (team: string, doc: string, action: { action: string; id: string }) => {
     requests++
-    assert.deepEqual([team, doc, action], ['team', 'doc', { action: 'accept', id: 'comment' }])
+    assert.deepEqual([team, doc, action.id], ['team', 'doc', 'comment'])
+    actions.push(action.action)
+    if (action.action === 'prepared') return { ok: true }
+    if (disconnectAfterAccept && action.action === 'accept') active = false
 
-    return { title: 'Contract', version: revision, content: 'Delivered', text: 'Friday\nplease' }
+    return {
+      title: 'Contract',
+      version: revision,
+      content: 'Delivered',
+      text: 'Friday\nplease',
+      recoverable: true,
+    }
   },
 }))
 const { prepareAdjustment } = await import('./prepareAdjustment')
@@ -67,4 +79,24 @@ test('loss of access, wrong version or navigating away cannot seed the composer'
   revision = 4
   await assert.rejects(prepare())
   assert.equal(channelSeed('private'), null)
+})
+
+test('an interrupted acceptance resumes the same draft and finishes only after it opens', async () => {
+  revision = 3
+  disconnectAfterAccept = true
+  const before = actions.length
+
+  await assert.rejects(prepare())
+  assert.equal(channelSeed('private'), null)
+  active = true
+  disconnectAfterAccept = false
+
+  assert.equal(
+    await prepareAdjustment('team', 'user', 'bot', { ...item, accepted: true }, () => active),
+    'private',
+  )
+  assert.deepEqual(actions.slice(before), ['accept', 'recover'])
+  assert.match(channelSeed('private')?.text ?? '', /Drive · v3 · doc\n> Contract\n> Delivered/u)
+  consumeChannelSeed('private')
+  assert.deepEqual(actions.slice(before), ['accept', 'recover', 'prepared'])
 })

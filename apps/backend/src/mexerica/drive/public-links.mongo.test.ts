@@ -219,8 +219,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive public links on MongoDB', 
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ text }).toString(),
     })
-  const pending = (user: string) =>
-    json<{ items: { id: string; text: string }[] }>(call(user, `/teams/${team}/drive/reviews`))
+  const pending = (user: string, recover = true) =>
+    json<{ items: { id: string; text: string; accepted?: boolean }[] }>(
+      call(user, `/teams/${team}/drive/reviews${recover ? '?recover=true' : ''}`),
+    )
 
   test('a renamed approved copy keeps the source while a changed body or revoked receipt loses approval', async () => {
     const projectId = crypto.randomUUID()
@@ -365,7 +367,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive public links on MongoDB', 
       'Trocar a data',
     )
     const decision = (user: string) =>
-      call(user, url, 'POST', { action: 'accept', id: items[0]!.id })
+      call(user, `${url}?recover=true`, 'POST', { action: 'accept', id: items[0]!.id })
 
     expect((await decision(viewer)).status).toBe(404)
     const pair = await Promise.all([decision(owner), decision(editor)])
@@ -376,7 +378,35 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive public links on MongoDB', 
       content: 'versão 3 <b>texto</b>',
       text: 'Trocar a data',
     })
-    expect((await pending(owner)).items).toHaveLength(0)
+    const [winner, other] = pair[0]!.ok ? [owner, editor] : [editor, owner]
+    const followup = (user: string, action: 'recover' | 'prepared' | 'decline') =>
+      call(user, url, 'POST', { action, id: items[0]!.id })
+
+    expect((await pending(winner)).items).toMatchObject([{ id: items[0]!.id, accepted: true }])
+    expect((await pending(winner, false)).items).toHaveLength(0)
+    expect((await pending(other)).items).toHaveLength(0)
+    expect((await followup(other, 'recover')).status).toBe(404)
+    expect((await followup(other, 'prepared')).status).toBe(404)
+    expect((await followup(winner, 'decline')).status).toBe(409)
+    expect((await decision(winner)).status).toBe(409)
+
+    await documents().updateOne({ _id: doc.id }, { $set: { archived: true } })
+    expect((await followup(winner, 'recover')).status).toBe(404)
+    expect((await pending(winner)).items).toHaveLength(0)
+    await documents().updateOne({ _id: doc.id }, { $set: { archived: false } })
+
+    const recovered = { version: 3, content: 'versão 3 <b>texto</b>', text: 'Trocar a data' }
+
+    expect(await json(followup(winner, 'recover'))).toMatchObject(recovered)
+    expect(await json(followup(winner, 'recover'))).toMatchObject(recovered)
+    expect(JSON.stringify(await json(call(winner, `${docs}/${doc.id}`)))).not.toContain(
+      'adjustment',
+    )
+
+    await json(followup(winner, 'prepared'))
+    await json(followup(winner, 'prepared'))
+    expect((await pending(winner)).items).toHaveLength(0)
+    expect((await followup(winner, 'recover')).status).toBe(409)
   })
 
   test('revoke, expire, decline and disable independently of ordinary reading', async () => {

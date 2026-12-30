@@ -17,6 +17,7 @@ import type { BotStorageContext } from '../bot-storage/files'
  */
 export type StoredComment = Omit<DriveComment, 'text' | 'quote' | 'unavailable'> & {
   external?: 'pending' | 'accepted' | 'declined'
+  adjustment?: { ownerId: string; prepared?: true }
   invitedAt?: string
   openedAt?: string
   fileId?: string
@@ -93,7 +94,10 @@ export async function readComments(
 
   const newest = comments.slice(-COMMENT_TEXTS)
 
-  for (const { fileId, text, quote, ...meta } of comments.slice(0, -COMMENT_TEXTS))
+  for (const { fileId, text, quote, adjustment: _adjustment, ...meta } of comments.slice(
+    0,
+    -COMMENT_TEXTS,
+  ))
     out.push(
       fileId
         ? { ...meta, text: '', unavailable: true }
@@ -102,23 +106,25 @@ export async function readComments(
   for (let at = 0; at < newest.length; at += COMMENT_READS)
     out.push(
       ...(await Promise.all(
-        newest.slice(at, at + COMMENT_READS).map(async ({ fileId, text, quote, ...meta }) => {
-          if (!fileId) return { ...meta, text: text ?? '', ...(quote ? { quote } : {}) }
-          try {
-            const body = JSON.parse(await readText(ctx, teamId, fileId)) as {
-              text?: unknown
-              quote?: unknown
-            }
+        newest
+          .slice(at, at + COMMENT_READS)
+          .map(async ({ fileId, text, quote, adjustment: _adjustment, ...meta }) => {
+            if (!fileId) return { ...meta, text: text ?? '', ...(quote ? { quote } : {}) }
+            try {
+              const body = JSON.parse(await readText(ctx, teamId, fileId)) as {
+                text?: unknown
+                quote?: unknown
+              }
 
-            return {
-              ...meta,
-              text: typeof body.text === 'string' ? body.text : '',
-              ...(typeof body.quote === 'string' ? { quote: body.quote } : {}),
+              return {
+                ...meta,
+                text: typeof body.text === 'string' ? body.text : '',
+                ...(typeof body.quote === 'string' ? { quote: body.quote } : {}),
+              }
+            } catch {
+              return { ...meta, text: '', unavailable: true }
             }
-          } catch {
-            return { ...meta, text: '', unavailable: true }
-          }
-        }),
+          }),
       )),
     )
 

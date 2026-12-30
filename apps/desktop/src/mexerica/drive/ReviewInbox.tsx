@@ -53,7 +53,14 @@ export function ReviewRequest({
           return
         }
         const { prepareAdjustment } = await import('./prepareAdjustment')
-        const channel = await prepareAdjustment(teamId, user, bot, item, () => active.current)
+        const channel = await prepareAdjustment(
+          teamId,
+          user,
+          bot,
+          item,
+          () => active.current,
+          () => void queryClient.invalidateQueries({ queryKey: key(teamId, user) }),
+        )
 
         if (active.current) onOpen(channel)
       },
@@ -87,14 +94,16 @@ export function ReviewRequest({
         {item.unavailable ? t('Unavailable') : item.text}
       </blockquote>
       <div className="flex flex-wrap items-center gap-2">
-        <Button
-          size="xs"
-          variant="secondary"
-          disabled={decision.isPending}
-          onClick={() => decision.mutate(false)}
-        >
-          {t('Decline')}
-        </Button>
+        {!item.accepted && (
+          <Button
+            size="xs"
+            variant="secondary"
+            disabled={decision.isPending}
+            onClick={() => decision.mutate(false)}
+          >
+            {t('Decline')}
+          </Button>
+        )}
         {!item.unavailable && (
           <Button
             size="xs"
@@ -102,7 +111,7 @@ export function ReviewRequest({
             aria-expanded={choose}
             onClick={() => show(!choose)}
           >
-            {t('Prepare changes with a Bot')}
+            {item.accepted ? t('Resume') : t('Prepare changes with a Bot')}
           </Button>
         )}
       </div>
