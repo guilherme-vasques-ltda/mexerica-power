@@ -28,6 +28,12 @@ On Desktop, open the tower from Berga’s chat header. Shows **Overview** and **
 - **Workflow with a failed step:** it appears once in Inbox → Needs a look for the people who can act on it, with **Open workflow**, where they choose how the run goes on.
 - **Route limits** (per specialist): choose computers, models, effort, monthly run cap, and monthly spend cap (USD). The spend cap uses only measured costs. If a turn has only an estimate or an unverified amount, Berga blocks new delegated work under that cap; use a run cap instead.
 
+### Review earlier requests
+
+On Desktop, turn on **Review earlier requests** in the Control tower overview. It looks for a possible missing part of a clearly worded two-part request in your recent private Agent conversations. For example, a reply may cover prices while penalties are still missing. The card shows your own words and the part that may need an answer. It checks for later replies before showing the suggestion and before opening the conversation.
+
+Use **Open conversation** to check the original. **Resume** adds an editable draft after any text you already have in that conversation. You choose when to send it. **Already resolved** and **Dismiss** remove that suggestion. Turn off the switch to stop the review. Reserved Agents, shared conversations and work the Agent already promised or is tracking stay outside this review. It appears when the server supports it and supports clearly named requests in English, Portuguese and Spanish.
+
 ## History
 **History** (Desktop only for now), at the top of the Control tower and in Berga's details, lists what was done in your name in this team, newest first: replies to stalled jobs, work handed to your Agents, requests to outside services, and changes you can undo. Each line says what was done, by whom, how it was approved, where it went and how it ended. Filter by **period** (today, 7, 30 or 90 days), **Agent** and **type**.
 - **Private:** only you see your history. **Undo** appears only on changes you can undo (see below); nothing can be repeated from here.
@@ -119,6 +125,7 @@ Turn on **Email** in Berga’s notices and use a Gmail account connected with di
 
 ## Notices (Briefing) & Focus Mode
 Configured in **Settings → Appearance → Notices and focus** or **Notice settings** in the Tower:
+- **Written replies on Desktop:** choose **Reply** on an optional notice under **For you**. “Not now” sets aside only that notice. “I don’t want this” offers a confirmation that names the subject. Confirm to hide future optional notices about it, or choose **Cancel**. To reverse it, use **What Berga learned → Undo** in **Notice settings**, or **What Berga learned** in the Tower on iPhone or Android. Required notices still appear. These replies do not grant or revoke permissions. The feature is on by default. Self-hosted servers can turn off new written replies.
 - **Sources:** Calendar, E-mail, and Git — **all off by default**. Without active sources, zero notices does not mean nothing is pending.
 - **Language and time:** notices come in the app's language and with its **Time format** (12-hour or 24-hour). An app that does not say its language, such as an older version, gets the language saved in the account, or English when there is none. The names of your triggers and pull requests stay as you wrote them.
 - **Meeting notice recap:** when the Calendar source warns that a meeting is about to start, the notice can add up to **3 short lines** from your newest notes in the **Meetings** category of Notes (only yours, archived ones left out). It uses no AI.

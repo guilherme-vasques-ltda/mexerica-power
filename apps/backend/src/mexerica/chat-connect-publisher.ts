@@ -120,6 +120,7 @@ export async function closeAnswer(
     expectedRevision?: number
     requireUnarchived?: boolean
     privateTeamId?: string
+    privateAnswerFilesTeamId?: string
     activeTopic?: NonNullable<ResolveInputRequestOptions['activeTopic']>
     resolution?: DecisionClosureMeta
   },
@@ -149,6 +150,9 @@ export async function closeAnswer(
     expectedRevision: args.expectedRevision,
     requireUnarchived: args.requireUnarchived,
     privateTeamId: args.privateTeamId,
+    ...(args.privateAnswerFilesTeamId
+      ? { privateAnswerFilesTeamId: args.privateAnswerFilesTeamId }
+      : {}),
     activeTopic: args.activeTopic,
     resolution: args.resolution ?? { source: 'mexerica', kind: 'answered' },
     skipSlackReconcile: true,

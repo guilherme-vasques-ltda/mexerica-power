@@ -167,6 +167,7 @@ export type BergaAttentionItem = {
     | 'routine_paused'
     | 'autopilot_paused'
     | 'autopilot_review'
+    | 'page_check'
     | 'workflow_waiting'
     | 'workflow_repair'
     | 'workflow_failed'
@@ -176,6 +177,7 @@ export type BergaAttentionItem = {
   /** Automatic checks run and notices opened in the period behind the monthly question. */
   scans?: number
   opened?: number
+  checkDay?: 14 | 28
   detail?: string
   reasonCode?: 'stalled_after_retry'
   sessionId?: string
@@ -183,6 +185,10 @@ export type BergaAttentionItem = {
   runId?: string
   at: string
 }
+
+export type MissedRequestChoice = 'open' | 'resume' | 'resolved' | 'dismissed'
+export type MissedRequestChange =
+  { enabled: boolean } | { id: string; conversationId: string; choice: MissedRequestChoice }
 
 export type BergaOperation =
   | { kind: 'capabilities' }
@@ -197,9 +203,13 @@ export type BergaOperation =
   | { kind: 'answer'; id: string; accept: boolean | 'draft' }
   | { kind: 'autonomy'; id: string; revision: number; decision: AutonomyDecision }
   | { kind: 'brief' }
+  | { kind: 'missedRequests' }
+  | { kind: 'changeMissedRequests'; change: MissedRequestChange }
   | { kind: 'dismiss'; id: string; told?: string[] }
   | { kind: 'opened'; id: string; told?: string[] }
   | { kind: 'briefAnswer'; id: string; answer: BriefAnswer }
+  | { kind: 'noticeReply'; id: string; revision: string; text: string }
+  | { kind: 'confirmNoticeReply'; id: string; token: string; accept: boolean }
   | { kind: 'undoBriefRule'; id: string }
   | { kind: 'preferences'; preferences: Partial<BriefPreferences> }
   | { kind: 'route'; botId: string }
@@ -224,7 +234,7 @@ export type BergaResponse =
   { ok: true; value: unknown } | { ok: false; status: number; code?: string; message: string }
 
 export type BergaHttpRequest = {
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   path: string
   body?: unknown
 }

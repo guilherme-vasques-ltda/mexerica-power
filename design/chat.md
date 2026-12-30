@@ -6,6 +6,8 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## 5.5 Chat
 
+- **Guardar na memória pessoal** aparece nas ações da mensagem escrita pelo dono de uma tarefa particular elegível no Desktop. O diálogo reapresenta o texto, permite editar a frase e identifica o alcance pessoal na equipe atual. **Cancelar** fecha o diálogo. **Salvar** confirma e abre a lembrança em Memórias. Se a tentativa falhar, o rascunho fica disponível no diálogo.
+
 - **Estúdio de jogos** no Desktop. A proposta no chat direto abre uma partida em prévia isolada. Abaixo de 820 px, o painel ocupa a conversa. Compare as mudanças ou teste uma fase com vidas completas. O Estúdio sinaliza fases que permitem vencer parado, em uma direção ou com o ímã. Para pedir uma revisão, confira o projeto, os alertas e a tentativa antes de enviar. Os arquivos ficam fora da mensagem. Aplicar guarda até dez versões locais por pessoa, equipe, Agente e conversa. Desfazer volta à anterior. O HTML permite jogar offline. Para editar depois, guarde o ZIP com mídia ou o JSON sem mídia.
 
 - **Estúdio de vídeo** no Desktop. Na conversa direta editável com o Agente instalado pelo pacote `mexerica-motion`, o botão da proposta abre a revisão. Aplique o roteiro para editar. Vinhetas rápidas têm três cenas e direções A e B. Projetos verticais têm uma linha do tempo, uma ação por cena, fontes locais, mixagem e exportação. O rascunho fica neste dispositivo por conversa. A revisão separa as mudanças e preserva campos omitidos. A ficha de direção pode mudar um detalhe de cada vez, sem reescrever as demais marcações. É possível desfazer a aplicação. O painel informa falhas de mídia e exporta MP4 com H.264 e AAC quando disponíveis ou WebM. O JSON de roteiro omite a mídia. O ZIP do projeto contém o corte e os arquivos escolhidos. Nos modelos de seis segundos, Texto preserva a proporção das letras, Repetir fecha o ciclo sem duplicar o primeiro quadro e Dados apresenta um pedido, duas peças e uma aprovação. O exemplo PULSO destaca cada correção na frase correspondente e mostra o cartaz aprovado antes do show.
@@ -132,6 +134,8 @@ Em **Tirar dúvida sobre o trecho**, a consulta acompanha a conversa e a versão
 A seleção de uma mensagem oferece **Wiki** no computador com servidor compatível. A prévia mostra destino e público. Um trecho da equipe vira cópia privada no Drive antes de uma publicação separada.
 
 Na seleção da Wiki, confira os destinos a cada 15 segundos com a janela ativa e ao voltar. Se o destino perder acesso, retire a prévia e peça uma nova seleção. Nunca troque o destino automaticamente nem renove a autorização da cópia em andamento.
+
+**Pausa em um grupo.** Em **Membros**, quem administra a conversa escolhe **Pausar neste grupo** junto ao Agente. A linha mostra **Pausado neste grupo** com ícone de pausa no tom de link. Quando o Agente lidera o grupo, uma linha de estado no cabeçalho também identifica a pausa. **Revisar recados** abre um diálogo com os 20 recados dirigidos mais recentes desde a pausa, autor e hora. Mostra carregamento, recusa com tentativa nova e lista vazia separadamente. **Retomar neste grupo** só fica disponível depois da leitura atual. Se a sala mudar, a confirmação pede revisão atualizada. Depois de retomar, só pedidos novos iniciam trabalho. Um trabalho já iniciado pode terminar.
 
 ## Voltar à última mensagem no Desktop
 

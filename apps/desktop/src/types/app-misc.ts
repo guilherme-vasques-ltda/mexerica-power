@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { CanvaIntegration } from '../../shared/types/canva.ts'
 import type { FigmaIntegration } from '../../shared/types/figma.ts'
 import type {
@@ -96,6 +97,8 @@ export type FileTransferGroup = {
   // ISO timestamp; after this the objects are gone (S3 lifecycle + Mongo TTL)
   // and downloads will fail. The UI disables actions past it.
   expiresAt: string
+  /** The consumer confirmed delivery and the temporary objects were released. */
+  deliveredAt?: string
   files: FileTransferFile[]
   // Set by the desktop uploader when a folder / multi-file selection
   // was packed into a single .zip object: the agent must pull-and-extract it.
