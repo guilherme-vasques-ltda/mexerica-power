@@ -13,6 +13,7 @@ export const HIGHLIGHT_ATTR = 'data-broadcast-highlight'
 export const BLOCK_SELECTOR =
   'p, .line, [data-line], li, td, th, h1, h2, h3, h4, h5, h6, blockquote, pre, code'
 
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg'
 const SKIP_TAG_NAMES = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'SVG'])
 const INLINE_TEXT_TAGS = new Set([
   'A',
@@ -37,6 +38,7 @@ const INLINE_TEXT_TAGS = new Set([
   'SUB',
   'SUP',
   'TIME',
+  'tspan',
   'U',
   'VAR',
   'WBR',
@@ -47,7 +49,7 @@ export type HighlightRegistryLike = {
   set(name: string, highlight: unknown): void
   delete(name: string): boolean
 }
-type HighlightCtor = new () => { add(range: AbstractRange): unknown }
+type HighlightCtor = new () => { priority: number; add(range: AbstractRange): unknown }
 type StaticRangeCtor = new (init: StaticRangeInit) => AbstractRange
 
 export function getHighlightRegistry(doc: Document): HighlightRegistryLike | null {
@@ -116,7 +118,8 @@ export function maskFieldIfSensitive(
 
     if (type === 'password' || type === 'hidden' || type === 'checkbox' || type === 'radio') return
   }
-  if (hasBroadcastMatch(field.value ?? '', customTerms)) field.setAttribute(MASK_ATTR, '')
+  if (hasBroadcastMatch(field.value || field.placeholder, customTerms))
+    field.setAttribute(MASK_ATTR, '')
   else field.removeAttribute(MASK_ATTR)
 }
 
@@ -139,17 +142,27 @@ export function inlineTextContainer(element: Element, root: Element): Element {
   return block
 }
 
-export function collectBlockTextNodes(container: Element, joinInline: boolean): Text[] {
-  const nodes: Text[] = []
+/** The text of a block and where each of its nodes starts. A <br> counts as a line break. */
+export function collectBlockText(
+  container: Element,
+  joinInline: boolean,
+): { segments: Segment[]; joined: string } {
+  const segments: Segment[] = []
+  let joined = ''
   const richText = container.matches(BLOCK_SELECTOR)
 
   // Rich text can nest formatting freely. In other blocks consider only the label's inline text.
   const walk = (current: Node) => {
     for (let child = current.firstChild; child; child = child.nextSibling) {
       if (child.nodeType === 3) {
-        const text = child as Text
+        const node = child as Text
+        const start = joined.length
 
-        if (text.nodeValue) nodes.push(text)
+        if (!node.data) continue
+        joined += node.data
+        segments.push({ node, start, end: joined.length })
+      } else if (joinInline && child.nodeName === 'BR') {
+        joined += '\n'
       } else if (child.nodeType === 1) {
         const el = child as Element
 
@@ -166,7 +179,7 @@ export function collectBlockTextNodes(container: Element, joinInline: boolean): 
 
   walk(container)
 
-  return nodes
+  return { segments, joined }
 }
 
 /** Maps `matches`, sorted by start, onto the text nodes they cover. */
@@ -181,10 +194,11 @@ export function mapRangesToDom(
   let first = 0
 
   for (const match of matches) {
-    while (segments[first].end <= match.start) first += 1
+    while (first < segments.length && segments[first].end <= match.start) first += 1
+    if (first === segments.length) return
     let last = first
 
-    while (segments[last].end < match.end) last += 1
+    while (last + 1 < segments.length && segments[last + 1].start < match.end) last += 1
     const startSeg = segments[first]
     const endSeg = segments[last]
 
@@ -192,18 +206,19 @@ export function mapRangesToDom(
       const range = makeRange(
         doc,
         startSeg.node,
-        match.start - startSeg.start,
+        Math.max(match.start - startSeg.start, 0),
         endSeg.node,
-        match.end - endSeg.start,
+        Math.min(match.end, endSeg.end) - endSeg.start,
       )
 
       if (range) rangesOut.push(range)
-    } else {
-      for (let i = first; i <= last; i += 1) {
-        const parent = segments[i].node.parentElement
+    }
+    for (let i = first; i <= last; i += 1) {
+      const parent = segments[i].node.parentElement
 
-        if (parent) fallbackMaskElements.add(parent)
-      }
+      // A highlight does not paint over the text of an SVG drawing.
+      if (parent && (!useHighlights || parent.namespaceURI === SVG_NAMESPACE))
+        fallbackMaskElements.add(parent)
     }
   }
 }

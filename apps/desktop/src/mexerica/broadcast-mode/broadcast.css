@@ -52,6 +52,16 @@ textarea[data-broadcast-mask] {
   }
 }
 
+input[data-broadcast-mask]::placeholder,
+textarea[data-broadcast-mask]::placeholder {
+  color: transparent;
+}
+
+svg [data-broadcast-mask] {
+  fill: transparent !important;
+  stroke: transparent !important;
+}
+
 [data-broadcast-mask]:not(input, textarea) {
   background-color: rgb(var(--color-text-tertiary));
   color: transparent;

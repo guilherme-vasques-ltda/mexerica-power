@@ -19,11 +19,13 @@ for (const [key, value] of Object.entries(browser))
 
 const { createRoot } = await import('react-dom/client')
 const { setStorageAccount } = await import('../../app/accountStorage')
-const { BROADCAST_MODE_STORAGE_KEY, getBroadcastMode, setBroadcastMode } =
+const { BROADCAST_MODE_STORAGE_KEY, getBroadcastMode, setBroadcastMode, toggleBroadcastMode } =
   await import('./broadcastStore')
 const { BroadcastModeSetting } = await import('./BroadcastModeSetting')
 const { BroadcastModeHost } = await import('./BroadcastModeHost')
 const { broadcastTermsKey, saveBroadcastTerms } = await import('./broadcastTermsStore')
+const { toastManager } = await import('../../components/ui/toast')
+const { signOutLocally } = await import('../../app/signOutLocally')
 
 afterEach(() => {
   setBroadcastMode(false)
@@ -65,6 +67,144 @@ test('custom terms are editable by label, leave the DOM while sharing, and retur
   await act(() => setBroadcastMode(false))
   assert.equal(container.querySelector('textarea')!.value, 'Aster North')
   await act(() => root.unmount())
+})
+
+async function openSettings() {
+  const page = dom.document.createElement('div')
+
+  dom.document.body.append(page)
+  const root = createRoot(page as unknown as HTMLElement)
+
+  await act(() =>
+    root.render([
+      createElement(BroadcastModeSetting, { key: 'setting' }),
+      createElement(BroadcastModeHost, { key: 'host' }),
+    ]),
+  )
+
+  return {
+    page,
+    editor: () => page.querySelector('textarea'),
+    close: () => act(() => root.unmount()),
+    type: (text: string) =>
+      act(() => {
+        const editor = page.querySelector('textarea')!
+
+        Object.getOwnPropertyDescriptor(dom.HTMLTextAreaElement.prototype, 'value')!.set!.call(
+          editor,
+          text,
+        )
+        editor.dispatchEvent(new dom.Event('input', { bubbles: true }))
+      }),
+  }
+}
+
+const otherWindow = (value: string | null) => {
+  if (value) dom.localStorage.setItem(BROADCAST_MODE_STORAGE_KEY, value)
+  else dom.localStorage.removeItem(BROADCAST_MODE_STORAGE_KEY)
+  dom.dispatchEvent(
+    new dom.StorageEvent('storage', { key: BROADCAST_MODE_STORAGE_KEY, newValue: value }),
+  )
+}
+
+test('turning the mode on from anywhere saves the unsaved list and covers it', async () => {
+  let shortcut: (action: string) => void = () => {}
+
+  const onAppShortcut = (listener: typeof shortcut) => {
+    shortcut = listener
+
+    return () => {}
+  }
+
+  Object.assign(dom, { api: { onAppShortcut } })
+  setStorageAccount('draft@example.invalid')
+  const name = dom.document.createElement('p')
+
+  name.textContent = 'Aster North'
+  dom.document.body.append(name)
+  const settings = await openSettings()
+  const ways = {
+    switch: () => settings.page.querySelector<HTMLElement>('[role="switch"]')!.click(),
+    'shortcut and menu': () => shortcut('toggle-broadcast-mode'),
+    palette: () => toggleBroadcastMode(),
+    'another window': () => otherWindow('1'),
+  }
+
+  for (const [way, turnOn] of Object.entries(ways)) {
+    await settings.type('Aster North')
+    await act(turnOn)
+    assert.equal(getBroadcastMode(), true, way)
+    assert.equal(dom.localStorage.getItem(broadcastTermsKey()!), 'Aster North', way)
+    assert.equal(name.hasAttribute('data-broadcast-mask'), true, way)
+    assert.equal(settings.editor(), null, way)
+    await act(() => setBroadcastMode(false))
+    await act(() => saveBroadcastTerms(broadcastTermsKey()!, ''))
+  }
+  await settings.close()
+})
+
+test('an invalid unsaved list does not stop the mode, warns, and comes back afterwards', async () => {
+  setStorageAccount('invalid@example.invalid')
+  saveBroadcastTerms(broadcastTermsKey()!, 'Oval South')
+  const notices: string[] = []
+  const stop = toastManager[' subscribe'](({ options }) => notices.push(String(options.title)))
+  const settings = await openSettings()
+  const invalid = `Aster North\n${'x'.repeat(121)}`
+
+  await settings.type(invalid)
+  await act(() => setBroadcastMode(true))
+  assert.equal(getBroadcastMode(), true)
+  assert.deepEqual(notices, ['Your new terms are not hidden yet'])
+  assert.equal(dom.localStorage.getItem(broadcastTermsKey()!), 'Oval South')
+  assert.doesNotMatch(settings.page.innerHTML, /Aster North/)
+  await settings.close()
+
+  const reopened = await openSettings()
+
+  assert.doesNotMatch(reopened.page.innerHTML, /Aster North/)
+  await act(() => setBroadcastMode(false))
+  assert.equal(reopened.editor()!.value, invalid)
+  await reopened.type('Oval South')
+  await act(() => saveBroadcastTerms(broadcastTermsKey()!, 'Oval South'))
+  await reopened.close()
+  stop()
+})
+
+test('signing out erases the list, keeps it covering until the reload, and restores it on failure', async () => {
+  const user = { id: 'a' } as Parameters<ReturnType<typeof signOutLocally>>[0]
+
+  setStorageAccount('b@example.invalid')
+  const keyB = broadcastTermsKey()!
+
+  saveBroadcastTerms(keyB, 'Oval South')
+  setStorageAccount('a@example.invalid')
+  const keyA = broadcastTermsKey()!
+
+  saveBroadcastTerms(keyA, 'Aster North')
+  const name = dom.document.createElement('p')
+
+  name.textContent = 'Aster North'
+  dom.document.body.append(name)
+  const settings = await openSettings()
+
+  await act(() => setBroadcastMode(true))
+  let undo = signOutLocally()
+
+  await act(() => dom.dispatchEvent(new dom.StorageEvent('storage', { key: keyA })))
+  assert.equal(dom.localStorage.getItem(keyA), null)
+  assert.equal(dom.localStorage.getItem(keyB), 'Oval South')
+  assert.equal(name.hasAttribute('data-broadcast-mask'), true)
+  await act(() => undo(user))
+  assert.equal(dom.localStorage.getItem(keyA), 'Aster North')
+
+  undo = signOutLocally(true)
+  assert.deepEqual(
+    [keyA, keyB].map((key) => dom.localStorage.getItem(key)),
+    [null, null],
+  )
+  await act(() => undo(user))
+  assert.equal(dom.localStorage.getItem(keyB), 'Oval South')
+  await settings.close()
 })
 
 test('an open window refreshes the current profile masks when another window saves', async () => {

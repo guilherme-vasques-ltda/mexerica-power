@@ -4,8 +4,7 @@
 // fallbacks when CSS Custom Highlight API is unavailable, and full cleanup.
 
 import {
-  BLOCK_SELECTOR,
-  collectBlockTextNodes,
+  collectBlockText,
   getHighlightCtor,
   getHighlightRegistry,
   HIGHLIGHT_ATTR,
@@ -40,8 +39,13 @@ type BlockScan = {
   masked: Set<Element>
 }
 
-/** Also check each original text container for built-in matches when spans are joined. */
-function maskInlineParts(doc: Document, scan: BlockScan, useHighlights: boolean) {
+/** Also checks each element's own text: joined, "Ana" and the counter beside it read as one word. */
+function maskInlineParts(
+  doc: Document,
+  scan: BlockScan,
+  customTerms: RegExp,
+  useHighlights: boolean,
+) {
   const byParent = new Map<Element | null, Segment[]>()
 
   for (const segment of scan.segments) {
@@ -54,9 +58,9 @@ function maskInlineParts(doc: Document, scan: BlockScan, useHighlights: boolean)
   }
   if (byParent.size < 2) return
   for (const part of byParent.values()) {
-    const text = part.map(({ node }) => node.data).join('')
+    const matches = findBroadcastRanges(part.map(({ node }) => node.data).join(''), customTerms)
 
-    mapRangesToDom(doc, part, findBroadcastRanges(text), scan.ranges, scan.masked, useHighlights)
+    mapRangesToDom(doc, part, matches, scan.ranges, scan.masked, useHighlights)
   }
 }
 
@@ -112,6 +116,9 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
     }
     const highlight = new HighlightCtor()
 
+    // Above the find bar and the comments, whose own colors would show the text again.
+    highlight.priority = 1
+
     for (const ranges of blockRanges.values()) {
       for (const r of ranges) highlight.add(r)
     }
@@ -125,26 +132,17 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
 
       return
     }
-    const textNodes = collectBlockTextNodes(block, customTerms !== null)
+    const { segments, joined } = collectBlockText(block, customTerms !== null)
 
-    if (textNodes.length === 0) {
+    if (segments.length === 0) {
       blockRanges.delete(block)
       clearFallbackForBlock(block)
 
       return
     }
-    const segments: Segment[] = []
-    let joined = ''
-
-    for (const node of textNodes) {
-      const start = joined.length
-
-      joined += node.nodeValue ?? ''
-      segments.push({ node, start, end: joined.length })
-    }
     const scan: BlockScan = { block, segments, joined, from: 0, ranges: [], masked: new Set() }
 
-    if (customTerms && !block.matches(BLOCK_SELECTOR)) maskInlineParts(doc, scan, useHighlights)
+    if (customTerms) maskInlineParts(doc, scan, customTerms, useHighlights)
     readWindow(scan)
   }
 
@@ -172,15 +170,14 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
     if (useHighlights) {
       if (ranges.length + unread.length > 0) blockRanges.set(block, [...ranges, ...unread])
       else blockRanges.delete(block)
-    } else {
-      clearFallbackForBlock(block)
-      for (const el of scan.masked) masked.add(el)
-      for (const el of masked) {
-        if (isFormField(el)) masked.delete(el)
-        else el.setAttribute(MASK_ATTR, '')
-      }
-      if (masked.size > 0) fallbackByBlock.set(block, masked)
     }
+    clearFallbackForBlock(block)
+    for (const el of scan.masked) masked.add(el)
+    for (const el of masked) {
+      if (isFormField(el)) masked.delete(el)
+      else el.setAttribute(MASK_ATTR, '')
+    }
+    if (masked.size > 0) fallbackByBlock.set(block, masked)
   }
 
   const queueBlock = (block: Element) => {
@@ -230,7 +227,10 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
   doc.addEventListener('input', handleFieldEvent, true)
   doc.addEventListener('focusout', handleFieldEvent, true)
   const stopWatching = watchBroadcastText(doc, root, customTerms, queueBlock, () => {
-    if (!disposed && dirtyQueue.size > 0 && timer === null) timer = setTimeout(flush, debounceMs)
+    if (disposed || dirtyQueue.size === 0 || timer !== null) return
+    // Read before this frame paints, so a reply being written never blinks.
+    if (debounceMs === 0) flush()
+    else timer = setTimeout(flush, debounceMs)
   })
 
   flush()

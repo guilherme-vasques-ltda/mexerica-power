@@ -1,25 +1,20 @@
-import { useId, useState } from 'react'
+import { useId } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
+import { MAX_BROADCAST_TERMS_DRAFT } from './broadcastTerms'
 import {
-  MAX_BROADCAST_TERMS,
-  MAX_BROADCAST_TERMS_DRAFT,
-  MAX_BROADCAST_TERM_LENGTH,
-} from './broadcastTerms'
-import { saveBroadcastTerms, useBroadcastTerms } from './broadcastTermsStore'
+  saveBroadcastTerms,
+  setBroadcastTermsDraft,
+  termsLimit,
+  useBroadcastTerms,
+  useBroadcastTermsDraft,
+} from './broadcastTermsStore'
 
 const labelClass = 'text-[13px] font-medium text-main'
-
-function termsLimit() {
-  return t('Use up to {count} terms with {length} characters each.', {
-    count: MAX_BROADCAST_TERMS,
-    length: MAX_BROADCAST_TERM_LENGTH,
-  })
-}
 
 export function BroadcastTermsSetting({ enabled }: { enabled: boolean }) {
   const { key, terms } = useBroadcastTerms()
@@ -42,8 +37,7 @@ export function BroadcastTermsSetting({ enabled }: { enabled: boolean }) {
 function TermsEditor({ storageKey, saved }: { storageKey: string; saved: string }) {
   const field = useId()
   const hint = useId()
-  const [draft, setDraft] = useState<string | null>(null)
-  const text = draft ?? saved
+  const text = useBroadcastTermsDraft(storageKey) ?? saved
 
   return (
     <form
@@ -52,10 +46,8 @@ function TermsEditor({ storageKey, saved }: { storageKey: string; saved: string 
         event.preventDefault()
         const result = saveBroadcastTerms(storageKey, text)
 
-        if (result === 'saved') {
-          setDraft(null)
-          toast.success(t('Saved'))
-        } else {
+        if (result === 'saved') toast.success(t('Saved'))
+        else {
           toast.error(
             t('Could not save privacy settings'),
             result === 'invalid' ? termsLimit() : undefined,
@@ -86,7 +78,7 @@ function TermsEditor({ storageKey, saved }: { storageKey: string; saved: string 
           onChange={(event) => {
             const next = event.target.value
 
-            if (next.length <= MAX_BROADCAST_TERMS_DRAFT) setDraft(next)
+            if (next.length <= MAX_BROADCAST_TERMS_DRAFT) setBroadcastTermsDraft(storageKey, next)
             else toast.error(t('Could not save privacy settings'), termsLimit())
           }}
         />

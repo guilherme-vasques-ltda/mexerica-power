@@ -25,18 +25,21 @@ export function parseBroadcastTerms(draft: string): string[] | null {
   return terms
 }
 
-const WORD_CHARACTER = String.raw`[\p{L}\p{M}\p{N}\p{Pc}]`
+const WORD_CHARACTER = String.raw`[\p{L}\p{M}\p{N}]`
+// A line break, a no-break space or a soft hyphen still reads as the space of the name.
+const SPACE = String.raw`[\s\u00AD\u200B]+`
 const UNSEGMENTED_SCRIPT =
   /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u
 
 /** Searches for literal terms. Short codes and numbers match on their own in space-separated scripts. */
 export function compileBroadcastTerms(terms: readonly string[]): RegExp | null {
   if (terms.length === 0) return null
-  const alternatives = [...terms]
+  const alternatives = terms
+    .flatMap((term) => [...new Set([term, term.normalize('NFC'), term.normalize('NFD')])])
     .sort((a, b) => b.length - a.length)
     .map((term) => {
       // Escape only the regex syntax characters. Escaping punctuation such as '-' is invalid with /u.
-      const literal = term.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const literal = term.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll(/\s+/gu, SPACE)
 
       if (UNSEGMENTED_SCRIPT.test(term)) return literal
       if (/^.{1,3}$/u.test(term) || /^[\p{N}\s.,:/+-]+$/u.test(term)) {

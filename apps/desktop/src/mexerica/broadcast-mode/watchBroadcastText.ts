@@ -80,7 +80,7 @@ export function watchBroadcastText(
     childList: true,
     subtree: true,
     characterData: true,
-    attributeFilter: ['value'],
+    attributeFilter: ['value', 'placeholder'],
   })
 
   return () => observer.disconnect()

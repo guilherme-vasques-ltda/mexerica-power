@@ -52,6 +52,18 @@ test('overlapping custom terms cover the whole match, including across scan wind
   assert.deepEqual(second.ranges, [])
 })
 
+test('a custom term matches however its spaces and accents are written', () => {
+  const terms = compileBroadcastTerms(['Casa Sol', 'José Álvares', 'Ana'])
+  const found = (text: string) =>
+    findBroadcastRanges(text, terms).map(({ start, end }) => text.slice(start, end))
+  const decomposed = 'José Álvares'.normalize('NFD')
+
+  for (const name of ['Casa\nSol', 'Casa\u00A0Sol', 'Casa  Sol', 'Casa\u00AD Sol', decomposed])
+    assert.deepEqual(found(`com ${name} hoje`), [name])
+  assert.deepEqual(found('ana_contrato.pdf'), ['ana'])
+  assert.deepEqual(found('casasol, banana e Ana2'), [])
+})
+
 function matched(text: string): string[] {
   return findBroadcastRanges(text).map((r) => text.slice(r.start, r.end))
 }
