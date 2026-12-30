@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { keepKind, keptKind } from '../../mexerica/opening/kept'
 
 import { afterFailedCheck } from './channelKindRetry'
 
@@ -25,13 +27,13 @@ function cached(teamId: string, sessionId: string): boolean | undefined {
     .getQueryData<AgentConversation[]>(queryKeys.agentSessions(teamId))
     ?.find((conversation) => conversation.sessionId === sessionId)
 
-  return listed ? listed.kind === 'channel' : undefined
+  return listed ? listed.kind === 'channel' : keptKind(sessionId)
 }
 
 const failures = new Map<string, number>()
 
 /**
- * Whether a session is a channel: from what is cached, else from its detail.
+ * Whether a session is a channel: from what is cached or an opening before kept, else from its detail.
  * Undefined while unknown, so the caller shows neither view: a channel opened
  * as an agent would offer a composer that talks to no agent.
  */
@@ -43,6 +45,10 @@ export function useIsChannel(
   const answer = teamId && sessionId ? cached(teamId, sessionId) : false
 
   useEffect(() => {
+    if (sessionId && answer !== undefined && !failures.has(sessionId)) keepKind(sessionId, answer)
+  }, [sessionId, answer])
+
+  useEffect(() => {
     if (!teamId || !sessionId || answer !== undefined) return
     let live = true
     let retry: number | undefined
@@ -51,6 +57,7 @@ export function useIsChannel(
       .agentGetConversation(sessionId, teamId, { tail: 1, messages: 'omit', runtimeState: 'omit' })
       .then(
         (detail) => {
+          failures.delete(sessionId)
           known.set(sessionId, detail.kind === 'channel')
           if (live) setAttempt((n) => n + 1)
         },
