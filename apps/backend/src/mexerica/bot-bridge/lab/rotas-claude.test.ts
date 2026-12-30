@@ -85,7 +85,11 @@ function testRoutines(trigger: (work: Trigger) => Promise<Delivery> | Delivery) 
 
   return {
     bind(project: Project, routine: string) {
-      if (projects.has(project)) return false
+      if (
+        projects.has(project) ||
+        [...projects.values()].some((binding) => binding.routine === routine)
+      )
+        return false
       projects.set(project, { routine, paused: false })
 
       return true
@@ -103,25 +107,27 @@ function testRoutines(trigger: (work: Trigger) => Promise<Delivery> | Delivery) 
       const binding = projects.get(project)
 
       if (!binding || binding.paused) return 'rejected'
-      const work = {
+      const work: Work = {
         project,
         routine: binding.routine,
         requestId,
         state: 'triggering',
-      } satisfies Work
+      }
 
       requests.set(requestId, work)
       const delivery = await trigger({ project, routine: binding.routine, requestId })
 
+      if (!active(work)) return 'rejected'
+      // MCP can confirm, claim or answer while the trigger call is still outstanding.
+      if (work.state !== 'triggering') return work.state
       if (delivery.state === 'accepted') {
         if (delivery.receipt.requestId === requestId && confirm(delivery.receipt)) return 'accepted'
-        requests.set(requestId, { ...work, state: 'uncertain' })
-
-        return 'uncertain'
+        work.state = 'uncertain'
+      } else {
+        work.state = delivery.state
       }
-      requests.set(requestId, { ...work, state: delivery.state })
 
-      return delivery.state
+      return work.state
     },
     confirm,
     result: (requestId: string) => requests.get(requestId)?.reply,
@@ -160,6 +166,7 @@ test('a Claude routine identifies a session, waits for the MCP reply, and never 
 
   expect(lab.bind(orchard, 'orchard-routine')).toBe(true)
   expect(lab.bind(orchard, 'alternate-routine')).toBe(false)
+  expect(lab.bind(garden, 'orchard-routine')).toBe(false)
   expect(lab.bind(garden, 'garden-routine')).toBe(true)
   expect(await lab.dispatch(orchard, refused)).toBe('refused')
   expect(await lab.dispatch(orchard, refused)).toBe('refused')
@@ -263,3 +270,64 @@ test('a Claude routine rejects another project’s session on both trigger and l
   })
   expect(trigger).toHaveBeenCalledTimes(4)
 })
+
+test.each([
+  ['uncertain', 'accepted'],
+  ['same receipt', 'accepted'],
+  ['uncertain', 'answered'],
+  ['same receipt', 'answered'],
+] as const)(
+  'trigger return %s preserves %s work confirmed while the trigger is pending',
+  async (outcome, state) => {
+    const requestId = randomUUID()
+    const receipt = {
+      project: 'orchard',
+      routine: 'orchard-routine',
+      requestId,
+      sessionId: sessions.orchard.id,
+    } as const
+    const delivery = Promise.withResolvers<Delivery>()
+    const trigger = mock(() => delivery.promise)
+    const lab = testRoutines(trigger)
+
+    expect(lab.bind(receipt.project, receipt.routine)).toBe(true)
+    const dispatch = lab.dispatch(receipt.project, requestId)
+
+    expect(trigger).toHaveBeenCalledTimes(1)
+    expect(lab.confirm(receipt)).toBe(true)
+    const checkIn = () => lab.rpc(sessions.orchard.credential, 'check_in')
+    const reply = () =>
+      lab.rpc(sessions.orchard.credential, 'return_directed_reply', {
+        request_id: requestId,
+        text: 'Synthetic reply',
+      })
+
+    if (state === 'answered') {
+      expect(await checkIn()).toMatchObject({
+        body: { result: { structuredContent: { waiting: [{ request_id: requestId }] } } },
+      })
+      expect(await reply()).toMatchObject({
+        body: { result: { structuredContent: { status: 'applied' } } },
+      })
+    }
+    delivery.resolve(
+      outcome === 'uncertain' ? { state: 'uncertain' } : { state: 'accepted', receipt },
+    )
+    expect(await dispatch).toBe(state)
+    expect(await lab.dispatch(receipt.project, requestId)).toBe(state)
+    expect(trigger).toHaveBeenCalledTimes(1)
+    if (state === 'accepted') {
+      expect(await checkIn()).toMatchObject({
+        body: { result: { structuredContent: { waiting: [{ request_id: requestId }] } } },
+      })
+    } else {
+      expect(lab.result(requestId)).toBe('Synthetic reply')
+      expect(await checkIn()).toMatchObject({
+        body: { result: { structuredContent: { waiting: [] } } },
+      })
+      expect(await reply()).toMatchObject({
+        body: { result: { structuredContent: { status: 'duplicate' } } },
+      })
+    }
+  },
+)

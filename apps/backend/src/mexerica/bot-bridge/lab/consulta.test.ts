@@ -154,7 +154,7 @@ test('the human approval names one immutable preview, exact excerpt, recipient, 
   expect(lab.pickup(approved.requestId, state.scope.recipientId)?.text).toBe(revised.text)
 })
 
-test('a pending review only receives evidence and a stopped stage refuses a pending pickup', () => {
+test('a pending review only receives evidence', () => {
   const running = fixture()
   const first = running.approve()
 
@@ -163,14 +163,21 @@ test('a pending review only receives evidence and a stopped stage refuses a pend
   expect(running.lab.respond(first, running.recipient, ANSWER)).toBe('evidence-only')
   expect(running.state.stage).toBe('review')
   expect(running.lab.resume(first, running.person)).toBe(false)
+})
 
+test('a stopped stage refuses a new pickup and a reply to previously collected work', () => {
   const stopped = fixture()
-  const second = stopped.approve()
+  const pending = stopped.approve()
+  const pickedUp = fixture()
+  const claimed = pickedUp.approve()
 
+  expect(pickedUp.lab.pickup(claimed, pickedUp.recipient)?.requestId).toBe(claimed)
   stopped.state.stage = 'stopped'
-  expect(stopped.lab.pickup(second, stopped.recipient)).toBeUndefined()
-  expect(stopped.lab.respond(second, stopped.recipient, ANSWER)).toBe('refused')
+  pickedUp.state.stage = 'stopped'
+  expect(stopped.lab.pickup(pending, stopped.recipient)).toBeUndefined()
+  expect(pickedUp.lab.respond(claimed, pickedUp.recipient, ANSWER)).toBe('refused')
   expect(stopped.lab.history()).toEqual([])
+  expect(pickedUp.lab.history()).toEqual([])
 })
 
 test.each([

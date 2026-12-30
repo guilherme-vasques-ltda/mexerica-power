@@ -16,7 +16,7 @@ O teste do servidor usa uma credencial emitida pelo armazenamento OAuth existent
 
 ## Rotina de Claude Code
 
-A rotina simulada pertence a um único projeto. O acionamento pode ser recusado, aceito com um identificador de sessão ou ficar com confirmação incerta. O aceite mantém o pedido aberto até a sessão retirar o pedido e devolver a resposta por MCP. Uma sessão de outro projeto foi recusada no aceite e na confirmação tardia. A perda do retorno da gravação permitiu repetir a mesma resposta sem duplicá-la. A confirmação incerta não disparou outra chamada nem mudou o projeto. Em um projeto pausado, a sessão perdeu acesso ao pedido.
+A rotina simulada pertence a um único projeto. O acionamento pode ser recusado, aceito com um identificador de sessão ou ficar com confirmação incerta. O aceite mantém o pedido aberto até a sessão retirar o pedido e devolver a resposta por MCP. Uma sessão de outro projeto foi recusada no aceite e na confirmação tardia. A perda do retorno da gravação permitiu repetir a mesma resposta sem duplicá-la. Se a sessão se confirmar enquanto o acionamento estiver em andamento, o retorno posterior, incerto ou com o mesmo recibo, preserva o aceite ou a resposta já gravada. A confirmação incerta não disparou outra chamada nem mudou o projeto. Em um projeto pausado, a sessão perdeu acesso ao pedido.
 
 A utilidade da proposta depende de confirmar que o provedor consegue abrir a sessão solicitada e de que essa sessão pode retirar e responder ao pedido pelo conector.
 
@@ -28,4 +28,20 @@ Os dois retornos usaram atrasos sintéticos de 200 e 400 ms, com mediana de 300 
 
 ## Reproduzir
 
-Na pasta `apps/backend`, execute `bun test src/mexerica/bot-bridge/lab/rotas*.test.ts`. Para incluir o teste do recurso OAuth existente, use uma réplica MongoDB descartável com `MONGODB_URI` e `TEST_MONGODB_URI` apontando ao mesmo endereço, `MONGODB_DB` com nome de teste e Redis desabilitado. Sem esse banco, somente os quatro cenários em memória rodam. Nenhuma das provas mede disponibilidade, latência ou permissões das contas dos provedores.
+Na pasta `apps/backend`, execute as suítes em memória de SSE, consentimento OAuth, Claude e Slack.
+
+```bash
+bun test src/mexerica/bot-bridge/lab/rotas-{sse,oauth,claude,slack}.test.ts
+```
+
+O teste adicional `rotas-oauth.mongo.test.ts` exercita o recurso de listagem do servidor e está no conjunto de testes com banco da CI. Para executá-lo localmente, use uma réplica MongoDB descartável. Ajuste a porta ao preparar sua réplica local.
+
+```sh
+export MONGODB_URI='mongodb://127.0.0.1:27441/?directConnection=true&replicaSet=rs0'
+export TEST_MONGODB_URI="$MONGODB_URI"
+export MONGODB_DB=test_rev_lab
+export ATLAS_REDIS_ENABLED=false
+bun test src/mexerica/bot-bridge/lab/rotas-oauth.mongo.test.ts
+```
+
+As verificações usam dados sintéticos e chamadas em memória. Disponibilidade, latência e permissões das contas dos provedores exigem homologação própria.
