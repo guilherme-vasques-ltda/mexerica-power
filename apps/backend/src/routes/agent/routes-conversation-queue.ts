@@ -13,7 +13,7 @@ import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { reorderPendingUserMessages } from '@/lib/agent/pending-reorder'
 import { activeRunForSession } from '@/lib/agent/run-admission'
 import { computerWaitEnded, sessionReleased } from '@/lib/agent/session-released'
-import { sentBy } from '@/mexerica/queue-sender'
+import { requestQueueToken, sentBy } from '@/mexerica/queue-sender'
 import { AppError } from '@/lib/errors'
 import { cancelHeldWait, findCancelableWait } from '@/mexerica/computer-wait/promotion-guards'
 import { recoverableComputerWaits } from '@/mexerica/computer-wait/queries'
@@ -95,7 +95,8 @@ agent.get('/conversations/:sessionId/queue', async (c) => {
           .toArray()
       : []
   const active = new Map(activeWaits.map((wait) => [wait._id, wait]))
-  const recovery = canReply ? await computerWaitRecovery(conversation, userId) : []
+  const byPerson = requestQueueToken(c) === undefined
+  const recovery = canReply && byPerson ? await computerWaitRecovery(conversation, userId) : []
 
   if (recovery.length > 0 || active.size > 0) c.header('Cache-Control', 'no-store')
 

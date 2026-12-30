@@ -57,7 +57,9 @@ const app = new Hono()
 
 function call(user: string, path: string, method = 'GET', body?: unknown) {
   // A group is read as the member of its team.
-  const query = path.startsWith('/channels/') ? `?teamId=${team}` : ''
+  const query = path.startsWith('/channels/')
+    ? `${path.includes('?') ? '&' : '?'}teamId=${team}`
+    : ''
 
   return app.request(`/agent${path}${query}`, {
     method,
@@ -102,6 +104,10 @@ const shared = async (user: string, space: string, kind: string, item: string) =
 }
 const links = async (user: string, space: string) =>
   (await json<{ links: Link[] }>(call(user, `${space}/links`))).links
+
+type InventoryItem = Link & { name: string; folder: string; direct: boolean; via: string[] }
+const inventory = async (user: string, space: string) =>
+  (await json<{ items: InventoryItem[] }>(call(user, `${space}/links?inventory=true`))).items
 // No Authorization anywhere below: this is anyone on the internet.
 const visit = (path: string) => app.request(path, { headers: { 'Accept-Language': 'pt-BR' } })
 
@@ -205,6 +211,125 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive public links on MongoDB', 
     await users().deleteMany({ _id: { $in: people.map((user) => new ObjectId(user)) } })
     await closeDb()
     await rm(root, { recursive: true, force: true })
+  })
+
+  test('the inventory follows independent direct and folder routes even after the last link ends', async () => {
+    const doc = await write(owner, { title: 'Summer', folder: 'Campaign/Briefs' })
+    const folder = await shared(owner, personal, 'folder', 'Campaign')
+    const direct = await shared(owner, personal, 'document', doc.id)
+    const future = await upload(owner, personal, 'Campaign/Briefs', 'Later.txt')
+    const through = `${folder.path}/documents/${doc.id}`
+    const readItem = async (id: string) =>
+      (await inventory(owner, personal)).find((item) => item.item === id)
+    const revoke = (id: string) => json(call(owner, `${personal}/links/${id}`, 'DELETE'))
+
+    expect(await readItem(doc.id)).toMatchObject({
+      name: 'Summer',
+      folder: 'Campaign/Briefs',
+      id: direct.id,
+      direct: true,
+      via: ['Campaign'],
+    })
+    expect(await readItem(future)).toMatchObject({
+      name: 'Later.txt',
+      direct: false,
+      via: ['Campaign'],
+    })
+    expect((await visit(direct.path)).status).toBe(200)
+    expect((await visit(through)).status).toBe(200)
+
+    await revoke(direct.id)
+    expect(await readItem(doc.id)).toMatchObject({ direct: false, via: ['Campaign'] })
+    expect(await readItem(doc.id)).not.toHaveProperty('url')
+    expect((await visit(direct.path)).status).toBe(404)
+    expect((await visit(through)).status).toBe(200)
+    await revoke(folder.id)
+    expect(await inventory(owner, personal)).toEqual([])
+    expect((await visit(through)).status).toBe(404)
+
+    const secondDirect = await shared(owner, personal, 'document', doc.id)
+    const secondFolder = await shared(owner, personal, 'folder', 'Campaign')
+
+    await revoke(secondFolder.id)
+    expect(await readItem(doc.id)).toMatchObject({ id: secondDirect.id, direct: true, via: [] })
+    expect((await visit(`${secondFolder.path}/documents/${doc.id}`)).status).toBe(404)
+    expect((await visit(secondDirect.path)).status).toBe(200)
+    await revoke(secondDirect.id)
+    expect(await inventory(owner, personal)).toEqual([])
+    expect((await visit(secondDirect.path)).status).toBe(404)
+    expect(await json(call(owner, `${docs}/${doc.id}`))).toMatchObject({ title: 'Summer' })
+  })
+
+  test('the inventory fences team and personal data and omits address and control for a viewer', async () => {
+    const secondTeam = new ObjectId()
+    const at = new Date()
+
+    await teams().insertOne({
+      _id: secondTeam,
+      name: 'Other team',
+      avatarUrl: '',
+      ownerID: new ObjectId(editor),
+      contactEmails: [],
+      createdAt: at,
+      updatedAt: at,
+      members: [{ userId: new ObjectId(editor), role: 'ADMINISTRATOR', joinedAt: at }],
+    })
+    try {
+      const teamDoc = await write(owner, { scope: 'team', title: 'Shared document' })
+      const personalDoc = await write(owner, { title: 'Personal document' })
+      const link = await shared(owner, teamDrive, 'document', teamDoc.id)
+      const readOnly = await inventory(viewer, teamDrive)
+
+      await shared(owner, personal, 'document', personalDoc.id)
+      expect(readOnly).toEqual([
+        {
+          kind: 'document',
+          name: 'Shared document',
+          item: teamDoc.id,
+          folder: '',
+          direct: true,
+          via: [],
+        },
+      ])
+      expect(await inventory(editor, personal)).toEqual([])
+      const groupDoc = await write(owner, { scope: 'group', ref: group, title: 'Group document' })
+
+      await shared(owner, groupDrive, 'document', groupDoc.id)
+      expect(await inventory(editor, groupDrive)).toMatchObject([
+        { kind: 'document', name: 'Group document', direct: true },
+      ])
+      expect(await inventory(viewer, groupDrive)).toEqual([
+        {
+          kind: 'document',
+          name: 'Group document',
+          item: groupDoc.id,
+          folder: '',
+          direct: true,
+          via: [],
+        },
+      ])
+      await agentConversations().updateOne(
+        { teamId: team, sessionId: group },
+        { $set: { generalAccess: 'none' } },
+      )
+      expect((await call(viewer, `${groupDrive}/links?inventory=true`)).status).toBe(404)
+      expect(
+        await inventory(editor, `/teams/${secondTeam.toHexString()}/mexerica-storage`),
+      ).toEqual([])
+      expect(
+        (
+          await call(
+            owner,
+            `/teams/${secondTeam.toHexString()}/mexerica-storage/links?inventory=true`,
+          )
+        ).status,
+      ).toBe(404)
+      expect((await call(viewer, `${teamDrive}/links/${link.id}`, 'DELETE')).status).toBe(403)
+      expect((await visit(link.path)).status).toBe(200)
+    } finally {
+      await storageSpaces().deleteMany({ teamId: secondTeam.toHexString() })
+      await teams().deleteOne({ _id: secondTeam })
+    }
   })
 
   async function issue(doc: string, version = 1) {

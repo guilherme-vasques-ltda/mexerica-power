@@ -138,7 +138,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const acc = { text: '', reasoning: '' }
   const orderedParts = createPreviewAssistantPartAccumulator()
   const toolLog = createPreviewToolLog()
-  const calls = callsById(args.endpoint.provider)
+  const calls = callsById(args.endpoint.provider, toolLog.states)
   const journal = journalTurnTools(
     {
       userId: actorUserId,
