@@ -1449,6 +1449,37 @@ test('successive order results carry only their own reference', async () => {
   assert.equal(mac.sent.length, orders.length)
 })
 
+test('adjacent column captions do not identify the next value on their own', async () => {
+  const samples = [
+    ['55', '00000000104'],
+    ['44', '0000000104'],
+    ['49', '00000000105'],
+  ].map((parts) => parts.join(''))
+  const receipt = '482134907715'
+  const { all } = await rig(({ windows }) => {
+    const labels = samples.flatMap((value, index) => [
+      'Cliente',
+      ['Telefone', 'Phone', 'Telefon'][index]!,
+      ...(index === 2 ? ['Status'] : []),
+      'Número do pedido:',
+      value,
+    ])
+
+    windows.Safari!.controls.push(
+      ...[...labels, 'Protocolo:', receipt].map((label) => ({
+        role: 'AXStaticText',
+        label,
+      })),
+    )
+  })
+  const result = await all([site])
+  const labels = result?.screen?.controls.map(({ label }) => label) ?? []
+
+  assert.equal(result?.status, 'done')
+  assert.equal(samples.filter((value) => labels.some((label) => label.includes(value))).length, 0)
+  assert.ok(labels.includes(receipt))
+})
+
 test('text never lands in the window the person moved to, even with no pause', async () => {
   const { all, mac } = await rig((mac) => {
     mac.windows.Diary = {

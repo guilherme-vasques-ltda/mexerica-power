@@ -30,6 +30,12 @@ const secrets = [
   '\\bcep\\b|postal|zip\\s?code|documento|identidade|passport',
 ]
 const secret = new RegExp(secrets.join('|'), 'iu')
+const phoneHeadings = new Set(
+  (
+    'tel|tel.|telefone|teléfono|telefono|telefon|telephone|téléphone|phone|phone number|' +
+    'mobile|mobile number|celular|fone|телефон|携帯|電話|电话|手機|手机|전화|เบอร์โทร'
+  ).split('|'),
+)
 const number = /(?<![\p{N}+])\p{Nd}[\p{Nd}./-]{5,22}\p{Nd}(?![\p{L}\p{N}])/gu
 const phoneShape = /^(?:\p{Nd}{2,3}[.-])?\p{Nd}{3,5}[.-]\p{Nd}{4}$/u
 const documentShape = /^\p{Nd}{2}\.\p{Nd}{3}\.\p{Nd}{3}\/\p{Nd}{4}-\p{Nd}{2}$/u
@@ -39,6 +45,9 @@ const dateShape =
 const personalShapes = [documentShape, postalShape, dateShape]
 const yearSequence = /^20\d{2}-0(?!000$)\d{3}$/u
 const decimal = /^\p{Nd}$/u
+
+export const isPhoneHeading = (text: string) =>
+  phoneHeadings.has(text.normalize('NFKC').toLowerCase().trim().replace(/[:.]$/u, '').trimEnd())
 
 function asciiDigits(value: string) {
   return Array.from(value.replace(/\P{Nd}/gu, ''), (digit) => {
