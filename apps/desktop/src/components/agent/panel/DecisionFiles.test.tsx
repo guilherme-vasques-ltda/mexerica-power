@@ -228,6 +228,18 @@ test('keeps files with their answer and saves inline images in sentence order, i
     expect(editor.textContent).not.toContain('Image #2')
     await click('Send')
     expect(answers.at(-1)?.questions?.[1]?.attachments).toEqual(['replacement'])
+
+    // The user can edit an overlong draft. Sending it must leave it and the file in place.
+    const count = answers.length
+
+    await act(async () => {
+      editor.prepend(dom.document.createTextNode('x'.repeat(8_001)))
+      editor.dispatchEvent(new dom.Event('input', { bubbles: true }))
+    })
+    await click('Send')
+    expect(answers).toHaveLength(count)
+    expect(editor.textContent).toContain('x'.repeat(8_001))
+    expect(editor.querySelector('[data-answer-photo]')).not.toBeNull()
   } finally {
     await act(async () => root.unmount())
     await dom.happyDOM.close()

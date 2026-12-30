@@ -6,8 +6,12 @@ import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n'
 import { AnswerFilesRow } from '../../../mexerica/decision-answer-files/AnswerFilesRow'
 import { RestoredDraft } from '../../../mexerica/question-drafts/RestoredDraft'
-import { stripPhotoMarkers } from '../../../mexerica/decision-answer-files/photoText'
+import {
+  ANSWER_TEXT_LIMIT,
+  stripPhotoMarkers,
+} from '../../../mexerica/decision-answer-files/photoText'
 import { Button } from '../../ui/button'
+import { toast } from '../../ui/toast'
 
 import { AnswerField } from './AnswerField'
 import { OPTION_ROW } from './DecisionOptions'
@@ -50,7 +54,20 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
     const plain = next.map((state) => ({ ...state, words: stripPhotoMarkers(state.words) }))
     const answer = upload.withFiles(formAnswer(plain), next, questions)
 
-    if (answer) onSubmit(answer, next)
+    if (!answer) return
+    const tooLong = (answer.questions ?? [answer]).find(
+      (item) => (item.text?.length ?? 0) > ANSWER_TEXT_LIMIT,
+    )
+
+    if (tooLong?.text) {
+      toast.error(
+        t('From here on, the text is over the limit and can’t be saved. Shorten it.'),
+        t('{count} of {max} characters', { count: tooLong.text.length, max: ANSWER_TEXT_LIMIT }),
+      )
+
+      return
+    }
+    onSubmit(answer, next)
   }
 
   return (

@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
 /** Private draft markers never leave the editor. The sent numbers follow the final text order. */
+export const ANSWER_TEXT_LIMIT = 8_000
+
 const PHOTO = /\uFFF9([\da-f-]{36})\uFFFB/gu
 
 export const photoMarker = (id: string) => `\uFFF9${id}\uFFFB`
@@ -27,6 +29,8 @@ export function orderAnswerFiles<T extends { id: string; inline?: boolean }>(
         return number ? `[Image #${String(number)}]` : ''
       })
       .trim(),
-    ordered: [...matching, ...files.filter((file) => !file.inline)],
+    // A file that outlived its text draft is already shown without a number in
+    // the file list. Keep it as a regular attachment so Send never drops it.
+    ordered: [...matching, ...files.filter((file) => !numbers.has(file.id))],
   }
 }
