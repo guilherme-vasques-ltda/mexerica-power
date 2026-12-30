@@ -7,6 +7,7 @@ import { showsPage } from './recipient.ts'
 import { sameSurface } from './surface-policy.ts'
 import type { ControlIdentity } from './control-identity.ts'
 import type { AxSnapshot } from './ax-resolver.ts'
+import type { Place } from './step-place.ts'
 import type { WorkStep } from './work-step.ts'
 import type { Sight, StepWindow } from './window-view.ts'
 
@@ -16,6 +17,14 @@ export type DraftCheck = {
   role: string
   bounds: AxSnapshot['windowFrame']
   identity: ControlIdentity
+}
+
+export type PendingDraft = Place & { turnId: string }
+
+export function draftForShortcut(place: Place, earlier: PendingDraft | undefined, turnId: string) {
+  if (earlier?.turnId !== turnId || earlier.content !== place.content) return null
+
+  return sameSurface(earlier.window, place.window) ? earlier.draft : null
 }
 
 export type StepBinding = {

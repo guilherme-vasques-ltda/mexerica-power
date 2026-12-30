@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 
 import { pauseFor, STEP_WATCH_MS, watchFor } from './step-evidence.ts'
 import { activityOf, endingOf } from './step-activity.ts'
-import { createStepPlace, opens } from './step-place.ts'
+import { createStepPlace, editsDraft, opens } from './step-place.ts'
 import { GAVE_UP, refusalCheck } from './step-retry.ts'
 import { afterStep, NO_DRAFTS } from './recipient.ts'
 import { effectRecord, startingReport, stepReport, stepsLeft } from './step-left.ts'
@@ -17,6 +17,7 @@ import type { EndingKind, SkybergaHold } from './hold.ts'
 import type { SkybergaSessionController } from './session-controller.ts'
 import type { SkybergaWork } from './work.ts'
 import type { createStepHands } from './step-hands.ts'
+import type { PendingDraft } from './step-draft.ts'
 import type { Place } from './step-place.ts'
 import type { StepWindow } from './window-view.ts'
 import type { StepReport, WorkReport } from './step-left.ts'
@@ -53,7 +54,7 @@ export function createStepWork(deps: Deps) {
   let session = ''
   const started = new Set<string>()
   let drafts = NO_DRAFTS
-  const pending = new Map<string, Place>()
+  const pending = new Map<string, PendingDraft>()
   /** What the Bot was last shown: its next steps are meant for that window. */
   let shown: { turnId: string; place: Place } | null = null
   /** The last time the person stopped the Bot or wrote to it, and the turns stopped for good. */
@@ -61,7 +62,7 @@ export function createStepWork(deps: Deps) {
 
   async function perform(current: Job, signal: AbortSignal): Promise<Ending | null> {
     const attempted = effects
-    const cleared = new Set<EndingKind>()
+    const countedUntil = new Map<EndingKind, number>()
     /** Typing nobody could confirm since the last app was opened. */
     let textInDoubt = false
     const look = () => {
@@ -75,6 +76,7 @@ export function createStepWork(deps: Deps) {
     const previous = shown?.turnId === current.turnId ? shown.place : null
     const place = createStepPlace({
       steps: current.steps,
+      turnId: current.turnId,
       shown: previous,
       drafts,
       pending,
@@ -123,7 +125,7 @@ export function createStepWork(deps: Deps) {
         const go = await deps.work.checkpoint(current.grant, signal)
 
         if (!go) return 'stopped'
-        if (go.lookAgain) cleared.clear()
+        if (go.lookAgain) countedUntil.clear()
         current.grant = go.grant
         if (
           step.selector?.role === 'AXSecureTextField' ||
@@ -167,7 +169,7 @@ export function createStepWork(deps: Deps) {
           await pauseFor(SCROLL_PAUSE_MS, signal)
           continue
         }
-        if (step.ends && !cleared.has(step.ends)) {
+        if (step.ends && (countedUntil.get(step.ends) ?? 0) <= index) {
           const kind = step.ends
 
           if (
@@ -184,11 +186,9 @@ export function createStepWork(deps: Deps) {
 
             return fail('target_changed')
           }
-          const held = await deps.hold.wait(
-            current.grant,
-            endingOf(current.steps, index, kind, target?.window.site),
-            signal,
-          )
+          const end = attempted.countableEnd(current.steps, index, target)
+          const notice = endingOf(current.steps.slice(0, end), index, kind, target?.window.site)
+          const held = await deps.hold.wait(current.grant, notice, signal)
 
           if (!held) return 'stopped'
           // Continue counts again, but only after the place is looked at again.
@@ -200,7 +200,7 @@ export function createStepWork(deps: Deps) {
             return 'cancelled'
           }
           current.grant = held.grant
-          cleared.add(kind)
+          countedUntil.set(kind, end)
         }
         const { generation } = current.grant
         const { outcome, sent, savedOnDesktop } = await run(step)
@@ -274,7 +274,8 @@ export function createStepWork(deps: Deps) {
         }
         if (step.step?.action === 'type_text') textInDoubt = true
         if (reason === 'unconfirmed' && !step.ends && !opens(step) && !saves(step)) {
-          if (step.step?.action === 'type_text') attempted.interrupted(current.steps, index, target)
+          if (step.step?.action === 'type_text' || editsDraft(step))
+            attempted.interrupted(current.steps, index, target)
           report('unconfirmed')
           await place.settle(index, false)
           break
