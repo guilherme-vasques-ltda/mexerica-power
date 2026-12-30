@@ -191,6 +191,7 @@ export type SerializeTriggerOptions = {
   exposePrecheckUrl?: boolean
   /** Mexerica (MEP-1574): the owner's own view shows what a check by reads watches. */
   exposeReadsGate?: boolean
+  readableNewsDestinations?: ReadonlyMap<string, string>
 }
 
 export function serializeTrigger(
@@ -201,6 +202,7 @@ export function serializeTrigger(
   const exposePrecheckUrl =
     typeof options === 'boolean' ? options : Boolean(options.exposePrecheckUrl)
   const exposeReadsGate = typeof options === 'boolean' ? options : Boolean(options.exposeReadsGate)
+  const destinations = typeof options === 'boolean' ? undefined : options.readableNewsDestinations
   const {
     _id,
     reserveWait: _reserveWait,
@@ -219,6 +221,7 @@ export function serializeTrigger(
     routineReconnect: _routineReconnect,
     executionCredentialAccess: _executionCredentialAccess,
     precheck: rawPrecheck,
+    newsRuns: _storedNewsRuns,
     ...rest
   } = trigger
 
@@ -251,7 +254,7 @@ export function serializeTrigger(
     timeoutSeconds: rest.timeoutSeconds ?? null,
     stopPoints: rest.stopPoints ?? [],
     itemJobs: rest.itemJobs ?? false,
-    ...newsOnlyFields(rest, exposeReadsGate),
+    ...newsOnlyFields(trigger, exposeReadsGate, destinations),
     ...reserveView(trigger, exposeReadsGate),
     ...(rest.scheduledGate
       ? {
