@@ -49,6 +49,7 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_berga_autopilot_audit: 'sessionId',
   mexerica_berga_autopilot_proposals: 'sessionId',
   mexerica_berga_brief_signals: 'sessionId',
+  mexerica_berga_specialist_receipts: 'sessionId',
   mexerica_computer_access_grants: 'sessionId',
   mexerica_computer_waits: 'sessionId',
   mexerica_chat_receipts: 'sessionId',
@@ -244,6 +245,10 @@ async function eraseImported({ teamId, userId, sessionIds }: Ids) {
 export async function eraseRows(ids: Ids) {
   const sessions = { $in: ids.sessionIds }
 
+  await rows('mexerica_berga_specialist_receipts').deleteMany({
+    ...mine(ids),
+    botId: sessions,
+  })
   // A held send keeps its attachments past their short life; they go back to it.
   for (const wait of await computerWaits().find({ sessionId: sessions }).toArray())
     await releaseAttachments(wait)

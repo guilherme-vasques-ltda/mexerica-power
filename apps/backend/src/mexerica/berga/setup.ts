@@ -11,6 +11,7 @@ import { setupBergaDispatch } from './dispatch-store'
 import { renameStoredTitles, setupBergaIdentity } from './identity'
 import { setupBergaProposals } from './proposal-store'
 import { setupBergaRoutingIndexes } from './routing-policy'
+import { setupSpecialistIndexes } from './specialist/store'
 
 export async function setupBergaIndexes() {
   await Promise.all([
@@ -25,5 +26,6 @@ export async function setupBergaIndexes() {
     setupBergaProposals(),
     setupBergaRoutingIndexes(),
     setupBriefIndexes(),
+    setupSpecialistIndexes(),
   ])
 }
