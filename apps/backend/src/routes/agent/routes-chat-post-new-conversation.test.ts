@@ -143,7 +143,7 @@ afterEach(() => {
   config.agent.publicBackendUrl = savedBackendUrl
 })
 
-function post(id: string) {
+function post(id: string, messageId: unknown = 'm1') {
   return app.request('/agent/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -151,7 +151,7 @@ function post(id: string) {
       id,
       streamId: `stream-${id}`,
       teamId: 'team-1',
-      messages: [{ id: 'm1', role: 'user', parts: [{ type: 'text', text: 'hi' }] }],
+      messages: [{ id: messageId, role: 'user', parts: [{ type: 'text', text: 'hi' }] }],
     }),
   })
 }
@@ -509,4 +509,58 @@ test('a fresh POST advertises adopting during preflight, keeps on accept, and cl
     { userId: USER, streamId: 'stream-adopting-ok', kept: true },
     { userId: USER, streamId: 'stream-adopting-fail', kept: false },
   ])
+})
+
+test('a resend outside the queue checks for a prior answer under the session claim', async () => {
+  const sessionId = 'resent-direct'
+  const { claimAgentRunForSession } = await import('./run-registry')
+  const reads: string[][] = []
+
+  state.conversation = { sessionId, userId: USER, teamId: 'team-1' }
+  installQueueTurn({ admitQueueableChat: async () => null })
+  installAgentDb({
+    hasBeenAnswered: async (...args) => {
+      reads.push(args)
+      expect(await claimAgentRunForSession(USER, sessionId)).toBeNull()
+
+      return true
+    },
+  })
+  const response = await post(sessionId)
+  const reader = response.body!.getReader()
+  const first = new TextDecoder().decode((await reader.read()).value)
+
+  await reader.cancel().catch(() => {})
+  expect(first).toContain('atlas-stream-done')
+  expect(reads).toEqual([[sessionId, USER, 'm1']])
+  expect(order).toEqual([])
+  const next = await claimAgentRunForSession(USER, sessionId)
+
+  expect(next).toBeFunction()
+  next?.()
+})
+
+test('an invalid resend id never enters the history query and releases the claim', async () => {
+  const sessionId = 'invalid-direct'
+  const { claimAgentRunForSession } = await import('./run-registry')
+  let reads = 0
+
+  state.conversation = { sessionId, userId: USER, teamId: 'team-1' }
+  installQueueTurn({ admitQueueableChat: async () => null })
+  installAgentDb({
+    hasBeenAnswered: async () => {
+      reads++
+
+      return false
+    },
+  })
+  const response = await post(sessionId, {})
+
+  expect(response.status).toBe(400)
+  expect(reads).toBe(0)
+  expect(order).toEqual([])
+  const next = await claimAgentRunForSession(USER, sessionId)
+
+  expect(next).toBeFunction()
+  next?.()
 })
