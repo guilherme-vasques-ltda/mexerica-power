@@ -25,6 +25,7 @@ function testDeps() {
     message: async () => ({ ...message, _id: new ObjectId() }),
     reserve: async () => true,
     agent: async () => chat,
+    directBot: () => Promise.resolve(null),
     canReply: async () => true,
     runtime: (async () => ({
       runtime: 'claude-code',

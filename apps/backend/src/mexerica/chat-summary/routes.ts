@@ -4,7 +4,7 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 
-import { answerExcerpt } from '../excerpt-question/service'
+import { answerExcerpt, directExcerptQuestionAvailable } from '../excerpt-question/service'
 
 import { readableSources, summarizeChat } from './service'
 
@@ -26,16 +26,34 @@ const excerptBody = askBody.extend({
   messageId: id,
   excerpt: z.string().trim().min(1).max(1000),
   question: z.string().trim().min(1).max(600),
+  directBotId: id.optional(),
 })
+const directScope = z.object({ teamId: id, sessionId: id, directBotId: id }).strict()
+const directQuery = z.union([
+  directScope,
+  directScope.extend({
+    messageId: id,
+    revision: z
+      .string()
+      .regex(/^\d{1,16}$/)
+      .transform(Number)
+      .pipe(z.int().nonnegative()),
+  }),
+])
 
-const live = { summarize: summarizeChat, sources: readableSources, excerpt: answerExcerpt }
+const live = {
+  summarize: summarizeChat,
+  sources: readableSources,
+  excerpt: answerExcerpt,
+  directAvailable: directExcerptQuestionAvailable,
+}
 
 const invalid = () => new AppError(400, 'invalid_request', 'Invalid summary request.')
 
 /** `signedIn` is the server's own sign-in check, handed in where the routes are mounted. */
 export function createChatSummaryRoutes<E extends Env>(
   signedIn: MiddlewareHandler<E>,
-  deps: Omit<typeof live, 'excerpt'> & Partial<Pick<typeof live, 'excerpt'>> = live,
+  deps: Pick<typeof live, 'summarize' | 'sources'> & Partial<typeof live> = live,
 ) {
   const app = new Hono<E>()
 
@@ -47,7 +65,27 @@ export function createChatSummaryRoutes<E extends Env>(
       throw new AppError(404, 'not_found', 'Not found')
     await next()
   })
-  app.get('/', (c) => c.json({ version: 1, excerptQuestion: true }))
+  app.get('/', async (c) => {
+    const base = { version: 1, excerptQuestion: true }
+    const query = c.req.query()
+
+    if (Object.keys(query).length === 0) return c.json(base)
+    const parsed = directQuery.safeParse(query)
+
+    if (!parsed.success) throw invalid()
+    const { teamId, sessionId, directBotId } = parsed.data
+    const post =
+      'messageId' in parsed.data
+        ? { messageId: parsed.data.messageId, revision: parsed.data.revision }
+        : undefined
+    const directExcerptQuestion = await (deps.directAvailable ?? directExcerptQuestionAvailable)(
+      { userId: c.get('userId'), teamId, sessionId },
+      directBotId,
+      post,
+    )
+
+    return c.json({ ...base, directExcerptQuestion })
+  })
   app.post('/', async (c) => {
     const parsed = askBody.safeParse(await c.req.json().catch(() => null))
 

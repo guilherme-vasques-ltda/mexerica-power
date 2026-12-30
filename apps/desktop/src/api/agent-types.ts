@@ -116,6 +116,7 @@ export type AgentConversation = AgentDecisionCardState & {
   triggerRun?: AgentConversationTriggerRun
   isOwner?: boolean
   readOnly?: boolean
+  generalAccess?: GeneralAccess
   /** The owner: may change the runtime and credentials. */
   canManage?: boolean
   /** May archive it: the owner for everyone, a participant in a Task for themselves alone. */

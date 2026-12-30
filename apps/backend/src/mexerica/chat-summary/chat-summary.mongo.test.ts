@@ -9,8 +9,13 @@ import { systemSender } from '@/lib/agent/message-metadata'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { AppError, errorHandler } from '@/lib/errors'
 import { createUserSession } from '@/lib/identity/sessions'
-import { users } from '@/lib/identity/shared'
+import { teams, users } from '@/lib/identity/shared'
 import { ENGINE } from '@/mexerica/engine/report'
+import {
+  answerExcerpt,
+  directExcerptQuestionAvailable,
+  excerptDeps,
+} from '@/mexerica/excerpt-question/service'
 import { requireAuth } from '@/middleware/auth'
 
 import { createChatSummaryRoutes } from './routes'
@@ -374,5 +379,111 @@ describe.skipIf(!hasMongo)('summaries of real conversations in MongoDB', () => {
       json: { version: 1, sessionId: 'chat', messageIds: ['a'] },
     })
     expect(sources).toHaveBeenCalledWith({ userId: me, teamId, sessionId: 'chat' }, both)
+  })
+
+  test('the owner can ask about a stored post in the canonical chat until it becomes a group', async () => {
+    const _id = new ObjectId()
+    const now = new Date()
+
+    await teams().insertOne({
+      _id,
+      name: 'Excerpt question fixture',
+      avatarUrl: '',
+      ownerID: ana,
+      contactEmails: [],
+      createdAt: now,
+      updatedAt: now,
+      members: [{ userId: ana, joinedAt: now, role: 'ADMINISTRATOR' }],
+    })
+    const team = _id.toHexString()
+    const botId = await conversation({ teamId: team, avatar: 'example' }, [])
+    const channel = {
+      teamId: team,
+      kind: 'channel',
+      agentSessionIds: [botId],
+    } satisfies Partial<AgentConversation>
+    const sessionId = await conversation({ ...channel, title: '' }, [
+      'Espera de 30 dias.',
+      'Removido depois.',
+    ])
+    // A former group lacking its flag must neither qualify nor make the private chat ambiguous.
+    const oldGroupId = await conversation({ ...channel, title: 'Former group' }, [])
+    const scope = { userId: me, teamId: team, sessionId }
+    const request = {
+      messageId: `${sessionId}-0`,
+      directBotId: botId,
+      excerpt: '30 dias',
+      question: 'Quanto tempo?',
+      locale: 'pt-BR',
+    }
+    const runtime: typeof excerptDeps.runtime = (_, bot) => {
+      expect(bot?.sessionId).toBe(botId)
+
+      return Promise.resolve({
+        runtime: 'claude-code',
+        runtimeId: bot?.runtimeId,
+        endpoint: { url: 'https://example.invalid', authKey: 'fixture' },
+      })
+    }
+    const deps = { ...excerptDeps, runtime, reserve: () => Promise.resolve(true) }
+    const query: typeof excerptDeps.answer = async ({ text, scope: source, ready }) => {
+      expect(await ready?.()).toBe(true)
+      expect(JSON.parse(text)).toEqual({
+        excerpt: '30 dias',
+        question: 'Quanto tempo?',
+        locale: 'pt-BR',
+      })
+      expect(source).toEqual({ teamId: team, sessionId: botId })
+
+      return '30 dias.'
+    }
+
+    expect(await directExcerptQuestionAvailable(scope, botId)).toBe(true)
+    expect(await directExcerptQuestionAvailable({ ...scope, sessionId: oldGroupId }, botId)).toBe(
+      false,
+    )
+    const result = await answerExcerpt(scope, request, signal, { ...deps, answer: query })
+
+    expect(result).toEqual({
+      text: '30 dias.',
+      revision: expect.any(Number),
+    })
+    const post = { messageId: request.messageId, revision: result.revision! }
+
+    expect(await directExcerptQuestionAvailable(scope, botId, post)).toBe(true)
+    expect(
+      await directExcerptQuestionAvailable(scope, botId, { ...post, revision: post.revision - 1 }),
+    ).toBe(false)
+    expect(
+      await directExcerptQuestionAvailable(scope, botId, { ...post, messageId: 'unknown' }),
+    ).toBe(false)
+    expect(await agentMessages().countDocuments({ sessionId })).toBe(2)
+    const removedPost = { ...post, messageId: `${sessionId}-1` }
+
+    expect(await directExcerptQuestionAvailable(scope, botId, removedPost)).toBe(true)
+    await agentMessages().updateOne(
+      { sessionId, messageId: removedPost.messageId },
+      { $set: { moderationRemovedAt: now } },
+    )
+    expect(await directExcerptQuestionAvailable(scope, botId, removedPost)).toBe(false)
+    const duplicate = await conversation({ ...channel, title: '' }, [])
+
+    expect(await directExcerptQuestionAvailable(scope, botId, post)).toBe(false)
+    await agentConversations().updateOne({ sessionId: duplicate }, { $set: { archivedAt: now } })
+    expect(await directExcerptQuestionAvailable(scope, botId, post)).toBe(true)
+    await expect(
+      answerExcerpt(scope, request, signal, {
+        ...deps,
+        answer: async ({ ready }) => {
+          expect(await ready?.()).toBe(true)
+          await agentConversations().updateOne({ sessionId }, { $set: { group: true } })
+          expect(await ready?.()).toBe(false)
+
+          return 'Private answer'
+        },
+      }),
+    ).rejects.toMatchObject({ status: 404 })
+    expect(await directExcerptQuestionAvailable(scope, botId)).toBe(false)
+    expect(await directExcerptQuestionAvailable(scope, botId, post)).toBe(false)
   })
 })

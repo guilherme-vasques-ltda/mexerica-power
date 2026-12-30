@@ -1,21 +1,24 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useLayoutEffect, useRef, useState } from 'react'
 
+import { isConversationUnavailable, isSessionRejected } from '../../api/errors'
 import { accountLeft, accountScoped } from '../../app/accountStorage'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 
+import type { ExcerptAnswer } from '../../../shared/mexerica/chat-summary'
 import type { QuoteSelectionTarget } from '../chat-quote/contract'
 
 type Props = {
   teamId: string
   sessionId: string
+  directBotId?: string
   title: string
   excerpt: QuoteSelectionTarget
   onClose: () => void
-  onInsert: (text: string) => void
+  onInsert: (text: string, revision?: number) => void
 }
 
 function cancel(id?: string) {
@@ -23,10 +26,20 @@ function cancel(id?: string) {
 }
 
 /** Mounted only for the selected excerpt in the visible conversation. */
-export function ExcerptQuestion({ teamId, sessionId, title, excerpt, onClose, onInsert }: Props) {
+export function ExcerptQuestion({
+  teamId,
+  sessionId,
+  directBotId,
+  title,
+  excerpt,
+  onClose,
+  onInsert,
+}: Props) {
   const [question, setQuestion] = useState('')
-  const [answer, setAnswer] = useState('')
+  const [answer, setAnswer] = useState<ExcerptAnswer>()
   const [pending, setPending] = useState(false)
+  const field = useRef<HTMLTextAreaElement>(null)
+  const action = useRef<HTMLButtonElement>(null)
   const request = useRef<string | undefined>(undefined)
   const account = useRef(accountScoped(''))
   const stillHere = () => !accountLeft() && account.current === accountScoped('')
@@ -38,6 +51,9 @@ export function ExcerptQuestion({ teamId, sessionId, title, excerpt, onClose, on
     },
     [],
   )
+  useLayoutEffect(() => {
+    if (document.activeElement === document.body) action.current?.focus({ preventScroll: true })
+  }, [pending, answer])
 
   const ask = async () => {
     if (!stillHere() || request.current || !question.trim()) return
@@ -45,7 +61,7 @@ export function ExcerptQuestion({ teamId, sessionId, title, excerpt, onClose, on
 
     request.current = id
     setPending(true)
-    setAnswer('')
+    setAnswer(undefined)
     try {
       const result = await window.api.mexericaAskExcerpt(id, {
         teamId,
@@ -54,14 +70,17 @@ export function ExcerptQuestion({ teamId, sessionId, title, excerpt, onClose, on
         excerpt: excerpt.text,
         question,
         locale,
+        ...(directBotId ? { directBotId } : {}),
       })
 
-      if (request.current === id && stillHere()) setAnswer(result.text)
+      if (request.current === id && stillHere()) setAnswer(result)
     } catch (error) {
-      if (request.current === id && stillHere())
+      if (request.current === id && stillHere()) {
+        if (directBotId && (isConversationUnavailable(error) || isSessionRejected(error))) onClose()
         toast.apiError(t('Could not ask for an explanation'), error, {
           fallback: t('Check your connection and try again.'),
         })
+      }
     } finally {
       if (request.current === id) {
         request.current = undefined
@@ -94,6 +113,7 @@ export function ExcerptQuestion({ teamId, sessionId, title, excerpt, onClose, on
         <label className="flex flex-col gap-1 text-sm text-main">
           {t('Your question')}
           <textarea
+            ref={field}
             dir="auto"
             value={question}
             maxLength={600}
@@ -105,31 +125,39 @@ export function ExcerptQuestion({ teamId, sessionId, title, excerpt, onClose, on
         </label>
         <div role="status" className="text-sm text-secondary">
           {pending && t('Waiting for an answer…')}
-          {answer && (
+          {answer?.text && (
             <p dir="auto" className="selectable whitespace-pre-wrap break-words text-main">
-              {answer}
+              {answer.text}
             </p>
           )}
         </div>
         <div className="flex flex-wrap justify-end gap-2">
           {pending ? (
             <Button
+              key="cancel"
+              ref={action}
               type="button"
               variant="secondary"
               onClick={() => {
                 cancel(request.current)
                 request.current = undefined
                 setPending(false)
+                field.current?.focus({ preventScroll: true })
               }}
             >
               {t('Cancel')}
             </Button>
-          ) : answer ? (
-            <Button type="button" onClick={() => stillHere() && onInsert(answer)}>
+          ) : answer?.text ? (
+            <Button
+              key="insert"
+              ref={action}
+              type="button"
+              onClick={() => stillHere() && onInsert(answer.text, answer.revision)}
+            >
               {t('Add to draft')}
             </Button>
           ) : (
-            <Button type="submit" disabled={!question.trim()}>
+            <Button key="ask" ref={action} type="submit" disabled={!question.trim()}>
               {t('Ask')}
             </Button>
           )}

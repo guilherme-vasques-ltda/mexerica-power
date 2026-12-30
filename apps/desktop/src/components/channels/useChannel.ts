@@ -2,6 +2,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useContext, useEffect } from 'react'
 
+import { isAccountGone, isConversationUnavailable, isSessionRejected } from '../../api/errors.ts'
 import { api } from '../../api.ts'
 import { WorkspaceTabContext } from '../../hooks/useWorkspaceTab.ts'
 import { getRuntimeStates } from '../../lib/agentRuntimeStates.ts'
@@ -149,7 +150,7 @@ export function useChannel(teamId: string, channelId: string) {
   useAgentChanges(teamId)
   // A background workspace tab stays mounted but hidden; outside any tab, the pane is on screen.
   const tab = useContext(WorkspaceTabContext)
-  const { data } = useQuery({
+  const { data, error } = useQuery({
     queryKey: queryKeys.channel(teamId, channelId),
     queryFn: () => loadChannel(client, teamId, channelId),
     enabled: tab ? tab.isActive : true,
@@ -195,5 +196,7 @@ export function useChannel(teamId: string, channelId: string) {
     chat: detail ?? listedConversation(teamId, channelId),
     agents: agents ?? [],
     refresh,
+    unavailable:
+      isConversationUnavailable(error) || isSessionRejected(error) || isAccountGone(error),
   }
 }

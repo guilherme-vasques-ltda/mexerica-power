@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 
 import { chooseVisibility, readModelVisibility, writeModelVisibility } from './model-visibility.ts'
+import { returnPoints } from './return-point.ts'
 import { config, setup } from './test-host.ts'
 import { connect, message, metadata } from './test-transport.ts'
 
@@ -228,6 +229,53 @@ test('a session without actions answers one text, keeps nothing and stays apart 
   await client.get('session/prompt', message(sessionId, 'still here', meta))
   assert.deepEqual(texts(sessionId).slice(-2), ['["secret plan"]', 'still here'])
   assert.equal((await host.probe(id)).tokens, 21)
+})
+
+test('disconnect discards only the temporary sessions owned by that connection', async (t) => {
+  const points = returnPoints({ build: '1.0.0', cipher: () => null })
+  const discards = t.mock.method(points, 'discard')
+  const { host, id } = setup(t, { returnPoints: points })
+  const transport = engineTransport(host)
+  const meta = metadata({ NUPHOS_TOKEN: randomUUID(), MEXERICA_AI_TOKEN: randomUUID() })
+
+  t.after(() => transport.close())
+  await host.connect(id, config, randomUUID())
+  const client = await connect(transport, id)
+  const other = await connect(transport, id)
+  const control = await connect(transport, id, 'control')
+  const { sessionId: main } = await client.get('session/new', { _meta: meta })
+
+  assert.ok(typeof main === 'string')
+  await client.get('session/prompt', message(main, 'before disconnect', meta))
+
+  const turns = t.mock.method(host, 'turn')
+  const { sessionId: active } = await client.get('session/new', { _meta: bare })
+  const { sessionId: warming } = await client.get('session/new', { _meta: bare })
+  const { sessionId: retained } = await other.get('session/new', { _meta: bare })
+
+  assert.ok(typeof active === 'string')
+  void client.call('session/prompt', message(active, 'stall', bare))
+  const state = async (sessionId: unknown) =>
+    (await control.get('_openab/session/state', { sessionId })).state
+
+  assert.equal(await state(active), 'active')
+  discards.mock.resetCalls()
+
+  client.socket.close()
+  client.socket.close()
+
+  assert.equal(await state(active), 'dormant')
+  assert.equal(await state(warming), 'dormant')
+  assert.equal(await state(retained), 'idle')
+  assert.deepEqual(
+    discards.mock.calls.map(({ arguments: [{ conversation }] }) => conversation),
+    [active, warming],
+  )
+  await assert.rejects(Promise.resolve(turns.mock.calls[0]!.result), { name: 'AbortError' })
+  await assert.rejects(Promise.resolve(turns.mock.calls[1]!.result), { name: 'AbortError' })
+  assert.deepEqual(await other.get('session/resume', { sessionId: main, _meta: meta }), {
+    _meta: { 'dev.openab/sessionAlive': true },
+  })
 })
 
 test('a session without actions opens its process early and contacts no AI until it has words', async (t) => {

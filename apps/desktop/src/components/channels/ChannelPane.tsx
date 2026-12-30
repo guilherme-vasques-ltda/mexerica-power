@@ -17,6 +17,7 @@ import {
   externalMention,
   useExternalBots,
 } from '../../mexerica/bot-bridge/useExternalBots'
+import { useRememberBotCommands } from '../../mexerica/bot-settings/useBotCommands'
 import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
 import { useTopicDecisionRows } from '../../mexerica/bot-topics/TopicDecisions'
 import { TopicResults } from '../../mexerica/bot-topics/TopicResults'
@@ -26,12 +27,11 @@ import { BrowserLive } from '../../mexerica/browser-live/BrowserLive'
 import { QuoteJumpContext, jumpToMessage } from '../../mexerica/chat-quote/jumpToMessage'
 import { QuoteBanner } from '../../mexerica/chat-quote/QuoteBanner'
 import { SpecialistChoice } from '../../mexerica/specialist-choice/SpecialistChoice'
-import { WikiQuotePopover } from '../../mexerica/wiki/WikiQuotePopover'
 import { ChatSummaryButton } from '../../mexerica/chat-summary/ChatSummaryButton'
 import { ChatRewindScope } from '../../mexerica/chat/rewind/ChatRewind'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
+import { ChannelQuoteScope } from '../../mexerica/excerpt-question/ChannelQuoteScope'
 import { useBotChatPlan } from '../../mexerica/bot-plan/useBotChatPlan'
-import { useRememberBotCommands } from '../../mexerica/bot-settings/useBotCommands'
 import { GroupLeadPause } from '../../mexerica/group-bot-pause/GroupBotPause'
 import { heldMessageRows } from '../../mexerica/held-messages/heldMessageRows'
 import { useHeldMessages } from '../../mexerica/held-messages/useHeldMessages'
@@ -132,7 +132,7 @@ export function ChannelPane({
   /** Opens the settings where the team's computers and their agents are kept. */
   onOpenAgentSettings?: () => void
 }) {
-  const { detail, chat, agents, refresh } = useChannel(teamId, channelId)
+  const { detail, chat, agents, refresh, unavailable } = useChannel(teamId, channelId)
   const externalBots = useExternalBots(teamId)
   const bridgeBots = externalBots.links.filter((item) =>
     item.conversations.some((grant) => grant.channel === channelId),
@@ -629,6 +629,7 @@ export function ChannelPane({
               <div
                 ref={scrollRef}
                 data-quote-scroll-root=""
+                tabIndex={-1}
                 className="min-h-0 flex-1 overflow-y-auto scrollbar-thin pt-8 selectable"
               >
                 {/* The column: one box, so its height says when anything below grows, and
@@ -693,10 +694,22 @@ export function ChannelPane({
               </div>
               {jump && <JumpToLatestButton {...jump} />}
             </div>
-            <WikiQuotePopover
-              {...{ teamId, sessionId: channelId, rootRef: scrollRef, externalDirect }}
+            <ChannelQuoteScope
+              {...{
+                teamId,
+                sessionId: channelId,
+                rootRef: scrollRef,
+                externalDirect,
+                detail,
+                agents,
+              }}
+              userId={user.id}
+              composer={composer}
               active={visible && Boolean(detail && !detail.readOnly)}
               onQuote={handleQuoteSelection}
+              insertIntoDraft={
+                !unavailable && !bridgeBots.length ? prompt.actions?.insert : undefined
+              }
             />
             <ChatColumn className="@container">
               {/* Inset the composer past the faces on both sides once the column is wide enough. */}

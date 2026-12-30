@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { config } from '@/config'
 import { agentMessages, liveAttachment } from '@/lib/agent/db/shared'
 import { storedPick } from '@/lib/claude-code-preview/session-config-options'
 import { AppError } from '@/lib/errors'
@@ -13,15 +14,19 @@ import { isQuoteAdherentToOriginal, sanitizeQuoteText } from '../quote/text-adhe
 import { withoutSecrets } from '../secret-values'
 import { reserveKeyCheck } from '../voice/key-store'
 
-import type { AgentConversation } from '@/lib/agent/db/shared'
+import { directExcerptBot, matchesDirectExcerptRuntime } from './direct'
+
 import type { SummaryScope } from '../chat-summary/service'
+import type { AgentConversation } from '@/lib/agent/db/shared'
 
 export type ExcerptRequest = {
   messageId: string
   excerpt: string
   question: string
   locale: string
+  directBotId?: string
 }
+export type ExcerptPostRevision = { messageId: string; revision: number }
 const timeoutMs = 40_000
 const unavailable = () => new AppError(404, 'not_found', 'This message is no longer available')
 const failed = () => new AppError(502, 'excerpt_question_failed', 'Could not answer the question')
@@ -42,14 +47,76 @@ export const excerptDeps = {
         userId: conversation.userId,
         messageId,
         moderationRemovedAt: { $exists: false },
+        textRemovedAt: { $exists: false },
       },
       { projection: { parts: 1, updatedAt: 1 } },
     ),
   reserve: (userId: string) => reserveKeyCheck(`excerpt-question:${userId}`, 6, 60_000),
   agent: answeringSummaryAgent,
+  directBot: directExcerptBot,
   canReply: chatSummaryDeps.canReply,
   runtime: chatSummaryDeps.runtime,
   answer: chatSummaryDeps.answer,
+}
+
+async function replyableChat(scope: SummaryScope, deps: typeof excerptDeps) {
+  const chat = await deps.read(scope)
+
+  return chat && (await deps.canReply(chat, scope.userId)) ? chat : null
+}
+
+export async function directExcerptQuestionAvailable(
+  scope: SummaryScope,
+  botId: string,
+  post?: ExcerptPostRevision,
+) {
+  if (!config.mexericaDirectExcerptQuestion) return false
+  const chat = await replyableChat(scope, excerptDeps)
+
+  if (!chat || !(await excerptDeps.directBot(chat, scope, botId))) return false
+
+  return (
+    !post ||
+    (await excerptDeps.message(chat, post.messageId))?.updatedAt.getTime() === post.revision
+  )
+}
+
+const modelOf = (source: AgentConversation) =>
+  storedPick(liveAttachment(source) ?? undefined).model ?? source.initialSessionConfig?.model
+
+async function requestedDirectBot(
+  chat: AgentConversation,
+  scope: SummaryScope,
+  directBotId: string | undefined,
+  deps: typeof excerptDeps,
+) {
+  if (chat.kind !== 'channel') {
+    if (directBotId !== undefined) throw unavailable()
+
+    return null
+  }
+  const bot = await deps.directBot(chat, scope, directBotId)
+
+  if (!bot) throw unavailable()
+
+  return bot
+}
+
+async function resolveExcerptRuntime(
+  source: AgentConversation,
+  scope: SummaryScope,
+  direct: boolean,
+  deps: typeof excerptDeps,
+) {
+  const resolved = await deps
+    .runtime(scope.teamId, source, { userId: scope.userId, purpose: 'transport' })
+    .catch(() => {
+      throw failed()
+    })
+
+  if (direct && !matchesDirectExcerptRuntime(source, resolved)) throw unavailable()
+
+  return resolved
 }
 
 export async function answerExcerpt(
@@ -57,40 +124,47 @@ export async function answerExcerpt(
   request: ExcerptRequest,
   signal: AbortSignal,
   deps = excerptDeps,
-): Promise<{ text: string }> {
-  const chat = await deps.read(scope)
+): Promise<{ text: string; revision?: number }> {
+  const chat = await replyableChat(scope, deps)
 
-  if (!chat || chat.kind === 'channel') throw unavailable()
+  if (!chat) throw unavailable()
+  const directBotId = request.directBotId
+  const directBot = await requestedDirectBot(chat, scope, directBotId, deps)
+
   if (!(await deps.reserve(scope.userId)))
     throw new AppError(429, 'excerpt_question_busy', 'Try again in a minute')
 
   const message = await deps.message(chat, request.messageId)
   const excerpt = sanitizeQuoteText(request.excerpt)
   const textParts = message?.parts.filter(
-    (part): boolean => !!part && typeof part === 'object' && 'type' in part && part.type === 'text',
+    (part): boolean =>
+      part !== null && typeof part === 'object' && 'type' in part && part.type === 'text',
   )
 
   if (!message || !isQuoteAdherentToOriginal(excerpt, textParts)) throw unavailable()
   const revision = message.updatedAt.getTime()
+  const source = directBot ?? (await deps.agent(chat, scope.userId, chatSummaryDeps))
+  const model = modelOf(source)
   const stillReadable = async () => {
-    const current = await deps.read(scope)
+    const current = await replyableChat(scope, deps)
 
-    return (
-      current?.userId === chat.userId &&
-      current.kind !== 'channel' &&
-      (await deps.canReply(current, scope.userId)) &&
-      (await deps.message(current, request.messageId))?.updatedAt.getTime() === revision
-    )
+    if (current?.userId !== chat.userId || current.kind !== chat.kind) return false
+    if (directBot) {
+      const bot = await deps.directBot(current, scope, directBotId)
+
+      if (
+        !bot ||
+        bot._id?.toHexString() !== directBot._id?.toHexString() ||
+        bot.agentRuntime !== directBot.agentRuntime ||
+        bot.runtimeId !== directBot.runtimeId ||
+        modelOf(bot) !== model
+      )
+        return false
+    }
+
+    return (await deps.message(current, request.messageId))?.updatedAt.getTime() === revision
   }
-  const source = await deps.agent(chat, scope.userId, chatSummaryDeps)
-  const { endpoint, runtime } = await deps
-    .runtime(scope.teamId, source, {
-      userId: scope.userId,
-      purpose: 'transport',
-    })
-    .catch(() => {
-      throw failed()
-    })
+  const { endpoint, runtime } = await resolveExcerptRuntime(source, scope, Boolean(directBot), deps)
   const question = JSON.stringify({ locale: request.locale, excerpt, question: request.question })
   const result = await deps
     .answer({
@@ -98,8 +172,7 @@ export async function answerExcerpt(
       endpoint,
       system,
       text: (await redactSecrets(String(await withoutSecrets(question)))).redacted,
-      model:
-        storedPick(liveAttachment(source) ?? undefined).model ?? source.initialSessionConfig?.model,
+      model,
       scope: { teamId: scope.teamId, sessionId: source.sessionId },
       ready: stillReadable,
       maxChars: 2200,
@@ -110,8 +183,10 @@ export async function answerExcerpt(
       throw failed()
     })
 
-  if (!(await stillReadable())) throw unavailable()
-  if (!result?.trim() || signal.aborted) throw failed()
+  const text = result?.trim() && (await redactSecrets(result)).redacted
 
-  return { text: (await redactSecrets(result)).redacted }
+  if (!(await stillReadable())) throw unavailable()
+  if (!text || signal.aborted) throw failed()
+
+  return directBot ? { text, revision } : { text }
 }

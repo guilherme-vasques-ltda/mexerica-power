@@ -5,9 +5,11 @@ import type {
   ChatSummary,
   ChatSummarySource,
   ChatSummarySources,
+  DirectExcerptQuestionScope,
+  DirectExcerptQuestionSource,
+  ExcerptAnswer,
   ExcerptQuestion,
 } from '../../shared/mexerica/chat-summary.ts'
-
 import type { WorkImagePage } from '../../shared/mexerica/work-images.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
@@ -48,11 +50,32 @@ export const chatSummaryChannels = {
       throw error
     }
   },
-  'mexerica:excerptQuestionAvailable': async () => {
+  'mexerica:excerptQuestionAvailable': async (
+    _event: unknown,
+    scope?: DirectExcerptQuestionScope,
+    source?: DirectExcerptQuestionSource,
+  ) => {
     try {
+      if (scope) {
+        const params = new URLSearchParams(scope)
+
+        if (source) {
+          params.set('messageId', source.messageId)
+          params.set('revision', String(source.revision))
+        }
+        const capability = await callJson<{ directExcerptQuestion?: boolean }>(
+          'GET',
+          `${PATH}?${params.toString()}`,
+        )
+
+        return capability.directExcerptQuestion === true
+      }
+
       return (await callJson<{ excerptQuestion?: boolean }>('GET', PATH)).excerptQuestion === true
     } catch (error) {
-      if (error instanceof AtlasHttpError && error.status === 404) return false
+      if (error instanceof AtlasHttpError) {
+        if (error.status === 404 || (scope && [401, 403].includes(error.status))) return false
+      }
       throw error
     }
   },
@@ -72,7 +95,7 @@ export const chatSummaryChannels = {
 
     event.sender.once('destroyed', destroyed)
     try {
-      return await callJson<{ text: string }>(
+      return await callJson<ExcerptAnswer>(
         'POST',
         `${PATH}/excerpt-question`,
         request,

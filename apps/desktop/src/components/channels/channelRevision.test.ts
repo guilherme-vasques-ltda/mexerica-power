@@ -56,3 +56,17 @@ test('uploading or removing a group photo changes the revision', () => {
   assert.notEqual(photo, channelRevision(probe))
   assert.equal(channelRevision({ ...probe, groupPhoto: undefined }), channelRevision(probe))
 })
+
+test('permission and archive changes refresh the channel without a new post', () => {
+  const writable = { ...probe, generalAccess: 'none' as const, readOnly: false }
+
+  for (const change of [
+    { readOnly: true },
+    { generalAccess: 'reply' as const },
+    { archivedAt: '2026-11-07T10:00:00Z' },
+    { externalBotPrivateRoom: true as const },
+    { group: true as const },
+  ]) {
+    assert.notEqual(channelRevision({ ...writable, ...change }), channelRevision(writable))
+  }
+})

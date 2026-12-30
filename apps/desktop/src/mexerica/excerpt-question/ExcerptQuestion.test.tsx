@@ -88,6 +88,8 @@ test('a temporary question can be cancelled and retried before explicitly adding
     await submit()
     await click('Cancel')
     assert.deepEqual(stopped, [sent[0]])
+    assert.equal(sent.length, 1, 'cancelling does not submit the form again')
+    assert.equal(dom.document.activeElement, field)
     assert.equal(field.value, 'When?')
     await submit()
     await act(() => pending[0]({ text: 'Stale answer' }))

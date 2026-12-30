@@ -59,17 +59,25 @@ class EngineSocket extends EventEmitter implements SocketLike {
   close() {
     if (this.readyState === 3) return
     this.readyState = 3
-    for (const session of this.client?.sessions.values() ?? []) {
-      if (session.owner === this.owner) {
-        session.owner = undefined
-        session.active?.cancel()
-        session.early?.cancel()
-        this.client?.runtime.cancelSummary(session.id)
-      }
+    const client = this.client
+
+    if (client) {
+      for (const session of client.sessions.values())
+        if (session.owner === this.owner) this.release(client, session)
     }
     this.client = undefined
     this.emit('close', {})
     this.removeAllListeners()
+  }
+
+  private release({ sessions, runtime }: Client, session: Session, discard = session.toolless) {
+    session.owner = undefined
+    session.active?.cancel()
+    session.early?.cancel()
+    if (discard) {
+      sessions.delete(session.id)
+      runtime.discard(session.id)
+    } else runtime.cancelSummary(session.id)
   }
 
   private sendFrame(frame: Fields) {
@@ -188,10 +196,7 @@ class EngineSocket extends EventEmitter implements SocketLike {
     { method, params, requestId }: { method: string; params: Fields; requestId?: number },
   ) {
     if (method === 'session/close') {
-      session.active?.cancel()
-      session.early?.cancel()
-      client.sessions.delete(session.id)
-      client.runtime.discard(session.id)
+      this.release(client, session, true)
 
       return {}
     }

@@ -1,9 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { WorkImagePage } from './work-images.ts'
 
+export type DirectExcerptQuestionScope = { teamId: string; sessionId: string; directBotId: string }
+export type DirectExcerptQuestionSource = { messageId: string; revision: number }
+export type ExcerptAnswer = { text: string; revision?: number }
+
 export type ExcerptQuestion = {
   teamId: string
   sessionId: string
+  directBotId?: string
   messageId: string
   excerpt: string
   question: string
@@ -36,8 +41,11 @@ export type ChatSummaryWindowApi = {
     before?: string,
   ): Promise<WorkImagePage | null>
   mexericaChatSummaryAvailable(): Promise<boolean>
-  mexericaExcerptQuestionAvailable(): Promise<boolean>
-  mexericaAskExcerpt(id: string, request: ExcerptQuestion): Promise<{ text: string }>
+  mexericaExcerptQuestionAvailable(
+    scope?: DirectExcerptQuestionScope,
+    source?: DirectExcerptQuestionSource,
+  ): Promise<boolean>
+  mexericaAskExcerpt(id: string, request: ExcerptQuestion): Promise<ExcerptAnswer>
   mexericaCancelExcerpt(id: string): Promise<void>
   mexericaChatSummary(teamId: string, sessionId: string, locale: string): Promise<ChatSummary>
   /** Which of these messages the person can still read, with the text they had. */

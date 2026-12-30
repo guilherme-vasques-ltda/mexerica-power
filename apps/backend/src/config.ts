@@ -187,6 +187,7 @@ export const config = {
   mexericaIosModelLimits: bool('MEXERICA_IOS_MODEL_LIMITS', false),
   mexericaRewind: mexericaRewindEnabled(),
   mexericaTopicResults: mexericaTopicResultsEnabled(),
+  mexericaDirectExcerptQuestion: bool('MEXERICA_DIRECT_EXCERPT_QUESTION', true),
   mexericaDeliverableApprovals: mexericaDeliverableApprovalsEnabled(),
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
   mexericaScheduledGate: mexericaScheduledGateConfig(),
