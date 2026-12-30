@@ -14,6 +14,7 @@ export const queryKeys = {
   /** The public Bot template catalog: the same for every team. */
   engineEnabled: (userId: string | undefined) => ['user', userId, 'engine-enabled'] as const,
   engineOffer: (userId: string | undefined) => ['user', userId, 'engine-offer'] as const,
+  pageOutcomes: (userId: string) => ['user', userId, 'page-outcomes'] as const,
   botTemplates: () => ['bot-templates'] as const,
   team: (teamId: string) => ['team', teamId] as const,
   voiceRequests: (teamId: string | undefined, userId: string, sessionId: string) =>
@@ -130,6 +131,8 @@ export const queryKeys = {
   boxCapability: (userId: string | undefined) => ['user', userId, 'box-capability'] as const,
   groupQuestions: (teamId: string, channelId: string, userId: string) =>
     [...queryKeys.team(teamId), 'group-questions', channelId, userId] as const,
+  groupBotPauseReview: (teamId: string, channelId: string, botId: string) =>
+    ['team', teamId, 'group-bot-pause-review', channelId, botId] as const,
   channel: (teamId: string, channelId: string) =>
     [...queryKeys.team(teamId), 'channel', channelId] as const,
   /** One group of files a Bot posted: read through its chat, or with the team's access without one. */

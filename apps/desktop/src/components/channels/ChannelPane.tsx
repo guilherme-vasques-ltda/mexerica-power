@@ -33,6 +33,7 @@ import { ChatRewindScope } from '../../mexerica/chat/rewind/ChatRewind'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
 import { useBotChatPlan } from '../../mexerica/bot-plan/useBotChatPlan'
 import { useRememberBotCommands } from '../../mexerica/bot-settings/useBotCommands'
+import { GroupLeadPause } from '../../mexerica/group-bot-pause/GroupBotPause'
 import { heldMessageRows } from '../../mexerica/held-messages/heldMessageRows'
 import { useHeldMessages } from '../../mexerica/held-messages/useHeldMessages'
 import { GameChat, useGames } from '../../mexerica/games/GameChat'
@@ -591,6 +592,7 @@ export function ChannelPane({
         onOpenNuphosLink={onOpenNuphosLink}
         onOpenComputers={onOpenAgentSettings}
       />
+      {!bot && <GroupLeadPause agents={agents} />}
       {bot && botOwned && (
         <BotTopicStrip
           teamId={teamId}

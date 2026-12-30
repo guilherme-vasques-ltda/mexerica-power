@@ -10,6 +10,8 @@ import { listReminders, reminders, setupReminderIndexes } from '@/lib/agent/remi
 import { closeDb, connectDb } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 
+import { groupBotPauseReceipt, setGroupBotPause } from '../group-bot-pause/store'
+
 import { deliverGroupQuestions, groupQuestionMessageId } from './delivery'
 import { cancelGroupQuestion, listGroupQuestions, scheduleQuestion } from './schedule'
 
@@ -143,9 +145,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('scheduled questions in internal 
     expect((await reminders().findOne({ _id: row._id }))?.failureReason).toBe('group_changed')
     await agentConversations().updateOne(groupFilter, { $addToSet: { participantIds: userId } })
     const paused = await make()
-    await agentConversations().updateOne(groupFilter, {
-      $set: { ['groupBotPauses.' + agent + '.paused']: { at: now } },
-    })
+    const room = (await agentConversations().findOne(groupFilter))!
+    await setGroupBotPause(room, agent)
     await deliverGroupQuestions(due)
 
     expect((await reminders().findOne({ _id: paused._id }))?.failureReason).toBe('agent_paused')
@@ -195,5 +196,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('scheduled questions in internal 
     await expect(cancelGroupQuestion(scope, row._id.toHexString())).rejects.toThrow(
       'Group unavailable',
     )
+  })
+
+  test('requires a fresh schedule after a pause was reviewed and resumed', async () => {
+    const row = await make()
+    const active = (await agentConversations().findOne(groupFilter))!
+    await setGroupBotPause(active, agent)
+    const paused = (await agentConversations().findOne(groupFilter))!
+    await setGroupBotPause(paused, agent, await groupBotPauseReceipt(paused, agent))
+
+    await deliverGroupQuestions(due)
+
+    expect((await reminders().findOne({ _id: row._id }))?.failureReason).toBe('agent_paused')
+    expect(await messages()).toEqual([])
   })
 })

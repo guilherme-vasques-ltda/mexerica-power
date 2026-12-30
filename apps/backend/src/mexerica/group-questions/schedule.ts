@@ -14,6 +14,8 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { isHiddenSession } from '@/lib/identity/token-team-scope'
 
+import { groupBotPause, groupBotPauseField } from '../group-bot-pause/state'
+
 import type { AgentConversation } from '@/lib/agent/db'
 import type { Reminder } from '@/lib/agent/reminders'
 import type { Filter } from 'mongodb'
@@ -23,15 +25,13 @@ export type QuestionSchedule = {
   /** A person or Agent who left and rejoined is a different membership. */
   authorEpoch?: number
   agentEpoch?: number
+  pauseVersion?: string
   audience: string
   retryAt: Date
 }
 
 type Scope = Pick<Reminder, 'teamId' | 'sessionId' | 'userId'>
-type GroupConversation = AgentConversation & {
-  groupBotPauses?: Record<string, { paused?: unknown }>
-}
-type GroupTarget = { chat: GroupConversation; agent: AgentConversation }
+type GroupTarget = { chat: AgentConversation; agent: AgentConversation }
 type Failure = 'group_changed' | 'agent_changed' | 'agent_paused'
 
 export const questionRequest = z.strictObject({
@@ -48,8 +48,8 @@ export const questionEnabled = () => config.mexericaGroupQuestions
 /** Remains outside the ordinary reminder sweep even during a rolling rollback. */
 const parkedForOlderServers = new Date('9999-01-01T00:00:00.000Z')
 
-export async function groupChat(scope: Scope): Promise<GroupConversation | null> {
-  const chat = (await getConversationBySessionId(scope.sessionId)) as GroupConversation | null
+export async function groupChat(scope: Scope): Promise<AgentConversation | null> {
+  const chat = await getConversationBySessionId(scope.sessionId)
 
   if (
     !chat?.group ||
@@ -69,13 +69,13 @@ export async function groupChat(scope: Scope): Promise<GroupConversation | null>
   return chat
 }
 
-const authorEpoch = (chat: GroupConversation, userId: string) =>
+const authorEpoch = (chat: AgentConversation, userId: string) =>
   chat.notebookEpochs?.[notebookMemberKey('person', userId)]
 
-const agentEpoch = (chat: GroupConversation, agentId: string) =>
+const agentEpoch = (chat: AgentConversation, agentId: string) =>
   chat.notebookEpochs?.[notebookMemberKey('bot', agentId)]
 
-function audienceOf(chat: GroupConversation) {
+function audienceOf(chat: AgentConversation) {
   const audience = [
     chat.userId,
     chat.generalAccess ?? null,
@@ -108,7 +108,10 @@ export async function groupTarget(
     isHiddenSession(agentId)
   )
     return 'agent_changed'
-  if (chat.groupBotPauses?.[agentId]?.paused) return 'agent_paused'
+  const pause = groupBotPause(chat, agentId)
+
+  if (pause?.paused || (baseline && (baseline.pauseVersion ?? undefined) !== pause?.version))
+    return 'agent_paused'
   const agent = await getConversationBySessionId(agentId)
 
   if (
@@ -126,7 +129,7 @@ export async function groupTarget(
 /** The transcript write observes the same group membership and pause in its transaction. */
 export function questionRoomGuard(
   scope: Scope,
-  chat: GroupConversation,
+  chat: AgentConversation,
   question: QuestionSchedule,
 ): Filter<AgentConversation> {
   const epoch = (value: number | undefined) => value ?? { $exists: false }
@@ -145,7 +148,10 @@ export function questionRoomGuard(
     participantIds: chat.participantIds ?? { $exists: false },
     ['notebookEpochs.' + notebookMemberKey('person', scope.userId)]: epoch(question.authorEpoch),
     ['notebookEpochs.' + notebookMemberKey('bot', question.agentId)]: epoch(question.agentEpoch),
-    ['groupBotPauses.' + question.agentId + '.paused']: { $exists: false },
+    [groupBotPauseField(question.agentId) + '.paused']: { $exists: false },
+    [groupBotPauseField(question.agentId) + '.version']: question.pauseVersion ?? {
+      $exists: false,
+    },
   }
 }
 
@@ -165,6 +171,7 @@ export async function scheduleQuestion(
 
   const authorMembership = authorEpoch(target.chat, scope.userId)
   const agentMembership = agentEpoch(target.chat, target.agent.sessionId)
+  const pauseVersion = groupBotPause(target.chat, target.agent.sessionId)?.version
   const dedupeKey = CHECK_REMINDER_PREFIX + 'group-' + input.requestId
   const row: Reminder = {
     ...scope,
@@ -181,6 +188,7 @@ export async function scheduleQuestion(
       agentId: target.agent.sessionId,
       ...(authorMembership === undefined ? {} : { authorEpoch: authorMembership }),
       ...(agentMembership === undefined ? {} : { agentEpoch: agentMembership }),
+      ...(pauseVersion === undefined ? {} : { pauseVersion }),
       audience: audienceOf(target.chat),
       retryAt: dueAt,
     },

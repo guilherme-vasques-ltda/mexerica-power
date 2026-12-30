@@ -53,14 +53,15 @@ export function GroupQuestionsButton({ teamId, groupId, userId, title, agents }:
     queryClient,
   )
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
-  const eligible = agents.filter((choice) => !choice.externalLinkId && !choice.inactiveGuest)
+  const members = agents.filter((choice) => !choice.externalLinkId && !choice.inactiveGuest)
+  const eligible = members.filter((choice) => !choice.groupPause?.paused)
   const canSchedule =
     questions.data?.enabled && eligible.some((choice) => choice.sessionId === agent)
   const label = (id: string) => {
-    const picked = eligible.find((choice) => choice.sessionId === id)
+    const picked = members.find((choice) => choice.sessionId === id)
 
     if (!picked) return t('Agent')
-    if (eligible.filter((choice) => choice.title === picked.title).length === 1) return picked.title
+    if (members.filter((choice) => choice.title === picked.title).length === 1) return picked.title
 
     const matches = eligible.filter(
       (choice) => choice.title === picked.title && choice.ownerName === picked.ownerName,

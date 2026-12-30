@@ -10,6 +10,7 @@ import type {
 } from '../../src/api/bot-import-types'
 import type { MigrationPick } from '../../shared/mexerica/bot-migration'
 import type { EntityRef } from '../../src/api/entity-ref-types'
+import type { GroupBotPauseReceipt } from '../../shared/mexerica/group-bot-pause'
 import type { ChannelReplyPayload } from '../../shared/mexerica/chat-quote'
 
 export const channelsApi = {
@@ -77,6 +78,14 @@ export const channelsApi = {
     ipcRenderer.invoke('agent:listChannelMentions', teamId),
   agentListChannelAgents: (channelId: string, teamId: string) =>
     ipcRenderer.invoke('agent:listChannelAgents', channelId, teamId),
+  agentReviewGroupBotPause: (channelId: string, teamId: string, botId: string) =>
+    ipcRenderer.invoke('agent:reviewGroupBotPause', channelId, teamId, botId),
+  agentChangeGroupBotPause: (
+    channelId: string,
+    teamId: string,
+    botId: string,
+    receipt?: GroupBotPauseReceipt,
+  ) => ipcRenderer.invoke('agent:changeGroupBotPause', channelId, teamId, botId, receipt),
   agentGetBotChatPlan: (channelId: string, teamId: string) =>
     ipcRenderer.invoke('agent:getBotChatPlan', channelId, teamId),
   agentGetWorkPlan: (sessionId: string, teamId: string) =>
