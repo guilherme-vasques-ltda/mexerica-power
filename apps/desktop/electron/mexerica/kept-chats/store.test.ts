@@ -255,15 +255,15 @@ test('of the faces in a chat, only the one of its Agent is kept', () => {
   const bot = { id: 'pomar', name: 'Pomar', agent: { avatar: '02-leonardo' } }
   const caio = { id: 'caio', name: 'Caio', avatarURL: 'https://a.example/caio.png' }
   const rows = [
-    row('direct', { faces: [bot] }),
+    row('direct', { faces: [{ ...bot, agent: { ...bot.agent, later: 'SEGREDO' } }] }),
     row('person', { faces: [caio] }),
     row('both', { faces: [bot, caio] }),
     row('room', { group: true, faces: [bot] }),
   ]
 
   assert.deepEqual(
-    rowsToKeep(rows, []).map(({ faces }) => faces),
-    [[bot], undefined, undefined, undefined],
+    rowsToKeep(rows, []).map(({ faces }) => JSON.stringify(faces)),
+    [JSON.stringify([bot]), undefined, undefined, undefined],
   )
 })
 
