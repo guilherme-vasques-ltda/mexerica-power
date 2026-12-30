@@ -587,20 +587,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('all a deleted account keeps', ()
     expect(calls).toEqual([])
   })
 
-  test('still waits only for what no eraser takes in full', () => {
+  test('waits for nothing once every eraser runs, and still does without them', () => {
     const before = planFor('account', ORIGIN_DOMAINS).pending
     const after = planFor('account', [...ORIGIN_DOMAINS, ...FULL_ACCOUNT_DOMAINS]).pending
 
-    for (const name of ['agent_devices', 'personal_credentials']) {
-      expect(before).toContain(name)
-      expect(after).not.toContain(name)
-    }
     for (const name of [
       'agent_conversations',
-      'skill_records',
-      'file_transfer_groups',
+      'agent_devices',
       'agent_token_usage',
+      'file_transfer_groups',
+      'personal_credentials',
+      'skill_records',
     ])
-      expect(after).toContain(name)
+      expect(before).toContain(name)
+    expect(after).toEqual([])
   })
 })

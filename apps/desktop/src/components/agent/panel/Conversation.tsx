@@ -240,7 +240,20 @@ export function Conversation({
               </>
             )}
             {showAddons && teamId && currentUserId && !tab.slackThread && (
-              <SpecialistChoice teamId={teamId} userId={currentUserId} sessionId={tab.sessionId} />
+              <SpecialistChoice
+                teamId={teamId}
+                userId={currentUserId}
+                sessionId={tab.sessionId}
+                name={tab.title}
+                revision={
+                  !tab.streaming && lastMsg?.role === 'assistant' && !tab.foreign && !tab.readOnly
+                    ? lastMsg.id
+                    : undefined
+                }
+                onOpen={
+                  onOpenNuphosLink ? (id) => onOpenNuphosLink(sessionHref(teamId, id)) : undefined
+                }
+              />
             )}
             {showAddons && teamId && !tab.slackThread && (
               <DirectBotPluginPlans

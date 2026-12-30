@@ -686,6 +686,13 @@ export function ChannelPane({
                       userId={user.id}
                       sessionId={channelId}
                       agentId={bot}
+                      name={title}
+                      revision={
+                        !bridgeBots.length && latest?.metadata?.sender?.id === bot
+                          ? latest.id
+                          : undefined
+                      }
+                      onOpen={onOpenSession}
                     />
                   )}
                   {pluginPlans.pinned}
