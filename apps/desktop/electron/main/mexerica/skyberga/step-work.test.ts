@@ -2044,6 +2044,10 @@ test('partial names resolve or stop without an approval or countdown', async () 
       'Projeto Demo',
       { role: 'AXRow', label: 'Projeto Demo da turma', description: 'Enviar um arquivo' },
     ],
+    ['unread status', 'Chats', { label: 'Chats da equipe', description: '3 mensagens não lidas' }],
+    ['empty inbox status', 'Inbox', { label: 'Inbox Work', description: 'No unread messages' }],
+    ['sharing status', 'Budget', { label: 'Budget 2026', description: 'Shared with you' }],
+    ['order details', 'Pedido', { label: 'Abrir pedido', description: 'Detalhes da compra' }],
   ] as const) {
     const role = 'role' in control ? control.role : 'AXButton'
     const { all, mac, controller, hold } = await rig((desk) => {
@@ -2081,6 +2085,10 @@ test('partial names resolve or stop without an approval or countdown', async () 
     'decorated description: not found',
     'ordinary decoration: pressed',
     'item preview: pressed',
+    'unread status: pressed',
+    'empty inbox status: pressed',
+    'sharing status: pressed',
+    'order details: pressed',
   ])
 })
 

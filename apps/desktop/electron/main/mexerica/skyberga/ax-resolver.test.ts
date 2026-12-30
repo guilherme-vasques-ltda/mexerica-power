@@ -486,6 +486,19 @@ test('explicit requests can still match the action shown on the control', () => 
   assert.ok(standsIn(move)(move))
 })
 
+test('a status does not change which action a partial label names', () => {
+  const save = standsIn('salvar')
+
+  assert.ok(save('salvar arquivo', { title: 'Arquivo não salvo' }))
+  assert.ok(save('salvar arquivo', { title: 'Not saved yet' }))
+  assert.ok(save('salvar arquivo', { title: 'Não enviar' }))
+  assert.ok(!save('salvar arquivo', { title: '💾 Não salvar arquivo' }))
+  assert.ok(!standsIn('save')('save file', { title: 'Do not save' }))
+  assert.ok(!standsIn('enregistrer')('enregistrer le brouillon', { title: 'Ne pas enregistrer' }))
+  assert.ok(!save('salvar arquivo', { title: '保存しない' }))
+  assert.ok(!standsIn('arquivo')('arquivo de teste', { description: '📤 Compartilhar arquivo' }))
+})
+
 test('a part of a name finds the button, except where a wrong click costs', async () => {
   const pick = (label: string, ...labels: string[]) =>
     createAxResolver(async () => {

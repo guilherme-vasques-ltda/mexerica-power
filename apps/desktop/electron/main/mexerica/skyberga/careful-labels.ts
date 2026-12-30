@@ -95,6 +95,27 @@ const DENIES = new RegExp(
   'u',
 )
 
+const denialPrefix = new RegExp(
+  `^(?:(?:do\\snot|ne\\spas|no|${either(NOT)})\\s+|不要|不|勿|ไม่|อย่า)`,
+  'u',
+)
+const denialSuffix = /^(?:しない|せず|ません|\s*하지 않)/u
+const saveActions = ['save', 'salvar', 'guardar', 'enregistrer', 'speichern', 'salva', '保存']
+const startsAction = (label: string, action: string) =>
+  label.startsWith(action) && !/^[\p{L}\p{M}\p{N}]/u.test(label.slice(action.length))
+
+export function negatesAction(label: string, action: string): boolean {
+  if (!action) return false
+  const affirmative = label.replace(denialPrefix, '')
+  const actions = saveActions.some((one) => startsAction(action, one)) ? saveActions : [action]
+
+  return actions.some(
+    (one) =>
+      (affirmative !== label && startsAction(affirmative, one)) ||
+      (label.startsWith(one) && denialSuffix.test(label.slice(one.length))),
+  )
+}
+
 export const careOf = (text: string) => ({
   sends: SENDS.test(text),
   pays: PAYS.test(text),
