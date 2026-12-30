@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -37,6 +38,7 @@ Object.assign(globalThis, { window: dom, document: dom.document, IS_REACT_ACT_EN
 Object.defineProperty(globalThis, 'navigator', { configurable: true, value: dom.navigator })
 Object.assign(dom, {
   api: {
+    selectLocalFile: () => picker(),
     mexericaAttachmentScope: async () => 'scope',
     mexericaUploadAttachment: (request: AttachmentUpload) => upload(request),
     mexericaCancelAttachment: async (id: string) => {
@@ -45,12 +47,6 @@ Object.assign(dom, {
     onMexericaAttachmentProgress: () => () => {},
   },
 })
-const realApi = { ...(await import('../../api')) }
-
-mock.module('../../api', () => ({
-  ...realApi,
-  api: { ...realApi.api, selectLocalFile: () => picker() },
-}))
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: userId }) }))
 mock.module('../../components/ui/toast', () => ({
   toast: { apiError: () => {}, info: (message: string) => notices.push(message) },

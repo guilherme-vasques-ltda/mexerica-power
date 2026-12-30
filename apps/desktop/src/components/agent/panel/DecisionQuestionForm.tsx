@@ -128,7 +128,6 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
             {state.other && typeable && (
               <div data-card-answer-field>
                 <AnswerField
-                  key={asked}
                   photos={reply && upload.available ? { ...upload, index } : undefined}
                   text={state.words}
                   onText={(words) => update(index, { ...state, words })}

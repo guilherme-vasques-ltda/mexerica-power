@@ -117,7 +117,12 @@ export function wakeUpKey(message: PendingUserMessage): string {
     return `bot-topic ${message.id}`
   const url = message.source === 'agent.resource' ? message.metadata?.resourceUrl : undefined
 
-  return url ? `${url} ${message.renderedText}` : ''
+  if (!url) return ''
+  const pauseVersion = message.metadata?.groupPauseVersion
+
+  return pauseVersion
+    ? `${url} ${pauseVersion} ${message.renderedText}`
+    : `${url} ${message.renderedText}`
 }
 
 /** The usage limit holding the queue: its reset only when known, and none once it has passed. */

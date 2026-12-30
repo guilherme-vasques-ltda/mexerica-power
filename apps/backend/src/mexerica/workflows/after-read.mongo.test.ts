@@ -356,6 +356,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a workflow after a plugin read',
     expect(presented.status).toBe('waiting_approval')
     expect(presented.lastVerdict).toBeNull()
     expect(presented.lastOutput).toBe('')
+    expect(presented.proof).toEqual({
+      stageKey: 'second',
+      attempt: 0,
+      round: 0,
+      status: 'withheld',
+    })
     expect(presented.receipts).toHaveLength(2)
     expect(presented.receipts[0]?.status).toBe('recorded')
     expect(presented.receipts[1]).toMatchObject({

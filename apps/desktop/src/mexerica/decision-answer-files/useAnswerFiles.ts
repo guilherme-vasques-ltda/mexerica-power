@@ -66,7 +66,7 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
   state.current = current
 
   useLayoutEffect(() => {
-    lifetime.current = key ? Symbol('answer form') : undefined
+    lifetime.current = key ? Symbol('answer file editor') : undefined
     if (place) forgetOlderFiles(place)
 
     return () => {
@@ -176,7 +176,9 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
   }
 
   function replace(file: AnswerFile, path: string) {
-    if (state.current.key !== key || !state.current.files.some(({ id }) => id === file.id)) return
+    const sameAttempt = state.current.files.some((item) => item.transferId === file.transferId)
+
+    if (state.current.key !== key || !sameAttempt) return
     active.current.delete(file.transferId)
     cancel(file.transferId)
     const next = { ...newFile(file.index, path, file.inline), id: file.id }
@@ -187,6 +189,7 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
 
   async function choose(index: number, replaceId?: string) {
     const opened = lifetime.current
+    const file = state.current.files.find((item) => item.id === replaceId)
 
     if (!opened || !window.api?.mexericaUploadAttachment) return
     try {
@@ -198,9 +201,7 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
 
         return
       }
-      const file = state.current.files.find((item) => item.id === replaceId)
-
-      if (!file) return
+      if (!file || !state.current.files.some((item) => item.transferId === file.transferId)) return
       if (file.inline && (paths.length !== 1 || !isImageAttachmentPath(paths[0]!))) {
         toast.error(t('Could not attach files'))
 
@@ -283,7 +284,7 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
     remove,
     discard: () => {
       for (const file of files) remove(file.id)
-      if (lifetime.current) lifetime.current = Symbol('discarded answer')
+      if (lifetime.current) lifetime.current = Symbol('answer file editor')
       deleteDraft(key)
     },
     retry: (file: AnswerFile) => replace(file, file.path),

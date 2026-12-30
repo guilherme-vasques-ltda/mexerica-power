@@ -87,6 +87,7 @@ export type MessageMetadata = MessageHintMetadata & {
   askedBy?: string // Mexerica: the person behind a system message (own-request/mark.ts)
   askedByOthers?: true // Mexerica: work a Bot hands over that not only its owner asked for (own-request/mark.ts)
   askedFrom?: { sessionId: string; at: string } // Mexerica: the turn the work comes from (own-request/mark.ts)
+  groupPauseVersion?: string
   postsFrom?: number // Mexerica: the first post a channel's wake notice brings (own-request/mark.ts)
   outsideSpans?: [number, number][] // Mexerica: a meeting message's call ranges, fenced for the model
 }
@@ -208,6 +209,9 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
     ...(device ? { device } : {}),
     source: m.source,
     sentAt: m.sentAt,
+    ...(m.source === 'agent.resource' && nonEmpty(m.groupPauseVersion)
+      ? { groupPauseVersion: m.groupPauseVersion }
+      : {}),
     ...(m.source === 'agent.thread' ? { sourceSessionId: m.sourceSessionId } : {}),
     ...(botTopicRelay ? { botTopicRelay } : {}),
     ...(m.source === 'agent.resource' && nonEmpty(m.resourceUrl)
@@ -280,6 +284,7 @@ export function attributionHeader(id: string, metadata: unknown): string {
     decisionId: _decisionId,
     askedByOthers: _askedByOthers,
     askedFrom: _askedFrom,
+    groupPauseVersion: _groupPauseVersion,
     postsFrom: _postsFrom,
     outsideSpans: _outsideSpans,
     ...trusted

@@ -53,4 +53,5 @@
     <string name="mex_team_call">Panggil</string>
     <string name="mex_team_local_language">Bahasa hanya disimpan di perangkat ini.</string>
     <string name="mex_team_admin_rule">Hanya admin yang masih aktif yang dapat memberikan akses admin.</string>
+    <string name="mex_guest_notice">Pemilik Agen dapat membaca apa yang diposting di obrolan ini selama Agen ada di dalamnya. Di sini Agen hanya membalas dan memberi reaksi, tanpa akun, file, atau alat milik pemiliknya.</string>
 </resources>

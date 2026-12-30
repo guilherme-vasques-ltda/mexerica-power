@@ -36,19 +36,19 @@ function chip(file: AnswerFile) {
   return el
 }
 
-const loadedPaths = new WeakMap<HTMLElement, string>()
+const previewAttempts = new WeakMap<HTMLElement, string>()
 
 function drawChip(el: HTMLElement, file: AnswerFile, number: number) {
   const label = `${t('Image')} #${String(number)}`
 
   el.title = file.name
-  if (loadedPaths.get(el) !== file.path) {
-    loadedPaths.set(el, file.path)
+  if (previewAttempts.get(el) !== file.transferId) {
+    previewAttempts.set(el, file.transferId)
     el.replaceChildren()
     void api
       .readImageAttachment(file.path)
       .then((thumb) => {
-        if (!thumb?.url || !el.isConnected || loadedPaths.get(el) !== file.path) return
+        if (!thumb?.url || !el.isConnected || previewAttempts.get(el) !== file.transferId) return
         const image = document.createElement('img')
 
         image.alt = ''

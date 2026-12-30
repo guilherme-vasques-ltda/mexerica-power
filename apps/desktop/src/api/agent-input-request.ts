@@ -39,6 +39,7 @@ export type AgentInputRequest = {
   toolCallId?: string
   approvalWaitId?: string
   approvalTimedOut?: boolean
+  approvalNeedsDetails?: boolean
   approvalTitle?: string
   approvalAskAgain?: boolean
   approvalExplainable?: boolean

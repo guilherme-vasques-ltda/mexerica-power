@@ -8,25 +8,25 @@ import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { UIMessage } from 'ai'
 
-/** Run after dequeue, when the current conversation and execution principal are known. */
-export async function decisionAnswerMessage(
+/** Resolve files for this execution. The queue keeps the original answer for retries. */
+export async function withAnswerAttachments(
   message: PendingUserMessage,
-  conversation: AgentConversation,
+  conversation: AgentConversation | null,
   actor: string,
-): Promise<UIMessage> {
+): Promise<PendingUserMessage> {
   const files = message.answerAttachments ?? []
+
+  if (!files.length) return message
   const included =
-    files.length > 0 &&
     message.actorUserId === actor &&
+    !!conversation &&
     message.answerSessionId === conversation.sessionId &&
     !!conversation.teamId &&
     privateAnswerConversation(conversation, actor) &&
     Boolean(await getTeamMembership(actor, conversation.teamId))
   const instruction = included
     ? attachmentInstructions(files)
-    : files.length > 0
-      ? 'The files offered with this answer are no longer available to this conversation.'
-      : ''
+    : 'The files offered with this answer are no longer available to this conversation.'
   const history =
     included && message.metadata?.answeredCard
       ? {
@@ -41,14 +41,29 @@ export async function decisionAnswerMessage(
       : message.metadata
 
   return {
+    ...message,
+    metadata: history,
+    renderedText: `${message.renderedText} ${instruction}`,
+  }
+}
+
+/** Run after dequeue, when the current conversation and execution principal are known. */
+export async function decisionAnswerMessage(
+  message: PendingUserMessage,
+  conversation: AgentConversation,
+  actor: string,
+): Promise<UIMessage> {
+  const resolved = await withAnswerAttachments(message, conversation, actor)
+
+  return {
     id: message.id,
     role: 'user',
-    metadata: history,
+    metadata: resolved.metadata,
     // The last line of the notice is for the Agent. Its Desktop view draws the answer entries above.
     parts: [
       {
         type: 'text',
-        text: instruction ? `${message.renderedText} ${instruction}` : message.renderedText,
+        text: resolved.renderedText,
       },
     ],
   }

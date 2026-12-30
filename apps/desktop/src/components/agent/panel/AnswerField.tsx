@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useRef } from 'react'
 
 import { useStableCallback } from '../../../hooks/useStableCallback'
@@ -137,6 +138,7 @@ export function AnswerField({
     >
       {photos ? (
         <AnswerPhotoInput
+          key={asked}
           field={editable}
           text={visible}
           label={label}
