@@ -8,7 +8,7 @@ import type { BindingShare } from '../lib/bindingShare.ts'
 import type { FileTransferGroup, MonitoringOverview } from '../types/app-misc.ts'
 
 export type WindowMonitoringApi = {
-  fileTransferCopyOne?(source: CopyTransferSource): Promise<CopyTransferResult>
+  fileTransferCopyOne?: (source: CopyTransferSource) => Promise<CopyTransferResult>
   atlasBindUptimeKumaInstance(
     teamId: string,
     input: {

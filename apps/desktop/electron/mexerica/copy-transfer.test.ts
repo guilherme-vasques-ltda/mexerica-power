@@ -85,7 +85,7 @@ test('a failed native write or revalidation preserves the previous copy and remo
   assert.equal(await testCopy.copy(async () => group('previous.pdf')), 'copied')
   const previous = testCopy.clipboard()
   const staged = await readdir(testCopy.directory)
-  const resolve = t.mock.fn(async () => group())
+  const resolve = t.mock.fn(async (): Promise<TransferGroup | null> => group())
 
   resolve.mock.mockImplementationOnce(async () => null, 1)
   assert.equal(await testCopy.copy(resolve), 'unavailable')
@@ -135,20 +135,26 @@ test('an expired or oversized transfer cannot reach the clipboard', async (t) =>
 
 test('a slow copy cannot replace a more recently requested copy', async (t) => {
   const testCopy = await fixture(t)
-  const entered = Promise.withResolvers<void>()
-  const finish = Promise.withResolvers<Response>()
+  let notifyRead!: () => void
+  let finishRead!: (response: Response) => void
+  const entered = new Promise<void>((resolve) => {
+    notifyRead = resolve
+  })
+  const finish = new Promise<Response>((resolve) => {
+    finishRead = resolve
+  })
   const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(bytes))
 
   fetch.mock.mockImplementationOnce(() => {
-    entered.resolve()
+    notifyRead()
 
-    return finish.promise
+    return finish
   })
   const old = testCopy.copy(async () => group('older.pdf'))
 
-  await entered.promise
+  await entered
   assert.equal(await testCopy.copy(async () => group('recent.pdf')), 'copied')
-  finish.resolve(new Response(bytes))
+  finishRead(new Response(bytes))
   assert.equal(await old, 'superseded')
   assert.equal(basename(testCopy.clipboard()), 'recent.pdf')
   assert.equal(testCopy.write.mock.callCount(), 1)
