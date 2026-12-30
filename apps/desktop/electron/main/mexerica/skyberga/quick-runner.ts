@@ -164,7 +164,7 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
         current?.screenLocked ? 'computer_screen_locked' : 'quick_paused',
       )
     }
-    const rechecked = deps.inspectSurface()
+    const rechecked = await deps.inspectSurface()
 
     if (rechecked.kind !== 'allowed' || !sameSurface(surface, rechecked.surface)) {
       cache.invalidate()
@@ -312,7 +312,7 @@ export function createQuickRunner(deps: QuickRunnerDeps) {
       }
       if (intent.kind === 'open_url') return runOpenUrl(intent.url, grant, signal, start)
 
-      const inspected = deps.inspectSurface()
+      const inspected = await deps.inspectSurface()
 
       if (inspected.kind === 'locked')
         return fail(intent.kind, grant.mode, start, 'computer_screen_locked')

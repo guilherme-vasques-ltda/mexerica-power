@@ -75,7 +75,7 @@ function rig(answer: () => ToolOutcome = () => toolDone, snapshot = () => ({ sta
       snapshot,
       signalFor: () => live.signal,
     },
-    driver: { surface: () => state.front },
+    lookInFront: async () => state.front,
     runtime: {
       checkCapture: () => ({ kind: 'allowed', surface: state.front }),
       quickInput: async () => 'sent',

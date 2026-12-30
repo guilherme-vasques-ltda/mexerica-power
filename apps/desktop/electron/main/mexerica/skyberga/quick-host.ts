@@ -70,11 +70,12 @@ export function createQuickHostHooks(
   ): Promise<{ ok: boolean; error?: QuickRunError }> {
     if (platform !== 'darwin' && platform !== 'win32') return unsupported
     if (grant.mode !== 'act') return { ok: false, error: 'quick_not_allowed' }
+    const seen = await core.lookInFront(signal)
     const flags = quick()
 
-    if (signal.aborted || !core.current(grant) || !flags.enabled || !flags.instant)
+    if (!seen || signal.aborted || !core.current(grant) || !flags.enabled || !flags.instant)
       return { ok: false, error: 'quick_stale_target' }
-    const admitted = core.runtime.checkCapture(grant)
+    const admitted = core.runtime.checkCapture(grant, seen)
 
     if (admitted.kind !== 'allowed') return { ok: false, error: refusal(admitted.kind) }
     if (!sameSurface(surface, admitted.surface)) return { ok: false, error: 'quick_stale_target' }
@@ -123,12 +124,14 @@ export function createQuickHostHooks(
 
       return { grant, paused: snap.state === 'paused_human', screenLocked: false }
     },
-    inspectSurface: () => {
-      const sample = core.driver.surface()
+    inspectSurface: async () => {
+      const grant = core.controller.grant()
+      const signal = grant && core.controller.signalFor(grant)
+      const sample = signal ? await core.lookInFront(signal) : null
 
       return sample ? { kind: 'allowed', surface: sample } : { kind: 'unavailable' }
     },
-    safetyCheck: (_intent, grant) => core.runtime.checkCapture(grant),
+    safetyCheck: (_intent, grant, seen) => core.runtime.checkCapture(grant, seen),
     clearInk: () => core.ink.clear('user'),
     pauseSession: pause,
     resumeSession: () => core.work.resume(),
@@ -186,14 +189,14 @@ export function createQuickHostHooks(
       const before = core.runtime.checkOpen(grant)
 
       if (before.kind !== 'allowed') return { ok: false, error: refusal(before.kind) }
-      const front = core.driver.surface()
-
       pendingUrl?.abort()
       const opening = new AbortController()
 
       pendingUrl = opening
       try {
+        const front = await core.driver.probe(signal)
         const shell = await loadShell()
+        const now = await core.driver.probe(signal)
         const flags = quick()
 
         if (
@@ -204,7 +207,6 @@ export function createQuickHostHooks(
           !flags.instant
         )
           return { ok: false, error: 'quick_stale_target' }
-        const now = core.driver.surface()
         const sameFront = front && now ? sameSurface(front, now) : front === now
 
         if (core.runtime.checkOpen(grant).kind !== 'allowed' || !sameFront)

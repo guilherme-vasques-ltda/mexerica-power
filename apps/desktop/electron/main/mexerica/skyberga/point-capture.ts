@@ -97,7 +97,7 @@ function inside(at: number, size: number, from: number, total: number): [number,
   const start = Math.max(at, from)
   const length = Math.min(at + size, from + total) - start
 
-  if (length <= 0 || length >= LEAST) return [start, length]
+  if (length <= 0 || length >= LEAST || total < LEAST) return [start, length]
 
   return [Math.max(from, Math.min(start, from + total - LEAST)), LEAST]
 }
