@@ -40,11 +40,11 @@ const TOOL_DESCRIPTION =
 
 export const chromeExtNote =
   '## Mexerica Chrome Extension\n' +
-  'You have the `chrome_extension` tool (in `nuphos-tools`) to see and operate the user’s Chrome browser when the Mexerica Chrome Extension side panel is open. ' +
+  'You have the `chrome_extension` tool (in `nuphos-tools`) to see and operate the user’s Chrome browser when its side panel is open. ' +
   'When connected, each turn’s `Chrome extension connected:` lead lists every active side panel (`linkId`, `tabId`, current page URL and title, driver/background mode, and whether it is attached to this conversation). ' +
-  'Call `chrome_extension` with `op: "status"` anytime to refresh where Chrome is connected, and pass `linkId` if multiple panels are open. ' +
+  'Call `chrome_extension` with `op: "status"` anytime to refresh it, and pass `linkId` if multiple panels are open. ' +
   'Use `look`, `capture`, `act`, `act_batch`, `open_background`, `list_tabs`, `focus_tab`, `close_tab`, `devtools`, `list_downloads`, `open_download`, and `handoff` (for login, 2FA, CAPTCHA, or payment). ' +
-  `If no panel is connected and a task needs the user’s Chrome browser: ${NO_PANEL}`
+  `If no panel is connected and a task needs their Chrome: ${NO_PANEL}`
 
 const OWNER_ONLY =
   "Refused: only this Bot's owner can ask to use their Chrome, and this turn has a request from someone else. " +
