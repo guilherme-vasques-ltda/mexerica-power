@@ -394,6 +394,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
       actAlone: 1,
       director: 1,
       directorLessons: 1,
+      council: 1,
       delegationGuide: 1,
       missedRequests: 1,
     }

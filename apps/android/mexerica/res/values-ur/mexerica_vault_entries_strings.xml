@@ -10,14 +10,14 @@
     <string name="mexerica_vault_entries_unavailable">اس ڈیوائس پر دستیاب نہیں ہے</string>
     <string name="mexerica_vault_entries_unavailable_body">اس آلہ کے ساتھ اشتراک نہیں کیا گیا، یا کسی نئی ایپ کے ذریعے محفوظ نہیں کیا گیا۔</string>
     <string name="mexerica_vault_entries_failed">والٹ اندراجات نہیں کھل سکے۔</string>
-    <string name="mexerica_vault_entries_alias_shown">ایجنٹ کے لیے نام: %1$s</string>
+    <string name="mexerica_vault_entries_alias_shown">ایجنٹوں کے لیے نام: %1$s</string>
     <string name="mexerica_vault_entries_hidden_value">چھپی ہوئی قدر</string>
     <string name="mexerica_vault_entries_save_copy">ایک کاپی محفوظ کریں…</string>
     <string name="mexerica_vault_entries_delete_title">%1$s کو حذف کریں؟</string>
     <string name="mexerica_vault_entries_delete_body">ہر آلہ اسے کھو دیتا ہے۔ اسے کالعدم نہیں کیا جا سکتا۔</string>
     <string name="mexerica_vault_entries_new_type">نیا %1$s</string>
     <string name="mexerica_vault_entries_title_hint">صرف آپ کے آلات پر دکھایا گیا ہے۔</string>
-    <string name="mexerica_vault_entries_alias_hint">اختیاری یہ نام ایجنٹ کو دکھایا گیا ہے۔ ذاتی ڈیٹا چھوڑ دو.</string>
+    <string name="mexerica_vault_entries_alias_hint">اختیاری۔ یہ نام ایجنٹ کو دکھایا جاتا ہے؛ ذاتی ڈیٹا شامل نہ کریں۔</string>
     <string name="mexerica_vault_entries_bot_hint">جب آپ اس آئٹم کا اشتراک کرتے ہیں تو ایجنٹ کو دکھایا جاتا ہے۔</string>
     <string name="mexerica_vault_entries_masked_hint">پوشیدہ AI کو کبھی نہیں بھیجا گیا۔</string>
     <string name="mexerica_vault_entries_keep">محفوظ شدہ قدر کو برقرار رکھنے کے لیے خالی چھوڑ دیں</string>
@@ -51,7 +51,7 @@
     <string name="mexerica_vault_entries_field_main_phone">مین فون</string>
     <string name="mexerica_vault_entries_field_text">متن</string>
     <string name="mexerica_vault_entries_field_file">فائل</string>
-    <string name="mexerica_vault_entries_field_alias">ایجنٹ کے لیے نام</string>
+    <string name="mexerica_vault_entries_field_alias">ایجنٹوں کے لیے نام</string>
     <string name="mexerica_vault_entries_field_title">عنوان</string>
     <string name="mexerica_vault_entries_error_required">درکار ہے۔</string>
     <string name="mexerica_vault_entries_error_too_long">بہت لمبا</string>

@@ -91,6 +91,162 @@ test('joins split text nodes across spans and maps ranges via CSS highlights', (
   assert.equal(doc.querySelectorAll('style[data-broadcast-style]').length, 0)
 })
 
+test('custom terms mask rich text and form fields while keeping selections and message values', () => {
+  const { win, doc } = createDoc(
+    '<p>Show <em>Aster</em> <b>North</b></p><textarea name="message">Ask ASTER NORTH</textarea>',
+  )
+  const store = withHighlights(win)
+  const paragraph = doc.querySelector('p')!
+  const composer = doc.querySelector('textarea')!
+  const selection = doc.getSelection()!
+  const range = doc.createRange()
+
+  range.selectNodeContents(paragraph)
+  selection.addRange(range)
+  const cleanup = maskBroadcastText(doc, { terms: ['Aster North'] })
+
+  assert.equal(store.get('broadcast')?.size, 1)
+  assert.equal(composer.hasAttribute('data-broadcast-mask'), true)
+  assert.equal(selection.toString(), 'Show Aster North')
+  assert.equal(composer.value, 'Ask ASTER NORTH')
+  cleanup()
+  assert.equal(store.has('broadcast'), false)
+  assert.equal(composer.hasAttribute('data-broadcast-mask'), false)
+  assert.equal(selection.toString(), 'Show Aster North')
+})
+
+test('custom terms cover blocks beyond the initial batch until their masks are ready', async () => {
+  const { doc } = createDoc(
+    '<p id="first">Public</p><div id="client"><span>As</span><strong>ter North</strong></div>',
+  )
+  const cleanup = maskBroadcastText(doc, {
+    terms: ['Aster North'],
+    maxNodesPerFlush: 1,
+    debounceMs: 20,
+  })
+  const first = doc.getElementById('first')!
+  const client = doc.getElementById('client')!
+
+  assert.equal(first.hasAttribute('data-broadcast-pending'), false)
+  assert.equal(client.hasAttribute('data-broadcast-pending'), true)
+  await waitFor(() => !client.hasAttribute('data-broadcast-pending'), 'client mask')
+  assert.equal(client.querySelector('span')!.hasAttribute('data-broadcast-mask'), true)
+  assert.equal(client.querySelector('strong')!.hasAttribute('data-broadcast-mask'), true)
+  assert.equal(client.textContent, 'Aster North')
+  cleanup()
+})
+
+test('joining spans for custom terms preserves the built-in masks within a span', () => {
+  const address = ['10', '0', '0', '1'].join('.')
+  const { win, doc } = createDoc(
+    `<div><span id="host">node ${address}</span><span>connected</span></div>`,
+  )
+  const highlights = withHighlights(win)
+  const cleanup = maskBroadcastText(doc, { terms: ['Aster North'] })
+
+  assert.deepEqual(maskedIn(highlights, doc.getElementById('host')!.firstChild!), [address])
+  cleanup()
+})
+
+test('changed inline text stays covered during the observer callback until it is rescanned', async () => {
+  const { win, doc } = createDoc(
+    '<div id="listing"><div id="name"><span>Aster </span><span id="revision">South</span></div><p id="public">Public</p></div>',
+  )
+  const cleanup = maskBroadcastText(doc, { terms: ['Aster North'], debounceMs: 20 })
+  const name = doc.getElementById('name')!
+  const publicLine = doc.getElementById('public')!
+  const revision = doc.getElementById('revision')!
+  const observed = new Promise<void>((resolve) => {
+    const observer = new win.MutationObserver(() => {
+      observer.disconnect()
+      resolve()
+    })
+
+    observer.observe(win.document.getElementById('revision')!, {
+      characterData: true,
+      subtree: true,
+    })
+  })
+
+  assert.equal(name.hasAttribute('data-broadcast-pending'), false)
+  revision.firstChild!.nodeValue = 'North'
+  await observed
+  assert.equal(name.hasAttribute('data-broadcast-pending'), true)
+  assert.equal(publicLine.hasAttribute('data-broadcast-pending'), false)
+  await waitFor(() => !name.hasAttribute('data-broadcast-pending'), 'changed name mask')
+  assert.equal(revision.hasAttribute('data-broadcast-mask'), true)
+  cleanup()
+})
+
+test('a short term is covered beside other text, and a name across a line break', () => {
+  const { win, doc } = createDoc(
+    '<div><span id="chat">Ana</span><span>3</span></div>' +
+      '<ul><li><b id="item">Ana</b><span>12:30</span></li></ul>' +
+      '<table><tr><td><span id="cell">Ana</span><i>gestora</i></td></tr></table>' +
+      '<p id="wrapped">Casa<br>Sol</p>',
+  )
+  const highlights = withHighlights(win)
+  const cleanup = maskBroadcastText(doc, { terms: ['Ana', 'Casa Sol'] })
+
+  for (const id of ['chat', 'item', 'cell'])
+    assert.deepEqual(maskedIn(highlights, doc.getElementById(id)!.firstChild!), ['Ana'], id)
+  const wrapped = doc.getElementById('wrapped')!
+  const range = [...highlights.get('broadcast')!].find(
+    (r) => r.startContainer.parentNode === wrapped,
+  )!
+
+  assert.deepEqual(
+    [range.startOffset, range.endContainer.nodeValue, range.endOffset],
+    [0, 'Sol', 3],
+  )
+  cleanup()
+})
+
+test('the mask paints above the highlights of the find bar', () => {
+  const { win, doc } = createDoc('<p>Casa Sol</p>')
+  const highlights = withHighlights(win)
+  const cleanup = maskBroadcastText(doc, { terms: ['Casa Sol'] })
+
+  assert.equal((highlights.get('broadcast') as unknown as { priority: number }).priority, 1)
+  cleanup()
+})
+
+test('text that arrives in pieces is covered before the next frame and never left invisible', async () => {
+  const { win, doc } = createDoc('<p id="reply">Oi</p>')
+  const highlights = withHighlights(win)
+  const cleanup = maskBroadcastText(doc, { terms: ['Casa Sol'] })
+  const reply = doc.getElementById('reply')!
+  const text = reply.firstChild as Text
+
+  for (const piece of [', a Casa', ' Sol', ' confirmou']) {
+    text.appendData(piece)
+    // Observers run in microtasks; a frame can only paint after them.
+    await Promise.resolve()
+    await Promise.resolve()
+    assert.equal(reply.hasAttribute('data-broadcast-pending'), false)
+    assert.deepEqual(maskedIn(highlights, text), text.data.includes('Casa Sol') ? ['Casa Sol'] : [])
+  }
+  cleanup()
+})
+
+test('hides a term in the text of a drawing and in the hint of an empty field', async () => {
+  const { win, doc } = createDoc(
+    '<svg><text id="node"><tspan>Casa</tspan><tspan> Sol</tspan></text></svg><input id="field" placeholder="Falar com Casa Sol" />',
+  )
+
+  withHighlights(win)
+  const cleanup = maskBroadcastText(doc, { terms: ['Casa Sol'] })
+  const field = doc.getElementById('field') as HTMLInputElement
+  const masked = (el: Element) => el.hasAttribute('data-broadcast-mask')
+
+  assert.ok([...doc.querySelectorAll('tspan')].every(masked))
+  assert.equal(masked(field), true)
+  field.placeholder = 'Buscar'
+  await waitFor(() => !masked(field), 'the new hint')
+  cleanup()
+  assert.equal(doc.querySelectorAll('[data-broadcast-mask]').length, 0)
+})
+
 test('masks sensitive input and textarea visually without altering .value', () => {
   const { doc } = createDoc('<input id="email" type="text" /><textarea id="notes"></textarea>')
   const input = doc.getElementById('email') as HTMLInputElement

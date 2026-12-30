@@ -42,6 +42,7 @@ Choose **No backup** or **Turn off the backup** to turn it off. Undoing a change
 
 ## Dictation (Speech-to-Text in the Composer)
 - **On iPhone**, tap the microphone inside the message field. Your draft stays visible above the dots and elapsed time. Tap the microphone again to transcribe into the draft, the arrow to transcribe and send, or × to discard just the recording. The waveform button beside the field starts a separate live call when available.
+- **On iPhone with an updated app, when the server has no dictation of its own,** the iPhone turns your voice into text by itself, in messages and in the answers you write in the Inbox, and the recording never leaves it. The words go into the draft for you to read before sending. The microphone does not appear when the iPhone cannot recognize its language offline. An older app still sends the recording to the server, which refuses it.
 - **Standard dictation (`Cmd+Shift+U` / `Ctrl+Shift+U`):** uses the server's OpenAI `gpt-transcribe` when configured, not your personal key. Limits: up to **10 minutes** per recording and **25 MiB** audio size.
 - **Dictation with your own key:** in **Settings → Voice → Reading and dictation**, choose who turns your speech into text. The service list shows what is included, what uses your own paid key and what still needs a connection:
   - **OpenAI:** `gpt-transcribe` (max 25 MiB)
@@ -63,7 +64,7 @@ Choose **No backup** or **Turn off the backup** to turn it off. Undoing a change
 
 ## Agent Voice / Read Aloud (Text-to-Speech)
 
-On Desktop, if generated audio is too large to play, the app explains why and the written reply stays in the conversation. Starting a new playback is up to you.
+On Desktop, the app tells you when the audio is too large to play or when it was interrupted while arriving. The written reply stays in the conversation. Starting a new playback is up to you.
 
 - **Device voice (OS):** free, built-in, runs locally.
 - **Own-key read aloud (up to 4,000 chars / 32 MiB per request):**
@@ -119,3 +120,7 @@ On Desktop, if you can connect ElevenLabs and have no working connection, open *
 ### Repeated dictation on Desktop
 
 If the person asks to send a short dictation immediately and a phrase appears unusually often, the original text stays in the draft for review. Edit it, send it as written or clear it and dictate again. This does not send a second recording to the provider.
+
+### Dictate an Inbox answer on iPhone or Android
+
+Open a regular question and tap **Other…** if the text field is hidden. Tap the microphone beside the field and then the square. Review the text added to the draft before sending. In a form only one field records at a time. Send waits until recording and transcription finish. The X cancels the take and keeps what you typed. Leaving the question or switching accounts or teams discards an unfinished recording. Credentials, approvals and dismissal reasons have no microphone.

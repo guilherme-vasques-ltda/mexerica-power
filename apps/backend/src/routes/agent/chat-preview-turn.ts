@@ -224,7 +224,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   if (args.observeRepeatedFailures && !prepared.carried.every(isAutomationQueueEntry))
     repeats.stopFailures()
 
-  installPreviewFrameConsumer(state, toolLog, prepared.memory)
+  installPreviewFrameConsumer(state, toolLog, prepared.memory, orderedParts)
 
   const access = await previewTurnAccess(args, prepared, () => state.unbind(), executionId)
   const isolated = Boolean(prepared.publicSearchRevision)

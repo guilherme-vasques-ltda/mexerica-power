@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_pages_title">Moje strony</string>
-    <string name="mexerica_pages_description">Strony utworzone przez Twoi Agenci i opublikowane przez Ciebie w internecie.</string>
+    <string name="mexerica_pages_description">Strony utworzone przez Twoich Agentów i opublikowane przez Ciebie w internecie.</string>
     <string name="mexerica_pages_load_failed">Nie udało się wczytać Twoich stron.</string>
     <string name="mexerica_pages_empty">Nic jeszcze nie opublikowano. W Mexerica na swoim komputerze poproś Agenta o stronę i wybierz Publikuj na jej karcie.</string>
     <string name="mexerica_pages_search">Szukaj stron</string>

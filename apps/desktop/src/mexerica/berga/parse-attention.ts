@@ -65,6 +65,9 @@ export function parseAttention(raw: unknown): BergaAttentionItem[] {
             title,
             projectId,
             runId,
+            ...(entry.kind === 'workflow_waiting' && entry.resultWithheld === true
+              ? { resultWithheld: true as const }
+              : {}),
             at: text(entry.at) ?? '',
           },
           entry,

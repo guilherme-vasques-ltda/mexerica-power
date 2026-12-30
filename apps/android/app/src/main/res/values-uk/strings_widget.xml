@@ -2,17 +2,17 @@
 <resources>
     <string name="widget_bot_name">Агент</string>
     <string name="widget_bots_name">Агенти</string>
-    <string name="widget_bot_description">Статус Агент. Показує потрібного Агент або виберіть одного.</string>
-    <string name="widget_bots_description">Статус ваших Агент — спершу ті, кому ви потрібні.</string>
-    <string name="widget_bot_pick_hint">Залиште порожнім, щоб показувати потрібного Агент.</string>
-    <string name="widget_bots_pick_hint">Залиште порожнім, щоб спершу показувати важливих Агент.</string>
+    <string name="widget_bot_description">Останній допис Агента. Показує Агента, який чекає на вас, або виберіть одного.</string>
+    <string name="widget_bots_description">Останні дописи ваших Агентів, спершу ті, що чекають на вас.</string>
+    <string name="widget_bot_pick_hint">Залиште порожнім, щоб показувати Агента, який чекає на вас.</string>
+    <string name="widget_bots_pick_hint">Залиште порожнім, щоб спершу показувати Агентів, які чекають на вас.</string>
     <string name="widget_caught_up">Усе переглянуто</string>
-    <string name="widget_bot_not_found">Агент не знайдено</string>
-    <string name="widget_pick_another">Натисніть і утримуйте, щоб вибрати іншого Агент.</string>
+    <string name="widget_bot_not_found">Агента не знайдено</string>
+    <string name="widget_pick_another">Натисніть і утримуйте, щоб вибрати іншого Агента.</string>
     <string name="widget_no_bots">Ще немає Агентів</string>
-    <string name="widget_create_bot">Створіть Агент у Mexerica, щоб бачити його дописи тут.</string>
+    <string name="widget_create_bot">Створіть Агента в Mexerica, щоб бачити тут його дописи.</string>
     <string name="widget_sign_in">Увійти в Mexerica</string>
-    <string name="widget_signed_out_message">Ваші Агенти і їхній статус з’являться тут.</string>
+    <string name="widget_signed_out_message">Тут з’являтимуться ваші Агенти та їхні останні дописи.</string>
     <string name="widget_working">Робота…</string>
     <string name="widget_new_post">Новий допис</string>
     <string name="widget_no_new_posts">Немає нових дописів</string>

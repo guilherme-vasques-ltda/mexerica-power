@@ -9,9 +9,11 @@ import { scopeOf } from './bridge.ts'
 import { useHudVoice, useNoDictation } from './dictation.ts'
 import { useContentSize, useHudSettings } from './hud-shell-hooks.ts'
 import { HudPoint } from './HudPoint'
+import { HudReply } from './HudReply'
 import { pcPanel } from './pc.ts'
 import { PointAndAskCard } from './PointAndAskCard'
 import { BarPoint } from './PointHelp'
+import { canPoint } from './point-rules.ts'
 import { resolveSkybergaPreloadApi } from './preload-adapter.ts'
 import { CloseJob } from './JobResults'
 import { useEndedJobs } from './useEndedJobs.ts'
@@ -65,6 +67,8 @@ export type SkybergaHudAppProps = {
   /** Draws the panel as the bar at the top of the screen. Left out, it is the panel alone. */
   bar?: BarWiring
 }
+
+const ON_ITS_WAY = { id: 'crop', status: 'working', text: '', waiting: 0 } as const
 
 type ShellProps = Omit<SkybergaHudAppProps, 'api'> & { api: SkybergaPreloadApi }
 
@@ -134,11 +138,14 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
     live,
     recording: voice?.recording,
     update: job.update,
+    sending: crop.sending,
   })
+  const pointable = bar !== undefined && canPoint(bar, snapshot?.state)
   const { open, small, setOpen, hover } = useBarShape(
     barState.attention || Boolean(props.localNotice) || crop.unsent,
     `${snapshot?.state === 'paused_human' ? 'paused' : ''}/${String(bar?.update.home)}/${barState.results.map(({ text }) => text).join()}`,
     dictated,
+    pointable,
   )
 
   // Main asks for the keyboard and names the place. `approval` lands on the approval card and
@@ -234,6 +241,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
           onEnd={barState.end === 'stop' ? stop : props.onClose}
           onOpen={setOpen}
           onMove={bar.onMove}
+          onPoint={pointable ? () => bar.onPoint?.('start') : undefined}
         >
           {!small && (
             <BarPoint {...bar} state={snapshot?.state} shortcut={settings.shortcuts?.pointAndAsk} />
@@ -261,7 +269,7 @@ function HudShell({ api, conversationId, autoStart, now = Date.now, ...props }: 
         </div>
       )}
       <HudPoint point={point} standalone={!selection} now={now} />
-      {props.reply}
+      {crop.sending ? <HudReply reply={ON_ITS_WAY} onClose={() => {}} /> : props.reply}
       {props.localNotice && (
         <p role="status" className="rounded-xl bg-surface p-3 text-[12px] text-main">
           {props.localNotice}

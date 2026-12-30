@@ -75,7 +75,7 @@ export type WindowDeviceApi = LocalImageApi & {
   onLocalRuntimeState(cb: (state: LocalRuntimeState) => void): () => void
   localRuntimeRefresh(): Promise<LocalRuntimeState>
   /** Lists this computer's own agent of a provider again, with the sign-in its CLI has. */
-  localRuntimeAdopt(provider: LocalAgentProvider): Promise<LocalRuntimeState>
+  localRuntimeAdopt(provider: LocalAgentProvider, offer?: string): Promise<LocalRuntimeState>
   /** Read-only: the runtimes whose tools are on this computer; never starts or registers one. */
   localRuntimeFindInstalled(): Promise<LocalAgentProvider[]>
   /** Opens a file picker for the CLI the scan missed; true once one that runs is kept. */

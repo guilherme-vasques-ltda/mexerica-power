@@ -12,7 +12,14 @@ import { zv } from '@/lib/validate'
 import { skillPacksEnabled } from './flag'
 import { checkSkillPackUpdates, removeSkillPack, updateSkillPack } from './pack-updates'
 import { defaultSkillPackDeps, installSkillPack, listSkillPacks, previewSkillPack } from './packs'
-import { appSessionGate, isAppSession, isPersonal, requireRole, scopeOf } from './scope-gates'
+import {
+  appSessionGate,
+  confirmSkillEditor,
+  isAppSession,
+  isPersonal,
+  requireRole,
+  scopeOf,
+} from './scope-gates'
 
 import type { SkillPackDeps } from './packs'
 import type { ScopeContext as PackContext, ScopeVariables as Variables } from './scope-gates'
@@ -94,7 +101,10 @@ export function createSkillPackRoutes(
         scopeOf(c),
         c.req.param('id'),
         c.req.valid('json'),
-        mutationContext(c, 'install', c.req.valid('json')),
+        {
+          ...mutationContext(c, 'install', c.req.valid('json')),
+          confirmAccess: () => confirmSkillEditor(c),
+        },
         deps,
       )
 
@@ -116,7 +126,10 @@ export function createSkillPackRoutes(
         scopeOf(c),
         c.req.param('id'),
         c.req.valid('json'),
-        mutationContext(c, 'update', c.req.valid('json')),
+        {
+          ...mutationContext(c, 'update', c.req.valid('json')),
+          confirmAccess: () => confirmSkillEditor(c),
+        },
         deps,
       )
 

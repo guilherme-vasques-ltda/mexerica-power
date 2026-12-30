@@ -90,7 +90,7 @@
     <string name="chats_members_people">人員</string>
     <string name="chats_members_add_bot">新增智慧體</string>
     <string name="chats_members_your_bots">你的智慧體</string>
-    <string name="chats_members_add_bot_note">新增你的智慧體後，這裡的每個人都能和它對話。需要核准的事項仍會在它自己的聊天中等你處理。</string>
+    <string name="chats_members_add_bot_note">加入你的智慧體後，這裡的每個人都能跟它說話。需要核准的動作仍會在它自己的對話裡等你處理。</string>
     <string name="chats_members_you">%1$s（你）</string>
     <string name="chats_members_add">新增 %1$s</string>
     <string name="chats_members_leave">離開聊天</string>

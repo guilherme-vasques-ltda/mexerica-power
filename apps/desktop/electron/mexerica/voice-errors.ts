@@ -80,5 +80,10 @@ export const VOICE_ERRORS: Record<string, string> = {
   image_no_space: "There is no room in the Bot's files",
   image_order_changed: 'This request changed; ask the Bot for a new card',
   image_order_expired: 'This card expired: nothing was sent',
+  fal_not_allowed: 'This Agent may not use the fal.ai key',
+  fal_key_missing: 'Save a working fal.ai key first',
+  fal_daily_limit: 'This Agent reached its fal.ai requests for today',
+  fal_batch_changed: 'This batch changed; look at it again',
+  fal_batch_expired: 'This card expired: nothing was sent',
   voice_cost_cap_reached: 'The monthly voice cap you set was reached',
 }

@@ -11,21 +11,20 @@ export function OwnBotPicker({
   picked,
   disabled,
   onToggle,
+  label = t('Which Bots can use it'),
+  hint = t('Only in messages you send to the Bot yourself.'),
 }: {
   teamId: string
   picked: string[]
   disabled: boolean
   onToggle: (botId: string, on: boolean) => void
+  label?: string
+  hint?: string
 }) {
   const bots = useOwnBots(teamId, true)
 
   return (
-    <SettingsRow
-      label={t('Which Bots can use it')}
-      description={
-        bots.length ? t('Only in messages you send to the Bot yourself.') : t('No Bots yet')
-      }
-    >
+    <SettingsRow label={label} description={bots.length ? hint : t('No Bots yet')}>
       {bots.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {bots.map((bot) => {

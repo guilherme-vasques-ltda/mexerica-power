@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { replyPreview } from '@mexerica/chat-ui'
 import { t } from '../../i18n/index.ts'
 import { readableRefText } from '../../mexerica/entity-refs/text.ts'
 import { parseMessageMetadata } from '../agent/panel/messageMetadata.ts'
@@ -24,10 +25,7 @@ export function replyTo(message: AgentPersistedMessage): AgentMessageReply | nul
     ? {
         id: message.id,
         authorName: sender.displayName,
-        text:
-          Array.from(readableRefText(textOf(message)).trim())
-            .slice(0, 200)
-            .join('') || t('File'),
+        text: replyPreview(readableRefText(textOf(message))) || t('File'),
       }
     : null
 }

@@ -57,7 +57,7 @@
     <string name="mexerica_catalog_grid_line_maps">Карти, місця й погода.</string>
     <string name="mexerica_catalog_grid_finance">Фінанси</string>
     <string name="mexerica_catalog_grid_line_finance">Платежі й облік.</string>
-    <string name="mexerica_catalog_grid_ai">ШІ та Агент</string>
+    <string name="mexerica_catalog_grid_ai">ШІ та агенти</string>
     <string name="mexerica_catalog_grid_line_ai">Моделі й інструменти ШІ.</string>
     <string name="mexerica_catalog_grid_line_other">Ще один сервіс, яким можуть користуватися ваші Агенти.</string>
 </resources>

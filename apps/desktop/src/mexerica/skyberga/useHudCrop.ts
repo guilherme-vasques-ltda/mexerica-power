@@ -29,6 +29,8 @@ export function useHudCrop({ api, hud, now, onSend, setDraft }: Options) {
   const { snapshot } = hud
   // The crop main refused to send, and the words offered back to the box, if any were.
   const [unsent, setUnsent] = useState<{ of: string; words: string | null } | null>(null)
+  // The crop on its way to the conversation, until main says it arrived or not.
+  const [sending, setSending] = useState<string | null>(null)
   // Every crop already answered or discarded here, each by its own name: closing one never
   // reopens another.
   const [closed, setClosed] = useState(NONE)
@@ -71,7 +73,10 @@ export function useHudCrop({ api, hud, now, onSend, setDraft }: Options) {
     const { selectionId } = selection
 
     setUnsent(null)
+    if (withCrop) setSending(selectionId)
     const reply = await confirm(selectionId, withCrop)
+
+    setSending((now) => (now === selectionId ? null : now))
 
     if (!withCrop || reply?.ok) {
       if (text) onSend(text)
@@ -98,6 +103,8 @@ export function useHudCrop({ api, hud, now, onSend, setDraft }: Options) {
   return {
     selection,
     preview,
+    /** The question and its crop are on their way: nothing is paused, it is just not there yet. */
+    sending: sending !== null,
     /** Whether to say that a crop was not sent. */
     unsent: said,
     /** That crop's question, when it was offered back to the box. */

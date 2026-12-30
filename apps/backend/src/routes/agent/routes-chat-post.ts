@@ -22,9 +22,10 @@ import { refuseAgentAcrossReserved } from './reserved-guard'
 import { closeCardsForAcceptedSend, hasComposerText } from '@/mexerica/decision-cards/chat-reply'
 import { assertConversationModel } from '@/mexerica/ios-model-limits/guard'
 import { catalogSignIn } from '@/mexerica/mcp-discovery/client-capability'
+import { withRequestReads } from '@/mexerica/request-reads/reads'
 import { reservedObserver } from '@/mexerica/reserved-bots/caller'
 import { resolveChatConversation } from './chat-conversation'
-import { admitChatPost } from './chat-post-admission'
+import { admitChatPost, askRuntime } from './chat-post-admission'
 import { shouldInitializePermissionMode } from './chat-permission-mode'
 import { persistAppTurn } from './chat-post-run'
 import { handleExistingRun, resumeFromRedisOrThrow } from './chat-resume'
@@ -58,12 +59,12 @@ const chatReceipt = sendOnce((c, teamId) =>
 )
 
 agent.use('/chat', chatReceipt)
-agent.post('/chat', (c) => postChat(c))
+agent.post('/chat', (c) => withRequestReads(() => postChat(c)))
 agent.post('/review/chat', (c) => {
   if (!fromSignedInApp(c))
     throw new AppError(403, 'berga_sign_in_required', 'Sign in to open Berga.')
 
-  return postChat(c, true)
+  return withRequestReads(() => postChat(c, true))
 })
 
 async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview = false) {
@@ -108,6 +109,10 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
       },
       userId,
     )
+  const asked = body.resume ? undefined : askRuntime(id, conversationForResume)
+
+  // Read at admission; a request refused before it leaves the answer unread.
+  asked?.catch(() => {})
   const runOwnerUserId = conversationForResume?.userId ?? userId
 
   if (runOwnerUserId === userId && shouldInitializePermissionMode(body, conversationForResume)) {
@@ -226,6 +231,7 @@ async function postChat(c: Context<{ Variables: AuthVariables }>, requiredReview
     appClick(c.var, conversationForResume),
     isAgentCaller(c),
     Boolean(media),
+    asked,
   ).catch((error: unknown) => tellOlderDesktop(c, body, error))
 
   if (admission instanceof Response) return admission

@@ -722,6 +722,15 @@ final class AgentStore {
         await reload(afterChange: true)
     }
 
+    /// Gives a Bot a photo for a face. It takes effect at once, without Edit Bot's Save, as on Desktop.
+    /// Returns the URL the photo is served from.
+    func uploadBotPhoto(_ botId: String, teamId: String, image: Data) async throws -> String {
+        guard let team = selectedTeam?.id, team == teamId else { throw NuphosAPI.Failure.invalidResponse }
+        let avatar = try await AgentChatAPI.uploadAvatar(token: token, teamId: team, sessionId: botId, image: image)
+        await reload(afterChange: true)
+        return avatar
+    }
+
     func loadNewModelConfig() async {
         guard let team = selectedTeam, let runtime = newConversationRuntime, canConfigureNewModel else {
             newModelConfig = nil
@@ -942,6 +951,7 @@ final class AgentStore {
             let firstLoad = self.teams.isEmpty
             let teams = try await NuphosAPI.teams(token: token)
             self.teams = teams
+            LaunchCache.keepTeams(teams.map(\.id), token: token)
             teamsPhase = .loaded
             let remembered = UserDefaults.standard.string(forKey: lastTeamKey)
             let pick = teams.first { $0.id == remembered } ?? teams.first
@@ -1027,7 +1037,7 @@ final class AgentStore {
             if conversations != rows { conversations = rows }
             jobStatusUnavailable = false
             phase = .loaded
-            if search.isEmpty {
+            if search.isEmpty, !LaunchCache.hasEnded(token) {
                 LaunchCache.write(LaunchCache.Agents(
                     team: team, conversations: rows, accountKey: LaunchCache.accountKey(token),
                     channels: channelsLoaded ? channels : nil, bots: channelsLoaded ? bots : nil,

@@ -119,6 +119,17 @@ export async function assertConversationSendable(
   return conversation
 }
 
+/** Whatever a person does with a question needs the access that sending a message needs. */
+export async function assertCanAnswer(
+  conversation: AgentConversation,
+  userId: string,
+): Promise<void> {
+  if (conversation.teamId && !(await getTeamMembership(userId, conversation.teamId)))
+    throw new AppError(403, 'forbidden', 'You are not a member of this conversation’s team')
+  if (!(await canReplyIn(conversation, userId)))
+    throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
+}
+
 export async function resolveReadableConversationForResume(
   sessionId: string,
   userId: string,

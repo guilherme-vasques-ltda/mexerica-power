@@ -56,7 +56,7 @@
     <string name="onboarding_tools_monitoring">Pemantauan</string>
     <string name="onboarding_tools_more">AWS, Grafana, basis data, dan 20+ lainnya terhubung dari Nuphos di komputer Anda.</string>
     <string name="onboarding_notifications_title">Ketahui saat Agen Anda membutuhkan Anda</string>
-    <string name="onboarding_notifications_detail">Dapatkan pemberitahuan saat pekerjaan selesai atau butuh jawaban, dan balas langsung dari pemberitahuan.</string>
+    <string name="onboarding_notifications_detail">Dapatkan pemberitahuan saat pekerjaan Agen Anda selesai atau butuh jawaban, dan balas langsung dari pemberitahuan.</string>
     <string name="onboarding_notifications_date">Jumat, 20 November</string>
     <string name="onboarding_notifications_now">sekarang</string>
     <string name="onboarding_notifications_standup_done">Selesai. 5 poin penting dan 2 tindak lanjut.</string>
@@ -122,4 +122,19 @@
     <string name="onboarding_try_prompt_github">GitHub sudah terhubung. Tolong tampilkan hingga tiga pull request atau issue terbaru yang perlu saya perhatikan.</string>
     <string name="onboarding_try_prompt_sentry">Sentry sudah terhubung. Tolong tampilkan hingga tiga error terbaru yang belum diselesaikan.</string>
     <string name="my_workspace">Workspace saya</string>
+    <string name="onboarding_greeting_box">Selamat datang! Ini Box pertama Anda, sebuah komputer Mexerica. Box ini dilengkapi kredit uji coba AI gratis, jadi beri saya pekerjaan kecil dan lihat apa yang bisa dilakukan Agen.</string>
+    <string name="onboarding_greeting_trial">Box ini untuk uji coba terbatas. Saat Anda siap melanjutkan, saya bisa membantu menghubungkan langganan AI atau komputer Anda sendiri.</string>
+    <string name="onboarding_greeting_ask">Apa yang ingin Anda coba lebih dulu?</string>
+    <string name="onboarding_greeting_picked">Anda memilih: %1$s. Ketuk Hubungkan di bawah dan kita bisa mencoba pekerjaan kecil dengan kredit uji coba Anda, misalnya: %2$s.</string>
+    <string name="onboarding_greeting_google">Alat Google masuk dengan akun Google Anda sendiri.</string>
+    <string name="onboarding_task_gmail">meringkas email terbaru Anda</string>
+    <string name="onboarding_task_google_drive">menemukan dokumen yang baru-baru ini Anda kerjakan</string>
+    <string name="onboarding_task_google_calendar">melihat acara mendatang di kalender Anda</string>
+    <string name="onboarding_task_linear">melihat isi daftar tugas Anda</string>
+    <string name="onboarding_task_jira">melihat tiket yang ditugaskan kepada Anda</string>
+    <string name="onboarding_task_asana">melihat tugas yang sedang Anda tangani</string>
+    <string name="onboarding_task_trello">meringkas isi papan Anda</string>
+    <string name="onboarding_task_plaud">meringkas rekaman terbaru Anda</string>
+    <string name="onboarding_task_github">merangkum pull request dan issue terbaru</string>
+    <string name="onboarding_task_sentry">melihat kesalahan yang baru-baru ini terjadi</string>
 </resources>
