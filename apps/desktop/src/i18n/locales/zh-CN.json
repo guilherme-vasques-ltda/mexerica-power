@@ -12025,6 +12025,7 @@
   "This does not authorize other tools or grant external access.": "这不会授权使用其他工具，也不会授予外部访问权限。",
   "This does not look like an API key.": "这看起来不像 API 密钥。",
   "This draft changed. Review it before you continue.": "这份草稿已更改。请查看后再继续。",
+  "This draft could not be saved on this computer, so the request stays in Inbox until you choose Mark as done.": "无法将此草稿保存在这台电脑上，因此在您选择“标记为完成”之前，请求会留在收件箱中。",
   "This draft expired. Check the issue again to continue.": "此草稿已过期。请再次检查议题以继续。",
   "This email cannot be sent as it is. Nothing was sent.": "此邮件无法按原样发送。未发送任何内容。",
   "This email is being sent.": "这封邮件正在发送。",

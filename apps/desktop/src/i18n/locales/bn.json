@@ -12025,6 +12025,7 @@
   "This does not authorize other tools or grant external access.": "এটি অন্যান্য সরঞ্জাম অনুমোদন করে না বা বহিরাগত অ্যাক্সেস মঞ্জুর করে না।",
   "This does not look like an API key.": "এটি একটি অ্যাক্সেস কী মত দেখাচ্ছে না.",
   "This draft changed. Review it before you continue.": "এই খসড়া পরিবর্তিত হয়েছে। এগোনোর আগে এটি দেখে নিন।",
+  "This draft could not be saved on this computer, so the request stays in Inbox until you choose Mark as done.": "এই খসড়াটি এই কম্পিউটারে সংরক্ষণ করা যায়নি, তাই আপনি “সম্পন্ন হিসাবে চিহ্নিত করুন” বেছে না নেওয়া পর্যন্ত অনুরোধটি ইনবক্সে থাকবে।",
   "This draft expired. Check the issue again to continue.": "এই খসড়ার মেয়াদ শেষ হয়েছে। চালিয়ে যেতে issue আবার যাচাই করুন।",
   "This email cannot be sent as it is. Nothing was sent.": "এই ইমেল এটি হিসাবে পাঠানো যাবে না. কিছুই পাঠানো হয়নি।",
   "This email is being sent.": "এই ইমেল পাঠানো হচ্ছে।",

@@ -144,7 +144,8 @@ export type LinkedItem = { kind: 'file' | 'document' | 'folder'; item: string }
 export type PublicLink = LinkedItem & { id?: string; url?: string }
 
 export type ReviewAction =
-  { action: 'invite'; version: number } | { action: 'revoke' | 'accept' | 'decline'; id: string }
+  | { action: 'invite'; version: number }
+  | { action: 'revoke' | 'accept' | 'decline' | 'recover' | 'prepared'; id: string }
 export type DriveRequest = ReviewRecord & {
   id: string
   documentId: string
@@ -154,6 +155,7 @@ export type DriveRequest = ReviewRecord & {
   text: string
   createdAt: string
   unavailable: boolean
+  accepted?: true
 }
 export type DriveReview = ReviewRecord & {
   id: string
@@ -166,6 +168,7 @@ export type ReviewDraft = ReviewRecord & {
   version: number
   text: string
   content: string
+  recoverable?: true
 }
 
 export type WikiSuggestionDraft = { title: string; text: string }

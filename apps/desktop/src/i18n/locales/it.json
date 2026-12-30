@@ -12025,6 +12025,7 @@
   "This does not authorize other tools or grant external access.": "Ciò non autorizza altri strumenti né garantisce l'accesso esterno.",
   "This does not look like an API key.": "Questa non sembra una chiave API.",
   "This draft changed. Review it before you continue.": "Questa bozza è cambiata. Controllala prima di continuare.",
+  "This draft could not be saved on this computer, so the request stays in Inbox until you choose Mark as done.": "Non è stato possibile salvare questa bozza su questo computer, quindi la richiesta resta nella Posta in arrivo finché non scegli Segna come fatto.",
   "This draft expired. Check the issue again to continue.": "Questa bozza è scaduta. Controlla di nuovo la issue per continuare.",
   "This email cannot be sent as it is. Nothing was sent.": "Questa email non può essere inviata così com'è. Non è stato inviato nulla.",
   "This email is being sent.": "Questa e-mail è in fase di invio.",

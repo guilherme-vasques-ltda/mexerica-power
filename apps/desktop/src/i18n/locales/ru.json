@@ -12025,6 +12025,7 @@
   "This does not authorize other tools or grant external access.": "Это не разрешает использование других инструментов и не предоставляет внешний доступ.",
   "This does not look like an API key.": "Это не похоже на ключ API.",
   "This draft changed. Review it before you continue.": "Этот черновик изменён. Проверьте его, прежде чем продолжить.",
+  "This draft could not be saved on this computer, so the request stays in Inbox until you choose Mark as done.": "Не удалось сохранить этот черновик на этом компьютере, поэтому запрос останется во «Входящих», пока вы не выберете «Отметить как выполненное».",
   "This draft expired. Check the issue again to continue.": "Срок этого черновика истёк. Проверьте issue снова, чтобы продолжить.",
   "This email cannot be sent as it is. Nothing was sent.": "Это письмо не может быть отправлено в исходном виде. Ничего не было отправлено.",
   "This email is being sent.": "Это письмо отправляется.",
