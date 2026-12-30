@@ -12082,6 +12082,7 @@
   "This link is not a calendar (.ics).": "Це посилання не є календарем (.ics).",
   "This link points to a private network address. Use a public calendar link.": "Це посилання вказує на адресу приватної мережі. Використовуйте посилання загальнодоступного календаря.",
   "This linked resource deliberately does not reuse the provider page's unrestricted SQL endpoint. A bounded read-only D1 gateway must be added before queries are enabled here.": "Цей пов’язаний ресурс навмисно не використовує повторно необмежену кінцеву точку SQL сторінки постачальника. Обмежений шлюз D1 лише для читання має бути додано перед увімкненням запитів.",
+  "This links the tool to your terminal account. Changes to the sign-in can affect both.": "Інструмент використовуватиме обліковий запис термінала. Зміни входу можуть вплинути на обидва.",
   "This list adds up to {size} and the ZIP takes up to 50 MB. Filter or select fewer.": "Цей список займає {size}, а ZIP вміщує до 50 МБ. Відфільтруйте або виберіть менше.",
   "This list has tasks. Move them to Inbox before deleting the list.": "У цьому списку є завдання. Перед видаленням списку перемістіть їх у папку \"Вхідні\".",
   "This list has {count} deliverables and the ZIP takes up to 200. Filter or select fewer.": "У цьому списку {count} результатів, а ZIP вміщує до 200. Відфільтруйте або виберіть менше.",

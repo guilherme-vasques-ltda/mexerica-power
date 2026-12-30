@@ -12082,6 +12082,7 @@
   "This link is not a calendar (.ics).": "ลิงก์นี้ไม่ใช่ปฏิทิน (.ics)",
   "This link points to a private network address. Use a public calendar link.": "ลิงก์นี้ชี้ไปยังที่อยู่เครือข่ายส่วนตัว โปรดใช้ลิงก์ปฏิทินสาธารณะ",
   "This linked resource deliberately does not reuse the provider page's unrestricted SQL endpoint. A bounded read-only D1 gateway must be added before queries are enabled here.": "ทรัพยากรที่ลิงก์นี้ตั้งใจไม่ใช้ SQL endpoint แบบไม่จำกัดของหน้าผู้ให้บริการซ้ำ ต้องเพิ่มเกตเวย์ D1 แบบอ่านอย่างเดียวที่จำกัดขอบเขตก่อนจึงจะเปิดใช้คิวรีที่นี่ได้",
+  "This links the tool to your terminal account. Changes to the sign-in can affect both.": "เครื่องมือนี้จะใช้บัญชีเทอร์มินัลของคุณ การเปลี่ยนแปลงการเข้าสู่ระบบอาจส่งผลต่อทั้งสองส่วน",
   "This list adds up to {size} and the ZIP takes up to 50 MB. Filter or select fewer.": "รายการนี้รวม {size} และ ZIP รับได้สูงสุด 50 MB กรองหรือเลือกให้น้อยลง",
   "This list has tasks. Move them to Inbox before deleting the list.": "รายการนี้มีงาน ย้ายไปที่ไม่มีรายการก่อนลบรายการ",
   "This list has {count} deliverables and the ZIP takes up to 200. Filter or select fewer.": "รายการนี้มีผลงาน {count} รายการ และ ZIP ใส่ได้สูงสุด 200 รายการ กรองหรือเลือกให้น้อยลง",

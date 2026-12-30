@@ -12082,6 +12082,7 @@
   "This link is not a calendar (.ics).": "이 링크는 캘린더(.ics)가 아닙니다.",
   "This link points to a private network address. Use a public calendar link.": "이 링크는 사설 네트워크 주소를 가리킵니다. 공개 캘린더 링크를 사용하세요.",
   "This linked resource deliberately does not reuse the provider page's unrestricted SQL endpoint. A bounded read-only D1 gateway must be added before queries are enabled here.": "이 연결된 리소스는 공급자 페이지의 제한 없는 SQL 엔드포인트를 의도적으로 재사용하지 않습니다. 여기서 쿼리를 사용하려면 먼저 제한된 읽기 전용 D1 게이트웨이를 추가해야 합니다.",
+  "This links the tool to your terminal account. Changes to the sign-in can affect both.": "도구가 터미널 계정을 사용합니다. 로그인 변경 사항이 양쪽 모두에 영향을 줄 수 있습니다.",
   "This list adds up to {size} and the ZIP takes up to 50 MB. Filter or select fewer.": "이 목록의 합계는 {size}이고 ZIP은 최대 50MB입니다. 필터를 쓰거나 더 적게 선택하세요.",
   "This list has tasks. Move them to Inbox before deleting the list.": "이 목록에 할 일이 있습니다. 목록을 삭제하기 전에 목록 없음으로 옮기세요.",
   "This list has {count} deliverables and the ZIP takes up to 200. Filter or select fewer.": "이 목록에는 산출물이 {count}개 있고 ZIP에는 최대 200개까지 담을 수 있습니다. 필터를 쓰거나 더 적게 선택하세요.",
