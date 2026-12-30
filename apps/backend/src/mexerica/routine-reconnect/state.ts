@@ -7,6 +7,7 @@ import { writeRunAnomaly } from '@/lib/agent/trigger-anomaly-write'
 import { agentTriggers, triggerConfigRevisionFilter } from '@/lib/agent/trigger-db'
 import { scheduledAnomalyId } from '@/lib/agent/trigger-run-anomalies'
 import { listOwnLocalRuntimes } from '@/lib/claude-code-preview/local-runtime-catalog'
+import { AppError } from '@/lib/errors'
 
 import { anyAccountBlocked } from '../account-standing'
 import { isPrivateDestination, liveOwnerReadsAlone } from '../scheduled-gate/reads/destination'
@@ -15,6 +16,7 @@ import type { AgentConversation, AgentCredentialAccess } from '@/lib/agent/db'
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
 
 export type RoutineConnection = { runtimeId: string; accountKey?: string; at: Date }
+export type RecoveryAccount = { runtimeId: string; accountKey: string }
 export type RoutineReconnect = {
   id: string
   revision: number
@@ -95,6 +97,23 @@ export function internalRoutineAccount(target: AgentConversation) {
     !target.mexericaGmailGrant &&
     emptyRoutineCredentials(target.credentialAccess)
   )
+}
+
+export async function assertRecoveryAccount(
+  recovery: RecoveryAccount,
+  target?: AgentConversation | null,
+) {
+  const connection =
+    target?.runtimeId === recovery.runtimeId && internalRoutineAccount(target)
+      ? await routineConnection(target, recovery.runtimeId)
+      : undefined
+
+  if (connection?.signedIn !== true || connection.accountKey !== recovery.accountKey)
+    throw new AppError(
+      409,
+      'routine_reconnect_closed',
+      'This routine decision is no longer available.',
+    )
 }
 
 const triggerFence = (trigger: AgentTrigger) => ({

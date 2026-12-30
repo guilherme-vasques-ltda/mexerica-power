@@ -36,6 +36,7 @@ import { inTurnLanguage } from '@/mexerica/transfer-conversation'
 import { withItemJobs } from '@/mexerica/item-jobs/run'
 import { withStopPoints } from '@/mexerica/stop-points/prompt'
 import { withUnattendedRun } from '@/mexerica/agent-prompt/unattended'
+import { assertRecoveryAccount } from '@/mexerica/routine-reconnect/state'
 import { withPackageCommand } from '@/mexerica/bot-packages/context'
 import { beginCompactionTurn } from '@/mexerica/auto-compaction/active-turn'
 import { coordinationOnlyFor } from '@/mexerica/berga/full-access'
@@ -353,6 +354,7 @@ export async function preparePreviewTurn(
 
     return null
   })
+  if (args.routineRecovery) await assertRecoveryAccount(args.routineRecovery, conversation)
   const topic = conversation?.botTopicOf !== undefined
   const engine =
     args.endpoint.provider === 'mexerica-engine'

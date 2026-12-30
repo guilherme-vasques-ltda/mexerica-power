@@ -18,7 +18,7 @@ import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 import { assertNotBlocked } from '@/mexerica/account-standing'
 import { compactionTurnKey } from '@/mexerica/auto-compaction/active-turn'
 import { runRestrictedTopicAnswer } from '@/mexerica/bot-topics/restricted-answer'
-import { internalRoutineAccount, routineConnection } from '@/mexerica/routine-reconnect/state'
+import { assertRecoveryAccount } from '@/mexerica/routine-reconnect/state'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { triggerTurnLimits } from '@/mexerica/trigger-timeout'
@@ -71,9 +71,12 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
 
   await assertNotBlocked(userId, conversationOwnerUserId)
   const source = params.source ?? 'agent.trigger'
+  const recovery = params.recoveryAccount
   const channelDefaults = source === 'discord.agent' || source === 'slack.agent'
   const fullAccessDefault =
-    source !== 'agent.resource' && (channelDefaults || (params.origin ?? 'user') !== 'user')
+    !recovery &&
+    source !== 'agent.resource' &&
+    (channelDefaults || (params.origin ?? 'user') !== 'user')
   // A resource turn that runs as someone other than the owner was started by that person: the
   // button of a paused turn (MEP-1574), or an answer to a question. It acts as them, as a message
   // of theirs would.
@@ -106,21 +109,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
   if (compact && (!stored || stored.archivedAt))
     return { status: 'failed', finishReason: 'compaction_session_unavailable' }
 
-  const recovery = params.recoveryAccount
-
-  if (recovery) {
-    const connection =
-      stored?.runtimeId === recovery.runtimeId && internalRoutineAccount(stored)
-        ? await routineConnection(stored, recovery.runtimeId)
-        : undefined
-
-    if (connection?.signedIn !== true || connection.accountKey !== recovery.accountKey)
-      throw new AppError(
-        409,
-        'routine_reconnect_closed',
-        'This routine decision is no longer available.',
-      )
-  }
+  if (recovery) await assertRecoveryAccount(recovery, stored)
 
   const maybeNew = !publicSearch && messages.length === 1 && messages[0]?.role === 'user'
   const existingConversation =
@@ -304,6 +293,7 @@ export async function executeAgentForTrigger(params: TriggerRunParams): Promise<
       botTopicQuestionIds: params.botTopicQuestionIds,
       scheduledTriggerId: params.scheduledTriggerId,
       automationId: params.automationId,
+      ...(recovery ? { routineRecovery: recovery } : {}),
       rehearsal: params.rehearsal,
       ...triggerTurnLimits(params.triggerTimeoutSeconds, HEADLESS_TURN_DEADLINE_MS),
       turnSource: source,
