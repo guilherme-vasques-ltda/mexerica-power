@@ -71,6 +71,8 @@ export function suggestionError(code: string | undefined) {
       return t('Remove links, account details and passwords from the text.')
     case 'specialist_unconfirmed':
       return t('Keep the text as it is and try again. It will not be sent twice.')
+    case 'berga_requests_limit':
+      return t('You have too many requests in progress. Wait for one to finish or stop one.')
     case undefined:
     default:
       return t('Check your connection and try again.')

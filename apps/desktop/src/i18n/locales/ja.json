@@ -13565,6 +13565,7 @@
   "You have the desktop; Nuphos’s input tools wait until you hand it back.": "デスクトップを操作中です。Nuphos の入力ツールは、返却するまで待機します。",
   "You have this computer’s screen; Nuphos can still use it too.": "このコンピュータの画面を操作中です。Nuphos も引き続き使用できます。",
   "You have too many drafts. Delete some and try again.": "下書きが多すぎます。いくつか削除してから、もう一度お試しください。",
+  "You have too many requests in progress. Wait for one to finish or stop one.": "進行中の依頼が多すぎます。どれかが終わるのを待つか、1つ停止してください。",
   "You have used all your pages for this month.": "今月のページ数をすべて使いました。",
   "You hung up.": "電話を切りました。",
   "You joined as {role}.": "{role}として参加しました。",

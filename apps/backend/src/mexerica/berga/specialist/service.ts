@@ -3,6 +3,7 @@ import { redisEnabled } from '@/lib/redis'
 
 import { dispatchBerga } from '../dispatch'
 import { assertMember } from '../dispatch-reads'
+import { bergaRequests } from '../dispatch-store'
 
 import { alreadyProposed, eligibleSpecialists, latestRequest, privateOrigin } from './eligibility'
 import { matchSpecialist, safeExcerpt } from './match'
@@ -107,37 +108,54 @@ export async function answerSpecialist(scope: BergaScope, sessionId: string, cho
       'Review the request and remove links, account details and secrets.',
     )
 
-  await deliverOnce(await reserve({ ...base, reviewedHash, done: false }), async (aboutToSend) => {
-    const current = await privateOrigin(scope, sessionId)
-    const verified = current && (await suggestion(scope, current, locale))
+  await deliverOnce(
+    await reserve({ ...base, reviewedHash, done: false }),
+    async (aboutToSend, notSent) => {
+      const current = await privateOrigin(scope, sessionId)
+      const verified = current && (await suggestion(scope, current, locale))
 
-    if (!current || verified?.id !== _id || verified.target.botId !== botId)
-      throw suggestionChanged()
-    await aboutToSend()
-    try {
-      await specialistDelivery.consult(
-        {
-          ...scope,
-          sessionId: current.bot.sessionId,
-          originChannelId: current.channelId,
-          locale,
-        },
-        `specialist:${_id}`,
-        [{ botId, title: verified.target.name, prompt: reviewed }],
-        undefined,
-        { returnToOrigin: true },
-      )
-    } catch (cause) {
-      // The request may already be running. Its key makes the same text safe to send again.
-      throw new AppError(
-        409,
-        'specialist_unconfirmed',
-        'Could not confirm the consultation. Keep the text and try again.',
-        undefined,
-        { cause },
-      )
-    }
-  })
+      if (!current || verified?.id !== _id || verified.target.botId !== botId)
+        throw suggestionChanged()
+      const turnKey = `specialist:${_id}`
+
+      await aboutToSend()
+      try {
+        await specialistDelivery.consult(
+          {
+            ...scope,
+            sessionId: current.bot.sessionId,
+            originChannelId: current.channelId,
+            locale,
+          },
+          turnKey,
+          [{ botId, title: verified.target.name, prompt: reviewed }],
+          undefined,
+          { returnToOrigin: true },
+        )
+      } catch (cause) {
+        // Refused before any request existed, such as at the limit of open requests: nothing was sent.
+        if (
+          cause instanceof AppError &&
+          !(await bergaRequests().findOne({
+            ...scope,
+            originSessionId: current.bot.sessionId,
+            turnKey,
+          }))
+        ) {
+          await notSent()
+          throw cause
+        }
+        // The request may already be running. Its key makes the same text safe to send again.
+        throw new AppError(
+          409,
+          'specialist_unconfirmed',
+          'Could not confirm the consultation. Keep the text and try again.',
+          undefined,
+          { cause },
+        )
+      }
+    },
+  )
 
   return {}
 }

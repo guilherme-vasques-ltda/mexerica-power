@@ -6,7 +6,7 @@ import { ObjectId } from 'mongodb'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
-import { errorHandler } from '@/lib/errors'
+import { AppError, errorHandler } from '@/lib/errors'
 
 import { proposals } from '../proposal-store'
 import { machine, routingTeam, useMachines } from '../routing-test-support'
@@ -257,6 +257,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Reviewed specialist handoff', ()
     await answerSpecialist(scope, chat.sessionId, choice)
     expect(keys).toHaveLength(2)
     expect(new Set(keys).size).toBe(1)
+  })
+
+  test('A consultation refused before it starts can be revised', async () => {
+    const { chat } = await fixtures()
+    const choice = { ...(await offer(chat)), action: 'consult' as const, reviewed: edited }
+
+    specialistDelivery.consult = async () => {
+      throw new AppError(429, 'berga_requests_limit', 'Wait for one to finish.')
+    }
+    await expect(answerSpecialist(scope, chat.sessionId, choice)).rejects.toMatchObject({
+      code: 'berga_requests_limit',
+    })
+    expect(await receipts().countDocuments(scope)).toBe(0)
+
+    specialistDelivery.consult = async () => ({}) as Awaited<ReturnType<typeof original.consult>>
+    await answerSpecialist(scope, chat.sessionId, { ...choice, reviewed: 'Negociar outro prazo.' })
+    expect(await receipts().countDocuments({ ...scope, done: true })).toBe(1)
   })
 
   test("The Agent's own proposal for the request leaves no second offer", async () => {

@@ -89,9 +89,10 @@ export async function reserve(receipt: Receipt) {
   throw suggestionChanged()
 }
 
+/** `aboutToSend` marks the attempt; `notSent` takes the mark back when nothing left the server. */
 export async function deliverOnce(
   receipt: Receipt,
-  deliver: (aboutToSend: () => Promise<void>) => Promise<void>,
+  deliver: (aboutToSend: () => Promise<void>, notSent: () => Promise<void>) => Promise<void>,
 ) {
   if (receipt.done) return
   const lease = randomUUID()
@@ -119,14 +120,19 @@ export async function deliverOnce(
     )
 
   try {
-    await deliver(async () => {
-      const marked = await receipts().updateOne(
-        { _id: receipt._id, lease },
-        { $set: { attempted: true, claimedAt: new Date() } },
-      )
+    await deliver(
+      async () => {
+        const marked = await receipts().updateOne(
+          { _id: receipt._id, lease },
+          { $set: { attempted: true, claimedAt: new Date() } },
+        )
 
-      if (!marked.matchedCount) throw suggestionChanged()
-    })
+        if (!marked.matchedCount) throw suggestionChanged()
+      },
+      async () => {
+        await receipts().updateOne({ _id: receipt._id, lease }, { $unset: { attempted: '' } })
+      },
+    )
     await receipts().updateOne(
       { _id: receipt._id, lease },
       { $set: { done: true }, $unset: { lease: '', claimedAt: '' } },
