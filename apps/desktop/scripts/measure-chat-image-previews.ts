@@ -53,7 +53,8 @@ let fullReads = 0
 let rangeReads = 0
 let fetchedBytes = 0
 const previews = createTransferImagePreviews((async (source, init) => {
-  const original = originals.get(String(source))!
+  const url = source instanceof Request ? source.url : source
+  const original = originals.get(url instanceof URL ? url.href : url)!
 
   if (new Headers(init?.headers).has('range')) {
     rangeReads++
@@ -73,7 +74,9 @@ const total = [...originals.values()].reduce((n, file) => n + file.bytes.length,
 const rgba = [...originals.values()].reduce((n, file) => n + file.rgba, 0)
 
 for (const mode of ['cold', 'reopened']) {
-  fetchedBytes = fullReads = rangeReads = 0
+  fetchedBytes = 0
+  fullReads = 0
+  rangeReads = 0
   const start = performance.now()
   const result = await previews(group)
   const durationMs = Math.round(performance.now() - start)
