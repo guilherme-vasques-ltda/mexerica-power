@@ -207,8 +207,8 @@ export async function runEval(options: {
       random() < 0.5 ? ['antes', 'depois'] : ['depois', 'antes'],
     )
     const prompts = {
-      antes: await options.promptFor(scenario.kind, 'antes'),
-      depois: await options.promptFor(scenario.kind, 'depois'),
+      antes: await options.promptFor(scenario.kind, 'antes', scenario.id),
+      depois: await options.promptFor(scenario.kind, 'depois', scenario.id),
     }
     const worst = worstUsd(config, budget, scenario, prompts)
 

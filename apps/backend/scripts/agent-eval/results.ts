@@ -71,7 +71,11 @@ export type EvalResults = {
   }
 }
 
-export type PromptFor = (kind: ScenarioKind, variant: Variant) => Promise<string>
+export type PromptFor = (
+  kind: ScenarioKind,
+  variant: Variant,
+  scenarioId: string,
+) => Promise<string>
 
 /** A sample counts when it has an answer and a grade. */
 export const isValid = (sample: Sample) =>
