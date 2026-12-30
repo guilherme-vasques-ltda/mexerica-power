@@ -127,6 +127,14 @@ Separate from raw file storage — a structured Markdown library for **personal*
 - **Limits:** title 1–160 chars, folder path max 256 chars, content max **250,000 chars**, comment max 2,000 chars, up to **50 sharing grants** per document, up to **20 automatic snapshots** and **1,000 history entries**.
 - **Storage destinations:** own bucket, payer's computer, operator-managed bucket, or server disk (controlled by server flags).
 
+## Spreadsheet attachments (Desktop)
+
+Open an XLSX attachment from its card to select cells in the full preview. Drag over the cells, or use Shift with the arrow keys, then choose **Copy cells** or press Ctrl+C (Cmd+C on a Mac). The selection includes empty cells and rows outside the visible area. Pasting preserves the rectangle, with formula-like text kept inactive. Choose a smaller range if the app asks you to select fewer cells. Changing worksheets clears the selection.
+
+## Reopen a Markdown document in the conversation panel (Desktop)
+
+Close and reopen a Markdown preview while Mexerica is still running to continue at the same paragraph or heading, even if the panel width has changed. The position belongs to the account, team, conversation and version. A different version or an attachment whose text changed starts at the top. You can still use the section map to go directly to a heading.
+
 ## Files and Storage (Agent Storage)
 Available under **Settings → Files and storage** and in the Agent sidebar (**Files**) when the server administrator turns it on.
 

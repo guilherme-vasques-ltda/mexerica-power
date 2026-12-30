@@ -20,13 +20,19 @@ import { delegationThreadId } from './delegation-thread-id'
 import type { AgentConversation } from './db'
 import type { ThreadActor } from './thread-bridge'
 import type { ThreadModelPick } from './thread-runtime'
+import type { ReviewerPick } from '@/mexerica/berga/reviewer-pick'
 
 export async function prepareThread(
   actor: ThreadActor,
   source: AgentConversation,
   prompt: string,
   title: string,
-  pick: ThreadModelPick & { runtimeId?: string; requestId?: string; stopPoints?: string[] },
+  pick: ThreadModelPick & {
+    runtimeId?: string
+    requestId?: string
+    stopPoints?: string[]
+    requiredReviewer?: ReviewerPick
+  },
 ) {
   // Mexerica (MEP-1574): a Task is not made so deep inside a reserved Bot that its boundary cannot be checked.
   await assertRoomBelow(actor.sessionId)
@@ -37,6 +43,7 @@ export async function prepareThread(
   const delegation = pick.requestId
     ? {
         requestId: pick.requestId,
+        ...(pick.requiredReviewer ? { requiredReviewer: pick.requiredReviewer } : {}),
         promptHash: createHash('sha256').update(prompt).digest('hex'),
       }
     : undefined
@@ -81,7 +88,9 @@ export async function prepareThread(
       existing.parentSessionId !== actor.sessionId ||
       existing.archivedAt ||
       existing.delegation?.requestId !== delegation.requestId ||
-      existing.delegation.promptHash !== delegation.promptHash
+      existing.delegation.promptHash !== delegation.promptHash ||
+      existing.delegation.requiredReviewer?.modelId !== delegation.requiredReviewer?.modelId ||
+      existing.delegation.requiredReviewer?.runtimeId !== delegation.requiredReviewer?.runtimeId
     )
       throw new Error(
         'This requestId already identifies different or archived work. Read the existing Task before delegating again.',
