@@ -65,16 +65,18 @@ export function AnswerField({
   const field = useRef<HTMLInputElement>(null)
   const editable = useRef<HTMLDivElement>(null)
   const visible = photos ? text : stripPhotoMarkers(text)
-  const sendFor = useRef(asked)
+  const sendFor = useRef<{ asked?: number }>(undefined)
   const voice = useVoiceDictation({
     teamId: voiceTeamId,
     meter: true,
     retry: true,
     onText: (spoken, { send }) => {
       const next = visible + dictationInsert(spoken, visible)
+      const requested = sendFor.current
 
+      sendFor.current = undefined
       onText(next)
-      if (send && sendFor.current === asked && next.trim()) onSend(next.trim())
+      if (send && requested && requested.asked === asked && next.trim()) onSend(next.trim())
     },
   })
 
@@ -119,7 +121,7 @@ export function AnswerField({
         onCancel={voice.cancel}
         onStop={() => voice.stop()}
         onSend={() => {
-          sendFor.current = asked
+          sendFor.current = { asked }
           voice.stop({ send: true })
         }}
       />

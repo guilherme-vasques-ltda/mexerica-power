@@ -268,6 +268,7 @@
   "A protected window, such as a bank or password manager, is open. Minimize it and try again.": "È aperta una finestra protetta, come quella di una banca o di un gestore di password. Riducila a icona e riprova.",
   "A public repository, folder or tree URL, e.g. owner/repo or owner/repo#ref.": "Un repository pubblico, cartella o albero URL, ad es. proprietario/repo o proprietario/repo#rif.",
   "A quicker way to connect.": "Un modo più veloce per connettersi.",
+  "A reply can have up to {count} files.": "Puoi allegare fino a {count} file per risposta.",
   "A reply is already being sent for this proposal.": "È già stata inviata una risposta per questa proposta.",
   "A reply is in progress in the linked Slack thread. Send your message again once that reply finishes.": "È in corso una risposta nel thread Slack collegato. Invia nuovamente il messaggio una volta terminata la risposta.",
   "A reply was already sent for this proposal.": "È già stata inviata una risposta per questa proposta.",

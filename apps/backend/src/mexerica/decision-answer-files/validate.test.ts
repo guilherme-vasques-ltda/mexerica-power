@@ -64,6 +64,7 @@ useIdentity({
 })
 const { validateAnswerAttachments } = await import('./validate')
 const { decisionAnswerMessage } = await import('./wake')
+const { answerDecision } = await import('@/lib/agent/decision-answer')
 
 beforeEach(() => {
   lookups = []
@@ -112,19 +113,17 @@ test('the uploaded image resolves only as the file answer to the second question
     'owner',
   )
 
-  expect(delivered.parts).toMatchObject([
-    {
-      type: 'text',
-      text: expect.stringContaining(
-        `Question 2 attachment 1 is in transfer group ${two}. If the answer uses [Image #1]`,
-      ),
-    },
-  ])
-  expect(delivered.parts[0]).toMatchObject({
-    text: expect.stringContaining(
-      `Question 2 attachment 2 is in transfer group ${one}. If the answer uses [Image #2]`,
-    ),
-  })
+  const part = delivered.parts[0]
+
+  expect(part?.type).toBe('text')
+  const notice = part?.type === 'text' ? part.text : ''
+
+  expect(notice).toContain(
+    `Question 2 attachment 1 is in transfer group ${two}. If the answer uses [Image #1]`,
+  )
+  expect(notice).toContain(
+    `Question 2 attachment 2 is in transfer group ${one}. If the answer uses [Image #2]`,
+  )
 })
 
 test('a file prepared for a different card, revision or question is refused', async () => {
@@ -136,6 +135,19 @@ test('a file prepared for a different card, revision or question is refused', as
     expectedLabel = label
     await expect(validateAnswerAttachments(expected)).rejects.toThrow()
   }
+})
+
+test('an unanswered question keeps the card open before any file lookup', async () => {
+  await expect(
+    answerDecision({
+      ...expected,
+      actor: { id: 'owner', displayName: 'Owner' },
+      conversation: { ...conversation, inputRequests: [question] },
+      requestId: question.id,
+      answer: { questions: [{}, { attachments: [one] }] },
+    }),
+  ).rejects.toThrow('Answer every question before submitting')
+  expect(lookups).toEqual([])
 })
 
 test('another owner, a shared conversation, choice files and stale revisions cannot trigger a file lookup', async () => {

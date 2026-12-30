@@ -268,6 +268,7 @@
   "A protected window, such as a bank or password manager, is open. Minimize it and try again.": "有受保护的窗口处于打开状态，例如银行或密码管理器。请将其最小化后重试。",
   "A public repository, folder or tree URL, e.g. owner/repo or owner/repo#ref.": "公开的仓库、文件夹或 tree 网址，例如 owner/repo 或 owner/repo#ref。",
   "A quicker way to connect.": "更快捷的连接方式。",
+  "A reply can have up to {count} files.": "每条回答最多可附加 {count} 个文件。",
   "A reply is already being sent for this proposal.": "该建议的回复正在发送中。",
   "A reply is in progress in the linked Slack thread. Send your message again once that reply finishes.": "关联的 Slack 会话串中正在回复。请等该回复完成后再重新发送你的消息。",
   "A reply was already sent for this proposal.": "此建议已发送过回复。",

@@ -268,6 +268,7 @@
   "A protected window, such as a bank or password manager, is open. Minimize it and try again.": "Ada jendela terlindungi yang terbuka, misalnya bank atau pengelola kata sandi. Kecilkan lalu coba lagi.",
   "A public repository, folder or tree URL, e.g. owner/repo or owner/repo#ref.": "Repositori publik, folder, atau URL tree, mis. owner/repo atau owner/repo#ref.",
   "A quicker way to connect.": "Cara yang lebih cepat untuk terhubung.",
+  "A reply can have up to {count} files.": "Satu jawaban dapat memuat hingga {count} file.",
   "A reply is already being sent for this proposal.": "Balasan sedang dikirim untuk usulan ini.",
   "A reply is in progress in the linked Slack thread. Send your message again once that reply finishes.": "Balasan sedang berlangsung di thread Slack yang tertaut. Kirim lagi pesan Anda setelah balasan itu selesai.",
   "A reply was already sent for this proposal.": "Balasan sudah dikirim untuk usulan ini.",

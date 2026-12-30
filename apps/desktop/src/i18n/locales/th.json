@@ -268,6 +268,7 @@
   "A protected window, such as a bank or password manager, is open. Minimize it and try again.": "มีหน้าต่างที่ได้รับการป้องกันเปิดอยู่ เช่น ธนาคารหรือตัวจัดการรหัสผ่าน ย่อหน้าต่างนั้นแล้วลองอีกครั้ง",
   "A public repository, folder or tree URL, e.g. owner/repo or owner/repo#ref.": "ที่เก็บสาธารณะ โฟลเดอร์ หรือ URL แบบ tree เช่น owner/repo หรือ owner/repo#ref",
   "A quicker way to connect.": "วิธีเชื่อมต่อที่เร็วกว่า",
+  "A reply can have up to {count} files.": "แนบไฟล์ได้สูงสุด {count} ไฟล์ต่อคำตอบ",
   "A reply is already being sent for this proposal.": "กำลังส่งคำตอบสำหรับข้อเสนอนี้อยู่แล้ว",
   "A reply is in progress in the linked Slack thread. Send your message again once that reply finishes.": "กำลังตอบกลับในเธรด Slack ที่ลิงก์ไว้ ส่งข้อความของคุณอีกครั้งเมื่อการตอบกลับนั้นเสร็จสิ้น",
   "A reply was already sent for this proposal.": "ส่งข้อความตอบกลับสำหรับข้อเสนอนี้ไปแล้ว",

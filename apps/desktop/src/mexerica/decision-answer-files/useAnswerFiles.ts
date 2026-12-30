@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-import { newFile } from './answerFile'
+import { ANSWER_FILE_LIMIT, chooseAnswerFilePaths, expires, newFile, ready } from './answerFile'
 import {
   interruptDraftUploads,
   savedDraft,
@@ -36,11 +36,6 @@ export type AnswerFilesPlace = {
 export type { AnswerFile } from './answerFile'
 
 type Draft = { key: string; files: AnswerFile[]; restored: boolean }
-
-const MAX_FILES = 20
-
-const expires = (file: AnswerFile) => Date.parse(file.reference?.expiresAt ?? '')
-const ready = (file: AnswerFile, now: number) => file.state === 'ready' && expires(file) > now
 
 /** A ready file belongs to the specific question and revision that opened its upload. */
 export function useAnswerFiles(place?: AnswerFilesPlace) {
@@ -166,11 +161,13 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
 
   function add(index: number, paths: string[], inline = false) {
     if (!key || state.current.key !== key) return []
-    const existing = state.current.files
-    const next: AnswerFile[] = [...new Set(paths)]
-      .filter((path) => !existing.some((file) => file.index === index && file.path === path))
-      .slice(0, MAX_FILES - existing.length)
-      .map((path) => newFile(index, path, inline))
+    const selected = chooseAnswerFilePaths(state.current.files, index, paths)
+
+    if (selected.overflow)
+      toast.info(t('A reply can have up to {count} files.', { count: ANSWER_FILE_LIMIT }))
+    const next = selected.paths.map((path) => newFile(index, path, inline))
+
+    if (!next.length) return []
 
     change((list) => [...list, ...next])
     for (const file of next) void upload(file)
@@ -280,7 +277,7 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
     files,
     restored,
     total: files.length,
-    limit: MAX_FILES,
+    limit: ANSWER_FILE_LIMIT,
     choose,
     paste,
     remove,

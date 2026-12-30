@@ -268,6 +268,7 @@
   "A protected window, such as a bank or password manager, is open. Minimize it and try again.": "Відкрито захищене вікно, наприклад банку або менеджера паролів. Згорніть його та спробуйте ще раз.",
   "A public repository, folder or tree URL, e.g. owner/repo or owner/repo#ref.": "Загальнодоступне сховище, папка або дерево URL, напр. owner/repo або owner/repo#ref.",
   "A quicker way to connect.": "Швидший спосіб підключення.",
+  "A reply can have up to {count} files.": "До однієї відповіді можна додати до {count} файлів.",
   "A reply is already being sent for this proposal.": "На цю пропозицію вже надсилається відповідь.",
   "A reply is in progress in the linked Slack thread. Send your message again once that reply finishes.": "Триває відповідь у пов’язаному ланцюжку Slack. Надішліть своє повідомлення ще раз, коли відповідь закінчиться.",
   "A reply was already sent for this proposal.": "На цю пропозицію вже надіслано відповідь.",
