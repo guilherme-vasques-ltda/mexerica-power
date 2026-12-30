@@ -21,6 +21,7 @@ import { mexericaAiGatewayConfig } from './config/mexerica-ai-gateway'
 import { mexericaBergaAutopilotConfig } from './config/mexerica-berga-autopilot'
 import { mexericaBotStorageConfig } from './config/mexerica-bot-storage'
 import { mexericaChannelRouterConfig } from './config/mexerica-channel-router'
+import { mexericaGroupRepliesEnabled } from './config/mexerica-group-replies'
 import { mexericaSkybergaConfig } from './config/mexerica-skyberga'
 import { mexericaDecisionFilesConfig } from './config/mexerica-decision-files'
 import {
@@ -140,6 +141,7 @@ export const config = {
   mexericaWorkImages: bool('MEXERICA_WORK_IMAGES', true),
   mexericaPages: mexericaPagesConfig(),
   mexericaChannelRouter: mexericaChannelRouterConfig(),
+  mexericaGroupReplies: mexericaGroupRepliesEnabled(),
   mexericaSkyberga: mexericaSkybergaConfig(),
   mexericaComputerUse: mexericaComputerUseConfig(),
   mexericaWebrtc: mexericaWebrtcConfig(),

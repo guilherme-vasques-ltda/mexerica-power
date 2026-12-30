@@ -136,6 +136,7 @@ test('an early request shows the linked replies available in the loaded conversa
       { sessionId: 'b', title: 'Logistics', ownerId: 'u3' },
     ],
   )
+
   try {
     assert.doesNotMatch(chat.host.textContent!, /No linked reply/u)
     act(() => chat.earlier()?.click())

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { mexericaGroupRepliesEnabled } from '@/config/mexerica-group-replies'
+import { config } from '@/config'
 import { botContextOnly } from '@/mexerica/channel-mentions'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -28,7 +28,7 @@ export function tracksGroupReplies(channel: AgentConversation) {
     (channel.group || (channel.agentSessionIds?.length ?? 0) > 1) &&
     !channel.external &&
     !channel.externalBotDirectLink &&
-    mexericaGroupRepliesEnabled()
+    config.mexericaGroupReplies
   )
 }
 
@@ -48,7 +48,7 @@ export function keptGroupReplyFields(m: Partial<MessageMetadata>): GroupReplyFie
 }
 
 export function visibleGroupReplyMetadata(metadata: MessageMetadata) {
-  if (!(metadata.groupRequestAgentIds || metadata.groupResponseTo) || mexericaGroupRepliesEnabled())
+  if (!(metadata.groupRequestAgentIds || metadata.groupResponseTo) || config.mexericaGroupReplies)
     return metadata
 
   const { groupRequestAgentIds: _agentIds, groupResponseTo: _responseTo, ...visible } = metadata
