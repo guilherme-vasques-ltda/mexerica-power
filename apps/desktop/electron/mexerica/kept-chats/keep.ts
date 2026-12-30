@@ -1,7 +1,7 @@
 import { stillCurrent } from '../../account-request.ts'
 import { getConversation } from '../../agent/conversations.ts'
 
-import { KEPT_MESSAGES, listedRows, mayKeep, messagesOf, rowsToKeep } from './record.ts'
+import { closed, KEPT_MESSAGES, listedRows, mayKeep, messagesOf, rowsToKeep } from './record.ts'
 import { aside, change, ownerOf, sessionOf, store, SWITCH_MS, switchedOn } from './session.ts'
 
 import type { KeptRecord } from './record.ts'
@@ -46,11 +46,15 @@ export function keepListing(
     const kind = `${options!.scope!}:${options?.kind ?? 'agent'}`
     const key = `${teamId}:${kind}`
     const all = [...page.conversations, ...(page.parents ?? [])]
-    const rows = JSON.stringify(all.map((row) => [row.sessionId, row.title, row.lastActiveAt]))
+    const rows = JSON.stringify(all.map((row) => [row.sessionId, row.title, row.lastActiveAt, closed(row)]))
     const last = state.written.get(key)
     const gone = last && all.length < (JSON.parse(last.rows) as unknown[]).length
 
-    if (last && !gone && Date.now() - last.at < (last.rows === rows ? SWITCH_MS : LIST_MS)) return
+    if (last && !gone && Date.now() - last.at < (last.rows === rows ? SWITCH_MS : LIST_MS)) {
+      if (state.confirm && (await switchedOn(account))) confirmSoon(account)
+
+      return
+    }
     if (!(await switchedOn(account))) return
     state.written.set(key, { at: Date.now(), rows })
     await change(account, (record) => {
@@ -75,11 +79,17 @@ export function keepListing(
 
         if (entry) await writeChat(account, entry.row, entry.read, at)
       }
-    if (state.confirm) {
-      state.confirm = false
-      setTimeout(() => aside(() => confirmChats(account)), CONFIRM_AFTER_MS)
-    }
+    confirmSoon(account)
   })
+}
+
+/** The server answers again: what is kept is asked about, once, out of the way of the opening. */
+function confirmSoon(account: SignedIn) {
+  const state = sessionOf(account)
+
+  if (!state.confirm) return
+  state.confirm = false
+  setTimeout(() => aside(() => confirmChats(account)), CONFIRM_AFTER_MS)
 }
 
 const readOf = (teamId: string, detail: ReadConversation): Read => ({

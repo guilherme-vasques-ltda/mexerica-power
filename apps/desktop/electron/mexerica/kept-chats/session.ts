@@ -17,21 +17,22 @@ export type Read = Omit<KeptChat, 'openedAt'>
 
 export const SWITCH_MS = 10 * 60_000
 
-let opened: KeptChatsStore | null | undefined
+let opened: KeptChatsStore | undefined
+
+/** Every copy on this computer. Erasing one needs no password vault. */
+export const files = (): KeptChatsStore =>
+  (opened ??= keptChatsStore(join(app.getPath('userData'), 'kept-chats-v1'), {
+    seal: (value) => safeStorage.encryptString(value),
+    open: (bytes) => safeStorage.decryptString(bytes),
+  }))
 
 /** Null on a computer with no password vault: there, nothing is kept. */
 export function store(): KeptChatsStore | null {
-  if (opened !== undefined) return opened
-  opened =
+  const vault =
     safeStorage.isEncryptionAvailable() &&
     (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text')
-      ? keptChatsStore(join(app.getPath('userData'), 'kept-chats-v1'), {
-          seal: (value) => safeStorage.encryptString(value),
-          open: (bytes) => safeStorage.decryptString(bytes),
-        })
-      : null
 
-  return opened
+  return vault ? files() : null
 }
 
 /** What this run knows of the account in use; a new account starts from nothing. */

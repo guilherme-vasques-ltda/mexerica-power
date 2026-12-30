@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -112,6 +112,43 @@ test('it lasts 14 days, and a clock that went back ends it', () =>
         [],
       )
     }
+  }))
+
+test('a file nobody confirmed in 14 days leaves the disk, its account still signed in', () =>
+  withRoot(async (root) => {
+    const store = keptChatsStore(root, codec)
+
+    for (const owner of [NINA, RUI])
+      await store.change(owner, fine, (record) => ({ ...record, chats: [chat('a', Date.now())] }))
+    const [old, recent] = readdirSync(root)
+    const long = (Date.now() - KEPT_MS) / 1000
+
+    utimesSync(join(root, old!), long, long)
+    await store.eraseExcept([NINA, RUI])
+    assert.deepEqual(readdirSync(root), [recent])
+  }))
+
+test('a row carries the words of a chat only when that chat is kept, or has no title', () =>
+  withRoot(async (root) => {
+    const at = Date.now()
+    const store = keptChatsStore(root, codec)
+    const words = { firstMessage: 'primeira', lastMessage: { text: 'ultima' } }
+    const rows = [row('a', words), row('b', words), row('c', { ...words, title: '' })]
+
+    await store.change(NINA, fine, () => ({
+      lists: { t1: { 'mine:agent': { at, rows } } },
+      chats: [chat('a', at)],
+    }))
+    const kept = listedRows(await store.read(NINA), 't1', at)
+
+    assert.deepEqual(
+      kept.map(({ firstMessage, lastMessage }) => [firstMessage, lastMessage?.text]),
+      [
+        ['', 'ultima'],
+        ['', undefined],
+        ['primeira', undefined],
+      ],
+    )
   }))
 
 test('only the ten chats opened last stay', () =>

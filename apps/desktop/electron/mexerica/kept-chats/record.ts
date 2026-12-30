@@ -73,7 +73,7 @@ const rowOf = (row: ListedConversation) =>
   ) as unknown as ListedConversation
 
 /** Reserved, or still kept with a reserved Bot that left it. */
-const closed = (row: ListedConversation) =>
+export const closed = (row: ListedConversation) =>
   Boolean(
     row.reservedFromBots ??
     row.externalBotDirect ??
@@ -150,23 +150,42 @@ export function messagesOf(detail: ReadConversation): KeptMessage[] {
   })
 }
 
-/** Drops what is too old, and every chat beyond the ones opened last. */
+/** The words of a chat go only where its row needs them, and only of a chat kept itself. */
+function quiet(row: ListedConversation, kept: Set<string>): ListedConversation {
+  const { lastMessage, ...rest } = row
+
+  return {
+    ...rest,
+    firstMessage: row.title ? '' : row.firstMessage,
+    ...(lastMessage && kept.has(row.sessionId) && { lastMessage }),
+  }
+}
+
+/** Drops what is too old, every chat beyond the ones opened last, and the words of any other. */
 export function pruned(record: KeptRecord, now: number): KeptRecord {
+  const chats = record.chats
+    .filter((chat) => fresh(chat.at, now))
+    .sort((a, b) => b.openedAt - a.openedAt)
+    .slice(0, KEPT_CHATS)
+  const kept = new Set(chats.map((chat) => chat.sessionId))
   const lists = Object.fromEntries(
     Object.entries(record.lists)
       .map(
         ([teamId, byKind]) =>
           [
             teamId,
-            Object.fromEntries(Object.entries(byKind).filter(([, list]) => fresh(list.at, now))),
+            Object.fromEntries(
+              Object.entries(byKind)
+                .filter(([, list]) => fresh(list.at, now))
+                .map(([kind, { at, rows }]) => [
+                  kind,
+                  { at, rows: rows.map((row) => quiet(row, kept)) },
+                ]),
+            ),
           ] as const,
       )
       .filter(([, byKind]) => Object.keys(byKind).length > 0),
   )
-  const chats = record.chats
-    .filter((chat) => fresh(chat.at, now))
-    .sort((a, b) => b.openedAt - a.openedAt)
-    .slice(0, KEPT_CHATS)
 
   return { lists, chats }
 }

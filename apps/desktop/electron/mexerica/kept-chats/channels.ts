@@ -7,7 +7,7 @@ import { authSession } from '../../auth-session.ts'
 
 import { markOpened } from './keep.ts'
 import { listedRows } from './record.ts'
-import { keptAccount, ownerOf, store } from './session.ts'
+import { files, keptAccount, ownerOf, store } from './session.ts'
 
 import type { KeptRecord } from './record.ts'
 import type { SignedIn } from '../../account-request.ts'
@@ -17,7 +17,7 @@ export async function forgetLeftChats() {
   try {
     const accounts = await listAccountConfigs()
 
-    await store()?.eraseExcept(
+    await files().eraseExcept(
       accounts.flatMap(({ api, userInfo }) =>
         userInfo ? [{ hub: normalizedApi(api), userId: userInfo.id }] : [],
       ),
@@ -26,6 +26,10 @@ export async function forgetLeftChats() {
     // Nothing to erase it with now: the next opening tries again.
   }
 }
+
+/** For a request that may leave an account, whichever way it ends. */
+export const thenForgetLeft = <T>(request: Promise<T>): Promise<T> =>
+  request.finally(forgetLeftChats)
 
 authSession.subscribe(() => void forgetLeftChats())
 

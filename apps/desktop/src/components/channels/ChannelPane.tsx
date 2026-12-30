@@ -133,8 +133,8 @@ export function ChannelPane({
   /** Opens the settings where the team's computers and their agents are kept. */
   onOpenAgentSettings?: () => void
 }) {
-  const { detail, chat, agents, refresh } = useChannel(teamId, channelId)
-  const keptMessages = useKeptChat(teamId, channelId, detail !== null, visible)
+  const { detail, error, chat, agents, refresh } = useChannel(teamId, channelId)
+  const keptMessages = useKeptChat(teamId, channelId, { loaded: detail !== null, error, visible })
   const externalBots = useExternalBots(teamId)
   const bridgeBots = externalBots.links.filter((item) =>
     item.conversations.some((grant) => grant.channel === channelId),

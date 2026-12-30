@@ -15,7 +15,7 @@ const files = () => {
   }
 }
 let on: boolean | 'silent' = true
-const vault = true
+let vault = true
 let accounts: object[] = []
 let serve: () => unknown = () => null
 let open: (event: unknown, teamId: string, sessionId: string) => void = () => {}
@@ -101,6 +101,14 @@ const sidebar = {
 const refusal = (code: string) => Object.assign(new Error('refused'), { code })
 const settle = () => new Promise((resolve) => setTimeout(resolve, 60))
 
+/** Lets the file work done between timers go on, with the timers mocked. */
+async function drain(tick: () => void) {
+  for (let i = 0; i < 500; i++) {
+    tick()
+    await read['mexerica:keptChat']({}, 't1', 'a')
+  }
+}
+
 async function keepOne(sessionId = 'a', teamId = 't1') {
   kept.keepListing(account(), teamId, sidebar, page(sessionId))
   kept.keepChat(account(), teamId, { tail: 30 }, detail(sessionId))
@@ -114,6 +122,7 @@ beforeEach(async () => {
   await channels.forgetLeftChats()
   accounts = [nina]
   on = true
+  serve = () => null
 })
 after(() => rmSync(data, { recursive: true, force: true }))
 
@@ -200,4 +209,53 @@ test('an answer on its way as the account leaves brings nothing back', async () 
   kept.keepChat(before, 't1', { tail: 30 }, detail('a'))
   await settle()
   assert.deepEqual(files(), [])
+})
+
+test('a switch that ends with the account gone erases its copy at once', async () => {
+  await keepOne()
+  const refusedSwitch = async () => {
+    accounts = []
+    throw new Error('Sign in again')
+  }
+
+  await assert.rejects(channels.thenForgetLeft(refusedSwitch()))
+  assert.deepEqual(files(), [])
+})
+
+test('with no password vault, leaving still erases what an earlier opening kept', async () => {
+  await keepOne()
+  vault = false
+  accounts = []
+  await channels.forgetLeftChats()
+  vault = true
+  assert.deepEqual(files(), [])
+})
+
+test('back from a short drop, the same list still asks about the chats kept', async () => {
+  await keepOne()
+  mock.timers.enable({ apis: ['setTimeout'] })
+  await drain(() => mock.timers.tick(8_000))
+  serve = () => {
+    throw refusal('not_found')
+  }
+  kept.confirmLater(account())
+  kept.keepListing(account(), 't1', sidebar, page('a'))
+  await drain(() => mock.timers.tick(8_000))
+  mock.timers.reset()
+  assert.equal(await read['mexerica:keptChat']({}, 't1', 'a'), null)
+})
+
+test('a chat that turns reserved leaves with the next list, its row otherwise the same', async () => {
+  await keepOne()
+  const now = Date.now()
+
+  mock.timers.enable({ apis: ['Date'], now: now + 31_000 })
+  kept.keepListing(account(), 't1', sidebar, {
+    ...page(),
+    conversations: [{ ...row('a'), reservedFromBots: true }],
+  })
+  await settle()
+  assert.equal(await read['mexerica:keptChat']({}, 't1', 'a'), null)
+  assert.deepEqual(await read['mexerica:keptChats']({}, 't1'), [])
+  mock.timers.reset()
 })

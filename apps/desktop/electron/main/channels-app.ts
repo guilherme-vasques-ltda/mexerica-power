@@ -18,7 +18,7 @@ import { readImageAttachment, readOriginalImageAttachment } from '../imageAttach
 import { selectAsciiInputSource } from '../input-source'
 import { mexericaAppChannels } from '../mexerica/app-channels'
 import { uploadResumable } from '../mexerica/attachment-upload'
-import { forgetLeftChats } from '../mexerica/kept-chats/channels'
+import { forgetLeftChats, thenForgetLeft } from '../mexerica/kept-chats/channels'
 import { forgetSignedOutMessages } from '../mexerica/offline-outbox-channels'
 import { raiseWindow } from '../window-raise'
 
@@ -52,8 +52,6 @@ import type { ThemeSource } from './theme'
 import type { AgentProvider } from '../../src/types/runtime'
 import type { PersonalCredentialProvider } from '../../src/types/team'
 import type { IpcMainInvokeEvent } from 'electron'
-
-const forgetSignedOut = () => Promise.all([forgetSignedOutMessages(), forgetLeftChats()])
 
 const handleBootState = createDefaultBootHandler(claimFirstLaunchPending, (user) => {
   for (const win of BrowserWindow.getAllWindows()) {
@@ -110,15 +108,15 @@ export const appChannels = {
   'auth:login': (_e: unknown, provider: auth.SocialProvider) => auth.login(provider),
   // The analytics identity is reset when the account is left (account-leave.ts),
   // not when these return: a slow revoke must not clear the next account's.
-  'auth:logout': () => auth.logout().finally(forgetSignedOut),
+  'auth:logout': () => thenForgetLeft(auth.logout()).finally(forgetSignedOutMessages),
   'auth:mayLeave': () => mayLeaveAccount(),
   'auth:cancel': () => auth.cancelPendingLogin(),
   // Leaving the active account reloads every window (account-leave.ts).
   'auth:listAccounts': () => auth.listAccounts(),
-  'auth:switchAccount': (_e: unknown, key: string) => auth.switchAccount(key),
+  'auth:switchAccount': (_e: unknown, key: string) => thenForgetLeft(auth.switchAccount(key)),
   'auth:signOutAccount': (_e: unknown, key: string) =>
-    auth.signOutAccount(key).finally(forgetSignedOut),
-  'auth:signOutAllAccounts': () => auth.signOutAllAccounts().finally(forgetSignedOut),
+    thenForgetLeft(auth.signOutAccount(key)).finally(forgetSignedOutMessages),
+  'auth:signOutAllAccounts': () => thenForgetLeft(auth.signOutAllAccounts()).finally(forgetSignedOutMessages),
   'auth:emailRequestCode': (_e: unknown, email: string) => auth.requestEmailCode(email),
   'auth:emailVerifyCode': (_e: unknown, email: string, code: string) =>
     auth.verifyEmailCode(email, code),

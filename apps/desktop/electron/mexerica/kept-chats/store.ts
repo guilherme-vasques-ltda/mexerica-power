@@ -1,10 +1,10 @@
 // The copy of the Chats this computer shows before the server answers: one encrypted file per
 // account and backend. A file that cannot be read is deleted, never set aside.
 import { createHash, randomUUID } from 'node:crypto'
-import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
-import { emptyRecord, pruned } from './record.ts'
+import { emptyRecord, KEPT_MS, pruned } from './record.ts'
 
 import type { KeptRecord } from './record.ts'
 
@@ -88,14 +88,19 @@ export function keptChatsStore(root: string, codec: Codec, now: () => number = D
 
     erase: (owner: KeptOwner) => inTurn(nameOf(owner), (path) => rm(path, { force: true })),
 
-    /** Deletes every file that is not of one of these accounts. */
+    /** Deletes every file that is not of one of these accounts, or that nobody confirmed in time. */
     async eraseExcept(owners: KeptOwner[]) {
       const stay = new Set(owners.map(nameOf))
 
       for (const file of await readdir(root).catch(() => [] as string[])) {
         const name = file.split('.')[0]!
 
-        if (!stay.has(name)) await inTurn(name, () => rm(join(root, file), { force: true }))
+        await inTurn(name, async () => {
+          const path = join(root, file)
+          const old = async () => Math.abs(now() - (await stat(path)).mtimeMs) >= KEPT_MS
+
+          if (!stay.has(name) || (await old().catch(() => false))) await rm(path, { force: true })
+        })
       }
     },
   }
