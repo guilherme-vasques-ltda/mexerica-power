@@ -45,7 +45,14 @@ type Session = {
   /** Each listing of a team as the server last sent it, before anything is left out. */
   written: Map<
     string,
-    { teamId: string; kind: string; at: number; rows: string; all: ListedConversation[] }
+    {
+      teamId: string
+      kind: string
+      at: number
+      who: string
+      rows: string
+      all: ListedConversation[]
+    }
   >
   read: Map<string, { row: ListedConversation; read: Read }>
   opened: Map<string, number>
