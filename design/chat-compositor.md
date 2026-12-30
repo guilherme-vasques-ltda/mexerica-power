@@ -4,6 +4,7 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## 5.5 Chat
 
+- No Android, quando o Agente recusa uma orientação durante a resposta e o servidor aceita envios sem duplicação, a orientação e as mensagens seguintes passam juntas para **Na fila deste aparelho**. Até concluir a gravação, a lista mantém a ordem e bloqueia a retirada. Se faltar espaço, os textos ficam na conversa para revisão.
 - No Android e no iPhone, digitar `@` na conversa mostra até seis participantes antes dos Agentes. O e-mail distingue nomes iguais. Ao selecionar, o nome entra no rascunho. Apagar a menção antes do envio retira a pessoa da seleção.
 - No Desktop, o nome acessível do campo inclui o destino da mensagem, mesmo com rascunho. Cada conversa visível anuncia “Nome: Resposta concluída” uma vez, sem ler o conteúdo, mover o foco ou repetir o histórico ao trocar de aba.
 - Ao usar **Parar** no Desktop, o leitor de tela ouve o pedido e um desfecho. A conversa anuncia a parada confirmada pelo Agente, mesmo antes da primeira palavra, ou diz que faltou confirmação. Se o pedido falhar ou só der para parar aqui, o aviso da operação informa o desfecho. Trocar de conversa descarta o anúncio pendente.

@@ -2,6 +2,7 @@
 package ai.nuphos.android.session
 
 import ai.nuphos.android.mexerica.offline.ResendReceipt
+import ai.nuphos.android.mexerica.offline.refusedSteering
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -282,6 +283,7 @@ class ChatSession(
     val idle: Boolean get() = !isStreaming && !submissionPending && queued.isEmpty()
     private var replySubmissionPending = false
     private var repliedWaitKey: String? = null
+    private var savingSteering by mutableStateOf(false)
     private var steeringPending by mutableStateOf(false)
     private data class PendingSteering(val text: String, val assistantId: String?, val existingIds: Set<String>)
     private var steeringHold by mutableStateOf<PendingSteering?>(null)
@@ -385,7 +387,7 @@ class ChatSession(
     private val runtimeSteers get() = !steeringUnconfirmed && permissions.reply && isNative && runtimeObservation?.allows("reply", RuntimeObservation.now()) != true && runtimeObservation?.allows("steer", RuntimeObservation.now()) == true
     val canEnqueueSteering get() = !mexericaQueue.queueFirst && runtimeSteers
     private val queuesBehindOwnTurn get() = isNative && mexericaQueue.queueFirst && submissionPending && submissionAccepted && pendingSubmission != null
-    val canSteer get() = runtimeSteers && !steeringPending
+    val canSteer get() = runtimeSteers && !steeringPending && !savingSteering
     // Missing runtime observations may still queue; the server owns admission, as on iOS/Desktop.
     val sendQueues get() = isNative && !canReply && !canEnqueueSteering && runtimeObservation?.allows("send", RuntimeObservation.now()) != true && (runtimeObservation?.mayAcceptLater ?: true)
     private var queueCurrent: () -> Boolean = { false }
@@ -404,7 +406,7 @@ class ChatSession(
     internal fun activateQueue(current: () -> Boolean) { serverQueue.invalidate(); queueCurrent = current }
     internal fun deactivateQueue() { queueCurrent = { false }; serverQueue.invalidate() }
     /** A message the server rejected waits for Retry or Edit first, as on iOS: sending something else would lose it. */
-    val canSubmit get() = rejectedSubmission == null && (canSubmitNow || keepsSends)
+    val canSubmit get() = !savingSteering && rejectedSubmission == null && (canSubmitNow || keepsSends)
     internal val offline = OfflineSends.chat(token, teamId, sessionId)
     /** The chat shows what an earlier launch kept, and the connection failed when it was read again. */
     private var readLost by mutableStateOf(false)
@@ -663,7 +665,7 @@ class ChatSession(
     }
 
     fun send(submission: ComposerSubmission): Boolean {
-        if (isChannel) return false
+        if (isChannel || savingSteering) return false
         observationClock = RuntimeObservation.now()
         if (rejectedSubmission == null && keepsSends) return keepOffline(submission)
         if (submission.attachments.isEmpty()) return sendPrepared(submission)
@@ -871,11 +873,11 @@ class ChatSession(
     }
 
     /** Whether a queued message can still be taken back: the first one may already be on its way into the turn. */
-    fun canTakeQueued(index: Int) = permissions.writable && index in queued.indices &&
+    fun canTakeQueued(index: Int) = !savingSteering && permissions.writable && index in queued.indices &&
         !(index == 0 && (steeringPending || steeringUnconfirmed))
 
     fun removeQueued(index: Int) {
-        if (!permissions.writable || (index == 0 && (steeringPending || steeringUnconfirmed))) return
+        if (!canTakeQueued(index)) return
         if (index in queued.indices) queued = queued.toMutableList().also { it.removeAt(index) }
         if (queued.isEmpty()) { steeringRetryRequired = false; if (!steeringUnconfirmed) error = null }
     }
@@ -1372,6 +1374,36 @@ class ChatSession(
         repliedWaitKey = matched?.get("waitId")?.stringValue ?: runtimeWaitKey(runtimeObservation)
     }
 
+    /** Keep the refused message and everything behind it in order, without stopping the running turn. */
+    private fun keepRefusedSteering(text: String): Boolean {
+        val chat = offline ?: return false
+        val waiting = queued
+        if (!chat.supported || waiting.firstOrNull() != text || waiting.size > ai.nuphos.android.mexerica.offline.OfflineChat.MAX_SENDS ||
+            !permissions.writable || !permissions.reply || isArchived || isChannel || movingAgent) return false
+        val batch = waiting.map { words ->
+            val message = ChatMessage.user(words)
+            val request = AgentChatApi.ChatRequest(
+                id = sessionId, teamId = teamId, messages = listOf(message.forWire), streamId = KeptSend.turnId(message.id),
+                credentialAccess = credentialAccess?.json, clientCapabilities = clientCapabilities,
+            )
+            val body = JsonValue.parse(AgentChatApi.chatJson(request)) ?: return false
+            KeptSend(message.id, teamId, sessionId, words, body, System.currentTimeMillis(), structured = true)
+        }
+        savingSteering = true
+        chat.keepRefused(batch) { saved ->
+            savingSteering = false
+            if (!hasAiAccess || queued !== waiting) return@keepRefused
+            if (saved) {
+                queued = emptyList()
+                steeringRetryRequired = false
+            } else {
+                steeringRetryRequired = true
+                error = Words(R.string.mexerica_offline_not_sent)
+            }
+        }
+        return true
+    }
+
     private fun submitSteering() {
         if (!canSteer || steeringRetryRequired || queued.isEmpty()) return
         val text = queued.first()
@@ -1389,6 +1421,7 @@ class ChatSession(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 if (!hasAiAccess) return@launch
+                if (refusedSteering(e) && keepRefusedSteering(text)) return@launch
                 if (RuntimeApi.definitelyRejected(e)) {
                     steeringRetryRequired = true
                     showError(e, Words(R.string.convtext_steering_rejected))
