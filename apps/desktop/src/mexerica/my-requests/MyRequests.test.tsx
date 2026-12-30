@@ -9,8 +9,7 @@ import type { Message } from '../../components/agent/panel/model'
 
 test('searches and previews the complete request, then inserts just its text in the current draft', async () => {
   const dom = new Window()
-
-  for (const [key, value] of Object.entries({
+  const globals = {
     window: dom,
     document: dom.document,
     navigator: dom.navigator,
@@ -23,9 +22,28 @@ test('searches and previews the complete request, then inserts just its text in 
     cancelAnimationFrame: dom.cancelAnimationFrame.bind(dom),
     getComputedStyle: dom.getComputedStyle.bind(dom),
     IS_REACT_ACT_ENVIRONMENT: true,
-  }))
-    Object.defineProperty(globalThis, key, { configurable: true, value })
+  }
+  const previous = Object.keys(globals).map(
+    (key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const,
+  )
 
+  try {
+    for (const [key, value] of Object.entries(globals))
+      Object.defineProperty(globalThis, key, { configurable: true, value })
+    await searchAndReuse(dom)
+  } finally {
+    try {
+      await dom.happyDOM.close()
+    } finally {
+      for (const [key, descriptor] of previous) {
+        if (descriptor) Object.defineProperty(globalThis, key, descriptor)
+        else Reflect.deleteProperty(globalThis, key)
+      }
+    }
+  }
+})
+
+async function searchAndReuse(dom: Window) {
   const { createRoot } = await import('react-dom/client')
   const { MyRequests } = await import('./MyRequests')
   const { VisualizePromptContext } =
@@ -90,4 +108,4 @@ test('searches and previews the complete request, then inserts just its text in 
   } finally {
     await act(() => root.unmount())
   }
-})
+}
