@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { groupReactions } from '@/lib/agent/db/message-reactions'
 import { CodexTurnFailedError } from '@/lib/claude-code-preview/codex-turn-failure'
 import {
@@ -14,6 +15,7 @@ import { plainTurnFailure } from '@/lib/claude-code-preview/plain-failure'
 import { runtimeFailure } from '@/lib/claude-code-preview/runtime-failure'
 import { AppError } from '@/lib/errors'
 import { errorTelemetryProperties } from '@/lib/observability'
+import { visibleGroupReplyMetadata } from '@/mexerica/group-replies/metadata'
 
 import type { AgentRunTrace } from './types'
 import type { AgentMessageReaction } from '@/lib/agent/db'
@@ -34,7 +36,7 @@ export function serializeMessageDoc(message: {
     id: message.messageId,
     role: message.role,
     parts: message.parts,
-    ...(message.metadata ? { metadata: message.metadata } : {}),
+    ...(message.metadata ? { metadata: visibleGroupReplyMetadata(message.metadata) } : {}),
     // First-persisted time: turn start for user messages, turn end for
     // assistant messages — the pair yields a "worked for" duration client-side.
     createdAt: message.createdAt?.toISOString(),

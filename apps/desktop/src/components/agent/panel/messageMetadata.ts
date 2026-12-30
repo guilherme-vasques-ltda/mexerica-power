@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n/index.ts'
 import { trustedAvatarURL } from '../../../lib/avatarUrl.ts'
 import { initiativeMarkOf } from '../../../../shared/mexerica/bot-initiative.ts'
 import { guestMarkOf } from '../../../mexerica/guest-bot/guestMark.ts'
+import { groupReplyFields } from '../../../mexerica/group-replies/metadata.ts'
 import { removedPersonName } from '../../../mexerica/removed-person/removedPerson.ts'
 import { voiceMarkOf } from '../../../mexerica/voice/voice-mark.ts'
 import { AGENT_PROVIDERS } from '../../../types/runtime.ts'
@@ -125,6 +127,7 @@ export function parseMessageMetadata(value: unknown): AgentMessageMetadata | und
       ? { sourceSessionId: m.sourceSessionId }
       : {}),
     ...(replyTo ? { replyTo } : {}),
+    ...groupReplyFields(m),
     ...(m.source === 'agent.resource' &&
     m.sender.id === 'nuphos:decision' &&
     Array.isArray(m.answeredCard?.options) &&

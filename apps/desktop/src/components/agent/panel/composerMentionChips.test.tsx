@@ -54,6 +54,40 @@ test('restoring a draft with mentions recreates teammate mention chips', () => {
   assert.deepEqual(mentionedMembers(editor), mentions)
 })
 
+test('reopening a group draft preserves call and reference for Agents with the same name', () => {
+  const mentions = [
+    { id: 'agent:wake:first', displayName: 'Review' },
+    { id: 'agent:reference:second', displayName: 'Review' },
+  ]
+  const editor = dom.document.createElement('div') as unknown as HTMLDivElement
+  const key = 'group:agent-modes'
+  const storage = dom.localStorage
+
+  claimComposerDrafts('user', storage)
+  saveComposerDraft(
+    key,
+    {
+      text: 'Ask @Review then cite @Review',
+      filePaths: [],
+      folderPaths: [],
+      mentions,
+      mentionSpans: [
+        { ...mentions[0]!, offset: 4 },
+        { ...mentions[1]!, offset: 22 },
+      ],
+    },
+    storage,
+  )
+  const reopened = loadComposerDraft(key, storage)
+
+  restoreEditorText(editor, reopened?.text ?? '', 0, reopened?.mentions, reopened?.mentionSpans)
+  assert.deepEqual(mentionedChips(editor), mentions)
+  assert.equal(
+    editor.querySelector('[data-mention-user-id="agent:reference:second"]')?.getAttribute('title'),
+    'Mention only',
+  )
+})
+
 test('draft restoration preserves distinct IDs for teammates sharing a display name and across reload', () => {
   const dupes = [
     { id: 'u-alex-1', displayName: 'Alex' },

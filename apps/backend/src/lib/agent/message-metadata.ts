@@ -5,6 +5,7 @@ import type { BotMention } from '@/mexerica/channel-mentions'
 import { parseBotTopicRelay, relayBody } from '@/mexerica/bot-topics/relay-types'
 import { keptInitiativeMark } from '@/mexerica/bot-initiative/mark'
 import { keptGuestMark } from '@/mexerica/guest-turn/mark'
+import { keptGroupReplyFields } from '@/mexerica/group-replies/metadata'
 import { attributionWithHint, modelHintMetadata } from '@/mexerica/model-hint'
 import { keptOutsideSpans, outsideSpansBody } from '@/mexerica/outside-content'
 import {
@@ -72,6 +73,9 @@ export type MessageMetadata = MessageHintMetadata & {
   /** Team members it @mentions, resolved by the server from the composer's chips. */
   mentions?: MessageMention[]
   botMentions?: BotMention[]
+  /** Explicit group recipients. A reply keeps the resolved request ID even without a visible quote. */
+  groupRequestAgentIds?: string[]
+  groupResponseTo?: string
   /** A channel's wake notice: the newest post it brings, for the line people see. */
   channelPost?: ChannelPostPreview
   /** Triggers a Bot was set up with, shown as a line above its first message. */
@@ -209,6 +213,7 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
       ? { resourceUrl: m.resourceUrl }
       : {}),
     ...(replyTo ? { replyTo } : {}),
+    ...keptGroupReplyFields(m),
     ...answeredCardPreview(m),
     ...messageThread(m),
     ...(m.source === 'nuphos' && nonEmpty(m.requestId)

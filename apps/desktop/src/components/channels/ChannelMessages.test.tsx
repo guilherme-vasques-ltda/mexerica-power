@@ -1,10 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act } from 'react'
 
-import type { AgentMessageReply, AgentPersistedMessage } from '../../api'
+import type { AgentMessageReply, AgentPersistedMessage, ChannelAgent } from '../../api'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -61,7 +62,12 @@ const posts = Array.from(
     }) as unknown as AgentPersistedMessage,
 )
 
-function open(channelId: string, messages = posts, onReply?: (reply: AgentMessageReply) => void) {
+function open(
+  channelId: string,
+  messages = posts,
+  onReply?: (reply: AgentMessageReply) => void,
+  agents: ChannelAgent[] = [],
+) {
   const host = document.createElement('div')
 
   document.body.appendChild(host)
@@ -72,7 +78,7 @@ function open(channelId: string, messages = posts, onReply?: (reply: AgentMessag
         <ChannelMessages
           messages={shown}
           events={[]}
-          agents={[]}
+          agents={agents}
           viewerId="u1"
           teamId="t"
           onOpenBot={() => {}}
@@ -104,6 +110,47 @@ test('a long chat opens with its latest posts drawn, and the rest on request', (
   assert.equal(chat.drawn(), 80)
   assert.equal(chat.earlier(), null)
   chat.close()
+})
+
+test('an early request shows the linked replies available in the loaded conversation', () => {
+  const request = {
+    ...posts[0]!,
+    metadata: { ...posts[0]!.metadata!, groupRequestAgentIds: ['a', 'b'] },
+  }
+  const response = (post: AgentPersistedMessage, agentId: string): AgentPersistedMessage => ({
+    ...post,
+    metadata: {
+      ...post.metadata!,
+      source: 'agent.thread',
+      sourceSessionId: agentId,
+      sender: { type: 'agent', id: agentId, displayName: agentId },
+      groupResponseTo: request.id,
+    },
+  })
+  const chat = open(
+    'group-replies',
+    [request, ...posts.slice(1, -2), response(posts[78]!, 'a')],
+    undefined,
+    [
+      { sessionId: 'a', title: 'Finance', ownerId: 'u2' },
+      { sessionId: 'b', title: 'Logistics', ownerId: 'u3' },
+    ],
+  )
+  try {
+    assert.doesNotMatch(chat.host.textContent!, /No linked reply/u)
+    act(() => chat.earlier()?.click())
+    assert.match(chat.host.textContent!, /Finance · Replied to this message/u)
+    assert.match(chat.host.textContent!, /Logistics · No linked reply in loaded messages/u)
+    chat.render('group-replies', [
+      request,
+      ...posts.slice(1, -2),
+      response(posts[78]!, 'a'),
+      response(posts[79]!, 'b'),
+    ])
+    assert.match(chat.host.textContent!, /Logistics · Replied to this message/u)
+  } finally {
+    chat.close()
+  }
 })
 
 test('a link to an earlier post opens the chat with it drawn', () => {

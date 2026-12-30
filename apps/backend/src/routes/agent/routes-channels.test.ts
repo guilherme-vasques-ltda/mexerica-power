@@ -31,6 +31,7 @@ let viewer = OWNER
 let token: CliTokenPrincipal | undefined
 // Whether an agent's run made the request, rather than a person.
 let byAgent = false
+let signedIn = false
 let memory = portabilityDb()
 let appended: Parameters<typeof agentDb.appendConversationMessages>[0][] = []
 
@@ -105,6 +106,7 @@ app.use('*', async (c, next) => {
   c.set('userId', viewer)
   if (token) c.set('cliToken', token)
   if (byAgent) c.set('agentRun', true)
+  if (signedIn) c.set('sessionId', 'session')
   await next()
 })
 app.route('/', channelRoutes)
@@ -156,6 +158,7 @@ beforeEach(() => {
   viewer = OWNER
   token = undefined
   byAgent = false
+  signedIn = false
   memory = portabilityDb()
   appended = []
   running = new Set()
@@ -607,6 +610,40 @@ describe('posting to a channel', () => {
     expect(appended[0]?.messages[0]?.metadata).toMatchObject({
       botMentions: [{ id: 'agent-a', mode: 'reference' }],
     })
+  })
+
+  test('records only explicit calls to current Agents and leaves the legacy wire format valid', async () => {
+    signedIn = true
+    const sessionId = await createChannel()
+
+    await agentConversations().updateOne(
+      { sessionId },
+      { $set: { agentSessionIds: ['a', 'b', 'c'] } },
+    )
+    const path = `/conversations/${sessionId}/channel-messages`
+    const text = '@Review @Review @C'
+
+    const explicit = await send('POST', path, {
+      id: 'explicit',
+      text,
+      botMentions: [
+        { id: 'a', mode: 'wake' },
+        { id: 'b', mode: 'wake' },
+        { id: 'c', mode: 'reference' },
+        { id: 'gone', mode: 'wake' },
+      ],
+      groupRequestAgentIds: ['gone'],
+      groupResponseTo: 'fake',
+    })
+    const legacy = await send('POST', path, { id: 'legacy', text })
+
+    expect([explicit.status, legacy.status]).toEqual([201, 201])
+    const [explicitPost, legacyPost] = appended.map((append) => append.messages[0]?.metadata)
+
+    expect(explicitPost).toMatchObject({ groupRequestAgentIds: ['a', 'b'] })
+    expect(explicitPost).not.toHaveProperty('groupResponseTo')
+    expect(legacyPost).not.toHaveProperty('groupRequestAgentIds')
+    expect(legacyPost).not.toHaveProperty('botMentions')
   })
 
   test('a teammate with reply access joins by speaking', async () => {

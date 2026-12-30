@@ -261,6 +261,9 @@ export type AgentMessageMetadata = {
   sourceSessionId?: string
   /** The message this one replies to. */
   replyTo?: AgentMessageReply
+  /** Group requests and replies retain the server link even without a visible quote. */
+  groupRequestAgentIds?: string[]
+  groupResponseTo?: string
   /** A person's answer to question card `requestId`, posted for them; `answeredIn` if in the Inbox. */
   requestId?: string
   answeredIn?: 'inbox'

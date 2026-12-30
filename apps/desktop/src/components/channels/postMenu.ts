@@ -2,12 +2,35 @@
 import { Copy, CornerUpLeft, NotebookPen } from 'lucide-react'
 
 import { t } from '../../i18n'
+import { copyTransferImage } from '../agent/panel/copyTransferImage'
 
 import type { AgentMessageReply } from '../../api'
 import type { TakeHome } from '../../mexerica/notebooks/useTakeHome'
 import type { ContextMenuItem } from '../ContextMenu'
 
 const copy = (text: string) => void navigator.clipboard.writeText(text)
+
+/** Copying the image under the pointer, when the right-click landed on a chat image. */
+export function copyImageAction(
+  target: EventTarget,
+  teamId: string,
+  channelId: string,
+): (() => void) | undefined {
+  if (!(target instanceof Element)) return
+  const thumbnail = target.closest<HTMLElement>('[data-transfer-file-id]')
+
+  if (!thumbnail) return
+  const {
+    transferGroupId: groupId,
+    transferFileId: fileId,
+    transferContentType: contentType,
+  } = thumbnail.dataset
+
+  if (!groupId || !fileId) return
+  const fileName = thumbnail.querySelector('img')?.alt ?? ''
+
+  return () => void copyTransferImage({ teamId, channelId, groupId, fileId, fileName, contentType })
+}
 
 export type PostMenu = {
   selection: string
