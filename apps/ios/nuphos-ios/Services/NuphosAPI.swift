@@ -121,17 +121,26 @@ extension NuphosAPI {
     static func conversationDetail(
         token: String, teamId: String, sessionId: String, tail: Int = 100, displayed: Bool = true, replyFailures: Bool = false
     ) async throws -> AgentConversationDetail {
-        let data = try await getData(
-            "agent/conversations/\(sessionId)",
-            // `runtimeState=omit`: the server still probes the runtime when a run is
-            // live, and otherwise answers with the state it last recorded, like the
-            // list. Probing on every read made a slow computer hold each one for 3 s.
-            query: [URLQueryItem(name: "teamId", value: teamId), URLQueryItem(name: "tail", value: String(tail)),
-                    URLQueryItem(name: "runtimeState", value: "omit")]
-                + (replyFailures ? [MexericaReplyFailure.ask] : []),
-            token: token,
-            timeout: 20
-        )
+        let data: Data
+        do {
+            data = try await getData(
+                "agent/conversations/\(sessionId)",
+                // `runtimeState=omit`: the server still probes the runtime when a run is
+                // live, and otherwise answers with the state it last recorded, like the
+                // list. Probing on every read made a slow computer hold each one for 3 s.
+                query: [URLQueryItem(name: "teamId", value: teamId), URLQueryItem(name: "tail", value: String(tail)),
+                        URLQueryItem(name: "runtimeState", value: "omit")]
+                    + (replyFailures ? [MexericaReplyFailure.ask] : []),
+                token: token,
+                timeout: 20
+            )
+        } catch let error as Failure {
+            switch error {
+            case .unauthorized, .http(404, _, _): LaunchCache.forgetChat(sessionId, token: token)
+            default: break
+            }
+            throw error
+        }
         guard let detail = try? await decode(AgentConversationDetail.self, from: data) else { throw Failure.invalidResponse }
         // A probe reads one message: only a full read is worth opening the chat on.
         if tail > 1 { LaunchCache.storeChat(data, as: sessionId, token: token) }

@@ -85,7 +85,10 @@ enum LaunchCache {
     nonisolated(unsafe) static var user: User?
     static func read(_ type: User.Type) -> User? { user }
     static func write(_ value: User) { user = value }
-    static func clear() { user = nil }
+    static func clear() { user = nil; clears += 1 }
+    nonisolated(unsafe) static var clears = 0
+    static func dropExpired() {}
+    static func signedIn(_ token: String?, after previous: String?) {}
 }
 
 final class Analytics {
@@ -146,4 +149,9 @@ enum SharedShareSession {
 enum BotShareSuggestions {
     nonisolated(unsafe) static var forgets = 0
     static func forgetAll() { forgets += 1 }
+}
+
+enum ResponseCache {
+    nonisolated(unsafe) static var clears = 0
+    static func clear() { clears += 1 }
 }

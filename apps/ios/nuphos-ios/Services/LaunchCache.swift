@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import CryptoKit
 
@@ -35,7 +36,10 @@ enum LaunchCache {
     }
 
     static func read<T: Decodable>(_ type: T.Type) -> T? {
-        guard let directory, let data = try? Data(contentsOf: directory.appending(path: "\(T.self).json")) else { return nil }
+        guard let directory else { return nil }
+        let url = directory.appending(path: "\(T.self).json")
+        // Who is signed in is confirmed by the sign-in; everything else is as old as its last read.
+        guard T.self == User.self || isFresh(url), let data = try? Data(contentsOf: url) else { return nil }
         return try? JSONDecoder().decode(type, from: data)
     }
 
@@ -47,18 +51,18 @@ enum LaunchCache {
     /// The last read of a chat, by name, so it opens on what it showed while it is read
     /// again, after a relaunch too. Only the chats read last are kept.
     static func chat(_ name: String, token: String) -> Data? {
-        guard let url = chatURL(name, token: token) else { return nil }
+        guard let url = chatURL(name, token: token), isFresh(url) else { return nil }
         return try? Data(contentsOf: url)
     }
 
     /// Whether a chat is kept, without reading it.
     static func hasChat(_ name: String, token: String) -> Bool {
         guard let url = chatURL(name, token: token) else { return false }
-        return FileManager.default.fileExists(atPath: url.path(percentEncoded: false))
+        return isFresh(url)
     }
 
     static func storeChat(_ data: Data, as name: String, token: String) {
-        guard let url = chatURL(name, token: token) else { return }
+        guard !hasEnded(token), let url = chatURL(name, token: token) else { return }
         save(data, to: url)
         let keys: Set<URLResourceKey> = [.contentModificationDateKey]
         guard let files = try? FileManager.default.contentsOfDirectory(
@@ -71,6 +75,51 @@ enum LaunchCache {
 
     /// A chat keeps its read and, for a group chat, its agents: about twenty chats.
     static let chatLimit = 40
+
+    /// The server no longer gives this chat to the account.
+    static func forgetChat(_ id: String, token: String) {
+        for name in [id, "\(id).agents", "\(id).model"] {
+            if let url = chatURL(name, token: token) { try? FileManager.default.removeItem(at: url) }
+        }
+    }
+
+    /// The account's teams as the server lists them. Leaving one drops what was kept while in it.
+    static func keepTeams(_ ids: [String], token: String) {
+        guard !hasEnded(token), let directory else { return }
+        let known = chat("teams", token: token).flatMap { try? JSONDecoder().decode([String].self, from: $0) } ?? []
+        let shown = read(Agents.self)?.team.id
+        if !Set(known + [shown].compactMap(\.self)).isSubset(of: ids) {
+            try? FileManager.default.removeItem(at: directory.appending(path: "chats"))
+            if let shown, !ids.contains(shown) { try? FileManager.default.removeItem(at: directory.appending(path: "\(Agents.self).json")) }
+        }
+        if let data = try? JSONEncoder().encode(ids) { storeChat(data, as: "teams", token: token) }
+    }
+
+    /// How long a list or a chat is kept after the server last gave it.
+    static let lifetime: TimeInterval = 14 * 24 * 60 * 60
+
+    /// A date ahead of the clock counts as expired: it says nothing about when the server answered.
+    private static func isFresh(_ url: URL) -> Bool {
+        guard let read = (try? FileManager.default.attributesOfItem(atPath: url.path(percentEncoded: false)))?[.modificationDate] as? Date else { return false }
+        let age = Date.now.timeIntervalSince(read)
+        if age > -60, age < lifetime { return true }
+        try? FileManager.default.removeItem(at: url)
+        return false
+    }
+
+    static func dropExpired() {
+        guard let directory else { return }
+        let chats = (try? FileManager.default.contentsOfDirectory(at: directory.appending(path: "chats"), includingPropertiesForKeys: nil)) ?? []
+        for url in chats + [directory.appending(path: "\(Agents.self).json")] { _ = isFresh(url) }
+    }
+
+    /// Sign-ins closed since the app opened: an answer still on its way to one is not kept.
+    private static var ended: Set<String> = []
+    static func hasEnded(_ token: String) -> Bool { ended.contains(accountKey(token)) }
+    static func signedIn(_ token: String?, after previous: String?) {
+        if let previous, previous != token { ended.insert(accountKey(previous)) }
+        if let token { ended.remove(accountKey(token)) }
+    }
 
     static func clear() {
         guard let directory else { return }

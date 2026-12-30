@@ -39,7 +39,9 @@ final class AuthSession {
         }
     }
     private(set) var sharingLoginID: UUID?
-    private(set) var token: String?
+    private(set) var token: String? {
+        didSet { LaunchCache.signedIn(token, after: oldValue) }
+    }
     private(set) var aiConsentAccepted = false
     private(set) var aiConsentVersion: String?
     private(set) var aiConsentError: String?
@@ -164,6 +166,7 @@ final class AuthSession {
             PlaceStore.standard.eraseUnclaimed(signedIn: signedIn)
             #endif
         }
+        LaunchCache.dropExpired()
         // The active account, or a token from before saved accounts. Both open
         // the same way, with no reset first: nothing is open to reset, and a
         // reset would drop the cache this launch paints from.
@@ -176,6 +179,8 @@ final class AuthSession {
         } else if !savedAccounts.hasRegistry, savedAccounts.error == nil, let legacy = Keychain.read(Self.tokenKey) {
             saved = legacy
         } else {
+            // Nobody is signed in, unless the accounts could not be read.
+            if savedAccounts.error == nil { eraseKept() }
             state = .signedOut(error: nil)
             return
         }
@@ -425,8 +430,14 @@ final class AuthSession {
         aiConsentError = nil
         clearLegalConsent()
         MexericaOfflineSend.deactivate()
+        eraseKept()
+    }
+
+    /// What this device kept to show the account that is leaving.
+    private func eraseKept() {
         ComposerDrafts.clear()
         LaunchCache.clear()
+        ResponseCache.clear()
         TransferFiles.clear()
         BotWidgetSnapshot.clear()
     }
@@ -719,8 +730,7 @@ final class AuthSession {
         BotShareSuggestions.forgetAll()
         clearLegacyToken()
         MexericaOfflineSend.deactivate()
-        LaunchCache.clear()
-        TransferFiles.clear()
+        eraseKept()
         token = nil
         aiConsentAccepted = false
         aiConsentVersion = nil

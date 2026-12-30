@@ -544,7 +544,9 @@ class ChatSession(
             if (e is CancellationException) throw e
             if (!hasAiAccess || detailGeneration != detailLoadGeneration) return
             if (fromDevice && offline?.supported == true && connectionLost(e)) { readLost = true; return }
-            draftAccessInvalidated = e is NuphosApi.Failure.Unauthorized || (e is NuphosApi.Failure.Http && e.code in setOf(403, 404))
+            val refused = e is NuphosApi.Failure.Http && e.code in setOf(403, 404)
+            if (refused) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { kept?.forgetChat(token, sessionId) }
+            draftAccessInvalidated = e is NuphosApi.Failure.Unauthorized || refused
             loadError = e.message
             loaded = true
         }

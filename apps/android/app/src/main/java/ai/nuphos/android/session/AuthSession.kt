@@ -101,6 +101,15 @@ class AuthSession(
     private fun saveAccounts(next: List<SavedAccount>) {
         tokenStore.accounts = next
         savedAccounts = next
+        retainKept(next.mapNotNull { it.token } + listOfNotNull(token))
+    }
+
+    /** Copies of lists and chats belong to a login saved here: signing in again replaces it. */
+    private fun retainKept(tokens: List<String>) {
+        scope.launch(Dispatchers.IO) {
+            launchLists.retain(tokens)
+            launchChats.retain(tokens)
+        }
     }
 
     /** Starts a sign-in beside the current account, which stays saved. */
@@ -497,6 +506,7 @@ class AuthSession(
             val (saved, accounts) = withContext(Dispatchers.IO) { tokenStore.read() to tokenStore.accounts }
             if (generation != expected) return@launch
             savedAccounts = accounts
+            retainKept(accounts.mapNotNull { it.token } + listOfNotNull(saved))
             if (saved == null) {
                 composerDrafts.clear()
                 state = State.SignedOut(null)
