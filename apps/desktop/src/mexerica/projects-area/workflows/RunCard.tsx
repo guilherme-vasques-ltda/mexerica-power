@@ -151,7 +151,7 @@ export function RunCard({
   const reviewer = reviewingAgent ? botNames[reviewingAgent.sessionId ?? ''] : conversationTitle
   const { failure } = run
   const open = isOpenRun(run.status)
-  const when = runDateLabel(run.createdAt)
+  const when = runDateLabel(run.createdAt, approval?.onReject === null ? 'medium' : 'short')
   const duration = runDurationLabel(run)
 
   return (
@@ -250,6 +250,9 @@ export function RunCard({
         <RunApproval
           key={`${run.stageIndex}:${run.approvalVersion ?? ''}`}
           stage={run.stages ? approval : { ...approval, onReject: undefined }}
+          workflowName={workflow.name}
+          createdAt={run.createdAt}
+          when={when}
           rejectTarget={rejectTarget?.title}
           reviewTarget={reviewTarget?.title}
           agentName={reviewer}

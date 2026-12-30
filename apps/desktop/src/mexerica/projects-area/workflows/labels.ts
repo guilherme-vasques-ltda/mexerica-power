@@ -247,12 +247,12 @@ export function runDurationLabel(
   return t('Total time: {duration}', { duration })
 }
 
-export function runDateLabel(iso: string): string {
+export function runDateLabel(iso: string, timeStyle: 'short' | 'medium' = 'short'): string {
   const date = new Date(iso)
 
   if (Number.isNaN(date.getTime())) return ''
 
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(date)
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle }).format(date)
 }
 
 export function confirmationStatusLabel(status: ConfirmationWait['status']): string {

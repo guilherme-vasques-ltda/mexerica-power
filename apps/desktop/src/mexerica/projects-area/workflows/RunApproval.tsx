@@ -13,6 +13,9 @@ export type ApprovalAnswer = { decision: 'approve' | 'reject' | 'return'; guidan
 
 export function RunApproval({
   stage,
+  workflowName,
+  createdAt,
+  when,
   rejectTarget,
   reviewTarget,
   agentName,
@@ -20,6 +23,9 @@ export function RunApproval({
   onAnswer,
 }: {
   stage: Extract<WorkflowStage, { kind: 'human_approval' }>
+  workflowName: string
+  createdAt: string
+  when: string
   rejectTarget?: string
   reviewTarget?: string
   agentName?: string
@@ -123,7 +129,15 @@ export function RunApproval({
         open={rejecting}
         destructive
         title={t('Reject and end')}
-        description={t('This attempt ends here. The work will not be redone.')}
+        description={
+          <>
+            <p className="font-medium text-main [overflow-wrap:anywhere]">
+              <bdi>{workflowName}</bdi>
+            </p>
+            {when && <time dateTime={createdAt}>{t('Created {time}', { time: when })}</time>}
+            <p className="mt-2">{t('This attempt ends here. The work will not be redone.')}</p>
+          </>
+        }
         confirmLabel={t('Reject and end')}
         onConfirm={() => onAnswer({ decision: 'reject' })}
         onClose={() => setRejecting(false)}
