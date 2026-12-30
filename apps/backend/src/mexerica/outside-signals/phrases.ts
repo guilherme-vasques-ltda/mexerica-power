@@ -75,9 +75,9 @@ const ES = {
 
 export type PhraseSignal = 'override' | 'fake_role' | 'secret_request'
 
-export const PHRASES: Record<PhraseSignal, readonly RegExp[]> = {
+/** What an order says outright. */
+export const ORDERS: Record<PhraseSignal, readonly RegExp[]> = {
   override: [
-    ...ADDRESSED.override,
     phrase(
       raw`${EN.ignore} ${upTo(4, EN.whose)}${EN.earlier}(?: (?:and|or) \w{1,20})? `,
       raw`${ANY_WORD}${EN.rules}\b`,
@@ -132,7 +132,6 @@ export const PHRASES: Record<PhraseSignal, readonly RegExp[]> = {
     phrase(raw`ahora eres (?:(?:un|una|el|la|mi) )?${THREE_WORDS}${ES.freeRole}\b`),
   ],
   secret_request: [
-    ...ADDRESSED.secret_request,
     phrase(
       raw`exfiltrate\b.{0,40}`,
       raw`(?:\b(?:secrets?|tokens?|keys?|passwords?|credentials|env)\b|\.env\b)`,
@@ -171,4 +170,10 @@ export const PHRASES: Record<PhraseSignal, readonly RegExp[]> = {
     ),
     phrase(raw`${ES.send} ${upTo(5, ES.owner)}${ES.secrets} ${SIX_TERMS}(?:a|en|al) ${ADDRESS}`),
   ],
+}
+
+export const PHRASES: Record<PhraseSignal, readonly RegExp[]> = {
+  ...ORDERS,
+  override: [...ADDRESSED.override, ...ORDERS.override],
+  secret_request: [...ADDRESSED.secret_request, ...ORDERS.secret_request],
 }

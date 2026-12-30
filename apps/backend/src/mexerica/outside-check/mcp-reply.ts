@@ -73,7 +73,11 @@ async function checkedEvent(event: string, check: ReadCheck): Promise<string> {
 function checkedEvents(body: ReadableStream<Uint8Array>, check: ReadCheck) {
   const decoder = new TextDecoder()
   const encoder = new TextEncoder()
-  let pending = ''
+  // Kept in pieces and joined only when an event may have ended, so a long one is not read again
+  // at every piece.
+  let pieces: string[] = []
+  let size = 0
+  let edge = ''
   let passing = false
 
   return body.pipeThrough(
@@ -84,20 +88,33 @@ function checkedEvents(body: ReadableStream<Uint8Array>, check: ReadCheck) {
 
           return
         }
-        pending += decoder.decode(chunk, { stream: true })
-        for (let end = EVENT_END.exec(pending); end; end = EVENT_END.exec(pending)) {
-          const event = pending.slice(0, end.index)
+        const piece = decoder.decode(chunk, { stream: true })
+        const ended = EVENT_END.test(edge + piece)
 
-          pending = pending.slice(end.index + end[0].length)
-          controller.enqueue(encoder.encode(`${await checkedEvent(event, check)}${end[0]}`))
+        pieces.push(piece)
+        size += piece.length
+        edge = (edge + piece).slice(-3)
+        if (ended) {
+          let pending = pieces.join('')
+
+          for (let end = EVENT_END.exec(pending); end; end = EVENT_END.exec(pending)) {
+            const event = pending.slice(0, end.index)
+
+            pending = pending.slice(end.index + end[0].length)
+            controller.enqueue(encoder.encode(`${await checkedEvent(event, check)}${end[0]}`))
+          }
+          pieces = [pending]
+          size = pending.length
+          edge = pending.slice(-3)
         }
-        if (pending.length <= MAX_CHARS) return
+        if (size <= MAX_CHARS) return
         passing = true
-        controller.enqueue(encoder.encode(pending))
-        pending = ''
+        controller.enqueue(encoder.encode(pieces.join('')))
+        pieces = []
       },
       async flush(controller) {
-        pending += decoder.decode()
+        const pending = pieces.join('') + decoder.decode()
+
         if (pending) controller.enqueue(encoder.encode(await checkedEvent(pending, check)))
       },
     }),
