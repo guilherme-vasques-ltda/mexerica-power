@@ -130,6 +130,8 @@ export function eventSuggestion(text: string, now: Date, locale: Locale, zone: s
       ? { title: rest, startDate, endDate: startDate, startTime, endTime }
       : null
   }
+  // "sexta a domingo" is more than one day.
+  if (/\s(?:a|à|ao|até)$/iu.test(title)) return null
   if (!named || !title || !when || !('time' in when.due) || when.due.time !== startTime) return null
 
   return { title, startDate: when.due.date, endDate: when.due.date, startTime, endTime }

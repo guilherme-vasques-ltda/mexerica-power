@@ -29,6 +29,8 @@ test('no guess for ambiguous places, duration, recurrence or invalid ranges', ()
     'Revisão sexta das 14h às 19:60',
     'Revisão sexta das 14h às 11h',
     'Aula toda sexta das 14h às 15h',
+    'Reunião sexta a domingo das 14h às 15h',
+    'Reunião de sexta até domingo das 14h às 15h',
     'Revisão sexta',
     'Revisão sexta 15h',
   ])
