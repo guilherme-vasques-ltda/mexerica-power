@@ -1,19 +1,26 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-import { interruptDraftUploads, sentDrafts, touchDraft } from './drafts.ts'
+import { newFile } from './answerFile'
+import {
+  interruptDraftUploads,
+  savedDraft,
+  forgetOlderFiles,
+  touchDraft,
+  deleteDraft,
+} from './drafts.ts'
 import { orderAnswerFiles } from './photoText.ts'
 
 import { api } from '../../api'
 import { accountScoped } from '../../app/accountStorage'
 import { isImageAttachmentPath } from '../../components/agent/panel/attachments'
 import { clipboardFiles, saveClipboardFiles } from '../../components/agent/panel/composerClipboard'
-import { fileNameFromPath } from '../../components/agent/panel/textUtils'
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 
-import type { AttachmentProgress, AttachmentReference } from '../files/attachment-upload'
+import type { AnswerFile } from './answerFile'
+import type { AttachmentProgress } from '../files/attachment-upload'
 import type { DecisionAnswer } from '../../api/agent-chat-types'
 import type {
   DecisionQuestion,
@@ -26,18 +33,9 @@ export type AnswerFilesPlace = {
   requestId: string
   revision: number
 }
-export type AnswerFile = {
-  index: number
-  id: string
-  transferId: string
-  inline?: boolean
-  name: string
-  path: string
-  progress: number
-  state: 'uploading' | 'ready' | 'failed'
-  reference?: AttachmentReference
-}
-type Draft = { key: string; files: AnswerFile[] }
+export type { AnswerFile } from './answerFile'
+
+type Draft = { key: string; files: AnswerFile[]; restored: boolean }
 
 const MAX_FILES = 20
 
@@ -53,18 +51,33 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
           JSON.stringify([userId, place.teamId, place.sessionId, place.requestId, place.revision]),
         )
       : ''
-  const [draft, setDraft] = useState<Draft>(() => ({
-    key,
-    files: sentDrafts.get(key)?.files ?? [],
-  }))
+  const restore = () => {
+    const files = savedDraft(key) ?? []
+
+    return { key, files, restored: files.length > 0 }
+  }
+  const [draft, setDraft] = useState<Draft>(restore)
   const [now, setNow] = useState(Date.now)
-  const files = draft.key === key ? draft.files : (sentDrafts.get(key)?.files ?? [])
-  const state = useRef<Draft>({ key, files })
+  const current = draft.key === key ? draft : restore()
+
+  if (draft.key !== key) setDraft(current)
+  const { files, restored } = current
+  const state = useRef<Draft>(current)
+  const lifetime = useRef<symbol>(undefined)
   const active = useRef(new Set<string>())
   const [preparing, setPreparing] = useState<readonly { key: string; index: number }[]>([])
   const nextExpiry = Math.min(...files.map(expires).filter((at) => at > now))
 
-  state.current = { key, files }
+  state.current = current
+
+  useLayoutEffect(() => {
+    lifetime.current = key ? Symbol() : undefined
+    if (place) forgetOlderFiles(place)
+
+    return () => {
+      lifetime.current = undefined
+    }
+  }, [key])
 
   useEffect(() => {
     if (!Number.isFinite(nextExpiry)) return
@@ -96,7 +109,7 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
 
   function change(update: (files: readonly AnswerFile[]) => AnswerFile[]) {
     if (state.current.key !== key) return
-    const next = { key, files: update(state.current.files) }
+    const next = { key, files: update(state.current.files), restored: false }
 
     state.current = next
     if (place) touchDraft(key, place, next.files)
@@ -176,11 +189,13 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
   }
 
   async function choose(index: number, replaceId?: string) {
-    if (!key || !window.api?.mexericaUploadAttachment) return
+    const opened = lifetime.current
+
+    if (!opened || !window.api?.mexericaUploadAttachment) return
     try {
       const paths = await api.selectLocalFile()
 
-      if (!paths.length || state.current.key !== key) return
+      if (!paths.length || lifetime.current !== opened) return
       if (!replaceId) {
         add(index, paths)
 
@@ -196,7 +211,7 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
       }
       replace(file, paths[0]!)
     } catch (error) {
-      toast.apiError(t('Could not open file picker'), error)
+      if (lifetime.current === opened) toast.apiError(t('Could not open file picker'), error)
     }
   }
 
@@ -261,8 +276,9 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
 
   return {
     available: !!key && typeof window.api?.mexericaUploadAttachment === 'function',
-    expired: (file: AnswerFile) => file.state === 'ready' && expires(file) <= now,
+    expired: (file: AnswerFile) => file.state === 'ready' && !ready(file, now),
     files,
+    restored,
     total: files.length,
     limit: MAX_FILES,
     choose,
@@ -270,25 +286,13 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
     remove,
     discard: () => {
       for (const file of files) remove(file.id)
-      sentDrafts.delete(key)
+      if (lifetime.current) lifetime.current = Symbol()
+      deleteDraft(key)
     },
     retry: (file: AnswerFile) => replace(file, file.path),
     isAnswered,
     missing,
     withFiles,
-  }
-}
-
-function newFile(index: number, path: string, inline?: boolean): AnswerFile {
-  return {
-    index,
-    id: crypto.randomUUID(),
-    transferId: crypto.randomUUID(),
-    name: fileNameFromPath(path),
-    path,
-    state: 'uploading',
-    progress: 0,
-    inline,
   }
 }
 

@@ -73,7 +73,7 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
   return (
     <div ref={box} className="flex flex-col gap-3.5 pt-3 first:pt-0">
       {changed && <QuestionChanged />}
-      {restored && (
+      {(restored || upload.restored) && (
         <RestoredDraft
           discard={() => {
             upload.discard()

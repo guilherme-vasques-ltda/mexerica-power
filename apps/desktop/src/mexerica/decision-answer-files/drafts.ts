@@ -1,12 +1,56 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { accountLeft, accountScoped } from '../../app/accountStorage.ts'
+
 import type { AnswerFile, AnswerFilesPlace } from './useAnswerFiles'
 
 // Memory-only, scoped by the same account, conversation, question and revision as the form.
-export const sentDrafts = new Map<string, { place: AnswerFilesPlace; files: AnswerFile[] }>()
+const sentDrafts = new Map<string, { place: AnswerFilesPlace; files: AnswerFile[] }>()
+
+let account: string | undefined
+
+function clearLeftAccount() {
+  const current = accountScoped('')
+
+  if (accountLeft() || account !== current) sentDrafts.clear()
+  account = current
+}
+
+export function savedDraft(key: string) {
+  clearLeftAccount()
+
+  return sentDrafts.get(key)?.files
+}
+
+export function deleteDraft(key: string) {
+  sentDrafts.delete(key)
+}
+
+export function forgetOlderFiles(place: AnswerFilesPlace) {
+  clearLeftAccount()
+  for (const [key, entry] of sentDrafts) {
+    const { teamId, sessionId, requestId, revision } = entry.place
+
+    if (
+      place.teamId === teamId &&
+      place.sessionId === sessionId &&
+      place.requestId === requestId &&
+      revision < place.revision
+    )
+      sentDrafts.delete(key)
+  }
+}
+
+export function forgetAnswerFilesFor(requestId: string) {
+  clearLeftAccount()
+  for (const [key, entry] of sentDrafts) {
+    if (entry.place.requestId === requestId) sentDrafts.delete(key)
+  }
+}
 
 export function touchDraft(key: string, place: AnswerFilesPlace, files: AnswerFile[]) {
+  clearLeftAccount()
   sentDrafts.delete(key)
-  sentDrafts.set(key, { place, files })
+  if (!accountLeft() && files.length > 0) sentDrafts.set(key, { place, files })
   if (sentDrafts.size > 20) sentDrafts.delete(sentDrafts.keys().next().value!)
 }
 

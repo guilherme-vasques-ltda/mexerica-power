@@ -241,6 +241,16 @@ test('keeps files with their answer and saves inline images in sentence order, i
     expect(answers).toHaveLength(count)
     expect(editor.textContent).toContain('x'.repeat(8_001))
     expect(editor.querySelector('[data-answer-photo]')).not.toBeNull()
+
+    // A document alone is a draft too, even before choosing or typing an answer.
+    await render(6, 'document')
+    selection = ['/local/brief.pdf']
+    await click('Attach files')
+    await finish('/local/brief.pdf', 'brief')
+    await render(6, 'document-reopened')
+    expect(box.textContent).toContain('brief.pdf')
+    await click('Discard draft')
+    expect(box.textContent).not.toContain('brief.pdf')
   } finally {
     await act(async () => root.unmount())
     await dom.happyDOM.close()
