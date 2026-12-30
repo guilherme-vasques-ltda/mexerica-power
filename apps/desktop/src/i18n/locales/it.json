@@ -12003,6 +12003,7 @@
   "This conversation has {count} files ({size}), over the limit of 500 files or 200 MB.": "Questa conversazione ha {count} file ({size}), oltre il limite di 500 file o 200 MB.",
   "This conversation is long; its latest reply is not shown here yet.": "Questa conversazione è lunga; la sua ultima risposta non è ancora mostrata qui.",
   "This conversation is long; its newest messages may be missing here.": "Questa conversazione è lunga; i suoi messaggi più recenti potrebbero mancare qui.",
+  "This conversation is private. Share it with the team to save excerpts to the Wiki.": "Questa conversazione è privata. Condividila con la squadra per salvare estratti nella Wiki.",
   "This conversation is resolved. Write here to open it again.|support chat": "Questa conversazione è risolta. Scrivi qui per riaprirla.",
   "This conversation is too long for the model. Start a new one, or choose a model that takes longer conversations.": "Questa conversazione è troppo lunga per il modello. Iniziane una nuova o scegli un modello che accetta conversazioni più lunghe.",
   "This conversation keeps working as it does today.": "Questa conversazione continua a funzionare come oggi.",

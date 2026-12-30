@@ -12003,6 +12003,7 @@
   "This conversation has {count} files ({size}), over the limit of 500 files or 200 MB.": "この会話には{count}ファイル（{size}）があり、上限の500ファイルまたは200 MBを超えています。",
   "This conversation is long; its latest reply is not shown here yet.": "この会話は長いため、最新の返信はまだここに表示されません。",
   "This conversation is long; its newest messages may be missing here.": "この会話は長いため、最新のメッセージがここにない場合があります。",
+  "This conversation is private. Share it with the team to save excerpts to the Wiki.": "この会話は非公開です。抜粋を Wiki に保存するには、チームと共有してください。",
   "This conversation is resolved. Write here to open it again.|support chat": "この会話は解決済みです。ここに書くと再開できます。",
   "This conversation is too long for the model. Start a new one, or choose a model that takes longer conversations.": "この会話はモデルにとって長すぎます。新しい会話を始めるか、より長い会話に対応したモデルを選んでください。",
   "This conversation keeps working as it does today.": "この会話はこれまでどおり使えます。",

@@ -147,6 +147,8 @@ function SaveSelection({
     after.length <= limit &&
     (!page || (!!title.trim() && title.trim().length <= 160))
   const available = !revoked && !!(project || company) && !preview.isError
+  // The server read the excerpt and found no Wiki whose readers may all see this conversation.
+  const isPrivate = !revoked && !preview.isError && !!original && !available
 
   async function save() {
     if (!valid || busy || !available) return
@@ -190,7 +192,13 @@ function SaveSelection({
         {preview.isPending ? (
           <p>{t('Loading…')}</p>
         ) : !available ? (
-          <p role="alert">{t('Selection unavailable. Select the original again.')}</p>
+          <p role="alert">
+            {isPrivate
+              ? t(
+                  'This conversation is private. Share it with the team to save excerpts to the Wiki.',
+                )
+              : t('Selection unavailable. Select the original again.')}
+          </p>
         ) : (
           <>
             <div className="flex flex-wrap gap-2">

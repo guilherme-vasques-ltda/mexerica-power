@@ -12003,6 +12003,7 @@
   "This conversation has {count} files ({size}), over the limit of 500 files or 200 MB.": "此對話有 {count} 個檔案（{size}），超過 500 個檔案或 200 MB 的上限。",
   "This conversation is long; its latest reply is not shown here yet.": "此對話較長，最新回覆暫未顯示在這裡。",
   "This conversation is long; its newest messages may be missing here.": "這段對話很長，最新訊息可能未在此顯示。",
+  "This conversation is private. Share it with the team to save excerpts to the Wiki.": "此對話為私人對話。請與團隊共用，以便將摘錄儲存到 Wiki。",
   "This conversation is resolved. Write here to open it again.|support chat": "此對話已解決。在此留言即可重新開啟。",
   "This conversation is too long for the model. Start a new one, or choose a model that takes longer conversations.": "此對話太長，超出模型的上限。請開始新對話，或選擇支援更長對話的模型。",
   "This conversation keeps working as it does today.": "此對話仍會照常運作。",

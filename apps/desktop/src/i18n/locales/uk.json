@@ -12003,6 +12003,7 @@
   "This conversation has {count} files ({size}), over the limit of 500 files or 200 MB.": "У цій розмові є {count} файлів ({size}) — більше за ліміт у 500 файлів або 200 МБ.",
   "This conversation is long; its latest reply is not shown here yet.": "Ця розмова довга; його остання відповідь тут ще не показана.",
   "This conversation is long; its newest messages may be missing here.": "Ця розмова довга; тут можуть бути відсутні найновіші повідомлення.",
+  "This conversation is private. Share it with the team to save excerpts to the Wiki.": "Ця розмова приватна. Поділіться нею з командою, щоб зберігати фрагменти у Wiki.",
   "This conversation is resolved. Write here to open it again.|support chat": "Цю розмову вирішено. Напишіть тут, щоб відкрити її знову.",
   "This conversation is too long for the model. Start a new one, or choose a model that takes longer conversations.": "Ця розмова задовга для моделі. Почніть нову або виберіть модель, яка приймає довші розмови.",
   "This conversation keeps working as it does today.": "Ця розмова працює як і зараз.",
