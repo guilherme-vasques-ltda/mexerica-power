@@ -75,6 +75,7 @@ mock.module('../projects/queries', () => ({
     failed: !listRead,
     retry: () => retries++,
   }),
+  useServerProjects: () => [{ id: P, name: 'Mexerica', folder: 'Mexerica/mexerica' }],
 }))
 let chatOffered = true
 let behindSince: string | null | undefined
@@ -225,6 +226,8 @@ test('shared projects offer a single Wiki entry for decisions and notes', async 
     try {
       assert.ok(wiki.container.querySelector('[data-wiki-notes]'))
       assert.ok(wiki.container.querySelector('[data-decision]'))
+      await act(() => button(wiki.container, 'Mexerica').click())
+      assert.deepEqual(wiki.opened, [['filter', P]])
     } finally {
       await wiki.close()
     }

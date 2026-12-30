@@ -60,7 +60,14 @@ export function ProjectsPage(props: Props) {
   const decision = decisionSourceOf(props.filter)
 
   if (decision && userId)
-    return <ProjectDecisionSource teamId={props.teamId} userId={userId} {...decision} />
+    return (
+      <ProjectDecisionSource
+        teamId={props.teamId}
+        userId={userId}
+        {...decision}
+        onNavigate={props.onFilterChange}
+      />
+    )
 
   if (!enabled)
     return (
