@@ -17,12 +17,13 @@ final class AgeCheck {
 
     init(policy: AgeCheckPolicy = .current, read: @escaping @MainActor (AgeCheckPolicy) async -> AgeAnswer = AgeCheck.system) {
         #if DEBUG
-        // `-age-answer <under|13|15|16|18|declined|unavailable|not-required>` stands in for the system's
-        // answer (15 is a range that crosses the minimum age), and `-age-closes` closes the app to who gave none.
+        // `-age-answer <under|under18|13|15|16|18|declined|unavailable|not-required>` stands in for the system's
+        // answer (under18 and 15 are ranges that hold the minimum age inside), and `-age-closes` closes the app to who gave none.
         let arguments = CommandLine.arguments
         if let at = arguments.firstIndex(of: "-age-answer"), at + 1 < arguments.count {
             let answer: AgeAnswer = switch arguments[at + 1] {
             case "under": .range(from: nil, to: 13)
+            case "under18": .range(from: nil, to: 18)
             case "13": .range(from: 13, to: 16)
             case "15": .range(from: 15, to: 18)
             case "16": .range(from: 16, to: 18)
@@ -34,7 +35,6 @@ final class AgeCheck {
             var simulated = policy
             simulated.isOn = true
             if arguments.contains("-age-closes") {
-                simulated.whenRangeCrosses = .closes
                 simulated.whenDeclined = .closes
                 simulated.whenUnavailable = .closes
             }
@@ -67,7 +67,10 @@ final class AgeCheck {
     private static func system(_ policy: AgeCheckPolicy) async -> AgeAnswer {
         guard #available(iOS 26.2, *) else { return .unavailable }
         do {
-            if policy.places == .whereTheLawAsks, try await !lawAsks() { return .notRequired }
+            if policy.places == .whereTheLawAsks {
+                guard let asks = await inTime(.seconds(5), lawAsks) else { return .unavailable }
+                if !asks { return .notRequired }
+            }
             guard let top = await topController() else { return .unavailable }
             let gates = AgeCheckPolicy.gates
             switch try await AgeRangeService.shared.requestAgeRange(ageGates: gates.0, gates.1, gates.2, in: top) {
@@ -84,9 +87,30 @@ final class AgeCheck {
     /// https://developer.apple.com/forums/thread/815952
     @available(iOS 26.2, *)
     private static func lawAsks() async throws -> Bool {
-        if try await AgeRangeService.shared.isEligibleForAgeFeatures { return true }
-        guard #available(iOS 26.4, *) else { return false }
-        return try await AgeRangeService.shared.requiredRegulatoryFeatures.contains(.declaredAgeRangeRequired)
+        var failure: Error?
+        do {
+            if try await AgeRangeService.shared.isEligibleForAgeFeatures { return true }
+        } catch { failure = error }
+        if #available(iOS 26.4, *),
+           try await AgeRangeService.shared.requiredRegulatoryFeatures.contains(.declaredAgeRangeRequired) { return true }
+        if let failure { throw failure }
+        return false
+    }
+
+    /// The answer, or nil on a failure or past the limit, so the opening screen never stays for good.
+    static func inTime(_ limit: Duration, _ ask: @escaping @MainActor () async throws -> Bool) async -> Bool? {
+        let (answers, answer) = AsyncStream.makeStream(of: Bool?.self)
+        let asking = Task { @MainActor in answer.yield(try? await ask()) }
+        let waiting = Task {
+            try? await Task.sleep(for: limit)
+            answer.yield(nil)
+        }
+        defer {
+            asking.cancel()
+            waiting.cancel()
+        }
+        for await first in answers { return first }
+        return nil
     }
 
     /// The window can take a moment to be ready on opening.
