@@ -6,7 +6,11 @@ const FOCUSABLE =
 
 function focusables(root: Element): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-    (el) => el.tabIndex >= 0 && el.checkVisibility() && !el.closest('[inert]'),
+    (el) =>
+      el.tabIndex >= 0 &&
+      !el.matches(':disabled') &&
+      el.checkVisibility() &&
+      !el.closest('[inert]'),
   )
 }
 

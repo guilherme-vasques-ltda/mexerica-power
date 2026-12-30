@@ -3,6 +3,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import { config } from '@/config'
 import { getAgentStats, isTimeZone } from '@/lib/agent/agent-stats'
 import { boxUsageView } from '@/lib/agent/devices/box-instabox-limit'
 import { listBoxUsageHistory } from '@/lib/agent/devices/box-usage-history'
@@ -235,7 +236,11 @@ teamScoped.get('/usage/query', zv('query', usageQuerySchema), async (c) => {
   const query = { from, to, bucket, timeZone, groupBy, filters, viewerId: viewer.userId }
   const rows = await queryTeamUsage(c.get('teamId'), query)
 
-  return c.json({ rows, names: await usageNames(c.get('teamId'), viewer, groupBy, rows) })
+  return c.json({
+    rows,
+    names: await usageNames(c.get('teamId'), viewer, groupBy, rows),
+    ...(config.mexericaUsageImage.teams.includes(c.get('teamId')) && { usageImage: true }),
+  })
 })
 // Read-only compatibility for saved dashboard scripts and older desktop clients.
 teamScoped.get('/billing/usage', async (c) =>
