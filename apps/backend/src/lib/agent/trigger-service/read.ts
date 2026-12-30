@@ -56,6 +56,7 @@ export async function listTriggers(
     return {
       ...serializeTrigger(trigger, {
         exposePrecheckUrl: owns,
+        exposeHeldView: owns,
         exposeReadsGate: trigger.userId === scope.userId,
       }),
       ...(berga && trigger.targetSessionId === berga.sessionId
@@ -97,6 +98,7 @@ export async function getTrigger(
   return {
     // The secret is shown on create and rotate only; a read would put it in every transcript.
     ...serializeTrigger(trigger, {
+      exposeHeldView: canManage,
       exposeReadsGate: trigger.userId === (typeof actor === 'string' ? actor : actor.userId),
     }),
     // As in the list, so a card shows its switch only to whoever may flip it.

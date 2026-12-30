@@ -1,5 +1,8 @@
 # Automations, Automation Calendar, Triggers & Loops
 
+When an event-based automation holds incoming requests between runs, its owner can see how many were waiting at the last check in the Desktop automation list, conversation card and Calendar details. If the server knows the first possible time, it shows when the automation could run. The line describes the current wait. Check the latest run in the conversation for its result. The line requires a compatible server and the administrator can turn it off.
+
+
 ## Automation Calendar
 
 On Desktop, choose **Automations** at the bottom of the team sidebar or use the calendar icon in the rail. The calendar opens in the main area without changing the team sidebar. The date range appears below the title. The view menu starts on **Week**. Use it to select **Month**, **Day**, or **Next 7 days**. Use the arrows to move between periods and **Today** to return. The day and week grids open near the first scheduled item. Scroll up to see earlier hours. On narrow windows, select one of the seven dates above the schedule. The status key, time zone and local time appear below the grid.

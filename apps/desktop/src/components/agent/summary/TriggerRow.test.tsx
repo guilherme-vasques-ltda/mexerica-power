@@ -83,3 +83,40 @@ test('without the field, as from an older server or with the setting off, nothin
     await open.unmount()
   }
 })
+
+test('waiting requests show a count and an opportunity, without a completion claim', async () => {
+  const heldView = { count: 2, nextEligibleAt: '2030-12-01T01:00:00Z' }
+  const row = await mount({ ...trigger, heldView }, false)
+
+  assert.ok(row.text.includes('Waiting at last check · 2'), row.text)
+  assert.ok(row.text.includes('Could run from'), row.text)
+  assert.ok(!row.text.includes('Completed'), row.text)
+  await row.unmount()
+})
+
+test('unknown opportunities show only the count, and paused or old triggers hide the line', async () => {
+  const count = await mount({ ...trigger, heldView: { count: 1 } }, true)
+
+  assert.ok(count.text.includes('Waiting at last check · 1'), count.text)
+  assert.ok(!count.text.includes('Could run from'), count.text)
+  await count.unmount()
+
+  const older = await mount(
+    {
+      ...trigger,
+      heldView: { count: 2, nextEligibleAt: '2020-12-01T01:00:00Z' },
+    },
+    false,
+  )
+
+  assert.ok(older.text.includes('Waiting at last check · 2'), older.text)
+  assert.ok(!older.text.includes('Could run from'), older.text)
+  await older.unmount()
+
+  for (const row of [trigger, { ...trigger, enabled: false, heldView: { count: 3 } }]) {
+    const absent = await mount(row, false)
+
+    assert.ok(!absent.text.includes('Waiting at last check'), absent.text)
+    await absent.unmount()
+  }
+})
