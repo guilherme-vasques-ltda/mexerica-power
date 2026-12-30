@@ -47,40 +47,51 @@ export function keepListing(
     const kind = `${options!.scope!}:${options?.kind ?? 'agent'}`
     const key = `${teamId}:${kind}`
     const all = [...page.conversations, ...(page.parents ?? [])]
-    const rows = JSON.stringify(
-      all.map((row) => [row.sessionId, row.title, row.lastActiveAt, closed(row)]),
-    )
+    const rows = JSON.stringify(all.map((row) => [row.sessionId, row.title, row.lastActiveAt]))
     const last = state.written.get(key)
-    const gone = last && all.length < (JSON.parse(last.rows) as unknown[]).length
 
-    if (last && !gone && Date.now() - last.at < (last.rows === rows ? SWITCH_MS : LIST_MS)) {
+    for (const row of all) if (closed(row)) state.read.delete(row.sessionId)
+    // One that came, left or turned reserved is written at once; new activity can wait.
+    const who = JSON.stringify(
+      all.map((row) => `${row.sessionId} ${closed(row)}`).sort((a, b) => a.localeCompare(b)),
+    )
+
+    if (last?.who === who && Date.now() - last.at < (last.rows === rows ? SWITCH_MS : LIST_MS)) {
       if (state.confirm && (await switchedOn(account))) confirmSoon(account)
 
       return
     }
     if (!(await switchedOn(account))) return
-    state.written.set(key, { at: Date.now(), rows })
+    state.written.set(key, { teamId, kind, at: Date.now(), who, rows, all })
+    let shut = new Set<string>()
+
     await change(account, (record) => {
-      const now = Date.now()
-      const known = listedRows(record, teamId, now)
-      const kept = rowsToKeep(all, known)
-      const open = new Set(kept.map((row) => row.sessionId))
-      const shut = new Set(all.flatMap((row) => (open.has(row.sessionId) ? [] : [row.sessionId])))
+      // Agents and their chats are listed apart, in any order: neither is judged without the other.
+      const listed = [...state.written.values()].filter((list) => list.teamId === teamId)
+      const every = listed.flatMap((list) => list.all)
+      const known = listedRows(record, teamId, Date.now())
+      const kept = new Map(rowsToKeep(every, known).map((row) => [row.sessionId, row]))
+
+      shut = new Set(every.map((row) => row.sessionId).filter((id) => !kept.has(id)))
+      const lists = listed.map((list) => [
+        list.kind,
+        { at: list.at, rows: list.all.flatMap((row) => kept.get(row.sessionId) ?? []) },
+      ])
 
       return {
         lists: {
           ...record.lists,
-          [teamId]: { ...record.lists[teamId], [kind]: { at: now, rows: kept } },
+          [teamId]: { ...record.lists[teamId], ...Object.fromEntries(lists) },
         },
         chats: record.chats.filter((chat) => !shut.has(chat.sessionId)),
       }
     })
     // A chat opened before the list was known could not be told to be the person's.
-    if (!last)
+    if (last?.who !== who)
       for (const [sessionId, at] of state.opened) {
         const entry = state.read.get(sessionId)
 
-        if (entry) await writeChat(account, entry.row, entry.read, at)
+        if (entry && !shut.has(sessionId)) await writeChat(account, entry.row, entry.read, at)
       }
     confirmSoon(account)
   })
@@ -97,12 +108,12 @@ function confirmSoon(account: SignedIn) {
   setTimeout(() => aside(() => confirmChats(account)), CONFIRM_AFTER_MS)
 }
 
-const readOf = (teamId: string, detail: ReadConversation): Read => ({
+const readOf = (account: SignedIn, teamId: string, detail: ReadConversation): Read => ({
   teamId,
   sessionId: detail.sessionId,
   at: Date.now(),
   revision: detail.transcriptUpdatedAt ?? null,
-  messages: messagesOf(detail),
+  messages: messagesOf(detail, ownerOf(account).userId),
 })
 
 const without = (record: KeptRecord, sessionId: string): KeptRecord | null =>
@@ -135,7 +146,7 @@ export function keepChat(
   aside(async () => {
     const state = sessionOf(account)
     const { messages: _messages, ...row } = detail
-    const entry = { row, read: readOf(teamId, detail) }
+    const entry = { row, read: readOf(account, teamId, detail) }
 
     state.read.delete(detail.sessionId)
     state.read.set(detail.sessionId, entry)
@@ -172,13 +183,15 @@ async function confirmChats(account: SignedIn) {
         runtimeState: 'omit',
       })
 
+      // What was read earlier is older than this answer, and is never written over it.
+      state.read.delete(sessionId)
       if ((head.transcriptUpdatedAt ?? null) !== revision) {
         const detail = await getConversation(sessionId, teamId, {
           tail: KEPT_MESSAGES,
           runtimeState: 'omit',
         })
 
-        await writeChat(account, detail, readOf(teamId, detail), openedAt)
+        await writeChat(account, detail, readOf(account, teamId, detail), openedAt)
       } else
         await change(account, (record) =>
           mayKeep(head, listedRows(record, teamId, Date.now()))
@@ -192,7 +205,10 @@ async function confirmChats(account: SignedIn) {
         )
     } catch (error) {
       stillCurrent(account)
-      if (refused(error)) await change(account, (record) => without(record, sessionId))
+      if (refused(error)) {
+        state.read.delete(sessionId)
+        await change(account, (record) => without(record, sessionId))
+      }
       // No answer: the next listing that arrives asks again.
       else state.confirm = true
     }
@@ -208,6 +224,10 @@ export function confirmLater(account: SignedIn | null) {
 export function keepOnlyTeams(account: SignedIn | null, teamIds: string[]) {
   if (!account) return
   aside(async () => {
+    const { written, read } = sessionOf(account)
+
+    for (const [key, list] of written) if (!teamIds.includes(list.teamId)) written.delete(key)
+    for (const [id, entry] of read) if (!teamIds.includes(entry.read.teamId)) read.delete(id)
     await change(account, (record) => {
       const gone = (teamId: string) => !teamIds.includes(teamId)
 

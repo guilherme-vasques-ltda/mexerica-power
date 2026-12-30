@@ -11,6 +11,7 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 
+import { keepsChats } from '../kept-chats/keptChats'
 import { keepConsent, keptConsent } from '../opening/kept'
 
 import { COVER_ATTR, coverOpen, setCoverOpen } from './consentCover'
@@ -30,7 +31,7 @@ type GateOutcome =
  * When the backend starts asking with the workspace open, the screen covers it: the workspace stays
  * mounted, with what the person was writing, and loads again once the account accepts. An account
  * that had accepted when the app last asked goes in at once, and the answer covers it if that changed.
- * With no answer it stays in, reading what this computer keeps, and is asked again. */
+ * With no answer it stays in only if this computer keeps Chats to read, and is asked again. */
 export function LegalConsentGate({
   userId,
   onLogout,
@@ -65,6 +66,8 @@ export function LegalConsentGate({
   )
 
   const again = useCallback(() => setAttempt((n) => n + 1), [])
+  // The account whose workspace opened with no answer; it stays open whichever team is looked at.
+  const openedOffline = useRef<string | null>(null)
   const returnFocus = useRef<Element | null>(null)
 
   useEffect(
@@ -93,9 +96,12 @@ export function LegalConsentGate({
           setOutcome({ key: requestKey, kind: 'needed', status: res.status })
         }
       })
-      .catch(() => {
+      .catch(async () => {
+        const readable = keptConsent() && (openedOffline.current === userId || (await keepsChats()))
+
         if (!active) return
-        if (keptConsent()) {
+        if (readable) {
+          openedOffline.current = userId
           setOutcome({ key: requestKey, kind: 'allowed', unanswered: true })
 
           return
