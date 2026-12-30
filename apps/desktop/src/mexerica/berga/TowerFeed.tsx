@@ -8,7 +8,7 @@ import { t } from '../../i18n'
 
 import { botPresence } from './bot-presence'
 import { statusLabel, tabLabel } from './labels'
-import { hasUsageHold } from './request-status'
+import { hasUsageHold, reviewerStatus } from './request-status'
 import { useBergaEnabled } from './queries'
 import { GROUP_ORDER, TOWER_TABS, requestDisplayStatus, stepProgress } from './tower-model'
 import { TowerLoadMore, TowerNotice, TowerUnavailable } from './TowerChrome'
@@ -122,7 +122,7 @@ function Feed({
       title: request.title,
       note: hasUsageHold(request)
         ? t('Usage limit reached')
-        : t('{done} of {total} steps', stepProgress(request)),
+        : (reviewerStatus(request) ?? t('{done} of {total} steps', stepProgress(request))),
       updatedAt: request.createdAt,
       onOpen: () => onOpenConversation(request.originSessionId),
       ...(request.focusPending || (onOpenAdjustment && request.canInspectAdjustments)

@@ -86,7 +86,16 @@ function routeWrite(base: string, op: Op<'setRoute'>): BergaHttpRequest {
   }
 }
 
-type BriefWrite = Op<'dismiss' | 'opened' | 'preferences' | 'briefAnswer' | 'undoBriefRule'>
+type BriefWrite = Op<
+  | 'dismiss'
+  | 'opened'
+  | 'preferences'
+  | 'briefAnswer'
+  | 'undoBriefRule'
+  | 'noticeReply'
+  | 'confirmNoticeReply'
+>
+const REPLY_TOKEN = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/iu
 
 function toldIds(told: unknown): { told?: string[] } {
   if (told === undefined) return {}
@@ -103,6 +112,19 @@ function briefWrite(base: string, op: BriefWrite): BergaHttpRequest {
     return { method: 'PUT', path, body: { preferences: preferencesBody(op.preferences) } }
   const id = checked(op.id, NOTICE_ID)
 
+  if (op.kind === 'noticeReply') {
+    if (typeof op.text !== 'string' || op.text.length > 160) throw new Error('Invalid reply')
+    const revision = checked(op.revision, /^[\da-f]{64}$/u)
+
+    return { method: 'PUT', path, body: { noticeReply: { id, revision, text: op.text } } }
+  }
+  if (op.kind === 'confirmNoticeReply') {
+    const token = checked(op.token, REPLY_TOKEN)
+
+    if (typeof op.accept !== 'boolean') throw new Error('Invalid confirmation')
+
+    return { method: 'PUT', path, body: { confirmNoticeReply: { id, token, accept: op.accept } } }
+  }
   if (op.kind === 'undoBriefRule') return { method: 'PUT', path, body: { undoRule: id } }
   if (op.kind === 'briefAnswer') {
     const answer = BRIEF_ANSWERS.find((entry) => entry === op.answer)
@@ -178,6 +200,8 @@ const HANDLERS: {
   opened: briefWrite,
   preferences: briefWrite,
   briefAnswer: briefWrite,
+  noticeReply: briefWrite,
+  confirmNoticeReply: briefWrite,
   undoBriefRule: briefWrite,
   route: (base, op) => ({ method: 'GET', path: `${base}/bots/${segment(op.botId)}/route` }),
   setRoute: routeWrite,

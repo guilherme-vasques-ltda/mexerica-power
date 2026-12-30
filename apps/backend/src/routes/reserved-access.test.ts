@@ -129,6 +129,17 @@ describe('what each route does about a reserved conversation', () => {
     expect(all.filter((key, index) => all.indexOf(key) !== index)).toEqual([])
   })
 
+  test('a run cannot read a Berga request by id and origin', async () => {
+    const response = await app.request(
+      `/teams/${ID}/berga/requests/${'a'.repeat(64)}?origin=${ID}`,
+      { headers: { authorization: 'Bearer run' } },
+    )
+
+    expect(response.status).toBe(403)
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+    expect(await response.json()).toMatchObject({ error: { code: 'berga_sign_in_required' } })
+  })
+
   test('every MCP tool is declared once, and nothing else is', () => {
     const tools = Object.keys(toolsForContext({ userId: USER, agentRun: true } as never))
     const all = Object.values(mcp).flat()

@@ -32,7 +32,7 @@ export type ConversationShellInput = {
   initialModel?: string
   parentSessionId?: string
   webhookId?: string
-  delegation?: { requestId: string; promptHash: string }
+  delegation?: NonNullable<AgentConversation['delegation']>
   originChannelIds?: string[]
   /** Mexerica (MEP-1783): the stop points a job keeps from the run that opened it. */
   jobStopPoints?: string[]

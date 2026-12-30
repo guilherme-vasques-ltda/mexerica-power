@@ -1,5 +1,5 @@
 import { parseDelivery } from './parse-delivery.ts'
-import { parseOutcome } from './parse-outcome.ts'
+import { parseOutcome, parseReviewer } from './parse-outcome.ts'
 import { isRaw, list, optional, text } from './parse-raw.ts'
 import { parseStepDependencies } from './parse-step-dependencies.ts'
 import { parseUntil } from './parse-until.ts'
@@ -65,6 +65,7 @@ export function parseRequest(raw: Raw, enabled: boolean): BergaRequest | null {
     ...(raw.canInspectAdjustments === true ? { canInspectAdjustments: true } : {}),
     steps: list(raw.steps).map((step) => {
       const outcome = parseOutcome(step.outcome)
+      const reviewer = parseReviewer(step.reviewer)
       const delivery = parseDelivery(step.delivery)
       const until = parseUntil(step.until)
 
@@ -82,6 +83,7 @@ export function parseRequest(raw: Raw, enabled: boolean): BergaRequest | null {
             ? { reasonCode: step.reasonCode }
             : {}),
           ...(outcome ? { outcome } : {}),
+          ...(reviewer ? { reviewer } : {}),
           ...(delivery ? { delivery } : {}),
           ...(until ? { until } : {}),
           ...(step.held === true ? { held: true } : {}),

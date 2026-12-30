@@ -36,6 +36,7 @@ export type BergaRequestView = {
     sessionId?: string
     canOpenInterruptedTask?: true
     reason?: string
+    reviewer?: { requestedModel: string; confirmedModel: string | null }
     reasonCode?: BergaReasonCode
     outcome?: BergaStepOutcomeView
     /** The condition a repeating step waits for, its limits and its attempts; absent for any other step. */

@@ -45,6 +45,7 @@ export type BergaUntil = {
 }
 
 export type BergaDeliveryLink = { id: string; name?: string; part?: string }
+export type BergaReviewer = { requestedModel: string; confirmedModel: string | null }
 
 export type BergaStep = {
   delivery?: BergaDeliveryLink
@@ -58,6 +59,7 @@ export type BergaStep = {
   /** A reason the app says in the person's language; `reason` is the server's text for any other. */
   reasonCode?: 'stalled_after_retry' | 'missing_outcome'
   routingReason?: string
+  reviewer?: BergaReviewer
   summary?: string
   /** The structured outcome when the helper closed the step with one; an older server sends none. */
   outcome?: BergaStepOutcome

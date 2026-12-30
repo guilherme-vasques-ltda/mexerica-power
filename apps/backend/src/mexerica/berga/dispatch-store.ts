@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
 import { LIMITS } from './dispatch-limits'
+import { reviewerView } from './reviewer-view'
 import { adjustmentCandidate } from './step-adjustment-candidate'
 import { untilView } from './until/view'
 
@@ -10,6 +11,7 @@ import type { DeliveryLink } from './delivery-link'
 import type { DeadlineRef } from './deadline-reference'
 import type { BergaRequestView } from './dispatch-view'
 import type { RequestSource } from './request-source'
+import type { ReviewerPick } from './reviewer-pick'
 import type { BergaOutcomeKind, StoredOutcome } from './step-outcome'
 import type { BergaUntil, StoredRepeat } from './until/types'
 
@@ -79,6 +81,8 @@ export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' |
     /** When the one automatic retry of a stalled step began. */
     retriedAt?: Date
     route?: BergaRoute
+    requiredReviewer?: ReviewerPick
+    confirmedReviewer?: string
     /** The exact brief the Task got; a retry must send the same one. Never listed. */
     brief?: string
     prepared?: boolean
@@ -279,6 +283,7 @@ export function requestView(
           }
         : {}),
       ...untilView(step, audience),
+      ...reviewerView(step),
       ...(step.heldReport ? { held: true as const } : {}),
       ...(step.route
         ? {

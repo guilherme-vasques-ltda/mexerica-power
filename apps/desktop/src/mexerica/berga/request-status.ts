@@ -1,3 +1,5 @@
+import { t } from '../../i18n/index.ts'
+
 import type { BergaRequest } from './contract.ts'
 import type { BergaStep } from './step-types.ts'
 
@@ -30,4 +32,13 @@ export function hasUsageHold(request: BergaRequest): boolean {
     !request.steps.some((step) => step.status === 'waiting') &&
     request.steps.some((step) => step.usageHeld)
   )
+}
+
+export function reviewerStatus(request: BergaRequest): string | undefined {
+  const reviewer = request.steps.find((step) => step.reviewer)?.reviewer
+
+  if (!reviewer) return
+  if (reviewer.confirmedModel) return t('Confirmed reviewer')
+
+  return request.status === 'running' ? t('Requested reviewer') : t('Reviewer not confirmed')
 }
