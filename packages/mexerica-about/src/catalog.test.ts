@@ -41,6 +41,7 @@ for (const [locale, docs, prefix] of destinations) {
     assert.deepEqual(byId, {
       documentation: `https://docs.mexerica.app/${docs}/introduction`,
       website: `${site}${prefix}/`,
+      support: site + (prefix === '/pt' ? '/suporte/' : `${prefix}/support/`),
       terms: site + legal[0],
       privacy: site + legal[1],
       security: site + legal[2],

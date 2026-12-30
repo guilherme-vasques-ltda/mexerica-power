@@ -24,6 +24,7 @@ import { TowerOverview } from './TowerOverview'
 import { useTower } from './useTower'
 
 import type { TowerPage } from './contract'
+import type { OpenAdjustmentDraft } from './useStepAdjustment'
 import type { Selection } from './TowerList'
 
 export type TowerViewProps = {
@@ -31,6 +32,7 @@ export type TowerViewProps = {
   userId: string
   onOpenConversation: (sessionId: string) => void
   onOpenInbox: () => void
+  onOpenAdjustment?: OpenAdjustmentDraft
 }
 
 type TowerState = ReturnType<typeof useTower>
@@ -96,7 +98,13 @@ function WorkList({
   )
 }
 
-function Tower({ teamId, userId, onOpenConversation, onOpenInbox }: TowerViewProps) {
+function Tower({
+  teamId,
+  userId,
+  onOpenConversation,
+  onOpenInbox,
+  onOpenAdjustment,
+}: TowerViewProps) {
   const state = useTower(teamId, userId, onOpenInbox)
   const shell = useBergaShell(teamId, userId)
   const chat = useOpenBergaChat(teamId, userId, onOpenConversation)
@@ -214,7 +222,15 @@ function Tower({ teamId, userId, onOpenConversation, onOpenInbox }: TowerViewPro
                   />
                 )}
                 {request && (
-                  <RequestDetail request={request} teamId={teamId} refresh={refresh} {...common} />
+                  <RequestDetail
+                    key={request.id}
+                    request={request}
+                    teamId={teamId}
+                    userId={userId}
+                    onOpenAdjustment={onOpenAdjustment}
+                    refresh={refresh}
+                    {...common}
+                  />
                 )}
               </PanelErrorBoundary>
             </div>
@@ -234,6 +250,7 @@ function Tower({ teamId, userId, onOpenConversation, onOpenInbox }: TowerViewPro
                 proposals={page.proposals}
                 refresh={refresh}
                 onOpenSession={onOpenConversation}
+                onOpenDraft={onOpenAdjustment}
                 onShowWork={(botId) => state.change({ botId, tab: 'all' })}
               />
             </PanelErrorBoundary>

@@ -40,6 +40,7 @@ export function AgentHomePage({
   project,
   projectLabel,
   workspaceControl,
+  projectRules,
   onImportSession,
   isTeamAdmin = false,
   outbox,
@@ -76,6 +77,7 @@ export function AgentHomePage({
   project?: string | null
   projectLabel?: string
   workspaceControl?: ReactNode
+  projectRules?: ReactNode
   /** Continue a local Claude Code / Codex session on the selected agent. */
   onImportSession?: (session: LocalAgentSessionInfo, withChildren?: boolean) => void
   /** Administrators can make their home layout the team default. */
@@ -141,6 +143,7 @@ export function AgentHomePage({
           </DelayedPanelReveal>
         </div>
         <div className="mx-auto w-full max-w-[820px] pb-3">
+          {projectRules}
           <DelayedPanelReveal>
             {teamId && isTeamAdmin && !onConnectAgent && !runtimeControl?.loading && (
               <HomeGithubButton teamId={teamId} />

@@ -72,7 +72,7 @@ export const installScenarios: Scenario[] = [
         await pasteCode(page, 'remote-3-sign-in')
         await page.getByText(`Claude Code is ready on ${label}`).waitFor({ timeout: 60_000 })
         await shot(page, 'remote-4-added')
-        await page.getByRole('button', { name: 'Done', exact: true }).click()
+        await page.getByRole('dialog').getByRole('button', { name: 'Done', exact: true }).click()
         await page.getByText('Back to app', { exact: true }).click()
 
         // The agent it just installed runs a turn there.
@@ -137,7 +137,7 @@ export const installScenarios: Scenario[] = [
       await pasteCode(page, 'local-3-sign-in')
       await page.getByText(/^Claude Code is ready on /).waitFor({ timeout: 60_000 })
       await shot(page, 'local-4-added')
-      await page.getByRole('button', { name: 'Done', exact: true }).click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Done', exact: true }).click()
       await page.getByText('Back to app', { exact: true }).click()
     },
   },

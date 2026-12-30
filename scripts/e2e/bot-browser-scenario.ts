@@ -4,6 +4,7 @@ import { writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 
+import { answerBrowserDialog, forSite } from './agent-browser.ts'
 import { agentLog } from './agent-log.ts'
 import { appDeviceId } from './backend-log.ts'
 import { openBotChat, shoot } from './channel-quotes.ts'
@@ -18,33 +19,6 @@ const BOT = 'E2E Bot'
 
 /** The Bot chat's composer: only a chat has one named for the Bot, its Task page does not. */
 const chatComposer = (page: Page) => page.locator(`[aria-placeholder="Message ${BOT}"]`)
-
-async function allowBotSite(page: Page, origin: string) {
-  await until('the Bot browser profile approval', async () => {
-    const windows =
-      page
-        .context()
-        .browser()
-        ?.contexts()
-        .flatMap((ctx) => ctx.pages()) ?? []
-
-    for (const candidate of windows)
-      if (
-        candidate.url().startsWith('data:text/html') &&
-        (await candidate
-          .getByRole('heading', {
-            name: 'Allow this Bot to use this profile on this site for 15 minutes?',
-            exact: true,
-          })
-          .isVisible())
-      ) {
-        await candidate.getByText(origin).waitFor()
-        await candidate.getByRole('button', { name: 'Read only', exact: true }).click()
-
-        return true
-      }
-  })
-}
 
 export const botBrowserScenario: Scenario = {
   name: "a Bot's browser tab comes on screen in its chat's dock, and closing it wakes the Bot",
@@ -63,7 +37,7 @@ export const botBrowserScenario: Scenario = {
         `Browse E2E_CALL local_browser ${JSON.stringify({ label: 'Sign in', device: appDeviceId(stack), ...args })} E2E_DELIVERY:bot-browser-${String(++step)}`,
       )
       if (args.action === 'open' && typeof args.url === 'string')
-        await allowBotSite(page, new URL(args.url).origin)
+        await answerBrowserDialog(page, forSite(args.url, 'Read only'))
       const call = () =>
         agentLog(stack)
           .slice(before)

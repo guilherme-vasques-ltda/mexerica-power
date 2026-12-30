@@ -9,10 +9,14 @@ import { queryClient } from '../../lib/query/client'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
 import { ProjectError } from './client'
-import { confirmDecision, decisionKey, previewDecision } from './decision-queries'
+import {
+  confirmDecision,
+  decisionKey,
+  previewDecision,
+  refreshProjectWiki,
+} from './decision-queries'
 import { DecisionFields, DecisionInput } from './DecisionFields'
 import { DecisionReview } from './DecisionReview'
-import { projectKeys } from './queries'
 
 import type { DecisionScope } from './decision-queries'
 import type {
@@ -62,12 +66,7 @@ export function DecisionEditor({
 
           return
         }
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: decisionKey(scope) }),
-          queryClient.invalidateQueries({
-            queryKey: [...projectKeys.all(scope.teamId, scope.userId), 'notes', scope.projectId],
-          }),
-        ])
+        await refreshProjectWiki(scope)
         if (result.status === 'unchanged') toast.info(t('This decision is already current.'))
         onSaved?.(result.id)
         onClose()

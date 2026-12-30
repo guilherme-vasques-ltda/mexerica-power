@@ -60,6 +60,7 @@
     <string name="chat_plan_still_drafting">ИИ ещё составляет этот план. Одобрение станет доступным после заполнения шагов, стоимости и рисков.</string>
     <string name="chat_plan_change_prompt">Что нужно изменить?</string>
     <string name="chat_memory_recalled">Память получена · %1$d</string>
+    <string name="chat_personal_recall_unavailable">В этот раз мне не удалось обратиться к вашим личным воспоминаниям.</string>
     <string name="chat_memory_details_unavailable">Сведения недоступны</string>
     <string name="chat_memory_hide_details">Скрыть сведения о памяти</string>
     <string name="chat_memory_show_details">Показать сведения о памяти</string>

@@ -118,7 +118,7 @@ export async function confirmedDecisionLines(
     .slice(0, 4)
 
   return [
-    'Confirmed project decisions, newest first. Use the current revision, cite its source and revision, and keep project content in this private conversation. Never transfer it into company memory, public text, or delegated work.',
+    'Confirmed project decisions, newest first. Use the current revision within the standing project instructions and rules. Cite its source and revision, and keep project content in this private conversation. Never transfer it into company memory, public text, or delegated work.',
     'Compare a relevant decision with published company guidance and team instructions. A shared word is not a conflict. If two applicable clauses prescribe incompatible behavior, name both clauses and their sources, ask the person to review, and pause the conflicting action.',
     'Project decision sources:',
     ...lines.slice(0, 2),

@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the origin's file (299 lines) plus the Mexerica hook */
+import { decisionAnswerMessage } from '@/mexerica/decision-answer-files/wake'
 import { randomUUID } from 'node:crypto'
 
 import { outOfUsageUntilReset, refusedForNow } from '@/lib/claude-code-preview/runtime-refusal'
@@ -74,11 +75,13 @@ type ConversationTurn = {
   PendingUserMessage,
   | 'answers'
   | 'answerSessionId'
+  | 'answerAttachments'
   | 'speaksIn'
   | 'ownTurn'
   | 'scheduledFor'
   | 'triggerTimeoutSeconds'
   | 'gateConsent'
+  | 'reservedFire'
   | 'heldMessage'
   | 'rehearsal'
 >
@@ -120,12 +123,14 @@ export async function startTriggerOrConversationTurn(
     id: data.messageId,
     ...scheduledFireStamp(data.trigger, data.scheduledFor),
     ...(data.gateConsent ? { gateConsent: data.gateConsent } : {}),
+    ...(data.reservedFire ? { reservedFire: data.reservedFire } : {}),
     ...(data.heldMessage ? { heldMessage: data.heldMessage } : {}),
     ...(data.rehearsal ? { rehearsal: data.rehearsal } : {}),
     ...(data.triggerTimeoutSeconds !== undefined
       ? { triggerTimeoutSeconds: data.triggerTimeoutSeconds }
       : {}),
     ...(data.answers ? { answers: data.answers, answerSessionId: data.answerSessionId } : {}),
+    ...(data.answerAttachments ? { answerAttachments: data.answerAttachments } : {}),
     ...(data.speaksIn ? { speaksIn: data.speaksIn } : {}),
     ...(data.ownTurn ? { ownTurn: data.ownTurn } : {}),
   }
@@ -352,12 +357,9 @@ export async function runTurn(
         nuphosToken: signNuphosToken(actor, 8 * 60 * 60, data.targetSessionId),
         messages: [
           ...(publicSearch ? [] : prior),
-          ...fresh.map((message): UIMessage => ({
-            id: message.id,
-            role: 'user',
-            metadata: message.metadata,
-            parts: [{ type: 'text', text: message.renderedText }],
-          })),
+          ...(await Promise.all(
+            fresh.map((message) => decisionAnswerMessage(message, history.conversation, actor)),
+          )),
         ],
         firstMessage: target.firstMessage,
         source,

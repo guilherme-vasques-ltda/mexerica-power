@@ -5,9 +5,22 @@ import type { WorkflowRun } from './store'
 
 export type StageReceipt = {
   stageKey: string
+  attempt?: number
+  round?: number
+  completion?: 'confirmed' | 'late'
   at: Date
   status: 'recorded' | 'withheld' | 'empty'
   output: string | null
+}
+
+export type StageOrigin = { stageKey: string; attempt: number; round: number }
+
+export function stageOrigin(run: WorkflowRun): StageOrigin | undefined {
+  const stage = run.definitionSnapshot.stages[run.stageIndex]
+
+  return stage?.kind === 'agent_step'
+    ? { stageKey: stage.key, attempt: run.attempt, round: run.round ?? 0 }
+    : undefined
 }
 
 // The list can hold hundreds of runs. Keep a short excerpt, and make any cut visible.
@@ -36,18 +49,26 @@ export function recordStep(
   summary: string | null | undefined,
   at: Date,
 ): StageReceipt[] | undefined {
-  const stage = run.definitionSnapshot.stages[run.stageIndex]
-
-  if (
-    stage?.kind !== 'agent_step' ||
-    outcome !== 'advance' ||
-    (next.stageIndex <= run.stageIndex && next.status !== 'completed')
-  )
+  if (outcome !== 'advance' || (next.stageIndex <= run.stageIndex && next.status !== 'completed'))
     return undefined
+
+  return recordReceipt(run, summary, at)
+}
+
+export function recordReceipt(
+  run: WorkflowRun,
+  summary: string | null | undefined,
+  at: Date,
+  completion?: StageReceipt['completion'],
+): StageReceipt[] | undefined {
+  const origin = stageOrigin(run)
+
+  if (!origin) return undefined
   const text = summary?.trim()
   const absent = summary === null ? 'withheld' : 'empty'
   const receipt: StageReceipt = {
-    stageKey: stage.key,
+    ...origin,
+    ...(completion ? { completion } : {}),
     at,
     status: text ? 'recorded' : absent,
     output: text ? excerpt(text) : null,

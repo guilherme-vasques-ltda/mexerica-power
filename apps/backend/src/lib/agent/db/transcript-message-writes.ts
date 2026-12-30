@@ -1,11 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BSON } from 'mongodb'
 
+import {
+  isPersonalRecallNotice,
+  PERSONAL_RECALL_UNAVAILABLE,
+} from '@/lib/agent/memory-slots/recall-notice'
 import { redactSignedTokens } from '@/lib/claude-code-preview/mcp-token'
 import { findSecrets, redactTokenShapes } from '@/lib/secrets/scan'
 import { withStoredUiBlocks } from '@/mexerica/chat-ui/stored-ui-blocks'
 import { keepOutsideSignals, storedOutsideSignals } from '@/mexerica/outside-signals/tool-result'
-import { decodedText } from '@/mexerica/secrets/decoded-text'
+import { decodedText, fieldPrefix, maskedObject } from '@/mexerica/secrets/decoded-text'
 
 import { preserveRuntimeToolResults, runtimeToolResults } from './transcript-runtime-tool-results'
 import { withoutToolOutputs } from './transcript-tool-output'
@@ -45,7 +49,7 @@ function alreadyStored(stored: AgentMessage | undefined, fields: Record<string, 
 // Agent output arrives in chunks that can split a token, so redact once the
 // message is assembled. Token characters are never JSON-escaped. Well-known
 // key shapes are a safety net for a secret an agent printed by mistake.
-async function redacted(parts: unknown[]): Promise<unknown[]> {
+export async function redacted<T>(parts: T): Promise<T> {
   const json = JSON.stringify(parts)
   const clean = redactSignedTokens(json)
 
@@ -54,22 +58,23 @@ async function redacted(parts: unknown[]): Promise<unknown[]> {
   }
 
   // Per string, so a match can never span two JSON values.
-  return (await mapStrings(JSON.parse(clean), redactTokenShapes)) as unknown[]
+  return (await mapStrings(JSON.parse(clean), redactTokenShapes)) as T
 }
 
 async function mapStrings(
   value: unknown,
   map: (text: string) => Promise<string>,
+  prefix = '',
 ): Promise<unknown> {
-  if (typeof value === 'string') return map(value)
-  if (Array.isArray(value)) return Promise.all(value.map((item) => mapStrings(item, map)))
+  if (typeof value === 'string') return (await map(prefix + value)).slice(prefix.length)
+  if (Array.isArray(value)) return Promise.all(value.map((item) => mapStrings(item, map, prefix)))
   if (value && typeof value === 'object') {
-    const entries = Object.entries(value).map(async ([key, item]) => [
-      key,
-      await mapStrings(item, map),
+    const entries = Object.entries(value).map(async ([key, item]): Promise<[string, unknown]> => [
+      await map(key),
+      await mapStrings(item, map, fieldPrefix(key)),
     ])
 
-    return Object.fromEntries(await Promise.all(entries))
+    return maskedObject(await Promise.all(entries))
   }
 
   return value
@@ -104,10 +109,17 @@ export async function messageWrites(
 
   for (const [position, message] of data.messages.entries()) {
     const index = offset + position
+    const metadata = attribution.get(message.id)?.metadata ?? message.metadata
+    const previous = storedAt.get(index)
+    // A compatible older client may resync a reply after dropping unknown parts.
+    const keepNotice =
+      message.role === 'assistant' &&
+      previous?.messageId === message.id &&
+      previous.parts.some(isPersonalRecallNotice) &&
+      !message.parts.some(isPersonalRecallNotice)
+    const parts = keepNotice ? [PERSONAL_RECALL_UNAVAILABLE, ...message.parts] : message.parts
     const fields = {
-      ...(attribution.get(message.id) || message.metadata
-        ? { metadata: attribution.get(message.id)?.metadata ?? message.metadata }
-        : {}),
+      ...(metadata ? { metadata: await redacted(metadata) } : {}),
       messageId: message.id,
       role: attribution.get(message.id)?.role ?? message.role,
       parts: await redacted(
@@ -115,7 +127,7 @@ export async function messageWrites(
           preserveRuntimeToolResults(
             attribution.get(message.id)?.role === 'user'
               ? attribution.get(message.id)!.parts
-              : withStoredUiBlocks(keepOutsideSignals(message.parts, signals), message.role),
+              : withStoredUiBlocks(keepOutsideSignals(parts, signals), message.role),
             results,
           ),
         ),
@@ -128,7 +140,7 @@ export async function messageWrites(
       ...(message.turnKind === 'plan-approval' ? { turnKind: 'plan-approval' as const } : {}),
     }
 
-    if (alreadyStored(storedAt.get(index), fields)) continue
+    if (alreadyStored(previous, fields)) continue
     writes.push({
       updateOne: {
         filter: { sessionId: data.sessionId, userId: data.userId, index },

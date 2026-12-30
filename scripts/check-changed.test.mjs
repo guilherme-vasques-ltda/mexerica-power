@@ -68,6 +68,16 @@ test('a screen that reads data and ignores a failed read is pointed out', () => 
   )
 })
 
+test('an iPhone change is told that no pull request check compiles it', () => {
+  const read = () => ''
+
+  assert.match(
+    reminders(['apps/ios/nuphos-ios/Mexerica/Voice/LiveCall.swift'], read)[0],
+    /mexerica-prova-ios\.yml/u,
+  )
+  assert.deepEqual(reminders(['docs/releases/ios/0.84.0.md'], read), [])
+})
+
 test('a test is related when it imports or mocks the changed file', () => {
   assert.deepEqual(
     importsOf(

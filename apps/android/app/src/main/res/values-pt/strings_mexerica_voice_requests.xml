@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_requests_title">Pedidos da ligação</string>
+    <string name="voice_requests_loading">Carregando…</string>
+    <string name="voice_requests_empty">Nada aqui ainda</string>
+    <string name="voice_requests_queued">Na fila</string>
+    <string name="voice_requests_delivered">Entregue</string>
+    <string name="voice_requests_response">Resposta</string>
+    <string name="voice_requests_result">Ver resultado</string>
+    <string name="voice_requests_clear">Limpar histórico</string>
+</resources>

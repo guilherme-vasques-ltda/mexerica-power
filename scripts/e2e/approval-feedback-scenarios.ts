@@ -38,7 +38,7 @@ export const approvalFeedbackScenarios: Scenario[] = [
     name: 'a chat reply cancels the pending approval with visible retry guidance, without approving',
     run: async (page, stack) => {
       const sessionId = randomUUID()
-      const prompt = 'Run a safe test command. E2E_PERMISSION E2E_DELIVERY:approval-feedback'
+      const prompt = 'Run a safe test command. E2E_PERMISSION_SHELL E2E_DELIVERY:approval-feedback'
       const runtimeId = await fixtureRuntimeId(stack)
       let release = stack.holdSessionOpening()
 
@@ -91,7 +91,7 @@ export const approvalFeedbackScenarios: Scenario[] = [
           .waitFor({ state: 'visible' })
         await page.waitForTimeout(300)
         await page.screenshot({ path: `${artifacts}/approval-feedback-folded-light.png` })
-        await send(page, 'Run the command again. E2E_PERMISSION E2E_DELIVERY:approval-again')
+        await send(page, 'Run the command again. E2E_PERMISSION_SHELL E2E_DELIVERY:approval-again')
         const approve = page.getByRole('button', { name: 'Approve once', exact: true }).last()
 
         await approve.waitFor({ state: 'visible' })

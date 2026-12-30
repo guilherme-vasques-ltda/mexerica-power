@@ -105,19 +105,19 @@
     <string name="composer_send_into_turn">Send into the running turn</string>
 
     <!-- SecretCard -->
-    <string name="composer_secret_saved">%1$s saved on the job\'s runtime.</string>
+    <string name="composer_secret_saved">%1$s · Saved on the Agent’s computer.</string>
     <string name="composer_secret_closed">%1$s request closed. Ask the agent to request it again.</string>
     <string name="composer_secret_owner_only">Only the owner of this job can provide this secret.</string>
     <string name="composer_secret_busy">The agent is working. You can send this when its turn ends.</string>
-    <string name="composer_secret_save_failed">Could not save it on the agent\'s runtime: %1$s</string>
+    <string name="composer_secret_save_failed">Could not save it on the Agent’s computer. Try again. (%1$s)</string>
     <string name="composer_unknown_error">unknown error</string>
     <string name="composer_secret_needed">Secret needed:</string>
     <string name="composer_paste_value">Paste the value</string>
     <string name="composer_saving">Saving…</string>
     <string name="composer_send_securely">Send securely</string>
-    <string name="composer_secret_footer">The value is written to a file on the job\'s runtime and never appears in this job.</string>
+    <string name="composer_secret_footer">It is kept in a file on the computer where the Agent works, for the Agent to use. It does not appear in this conversation.</string>
     <string name="composer_secret_details_needed">Details needed for %1$s</string>
-    <string name="composer_secret_fields_footer">The values are written to files on the job\'s runtime and entered on %1$s without passing through this job.</string>
+    <string name="composer_secret_fields_footer">They are kept in files on the computer where the Agent works, for the Agent to enter on %1$s. They do not appear in this conversation.</string>
     <string name="composer_secret_reveal">Reveal values</string>
     <string name="composer_secret_hide">Hide values</string>
 

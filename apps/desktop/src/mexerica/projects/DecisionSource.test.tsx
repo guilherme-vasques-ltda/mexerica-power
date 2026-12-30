@@ -50,6 +50,7 @@ const before: DecisionRevision = {
 }
 let current = before
 let allowed = true
+let checkedVersion = 2
 const calls: DecisionRequest[] = []
 const history: DecisionRevision[] = []
 const ok = (value: unknown) => ({ ok: true, value })
@@ -58,7 +59,36 @@ Object.assign(dom, {
   api: {
     mexericaProjects: async (_team: string, request: ProjectOperation) => {
       if (request.kind === 'capabilities')
-        return ok({ projects: 1, projectDecisions: 1, projectDecisionWrites: 1 })
+        return ok({
+          projects: 1,
+          projectDecisions: 1,
+          projectDecisionWrites: 1,
+          decisionDeliveryChecks: 1,
+          deliverables: 1,
+        })
+      if (request.kind === 'readDeliveryCheck')
+        return allowed
+          ? ok({
+              checkId: id,
+              canManage: true,
+              version: checkedVersion,
+              status: 'divergent',
+              expected: '2027-02-05T21:00:00.000Z',
+              expectedTimeZone: 'America/Sao_Paulo',
+              checkedAt: '2027-02-04T00:00:00Z',
+              items: [
+                {
+                  id,
+                  title: 'Draft page',
+                  revision: 1,
+                  status: 'divergent',
+                  value: '2027-02-05T20:00:00-03:00',
+                  line: 4,
+                },
+                null,
+              ],
+            })
+          : { ok: false, status: 404, message: 'Not found' }
       if (request.kind === 'decision') {
         calls.push(request)
 
@@ -155,6 +185,7 @@ afterEach(async () => {
   calls.length = 0
   current = before
   allowed = true
+  checkedVersion = 2
 })
 async function click(name: string) {
   const button = [...body.querySelectorAll('button')].find(
@@ -180,6 +211,7 @@ async function fill(name: string, value: string) {
 
 test('a human previews and confirms a changed condition, then restores a version through a second preview', async () => {
   await render()
+  assert.doesNotMatch(body.textContent ?? '', /Check deliverables/)
   await click('Edit decision')
   await fill('Audience', 'South')
   await fill('Reason', 'New delivery area')
@@ -240,4 +272,60 @@ test('revocation at confirmation closes the stale preview and refreshes the live
   assert.equal(current.version, 1)
   assert.ok(body.textContent?.includes('This decision is unavailable.'))
   assert.ok(!body.textContent?.includes('R$ 300'))
+})
+
+function timedDecision(): DecisionRevision {
+  return {
+    ...before,
+    version: 2,
+    decision: {
+      subject: 'Campaign',
+      conditions: [
+        {
+          kind: 'deadline',
+          key: 'deadline',
+          label: 'Deadline',
+          value: {
+            kind: 'instant',
+            instant: '2027-02-05T21:00:00.000Z',
+            timeZone: 'America/Sao_Paulo',
+          },
+        },
+      ],
+    },
+  }
+}
+
+test('only a current timed decision can check its two drafts, and lost access retires evidence', async () => {
+  current = timedDecision()
+  await render(1)
+  assert.doesNotMatch(body.textContent ?? '', /Check deliverables/)
+  await click('View current decision')
+  await click('Check deliverables')
+  assert.match(body.textContent ?? '', /Different deadline/)
+  assert.match(body.textContent ?? '', /Draft page/)
+  assert.match(body.textContent ?? '', /Not verified/)
+  assert.doesNotMatch(body.textContent ?? '', /T21:00:00/)
+  assert.match(body.textContent ?? '', /6:00 PM America\/Sao_Paulo/)
+  assert.match(body.textContent ?? '', /8:00 PM America\/Sao_Paulo/)
+  await click('Choose deliverables')
+  assert.match(
+    body.textContent ?? '',
+    /Add this deadline as a separate paragraph in both deliverables/,
+  )
+  assert.match(body.textContent ?? '', /Deadline: 2027-02-05T21:00:00.000Z/)
+  await click('Cancel')
+  allowed = false
+  await click('Check again')
+  assert.doesNotMatch(body.textContent ?? '', /Draft page/)
+  assert.match(body.textContent ?? '', /Could not check/)
+})
+
+test('a newer decision blocks the old pairing while the current screen catches up', async () => {
+  current = timedDecision()
+  checkedVersion = 3
+  await render()
+  await click('Check deliverables')
+  assert.match(body.textContent ?? '', /This decision was replaced/)
+  assert.doesNotMatch(body.textContent ?? '', /Draft page|Choose deliverables/)
 })

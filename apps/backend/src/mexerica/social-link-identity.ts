@@ -6,6 +6,7 @@ import { AppError } from '@/lib/errors'
 import { getDeletionRequest } from '@/lib/identity/account-deletion'
 import { mapUser, users } from '@/lib/identity/shared'
 import { SOCIAL_ID_FIELDS, oidcConfigured } from '@/lib/identity/social'
+import { ownAppleGrant } from '@/mexerica/apple-grants'
 
 import type { SocialProvider } from '@/lib/identity/social'
 
@@ -57,6 +58,7 @@ export async function attachSocialIdentity(
     )
 
     if (!updated) throw alreadyLinked(provider)
+    if (provider === 'apple') await ownAppleGrant(sub, userId)
 
     return mapUser(updated)
   } catch (error) {

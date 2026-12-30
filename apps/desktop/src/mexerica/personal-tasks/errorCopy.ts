@@ -10,6 +10,8 @@ export function errorCopy(error: Extract<Reply, { ok: false }>) {
   switch (error.code ?? '') {
     case 'personal_tasks_conflict':
     case 'personal_tasks_expired':
+    case 'personal_tasks_notice_closed':
+    case 'personal_tasks_notices_off':
       return t('This view was out of date. Reopen the editor before trying again.')
     case 'not_found':
       return t('The task changed or is no longer available. Review its current state.')

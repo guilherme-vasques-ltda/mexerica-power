@@ -621,3 +621,58 @@ test('the schedule explains background checks and binds consent to the reviewed 
     node.remove()
   }
 })
+
+test('a repeated clock hour cannot be authorized until the exact moment is chosen', async () => {
+  const { Schedule } = await import('./FollowUpButton')
+  const node = document.createElement('div')
+  const root = createRoot(node)
+
+  document.body.append(node)
+  asks.length = 0
+  try {
+    await act(async () =>
+      root.render(
+        createElement(Schedule, {
+          scope,
+          address: held.address,
+          message: {
+            ...source,
+            read: true,
+            answered: false,
+            date,
+            starred: false,
+            hasAttachments: false,
+            attachments: [],
+            truncated: false,
+            replyTo: [],
+          },
+          current: {
+            ...held,
+            dueAt: '2099-11-01T05:30:00.000Z',
+            timeZone: 'America/New_York',
+          },
+          mine: false,
+          peer: source.to[0]!.address,
+          managed: true,
+          close: () => {},
+        }),
+      ),
+    )
+    await settle()
+    const box = document.querySelector<HTMLElement>('input[type="checkbox"]')
+    const confirm = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button'),
+    ).find((item) => item.textContent === 'Confirm')
+
+    assert.ok(box)
+    assert.ok(confirm)
+    assert.ok(document.querySelector('[aria-label="Choose the exact time"]'))
+    assert.doesNotMatch(document.body.textContent ?? '', /Next check/)
+    await act(async () => box.click())
+    assert.equal(confirm.disabled, true)
+    assert.equal(asks.length, 0)
+  } finally {
+    await act(async () => root.unmount())
+    node.remove()
+  }
+})

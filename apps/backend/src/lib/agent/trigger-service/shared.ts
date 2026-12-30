@@ -5,6 +5,7 @@ import { AppError } from '@/lib/errors'
 import { isHiddenSession } from '@/lib/identity/token-team-scope'
 import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
 import { eventOnlyMessageField } from '@/mexerica/trigger-event-values'
+import { reserveView } from '@/mexerica/reserve-policy'
 import { newsOnlyFields } from '@/mexerica/news-only/view'
 import { redactPrecheckForHistory } from '@/mexerica/trigger-precheck-http'
 import { parseTriggerTimeout } from '@/mexerica/trigger-timeout'
@@ -83,6 +84,7 @@ export type UpdateTriggerPatch = {
   itemJobs?: boolean
   requireQuote?: boolean
   notifyMode?: NotifyMode
+  reserve?: Exclude<AgentTrigger['reserve'], undefined>
   /** An empty list removes the rules. */
   payloadFilters?: unknown
   /** Webhook only: optional authentication pinning ('auto' by default). */
@@ -201,6 +203,10 @@ export function serializeTrigger(
   const exposeReadsGate = typeof options === 'boolean' ? options : Boolean(options.exposeReadsGate)
   const {
     _id,
+    reserveWait: _reserveWait,
+    reserveSlot: _reserveSlot,
+    reserveOutcome: _reserveOutcome,
+    reserve: _reserve,
     webhookSecret,
     webhookSigningSecret,
     dedupeKey: _dedupeKey,
@@ -241,6 +247,7 @@ export function serializeTrigger(
     stopPoints: rest.stopPoints ?? [],
     itemJobs: rest.itemJobs ?? false,
     ...newsOnlyFields(rest, exposeReadsGate),
+    ...reserveView(trigger, exposeReadsGate),
     ...(rest.scheduledGate
       ? {
           scheduledGate: sanitizeScheduledGateForRead(rest.scheduledGate, {

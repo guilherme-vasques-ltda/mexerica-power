@@ -63,6 +63,8 @@ const REVIEWED_BLOCKED = new Set([
   ...[
     'one_time_check_propose',
     'read_automation_agenda',
+    'workflow_list',
+    'workflow_save_draft',
     'workflow_start',
     'workflow_stage_report',
   ],
