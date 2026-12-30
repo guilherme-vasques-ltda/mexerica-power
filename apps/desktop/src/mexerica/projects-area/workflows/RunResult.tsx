@@ -14,7 +14,8 @@ function resultStatus(status: WorkflowProof['status']): string {
       return t('Skipped by a person')
     case 'unverified':
       return t('Result source unverified')
-    default:
+    case 'recorded':
+    case 'missing':
       return t('Result not recorded')
   }
 }
