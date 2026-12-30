@@ -101,7 +101,7 @@
     <string name="shell_workspace_rejected">Запрос отклонён. Проверьте название или обновите список.</string>
     <string name="shell_workspace_conflict">Запрос конфликтует. Обновите команды.</string>
     <string name="shell_workspace_unconfirmed">Не удалось подтвердить результат. Обновите команды.</string>
-    <string name="shell_bot_no_runtime">У этой команды ещё нет движка ИИ. Сначала добавьте один.</string>
+    <string name="shell_bot_no_runtime">У этой команды ещё нет движка ИИ. Добавьте его на странице движков, затем создайте своего Агента.</string>
     <string name="shell_bot_chat_failed">Агент создан, но чат не открылся.</string>
     <string name="shell_bot_create_failed">Не удалось создать Агента. Попробуйте снова.</string>
     <string name="shell_chat_fallback_title">Чат</string>
@@ -116,7 +116,7 @@
     <string name="shell_unlink_failed">Не удалось отвязать задачу. Попробуйте снова.</string>
     <string name="shell_task_list_interrupted">Обновление списка работ прервано. Попробуйте снова.</string>
     <string name="shell_inbox_empty_title">Вы все в плену</string>
-    <string name="shell_inbox_empty_body">Когда Агент или работа ждут решения, они появляются здесь.</string>
+    <string name="shell_inbox_empty_body">Когда Агент или работа ждут вашего решения, они появляются здесь. Ответьте — и карточка уйдёт из «Входящих».</string>
     <string name="shell_inbox_no_team_body">Входящие покажут запросы команды после присоединения.</string>
     <string name="shell_inbox_no_team_title">Команды пока нет</string>
     <string name="shell_clear">Очистить</string>

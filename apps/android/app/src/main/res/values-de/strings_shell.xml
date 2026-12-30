@@ -102,7 +102,7 @@
     <string name="shell_workspace_conflict">Die Teamanfrage steht im Konflikt. Aktualisiere deine Teams.</string>
     <string name="shell_workspace_unconfirmed">Ergebnis konnte nicht bestätigt werden. Aktualisiere deine Teams.</string>
     <string name="shell_bot_no_runtime">Dieses Team hat noch keine KI-Engine. Füge zuerst eine hinzu.</string>
-    <string name="shell_bot_chat_failed">Der Agent wurde erstellt, aber der Chat konnte nicht geöffnet werden.</string>
+    <string name="shell_bot_chat_failed">Der Agent wurde erstellt, aber der Chat konnte nicht geöffnet werden. Versuche es erneut.</string>
     <string name="shell_bot_create_failed">Dieser Agent konnte nicht erstellt werden. Versuche es erneut.</string>
     <string name="shell_chat_fallback_title">Chatten</string>
     <string name="shell_rename_failed">Diese Aufgabe konnte nicht umbenannt werden. Versuche es erneut.</string>
@@ -116,7 +116,7 @@
     <string name="shell_unlink_failed">Aufgabe konnte nicht getrennt werden. Versuche es erneut.</string>
     <string name="shell_task_list_interrupted">Aktualisierung der Auftragsliste unterbrochen. Versuche es erneut.</string>
     <string name="shell_inbox_empty_title">Dein seid alle beschäftigt</string>
-    <string name="shell_inbox_empty_body">Wenn ein Agent oder ein Auftrag eine Entscheidung braucht, erscheint sie hier.</string>
+    <string name="shell_inbox_empty_body">Wenn ein Agent oder ein Auftrag eine Entscheidung von dir braucht, erscheint sie hier. Beantworte sie und sie verschwindet aus dem Posteingang.</string>
     <string name="shell_inbox_no_team_body">Dein Posteingang zeigt Anfragen deines Teams, sobald du beitrittst.</string>
     <string name="shell_inbox_no_team_title">Noch kein Team</string>
     <string name="shell_clear">Leeren</string>

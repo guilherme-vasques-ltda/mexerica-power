@@ -17,8 +17,8 @@
     <string name="mexerica_vault_entries_delete_body">Ogni dispositivo lo perde. Questa operazione non può essere annullata.</string>
     <string name="mexerica_vault_entries_new_type">Nuovo %1$s</string>
     <string name="mexerica_vault_entries_title_hint">Mostrato solo sui tuoi dispositivi.</string>
-    <string name="mexerica_vault_entries_alias_hint">Facoltativo. Questo nome viene mostrato a Agente; tralasciare i dati personali.</string>
-    <string name="mexerica_vault_entries_bot_hint">Mostrato a Agente quando condividi questo elemento.</string>
+    <string name="mexerica_vault_entries_alias_hint">Facoltativo. Questo nome viene mostrato all’Agente; non includere dati personali.</string>
+    <string name="mexerica_vault_entries_bot_hint">Mostrato all’Agente quando condividi questo elemento.</string>
     <string name="mexerica_vault_entries_masked_hint">Nascosto. Mai inviato all\'IA.</string>
     <string name="mexerica_vault_entries_keep">Lasciare vuoto per mantenere il valore salvato</string>
     <string name="mexerica_vault_entries_choose_file">Scegli un file...</string>

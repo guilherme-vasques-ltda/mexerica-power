@@ -56,7 +56,7 @@
     <string name="onboarding_tools_monitoring">Monitorização</string>
     <string name="onboarding_tools_more">AWS, Grafana, bases de dados e mais de 20 se conectam pelo Nuphos no seu computador.</string>
     <string name="onboarding_notifications_title">Saiba quando seu Agente precisa de você</string>
-    <string name="onboarding_notifications_detail">Acompanhe o trabalho em andamento na Ecrã de Bloqueio e receba uma notificação quando terminar ou precisar de uma resposta.</string>
+    <string name="onboarding_notifications_detail">Receba uma notificação quando o trabalho do seu Agente terminar ou precisar de uma resposta, e responda diretamente a partir dela.</string>
     <string name="onboarding_notifications_date">Sexta-feira, 20 de novembro</string>
     <string name="onboarding_notifications_now">agora</string>
     <string name="onboarding_notifications_standup_done">Concluído. 5 pontos principais e 2 itens de ação.</string>

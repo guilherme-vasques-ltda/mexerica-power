@@ -5,7 +5,7 @@
     <string name="mexerica_voice_tag_included">Inclus</string>
     <string name="mexerica_voice_tag_paid">Payé au fournisseur, avec votre clé</string>
     <string name="mexerica_voice_tag_needs_connecting">À connecter</string>
-    <string name="mexerica_voice_block_read_title">Voix des Agents (lecture à voix haute)</string>
+    <string name="mexerica_voice_block_read_title">Voix de l’Agent (lecture à voix haute)</string>
     <string name="mexerica_voice_block_read_help">Le bouton d’écoute sous chaque réponse : l’Agent lit ce qu’il a écrit.</string>
     <string name="mexerica_voice_phone_voice">Voix de ce téléphone</string>
     <string name="mexerica_voice_tag_free">Gratuit</string>
@@ -25,7 +25,7 @@
     <string name="mexerica_voice_used_for">Utilisée pour : %1$s</string>
     <string name="mexerica_voice_used_nowhere">Rien sur ce serveur ne l’utilise encore.</string>
     <string name="mexerica_voice_use_dictation">Dictée</string>
-    <string name="mexerica_voice_use_bot_voice">Voix des Agents</string>
+    <string name="mexerica_voice_use_bot_voice">Voix de l’Agent</string>
     <string name="mexerica_voice_area_speech_title">Voix et texte</string>
     <string name="mexerica_voice_area_files_title">Transcription et traduction</string>
     <string name="mexerica_voice_add_provider">Ajouter un fournisseur</string>

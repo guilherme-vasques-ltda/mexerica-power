@@ -21,6 +21,7 @@ import { spawn } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { connect } from 'node:net'
 import path from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 
 import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
 import { screenHostPermissionError } from '../../mexerica/desktop-permission-error.ts'
@@ -127,6 +128,21 @@ function listening(socket: string): Promise<boolean> {
 }
 
 let host: ChildProcess | undefined
+let starting: Promise<void> | undefined
+let stoppedUntil = 0
+
+// The socket goes away before the process reports Stop Sharing. Never replace a
+// live Mac host in that gap, even if the exit notification takes longer than usual.
+async function ready(socket: string): Promise<boolean> {
+  for (let tries = 10; tries >= 0; tries--) {
+    if (host?.exitCode !== null || host.signalCode !== null) break
+    if (await listening(socket)) return true
+    if (!tries) throw new Error('This computer’s screen did not start in time.')
+    await sleep(100)
+  }
+
+  return listening(socket)
+}
 
 /**
  * Starts the bundle's host for this screen unless one already listens; rejects with its reason.
@@ -138,9 +154,31 @@ export async function startHost(
   ownPermissions = false,
   privatePilot = false,
 ): Promise<void> {
-  const socket = screenSocket(pool)
+  // All conversations on this computer share one host.
+  starting ??= launchHost(pool, binary, ownPermissions, privatePilot).finally(() => {
+    starting = undefined
+  })
 
-  if (await listening(socket)) return
+  return starting
+}
+
+async function launchHost(
+  pool: string,
+  binary: string,
+  ownPermissions: boolean,
+  privatePilot: boolean,
+) {
+  const socket = screenSocket(pool)
+  const mac = path.basename(binary) === 'mac-screen-host'
+
+  const listeningNow = await (mac ? ready(socket) : listening(socket))
+
+  if (mac && Date.now() < stoppedUntil) {
+    const stopped = screenHostPermissionError(3)
+
+    throw stopped ?? new Error('Screen sharing was stopped on this Mac.')
+  }
+  if (listeningNow) return
   host?.kill()
   // x0vncserver serves $DISPLAY on the socket alone, with no VNC password: as with
   // the Mac's host, only this process connects (0600), and it exits a minute
@@ -165,6 +203,11 @@ export async function startHost(
   let output = ''
 
   host = child
+  if (mac)
+    child.once('exit', (code) => {
+      // Longer than the viewer's automatic reconnect attempts.
+      if (code === 3) stoppedUntil = Date.now() + 120_000
+    })
   const collect = (chunk: Buffer) => {
     output += chunk.toString()
   }
@@ -178,7 +221,7 @@ export async function startHost(
     )
     const exited = (code: number | null) =>
       finish(
-        (!ownPermissions && path.basename(binary) === 'mac-screen-host'
+        (mac && (!ownPermissions || code === 3)
           ? screenHostPermissionError(code, privatePilot)
           : undefined) ??
           new Error(
@@ -192,8 +235,10 @@ export async function startHost(
       settled = true
       clearTimeout(deadline)
       child.off('exit', exited)
-      if (error) reject(error)
-      else resolve()
+      if (error) {
+        if (child.exitCode === null && child.signalCode === null) child.kill()
+        reject(error)
+      } else resolve()
     }
     const poll = () => {
       if (!settled) void listening(socket).then((on) => (on ? finish() : setTimeout(poll, 100)))

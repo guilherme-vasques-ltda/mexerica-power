@@ -15,7 +15,7 @@
     <string name="mexerica_live_error_preview">Sprachvorschau konnte nicht abgespielt werden.</string>
     <string name="mexerica_live_error_failed">Der Anruf konnte nicht gestartet werden. Versuche es erneut.</string>
     <string name="mexerica_live_title">Lebe</string>
-    <string name="mexerica_live_help">Sprich im Anruf mit deinem Agent. Die Stimme leitet deine Anfragen weiter und liest die Antworten vor.</string>
+    <string name="mexerica_live_help">Sprich im Anruf mit deinem Agenten. Die Stimme leitet deine Anfragen weiter und liest die Antworten vor.</string>
     <string name="mexerica_live_cost">Vorschauen und Anrufe werden über deinen eigenen Schlüssel abgerechnet.</string>
     <string name="mexerica_live_openai_text_model">Aktionen per Sprache nutzen auch ein OpenAI-Textmodell über denselben Schlüssel.</string>
     <string name="mexerica_live_google_free_tier">Wenn dein Schlüssel im kostenlosen Tarif ist, kann Google diese Gespräche zur Verbesserung nutzen.</string>
@@ -65,8 +65,8 @@
     <string name="mexerica_live_gemini_needed">Akzeptiere Googles Bedingungen, um mit Gemini zu telefonieren.</string>
     <string name="mexerica_live_gemini_read">Googles Bedingungen lesen</string>
     <string name="mexerica_live_gemini_changed">Diese Bedingungen wurden geändert. Lies sie erneut vor dem Akzeptieren.</string>
-    <string name="mexerica_live_bot_title">Lässt du deine Agent an Gemini-Anrufen teilnehmen?</string>
-    <string name="mexerica_live_bot_text">Wenn du dies zulassen, werden deine Fragen in einem Gemini-Anruf an dein Agent gesendet und die Antworten werden zur Sprachausgabe an Google gesendet. Du kannst das darin enthaltene Gespräch, Dateien, Toolergebnisse und Daten anderer Personen zitieren. Alles, was das Mikrofon aufnimmt, einschließlich anderer Stimmen in der Nähe, kann als deine Anfrage an den Agenten gewertet werden. Im kostenlosen Kontingent kann Google diese Inhalte nutzen, um seine Produkte zu verbessern, auch durch menschliche Überprüfung. Auf der kostenpflichtigen Stufe ist dies nicht der Fall. Wenn du es nicht zulassen, spricht ein Gemini-Anruf nur, wie es heute der Fall ist.</string>
+    <string name="mexerica_live_bot_title">Deinen Agenten an Gemini-Anrufen teilnehmen lassen?</string>
+    <string name="mexerica_live_bot_text">Wenn du es erlaubst, geht das, was du in einem Gemini-Anruf fragst, an deinen Agenten, und seine Antworten werden zur Sprachausgabe an Google gesendet. Sie können die Unterhaltung, Dateien, Tool-Ergebnisse und darin enthaltene Daten anderer Personen zitieren. Alles, was das Mikrofon aufnimmt, einschließlich anderer Stimmen in der Nähe, kann als deine Anfrage an den Agenten gewertet werden. Im kostenlosen Kontingent kann Google diese Inhalte nutzen, um seine Produkte zu verbessern, auch durch menschliche Überprüfung. Auf der kostenpflichtigen Stufe ist dies nicht der Fall. Wenn du es nicht erlaubst, spricht ein Gemini-Anruf nur, wie heute.</string>
     <string name="mexerica_live_bot_change">Du kannst dies unter Einstellungen &gt; Stimme ändern.</string>
     <string name="mexerica_live_bot_allow_call">Erlauben und anrufen</string>
     <string name="mexerica_live_bot_not_now">Nicht jetzt</string>
