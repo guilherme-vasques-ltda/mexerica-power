@@ -38,10 +38,10 @@ export function decisionConversation(
   )
 }
 
-async function authorized(project: ProjectDoc, sessionId: string, userId: string) {
+async function decisionAccessState(project: ProjectDoc, sessionId: string, userId: string) {
   const live = await getConversation(sessionId, userId, project.teamId)
 
-  if (!decisionConversation(live, project._id)) return false
+  if (!decisionConversation(live, project._id)) return 'denied'
 
   const [links, latest, members] = await Promise.all([
     externalLinks([sessionId]),
@@ -54,12 +54,17 @@ async function authorized(project: ProjectDoc, sessionId: string, userId: string
     ),
   ])
 
-  return Boolean(
-    latest &&
-    latest.revision === project.revision &&
-    !links.has(sessionId) &&
-    members.every(({ id, membership }) => membership && canSeeProject(latest, id)),
+  if (
+    !latest ||
+    links.has(sessionId) ||
+    !members.every(({ id, membership }) => membership && canSeeProject(latest, id))
   )
+    return 'denied'
+
+  return latest.revision === project.revision &&
+    (latest.decisionWriteSerial ?? 0) === (project.decisionWriteSerial ?? 0)
+    ? 'current'
+    : 'changed'
 }
 
 export async function confirmedDecisionLines(
@@ -70,8 +75,10 @@ export async function confirmedDecisionLines(
 ) {
   const { sessionId, userId } = conversation
 
-  if (!conversation.avatar || !sessionId || !(await authorized(project, sessionId, userId)))
-    return null
+  if (!conversation.avatar || !sessionId) return null
+  const before = await decisionAccessState(project, sessionId, userId)
+
+  if (before !== 'current') return before === 'denied' ? null : []
   const scope = decisionScope(project.teamId, project._id)
   const rows = await entries()
     .find(
@@ -112,7 +119,9 @@ export async function confirmedDecisionLines(
         })) ?? [])
       : []
 
-  if (!(await authorized(project, sessionId, userId))) return null
+  const after = await decisionAccessState(project, sessionId, userId)
+
+  if (after !== 'current') return after === 'denied' ? null : []
   const vocabulary = new Set(readable.flatMap((row) => terms(row.text)))
   const score = (text: string) => terms(text).filter((word) => vocabulary.has(word)).length
   const guidance = rules

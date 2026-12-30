@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { driveToolModule } from '../drive/tools'
@@ -10,6 +10,7 @@ import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { config } from '@/config'
 import { closeDb, connectDb } from '@/lib/db'
 import { teamMemories } from '@/lib/agent/memory-native/store/shared'
+import { getMemoryProvider } from '@/lib/agent/memory-slots'
 import { teams, users } from '@/lib/identity/shared'
 import { entries } from '@/mexerica/notebooks/store'
 
@@ -893,6 +894,54 @@ describe.skipIf(!mongoEnabled)('project notes in Mongo', () => {
       ).toMatchObject({ parts: [summary] })
     } finally {
       await agentMessages().deleteOne({ sessionId: second.sessionId, messageId: 'summary' })
+    }
+  }, 60_000)
+
+  test('a revision committed during a guidance read retires the decision excerpt already read', async () => {
+    const project = await made()
+    const bot = {
+      ...taskFor(ana, project._id),
+      avatar: '05-rembrandt',
+      title: 'Project assistant',
+      firstMessage: '',
+      messageCount: 0,
+      createdAt: at,
+      lastActiveAt: at,
+    }
+    const save = async (proposal: DecisionProposal) => {
+      const ready = preview(await prepareDecision(as(ana), project._id, proposal, enabled))
+
+      return prepareDecision(as(ana), project._id, proposal, enabled, ready.receipt)
+    }
+
+    await agentConversations().insertOne(bot)
+    await save(initial())
+    const before = (await store.get(team, project._id))!
+    const guidance = spyOn(
+      getMemoryProvider('native')!.records!,
+      'publishedGuidance',
+    ).mockImplementationOnce(async () => {
+      await save(campaign([publicOf('Sul'), { action: 'remove', key: 'budget' }]))
+
+      return []
+    })
+
+    try {
+      const during = await projectDecisionContext(team, ana, bot.sessionId)
+      const after = (await store.get(team, project._id))!
+
+      expect(guidance).toHaveBeenCalledTimes(1)
+      expect(after.revision).toBe(before.revision)
+      expect(after.decisionWriteSerial).toBe((before.decisionWriteSerial ?? 0) + 1)
+      expect(during).toContain('treat the decision as unverified')
+      expect(during).not.toContain('Público: Brasil')
+      expect(during).not.toContain('R$ 300')
+      const current = await projectDecisionContext(team, ana, bot.sessionId)
+
+      expect(current).toContain('Público: Sul')
+      expect(current).not.toContain('R$ 300')
+    } finally {
+      guidance.mockRestore()
     }
   }, 60_000)
 
