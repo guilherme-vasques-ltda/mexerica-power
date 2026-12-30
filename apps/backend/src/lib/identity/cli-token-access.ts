@@ -118,6 +118,10 @@ const AGENT_DENIED: [RegExp, RegExp][] = [
   [/^POST$/, /^\/teams\/[^/]+\/onprem-clusters\/[^/]+\/rotate-token\/?$/],
   // Typed Vault entries are the person's alone, reads included (MEP-561).
   [/./, /^\/mexerica-vault\/(entries|files|password)(\/|$)/],
+  // Messages waiting to run, and the draft a held one becomes, are changed by their sender in the
+  // app. An agent takes back only its own, with `nuphos_remove_queued`.
+  [/^(POST|PUT|PATCH|DELETE)$/, /^\/agent\/conversations\/[^/]+\/(mexerica-)?queue\//],
+  [/./, /^\/agent\/conversations\/[^/]+\/computer-waits\/[^/]+\/draft\/?$/],
   // Recent session history belongs to the signed-in person, never to bots or runs (MEP-886).
   [/./, /^\/agent\/session-recents(\/|$)/],
 ]
