@@ -34,9 +34,11 @@ const body = zv(
 
 const system = `Help a user draft a scheduled automation. Return only a JSON object with optional keys:
 name (up to 100 characters), instructions (plain text up to 4000 characters), hour (0-23) and minute
-(0-59) together when the user asks for a new time, days (unique numbers 0 Sunday through 6 Saturday)
-when the user specifies a weekly schedule. Omit a field when unknown. Use the requested language.
-The current schedule is context. Offer changes only when the user's goal asks for them. Write any
+(0-59) together when the user asks for a new time, and days (unique numbers) when the user specifies
+a weekly schedule. Encode days as Sunday = 0, Monday = 1, Tuesday = 2, Wednesday = 3, Thursday = 4,
+Friday = 5, Saturday = 6. Omit a field when unknown. Use the requested language.
+Use the weekdays in the user's goal when specified, even if the current schedule differs. Offer
+changes only when the user's goal asks for them. Write any
 condition as part of the instructions, for example: "Check for overdue orders. Notify me only if any
 are overdue." A condition does not change the schedule. Never choose a destination or act on the draft.`
 
@@ -89,7 +91,7 @@ export function createAutomationDraftRoutes(
         },
         c.req.raw.signal,
       )
-      const suggestion = 'answer' in result && automationDraftFromAnswer(result.answer)
+      const suggestion = 'answer' in result && automationDraftFromAnswer(result.answer, request)
 
       if (!suggestion)
         throw new AppError(409, 'no_suggestion', 'The AI did not return a usable suggestion')
