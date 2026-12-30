@@ -106702,6 +106702,137 @@
         }
       }
     },
+    "mail.connect_gmail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "সংযোগকারীতে আপনি যেসব এজেন্টকে অনুমতি দেন, তারা এই Gmail ব্যবহার করতে পারে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agenten, die du unter Konnektoren zulässt, können dieses Gmail nutzen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agents you allow in Connectors can use this Gmail."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los Agentes que autorices en Conectores pueden usar este Gmail."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los Agentes que autorices en Conectores pueden usar este Gmail."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les Agents que vous autorisez dans Connecteurs peuvent utiliser ce Gmail."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umi Agente remonéĩva Conectores-pe ikatu oipuru ko Gmail."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कनेक्टर्स में आप जिन एजेंटों को अनुमति देते हैं, वे इस Gmail का इस्तेमाल कर सकते हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agen yang Anda izinkan di Konektor dapat memakai Gmail ini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli Agenti che autorizzi in Connettori possono usare questo Gmail."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「コネクタ」で許可したエージェントは、この Gmail を使えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "커넥터에서 허용한 에이전트는 이 Gmail을 사용할 수 있습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agenci, którym zezwolisz w Konektorach, mogą używać tego Gmaila."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os Agentes que você liberar em Conectores podem usar este Gmail."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os Agentes que autorizar em Conectores podem usar este Gmail."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Агенты, которым вы разрешите доступ в разделе «Коннекторы», могут использовать этот Gmail."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เอเจนต์ที่คุณอนุญาตในตัวเชื่อมต่อสามารถใช้ Gmail นี้ได้"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Агенти, яким ви дозволите доступ у розділі «Конектори», можуть використовувати цей Gmail."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کنیکٹرز میں آپ جن ایجنٹس کو اجازت دیتے ہیں وہ یہ Gmail استعمال کر سکتے ہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您在“连接器”中允许的智能体可以使用此 Gmail。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您在「連接器」中允許的智慧體可以使用此 Gmail。"
+          }
+        }
+      }
+    },
     "mail.connect_intro" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -106829,6 +106960,137 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "連結帳號後即可在 Mexerica 中收發郵件。"
+          }
+        }
+      }
+    },
+    "mail.connect_privacy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "পাসওয়ার্ড বা অ্যাক্সেস Mexerica-র সার্ভারে এনক্রিপ্ট করে রাখা হয়। এখানে যুক্ত অ্যাকাউন্ট এজেন্টরা ব্যবহার করে না।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwort oder Zugriff werden verschlüsselt auf dem Server von Mexerica gespeichert. Agenten nutzen die hier verbundenen Konten nicht."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The password or access is stored encrypted on Mexerica’s server. Agents do not use the accounts connected here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La contraseña o el acceso se guarda cifrado en el servidor de Mexerica. Los Agentes no usan las cuentas conectadas aquí."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La contraseña o el acceso se guarda cifrado en el servidor de Mexerica. Los Agentes no usan las cuentas conectadas acá."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mot de passe ou l’accès est conservé chiffré sur le serveur de Mexerica. Les Agents n’utilisent pas les comptes connectés ici."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pe contraseña térã jeikeha oñeñongatu cifrado Mexerica servidor-pe. Umi Agente ndoiporúi umi cuenta oñembojoajúva ko’ápe."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पासवर्ड या ऐक्सेस Mexerica के सर्वर पर एन्क्रिप्ट करके रखा जाता है। एजेंट यहाँ जोड़े गए खातों का इस्तेमाल नहीं करते।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kata sandi atau akses disimpan terenkripsi di server Mexerica. Agen tidak memakai akun yang dihubungkan di sini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La password o l’accesso viene conservato cifrato sul server di Mexerica. Gli Agenti non usano gli account collegati qui."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パスワードまたはアクセス権は、暗号化して Mexerica のサーバーに保存されます。ここで接続したアカウントをエージェントが使うことはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비밀번호나 접근 권한은 Mexerica 서버에 암호화되어 저장됩니다. 에이전트는 여기에 연결된 계정을 사용하지 않습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasło lub dostęp jest przechowywane w postaci zaszyfrowanej na serwerze Mexerica. Agenci nie używają połączonych tu kont."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A senha ou o acesso fica cifrado no servidor da Mexerica. Os Agentes não usam as contas conectadas aqui."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A palavra-passe ou o acesso fica cifrado no servidor da Mexerica. Os Agentes não usam as contas ligadas aqui."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пароль или доступ хранится на сервере Mexerica в зашифрованном виде. Агенты не используют подключённые здесь аккаунты."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รหัสผ่านหรือสิทธิ์เข้าถึงจะถูกเก็บแบบเข้ารหัสบนเซิร์ฟเวอร์ของ Mexerica เอเจนต์จะไม่ใช้บัญชีที่เชื่อมต่อที่นี่"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пароль або доступ зберігається на сервері Mexerica в зашифрованому вигляді. Агенти не використовують підключені тут облікові записи."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پاس ورڈ یا رسائی Mexerica کے سرور پر خفیہ شکل میں محفوظ رہتی ہے۔ ایجنٹس یہاں منسلک اکاؤنٹس استعمال نہیں کرتے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密码或访问权限会加密保存在 Mexerica 的服务器上。智能体不会使用在此连接的账号。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密碼或存取權會加密儲存在 Mexerica 的伺服器上。智慧體不會使用在此連結的帳號。"
           }
         }
       }
@@ -336362,6 +336624,631 @@
         }
       }
     },
+    "Depending on the AI you choose, this includes Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, Moonshot AI (Kimi), Z.ai (GLM), Maritaca AI, OpenRouter, Fireworks AI, Amazon Web Services or another provider you connect. The built-in AI uses OpenCode Zen when it is not connected to another one. OpenRouter passes your request on to the company behind the chosen model." : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনি যে AI বেছে নেন তার ওপর নির্ভর করে এতে Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, Moonshot AI (Kimi), Z.ai (GLM), Maritaca AI, OpenRouter, Fireworks AI, Amazon Web Services বা আপনার সংযুক্ত অন্য কোনো প্রদানকারী থাকে। অন্তর্নির্মিত AI অন্য কিছুর সঙ্গে সংযুক্ত না থাকলে OpenCode Zen ব্যবহার করে। OpenRouter আপনার অনুরোধ বেছে নেওয়া মডেলের কোম্পানির কাছে পাঠায়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je nach gewählter KI gehören dazu Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, Moonshot AI (Kimi), Z.ai (GLM), Maritaca AI, OpenRouter, Fireworks AI, Amazon Web Services oder ein anderer Anbieter, den du verbindest. Die integrierte KI nutzt OpenCode Zen, wenn sie mit keiner anderen verbunden ist. OpenRouter leitet deine Anfrage an das Unternehmen des gewählten Modells weiter."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Según la IA que elijas, esto incluye Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, Moonshot AI (Kimi), Z.ai (GLM), Maritaca AI, OpenRouter, Fireworks AI, Amazon Web Services u otro proveedor que conectes. La IA incluida usa OpenCode Zen cuando no está conectada a otra. OpenRouter reenvía tu solicitud a la empresa del modelo elegido."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Según la IA que elijas, esto incluye Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, Moonshot AI (Kimi), Z.ai (GLM), Maritaca AI, OpenRouter, Fireworks AI, Amazon Web Services u otro proveedor que conectes. La IA incluida usa OpenCode Zen cuando no está conectada a otra. OpenRouter reenvía tu pedido a la empresa del modelo elegido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selon l’IA que vous choisissez, cela inclut Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, Moonshot AI (Kimi), Z.ai (GLM), Maritaca AI, OpenRouter, Fireworks AI, Amazon Web Services ou un autre fournisseur que vous connectez. L’IA incluse utilise OpenCode Zen lorsqu’elle n’est pas connectée à une autre. OpenRouter transmet votre demande à l’entreprise du modèle choisi."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pe IA reiporavóva rupive, oike Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, Moonshot AI (Kimi), Z.ai (GLM), Maritaca AI, OpenRouter, Fireworks AI, Amazon Web Services térã ambue proveedor rembojoajúva. Pe IA oúva Mexerica ndive oiporu OpenCode Zen noñembojoajúi jave ambuére. OpenRouter ombohasa nde jerure pe modelo reiporavóva empresa-pe."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आप जो AI चुनते हैं उसके अनुसार इनमें Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, Moonshot AI (Kimi), Z.ai (GLM), Maritaca AI, OpenRouter, Fireworks AI, Amazon Web Services या आपका जोड़ा कोई और प्रदाता शामिल है। अंतर्निहित AI किसी और से जुड़ा न होने पर OpenCode Zen का इस्तेमाल करता है। OpenRouter आपका अनुरोध चुने गए मॉडल की कंपनी तक पहुँचाता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bergantung pada AI yang Anda pilih, ini mencakup Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, Moonshot AI (Kimi), Z.ai (GLM), Maritaca AI, OpenRouter, Fireworks AI, Amazon Web Services, atau penyedia lain yang Anda hubungkan. AI bawaan memakai OpenCode Zen saat tidak terhubung ke yang lain. OpenRouter meneruskan permintaan Anda ke perusahaan di balik model yang dipilih."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A seconda dell’IA che scegli, questo include Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, Moonshot AI (Kimi), Z.ai (GLM), Maritaca AI, OpenRouter, Fireworks AI, Amazon Web Services o un altro fornitore che colleghi. L’IA inclusa usa OpenCode Zen quando non è collegata a un’altra. OpenRouter inoltra la richiesta all’azienda del modello scelto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択する AI に応じて、Anthropic (Claude)、OpenAI (Codex)、xAI (Grok)、Google (Antigravity)、DeepSeek、Moonshot AI (Kimi)、Z.ai (GLM)、Maritaca AI、OpenRouter、Fireworks AI、Amazon Web Services、またはあなたが接続したほかのプロバイダーが含まれます。内蔵の AI は、ほかに接続していないとき OpenCode Zen を使います。OpenRouter は、選択したモデルの提供会社にリクエストを転送します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 AI에 따라 Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, Moonshot AI (Kimi), Z.ai (GLM), Maritaca AI, OpenRouter, Fireworks AI, Amazon Web Services 또는 직접 연결한 다른 제공업체가 포함됩니다. 기본 제공 AI는 다른 곳에 연결되지 않았을 때 OpenCode Zen을 사용합니다. OpenRouter는 선택한 모델의 회사로 요청을 전달합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W zależności od wybranej AI są to Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, Moonshot AI (Kimi), Z.ai (GLM), Maritaca AI, OpenRouter, Fireworks AI, Amazon Web Services lub inny podłączony przez Ciebie dostawca. Wbudowana AI korzysta z OpenCode Zen, gdy nie jest połączona z inną. OpenRouter przekazuje żądanie firmie stojącej za wybranym modelem."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conforme a IA que você escolher, isso inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, Moonshot AI (Kimi), Z.ai (GLM), Maritaca AI, OpenRouter, Fireworks AI, Amazon Web Services ou outro provedor que você conectar. A IA incluída usa a OpenCode Zen quando não está conectada a outra. A OpenRouter repassa o pedido à empresa do modelo escolhido."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conforme a IA que escolher, isto inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, Moonshot AI (Kimi), Z.ai (GLM), Maritaca AI, OpenRouter, Fireworks AI, Amazon Web Services ou outro fornecedor que ligar. A IA incluída usa a OpenCode Zen quando não está ligada a outra. A OpenRouter reencaminha o pedido para a empresa do modelo escolhido."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В зависимости от выбранного ИИ это Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, Moonshot AI (Kimi), Z.ai (GLM), Maritaca AI, OpenRouter, Fireworks AI, Amazon Web Services или другой подключённый вами провайдер. Встроенный ИИ использует OpenCode Zen, если не подключён к другому. OpenRouter передаёт запрос компании, которой принадлежит выбранная модель."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขึ้นอยู่กับ AI ที่คุณเลือก ซึ่งรวมถึง Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, Moonshot AI (Kimi), Z.ai (GLM), Maritaca AI, OpenRouter, Fireworks AI, Amazon Web Services หรือผู้ให้บริการรายอื่นที่คุณเชื่อมต่อ AI ที่มีมาให้ใช้ OpenCode Zen เมื่อไม่ได้เชื่อมต่อกับรายอื่น OpenRouter ส่งต่อคำขอของคุณไปยังบริษัทเจ้าของโมเดลที่เลือก"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Залежно від вибраного ШІ це Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, Moonshot AI (Kimi), Z.ai (GLM), Maritaca AI, OpenRouter, Fireworks AI, Amazon Web Services або інший підключений вами провайдер. Вбудований ШІ використовує OpenCode Zen, якщо не підключений до іншого. OpenRouter передає запит компанії, якій належить вибрана модель."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "آپ جو AI منتخب کریں اس کے مطابق اس میں Anthropic (Claude)، OpenAI (Codex)، xAI (Grok)، Google (Antigravity)، DeepSeek، Moonshot AI (Kimi)، Z.ai (GLM)، Maritaca AI، OpenRouter، Fireworks AI، Amazon Web Services یا آپ کا منسلک کردہ کوئی اور فراہم کنندہ شامل ہے۔ شامل شدہ AI کسی اور سے منسلک نہ ہونے پر OpenCode Zen استعمال کرتا ہے۔ OpenRouter آپ کی درخواست منتخب ماڈل کی کمپنی کو بھیجتا ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "根据您选择的 AI，接收方包括 Anthropic (Claude)、OpenAI (Codex)、xAI (Grok)、Google (Antigravity)、DeepSeek、Moonshot AI (Kimi)、Z.ai (GLM)、Maritaca AI、OpenRouter、Fireworks AI、Amazon Web Services 或您连接的其他提供商。内置 AI 在未连接其他 AI 时使用 OpenCode Zen。OpenRouter 会将您的请求转交给所选模型的公司。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "根據您選擇的 AI，接收方包括 Anthropic (Claude)、OpenAI (Codex)、xAI (Grok)、Google (Antigravity)、DeepSeek、Moonshot AI (Kimi)、Z.ai (GLM)、Maritaca AI、OpenRouter、Fireworks AI、Amazon Web Services 或您連接的其他供應商。內建 AI 在未連接其他 AI 時使用 OpenCode Zen。OpenRouter 會將您的要求轉交給所選模型的公司。"
+          }
+        }
+      }
+    },
+    "Connections made through Mexerica Plugins are run by Composio, which stores the connection and receives the data of the requests made through it." : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica Plugins-এর মাধ্যমে করা সংযোগ Composio চালায়, যারা সংযোগটি সংরক্ষণ করে এবং এর মাধ্যমে করা অনুরোধের ডেটা পায়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindungen über Mexerica Plugins werden von Composio betrieben. Composio speichert die Verbindung und erhält die Daten der darüber gestellten Anfragen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las conexiones hechas con Mexerica Plugins las opera Composio, que guarda la conexión y recibe los datos de las solicitudes hechas a través de ella."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las conexiones hechas con Mexerica Plugins las opera Composio, que guarda la conexión y recibe los datos de los pedidos hechos a través de ella."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les connexions faites avec Mexerica Plugins sont gérées par Composio, qui conserve la connexion et reçoit les données des demandes qui passent par elle."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umi joaju ojejapóva Mexerica Plugins rupive omboguata Composio, oñongatúva pe joaju ha ohupytýva umi jerure ojejapóva hupive dáto."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica Plugins से बने कनेक्शन Composio चलाता है, जो कनेक्शन को सहेजता है और उसके ज़रिए किए गए अनुरोधों का डेटा पाता है।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koneksi melalui Mexerica Plugins dijalankan oleh Composio, yang menyimpan koneksi dan menerima data dari permintaan yang dibuat melaluinya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I collegamenti fatti con Mexerica Plugins sono gestiti da Composio, che conserva il collegamento e riceve i dati delle richieste fatte tramite esso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica Plugins での接続は Composio が運営しており、接続を保管し、その接続を通じたリクエストのデータを受け取ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica Plugins로 만든 연결은 Composio가 운영하며, 연결을 저장하고 이를 통한 요청의 데이터를 받습니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Połączenia przez Mexerica Plugins obsługuje Composio, które przechowuje połączenie i otrzymuje dane wysyłanych przez nie żądań."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As conexões feitas pelo Mexerica Plugins são operadas pela Composio, que guarda a conexão e recebe os dados dos pedidos feitos por ela."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As ligações feitas pelo Mexerica Plugins são operadas pela Composio, que guarda a ligação e recebe os dados dos pedidos feitos através dela."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключения через Mexerica Plugins обслуживает Composio: она хранит подключение и получает данные запросов, сделанных через него."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การเชื่อมต่อผ่าน Mexerica Plugins ดำเนินการโดย Composio ซึ่งจัดเก็บการเชื่อมต่อและได้รับข้อมูลของคำขอที่ส่งผ่านการเชื่อมต่อนั้น"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підключення через Mexerica Plugins обслуговує Composio: вона зберігає підключення й отримує дані запитів, зроблених через нього."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica Plugins کے ذریعے بنے کنکشن Composio چلاتی ہے، جو کنکشن محفوظ رکھتی ہے اور اس کے ذریعے کی گئی درخواستوں کا ڈیٹا وصول کرتی ہے۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 Mexerica Plugins 建立的连接由 Composio 运营，它会保存连接，并接收通过该连接发出的请求数据。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "透過 Mexerica Plugins 建立的連線由 Composio 營運，它會儲存連線，並接收透過該連線發出的要求資料。"
+          }
+        }
+      }
+    },
+    "When tracing is on, Mexerica stores records of the AI’s work, which can include conversations and tool results, for support and fixing failures." : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ট্রেসিং চালু থাকলে, সহায়তা ও ত্রুটি ঠিক করার জন্য Mexerica AI-এর কাজের রেকর্ড রাখে, যাতে কথোপকথন ও টুলের ফলাফল থাকতে পারে।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn die Aufzeichnung eingeschaltet ist, speichert Mexerica Protokolle der KI-Arbeit, die Unterhaltungen und Werkzeugergebnisse enthalten können, für Support und Fehlerbehebung."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando el registro de ejecución está activado, Mexerica guarda datos del trabajo de la IA, que pueden incluir conversaciones y resultados de herramientas, para dar soporte y corregir fallas."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando el registro de ejecución está activado, Mexerica guarda datos del trabajo de la IA, que pueden incluir conversaciones y resultados de herramientas, para dar soporte y corregir fallas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand le suivi d’exécution est activé, Mexerica conserve des traces du travail de l’IA, qui peuvent inclure des conversations et des résultats d’outils, pour l’assistance et la correction des pannes."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pe registro oĩ jave myandypyre, Mexerica oñongatu IA rembiapo registro, ikatúva oguereko ñomongeta ha tembipuru resultado, oipytyvõ ha omyatyrõ hag̃ua umi jejavy."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ट्रेसिंग चालू होने पर Mexerica, सहायता और गड़बड़ियाँ ठीक करने के लिए AI के काम के रिकॉर्ड रखता है, जिनमें बातचीत और टूल के नतीजे हो सकते हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saat pelacakan aktif, Mexerica menyimpan catatan kerja AI, yang dapat mencakup percakapan dan hasil alat, untuk dukungan dan perbaikan kegagalan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando la registrazione è attiva, Mexerica conserva i dati del lavoro dell’IA, che possono includere conversazioni e risultati degli strumenti, per l’assistenza e la correzione dei guasti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トレースが有効な場合、Mexerica はサポートと障害の修正のために、会話やツールの結果を含むことがある AI の作業記録を保存します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추적이 켜져 있으면 Mexerica는 지원과 오류 수정을 위해 대화와 도구 결과가 포함될 수 있는 AI 작업 기록을 저장합니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gdy rejestrowanie jest włączone, Mexerica przechowuje zapisy pracy AI, które mogą zawierać rozmowy i wyniki narzędzi, na potrzeby pomocy i usuwania usterek."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando o registro de execução está ligado, a Mexerica guarda dados do trabalho da IA, que podem incluir conversas e resultados de ferramentas, para suporte e correção de falhas."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando o registo de execução está ligado, a Mexerica guarda dados do trabalho da IA, que podem incluir conversas e resultados de ferramentas, para suporte e correção de falhas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда трассировка включена, Mexerica хранит записи о работе ИИ, которые могут включать беседы и результаты инструментов, для поддержки и исправления сбоев."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมื่อเปิดการติดตาม Mexerica จะเก็บบันทึกการทำงานของ AI ซึ่งอาจมีการสนทนาและผลลัพธ์จากเครื่องมือ เพื่อการสนับสนุนและแก้ไขข้อขัดข้อง"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коли трасування ввімкнено, Mexerica зберігає записи про роботу ШІ, які можуть містити розмови та результати інструментів, для підтримки й виправлення збоїв."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ٹریسنگ آن ہونے پر Mexerica مدد اور خرابیاں ٹھیک کرنے کے لیے AI کے کام کے ریکارڈ رکھتا ہے، جن میں گفتگو اور ٹولز کے نتائج شامل ہو سکتے ہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启跟踪时，Mexerica 会保存 AI 工作的记录，其中可能包含对话和工具结果，用于提供支持和修复故障。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟追蹤時，Mexerica 會儲存 AI 工作的記錄，其中可能包含對話和工具結果，用於提供支援和修復故障。"
+          }
+        }
+      }
+    },
+    "See the list of providers" : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "প্রদানকারীদের তালিকা দেখুন"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liste der Anbieter ansehen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver la lista de proveedores"
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver la lista de proveedores"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir la liste des fournisseurs"
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ehecha proveedor-kuéra rysýi"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रदाताओं की सूची देखें"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lihat daftar penyedia"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vedi l’elenco dei fornitori"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロバイダーの一覧を見る"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "제공업체 목록 보기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobacz listę dostawców"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver a lista de fornecedores"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver a lista de fornecedores"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Посмотреть список поставщиков"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดูรายชื่อผู้ให้บริการ"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переглянути список постачальників"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فراہم کنندگان کی فہرست دیکھیں"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看提供商列表"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看供應商清單"
+          }
+        }
+      }
+    },
+    "When you use a voice provider, the audio and the spoken text pass through Mexerica’s server and go to it: OpenAI, Google, xAI, Deepgram, ElevenLabs, Meta, OpenRouter or Vercel. Recordings you ask to transcribe go to Mamute Cloud or Deepgram." : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "আপনি কোনো ভয়েস প্রদানকারী ব্যবহার করলে, অডিও ও পড়ে শোনানো লেখা Mexerica-র সার্ভার হয়ে তাদের কাছে যায়: OpenAI, Google, xAI, Deepgram, ElevenLabs, Meta, OpenRouter বা Vercel। যেসব রেকর্ডিং আপনি লেখায় রূপান্তর করতে বলেন, সেগুলো Mamute Cloud বা Deepgram-এ যায়।"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du einen Sprachanbieter nutzt, laufen Audio und gesprochener Text über den Server von Mexerica zu ihm: OpenAI, Google, xAI, Deepgram, ElevenLabs, Meta, OpenRouter oder Vercel. Aufnahmen, die du transkribieren lässt, gehen an Mamute Cloud oder Deepgram."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando usas un proveedor de voz, el audio y el texto hablado pasan por el servidor de Mexerica y van a él: OpenAI, Google, xAI, Deepgram, ElevenLabs, Meta, OpenRouter o Vercel. Las grabaciones que pides transcribir van a Mamute Cloud o Deepgram."
+          }
+        },
+        "es-AR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando usás un proveedor de voz, el audio y el texto hablado pasan por el servidor de Mexerica y van a él: OpenAI, Google, xAI, Deepgram, ElevenLabs, Meta, OpenRouter o Vercel. Las grabaciones que pedís transcribir van a Mamute Cloud o Deepgram."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand vous utilisez un fournisseur de voix, l’audio et le texte lu passent par le serveur de Mexerica et lui sont envoyés : OpenAI, Google, xAI, Deepgram, ElevenLabs, Meta, OpenRouter ou Vercel. Les enregistrements que vous demandez de transcrire vont à Mamute Cloud ou à Deepgram."
+          }
+        },
+        "gn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reiporu jave peteĩ ñe’ẽ proveedor, pe audio ha jehaipyre oñemoñe’ẽva ohasa Mexerica servidor rupive ha oho chupe: OpenAI, Google, xAI, Deepgram, ElevenLabs, Meta, OpenRouter térã Vercel. Umi grabación rejeruréva oñembohasa hag̃ua jehaipýpe oho Mamute Cloud térã Deepgram-pe."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब आप आवाज़ के किसी प्रदाता का इस्तेमाल करते हैं, तो ऑडियो और बोला जाने वाला टेक्स्ट Mexerica के सर्वर से होकर उस प्रदाता तक जाता है: OpenAI, Google, xAI, Deepgram, ElevenLabs, Meta, OpenRouter या Vercel। जिन रिकॉर्डिंग को आप लिखित में बदलने को कहते हैं, वे Mamute Cloud या Deepgram को जाती हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saat Anda memakai penyedia suara, audio dan teks yang dibacakan melewati server Mexerica lalu dikirim ke penyedia itu: OpenAI, Google, xAI, Deepgram, ElevenLabs, Meta, OpenRouter, atau Vercel. Rekaman yang Anda minta untuk ditranskripsi dikirim ke Mamute Cloud atau Deepgram."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando usi un fornitore di voce, l’audio e il testo letto passano dal server di Mexerica e vanno a lui: OpenAI, Google, xAI, Deepgram, ElevenLabs, Meta, OpenRouter o Vercel. Le registrazioni che chiedi di trascrivere vanno a Mamute Cloud o Deepgram."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声プロバイダーを使うと、音声と読み上げるテキストは Mexerica のサーバーを経由して、そのプロバイダー（OpenAI、Google、xAI、Deepgram、ElevenLabs、Meta、OpenRouter、Vercel のいずれか）に送られます。文字起こしを依頼した録音は、Mamute Cloud または Deepgram に送られます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성 제공업체를 사용하면 오디오와 읽어 줄 텍스트가 Mexerica 서버를 거쳐 해당 업체(OpenAI, Google, xAI, Deepgram, ElevenLabs, Meta, OpenRouter 또는 Vercel)로 전송됩니다. 텍스트 변환을 요청한 녹음은 Mamute Cloud 또는 Deepgram으로 전송됩니다."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gdy korzystasz z dostawcy głosu, dźwięk i czytany tekst przechodzą przez serwer Mexerica i trafiają do niego: OpenAI, Google, xAI, Deepgram, ElevenLabs, Meta, OpenRouter lub Vercel. Nagrania, o których transkrypcję prosisz, trafiają do Mamute Cloud lub Deepgram."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando você usa um provedor de voz, o áudio e o texto falado passam pelo servidor da Mexerica e vão para ele: OpenAI, Google, xAI, Deepgram, ElevenLabs, Meta, OpenRouter ou Vercel. As gravações que você pede para transcrever vão para a Mamute Cloud ou a Deepgram."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando usa um fornecedor de voz, o áudio e o texto falado passam pelo servidor da Mexerica e vão para ele: OpenAI, Google, xAI, Deepgram, ElevenLabs, Meta, OpenRouter ou Vercel. As gravações que pedir para transcrever vão para a Mamute Cloud ou a Deepgram."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда вы пользуетесь провайдером голоса, аудио и озвучиваемый текст проходят через сервер Mexerica и попадают к нему: OpenAI, Google, xAI, Deepgram, ElevenLabs, Meta, OpenRouter или Vercel. Записи, которые вы просите расшифровать, отправляются в Mamute Cloud или Deepgram."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมื่อคุณใช้ผู้ให้บริการเสียง เสียงและข้อความที่อ่านออกเสียงจะผ่านเซิร์ฟเวอร์ของ Mexerica ไปยังผู้ให้บริการนั้น ได้แก่ OpenAI, Google, xAI, Deepgram, ElevenLabs, Meta, OpenRouter หรือ Vercel ไฟล์บันทึกที่คุณขอให้ถอดความจะส่งไปยัง Mamute Cloud หรือ Deepgram"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коли ви користуєтеся провайдером голосу, аудіо та озвучуваний текст проходять через сервер Mexerica й потрапляють до нього: OpenAI, Google, xAI, Deepgram, ElevenLabs, Meta, OpenRouter або Vercel. Записи, які ви просите розшифрувати, надсилаються до Mamute Cloud або Deepgram."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جب آپ آواز کا کوئی فراہم کنندہ استعمال کریں تو آڈیو اور پڑھا جانے والا متن Mexerica کے سرور سے گزر کر اسے جاتا ہے: OpenAI، Google، xAI، Deepgram، ElevenLabs، Meta، OpenRouter یا Vercel۔ جن ریکارڈنگز کو آپ تحریر میں بدلنے کو کہیں وہ Mamute Cloud یا Deepgram کو جاتی ہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当您使用语音提供商时，音频和朗读的文字会经过 Mexerica 的服务器，发送给该提供商：OpenAI、Google、xAI、Deepgram、ElevenLabs、Meta、OpenRouter 或 Vercel。您要求转写的录音会发送给 Mamute Cloud 或 Deepgram。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當您使用語音供應商時，音訊和朗讀的文字會經過 Mexerica 的伺服器，傳送給該供應商：OpenAI、Google、xAI、Deepgram、ElevenLabs、Meta、OpenRouter 或 Vercel。您要求轉寫的錄音會傳送給 Mamute Cloud 或 Deepgram。"
+          }
+        }
+      }
+    },
     "Who receives this data" : {
       "comment" : "Legal text",
       "localizations" : {
@@ -380733,268 +381620,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не вдалося налаштувати вашого Агента-провідника. Спробуйте ще раз."
-          }
-        }
-      }
-    },
-    "Depending on your runtime and model, this includes Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), the model provider a Mexerica Engine runtime uses (Mexerica Engine when it is not signed in to one), or Amazon Web Services. When tracing is enabled, Mexerica stores AI execution traces, which can include conversation and tool content, for diagnostics and service improvement." : {
-      "comment" : "Legal text",
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "আপনি যে AI ও মডেল ব্যবহার করেন তার উপর নির্ভর করে এতে Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, বিল্ট-ইন AI যে মডেল প্রদানকারী ব্যবহার করে (কোনোটির সাথে সংযুক্ত না থাকলে OpenCode Zen), অথবা Amazon Web Services অন্তর্ভুক্ত। ট্রেসিং চালু থাকলে Mexerica সমস্যা নির্ণয় ও পরিষেবা উন্নত করতে AI-এর কাজের রেকর্ড রাখে, যাতে কথোপকথন ও টুলের বিষয়বস্তু থাকতে পারে।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je nach KI und Modell, die du nutzt, gehören dazu Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, der Modellanbieter der integrierten KI (OpenCode Zen, wenn sie mit keinem verbunden ist) oder Amazon Web Services. Wenn die Ablaufverfolgung aktiv ist, speichert Mexerica Aufzeichnungen der KI-Arbeit, die Gesprächs- und Tool-Inhalte enthalten können, um Probleme zu finden und den Dienst zu verbessern."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Depending on the AI and model you use, this includes Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, the model provider the built-in AI uses (OpenCode Zen when it is not connected to one), or Amazon Web Services. When tracing is on, Mexerica keeps records of AI work, which can include conversation and tool content, to diagnose problems and improve the service."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Según la IA y el modelo que uses, esto incluye Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, el proveedor de modelos que usa la IA incluida (OpenCode Zen cuando no está conectada a ninguno) o Amazon Web Services. Cuando el rastreo está activado, Mexerica guarda registros del trabajo de la IA, que pueden incluir contenido de conversaciones y herramientas, para diagnosticar problemas y mejorar el servicio."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Según la IA y el modelo que usés, esto incluye Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, el proveedor de modelos que usa la IA incluida (OpenCode Zen cuando no está conectada a ninguno) o Amazon Web Services. Cuando el rastreo está activado, Mexerica guarda registros del trabajo de la IA, que pueden incluir contenido de conversaciones y herramientas, para diagnosticar problemas y mejorar el servicio."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Selon l’IA et le modèle que vous utilisez, cela inclut Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, le fournisseur de modèle utilisé par l’IA incluse (OpenCode Zen lorsqu’elle n’est connectée à aucun) ou Amazon Web Services. Lorsque le traçage est activé, Mexerica conserve des traces du travail de l’IA, qui peuvent inclure le contenu des conversations et des outils, pour diagnostiquer les problèmes et améliorer le service."
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI ha modelo reipurúva rehegua, ko’ápe oĩ Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, modelo me’ẽhára AI oĩmbáva oipurúva (OpenCode Zen noñembojoajúiramo avavéndi), térã Amazon Web Services. Rastreo oñemyendýramo, Mexerica oñongatu AI rembiapo kuatia, ikatúva oguereko ñomongeta ha tembipuru rehegua, oñeikuaa hag̃ua apañuãi ha oñemyatyrõ hag̃ua servicio."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "आप जिस AI और मॉडल का उपयोग करते हैं, उसके अनुसार इसमें Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, बिल्ट-इन AI जिस मॉडल प्रदाता का उपयोग करता है (किसी से जुड़ा न होने पर OpenCode Zen), या Amazon Web Services शामिल हैं। ट्रेसिंग चालू होने पर Mexerica समस्याओं का पता लगाने और सेवा बेहतर करने के लिए AI के काम का रिकॉर्ड रखता है, जिसमें बातचीत और टूल की सामग्री हो सकती है।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tergantung AI dan model yang Anda gunakan, ini mencakup Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, penyedia model yang digunakan AI bawaan (OpenCode Zen jika tidak terhubung ke penyedia mana pun), atau Amazon Web Services. Saat pelacakan aktif, Mexerica menyimpan catatan kerja AI, yang dapat mencakup isi percakapan dan alat, untuk mendiagnosis masalah dan meningkatkan layanan."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A seconda dell’IA e del modello che usi, include Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, il fornitore di modelli usato dall’IA inclusa (OpenCode Zen quando non è collegata a nessuno) o Amazon Web Services. Quando il tracciamento è attivo, Mexerica conserva registri del lavoro dell’IA, che possono includere contenuti di conversazioni e strumenti, per diagnosticare problemi e migliorare il servizio."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用する AI とモデルによって、Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek、内蔵 AI が使うモデル提供元（どこにも接続していない場合は OpenCode Zen）、または Amazon Web Services が含まれます。トレースが有効な場合、Mexerica は問題の診断とサービス改善のために、会話やツールの内容を含むことがある AI の作業記録を保存します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "사용하는 AI와 모델에 따라 Anthropic(Claude), OpenAI(Codex), xAI(Grok), Google(Antigravity), DeepSeek, 내장 AI가 사용하는 모델 제공업체(아무 곳에도 연결되지 않은 경우 OpenCode Zen) 또는 Amazon Web Services가 포함됩니다. 추적이 켜져 있으면 Mexerica는 문제를 진단하고 서비스를 개선하기 위해 대화와 도구 내용이 포함될 수 있는 AI 작업 기록을 보관합니다."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "W zależności od AI i modelu, z których korzystasz, są to Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, dostawca modeli wbudowanej AI (OpenCode Zen, gdy nie jest połączona z żadnym) lub Amazon Web Services. Gdy śledzenie jest włączone, Mexerica przechowuje zapisy pracy AI, które mogą zawierać treść rozmów i narzędzi, aby diagnozować problemy i ulepszać usługę."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dependendo da IA e do modelo que você usa, isso inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, o provedor de modelo que a IA incluída usa (OpenCode Zen quando ela não está conectada a um) ou Amazon Web Services. Quando o rastreamento está ativado, o Mexerica guarda registros do trabalho da IA, que podem incluir conteúdo de conversas e ferramentas, para diagnosticar problemas e melhorar o serviço."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Consoante a IA e o modelo que utiliza, isto inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, o fornecedor de modelo que a IA incluída utiliza (OpenCode Zen quando não está ligada a nenhum) ou Amazon Web Services. Quando o rastreio está ativo, o Mexerica guarda registos do trabalho da IA, que podem incluir conteúdo de conversas e ferramentas, para diagnosticar problemas e melhorar o serviço."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В зависимости от ИИ и модели, которые вы используете, это Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, поставщик моделей встроенного ИИ (OpenCode Zen, если он ни к чему не подключен) или Amazon Web Services. Когда трассировка включена, Mexerica хранит записи работы ИИ, которые могут содержать содержимое разговоров и инструментов, чтобы находить проблемы и улучшать сервис."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ขึ้นอยู่กับ AI และโมเดลที่คุณใช้ ซึ่งรวมถึง Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, ผู้ให้บริการโมเดลที่ AI ในตัวใช้ (OpenCode Zen เมื่อยังไม่ได้เชื่อมต่อกับผู้ให้บริการใด) หรือ Amazon Web Services เมื่อเปิดการติดตาม Mexerica จะเก็บบันทึกการทำงานของ AI ซึ่งอาจมีเนื้อหาการสนทนาและเครื่องมือ เพื่อวินิจฉัยปัญหาและปรับปรุงบริการ"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Залежно від ШІ та моделі, якими ви користуєтеся, це Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, постачальник моделей вбудованого ШІ (OpenCode Zen, якщо його ні до чого не під’єднано) або Amazon Web Services. Коли трасування ввімкнено, Mexerica зберігає записи роботи ШІ, які можуть містити вміст розмов та інструментів, щоб знаходити проблеми й покращувати сервіс."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "آپ جو AI اور ماڈل استعمال کرتے ہیں اس کے مطابق اس میں Anthropic (Claude)، OpenAI (Codex)، xAI (Grok)، Google (Antigravity)، DeepSeek، بلٹ اِن AI کا ماڈل فراہم کنندہ (کسی سے منسلک نہ ہونے پر OpenCode Zen)، یا Amazon Web Services شامل ہیں۔ ٹریسنگ آن ہونے پر Mexerica مسائل کی تشخیص اور سروس بہتر بنانے کے لیے AI کے کام کا ریکارڈ رکھتا ہے، جس میں گفتگو اور ٹول کا مواد شامل ہو سکتا ہے۔"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "根据你使用的 AI 和模型，这包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek、内置 AI 使用的模型提供方（未连接任何提供方时为 OpenCode Zen）或 Amazon Web Services。开启追踪时，Mexerica 会保存 AI 工作记录（可能包含对话和工具内容），用于诊断问题和改进服务。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "依你使用的 AI 和模型而定，這包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek、內建 AI 使用的模型供應商（未連接任何供應商時為 OpenCode Zen）或 Amazon Web Services。開啟追蹤時，Mexerica 會保存 AI 工作紀錄（可能包含對話和工具內容），用於診斷問題和改善服務。"
-          }
-        }
-      }
-    },
-    "Depending on your runtime and model, this includes Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), the model provider an OpenCode runtime uses (OpenCode Zen when it is not signed in to one), or Amazon Web Services. When tracing is enabled, Mexerica stores AI execution traces, which can include conversation and tool content, for diagnostics and service improvement." : {
-      "comment" : "Legal text",
-      "localizations" : {
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "আপনি যে AI ও মডেল ব্যবহার করেন তার উপর নির্ভর করে এতে Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, বিল্ট-ইন AI যে মডেল প্রদানকারী ব্যবহার করে (কোনোটির সাথে সংযুক্ত না থাকলে OpenCode Zen), অথবা Amazon Web Services অন্তর্ভুক্ত। ট্রেসিং চালু থাকলে Mexerica সমস্যা নির্ণয় ও পরিষেবা উন্নত করতে AI-এর কাজের রেকর্ড রাখে, যাতে কথোপকথন ও টুলের বিষয়বস্তু থাকতে পারে।"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je nach KI und Modell, die du nutzt, gehören dazu Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, der Modellanbieter der integrierten KI (OpenCode Zen, wenn sie mit keinem verbunden ist) oder Amazon Web Services. Wenn die Ablaufverfolgung aktiv ist, speichert Mexerica Aufzeichnungen der KI-Arbeit, die Gesprächs- und Tool-Inhalte enthalten können, um Probleme zu finden und den Dienst zu verbessern."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Depending on the AI and model you use, this includes Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, the model provider the built-in AI uses (OpenCode Zen when it is not connected to one), or Amazon Web Services. When tracing is on, Mexerica keeps records of AI work, which can include conversation and tool content, to diagnose problems and improve the service."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Según la IA y el modelo que uses, esto incluye Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, el proveedor de modelos que usa la IA incluida (OpenCode Zen cuando no está conectada a ninguno) o Amazon Web Services. Cuando el rastreo está activado, Mexerica guarda registros del trabajo de la IA, que pueden incluir contenido de conversaciones y herramientas, para diagnosticar problemas y mejorar el servicio."
-          }
-        },
-        "es-AR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Según la IA y el modelo que usés, esto incluye Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, el proveedor de modelos que usa la IA incluida (OpenCode Zen cuando no está conectada a ninguno) o Amazon Web Services. Cuando el rastreo está activado, Mexerica guarda registros del trabajo de la IA, que pueden incluir contenido de conversaciones y herramientas, para diagnosticar problemas y mejorar el servicio."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Selon l’IA et le modèle que vous utilisez, cela inclut Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, le fournisseur de modèle utilisé par l’IA incluse (OpenCode Zen lorsqu’elle n’est connectée à aucun) ou Amazon Web Services. Lorsque le traçage est activé, Mexerica conserve des traces du travail de l’IA, qui peuvent inclure le contenu des conversations et des outils, pour diagnostiquer les problèmes et améliorer le service."
-          }
-        },
-        "gn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI ha modelo reipurúva rehegua, ko’ápe oĩ Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, modelo me’ẽhára AI oĩmbáva oipurúva (OpenCode Zen noñembojoajúiramo avavéndi), térã Amazon Web Services. Rastreo oñemyendýramo, Mexerica oñongatu AI rembiapo kuatia, ikatúva oguereko ñomongeta ha tembipuru rehegua, oñeikuaa hag̃ua apañuãi ha oñemyatyrõ hag̃ua servicio."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "आप जिस AI और मॉडल का उपयोग करते हैं, उसके अनुसार इसमें Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, बिल्ट-इन AI जिस मॉडल प्रदाता का उपयोग करता है (किसी से जुड़ा न होने पर OpenCode Zen), या Amazon Web Services शामिल हैं। ट्रेसिंग चालू होने पर Mexerica समस्याओं का पता लगाने और सेवा बेहतर करने के लिए AI के काम का रिकॉर्ड रखता है, जिसमें बातचीत और टूल की सामग्री हो सकती है।"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tergantung AI dan model yang Anda gunakan, ini mencakup Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, penyedia model yang digunakan AI bawaan (OpenCode Zen jika tidak terhubung ke penyedia mana pun), atau Amazon Web Services. Saat pelacakan aktif, Mexerica menyimpan catatan kerja AI, yang dapat mencakup isi percakapan dan alat, untuk mendiagnosis masalah dan meningkatkan layanan."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A seconda dell’IA e del modello che usi, include Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, il fornitore di modelli usato dall’IA inclusa (OpenCode Zen quando non è collegata a nessuno) o Amazon Web Services. Quando il tracciamento è attivo, Mexerica conserva registri del lavoro dell’IA, che possono includere contenuti di conversazioni e strumenti, per diagnosticare problemi e migliorare il servizio."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用する AI とモデルによって、Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek、内蔵 AI が使うモデル提供元（どこにも接続していない場合は OpenCode Zen）、または Amazon Web Services が含まれます。トレースが有効な場合、Mexerica は問題の診断とサービス改善のために、会話やツールの内容を含むことがある AI の作業記録を保存します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "사용하는 AI와 모델에 따라 Anthropic(Claude), OpenAI(Codex), xAI(Grok), Google(Antigravity), DeepSeek, 내장 AI가 사용하는 모델 제공업체(아무 곳에도 연결되지 않은 경우 OpenCode Zen) 또는 Amazon Web Services가 포함됩니다. 추적이 켜져 있으면 Mexerica는 문제를 진단하고 서비스를 개선하기 위해 대화와 도구 내용이 포함될 수 있는 AI 작업 기록을 보관합니다."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "W zależności od AI i modelu, z których korzystasz, są to Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, dostawca modeli wbudowanej AI (OpenCode Zen, gdy nie jest połączona z żadnym) lub Amazon Web Services. Gdy śledzenie jest włączone, Mexerica przechowuje zapisy pracy AI, które mogą zawierać treść rozmów i narzędzi, aby diagnozować problemy i ulepszać usługę."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dependendo da IA e do modelo que você usa, isso inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, o provedor de modelo que a IA incluída usa (OpenCode Zen quando ela não está conectada a um) ou Amazon Web Services. Quando o rastreamento está ativado, o Mexerica guarda registros do trabalho da IA, que podem incluir conteúdo de conversas e ferramentas, para diagnosticar problemas e melhorar o serviço."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Consoante a IA e o modelo que utiliza, isto inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, o fornecedor de modelo que a IA incluída utiliza (OpenCode Zen quando não está ligada a nenhum) ou Amazon Web Services. Quando o rastreio está ativo, o Mexerica guarda registos do trabalho da IA, que podem incluir conteúdo de conversas e ferramentas, para diagnosticar problemas e melhorar o serviço."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "В зависимости от ИИ и модели, которые вы используете, это Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, поставщик моделей встроенного ИИ (OpenCode Zen, если он ни к чему не подключен) или Amazon Web Services. Когда трассировка включена, Mexerica хранит записи работы ИИ, которые могут содержать содержимое разговоров и инструментов, чтобы находить проблемы и улучшать сервис."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ขึ้นอยู่กับ AI และโมเดลที่คุณใช้ ซึ่งรวมถึง Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, ผู้ให้บริการโมเดลที่ AI ในตัวใช้ (OpenCode Zen เมื่อยังไม่ได้เชื่อมต่อกับผู้ให้บริการใด) หรือ Amazon Web Services เมื่อเปิดการติดตาม Mexerica จะเก็บบันทึกการทำงานของ AI ซึ่งอาจมีเนื้อหาการสนทนาและเครื่องมือ เพื่อวินิจฉัยปัญหาและปรับปรุงบริการ"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Залежно від ШІ та моделі, якими ви користуєтеся, це Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek, постачальник моделей вбудованого ШІ (OpenCode Zen, якщо його ні до чого не під’єднано) або Amazon Web Services. Коли трасування ввімкнено, Mexerica зберігає записи роботи ШІ, які можуть містити вміст розмов та інструментів, щоб знаходити проблеми й покращувати сервіс."
-          }
-        },
-        "ur" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "آپ جو AI اور ماڈل استعمال کرتے ہیں اس کے مطابق اس میں Anthropic (Claude)، OpenAI (Codex)، xAI (Grok)، Google (Antigravity)، DeepSeek، بلٹ اِن AI کا ماڈل فراہم کنندہ (کسی سے منسلک نہ ہونے پر OpenCode Zen)، یا Amazon Web Services شامل ہیں۔ ٹریسنگ آن ہونے پر Mexerica مسائل کی تشخیص اور سروس بہتر بنانے کے لیے AI کے کام کا ریکارڈ رکھتا ہے، جس میں گفتگو اور ٹول کا مواد شامل ہو سکتا ہے۔"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "根据你使用的 AI 和模型，这包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek、内置 AI 使用的模型提供方（未连接任何提供方时为 OpenCode Zen）或 Amazon Web Services。开启追踪时，Mexerica 会保存 AI 工作记录（可能包含对话和工具内容），用于诊断问题和改进服务。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "依你使用的 AI 和模型而定，這包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek、內建 AI 使用的模型供應商（未連接任何供應商時為 OpenCode Zen）或 Amazon Web Services。開啟追蹤時，Mexerica 會保存 AI 工作紀錄（可能包含對話和工具內容），用於診斷問題和改善服務。"
           }
         }
       }
