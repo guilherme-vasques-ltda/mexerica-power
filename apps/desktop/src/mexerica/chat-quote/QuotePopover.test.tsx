@@ -267,7 +267,7 @@ test('the image action receives only selected prose from a finished reply', asyn
     <p id="technical">Technical notes</p>
   </div>`
   document.body.append(root, mount)
-  const images: Array<{ messageId: string; text: string }> = []
+  const images: { messageId: string; text: string }[] = []
   const app = createRoot(mount)
 
   await act(async () =>
@@ -283,6 +283,7 @@ test('the image action receives only selected prose from a finished reply', asyn
   const first = root.querySelector('#first')!.firstChild!
   const last = root.querySelector('#last')!.firstChild!
   const technical = root.querySelector('#technical')!.firstChild!
+
   expect(readSelectionQuote(root, selectText(technical, 0, technical, 9))?.conclusion).toBe(false)
   expect(readSelectionQuote(root, selectText(first, 0, last, 7))?.conclusion).toBe(false)
 

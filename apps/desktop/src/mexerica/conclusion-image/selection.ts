@@ -1,8 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 const BODY = '[data-conclusion-text]'
 const OMIT = 'a, pre, code, table, img, svg, button, input, [hidden], [data-quote-ignore]'
-const PRIVACY =
-  /\b[\w+.-]+:\/\/|[\w.%+-]+@[\w.-]+\.[a-z]{2,}\b|(?:sk-|gh[pousr]_|xox[baprs]-)[\w-]{12,}/iu
+const KNOWN_KEY = /(?:sk-|gh[pousr]_|xox[baprs]-)[\w-]{12,}/iu
 
 export const CONCLUSION_LIMIT = 800
 
@@ -19,4 +18,5 @@ export function conclusionSelection(range: Range): boolean {
 }
 
 /** These patterns are a second check. The person still reviews the whole image. */
-export const hasPrivateDetail = (text: string) => PRIVACY.test(text)
+export const hasPrivateDetail = (text: string) =>
+  text.includes('://') || text.includes('@') || KNOWN_KEY.test(text)

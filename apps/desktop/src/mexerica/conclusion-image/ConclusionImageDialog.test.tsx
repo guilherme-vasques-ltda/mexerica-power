@@ -4,8 +4,8 @@ import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
 const dom = new Window({ url: 'https://mexerica.local' })
-const shaped: Array<{ text: string; direction: string }> = []
-const writes: Array<{ 'image/png': Blob }[]> = []
+const shaped: { text: string; direction: string }[] = []
+const writes: { 'image/png': Blob }[][] = []
 let denyClipboard = false
 
 const previous = new Map<string, PropertyDescriptor | undefined>()

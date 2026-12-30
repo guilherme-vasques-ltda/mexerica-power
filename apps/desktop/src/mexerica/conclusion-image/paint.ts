@@ -5,7 +5,7 @@ import {
   encodeSurfaceToPng,
   opaqueColor,
   textDirection,
-} from '../chat-ui/tablePngPaint'
+} from '../chat-ui/tablePngPaint.ts'
 
 const WIDTH = 680
 const INSET = 36
