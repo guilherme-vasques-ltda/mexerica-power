@@ -22,10 +22,10 @@ export const falGrantKey = (userId: string, { teamId, sessionId }: Place) =>
 export const falGrantedReply = (name: string) =>
   `${secretSavedReply(name)}Settings, and this Agent may use it. It is not in the Vault: send the requests with fal_key_use.`
 
-/** What the yes means: the server holds the count, and only the Agent asks before each charge. */
+/** What the yes means: the server holds each batch until its card is approved, and the count. */
 export const falSpending = (count: number) =>
   t(
-    'The Agent is told to ask for your approval in the chat, but Mexerica does not check each charge. It can send up to {count} requests per day.',
+    'Mexerica only sends to fal.ai the batches you approve on a card, on the computer. Up to {count} requests per day.',
     { count },
   )
 

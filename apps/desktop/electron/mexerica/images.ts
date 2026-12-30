@@ -10,6 +10,8 @@ export type ImageOp =
   | { kind: 'grants' }
   | { kind: 'grant'; teamId: string; sessionId: string }
   | { kind: 'setGrant'; teamId: string; sessionId: string; allowed: boolean }
+  | { kind: 'batch' | 'refuseBatch'; batchId: string }
+  | { kind: 'approveBatch'; batchId: string; digest: string }
 
 const ROOT = '/mexerica-images'
 const orderPath = (orderId: string) => `${ROOT}/orders/${encodeURIComponent(orderId)}`
@@ -18,6 +20,8 @@ const orderPath = (orderId: string) => `${ROOT}/orders/${encodeURIComponent(orde
 const GRANTS = '/mexerica-fal/grants'
 const grantPath = (op: { teamId: string; sessionId: string }) =>
   `${GRANTS}/${encodeURIComponent(op.teamId)}/${encodeURIComponent(op.sessionId)}`
+
+const batchPath = (batchId: string) => `/mexerica-fal/batches/${encodeURIComponent(batchId)}`
 
 /** Null when the server has none: images switched off or older, or a request not this person's. */
 async function readOrNone(path: string): Promise<unknown> {
@@ -58,6 +62,12 @@ function ask(op: ImageOp): Promise<unknown> {
       return readOrNone(grantPath(op))
     case 'setGrant':
       return voiceRequest('PUT', grantPath(op), { allowed: op.allowed }, 200)
+    case 'batch':
+      return readOrNone(batchPath(op.batchId))
+    case 'approveBatch':
+      return voiceRequest('POST', `${batchPath(op.batchId)}/approve`, { digest: op.digest }, 200)
+    case 'refuseBatch':
+      return voiceRequest('POST', `${batchPath(op.batchId)}/refuse`, undefined, 200)
     case 'cancel':
       return voiceRequest('POST', `${orderPath(op.orderId)}/cancel`, undefined, 200)
   }
