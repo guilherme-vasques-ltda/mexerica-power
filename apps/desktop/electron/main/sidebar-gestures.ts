@@ -9,7 +9,7 @@ import { gestureWindow } from './sidebar-gesture-target.ts'
 type NativeGestures = {
   start(callback: (phase: 'begin' | 'end') => void): void
   haptic(): void
-  clipboardChangeCount(): number
+  clipboardChangeCount: () => number
 }
 
 let initialized = false
