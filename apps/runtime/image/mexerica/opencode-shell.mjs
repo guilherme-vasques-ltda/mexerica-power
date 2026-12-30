@@ -66,6 +66,9 @@ export function openCodeShellPolicy(sessionConfig, runtimeEnv = {}) {
     OPENCODE_EXPERIMENTAL_CODE_MODE: 'false',
     OPENCODE_CONFIG_CONTENT: JSON.stringify({
       ...config,
+      // OpenCode 2.x's own automations go on running after the turn, with nobody to approve them;
+      // the Agent has Mexerica's. 1.x has none and ignores the key.
+      automations: false,
       experimental: {
         ...experimental,
         mcp_timeout: timeout > OPENCODE_MCP_TIMEOUT_MS ? timeout : OPENCODE_MCP_TIMEOUT_MS,
@@ -164,6 +167,9 @@ function protect(permission, entries, servers, shell, agent) {
         : restricted(entries.filter(([key]) => targets.some((name) => matches(key, name)))),
     )
   }
+  // OpenCode 2.x's tools to open, message or change other sessions, the person's own included: what
+  // starts there goes on outside this conversation, where nobody would see its requests.
+  last(result, 'opencode_session_*', 'deny')
   // OpenCode 2.x's Code Mode runs the other tools from a script and asks about each of them as
   // `execute`, without saying which. Denied, 2.x declares every tool itself, asked about by name.
   last(result, 'execute', 'deny')
