@@ -1,23 +1,13 @@
-type Left = { entry: string; userId: string; title: string }
-
-/** Documents with typed text not saved. The backup lives in this window's session, so closing the
- * window or restarting the app erases it, also when the document itself is no longer open. */
-export function leftDrafts(): Left[] {
+/** Whether a document has typed text not saved. Its backup lives in this window's session, which a
+ * restart erases, and stays there after the person moves to another page. */
+export function hasLeftDrafts(): boolean {
   try {
     const { sessionStorage } = window
-    const keys = Array.from({ length: sessionStorage.length }, (_, index) =>
+
+    return Array.from({ length: sessionStorage.length }, (_, index) =>
       sessionStorage.key(index),
-    )
-
-    return keys.flatMap((key) => {
-      if (!key?.startsWith('["drive",')) return []
-      const value = sessionStorage.getItem(key) ?? ''
-      const [, userId] = JSON.parse(key) as [string, string]
-      const { draft } = JSON.parse(value) as { draft: { title: string } }
-
-      return [{ entry: key + value, userId, title: draft.title }]
-    })
+    ).some((key) => key?.startsWith('["drive",'))
   } catch {
-    return []
+    return false
   }
 }

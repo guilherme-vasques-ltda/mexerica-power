@@ -31,7 +31,6 @@ import { t } from './i18n'
 import { identifyUser, track } from './lib/analytics'
 import { LocalPressureNotice } from './mexerica/computers/LocalPressureNotice'
 import { useRestartProbe } from './mexerica/desktop-updates/useRestartProbe'
-import { useLeftDraftsWarning } from './mexerica/drive/useLeftDraftsWarning'
 import { PanelErrorBoundary } from './mexerica/error-recovery/PanelErrorBoundary'
 import { LegalConsentGate } from './mexerica/legal-consent/LegalConsentGate'
 import {
@@ -93,7 +92,6 @@ function SignedInApp() {
   const workLists = useMemo(() => (accountId ? createWorkListMemory() : null), [accountId])
 
   useRestartProbe(adding === null)
-  useLeftDraftsWarning()
   const switching = Boolean(adding?.switching && signedIn)
   // Switching lists every account signed in here, the one in use first among them.
   const [signedInAccounts, setSignedInAccounts] = useState<AccountSummary[]>([])
