@@ -7,6 +7,7 @@ import { setupAutopilotSettings } from './autopilot-settings'
 import { setupAutopilot } from './autopilot-store'
 import { setupBriefIndexes } from './brief-store'
 import { grantOwnerConnections } from './connections'
+import { setupCouncilIndexes } from './council/store'
 import { setupBergaDispatch } from './dispatch-store'
 import { renameStoredTitles, setupBergaIdentity } from './identity'
 import { setupBergaProposals } from './proposal-store'
@@ -23,6 +24,7 @@ export async function setupBergaIndexes() {
     setupAutopilotRules(),
     setupAutopilotSettings(),
     setupBergaDispatch(),
+    setupCouncilIndexes(),
     setupBergaProposals(),
     setupBergaRoutingIndexes(),
     setupBriefIndexes(),
