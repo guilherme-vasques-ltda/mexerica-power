@@ -22,6 +22,7 @@ type Via = DirectorLesson['via']
 const notFound = () => new AppError(404, 'not_found', 'Lesson not found.')
 
 const note = (action: string, lesson: DirectorLesson) => {
+  if (lesson.councilSource) return `${action} [${lesson.scope}] Council`
   const tags = [
     lesson.scope,
     ...(lesson.confidence ? [lesson.confidence] : []),
@@ -31,10 +32,14 @@ const note = (action: string, lesson: DirectorLesson) => {
   return `${action} [${tags}] "${lesson.words}" → ${lesson.meaning}`
 }
 
-export async function listDirectorLessons(scope: Scope, now = new Date()) {
+export async function listDirectorLessons(scope: Scope, now = new Date(), via: Via = 'window') {
   const doc = await ensureDirector(scope, now)
 
-  return { lessons: (doc.lessons ?? []).map(lessonView) }
+  return {
+    lessons: (doc.lessons ?? [])
+      .filter((item) => via === 'window' || !item.councilSource)
+      .map(lessonView),
+  }
 }
 
 export async function teachDirectorLesson(
@@ -81,15 +86,26 @@ export async function editDirectorLesson(
   input: unknown,
   via: Via,
   now = new Date(),
+  expected?: string,
 ) {
   const edit = parseLessonEdit(input)
   const doc = await ensureDirector(scope, now)
   const before = doc.lessons?.find((lesson) => lesson.id === id)
 
   if (!before) throw notFound()
-  const lesson = applyLessonEdit(before, edit, now)
+  if (expected && expected !== before.updatedAt.toISOString()) throw notFound()
+  const lesson = applyLessonEdit(before, edit, new Date(Math.max(+now, +before.updatedAt + 1)))
+
+  if (
+    before.councilSource &&
+    (lesson.scope !== before.scope ||
+      lesson.projectId !== before.projectId ||
+      lesson.sessionId !== before.sessionId ||
+      via !== 'window')
+  )
+    throw notFound()
   const updated = await directors().updateOne(
-    { ...directorKey(scope), 'lessons.id': id, 'lessons.updatedAt': before.updatedAt },
+    { ...directorKey(scope), lessons: { $elemMatch: { id, updatedAt: before.updatedAt } } },
     { $set: { 'lessons.$': lesson, updatedAt: now } },
   )
 
@@ -106,15 +122,27 @@ export async function editDirectorLesson(
   return { lesson: lessonView(lesson), before: lessonView(before) }
 }
 
-export async function removeDirectorLesson(scope: Scope, id: string, via: Via, now = new Date()) {
+export async function removeDirectorLesson(
+  scope: Scope,
+  id: string,
+  via: Via,
+  now = new Date(),
+  expected?: string,
+) {
   const doc = await ensureDirector(scope, now)
   const before = doc.lessons?.find((lesson) => lesson.id === id)
 
   if (!before) throw notFound()
-  await directors().updateOne(directorKey(scope), {
-    $pull: { lessons: { id } },
-    $set: { updatedAt: now },
-  })
+  if (expected && expected !== before.updatedAt.toISOString()) throw notFound()
+  const removed = await directors().updateOne(
+    { ...directorKey(scope), lessons: { $elemMatch: { id, updatedAt: before.updatedAt } } },
+    {
+      $pull: { lessons: { id } },
+      $set: { updatedAt: now },
+    },
+  )
+
+  if (!removed.modifiedCount) throw notFound()
   await appendDirectorLog(scope, {
     at: now,
     kind: 'lesson',

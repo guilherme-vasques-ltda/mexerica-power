@@ -2,18 +2,18 @@
 <resources>
     <string name="mexerica_private_title">ব্যক্তিগত কথোপকথন</string>
     <string name="mexerica_private_warning">শুরুর আগে: এই কথোপকথন শুধু আপনার ডিভাইস ও এজেন্ট কম্পিউটারে থাকে।</string>
-    <string name="mexerica_private_warning_body">সব ডিভাইস ও এজেন্ট কম্পিউটার হারালে ইতিহাস ফিরে আসবে না। শুধু লেখা।</string>
+    <string name="mexerica_private_warning_body">সব ডিভাইস ও এজেন্ট কম্পিউটার হারালে ইতিহাস ফিরে আসবে না। শুধু লেখা — কোনো ছবি, ফাইল বা প্রতিক্রিয়া নয়।</string>
     <string name="mexerica_private_understand">আমি বুঝেছি</string>
     <string name="mexerica_private_new">নতুন ব্যক্তিগত কথোপকথন</string>
     <string name="mexerica_private_no_bot">এখনো কোনো এজেন্ট নেই।</string>
-    <string name="mexerica_private_no_bot_device">আপনার এজেন্ট কম্পিউটার এখনো ভল্টে নেই। সেখানে Mexerica খুলে অনুমোদন করুন।</string>
+    <string name="mexerica_private_no_bot_device">আপনার এজেন্ট কম্পিউটার এখনো ভল্টে নেই। আগে সেই কম্পিউটারে Mexerica খুলে অনুমোদন করুন।</string>
     <string name="mexerica_private_approve_first">আগে Mexerica Desktop-এ (ভল্ট ডিভাইস) এই ডিভাইস অনুমোদন করুন।</string>
     <string name="mexerica_private_failed">এটি করা যায়নি। আবার চেষ্টা করুন।</string>
     <string name="mexerica_private_message_hint">বার্তা</string>
     <string name="mexerica_private_notification">নতুন বার্তা</string>
     <string name="mexerica_private_host_confirm_title">আপনার এজেন্ট কম্পিউটার নিশ্চিত করুন</string>
-    <string name="mexerica_private_host_confirm_body">নাম: %1$s\nID: %2$s\nফিঙ্গারপ্রিন্ট: %3$s\n\nএটি আপনার এজেন্ট কম্পিউটারের সাথে মেলে কি না দেখুন।</string>
+    <string name="mexerica_private_host_confirm_body">নাম: %1$s\nID: %2$s\nফিঙ্গারপ্রিন্ট: %3$s\n\nআপনার এজেন্ট কম্পিউটারে দেখানো ফিঙ্গারপ্রিন্টের সাথে এটি মেলে কি না দেখুন। রুম কী শুধু এই ডিভাইসের জন্য মোড়ানো হবে।</string>
     <string name="mexerica_private_host_confirm_use">এই কম্পিউটার ব্যবহার করুন</string>
-    <string name="mexerica_private_host_pin_changed">এই এজেন্ট কম্পিউটারের কী বদলে গেছে। কিছু পাঠানো হয়নি। ডেস্কটপে ভল্ট ডিভাইস দেখুন।</string>
-    <string name="mexerica_private_host_ambiguous">আপনার এজেন্ট কম্পিউটার নিরাপদভাবে চেনা যায়নি। কিছু পাঠানো হয়নি।</string>
+    <string name="mexerica_private_host_pin_changed">আপনি নিশ্চিত করার পর এই এজেন্ট কম্পিউটারের কী বদলে গেছে, তাই কিছু পাঠানো হয়নি। আবার চেষ্টা করার আগে ডেস্কটপে ভল্ট ডিভাইসগুলো দেখুন।</string>
+    <string name="mexerica_private_host_ambiguous">আপনার এজেন্ট কম্পিউটার নিরাপদভাবে চেনা যায়নি। কিছু পাঠানো হয়নি। ডেস্কটপে ভল্ট ডিভাইসগুলো দেখুন।</string>
 </resources>

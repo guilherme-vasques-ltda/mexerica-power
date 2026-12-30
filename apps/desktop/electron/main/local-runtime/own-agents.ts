@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The computer's own agents this host lists: one per provider, named by its provider, kept in
 // agents.json until someone removes it. Added agents (instances.json) are named by an instance id.
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
@@ -206,7 +207,8 @@ export class OwnAgents {
 
   /** Lists the agent again with the sign-in the computer's own CLI has. */
   private async adopt(provider: LocalAgentProvider, userId: string) {
-    if (!(await this.signedIn(provider, false))) throw new Error('The runtime is not signed in yet')
+    if (!(await this.signedIn(provider, false)) || this.userId !== userId)
+      throw new Error('The runtime is not signed in yet')
     this.listed.add(provider)
     this.save(userId)
     await this.host.refresh(true, [provider])

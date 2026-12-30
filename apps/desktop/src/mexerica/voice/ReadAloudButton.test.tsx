@@ -24,7 +24,12 @@ const spoken: string[] = []
 const descriptions: string[] = []
 const area = { value: { enabled: true, choice: { provider: 'google' } }, revision: 'one' }
 const tooLarge = atlasError({ code: 'voice_audio_too_large', message: 'Provider output too large' })
-const hint = 'This audio is too large to play. You can still read the reply in the chat.'
+const interrupted = atlasError({
+  code: 'voice_audio_interrupted',
+  message: 'The audio was interrupted',
+})
+const sizeHint = 'This audio is too large to play. You can still read the reply in the chat.'
+const interruptedHint = 'The audio was interrupted, and you can still read the reply in the chat.'
 const networkHint = 'Check your connection and try again.'
 let scoped = false
 let failure = tooLarge
@@ -128,10 +133,16 @@ afterEach(async () => {
   stopped = 0
 })
 
-test.each([false, true])(
-  'audio size failure keeps the written reply and stops after one request (scoped: %s)',
-  async (enabled) => {
+test.each([
+  ['oversized account audio', false, tooLarge, sizeHint],
+  ['oversized agent audio', true, tooLarge, sizeHint],
+  ['interrupted account audio', false, interrupted, interruptedHint],
+  ['interrupted agent audio', true, interrupted, interruptedHint],
+] as const)(
+  '%s keeps the written reply and stops after one request',
+  async (_kind, enabled, error, hint) => {
     scoped = enabled
+    failure = error
     await mount()
     await click()
     assert.deepEqual(descriptions, [hint])
@@ -151,13 +162,13 @@ test('a bad text or an offline voice keeps its own explanation', async () => {
   assert.deepEqual(descriptions, ['Something went wrong', networkHint])
 })
 
-test('stopping cancels once and discards a late size failure', async () => {
+test('stopping cancels once and discards a late interruption', async () => {
   waitForStop = true
   await mount()
   await click()
   await click('Stop reading')
   assert.ok(rejectSpeech)
-  await act(async () => rejectSpeech?.(tooLarge))
+  await act(async () => rejectSpeech?.(interrupted))
   assert.equal(stopped, 1)
   assert.deepEqual(spoken, ['account'])
   assert.deepEqual(descriptions, [])

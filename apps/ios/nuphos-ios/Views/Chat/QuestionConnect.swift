@@ -19,7 +19,12 @@ struct QuestionConnect: View {
     @State private var selection = CredentialSelection()
 
     var body: some View {
-        InboxOption(title: label, height: height, size: size, fill: fill) { Task { await connect() } }
+        VStack(alignment: .leading, spacing: 8) {
+            InboxOption(title: label, height: height, size: size, fill: fill) { Task { await connect() } }
+            if question.personalCredentials?.contains(where: MexericaPluginsNotice.covers) == true {
+                MexericaPluginsNotice().font(Theme.Text.caption).foregroundStyle(Theme.muted)
+            }
+        }
             .sheet(isPresented: $connecting, onDismiss: save) {
                 CredentialPickerSheet(selection: $selection, providers: question.request.providers).presentationDetents([.medium, .large])
             }

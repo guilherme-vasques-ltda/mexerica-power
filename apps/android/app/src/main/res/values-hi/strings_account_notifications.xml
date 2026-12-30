@@ -11,7 +11,7 @@
     <string name="computer_notifications_load_failed">कंप्यूटर लोड नहीं हो सके।</string>
     <string name="computer_access_title">कंप्यूटर एक्सेस</string>
     <string name="computer_access_intro_title">एजेंट बिना पूछे क्या कर सकता है</string>
-    <string name="computer_access_intro">आपके अपने कंप्यूटर पर डिफ़ॉल्ट रूप से चालू, टीम कंप्यूटर पर बंद। आप यहां जो भी चालू करते हैं, वह एजेंट आपके दूर रहने पर स्वयं ही करता है; चैट में कोई भी चीज़ आपसे पहले पूछती है, और कोई भी चीज़ आपके उत्तर के बिना नहीं चलती।</string>
+    <string name="computer_access_intro">आपके अपने कंप्यूटर पर डिफ़ॉल्ट रूप से चालू, टीम कंप्यूटर पर बंद। आप यहां जो भी चालू करते हैं, वह एजेंट आपके दूर रहने पर स्वयं ही करता है; जो बंद है, उसके लिए पहले चैट में आपसे पूछा जाता है, और आपके जवाब के बिना कुछ नहीं चलता।</string>
     <string name="computer_access_empty">इस टीम में आपका कोई कंप्यूटर नहीं है।</string>
     <string name="computer_access_help">जब आप फ़ोन से कंप्यूटर स्क्रीन नियंत्रित करते हैं तो एजेंट रुक जाता है। बारी रोकने पर उसका एक्सेस तुरंत बंद हो जाता है।</string>
     <string name="computer_access_screen">स्क्रीन देखें</string>

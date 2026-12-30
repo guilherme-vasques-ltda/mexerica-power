@@ -6,6 +6,8 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## 5.5 Chat
 
+- **Tabelas no iPhone**. O VoiceOver percorre as células de cada linha antes de passar à seguinte. A primeira linha é de cabeçalhos. Atualize os rótulos e a ordem à medida que a resposta chega. Preserve a seleção por toque longo.
+
 - **Guardar na memória pessoal** aparece nas ações da mensagem escrita pelo dono de uma tarefa particular elegível no Desktop. O diálogo reapresenta o texto, permite editar a frase e identifica o alcance pessoal na equipe atual. **Cancelar** fecha o diálogo. **Salvar** confirma e abre a lembrança em Memórias. Se a tentativa falhar, o rascunho fica disponível no diálogo.
 
 - **Estúdio de jogos** no Desktop. A proposta no chat direto abre uma partida em prévia isolada. Abaixo de 820 px, o painel ocupa a conversa. Compare as mudanças ou teste uma fase com vidas completas. O Estúdio sinaliza fases que permitem vencer parado, em uma direção ou com o ímã. Para pedir uma revisão, confira o projeto, os alertas e a tentativa antes de enviar. Os arquivos ficam fora da mensagem. Aplicar guarda até dez versões locais por pessoa, equipe, Agente e conversa. Desfazer volta à anterior. O HTML permite jogar offline. Para editar depois, guarde o ZIP com mídia ou o JSON sem mídia.
@@ -73,6 +75,10 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 - No estúdio, só o pedido com prévia reserva o espaço dela. A imagem anterior permanece até a seguinte aparecer. O andamento vem do serviço e nunca avança por conta própria.
 - Sem visual nem texto alternativo, o bloco do Agente diz **Pré-visualização indisponível**. O conteúdo interno do bloco ou um erro da página interativa fica fora da conversa. A mensagem da pessoa continua intacta.
 
+### Lembranças pessoais na resposta privada
+
+No Desktop, iOS e Android, uma linha de texto acima da resposta diz **Não consegui consultar suas lembranças pessoais desta vez.** quando a leitura automática autorizada falha. A linha usa a área das lembranças, acompanha o tema, fica fora das etapas recolhidas e aparece no histórico da resposta correspondente. O aviso não recebe foco nem abre detalhes. Quando a consulta volta a funcionar, as novas respostas seguem normalmente. Busca vazia, memória pausada ou desligada e autorização ausente ou incerta seguem sem aviso.
+
 ### Listas longas de etapas no Desktop
 
 A caixa da conversa, a lista sob a resposta, **Onde você parou** e **Andamento** usam a mesma informação sobre listas parciais. Um trabalho com 50 etapas feitas de 54 mostra o total de 54 e as quatro pendências. Quando o Agente para, o painel diz **Pausado** até que as etapas restantes sejam tratadas. Etapas puladas ficam fora da contagem. Quando parte da lista estiver indisponível, o aplicativo mostra **Lista parcial** e evita afirmar que todas as etapas foram feitas.
@@ -89,6 +95,10 @@ Em **Solicitar alterações**, o dono pode incluir um motivo de uma linha, com a
 - **Estimativa** (`quantity-estimate`) usa o preço informado e permite ajustar a quantidade, quantas pessoas dividem cada unidade e a reserva. O total de unidades é arredondado para cima uma única vez. **Redefinir** recupera os valores iniciais.
 - As alterações ficam na resposta aberta. **Copiar** leva o resultado atual para a área de transferência. O rascunho não altera tarefas da equipe, não envia pedidos e não grava dados no servidor.
 
+### Abas do Chrome na extensão
+
+Abra **Abas do Chrome** para ver o título, o site e o último Agente conhecido em cada página que a conversa alcança, também antes de o Agente mexer nela. A lista rola. O título abre a página. Há uma ação por linha para **Assumir** ou **Devolver ao Agente**. Enquanto o controle muda, a linha aguarda confirmação. **Você assumiu** só aparece depois de o trabalho parar. Se a confirmação falhar, o painel explica como tentar de novo ou parar o trabalho. A escolha se aplica à aba e continua se o painel reconectar, se a extensão atualizar ou se o Chrome reiniciar. Qualquer painel na mesma conversa devolve a aba. Em outra conversa, a linha diz **Assumida em outra conversa** e só oferece **Assumir**. Fechar as abas do Mexerica preserva as páginas que a pessoa assumiu.
+
 ## Participação e menções em grupos
 
 - **Denúncia e bloqueio (Android):** tocar e segurar uma mensagem de outra pessoa ou resposta do Agente abre **Denunciar mensagem**; mensagens de membros também oferecem **Denunciar membro**. Em um chat direto, o menu **Mais** permite bloquear e desbloquear. O formulário nativo explica o que é enviado; erro mantém o motivo para nova tentativa. O servidor indica se os controles estão disponíveis.
@@ -102,6 +112,10 @@ Quando o servidor permitir, a menção identifica o Agente pelo responsável. **
 Na conversa editável, o número de um indicador tem a ação **Citar**. Clique ou use o teclado para levar nome, valor e contexto disponível à caixa de mensagem, mantendo o rascunho. Em uma mesma resposta, gráficos de linha, área e barras com dias completos e únicos acompanham a mesma data. Sem data correspondente, não destaque outro valor. A tabela continua disponível.
 
 Na visualização ampliada, um vídeo que começou sem imagem mantém os controles de áudio e informa a limitação. Quando a imagem chega, o aviso some. O comando de baixar continua disponível somente onde já era permitido.
+
+Na prévia de vídeo de uma conversa editável e no Estúdio de vídeo, **Revisão de vídeo** abre os comentários do corte em exibição. **Adicionar comentário** pausa a reprodução. O horário na lista volta ao trecho, e os botões da marca permitem editar ou remover o comentário. **Captura de tela** permite escolher o quadro inteiro ou **Selecionar região**. Quando a imagem ainda não está disponível, é possível comentar pelo horário. Fechar a prévia ou o Estúdio, ir a outro arquivo ou mudar de etapa não apaga nada: os comentários e o texto em digitação esperam naquele vídeo, naquela conversa, e o botão mostra quantos são. Ficam só na memória do aplicativo aberto. **Juntar ao rascunho** acrescenta os comentários e as imagens escolhidas à caixa da mesma conversa, preservando o texto e os anexos existentes, e esvazia a revisão. Na prévia, o painel ocupa até 45% da altura da janela e rola por dentro, com **Salvar** sempre à vista. Depois de salvar, cancelar ou remover, o foco volta para **Adicionar comentário**. A pessoa decide quando enviar. Desative **Revisão de vídeo** nas preferências de Aparência do Desktop.
+
+No Estúdio, cada comentário carrega a versão em que foi criado. Uma versão nova só começa quando a anterior tem comentário, e desfazer uma mudança volta à versão dela. Durante uma comparação, a identificação mostra **Antes** ou **Depois**. Para voltar a um horário, abra a versão e a cena correspondentes. O rascunho agrupa as marcações pela versão registrada.
 
 ### Conferir o pedido inicial e as imagens no resumo do Trabalho
 
@@ -123,7 +137,7 @@ Quando a resposta oferece **Pergunta de acompanhamento**, a IA recebe o mesmo tr
 
 ### Continuar com outro Agente no Desktop
 
-Uma sugestão de consulta existente pode aparecer no fim da conversa que a originou. O cartão mostra o especialista e sua função. **Continuar aqui** dispensa a sugestão. **Consultar e trazer a resposta** permite conferir o pedido que o Agente sugeriu antes de aprovar a consulta. **Continuar com {name}** abre a revisão do texto, começando com o campo vazio. O texto que a pessoa escreveu entra no rascunho da conversa de destino. O histórico, as conexões, os anexos e os privilégios da origem não acompanham o rascunho.
+No ensaio, uma sugestão pode aparecer no fim da conversa: a que o Agente propôs ou, se ele não propôs nada, a de um especialista único para o assunto do pedido que ele acabou de responder. É sempre um cartão só, com o especialista e o motivo, e um pedido já respondido não volta a sugerir. **Continuar aqui** dispensa a sugestão. **Consultar e trazer a resposta** permite conferir o pedido que o Agente sugeriu antes de aprovar a consulta. **Continuar com {name}** abre a revisão do texto, começando com o campo vazio. O texto que a pessoa escreveu entra no rascunho da conversa de destino, onde **Voltar para {name}** abre a origem. Na sugestão por assunto, a consulta também passa por um campo editável, e só o que ficou nele é enviado. Uma falha conserva o texto. O histórico, as conexões, os anexos e os privilégios da origem não acompanham o rascunho.
 
 ### Fontes acompanhadas
 

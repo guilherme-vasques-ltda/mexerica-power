@@ -1230,12 +1230,25 @@ describe('agents running Microsoft tools through Composio', () => {
     ])
   })
 
-  test('an automation must name a connection even with only one left', async () => {
+  test('an automation uses the only account, and must name one of several', async () => {
     const token = await turn('owner', false)
     const tool = 'OUTLOOK_LIST_MESSAGES'
+    const used = () =>
+      requests.filter((r) => r.method === 'POST').map((r) => r.body?.connected_account_id)
 
-    expect((await execute(token, { tool })).status).toBe(409)
-    expect(requests.some((r) => r.method === 'POST')).toBe(false)
+    expect((await execute(token, { tool })).status).toBe(200)
+    const only = used()
+
+    expect(only).toHaveLength(1)
+    saved.push({
+      ...connection('owner', 'outlook', 'ca_second'),
+      reconnectRequiredAt: new Date(),
+    })
+    const refused = await execute(token, { tool })
+
+    expect(refused.status).toBe(409)
+    expect(await refused.json()).toEqual({ code: 'personal_credential_account_required' })
+    expect(used()).toEqual(only)
     expect((await execute(token, { tool, connectionId: String(saved[0]!._id) })).status).toBe(200)
   })
 

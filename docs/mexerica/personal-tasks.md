@@ -70,3 +70,9 @@ stop old requests from bringing back deleted tasks. Team or account erasure remo
 with the tasks. Older Desktop versions and servers still allow ordinary task creation. They
 create tasks from meeting steps without durable links. A server rollback that writes to a list
 can discard links, as with other additions to the task record.
+
+Before creating or recreating a task, the Desktop saves the note and checks that its current
+saved version still contains the selected step with the same text and quote. If saving fails
+or the note has conflicting edits, resolve the note before trying again. If the step changes,
+review the latest note and choose the step again. If task availability cannot be checked
+temporarily, the steps remain visible with **Try again**.

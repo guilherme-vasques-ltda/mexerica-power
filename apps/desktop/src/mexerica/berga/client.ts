@@ -47,6 +47,7 @@ export async function request(teamId: string, op: BergaOperation): Promise<unkno
 }
 
 export type BergaCapabilities = {
+  council: boolean
   requestPause: boolean
   missedRequests?: true
   berga: boolean
@@ -80,6 +81,7 @@ function capabilitiesOf(
 
   return {
     berga,
+    council: berga && value.council === 1,
     requiredReviewer: berga && value.requiredReviewer === 1,
     requestPause: berga && value.requestPause === 1,
     ...(berga && value.missedRequests === 1 ? { missedRequests: true as const } : {}),

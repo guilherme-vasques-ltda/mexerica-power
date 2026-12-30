@@ -18,6 +18,7 @@ import { discardDraft, draftKey, dropDraft, keepDraft, takeDraft } from './draft
 import { NoteBody } from './NoteBody'
 import { NoteConflict } from './NoteConflict'
 import { NoteStyle } from './NoteStyle'
+import { savedMeetingNote } from './savedMeetingNote'
 import { createSaver } from './saver'
 
 import type { Category } from '../personal-areas/categories'
@@ -54,6 +55,7 @@ export function NoteEditor({
   const [confirmDelete, setConfirmDelete] = useState(false)
   const titleRef = useRef<HTMLTextAreaElement>(null)
   const key = draftKey(scope, note.id)
+  const attached = useRef(false)
   const thrownAway = useRef(false)
   const [saver] = useState(
     () =>
@@ -68,9 +70,11 @@ export function NoteEditor({
   const status = saver.status
 
   useEffect(() => {
+    attached.current = true
     saver.attach(rerender)
 
     return () => {
+      attached.current = false
       saver.detach()
       if (thrownAway.current || saver.status === 'saved') return
       keepDraft(key, saver)
@@ -227,7 +231,15 @@ export function NoteEditor({
         scope={scope}
         id={note.id}
         draft={draft}
-        disabled={offline}
+        disabled={offline || status === 'conflict'}
+        saveNote={() =>
+          savedMeetingNote(
+            scope,
+            note.id,
+            saver,
+            () => !offline && attached.current && !thrownAway.current,
+          )
+        }
         onOpenTask={onOpenTask}
       />
       <div className="flex items-center gap-2">

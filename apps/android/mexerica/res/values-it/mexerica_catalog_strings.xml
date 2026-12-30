@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_catalog_add">Aggiungi dal catalogo</string>
-    <string name="mexerica_catalog_empty">Connetti altri servizi con il tuo account. Consenti ogni Agente nei dettagli Agente.</string>
-    <string name="mexerica_catalog_each_starts_empty">Ogni connessione inizia senza Agente consentito. Consentilo per Agente nei dettagli Agente.</string>
+    <string name="mexerica_catalog_empty">Collega altri servizi con il tuo account. Autorizza ogni Agente nei dettagli dell’Agente.</string>
+    <string name="mexerica_catalog_each_starts_empty">Ogni connessione inizia senza nessun Agente autorizzato. Autorizzala Agente per Agente nei dettagli dell’Agente.</string>
     <string name="mexerica_catalog_reconnect_required">Riconnessione richiesta</string>
     <string name="mexerica_catalog_reconnect">Riconnettiti</string>
     <string name="mexerica_catalog_rename">Rinominare</string>
@@ -23,7 +23,7 @@
     <string name="mexerica_catalog_connected">%1$s collegato</string>
     <string name="mexerica_catalog_cancelled">La connessione è stata annullata.</string>
     <string name="mexerica_catalog_search">Servizi di ricerca</string>
-    <string name="mexerica_catalog_sign_in_note">Accedi alla pagina del servizio; Mexerica non vede mai la tua password. Le nuove connessioni iniziano senza Agente consentito.</string>
+    <string name="mexerica_catalog_sign_in_note">Accedi alla pagina del servizio; Mexerica non vede mai la tua password. Le nuove connessioni iniziano senza nessun Agente autorizzato.</string>
     <string name="mexerica_catalog_connect">Connettiti</string>
     <string name="mexerica_catalog_show_more">Mostra di più</string>
     <string name="mexerica_catalog_none_found">Nessun servizio corrisponde a questa ricerca.</string>

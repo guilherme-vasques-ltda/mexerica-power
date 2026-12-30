@@ -237,6 +237,14 @@ final class ChannelSession {
         } catch {
             // Cancelled (the chat closed, the app left the foreground): not a
             // failure, and not loaded, so the next poll reads it (#3620).
+            if !fresh, NuphosAPI.refusesChat(error) {
+                // On screen is only what this device kept of a chat the server refuses.
+                loaded = false
+                lastRead = ([], 0)
+                stored = []
+                events = []
+                agents = []
+            }
             if !loaded, !Task.isCancelled { loadError = error.localizedDescription; loaded = true }
         }
     }
@@ -476,12 +484,12 @@ final class ChannelSession {
         let text = submission.text.trimmingCharacters(in: .whitespacesAndNewlines)
         let upload = submission.attachments.isEmpty ? nil : SendingUpload(attachments: submission.attachments)
         let id = postID(text: text, reply: nil, attachments: submission.attachments)
-        try await deliver(id: id, text: text, reply: nil, upload: upload, mentions: submission.botMentions, check: check)
+        try await deliver(id: id, text: text, reply: nil, upload: upload, mentions: submission.botMentions, people: submission.mentions, check: check)
     }
 
     /// A post sent again unchanged keeps its id, so the server takes it once.
     private func postID(text: String, reply: ChannelReply?, attachments: [ComposerAttachment]) -> String {
-        let key = ([reply?.id ?? "", text] + attachments.map(\.name)).joined(separator: "\n")
+        let key = ([reply?.id ?? "", text] + attachments.map { $0.id.uuidString }).joined(separator: "\n")
         let id = retry?.key == key ? retry!.id : UUID().uuidString.lowercased()
         retry = (key, id)
         return id
@@ -491,7 +499,7 @@ final class ChannelSession {
         let upload = sendingUploads[id]
         Task {
             do {
-                try await deliver(id: id, text: text, reply: reply, upload: upload, mentions: submission.botMentions)
+                try await deliver(id: id, text: text, reply: reply, upload: upload, mentions: submission.botMentions, people: submission.mentions)
                 await refresh(force: true)
             } catch {
                 sending.removeAll { $0.id == id }
@@ -504,16 +512,18 @@ final class ChannelSession {
                 unsent = ComposerSubmission(
                     text: [unsent?.text ?? "", failed.text].filter { !$0.isEmpty }.joined(separator: "\n\n"),
                     attachments: (unsent?.attachments ?? []) + failed.attachments,
-                    botMentions: (unsent?.botMentions ?? [:]).merging(failed.botMentions) { _, later in later })
+                    botMentions: (unsent?.botMentions ?? [:]).merging(failed.botMentions) { _, later in later },
+                    mentions: (unsent?.mentions ?? []) + failed.mentions)
                 replying = reply ?? replying
             }
         }
     }
 
     private func deliver(id: String, text: String, reply: ChannelReply?, upload: SendingUpload?,
-                         mentions: [String: ChannelAgent.Mention],
+                         mentions: [String: ChannelAgent.Mention], people: [ComposerMention],
                          check: (() throws -> Void)? = nil) async throws {
         var body: [String: JSONValue] = ["text": .string(text), "id": .string(id), "clientCapabilities": .object(["turnPause": .bool(true)])]
+        if !people.isEmpty { body["mentions"] = .array(people.map { .string($0.id) }) }
         if !mentions.isEmpty {
             body["botMentions"] = .array(mentions.values.map { .object(["id": .string($0.id), "mode": .string($0.mode)]) })
         }

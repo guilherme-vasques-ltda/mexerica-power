@@ -4,6 +4,14 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 ## 5.5 Chat
 
+- **Rascunho de fotos no iPhone e no iPad** (`Mexerica/ComposerDrafts`): nas conversas e nos Trabalhos, voltar ao campo mostra o texto e as fotos escolhidas em **Fotos** ou tiradas com a câmera durante o uso do app. Uma foto ainda em preparo aparece no rascunho de origem com indicador em `Theme.brandAccent`, texto **Preparando foto…** e alvo de remoção de 44 pt. Se falhar, o cartão mostra o motivo em palavras e oferece **Tentar de novo** ou remover a foto. Enviar fica indisponível enquanto houver foto pendente. O menu de anexos oferece **Descartar rascunho**, com confirmação. Sair da conta apaga os rascunhos, e voltar à conversa mantém o microfone desligado.
+- **Referências em mensagens diretas e grupos no Android**. Uma referência como `[Image #2]` abre a segunda imagem da mensagem. Imagens e vídeos têm numeração independente. Mostre o mesmo número na miniatura. Mantenha o texto original em código e quando faltar o arquivo ou a permissão de leitura.
+- **Tabelas no Android**. Nos grupos, dê às tabelas dos Agentes a largura da conversa. Preserve o texto e a citação em volta. Ajuste as colunas ao conteúdo, quebre linhas longas e indique quando for possível deslizar para o lado. Sublinhe links no texto.
+
+- No Android, ao reabrir a conversa, mostre as fotos salvas na própria mensagem mesmo quando ela não tem texto ou inclui outros arquivos. Para cada foto já mostrada no cartão de anexos, omita uma única cópia da mensagem. Preserve os nomes com vírgulas.
+
+- No Android, quando o Agente recusa uma orientação durante a resposta e o servidor aceita envios sem duplicação, a orientação e as mensagens seguintes passam juntas para **Na fila deste aparelho**. Até concluir a gravação, a lista mantém a ordem e bloqueia a retirada. Se faltar espaço, os textos ficam na conversa para revisão.
+- No Android e no iPhone, digitar `@` na conversa mostra até seis participantes antes dos Agentes. O e-mail distingue nomes iguais. Ao selecionar, o nome entra no rascunho. Apagar a menção antes do envio retira a pessoa da seleção.
 - No Desktop, o nome acessível do campo inclui o destino da mensagem, mesmo com rascunho. Cada conversa visível anuncia “Nome: Resposta concluída” uma vez, sem ler o conteúdo, mover o foco ou repetir o histórico ao trocar de aba.
 - Ao usar **Parar** no Desktop, o leitor de tela ouve o pedido e um desfecho. A conversa anuncia a parada confirmada pelo Agente, mesmo antes da primeira palavra, ou diz que faltou confirmação. Se o pedido falhar ou só der para parar aqui, o aviso da operação informa o desfecho. Trocar de conversa descarta o anúncio pendente.
 - No Desktop, **Perguntar ao Agente** sobre um painel abre a conversa e coloca a pergunta depois do que já espera no campo, inclusive mensagens que falharam. Reabrir não envia nem repete o texto.
@@ -69,5 +77,7 @@ Todo erro vira uma frase simples e traduzida; nome de peça interna e código cr
 Em uma conversa salva, `/auto-compact` abre esses mesmos controles da equipe sem enviar mensagem nem mudar `/compact`. Separe **Resumos em segundo plano**: os números são da conversa neste computador, não da equipe. Só mostre os campos **Preparar a partir de** e **Aplicar a partir de** quando o modelo compatível já informou um limite utilizável. Mostre o máximo e o estado em texto, informe que a chamada da OpenAI pode cobrar e peça confirmação antes de ativar. Desativar não apaga mensagens nem desliga a proteção própria do modelo.
 
 Na conversa privada da Berga no Desktop, `/compromissos` abre a lista de compromissos por e-mail e `/acompanhar` abre a escolha da mensagem original. O app executa o comando quando está sozinho e a capacidade de e-mail está disponível. Com texto ou anexos, mantém o rascunho e orienta a usar só o comando. Consulte o desenho da lista e das fichas em [Berga](berga.md).
+
+A prévia da resposta automática em canal prioriza as palavras de quem respondeu. Se a mensagem só cita alguém, o título é **Trecho citado por {nome}** e o texto fica entre aspas, também no balão enviado. Uma seleção acima de 500 caracteres avisa que foi encurtada. Expandir mostra o trecho literal, com rolagem limitada. Recolher preserva a seleção e o rascunho.
 
 - Na seleção, **Citar** mantém o limite curto. **Wiki** confere a seleção completa e mostra o limite do destino. Ao acrescentar a uma nota, mostre antes e depois. Tab percorre as duas ações.

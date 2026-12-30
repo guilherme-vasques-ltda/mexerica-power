@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { replyPreview } from '@mexerica/chat-ui'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { postText } from '@/lib/agent/db/channels'
 import { isBot } from '@/lib/agent/db/read-state'
@@ -20,7 +21,7 @@ export const MAX_MESSAGE_ID_CHARS = 100
 export const LEGACY_REPLY_SNAPSHOT_LENGTH = 200
 
 function snapshotFallbackText(parts: readonly unknown[] | undefined): string {
-  const text = Array.from(postText(parts).trim()).slice(0, LEGACY_REPLY_SNAPSHOT_LENGTH).join('')
+  const text = replyPreview(postText(parts))
 
   return text || 'File'
 }
