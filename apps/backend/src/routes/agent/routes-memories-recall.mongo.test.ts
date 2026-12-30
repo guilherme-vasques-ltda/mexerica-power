@@ -712,6 +712,145 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Personal task memory', () => {
     }
   })
 
+  test('keeps informal questions on the named campaign across differences in case', async () => {
+    const original = config.memoryEncoderDir
+    config.memoryEncoderDir = undefined
+    const earlier = new Date(now.getTime() - 1_000)
+    const owner = { userId, sessionId }
+    try {
+      await agentMessages().insertOne({
+        ...owner,
+        messageId: id(),
+        role: 'user',
+        index: 0,
+        parts: [{ type: 'text', text: 'Vamos falar da campanha horizonte norte.' }],
+        metadata: directAuthor(earlier),
+        createdAt: earlier,
+        updatedAt: earlier,
+      })
+      const cases = [
+        [
+          'Na campanha horizonte norte, quem aprova é Beatriz.',
+          'Me lembra quem bate o martelo?',
+          'E quem dá a palavra final?',
+        ],
+        [
+          'Na campanha Horizonte Norte, O responsável é Tiago.',
+          'Quem toca isso?',
+          'Quem ficou com essa parte?',
+          'Quem é o dono dessa entrega?',
+        ],
+        ['Na campanha horizonte norte, a entrega é sexta.', 'Até quando precisamos entregar?'],
+        ['Na campanha Horizonte Norte, a verba é de mil reais.', 'Quanto a gente pode gastar?'],
+      ] as const
+      const ids: string[] = []
+      for (const [text] of cases) {
+        const key = await fact(text)
+        expect((await set(key, 'relevant')).status).toBe(200)
+        ids.push(key)
+      }
+      const other = await fact(
+        'Na campanha Horizonte Sul, Celso aprova e é o responsável. O prazo é terça e a verba é curta.',
+      )
+      expect((await set(other, 'relevant')).status).toBe(200)
+
+      for (const [index, [, ...questions]] of cases.entries()) {
+        for (const query of questions) {
+          const subject = await recallSubject(
+            {
+              id: id(),
+              role: 'user',
+              metadata: directAuthor(now),
+              parts: [{ type: 'text', text: query }],
+            },
+            owner,
+          )
+          expect(subject).toBe('campanha horizonte norte')
+          const result = await records.personalRecall!({ userId, teamId, query, subject })
+          expect(result.map(({ id }) => id)).toEqual([ids[index]!])
+        }
+      }
+    } finally {
+      config.memoryEncoderDir = original
+      await agentMessages().deleteMany(owner)
+    }
+  })
+
+  test('preserves decomposed accents, spaces and the exact question when narrowing candidates', async () => {
+    const original = config.memoryEncoderDir
+    config.memoryEncoderDir = undefined
+    try {
+      const save = async (text: string) => {
+        const key = await fact(text.normalize('NFD'))
+        expect((await set(key, 'relevant')).status).toBe(200)
+        return key
+      }
+      const approval = await save('Projeto Café  do Porto é a proposta que Ana vai aprovar.')
+      const budget = await save(
+        'Projeto Café do Porto é a iniciativa para a qual foi reservado o montante.',
+      )
+      await save('Projeto Cafe do Porto é a proposta que Rui vai aprovar.')
+      await save('Projeto Café do Porto Sul é a proposta que a Bia vai aprovar.')
+      for (const [query, target] of [
+        ['Quem vai aprovar?', approval],
+        ['Quanto foi reservado?', budget],
+      ] as const) {
+        const result = await records.personalRecall!({
+          userId,
+          teamId,
+          query,
+          subject: 'projeto café do porto',
+        })
+        expect(result.map(({ id }) => id)).toEqual([target])
+      }
+    } finally {
+      config.memoryEncoderDir = original
+    }
+  })
+
+  test('a matching older campaign survives 128 or more recent names with a year suffix', async () => {
+    const original = config.memoryEncoderDir
+    config.memoryEncoderDir = undefined
+    try {
+      const key = await fact('Quem aprova é Beatriz.', { title: 'Campanha Horizonte Norte' })
+      expect((await set(key, 'relevant')).status).toBe(200)
+      const other = await fact('Quem aprova é Celso.', { title: 'Campanha Horizonte Norte 2000' })
+      expect((await set(other, 'relevant')).status).toBe(200)
+      const sample = await profiles().findOne({ _id: new ObjectId(other) })
+      if (!sample) throw new Error('Missing fixture')
+      const read = () =>
+        records.personalRecall!({
+          userId,
+          teamId,
+          query: shortQuestion,
+          subject: 'campanha horizonte norte',
+        })
+      let count = 1
+      for (const total of [127, 128, 200]) {
+        // Numeric suffixes are absent from recallTerms. Reuse an opted-in record's terms.
+        await profiles().insertMany(
+          Array.from({ length: total - count }, (_, i) => ({
+            ...sample,
+            _id: new ObjectId(),
+            title: `Campanha Horizonte Norte ${2000 + count + i}`,
+            updatedAt: new Date(now.getTime() + count + i),
+          })),
+        )
+        count = total
+        expect((await read()).map(({ id }) => id)).toEqual([key])
+      }
+      await profiles().updateMany(
+        { conversationId: sessionId, text: sample.text },
+        { $set: { title: 'Campanha Horizonte Norte.2026' } },
+      )
+      expect((await read()).map(({ id }) => id)).toEqual([key])
+      expect((await set(key, 'off')).status).toBe(200)
+      expect(await read()).toEqual([])
+    } finally {
+      config.memoryEncoderDir = original
+    }
+  })
+
   test('the requested detail wins over newer facts for the same client', async () => {
     const previousEncoder = config.memoryEncoderDir
     const vector = [1, ...Array<number>(DIMENSIONS - 1).fill(0)]
