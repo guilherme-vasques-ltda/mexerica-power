@@ -104,18 +104,19 @@ function images(op: ImageOp) {
       return state
     }
     case 'grants':
-      return { bots: grants }
+      return { bots: grants, perDay: 50 }
     case 'grant':
       return {
         botId: op.sessionId,
         allowed: grants.includes(op.sessionId),
         key: state.keys.length > 0,
+        perDay: 50,
       }
     case 'setGrant':
       grants = grants.filter((id) => id !== op.sessionId)
       if (op.allowed) grants.push(op.sessionId)
 
-      return { botId: op.sessionId, allowed: op.allowed, key: true }
+      return { botId: op.sessionId, allowed: op.allowed, key: true, perDay: 50 }
     case 'state':
     case 'saveKey':
     case 'testKey':

@@ -218,6 +218,8 @@ describe('sending', () => {
 
     for (const [model, body, code] of [
       ['a/b/requests/c', BODY, 'fal_input_invalid'],
+      ['workflows/ana/filme', BODY, 'fal_input_invalid'],
+      ['comfy/ana/filme', BODY, 'fal_input_invalid'],
       ['a/%2e%2e%2fb', BODY, 'fal_input_invalid'],
       [MODEL, '[1]', 'fal_input_invalid'],
       [MODEL, secret, 'fal_secret'],
@@ -325,9 +327,13 @@ describe('letting a Bot in', () => {
       botId: BOT.sessionId,
       allowed: false,
       key: true,
+      perDay: 3,
     })
     expect((await ask('PUT', at, 'Bearer app', yes)).body).toMatchObject({ allowed: true })
-    expect((await ask('GET', '/grants', 'Bearer app')).body).toEqual({ bots: [BOT.sessionId] })
+    expect((await ask('GET', '/grants', 'Bearer app')).body).toEqual({
+      bots: [BOT.sessionId],
+      perDay: 3,
+    })
     expect(
       (await ask('PUT', at, 'Bearer app', JSON.stringify({ allowed: false }))).body,
     ).toMatchObject({ allowed: false })

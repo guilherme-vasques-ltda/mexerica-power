@@ -119,8 +119,9 @@ An Agent that works with fal.ai on its own, such as **Mexerica Motion**, uses th
 - **First time for each Agent:** a card in the chat asks **Let (Agent) use your fal.ai key?** and one tap on **Allow use** is enough. With no key saved, the same card asks for it once, saves it in Settings and lets that Agent in with **Save and allow**.
 - **Separate permission:** letting an Agent create images does not let it send these requests, and the other way round. Change either in **Settings → Image creation** or in the Agent's own settings, under **Use the key for videos and other requests**. Taking it back stops the Agent at once.
 - **The key stays on the server:** the Agent sends its request through Mexerica and gets a pass that lasts 1 hour and sends only the approved content, each item once. It never sees the key.
-- **Spending:** the Agent shows the model, the content and the cost, and asks for approval in the chat before it spends. fal.ai bills the person's own account. By default each Agent sends up to **50** of these requests per day (UTC); the administrator can change it.
+- **Spending:** the Agent is told to show the model, the content and the cost and to ask for approval in the chat before it spends. **Mexerica does not check that approval for each charge**, unlike image creation. fal.ai bills the person's own account. By default each Agent can send up to **50** of these requests per day (UTC); the administrator can change it. The limit counts requests, not money, and one long video can cost several dollars: follow the usage on fal.ai.
 - **Who can use it:** only the person who made the Agent, in messages they send to it themselves. Other people and automations cannot.
+- **Not accepted:** fal.ai workflows and ComfyUI apps.
 - **Size:** the images of one request can add up to 32 MB as sent; larger ones need smaller files.
 - **A `FAL_KEY` already in the Vault** keeps working.
 - **Where:** allowing it needs an up-to-date Desktop app and server. On iOS and Android the card still offers to save the key to the Vault; allow it on Desktop instead.

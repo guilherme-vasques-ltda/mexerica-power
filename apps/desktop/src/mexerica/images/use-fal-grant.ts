@@ -22,6 +22,13 @@ export const falGrantKey = (userId: string, { teamId, sessionId }: Place) =>
 export const falGrantedReply = (name: string) =>
   `${secretSavedReply(name)}Settings, and this Agent may use it. It is not in the Vault: send the requests with fal_key_use.`
 
+/** What the yes means: the server holds the count, and only the Agent asks before each charge. */
+export const falSpending = (count: number) =>
+  t(
+    'The Agent is told to ask for your approval in the chat, but Mexerica does not check each charge. It can send up to {count} requests per day.',
+    { count },
+  )
+
 /** The Bots let into the key for their own requests; null on a server without it. */
 export function useFalGrants(userId: string, enabled: boolean) {
   return useQuery(

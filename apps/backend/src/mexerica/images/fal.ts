@@ -97,7 +97,11 @@ const REQUEST_ID = /^[A-Za-z0-9-]{8,100}$/u
 const ENDPOINT = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*){1,5}$/iu
 
 export const isFalEndpoint = (text: string) =>
-  text.length <= 200 && ENDPOINT.test(text) && !text.split('/').includes('requests')
+  text.length <= 200 &&
+  ENDPOINT.test(text) &&
+  !text.split('/').includes('requests') &&
+  // Their queue answers under three parts: one would be charged and its result never found.
+  !/^(?:workflows|comfy)\//iu.test(text)
 /** The queue answers about a request under the first two parts of its model's id. */
 export const falApp = (endpoint: string) => endpoint.split('/').slice(0, 2).join('/')
 

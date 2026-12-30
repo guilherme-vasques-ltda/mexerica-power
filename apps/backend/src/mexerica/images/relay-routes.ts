@@ -51,10 +51,13 @@ function grants(deps: FalRelayRouteDeps, signedIn: MiddlewareHandler<AuthedEnv>)
     botId: bot.sessionId,
     allowed: (await deps.choices.bots(bot.userId)).includes(bot.sessionId),
     key: (await deps.keys.get(bot.userId, 'fal'))?.status === 'ok',
+    perDay: deps.requestsPerDay(),
   })
 
   app.use('*', signedIn, requireSignedInPerson, whileOn(deps))
-  app.get('/', async (c) => c.json({ bots: await deps.choices.bots(c.get('userId')) }))
+  app.get('/', async (c) =>
+    c.json({ bots: await deps.choices.bots(c.get('userId')), perDay: deps.requestsPerDay() }),
+  )
   app.get('/:teamId/:sessionId', async (c) => c.json(await view(await mine(c))))
   app.put('/:teamId/:sessionId', async (c) => {
     const body = grantBody.safeParse(await c.req.json().catch(() => null))

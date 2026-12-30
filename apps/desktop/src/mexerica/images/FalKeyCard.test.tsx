@@ -8,12 +8,14 @@ import { act, createElement } from 'react'
 const stored = new Map([['nuphos.locale', 'en']])
 const page = new Window()
 let asked: Record<string, unknown>[] = []
-let grant: { botId: string; allowed: boolean; key: boolean } | null = null
+let grant: { botId: string; allowed: boolean; key: boolean; perDay: number } | null = null
 let refuse = false
+let offline = false
 
 function answer(op: Record<string, unknown>) {
   asked.push(op)
-  if (op.kind === 'grant') return Promise.resolve(grant)
+  if (op.kind === 'grant')
+    return offline ? Promise.reject(new Error('offline')) : Promise.resolve(grant)
   if (refuse) return Promise.reject(new Error('refused'))
   if (op.kind === 'saveKey') {
     grant = { ...grant!, key: true }
@@ -108,7 +110,8 @@ beforeEach(() => {
   asked = []
   sent = []
   refuse = false
-  grant = { botId: 'bot-1', allowed: false, key: true }
+  offline = false
+  grant = { botId: 'bot-1', allowed: false, key: true, perDay: 50 }
   place = page.document.createElement('div') as never
   page.document.body.append(place as never)
   root = createRoot(place)
@@ -124,6 +127,10 @@ describe('a request for the fal.ai key', () => {
     await show()
     assert.match(place.textContent!, /Let Nina use your fal\.ai key\?/)
     assert.equal(place.querySelector('input'), null)
+    assert.match(
+      place.textContent!,
+      /Mexerica does not check each charge.*up to 50 requests per day/,
+    )
     assert.doesNotMatch(place.textContent!, /Vault/)
     await press('Allow use')
     assert.deepEqual(changes(), [
@@ -135,7 +142,7 @@ describe('a request for the fal.ai key', () => {
   })
 
   test('with none, asks for it once, saves it in Settings and lets the Bot in', async () => {
-    grant = { botId: 'bot-1', allowed: false, key: false }
+    grant = { botId: 'bot-1', allowed: false, key: false, perDay: 50 }
     await show()
     assert.match(place.textContent!, /Nina needs your fal\.ai key/)
     assert.equal(button('Save and allow')?.disabled, true)
@@ -176,6 +183,17 @@ describe('a request for the fal.ai key', () => {
     grant = null
     await show()
     assert.match(place.textContent!, /Save to the Vault|Turn on the Vault/)
+  })
+
+  test('unread, it offers to try again and never the Vault, where the key would reach the Bot', async () => {
+    offline = true
+    queryClient.setDefaultOptions({ queries: { retry: false } })
+    await show()
+    assert.match(place.textContent!, /Could not check your fal\.ai key/)
+    assert.equal(place.querySelector('input'), null)
+    offline = false
+    await press('Try again')
+    assert.ok(button('Allow use'))
   })
 
   test('any other key still goes to the Vault, without asking about fal.ai', async () => {

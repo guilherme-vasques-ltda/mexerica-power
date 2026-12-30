@@ -22,7 +22,7 @@ import { keyService, secretTitle } from '../pocket/secretTitle'
 import { VaultSecretCard } from '../vault-card/VaultSecretCard'
 
 import { FAL } from './contract'
-import { falGrantedReply, useFalGrant, useFalGrantChange } from './use-fal-grant'
+import { falGrantedReply, falSpending, useFalGrant, useFalGrantChange } from './use-fal-grant'
 
 import type { FalGrant } from './contract'
 import type { ComponentProps } from 'react'
@@ -45,9 +45,19 @@ export function KeyRequestCard(request: Request) {
 function FalRequest(request: Request) {
   const place = useContext(CardConversationContext)
   const userId = useCurrentUser()?.id ?? ''
-  const { data: grant, isLoading } = useFalGrant(userId, place)
+  const { data: grant, isLoading, isError, refetch } = useFalGrant(userId, place)
 
   if (isLoading) return null
+  // Never the Vault here: a key pasted there would go to the Agent.
+  if (isError && !grant)
+    return (
+      <div className="flex items-center gap-3" data-tool-call-id={request.toolCallId}>
+        <p className="text-[12.5px] text-error">{t('Could not check your fal.ai key.')}</p>
+        <Button size="xs" variant="secondary" onClick={() => void refetch()}>
+          {t('Try again')}
+        </Button>
+      </div>
+    )
   if (!grant || !place) return <VaultSecretCard {...request} />
 
   return <FalKeyCard {...request} {...{ userId, place, grant }} />
@@ -135,8 +145,7 @@ function FalKeyCard({
       note={
         <>
           <Lock aria-hidden className="me-1 inline size-3.5 align-[-2px]" />
-          {t('Never shown in the chat or to the AI.')}{' '}
-          {t('The Agent asks for your approval in the chat before it spends.')}
+          {t('Never shown in the chat or to the AI.')} {falSpending(grant.perDay)}
         </>
       }
     >

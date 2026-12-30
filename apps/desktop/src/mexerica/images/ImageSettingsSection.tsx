@@ -6,7 +6,7 @@ import { SettingsCard } from '../voice/SettingsCard'
 import { VoiceKeyRow } from '../voice/VoiceKeys'
 
 import { FAL } from './contract'
-import { useFalGrantChange, useFalGrants } from './use-fal-grant'
+import { falSpending, useFalGrantChange, useFalGrants } from './use-fal-grant'
 import { imageVault, useImageBotChange, useImageOffer, useImageState } from './use-images'
 
 /** Settings → Image creation: the fal.ai key and which Bots may ask for an image. */
@@ -75,11 +75,11 @@ export function ImageSettingsSection({
           {state.key && teamId && grants && (
             <OwnBotPicker
               teamId={teamId}
-              picked={grants}
+              picked={grants.bots}
               disabled={grant.isPending}
               onToggle={(sessionId, allowed) => grant.mutate({ teamId, sessionId, allowed })}
               label={t('Which Agents can use the key for videos and other requests')}
-              hint={t('The Agent asks for your approval in the chat before it spends.')}
+              hint={falSpending(grants.perDay)}
             />
           )}
         </SettingsCard>
