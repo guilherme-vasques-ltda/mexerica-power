@@ -3,6 +3,7 @@
 import { desktopApps } from './windows-apps.ts'
 import { executorKeys, isQuickShortcut, quickScrollInput } from './quick-input.ts'
 import { asksAgain, NOT_REPEATED, repeats } from './again.ts'
+import { ordinaryWebDestination } from './browser-page.ts'
 import { createQuickScroll } from './quick-scroll.ts'
 import { clickHere } from './click-here.ts'
 import { pointAtText } from './point-text.ts'
@@ -184,6 +185,7 @@ export function createQuickHostHooks(
       const before = core.runtime.checkOpen(grant)
 
       if (before.kind !== 'allowed') return { ok: false, error: refusal(before.kind) }
+      if (!ordinaryWebDestination(url)) return { ok: false, error: 'quick_protected_app' }
       pendingUrl?.abort()
       const opening = new AbortController()
 
@@ -206,6 +208,7 @@ export function createQuickHostHooks(
 
         if (core.runtime.checkOpen(grant).kind !== 'allowed' || !sameFront)
           return { ok: false, error: 'quick_stale_target' }
+        if (!ordinaryWebDestination(url)) return { ok: false, error: 'quick_protected_app' }
         await shell.openExternal(url)
 
         return { ok: true }
