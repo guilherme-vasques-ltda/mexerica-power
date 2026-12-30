@@ -141,6 +141,11 @@ class ChannelFilesFixtureDeviceTest {
         bar("Close").performClick()
     }
 
+    @Test fun aChipInAPostOpensTheUploadedImageOrVideo() {
+        render(listOf(post("p1", 0, "See [Image #1] and [Video #1].", uploads = listOf(TransferUpload("gB1", listOf("four.png", "clip.mp4"))), agent = false)))
+        chipsOpenTheirFiles()
+    }
+
     @Test fun aChipInATaskMessageOpensTheUploadedImageOrVideo() {
         val session = ChannelSession("team", "chat-files", "release-planning", Transport())
         val words = "See [Image #1] and [Video #1]."

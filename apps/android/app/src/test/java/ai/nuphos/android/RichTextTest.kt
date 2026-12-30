@@ -8,6 +8,10 @@ import ai.nuphos.android.model.numberAttachments
 import ai.nuphos.android.ui.components.AttachmentRefState
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import ai.nuphos.android.model.TextSegment
+import ai.nuphos.android.model.splitAtTables
+import ai.nuphos.android.ui.components.tableAlignments
+import androidx.compose.ui.text.style.TextAlign
 
 class RichTextTest {
     private val image = AttachmentRef(RefKind.Image, 1)
@@ -57,4 +61,45 @@ class RichTextTest {
         assertEquals(listOf(2, 1, 3), opened)
     }
 
+    @Test
+    fun tablesAreCutFromTheWordsAroundThem() {
+        val table = "| Plan | Seats |\n| --- | ---: |\n| Pied | 4 |"
+        assertEquals(
+            listOf(TextSegment(false, "Before"), TextSegment(true, table), TextSegment(false, "After")),
+            splitAtTables("Before\n\n$table\n\nAfter"),
+        )
+    }
+
+    @Test
+    fun codeAndMessagesWithDefinitionsStayWhole() {
+        val fenced = "```\n| a | b |\n| - | - |\n```"
+        val defined = "| a | b |\n| - | - |\n\n[x]: https://example.com"
+        assertEquals(listOf(TextSegment(false, fenced)), splitAtTables(fenced))
+        assertEquals(listOf(TextSegment(false, defined)), splitAtTables(defined))
+    }
+
+    @Test
+    fun aFenceClosesOnlyOnItsOwnMarkAndLength() {
+        val fenced = "````\n```\n| a | b |\n| - | - |\n[Image #1]\n```js\n````"
+        assertEquals(listOf(TextSegment(false, fenced)), splitAtTables(fenced))
+        assertEquals(fenced, linkAttachmentRefs(fenced, listOf(image)))
+    }
+
+    @Test
+    fun backticksWithAnInlineCloseDoNotOpenAFence() {
+        val line = "```x``` then [Image #1]"
+        val table = "| a | b |\n| - | - |"
+        assertEquals("```x``` then [Image 1](#attachment:image:1)", linkAttachmentRefs(line, listOf(image)))
+        assertEquals(listOf(TextSegment(false, "```x```"), TextSegment(true, table)), splitAtTables("```x```\n$table"))
+    }
+
+    @Test fun splittingPreservesIndentedCodeAndEscapedPipes() {
+        val table = "| a\\|b | c |\n| - | - |"
+        assertEquals(listOf(TextSegment(false, "    code"), TextSegment(true, table)), splitAtTables("    code\n\n$table"))
+    }
+
+    @Test
+    fun columnsFollowTheDelimiterRow() {
+        assertEquals(listOf(TextAlign.Start, TextAlign.Center, TextAlign.End), tableAlignments("| --- | :-: | --: |"))
+    }
 }
