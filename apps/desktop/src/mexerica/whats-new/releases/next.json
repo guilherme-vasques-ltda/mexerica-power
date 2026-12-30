@@ -235,6 +235,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "Skyberga is better at recognizing order and receipt numbers.",
+        "pt-BR": "A Skyberga reconhece melhor os números de pedidos e comprovantes.",
+        "pt-PT": "A Skyberga reconhece melhor os números de encomendas e recibos.",
+        "es": "Skyberga reconoce mejor los números de pedidos y comprobantes.",
+        "es-AR": "Skyberga reconoce mejor los números de pedidos y comprobantes.",
+        "fr": "Skyberga reconnaît mieux les numéros de commande et de reçu.",
+        "it": "Skyberga riconosce meglio i numeri degli ordini e delle ricevute.",
+        "de": "Skyberga erkennt Bestell- und Belegnummern jetzt besser.",
+        "pl": "Skyberga lepiej rozpoznaje numery zamówień i potwierdzeń.",
+        "ru": "Skyberga точнее распознаёт номера заказов и квитанций.",
+        "uk": "Skyberga точніше розпізнає номери замовлень і квитанцій.",
+        "id": "Skyberga kini lebih baik dalam mengenali nomor pesanan dan tanda terima.",
+        "ja": "Skyberga が注文番号や領収書番号をより正確に読み取れるようになりました。",
+        "ko": "Skyberga가 주문 번호와 영수증 번호를 더 정확하게 인식합니다.",
+        "zh-CN": "Skyberga 能更准确地识别订单号和收据编号。",
+        "zh-TW": "Skyberga 能更準確地辨識訂單編號和收據編號。",
+        "th": "Skyberga อ่านหมายเลขคำสั่งซื้อและหมายเลขใบเสร็จได้แม่นยำขึ้น",
+        "hi": "Skyberga अब ऑर्डर और रसीद के नंबर बेहतर पहचानता है।",
+        "bn": "Skyberga এখন অর্ডার ও রসিদের নম্বর আরও ভালোভাবে চিনতে পারে।",
+        "ur": "Skyberga اب آرڈر اور رسید کے نمبر زیادہ درستگی سے پہچانتا ہے۔",
+        "gn": "Skyberga ohechakuaa porãve umi número pedido ha recibo rehegua."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "Choose names and terms to hide while you share your screen: go to **Settings** → **Privacy** and fill in **Custom terms to hide**. They stay covered while **Broadcast mode** is on.",
