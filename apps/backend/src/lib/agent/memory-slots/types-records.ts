@@ -209,6 +209,8 @@ export type RecordsSurface = {
     userId: string
     teamId: string
     query: string
+    /** An unambiguous subject from the preceding private human turn, for lexical ranking. */
+    subject?: string
   }): Promise<PersonalRecallItem[]>
   /** Import reviewed summaries into a private conversation pool, without promoting them to team facts. */
   importFacts?(input: {
