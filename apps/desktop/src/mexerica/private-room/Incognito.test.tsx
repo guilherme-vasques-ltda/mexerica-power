@@ -10,6 +10,7 @@ import type { UserInfo } from '../../types'
 let offered = true
 let runtimeId = 'local_u1_mac-1'
 const toasts: string[] = []
+const closed: string[] = []
 let action: ToastAction | undefined
 
 mock.module('./use-private-room', () => ({
@@ -17,7 +18,7 @@ mock.module('./use-private-room', () => ({
 }))
 mock.module('../../components/sidebar/agentSessions', () => ({
   useAgentSessions: () => ({
-    data: ['bot-1', 'bot-unopened'].map((sessionId) => ({
+    data: ['bot-1', 'bot-unopened', 'bot-left', 'bot-late', 'bot-hidden'].map((sessionId) => ({
       sessionId,
       runtimeId,
     })),
@@ -34,6 +35,7 @@ mock.module('../../components/ui/toast', () => ({
     error: (title: string) => toasts.push(title),
     info: (title: string) => toasts.push(title),
   },
+  toastManager: { close: (id: string) => closed.push(id) },
 }))
 
 const dom = new Window()
@@ -404,5 +406,86 @@ test('a refusal from a closed opening cannot interrupt reopening the same Bot', 
   ])
   assert.ok(container.querySelector('[data-incognito-panel]'))
   await act(async () => setIncognitoPanel({ bot: null }))
+  await act(() => root.unmount())
+})
+
+const refuse = async (): Promise<never> => {
+  throw failure('private_no_vault_device')
+}
+const pressToggle = (container: Awaited<ReturnType<typeof mount>>['container']) =>
+  act(async () =>
+    (container.querySelector('[data-incognito-toggle]') as unknown as HTMLElement).click(),
+  )
+
+test('a panel left open while it opened says nothing when its chat comes back', async () => {
+  let reject!: (reason: unknown) => void
+  const pending = new Promise<never>((_resolve, fail) => {
+    reject = fail
+  })
+  const left = await mount('bot-left')
+
+  checkHost = () => pending
+  toasts.length = 0
+  await pressToggle(left.container)
+  await settle()
+  await act(() => left.root.unmount())
+  await act(async () => reject(failure('private_no_vault_device')))
+
+  checkHost = refuse
+  const back = await mount('bot-left')
+
+  await settle()
+  assert.deepEqual(toasts, [])
+  assert.equal(back.container.querySelector('[data-incognito-panel]'), null)
+
+  // Asked for again, it says why.
+  await pressToggle(back.container)
+  await settle()
+  assert.deepEqual(toasts, ['Incognito did not open'])
+  checkHost = undefined
+  await act(() => back.root.unmount())
+})
+
+test('a click that waited too long for the Bots no longer speaks for the person', async () => {
+  const { container, root } = await mount('bot-late')
+  const now = Date.now
+
+  checkHost = refuse
+  toasts.length = 0
+  await act(async () => {
+    ;(container.querySelector('[data-incognito-toggle]') as unknown as HTMLElement).click()
+    Date.now = () => now() + 60_000
+  })
+  await settle()
+  Date.now = now
+  assert.deepEqual(toasts, [])
+  assert.equal(container.querySelector('[data-incognito-panel]'), null)
+  checkHost = undefined
+  await act(() => root.unmount())
+})
+
+test('the notice leaves with the window, and none is raised while it is hidden', async () => {
+  const { container, root } = await mount('bot-hidden')
+  const hide = (hidden: boolean) => {
+    Object.defineProperty(dom.document, 'hidden', { configurable: true, value: hidden })
+    dom.document.dispatchEvent(new dom.Event('visibilitychange'))
+  }
+
+  checkHost = refuse
+  toasts.length = 0
+  closed.length = 0
+  await pressToggle(container)
+  await settle()
+  assert.deepEqual(toasts, ['Incognito did not open'])
+  assert.deepEqual(closed, [])
+  hide(true)
+  assert.ok(closed.includes('incognito-error'))
+
+  toasts.length = 0
+  await pressToggle(container)
+  await settle()
+  assert.deepEqual(toasts, [])
+  hide(false)
+  checkHost = undefined
   await act(() => root.unmount())
 })

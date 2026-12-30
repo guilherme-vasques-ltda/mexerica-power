@@ -14,6 +14,7 @@ import {
   turnInterruptedPart,
 } from '@/lib/claude-code-preview/preview-transcript'
 import { logError } from '@/lib/observability'
+import { settledCall } from '@/mexerica/dispatched-tool/settled-call'
 import { clearOrReleaseHandoffTurn } from '@/mexerica/handoff-turn-fence'
 import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
 import { autonomousReplyParts } from '@/mexerica/run-proof/autonomous'
@@ -279,7 +280,9 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
     // identities are passed for the same reason an interactive turn passes
     // them — waits and grants are actor-scoped, the pending-message check that
     // supersedes them is owner-scoped.
-    permission: (permission: ClaudeCodeAutonomousPermission): Promise<OpenAbPermissionOutcome> => {
+    permission: async (
+      permission: ClaudeCodeAutonomousPermission,
+    ): Promise<OpenAbPermissionOutcome> => {
       const turn = openTurn(permission)
 
       // Mexerica: after a plugin read, native and MCP calls ask the person here too (MEP-593).
@@ -288,7 +291,7 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
         conversationOwnerUserId: permission.conversationOwnerUserId,
         conversationId: permission.conversationId,
         request: permission.request,
-        knownTool: turn.knownTool?.(permission.request.toolCall.toolCallId),
+        knownTool: await settledCall(permission.request, (id) => turn.knownTool?.(id)),
         emit: turn.emit,
         handleTool: turn.handleTool,
       })

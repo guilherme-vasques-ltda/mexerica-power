@@ -85,6 +85,7 @@ const conversation = {
   participantIds: ['teammate'],
 } as AgentConversation
 let runtimeSend = true
+let toolMissing = false
 let runtimeDetached = false
 /** A card the runtime still waits on; it refuses sends until the person answers. */
 let openRequest = false
@@ -163,7 +164,8 @@ useBoxWake({
 let onCancel: () => Promise<void> = async () => {}
 
 useSessionExecutionState({
-  conversationExecutionState: async () => {
+  conversationExecutionState: async (_conversation, onMissing) => {
+    if (toolMissing) onMissing?.()
     const send = runtimeSend && !openRequest
 
     onProbe(++probes)
@@ -212,6 +214,7 @@ beforeEach(() => {
   boxOffline = false
   wakes.length = 0
   runtimeSend = true
+  toolMissing = false
   runtimeDetached = false
   openRequest = false
   onProbe = () => {}
@@ -1099,6 +1102,20 @@ test('a queue whose runtime does not answer waits for it to reattach, then runs'
 
   expect(launched.map((item) => item.renderedText)).toEqual(['during the blip'])
   expect(await waiting()).toEqual(['behind'])
+})
+
+test('an expired send names a missing tool without blaming the computer or losing the next send', async () => {
+  runtimeDetached = true
+  toolMissing = true
+  await queue(
+    { ...human('gone'), offlineSince: new Date(Date.now() - 61_000).toISOString() },
+    human('next'),
+  )
+  await startQueuedTurn(OWNER, SESSION)
+
+  expect(launched).toHaveLength(0)
+  expect(await waiting()).toEqual(['next'])
+  expect(JSON.stringify(kept[0]?.messages[1]?.parts)).toContain('the tool is unavailable')
 })
 
 test('a runtime that has not reattached after the grace: the sender is told', async () => {

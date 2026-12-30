@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, test } from 'bun:test'
 
 import { AppError } from '@/lib/errors'
@@ -212,6 +213,30 @@ for (const [failure, state] of [
     }
   })
 }
+
+test('the queue learns of a missing tool without exposing probe diagnostics in public state', async () => {
+  const conversation = {
+    sessionId: 'missing',
+    teamId: 'team',
+    agentRuntime: 'claude-code',
+  } as AgentConversation
+  let missing = 0
+
+  try {
+    for (const cause of ['agent_unreported', 'no_presence']) {
+      refusal = new AppError(409, 'runtime_offline', '/private/tool', { cause })
+      const result = await conversationExecutionState(conversation, () => {
+        missing++
+      })
+
+      expect(result.state).toBe('disconnected')
+      expect(JSON.stringify(result)).not.toContain('/private')
+      expect(missing).toBe(1)
+    }
+  } finally {
+    refusal = undefined
+  }
+})
 
 // A state query that is only slow is not a failure for admission: it waits, and
 // the two tests below cover it. These are answers the runtime did give.

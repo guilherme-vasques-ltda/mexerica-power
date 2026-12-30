@@ -2,9 +2,15 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
+## Agente compartilhado no celular
+
+Se faltar a ferramenta, mostre **Indisponível** na lista de membros e explique que o computador está conectado. Oriente o dono a trocar de ferramenta. Para outra pessoa, indique quem pode ajudar. Reserve a faixa de computador desconectado para uma desconexão.
+
 ## Agente indisponível no Desktop
 
 Se o computador conectado informar a lista de ferramentas e faltar a ferramenta escolhida, mostre **Indisponível** junto ao nome dela. Mantenha a opção de tentar novamente ou trocar a ferramenta. Preserve os estados de computador desconectado e de Box em pausa. Não exiba diagnósticos internos na faixa da conversa.
+
+Para um Agente compartilhado, a lista de membros explica que o computador está conectado e a ferramenta está indisponível. Oriente o responsável a trocar a ferramenta e os demais membros a pedir ajuda a ele. Mantenha os detalhes técnicos privados.
 
 ## Login do terminal no Desktop
 
