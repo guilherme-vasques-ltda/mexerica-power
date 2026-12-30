@@ -64,6 +64,16 @@ function drawChip(el: HTMLElement, file: AnswerFile, number: number) {
   name.textContent = label
 }
 
+function putCaretAfter(node: Node) {
+  const selection = window.getSelection()
+  const range = document.createRange()
+
+  range.setStartAfter(node)
+  range.collapse(true)
+  selection?.removeAllRanges()
+  selection?.addRange(range)
+}
+
 function reservePosition(editor: HTMLElement, marker: HTMLElement) {
   const selection = window.getSelection()
   const range =
@@ -75,10 +85,18 @@ function reservePosition(editor: HTMLElement, marker: HTMLElement) {
   // Do not lose selected words if reading the clipboard attachment fails.
   range.collapse(false)
   range.insertNode(marker)
-  range.setStartAfter(marker)
-  range.collapse(true)
-  selection?.removeAllRanges()
-  selection?.addRange(range)
+  putCaretAfter(marker)
+}
+
+/** Whether the caret still waits where pasting left it, right after `marker`. */
+function caretWaits(editor: HTMLElement, marker: HTMLElement) {
+  const selection = window.getSelection()
+
+  if (document.activeElement !== editor || !selection?.rangeCount || !selection.isCollapsed)
+    return false
+  const { startContainer, startOffset } = selection.getRangeAt(0)
+
+  return startContainer.childNodes[startOffset - 1] === marker
 }
 
 function copySelection(event: ClipboardEvent<HTMLElement>, cut = false) {
@@ -107,10 +125,7 @@ function pasteWords(editor: HTMLElement, text: string) {
 
   range.deleteContents()
   range.insertNode(words)
-  range.setStartAfter(words)
-  range.collapse(true)
-  selection.removeAllRanges()
-  selection.addRange(range)
+  putCaretAfter(words)
 }
 
 export function AnswerPhotoInput({
@@ -225,7 +240,11 @@ export function AnswerPhotoInput({
             chip(file),
           ])
 
+          const waits = caretWaits(el, marker)
+
           marker.replaceWith(...nodes)
+          // Replacing the marker leaves the caret before the photo, and the next words with it.
+          if (waits && nodes.length) putCaretAfter(nodes.at(-1)!)
           changed(el)
         })
       }}
