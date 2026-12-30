@@ -54,3 +54,31 @@ O campo interno `hybridVector` guarda a identificação do modelo, o hash do tre
 O campo fica fora das respostas, dos backups de bot e do arquivo de migração da equipe. A aplicação descarta vetores inválidos ou de outro modelo e recalcula quando o texto muda. A edição e o esquecimento invalidam a cópia correspondente. A expiração, a pausa e a ocultação retiram o registro da busca sem exigir apagar a memória original. Não há armazenamento permanente dos vetores das perguntas.
 
 Veja o [ensaio reproduzível](../../apps/backend/scripts/memory-eval/README.md) para medir acertos, consultas sem resposta e custo de inicialização em uma réplica isolada de teste.
+
+## Ensaio de continuidade de assunto em trabalho privado
+
+O piloto `MEXERICA_MEMORY_RECALL_SUBJECT` fica desligado por padrão. Em perguntas curtas
+em português como «E quem aprova?», o servidor pode consultar a última mensagem humana
+do mesmo trabalho privado. O piloto só usa a menção direta a uma única campanha de nome
+simples. Trocas explícitas, mensagens repassadas e referências ambíguas seguem a consulta
+original. A pista só reordena lembranças que já têm termos em comum com a pergunta. A busca
+por sentido recebe a pergunta original e usa o mesmo orçamento de chamadas.
+
+O teste `routes-memories-recall.mongo.test.ts` compara 30 conversas sintéticas no MongoDB
+usando o mesmo caminho de seleção automática. São seis pares de campanhas em cinco situações.
+Cada conversa roda com e sem a pista, primeiro por palavras e depois no fluxo híbrido com
+vetores determinísticos locais. As duas primeiras lembranças relevantes contam para a medição.
+
+| Situação                                              | Antes            | Com a pista                                |
+| ----------------------------------------------------- | ---------------- | ------------------------------------------ |
+| Um assunto, pergunta curta                            | 4/6              | 6/6                                        |
+| Troca explícita, novo assunto entre os dois primeiros | 6/6              | 6/6                                        |
+| Dois assuntos possíveis                               | Seleção original | Mesma seleção, sem escolher uma referência |
+| Três correções e três retiradas excluídas             | 6/6              | 6/6                                        |
+| Seis restrições de privacidade impediram a seleção    | 6/6              | 6/6                                        |
+
+Os resultados da seleção coincidiram nos dois modos. Uma execução local levou 6,8 s incluindo
+preparação dos dados. A média por consulta, contando os bloqueios, foi de 27,9 → 27,7 ms por
+palavras e de 38,0 → 34,5 ms no fluxo híbrido. A medição cobre a seleção no conjunto sintético,
+com codificação simulada gratuitamente. A qualidade das respostas, outros formatos de pergunta
+e a latência em produção ficam fora dessa medição. A opção exige ativação pelo operador.

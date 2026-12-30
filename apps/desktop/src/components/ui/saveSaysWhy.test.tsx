@@ -439,6 +439,7 @@ async function signInToLinear() {
 
 async function stopTurn() {
   const { usePanelQueueWatchdogs } = await import('../agent/panel/usePanelQueueWatchdogs')
+  const { STOP_NOTICE_INTERVAL } = await import('../../mexerica/chat/stopAnnouncement')
   const tab = { id: 'a', sessionId: 'a', streaming: true, messages: [] }
   const tabs = { current: [tab] }
 
@@ -460,6 +461,7 @@ async function stopTurn() {
   await mount(<Panel />)
   await click('Stop')
   assert.equal((tabs.current[0] as { phase?: unknown }).phase, null)
+  await new Promise((resolve) => setTimeout(resolve, STOP_NOTICE_INTERVAL))
 }
 
 async function changeRole() {

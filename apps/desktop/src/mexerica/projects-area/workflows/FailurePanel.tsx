@@ -10,7 +10,7 @@ import { recoverWorkflowRun } from './client'
 import { GUIDANCE_LIMIT } from './contract'
 import { notifyWorkflowError } from './errors'
 import { HandoffModal } from './HandoffModal'
-import { refreshWorkflows } from './queries'
+import { refreshWorkflows, workflowKeys } from './queries'
 
 import type { RecoverAnswer, Workflow, WorkflowFailure, WorkflowRun } from './contract'
 
@@ -66,9 +66,18 @@ export function FailurePanel({
     {
       mutationFn: (answer: RecoverAnswer) => recoverWorkflowRun(teamId, projectId, run.id, answer),
       onSuccess: refresh,
-      onError: async (error: unknown) => {
+      onError: async (error: unknown, answer) => {
         notifyWorkflowError(error, t('Could not save your decision'))
-        await refresh()
+        await Promise.all([
+          refresh(),
+          ...(answer.choice === 'handoff'
+            ? [
+                queryClient.resetQueries({
+                  queryKey: workflowKeys.handoff(teamId, userId, projectId, run.id),
+                }),
+              ]
+            : []),
+        ])
       },
     },
     queryClient,
@@ -189,7 +198,7 @@ export function FailurePanel({
           {t('If you skip it, the next step is told that this one has no result.')}
         </p>
       )}
-      {handing && (
+      {handing && can('handoff') && (
         <HandoffModal
           teamId={teamId}
           userId={userId}
@@ -197,6 +206,7 @@ export function FailurePanel({
           workflow={workflow}
           run={run}
           stageKey={failure.stageKey}
+          previewVersion={failure.canPreviewHandoff ? failure.version : undefined}
           initialGuidance={words}
           sending={recover.isPending}
           onSend={(sessionId, said) =>

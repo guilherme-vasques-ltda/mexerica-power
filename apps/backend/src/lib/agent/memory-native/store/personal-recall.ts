@@ -189,12 +189,22 @@ const items = (records: AgentMemoryRecord[], mode: 'profile' | 'relevant', now =
       }
     })
 
-export async function personalRecall(input: Owner & { query: string }) {
+export async function personalRecall(input: Owner & { query: string; subject?: string }) {
   if (!input.userId || !input.teamId) return []
-  const filter = { ...personal(input), $and: [await availableTo(input.userId, input.teamId)] }
+  const eligibility = () => availableTo(input.userId, input.teamId).catch(() => undefined)
+  const allowed = await eligibility()
+
+  if (!allowed) return []
+  const policyUnavailable = new Error('Personal recall policy unavailable')
+  const filter = { ...personal(input), $and: [allowed] }
   const words = input.query.trimStart().startsWith('/')
     ? []
     : terms([input.query.slice(0, 2048), ...recallAlternatives(input.query)].join(' '), 18)
+  const subject = input.subject && terms(input.subject, 1)[0]
+  const hits = { $size: { $setIntersection: ['$recallTerms', words] } }
+  const rank = subject
+    ? { $add: [hits, { $cond: [{ $in: [subject, '$recallTerms'] }, words.length + 1, 0] }] }
+    : hits
   const projection = {
     type: 1,
     text: 1,
@@ -221,11 +231,13 @@ export async function personalRecall(input: Owner & { query: string }) {
           fields: { text: 1, title: 1 },
           text: recordText,
           projection: { ...projection, title: 1 },
-          scope: async () => ({
-            ...personal(input),
-            $and: [await availableTo(input.userId, input.teamId)],
-            recallTerms: { $exists: true },
-          }),
+          scope: async () => {
+            const current = await eligibility()
+
+            if (!current) throw policyUnavailable
+
+            return { ...personal(input), $and: [current], recallTerms: { $exists: true } }
+          },
           lexical: (current) =>
             agentMemories()
               .aggregate<AgentMemoryRecord>(
@@ -236,7 +248,7 @@ export async function personalRecall(input: Owner & { query: string }) {
                       ...projection,
                       updatedAt: 1,
                       revision: 1,
-                      hits: { $size: { $setIntersection: ['$recallTerms', words] } },
+                      hits: rank,
                     },
                   },
                   { $sort: { hits: -1, _id: -1 } },
@@ -245,6 +257,10 @@ export async function personalRecall(input: Owner & { query: string }) {
                 { maxTimeMS: 150, allowDiskUse: false },
               )
               .toArray(),
+        }).catch((error: unknown) => {
+          if (error === policyUnavailable) return []
+
+          throw error
         })
       : [],
   ])

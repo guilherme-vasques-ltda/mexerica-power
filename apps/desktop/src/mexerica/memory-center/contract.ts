@@ -88,12 +88,21 @@ export type NotebookItem = NotebookInput & {
 
 type RecordRef = { scope: 'personal' | 'team'; id: string }
 type EntryRef = { sessionId: string; id: string; version: number }
+export type Consultation = { sessionId: string; title: string; at: string; reviewed: boolean }
+export type HistoryVersion = {
+  revision: number
+  text: string
+  at: string
+  origin: Origin
+  consultations?: Consultation[]
+}
 export type CenterCommand =
   | { op: 'settings' }
   | { op: 'configure'; revision: number; change: PreferenceChange }
   | { op: 'reviews' }
   | { op: 'decide'; id: string; revision: number; action: 'accept' | 'dismiss' }
   | ({ op: 'history' } & RecordRef)
+  | { op: 'reviewConsultation'; id: string; revision: number; sessionId: string }
   | ({ op: 'manage'; revision: number; change: MemoryChange } & RecordRef)
   | {
       op: 'batch'
@@ -108,13 +117,23 @@ export type CenterCommand =
   | ({ op: 'share'; audience: string } & EntryRef)
   | ({ op: 'remove'; purge: boolean } & EntryRef)
   | { op: 'takeHome'; sourceChannelId: string; messageId: string; targetBotSessionId: string }
+  | { op: 'personalMessageTask'; sessionId: string }
+  | { op: 'personalMessageDraft'; sessionId: string; messageId: string }
+  | {
+      op: 'rememberPersonalMessage'
+      sessionId: string
+      messageId: string
+      fingerprint: string
+      text: string
+    }
 
 type Results = {
   settings: Preferences
   configure: Preferences
   reviews: { items: Proposal[] }
   decide: { ok: true; outcome: 'archived' | 'corrected' | 'candidate' | 'dismissed' }
-  history: { history: { revision: number; text: string; at: string; origin: Origin }[] }
+  history: { history: HistoryVersion[]; consultationsUnavailable?: true }
+  reviewConsultation: { ok: true }
   manage: { ok: true }
   batch: { ok: true; done: number; conflicts: string[] }
   /** `takeHome` is absent on servers that cannot copy a channel post into a Bot notebook. */
@@ -125,5 +144,8 @@ type Results = {
   share: { item: NotebookItem }
   remove: { ok: true }
   takeHome: { item: NotebookItem }
+  personalMessageTask: { eligible: boolean }
+  personalMessageDraft: { text: string; fingerprint: string }
+  rememberPersonalMessage: { memoryId: string; existing: boolean }
 }
 export type CenterResult<C extends CenterCommand> = Results[C['op']]
