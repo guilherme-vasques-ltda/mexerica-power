@@ -42,7 +42,11 @@ export function store(): KeptChatsStore | null {
 type Session = {
   signal: AbortSignal
   on?: { at: number; value: Promise<boolean | null> }
-  written: Map<string, { at: number; rows: string }>
+  /** Each listing of a team as the server last sent it, before anything is left out. */
+  written: Map<
+    string,
+    { teamId: string; kind: string; at: number; rows: string; all: ListedConversation[] }
+  >
   read: Map<string, { row: ListedConversation; read: Read }>
   opened: Map<string, number>
   confirm: boolean
