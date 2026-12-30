@@ -5804,6 +5804,7 @@
   "Last output": "마지막 출력",
   "Last push": "마지막 푸시",
   "Last read: {date}": "마지막 읽기: {date}",
+  "Last returned evidence": "마지막으로 반려된 증빙",
   "Last round": "마지막 라운드",
   "Last run": "마지막 실행",
   "Last run that worked: {date}": "마지막으로 성공한 실행: {date}",

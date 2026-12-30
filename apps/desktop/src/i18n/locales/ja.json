@@ -5804,6 +5804,7 @@
   "Last output": "最後の出力",
   "Last push": "最終プッシュ",
   "Last read: {date}": "最後の読み取り: {date}",
+  "Last returned evidence": "前回差し戻した証拠",
   "Last round": "最後のラウンド",
   "Last run": "最終実行",
   "Last run that worked: {date}": "最後に成功した実行: {date}",
