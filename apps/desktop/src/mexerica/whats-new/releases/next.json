@@ -339,6 +339,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "Before sending an isolated copy, check what’s saved, selected in Git, and still local.",
+        "pt-BR": "Antes de enviar uma cópia isolada, confira o que foi salvo, selecionado no Git e ainda está só no computador.",
+        "pt-PT": "Antes de enviar uma cópia isolada, verifica o que já está guardado, selecionado no Git e ainda só no computador.",
+        "es": "Antes de enviar una copia aislada, revisa qué está guardado, seleccionado en Git y solo en tu equipo.",
+        "es-AR": "Antes de enviar una copia aislada, revisá qué está guardado, seleccionado en Git y solo en tu equipo.",
+        "fr": "Avant d’envoyer une copie isolée, vérifiez les versions enregistrées, les fichiers sélectionnés dans Git et les modifications locales.",
+        "it": "Prima di inviare una copia isolata, controlla cosa è salvato, selezionato in Git e ancora solo sul computer.",
+        "de": "Prüfe vor dem Senden einer isolierten Kopie, was gespeichert, in Git ausgewählt und noch lokal ist.",
+        "pl": "Przed wysłaniem odizolowanej kopii sprawdź, co zostało zapisane, wybrane w Git i pozostało lokalnie.",
+        "ru": "Перед отправкой изолированной копии проверьте, что сохранено, выбрано в Git и осталось только на компьютере.",
+        "uk": "Перед надсиланням ізольованої копії перевірте, що збережено, вибрано в Git і залишилося лише на комп’ютері.",
+        "id": "Sebelum mengirim salinan terpisah, periksa yang tersimpan, dipilih di Git, dan masih lokal.",
+        "ja": "分離コピーを送信する前に、保存済みの版、Git で選択したファイル、ローカルの編集を確認できます。",
+        "ko": "격리된 사본을 보내기 전에 저장된 버전, Git에서 선택한 파일, 기기에만 남은 편집을 확인할 수 있습니다.",
+        "zh-CN": "发送隔离副本前，可以查看已保存的版本、在 Git 中选中的文件和本地编辑。",
+        "zh-TW": "傳送隔離副本前，可以查看已儲存的版本、在 Git 中選取的檔案與本機編輯。",
+        "th": "ก่อนส่งสำเนาแยก ให้ตรวจดูเวอร์ชันที่บันทึก ไฟล์ที่เลือกใน Git และการแก้ไขที่ยังอยู่ในเครื่อง",
+        "hi": "अलग कॉपी भेजने से पहले देखें क्या सहेजा गया है, Git में क्या चुना गया है और क्या अभी सिर्फ़ कंप्यूटर पर है।",
+        "bn": "আলাদা কপি পাঠানোর আগে দেখুন কী সংরক্ষিত, কী Git-এ বাছাই করা, আর কী শুধু কম্পিউটারে আছে।",
+        "ur": "الگ نقل بھیجنے سے پہلے دیکھیں کیا محفوظ ہے، Git میں کیا منتخب ہے اور کیا ابھی صرف کمپیوٹر پر ہے۔",
+        "gn": "Emondo mboyve peteĩ kopia ijeheguíva, ehecha mba’épa oñeñongatu, ojeporavo Git-pe ha opyta ko komputadórape."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "In the **Control tower**, use **Goals** to follow a number or a list of yours. In projects, compare a decision before and after the change, then confirm it.",
