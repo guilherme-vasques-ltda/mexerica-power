@@ -5,9 +5,11 @@ import { snoozeHourOptions, SNOOZE_MINUTES } from '../conversation-lifecycle/sno
 
 export function TriggerTimeFields({
   value,
+  hourId,
   onChange,
 }: {
   value: string
+  hourId?: string
   onChange: (value: string) => void
 }) {
   const { format } = useClockPresentation()
@@ -18,6 +20,7 @@ export function TriggerTimeFields({
       <legend className="text-secondary">{t('Time')}</legend>
       <div className="grid grid-cols-2 gap-2">
         <AppSelect
+          id={hourId}
           value={hour}
           ariaLabel={t('Hour')}
           options={snoozeHourOptions(format)}

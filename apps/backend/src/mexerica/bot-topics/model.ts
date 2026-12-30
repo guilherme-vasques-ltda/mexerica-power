@@ -63,13 +63,23 @@ export async function topicModelRuntime(
   return instance
 }
 
-export async function readTopicModel(scope: Scope & { sessionId: string }) {
+export async function readPromptModel(scope: Scope & { sessionId: string }) {
   const conversation = await agentConversations().findOne(
-    { ...scope, botTopicOf: { $exists: true }, botTopicModel: { $exists: true } },
-    { projection: { _id: 0, botTopicModel: 1 } },
+    {
+      ...scope,
+      $or: [
+        { botTopicOf: { $exists: true }, botTopicModel: { $exists: true } },
+        { 'delegation.requiredReviewer': { $exists: true } },
+      ],
+    },
+    { projection: { _id: 0, botTopicOf: 1, botTopicModel: 1, delegation: 1 } },
   )
+  const reviewer = conversation?.delegation?.requiredReviewer
 
-  return conversation?.botTopicModel
+  return {
+    pick: reviewer ?? (conversation?.botTopicOf ? conversation.botTopicModel : undefined),
+    strict: Boolean(reviewer),
+  }
 }
 
 /** A restore context whose session may only be started on `modelId`. */
@@ -140,10 +150,19 @@ export async function confirmTopicPromptModel(
   sessionId: string,
   scope: Scope,
   pick: ModelPick,
-  { restore, prepare }: { restore: () => Promise<Record<string, unknown>>; prepare?: boolean },
+  {
+    restore,
+    prepare,
+    strict,
+  }: {
+    restore: () => Promise<Record<string, unknown>>
+    prepare?: boolean
+    strict?: boolean
+  },
 ) {
   const { modelId } = pick
 
+  if (strict && !client.supportsRequiredModel) throw topicRuntimeOutdated()
   if (await onRunningAgent(client, sessionId, modelId)) return
   // No agent to ask: the connection says whether the model can still be used.
   const { provider } = await topicModelRuntime(scope, pick)

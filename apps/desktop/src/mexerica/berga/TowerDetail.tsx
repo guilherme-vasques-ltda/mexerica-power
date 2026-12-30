@@ -249,6 +249,20 @@ export function RequestDetail({
                       <span className="text-secondary"> · {t('Bot {name}', { name: bot })}</span>
                     )}
                   </p>
+                  {step.reviewer && (
+                    <div className="mt-1 break-words text-[12.5px] text-secondary">
+                      <p>
+                        {t('Requested reviewer')} <bdi>{step.reviewer.requestedModel}</bdi>
+                      </p>
+                      {step.reviewer.confirmedModel ? (
+                        <p>
+                          {t('Confirmed reviewer')} <bdi>{step.reviewer.confirmedModel}</bdi>
+                        </p>
+                      ) : (
+                        <p>{t('Reviewer not confirmed')}</p>
+                      )}
+                    </div>
+                  )}
                   {step.routingReason && (
                     <p className="mt-0.5 text-secondary">{step.routingReason}</p>
                   )}

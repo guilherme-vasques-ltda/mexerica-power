@@ -33,6 +33,7 @@ export type BergaRequestView = {
     sessionId?: string
     canOpenInterruptedTask?: true
     reason?: string
+    reviewer?: { requestedModel: string; confirmedModel: string | null }
     reasonCode?: BergaReasonCode
     outcome?: BergaStepOutcomeView
     /** The condition a repeating step waits for, its limits and its attempts; absent for any other step. */
@@ -41,4 +42,14 @@ export type BergaRequestView = {
     usageHeld?: true
     route?: Omit<BergaRoute, 'receiptId'>
   }[]
+}
+
+/** Route details without the internal receipt that proves which route was set. */
+export function stepRouteView(route: BergaRoute): Omit<BergaRoute, 'receiptId'> {
+  return {
+    ...(route.runtimeId ? { runtimeId: route.runtimeId } : {}),
+    ...(route.model ? { model: route.model } : {}),
+    ...(route.effort ? { effort: route.effort } : {}),
+    reason: route.reason,
+  }
 }

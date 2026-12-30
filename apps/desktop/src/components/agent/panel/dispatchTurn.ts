@@ -3,6 +3,11 @@
 import { canvasAtSend } from '../../../activeCanvas.ts'
 import { t } from '../../../i18n/index.ts'
 import { track } from '../../../lib/analytics.ts'
+import {
+  replyFailure,
+  SendUnconfirmed,
+  waitForConfirmedSend,
+} from '../../../mexerica/confirmed-send/confirmedSend.ts'
 import { computerWaitFields } from '../../../mexerica/computer-wait/sendFields.ts'
 import { keepsTurns } from '../../../mexerica/files/keep-send.ts'
 import { receiptTurn } from '../../../mexerica/responses-attachments/handoff.ts'
@@ -44,6 +49,7 @@ export type DispatchTurnCtx = {
   decisionReplyTo?: string
   replyTo?: AgentMessageReply
   completeWait?: (accepted: boolean) => void
+  completeReview?: (accepted: boolean) => void
   onSendFailed?: () => void
   confirmedCrop?: { chat: string; part: TransferUploadPart; accepted: () => void }
 } & Pick<
@@ -73,11 +79,15 @@ export async function runDispatchTurn(
   const crop = ctx.confirmedCrop
   const canvasContext = canvasAtSend(ctx.teamId)
   const trimmed = text.trim()
+  const rejectDraft = () => {
+    ctx.completeReview?.(false)
+    ctx.onSendFailed?.()
+  }
 
   // Every attachment, images included, goes via the transfer store; the runtime gets local files.
   if (filePaths.length > 0 && !ctx.teamId) {
     toast.error(t('No team selected'), t('Select a team before attaching files.'))
-    ctx.onSendFailed?.()
+    rejectDraft()
 
     return
   }
@@ -91,8 +101,14 @@ export async function runDispatchTurn(
       tab?.sessionId !== crop.chat ||
       ctx.uploadingTabsRef.current.has(tabId))
 
-  if ((!trimmed && filePaths.length === 0 && !crop) || !tab || tab.readOnly || badCrop) {
-    ctx.onSendFailed?.()
+  if (
+    (!trimmed && filePaths.length === 0 && !crop) ||
+    !tab ||
+    tab.readOnly ||
+    badCrop ||
+    (modelHint?.required && (ctx.decisionReplyTo || ctx.completeWait || tab.streaming))
+  ) {
+    rejectDraft()
 
     return
   }
@@ -108,7 +124,7 @@ export async function runDispatchTurn(
       t('Remove the video to send your message.'),
     )
     ctx.completeWait?.(false)
-    ctx.onSendFailed?.()
+    rejectDraft()
 
     return
   }
@@ -131,6 +147,7 @@ export async function runDispatchTurn(
     !crop &&
     !receipt &&
     !turnKind &&
+    !modelHint?.required &&
     !ctx.decisionReplyTo &&
     !ctx.completeWait
   const prepared = sentPaths.length
@@ -141,7 +158,7 @@ export async function runDispatchTurn(
 
   if (sentPaths.length && !prepared) {
     ctx.completeWait?.(false)
-    ctx.onSendFailed?.()
+    rejectDraft()
 
     return
   }
@@ -168,6 +185,21 @@ export async function runDispatchTurn(
     : [...baseMessages, userMsg]
   const held = Boolean(ctx.completeWait)
   const sideSend = held || Boolean(current.streaming && current.streamId)
+  const discardPendingReview = () =>
+    ctx.setTabs((previous) =>
+      previous.map((entry) =>
+        entry.id === tabId
+          ? { ...entry, messages: entry.messages.filter((message) => message.id !== messageId) }
+          : entry,
+      ),
+    )
+
+  if (modelHint?.required && sideSend) {
+    discardPendingReview()
+    rejectDraft()
+
+    return
+  }
   const credentialAccess = ctx.sendableCredentialAccess(
     ctx.credentialAccessRef.current.get(tab.sessionId) ?? tab.credentialAccess,
   )
@@ -178,6 +210,7 @@ export async function runDispatchTurn(
       ctx.decisionReplyTo,
       window.api.agentStart({
         decisionReplyTo: ctx.decisionReplyTo,
+        ...(modelHint?.required ? { requiredReview: true as const } : {}),
         streamId,
         sessionId: tab.sessionId,
         agentRuntime: tab.agentRuntime,
@@ -252,7 +285,7 @@ export async function runDispatchTurn(
       return { ...t, ...running, bootQuiet: false, promptSuggestion: null, unsaved }
     }),
   )
-  if (!forkHistory) ctx.syncTranscriptNow({ ...tab, ...running })
+  if (!forkHistory && !modelHint?.required) ctx.syncTranscriptNow({ ...tab, ...running })
   const importForkHistory = forkHistory
     ? window.api.agentSyncConversationTranscript({
         sessionId: tab.sessionId,
@@ -272,11 +305,24 @@ export async function runDispatchTurn(
         ctx.setTabs((prev) => prev.map((t) => (t.id === tabId ? { ...t, unsaved: false } : t)))
       }
 
-      return startTurn(nextMessages)
+      return modelHint?.required
+        ? waitForConfirmedSend(
+            streamId,
+            () => startTurn(nextMessages),
+            (type) => type === 'atlas-review-accepted',
+          )
+        : startTurn(nextMessages)
     })
-    .then(() => crop?.accepted())
+    .then(() => {
+      ctx.completeReview?.(true)
+      crop?.accepted()
+    })
     .catch((err: unknown) => {
-      ctx.onSendFailed?.()
+      rejectDraft()
+      if (modelHint?.required) {
+        if (!(err instanceof SendUnconfirmed)) discardPendingReview()
+        toast.error(t('Could not send the message'), replyFailure(err))
+      }
       // The Inbox shows no transcript: the question it put back needs a reason.
       if (ctx.decisionReplyTo) toast.apiError(t('Could not send your answer'), err)
       turnStartFailed(ctx.setTabs, streamId, tab.sessionId, err)

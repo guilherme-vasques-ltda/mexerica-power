@@ -43,6 +43,7 @@ import { loadBergaContinuity } from '@/mexerica/berga/history'
 import { openNewsTurn } from '@/mexerica/news-only/turn'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 import { withoutQuestionIds } from '@/mexerica/berga/prompt'
+import { requiredReviewerForTurn, reviewerTurnRefused } from '@/mexerica/berga/reviewer-pick'
 import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-connect-reply'
 import { isPublicSearchNotice } from '@/mexerica/engine/public-search-notice'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
@@ -185,6 +186,8 @@ export async function persistPreviewTurnContext(
     return await beginCompactionTurn(args.sessionId, args.teamId, args.userId, requestId)
 
   await resolveTurnReply(args)
+  const requiredReviewer = await requiredReviewerForTurn(args, turnInputMessages(args.messages))
+
   try {
     const ownerRequestId =
       args.signedIn === true &&
@@ -240,6 +243,7 @@ export async function persistPreviewTurnContext(
         ? { notebookSource: { ...notebookSource, streamId: args.run.streamId } }
         : {}),
       ...(ownerRequestId ? { ownerRequestId } : {}),
+      ...(requiredReviewer ? { requiredReviewer } : {}),
       ...(ownerRequestId && directTurnNonce ? { directTurnNonce } : {}),
       ...(pluginWake && args.run.streamId
         ? { pluginWake: { streamId: args.run.streamId, messageId: incoming[0]!.id } }
@@ -267,6 +271,7 @@ export async function persistPreviewTurnContext(
 
     return
   } catch (err: unknown) {
+    if (requiredReviewer) throw reviewerTurnRefused()
     traceAgentChatError('agent.chat.preview_context.error', err, args.run.trace, {})
   }
   // A stale `true` left by an earlier turn is this turn's own answer anyway.
@@ -441,6 +446,9 @@ export async function preparePreviewTurn(
   ])
   // A channel that syncs its thread into the transcript may already hold a queued message.
   const carried = drained.filter((entry) => !args.messages.some((m) => m.id === entry.id))
+
+  if (carried.length && conversation?.claudeCodePreviewContext?.requiredReviewer)
+    throw reviewerTurnRefused()
 
   // Mexerica: only a send typed alone is the owner's own request (owner-typed.ts).
   await settleOwnerRequest({ sessionId, teamId, turnKey: requestId }, carried.length)
