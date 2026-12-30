@@ -334,6 +334,20 @@ test('the original queue and the file permission impose separate deadlines', () 
   expect(lab.readFile(ticket.id, recipient)).toBeUndefined()
 })
 
+test('a consultation can be picked up only once more when the first pickup goes unanswered', () => {
+  const { lab, approve, recipient, advance } = fixture()
+  const request = approve()
+
+  advance(CHECK_IN)
+  expect(lab.pickup(request, recipient)).toBeDefined()
+  advance(CHECK_IN + 10 * 60_000 - 1)
+  expect(lab.pickup(request, recipient)).toBeUndefined()
+  advance(CHECK_IN + 10 * 60_000)
+  expect(lab.pickup(request, recipient)).toBeDefined()
+  expect(lab.pickup(request, recipient)).toBeUndefined()
+  expect(lab.respond(request, recipient, ANSWER)).toBe('late')
+})
+
 test.each(['file', 'link'] as const)(
   'a shortened %s authorization also shortens the issued ticket',
   (which) => {
