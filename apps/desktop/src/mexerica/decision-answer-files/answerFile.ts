@@ -3,6 +3,13 @@ import { fileNameFromPath } from '../../components/agent/panel/textUtils'
 
 import type { AttachmentReference } from '../files/attachment-upload'
 
+export type AnswerFilesPlace = {
+  teamId: string
+  sessionId: string
+  requestId: string
+  revision: number
+}
+
 export type AnswerFile = {
   index: number
   id: string

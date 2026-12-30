@@ -49,7 +49,7 @@ const AGENT_DENIED: [RegExp, RegExp][] = [
   [/./, /^\/personal-credentials(\/|$)/],
   [/^POST$/, /^\/teams\/?$/],
   [/^POST$/, /^\/teams\/discoverable\//],
-  [/^(PUT|PATCH|DELETE)$/, /^\/teams\/[^/]+\/?$/],
+  [/^(PUT|PATCH|DELETE)$/, /^\/teams\/[^/]+(\/avatar)?\/?$/],
   [/^(PUT|PATCH|DELETE)$/, /^\/teams\/[^/]+\/(agent-runtime|allowed-email-domains)\/?$/],
   // Every write to the team's agents and the user's agent fallback, except a
   // runtime's files, login and sign-in requests. A new write route is denied

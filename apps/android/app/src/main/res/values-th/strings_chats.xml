@@ -69,6 +69,7 @@
     <string name="chats_presence_usage">ใช้งานครบโควตา</string>
     <string name="chats_presence_unavailable">ไม่พร้อมใช้งาน</string>
     <string name="chats_presence_note">%1$s %2$s</string>
+    <string name="chats_presence_why_tool">คอมพิวเตอร์เชื่อมต่ออยู่ แต่เครื่องมือไม่พร้อมใช้งาน</string>
     <string name="chats_presence_why_computer">คอมพิวเตอร์ที่เอเจนต์นี้ทำงานอยู่กำลังพักเครื่องหรือขาดการเชื่อมต่อ</string>
     <string name="chats_presence_why_sign_in">เอเจนต์นี้ออกจากระบบบนคอมพิวเตอร์ของตัวเองแล้ว</string>
     <string name="chats_presence_why_usage">เอเจนต์นี้ใช้งานครบโควตาแล้ว</string>

@@ -38,6 +38,18 @@ const agent = { kind: 'agent' as const }
 const personal = { kind: 'personal' as const }
 
 describe('a bot or task never gives its person’s say-so', () => {
+  test('team image changes follow the same token rules as renaming the team', () => {
+    for (const method of ['PUT', 'DELETE']) {
+      for (const path of ['/teams/t1/avatar', '/teams/t1/avatar/']) {
+        expect(cliTokenDenied(run, method, path)).not.toBeNull()
+        expect(cliTokenDenied(agent, method, path)).not.toBeNull()
+        expect(cliTokenDenied({ ...agent, botSessionId: 'bot' }, method, path)).not.toBeNull()
+        expect(cliTokenDenied(personal, method, path)).toBeNull()
+      }
+    }
+    expect(cliTokenDenied(agent, 'GET', '/teams/t1/avatar')).toBeNull()
+  })
+
   test('question cards are answered and resolved by the person or a personal token only', () => {
     for (const path of [
       '/agent/conversations/c1/decisions/q1/answer',

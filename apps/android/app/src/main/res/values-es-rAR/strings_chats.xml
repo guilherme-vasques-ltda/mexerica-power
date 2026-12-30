@@ -71,6 +71,7 @@
     <string name="chats_presence_usage">Sin uso disponible</string>
     <string name="chats_presence_unavailable">No disponible</string>
     <string name="chats_presence_note">%1$s %2$s</string>
+    <string name="chats_presence_why_tool">La computadora está conectada, pero la herramienta no está disponible.</string>
     <string name="chats_presence_why_computer">La computadora donde se ejecuta este Agente está en reposo o desconectado.</string>
     <string name="chats_presence_why_sign_in">El Agente cerró sesión en su computadora.</string>
     <string name="chats_presence_why_usage">Este Agente se quedó sin uso disponible.</string>
