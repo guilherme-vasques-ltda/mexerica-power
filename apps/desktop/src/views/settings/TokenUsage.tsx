@@ -63,7 +63,7 @@ export function TokenUsage({
   // The cost is read by model whatever the grouping, so every grouping shows the same total.
   const models = useTeamUsageQuery(teamId, { ...span, ...where, groupBy: 'model' })
   // The answer kept from another team while this one loads does not count.
-  const imageOffered = models.data?.usageImage === true && !models.isPlaceholderData
+  const imageOffered = models.data?.usageImage === true && models.data.teamId === teamId
   // The same days just before, so a group that grew stands out.
   const previous = useTeamUsageQuery(teamId, {
     ...previousTokenUsageWindow(span),
