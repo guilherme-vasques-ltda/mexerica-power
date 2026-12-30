@@ -597,6 +597,32 @@
         "ur": "پرانے ریکارڈ حذف ہونے کی صورت میں، **آڈٹ لاگ** اب بتاتا ہے کہ سرور ایجنٹوں کی سرگرمی کتنے دن رکھتا ہے۔",
         "gn": "**Registro auditoría rehegua** ohechauka ko’ág̃a mboy ára Agente-kuéra rembiapo oñongatu pe servidor, oñemboguekuévo umi registro itujavéva."
       }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Pointing with Skyberga is much faster on the Mac: the area follows the mouse as you drag, and the crop appears soon after you let go.",
+        "pt-BR": "Apontar com a Skyberga ficou bem mais rápido no Mac: a área acompanha o mouse enquanto você arrasta, e o recorte aparece logo depois que você solta.",
+        "pt-PT": "Apontar com a Skyberga ficou muito mais rápido no Mac: a área acompanha o rato enquanto arrasta, e o recorte aparece logo depois de soltar.",
+        "es": "Señalar con Skyberga es mucho más rápido en el Mac: el área sigue al ratón mientras arrastras y el recorte aparece poco después de soltar.",
+        "es-AR": "Señalar con Skyberga es mucho más rápido en la Mac: el área sigue al mouse mientras arrastrás y el recorte aparece poco después de soltar.",
+        "fr": "Pointer avec Skyberga est bien plus rapide sur Mac : la zone suit la souris pendant que vous la faites glisser, et l’extrait apparaît peu après le relâchement.",
+        "it": "Indicare con Skyberga è molto più veloce sul Mac: l’area segue il mouse mentre trascini e il ritaglio appare poco dopo il rilascio.",
+        "de": "Das Zeigen mit Skyberga ist auf dem Mac viel schneller: Der Bereich folgt der Maus beim Ziehen, und der Ausschnitt erscheint kurz nach dem Loslassen.",
+        "pl": "Wskazywanie ze Skybergą jest na Macu znacznie szybsze: obszar podąża za myszą podczas przeciągania, a wycinek pojawia się tuż po puszczeniu przycisku.",
+        "ru": "Указывать со Skyberga на Mac стало намного быстрее: область следует за мышью при перетаскивании, а фрагмент появляется вскоре после отпускания кнопки.",
+        "uk": "Вказувати зі Skyberga на Mac стало набагато швидше: область рухається за мишею під час перетягування, а фрагмент з’являється невдовзі після відпускання кнопки.",
+        "id": "Menunjuk dengan Skyberga jauh lebih cepat di Mac: area mengikuti mouse saat Anda menyeret, dan potongan gambar muncul segera setelah dilepas.",
+        "ja": "Mac で Skyberga に指し示す操作がずっと速くなりました。ドラッグ中は範囲がマウスに追従し、離すとすぐに切り抜きが表示されます。",
+        "ko": "Mac에서 Skyberga로 가리키기가 훨씬 빨라졌습니다. 드래그하는 동안 영역이 마우스를 따라가고, 놓으면 곧 잘라낸 이미지가 나타납니다.",
+        "zh-CN": "在 Mac 上使用 Skyberga 指向内容快了很多：拖动时区域会跟随鼠标，松开后很快就会显示截图。",
+        "zh-TW": "在 Mac 上使用 Skyberga 指向內容快了很多：拖曳時區域會跟隨滑鼠，放開後很快就會顯示截圖。",
+        "th": "การชี้ด้วย Skyberga บน Mac เร็วขึ้นมาก พื้นที่จะตามเมาส์ขณะที่คุณลาก และภาพที่ตัดจะปรากฏไม่นานหลังจากปล่อย",
+        "hi": "Mac पर Skyberga से दिखाना अब काफ़ी तेज़ है: खींचते समय हिस्सा माउस के साथ चलता है और छोड़ने के थोड़ी ही देर बाद क्रॉप दिखता है।",
+        "bn": "Mac-এ Skyberga দিয়ে দেখানো এখন অনেক দ্রুত: টানার সময় অংশটি মাউসের সঙ্গে চলে, আর ছাড়ার একটু পরেই ক্রপ দেখা যায়।",
+        "ur": "Mac پر Skyberga سے دکھانا اب کافی تیز ہے: گھسیٹتے وقت حصہ ماؤس کے ساتھ چلتا ہے اور چھوڑنے کے تھوڑی دیر بعد کراپ نظر آتا ہے۔",
+        "gn": "Rehechaukávo Skyberga ndive ipya’eve Mac-pe: pe vore oho mouse ndive rembotyryry aja, ha pe ta’anga ojehechauka repoi riremi."
+      }
     }
   ]
 }
