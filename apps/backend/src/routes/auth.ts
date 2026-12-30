@@ -26,6 +26,7 @@ import {
 import { clientIp, signInSource } from '@/lib/request-origin'
 import { zv } from '@/lib/validate'
 import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
+import { emailChange } from '@/mexerica/gestao/email-change'
 import { assertLegacyGoogleSignIn } from '@/mexerica/legacy-google-sign-in'
 import { ownAvatarReview } from '@/mexerica/publication-review/avatars'
 import { ownTaskPreference, patchOwnProfile } from '@/mexerica/task-completion/profile'
@@ -46,6 +47,7 @@ const requireAuth: typeof authMiddleware.requireAuth = (c, n) => authMiddleware.
 export const auth = new Hono<{ Variables: AuthVariables }>()
 auth.route('/social', socialAuth)
 auth.route('/mcp-connections', authMcpConnections)
+auth.route('/email-change', emailChange)
 auth.route('/sessions', authSessions)
 auth.route('/mfa', authMfa)
 auth.route('/ai-consent', authAIConsent)
@@ -115,9 +117,7 @@ auth.post('/password/set', async (c) => {
   return c.json(await startSession(c, user))
 })
 
-// Email OTP sign-in/sign-up for teams not on Google Workspace. Errors follow
-// the AppError envelope (unlike /google/sign-in, whose GraphQL-ish shape is
-// what the external web login page expects).
+// Email sign-in uses the AppError envelope. The external Google login expects its own shape.
 auth.post('/email/request-code', async (c) => {
   const body = (await c.req.json().catch(() => null)) as { email?: unknown } | null
   const email = typeof body?.email === 'string' ? body.email : ''
