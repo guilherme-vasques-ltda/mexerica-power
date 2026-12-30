@@ -74,10 +74,12 @@ async function rig({ before = page('Inbox'), after = page('Inbox') } = {}) {
   await controller.command(owner, { type: 'start', conversationId: 'chat' })
   controller.setPointingRecipient({ id: 'chat', name: 'Skyberga' })
   controller.beginPointing()
-  assert.equal(await controller.capturePointing({ seen: before }), true)
+  const taken = await controller.capturePointing({ seen: before })
 
   return {
     set,
+    taken,
+    state: () => controller.snapshot(owner)?.state,
     sent,
     command,
     preview: () => controller.readCropPreview(owner, 'crop-probe', set.front),
@@ -133,6 +135,19 @@ test('the number counts only when it was the same on both sides of the picture',
     assert.deepEqual(r.sent, [])
     await r.close()
   }
+})
+
+test('a title that changes while the picture is taken leaves no crop, even in the same tab', async () => {
+  const same = await rig()
+  const changed = await rig({ after: page('(1) Inbox') })
+
+  assert.equal(same.taken, true)
+  assert.equal(same.state(), 'confirming_crop')
+  assert.equal(changed.taken, false)
+  assert.notEqual(changed.state(), 'confirming_crop')
+  assert.equal(changed.preview(), null)
+  await same.close()
+  await changed.close()
 })
 
 test('two Returns send once, and leaving or discarding during the look sends nothing', async () => {
