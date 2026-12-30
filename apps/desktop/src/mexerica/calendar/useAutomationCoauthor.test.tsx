@@ -11,6 +11,7 @@ import type {
 } from '../../../shared/mexerica/automation-draft'
 
 const dom = new Window()
+
 for (const [key, value] of Object.entries({
   window: dom,
   document: dom.document,
@@ -67,7 +68,7 @@ test('a pending reply respects edits and cannot fill a different or cancelled de
 
   await act(() => root.render(<Form />))
   await act(() => result.setGoal('Tell me on Fridays about overdue orders'))
-  let writing: Promise<void>
+  let writing = Promise.resolve()
 
   await act(() => {
     writing = result.ask()
@@ -78,6 +79,10 @@ test('a pending reply respects edits and cannot fill a different or cancelled de
     await writing
   })
   assert.equal(current.name, 'My name')
+  assert.equal(current.expression, '30 10 * * 1')
+  assert.equal(result.preview?.expression, '30 10 * * 5')
+  assert.deepEqual(result.suggested, [])
+  await act(() => result.applySchedule())
   assert.equal(current.expression, '30 10 * * 5')
   assert.deepEqual(result.suggested, ['days'])
   answer = Promise.withResolvers()
@@ -119,4 +124,34 @@ test('a pending reply respects edits and cannot fill a different or cancelled de
     ['orders', 'orders', 'returns', 'returns'],
   )
   await act(() => root.unmount())
+})
+
+test('a suggested time stays in preview until the calendar owner applies it', async () => {
+  const host = dom.document.createElement('div')
+
+  dom.document.body.append(host)
+  const root = createRoot(host as unknown as HTMLElement)
+
+  try {
+    answer = Promise.withResolvers()
+    await act(() => root.render(<Form />))
+    await act(() => result.setGoal('Please check on Fridays at midday'))
+    let writing = Promise.resolve()
+
+    await act(() => {
+      writing = result.ask()
+    })
+    await act(async () => {
+      answer.resolve({ hour: 12, minute: 0, days: [5] })
+      await writing
+    })
+    assert.equal(current.expression, initial.expression)
+    assert.equal(result.preview?.expression, '0 12 * * 5')
+    await act(() => result.applySchedule())
+    assert.equal(current.expression, '0 12 * * 5')
+    assert.equal(result.preview, undefined)
+  } finally {
+    await act(() => root.unmount())
+    host.remove()
+  }
 })

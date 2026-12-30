@@ -6,8 +6,21 @@ import { locale, t } from '../../i18n'
 
 import { applyAutomationSuggestion, editedSuggestionFields } from './automationCoauthor'
 
+import type { AutomationSuggestion } from '../../../shared/mexerica/automation-draft'
 import type { SuggestedField } from './automationCoauthor'
 import type { NewAutomationDraft } from './newAutomation'
+
+type ScheduleSuggestion = Pick<AutomationSuggestion, 'hour' | 'minute' | 'days'>
+
+function uneditedSchedule(
+  { hour, minute, days }: ScheduleSuggestion,
+  edited: ReadonlySet<SuggestedField>,
+): ScheduleSuggestion {
+  return {
+    ...(!edited.has('time') && { hour, minute }),
+    ...(!edited.has('days') && { days }),
+  }
+}
 
 export function useAutomationCoauthor(
   teamId: string,
@@ -17,6 +30,7 @@ export function useAutomationCoauthor(
   const [goal, setGoal] = useState('')
   const [writing, setWriting] = useState(false)
   const [suggested, setSuggested] = useState<SuggestedField[]>([])
+  const [schedule, setSchedule] = useState<ScheduleSuggestion>()
   const pending = useRef<symbol | undefined>(undefined)
   const edited = useRef(new Set<SuggestedField>())
   const latest = useRef(draft)
@@ -35,12 +49,19 @@ export function useAutomationCoauthor(
     if (
       (patch.sessionId !== undefined && patch.sessionId !== latest.current.sessionId) ||
       (patch.zone !== undefined && patch.zone !== latest.current.zone)
-    )
+    ) {
       cancel()
+      setSchedule(undefined)
+    }
     const fields = editedSuggestionFields(latest.current, patch)
 
     for (const field of fields) edited.current.add(field)
-    if (fields.length) setSuggested((prior) => prior.filter((field) => !fields.includes(field)))
+    if (fields.length) {
+      const touched = new Set(fields)
+
+      setSuggested((prior) => prior.filter((field) => !touched.has(field)))
+      setSchedule((prior) => prior && uneditedSchedule(prior, touched))
+    }
     latest.current = { ...latest.current, ...patch }
     update(latest.current)
   }
@@ -53,6 +74,7 @@ export function useAutomationCoauthor(
 
     pending.current = request
     setWriting(true)
+    setSchedule(undefined)
     try {
       const suggestion = await window.api.mexericaSuggestAutomationDraft({
         teamId,
@@ -64,7 +86,14 @@ export function useAutomationCoauthor(
       })
 
       if (pending.current !== request) return
-      const result = applyAutomationSuggestion(latest.current, suggestion, edited.current)
+      const { name, instructions } = suggestion
+      const result = applyAutomationSuggestion(
+        latest.current,
+        { name, instructions },
+        edited.current,
+      )
+
+      setSchedule(uneditedSchedule(suggestion, edited.current))
 
       latest.current = result.next
       update(result.next)
@@ -79,14 +108,28 @@ export function useAutomationCoauthor(
     }
   }
 
+  const applySchedule = () => {
+    if (!schedule) return
+    const result = applyAutomationSuggestion(latest.current, schedule, edited.current)
+
+    latest.current = result.next
+    update(result.next)
+    setSuggested((prior) => Array.from(new Set([...prior, ...result.filled])))
+    setSchedule(undefined)
+  }
+  const preview = schedule && applyAutomationSuggestion(draft, schedule, new Set()).next
+
   return {
     goal,
     setGoal: (text: string) => {
       cancel()
+      setSchedule(undefined)
       setGoal(text)
     },
     writing,
     suggested,
+    preview: preview?.expression !== draft.expression ? preview : undefined,
+    applySchedule,
     change,
     ask,
     cancel,

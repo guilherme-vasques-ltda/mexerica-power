@@ -25,7 +25,7 @@ Switch from **Week** to **Next 7 days** to see what your Agents and Berga will r
 
 ### Drafting a new automation with an Agent
 
-On Desktop, open a new automation from Calendar, select the conversation and use **Ask the Bot** with a goal. Name, instructions, time and days can be suggested. For example, asking for Friday updates only when an order is late puts Friday in the schedule and the condition in the instructions. An edited field keeps the person's value. Switching the conversation or time zone discards a suggestion still writing. Review the destination and the next run, then select **Create automation**. Suggestions use the selected conversation's AI in a session without tools and are available when the server enables the feature.
+On Desktop, open a new automation from Calendar, select the conversation and use **Ask the Bot** with a goal. Name and instructions can fill the draft. If the Agent proposes a different schedule, check the preview and select **Apply** to replace the time picked in Calendar. For example, asking for Friday updates only when an order is late puts Friday in the schedule and the condition in the instructions. An edited field keeps the person's value. Switching the conversation or time zone discards a suggestion still writing. Review the destination and the next run, then select **Create automation**. Suggestions use the selected conversation's AI in a session without tools and are available when the server enables the feature.
 
 ## Triggers (Automations)
 

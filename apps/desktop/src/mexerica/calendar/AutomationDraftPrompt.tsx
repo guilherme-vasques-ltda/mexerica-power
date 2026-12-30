@@ -6,6 +6,9 @@ import { fieldClass } from '../../components/ui/input-group'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
+import { scheduleSummary } from '../../views/triggers/cron'
+
+import { nextRunLine } from './nextRunLine'
 
 import type { useAutomationCoauthor } from './useAutomationCoauthor'
 
@@ -27,6 +30,11 @@ export function AutomationDraftPrompt({
   const offer = useQuery(options(teamId), queryClient)
 
   if (offer.data !== true) return null
+  const preview = draft.preview && {
+    triggerType: 'cron' as const,
+    cronExpression: draft.preview.expression,
+    timeZone: draft.preview.zone,
+  }
 
   return (
     <div className="space-y-2 rounded-lg bg-surface-muted p-3">
@@ -58,6 +66,18 @@ export function AutomationDraftPrompt({
           </>
         )}
       </div>
+      {preview && (
+        <div className="space-y-1 text-xs text-secondary">
+          <p>
+            {t('Schedule')} · {t('Suggested by the Bot')}
+          </p>
+          <p>{scheduleSummary(preview)}</p>
+          <p>{nextRunLine(preview, preview.timeZone)}</p>
+          <Button type="button" size="sm" variant="secondary" onClick={draft.applySchedule}>
+            {t('Apply')}
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

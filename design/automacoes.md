@@ -20,7 +20,7 @@ Em **Mês**, depois dos filtros, quatro ou mais horários futuros da mesma autom
 
 ### Sugestão ao criar no Calendário
 
-Em uma automação nova, escolha a conversa, descreva o que quer acompanhar e use **Pedir ao Agente**. Nome, instruções, horário e dias preenchidos pela sugestão ficam marcados. Por exemplo, “me avise na sexta se houver atrasos” mantém a condição nas instruções e propõe sexta-feira na agenda. Se você editou a hora, o Agente pode propor o dia sem alterar a hora. Trocar a conversa ou o fuso descarta uma resposta que ainda esteja a caminho. Confira o destino e a próxima execução antes de escolher **Criar automação**. A sugestão usa a IA da conversa e está disponível quando o servidor anuncia o recurso.
+Em uma automação nova, escolha a conversa, descreva o que quer acompanhar e use **Pedir ao Agente**. Nome e instruções preenchidos pela sugestão ficam marcados. O horário selecionado no Calendário vale até você escolher **Aplicar** na proposta de agenda. Por exemplo, “me avise na sexta se houver atrasos” mantém a condição nas instruções e propõe sexta-feira na agenda. Se você editou a hora, o Agente pode propor o dia sem alterar a hora. Trocar a conversa ou o fuso descarta uma resposta que ainda esteja a caminho. Confira o destino e a próxima execução antes de escolher **Criar automação**. A sugestão usa a IA da conversa e está disponível quando o servidor anuncia o recurso.
 
 ## 5.21 Editor de automações
 

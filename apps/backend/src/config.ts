@@ -54,6 +54,7 @@ import {
 import { mexericaHeldMessagesEnabled } from './config/mexerica-held-messages'
 import { mexericaLoopsEnabled } from './config/mexerica-loops'
 import {
+  automationDraftEnabled,
   mexericaWorkflowRepairsEnabled,
   mexericaWorkflowsEnabled,
 } from './config/mexerica-workflows'
@@ -173,6 +174,7 @@ export const config = {
   mexericaWorkflows: mexericaWorkflowsEnabled(),
   mexericaWorkflowConfirmations: bool('MEXERICA_WORKFLOW_CONFIRMATIONS', true),
   mexericaWorkflowRepairs: mexericaWorkflowRepairsEnabled(),
+  mexericaAutomationDraft: automationDraftEnabled(),
   mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),
   mexericaMcpCallAudit: mexericaMcpCallAuditConfig(),
   mexericaConnectorUsage: mexericaConnectorUsageConfig(),
