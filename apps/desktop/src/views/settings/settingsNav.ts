@@ -152,6 +152,22 @@ function normalizeSearch(text: string): string {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
+    .replace(/\s+/g, ' ')
+}
+
+function matchRank(words: string[], needle: string, terms: string[]): number {
+  let rank = Infinity
+
+  for (const word of words) {
+    const text = normalizeSearch(word)
+
+    if (text === needle) return 0
+    if (text.startsWith(needle)) rank = Math.min(rank, 1)
+    else if (text.includes(needle)) rank = Math.min(rank, 2)
+    else if (terms.every((term) => text.includes(term))) rank = Math.min(rank, 3)
+  }
+
+  return rank
 }
 
 export function filterSettingsNavGroups(
@@ -161,31 +177,34 @@ export function filterSettingsNavGroups(
   const needle = normalizeSearch(query.trim())
 
   if (!needle) return groups
+  const terms = needle.split(' ')
 
   return groups
-    .map((group) => ({
-      ...group,
-      items: group.items.flatMap((item) => {
-        const targets = item.searchTargets ?? []
-        const searchTarget =
-          targets.find(({ keywords }) =>
-            keywords.some((word) => normalizeSearch(word) === needle),
-          ) ??
-          targets.find(({ keywords }) =>
-            keywords.some((word) => normalizeSearch(word).startsWith(needle)),
-          ) ??
-          targets.find(({ keywords }) =>
-            keywords.some((word) => normalizeSearch(word).includes(needle)),
+    .flatMap((group) => {
+      const matches = group.items
+        .flatMap((item) => {
+          const target = item.searchTargets
+            ?.map(({ key, keywords }) => ({ key, rank: matchRank(keywords, needle, terms) }))
+            .sort((a, b) => a.rank - b.rank)[0]
+          const labelRank = matchRank([item.label], needle, terms)
+          const targetMatch =
+            target && Number.isFinite(target.rank) && target.rank <= labelRank ? target : undefined
+          const rank = Math.min(
+            labelRank,
+            matchRank(item.keywords ?? [], needle, terms),
+            targetMatch?.rank ?? Infinity,
           )
 
-        if (searchTarget) return [{ ...item, searchTarget: searchTarget.key }]
+          if (!Number.isFinite(rank)) return []
 
-        return [item.label, ...(item.keywords ?? [])].some((word) =>
-          normalizeSearch(word).includes(needle),
-        )
-          ? [item]
-          : []
-      }),
-    }))
-    .filter((group) => group.items.length > 0)
+          return [{ item: targetMatch ? { ...item, searchTarget: targetMatch.key } : item, rank }]
+        })
+        .sort((a, b) => a.rank - b.rank)
+
+      return matches.length === 0
+        ? []
+        : [{ group: { ...group, items: matches.map(({ item }) => item) }, rank: matches[0].rank }]
+    })
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ group }) => group)
 }

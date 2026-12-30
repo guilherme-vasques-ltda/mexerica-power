@@ -73,3 +73,66 @@ test('searching for what the Privacy switch turns off finds Privacy', () => {
   assert.deepEqual(keys('apple'), ['account.authentication'])
   assert.deepEqual(keys('no such setting'), [])
 })
+
+test('finds incomplete words in any order while tolerating missing accents and extra spaces', () => {
+  const icon = settingsNavGroups('user')[0].items[0].icon
+  const groups = [
+    {
+      title: 'Você',
+      items: [
+        {
+          key: 'device.appearance',
+          label: 'Aparência',
+          icon,
+          keywords: ['Horário de silêncio'],
+        },
+      ],
+    },
+  ]
+
+  for (const query of ['horario silencio', '  SILÊN   HORÁ  ', 'silencio horário']) {
+    assert.equal(filterSettingsNavGroups(groups, query)[0]?.items[0]?.key, 'device.appearance')
+  }
+  assert.deepEqual(filterSettingsNavGroups(groups, 'horário semanal'), [])
+  assert.strictEqual(filterSettingsNavGroups(groups, '  '), groups)
+})
+
+test('ranks closer matches first and opens the matching destination', () => {
+  const icon = settingsNavGroups('user')[0].items[0].icon
+  const groups = [
+    {
+      title: 'Você',
+      items: [{ key: 'first', label: 'Dark computer display', icon }],
+    },
+    {
+      title: 'Equipe',
+      items: [
+        {
+          key: 'memory',
+          label: 'Memories and instructions',
+          icon,
+          searchTargets: [
+            { key: 'shared', keywords: ['Team memory display'] },
+            { key: 'personal', keywords: ['Display memory settings'] },
+            { key: 'rules', keywords: ['Memories and instructions rules'] },
+          ],
+        },
+        { key: 'second', label: 'Display', icon },
+      ],
+    },
+  ]
+  const display = filterSettingsNavGroups(groups, 'display')
+  const memory = filterSettingsNavGroups(groups, 'display memory')
+  const reversed = filterSettingsNavGroups(groups, 'settings disp')
+  const exactLabel = filterSettingsNavGroups(groups, 'Memories and instructions')
+
+  assert.deepEqual(
+    display[0].items.map(({ key }) => key),
+    ['second', 'memory'],
+  )
+  assert.equal(memory[0]?.items[0]?.searchTarget, 'personal')
+  assert.equal(reversed[0]?.items[0]?.searchTarget, 'personal')
+  assert.equal(exactLabel[0]?.items[0]?.key, 'memory')
+  assert.equal(exactLabel[0]?.items[0]?.searchTarget, undefined)
+  assert.deepEqual(filterSettingsNavGroups(groups, 'team personal'), [])
+})
