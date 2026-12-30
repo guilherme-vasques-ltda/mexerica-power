@@ -4,18 +4,24 @@ import { serveDueAgents } from './agent-sweep'
 import { ringDueBells } from './bell'
 import { revokeBlockedTeamLinks } from './team-block'
 
+import type { Scope } from './store'
+
 const TICK_MS = 5_000
 
 type SweepOptions = {
   global: boolean
-  allowed: readonly unknown[]
+  allowed: readonly Scope[]
   disabledTeams: readonly string[]
 }
 
 /** Runs `pass` on its own timer while the bridge is on, one at a time; returns how to stop it. */
 function startSweep(
   { global, allowed, disabledTeams }: SweepOptions,
-  pass: (skipTeams: readonly string[]) => Promise<unknown>,
+  pass: (
+    skipTeams: readonly string[],
+    limit?: number,
+    allowed?: readonly Scope[],
+  ) => Promise<unknown>,
   failed: string,
 ): () => void {
   if (!global && !allowed.length) return () => {}
@@ -23,7 +29,7 @@ function startSweep(
   const timer = setInterval(() => {
     if (running) return
     running = true
-    void pass(disabledTeams)
+    void pass(disabledTeams, undefined, global ? undefined : allowed)
       .catch((error: unknown) => logError(failed, error))
       .finally(() => {
         running = false

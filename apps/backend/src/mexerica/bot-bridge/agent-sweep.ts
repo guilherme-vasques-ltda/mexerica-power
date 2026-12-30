@@ -5,12 +5,20 @@ import { logError } from '@/lib/observability'
 
 import { AgentApiError, agentClients } from './agent-clients'
 import { account, agentProviders } from './agents'
-import { bridgeLinks, channelGuard, channelText, hash, member, unavailable } from './store'
+import {
+  bridgeLinks,
+  channelGuard,
+  channelText,
+  hash,
+  member,
+  sweepScope,
+  unavailable,
+} from './store'
 import { append } from './turns'
 
 import type { AgentProvider } from './agent-clients'
 import type { AgentState } from './agents'
-import type { Link } from './store'
+import type { Link, Scope } from './store'
 
 const CLAIM_MS = 120_000
 const FAST_MS = 10_000
@@ -18,12 +26,15 @@ const SLOW_MS = 60_000
 
 type Due = Link & { provider: AgentProvider; agent: AgentState }
 
-async function claimOne(skipTeams: readonly string[]): Promise<Due | null> {
+async function claimOne(
+  skipTeams: readonly string[],
+  allowed?: readonly Scope[],
+): Promise<Due | null> {
   const claim = randomUUID()
   const now = new Date()
   const claimed = await bridgeLinks().findOneAndUpdate(
     {
-      teamId: { $nin: [...skipTeams] },
+      ...sweepScope(skipTeams, allowed),
       provider: { $in: [...agentProviders] },
       revoked: { $ne: true },
       bearer: { $exists: true },
@@ -153,11 +164,15 @@ export async function serveAgent(link: Due) {
   }
 }
 
-export async function serveDueAgents(skipTeams: readonly string[] = [], limit = 10) {
+export async function serveDueAgents(
+  skipTeams: readonly string[] = [],
+  limit = 10,
+  allowed?: readonly Scope[],
+) {
   let done = 0
 
   for (; done < limit; done++) {
-    const link = await claimOne(skipTeams)
+    const link = await claimOne(skipTeams, allowed)
 
     if (!link) break
     await serveAgent(link)
