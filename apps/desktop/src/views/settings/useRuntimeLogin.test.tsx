@@ -104,6 +104,7 @@ test('an available, unknown or absent model state, or another provider, leaves n
 test('only a key sent to the completed attempt reports a saved-key sign-in', async () => {
   const fixtures = [
     { answer: 'key', completeAttempt: 'a', expected: 'key' },
+    { answer: 'key', completeAttempt: 'a', expected: 'unknown' },
     { answer: 'browser code', completeAttempt: 'a', expected: 'account' },
     { answer: 'key', completeAttempt: 'b', expected: 'account' },
   ]
@@ -123,12 +124,16 @@ test('only a key sent to the completed attempt reports a saved-key sign-in', asy
     const expiresAt = '2099-01-01T00:00:00Z'
 
     Object.assign(Reflect.get(dom, 'api'), {
-      atlasSubmitRuntimeLoginCode: async () => ({
-        attemptId: 'a',
-        expiresAt,
-        state: 'awaiting_authorization',
-        codeSubmitted: true,
-      }),
+      atlasSubmitRuntimeLoginCode: async () => {
+        if (expected === 'unknown') throw new Error('Lost response')
+
+        return {
+          attemptId: 'a',
+          expiresAt,
+          state: 'awaiting_authorization',
+          codeSubmitted: true,
+        }
+      },
       atlasGetRuntimeLogin: async () => ({
         attemptId: completeAttempt,
         expiresAt,
@@ -138,7 +143,12 @@ test('only a key sent to the completed attempt reports a saved-key sign-in', asy
     try {
       await act(async () => root.render(createElement(Probe)))
       assert.equal(login?.login?.attemptId, 'a')
-      await act(async () => login?.submitCode(answer, answer === 'key' ? 'key' : undefined))
+      await act(async () => {
+        const sent = login!.submitCode(answer, answer === 'key' ? 'key' : undefined)
+
+        if (expected === 'unknown') await assert.rejects(sent, /Lost response/u)
+        else await sent
+      })
       assert.deepEqual(methods, [], 'the submission alone does not complete the sign-in')
       await act(async () => new Promise((resolve) => setTimeout(resolve, 2_030)))
       assert.deepEqual(methods, [expected])

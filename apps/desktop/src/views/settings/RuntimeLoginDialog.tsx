@@ -75,7 +75,8 @@ export function RuntimeLoginDialog({
     (method) => {
       if (method === 'key')
         toast.info(t('API key saved'), t('The connection is checked on the first request.'))
-      else toast.success(t('{name} is now signed in.', { name: instance.label }))
+      else if (method === 'account')
+        toast.success(t('{name} is now signed in.', { name: instance.label }))
       onClose(true)
     },
     false,

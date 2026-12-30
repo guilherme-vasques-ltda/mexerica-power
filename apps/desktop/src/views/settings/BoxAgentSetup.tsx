@@ -63,7 +63,7 @@ export function BoxAgentSetup({
   const [name, setName] = useState(() => defaultAgentName(agents, provider))
   const [creating, setCreating] = useState(false)
   const [created, setCreated] = useState<DeviceAgentInstance | null>(null)
-  const [ready, setReady] = useState<false | 'account' | 'key'>(false)
+  const [ready, setReady] = useState<false | 'account' | 'key' | 'unknown'>(false)
   const [draft, setDraft] = useState(() => providerDraft(undefined, 'none'))
   const [providerError, setProviderError] = useState<string | null>(null)
   const left = useRef(false)
@@ -219,12 +219,16 @@ export function BoxAgentSetup({
           <p className="text-[15px] font-medium text-main">
             {ready === 'key'
               ? t('API key saved')
-              : t('{name} is ready on {computer}', { name: label, computer: device.label })}
+              : ready === 'account'
+                ? t('{name} is ready on {computer}', { name: label, computer: device.label })
+                : t('Done')}
           </p>
           <p className="text-[13px] text-secondary">
             {ready === 'key'
               ? t('The connection is checked on the first request.')
-              : t('Bots and tasks can now run on it.')}
+              : ready === 'account'
+                ? t('Bots and tasks can now run on it.')
+                : null}
           </p>
         </div>
       ) : instance ? (
