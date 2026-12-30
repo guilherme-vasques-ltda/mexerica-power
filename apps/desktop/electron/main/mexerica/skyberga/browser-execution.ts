@@ -4,9 +4,24 @@ import { isQuickShortcut } from './quick-input.ts'
 import { destructive } from './surface-policy.ts'
 import type { Surface } from './safety-gate.ts'
 
-const LOCAL_HOST = /^(?:(?:.*\.)?localhost|127(?:\.\d{1,3}){3}|\[::1\])$/u
+// The last form is an IPv4 address of 127.0.0.0/8 mapped into IPv6, as the URL parser writes it.
+const LOCAL_HOST =
+  /^(?:(?:.*\.)?localhost|127(?:\.[0-9]{1,3}){3}|\[::1\]|\[::ffff:7f[0-9a-f]{2}:[0-9a-f]{1,4}\])$/u
 const EXECUTION_PATH =
-  /^\/(?:terminals\/\d+\/?|(?:notebooks|lab\/(?:workspaces\/[^/]+\/)?tree)\/[^?#]+\.ipynb\/?)$/u
+  /^\/(?:terminals\/[0-9]+\/?|(?:notebooks|lab\/(?:workspaces\/[^/]+\/)?tree)\/[\s\S]+\.ipynb\/?)$/u
+
+/** Decoded once, with repeated slashes joined and in lower case; a bad escape keeps it as written. */
+function readPath(pathname: string): string {
+  let path = pathname
+
+  try {
+    path = decodeURIComponent(pathname)
+  } catch {
+    // Not a valid encoding: the path is compared as written.
+  }
+
+  return path.replace(/\/{2,}/gu, '/').toLowerCase()
+}
 
 /** The same rule the native helpers apply to whole addresses; an origin alone only matches Colab. */
 export function isExecutionPage(value: unknown): boolean {
@@ -17,7 +32,8 @@ export function isExecutionPage(value: unknown): boolean {
   const host = hostname.replace(/\.$/u, '')
 
   return (
-    host === 'colab.research.google.com' || (LOCAL_HOST.test(host) && EXECUTION_PATH.test(pathname))
+    host === 'colab.research.google.com' ||
+    (LOCAL_HOST.test(host) && EXECUTION_PATH.test(readPath(pathname)))
   )
 }
 

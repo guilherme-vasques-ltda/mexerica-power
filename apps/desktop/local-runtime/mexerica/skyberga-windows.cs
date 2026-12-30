@@ -336,18 +336,36 @@ static class Windows {
     return url.Host == "" ? url.Scheme + ":" : url.Scheme + "://" + url.Host + (url.IsDefaultPort || url.Port < 0 ? "" : ":" + url.Port) + "/";
   }
 
+  /** Percent escapes read once; a bad one keeps the path as written. */
+  static string Decoded(string path) {
+    if (Regex.IsMatch(path, "%(?![0-9A-Fa-f]{2})")) return path;
+    try {
+      return Regex.Replace(path, "(?:%[0-9A-Fa-f]{2})+", run => new UTF8Encoding(false, true).GetString(
+        Enumerable.Range(0, run.Length / 3).Select(at => Convert.ToByte(run.Value.Substring(at * 3 + 1, 2), 16)).ToArray()));
+    } catch (ArgumentException) { return path; }
+  }
+
+  /** This computer: localhost, ::1 or 127.0.0.0/8, also when mapped into IPv6. */
+  static bool Loopback(Uri url, string host) {
+    if (host == "localhost" || host.EndsWith(".localhost", StringComparison.Ordinal) ||
+        Regex.IsMatch(host, @"^127(?:\.[0-9]{1,3}){3}$")) return true;
+    System.Net.IPAddress address;
+    // This runtime may spell ::1 out in full, so the address is compared, not its text.
+    if (url.HostNameType != UriHostNameType.IPv6 || !System.Net.IPAddress.TryParse(url.DnsSafeHost, out address)) return false;
+    var bytes = address.GetAddressBytes();
+    return address.Equals(System.Net.IPAddress.IPv6Loopback) ||
+      (bytes.Take(10).All(part => part == 0) && bytes[10] == 255 && bytes[11] == 255 && bytes[12] == 127);
+  }
+
   internal static bool PageTakesExecution(Uri url) {
     if (url.Scheme != "http" && url.Scheme != "https") return false;
     var host = url.Host.ToLowerInvariant().TrimEnd('.');
     if (host == "colab.research.google.com") return true;
-    // This runtime may spell ::1 out in full, so the address is compared, not its text.
-    System.Net.IPAddress address;
-    var local = host == "localhost" || host.EndsWith(".localhost", StringComparison.Ordinal) ||
-      Regex.IsMatch(host, @"^127(?:\.[0-9]{1,3}){3}$") ||
-      (url.HostNameType == UriHostNameType.IPv6 && System.Net.IPAddress.TryParse(url.DnsSafeHost, out address) &&
-        address.Equals(System.Net.IPAddress.IPv6Loopback));
-    return local && Regex.IsMatch(url.AbsolutePath,
-      @"^/(?:terminals/[0-9]+/?|(?:notebooks|lab/(?:workspaces/[^/]+/)?tree)/[^?#]+\.ipynb/?)$");
+    if (!Loopback(url, host)) return false;
+    // The path as the browser wrote it: this runtime rewrites escapes in AbsolutePath.
+    var written = Regex.Match(url.OriginalString, @"^[^/]*//[^/?#]*([^?#]*)").Groups[1].Value;
+    var path = Regex.Replace(Decoded(written), "/{2,}", "/").ToLowerInvariant();
+    return Regex.IsMatch(path, @"^/(?:terminals/[0-9]+/?|(?:notebooks|lab/(?:workspaces/[^/]+/)?tree)/[\s\S]+\.ipynb/?)\z");
   }
 }
 

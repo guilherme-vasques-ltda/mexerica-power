@@ -726,7 +726,20 @@ private final class TabTrack {
 }
 private var tabTrack: TabTrack?
 
-private let executionPath = #"^/(?:terminals/[0-9]+/?|(?:notebooks|lab/(?:workspaces/[^/]+/)?tree)/[^?#]+\.ipynb/?)$"#
+private let executionPath =
+    #"^/(?:terminals/[0-9]+/?|(?:notebooks|lab/(?:workspaces/[^/]+/)?tree)/[\s\S]+\.ipynb/?)\z"#
+
+/// This computer: localhost, ::1 or 127.0.0.0/8, also when mapped into IPv6.
+private func loopback(_ host: String) -> Bool {
+    if host == "localhost" || host.hasSuffix(".localhost") ||
+        host.range(of: #"^127(?:\.[0-9]{1,3}){3}$"#, options: .regularExpression) != nil { return true }
+    var address = in6_addr()
+    guard inet_pton(AF_INET6, host.trimmingCharacters(in: CharacterSet(charactersIn: "[]")), &address) == 1
+    else { return false }
+    let bytes = withUnsafeBytes(of: address) { Array($0) }
+    if bytes.dropLast().allSatisfy({ $0 == 0 }) { return bytes[15] == 1 }
+    return bytes.prefix(10).allSatisfy { $0 == 0 } && bytes[10] == 0xff && bytes[11] == 0xff && bytes[12] == 127
+}
 
 func pageTakesExecution(_ url: URL) -> Bool {
     guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
@@ -734,9 +747,12 @@ func pageTakesExecution(_ url: URL) -> Bool {
           let host = components.host?.lowercased().replacingOccurrences(of: #"\.$"#, with: "", options: .regularExpression)
     else { return false }
     if host == "colab.research.google.com" { return true }
-    let local = host == "localhost" || host.hasSuffix(".localhost") || host == "::1" || host == "[::1]" ||
-        host.range(of: #"^127(?:\.[0-9]{1,3}){3}$"#, options: .regularExpression) != nil
-    return local && components.percentEncodedPath.range(of: executionPath, options: .regularExpression) != nil
+    guard loopback(host) else { return false }
+    // Decoded once, with repeated slashes joined; a bad escape keeps the path as written.
+    let written = components.percentEncodedPath
+    let path = (written.removingPercentEncoding ?? written)
+        .replacingOccurrences(of: "/{2,}", with: "/", options: .regularExpression).lowercased()
+    return path.range(of: executionPath, options: .regularExpression) != nil
 }
 
 // The pages a browser window shows, as origins only: never a path, a query, a title or any page text.
