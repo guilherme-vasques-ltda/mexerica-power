@@ -35,7 +35,7 @@ const POST = 'nuphos-tools_channel_post'
 /** One turn with Full Access, where only what the server cannot be sure of asks the person. */
 function turn(provider = 'opencode') {
   const log = createPreviewToolLog()
-  const calls = callsById(provider)
+  const calls = callsById(provider, log.states)
   const update = (title: string, fields: Input, id = ID) => {
     const parsed = parseToolUpdate(id, {
       sessionUpdate: 'tool_call_update',
@@ -50,14 +50,21 @@ function turn(provider = 'opencode') {
   }
 
   return {
-    starts: (title: string, rawInput: Input, id = ID) =>
-      update(title, { sessionUpdate: 'tool_call', status: 'pending', rawInput }, id),
+    known: (id = ID) => log.states.get(id),
+    starts: (title: string, rawInput?: Input, fields: Input = {}) =>
+      update(title, { sessionUpdate: 'tool_call', status: 'pending', rawInput, ...fields }),
     runs: (title: string, rawInput: Input, id = ID) =>
       update(title, { status: 'in_progress', rawInput }, id),
     ends: (title: string, id = ID) => update(title, { status: 'completed', rawOutput: 'ok' }, id),
-    async asks(title: string | undefined, rawInput?: Input, id = ID) {
+    async asks(title: string | undefined, rawInput?: Input, id = ID, fields: Input = {}) {
       let card: { input?: unknown } | undefined
-      const toolCall = { toolCallId: id, title: title ?? UNNAMED, kind: 'other', rawInput }
+      const toolCall = {
+        toolCallId: id,
+        title: title ?? UNNAMED,
+        kind: 'other',
+        rawInput,
+        ...fields,
+      }
 
       await handleOpenAbPermissionRequest(
         {
@@ -145,7 +152,7 @@ describe('a call asked about by an id that named another one', () => {
     expect(await late.asks(READ, read)).toBe('card')
   })
   test('the unknown call carries no input that could belong to the other one', () => {
-    const calls = callsById('opencode')
+    const calls = callsById('opencode', new Map())
     const toolCall = { toolCallId: ID, title: 'bash', rawInput: { command: 'ls' } }
     const request = { sessionId: 'session', toolCall, options } as never
 
@@ -206,6 +213,27 @@ describe('a call asked about by an id that named another one', () => {
     beside.runs(READ, { channelId: 'channel-2' })
     expect(await beside.asks(READ, { channelId: 'channel-2' })).toBe('card')
   })
+  test('a call inherits nothing from the ended one under its id', async () => {
+    const next = turn()
+    const push = { command: 'git push --force', cwd: '/work' }
+
+    next.starts(READ, {})
+    next.runs(READ, read)
+    expect(await next.asks(READ, read)).toBe('allowed')
+    next.ends(READ)
+    next.starts('bash', { cwd: '/work' })
+    next.runs('bash', push)
+    expect(await next.asks('bash', push)).toBe('card')
+    expect(next.known()?.mcpToolName).toBeUndefined()
+  })
+  test('a call announced while another runs under its id leaves both unknown', async () => {
+    const both = turn()
+
+    both.starts(READ, {})
+    both.starts(READ, {})
+    both.runs(READ, read)
+    expect(await both.asks(READ, read)).toBe('card')
+  })
   test('the other runtimes are read as before', async () => {
     const claude = turn('claude-code')
 
@@ -241,5 +269,28 @@ describe('Codex, which asks by the id alone', () => {
     codex.starts(...mcp('channel_read', read))
     codex.starts(...mcp('memory_get', { memoryId: 'm' }))
     expect(await codex.asks(undefined)).toBe('card')
+  })
+  test('reads a command under the id of an ended call as the command it is', async () => {
+    const codex = turn('codex')
+    const push = { command: 'git push --force', cwd: '/work' }
+
+    codex.starts(...mcp('channel_read', read))
+    codex.ends(mcp('channel_read', read)[0])
+    codex.starts('git push --force', push, { kind: 'execute' })
+    expect(await codex.asks(undefined, push, ID, { kind: 'execute' })).toBe('card')
+  })
+  test('is asked nothing about one file change after another call, and asked about two at once', async () => {
+    const edit = { kind: 'edit', content: [{ type: 'diff', path: 'a.txt', newText: 'a' }] }
+    const one = turn('codex')
+
+    one.starts(...mcp('channel_read', read))
+    one.ends(mcp('channel_read', read)[0])
+    one.starts('Editing files', undefined, edit)
+    expect(await one.asks(undefined, undefined, ID, { kind: 'edit' })).toBe('allowed')
+    const two = turn('codex')
+
+    two.starts('Editing files', undefined, edit)
+    two.starts('Editing files', undefined, edit)
+    expect(await two.asks(undefined, undefined, ID, { kind: 'edit' })).toBe('card')
   })
 })

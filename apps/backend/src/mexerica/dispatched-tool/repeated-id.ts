@@ -16,9 +16,13 @@ const hasFields = (input: unknown) =>
 const onlyFolder = (input: unknown) =>
   !hasFields(input) || Object.keys(input as object).every((field) => field === 'cwd')
 
-/** One turn's calls: a request that cannot be told which call it is about is an unknown tool. */
-export function callsById(provider: string | undefined) {
+/**
+ * One turn's calls: a request that cannot be told which call it is about is an unknown tool.
+ * `known` is what the turn keeps of each call by its id; a new call inherits nothing from it.
+ */
+export function callsById(provider: string | undefined, known: Map<string, KnownTool>) {
   const calls = new Map<string, string>()
+  const open = new Set<string>()
   const ended = new Set<string>()
   const askedEmpty = new Set<string>()
   const repeated = new Set<string>()
@@ -29,6 +33,7 @@ export function callsById(provider: string | undefined) {
       // Only the runtime's own updates carry `acpCall`; the ones the server adds do not.
       if (!byId || !acpCall) return
       if (status === 'completed' || status === 'failed') {
+        open.delete(toolCallId)
         ended.add(toolCallId)
 
         return
@@ -37,10 +42,13 @@ export function callsById(provider: string | undefined) {
       // alone. One announced with its input was already running beside the call that ended.
       const announced = acpCall.started && (provider === 'codex' || onlyFolder(rawInput))
 
-      if (announced && ended.delete(toolCallId)) {
+      if (acpCall.started && open.has(toolCallId)) repeated.add(toolCallId)
+      else if (announced && ended.delete(toolCallId)) {
         calls.delete(toolCallId)
         askedEmpty.delete(toolCallId)
+        known.delete(toolCallId)
       }
+      if (acpCall.started) open.add(toolCallId)
       if (!hasFields(rawInput) || (provider === 'opencode' && acpCall.started)) return
       const call = JSON.stringify([mcpToolId ?? acpCall.callKind, rawInput])
 
