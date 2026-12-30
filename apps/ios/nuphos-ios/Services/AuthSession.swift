@@ -487,6 +487,7 @@ final class AuthSession {
         do {
             let result = try await read(token)
             guard generation == expected, self.token == token else { return }
+            AccountAPI.keepConsentVersion(server: result.version)
             aiConsentVersion = result.version
             aiConsentAccepted = result.accepted
         } catch { if generation == expected, !Task.isCancelled { aiConsentError = error.localizedDescription } }
