@@ -8,6 +8,7 @@ import { redisEnabled } from '@/lib/redis'
 import { isAccountDisabled } from '@/mexerica/account-standing'
 import { berga } from '@/mexerica/berga/hooks'
 import { startReserveRecovery } from '@/mexerica/reserve-recovery'
+import { startRoutineReconnectSweep } from '@/mexerica/routine-reconnect/decide'
 import { processScheduledTrigger } from '@/mexerica/scheduled-trigger-job'
 import {
   BOX_PREWAKE_JOB,
@@ -48,6 +49,7 @@ const HELD_FLUSH_JOB = 'flush-held-deliveries'
 let _queue: Queue | undefined
 let _worker: Worker | undefined
 let stopReserveRecovery: (() => void) | undefined
+let stopRoutineReconnectSweep: (() => void) | undefined
 
 /** Returns `true` if the scheduler started, `false` if it was skipped (Redis
  *  disabled). Throws when Redis is enabled but misconfigured. */
@@ -188,6 +190,7 @@ export async function initTriggerScheduler(): Promise<boolean> {
 
   startMissedRunDetector()
   stopReserveRecovery = startReserveRecovery(_queue)
+  stopRoutineReconnectSweep = startRoutineReconnectSweep()
 
   logEvent('info', 'agent.trigger_scheduler.initialized', {
     cron_trigger_count: cron.triggers,
@@ -202,6 +205,8 @@ export async function stopTriggerWorkers(): Promise<void> {
   stopMissedRunDetector()
   stopReserveRecovery?.()
   stopReserveRecovery = undefined
+  stopRoutineReconnectSweep?.()
+  stopRoutineReconnectSweep = undefined
   await _worker?.close()
   _worker = undefined
 }
