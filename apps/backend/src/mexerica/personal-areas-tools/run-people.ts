@@ -9,47 +9,15 @@ import {
   operation as personOperation,
 } from '../personal-people/model'
 
-import {
-  DATA_NOTE,
-  matches,
-  MAX_LISTED,
-  opId,
-  page,
-  saved,
-  SUGGESTED,
-  suggestion,
-  valid,
-} from './run-shared'
-import { detailsMatch, emailsOf, phonesOf, sameDetails, similarNames } from './same-person'
+import { opId, page, saved, SUGGESTED, suggestion, valid } from './run-shared'
+import { findPeople, personView } from './run-people-find'
+import { emailsOf, phonesOf, sameDetails, similarNames } from './same-person'
 
 import type { Change, From, Run } from './run-shared'
-import type { Fields as PersonFields, Person } from '../personal-people/model'
-
-const HISTORY_SHOWN = 3
+import type { Fields as PersonFields } from '../personal-people/model'
 
 export const PEOPLE_RUN = {
-  async personal_people_find(owner, data, store) {
-    const { people } = await store.people.snapshot(owner)
-    const query = data.query as string | undefined
-    const found = people.filter(
-      (person) =>
-        matches(
-          query,
-          person.name,
-          person.relation,
-          person.notes,
-          person.contact,
-          ...(person.log ?? []).map((line) => line.text),
-        ) ||
-        (query !== undefined && detailsMatch(query, person)),
-    )
-
-    return {
-      note: DATA_NOTE,
-      people: found.slice(0, MAX_LISTED).map(personView),
-      more: found.length > MAX_LISTED,
-    }
-  },
+  personal_people_find: findPeople,
   async personal_person_create(owner, data, store, from) {
     const { people } = await store.people.snapshot(owner)
     const candidate = data as { name: string; contact?: string; notes?: string }
@@ -105,7 +73,7 @@ export const PEOPLE_RUN = {
 
     if (!person)
       throw new AppError(404, 'not_found', 'No contact with this id. Find it again first.')
-    const { id, rev, ...before } = person
+    const { id, rev, createdRev: _creation, ...before } = person
     const log = data.addNote
       ? [...(before.log ?? []), logLine(data.addNote as string, from)].slice(-MAX_LOG)
       : before.log
@@ -245,22 +213,6 @@ function replaced(before: PersonFields, asked: Partial<Record<Field, string>>): 
 
     return [{ field, from: from.slice(0, 200), to: to.slice(0, 200) }]
   })
-}
-
-/** What a contact looks like to the model: enough to recognize the person and see what is known. */
-function personView({ id, name, relation, contact, notes, log }: Person) {
-  return {
-    id,
-    name,
-    ...(relation ? { relation } : {}),
-    ...(contact ? { contact } : {}),
-    ...(notes ? { notes: notes.slice(0, 280) } : {}),
-    ...(log?.length
-      ? {
-          history: log.slice(-HISTORY_SHOWN).map(({ at, text }) => ({ at: at.slice(0, 10), text })),
-        }
-      : {}),
-  }
 }
 
 function logLine(text: string, from?: From) {

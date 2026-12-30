@@ -22,6 +22,8 @@ export type LoopControlSummary = {
 }
 
 export type Scope = Pick<ThreadActor, 'teamId' | 'userId'>
+import type { RequestSource } from './request-source'
+
 export type Action =
   | { kind: 'bot'; name: string; role: string; avatar?: string; summary?: string }
   | { kind: 'handoff'; botId: string; title: string; prompt: string }
@@ -40,6 +42,7 @@ export type Proposal = Scope & {
   originChannelId?: string
   turnKey?: string
   ownerEvent?: string
+  requestSource?: RequestSource
   /** The owner's stop points the proposing turn was under, for the job a handoff opens. */
   stopPoints?: string[]
   automatic?: boolean
@@ -48,7 +51,7 @@ export type Proposal = Scope & {
   newBotId: string
   createdAt: Date
   expiresAt: Date
-  decision?: 'accept' | 'decline'
+  decision?: 'accept' | 'decline' | 'draft'
   leaseUntil?: Date
   result?: Receipt
 }
@@ -124,6 +127,7 @@ export function card(proposal: Proposal) {
     kind: action.kind,
     name: proposal.name,
     originSessionId: proposal.originSessionId,
+    ...(proposal.originChannelId ? { originChannelId: proposal.originChannelId } : {}),
     ...actionDetails(action),
     createdAt: proposal.createdAt.toISOString(),
   }

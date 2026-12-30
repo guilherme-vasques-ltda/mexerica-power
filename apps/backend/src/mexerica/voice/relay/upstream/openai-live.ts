@@ -3,13 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { AppError } from '@/lib/errors'
 
 import { voiceOnly } from '../loudness'
-import {
-  connectProviderSocket,
-  openaiLiveTarget,
-  openProviderSocket,
-  providerFailed,
-  providerSocketError,
-} from '../../provider-socket'
+import { providerFailed, providerSocketError } from '../../provider-socket'
 
 import {
   commandOf,
@@ -17,19 +11,15 @@ import {
   objectOf,
   offsets,
   parse,
-  sessionStart,
   SKIPPED,
 } from './openai-live-messages'
-import { abandon, closeQuietly, started } from './openai-live-start'
+import { abandon, closeQuietly, openLiveSession } from './openai-live-start'
 
 import type { LiveEvent as Event, Note } from './openai-live-messages'
-import type { LiveSocket } from './openai-live-start'
-import type { SaidBefore } from '../call-history'
+import type { LiveSocket, OpenAILiveOptions } from './openai-live-start'
 import type { Redacted } from '../redact'
 import type { Upstream, UpstreamCloseReason, UpstreamEvent, UpstreamListener } from './types'
-import type { OpenProviderSocket } from '../../provider-socket'
 
-const START_TIMEOUT_MS = 15_000
 /** How long a closing session may take to confirm, with its final billed seconds. */
 const CLOSE_WAIT_MS = 5_000
 const QUEUED_AUDIO_SECONDS = 5
@@ -40,20 +30,6 @@ const DROP_LIMIT = 3
 const DROP_WINDOW_MS = 10_000
 /** Event ids remembered to drop a repeated event. */
 const SEEN_MAX = 512
-
-export type OpenAILiveOptions = {
-  key: string
-  model: string
-  voice: string
-  /** Fixed server text only; never the person's, the Bot's or the chat's words. */
-  instructions: string | Promise<string>
-  /** What was said in this same call before its last session was lost, already redacted. */
-  before?: SaidBefore[]
-  onEvent: UpstreamListener
-  open?: OpenProviderSocket
-  timeoutMs?: number
-  signal?: AbortSignal
-}
 
 class OpenAILiveSession implements Upstream {
   expiresAt?: Date
@@ -270,25 +246,7 @@ class OpenAILiveSession implements Upstream {
  * a failure while it opens may leave the key in doubt.
  */
 export async function startOpenAILive(options: OpenAILiveOptions): Promise<Upstream> {
-  const timeoutMs = options.timeoutMs ?? START_TIMEOUT_MS
-  const socket: LiveSocket = await connectProviderSocket(
-    options.open ?? openProviderSocket,
-    openaiLiveTarget(options.key),
-    timeoutMs,
-    options.signal,
-  )
-  const ready = started(socket, timeoutMs, options.signal)
-
-  // The socket opens while they are put together; one that fails meanwhile ends the wait.
-  const instructions = await Promise.race([options.instructions, ready.then(() => '')])
-
-  try {
-    socket.send(JSON.stringify(sessionStart({ ...options, instructions })))
-  } catch {
-    closeQuietly(socket)
-    throw providerFailed()
-  }
-  const expiresAt = await ready
+  const { socket, expiresAt } = await openLiveSession(options)
   const session = new OpenAILiveSession(socket, options.onEvent)
 
   session.expiresAt = expiresAt

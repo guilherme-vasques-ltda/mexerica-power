@@ -3,6 +3,7 @@ import { callJson, teamQuery } from './http'
 import type {
   AgentTrigger,
   AgentTriggerItems,
+  AgentTriggerQuote,
   CreateAgentTriggerInput as NewTrigger,
   RunAgentTriggerResult,
   UpdateAgentTriggerInput as TriggerPatch,
@@ -46,6 +47,17 @@ export async function createAgentTrigger(
   input: CreateAgentTriggerInput,
   teamId: string,
 ): Promise<AgentTrigger> {
+  if (input.copyFrom) {
+    const { id, configRevision } = input.copyFrom
+    const { name, messageTemplate, targetSessionId, dedupeKey } = input
+
+    return callJson<AgentTrigger>(
+      'POST',
+      `/agent/triggers/${encodeURIComponent(id)}/copy${teamQuery(teamId)}`,
+      { name, messageTemplate, targetSessionId, dedupeKey, configRevision },
+    )
+  }
+
   return callJson<AgentTrigger>('POST', '/agent/triggers', { ...input, teamId })
 }
 
@@ -68,6 +80,20 @@ export async function agentTriggerItems(
   return callJson<AgentTriggerItems>(
     'GET',
     `/agent/triggers/${encodeURIComponent(triggerId)}/items${teamQuery(teamId)}`,
+  )
+}
+
+export async function agentTriggerQuote(
+  triggerId: string,
+  itemId: string,
+  versionId: string,
+  teamId: string,
+) {
+  const query = new URLSearchParams({ teamId, versionId })
+
+  return callJson<AgentTriggerQuote>(
+    'GET',
+    `/agent/triggers/${encodeURIComponent(triggerId)}/items/${encodeURIComponent(itemId)}/quote?${query}`,
   )
 }
 

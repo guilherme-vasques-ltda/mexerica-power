@@ -2,10 +2,13 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useDb } from '@/lib/test/doubles/db'
 import { useModels } from '@/lib/test/doubles/models'
 import { createFakeInstructionsCollection } from '@/lib/test/fake-instructions-collection'
+
+import { CONTENT_RULE } from '@/mexerica/agent-prompt/content-rule'
 
 import type { AgentInstruction } from '@/models'
 
@@ -203,6 +206,19 @@ describe('loadInstructionsBlock', () => {
     seed({ title: 'Rule' })
     failReads = true
     expect(await loadInstructionsBlock(TEAM_ID.toHexString(), 'user-a')).toBeNull()
+  })
+
+  test('the content rule arrives even when nothing else could be read', async () => {
+    const was = config.mexericaAgentContentRule
+
+    config.mexericaAgentContentRule = true
+    failReads = true
+    try {
+      expect(await loadInstructionsBlock(TEAM_ID.toHexString(), 'user-a')).toBe(CONTENT_RULE)
+      expect(await loadInstructionsBlock('not-a-team', 'user-a')).toBe(CONTENT_RULE)
+    } finally {
+      config.mexericaAgentContentRule = was
+    }
   })
 })
 

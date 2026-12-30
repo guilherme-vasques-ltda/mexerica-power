@@ -11,13 +11,16 @@ import { overviewQueues } from './agent-queues'
 import { SPACE_TOOL } from '../specialists/berga-tool'
 
 import { alwaysLoaded } from './always-loaded'
+import { invalidDeadlineTurn } from './deadline-reference'
 import { directorTools } from './director-tools'
 import { MEXERICA_DOCS_TOOL } from './docs-tool'
 import { berga } from './hooks'
+import { captureRequestSource } from './request-source'
 import { ownerAsked } from './owner-asked'
 import { privateTurn } from './private-turn'
 
 export { offeredEmailFollowUp } from './email-follow-up-tool'
+export { offeredProjectDecisions } from './project-decision-tool'
 import { loopActionTools } from './proposal-loop-control'
 import { consult, noEdit, proposedBot, request, stop, text } from './tools-input'
 import { TOWER_TOOL } from './tower-tool'
@@ -27,6 +30,7 @@ import type {
   PreviewToolContext,
   PreviewToolModule,
 } from '@/lib/claude-code-preview/preview-tool-context'
+import type { RequestSource } from './request-source'
 import type { ToolHandler, ToolResult } from '@/lib/mcp/protocol'
 
 const LEADER_READS = new Set([
@@ -45,6 +49,8 @@ type Input = {
     locale: string
     originChannelId?: string
     ownerRequestId?: string
+    callerTurnKey?: string
+    requestSource?: RequestSource
   }
   turnKey: string
 }
@@ -73,12 +79,18 @@ function tool<T extends z.ZodType>(
               'A new request from the owner is required. Check the existing request instead.',
             )
           }
+          if (name === 'berga_delegate' && invalidDeadlineTurn(ctx, data.data))
+            return toolError('Ask Berga in a private turn.')
           const scope = { teamId, userId }
           const originChannelId =
             ctx.turnOrigin === 'trigger' ? await ownerBotChat(sessionId, userId) : undefined
 
           if (ctx.turnOrigin === 'trigger' && !originChannelId)
             return toolError('The private chat changed.')
+          const requestSource =
+            name === 'berga_delegate' || name === 'berga_consult'
+              ? await captureRequestSource(ctx, originChannelId)
+              : undefined
           const result = await run(
             {
               scope,
@@ -87,6 +99,8 @@ function tool<T extends z.ZodType>(
                 sessionId,
                 locale,
                 originChannelId,
+                requestSource,
+                ...(ctx.callerTurnKey ? { callerTurnKey: ctx.callerTurnKey } : {}),
                 ...(ctx.ownerRequestId ? { ownerRequestId: ctx.ownerRequestId } : {}),
               },
               turnKey,
@@ -130,7 +144,7 @@ async function overview({ scope, actor }: Input) {
     towerPage(scope, undefined, true),
     catalogBerga(scope, { forAgent: true }),
     listBergaOverviewRequests({ ...scope, sessionId: actor.sessionId }),
-    bergaBrief(scope),
+    bergaBrief(scope, { forAgent: true }),
     berga().delegationGuide?.(scope) ?? null,
   ])
 

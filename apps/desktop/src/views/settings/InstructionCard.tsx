@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Eye as EyeIcon, Pencil as PencilIcon, Trash2 as Trash2Icon } from 'lucide-react'
 
@@ -10,12 +11,14 @@ import type { Instruction } from '../../types/instructions'
 
 export function InstructionCard({
   instruction,
+  active,
   canEdit,
   busy,
   onToggle,
   onOpen,
   onDelete,
 }: {
+  active?: boolean
   instruction: Instruction
   canEdit: boolean
   busy: boolean
@@ -27,11 +30,14 @@ export function InstructionCard({
     <div
       className={clsx(
         'rounded-xl border border-line-control p-4 transition-opacity',
-        !instruction.enabled && 'opacity-60',
+        (active === false || !instruction.enabled) && 'opacity-60',
       )}
     >
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
+          {active !== undefined && (
+            <span className="text-xs text-secondary">{active ? t('Active') : t('Paused')}</span>
+          )}
           <p className="truncate text-[13.5px] font-medium text-main">{instruction.title}</p>
           <p className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-[12.5px] text-tertiary">
             {instruction.content}

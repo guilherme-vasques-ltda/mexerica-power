@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { requestPeriodConfirmation } from '../../shared/mexerica/answer-suggestion'
+
 import { History, Inbox } from 'lucide-react'
 import { useCallback, useEffect } from 'react'
 
@@ -140,7 +142,11 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
           reason,
         ),
       () => {
-        if ('suggestedFrom' in reply && reply.suggestedFrom)
+        if (
+          'suggestedFrom' in reply &&
+          reply.suggestedFrom &&
+          !requestPeriodConfirmation(reply.suggestedFrom)
+        )
           toast.success(
             t('Berga answered: {answer}', {
               answer: reply.choices?.join(', ') ?? reply.text ?? '',

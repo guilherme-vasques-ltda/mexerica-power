@@ -1,4 +1,5 @@
 // What a project's Bot works with (MEP-1974): an overview, the wiki and the rules.
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { FileText, Settings2 } from 'lucide-react'
 
@@ -7,9 +8,11 @@ import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
 import { queryClient } from '../../../lib/query/client'
 import { openProjectPage } from '../../projects/project-page'
+import { DecisionExplorer } from '../../projects/DecisionExplorer'
 import { ProjectNotes } from '../../projects/ProjectNotes'
 import {
   projectNotesQuery,
+  useCapability,
   useProjectNotesEnabled,
   useProjectRulesEnabled,
 } from '../../projects/queries'
@@ -40,6 +43,9 @@ type Props = {
 
 export function ContextPanel({ teamId, project, tab, ruleId, onGo }: Props) {
   const keepsRules = useProjectRulesEnabled(teamId)
+  const [visited, setVisited] = useState(tab === 'wiki')
+
+  if (!visited && tab === 'wiki') setVisited(true)
 
   return (
     <>
@@ -61,7 +67,11 @@ export function ContextPanel({ teamId, project, tab, ruleId, onGo }: Props) {
         {tab === 'overview' && (
           <Overview teamId={teamId} project={project} keepsRules={keepsRules} onGo={onGo} />
         )}
-        {tab === 'wiki' && <Wiki teamId={teamId} projectId={project.id} />}
+        {visited && (
+          <div hidden={tab !== 'wiki'}>
+            <Wiki teamId={teamId} projectId={project.id} />
+          </div>
+        )}
         {tab === 'rules' && keepsRules && (
           <RulesPanel
             teamId={teamId}
@@ -87,11 +97,11 @@ function Overview({
     { ...projectNotesQuery(teamId, userId, project.id, 'active'), enabled: keepsNotes },
     queryClient,
   )
-  const latest = (notes.data ?? [])
+  const latest = (notes.isError ? [] : (notes.data ?? []))
     .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, LATEST)
   const rules = project.rules ?? []
-  const active = rules.filter((rule) => rule.active).length
+  const active = rules.filter((rule) => rule.active && rule.state !== 'expired').length
 
   return (
     <div className="project-home-stack">
@@ -126,12 +136,20 @@ function Overview({
           <button type="button" className="project-home-link" onClick={() => onGo('rules')}>
             {t('{active} in force, {drafts} as drafts', {
               active,
-              drafts: rules.length - active,
+              drafts: rules.filter((rule) => !rule.active).length,
             })}
           </button>
         </section>
       )}
-      {latest.length > 0 && (
+      {notes.isError && (
+        <div>
+          <p className="project-home-note">{t('Could not load decisions.')}</p>
+          <Button size="sm" variant="ghost" onClick={() => void notes.refetch()}>
+            {t('Try again')}
+          </Button>
+        </div>
+      )}
+      {!notes.isError && latest.length > 0 && (
         <section>
           <h3>{t('Notes')}</h3>
           <ul className="project-home-notes">
@@ -161,6 +179,8 @@ function Overview({
 function Wiki({ teamId, projectId }: { teamId: string; projectId: string }) {
   const keepsNotes = useProjectNotesEnabled(teamId)
   const keepsDocuments = useDeliverablesEnabled(teamId)
+  const userId = useCurrentUser()?.id ?? ''
+  const decisions = useCapability(teamId, 'decisions')
 
   return (
     <div className="project-home-stack">
@@ -181,8 +201,21 @@ function Wiki({ teamId, projectId }: { teamId: string; projectId: string }) {
           </Button>
         </div>
       )}
+      {decisions && userId && (
+        <DecisionExplorer
+          teamId={teamId}
+          userId={userId}
+          initialProject={projectId}
+          fixedProject
+          atSource
+        />
+      )}
       {keepsNotes ? (
-        <ProjectNotes teamId={teamId} projectId={projectId} />
+        <ProjectNotes
+          key={JSON.stringify([teamId, projectId])}
+          teamId={teamId}
+          projectId={projectId}
+        />
       ) : (
         !keepsDocuments && <p className="project-home-note">{t('Nothing saved yet.')}</p>
       )}

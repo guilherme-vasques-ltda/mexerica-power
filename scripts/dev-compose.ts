@@ -27,11 +27,14 @@ export type S3Keys = { access: string; secret: string }
 
 /** The main checkout's secrets, else fresh ones; a running stack's S3 keys win over both. */
 export function stackEnvText(example: string, existing: string | null, running: S3Keys | null) {
+  const jwt = hex()
   const text =
     existing ??
-    example
-      .replace(/^NUPHOS_JWT_SECRET=.*$/m, `NUPHOS_JWT_SECRET=${hex()}`)
-      .replace(/^S3_SECRET_KEY=.*$/m, `S3_SECRET_KEY=${hex()}`)
+    withEnv(example, {
+      ...(/^MEXERICA_JWT_SECRET=/m.test(example) ? { MEXERICA_JWT_SECRET: jwt } : {}),
+      NUPHOS_JWT_SECRET: jwt,
+      S3_SECRET_KEY: hex(),
+    })
 
   return running
     ? text

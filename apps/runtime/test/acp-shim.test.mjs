@@ -2232,3 +2232,23 @@ test('minimax runs `mcode acp` with its .minimax directory shared from the runti
     assert.equal(prompt[1].text, 'hi')
   })
 })
+
+test('OpenCode reloads approvals when a session changes MCP servers', async () => {
+  await withShim('opencode', async ({ call }) => {
+    await call('initialize', { protocolVersion: 1 })
+    const load = async (name) => {
+      const { seen } = (
+        await call('session/load', {
+          ...session('Review.'),
+          sessionId: 's1',
+          mcpServers: [{ name, type: 'http', url: 'http://127.0.0.1:1/mcp', headers: [] }],
+        })
+      ).result
+      return JSON.parse(seen.env.OPENCODE_CONFIG_CONTENT).permission
+    }
+    assert.equal((await load('my.server'))['my_server_*'], 'ask')
+    const changed = await load('other')
+    assert.equal(changed['other_*'], 'ask')
+    assert.equal(changed['my_server_*'], undefined)
+  })
+})

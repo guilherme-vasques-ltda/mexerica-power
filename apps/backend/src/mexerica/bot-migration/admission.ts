@@ -20,6 +20,11 @@ export function requireMigrationAccess(signedIn: boolean) {
 // file references. A session id is a UUID allocated by newImportBatch.
 export async function checkMigration(archive: BotBundleArchive, signedIn: boolean) {
   requireMigrationAccess(signedIn)
+  await checkBundleInstructions(archive)
+  await checkMigrationSkills(archive)
+}
+
+export async function checkBundleInstructions(archive: BotBundleArchive) {
   for (const bot of [...archive.manifest.bots, ...archive.manifest.chats]) {
     await assertNoSecretInInstructions(bot.instructions)
     const files = 'files' in bot ? bot.files : []
@@ -27,7 +32,6 @@ export async function checkMigration(archive: BotBundleArchive, signedIn: boolea
     for (const text of [bot.instructions, ...bot.schedules.map((schedule) => schedule.prompt)])
       importedFileReferences(text, files, '00000000-0000-4000-8000-000000000000')
   }
-  await checkMigrationSkills(archive)
 }
 
 // Only the destination's advertised model IDs are valid. Never use a source

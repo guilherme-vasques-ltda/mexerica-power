@@ -21,6 +21,7 @@ export type BergaProposal = {
   kind?: 'bot' | 'handoff' | 'loop_control'
   botId?: string
   originSessionId?: string
+  originChannelId?: string
   operation?: BergaLoopControlOperation
   loopId?: string
   loopSummary?: BergaLoopControlSummary

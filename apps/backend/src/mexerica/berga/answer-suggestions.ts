@@ -89,7 +89,7 @@ export function suggestionKey(request: InputRequest): string | null {
 }
 
 /** The part of an answer worth keeping: options still on the card, or short words with no secret. */
-function plainAnswer(
+export function plainAnswer(
   request: InputRequest,
   answer: DecisionAnswer,
 ): Pick<StatedAnswer, 'choices' | 'text'> | null {
@@ -121,7 +121,7 @@ function ensureIndex(): Promise<unknown> {
   return indexed
 }
 
-const sameAnswer = (
+export const sameAnswer = (
   a: Pick<StatedAnswer, 'choices' | 'text'>,
   b: Pick<StatedAnswer, 'choices' | 'text'>,
 ) => JSON.stringify([a.choices, a.text]) === JSON.stringify([b.choices, b.text])
@@ -181,28 +181,32 @@ export async function rememberAnswer(
   }
 }
 
-/** The answer to suggest for an open question; null when there is none, or the last two disagree. */
-export async function suggestAnswer(
-  conversation: AgentConversation,
-  requestId: string,
-): Promise<AnswerSuggestion | null> {
+/** Keep silence and disagreement distinct from an empty history for additional sources. */
+export async function suggestionHistory(conversation: AgentConversation, requestId: string) {
   const { userId, teamId } = conversation
   const request = conversation.inputRequests?.find((entry) => entry.id === requestId)
   const key = request?.status === 'open' ? suggestionKey(request) : null
 
-  if (!teamId || !key) return null
+  if (!teamId || !key || !request) return null
   const answers = await statedAnswers({ userId, teamId }, key)
   const [last, previous] = answers
+  const blocked =
+    answers.some(({ stated }) => stated.muted) ||
+    Boolean(last && previous && !sameAnswer(last.stated, previous.stated))
 
-  if (!last || answers.some(({ stated }) => stated.muted)) return null
-  if (previous && !sameAnswer(last.stated, previous.stated)) return null
+  if (!last || blocked) return { key, request, blocked, suggestion: null }
   const { stated, ...source } = last
-
-  return {
+  const suggestion: AnswerSuggestion = {
     ...source,
     ...(stated.choices ? { choices: stated.choices } : { text: stated.text }),
     answeredAt: stated.at.toISOString(),
   }
+
+  return { key, request, blocked, suggestion }
+}
+
+export async function suggestAnswer(conversation: AgentConversation, requestId: string) {
+  return (await suggestionHistory(conversation, requestId))?.suggestion ?? null
 }
 
 /** The suggestion a person confirmed, when it is still the one the server makes; null otherwise. */

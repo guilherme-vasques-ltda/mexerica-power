@@ -19,7 +19,7 @@ function chatOn(stack: Stack, sessionId: string, ownerId: string, runtimeId: str
     await db.collection('agent_conversations').insertOne({ sessionId: process.argv[2],
       teamId: process.argv[3], userId: process.argv[4], runtimeId: process.argv[5],
       runtimeLabel: 'Claude Code', title: 'On the shared computer', participantIds: [],
-      createdAt: now, updatedAt: now })`,
+      createdAt: now, updatedAt: now, lastActiveAt: now })`,
     sessionId,
     stack.teamId,
     ownerId,

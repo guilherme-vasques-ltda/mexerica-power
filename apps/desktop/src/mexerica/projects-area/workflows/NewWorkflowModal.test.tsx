@@ -45,6 +45,19 @@ const templates = {
       ],
     },
     {
+      id: 'confirmation-wait',
+      title: 'Wait for a confirmation',
+      stages: [
+        {
+          key: 'confirmation',
+          title: 'Wait for confirmation',
+          kind: 'confirmation_wait',
+          timeoutMinutes: 60,
+        },
+        { key: 'announce', title: 'Announce', kind: 'notify', timeoutMinutes: 5 },
+      ],
+    },
+    {
       id: 'incident-triage',
       title: 'Triage an incident',
       stages: [
@@ -417,6 +430,52 @@ test('maps invalid_session and unexpected create errors to toasts and keeps the 
       'fallback toast',
     )
     assert.deepEqual(view.closed, [])
+  } finally {
+    await view.close()
+  }
+})
+
+test('the confirmation template requires a source and event, with a bounded default deadline', async () => {
+  const view = await mount()
+
+  try {
+    const template = () => view.container.querySelector('select[aria-label="Modelo"]')
+
+    await settle(
+      () => Boolean(template()?.querySelector('[value="confirmation-wait"]')),
+      'template',
+    )
+    const input = (label: string) =>
+      [...view.container.querySelectorAll('label')]
+        .find((field) => field.textContent?.trim() === label)
+        ?.querySelector('input') ?? null
+    const create = () => button(view.container, 'Criar fluxo de trabalho')
+
+    assert.equal(input('Referência do webhook assinado'), null)
+    await setValue(template(), 'confirmation-wait')
+    await setValue(view.container.querySelector('select[aria-label="Conversa com Agente"]'), 's1')
+    assert.ok(create()?.hasAttribute('disabled'))
+    const source = 'abcdefabcdefabcdefabcdef'
+
+    await setValue(input('Referência do webhook assinado'), source, 'input')
+    await setValue(input('Evento'), 'request confirmed', 'input')
+    assert.ok(create()?.hasAttribute('disabled'))
+    await setValue(input('Evento'), 'request.confirmed', 'input')
+    await setValue(input('Prazo da confirmação (minutos)'), '1441', 'input')
+    assert.ok(create()?.hasAttribute('disabled'))
+    await setValue(input('Prazo da confirmação (minutos)'), '', 'input')
+    assert.equal(create()?.hasAttribute('disabled'), false)
+    await click(create())
+    const operation = ops.find((record) => record.kind === 'createWorkflow')
+
+    assert.deepEqual(operation?.draft.stages[0], {
+      kind: 'confirmation_wait',
+      key: 'confirmation',
+      title: 'Aguardar confirmação',
+      timeoutMinutes: 60,
+      triggerId: source,
+      event: 'request.confirmed',
+    })
   } finally {
     await view.close()
   }

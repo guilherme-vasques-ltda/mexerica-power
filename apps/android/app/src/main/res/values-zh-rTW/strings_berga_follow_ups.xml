@@ -13,4 +13,5 @@
     <string name="berga_follow_up_busy">郵件功能忙碌中，請稍後再試。</string>
     <string name="berga_next_check">下次檢查</string>
     <string name="berga_last_check">已檢查</string>
+    <string name="berga_check_deadline">確認期限</string>
 </resources>

@@ -49,6 +49,7 @@ export const WorkspaceTabPane = memo(
     onOpenNodeLink,
     onOpenPlanInChat,
     onOpenConversation,
+    onOpenConversationWithDraft,
     onOpenAuditConversation,
     copyLink,
     openInChat,
@@ -236,6 +237,7 @@ export const WorkspaceTabPane = memo(
                             onOpenAgentChat={onOpenAgentChat}
                             onOpenPlanInChat={onOpenPlanInChat}
                             onOpenConversation={onOpenConversation}
+                            onOpenConversationWithDraft={onOpenConversationWithDraft}
                             isTeamAdmin={isTeamAdmin}
                             onOpenAuditConversation={onOpenAuditConversation}
                             onOpenNodeLink={onOpenNodeLink}

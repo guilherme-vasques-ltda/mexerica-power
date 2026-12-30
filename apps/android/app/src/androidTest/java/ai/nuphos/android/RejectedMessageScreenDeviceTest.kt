@@ -108,7 +108,7 @@ class RejectedMessageScreenDeviceTest {
         compose.onAllNodesWithText("This job is busy with another reply.").assertCountEquals(1)
         compose.onNodeWithTag("failed-submission-edit").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("failed-submission").fetchSemanticsNodes().isEmpty() }
-        compose.onNodeWithContentDescription("Ask Nuphos anything").assertTextContains("Restart the pods")
+        compose.onNodeWithContentDescription("Ask Mexerica anything").assertTextContains("Restart the pods")
         assertNull(store.session("fixture", "Fixture").error)
         assertEquals("Edit doesn't send", 1, posted.size)
     }

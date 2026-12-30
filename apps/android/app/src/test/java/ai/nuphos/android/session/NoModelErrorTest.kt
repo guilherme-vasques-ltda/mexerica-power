@@ -41,7 +41,7 @@ class NoModelErrorTest {
     }
 
     @Test fun theRuntimesEnglishLineIsReplaced() = runTest {
-        assertEquals("No model is chosen. Connect an AI or choose a model for this bot, then send the message again.",
+        assertEquals("No model is chosen. Connect an AI or choose a model for this Agent, then send the message again.",
             shownFor("Internal error: No model chosen: connect an AI or choose a model for this Bot before the first message."))
     }
 

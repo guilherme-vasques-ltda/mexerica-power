@@ -34,7 +34,14 @@ export function stepRoom(run: StepRun): Room {
 
 /** A conversation of that project the person owns: the only kind they may put to work in it. */
 export const ownInProject = (projectId: string, { teamId, userId, sessionId }: Room) =>
-  agentConversations().findOne({ sessionId, teamId, userId, mexericaProjectId: projectId })
+  agentConversations().findOne({
+    sessionId,
+    teamId,
+    userId,
+    mexericaProjectId: projectId,
+    archivedAt: { $exists: false },
+    kind: { $ne: 'channel' },
+  })
 
 /**
  * Whether the person whose Bot a workflow wakes may still run it: their conversation is in the

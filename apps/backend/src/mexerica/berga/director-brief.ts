@@ -1,5 +1,7 @@
 // The Director's one card in the brief: its last summary, up to five lines. It interrupts only
 // when the wake judged it worth a notice, and quiet hours and focus still hold it back.
+import { isHiddenSession } from '@/lib/identity/token-team-scope'
+
 import { countLine } from './brief-cards'
 import { DAY } from './brief-policy'
 import { stillVisible } from './director-gate'
@@ -62,7 +64,12 @@ export async function readDirectorDraft(
   return directorDraft(
     {
       ...doc,
-      summary: { ...summary, lines: summary.lines.filter((l) => visible.has(l.sessionId)) },
+      summary: {
+        ...summary,
+        lines: summary.lines.filter(
+          (l) => visible.has(l.sessionId) && !isHiddenSession(l.sessionId),
+        ),
+      },
     },
     now,
     words,

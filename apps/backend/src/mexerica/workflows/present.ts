@@ -2,6 +2,9 @@
 import { sanitizeScheduledGateForRead } from '@/mexerica/scheduled-gate'
 
 import { cancelledStageView } from './cancel'
+import { presentConfirmation } from './confirmation/present'
+import { liveConfirmationSource } from './confirmation/source'
+import { presentProof, visibleReceipts } from './proof'
 import { failureView } from './recovery'
 import { isRepairPrivate, repairView } from './repair/view'
 
@@ -48,6 +51,8 @@ function runStage(stage: StageDef, showInstructions: boolean, showPrompt: boolea
       return { ...base, kind, gate: {} }
     case 'notify':
       return { ...base, kind, message: '' }
+    case 'confirmation_wait':
+      return { ...base, kind }
     case 'repair_action':
       return { ...base, kind, action: stage.action }
   }
@@ -58,11 +63,13 @@ export function presentRun(
   now: Date,
   viewer: RunViewer,
   queueWait?: QueueWait,
+  sourceRevision?: number,
 ) {
   const viewerId = viewer.userId
   const hidden = isRepairPrivate(workflowRun, viewerId)
   const failure = failureView(workflowRun, viewer)
   const handoff = failure?.choices.includes('handoff') ? failure.stageKey : undefined
+  const receipts = hidden ? [] : visibleReceipts(workflowRun)
 
   return {
     id: workflowRun._id.toHexString(),
@@ -72,25 +79,25 @@ export function presentRun(
     stages: workflowRun.definitionSnapshot.stages.map((stage, index) =>
       runStage(stage, stage.key === handoff, !hidden && index === workflowRun.stageIndex),
     ),
-    receipts: hidden
-      ? []
-      : (workflowRun.receipts ?? []).map(({ stageKey, at, status, output }) => ({
-          stageKey,
-          at: at.toISOString(),
-          status,
-          output: status === 'recorded' ? output : null,
-        })),
+    receipts: receipts.map(({ at, status, output, ...origin }) => ({
+      ...origin,
+      at: at.toISOString(),
+      status,
+      output: status === 'recorded' ? output : null,
+    })),
     status: workflowRun.status,
     ...(workflowRun.status === 'queued' && queueWait ? { queueWait } : {}),
     stageIndex: workflowRun.stageIndex,
     attempt: workflowRun.attempt,
     input: hidden ? null : (workflowRun.input ?? null),
-    lastOutput: hidden ? null : (workflowRun.lastOutput ?? null),
-    lastVerdict: hidden ? null : (workflowRun.lastVerdict ?? null),
+    ...(hidden
+      ? { proof: null, lastOutput: null, lastVerdict: null, verdictOrigin: null }
+      : presentProof(workflowRun, receipts)),
     tokens: workflowRun.tokens,
     reason: workflowRun.reason ?? null,
     cancelledStage: cancelledStageView(workflowRun.cancelledStage, now),
     failure,
+    ...presentConfirmation(workflowRun, viewer, !hidden, now, sourceRevision),
     setAside: (workflowRun.setAside ?? []).map(({ stageKey, choice }) => ({ stageKey, choice })),
     stepBots: (workflowRun.stepBots ?? []).map(({ stageKey, sessionId, userId }) => ({
       stageKey,
@@ -104,4 +111,31 @@ export function presentRun(
     createdAt: workflowRun.createdAt.toISOString(),
     updatedAt: workflowRun.updatedAt.toISOString(),
   }
+}
+
+/** Resolve the current source before showing a buffered confirmation as usable. */
+export async function presentLiveRun(
+  run: WorkflowRun,
+  now: Date,
+  viewer: RunViewer,
+  queueWait?: QueueWait,
+) {
+  const stage = run.definitionSnapshot.stages[run.stageIndex]
+  const source =
+    stage?.kind === 'confirmation_wait' &&
+    ['queued', 'running'].includes(run.status) &&
+    !isRepairPrivate(run, viewer.userId) &&
+    run.confirmationReceipts?.some(
+      (row) =>
+        row.stageKey === stage.key && (row.status === 'received' || row.status === 'needs_review'),
+    )
+      ? await liveConfirmationSource(
+          stage.triggerId,
+          run.teamId,
+          run.definitionSnapshot.createdBy,
+          now,
+        )
+      : null
+
+  return presentRun(run, now, viewer, queueWait, source ? (source.configRevision ?? 0) : undefined)
 }

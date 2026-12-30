@@ -79,7 +79,7 @@ export function renderCardToolPart(
   if (isImageCardPart(part)) return <ImageOrderToolPart key={key} part={part} />
   const found = readResearchSources(part)
 
-  if (found) return <ResearchSourcesCard key={key} found={found} />
+  if (found) return <ResearchSourcesCard key={key} found={found} now={now} />
   const space = readSpaceCard(part)
 
   if (space && teamId) return <SpaceCard key={key} teamId={teamId} device={space} />
