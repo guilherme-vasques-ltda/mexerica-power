@@ -22,11 +22,18 @@ function personal(collection: string, holds: string): TeamDataEntry {
 }
 
 export const BERGA_TEAM_DATA: TeamDataEntry[] = [
+  personal('mexerica_berga_councils', 'Private choice briefs, analysis and versioned evidence'),
+  personal('mexerica_berga_council_settings', 'Whether a person enables private Council requests'),
+  personal('mexerica_berga_council_dismissals', 'Private choices omitted from Council invitations'),
   personal(
     'mexerica_berga_requests',
     'Delegated steps, dependencies, work reports and return address',
   ),
   personal('mexerica_berga_proposals', 'Bot and handoff proposals, answers and receipts'),
+  personal(
+    'mexerica_berga_specialist_receipts',
+    'Choices made on private specialist suggestions, without the text',
+  ),
   personal(
     'mexerica_berga_brief_preferences',
     'Sources, quiet hours, focus, digest preferences and the rules learned from answers',

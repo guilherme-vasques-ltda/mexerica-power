@@ -7,6 +7,7 @@ import { setLocalSetupAutoSync, setLocalSetupFolders } from './local-setup-watch
 import { importLocalSkills } from './local-skill-import'
 import { listLocalSkills } from './local-skills'
 
+import type { GithubSkillUpdateInput } from '../../shared/types/plan-types'
 import type { LocalSkillImportPick } from './local-skill-import'
 import type { LocalSkillReviewedFile } from './local-skills'
 import type { SkillScope } from '../atlas'
@@ -47,12 +48,12 @@ export const skillChannels = {
     input: { source: string; commitSha: string; names: string[] },
     scope?: SkillScope,
   ) => atlas.teamSkillsGithubInstall(teamId, input, scope),
-  'teamSkills:githubUpdates': (_e: unknown, teamId: string, scope?: SkillScope) =>
-    atlas.teamSkillsGithubUpdates(teamId, scope),
+  'teamSkills:githubUpdates': (_e: unknown, teamId: string, scope?: SkillScope, review?: string) =>
+    atlas.teamSkillsGithubUpdates(teamId, scope, review),
   'teamSkills:githubUpdate': (
     _e: unknown,
     teamId: string,
-    input: { names: string[]; overwriteEdited: string[]; commits: Record<string, string> },
+    input: GithubSkillUpdateInput,
     scope?: SkillScope,
   ) => atlas.teamSkillsGithubUpdate(teamId, input, scope),
   'teamSkills:promote': (_e: unknown, teamId: string, name: string) =>

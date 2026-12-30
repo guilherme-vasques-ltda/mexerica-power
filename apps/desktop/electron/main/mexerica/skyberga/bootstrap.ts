@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint max-lines: ["error", 390] -- The engine card (MEP-1078) is wired with the other settings. */
+/* eslint max-lines: ["error", 391] -- The engine card (MEP-1078) is wired with the other settings. */
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BrowserWindow, dialog, globalShortcut, ipcMain, powerMonitor, session } from 'electron'
@@ -152,6 +152,7 @@ export function startSkyberga({ stopLive }: { stopLive?: () => void } = {}) {
   serveAppAssets(panelProtocol)
   const settings = registerSkybergaSettingsIpc(ipcMain, {
     protocol: panelProtocol,
+    look: core.sight,
     trusted: settingsFrame,
     authSignal: () => authSession.context().signal,
     liveKeys: () => liveKeyStatus(core.account),

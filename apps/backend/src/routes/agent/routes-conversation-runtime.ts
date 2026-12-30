@@ -16,6 +16,7 @@ import { resolveByReply, steeredReply } from '@/mexerica/chat-connect-reply'
 import { followSteer } from '@/mexerica/chrome-extension/request-trace'
 import { closeCardsForAcceptedSend } from '@/mexerica/decision-cards/chat-reply'
 import { fromSignedInApp, insertedUnsigned, keepsOwnerRequest } from '@/mexerica/owner-typed'
+import { requestQueueToken } from '@/mexerica/queue-sender'
 import { stopSkybergaSteps } from '@/mexerica/skyberga/steps-stop'
 import { reserveForSteer } from '@/mexerica/steer-claim'
 
@@ -111,7 +112,9 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
     )
   }
   // A waiting message is reserved for the steer, so the queue cannot also start it.
-  const reserved = queuedId ? await reserveForSteer(conversation, userId, queuedId, groupId) : null
+  const reserved = queuedId
+    ? await reserveForSteer(conversation, userId, queuedId, groupId, requestQueueToken(c))
+    : null
   const claimed = reserved?.message ?? null
 
   // Mexerica: only text proven to come from the owner's signed-in app keeps the stamp (owner-typed.ts).

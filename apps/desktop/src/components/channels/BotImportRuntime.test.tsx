@@ -104,3 +104,12 @@ test('a paused Box takes the import and says it starts on the first message', ()
   assert.match(html, /Paused/)
   assert.match(html, /Starts when you send the first message/)
 })
+
+test('an unavailable tool on a connected Box does not promise to wake on send', () => {
+  const absent = { ...box, local: { ...box.local, agentUnavailable: true } }
+  const { blocked, html } = run({ runtimeInstances: [mac, absent] }, 'box')
+
+  assert.equal(blocked, false)
+  assert.match(html, /Unavailable/)
+  assert.doesNotMatch(html, /Offline|Paused|Starts when/)
+})

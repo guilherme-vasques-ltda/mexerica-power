@@ -61,7 +61,7 @@ export function validDraft(draft: Draft) {
 export function openWork(head: DriveDoc, key?: string): Work {
   const clean = { head, draft: fields(head), conflict: false }
 
-  if (!key || !head.canEdit || head.archived) return clean
+  if (!key) return clean
   try {
     const saved = JSON.parse(window.sessionStorage.getItem(key) ?? 'null') as {
       draft: Draft
@@ -82,7 +82,9 @@ export function openWork(head: DriveDoc, key?: string): Work {
       return {
         head,
         draft: fields(draft),
-        conflict: saved.conflict || saved.version !== head.version,
+        // Archived or no longer theirs to edit, the text can still be copied or discarded.
+        conflict:
+          saved.conflict || saved.version !== head.version || !head.canEdit || head.archived,
       }
     }
   } catch {

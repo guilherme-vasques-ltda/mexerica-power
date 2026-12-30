@@ -67,6 +67,8 @@ mock.module('../../lib/workspaceRowLink', () => ({
 
 mock.module('./browser', () => ({ DRIVE_RECHECK_MS: 15000 }))
 mock.module('./client', () => ({
+  driveSourceWatchesEnabled: async () => false,
+  request: async () => false,
   listDocuments: async () => [latest],
   changeDocument: async (_team: string, _id: string, version: number, action: DriveAction) => {
     actions.push({ version, action })
@@ -255,6 +257,24 @@ test('conflicts retain the draft on reload and require explicit confirmation to 
   assert.ok(actions.every(({ action }) => !('automatic' in action)))
   assert.equal(dom.sessionStorage.length, 0)
 })
+
+for (const lost of [{ archived: true }, { canEdit: false }])
+  test(`text left in a document now ${JSON.stringify(lost)} is shown and can be discarded`, async () => {
+    await open({ ...doc, scope: 'group', ref: 'g' })
+    await type('mine')
+    await act(async () => root.unmount())
+    latest = { ...doc, scope: 'group', ref: 'g', ...lost }
+    await open(latest)
+    assert.equal(container.querySelector('article')?.textContent, 'mine')
+    await click('Check latest version')
+    assert.equal(button('Duplicate to my Drive').disabled, false)
+    assert.equal(Boolean(button('Save my version')), false)
+    await click('Discard draft')
+    await click('Confirm')
+    assert.equal(container.querySelector('article')?.textContent, doc.content)
+    assert.equal(dom.sessionStorage.length, 0)
+    assert.equal(actions.length, 0)
+  })
 
 test('publishing confirms the team audience and only publishes the current saved revision', async () => {
   const { content, ...metadata } = doc

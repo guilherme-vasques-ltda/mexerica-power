@@ -20,9 +20,10 @@ import {
 
 import type { AgentConversation } from './db'
 import type { InputRequest } from './db/pending-decision'
+import type { AnswerAttachment } from '@/mexerica/decision-answer-files/validate'
 
 let memory = portabilityDb()
-const turns: { text: string; answers?: string }[] = []
+const turns: { text: string; answers?: string; answerAttachments?: AnswerAttachment[] }[] = []
 // 'stopped': the backend stops while the turn is starting; 'rejects': the turn is refused.
 let turnMode: 'runs' | 'stopped' | 'rejects' | 'run-fails' = 'runs'
 
@@ -35,7 +36,11 @@ useAgentDb({
 })
 useConversationTurn({
   startConversationTurn: async (data, _target, text) => {
-    turns.push({ text, answers: data.answers?.id })
+    turns.push({
+      text,
+      answers: data.answers?.id,
+      ...(data.answerAttachments && { answerAttachments: data.answerAttachments }),
+    })
     if (turnMode === 'stopped') return new Promise(() => {})
     if (turnMode === 'rejects') throw new Error('refused')
     if (turnMode === 'run-fails')
@@ -111,6 +116,35 @@ test('a waiting answer reaches its agent exactly once, however many triggers fir
   expect(turns).toEqual([
     { text: 'Your question (requestId q1) was answered from the Inbox.', answers: 'q1' },
     { text: 'Your question (requestId q2) was answered from the Inbox.', answers: 'q2' },
+  ])
+  expect(stored().waitingAnswers).toEqual([])
+})
+
+test('a waiting answer retries the two same-name photos with their original questions', async () => {
+  const answerAttachments: AnswerAttachment[] = [0, 1].map((index) => ({
+    index,
+    part: {
+      type: 'transfer-upload',
+      groupId: String(index + 1).repeat(24),
+      status: 'ready',
+      files: [{ fileName: 'imagem.png', size: 128 + index, status: 'ready' }],
+    },
+  }))
+
+  await keepWaitingAnswer(
+    's',
+    { ...answer('photos'), answerSessionId: 's', answerAttachments },
+    'offline',
+  )
+  turnMode = 'rejects'
+  await deliverWaitingAnswers('s')
+  turnMode = 'runs'
+  await deliverWaitingAnswers('s')
+  await flush()
+
+  expect(turns.map((turn) => turn.answerAttachments)).toEqual([
+    answerAttachments,
+    answerAttachments,
   ])
   expect(stored().waitingAnswers).toEqual([])
 })

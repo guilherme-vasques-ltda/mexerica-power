@@ -11,6 +11,7 @@ import { pcPanel } from './pc.ts'
 import { BAR_LOCALES, BAR_PT_BR } from './copy.bar.ts'
 import { CARD_LOCALES } from './copy.card.ts'
 import { CONTROL_LOCALES, CONTROL_PT_BR } from './copy.control.ts'
+import { CROP_LOCALES } from './copy.crop.ts'
 import { DECISION_PROVIDERS_LOCALES, DECISION_PROVIDERS_PT_BR } from './copy.decision-providers.ts'
 import { ENGINE_LOCALES, ENGINE_PT_BR } from './copy.engine.ts'
 import { HUD_PT_BR } from './copy.hud.ts'
@@ -35,7 +36,9 @@ import { REPLY_LOCALES, REPLY_PT_BR } from './copy.reply.ts'
 import { OPEN_LOCALES, OPEN_PT_BR } from './copy.open.ts'
 import { POINT_PT_BR } from './copy.point.ts'
 import { POINT_HELP_LOCALES, POINT_HELP_PT_BR } from './copy.point-help.ts'
+import { LIVE_MODE_LOCALES } from './copy.live-mode-locales.ts'
 import { MODE_LOCALES } from './copy.modes.ts'
+import { PANEL_LOCALES } from './copy.panel-locales.ts'
 import { QUICK_LOCALES, QUICK_PT_BR } from './copy.quick.ts'
 import { RESULT_ACTION_LOCALES, RESULT_ACTION_PT_BR } from './copy.result-action.ts'
 import { RESULT_LOCALES, RESULT_PT_BR } from './copy.result.ts'
@@ -83,7 +86,7 @@ export type SkyKey = keyof typeof SKY_PT_BR
 export type SkyLanguage = Locale
 export type SkyVars = Record<string, string | number>
 
-/** Active app locale. Quick and Settings strings translate in all 21 locales; the rest fall back to en/pt-BR. */
+/** Active app locale. Every text here is in all 21. */
 export const skyLanguage = (): SkyLanguage => locale
 
 /** The forms of the word "Mac" that would not read well with "PC" in their place. */
@@ -143,6 +146,9 @@ function translation(key: SkyKey, language: SkyLanguage): string {
     RESULT_LOCALES[language],
     language === 'pt-BR' ? {} : CARD_LOCALES[language],
     language === 'pt-BR' ? {} : MODE_LOCALES[language],
+    language === 'pt-BR' ? {} : CROP_LOCALES[language],
+    language === 'pt-BR' ? {} : PANEL_LOCALES[language],
+    language === 'pt-BR' ? {} : LIVE_MODE_LOCALES[language],
   ] as Record<string, string>[])
     if (Object.hasOwn(table, key)) return table[key]!
 

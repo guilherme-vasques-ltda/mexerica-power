@@ -7,6 +7,7 @@ import { act } from 'react'
 
 import { isMac } from '../../../lib/platform'
 
+import { DecisionCardsProvider } from './DecisionCardsProvider'
 import { AuthorizationApprovalActions } from './AuthorizationActions'
 import { CardConversationContext } from './connectCardContext'
 import { OpenQuestionCards } from './OpenQuestionCards'
@@ -109,23 +110,35 @@ const settle = () => {
 
 /** The chat's cards, and above them the live card `live`, as the transcript draws it. */
 async function draw({ cards, tab = {}, live }: Shown) {
+  const state = {
+    sessionId: conversation.sessionId,
+    messages: live
+      ? [{ parts: [{ type: 'tool', toolCallId: live, state: 'approval-requested' }] }]
+      : [],
+    approvalCards: cards,
+    readOnly: false,
+    ...tab,
+  } as unknown as Tab
+
   await act(() =>
     root.render(
       <CardConversationContext.Provider value={conversation}>
-        {live !== undefined && (
-          <AuthorizationActionContext.Provider
-            value={{ activeToolCallId: live, readOnly: false, decide: (id) => answers.push(id) }}
-          >
-            <section>
-              <AuthorizationApprovalActions toolCallId="live" />
-            </section>
-          </AuthorizationActionContext.Provider>
-        )}
-        <OpenQuestionCards
-          tab={{ messages: [], approvalCards: cards, readOnly: false, ...tab } as unknown as Tab}
-          now={0}
-          onWaitingCardDrawn={() => undefined}
-        />
+        <AuthorizationActionContext.Provider
+          value={{
+            activeToolCallId: live ?? null,
+            readOnly: false,
+            decide: (id) => answers.push(id),
+          }}
+        >
+          <DecisionCardsProvider tab={state}>
+            {live !== undefined && (
+              <section>
+                <AuthorizationApprovalActions toolCallId="live" />
+              </section>
+            )}
+            <OpenQuestionCards tab={state} now={0} onWaitingCardDrawn={() => undefined} />
+          </DecisionCardsProvider>
+        </AuthorizationActionContext.Provider>
       </CardConversationContext.Provider>,
     ),
   )
@@ -222,7 +235,7 @@ test('only the person the card waits for sees it, and never beside the live card
   await show([w1], { streaming: true, connected: false })
   await act(() => Bun.sleep(1_050))
   await show([w1], { streaming: true, connected: true })
-  assert.equal(box.textContent, '')
+  assert.doesNotMatch(box.textContent ?? '', /Approve once/)
   assert.deepEqual(reads, [])
   // The line came and the stream closed before its buttons did.
   await show([w1], holding({ state: 'output-error' }))
@@ -362,7 +375,7 @@ test('the ones behind the first are named, so what waits is all in sight', async
       })),
     } as Tab['runtimeState'],
   })
-  assert.match(box.textContent ?? '', /Next, one at a time.*Delete w\d/)
+  assert.match(box.textContent ?? '', /Waiting for approval.*Delete w\d/)
   assert.equal(box.querySelectorAll('[data-decision-card]').length, 1)
 })
 
@@ -442,4 +455,58 @@ test('a press meant for a waiting card does not answer a live one either', async
   settle()
   await enter({ mod: true })
   assert.deepEqual(sentTo(), ['w1'])
+})
+
+test('two persisted approvals can be reviewed in reverse order after reopening', async () => {
+  await show([w1, w2])
+  const review = () =>
+    [...box.querySelectorAll<HTMLButtonElement>('button')].find(
+      (button) => button.textContent === 'Review approval',
+    )
+
+  await click(review())
+  await act(() => Bun.sleep(5))
+  assert.equal(box.querySelectorAll('[data-decision-card]').length, 1)
+  settle()
+  await click(deny())
+  assert.deepEqual(sentTo(), ['w2'])
+  assert.equal(sent[0]?.[3], 'reject')
+
+  // The same choice recorded from any surface takes precedence over the old transcript.
+  await act(() => root.render(null))
+  await show([w1, waiting('w2', { status: 'finished' })])
+  assert.equal(review(), undefined)
+  await click(approve())
+  assert.deepEqual(sentTo(), ['w2', 'w1'])
+})
+
+test('a denied approval cannot hide another stored approval with the same tool call', async () => {
+  const toolCallId = 'same-call'
+  const tab = {
+    messages: [
+      {
+        id: 'm',
+        role: 'assistant',
+        parts: [
+          {
+            type: 'tool',
+            toolCallId,
+            toolName: 'local_cua',
+            state: 'output-error',
+            approval: { id: 'openab:w1', approved: false },
+            errorText: 'Permission denied',
+          },
+        ],
+      },
+    ],
+  } as Partial<Tab>
+
+  await show(
+    [waiting('w1', { toolCallId, status: 'finished' }), waiting('w2', { toolCallId })],
+    tab,
+  )
+  assert.deepEqual(reads, ['w2'])
+  await click(approve())
+  assert.deepEqual(sentTo(), [toolCallId])
+  assert.equal((sent[0]?.[4] as { waitId: string }).waitId, 'w2')
 })

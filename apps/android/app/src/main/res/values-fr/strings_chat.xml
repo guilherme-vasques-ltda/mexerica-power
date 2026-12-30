@@ -60,6 +60,7 @@
     <string name="chat_plan_still_drafting">L’agent rédige encore ce plan. Vous pourrez l’approuver une fois les étapes, le coût et les risques complétés.</string>
     <string name="chat_plan_change_prompt">Que faut-il changer ?</string>
     <string name="chat_memory_recalled">Mémoires rappelées · %1$d</string>
+    <string name="chat_personal_recall_unavailable">Je n’ai pas pu consulter vos souvenirs personnels cette fois-ci.</string>
     <string name="chat_memory_details_unavailable">Détails indisponibles</string>
     <string name="chat_memory_hide_details">Masquer les détails de la mémoire</string>
     <string name="chat_memory_show_details">Afficher les détails de la mémoire</string>
@@ -238,4 +239,6 @@
     <string name="chat_trigger_run_paused">Elle est en pause et le restera après cette exécution.</string>
     <string name="chat_trigger_run_started">L’automatisation a démarré. Si l’Agent est occupé, elle s’exécute dès qu’il est libre.</string>
     <string name="chat_trigger_run_failed">Impossible d’exécuter l’automatisation</string>
+    <string name="attachment_ref_image">Image %1$d</string>
+    <string name="attachment_ref_video">Vidéo %1$d</string>
 </resources>

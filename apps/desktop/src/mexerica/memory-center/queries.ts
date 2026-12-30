@@ -12,12 +12,24 @@ import type { CenterCommand, CenterResult } from './contract'
 export type Owner = { teamId: string; userId: string }
 type Read = Extract<
   CenterCommand,
-  { op: 'settings' | 'reviews' | 'targets' | 'entries' | 'history' }
+  {
+    op:
+      | 'settings'
+      | 'reviews'
+      | 'targets'
+      | 'entries'
+      | 'history'
+      | 'personalMessageTask'
+      | 'personalMessageDraft'
+  }
 >
 type Write = Exclude<CenterCommand, Read>
 
+export const centerTeamKey = (teamId: string) =>
+  [...queryKeys.team(teamId), 'memory-center'] as const
+
 export function centerKey({ teamId, userId }: Owner) {
-  return [...queryKeys.team(teamId), 'memory-center', userId] as const
+  return [...centerTeamKey(teamId), userId] as const
 }
 
 export function useCenterRead<C extends Read>(owner: Owner, cmd: C, enabled = true) {
@@ -29,6 +41,7 @@ export function useCenterRead<C extends Read>(owner: Owner, cmd: C, enabled = tr
     gcTime: 0,
     staleTime: 0,
     retry: false,
+    refetchInterval: cmd.op === 'history' && cmd.scope === 'personal' ? 10_000 : false,
   })
 }
 
@@ -49,11 +62,29 @@ export function useCenterWrite<C extends Write>(owner: Owner) {
 
         await client.invalidateQueries({ queryKey: queryKeys.memoryScope(owner.teamId, scope) })
       }
-      // A settings change does not require fetching every page of task titles again.
       const key = centerKey(owner)
 
+      if (cmd.op === 'reviewConsultation') {
+        await client.invalidateQueries({
+          queryKey: [...key, { op: 'history', scope: 'personal', id: cmd.id }],
+        })
+
+        return
+      }
       await client.invalidateQueries({
-        queryKey: cmd.op === 'configure' ? [...key, { op: 'settings' }] : key,
+        queryKey: key,
+        predicate:
+          cmd.op === 'configure'
+            ? ({ queryKey }) => {
+                const read = queryKey[key.length] as Read | undefined
+
+                return (
+                  read?.op === 'settings' ||
+                  read?.op === 'history' ||
+                  read?.op === 'personalMessageTask'
+                )
+              }
+            : undefined,
       })
     },
   })

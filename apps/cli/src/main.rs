@@ -11,6 +11,7 @@ mod config;
 #[path = "../../../brand/local-paths.rs"]
 mod local_paths;
 mod login;
+mod login_step;
 mod mexerica;
 #[path = "../../../brand/protected-paths.rs"]
 mod protected_paths;

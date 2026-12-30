@@ -34,6 +34,9 @@ function go(teamId: string, active: string, filter?: string) {
 export const openProjectPage = (teamId: string, projectId?: string) =>
   go(teamId, 'team.projects', projectPageFilter(projectId))
 
+export const openProjectConversation = (teamId: string, projectId: string) =>
+  go(teamId, 'team.projects', projectId)
+
 /** Opens a project's folder in the read-only Drive, which checks the person's own access. */
 export const openProjectDriveFolder = (teamId: string, folder: string) =>
   go(teamId, 'team.drive', driveFolderFilter(folder))
