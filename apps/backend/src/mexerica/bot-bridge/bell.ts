@@ -16,6 +16,7 @@ import { canFetch } from './turn-deadline'
 import type { Delivery } from './bell-outcome'
 import type { Bell } from './bell-rules'
 import type { Link, Scope } from './store'
+import type { ClientSession } from 'mongodb'
 
 const CLAIM_MS = 60_000
 const TIMEOUT_MS = 10_000
@@ -125,8 +126,8 @@ export async function testBell(scope: Scope, id: string) {
   return { ok: true as const, status: 'scheduled' as const }
 }
 
-/** A message now waits: ring soon, unless a ring is already on its way. */
-export async function ringFor(id: string) {
+/** Schedule a notice for the sweep, unless a ring is already on its way. */
+export async function ringFor(id: string, session?: ClientSession) {
   await bridgeLinks().updateOne(
     {
       _id: id,
@@ -148,6 +149,7 @@ export async function ringFor(id: string) {
       },
       { $unset: ['bell.missedAt', 'bell.failed', 'bell.testOnlyFailure', 'bell.lastAttemptIds'] },
     ],
+    { session },
   )
 }
 

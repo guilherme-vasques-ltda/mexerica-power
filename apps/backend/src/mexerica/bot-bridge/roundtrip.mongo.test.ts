@@ -645,3 +645,111 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
   },
   90_000,
 )
+
+test.skipIf(!process.env.TEST_MONGODB_URI)(
+  'a Grok request rolls back if its notice cannot be scheduled and retries with the same request ID',
+  async () => {
+    if (config.mongoUri !== process.env.TEST_MONGODB_URI || !config.mongoDb.includes('test'))
+      throw new Error('Disposable Mongo required')
+    await connectDb()
+    const user = await seedUser(`${randomUUID()}@example.invalid`)
+    const team = await seedTeam(user)
+    const userId = user.toHexString()
+    const teamId = team.toHexString()
+    const channel = randomUUID()
+    const conversation = { userId, sessionId: channel }
+    const webhook = spyOn(outbound, 'pinnedFetch').mockResolvedValue(
+      new Response(null, { status: 200 }),
+    )
+    let grok: Awaited<ReturnType<typeof pair>> | undefined
+
+    try {
+      const token = await createUserSession(userId)
+      const owner = ownerSession(teamId, token)
+      const now = new Date()
+
+      await agentConversations().insertOne({
+        ...conversation,
+        teamId,
+        title: 'Grok',
+        firstMessage: '',
+        createdAt: now,
+        lastActiveAt: now,
+        messageCount: 0,
+        generalAccess: 'none',
+        kind: 'channel',
+      })
+      grok = await pair(owner, 'grok', channel)
+      const link = { _id: grok.id }
+
+      // Existing Grok links may predate the provider field.
+      await bridgeLinks().updateOne(link, { $unset: { provider: '' } })
+      const ask = {
+        kind: 'ask',
+        id: grok.id,
+        channel,
+        request: randomUUID(),
+        text: 'Does my request survive a scheduling failure?',
+      }
+      const update = Collection.prototype.updateOne
+      const failing = spyOn(Collection.prototype, 'updateOne').mockImplementation(function (
+        this: Collection,
+        ...args: Parameters<typeof update>
+      ) {
+        const [filter, pipeline] = args
+
+        if (
+          filter._id === link._id &&
+          Array.isArray(pipeline) &&
+          pipeline.some((stage) => stage.$set?.['bell.dueAt'])
+        )
+          return Promise.reject(new Error('Scheduling unavailable'))
+
+        return update.apply(this, args)
+      })
+
+      try {
+        const failed = await ownerRequest(teamId, token)(ask)
+
+        expect(failed.status).toBe(503)
+      } finally {
+        failing.mockRestore()
+      }
+      const rolledBack = await bridgeLinks().findOne(link)
+
+      expect(rolledBack?.turns).toEqual([])
+      expect(rolledBack?.bell?.dueAt).toBeUndefined()
+      expect(await agentMessages().countDocuments(conversation)).toBe(0)
+      expect((await agentConversations().findOne(conversation))?.messageCount).toBe(0)
+      expect(await ringDueBells([], 1)).toBe(0)
+      expect(webhook).not.toHaveBeenCalled()
+
+      const retried = await owner<{ id: string }>(ask)
+      const scheduled = await bridgeLinks().findOne(link)
+
+      expect(scheduled?.turns).toMatchObject([{ id: retried.id, request: ask.request }])
+      expect(scheduled?.bell?.dueAt).toBeInstanceOf(Date)
+      expect(await agentMessages().countDocuments(conversation)).toBe(1)
+      expect(await owner<typeof retried>(ask)).toEqual(retried)
+      expect(webhook).not.toHaveBeenCalled()
+      await ringDueBells([], 1)
+      expect(webhook).toHaveBeenCalledTimes(1)
+      expect(JSON.parse(String(webhook.mock.calls[0]?.[1]?.body))).toEqual({
+        event: 'mexerica.message_waiting',
+        waiting: 1,
+      })
+    } finally {
+      webhook.mockRestore()
+      await grok?.client.close()
+      await bridgeLinks().deleteMany({ teamId })
+      await agentConversations().deleteMany({ teamId })
+      await agentMessages().deleteMany({ userId })
+      await messageSearchIndex().deleteMany({ teamId })
+      await userSessions().deleteMany({ userId })
+      await teams().deleteOne({ _id: team })
+      await users().deleteOne({ _id: user })
+      await closeDb()
+    }
+  },
+  90_000,
+)

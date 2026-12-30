@@ -92,7 +92,8 @@ export async function ask(
   const grant = binding?.grants.find((item) => item.channel === channel && !item.paused)
 
   if (!grant || !binding) throw unavailable()
-  const track = supportsDelivery(linkProvider(binding))
+  const provider = linkProvider(binding)
+  const track = supportsDelivery(provider)
   const previous = binding.turns.find(
     (turn) => turn.channel === channel && turn.request === request,
   )
@@ -180,6 +181,7 @@ export async function ask(
           const added = current?.turns.find((item) => item.id === turn.id)
 
           if (added) await saveReceipts(scope, id, [added], session)
+          if (provider === 'grok') await ringFor(id, session)
         }
       : undefined,
   ).catch(async (error: unknown) => {
@@ -201,7 +203,6 @@ export async function ask(
   })
 
   if (!result) throw unavailable()
-  await ringFor(id).catch(() => {})
   await agentDue(id).catch(() => {})
 
   return { id: 'id' in result ? result.id : turn.id }
