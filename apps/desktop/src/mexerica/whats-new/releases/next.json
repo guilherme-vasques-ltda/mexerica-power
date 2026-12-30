@@ -209,6 +209,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "Long approvals in the Inbox keep the choices and the warning in view when there is room.",
+        "pt-BR": "Aprovações longas na Caixa de entrada mantêm as escolhas e o aviso à vista quando há espaço.",
+        "pt-PT": "As aprovações longas na Caixa de entrada mantêm as escolhas e o aviso visíveis quando há espaço.",
+        "es": "Las aprobaciones largas de la bandeja de entrada mantienen visibles las opciones y el aviso cuando hay espacio.",
+        "es-AR": "Las aprobaciones largas de la bandeja de entrada mantienen a la vista las opciones y el aviso cuando hay espacio.",
+        "fr": "Pour les longues demandes dans la boîte de réception, les choix et l’avertissement restent visibles si l’espace le permet.",
+        "it": "Per le approvazioni lunghe nella posta in arrivo, le scelte e l’avviso restano visibili quando c’è spazio.",
+        "de": "Bei langen Anfragen im Posteingang bleiben die Optionen und der Warnhinweis sichtbar, wenn genug Platz ist.",
+        "pl": "Przy długich prośbach o zatwierdzenie skrzynka pokazuje opcje i ostrzeżenie, jeśli jest na nie miejsce.",
+        "ru": "В длинных запросах на одобрение во входящих варианты ответа и предупреждение остаются на виду, если хватает места.",
+        "uk": "У довгих запитах на схвалення у вхідних варіанти відповіді й попередження залишаються видимими, якщо є місце.",
+        "id": "Pada permintaan persetujuan yang panjang di Kotak Masuk, pilihan dan peringatan tetap terlihat jika ruangnya cukup.",
+        "ja": "受信ボックスの長い承認リクエストでは、十分なスペースがあれば選択肢と注意事項が表示されたままになります。",
+        "ko": "받은 편지함의 긴 승인 요청에서도 공간이 충분하면 선택지와 경고가 계속 표시됩니다.",
+        "zh-CN": "收件箱中的审批请求较长时，只要空间足够，选项和警告就会保持可见。",
+        "zh-TW": "收件匣中的審批請求較長時，只要空間足夠，選項和警告就會保持可見。",
+        "th": "คำขออนุมัติแบบยาวในกล่องขาเข้าจะแสดงตัวเลือกและคำเตือนไว้เมื่อมีพื้นที่พอ",
+        "hi": "इनबॉक्स में मंज़ूरी का अनुरोध लंबा होने पर भी, जगह होने पर विकल्प और चेतावनी दिखाई देते रहते हैं।",
+        "bn": "ইনবক্সে দীর্ঘ অনুমোদনের অনুরোধেও জায়গা থাকলে বিকল্প ও সতর্কতা দেখা যায়।",
+        "ur": "ان باکس میں منظوری کی طویل درخواستوں میں جگہ ہونے پر انتخاب اور انتباہ نظر آتے رہتے ہیں۔",
+        "gn": "Ñemoneĩ puku mba’eryrúpe ohechauka meme jeporavorã ha kyhyjerã oĩramo pa’ũ."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "After signing back into the same account, use the Inbox to run an eligible missed private routine once or wait for its next time.",
