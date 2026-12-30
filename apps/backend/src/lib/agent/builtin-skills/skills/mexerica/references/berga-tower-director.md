@@ -89,6 +89,20 @@ Extends Stalled Jobs. Modes: **Off**, **Just tell me** (`learning`, **default**)
 - On Desktop, **Activity** explains the reason recorded for each check, such as quiet hours, Focus mode, the daily model-check limit, the AI usage limit, no available model, or an error. Any partial summary stays with that check alongside the links to jobs it found.
 - **Safety:** Director never archives, stops, deletes, or starts jobs on its own, and never approves permission cards.
 
+## Ask for advice in private Berga
+
+On Desktop, choose **Ask for advice** to compare alternatives without leaving Berga. For one specialist’s opinion, use a single consultation. To work with that specialist directly, choose to continue privately. Keep any existing draft. The Council is a private background review, with no new contact or group.
+
+1. Enter a question, two to five choices, facts and limits. Review exactly what goes to the two perspectives before you start. The Director can suggest a difficult trade-off in the Tower. Dismiss it or open a preview. Neither action starts a paid review.
+2. Check the perspectives and the model. They use approved summaries and isolated calls to Mexerica AI. They may use the same model. They do not use the Agents’ accounts, messages or tools. If separate reviews are unavailable, stay with Berga. Never simulate a Council or claim the specialists ran their own tools.
+3. A round has up to four calls and ten minutes. Compare the two opinions, the objection, the recommendation and what could change it. Check for missing answers. Pausing does not extend the deadline. You can stop or finish with the material already received. If an update interrupts an attempt with an uncertain outcome, it is not automatically sent again.
+4. To challenge the answer, agree on a criterion and its source before entering the measurement. The app can check arithmetic. It cannot certify a number you enter. A second review has its own confirmation and budget.
+5. Under **Decision**, record your choice, reason, expected result and what was actually done. Only you see the record. A recommendation never performs an action. If sharing, review the exact text for everyone who can see the project. The private discussion is not attached.
+6. Request one reminder for a date or the completion of a particular task, with an end date. The Director checks during its scheduled visits. Focus, quiet hours and Do not disturb can delay the reminder. Dismiss it in the decision. A result does not start another review.
+7. Compare expectations with the result. Record other changes that might explain it. Save a lesson for one task or project only with explicit approval. Manage it in the Director. Turning memory off prevents its reuse. Clearing a private record does not delete a published project note. Deleting an Agent also deletes the private record of every Council that used its perspective, so share or copy a decision you want to keep first.
+
+Use the visible controls. There is no Council command for the model, CLI or MCP clients. Do not start it through delegation or use a tool to bypass a confirmation.
+
 ## Require a reviewer in Berga
 
 On Desktop, open your private Berga chat, type **@** and choose a model under **Use only this model for one review step**. The menu shows the computer beside the model. Send the review separately from the work it checks. Choose a specialist whose rules allow that model and computer. If the computer, AI account or model cannot take the review, check the reason in the chat and send a new request when you are ready.
