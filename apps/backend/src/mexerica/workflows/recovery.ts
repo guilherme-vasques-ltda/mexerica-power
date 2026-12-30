@@ -6,6 +6,7 @@ import { AppError } from '@/lib/errors'
 
 import { getWorkflowRun } from './management'
 import { RECOVER_CHOICES } from './policy'
+import { recordReceipt, stageOrigin } from './receipts'
 import { recoverRun } from './recover'
 import { onlyOwnerReads } from './repair/audience'
 import { isRepairPrivate } from './repair/view'
@@ -124,10 +125,21 @@ export async function recover(
   const run = await getWorkflowRun(teamId, runId)
   const state = await prepareRecovery(run, userId, answer, now)
   const said = answer.choice === 'confirm' ? run.failure?.said : undefined
+  const receipts =
+    answer.choice === 'confirm' && run.failure
+      ? recordReceipt(run, run.failure.summaryWithheld ? null : said, run.failure.at, 'confirmed')
+      : undefined
 
   return saveTransition(run, state, now, {
     ...movedBy(run, userId),
-    ...(said && run.failure ? { lastOutput: said, lastOutputStage: run.failure.stageKey } : {}),
+    receipts,
+    ...(said && run.failure
+      ? {
+          lastOutput: said,
+          lastOutputStage: run.failure.stageKey,
+          lastOutputOrigin: stageOrigin(run),
+        }
+      : {}),
   })
 }
 

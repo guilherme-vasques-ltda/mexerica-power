@@ -532,6 +532,20 @@ test('only a queued run with a confirmed cause retains a waiting reason', () => 
   assert.equal(parseWorkflowRun({ ...run, queueWait: 'team_capacity' })?.queueWait, undefined)
 })
 
+test('the approval proof can only name the nearest Agent step from the original run', () => {
+  const stages = [agentStage, { ...agentStage, key: 'verify' }, approvalStage]
+  const snapshot = { ...run, workflowRevision: 1, stages, stageIndex: 2 }
+  const proof = { stageKey: 'verify', attempt: 2, round: 4, status: 'withheld' }
+
+  assert.deepEqual(parseWorkflowRun({ ...snapshot, proof })?.proof, proof)
+  assert.equal(
+    parseWorkflowRun({ ...snapshot, proof: { ...proof, stageKey: 'build' } })?.proof,
+    null,
+  )
+  assert.equal(parseWorkflowRun({ ...snapshot, proof: { ...proof, round: -1 } })?.proof, null)
+  assert.equal(parseWorkflowRun(snapshot)?.proof, undefined)
+})
+
 test('step receipts are projected onto the original Bot steps, without hidden text', () => {
   const stages = [
     agentStage,

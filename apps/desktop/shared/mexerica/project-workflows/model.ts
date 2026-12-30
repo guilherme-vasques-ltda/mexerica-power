@@ -7,7 +7,12 @@ import type {
   WorkflowSetAside,
   WorkflowStepBot,
 } from './recovery.ts'
-import type { WorkflowReceipt, WorkflowVerdict } from './results.ts'
+import type {
+  WorkflowProof,
+  WorkflowProofOrigin,
+  WorkflowReceipt,
+  WorkflowVerdict,
+} from './results.ts'
 
 export type { WorkflowList } from './library.ts'
 export * from './confirmation.ts'
@@ -152,6 +157,8 @@ export type WorkflowRun = {
   workflowRevision?: number
   stages?: WorkflowStage[]
   receipts?: WorkflowReceipt[]
+  /** Missing on older servers. */
+  proof?: WorkflowProof | null
   confirmationRequest?: string
   confirmationWait?: ConfirmationWait
   confirmationHistory?: ConfirmationReceipt[]
@@ -162,6 +169,7 @@ export type WorkflowRun = {
   input: string | null
   lastOutput: string | null
   lastVerdict: WorkflowVerdict | null
+  verdictOrigin?: WorkflowProofOrigin
   tokens: number
   reason: string | null
   /** What became of the agent step a cancel met; absent from older servers and other runs. */

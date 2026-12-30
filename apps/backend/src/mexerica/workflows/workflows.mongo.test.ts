@@ -341,7 +341,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
       lastOutput: 'first output',
     })
     expect(duplicate?.receipts).toEqual([
-      { stageKey: 'step1', at: later(2), status: 'recorded', output: 'first output' },
+      {
+        stageKey: 'step1',
+        attempt: 0,
+        round: 0,
+        at: later(2),
+        status: 'recorded',
+        output: 'first output',
+      },
     ])
     expect(duplicate?.completedEffects).toEqual([key])
     expect(duplicate?.history).toHaveLength(1)
@@ -387,8 +394,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
     expect(shown).toMatchObject({ status: 'waiting_approval', workflowRevision: 1, tokens: 4 })
     expect(shown.stages[2]).toMatchObject({ prompt: 'Approve?' })
     expect(shown.receipts).toEqual([
-      { stageKey: 'a', at: later(2).toISOString(), status: 'recorded', output: '42 entries' },
-      { stageKey: 'b', at: later(4).toISOString(), status: 'recorded', output: '38 confirmed' },
+      {
+        stageKey: 'a',
+        attempt: 0,
+        round: 0,
+        at: later(2).toISOString(),
+        status: 'recorded',
+        output: '42 entries',
+      },
+      {
+        stageKey: 'b',
+        attempt: 0,
+        round: 0,
+        at: later(4).toISOString(),
+        status: 'recorded',
+        output: '38 confirmed',
+      },
     ])
 
     await decide(teamA, id, userA, 'reject', true, later(6))
@@ -398,10 +419,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
 
     expect(rerun.receipts?.map((step) => step.stageKey)).toEqual(['a'])
     expect(rerun.pendingEffectKey).not.toEqual(oldKey)
-    await report(rerun.pendingEffectKey!, '39 confirmed', 9)
-    const done = await decide(teamA, id, userA, 'approve', true, later(10))
+    const full = `${'x'.repeat(620)}\n39 confirmed, pending the final import.`
 
-    expect(done.receipts?.map((step) => step.output)).toEqual(['42 entries', '39 confirmed'])
+    await report(rerun.pendingEffectKey!, full, 9)
+    const done = await decide(teamA, id, userA, 'approve', true, later(10))
+    const completed = presentRun(done, later(10), { userId: userA, canDecide: true })
+
+    expect(done.receipts?.map((step) => step.output)).toEqual(['42 entries', `${'x'.repeat(511)}…`])
+    expect(completed.lastOutput).toBe(full)
+    expect(completed.proof).toMatchObject({
+      stageKey: 'b',
+      attempt: 0,
+      round: 1,
+      status: 'recorded',
+    })
     expect(done.expireAt).toBeDefined()
   })
 
