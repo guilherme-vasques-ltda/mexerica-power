@@ -4,7 +4,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { MongoServerError } from 'mongodb'
-import type { NoteInput } from './note-input'
+import type { NoteChange, NoteInput } from './note-input'
 
 import { projectOrigins, verifyCapture, copyId } from '../wiki-source'
 import { AppError } from '@/lib/errors'
@@ -23,7 +23,7 @@ import type { ClientSession, Filter, UpdateFilter } from 'mongodb'
 
 import { checked, NOTE_LIMITS } from './note-input'
 export { NOTE_LIMITS, noteSchema } from './note-input'
-export type { NoteInput } from './note-input'
+export type { NoteChange, NoteInput } from './note-input'
 type State = 'active' | 'forgotten'
 
 export const noteTarget = (projectId: string) => `project:${projectId}`
@@ -177,8 +177,6 @@ export async function createNote(
 
   return view(actor, canEditProject(project, actor.userId, actor.role), row)
 }
-
-export type NoteChange = NoteInput | 'forget' | 'purge'
 
 export async function changeNote(
   store: ProjectStore,
