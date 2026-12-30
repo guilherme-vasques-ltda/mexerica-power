@@ -21,14 +21,14 @@ final class AgeCheckUITests: XCTestCase {
     }
 
     func testWhoIsTooYoungSeesWhyAndCanManageTheAccount() {
-        for answer in ["under", "13", "15", "16", "under18"] {
+        for answer in ["under", "13"] {
             launch(answer, signedIn: true)
-            XCTAssertTrue(app.staticTexts["Mexerica is for people aged 18 and over"].waitForExistence(timeout: 20), answer)
+            XCTAssertTrue(app.staticTexts["Mexerica is for people aged 16 and over"].waitForExistence(timeout: 20), answer)
             XCTAssertTrue(again.exists)
         }
         keep("idade-menor-en")
         again.tap()
-        XCTAssertTrue(app.staticTexts["Mexerica is for people aged 18 and over"].exists)
+        XCTAssertTrue(app.staticTexts["Mexerica is for people aged 16 and over"].exists)
         app.buttons["Manage my account"].tap()
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 10))
         keep("idade-menor-conta")
@@ -36,12 +36,12 @@ final class AgeCheckUITests: XCTestCase {
         XCTAssertTrue(again.waitForExistence(timeout: 20))
         XCTAssertFalse(app.buttons["Manage my account"].exists)
         launch("13", signedIn: true, language: "pt-BR")
-        XCTAssertTrue(app.staticTexts["O Mexerica é para pessoas com 18 anos ou mais"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["O Mexerica é para pessoas com 16 anos ou mais"].waitForExistence(timeout: 20))
         keep("idade-menor-pt")
     }
 
     func testEveryoneElseEnters() {
-        for answer in [nil, "18", "not-required", "declined", "unavailable"] {
+        for answer in [nil, "16", "18", "not-required", "declined", "unavailable"] {
             launch(answer)
             XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 20), answer ?? "off")
             XCTAssertFalse(again.waitForExistence(timeout: 2), answer ?? "off")
@@ -49,8 +49,8 @@ final class AgeCheckUITests: XCTestCase {
     }
 
     func testNoAnswerWhereThePolicyCloses() {
-        for answer in ["declined", "unavailable"] {
-            launch(answer, closes: true)
+        for answer in ["under18", "15", "declined", "unavailable"] {
+            launch(answer, closes: !answer.hasPrefix("under") && answer != "15")
             XCTAssertTrue(app.staticTexts["We could not confirm your age range"].waitForExistence(timeout: 20), answer)
         }
         keep("idade-sem-resposta-en")

@@ -21,7 +21,7 @@ final class AgeCheck {
         self.defaults = defaults
         #if DEBUG
         // `-age-answer <under|under18|13|15|16|18|declined|unavailable|not-required>` stands in for the system's
-        // answer, and `-age-closes` closes the app to who gave none.
+        // answer (under18 and 15 are ranges that hold the minimum age inside), and `-age-closes` closes the app to who gave none.
         let arguments = CommandLine.arguments
         if let at = arguments.firstIndex(of: "-age-answer"), at + 1 < arguments.count {
             let answer: AgeAnswer = switch arguments[at + 1] {
@@ -79,7 +79,8 @@ final class AgeCheck {
                 if !asks { return .notRequired }
             }
             guard let top = await topController() else { return .unavailable }
-            switch try await AgeRangeService.shared.requestAgeRange(ageGates: policy.minimumAge, in: top) {
+            let gates = AgeCheckPolicy.gates
+            switch try await AgeRangeService.shared.requestAgeRange(ageGates: gates.0, gates.1, gates.2, in: top) {
             case .sharing(let range): return .range(from: range.lowerBound, to: range.upperBound)
             case .declinedSharing: return .declined
             @unknown default: return .unavailable
