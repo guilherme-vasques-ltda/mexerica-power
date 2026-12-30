@@ -1511,6 +1511,7 @@
   "POST /teams/:teamId/mexerica-projects/:projectId/notes/sealed": "member",
   "POST /teams/:teamId/migration/export": "admin",
   "POST /teams/:teamId/mexerica-projects": "member",
+  "POST /teams/:teamId/mexerica-projects/from-selection": "member",
   "POST /teams/:teamId/mexerica-skill-approval/approve": "admin",
   "POST /teams/:teamId/mexerica-skill-approval/decline": "admin",
   "POST /teams/:teamId/mexerica-skill-packs/:id/install": "member",

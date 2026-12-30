@@ -11,6 +11,8 @@ Esta página trata do projeto da equipe, que fica no servidor. A [memória de pr
 
 ## Criar e editar
 
+No Desktop, selecione um trecho em uma conversa particular sua e escolha **Criar projeto**. Dê nome ao projeto, descreva o objetivo e revise as decisões. **Adicionar outro** volta à conversa para marcar mais um trecho, e **Remover** tira uma decisão do rascunho. Confira **Só eu** antes de criar. A conversa do novo Agente abre com o objetivo e as decisões confirmadas. O histórico, os anexos e os participantes ficam na conversa de origem.
+
 - **Desktop:** em **Tarefas → Adicionar projeto → Projeto do GitHub**, ou na engrenagem do grupo do projeto.
 - **Android e iPhone:** em **Tarefas → Projetos**.
 

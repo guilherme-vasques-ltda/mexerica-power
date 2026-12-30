@@ -737,6 +737,7 @@
     "POST /teams/:teamId/mexerica-project-deliverables/:projectId/trash/:deliverableId/restore",
     "GET /teams/:teamId/mexerica-projects",
     "POST /teams/:teamId/mexerica-projects",
+    "POST /teams/:teamId/mexerica-projects/from-selection",
     "DELETE /teams/:teamId/mexerica-projects/:projectId",
     "GET /teams/:teamId/mexerica-projects/:projectId",
     "PATCH /teams/:teamId/mexerica-projects/:projectId",
