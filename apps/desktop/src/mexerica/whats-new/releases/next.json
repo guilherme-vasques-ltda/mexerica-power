@@ -185,32 +185,6 @@
     {
       "kind": "improved",
       "text": {
-        "en": "What an Agent asks you in a conversation now comes in the same Mexerica box: who is asking, what it wants and one step to take. Once you answer, most of them shrink to one line.",
-        "pt-BR": "O que um Agente pede na conversa agora vem na mesma caixa do Mexerica: quem pede, o que quer e um passo só. Depois da resposta, a maioria vira uma linha.",
-        "pt-PT": "O que um Agente pede na conversa vem agora na mesma caixa do Mexerica: quem pede, o que quer e um só passo. Depois da resposta, a maioria passa a uma linha.",
-        "es": "Lo que un Agente te pide en una conversación ahora llega en la misma caja de Mexerica: quién lo pide, qué quiere y un solo paso. Cuando respondes, la mayoría se reduce a una línea.",
-        "es-AR": "Lo que un Agente te pide en una conversación ahora llega en la misma caja de Mexerica: quién lo pide, qué quiere y un solo paso. Cuando respondés, la mayoría se reduce a una línea.",
-        "fr": "Ce qu’un Agent vous demande dans une conversation arrive désormais dans la même boîte Mexerica : qui demande, ce qu’il veut et une seule étape. Après votre réponse, la plupart se réduisent à une ligne.",
-        "it": "Quello che un Agente ti chiede in una conversazione ora arriva nello stesso riquadro di Mexerica: chi chiede, che cosa vuole e un solo passo. Dopo la risposta, quasi tutti si riducono a una riga.",
-        "de": "Was ein Agent dich in einer Unterhaltung fragt, kommt jetzt immer im selben Mexerica-Feld: wer fragt, was er möchte und ein einziger Schritt. Nach deiner Antwort schrumpfen die meisten auf eine Zeile.",
-        "pl": "To, o co Agent prosi w rozmowie, pojawia się teraz w tym samym polu Mexerica: kto prosi, czego chce i jeden krok. Po odpowiedzi większość zmienia się w jedną linię.",
-        "ru": "То, о чём Агент просит в разговоре, теперь приходит в одном и том же блоке Mexerica: кто просит, что ему нужно и один шаг. После ответа большинство сворачивается в одну строку.",
-        "uk": "Те, про що Агент просить у розмові, тепер з’являється в однаковому блоці Mexerica: хто просить, чого хоче й один крок. Після відповіді більшість згортається в один рядок.",
-        "id": "Hal yang diminta Agen dalam percakapan kini tampil dalam kotak Mexerica yang sama: siapa yang meminta, apa yang diinginkan, dan satu langkah. Setelah Anda menjawab, sebagian besar menjadi satu baris.",
-        "ja": "会話でエージェントが求めることは、同じ Mexerica のボックスに表示されるようになりました。誰が何を求めているかと、行うことが 1 つだけ示されます。回答すると、ほとんどは 1 行になります。",
-        "ko": "대화에서 에이전트가 요청하는 내용이 이제 같은 Mexerica 상자에 표시됩니다. 누가 무엇을 원하는지와 할 일 하나를 보여 줍니다. 답하면 대부분 한 줄로 줄어듭니다.",
-        "zh-CN": "智能体在对话中的请求现在都显示在同样的 Mexerica 方框里：谁在请求、想要什么，以及唯一的一步操作。回答后，大多数会收成一行。",
-        "zh-TW": "智慧體在對話中的請求現在都顯示在同樣的 Mexerica 方框裡：誰在請求、想要什麼，以及唯一的一步操作。回答後，大多數會收成一行。",
-        "th": "สิ่งที่เอเจนต์ขอในการสนทนาตอนนี้แสดงในกล่อง Mexerica แบบเดียวกัน: ใครขอ ต้องการอะไร และมีเพียงขั้นตอนเดียว เมื่อคุณตอบแล้ว ส่วนใหญ่จะเหลือเพียงบรรทัดเดียว",
-        "hi": "बातचीत में एजेंट जो भी माँगता है, वह अब Mexerica के एक जैसे बॉक्स में आता है: कौन माँग रहा है, क्या चाहता है और सिर्फ़ एक कदम। जवाब देने के बाद ज़्यादातर एक पंक्ति में सिमट जाते हैं।",
-        "bn": "কথোপকথনে এজেন্ট যা চায় তা এখন একই Mexerica বাক্সে আসে: কে চাইছে, কী চায় এবং মাত্র একটি ধাপ। উত্তর দেওয়ার পরে বেশিরভাগই এক লাইনে ছোট হয়ে যায়।",
-        "ur": "گفتگو میں ایجنٹ جو کچھ مانگتا ہے وہ اب Mexerica کے ایک ہی طرز کے خانے میں آتا ہے: کون مانگ رہا ہے، کیا چاہتا ہے اور صرف ایک قدم۔ جواب دینے کے بعد زیادہ تر ایک سطر میں سمٹ جاتے ہیں۔",
-        "gn": "Umi mba’e Agente ojeruréva ñomongetápe oúma peteĩchagua Mexerica karameguãme: máva ojerure, mba’épa oipota ha peteĩ tembiaporã añoite. Rembohovái rire, hetavéva opyta peteĩ líneape."
-      }
-    },
-    {
-      "kind": "improved",
-      "text": {
         "en": "When an Agent only says it will check something, does the work and stops, Mexerica now asks it once for the result. Nothing it already did is repeated.",
         "pt-BR": "Quando um Agente só diz que vai conferir algo, faz o trabalho e para, o Mexerica agora pede o resultado uma vez. Nada do que ele já fez é repetido.",
         "pt-PT": "Quando um Agente só diz que vai verificar algo, faz o trabalho e para, o Mexerica pede agora o resultado uma vez. Nada do que já fez é repetido.",
@@ -232,6 +206,32 @@
         "bn": "কোনো এজেন্ট শুধু কিছু যাচাই করবে বলে কাজ করে থেমে গেলে, Mexerica এখন একবার ফলাফল চায়। যা করা হয়ে গেছে তা আবার করা হয় না।",
         "ur": "جب کوئی ایجنٹ صرف کہتا ہے کہ وہ کچھ دیکھے گا، کام کرتا ہے اور رک جاتا ہے، تو Mexerica اب ایک بار نتیجہ مانگتا ہے۔ جو کام ہو چکا ہو وہ دہرایا نہیں جاتا۔",
         "gn": "Peteĩ Agente he’írõ ohechataha mba’e añónte, omba’apo ha opyta, Mexerica ko’ág̃a ojerure chupe peteĩ jey pe osẽva’ekue. Pe ojapómava ndojejapói jey."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "What an Agent asks you in a conversation now comes in the same Mexerica box: who is asking, what it wants and one step to take. Once you answer, most of them shrink to one line.",
+        "pt-BR": "O que um Agente pede na conversa agora vem na mesma caixa do Mexerica: quem pede, o que quer e um passo só. Depois da resposta, a maioria vira uma linha.",
+        "pt-PT": "O que um Agente pede na conversa vem agora na mesma caixa do Mexerica: quem pede, o que quer e um só passo. Depois da resposta, a maioria passa a uma linha.",
+        "es": "Lo que un Agente te pide en una conversación ahora llega en la misma caja de Mexerica: quién lo pide, qué quiere y un solo paso. Cuando respondes, la mayoría se reduce a una línea.",
+        "es-AR": "Lo que un Agente te pide en una conversación ahora llega en la misma caja de Mexerica: quién lo pide, qué quiere y un solo paso. Cuando respondés, la mayoría se reduce a una línea.",
+        "fr": "Ce qu’un Agent vous demande dans une conversation arrive désormais dans la même boîte Mexerica : qui demande, ce qu’il veut et une seule étape. Après votre réponse, la plupart se réduisent à une ligne.",
+        "it": "Quello che un Agente ti chiede in una conversazione ora arriva nello stesso riquadro di Mexerica: chi chiede, che cosa vuole e un solo passo. Dopo la risposta, quasi tutti si riducono a una riga.",
+        "de": "Was ein Agent dich in einer Unterhaltung fragt, kommt jetzt immer im selben Mexerica-Feld: wer fragt, was er möchte und ein einziger Schritt. Nach deiner Antwort schrumpfen die meisten auf eine Zeile.",
+        "pl": "To, o co Agent prosi w rozmowie, pojawia się teraz w tym samym polu Mexerica: kto prosi, czego chce i jeden krok. Po odpowiedzi większość zmienia się w jedną linię.",
+        "ru": "То, о чём Агент просит в разговоре, теперь приходит в одном и том же блоке Mexerica: кто просит, что ему нужно и один шаг. После ответа большинство сворачивается в одну строку.",
+        "uk": "Те, про що Агент просить у розмові, тепер з’являється в однаковому блоці Mexerica: хто просить, чого хоче й один крок. Після відповіді більшість згортається в один рядок.",
+        "id": "Hal yang diminta Agen dalam percakapan kini tampil dalam kotak Mexerica yang sama: siapa yang meminta, apa yang diinginkan, dan satu langkah. Setelah Anda menjawab, sebagian besar menjadi satu baris.",
+        "ja": "会話でエージェントが求めることは、同じ Mexerica のボックスに表示されるようになりました。誰が何を求めているかと、行うことが 1 つだけ示されます。回答すると、ほとんどは 1 行になります。",
+        "ko": "대화에서 에이전트가 요청하는 내용이 이제 같은 Mexerica 상자에 표시됩니다. 누가 무엇을 원하는지와 할 일 하나를 보여 줍니다. 답하면 대부분 한 줄로 줄어듭니다.",
+        "zh-CN": "智能体在对话中的请求现在都显示在同样的 Mexerica 方框里：谁在请求、想要什么，以及唯一的一步操作。回答后，大多数会收成一行。",
+        "zh-TW": "智慧體在對話中的請求現在都顯示在同樣的 Mexerica 方框裡：誰在請求、想要什麼，以及唯一的一步操作。回答後，大多數會收成一行。",
+        "th": "สิ่งที่เอเจนต์ขอในการสนทนาตอนนี้แสดงในกล่อง Mexerica แบบเดียวกัน: ใครขอ ต้องการอะไร และมีเพียงขั้นตอนเดียว เมื่อคุณตอบแล้ว ส่วนใหญ่จะเหลือเพียงบรรทัดเดียว",
+        "hi": "बातचीत में एजेंट जो भी माँगता है, वह अब Mexerica के एक जैसे बॉक्स में आता है: कौन माँग रहा है, क्या चाहता है और सिर्फ़ एक कदम। जवाब देने के बाद ज़्यादातर एक पंक्ति में सिमट जाते हैं।",
+        "bn": "কথোপকথনে এজেন্ট যা চায় তা এখন একই Mexerica বাক্সে আসে: কে চাইছে, কী চায় এবং মাত্র একটি ধাপ। উত্তর দেওয়ার পরে বেশিরভাগই এক লাইনে ছোট হয়ে যায়।",
+        "ur": "گفتگو میں ایجنٹ جو کچھ مانگتا ہے وہ اب Mexerica کے ایک ہی طرز کے خانے میں آتا ہے: کون مانگ رہا ہے، کیا چاہتا ہے اور صرف ایک قدم۔ جواب دینے کے بعد زیادہ تر ایک سطر میں سمٹ جاتے ہیں۔",
+        "gn": "Umi mba’e Agente ojeruréva ñomongetápe oúma peteĩchagua Mexerica karameguãme: máva ojerure, mba’épa oipota ha peteĩ tembiaporã añoite. Rembohovái rire, hetavéva opyta peteĩ líneape."
       }
     },
     {
