@@ -106,11 +106,15 @@ export function desktopDriver(
       scale: display.scaleFactor,
     }
   }
-  const metadata = (target: WindowAddress) => describe(target, surface())
+  const metadata = (target: WindowAddress, seen = surface()) => describe(target, seen)
   const snapshot = createDriverWindowObserver(read, async (intent, signal) =>
     describe(intent.target, await stepWindow(intent, probe, surface, signal)),
   )
-  const locate = createDriverPointPinLocator(read, metadata, () => screen.getCursorScreenPoint())
+  const locate = createDriverPointPinLocator(
+    read,
+    async (target, signal) => describe(target, await probe.read(signal)),
+    () => screen.getCursorScreenPoint(),
+  )
   const prepare: Runner['prepare'] = async (...args) => {
     const [intent, call, signal, expiresAt, controlIdentity, draft, drop] = args
 
