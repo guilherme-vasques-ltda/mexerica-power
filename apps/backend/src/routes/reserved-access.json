@@ -584,6 +584,8 @@
     "PUT /teams/:teamId/berga/bots/:botId/route",
     "GET /teams/:teamId/berga/brief",
     "PUT /teams/:teamId/berga/brief",
+    "GET /teams/:teamId/berga/missed-requests",
+    "PATCH /teams/:teamId/berga/missed-requests",
     "GET /teams/:teamId/berga/capabilities",
     "POST /teams/:teamId/berga/chat",
     "GET /teams/:teamId/berga/delegation-guide",
