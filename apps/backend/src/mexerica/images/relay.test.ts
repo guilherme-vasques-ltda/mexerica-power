@@ -9,7 +9,9 @@ import { OUTSIDE_TOOLS } from '@/mexerica/berga/autopilot-turn-tools'
 import { requireAuth } from '@/middleware/auth'
 
 import { falDigest, PASS_TTL_MS } from './relay'
-import { FAL_CARD, FAL_TOOL, falToolModuleWith } from './relay-module'
+import { FAL_CARD } from '@/mexerica/turn-cards/kept'
+
+import { FAL_TOOL, falToolModuleWith } from './relay-module'
 import { createFalRelayRoutes } from './relay-routes'
 import {
   answer,
