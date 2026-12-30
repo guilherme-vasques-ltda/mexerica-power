@@ -108,6 +108,7 @@ export const ChannelMessage = memo(function ChannelMessage({
       className="[&_p]:whitespace-pre-wrap"
       // An agent's ```nuphos-visualize runs live, as in its own conversation; a person's stays code.
       visualize={Boolean(agentId)}
+      selectInlineCode={Boolean(agentId)}
       renderLink={links.renderLink}
       onLinkClick={links.onLinkClick}
     >
