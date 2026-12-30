@@ -87,7 +87,10 @@ export function TowerFeedRow({ row }: { row: FeedRow }) {
   return (
     <li
       data-feed-row={row.key}
-      className="group relative flex min-h-9 items-center gap-2 rounded-lg px-2 py-1 hover:bg-state-hover"
+      className={clsx(
+        'group relative flex min-h-9 items-center gap-x-2 rounded-lg px-2 py-1 hover:bg-state-hover',
+        row.activity && 'flex-wrap',
+      )}
     >
       <Face row={row} />
       <StatusIcon status={row.status} labelled />
@@ -95,19 +98,10 @@ export function TowerFeedRow({ row }: { row: FeedRow }) {
         type="button"
         onClick={row.onOpen}
         disabled={!row.onOpen}
-        aria-label={row.activity ? row.title : undefined}
         aria-describedby={row.activity ? activityId : undefined}
-        className="min-w-0 flex-1 text-start text-[13px] text-primary disabled:cursor-default"
+        className="min-w-0 flex-1 truncate text-start text-[13px] text-primary disabled:cursor-default"
       >
-        <span className="block truncate">{row.title}</span>
-        {row.activity && (
-          <span
-            id={activityId}
-            className="mt-0.5 block break-words text-[12px] tabular-nums text-secondary"
-          >
-            {row.activity}
-          </span>
-        )}
+        {row.title}
       </button>
       {row.onInspect && (
         <IconButton
@@ -138,6 +132,14 @@ export function TowerFeedRow({ row }: { row: FeedRow }) {
       <span className="w-16 shrink-0 text-right text-[11px] tabular-nums text-tertiary group-hover:invisible">
         {relativeTimeFromNow(row.updatedAt)}
       </span>
+      {row.activity && (
+        <span
+          id={activityId}
+          className="ms-12 mt-0.5 min-w-0 grow basis-full break-words text-[12px] tabular-nums text-secondary"
+        >
+          {row.activity}
+        </span>
+      )}
       <span
         className={clsx(
           'absolute right-2 hidden items-center gap-0.5 rounded-md bg-surface-raised group-focus-within:flex group-hover:flex',

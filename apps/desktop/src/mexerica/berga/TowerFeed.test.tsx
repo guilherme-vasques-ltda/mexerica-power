@@ -268,7 +268,7 @@ test('the narrow feed shows simultaneous work and questions without hiding overa
 
   assert.match(row.textContent ?? '', /1 in progress · 1 awaiting a response/)
   assert.match(row.textContent ?? '', /0 of 3 steps/)
-  const button = row.querySelector('button[aria-label="Campaign"]')
+  const button = row.querySelector('button[aria-describedby]')
 
   assert.ok(button)
   assert.ok(button.getAttribute('aria-describedby'))
