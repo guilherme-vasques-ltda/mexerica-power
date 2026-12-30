@@ -1,5 +1,5 @@
-// A Bot imported from a bundle starts with Full Access off, unlike one made with "+", so the
-// first thing it wants to do waits for a person.
+// A Bot imported from a bundle starts with Full Access off, unlike one made with "+". It still
+// answers in its own chat without asking.
 import { client } from './binding-access-scenarios.ts'
 import { artifacts } from './processes.ts'
 import { send, transcriptPost } from './ui.ts'
@@ -76,7 +76,7 @@ function must(ok: boolean, message: string) {
 
 export const botImportModeScenarios: Scenario[] = [
   {
-    name: 'an imported Bot starts with Full Access off, and its first turn asks before it acts',
+    name: 'an imported Bot starts with Full Access off, and answers in its own chat without asking',
     run: async (page, stack) => {
       const api = client(stack.apiUrl, stack.token)
       const listed = await api('GET', `/teams/${stack.teamId}/agent-runtimes`)
@@ -127,20 +127,17 @@ export const botImportModeScenarios: Scenario[] = [
       must(await mode(plus), 'a Bot made with "+" to start in Full Access')
       must(!(await mode(imported)), 'the imported Bot to start with Full Access off')
 
-      // Its first turn posts with channel_post, which asks without Full Access.
+      // Its first turn posts with channel_post, which a Bot may use in its own chat.
       await page.getByRole('tab', { name: /^Conversations/ }).click()
       await page.locator('[data-sidebar-row]').filter({ hasText: NAME }).first().click()
       await page.locator(`[aria-placeholder="Message ${NAME}"]`).waitFor()
       await send(page, `Say hello ${MARKER}`)
-      const approval = page.locator('[data-tool-approval]:visible').last()
-
-      await approval.waitFor()
-      must(
-        (await transcriptPost(page, `POSTED ${MARKER}`).count()) === 0,
-        'the imported Bot to wait for the answer before it posts',
-      )
-      await approval.getByRole('button', { name: 'Approve once', exact: true }).click()
       await transcriptPost(page, `POSTED ${MARKER}`).waitFor()
+      must(
+        (await page.locator('[data-tool-approval]').count()) === 0 &&
+          (await page.getByRole('button', { name: /^Allow/ }).count()) === 0,
+        'the imported Bot to answer in its own chat without asking',
+      )
       await page.emulateMedia({ colorScheme: 'light' })
       await page.screenshot({ path: `${artifacts}/imported-bot-first-turn-light.png` })
       await page.emulateMedia({ colorScheme: null })
