@@ -11,7 +11,6 @@ export const POINT_HELP_PT_BR = {
     'Segure as teclas e clique no que você quer, ou arraste sobre uma área.',
   'Click what you want, or drag over an area. Esc leaves.':
     'Clique no que você quer, ou arraste sobre uma área. Esc sai.',
-  'Click or drag · Esc leaves': 'Clique ou arraste · Esc sai',
   'Show me what you mean': 'Mostre do que você está falando',
   'For example: click a button and ask “what is this for?”':
     'Por exemplo: clique num botão e pergunte “para que serve isto?”',
@@ -43,7 +42,6 @@ export const POINT_HELP_LOCALES: Record<Exclude<Locale, 'en'>, Record<PointHelpK
       'Mantenha as teclas e clique no que quer, ou arraste sobre uma área.',
     'Click what you want, or drag over an area. Esc leaves.':
       'Clique no que quer, ou arraste sobre uma área. Esc sai.',
-    'Click or drag · Esc leaves': 'Clique ou arraste · Esc sai',
     'Show me what you mean': 'Mostre do que está a falar',
     'For example: click a button and ask “what is this for?”':
       'Por exemplo: clique num botão e pergunte “para que serve isto?”',
@@ -70,7 +68,6 @@ export const POINT_HELP_LOCALES: Record<Exclude<Locale, 'en'>, Record<PointHelpK
       'Mantén las teclas y haz clic en lo que quieras, o arrastra sobre un área.',
     'Click what you want, or drag over an area. Esc leaves.':
       'Haz clic en lo que quieras, o arrastra sobre un área. Esc sale.',
-    'Click or drag · Esc leaves': 'Haz clic o arrastra · Esc sale',
     'Show me what you mean': 'Muéstrame de qué hablas',
     'For example: click a button and ask “what is this for?”':
       'Por ejemplo: haz clic en un botón y pregunta “¿para qué sirve esto?”',
@@ -97,7 +94,6 @@ export const POINT_HELP_LOCALES: Record<Exclude<Locale, 'en'>, Record<PointHelpK
       'Mantené las teclas y hacé clic en lo que quieras, o arrastrá sobre un área.',
     'Click what you want, or drag over an area. Esc leaves.':
       'Hacé clic en lo que quieras, o arrastrá sobre un área. Esc sale.',
-    'Click or drag · Esc leaves': 'Hacé clic o arrastrá · Esc sale',
     'Show me what you mean': 'Mostrame de qué hablás',
     'For example: click a button and ask “what is this for?”':
       'Por ejemplo: hacé clic en un botón y preguntá “¿para qué sirve esto?”',
@@ -124,7 +120,6 @@ export const POINT_HELP_LOCALES: Record<Exclude<Locale, 'en'>, Record<PointHelpK
       'Maintenez les touches et cliquez sur ce que vous voulez, ou faites glisser sur une zone.',
     'Click what you want, or drag over an area. Esc leaves.':
       'Cliquez sur ce que vous voulez, ou faites glisser sur une zone. Échap pour quitter.',
-    'Click or drag · Esc leaves': 'Cliquez ou faites glisser · Échap pour quitter',
     'Show me what you mean': 'Montrez-moi de quoi vous parlez',
     'For example: click a button and ask “what is this for?”':
       'Par exemple : cliquez sur un bouton et demandez « à quoi ça sert ? »',
@@ -151,7 +146,6 @@ export const POINT_HELP_LOCALES: Record<Exclude<Locale, 'en'>, Record<PointHelpK
       'Tieni premuti i tasti e fai clic su ciò che vuoi, o trascina su un’area.',
     'Click what you want, or drag over an area. Esc leaves.':
       'Fai clic su ciò che vuoi, o trascina su un’area. Esc per uscire.',
-    'Click or drag · Esc leaves': 'Fai clic o trascina · Esc per uscire',
     'Show me what you mean': 'Mostrami di cosa parli',
     'For example: click a button and ask “what is this for?”':
       'Per esempio: fai clic su un pulsante e chiedi “a cosa serve?”',
@@ -179,7 +173,6 @@ export const POINT_HELP_LOCALES: Record<Exclude<Locale, 'en'>, Record<PointHelpK
       'Halte die Tasten gedrückt und klicke auf das, was du willst, oder ziehe über einen Bereich.',
     'Click what you want, or drag over an area. Esc leaves.':
       'Klicke auf das, was du willst, oder ziehe über einen Bereich. Esc beendet.',
-    'Click or drag · Esc leaves': 'Klicken oder ziehen · Esc beendet',
     'Show me what you mean': 'Zeig mir, was du meinst',
     'For example: click a button and ask “what is this for?”':
       'Zum Beispiel: Klicke auf eine Schaltfläche und frage „Wofür ist das?“',
@@ -206,7 +199,6 @@ export const POINT_HELP_LOCALES: Record<Exclude<Locale, 'en'>, Record<PointHelpK
       'Przytrzymaj klawisze i kliknij to, o co chodzi, albo przeciągnij po obszarze.',
     'Click what you want, or drag over an area. Esc leaves.':
       'Kliknij to, o co chodzi, albo przeciągnij po obszarze. Esc kończy.',
-    'Click or drag · Esc leaves': 'Kliknij lub przeciągnij · Esc kończy',
     'Show me what you mean': 'Pokaż mi, o czym mówisz',
     'For example: click a button and ask “what is this for?”':
       'Na przykład: kliknij przycisk i zapytaj „do czego to służy?”',
@@ -233,7 +225,6 @@ export const POINT_HELP_LOCALES: Record<Exclude<Locale, 'en'>, Record<PointHelpK
       'Удерживайте клавиши и нажмите на то, что нужно, или обведите область.',
     'Click what you want, or drag over an area. Esc leaves.':
       'Нажмите на то, что нужно, или обведите область. Esc — выход.',
-    'Click or drag · Esc leaves': 'Нажмите или обведите · Esc — выход',
     'Show me what you mean': 'Покажите, о чём речь',
     'For example: click a button and ask “what is this for?”':
       'Например: нажмите на кнопку и спросите «для чего это?»',
@@ -260,7 +251,6 @@ export const POINT_HELP_LOCALES: Record<Exclude<Locale, 'en'>, Record<PointHelpK
       'Утримуйте клавіші й клацніть те, що потрібно, або обведіть область.',
     'Click what you want, or drag over an area. Esc leaves.':
       'Клацніть те, що потрібно, або обведіть область. Esc — вихід.',
-    'Click or drag · Esc leaves': 'Клацніть або обведіть · Esc — вихід',
     'Show me what you mean': 'Покажіть, про що мова',
     'For example: click a button and ask “what is this for?”':
       'Наприклад: клацніть кнопку й запитайте «для чого це?»',
@@ -287,7 +277,6 @@ export const POINT_HELP_LOCALES: Record<Exclude<Locale, 'en'>, Record<PointHelpK
       '按住按键并点击你想要的内容，或拖选一个区域。',
     'Click what you want, or drag over an area. Esc leaves.':
       '点击你想要的内容，或拖选一个区域。按 Esc 退出。',
-    'Click or drag · Esc leaves': '点击或拖选 · Esc 退出',
     'Show me what you mean': '指给我看',
     'For example: click a button and ask “what is this for?”':
       '例如：点击一个按钮，然后问“这是做什么用的？”',
@@ -313,7 +302,6 @@ export const POINT_HELP_LOCALES: Record<Exclude<Locale, 'en'>, Record<PointHelpK
       '按住按鍵並點按你想要的內容，或拖選一個區域。',
     'Click what you want, or drag over an area. Esc leaves.':
       '點按你想要的內容，或拖選一個區域。按 Esc 離開。',
-    'Click or drag · Esc leaves': '點按或拖選 · Esc 離開',
     'Show me what you mean': '指給我看',
     'For example: click a button and ask “what is this for?”':
       '例如：點按一個按鈕，然後問「這是做什麼用的？」',
@@ -339,7 +327,6 @@ export const POINT_HELP_LOCALES: Record<Exclude<Locale, 'en'>, Record<PointHelpK
       'キーを押したまま対象をクリックするか、範囲をドラッグします。',
     'Click what you want, or drag over an area. Esc leaves.':
       '対象をクリックするか、範囲をドラッグしてください。Esc で終了します。',
-    'Click or drag · Esc leaves': 'クリックまたはドラッグ · Esc で終了',
     'Show me what you mean': '何のことか見せてください',
     'For example: click a button and ask “what is this for?”':
       '例：ボタンをクリックして「これは何に使うの？」と聞く',
@@ -366,7 +353,6 @@ export const POINT_HELP_LOCALES: Record<Exclude<Locale, 'en'>, Record<PointHelpK
       '키를 누른 채 원하는 것을 클릭하거나 영역을 드래그하세요.',
     'Click what you want, or drag over an area. Esc leaves.':
       '원하는 것을 클릭하거나 영역을 드래그하세요. Esc로 나갑니다.',
-    'Click or drag · Esc leaves': '클릭하거나 드래그 · Esc로 나가기',
     'Show me what you mean': '무엇을 말하는지 보여 주세요',
     'For example: click a button and ask “what is this for?”':
       '예: 버튼을 클릭하고 “이건 뭐 하는 거예요?”라고 물어보세요.',
@@ -393,7 +379,6 @@ export const POINT_HELP_LOCALES: Record<Exclude<Locale, 'en'>, Record<PointHelpK
       'กดปุ่มค้างไว้แล้วคลิกสิ่งที่คุณต้องการ หรือลากคลุมพื้นที่',
     'Click what you want, or drag over an area. Esc leaves.':
       'คลิกสิ่งที่คุณต้องการ หรือลากคลุมพื้นที่ กด Esc เพื่อออก',
-    'Click or drag · Esc leaves': 'คลิกหรือลาก · Esc เพื่อออก',
     'Show me what you mean': 'ชี้ให้ฉันดูว่าหมายถึงอะไร',
     'For example: click a button and ask “what is this for?”':
       'ตัวอย่าง: คลิกปุ่มแล้วถามว่า “อันนี้ใช้ทำอะไร”',
@@ -419,7 +404,6 @@ export const POINT_HELP_LOCALES: Record<Exclude<Locale, 'en'>, Record<PointHelpK
       'Tahan tombolnya dan klik yang Anda mau, atau seret di atas suatu area.',
     'Click what you want, or drag over an area. Esc leaves.':
       'Klik yang Anda mau, atau seret di atas suatu area. Esc untuk keluar.',
-    'Click or drag · Esc leaves': 'Klik atau seret · Esc untuk keluar',
     'Show me what you mean': 'Tunjukkan maksud Anda',
     'For example: click a button and ask “what is this for?”':
       'Contohnya: klik sebuah tombol lalu tanya “ini untuk apa?”',
@@ -446,7 +430,6 @@ export const POINT_HELP_LOCALES: Record<Exclude<Locale, 'en'>, Record<PointHelpK
       'कुंजियाँ दबाए रखें और जो चाहिए उस पर क्लिक करें, या किसी हिस्से पर खींचें।',
     'Click what you want, or drag over an area. Esc leaves.':
       'जो चाहिए उस पर क्लिक करें, या किसी हिस्से पर खींचें। Esc से बाहर निकलें।',
-    'Click or drag · Esc leaves': 'क्लिक करें या खींचें · Esc से बाहर',
     'Show me what you mean': 'दिखाएँ कि आप किसकी बात कर रहे हैं',
     'For example: click a button and ask “what is this for?”':
       'उदाहरण: किसी बटन पर क्लिक करें और पूछें “यह किस काम का है?”',
@@ -473,7 +456,6 @@ export const POINT_HELP_LOCALES: Record<Exclude<Locale, 'en'>, Record<PointHelpK
       'কীগুলো চেপে ধরে যা চান তাতে ক্লিক করুন, বা কোনো অংশের ওপর টানুন।',
     'Click what you want, or drag over an area. Esc leaves.':
       'যা চান তাতে ক্লিক করুন, বা কোনো অংশের ওপর টানুন। Esc চাপলে বেরিয়ে যাবে।',
-    'Click or drag · Esc leaves': 'ক্লিক করুন বা টানুন · Esc চাপলে বেরিয়ে যাবে',
     'Show me what you mean': 'কীসের কথা বলছেন দেখান',
     'For example: click a button and ask “what is this for?”':
       'যেমন: একটি বোতামে ক্লিক করে জিজ্ঞেস করুন “এটা কীসের জন্য?”',
@@ -500,7 +482,6 @@ export const POINT_HELP_LOCALES: Record<Exclude<Locale, 'en'>, Record<PointHelpK
       'کلیدیں دبائے رکھیں اور جو چاہیے اس پر کلک کریں، یا کسی حصے پر گھسیٹیں۔',
     'Click what you want, or drag over an area. Esc leaves.':
       'جو چاہیے اس پر کلک کریں، یا کسی حصے پر گھسیٹیں۔ Esc سے باہر نکلیں۔',
-    'Click or drag · Esc leaves': 'کلک کریں یا گھسیٹیں · Esc سے باہر',
     'Show me what you mean': 'دکھائیں آپ کس کی بات کر رہے ہیں',
     'For example: click a button and ask “what is this for?”':
       'مثلاً: کسی بٹن پر کلک کریں اور پوچھیں “یہ کس لیے ہے؟”',
@@ -527,7 +508,6 @@ export const POINT_HELP_LOCALES: Record<Exclude<Locale, 'en'>, Record<PointHelpK
       'Ejopy umi tekla ha eklikea pe reipotávare, térã embotyryry peteĩ vore ári.',
     'Click what you want, or drag over an area. Esc leaves.':
       'Eklikea pe reipotávare, térã embotyryry peteĩ vore ári. Esc osẽ hag̃ua.',
-    'Click or drag · Esc leaves': 'Eklikea térã embotyryry · Esc osẽ hag̃ua',
     'Show me what you mean': 'Ehechauka chéve mba’épa ere',
     'For example: click a button and ask “what is this for?”':
       'Techapyrã: eklikea peteĩ votõ ha eporandu “mba’erãpa kóva?”',
