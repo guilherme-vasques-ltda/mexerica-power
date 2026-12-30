@@ -239,7 +239,7 @@ test('over HTTP the speech limit interrupts chunked audio but rejects a declared
     expect(chunked.status).toBe(200)
     expect(chunked.headers.get('content-length')).toBeNull()
     expect(chunked.headers.get('transfer-encoding')).toBe('chunked')
-    const reader: ReadableStreamDefaultReader<Uint8Array> = chunked.body!.getReader()
+    const reader = chunked.body!.getReader()
     let received = 0
 
     await expect(
@@ -248,7 +248,7 @@ test('over HTTP the speech limit interrupts chunked audio but rejects a declared
           const { done, value } = await reader.read()
 
           if (done) return
-          received += value.byteLength
+          received += (value as Uint8Array).byteLength
         }
       })(),
     ).rejects.toBeInstanceOf(Error)
