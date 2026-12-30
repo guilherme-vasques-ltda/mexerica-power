@@ -55,6 +55,18 @@ test('detectSelfLaunch returns confirm for plain agent launches and null for ord
   assert.equal(detectSelfLaunch('npm run test'), null)
 })
 
+test('each agent name is judged by the flags after it, however long the line is', () => {
+  const long = 'claude gemini texto '.repeat(400)
+
+  assert.equal(detectSelfLaunch(long), 'confirm')
+  assert.equal(detectSelfLaunch(long + '--yolo'), 'deny')
+  assert.equal(detectSelfLaunch(long + '--approval-mode yolo'), 'deny')
+  assert.equal(detectSelfLaunch(long + '-y'), 'deny')
+  assert.equal(detectSelfLaunch('cursor-agent ' + long + '--force'), 'deny')
+  assert.equal(detectSelfLaunch('claude texto -y --force'), 'confirm')
+  assert.equal(detectSelfLaunch('--yolo -y claude gemini'), 'confirm')
+})
+
 test('normalizeBackspaces resolves backspace and DEL without clearing completed lines', () => {
   assert.equal(normalizeBackspaces('rm -rf /x\b'), 'rm -rf /')
   assert.equal(

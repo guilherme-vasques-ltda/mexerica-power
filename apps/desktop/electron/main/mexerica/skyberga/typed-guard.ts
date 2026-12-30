@@ -104,31 +104,28 @@ function isShortBypass(agent: string, arg: string): boolean {
   return chars.some((flag) => arg.slice(1).includes(flag))
 }
 
-function hasBypassFlag(agent: string, args: readonly string[]): boolean {
-  for (let i = 0; i < args.length; i++) {
-    const arg = args[i]!
-    const next = args[i + 1] ?? ''
-
-    if (BYPASS_FLAGS.some((rx) => rx.test(arg))) return true
-    if (BYPASS_FLAG_PAIRS.some(([flag, val]) => flag.test(arg) && val.test(next))) return true
-    if (isShortBypass(agent, arg)) return true
-  }
-
-  return false
+function isBypassFlag(arg: string, next: string): boolean {
+  return (
+    BYPASS_FLAGS.some((rx) => rx.test(arg)) ||
+    BYPASS_FLAG_PAIRS.some(([flag, val]) => flag.test(arg) && val.test(next))
+  )
 }
 
+/** Reads the words once: a flag counts against every agent named before it. */
 function segmentVerdict(words: readonly string[]): SelfLaunchVerdict | null {
-  let verdict: SelfLaunchVerdict | null = null
+  const agents = new Set<string>()
 
   for (let i = 0; i < words.length; i++) {
-    const agent = matchAgentToken(words[i])
+    const word = words[i]!
 
-    if (!agent) continue
-    if (hasBypassFlag(agent, words.slice(i + 1))) return 'deny'
-    verdict = 'confirm'
+    if (agents.size > 0 && isBypassFlag(word, words[i + 1] ?? '')) return 'deny'
+    if ([...agents].some((agent) => isShortBypass(agent, word))) return 'deny'
+    const agent = matchAgentToken(word)
+
+    if (agent) agents.add(agent)
   }
 
-  return verdict
+  return agents.size > 0 ? 'confirm' : null
 }
 
 function nestedWordPayloads(words: readonly string[]): string[] {
