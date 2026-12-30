@@ -236,4 +236,6 @@
     <string name="chat_trigger_run_paused">Opytu’u hína ha opytu’úta gueteri ko jeguata rire.</string>
     <string name="chat_trigger_run_started">Pe automatización oñepyrũma. Pe Agente oiko ramo hembiapo, omba’apóta opytu’u vove.</string>
     <string name="chat_trigger_run_failed">Ndaikatúi oñemomba’apo pe automatización</string>
+    <string name="attachment_ref_image">Ta’anga %1$d</string>
+    <string name="attachment_ref_video">Ta’angamýi %1$d</string>
 </resources>

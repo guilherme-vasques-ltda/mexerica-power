@@ -11,10 +11,14 @@ struct CarPlayAccount {
     /// The team the phone showed last, the one whose Bots the car lists.
     let teamId: String?
 
+    static var opens: Bool { AgeCheckDoor.isOpen(AgeCheck.shared.policy) }
+
     var signIn: CarPlaySignIn { CarPlaySignIn(token: token, userID: userID, teamId: teamId) }
 
-    /// nil when nobody is signed in, AI sharing was not accepted, or the Keychain cannot be read yet.
+    /// nil when nobody is signed in, AI sharing was not accepted, the age check keeps the app closed,
+    /// or the Keychain cannot be read yet.
     static func current() -> CarPlayAccount? {
+        guard opens else { return nil }
         let accounts = SavedAccounts()
         let token: String
         if let active = accounts.active, let saved = active.token {

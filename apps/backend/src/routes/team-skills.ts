@@ -22,6 +22,7 @@ import {
 import { parseSkillUpload, skillUploadBodyLimit } from '@/lib/agent/skill-store/upload-body-limit'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
+import { getTeamMembership } from '@/lib/identity'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { isAppSession } from '@/mexerica/skill-packs/scope-gates'
@@ -94,6 +95,14 @@ function requireTeamSkillRole(
   const teamGate = requireTeamRole(...allowed)
 
   return (c, next) => (isPersonal(c) ? next() : teamGate(c, next))
+}
+
+/** The gate above, read again before what a download brought is saved. */
+async function confirmSkillEditor(c: SkillsContext) {
+  const role = (await getTeamMembership(c.get('userId'), c.get('teamId')))?.role
+
+  if (!role || (!isPersonal(c) && role === 'VIEWER'))
+    throw new AppError(403, 'forbidden', 'Your access to this team changed')
 }
 
 function mutationContext(c: SkillsContext) {
@@ -214,6 +223,7 @@ teamSkillsRoutes.post(
     const installed = await installGithubSkills(resolveScope(c), input, {
       ...context,
       actor: { ...context.actor, source: 'import' },
+      confirmAccess: () => confirmSkillEditor(c),
     })
 
     return c.json({ installed }, 201)
@@ -254,7 +264,11 @@ teamSkillsRoutes.post(
     const updated = await updateGithubSkills(
       scope,
       { ...input, reviewed },
-      { ...context, actor: { ...context.actor, source: 'import' } },
+      {
+        ...context,
+        actor: { ...context.actor, source: 'import' },
+        confirmAccess: () => confirmSkillEditor(c),
+      },
     )
 
     return c.json({ updated })
