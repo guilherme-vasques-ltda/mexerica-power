@@ -97,6 +97,26 @@ test('the adapter passes the delivery, writes the config file and removes it', (
   assert.throws(() => patchClaudeMcpDelivery(`${anchor}${start}`), /initialization/)
 })
 
+test('the voice and WhatsApp profiles still find where the adapter starts the query', () => {
+  const executable =
+    '            pathToClaudeCodeExecutable: process.env.CLAUDE_CODE_EXECUTABLE ?? (await claudeCliPath()),\n'
+  const start =
+    '        const q = query({\n            prompt: input,\n            options,\n        });\n'
+  const started = '                initializationResult = await q.initializationResult();\n'
+  const patched = patchClaudeMcpDelivery(`${executable}${start}${started}`)
+
+  for (const profile of ['voice-turn-profile', 'whatsapp-turn-profile', 'whatsapp-profile']) {
+    const source = readFileSync(
+      new URL(`../image/mexerica/${profile}.mjs`, import.meta.url),
+      'utf8',
+    )
+    const [, anchor] = /const query = '([^']+)'/.exec(source) ?? []
+
+    assert.ok(anchor, profile)
+    assert.equal(patched.split(anchor.replaceAll('\\n', '\n')).length, 2, profile)
+  }
+})
+
 test('on argv the servers are passed in a file only the user can read', async () => {
   const sdk = { type: 'sdk', name: 'audit' }
   const local = { type: 'stdio', command: 'cat', args: ['--key', 'one'], env: { KEY: 'two' } }
