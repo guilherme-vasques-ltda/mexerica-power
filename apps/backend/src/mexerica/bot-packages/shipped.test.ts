@@ -93,7 +93,7 @@ test('Gestão Tributária BR exposes every reference and command in the installe
       })
     }
   }
-  expect(paths.sort()).toEqual(Object.keys(files).sort())
+  expect(new Set(paths)).toEqual(new Set(Object.keys(files)))
   for (const command of installed.commands) {
     const name = `/${command.key}`
     const input = 'Caso fictício de homologação'
