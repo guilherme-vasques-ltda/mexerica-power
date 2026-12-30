@@ -52,6 +52,19 @@ enum ServiceMarks {
     /// Services that show the icon of another id.
     private static let sameBrand = ["r2": "cloudflare", "googledrive": "google-drive", "googlecalendar": "google-calendar"]
 
+    /// Brands whose rules ask for permission first. They show our icon: no image of theirs is in the app, and
+    /// the catalog's is not drawn.
+    static let askFirst: Set = ["asana", "aws", "azure", "canva", "claude", "cloudflare", "discord", "gitlab", "grafana",
+                                "huawei", "linode", "notion", "slack", "vanta"]
+    private static let otherNames = ["amazonaws": "aws", "anthropic": "claude", "discordbot": "discord", "slackbot": "slack"]
+
+    /// By the catalog's names too, such as `slackbot` and `cloudflare_api_key`.
+    static func needsPermission(_ name: String) -> Bool {
+        let id = id(name).lowercased()
+        let first = id.split(whereSeparator: { "_-".contains($0) }).first.map(String.init) ?? id
+        return askFirst.contains(sameBrand[id] ?? otherNames[first] ?? first)
+    }
+
     /// The service's id in the `logo` and `asset` names the models carry, such as `logo-official-trello`.
     static func id(_ name: String) -> String {
         for prefix in ["logo-official-", "logo-", "connect-ai-", "connect-storage-"] where name.hasPrefix(prefix) {

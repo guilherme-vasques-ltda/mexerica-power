@@ -326,9 +326,9 @@ struct MyStorageTests {
             check(service.needsAddress ? service.fits(address: service.placeExample.replacingOccurrences(of: "…", with: "0123456789abcdef0123456789abcdef."))
                                        : MyStorageForm.validRegion(service.placeExample), "\(service)'s example looks like its address or region")
             check(!service.keyIdExample.isEmpty, "\(service) has an access key example")
-            let brand = service == .r2 ? "cloudflare" : service.rawValue
-            let files = (try? FileManager.default.contentsOfDirectory(atPath: "nuphos-ios/Assets.xcassets/Brands/brand-\(brand).imageset")) ?? []
-            check(Set(files) == ["Contents.json", "\(brand).png"], "\(service) has its logo, the same in light and dark")
+            let files = (try? FileManager.default.contentsOfDirectory(atPath: "nuphos-ios/Assets.xcassets/Brands/brand-\(service.rawValue).imageset")) ?? []
+            check(Set(files) == (service == .r2 || service == .aws ? [] : ["Contents.json", "\(service.rawValue).png"]),
+                  "\(service) has its logo, the same in light and dark, unless it is one of ours")
         }
         check(MyStorageForm.validBucket(StorageService.bucketExample), "the bucket example is a valid name")
         check(StorageService.example("team-files") == "Example: team-files", "the example reads as one")

@@ -23,11 +23,22 @@ enum ServiceMarksTests {
                 .map { ($0 as NSString).lastPathComponent }
         }
         check(images.count > 100, "the catalogs are read")
-        // Brands taken out on purpose, which show our icon.
-        let ours: Set<String> = []
-        for name in runtimes + cards + services where !ours.contains(ServiceMarks.id(name)) {
-            check(images.contains(ServiceMarks.brandAsset(name) + ".imageset"), "\(name) has its brand's icon")
+        for name in runtimes + cards + services {
+            check(images.contains(ServiceMarks.brandAsset(name) + ".imageset") == !ServiceMarks.needsPermission(name),
+                  "\(name) has its brand's icon only where the brand allows it")
         }
+        for id in ServiceMarks.askFirst {
+            for prefix in ["brand-", "logo-", "logo-official-", "connect-ai-", "connect-storage-"] {
+                check(!images.contains(prefix + id + ".imageset"), "\(prefix)\(id) is not in the app")
+            }
+            check(ServiceMarks.known(id) != nil, "\(id) shows an icon of ours")
+        }
+        for slug in ["slackbot", "discordbot", "cloudflare_api_key", "azure_devops", "connect-storage-r2"] {
+            check(ServiceMarks.needsPermission(slug), "\(slug) goes by its brand")
+        }
+        for slug in ["canvas", "google-calendar", "outlook"] { check(!ServiceMarks.needsPermission(slug), "\(slug) is another brand") }
+        check(BotAvatars.runtimeMark("claude-code") == "mx-kind-ai" && BotAvatars.runtimeMark("codex") == "logo-openai"
+              && BotAvatars.runtimeMark("future") == nil, "the mark on a face")
         check(ServiceMarks.brandAsset("logo-official-trello") == ServiceMarks.brandAsset("logo-trello"), "one icon per brand")
         check(ServiceMarks.brandAsset("connect-storage-r2") == "brand-cloudflare", "R2 is Cloudflare's")
         for kind in ServiceMarks.Kind.allCases { check(images.contains(kind.asset + ".imageset"), "\(kind.asset) is in the app") }

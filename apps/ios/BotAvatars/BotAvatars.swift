@@ -115,9 +115,10 @@ enum BotAvatars {
     /// The one switch between the brands' own icons and ours, in the app, the widget and the notification.
     static let brandLogos = true
 
-    /// The mark on a face, a widget and a notification; none while `brandLogos` is off.
+    /// The mark on a face, a widget and a notification: the brand's, else our AI icon. Claude's needs
+    /// Anthropic's permission, so it is never in the app.
     static func runtimeMark(_ runtime: String?) -> String? {
-        brandLogos ? runtimeLogo(runtime) : nil
+        runtimeLogo(runtime).map { brandLogos && $0 != "logo-claude" ? $0 : "mx-kind-ai" }
     }
 
     /// Canonical runtime asset mapping shared by the app and notification extension.
@@ -171,7 +172,7 @@ enum BotAvatars {
     static func notificationPNG(avatar: String?, provider: String?, background: String? = nil) -> Data? {
         let bundle = Bundle(for: BotAvatarBundle.self)
         let logo = runtimeMark(provider).flatMap { UIImage(named: $0, in: bundle, compatibleWith: nil) }
-        let mark = provider == "claude-code" ? logo : logo?.withTintColor(.label, renderingMode: .alwaysOriginal)
+        let mark = logo?.withTintColor(.label, renderingMode: .alwaysOriginal)
         let size = CGSize(width: 120, height: 120)
         guard let avatar else {
             guard let mark else { return nil }

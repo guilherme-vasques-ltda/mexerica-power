@@ -191,7 +191,7 @@ struct MexericaCatalogLogo: View {
             switch MexericaCatalogLogos.shared.source(slug, known: url) {
             case .native(let key):
                 BrandLogo(name: Connector.named(key)?.logo ?? slug, size: size)
-            case .remote(let url) where BotAvatars.brandLogos && ServiceMarks.brandIcon(slug) == nil:
+            case .remote(let url) where BotAvatars.brandLogos && !ServiceMarks.needsPermission(slug) && ServiceMarks.brandIcon(slug) == nil:
                 RemoteImage(url: url) { phase in
                     if let image = phase.image {
                         let dark = colorScheme == .dark
