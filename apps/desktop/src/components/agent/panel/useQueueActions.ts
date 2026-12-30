@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback } from 'react'
 
 import { api } from '../../../api'
@@ -138,14 +139,31 @@ export function useQueueActions({
       try {
         await api.agentReorderQueue(tab.sessionId, [queuedId, ahead.id], teamId)
       } catch (error) {
-        toast.apiError(t('Could not move the message'), error, {
-          fallback: t('Check your connection and try again.'),
-        })
+        const started = parseAtlasError(error).code === 'started'
+
+        if (!started)
+          toast.apiError(t('Could not move the message'), error, {
+            fallback: t('Check your connection and try again.'),
+          })
         const read = await api.agentListQueue(tab.sessionId, teamId).catch(() => null)
 
         if (read)
           apply((candidate) =>
             syncQueued(candidate, read.messages, read.held, undefined, read.serverNow),
+          )
+        else if (started)
+          apply((candidate) => {
+            // Undo just this swap if a newer update has not moved the pair.
+            const queue = candidate.queued ?? []
+            const index = queue.findIndex((item) => item.id === ahead.id)
+
+            return queue[index - 1]?.id === queuedId ? movedUp(candidate, ahead.id) : candidate
+          })
+
+        if (started)
+          toast.info(
+            t('The Agent already started on one of the messages'),
+            read ? t('The queue was refreshed.') : t('Could not refresh the queue.'),
           )
       }
     },

@@ -59,6 +59,10 @@ Running several conversation reads as one batch is not available to people or Ag
 
 Type `/` in the message box to see the actions offered here. `/new` starts a job. `/fork` branches a saved Agent or job. `/model` opens model selection where available. `/mapa` opens Architecture for a process map, `/tela` opens Designs for a clickable prototype and `/memories` opens team memories. Where supported, `/compact` shortens the conversation context and `/auto-compact` controls automatic compaction. Menu actions and connected accounts depend on this conversation.
 
+## Moving a queued message on Desktop
+
+Choose **Move up** to swap a waiting message with the one above it. If the Agent has already started on one of the two, Desktop reads the queue again and says whether it could refresh it. If the queue could not refresh, reopen the conversation to check its order. You do not need to resend the message.
+
 ## Sending with no internet
 
 When there is no internet, or it drops before the server has your message, press **Send** as usual in a job, in your conversation with Berga or in an Agent's topic (Desktop). The message and its attachments leave the message box and wait just above it under **Queued on this device**. This works for the first message of a new job and for the ones after it.
