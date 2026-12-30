@@ -2,18 +2,9 @@ import { z } from 'zod'
 
 import { RESEARCH_SERVICES } from './contract'
 
-import type { ResearchService } from './contract'
+import type { CorrectionRequest } from '../../../shared/mexerica/research.ts'
 
-export type CorrectionRequest = {
-  teamId: string
-  botId: string
-  attempt: string
-  document: { id: string; version: number; sequence: number }
-  claim: string
-  sourceUrl: string
-  service: ResearchService
-  correction?: string
-}
+export type { CorrectionRequest } from '../../../shared/mexerica/research.ts'
 
 const evidence = z.object({
   status: z.enum(['supported', 'contradiction', 'unproven']),

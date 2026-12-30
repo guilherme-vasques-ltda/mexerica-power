@@ -16,6 +16,7 @@ import { listFor, recoveryFor, searchFor } from './catalog'
 import { confirmMoveFor, moveFor } from './move'
 import { registerReviews } from './reviews'
 import { registerPublicLinks } from './public-links'
+import { registerWikiSuggestions } from './wiki-suggestion-routes'
 import { changeFor, createFor, readFor, withdrawPublication } from './service'
 
 import type { BotStorageContext } from '../bot-storage/files'
@@ -30,6 +31,7 @@ export function registerDrive(
   requireShared: () => void,
   linksOn: () => void,
   reviewsOn: () => void,
+  suggestionsOn: () => void,
 ) {
   const base = '/teams/:teamId/drive'
   const authorize = (c: Context<Env>) => {
@@ -45,6 +47,11 @@ export function registerDrive(
     return { ctx, actor }
   }
 
+  registerWikiSuggestions(app, base, (c) => {
+    suggestionsOn()
+
+    return enter(c)
+  })
   registerReviews(app, base, (c) => {
     reviewsOn()
 

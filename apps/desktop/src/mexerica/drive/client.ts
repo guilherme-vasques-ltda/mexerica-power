@@ -19,6 +19,9 @@ import type {
   DriveTarget,
   LinkedItem,
   PublicLink,
+  WikiSuggestion,
+  WikiSuggestionDecision,
+  WikiSuggestionDraft,
 } from './contract'
 import type { StoredFile } from '../files/contract'
 
@@ -44,6 +47,7 @@ async function driveFlag(
     | 'driveFolders'
     | 'driveCopy'
     | 'driveApprovedCopies'
+    | 'driveWikiSuggestions'
     | 'driveReviews'
     | 'drivePublicLinks',
 ) {
@@ -86,6 +90,7 @@ export function drivePublicLinksEnabled() {
 }
 
 export const driveApprovedCopiesEnabled = () => driveFlag('driveApprovedCopies')
+export const wikiSuggestionsEnabled = () => driveFlag('driveWikiSuggestions')
 export const driveReviewsEnabled = () => driveFlag('driveReviews')
 export const driveReview = async (teamId: string, id: string) =>
   (await request<{ review: DriveReview | null }>(teamId, { kind: 'review', id })).review
@@ -253,4 +258,16 @@ export async function uploadDriveFile(
     contentType: file.type,
     bytes: await file.arrayBuffer(),
   })
+}
+
+export async function listWikiSuggestions(teamId: string) {
+  return (await request<{ items: WikiSuggestion[] }>(teamId, { kind: 'wikiSuggestions' })).items
+}
+
+export function suggestWiki(teamId: string, id: string, draft: WikiSuggestionDraft) {
+  return request(teamId, { kind: 'suggestWiki', draft: { ...draft, id } })
+}
+
+export function decideWikiSuggestion(teamId: string, id: string, change: WikiSuggestionDecision) {
+  return request<{ documentId?: string }>(teamId, { kind: 'decideWikiSuggestion', id, change })
 }

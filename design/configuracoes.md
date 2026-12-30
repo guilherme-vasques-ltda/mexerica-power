@@ -2,6 +2,8 @@
 
 Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md).
 
+Em **Este computador → Aparência**, **Testar sugestões de especialistas** fica junto dos ajustes de conversa. O interruptor começa desligado e vale para a conta e equipe atuais neste computador. Desligar fecha a revisão em andamento.
+
 Em **Dispositivo → Atualizações**, **Instalar atualizações automaticamente** é um `Switch` ligado por padrão quando o instalador permite revalidar e reiniciar em segundo plano. Onde isso não é possível, a tela pede reinício manual em vez de mostrar uma opção que não funciona.
 
 **Análise prévia (quando o servidor oferece):** o perfil e **Minhas páginas** mostram o estado em texto secundário: **Em análise**, **Aprovada** ou **Recusada**, com motivo da recusa. A foto pendente usa o avatar padrão e pode ser removida. Em **Compartilhar**, o aviso separa o pedido de análise do acesso que já vale. O botão para copiar ou compartilhar aparece quando o link já pode ser aberto sem entrar.
@@ -80,6 +82,8 @@ Em **Ajustes dos Agentes**, o Berga aparece no topo de **Seus Agentes**, com seu
 **Memórias e instruções** mantém as regras pessoais e da equipe. Cada projeto guarda as próprias orientações.
 
 Com o Drive ativo, **Configurações → Equipe → Wiki da equipe** reúne **Páginas** publicadas, **Documentos** originais da equipe e a aba **Equipe** com instruções ativas e projetos compartilhados. As informações vêm da origem. A Wiki usa o editor e o histórico do Drive. Os Agentes autorizados leem só a versão publicada pela equipe.
+
+Em **Páginas**, **Sugestões para a Wiki** abre a lista privada. **Sugerir orientação** começa com título e texto vazios. Uma prévia permite voltar e editar antes de enviar. Quem escreveu pode retirar a sugestão. Quem está habilitado a publicar vê as sugestões de outras pessoas e pode **Recusar** ou revisar a prévia antes de **Publicar na Wiki**. A ação principal indica a próxima etapa. A folha usa superfícies da Wiki, destaque laranja na ação e quebra de linha também em texto longo. Se o servidor ainda não oferecer o recurso, a ação fica oculta.
 
 ## Estilo de resposta da equipe
 

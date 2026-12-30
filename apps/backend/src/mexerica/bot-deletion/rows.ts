@@ -62,6 +62,7 @@ export const BY_SESSION: Record<string, string> = {
   mexerica_idle_compactions: 'sessionId',
   mexerica_linear_item_links: 'sessionId',
   mexerica_loops: 'sessionId',
+  mexerica_goals: 'sessionId',
   mexerica_alone_actions: 'sessionId',
   mexerica_mcp_elicitations: 'sessionId',
   mexerica_mcp_external_reads: 'sessionId',
@@ -113,6 +114,7 @@ export const BY_BOT: Record<string, string> = {
   mexerica_public_bots_usage: 'botId',
   mexerica_alone_actions: 'botId',
   mexerica_berga_autonomy: 'botId',
+  mexerica_research_sources: 'botId',
   mexerica_plan_status_approvals: 'scope.botId',
   mexerica_berga_route_policies: 'botId',
 }

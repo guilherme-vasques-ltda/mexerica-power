@@ -103,6 +103,8 @@ When Drive is available, open **Settings → Team → Team Wiki** on Desktop.
 - **Pages** searches published versions. Authorized Agents can use these as references.
 - **Documents** shows active team originals. Editors and administrators can start with **New page**, edit the team document and choose **Publish to Wiki**. Confirm the version. Team documents are shared with the team. Later edits reach the Wiki only after **Update Wiki**. Manage personal originals in Drive.
 - **Team** reads the team name, enabled team instructions and team-wide projects directly. Edit at the source. These entries are not automatically published.
+- **Wiki suggestions** appears on supported servers under **Pages**. Choose **Suggest guidance**, write a fresh title and note, preview them and choose **Send for review**. Only you and people who can review the Wiki can see the pending suggestion. Avoid names, secrets and details shared in confidence. You can withdraw a pending suggestion. It expires after 30 days.
+- A reviewer opens the suggestion and may edit, decline or preview and publish it. Only the reviewed title and note go into **Pages**, where the team can read them. The suggestion never copies a conversation, attachment or personal method and does not change team instructions.
 
 ## Drive, Documents & Wiki
 Separate from raw file storage — a structured Markdown library for **personal**, **team**, **group**, and **Agent** documents.
@@ -208,6 +210,22 @@ Abra **Decisões do projeto** no Berga ou a **Wiki** no contexto de um projeto. 
 Quem criou o projeto e administradores com acesso podem editar, exceto no papel de visualizador. A prévia mostra o projeto e quem poderá ler a decisão. Quando faltar uma condição na proposta, a escolha inicial é **Manter**. Decisões antigas em texto livre continuam legíveis.
 
 Agentes privados vinculados ao projeto podem usar decisões confirmadas em respostas de turno humano quando todos os leitores têm acesso. Canais, vínculos externos e solicitações delegadas ficam fora dessa consulta. O operador pode desligar a escrita de revisões sem perder a leitura.
+
+### Check the same deadline in two deliverables
+
+On Desktop, open the current published decision in the project Wiki or Berga and choose **Check deliverables**. The decision must have a deadline with a date, time and time zone. A preview does not change the current decision. Publishing an edit or restoring a version requires choosing the pair again. Only the project owner can choose the pair or turn the check off. People who see the project can read the result. Both notes and deliverables must be enabled on the server.
+
+For a request about an agreed deadline, ask which decision applies before writing a draft. Reuse its exact date and time, including the offset. Read the published deadline field. Save a separate plain paragraph in each internal draft. Never infer a time from a date alone. For example:
+
+```text
+Deadline: 2027-02-05T18:00:00-03:00
+```
+
+Keep the label `Deadline:` as written. Don't quote or wrap the paragraph in markup. Use only one declaration. The check compares the current versions and treats the same instant in different time zones as equal. A missing, ambiguous or inaccessible declaration does not pass. The owner chooses the drafts again if the decision changes. Read the evidence and fix the draft yourself or ask the responsible Agent to review it. A check does not publish, approve or change any draft. **Turn off** removes the comparison and keeps all three original documents.
+
+In the Desktop **Control Tower**, the project owner sees divergences from the most recent checks under **Check deliverables**. Compare each draft's version, deadline and line with the agreed date. **Open** takes you to that deliverable. **Copy request** prepares an adjustment you can paste and review in the responsible Agent's conversation. Opening or copying checks permissions and versions again. After you fix a divergence, the next check removes it from the Tower.
+
+When the owner explicitly asks Berga to have both authors review a checked pair, use the current decision card. Pass its projectId, decisionId and version in the same `projectDeadline` reference on both independent `berga_delegate` steps. Only the two original Agents owned by this person, still assigned to that project, are eligible. Do not paste decision text, amounts, documents or other conditions into either prompt. The server checks the current pair again and shares just the deadline. Each author can suggest wording. The person reviews and saves corrections separately. If the check has been turned off, a draft was removed or the version changed, stop and ask the owner to review the pairing.
 
 ### When access changes in the Wiki
 
