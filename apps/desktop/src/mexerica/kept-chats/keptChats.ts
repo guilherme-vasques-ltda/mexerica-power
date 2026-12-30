@@ -2,6 +2,7 @@ import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
 import { isConversationUnavailable } from '../../api/errors.ts'
+import { keptTeams } from '../opening/kept.ts'
 
 import type { KeptMessage } from '../../../shared/mexerica/kept-chats.ts'
 
@@ -13,6 +14,15 @@ export const readKeptChat = async (
   teamId && typeof window !== 'undefined'
     ? ((await window.api.mexericaKeptChat?.(teamId, sessionId).catch(() => null)) ?? null)
     : null
+
+/** Whether this computer keeps any Chat of the account to read without the server. */
+export async function keepsChats(): Promise<boolean> {
+  const lists = await Promise.all(
+    keptTeams().map(({ id }) => window.api.mexericaKeptChats?.(id).catch(() => []) ?? []),
+  )
+
+  return lists.some((rows) => rows.length > 0)
+}
 
 /** The Chats kept from the last listing. Read once: the server's own list takes their place. */
 export const keptChatsQuery = (teamId: string) =>
