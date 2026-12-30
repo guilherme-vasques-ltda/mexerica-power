@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
 import { mock, test } from 'node:test'
 
 import { parseAtlasError } from '../../src/api/errors.ts'
@@ -9,6 +10,8 @@ import {
 
 const seen: { url: string; init: RequestInit }[] = []
 const noop = () => {}
+const fetchOverHttp = globalThis.fetch
+let api = 'https://example.test'
 let transcribing: AbortSignal | undefined
 
 mock.module('electron', { namedExports: { BrowserWindow: {} } })
@@ -38,7 +41,7 @@ mock.module('../account-request.ts', {
   namedExports: {
     signedIn: async () => ({
       token: 'fixture-session',
-      api: 'https://example.test',
+      api,
       userId: 'fixture-user',
     }),
     accountSignal: () => new AbortController().signal,
@@ -72,24 +75,130 @@ function isAudioTooLarge(error: unknown) {
   return true
 }
 
-test('speech IPC preserves the size code in a 502 response and drops its body text', async () => {
-  const routes: string[] = []
+for (const status of [502, 503]) {
+  test(`speech IPC preserves the size code in a ${String(status)} response and drops its body text`, async () => {
+    const routes: string[] = []
 
-  globalThis.fetch = async (url) => {
-    const { pathname, search } = new URL(String(url))
+    globalThis.fetch = async (url) => {
+      const { pathname, search } = new URL(String(url))
 
-    routes.push(pathname + search)
+      routes.push(pathname + search)
 
-    return Response.json(
-      {
-        error: { code: 'voice_audio_too_large', message: 'Untrusted provider output' },
-      },
-      { status: 502 },
-    )
+      return Response.json(
+        {
+          error: { code: 'voice_audio_too_large', message: 'Untrusted provider output' },
+        },
+        { status },
+      )
+    }
+
+    await Promise.all(playbackRequests().map((work) => assert.rejects(work, isAudioTooLarge)))
+    assert.deepEqual(routes, ['/mexerica-voice/speech', '/mexerica-voice/speech?teamId=team'])
+  })
+}
+
+test('interrupted HTTP audio bodies yield a local code and are never requested again', async (t) => {
+  const previousFetch = globalThis.fetch
+  let requests = 0
+  const server = createServer((request, response) => {
+    requests++
+    request.resume()
+    response.setHeader('Content-Type', 'audio/mpeg')
+    response.write(Uint8Array.of(1), () => setImmediate(() => response.destroy()))
+  })
+
+  t.after(() => {
+    api = 'https://example.test'
+    globalThis.fetch = previousFetch
+
+    return new Promise<void>((resolve) => server.close(() => resolve()))
+  })
+  globalThis.fetch = fetchOverHttp
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const address = server.address()
+
+  assert.ok(address && typeof address === 'object')
+  api = `http://127.0.0.1:${String(address.port)}`
+
+  await Promise.all(
+    playbackRequests().map((work) =>
+      assert.rejects(work, (error: unknown) => {
+        assert.deepEqual(
+          parseAtlasError(new Error(`Error invoking remote method: ${String(error)}`)),
+          {
+            code: 'voice_audio_interrupted',
+            message: 'The audio was interrupted',
+          },
+        )
+
+        return true
+      }),
+    ),
+  )
+  assert.equal(requests, 2)
+})
+
+test('a failed request before audio headers keeps its transport error', async () => {
+  const failed = new TypeError('fetch failed')
+
+  globalThis.fetch = async () => {
+    throw failed
   }
+  await Promise.all(
+    playbackRequests().map((work) => assert.rejects(work, (error) => error === failed)),
+  )
+})
 
-  await Promise.all(playbackRequests().map((work) => assert.rejects(work, isAudioTooLarge)))
-  assert.deepEqual(routes, ['/mexerica-voice/speech', '/mexerica-voice/speech?teamId=team'])
+test('an interrupted preview does not get the conversation reading code', async () => {
+  const interrupted = new TypeError('terminated')
+
+  globalThis.fetch = async () =>
+    new Response(
+      new ReadableStream({
+        pull(controller) {
+          controller.error(interrupted)
+        },
+      }),
+      { headers: { 'Content-Type': 'audio/mpeg' } },
+    )
+  const preview = voiceChannels['mexerica:readVoicePreview'](
+    undefined,
+    'preview',
+    { provider: 'xai', model: null, voice: 'eve' },
+    'pt-BR',
+  )
+
+  await assert.rejects(preview, (error) => error === interrupted)
+})
+
+test('stopping while the audio body is arriving keeps the cancellation', async () => {
+  let reading!: () => void
+  const waitingForAudio = new Promise<void>((resolve) => {
+    reading = resolve
+  })
+
+  globalThis.fetch = async (_url, init) =>
+    new Response(
+      new ReadableStream(
+        {
+          start(controller) {
+            init?.signal?.addEventListener('abort', () =>
+              controller.error(new Error('interrupted')),
+            )
+          },
+          pull() {
+            reading()
+          },
+        },
+        { highWaterMark: 0 },
+      ),
+      { headers: { 'Content-Type': 'audio/mpeg' } },
+    )
+  const speech = voiceChannels['mexerica:speak'](undefined, 'streaming', 'xai', 'Reply')
+
+  await waitingForAudio
+  voiceChannels['mexerica:stopSpeaking'](undefined, 'streaming')
+  await assert.rejects(speech, { name: 'AbortError' })
 })
 
 test('speech IPC caps error bodies and keeps a text validation failure distinct', async () => {

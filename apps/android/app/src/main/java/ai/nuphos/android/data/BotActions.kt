@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
 private typealias Request = suspend (String, String, String, List<Pair<String, String>>, JsonValue?) -> String
@@ -36,9 +37,11 @@ object BotActions {
     }
 
     /** The rest of it: the Bot in the chat. A retry adds to the same chat instead of making another. */
-    suspend fun addBot(token: String, team: String, channel: String, botId: String, request: Request = AgentChatApi::send) {
+    suspend fun addBot(token: String, team: String, channel: String, botId: String, noticed: Boolean = false, request: Request = AgentChatApi::send) {
+        val id = "sessionId" to JsonValue.Str(botId)
+        val body = if (noticed) JsonValue.obj(id, "ownerReadsNoticed" to JsonValue.Bool(true)) else JsonValue.obj(id)
         request("POST", "agent/conversations/${ConversationActions.segment(channel)}/agents", token,
-            listOf("teamId" to team), JsonValue.obj("sessionId" to JsonValue.Str(botId)))
+            listOf("teamId" to team), body)
     }
 
     /** `DELETE …/agents/<id>`: the chat's owner, or the Bot's, takes it out of the chat. */

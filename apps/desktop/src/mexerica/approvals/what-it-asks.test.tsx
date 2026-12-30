@@ -445,7 +445,7 @@ test('conversation: a request that explains nothing offers to have it explained'
         value={
           new Map([
             [
-              'c',
+              'w',
               {
                 waitId: 'w',
                 toolCallId: 'c',

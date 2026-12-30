@@ -17,11 +17,21 @@ export const queryKeys = {
   pageOutcomes: (userId: string) => ['user', userId, 'page-outcomes'] as const,
   botTemplates: () => ['bot-templates'] as const,
   team: (teamId: string) => ['team', teamId] as const,
+  approvalDetails: (teamId: string, sessionId: string, waitId: string | undefined) =>
+    [...queryKeys.team(teamId), accountScoped('approval-details'), sessionId, waitId] as const,
   voiceRequests: (teamId: string | undefined, userId: string, sessionId: string) =>
     [...queryKeys.team(teamId ?? ''), 'voice-requests', userId, sessionId] as const,
   teamResources: (teamId: string) =>
     [...queryKeys.team(teamId), accountScoped('resources')] as const,
   teamConnectors: (teamId: string) => [...queryKeys.teamResources(teamId), 'connectors'] as const,
+  githubPull: (teamId: string, installationId: number, repo: string, pullNumber: number) =>
+    [
+      ...queryKeys.team(teamId),
+      accountScoped('github-pull'),
+      installationId,
+      repo,
+      pullNumber,
+    ] as const,
   gitlabNamespaces: (teamId: string) =>
     [...queryKeys.teamResources(teamId), 'gitlab-namespaces'] as const,
   databaseConnections: (teamId: string) =>
@@ -80,6 +90,10 @@ export const queryKeys = {
     [...queryKeys.architectureDiagrams(teamId), id] as const,
   architectureDiagrams: (teamId: string) =>
     [...queryKeys.team(teamId), 'architecture-diagrams'] as const,
+  driveSourceWatches: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'drive', userId, 'source-watches'] as const,
+  driveWatchDocuments: (teamId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'drive', userId, 'source-watch-documents'] as const,
   wikiSearch: (teamId: string, userId: string, query: string) =>
     [...queryKeys.team(teamId), 'drive', userId, 'list', true, query] as const,
   wikiSnapshot: (teamId: string, userId: string, id: string) =>

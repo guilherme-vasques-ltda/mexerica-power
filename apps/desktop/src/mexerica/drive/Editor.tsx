@@ -16,6 +16,7 @@ import { EditorActions } from './EditorActions'
 import { Conflict } from './EditorHistory'
 import { useEditor } from './EditorSession'
 import { useDriveMove } from './useDriveEnabled'
+import { EditorSourceWatch } from './source-watch/EditorSourceWatch'
 
 import type { EditorProps } from './contract'
 import type { Session } from './EditorSession'
@@ -246,6 +247,14 @@ function DocumentEditor(props: EditorProps & { storageKey?: string }) {
             selection={checkable ? statement : ''}
           />
         )}
+        <EditorSourceWatch
+          session={session}
+          teamId={props.teamId}
+          wiki={props.wiki}
+          agents={props.choices.bots}
+          area={() => editor.current}
+          showText={() => setPreview(false)}
+        />
         <Ask choices={props.choices} selection={excerpt} onAsk={props.onAsk} />
       </div>
       {preview ? (

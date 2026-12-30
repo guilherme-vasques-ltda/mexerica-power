@@ -53,6 +53,7 @@ export function serializeConversationDoc(
     closedInputRequests,
     approvalCards: _approvalCards, // The viewer serializer publishes only public card fields.
     composerCardReceipts: _composerCardReceipts,
+    pluginReadAt: _pluginReadAt,
     externalBotDirectLink,
     externalBotBridgeFence: _externalBotBridgeFence,
     // Sent as the line each answered card shows, never the answer it holds.

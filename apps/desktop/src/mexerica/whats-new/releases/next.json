@@ -79,6 +79,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "Join the trial in **Settings** → **This computer** → **Appearance** → **Try specialist suggestions** and, after an Agent answers you, the chat can suggest one specialist of yours for the topic. Consult and get the answer back, or continue there with a draft. Nothing is sent without your review.",
+        "pt-BR": "Entre no ensaio em **Configurações** → **Este computador** → **Aparência** → **Testar sugestões de especialistas** e, depois que um Agente responder, a conversa pode sugerir um especialista seu para o assunto. Consulte e receba a resposta de volta, ou continue lá com um rascunho. Nada é enviado sem a sua revisão.",
+        "pt-PT": "Entre no ensaio em **Definições** → **Este computador** → **Aparência** → **Testar sugestões de especialistas** e, depois de um Agente responder, a conversa pode sugerir um especialista seu para o assunto. Consulte e receba a resposta de volta, ou continue lá com um rascunho. Nada é enviado sem a sua revisão.",
+        "es": "Únete a la prueba en **Configuración** → **Esta computadora** → **Apariencia** → **Probar sugerencias de especialistas** y, cuando un Agente te responda, la conversación puede sugerir un especialista tuyo para el tema. Consulta y recibe la respuesta de vuelta, o continúa allí con un borrador. No se envía nada sin tu revisión.",
+        "es-AR": "Sumate a la prueba en **Configuración** → **Esta computadora** → **Apariencia** → **Probar sugerencias de especialistas** y, cuando un Agente te responda, la conversación puede sugerir un especialista tuyo para el tema. Consultá y recibí la respuesta de vuelta, o seguí allá con un borrador. No se envía nada sin tu revisión.",
+        "fr": "Participez à l’essai dans **Paramètres** → **Cet ordinateur** → **Apparence** → **Essayer les suggestions de spécialistes** : après la réponse d’un Agent, la conversation peut suggérer l’un de vos spécialistes pour le sujet. Consultez-le et recevez la réponse ici, ou continuez là-bas avec un brouillon. Rien n’est envoyé sans votre relecture.",
+        "it": "Partecipa alla prova in **Impostazioni** → **Questo computer** → **Aspetto** → **Prova i suggerimenti di specialisti**: dopo la risposta di un Agente, la conversazione può suggerire un tuo specialista per l’argomento. Consultalo e ricevi qui la risposta, oppure continua lì con una bozza. Nulla viene inviato senza la tua revisione.",
+        "de": "Nimm unter **Einstellungen** → **Dieser Computer** → **Aussehen** → **Vorschläge für Spezialisten ausprobieren** am Test teil: Nachdem ein Agent geantwortet hat, kann die Unterhaltung einen deiner Spezialisten für das Thema vorschlagen. Frag nach und erhalte die Antwort hier, oder mach dort mit einem Entwurf weiter. Ohne deine Prüfung wird nichts gesendet.",
+        "pl": "Dołącz do testu: **Ustawienia** → **Ten komputer** → **Wygląd** → **Wypróbuj sugestie specjalistów**. Gdy Agent odpowie, rozmowa może zasugerować jednego z twoich specjalistów od danego tematu. Skonsultuj się i odbierz odpowiedź tutaj albo kontynuuj tam ze szkicem. Nic nie zostanie wysłane bez twojego sprawdzenia.",
+        "ru": "Включите пробную функцию: **Настройки** → **Этот компьютер** → **Внешний вид** → **Попробовать рекомендации специалистов**. После ответа Агента разговор может предложить одного из ваших специалистов по этой теме. Спросите его и получите ответ здесь или продолжите там с черновиком. Без вашей проверки ничего не отправляется.",
+        "uk": "Увімкніть пробну функцію: **Налаштування** → **Цей комп'ютер** → **Зовнішній вигляд** → **Спробувати підказки щодо фахівців**. Після відповіді Агента розмова може запропонувати одного з ваших фахівців із цієї теми. Запитайте його й отримайте відповідь тут або продовжте там із чернеткою. Без вашої перевірки нічого не надсилається.",
+        "id": "Ikuti uji coba di **Pengaturan** → **Komputer ini** → **Tampilan** → **Coba saran spesialis**. Setelah Agen menjawab, percakapan dapat menyarankan satu spesialis Anda untuk topik itu. Konsultasikan dan terima jawabannya di sini, atau lanjutkan di sana dengan draf. Tidak ada yang dikirim tanpa tinjauan Anda.",
+        "ja": "**設定** → **このコンピュータ** → **外観** → **専門担当の提案を試す** で試用を有効にすると、エージェントの回答後に、その話題に合うあなたの専門担当を1つ提案できます。相談して回答をここで受け取るか、下書きを持って専門担当と続けられます。あなたが確認するまで何も送信されません。",
+        "ko": "**설정** → **이 컴퓨터** → **화면 스타일** → **전문 담당자 추천 사용해 보기**에서 체험을 켜면 에이전트가 답한 뒤 대화에서 주제에 맞는 내 전문 담당자 한 명을 추천할 수 있습니다. 상담하고 답을 여기서 받거나, 초안을 가지고 그쪽에서 이어 가세요. 직접 검토하기 전에는 아무것도 전송되지 않습니다.",
+        "zh-CN": "在**设置** → **本机** → **外观** → **试用专家推荐**中加入试用。智能体回答后，对话可以针对该话题推荐一位你自己的专家。你可以咨询并在这里收到回答，也可以带着草稿到那边继续。未经你检查，不会发送任何内容。",
+        "zh-TW": "在**設定** → **這台電腦** → **外觀** → **試用專家推薦**中加入試用。智慧體回答後，對話可以針對該話題推薦一位你自己的專家。你可以諮詢並在這裡收到回答，也可以帶著草稿到那邊繼續。未經你檢查，不會傳送任何內容。",
+        "th": "เข้าร่วมการทดลองที่ **การตั้งค่า** → **คอมพิวเตอร์เครื่องนี้** → **ลักษณะที่ปรากฏ** → **ลองใช้คำแนะนำผู้เชี่ยวชาญ** หลังจากเอเจนต์ตอบแล้ว บทสนทนาอาจแนะนำผู้เชี่ยวชาญของคุณหนึ่งรายสำหรับเรื่องนั้น ปรึกษาแล้วรับคำตอบกลับมาที่นี่ หรือไปต่อที่นั่นพร้อมข้อความร่าง จะไม่มีการส่งสิ่งใดก่อนที่คุณจะตรวจทาน",
+        "hi": "**सेटिंग्स** → **यह कंप्यूटर** → **दिखावट** → **विशेषज्ञ के सुझाव आज़माएँ** में परीक्षण चालू करें। एजेंट के जवाब के बाद बातचीत उस विषय के लिए आपका एक विशेषज्ञ सुझा सकती है। सलाह लेकर जवाब यहीं पाएँ, या मसौदे के साथ वहाँ जारी रखें। आपकी समीक्षा के बिना कुछ नहीं भेजा जाता।",
+        "bn": "**সেটিংস** → **এই কম্পিউটার** → **চেহারা** → **বিশেষজ্ঞের পরামর্শের সুবিধা পরীক্ষা করুন**-এ পরীক্ষাটি চালু করুন। এজেন্ট উত্তর দেওয়ার পরে কথোপকথন সেই বিষয়ে আপনার একজন বিশেষজ্ঞের প্রস্তাব দিতে পারে। পরামর্শ নিয়ে উত্তর এখানেই পান, অথবা খসড়া নিয়ে সেখানে চালিয়ে যান। আপনার পর্যালোচনা ছাড়া কিছুই পাঠানো হয় না।",
+        "ur": "**ترتیبات** ← **یہ کمپیوٹر** ← **ظاہری شکل** ← **ماہرین کی تجاویز آزمائیں** میں آزمائش آن کریں۔ ایجنٹ کے جواب کے بعد گفتگو اس موضوع کے لیے آپ کا ایک ماہر تجویز کر سکتی ہے۔ مشورہ کریں اور جواب یہیں پائیں، یا مسودے کے ساتھ وہاں جاری رکھیں۔ آپ کے جائزے کے بغیر کچھ نہیں بھیجا جاتا۔",
+        "gn": "Eike pe ñeha’ãme **Ñemboheko** → **Ko komputadóra** → **Apariencia rehegua** → **Eha’ã tapicha katupyry jehechauka**-pe. Peteĩ Agente ombohovái rire, pe ñomongeta ikatu ohechauka peteĩ ne especialista upe temarã. Eporandu ha ehupyty ko’ápe pe ñembohovái, térã eku’e upépe peteĩ borrador reheve. Ndojeguerahái mba’eve nde rehecha’ỹre."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "In **Connectors**, each service now has a single card, with a sentence that says what your Agents can do in it. The ways to connect are on the service’s page.",
@@ -206,6 +232,32 @@
         "bn": "অনেক কথোপকথন থাকলেও অ্যাপ দ্রুত খোলে: সবচেয়ে নতুনগুলো আগে দেখা যায়, বাকিগুলো ঠিক পরেই আসে।",
         "ur": "بہت سی گفتگوئیں ہوں تو ایپ زیادہ تیزی سے کھلتی ہے: تازہ ترین پہلے نظر آتی ہیں اور باقی فوراً بعد آ جاتی ہیں۔",
         "gn": "Heta ñomongeta oĩ jave, pe app ojepe'a pya'eve: umi ipyahuvéva ojehechauka raẽ ha umi ambue og̃uahẽ upe rire."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "In your private Berga chat, **Ask for advice** compares two to five options from two of your Agents’ perspectives. You review what is sent, get a recommendation with its objections, and record your own decision. Berga can remind you to look at it again.",
+        "pt-BR": "Na conversa privada com o Berga, **Pedir conselho** compara de duas a cinco alternativas pelas perspectivas de dois Agentes seus. Você revisa o que é enviado, recebe uma recomendação com as objeções e registra a sua decisão. O Berga pode lembrar você de revê-la.",
+        "pt-PT": "Na conversa privada com o Berga, **Pedir conselho** compara de duas a cinco alternativas pelas perspetivas de dois Agentes seus. Revê o que é enviado, recebe uma recomendação com as objeções e regista a sua decisão. O Berga pode lembrá-lo de a rever.",
+        "es": "En tu conversación privada con Berga, **Pedir consejo** compara de dos a cinco alternativas desde las perspectivas de dos de tus Agentes. Revisas lo que se envía, recibes una recomendación con sus objeciones y registras tu propia decisión. Berga puede recordarte que la revises.",
+        "es-AR": "En tu conversación privada con Berga, **Pedir consejo** compara de dos a cinco alternativas desde las perspectivas de dos de tus Agentes. Revisás lo que se envía, recibís una recomendación con sus objeciones y registrás tu propia decisión. Berga puede recordarte que la revises.",
+        "fr": "Dans votre conversation privée avec Berga, **Demander conseil** compare de deux à cinq options selon les perspectives de deux de vos Agents. Vous relisez ce qui est envoyé, recevez une recommandation avec ses objections et notez votre propre décision. Berga peut vous rappeler d’y revenir.",
+        "it": "Nella chat privata con Berga, **Chiedi un parere** confronta da due a cinque alternative dalle prospettive di due tuoi Agenti. Rivedi ciò che viene inviato, ricevi una raccomandazione con le obiezioni e registri la tua decisione. Berga può ricordarti di riesaminarla.",
+        "de": "In deinem privaten Chat mit Berga vergleicht **Rat einholen** zwei bis fünf Optionen aus den Perspektiven von zwei deiner Agenten. Du prüfst, was gesendet wird, erhältst eine Empfehlung mit Einwänden und hältst deine eigene Entscheidung fest. Berga kann dich an eine erneute Prüfung erinnern.",
+        "pl": "W prywatnej rozmowie z Berga **Poproś o poradę** porównuje od dwóch do pięciu opcji z perspektyw dwóch twoich Agentów. Sprawdzasz, co zostanie wysłane, dostajesz rekomendację z zastrzeżeniami i zapisujesz własną decyzję. Berga może przypomnieć o ponownym sprawdzeniu.",
+        "ru": "В личном чате с Berga **Попросить совета** сравнивает от двух до пяти вариантов с точек зрения двух ваших Агентов. Вы проверяете, что отправляется, получаете рекомендацию с возражениями и записываете своё решение. Berga может напомнить вернуться к нему.",
+        "uk": "У приватній розмові з Berga **Попросити поради** порівнює від двох до п’яти варіантів із погляду двох ваших Агентів. Ви перевіряєте, що надсилається, отримуєте рекомендацію із запереченнями та записуєте власне рішення. Berga може нагадати переглянути його.",
+        "id": "Di percakapan pribadi dengan Berga, **Minta saran** membandingkan dua sampai lima pilihan dari sudut pandang dua Agen Anda. Anda meninjau yang dikirim, menerima rekomendasi beserta keberatannya, dan mencatat keputusan Anda sendiri. Berga dapat mengingatkan Anda untuk meninjaunya lagi.",
+        "ja": "Berga との個人チャットで **意見を求める** を使うと、2～5個の選択肢をあなたの2つのエージェントの視点から比べられます。送信内容を確認し、反対意見付きの提案を受け取り、自分の決定を記録できます。Berga が見直しの時期を知らせることもできます。",
+        "ko": "Berga와의 비공개 대화에서 **의견 요청**을(를) 사용하면 두 개에서 다섯 개의 선택지를 내 에이전트 두 개의 관점으로 비교합니다. 보낼 내용을 검토하고, 반론이 담긴 추천을 받고, 내 결정을 기록하세요. Berga가 다시 검토하도록 알려 줄 수도 있습니다.",
+        "zh-CN": "在与 Berga 的私聊中，**征求意见** 会从你的两个智能体的视角比较两到五个选项。你可以检查发送的内容，收到附带反对意见的建议，并记录自己的决定。Berga 还可以提醒你重新查看。",
+        "zh-TW": "在與 Berga 的私人對話中，**徵求意見** 會從你的兩個智慧體的觀點比較兩到五個選項。你可以檢查傳送的內容，收到附帶反對意見的建議，並記錄自己的決定。Berga 還可以提醒你重新檢視。",
+        "th": "ในแชทส่วนตัวกับ Berga **ขอคำแนะนำ** จะเปรียบเทียบสองถึงห้าทางเลือกจากมุมมองของเอเจนต์สองตัวของคุณ คุณตรวจทานสิ่งที่จะส่ง รับคำแนะนำพร้อมข้อโต้แย้ง และบันทึกการตัดสินใจของคุณเอง Berga เตือนให้คุณกลับมาทบทวนได้",
+        "hi": "Berga के साथ अपनी निजी चैट में **सलाह माँगें** दो से पाँच विकल्पों की तुलना आपके दो एजेंटों के नज़रिए से करता है। आप भेजी जाने वाली सामग्री जाँचते हैं, आपत्तियों सहित सुझाव पाते हैं और अपना निर्णय दर्ज करते हैं। Berga उसे फिर से देखने की याद दिला सकता है।",
+        "bn": "Berga-র সঙ্গে ব্যক্তিগত চ্যাটে **পরামর্শ চান** আপনার দুটি এজেন্টের দৃষ্টিকোণ থেকে দুই থেকে পাঁচটি বিকল্প তুলনা করে। কী পাঠানো হবে তা আপনি পর্যালোচনা করেন, আপত্তিসহ সুপারিশ পান এবং নিজের সিদ্ধান্ত নথিভুক্ত করেন। Berga আবার দেখার কথা মনে করিয়ে দিতে পারে।",
+        "ur": "Berga کے ساتھ نجی گفتگو میں **مشورہ مانگیں** دو سے پانچ متبادلات کا موازنہ آپ کے دو ایجنٹوں کے نقطۂ نظر سے کرتا ہے۔ آپ بھیجے جانے والے مواد کا جائزہ لیتے ہیں، اعتراضات سمیت سفارش پاتے ہیں اور اپنا فیصلہ درج کرتے ہیں۔ Berga آپ کو اسے دوبارہ دیکھنے کی یاد دلا سکتا ہے۔",
+        "gn": "Nde ñomongeta ñemigua Berga ndive, **Ejerure ñemoñe’ẽ** ombojoja mokõi guive po peve jeporavorã mokõi nde Agente rechaha rupive. Ehecha mba’épa ojeguerahaukáta, ehupyty peteĩ ñemoñe’ẽ iñobjeción-kuéra reheve ha ehai nde decisión tee. Berga ikatu nemomandu’a ehecha jey hag̃ua."
       }
     },
     {
@@ -596,6 +648,136 @@
         "bn": "পুরোনো রেকর্ড মুছে ফেলা হলে, **অডিট লগ** এখন জানায় সার্ভার কত দিনের এজেন্ট কার্যকলাপ রাখে।",
         "ur": "پرانے ریکارڈ حذف ہونے کی صورت میں، **آڈٹ لاگ** اب بتاتا ہے کہ سرور ایجنٹوں کی سرگرمی کتنے دن رکھتا ہے۔",
         "gn": "**Registro auditoría rehegua** ohechauka ko’ág̃a mboy ára Agente-kuéra rembiapo oñongatu pe servidor, oñemboguekuévo umi registro itujavéva."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "Open a video in a conversation or in **Video studio** and choose **Video review** to comment on a moment, with a screenshot if you want. **Add to draft** puts it all in the message, for you to send.",
+        "pt-BR": "Abra um vídeo na conversa ou no **Estúdio de vídeo** e escolha **Revisão de vídeo** para comentar um momento, com captura de tela se quiser. **Juntar ao rascunho** põe tudo na mensagem, para você enviar.",
+        "pt-PT": "Abra um vídeo na conversa ou no **Estúdio de vídeo** e escolha **Revisão de vídeo** para comentar um momento, com captura de ecrã se quiser. **Juntar ao rascunho** põe tudo na mensagem, para enviar quando quiser.",
+        "es": "Abre un vídeo en la conversación o en **Estudio de video** y elige **Revisión de vídeo** para comentar un momento, con una captura si quieres. **Añadir al borrador** lo pone todo en el mensaje, listo para que lo envíes.",
+        "es-AR": "Abrí un video en la conversación o en **Estudio de video** y elegí **Revisión de video** para comentar un momento, con una captura si querés. **Sumar al borrador** pone todo en el mensaje, listo para que lo envíes.",
+        "fr": "Ouvrez une vidéo dans la conversation ou dans **Studio vidéo** et choisissez **Révision vidéo** pour commenter un moment, avec une capture si vous voulez. **Ajouter au brouillon** place le tout dans le message, que vous envoyez.",
+        "it": "Apri un video nella conversazione o in **Studio video** e scegli **Revisione video** per commentare un momento, con una schermata se vuoi. **Aggiungi alla bozza** mette tutto nel messaggio, che invii tu.",
+        "de": "Öffne ein Video in der Unterhaltung oder im **Videostudio** und wähle **Video-Review**, um einen Moment zu kommentieren, auf Wunsch mit Screenshot. **Zum Entwurf hinzufügen** legt alles in die Nachricht, die du dann sendest.",
+        "pl": "Otwórz film w rozmowie lub w **Studio wideo** i wybierz **Przegląd wideo**, aby skomentować dany moment, w razie potrzeby ze zrzutem ekranu. **Dodaj do szkicu** umieszcza wszystko w wiadomości, którą wysyłasz samodzielnie.",
+        "ru": "Откройте видео в беседе или в разделе **Видеостудия** и выберите **Просмотр видео с комментариями**, чтобы прокомментировать момент, при желании со снимком экрана. **Добавить в черновик** переносит всё в сообщение, а отправляете его вы.",
+        "uk": "Відкрийте відео в розмові або в розділі **Відеостудія** і виберіть **Перегляд відео з коментарями**, щоб прокоментувати момент, за бажання зі знімком екрана. **Додати до чернетки** переносить усе в повідомлення, а надсилаєте його ви.",
+        "id": "Buka video di percakapan atau di **Studio video**, lalu pilih **Tinjauan video** untuk mengomentari satu momen, dengan tangkapan layar bila perlu. **Tambahkan ke draf** memasukkan semuanya ke pesan untuk Anda kirim.",
+        "ja": "会話または**動画スタジオ**で動画を開いて**動画レビュー**を選ぶと、気になる場面にコメントを付けられます。スクリーンショットも添えられます。**下書きに追加**を押すとすべてメッセージに入り、送信は自分で行います。",
+        "ko": "대화나 **동영상 스튜디오**에서 동영상을 열고 **동영상 검토**를 선택하면 원하는 순간에 댓글을 달 수 있습니다. 스크린샷도 넣을 수 있습니다. **초안에 추가**를 누르면 모두 메시지에 들어가고, 전송은 직접 합니다.",
+        "zh-CN": "在对话或**视频工作室**中打开视频，选择**视频审阅**，即可为某个时刻添加评论，也可以附上截图。**加到草稿**会把全部内容放进消息，由你来发送。",
+        "zh-TW": "在對話或**影片工作室**中開啟影片，選擇**影片審閱**，即可為某個時刻新增評論，也可以附上截圖。**加到草稿**會把全部內容放進訊息，由你來傳送。",
+        "th": "เปิดวิดีโอในการสนทนาหรือใน**สตูดิโอวิดีโอ** แล้วเลือก**ตรวจทานวิดีโอ**เพื่อแสดงความคิดเห็นในช่วงที่ต้องการ และแนบภาพหน้าจอได้ **เพิ่มลงในฉบับร่าง**จะใส่ทุกอย่างลงในข้อความให้คุณส่งเอง",
+        "hi": "बातचीत में या **वीडियो स्टूडियो** में कोई वीडियो खोलें और किसी पल पर टिप्पणी करने के लिए **वीडियो समीक्षा** चुनें, चाहें तो स्क्रीनशॉट के साथ। **ड्राफ़्ट में जोड़ें** सब कुछ संदेश में रख देता है, जिसे आप भेजते हैं।",
+        "bn": "কথোপকথনে বা **ভিডিও স্টুডিও**-তে একটি ভিডিও খুলে কোনো মুহূর্তে মন্তব্য করতে **ভিডিও পর্যালোচনা** বেছে নিন, চাইলে স্ক্রিনশটসহ। **খসড়ায় যোগ করুন** সবকিছু বার্তায় রাখে, পাঠাবেন আপনি।",
+        "ur": "گفتگو میں یا **ویڈیو اسٹوڈیو** میں ویڈیو کھولیں اور کسی لمحے پر تبصرہ کرنے کے لیے **ویڈیو کا جائزہ** منتخب کریں، چاہیں تو اسکرین شاٹ کے ساتھ۔ **ڈرافٹ میں شامل کریں** سب کچھ پیغام میں رکھ دیتا ہے، بھیجتے آپ خود ہیں۔",
+        "gn": "Embojuruja peteĩ video ñemongetápe térã **Video apoha**-pe ha eiporavo **Ta’angambyry jehechajey** ehai hag̃ua ne remiandu peteĩ hendápe, reipotárõ ta’ãnga pantalla-gua reheve. **Embojoaju borrador-pe** omoĩ opaite mba’e ne marandúpe, ha nde remondo."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "In the Director’s **Activity**, each check now says why it was skipped or stopped short: quiet hours, Focus mode, an AI limit or an error. Jobs it did list stay there to open.",
+        "pt-BR": "Na **Atividade** do Diretor, cada verificação agora diz por que foi pulada ou ficou incompleta: horário de silêncio, modo Foco, limite de IA ou erro. Os trabalhos que ele listou continuam ali para abrir.",
+        "pt-PT": "Na **Atividade** do Diretor, cada verificação diz agora por que foi ignorada ou ficou incompleta: horário de silêncio, modo Foco, limite de IA ou erro. Os trabalhos que ele listou continuam ali para abrir.",
+        "es": "En la **Actividad** del Director, cada comprobación ahora dice por qué se omitió o quedó incompleta: horas de silencio, modo Enfoque, límite de IA o un error. Los trabajos que listó siguen ahí para abrirlos.",
+        "es-AR": "En la **Actividad** del Director, cada revisión ahora dice por qué se omitió o quedó incompleta: horas de silencio, modo Enfoque, límite de IA o un error. Los trabajos que listó siguen ahí para abrirlos.",
+        "fr": "Dans l’**Activité** du Directeur, chaque vérification indique maintenant pourquoi elle a été ignorée ou est restée incomplète : heures calmes, mode Concentration, limite d’IA ou erreur. Les travaux listés restent là, prêts à ouvrir.",
+        "it": "In **Attività** del regista, ogni verifica ora dice perché è stata saltata o è rimasta incompleta: ore tranquille, modalità Focus, limite di IA o errore. I lavori elencati restano lì da aprire.",
+        "de": "Unter **Aktivität** des Regisseurs steht jetzt bei jeder Prüfung, warum sie übersprungen wurde oder unvollständig blieb: Ruhezeit, Fokusmodus, KI-Limit oder Fehler. Die gefundenen Aufträge kannst du dort weiter öffnen.",
+        "pl": "W sekcji **Aktywność** reżysera każde sprawdzenie mówi teraz, dlaczego zostało pominięte lub jest niepełne: ciche godziny, tryb skupienia, limit AI albo błąd. Znalezione zlecenia nadal można tam otworzyć.",
+        "ru": "В разделе **Деятельность** Директора у каждой проверки теперь указано, почему она пропущена или не завершена: тихие часы, режим фокусировки, лимит ИИ или ошибка. Найденные работы по-прежнему можно открыть там же.",
+        "uk": "У розділі **діяльність** Директора біля кожної перевірки тепер сказано, чому її пропущено або не завершено: тихі години, режим фокусування, ліміт ШІ чи помилка. Знайдені доручення, як і раніше, можна відкрити там.",
+        "id": "Di **Aktivitas** Direktur, setiap pemeriksaan kini menjelaskan mengapa dilewati atau tidak selesai: jam tenang, mode Fokus, batas AI, atau kesalahan. Pekerjaan yang didaftarnya tetap bisa dibuka di sana.",
+        "ja": "ディレクターの**アクティビティ**で、確認が見送られた理由や途中で終わった理由がわかるようになりました。おやすみ時間、集中モード、AIの上限、エラーのどれかが表示されます。見つかったジョブはそのまま開けます。",
+        "ko": "디렉터의 **활동**에서 각 확인을 건너뛰었거나 끝내지 못한 이유를 이제 알려 줍니다. 방해 금지 시간, 집중 모드, AI 한도, 오류 중 하나입니다. 찾은 작업은 그 자리에서 열 수 있습니다.",
+        "zh-CN": "在导演的**活动**中，每次检查现在都会说明被跳过或未完成的原因：免打扰时段、专注模式、AI 上限或错误。已列出的工作仍可在那里打开。",
+        "zh-TW": "在導演的**活動**中，每次檢查現在都會說明被略過或未完成的原因：勿擾時段、專注模式、AI 上限或錯誤。已列出的工作仍可在那裡開啟。",
+        "th": "ใน**กิจกรรม**ของผู้กำกับ การตรวจแต่ละครั้งจะบอกแล้วว่าทำไมจึงถูกข้ามหรือไม่เสร็จ เช่น ช่วงเวลาเงียบ โหมดโฟกัส ขีดจำกัด AI หรือข้อผิดพลาด ภารกิจที่พบยังเปิดได้จากที่นั่น",
+        "hi": "निदेशक की **गतिविधि** में अब हर जाँच बताती है कि वह क्यों छोड़ी गई या अधूरी रही: शांत घंटे, फोकस मोड, एआई सीमा या त्रुटि। मिले हुए काम वहीं से खोले जा सकते हैं।",
+        "bn": "পরিচালকের **কার্যকলাপ**-এ প্রতিটি যাচাই এখন জানায় কেন তা বাদ পড়েছে বা অসম্পূর্ণ থেকেছে: শান্ত সময়, ফোকাস মোড, এআই সীমা বা ত্রুটি। পাওয়া জবগুলো সেখান থেকেই খোলা যায়।",
+        "ur": "ڈائریکٹر کی **سرگرمی** میں ہر جانچ اب بتاتی ہے کہ وہ کیوں چھوڑی گئی یا ادھوری رہی: خاموشی کے اوقات، فوکس موڈ، اے آئی کی حد یا خرابی۔ ملے ہوئے جابز وہیں سے کھولے جا سکتے ہیں۔",
+        "gn": "Director **Tembiaporã**-pe, káda jehechajey he’i ko’ág̃a mba’érepa ojehejarei térã noñemohu’ãi: aravo kirirĩháme, modo Enfoque, IA límite térã jejavy. Umi tembiapo ojuhúva ikatu gueteri ojepe’a upépe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "An Agent that needs fal.ai uses the key you saved in **Settings** → **Image creation**, with one tap to allow it. Mexerica Motion no longer asks you to paste it again.",
+        "pt-BR": "O Agente que precisa da fal.ai usa a chave que você salvou em **Configurações** → **Criação de imagens**, com um toque para permitir. O Mexerica Motion não pede mais para colar a chave de novo.",
+        "pt-PT": "O Agente que precisa da fal.ai usa a chave que guardou em **Definições** → **Criação de imagens**, com um toque para permitir. O Mexerica Motion já não pede para colar a chave outra vez.",
+        "es": "El Agente que necesita fal.ai usa la clave que guardaste en **Configuración** → **Creación de imágenes**, con un toque para permitirlo. Mexerica Motion ya no te pide pegarla otra vez.",
+        "es-AR": "El Agente que necesita fal.ai usa la clave que guardaste en **Configuración** → **Creación de imágenes**, con un toque para permitirlo. Mexerica Motion ya no te pide pegarla de nuevo.",
+        "fr": "Un Agent qui a besoin de fal.ai utilise la clé enregistrée dans **Paramètres** → **Création d’images**, après un simple clic pour l’autoriser. Mexerica Motion ne vous demande plus de la coller à nouveau.",
+        "it": "Un Agente che ha bisogno di fal.ai usa la chiave salvata in **Impostazioni** → **Creazione di immagini**, con un tocco per consentirlo. Mexerica Motion non chiede più di incollarla di nuovo.",
+        "de": "Ein Agent, der fal.ai braucht, verwendet den Schlüssel aus **Einstellungen** → **Bilderstellung**, sobald du es mit einem Klick erlaubst. Mexerica Motion bittet dich nicht mehr, ihn erneut einzufügen.",
+        "pl": "Agent, który potrzebuje fal.ai, używa klucza zapisanego tutaj: **Ustawienia** → **Tworzenie obrazów**, po jednym kliknięciu zgody. Mexerica Motion nie prosi już o ponowne wklejenie klucza.",
+        "ru": "Агент, которому нужен fal.ai, использует ключ из раздела **Настройки** → **Создание изображений** после одного нажатия для разрешения. Mexerica Motion больше не просит вставить его снова.",
+        "uk": "Агент, якому потрібен fal.ai, використовує ключ із розділу **Налаштування** → **Створення зображень** після одного натискання для дозволу. Mexerica Motion більше не просить вставити його знову.",
+        "id": "Agen yang memerlukan fal.ai memakai kunci yang Anda simpan di **Pengaturan** → **Pembuatan gambar**, dengan satu ketukan untuk mengizinkan. Mexerica Motion tidak lagi meminta Anda menempelkannya lagi.",
+        "ja": "fal.ai が必要なエージェントは、**設定** → **画像作成**に保存したキーを、ワンタップの許可で使えます。Mexerica Motion がキーの貼り付けをもう一度求めることはなくなりました。",
+        "ko": "fal.ai가 필요한 에이전트는 한 번 눌러 허용하면 **설정** → **이미지 생성**에 저장한 키를 사용합니다. Mexerica Motion이 키를 다시 붙여넣으라고 요청하지 않습니다.",
+        "zh-CN": "需要 fal.ai 的智能体会使用你在**设置** → **图片创建**中保存的密钥，只需点一下允许。Mexerica Motion 不再要求你重新粘贴密钥。",
+        "zh-TW": "需要 fal.ai 的智慧體會使用你在**設定** → **圖片建立**中儲存的金鑰，只需點一下允許。Mexerica Motion 不再要求你重新貼上金鑰。",
+        "th": "เอเจนต์ที่ต้องใช้ fal.ai จะใช้คีย์ที่คุณบันทึกไว้ใน **การตั้งค่า** → **การสร้างรูปภาพ** โดยแตะอนุญาตครั้งเดียว Mexerica Motion ไม่ขอให้วางคีย์ซ้ำอีกแล้ว",
+        "hi": "जिस एजेंट को fal.ai चाहिए, वह **सेटिंग्स** → **छवि निर्माण** में सहेजी गई आपकी कुंजी का उपयोग करता है, बस एक टैप से अनुमति दें। Mexerica Motion अब कुंजी दोबारा चिपकाने को नहीं कहता।",
+        "bn": "যে এজেন্টের fal.ai দরকার, সেটি **সেটিংস** → **ছবি তৈরি**-তে সংরক্ষিত আপনার কী ব্যবহার করে, এক ট্যাপে অনুমতি দিলেই। Mexerica Motion আর কী আবার পেস্ট করতে বলে না।",
+        "ur": "جس ایجنٹ کو fal.ai چاہیے وہ **ترتیبات** ← **تصویر سازی** میں محفوظ کی گئی آپ کی کلید استعمال کرتا ہے، بس ایک ٹیپ سے اجازت دیں۔ Mexerica Motion اب کلید دوبارہ پیسٹ کرنے کو نہیں کہتا۔",
+        "gn": "Agente oikotevẽva fal.ai oiporu pe clave reñongatuva'ekue **Ñemboheko** → **Ta’anga japo**-pe, peteĩ jepokópe reheja hag̃ua. Mexerica Motion ndojeruréi véima emboja jey hag̃ua."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Before you confirm an email reminder, Berga shows the next check, the time zone and whether it keeps checking with the app closed. If you change the account, time or condition, it asks for your approval again.",
+        "pt-BR": "Antes de você confirmar um lembrete de e-mail, o Berga mostra a próxima conferência, o fuso e se ele continua conferindo com o aplicativo fechado. Se você mudar a conta, o horário ou a condição, ele pede sua autorização de novo.",
+        "pt-PT": "Antes de confirmar um lembrete de e-mail, o Berga mostra a próxima verificação, o fuso horário e se continua a verificar com a aplicação fechada. Se mudar a conta, a hora ou a condição, volta a pedir a sua autorização.",
+        "es": "Antes de que confirmes un recordatorio de correo, Berga muestra la próxima comprobación, la zona horaria y si sigue comprobando con la aplicación cerrada. Si cambias la cuenta, la hora o la condición, vuelve a pedirte autorización.",
+        "es-AR": "Antes de que confirmes un recordatorio de correo, Berga muestra la próxima revisión, la zona horaria y si sigue revisando con la aplicación cerrada. Si cambiás la cuenta, la hora o la condición, te vuelve a pedir autorización.",
+        "fr": "Avant que vous confirmiez un rappel d’e-mail, Berga affiche la prochaine vérification, le fuseau horaire et s’il continue à vérifier quand l’appli est fermée. Si vous changez le compte, l’heure ou la condition, il vous redemande votre accord.",
+        "it": "Prima che tu confermi un promemoria per un’email, Berga mostra il prossimo controllo, il fuso orario e se continua a controllare con l’app chiusa. Se cambi l’account, l’ora o la condizione, ti chiede di nuovo l’autorizzazione.",
+        "de": "Bevor du eine E-Mail-Erinnerung bestätigst, zeigt Berga die nächste Prüfung, die Zeitzone und ob auch bei geschlossener App weiter geprüft wird. Änderst du Konto, Uhrzeit oder Bedingung, fragt Berga erneut nach deiner Zustimmung.",
+        "pl": "Zanim potwierdzisz przypomnienie o e-mailu, Berga pokazuje następne sprawdzenie, strefę czasową i to, czy sprawdza dalej po zamknięciu aplikacji. Gdy zmienisz konto, godzinę lub warunek, ponownie prosi o zgodę.",
+        "ru": "Перед подтверждением напоминания о письме Berga показывает следующую проверку, часовой пояс и то, продолжатся ли проверки при закрытом приложении. Если изменить аккаунт, время или условие, Berga снова запросит разрешение.",
+        "uk": "Перед підтвердженням нагадування про лист Berga показує наступну перевірку, часовий пояс і те, чи триватимуть перевірки із закритим застосунком. Якщо змінити обліковий запис, час або умову, Berga знову попросить дозвіл.",
+        "id": "Sebelum Anda mengonfirmasi pengingat email, Berga menampilkan pemeriksaan berikutnya, zona waktu, dan apakah pemeriksaan berlanjut saat aplikasi ditutup. Jika Anda mengubah akun, waktu, atau syarat, Berga meminta izin lagi.",
+        "ja": "メールのリマインダーを確定する前に、Berga が次の確認日時、タイムゾーン、アプリを閉じても確認を続けるかどうかを表示します。アカウント、時刻、条件を変えると、もう一度許可を求めます。",
+        "ko": "이메일 알림을 확정하기 전에 Berga가 다음 확인 시각, 시간대, 앱을 닫아도 계속 확인하는지를 보여 줍니다. 계정, 시간 또는 조건을 바꾸면 다시 허락을 요청합니다.",
+        "zh-CN": "在你确认邮件提醒之前，Berga 会显示下次检查时间、时区，以及关闭应用后是否继续检查。如果更改账户、时间或条件，它会再次征求你的同意。",
+        "zh-TW": "在你確認郵件提醒之前，Berga 會顯示下次檢查時間、時區，以及關閉應用程式後是否繼續檢查。如果變更帳號、時間或條件，它會再次徵求你的同意。",
+        "th": "ก่อนที่คุณจะยืนยันการเตือนอีเมล Berga จะแสดงการตรวจสอบครั้งถัดไป เขตเวลา และบอกว่าจะตรวจสอบต่อเมื่อปิดแอปหรือไม่ หากคุณเปลี่ยนบัญชี เวลา หรือเงื่อนไข Berga จะขออนุญาตอีกครั้ง",
+        "hi": "ईमेल अनुस्मारक की पुष्टि करने से पहले Berga अगली जाँच, समय क्षेत्र और यह दिखाता है कि ऐप बंद होने पर जाँच जारी रहेगी या नहीं। खाता, समय या शर्त बदलने पर वह फिर से अनुमति माँगता है।",
+        "bn": "ইমেল অনুস্মারক নিশ্চিত করার আগে Berga পরবর্তী পরীক্ষা, সময় অঞ্চল এবং অ্যাপ বন্ধ থাকলেও পরীক্ষা চলবে কি না তা দেখায়। অ্যাকাউন্ট, সময় বা শর্ত বদলালে আবার অনুমতি চায়।",
+        "ur": "ای میل یاد دہانی کی تصدیق سے پہلے Berga اگلا چیک، ٹائم زون اور یہ دکھاتا ہے کہ ایپ بند ہونے پر جانچ جاری رہے گی یا نہیں۔ اکاؤنٹ، وقت یا شرط بدلنے پر وہ دوبارہ اجازت مانگتا ہے۔",
+        "gn": "Remoañete mboyve peteĩ mandu’arã correo rehegua, Berga ohechauka araka’épa ohecha jeýta, pe zona horaria ha ohechápa gueteri oñembotýramo pe tembipuru. Remoambuéramo pe cuenta, aravo térã condición, ojerure jey ndéve permiso."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
+        "en": "Choose names and terms to hide while you share your screen: go to **Settings** → **Privacy** and fill in **Custom terms to hide**. They stay covered while **Broadcast mode** is on.",
+        "pt-BR": "Escolha nomes e termos para esconder enquanto você compartilha a tela: vá em **Configurações** → **Privacidade** e preencha **Termos personalizados para ocultar**. Eles ficam cobertos enquanto o **Modo apresentação** estiver ligado.",
+        "pt-PT": "Escolha nomes e termos para esconder enquanto partilha o ecrã: vá a **Definições** → **Privacidade** e preencha **Termos personalizados a ocultar**. Ficam cobertos enquanto o **Modo apresentação** estiver ligado.",
+        "es": "Elige nombres y términos para ocultar mientras compartes la pantalla: ve a **Configuración** → **Privacidad** y rellena **Términos personalizados para ocultar**. Quedan cubiertos mientras el **Modo transmisión** está activado.",
+        "es-AR": "Elegí nombres y términos para ocultar mientras compartís la pantalla: andá a **Configuración** → **Privacidad** y completá **Términos personalizados para ocultar**. Quedan cubiertos mientras el **Modo transmisión** está activado.",
+        "fr": "Choisissez les noms et les termes à masquer pendant un partage d’écran : allez dans **Paramètres** → **Confidentialité** et remplissez **Termes personnalisés à masquer**. Ils restent masqués tant que le **Mode diffusion** est activé.",
+        "it": "Scegli nomi e termini da nascondere mentre condividi lo schermo: vai in **Impostazioni** → **Privacy** e compila **Termini personalizzati da nascondere**. Restano coperti finché la **Modalità di trasmissione** è attiva.",
+        "de": "Wähle Namen und Begriffe, die beim Teilen des Bildschirms verborgen bleiben: Fülle unter **Einstellungen** → **Privatsphäre** das Feld **Eigene Begriffe zum Ausblenden** aus. Sie sind verdeckt, solange der **Broadcast-Modus** eingeschaltet ist.",
+        "pl": "Wybierz nazwy i terminy, które mają być ukryte podczas udostępniania ekranu: otwórz **Ustawienia** → **Prywatność** i wypełnij pole **Własne terminy do ukrycia**. Są zasłonięte, gdy **Tryb nadawania** jest włączony.",
+        "ru": "Выберите имена и слова, которые нужно скрывать во время показа экрана: откройте **Настройки** → **Конфиденциальность** и заполните поле **Свои слова и названия для скрытия**. Они закрыты, пока включён **Режим трансляции**.",
+        "uk": "Виберіть імена й терміни, які треба приховувати під час показу екрана: відкрийте **Налаштування** → **Конфіденційність** і заповніть поле **Власні терміни для приховування**. Вони закриті, поки ввімкнено **Режим трансляції**.",
+        "id": "Pilih nama dan istilah yang disembunyikan saat Anda berbagi layar: buka **Pengaturan** → **Privasi** lalu isi **Istilah khusus untuk disembunyikan**. Semuanya tertutup selama **Mode siaran** aktif.",
+        "ja": "画面共有中に隠したい名前や用語を選べます。**設定** → **プライバシー** を開き、**非表示にするカスタム用語** に入力してください。**ブロードキャストモード** がオンの間は隠れたままです。",
+        "ko": "화면을 공유하는 동안 숨길 이름과 용어를 정할 수 있습니다. **설정** → **개인정보 보호**에서 **숨길 사용자 지정 용어**를 입력하세요. **브로드캐스트 모드**가 켜져 있는 동안 가려집니다.",
+        "zh-CN": "选择共享屏幕时要隐藏的名称和词语：前往 **设置** → **隐私**，填写 **要隐藏的自定义词语**。**演示模式** 开启期间，它们会一直被遮住。",
+        "zh-TW": "選擇分享螢幕時要隱藏的名稱和詞語：前往 **設定** → **隱私權**，填寫 **要隱藏的自訂詞語**。**簡報模式** 開啟期間，它們會一直被遮住。",
+        "th": "เลือกชื่อและคำที่ต้องการซ่อนขณะแชร์หน้าจอ: ไปที่ **การตั้งค่า** → **ความเป็นส่วนตัว** แล้วกรอก **คำที่กำหนดเองเพื่อซ่อน** คำเหล่านี้จะถูกปิดไว้ตลอดเวลาที่เปิด **โหมดนำเสนอ**",
+        "hi": "स्क्रीन साझा करते समय छिपाने के लिए नाम और शब्द चुनें: **सेटिंग्स** → **गोपनीयता** में जाएँ और **छिपाने के लिए अपने शब्द** भरें। **प्रसारण मोड** चालू रहने तक वे ढके रहते हैं।",
+        "bn": "স্ক্রিন শেয়ার করার সময় কোন নাম ও শব্দ লুকানো থাকবে তা বেছে নিন: **সেটিংস** → **গোপনীয়তা**-এ গিয়ে **লুকানোর জন্য নিজের শব্দ** পূরণ করুন। **ব্রডকাস্ট মোড** চালু থাকা পর্যন্ত সেগুলো ঢাকা থাকে।",
+        "ur": "اسکرین شیئر کرتے وقت چھپانے کے لیے نام اور اصطلاحات چنیں: **ترتیبات** → **رازداری** میں جائیں اور **چھپانے کے لیے اپنی اصطلاحات** پُر کریں۔ **براڈکاسٹ موڈ** آن رہنے تک وہ ڈھکی رہتی ہیں۔",
+        "gn": "Eiporavo umi téra ha ñe’ẽ reñomiséva rehechauka aja nde pantalla: eho **Ñemboheko** → **Privacidad rehegua**-pe ha emyenyhẽ **Ñe’ẽ tee ñemigua**. Oñemo’ã opyta **Modo de difusión rehegua** oñemyandy aja."
       }
     }
   ]

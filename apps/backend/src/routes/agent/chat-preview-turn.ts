@@ -180,7 +180,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         observeElicitationTurnFrame(teamId, sessionId, frame)
       }
       pausing.frame(frame)
-      cards.frame(frame)
+
+      return cards.frame(frame, state.current().done)
     },
   })
 
@@ -247,7 +248,10 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
   appendAgentRunPhase(run, 'thinking')
   const adopt = (decision: PreviewDecision) => {
-    if (state.onResume(decision)) args.onRunHandoff?.(state.current())
+    if (state.onResume(decision)) {
+      cards.resumed(state.emit)
+      args.onRunHandoff?.(state.current())
+    }
   }
 
   const pushed = pushedRequests()
@@ -262,9 +266,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       pausing.decision(wait.waitId, false)
       cards.waiting(wait)
     },
+    onAnswered: cards.answered,
     onResume: (wait, decision) => {
       pausing.decision(wait.waitId, true)
-      cards.answered(wait)
       adopt(decision)
     },
   })

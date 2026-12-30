@@ -97,7 +97,7 @@ export function GithubPullRequestView({
   onLoaded,
 }: Props) {
   const [tab, setTab] = useState<'conversation' | 'files'>('conversation')
-  const { pull, error, reload } = useGithubPull(
+  const { pull, pullKey, failed, refreshing, reload } = useGithubPull(
     teamId,
     installation.installationId,
     repo,
@@ -111,10 +111,21 @@ export function GithubPullRequestView({
     if (pull) onLoaded(pull.title)
   }, [onLoaded, pull])
 
-  if (error) {
+  const loadFailure = failed && (
+    <div className="flex flex-wrap items-center justify-center gap-2 px-3 py-2">
+      <p role="status" className="text-[12px] text-secondary">
+        {t('Could not verify the current version on GitHub.')}
+      </p>
+      <Button variant="secondary" size="sm" onClick={reload} disabled={refreshing}>
+        {t('Try again')}
+      </Button>
+    </div>
+  )
+
+  if (!pull && failed) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 text-center">
-        <div className="text-[12.5px] text-error">{error}</div>
+        {loadFailure}
         <Button
           variant="secondary"
           size="sm"
@@ -182,19 +193,22 @@ export function GithubPullRequestView({
         </div>
       </div>
 
-      {tab === 'conversation' ? (
-        <PullRequestConversation
-          pull={pull}
-          status={status}
-          pullRef={{
-            owner: repo.fullName.split('/')[0],
-            repo: repo.name,
-            number: pull.number,
-            headSha: pull.headSha,
-          }}
-          onChanged={reload}
-        />
-      ) : (
+      {loadFailure}
+      <PullRequestConversation
+        key={pullKey}
+        hidden={tab !== 'conversation'}
+        pull={pull}
+        status={status}
+        pullRef={{
+          owner: repo.fullName.split('/')[0],
+          repo: repo.name,
+          number: pull.number,
+          headSha: pull.headSha,
+        }}
+        canUseCurrentVersion={!failed && !refreshing}
+        onChanged={reload}
+      />
+      {tab === 'files' && (
         <div className="flex min-h-0 flex-1">
           <aside className="hidden w-64 shrink-0 overflow-y-auto border-r border-line-control/70 px-1.5 scrollbar-thin @3xl:block">
             <ChangedFilesTree files={pull.files} />
