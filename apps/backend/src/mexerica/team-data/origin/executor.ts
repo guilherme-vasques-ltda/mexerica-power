@@ -106,6 +106,15 @@ async function undiscovered(job: Job, plan: Plan) {
   return false
 }
 
+/** Something a manifest does not name appeared: that domain is found again, from discover. */
+async function foundAgain(job: Job, token: string, plan: Plan, target: Target) {
+  for (const { name, stale } of plan.domains)
+    if (await stale?.(target, (await savedManifest(job._id, name))!))
+      await forgetManifest(job._id, token, name)
+
+  return undiscovered(job, plan)
+}
+
 async function step(job: Job, token: string, plan: Plan, target: Target): Promise<Outcome> {
   const check = await plan.parent.check(target, job.generation, Boolean(job.parentsDone))
 
@@ -160,14 +169,7 @@ async function step(job: Job, token: string, plan: Plan, target: Target): Promis
 
         await destroying((session) => domain.erase(target, manifest, session))
       }
-      // Something the manifest does not name appeared: that domain is found again, from discover.
-      for (const domain of plan.domains) {
-        const manifest = (await savedManifest(job._id, domain.name))!
-
-        if (await domain.stale?.(target, manifest))
-          await forgetManifest(job._id, token, domain.name)
-      }
-      if (await undiscovered(job, plan)) return { state: 'children' }
+      if (await foundAgain(job, token, plan, target)) return { state: 'children' }
       const left = await residue(target, plan, job, false)
       const open = left['account-teams.children'] ?? 0
 
@@ -208,8 +210,9 @@ const NEXT: Partial<Record<Job['state'], Job['state']>> = {
   parents: 'verify',
 }
 
-/** The barrier: no effect waiting, no row left, nothing pending. Only then the receipt. */
+/** The barrier: nothing new, no effect waiting, no row left or pending. Only then the receipt. */
 async function verify(job: Job, token: string, plan: Plan, target: Target): Promise<Outcome> {
+  if (await foundAgain(job, token, plan, target)) return { state: 'verify' }
   const waiting = await unconfirmed(target, plan, job, null)
   const left = await residue(target, plan, job, true)
 

@@ -11,6 +11,7 @@ import * as storage from '@/lib/storage'
 import { FULL_ACCOUNT_DOMAINS } from './account-full'
 import { NO_ONE, accountRecords } from './account-records'
 import { DAY, NOW, ago, col, count, reset, seedTeam, seedUser } from './fixtures'
+import { accountParent } from './parents'
 import { ORIGIN_DOMAINS, eraseOriginData, planFor } from './run'
 import { jobs } from './store'
 
@@ -378,4 +379,28 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('what a deleted account leaves in
     expect(used).not.toHaveProperty('runtimeId')
     await col('agent_conversations').deleteMany({ sessionId: 'shared' })
   })
+
+  test('a row that arrives as the account itself goes is found again, and it still ends', async () => {
+    const w = await world()
+    const real = accountParent.erase
+    const parent = spyOn(accountParent, 'erase').mockImplementation(async (...args) => {
+      await col('agent_token_usage').insertOne({
+        recordId: `late-${String(parent.mock.calls.length)}`,
+        userId: w.a,
+        teamId: w.teamId,
+      })
+      await real(...args)
+    })
+
+    try {
+      await erase()
+    } finally {
+      parent.mockRestore()
+    }
+    await erase(new Date(NOW.getTime() + DAY))
+    expect(await state(w.ana)).toBe('done')
+    expect(await count('agent_token_usage', { userId: w.a })).toBe(0)
+    expect(await count('agent_token_usage', { recordId: /^late-/ })).toBeGreaterThan(0)
+    // The whole deletion runs more than once here.
+  }, 20_000)
 })
