@@ -67,12 +67,14 @@ test('keeps files with their answer and saves inline images in sentence order, i
     { question: 'Reference?', options: [], multiSelect: false },
   ]
   const client = new QueryClient()
-  const render = (revision = 4) =>
+  const render = (revision = 4, mount = 'first') =>
     act(async () =>
       root.render(
         <QueryClientProvider client={client}>
           <CurrentUserContext.Provider value={{ id: 'owner' } as UserInfo}>
             <DecisionOptions
+              key={mount}
+              unsent={{ id: files.requestId, scope: 'test-question', of: String(revision) }}
               questions={questions}
               disabled={false}
               typeable
@@ -125,7 +127,7 @@ test('keeps files with their answer and saves inline images in sentence order, i
     expect(answers).toHaveLength(1)
 
     await click('Blue')
-    const editor = box.querySelector<HTMLElement>('[contenteditable]')!
+    let editor = box.querySelector<HTMLElement>('[contenteditable]')!
 
     await act(async () => {
       editor.textContent = 'Use the cut of and the color of.'
@@ -169,6 +171,13 @@ test('keeps files with their answer and saves inline images in sentence order, i
     await finish('/local/first.png', 'first')
     expect(button('Send')?.disabled ?? true).toBe(true)
     await finish('/local/replacement.png', 'replacement')
+    expect(editor.querySelectorAll('[data-answer-photo]')[1]?.getAttribute('title')).toBe(
+      'replacement.png',
+    )
+    // Closing the card retains the two photos and their position in a same-revision draft.
+    await render(5, 'reopened')
+    editor = box.querySelector<HTMLElement>('[contenteditable]')!
+    expect(editor.textContent).toMatch(/cut of Image #1 .*color of Image #2/)
     expect(editor.querySelectorAll('[data-answer-photo]')[1]?.getAttribute('title')).toBe(
       'replacement.png',
     )

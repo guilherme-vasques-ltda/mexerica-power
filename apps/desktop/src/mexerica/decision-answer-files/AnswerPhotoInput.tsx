@@ -57,7 +57,7 @@ function drawChip(el: HTMLElement, file: AnswerFile, number: number) {
         image.src = thumb.url
         el.prepend(image)
       })
-      .catch(() => {})
+      .catch(() => undefined)
   }
   const name = el.querySelector('span') ?? el.appendChild(document.createElement('span'))
 
@@ -183,7 +183,7 @@ export function AnswerPhotoInput({
       className="atlas-composer min-w-0 flex-1 whitespace-pre-wrap break-words text-[14.5px] text-main outline-none"
       onInput={(event) => changed(event.currentTarget)}
       onKeyDown={(event) => {
-        if (event.nativeEvent.isComposing) return
+        if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
         onKeyDown(event)
         if (event.defaultPrevented || event.key !== 'Enter') return
         event.preventDefault()
@@ -220,8 +220,8 @@ export function AnswerPhotoInput({
           if (!el.isConnected || !el.contains(marker)) return
           const before = marker.previousSibling?.textContent ?? ''
           const spacing = before && !/\s$/u.test(before) ? ' ' : ''
-          const nodes = added.flatMap((file, index) => [
-            document.createTextNode(index === 0 ? spacing : ' '),
+          const nodes = added.flatMap((file, at) => [
+            document.createTextNode(at === 0 ? spacing : ' '),
             chip(file),
           ])
 

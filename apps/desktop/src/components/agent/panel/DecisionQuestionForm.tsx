@@ -5,6 +5,7 @@ import { Check } from 'lucide-react'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n'
 import { AnswerFilesRow } from '../../../mexerica/decision-answer-files/AnswerFilesRow'
+import { RestoredDraft } from '../../../mexerica/question-drafts/RestoredDraft'
 import { stripPhotoMarkers } from '../../../mexerica/decision-answer-files/photoText'
 import { Button } from '../../ui/button'
 
@@ -21,7 +22,17 @@ import type { QuestionState } from './decisionFormModel'
 /** A multi-select, or several questions: picked, then sent with the footer's one Send. */
 export function DecisionQuestionForm(props: DecisionFormProps & { upload: AnswerFiles }) {
   const { questions, disabled, typeable, hint, onSubmit, voiceTeamId, children, upload } = props
-  const { box, changed, setDictating, asked, first, states: values, setStates } = props
+  const {
+    box,
+    changed,
+    restored,
+    discard,
+    setDictating,
+    asked,
+    first,
+    states: values,
+    setStates,
+  } = props
   const states = values.map((state, index) =>
     upload.available && !questions[index]?.options.length ? { ...state, other: true } : state,
   )
@@ -45,6 +56,14 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
   return (
     <div ref={box} className="flex flex-col gap-3.5 pt-3 first:pt-0">
       {changed && <QuestionChanged />}
+      {restored && (
+        <RestoredDraft
+          discard={() => {
+            upload.discard()
+            discard()
+          }}
+        />
+      )}
       {questions.map((q, index) => {
         const state = states[index] ?? { picked: [], other: false, words: '' }
         const reply = q.options.length === 0
