@@ -1,3 +1,5 @@
+import { config } from '@/config'
+
 // AI-SDK-adapted MCP tools delegate their card to the runtime's ACP call id.
 // This is an ownership contract, not a match between concurrent invocations.
 export const TOOL_PRESENTATION = 'ai.nuphos/toolPresentation'
@@ -49,6 +51,21 @@ export function isSimpleClarification(input: unknown): boolean {
     args.category === 'preference' &&
     Object.keys(args).every((field) => CLARIFICATION_FIELDS.has(field))
   )
+}
+
+export function shouldCheckPrivateClarification(tool: string | undefined, input: unknown): boolean {
+  return (
+    config.mexericaReuseOpenClarifications &&
+    tool === 'request_user_decision' &&
+    isSimpleClarification(input)
+  )
+}
+
+export function isReusedClarification(result: unknown): boolean {
+  if (!result || typeof result !== 'object') return false
+  const { requestId, reusedOpenQuestion } = result as Record<string, unknown>
+
+  return typeof requestId === 'string' && requestId.length > 0 && reusedOpenQuestion === true
 }
 
 const TITLE_MAX = 120

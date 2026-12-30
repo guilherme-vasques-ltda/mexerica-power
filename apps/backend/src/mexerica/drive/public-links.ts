@@ -13,6 +13,7 @@ import { storageFiles, storageSpaces } from '../bot-storage/store'
 
 import { actorFor, denied, permissions } from './access'
 import { allowedDocuments, documentsIn, folderExists } from './folders'
+import { listPublicLinkInventory } from './public-link-inventory'
 import { insertLink, publicLinks } from './public-link-store'
 import { documents } from './storage'
 
@@ -64,16 +65,12 @@ export async function linkedItem(space: StorageSpace, kind: PublicLinkKind, item
   return (await folderExists(space, item)) ? { kind, folder: item } : null
 }
 
-/** What an address opens now, or null. It stops working when who made it leaves the team. */
-export async function openPublicLink(token: string) {
-  const link = await publicLinks().findOne({ token })
-  const space = link && (await storageSpaces().findOne({ _id: link.spaceId, teamId: link.teamId }))
+async function publicSpaceActive(space: StorageSpace) {
+  if (space.kind === 'personal' || space.kind === 'team') return true
+  if (space.kind !== 'group') return false
 
-  if (!space || !['personal', 'group', 'team'].includes(space.kind)) return null
-  if (!(await getTeamMembership(link.createdBy, link.teamId))) return null
-  if (
-    space.kind === 'group' &&
-    !(await agentConversations().findOne(
+  return Boolean(
+    await agentConversations().findOne(
       {
         teamId: space.teamId,
         sessionId: space.ref,
@@ -81,9 +78,17 @@ export async function openPublicLink(token: string) {
         external: { $exists: false },
       },
       { projection: { _id: 1 } },
-    ))
+    ),
   )
-    return null
+}
+
+/** What an address opens now, or null. It stops working when who made it leaves the team. */
+export async function openPublicLink(token: string) {
+  const link = await publicLinks().findOne({ token })
+  const space = link && (await storageSpaces().findOne({ _id: link.spaceId, teamId: link.teamId }))
+
+  if (!space || !(await publicSpaceActive(space))) return null
+  if (!(await getTeamMembership(link.createdBy, link.teamId))) return null
   const target = await linkedItem(space, link.kind, link.item)
 
   return target && { space, target }
@@ -108,12 +113,37 @@ function rightsOf({ space, userId, write }: SpaceAccess) {
   }
 }
 
-const view = ({ _id, kind, item, token }: PublicLink, may: boolean) => ({
-  kind,
-  item,
+const controls = ({ _id, token }: PublicLink, may: boolean) => ({
   // Who may not change the item sees that it is public, but neither copies nor turns off the link.
   ...(may ? { id: _id, url: publicLinkUrl(token) } : {}),
 })
+
+const view = (link: PublicLink, may: boolean) => ({
+  kind: link.kind,
+  item: link.item,
+  ...controls(link, may),
+})
+
+async function inventory(access: SpaceAccess) {
+  const { space } = access
+
+  if (!(await publicSpaceActive(space))) return []
+  const links = await publicLinks().find({ teamId: space.teamId, spaceId: space._id }).toArray()
+  const members = new Map<string, ReturnType<typeof getTeamMembership>>()
+
+  for (const { createdBy } of links) {
+    if (!members.has(createdBy)) members.set(createdBy, getTeamMembership(createdBy, space.teamId))
+  }
+  const active = await Promise.all(
+    links.map(async (link) => ((await members.get(link.createdBy)) ? link : null)),
+  )
+
+  return listPublicLinkInventory(
+    access,
+    active.filter((link) => link !== null),
+    controls,
+  )
+}
 
 export function registerPublicLinks(
   app: Hono<Env>,
@@ -132,6 +162,8 @@ export function registerPublicLinks(
 
   app.get(base, async (c) => {
     const access = await enter(c)
+
+    if (c.req.query('inventory') === 'true') return c.json({ items: await inventory(access) })
     const may = rightsOf(access)
     const rows = await publicLinks().find({ spaceId: access.space._id }).toArray()
 
@@ -148,13 +180,10 @@ export function registerPublicLinks(
     if (!(await rightsOf(access)({ kind, item }))) return denied()
     // The folder shows its documents too, so each has to be one the person may make public.
     if (kind === 'folder') await allowedDocuments(access, item, 'canManage')
-    const link = await insertLink({
-      teamId: space.teamId,
-      spaceId: space._id,
-      kind,
-      item,
-      createdBy: userId,
-    })
+    const link = await insertLink(
+      { teamId: space.teamId, spaceId: space._id, kind, item, createdBy: userId },
+      space.kind === 'personal' && kind !== 'file',
+    )
 
     // Removed while the link was being made: restoring it later must not bring the link back.
     if (!(await linkedItem(space, kind, item))) {

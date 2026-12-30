@@ -5,6 +5,7 @@ import { bool, optional } from './env'
 export function mexericaMemoryConfig() {
   return {
     memoryEncoderDir: optional('MEXERICA_MEMORY_ENCODER_DIR'),
+    memoryRecallSubject: bool('MEXERICA_MEMORY_RECALL_SUBJECT', true),
     // Project notes on the server (MEP-501). On unless the operator turns them off with MEXERICA_PROJECT_NOTES=false.
     wikiReferences: bool('MEXERICA_WIKI_REFERENCES', true),
     projectNotes: bool('MEXERICA_PROJECT_NOTES', true),

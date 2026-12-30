@@ -68,6 +68,7 @@ function toolApprovalRows(
           toolCallId: approval.toolCallId,
           approvalWaitId: approval.persistent ? approval.waitId : undefined,
           approvalTimedOut: approval.timedOut,
+          approvalNeedsDetails: approval.needsDetails,
           approvalExplainable: approval.explainable,
           approvalTitle: approval.title,
           approvalAskAgain: approval.askAgain,
@@ -100,6 +101,33 @@ export function botAbove(
 export const inboxSource = (row: InboxQuestion): AgentConversation => row.bot ?? row.conversation
 
 /**
+ * One card per screen, as they are answered together: of the `computer` cards for the same
+ * display of a computer, in whichever Tasks asked, only the oldest is a row.
+ */
+function oneCardPerDesktop(rows: InboxQuestion[]): InboxQuestion[] {
+  const oldest = new Map<string, InboxQuestion>()
+  const screen = ({ request }: InboxQuestion) =>
+    request.category === 'computer' && request.desktop
+      ? JSON.stringify([request.desktop.deviceId, request.desktop.display])
+      : undefined
+
+  for (const row of rows) {
+    const key = screen(row)
+
+    if (!key) continue
+    const first = oldest.get(key)
+
+    if (!first || row.request.askedAt < first.request.askedAt) oldest.set(key, row)
+  }
+
+  return rows.filter((row) => {
+    const key = screen(row)
+
+    return !key || oldest.get(key) === row
+  })
+}
+
+/**
  * The Inbox's rows: every open question waiting on the viewer as its
  * conversation's owner, once those answered on this device are set aside,
  * grouped by the Bot that asked or whose task did, else by the Task that asked.
@@ -117,18 +145,19 @@ export function inboxQuestions(
     approvals,
   }: { snoozed?: boolean; now?: number; approvals?: ToolApprovals } = {},
 ): InboxQuestion[] {
-  const newest = [
-    ...conversations
-      .filter((conversation) => conversation.isOwner)
-      .flatMap((conversation) => {
-        const bot = botOf?.(conversation)
+  const asked = conversations
+    .filter((conversation) => conversation.isOwner)
+    .flatMap((conversation) => {
+      const bot = botOf?.(conversation)
 
-        return attentionInputRequests(conversation).map((request) => ({
-          conversation,
-          request,
-          bot,
-        }))
-      }),
+      return attentionInputRequests(conversation).map((request) => ({
+        conversation,
+        request,
+        bot,
+      }))
+    })
+  const newest = [
+    ...oneCardPerDesktop(asked),
     // A tool approval cannot be snoozed, so it is among the rows only while they are not.
     ...(approvals && !snoozed ? toolApprovalRows(approvals, botOf) : []),
   ]

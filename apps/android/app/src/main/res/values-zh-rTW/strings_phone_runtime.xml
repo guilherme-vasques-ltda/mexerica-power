@@ -2,7 +2,7 @@
 <resources>
     <string name="phone_runtime_channel">本機執行環境</string>
     <string name="phone_runtime_notification_title">Nuphos 正在這支手機上執行</string>
-    <string name="phone_runtime_notification_text">Nuphos 在背景時，代理仍可繼續工作。</string>
+    <string name="phone_runtime_notification_text">Nuphos 在背景時，智慧體仍可繼續工作。</string>
     <string name="phone_runtime_this_phone">這支手機</string>
     <string name="phone_runtime_off">已關閉</string>
     <string name="phone_runtime_starting">正在啟動</string>
@@ -15,6 +15,6 @@
     <string name="phone_runtime_failed">無法啟動</string>
     <string name="phone_runtime_failed_body">手機執行環境一啟動就結束了。請再試一次，如果一直發生請回報。</string>
     <string name="phone_runtime_use">使用這支手機</string>
-    <string name="phone_runtime_use_body">在這支手機上執行 Agent。在你停止之前，它會和你的電腦列在一起。</string>
+    <string name="phone_runtime_use_body">在這支手機上執行智慧體。在你停止之前，它會和你的電腦列在一起。</string>
     <string name="phone_runtime_stop">停止</string>
 </resources>

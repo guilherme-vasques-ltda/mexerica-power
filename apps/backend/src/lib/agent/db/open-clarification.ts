@@ -3,10 +3,13 @@ import { createHash } from 'node:crypto'
 
 import { queueWebhookEvents } from '@/lib/webhooks/store'
 import { wakeConversationLifecycle } from '@/mexerica/conversation-lifecycle/wake'
+import { privateAnswerConversationFilter } from '@/mexerica/decision-answer-files/scope'
 
 import { agentConversations } from './shared'
 
 import type { InputRequest } from './pending-decision'
+
+const FIELDS = new Set(['id', 'category', 'question', 'body', 'options', 'multiSelect', 'askedAt'])
 
 /** Only records made by the verified private clarification path have a reuse key. */
 export async function openOrReuseClarification(
@@ -14,6 +17,9 @@ export async function openOrReuseClarification(
   request: Omit<InputRequest, 'status'>,
 ) {
   const { sessionId, userId, teamId, turnKey } = scope
+
+  if (request.category !== 'preference' || Object.keys(request).some((field) => !FIELDS.has(field)))
+    return
   const key = createHash('sha256')
     .update(
       JSON.stringify([
@@ -28,31 +34,30 @@ export async function openOrReuseClarification(
   const entry: InputRequest = { ...request, status: 'open', privateClarificationKey: key }
   const current = { $ifNull: ['$inputRequests', []] }
   const duplicate = {
-    $in: [
-      key,
+    $gt: [
       {
-        $map: {
-          input: current,
-          as: 'request',
-          in: '$$request.privateClarificationKey',
+        $size: {
+          $filter: {
+            input: current,
+            as: 'request',
+            cond: {
+              $and: [
+                { $eq: ['$$request.status', 'open'] },
+                { $eq: ['$$request.privateClarificationKey', key] },
+              ],
+            },
+          },
         },
       },
+      0,
     ],
   }
   const before = await agentConversations().findOneAndUpdate(
     {
       sessionId,
       userId,
-      teamId,
+      ...privateAnswerConversationFilter(userId, teamId),
       $or: [{ generalAccess: 'none' }, { generalAccess: { $exists: false } }],
-      public: { $ne: true },
-      archivedAt: { $exists: false },
-      botTopicOf: { $exists: false },
-      external: { $exists: false },
-      webhookId: { $exists: false },
-      'originChannelIds.0': { $exists: false },
-      'guestAgentIds.0': { $exists: false },
-      participantIds: { $not: { $elemMatch: { $ne: userId } } },
       botOnboarding: { $nin: ['pending', 'active'] },
       'claudeCodePreviewContext.activeTurnKey': turnKey,
       'claudeCodePreviewContext.activeTurnOrigin': 'user',
@@ -73,7 +78,9 @@ export async function openOrReuseClarification(
   )
 
   if (!before) return undefined
-  const open = before.inputRequests?.find((row) => row.privateClarificationKey === key)
+  const open = before.inputRequests?.find(
+    (row) => row.status === 'open' && row.privateClarificationKey === key,
+  )
 
   if (open) return { requestId: open.id, reused: true }
 

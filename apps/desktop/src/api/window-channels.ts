@@ -1,5 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type {
+  GroupQuestion,
+  GroupQuestions,
+  ScheduledQuestionInput,
+} from '../../shared/mexerica/group-questions'
 import type { ChannelAgent, ChannelMention } from './agent-types.ts'
+import type {
+  GroupBotPauseReceipt,
+  GroupBotPauseReview,
+} from '../../shared/mexerica/group-bot-pause'
 import type { ChannelReplyPayload } from './mention-types.ts'
 import type { BotGuestChat, BotGuestMessage, TeamDirectoryMember } from './bot-directory-types.ts'
 import type {
@@ -18,6 +27,17 @@ import type {
 
 /** Channels: places where people and agents talk. */
 export type WindowChannelsApi = {
+  agentReadGroupQuestions(teamId: string, groupId: string): Promise<GroupQuestions>
+  agentSaveGroupQuestion(
+    teamId: string,
+    groupId: string,
+    input: ScheduledQuestionInput,
+  ): Promise<GroupQuestion>
+  agentStopGroupQuestion(
+    teamId: string,
+    groupId: string,
+    questionId: string,
+  ): Promise<GroupQuestion>
   agentInspectBotMigration(teamId: string): Promise<MigrationPreview | MigrationFailure | null>
   agentStageBotMigration(
     target: BotImportStart,
@@ -83,6 +103,17 @@ export type WindowChannelsApi = {
   agentMakeBot(sessionId: string, teamId: string): Promise<{ avatar: string }>
   agentListChannelMentions(teamId: string): Promise<{ mentions: ChannelMention[] }>
   agentListChannelAgents(channelId: string, teamId: string): Promise<{ agents: ChannelAgent[] }>
+  agentReviewGroupBotPause(
+    channelId: string,
+    teamId: string,
+    botId: string,
+  ): Promise<GroupBotPauseReview>
+  agentChangeGroupBotPause(
+    channelId: string,
+    teamId: string,
+    botId: string,
+    receipt?: GroupBotPauseReceipt,
+  ): Promise<void>
   agentGetBotChatPlan(channelId: string, teamId: string): Promise<unknown>
   agentGetWorkPlan(sessionId: string, teamId: string): Promise<unknown>
   /** `ownerReadsNoticed`: for a teammate's Bot, once the person saw that its owner can read the chat. */

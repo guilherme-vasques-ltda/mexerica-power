@@ -7,6 +7,7 @@ import { withTransaction } from '@/lib/db'
 import { logError } from '@/lib/observability'
 import { queueWebhookEvents } from '@/lib/webhooks/store'
 import { wakeConversationLifecycle } from '@/mexerica/conversation-lifecycle/wake'
+import { privateAnswerConversationFilter } from '@/mexerica/decision-answer-files/scope'
 import { slackDecisionCardHooks } from '@/mexerica/slack-decision-hooks'
 import {
   enqueueSlackDecisionReconcileRetry,
@@ -100,6 +101,7 @@ export type ResolveInputRequestOptions = {
   expectedRevision?: number
   requireUnarchived?: boolean
   privateTeamId?: string
+  privateAnswerFilesTeamId?: string
   activeTopic?: { teamId: string; botTopicOf: string; request: Filter<InputRequest> }
   resolution?: DecisionClosureMeta
   skipSlackReconcile?: boolean
@@ -271,11 +273,12 @@ function buildResolveFilter(
     options?.expectedRevision === undefined &&
     !options?.requireUnarchived &&
     !options?.privateTeamId &&
+    !options?.privateAnswerFilesTeamId &&
     !options?.activeTopic
   ) {
     return { sessionId, userId, 'inputRequests.id': id }
   }
-  const { activeTopic, privateTeamId } = options
+  const { activeTopic, privateTeamId, privateAnswerFilesTeamId } = options
   const elemMatch: Record<string, unknown> = { ...activeTopic?.request, id, status: 'open' }
 
   if (options.expectedRevision !== undefined) {
@@ -286,10 +289,10 @@ function buildResolveFilter(
     }
   }
 
-  if (privateTeamId) {
+  if (privateTeamId || privateAnswerFilesTeamId) {
     Object.assign(elemMatch, {
       category: 'preference',
-      channelId: { $exists: false },
+      ...(privateTeamId && { channelId: { $exists: false } }),
       'about.0': { $exists: false },
       'slackMessages.0': { $exists: false },
       slackPublishPending: { $ne: true },
@@ -312,6 +315,9 @@ function buildResolveFilter(
           participantIds: { $not: { $elemMatch: { $ne: userId } } },
           'originChannelIds.0': { $exists: false },
         }
+      : {}),
+    ...(privateAnswerFilesTeamId
+      ? privateAnswerConversationFilter(userId, privateAnswerFilesTeamId)
       : {}),
     ...(activeTopic ? { teamId: activeTopic.teamId, botTopicOf: activeTopic.botTopicOf } : {}),
     ...(options.requireUnarchived || privateTeamId || activeTopic

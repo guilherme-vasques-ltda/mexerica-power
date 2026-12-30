@@ -106,11 +106,15 @@ export function desktopDriver(
       scale: display.scaleFactor,
     }
   }
-  const metadata = (target: WindowAddress) => describe(target, surface())
+  const metadata = (target: WindowAddress, seen = surface()) => describe(target, seen)
   const snapshot = createDriverWindowObserver(read, async (intent, signal) =>
     describe(intent.target, await stepWindow(intent, probe, surface, signal)),
   )
-  const locate = createDriverPointPinLocator(read, metadata, () => screen.getCursorScreenPoint())
+  const locate = createDriverPointPinLocator(
+    read,
+    async (target, signal) => describe(target, await probe.read(signal)),
+    () => screen.getCursorScreenPoint(),
+  )
   const prepare: Runner['prepare'] = async (...args) => {
     const [intent, call, signal, expiresAt, controlIdentity, draft, drop] = args
 
@@ -183,15 +187,16 @@ export function desktopDriver(
   }
 
   /** One executor request for the exact front window the caller admitted. Pasting is for Act only. */
-  function prepareWindowRequest(
+  async function prepareWindowRequest(
     input: WindowInput | { action: 'paste'; text: string },
     target: PointWindow,
     signal: AbortSignal,
   ) {
     const active = grant()
-    const sample = surface()
+    const sample = await probe.read(signal)
 
     if (
+      signal.aborted ||
       !active ||
       active.mode === 'show' ||
       (input.action === 'paste' && active.mode !== 'act') ||
@@ -233,6 +238,7 @@ export function desktopDriver(
   return {
     surface,
     probe: probe.read,
+    holdProbe: probe.hold,
     look: () => lookAtSurface(executable),
     glance: () => watch.read(),
     focus,

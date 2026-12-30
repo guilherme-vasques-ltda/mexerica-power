@@ -42,7 +42,7 @@
     <string name="chat_trigger_edit">Bearbeiten</string>
     <string name="chat_trigger_edit_draft">„Bearbeite deinen Auslöser „%1$s“: “</string>
     <string name="chat_trigger_ask_to_change">Bitte hier, diesen Auslöser zu ändern.</string>
-    <string name="chat_trigger_event_only_hint">Diese Automatisierung verwendet nur den eingehenden Text. Damit der Agent agiert, schreibst du, was er tun soll, zum Beispiel: Tust du, was im folgenden Text verlangt wird.</string>
+    <string name="chat_trigger_event_only_hint">Diese Automatisierung verwendet nur den eingehenden Text. Damit der Agent handelt, schreib, was er tun soll, zum Beispiel: Tu, was im folgenden Text verlangt wird.</string>
     <string name="chat_trigger_event_only_short">Nur der eingehende Text</string>
     <string name="chat_image_preparing">Bild wird vorbereitet…</string>
     <string name="chat_image_share">Bild teilen</string>
@@ -60,6 +60,7 @@
     <string name="chat_plan_still_drafting">Die KI erstellt diesen Plan noch. Die Genehmigung ist verfügbar, sobald Schritte, Kosten und Risiken vollständig sind.</string>
     <string name="chat_plan_change_prompt">Was soll geändert werden?</string>
     <string name="chat_memory_recalled">Erinnerung abgerufen · %1$d</string>
+    <string name="chat_personal_recall_unavailable">Diesmal konnte ich deine persönlichen Erinnerungen nicht abrufen.</string>
     <string name="chat_memory_details_unavailable">Details nicht verfügbar</string>
     <string name="chat_memory_hide_details">Speicherdetails ausblenden</string>
     <string name="chat_memory_show_details">Speicherdetails anzeigen</string>
@@ -92,7 +93,7 @@
     <string name="chat_share_copied">Kopiert</string>
     <string name="chat_share_copy_link">Link kopieren</string>
     <string name="chat_menu_copy_task_id">Auftrags-ID kopieren</string>
-    <string name="chat_menu_copy_bot_id">Kopiere die Agent-ID</string>
+    <string name="chat_menu_copy_bot_id">Agent-ID kopieren</string>
     <string name="chat_share_link">Link teilen</string>
     <string name="chat_share_retry">Teilen erneut versuchen</string>
     <string name="chat_share_general_access">Allgemeiner Zugriff</string>
@@ -101,7 +102,7 @@
     <string name="chat_share_deactivated">Deaktiviert</string>
     <string name="chat_share_owner">Besitzer</string>
     <string name="chat_share_role_for">Rolle für %1$s: %2$s</string>
-    <string name="chat_share_let_reply">Lässt du sie antworten</string>
+    <string name="chat_share_let_reply">Antworten erlauben</string>
     <string name="chat_share_remove">Entfernen</string>
     <string name="chat_share_owner_only">Nur der Eigentümer kann ändern, wer Zugriff hat.</string>
     <string name="chat_share_added">%1$s hinzugefügt</string>
@@ -196,7 +197,7 @@
     <string name="chat_summary_question">Frage</string>
     <string name="chat_summary_close_question">Frage schließen</string>
     <string name="chat_summary_needs_input">Benötigt deinen Input</string>
-    <string name="chat_summary_no_questions">Keine Fragen warten auf du.</string>
+    <string name="chat_summary_no_questions">Keine Fragen warten auf dich.</string>
     <string name="chat_summary_background">Hintergrundaufträge</string>
     <string name="chat_summary_empty_title">Hier ist noch nichts</string>
     <string name="chat_summary_empty_body">Fragen, Änderungen, Hilfsaufträge und Dateien dieses Auftrags erscheinen hier im Verlauf der Arbeit.</string>
@@ -235,4 +236,6 @@
     <string name="chat_trigger_run_paused">Sie ist angehalten und bleibt nach diesem Lauf angehalten.</string>
     <string name="chat_trigger_run_started">Automatisierung gestartet. Wenn der Agent beschäftigt ist, läuft sie, sobald er frei ist.</string>
     <string name="chat_trigger_run_failed">Die Automatisierung konnte nicht ausgeführt werden</string>
+    <string name="attachment_ref_image">Bild %1$d</string>
+    <string name="attachment_ref_video">Video %1$d</string>
 </resources>

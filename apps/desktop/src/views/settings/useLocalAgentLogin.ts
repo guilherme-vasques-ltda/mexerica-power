@@ -57,8 +57,9 @@ export function useLocalAgentLogin(provider: CliLoginProvider, notify: boolean) 
   /** Signs in with an API key instead; null removes the key. Rejects for the caller to say why. */
   async function applyApiKey(key: string | null) {
     setFailed(false)
-    setAttempted(true)
+    setAttempted(false)
     await api.localRuntimeApplyApiKey(provider, key)
+    setAttempted(key !== null)
   }
 
   /** Cancels a running attempt. False when cancelling failed and the caller should stay. */

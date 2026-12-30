@@ -56,6 +56,7 @@ import { IDLE_COMPACTION_SOURCE } from '@/mexerica/idle-compaction/policy'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
 import { stampChromeAsk } from '@/mexerica/chrome-extension/asker'
+import { withAnswerAttachments } from '@/mexerica/decision-answer-files/wake'
 import { ownRequestOf } from '@/mexerica/own-request/own-request'
 import { settleOwnerRequest, turnQueue } from '@/mexerica/owner-typed'
 import { continuedChatPost } from '@/mexerica/turn-pause/chat'
@@ -301,7 +302,7 @@ export type PreparedPreviewTurn = {
   ownRequest?: string
   openingProjectRequest?: string
   memory: PreviewTurnMemory | null
-  personalMemory?: ReturnType<typeof personalMemoryForTurn>
+  personalMemory?: NonNullable<ReturnType<typeof personalMemoryForTurn>>['load']
   systemPrompt: string | undefined
   accessOptions: PreviewSessionAccessOptions
   /** Everything but the user's own words, prompted ahead of them. */
@@ -312,6 +313,7 @@ export type PreparedPreviewTurn = {
   freshSessionMessage: (uncertain?: boolean) => string
   /** Queued-while-idle messages folded into the first prompt; persisted too. */
   carried: PendingUserMessage[]
+  carriedForTurn?: PendingUserMessage[]
   clearActiveTurn: (options?: { preserveHandoff?: boolean }) => Promise<void>
   openPromptSuggestion: () => Promise<void>
 }
@@ -456,6 +458,11 @@ export async function preparePreviewTurn(
   ])
   // A channel that syncs its thread into the transcript may already hold a queued message.
   const carried = drained.filter((entry) => !args.messages.some((m) => m.id === entry.id))
+  const carriedForTurn = carried.some((entry) => entry.answerAttachments?.length)
+    ? await Promise.all(
+        carried.map((entry) => withAnswerAttachments(entry, conversation, actorUserId)),
+      )
+    : carried
 
   if (carried.length && conversation?.claudeCodePreviewContext?.requiredReviewer)
     throw reviewerTurnRefused()
@@ -554,21 +561,25 @@ export async function preparePreviewTurn(
         ),
       ),
     }),
-    carried: carried.length > 0 ? renderInjectedUserMessages(carried) : '',
+    carried: renderInjectedUserMessages(carriedForTurn),
     language,
   })
+
+  const personalMemory = personalMemoryForTurn(
+    args,
+    requestId,
+    carried.length,
+    memory?.turnMemory.resolution,
+  )
+
+  if (memory && personalMemory) memory.personalRecallNotice = personalMemory.failureNotice
 
   return {
     ...(newsTurn ? { newsTurn } : {}),
     ownRequest: ownRequestOf(args, delivered),
     openingProjectRequest,
     memory,
-    personalMemory: personalMemoryForTurn(
-      args,
-      requestId,
-      carried.length,
-      memory?.turnMemory.resolution,
-    ),
+    personalMemory: personalMemory?.load,
     attachments,
     systemPrompt,
     accessOptions: {
@@ -594,6 +605,7 @@ export async function preparePreviewTurn(
         ),
       ),
     carried,
+    carriedForTurn,
     clearActiveTurn: async (options?: { preserveHandoff?: boolean }) => {
       await clearConversationPreviewTurn(sessionId, teamId, requestId, options).catch(
         (err: unknown) => {

@@ -79,6 +79,25 @@ function fixture() {
 }
 
 describe('limitRequestBody', () => {
+  test.each(['/agent/chat', '/agent/review/chat'])(
+    'lets %s carry a long conversation',
+    async (path) => {
+      const app = new Hono()
+
+      app.use('*', limitRequestBody)
+      app.post(path, async (c) => c.json({ size: (await c.req.text()).length }))
+      const send = (bytes: number) =>
+        app.request(path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'content-length': String(bytes) },
+          body: json(bytes),
+        })
+
+      expect(await (await send(5 * MiB)).json()).toEqual({ size: 5 * MiB })
+      expect((await send(40 * MiB + 1)).status).toBe(413)
+    },
+  )
+
   test('accepts JSON at the default limit and rejects a larger body before parsing', async () => {
     const { app, reads } = fixture()
     const request = (bytes: number) =>

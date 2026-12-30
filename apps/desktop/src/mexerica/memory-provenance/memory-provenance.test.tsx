@@ -218,3 +218,54 @@ test('a removed or foreign memory cannot be clicked; a passing failure still can
   assert.doesNotMatch(host.textContent, /not_found|ATLAS|fetch failed/)
   await view.close()
 })
+
+test('replayed transcript tail and reopened history show one read failure on the affected reply', async () => {
+  const notice = { type: 'data-personal-memory-recall', data: { reason: 'unavailable' } }
+  const reply = {
+    id: 'failed-reply',
+    role: 'assistant',
+    parts: [notice, { type: 'text', text: 'First reply' }],
+  }
+  const next = {
+    id: 'next-reply',
+    role: 'assistant',
+    parts: [{ type: 'text', text: 'Second reply' }],
+  }
+  let tabs = [
+    { streamId: 'stream', sessionId: 's', messages: [] },
+    { streamId: 'other-stream', sessionId: 'other-team-session', messages: [] },
+  ]
+
+  for (let replay = 0; replay < 2; replay += 1)
+    handleSseControlFrame(
+      {
+        flushTextBuffer: () => {},
+        setTabs: (update: (tabs: never[]) => never[]) => {
+          tabs = update(tabs as never[])
+        },
+      } as never,
+      'stream',
+      { type: 'atlas-transcript-tail', messages: [reply], messagesFirstIndex: 0 },
+    )
+
+  assert.equal(tabs[0]?.messages.length, 1)
+  assert.equal(tabs[1]?.messages.length, 0)
+  const history = fromPersistedMessages([reply, next] as never)
+
+  assert.deepEqual(tabs[0]?.messages, history.slice(0, 1))
+  assert.equal(
+    history[1]?.parts.some((part) => part.type === notice.type),
+    false,
+  )
+
+  const part = history[0]?.parts[0]
+
+  assert.ok(part?.type === 'data-personal-memory-recall')
+  const root = createRoot(host as unknown as HTMLElement)
+
+  await act(async () => root.render(<MemoryProvenancePartView part={part} teamId="t" />))
+  assert.match(host.textContent, /look up your personal memories/)
+  assert.equal(host.querySelector('button'), null)
+  assert.deepEqual(reads, [])
+  await act(async () => root.unmount())
+})

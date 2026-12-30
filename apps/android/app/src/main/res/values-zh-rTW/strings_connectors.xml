@@ -7,7 +7,7 @@
     <string name="connectors_load_failed">無法載入連接器。</string>
     <string name="connectors_retry">重試</string>
     <string name="connectors_empty_title">尚無連接器</string>
-    <string name="connectors_empty_body_admin">連接雲端帳號或整合，讓 Agent 能在其中工作。</string>
+    <string name="connectors_empty_body_admin">連接雲端帳號或整合，讓智慧體能在其中工作。</string>
     <string name="connectors_empty_body_member">團隊管理員可以連接雲端帳號與整合。</string>
     <string name="connectors_add">新增連接器</string>
     <string name="connectors_copy_id">複製連接器 ID</string>

@@ -1,7 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 
+import { systemSender } from '@/lib/agent/message-system-sender'
 import { AppError } from '@/lib/errors'
 
+import { defaultGateDeps } from './autopilot-gate'
+import { rememberEvaluation, selectDirectorEvaluation } from './director-evaluation'
+import { classifyRow } from './director-gate'
 import { DEFAULT_PREFERENCES } from './brief-policy'
 import { classifyCandidate } from './autopilot-classifier'
 import { GatewayUnusableError } from './autopilot-gateway'
@@ -13,7 +17,25 @@ import type { AutopilotDiagnoseResult } from './autopilot'
 import type { DirectorGateDeps } from './director-gate'
 import type { DirectorDoc } from './director-store'
 import type { WakeDeps } from './director-wake'
-import type { AgentConversation } from '@/lib/agent/db/shared'
+import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
+
+const candidateFor: WakeDeps['select'] = (_scope, items, record, now) => {
+  const first = items.find(
+    ({ sessionId }) => !record.seen?.some((entry) => entry.sessionId === sessionId),
+  )
+
+  return Promise.resolve(
+    first && {
+      sessionId: first.sessionId,
+      taskTitle: first.title,
+      lastHumanMessageId: 'human-1',
+      humanAt: now,
+      idleMinutes: first.idleMinutes,
+      interrupted: false,
+      excerpt: [],
+    },
+  )
+}
 
 const scope = { teamId: 't1', userId: 'u1' }
 // 15:00 UTC is 12:00 in São Paulo: outside the default quiet hours.
@@ -59,6 +81,7 @@ function harness(rows: AgentConversation[], extra: Partial<WakeDeps> = {}) {
     now: () => now,
     briefPrefs: () => Promise.resolve(DEFAULT_PREFERENCES),
     gate: gate(rows),
+    select: candidateFor,
     diagnose: (_s, item) => {
       calls.push(item.sessionId)
 
@@ -100,6 +123,26 @@ describe('Director wake', () => {
     expect(calls).toEqual([])
     expect(out.summary).toBeUndefined()
     expect(out.usedModel).toBe(false)
+  })
+
+  test('counts model usage when a stale result adds nothing to the summary', async () => {
+    const { deps } = harness([own('a')], {
+      select: (scope, items, record, now) =>
+        candidateFor(scope, items, { ...record, seen: [] }, now),
+      diagnose: (_scope, _item, _record, onPrompt) => {
+        onPrompt(24)
+
+        return Promise.resolve({ checked: 0, created: 0, failed: 0, proposals: [] })
+      },
+    })
+    const seen = [{ sessionId: 'a', at: minutesAgo(30) }]
+    const out = await runDirectorWake(scope, doc({ seen }), { sweep: false }, deps)
+
+    expect(out.outcome).toBe('nothing_new')
+    expect(out.summary).toBeUndefined()
+    expect(out.usedModel).toBe(true)
+    expect(out.tokens).toBe(24)
+    expect(out.evaluations).toBeUndefined()
   })
 
   test("one decision per wake, only on the person's own private task", async () => {
@@ -171,6 +214,94 @@ describe('Director wake', () => {
     const calm = await runDirectorWake(scope, doc(), { sweep: false }, harness([own('a')]).deps)
 
     expect(calm.noticed).toBe(false)
+  })
+})
+
+describe('Director owner request selection', () => {
+  const item = classifyRow(own('a'), scope.userId, now)
+  const human = (id: string, extra: Partial<AgentMessage> = {}): AgentMessage => ({
+    sessionId: 'a',
+    userId: scope.userId,
+    messageId: id,
+    index: 0,
+    role: 'user',
+    parts: [{ type: 'text', text: 'Please check the quote' }],
+    metadata: {
+      version: 1,
+      source: 'nuphos',
+      sentAt: minutesAgo(60).toISOString(),
+      sender: { type: 'user', id: scope.userId, displayName: 'Owner' },
+    },
+    createdAt: minutesAgo(60),
+    updatedAt: minutesAgo(60),
+    ...extra,
+  })
+  const answer = human('reply', { index: 10, role: 'assistant' })
+
+  function pick(inputs: AgentMessage[], record = doc(), at = now) {
+    return selectDirectorEvaluation(scope, [item], record, at, {
+      ...defaultGateDeps,
+      findIdleCandidates: () => Promise.resolve([own('a')]),
+      externalLinks: () => Promise.resolve(new Set()),
+      activeRuns: () => Promise.resolve(['idle']),
+      hasFullAccess: () => Promise.resolve(false),
+      queueState: () => Promise.resolve('idle'),
+      readRecentMessages: () => Promise.resolve([...inputs, answer]),
+      existingIds: () => Promise.resolve(new Set()),
+    })
+  }
+
+  test('an empty evaluation stays done even when activity changes, and a new direct message qualifies', async () => {
+    const first = await pick([human('first')])
+
+    expect(first?.lastHumanMessageId).toBe('first')
+    const record = doc({
+      evaluations: rememberEvaluation(doc(), first!, now, false),
+      seen: [{ sessionId: 'a', at: now }],
+    })
+
+    expect(await pick([human('first')], record)).toBeUndefined()
+    expect((await pick([human('first'), human('second')], record))?.lastHumanMessageId).toBe(
+      'second',
+    )
+  })
+
+  test('a new automation or a third party never starts an evaluation', async () => {
+    const original = human('owner')
+
+    for (const latest of [
+      human('forwarded', {
+        metadata: {
+          ...original.metadata!,
+          sender: {
+            ...original.metadata!.sender,
+            onBehalfOf: { id: scope.userId, displayName: 'Owner' },
+          },
+        },
+      }),
+      human('trigger', { metadata: systemSender('trigger:prices', 'Price update') }),
+      human('bridge', { origin: { surface: 'slack', workspaceId: 'T1', channelId: 'C1' } }),
+      human('other', { userId: 'teammate' }),
+      human('plan', { turnKind: 'plan-approval' }),
+    ]) {
+      expect(await pick([original, latest])).toBeUndefined()
+    }
+  })
+
+  test('temporary failures retain the request with a wait and a limit on attempts', async () => {
+    const message = human('first')
+    const candidate = (await pick([message]))!
+    let record = doc({ evaluations: rememberEvaluation(doc(), candidate, now, true) })
+    const later = new Date(+now + 15 * 60_000)
+
+    expect(await pick([message], record)).toBeUndefined()
+    expect((await pick([message], record, later))?.lastHumanMessageId).toBe('first')
+    record = doc({ evaluations: rememberEvaluation(record, candidate, later, true) })
+    const third = new Date(+later + 15 * 60_000)
+
+    expect((await pick([message], record, third))?.lastHumanMessageId).toBe('first')
+    record = doc({ evaluations: rememberEvaluation(record, candidate, third, true) })
+    expect(await pick([message], record, new Date(+third + 15 * 60_000))).toBeUndefined()
   })
 })
 

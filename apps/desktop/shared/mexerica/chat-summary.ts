@@ -8,7 +8,10 @@ export type ExcerptQuestion = {
   excerpt: string
   question: string
   locale: string
+  previous?: { revision: number; question: string; answer: string }
 }
+
+export type ExcerptAnswer = { text: string; revision?: number }
 
 export type ChatSummaryKind = 'asked' | 'happened' | 'pending'
 /** `revision` names the text the message had: with a new text it has another one. */
@@ -37,7 +40,7 @@ export type ChatSummaryWindowApi = {
   ): Promise<WorkImagePage | null>
   mexericaChatSummaryAvailable(): Promise<boolean>
   mexericaExcerptQuestionAvailable(): Promise<boolean>
-  mexericaAskExcerpt(id: string, request: ExcerptQuestion): Promise<{ text: string }>
+  mexericaAskExcerpt(id: string, request: ExcerptQuestion): Promise<ExcerptAnswer>
   mexericaCancelExcerpt(id: string): Promise<void>
   mexericaChatSummary(teamId: string, sessionId: string, locale: string): Promise<ChatSummary>
   /** Which of these messages the person can still read, with the text they had. */

@@ -38,7 +38,8 @@ export async function dropKept(scope: string, keys: Iterable<string>): Promise<n
 
 /**
  * Adds one write to the edit waiting for `before` (the approved files now). An edit made on
- * an older approved version is dropped and this one starts over from the current version.
+ * an older approved version is dropped and this one starts over from the current version. So
+ * does a whole new version (`replaces`): a file only the waiting one had must not stay.
  */
 export async function keepEdit(
   scope: string,
@@ -46,9 +47,11 @@ export async function keepEdit(
   writes: readonly SkillObjectWrite[],
   removeKeys: ReadonlySet<string>,
   waiting: HeldEdit | undefined,
+  replaces = false,
 ): Promise<{ edit: HeldEdit; saved: HeldObject[] }> {
   const s3 = getSkillsStore({ scope })
-  const current = waiting && sameSkillEtags(etagsOf(waiting.base), before) ? waiting : undefined
+  const current =
+    waiting && !replaces && sameSkillEtags(etagsOf(waiting.base), before) ? waiting : undefined
   const changed = new Map(current?.changed.map((file) => [file.key, file]))
   const removed = new Set(current?.removed)
   const saved: HeldObject[] = []

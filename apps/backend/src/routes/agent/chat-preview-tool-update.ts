@@ -5,9 +5,10 @@ import {
   TOOL_PRESENTATION,
   TOOL_PRESENTATION_FRAME,
   runtimeToolResult,
-  isSimpleClarification,
+  isReusedClarification,
   oneLineTitle,
   runtimeToolOutput,
+  shouldCheckPrivateClarification,
 } from '@/lib/claude-code-preview/preview-tool-presentation'
 import { INTERRUPTED_TOOL_ERROR } from '@/lib/claude-code-preview/preview-transcript'
 import { withoutBotInstructions } from '@/mexerica/chat-settings/self-change-privacy'
@@ -46,7 +47,7 @@ export function consumePreviewToolPresentation(
   names.add(frame.toolName)
   for (const [id, state] of log.states) {
     if (state.toolName !== frame.toolName || !state.hidden) continue
-    if (state.toolName === 'request_user_decision' && isSimpleClarification(state.input)) continue
+    if (shouldCheckPrivateClarification(state.toolName, state.input)) continue
     state.hidden = false
     emit({
       type: 'tool-input-available',
@@ -117,13 +118,10 @@ export function handlePreviewToolUpdate(
   const classic = nuphosToolName(mcpToolId) ?? known?.mcpToolName
   const result = classic ? runtimeToolResult(update.rawOutput) : null
   const resultData = result ? runtimeToolOutput(result) : undefined
+  const input = update.rawInput ?? known?.input
+  const mayReuse = shouldCheckPrivateClarification(classic, input)
 
-  if (
-    classic === 'request_user_decision' &&
-    resultData &&
-    typeof resultData === 'object' &&
-    (resultData as { reusedOpenQuestion?: unknown }).reusedOpenQuestion === true
-  ) {
+  if (mayReuse && isReusedClarification(resultData)) {
     log.discard(update.toolCallId)
 
     return
@@ -141,16 +139,11 @@ export function handlePreviewToolUpdate(
     classic === undefined &&
     isToolSearchTitle(name) &&
     (update.acpCall?.tool === 'ToolSearch' || known?.hidden === true)
-  const checkingClarification =
-    classic === 'request_user_decision' &&
-    update.status !== 'completed' &&
-    update.status !== 'failed' &&
-    isSimpleClarification(update.rawInput ?? known?.input)
+  const checkingClarification = mayReuse && update.status !== 'completed' && update.status !== 'failed'
   const hidden =
     checkingClarification ||
     (update.revealed || runtimeOwned ? false : (known?.hidden ?? (lookup || classic !== undefined)))
   // Undefined until the call's input arrives; a steer can cut a call off before.
-  const input = update.rawInput ?? known?.input
   const shownInput = shownCuaInput(classic, input)
   const revealing = known?.hidden === true && !hidden
   const parentToolUseId = update.parentToolUseId ?? known?.parentToolUseId

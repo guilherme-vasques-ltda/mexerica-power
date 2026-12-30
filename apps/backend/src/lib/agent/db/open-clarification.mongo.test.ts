@@ -6,6 +6,7 @@ import { closeDb, connectDb } from '@/lib/db'
 
 import { openOrReuseClarification } from './open-clarification'
 import {
+  addInputRequest,
   listOpenInputRequests,
   updateInputRequest,
   withdrawInputRequest,
@@ -26,22 +27,28 @@ const question = {
 const ask = (id: string, fields = question) =>
   openOrReuseClarification(scope, { id, ...fields, askedAt: new Date() })
 
+const mixed = { ...scope, sessionId: `${scope.sessionId}-mixed` }
+const group = { ...scope, sessionId: `${scope.sessionId}-group` }
+
 describe.skipIf(!process.env.TEST_MONGODB_URI)('reuse an identical open clarification', () => {
   beforeAll(async () => {
     await connectDb()
-    await agentConversations().insertOne({
-      ...scope,
-      generalAccess: 'none',
-      claudeCodePreviewContext: {
-        activeTurnKey: scope.turnKey,
-        activeTurnOrigin: 'user',
-        activeTurnHuman: true,
-      },
-    } as never)
+    await agentConversations().insertMany(
+      [scope, mixed, group].map((entry) => ({
+        ...entry,
+        generalAccess: 'none',
+        ...(entry === group ? { kind: 'group' } : {}),
+        claudeCodePreviewContext: {
+          activeTurnKey: scope.turnKey,
+          activeTurnOrigin: 'user',
+          activeTurnHuman: true,
+        },
+      })) as never,
+    )
   })
 
   afterAll(async () => {
-    await agentConversations().deleteMany({ sessionId: scope.sessionId })
+    await agentConversations().deleteMany({ sessionId: { $in: [scope.sessionId, mixed.sessionId, group.sessionId] } })
     await closeDb()
   })
 
@@ -89,6 +96,30 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('reuse an identical open clarific
     expect(history?.closedInputRequests?.map((row) => row.id)).toEqual([
       first!.requestId,
       'after-answer',
+    ])
+  })
+
+  test('a conversation with a shared kind cannot enter the private path', async () => {
+    expect(await openOrReuseClarification(group, { ...question, id: 'group-card', askedAt: new Date() })).toBeUndefined()
+    expect(await listOpenInputRequests(group.sessionId, owner)).toEqual([])
+  })
+
+  test('identical preferences do not consume approvals or requests with attachments', async () => {
+    const approval = { ...question, id: 'approval', category: 'approval' as const, askedAt: new Date() }
+    const attachment = { ...question, id: 'attachment', files: [{ id: 'fixture-file' }] as never, askedAt: new Date() }
+
+    await addInputRequest(mixed.sessionId, owner, approval)
+    await addInputRequest(mixed.sessionId, owner, attachment)
+    expect(await openOrReuseClarification(mixed, approval)).toBeUndefined()
+    expect(await openOrReuseClarification(mixed, attachment)).toBeUndefined()
+
+    const ordinary = (id: string) => openOrReuseClarification(mixed, { ...question, id, askedAt: new Date() })
+    const [one, two] = await Promise.all([ordinary('ordinary-one'), ordinary('ordinary-two')])
+    expect(one?.requestId).toBe(two?.requestId)
+    expect((await listOpenInputRequests(mixed.sessionId, owner)).map((row) => row.id)).toEqual([
+      'approval',
+      'attachment',
+      one!.requestId,
     ])
   })
 })

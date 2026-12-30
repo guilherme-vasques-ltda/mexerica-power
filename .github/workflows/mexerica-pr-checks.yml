@@ -279,8 +279,8 @@ jobs:
           node "$RUNNER_TEMP/lint-changed.mjs" "$BASE"
       # The suites that need no MongoDB, Redis or runtime: the same split ci.yml uses, so
       # a suite that mocks a contended module keeps its own process. The *.mongo.test.ts
-      # suites and the Redis-only suite are not run here. Each machine takes every
-      # PARTS-th suite of both lists.
+      # suites and the Redis-only suite are not run here. Balance parallel workers and isolated
+      # suites separately by duration, keeping every file in its original pool.
       - name: Unit tests
         if: matrix.task == 'unit tests'
         working-directory: apps/backend
@@ -292,15 +292,15 @@ jobs:
           # run-frames.test.ts fails now and then when it shares a process; it runs alone.
           isolated=$({ grep -rlE "mock\.module\('($CONTENDED)'|import\('@/index-app'\)" src --include='*.test.ts' --exclude='*.mongo.test.ts'; echo src/routes/agent/run-frames.test.ts; } | sort -u)
           shared=$(find src -name '*.test.ts' ! -name '*.mongo.test.ts' | sort | comm -23 - <(echo "$isolated"))
-          mine() { awk -v part="$PART" -v parts="$PARTS" 'NR % parts == part - 1'; }
-          isolated=$(mine <<< "$isolated")
-          shared=$(mine <<< "$shared")
           dir="$RUNNER_TEMP/suites"
           mkdir -p "$dir"
-          for i in 0 1 2 3; do awk -v i="$i" 'NR % 4 == i' <<< "$shared" > "$dir/shared-$i"; done
+          printf '%s\n' "$shared" > "$dir/shared"
+          printf '%s\n' "$isolated" > "$dir/isolated"
+          node scripts/mexerica/test-shards.mjs "$dir" "$PART" "$PARTS"
           pids=()
           for i in 0 1 2 3; do
-            bun test $(cat "$dir/shared-$i") > "$dir/out-$i.txt" 2>&1 &
+            mapfile -t files < "$dir/shared-$i"
+            bun test "${files[@]}" > "$dir/out-$i.txt" 2>&1 &
             pids+=($!)
           done
           failed=0
@@ -317,7 +317,8 @@ jobs:
             # A suite that fails to load has no (fail) line, only this error.
             grep -A 20 -E '^(# Unhandled error|error: )' "$dir/out-$i.txt" || true
           done
-          for suite in $isolated; do
+          mapfile -t serial < "$dir/serial"
+          for suite in "${serial[@]}"; do
             echo "::group::$suite"
             bun test "$suite" || { failed=1; echo "::error::$suite failed"; }
             echo "::endgroup::"
