@@ -61702,7 +61702,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trading bot"
+            "value" : "Trading Agent"
           }
         },
         "es" : {
@@ -232425,127 +232425,127 @@
         }
       }
     },
-    "Files on your own computers. A team’s cloud computer you created passes to the team’s owner, with the files on it." : {
+    "Files on your own computers. A team’s Mexerica computer you created passes to the team’s owner, with the files on it." : {
       "comment" : "Legal text",
       "localizations" : {
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "আপনার নিজের কম্পিউটারে থাকা ফাইল। আপনার তৈরি করা টিমের ক্লাউড কম্পিউটার তাতে থাকা ফাইলসহ টিমের মালিকের কাছে চলে যায়।"
+            "value" : "আপনার নিজের কম্পিউটারে থাকা ফাইল। আপনার তৈরি করা টিমের Mexerica কম্পিউটার তাতে থাকা ফাইলসহ টিমের মালিকের কাছে চলে যায়।"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dateien auf deinen eigenen Computern. Ein von dir erstellter Cloud-Computer eines Teams geht mit den Dateien darauf an den Inhaber des Teams über."
+            "value" : "Dateien auf deinen eigenen Computern. Ein von dir erstellter Mexerica-Computer eines Teams geht mit den Dateien darauf an den Inhaber des Teams über."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los archivos en tus propias computadoras. Una computadora en la nube del equipo que creaste pasa al propietario del equipo, con los archivos que contiene."
+            "value" : "Los archivos en tus propios ordenadores. Un ordenador de Mexerica que creaste para un equipo pasa al propietario del equipo, con los archivos que contiene."
           }
         },
         "es-AR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los archivos en tus propias computadoras. Una computadora en la nube del equipo que creaste pasa al propietario del equipo, con los archivos que contiene."
+            "value" : "Los archivos en tus propias computadoras. Una computadora de Mexerica que creaste para un equipo pasa al propietario del equipo, con los archivos que contiene."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les fichiers sur vos propres ordinateurs. Un ordinateur cloud d’équipe que vous avez créé passe au propriétaire de l’équipe, avec les fichiers qu’il contient."
+            "value" : "Les fichiers sur vos propres ordinateurs. Un ordinateur Mexerica d’équipe que vous avez créé passe au propriétaire de l’équipe, avec les fichiers qu’il contient."
           }
         },
         "gn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Umi archivo oĩva ne komputadóra teépe. Peteĩ equipo komputadóra nube-pegua remoheñóiva'ekue ohasa equipo járape, umi archivo oĩva ipype ndive."
+            "value" : "Umi archivo oĩva ne komputadóra teépe. Peteĩ equipo Mexerica komputadóra remoheñóiva'ekue ohasa equipo járape, umi archivo oĩva ipype ndive."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "आपके अपने कंप्यूटरों पर मौजूद फ़ाइलें। टीम का जो क्लाउड कंप्यूटर आपने बनाया था, वह उसमें मौजूद फ़ाइलों के साथ टीम के मालिक को मिल जाता है।"
+            "value" : "आपके अपने कंप्यूटरों पर मौजूद फ़ाइलें। टीम का जो Mexerica कंप्यूटर आपने बनाया था, वह उसमें मौजूद फ़ाइलों के साथ टीम के मालिक को मिल जाता है।"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "File di komputer Anda sendiri. Komputer cloud tim yang Anda buat beralih ke pemilik tim, beserta file di dalamnya."
+            "value" : "File di komputer Anda sendiri. Komputer Mexerica tim yang Anda buat beralih ke pemilik tim, beserta file di dalamnya."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I file sui tuoi computer. Un computer cloud del team creato da te passa al proprietario del team, con i file che contiene."
+            "value" : "I file sui tuoi computer. Un computer Mexerica del team creato da te passa al proprietario del team, con i file che contiene."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ご自身のパソコンにあるファイル。あなたが作成したチームのクラウドパソコンは、中のファイルごとチームの所有者に引き継がれます。"
+            "value" : "ご自身のパソコンにあるファイル。あなたが作成したチームの Mexerica パソコンは、中のファイルごとチームの所有者に引き継がれます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "본인 컴퓨터에 있는 파일. 직접 만든 팀의 클라우드 컴퓨터는 그 안의 파일과 함께 팀 소유자에게 넘어갑니다."
+            "value" : "본인 컴퓨터에 있는 파일. 직접 만든 팀의 Mexerica 컴퓨터는 그 안의 파일과 함께 팀 소유자에게 넘어갑니다."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pliki na Twoich własnych komputerach. Utworzony przez Ciebie komputer zespołu w chmurze przechodzi na właściciela zespołu wraz z plikami, które się na nim znajdują."
+            "value" : "Pliki na Twoich własnych komputerach. Utworzony przez Ciebie komputer Mexerica zespołu przechodzi na właściciela zespołu wraz z plikami, które się na nim znajdują."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os arquivos nos seus próprios computadores. Um computador de nuvem da equipe que você criou passa para o dono da equipe, com os arquivos que estão nele."
+            "value" : "Os arquivos nos seus próprios computadores. Um computador do Mexerica que você criou para uma equipe passa para o dono da equipe, com os arquivos que estão nele."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os ficheiros nos seus próprios computadores. Um computador na nuvem da equipa que criou passa para o proprietário da equipa, com os ficheiros que lá estão."
+            "value" : "Os ficheiros nos seus próprios computadores. Um computador Mexerica que criou para uma equipa passa para o proprietário da equipa, com os ficheiros que lá estão."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Файлы на ваших собственных компьютерах. Созданный вами облачный компьютер команды переходит к владельцу команды вместе с файлами на нём."
+            "value" : "Файлы на ваших собственных компьютерах. Созданный вами компьютер Mexerica команды переходит к владельцу команды вместе с файлами на нём."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ไฟล์ในคอมพิวเตอร์ของคุณเอง คอมพิวเตอร์คลาวด์ของทีมที่คุณสร้างจะโอนไปยังเจ้าของทีมพร้อมไฟล์ที่อยู่ในเครื่อง"
+            "value" : "ไฟล์ในคอมพิวเตอร์ของคุณเอง คอมพิวเตอร์ Mexerica ของทีมที่คุณสร้างจะโอนไปยังเจ้าของทีมพร้อมไฟล์ที่อยู่ในเครื่อง"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Файли на ваших власних комп’ютерах. Створений вами хмарний комп’ютер команди переходить до власника команди разом із файлами на ньому."
+            "value" : "Файли на ваших власних комп’ютерах. Створений вами комп’ютер Mexerica команди переходить до власника команди разом із файлами на ньому."
           }
         },
         "ur" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "آپ کے اپنے کمپیوٹرز پر موجود فائلیں۔ ٹیم کا جو کلاؤڈ کمپیوٹر آپ نے بنایا تھا وہ اس میں موجود فائلوں سمیت ٹیم کے مالک کو منتقل ہو جاتا ہے۔"
+            "value" : "آپ کے اپنے کمپیوٹرز پر موجود فائلیں۔ ٹیم کا جو Mexerica کمپیوٹر آپ نے بنایا تھا وہ اس میں موجود فائلوں سمیت ٹیم کے مالک کو منتقل ہو جاتا ہے۔"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "您自己电脑上的文件。您创建的团队云电脑会连同其中的文件转给团队所有者。"
+            "value" : "您自己电脑上的文件。您创建的团队 Mexerica 电脑会连同其中的文件转给团队所有者。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "您自己電腦上的檔案。您建立的團隊雲端電腦會連同其中的檔案轉給團隊擁有者。"
+            "value" : "您自己電腦上的檔案。您建立的團隊 Mexerica 電腦會連同其中的檔案轉給團隊擁有者。"
           }
         }
       }

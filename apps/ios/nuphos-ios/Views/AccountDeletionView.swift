@@ -84,7 +84,7 @@ struct AccountDeletionView: View {
         } header: { Text("What is deleted", comment: "Legal text") }
         Section {
             Text("What you did on someone else’s computer stays in its history for up to 90 days, shown as “Removed person”. A command you ran there is kept as it was written.", comment: "Legal text")
-            Text("Files on your own computers. A team’s cloud computer you created passes to the team’s owner, with the files on it.", comment: "Legal text")
+            Text("Files on your own computers. A team’s Mexerica computer you created passes to the team’s owner, with the files on it.", comment: "Legal text")
             Text("Files, documents and Skills you saved for a team stay with the team.", comment: "Legal text")
             Text("Records your teams need, such as AI usage, database requests and plans, stay without your name. A plan’s text, or a message from someone else, may still mention you.", comment: "Legal text")
             Text("Mexerica’s backups may keep your data for up to 30 days after it is deleted. If you used Mexerica Plugins, the company that provides those connections may keep records of that use for up to one year.", comment: "Legal text")
