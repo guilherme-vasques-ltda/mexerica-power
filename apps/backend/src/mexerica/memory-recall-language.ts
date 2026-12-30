@@ -62,13 +62,25 @@ const questionWithNoPreamble = (question: string) =>
     .replace(/^(?:e[ ,]+|por favor,? )/u, '')
     .replace(/^me (?:diga|informe|conte) /u, '')
     .replace(/^(?:pode (?:me )?dizer|voce sabe|quero saber) /u, '')
-
-export function recallFollowUpWords(question: string): readonly string[] | undefined {
-  const core = questionWithNoPreamble(question)
+const questionBody = (question: string) =>
+  questionWithNoPreamble(question)
     .replace(/\?$/u, '')
     .replace(/(?:,? (?:por favor|mesmo))$/u, '')
+    .trim()
+const masculineReference = / (?:esse|este|desse|deste|nesse|neste) (cliente|projeto)$/u
+const feminineReference = / (?:essa|esta|dessa|desta|nessa|nesta) (campanha)$/u
+
+export function followUpSubjectKind(question: string): string | undefined {
+  const text = questionBody(question)
+
+  return masculineReference.exec(text)?.[1] ?? feminineReference.exec(text)?.[1]
+}
+
+export function recallFollowUpWords(question: string): readonly string[] | undefined {
+  const core = questionBody(question)
     .replace(/ (?:por isso|para isso|pra isso|disso|isso|dele|dela|nele|nela)$/u, '')
-    .replace(/ (?:desse (?:cliente|projeto)|dessa campanha)$/u, '')
+    .replace(masculineReference, '')
+    .replace(feminineReference, '')
     .replace(/^qual (?:(?:e|era) )?/u, '')
     .replace(/^de quanto e /u, '')
     .replace(/^quem e que /u, 'quem ')

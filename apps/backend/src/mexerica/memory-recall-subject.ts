@@ -4,13 +4,13 @@ import { agentMessages } from '@/lib/agent/db/shared'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 
 import {
+  followUpSubjectKind,
   recallFollowUpWords,
   subjectFromTurn,
   UNRESOLVED_RECALL_SUBJECT,
 } from './memory-recall-language'
 
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
-
 
 type Message = { role: string; metadata?: unknown; parts: unknown[] }
 
@@ -105,6 +105,7 @@ export async function recallSubject(
   if (explicit) return explicit
   const previous = await precedingMessages(userId, sessionId, current.id).catch(() => [])
   let newer = sentAt
+  let expectedKind = followUpSubjectKind(text)
 
   for (const message of previous) {
     if (
@@ -120,8 +121,17 @@ export async function recallSubject(
 
     if (from === undefined || !priorText || from >= newer || sentAt - from > MAX_AGE)
       return UNRESOLVED_RECALL_SUBJECT
-    if (!recallFollowUpWords(priorText))
-      return subjectFromTurn(priorText) ?? UNRESOLVED_RECALL_SUBJECT
+    if (!recallFollowUpWords(priorText)) {
+      const subject = subjectFromTurn(priorText)
+
+      if (subject && (!expectedKind || subject.startsWith(`${expectedKind} `))) return subject
+
+      return UNRESOLVED_RECALL_SUBJECT
+    }
+    const priorKind = followUpSubjectKind(priorText)
+
+    if (expectedKind && priorKind && expectedKind !== priorKind) return UNRESOLVED_RECALL_SUBJECT
+    expectedKind ??= priorKind
     newer = from
   }
 

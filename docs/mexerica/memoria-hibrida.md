@@ -62,7 +62,8 @@ seleção automática pela pergunta original. A continuação atende afirmaçõe
 campanha Aurora.» e perguntas em português sobre aprovação, prazo, responsabilidade e orçamento.
 Usa o nome completo de um cliente, projeto ou campanha. Em seguimentos como «E quem aprova?»,
 consulta até três mensagens humanas do mesmo dono, no mesmo trabalho privado, dentro de 15 minutos.
-Uma pergunta direta com outro nome passa a usar esse novo assunto.
+Uma pergunta direta com outro nome passa a usar esse novo assunto. Se a pergunta diz «desse
+projeto», a referência exige um projeto ao longo de toda a sequência.
 
 A busca compara o tipo e o nome completo no título e no texto da lembrança. Referências ambíguas,
 nomes incompletos e registros que misturam entidades ficam de fora. A checagem considera até 128

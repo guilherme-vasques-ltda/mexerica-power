@@ -315,6 +315,42 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Personal task memory', () => {
     }
   })
 
+  test('a typed follow-up reference cannot change the kind of the subject anywhere in its chain', async () => {
+    const store = async (text: string, index: number) => {
+      const at = new Date(now.getTime() - 1000 + index * 100)
+
+      await agentMessages().insertOne({
+        userId,
+        sessionId,
+        messageId: id(),
+        role: 'user',
+        index,
+        parts: [{ type: 'text', text }],
+        metadata: directAuthor(at),
+        createdAt: at,
+        updatedAt: at,
+      })
+    }
+    const ask = (text: string) =>
+      recallSubject(
+        { id: id(), role: 'user', metadata: directAuthor(now), parts: [{ type: 'text', text }] },
+        { userId, sessionId },
+      )
+
+    try {
+      await store('Sobre o cliente Mar Azul.', 0)
+      expect(await ask('Qual o prazo desse projeto?')).toBe(UNRESOLVED_RECALL_SUBJECT)
+      expect(await ask('Qual é o prazo desse cliente?')).toBe('cliente mar azul')
+      await store('Qual o prazo desse projeto?', 1)
+      expect(await ask('E quem libera?')).toBe(UNRESOLVED_RECALL_SUBJECT)
+      expect(await ask('E quem aprova nesse cliente?')).toBe(UNRESOLVED_RECALL_SUBJECT)
+      await store('Sobre o projeto Mar Azul.', 2)
+      expect(await ask('Qual o prazo desse projeto?')).toBe('projeto mar azul')
+    } finally {
+      await agentMessages().deleteMany({ userId, sessionId })
+    }
+  })
+
   test('compares 30 Portuguese conversations through real private recall, with and without the subject', async () => {
     const originalFlag = config.memoryRecallSubject
     const originalEncoder = config.memoryEncoderDir
