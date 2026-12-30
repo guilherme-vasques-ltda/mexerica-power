@@ -81,6 +81,18 @@ test('a request never takes the input of another call with the same id', async (
   // The same tool twice, running together.
   ;[update('b'), update('b', READ), ask('b')].forEach(pass)
   assert.deepEqual(last(), ask('b').params.toolCall)
+  // The same tool twice, the second asked about while the first still runs.
+  ;[ask('d'), update('d'), ask('d')].forEach(pass)
+  assert.deepEqual(sent.at(-1), ask('d', POST))
+  // What the first one still reports does not answer for the second.
+  ;[update('d'), update('d', {})].forEach(pass)
+  assert.equal(last(), undefined)
+  pass(update('d', READ))
+  assert.deepEqual(last(), ask('d').params.toolCall)
+  ;[update('e'), ask('e'), ask('e')].forEach(pass)
+  assert.deepEqual(sent.at(-1), ask('e', POST))
+  await delay(60)
+  assert.deepEqual(last(), ask('e').params.toolCall)
   // The first one ended.
   ;[update('c'), update('c', undefined, { status: 'completed' }), ask('c')].forEach(pass)
   pass(update('c', READ))

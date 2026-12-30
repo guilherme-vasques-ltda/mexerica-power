@@ -17,6 +17,7 @@ const withInput = (message, rawInput) => {
 export function openCodeCallFirst(deliver, waitMs = WAIT_MS) {
   const asked = new Map()
   // The calls still running. One of several calls asked for at once is asked about after its update.
+  // Each input serves one request: a second one under the same id is about another call.
   const running = new Map()
   const release = (key, rawInput = {}) => {
     const held = asked.get(key)
@@ -28,15 +29,18 @@ export function openCodeCallFirst(deliver, waitMs = WAIT_MS) {
   const updated = (key, { title, status, rawInput }) => {
     if (status === 'completed' || status === 'failed') return void running.delete(key)
     const before = running.get(key)
-    if (rawInput && !isEmpty(rawInput)) {
-      // Two calls under one id: neither input can be told to be the one asked about.
-      const same =
-        !before ||
-        (before.title === title && JSON.stringify(before.rawInput) === JSON.stringify(rawInput))
-      running.set(key, { title, rawInput: same ? rawInput : {} })
-    }
-    if (asked.get(key)?.message.params.toolCall.title === title)
-      release(key, running.get(key)?.rawInput)
+    const input = rawInput && !isEmpty(rawInput) ? rawInput : before?.rawInput
+    const same =
+      !before ||
+      (before.title === title && JSON.stringify(before.rawInput) === JSON.stringify(input))
+    // Two calls under one id: neither input can be told to be the one asked about.
+    if (input) running.set(key, { title, rawInput: same ? input : {}, asked: before?.asked })
+    if (asked.get(key)?.message.params.toolCall.title !== title) return
+    // Nothing new: it may be about the call already asked about.
+    if (before?.asked && same) return
+    const known = running.get(key)
+    if (known) known.asked = true
+    release(key, known?.rawInput)
   }
 
   return (message) => {
@@ -44,8 +48,10 @@ export function openCodeCallFirst(deliver, waitMs = WAIT_MS) {
     const key = JSON.stringify([sessionId, (toolCall ?? update)?.toolCallId])
     if (message.method === 'session/request_permission' && isEmpty(toolCall?.rawInput)) {
       const known = running.get(key)
-      if (known && known.title === toolCall.title)
+      if (known && !known.asked && known.title === toolCall.title) {
+        known.asked = true
         return deliver(withInput(message, known.rawInput))
+      }
       release(key)
       asked.set(key, { message, timer: setTimeout(release, waitMs, key) })
       return
