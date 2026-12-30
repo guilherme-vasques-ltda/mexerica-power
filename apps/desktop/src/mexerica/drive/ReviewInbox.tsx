@@ -46,9 +46,9 @@ export function ReviewRequest({
   )
   const decision = useMutation(
     {
-      mutationFn: async (accept: boolean) => {
-        if (!accept) {
-          await reviewAction(teamId, item.documentId, { action: 'decline', id: item.id })
+      mutationFn: async (action: 'prepare' | 'decline' | 'prepared') => {
+        if (action !== 'prepare') {
+          await reviewAction(teamId, item.documentId, { action, id: item.id })
 
           return
         }
@@ -94,16 +94,14 @@ export function ReviewRequest({
         {item.unavailable ? t('Unavailable') : item.text}
       </blockquote>
       <div className="flex flex-wrap items-center gap-2">
-        {!item.accepted && (
-          <Button
-            size="xs"
-            variant="secondary"
-            disabled={decision.isPending}
-            onClick={() => decision.mutate(false)}
-          >
-            {t('Decline')}
-          </Button>
-        )}
+        <Button
+          size="xs"
+          variant="secondary"
+          disabled={decision.isPending}
+          onClick={() => decision.mutate(item.accepted ? 'prepared' : 'decline')}
+        >
+          {item.accepted ? t('Mark as done') : t('Decline')}
+        </Button>
         {!item.unavailable && (
           <Button
             size="xs"
@@ -137,7 +135,7 @@ export function ReviewRequest({
               <Button
                 size="xs"
                 disabled={decision.isPending || !options.some((row) => row.value === bot)}
-                onClick={() => decision.mutate(true)}
+                onClick={() => decision.mutate('prepare')}
               >
                 {t('Review in private chat')}
               </Button>

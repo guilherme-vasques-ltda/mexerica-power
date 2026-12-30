@@ -12023,6 +12023,7 @@
   "This does not authorize other tools or grant external access.": "Це не дозволяє авторизувати інші інструменти чи надавати зовнішній доступ.",
   "This does not look like an API key.": "Це не схоже на ключ API.",
   "This draft changed. Review it before you continue.": "Цю чернетку змінено. Перегляньте її, перш ніж продовжити.",
+  "This draft could not be saved on this computer, so the request stays in Inbox until you choose Mark as done.": "Не вдалося зберегти цю чернетку на цьому комп’ютері, тому запит залишиться у «Вхідних», доки ви не виберете «Позначити як виконане».",
   "This draft expired. Check the issue again to continue.": "Термін дії цієї чернетки минув. Перевірте issue ще раз, щоб продовжити.",
   "This email cannot be sent as it is. Nothing was sent.": "Цей електронний лист не можна надіслати в такому вигляді. Нічого не відправили.",
   "This email is being sent.": "Цей лист надсилається.",

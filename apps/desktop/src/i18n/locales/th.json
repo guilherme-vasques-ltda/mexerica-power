@@ -12023,6 +12023,7 @@
   "This does not authorize other tools or grant external access.": "การอนุมัตินี้ไม่อนุญาตให้ใช้เครื่องมืออื่นหรือเข้าถึงระบบภายนอก",
   "This does not look like an API key.": "ดูไม่เหมือนคีย์ API",
   "This draft changed. Review it before you continue.": "ฉบับร่างนี้ถูกแก้ไขแล้ว ตรวจดูก่อนดำเนินการต่อ",
+  "This draft could not be saved on this computer, so the request stays in Inbox until you choose Mark as done.": "บันทึกฉบับร่างนี้ในคอมพิวเตอร์เครื่องนี้ไม่ได้ คำขอจึงจะอยู่ในกล่องข้อความจนกว่าคุณจะเลือก “ทำเครื่องหมายว่าเสร็จ”",
   "This draft expired. Check the issue again to continue.": "ฉบับร่างนี้หมดอายุแล้ว ตรวจสอบ issue อีกครั้งเพื่อดำเนินการต่อ",
   "This email cannot be sent as it is. Nothing was sent.": "ส่งอีเมลนี้ตามที่เป็นอยู่ไม่ได้ ไม่มีการส่งอะไร",
   "This email is being sent.": "กำลังส่งอีเมลนี้",

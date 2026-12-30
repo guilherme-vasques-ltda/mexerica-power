@@ -12023,6 +12023,7 @@
   "This does not authorize other tools or grant external access.": "다른 도구 사용이나 외부 접근 권한은 허용되지 않아요.",
   "This does not look like an API key.": "API 키 형식이 아닌 것 같습니다.",
   "This draft changed. Review it before you continue.": "이 임시보관 메일이 변경되었습니다. 계속하기 전에 확인하세요.",
+  "This draft could not be saved on this computer, so the request stays in Inbox until you choose Mark as done.": "이 초안을 이 컴퓨터에 저장할 수 없어서 ‘완료로 표시’를 선택할 때까지 요청이 받은 편지함에 남아 있습니다.",
   "This draft expired. Check the issue again to continue.": "이 초안이 만료되었어요. 이슈를 다시 확인해서 계속하세요.",
   "This email cannot be sent as it is. Nothing was sent.": "이 이메일은 이대로 보낼 수 없습니다. 아무것도 보내지 않았습니다.",
   "This email is being sent.": "이 이메일을 보내는 중입니다.",

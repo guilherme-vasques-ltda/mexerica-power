@@ -12023,6 +12023,7 @@
   "This does not authorize other tools or grant external access.": "他のツールの使用や外部へのアクセスは許可されません。",
   "This does not look like an API key.": "API キーの形式ではないようです。",
   "This draft changed. Review it before you continue.": "この下書きは変更されました。続ける前に内容を確認してください。",
+  "This draft could not be saved on this computer, so the request stays in Inbox until you choose Mark as done.": "この下書きをこのコンピューターに保存できなかったため、「完了にする」を選ぶまでリクエストは受信トレイに残ります。",
   "This draft expired. Check the issue again to continue.": "この下書きは期限切れです。issue をもう一度確認して続けてください。",
   "This email cannot be sent as it is. Nothing was sent.": "このメールはこのままでは送信できません。何も送信されていません。",
   "This email is being sent.": "このメールを送信中です。",

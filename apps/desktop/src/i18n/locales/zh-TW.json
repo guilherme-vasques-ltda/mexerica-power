@@ -12023,6 +12023,7 @@
   "This does not authorize other tools or grant external access.": "這不會授權使用其他工具，也不會授予外部存取權限。",
   "This does not look like an API key.": "這看起來不像 API 金鑰。",
   "This draft changed. Review it before you continue.": "這份草稿已變更。請查看後再繼續。",
+  "This draft could not be saved on this computer, so the request stays in Inbox until you choose Mark as done.": "無法將此草稿儲存在這台電腦上，因此在您選擇「標示為完成」之前，請求會留在收件匣中。",
   "This draft expired. Check the issue again to continue.": "此草稿已過期。請再次檢查議題以繼續。",
   "This email cannot be sent as it is. Nothing was sent.": "此郵件無法照原樣寄出。未寄出任何內容。",
   "This email is being sent.": "這封郵件正在傳送中。",

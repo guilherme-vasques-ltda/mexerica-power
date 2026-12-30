@@ -116,7 +116,7 @@ export function driveRequest(teamId: string, op: DriveOperation): Request {
 
       return {
         method: 'POST',
-        path: `${docs}/${safeId(op.id)}/review${change.action === 'accept' ? '?recover=true' : ''}`,
+        path: `${docs}/${safeId(op.id)}/review`,
         body:
           change.action === 'invite'
             ? { action: change.action, version: change.version }

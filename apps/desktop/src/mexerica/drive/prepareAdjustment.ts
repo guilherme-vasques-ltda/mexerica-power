@@ -1,3 +1,4 @@
+import { composerDraftKey } from '../../components/agent/panel/composerDrafts'
 import { openBotChannel } from '../../components/channels/botChannel'
 import { seedChannelComposer } from '../../components/channels/channelSeed'
 import { toast } from '../../components/ui/toast'
@@ -5,6 +6,7 @@ import { t } from '../../i18n'
 import { privateDestination } from '../chat/private-bot'
 
 import { reviewAction } from './client'
+import { followDraft } from './draftKept'
 
 import type { DriveRequest } from './contract'
 
@@ -77,7 +79,20 @@ export async function prepareAdjustment(
 
   seedChannelComposer(channel, text, {
     append: true,
-    onConsumed: draft.recoverable ? () => void markPrepared() : undefined,
+    onConsumed: draft.recoverable
+      ? () =>
+          followDraft(
+            composerDraftKey(teamId, channel),
+            text,
+            () => void markPrepared(),
+            () =>
+              toast.info(
+                t(
+                  'This draft could not be saved on this computer, so the request stays in Inbox until you choose Mark as done.',
+                ),
+              ),
+          )
+      : undefined,
   })
 
   return channel

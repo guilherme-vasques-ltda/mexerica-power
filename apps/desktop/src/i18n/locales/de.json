@@ -12023,6 +12023,7 @@
   "This does not authorize other tools or grant external access.": "Dadurch werden keine anderen Tools autorisiert oder externer Zugriff gewährt.",
   "This does not look like an API key.": "Dies sieht nicht wie ein API-Schlüssel aus.",
   "This draft changed. Review it before you continue.": "Dieser Entwurf wurde geändert. Prüfe ihn, bevor du fortfährst.",
+  "This draft could not be saved on this computer, so the request stays in Inbox until you choose Mark as done.": "Dieser Entwurf konnte nicht auf diesem Computer gespeichert werden, daher bleibt die Anfrage im Posteingang, bis du „Als erledigt markieren“ wählst.",
   "This draft expired. Check the issue again to continue.": "Dieser Entwurf ist abgelaufen. Prüfe das Issue erneut, um fortzufahren.",
   "This email cannot be sent as it is. Nothing was sent.": "Diese E-Mail kann so wie sie ist nicht versendet werden. Es wurde nichts gesendet.",
   "This email is being sent.": "Diese E-Mail wird gerade gesendet.",

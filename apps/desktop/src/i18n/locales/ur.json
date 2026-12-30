@@ -12023,6 +12023,7 @@
   "This does not authorize other tools or grant external access.": "یہ دوسرے ٹولز کی اجازت یا بیرونی رسائی کی اجازت نہیں دیتا ہے۔",
   "This does not look like an API key.": "یہ ایک رسائی کلید کی طرح نہیں لگتا ہے۔",
   "This draft changed. Review it before you continue.": "یہ مسودہ تبدیل ہو گیا ہے۔ آگے بڑھنے سے پہلے اسے دیکھ لیں۔",
+  "This draft could not be saved on this computer, so the request stays in Inbox until you choose Mark as done.": "یہ مسودہ اس کمپیوٹر پر محفوظ نہیں ہو سکا، اس لیے جب تک آپ “ہو گیا کے بطور نشان زد کریں” منتخب نہیں کرتے، درخواست انباکس میں رہے گی۔",
   "This draft expired. Check the issue again to continue.": "یہ مسودہ ختم ہو گیا ہے۔ جاری رکھنے کے لیے issue دوبارہ جانچیں۔",
   "This email cannot be sent as it is. Nothing was sent.": "اس ای میل کو اس طرح نہیں بھیجا جا سکتا جیسا کہ یہ ہے۔ کچھ نہیں بھیجا تھا۔",
   "This email is being sent.": "یہ ای میل بھیجی جا رہی ہے۔",

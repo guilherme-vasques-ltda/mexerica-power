@@ -12023,6 +12023,7 @@
   "This does not authorize other tools or grant external access.": "Cela n’autorise ni l’utilisation d’autres outils ni l’accès à des services externes.",
   "This does not look like an API key.": "Cela ne ressemble pas à une clé d’API.",
   "This draft changed. Review it before you continue.": "Ce brouillon a changé. Relisez-le avant de continuer.",
+  "This draft could not be saved on this computer, so the request stays in Inbox until you choose Mark as done.": "Ce brouillon n’a pas pu être enregistré sur cet ordinateur, la demande reste donc dans la Boîte de réception jusqu’à ce que vous choisissiez Marquer comme faite.",
   "This draft expired. Check the issue again to continue.": "Ce brouillon a expiré. Vérifiez l’issue à nouveau pour continuer.",
   "This email cannot be sent as it is. Nothing was sent.": "Cet e-mail ne peut pas être envoyé tel quel. Rien n’a été envoyé.",
   "This email is being sent.": "Cet e-mail est en cours d’envoi.",
