@@ -237,6 +237,8 @@
     "GET /agent/devices/share-approvals",
     "GET /agent/devices/share-approvals/mine",
     "PUT /agent/memories/:memoryId/recall",
+    "GET /agent/conversations/:sessionId/personal-memory",
+    "POST /agent/conversations/:sessionId/personal-memory",
     "POST /agent/memories/batch",
     "GET /agent/memory-methods",
     "POST /agent/memory-methods",

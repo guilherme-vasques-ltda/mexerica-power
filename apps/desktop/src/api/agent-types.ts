@@ -274,6 +274,8 @@ export type AgentMessageMetadata = {
   }
   /** A Discord author with no verified Nuphos identity; the name is theirs to choose. */
   unattested?: true
+  /** Source credential recorded for a message submitted with a CLI token. */
+  cliTokenId?: string
   /** Teammates it @mentions, as the server resolved them. */
   mentions?: AgentMessageMention[]
   /** Mexerica: the model the person asked for this request's subtasks (MEP-1380). */
