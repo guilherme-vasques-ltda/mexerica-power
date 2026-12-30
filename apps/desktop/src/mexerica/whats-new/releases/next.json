@@ -807,6 +807,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "Ask Berga how to use one of the newer Desktop features or where an Appearance setting is, and the answer uses the names on your own screen, in your language.",
+        "pt-BR": "Pergunte à Berga como usar uma função nova do Desktop ou onde fica um ajuste de Aparência, e a resposta usa os nomes da sua própria tela, no seu idioma.",
+        "pt-PT": "Pergunte à Berga como usar uma função nova do Desktop ou onde fica uma definição de Aparência, e a resposta usa os nomes do seu próprio ecrã, no seu idioma.",
+        "es": "Pregunta a Berga cómo usar una función nueva de Desktop o dónde está un ajuste de Apariencia, y la respuesta usa los nombres de tu propia pantalla, en tu idioma.",
+        "es-AR": "Preguntale a Berga cómo usar una función nueva de Desktop o dónde está un ajuste de Apariencia, y la respuesta usa los nombres de tu propia pantalla, en tu idioma.",
+        "fr": "Demandez à Berga comment utiliser une nouvelle fonction de Desktop ou où se trouve un réglage d’Apparence : la réponse reprend les noms affichés sur votre écran, dans votre langue.",
+        "it": "Chiedi a Berga come usare una nuova funzione di Desktop o dove si trova un’impostazione di Aspetto: la risposta usa i nomi che vedi sul tuo schermo, nella tua lingua.",
+        "de": "Fragen Sie Berga, wie eine neue Desktop-Funktion geht oder wo eine Einstellung für das Aussehen ist: Die Antwort nennt die Namen von Ihrem Bildschirm, in Ihrer Sprache.",
+        "pl": "Zapytaj Bergę, jak użyć nowej funkcji Desktop albo gdzie jest ustawienie wyglądu, a odpowiedź poda nazwy z Twojego ekranu, w Twoim języku.",
+        "ru": "Спросите Berga, как пользоваться новой функцией Desktop или где найти настройку внешнего вида: в ответе будут названия с вашего экрана, на вашем языке.",
+        "uk": "Запитайте Berga, як користуватися новою функцією Desktop або де знайти налаштування вигляду: у відповіді будуть назви з вашого екрана, вашою мовою.",
+        "id": "Tanyakan kepada Berga cara memakai fitur baru Desktop atau letak setelan Tampilan, dan jawabannya memakai nama di layar Anda sendiri, dalam bahasa Anda.",
+        "ja": "Desktopの新しい機能の使い方や外観の設定の場所をBergaに聞くと、あなたの画面に表示されている名前で、あなたの言語で答えます。",
+        "ko": "Berga에게 Desktop의 새 기능 사용법이나 화면 스타일 설정 위치를 물어보면, 내 화면에 보이는 이름 그대로 내 언어로 답합니다.",
+        "zh-CN": "向 Berga 询问 Desktop 新功能的用法或外观设置的位置，回答会使用你屏幕上的名称和你的语言。",
+        "zh-TW": "向 Berga 詢問 Desktop 新功能的用法或外觀設定的位置，回答會使用你螢幕上的名稱和你的語言。",
+        "th": "ถาม Berga ว่าฟีเจอร์ใหม่ของ Desktop ใช้อย่างไรหรือการตั้งค่ารูปลักษณ์อยู่ที่ไหน คำตอบจะใช้ชื่อที่เห็นบนหน้าจอของคุณ ในภาษาของคุณ",
+        "hi": "Berga से पूछें कि Desktop की नई सुविधा कैसे इस्तेमाल करें या दिखावट की सेटिंग कहाँ है, और जवाब में आपकी स्क्रीन पर दिखने वाले नाम आपकी भाषा में होंगे।",
+        "bn": "Berga-কে জিজ্ঞাসা করুন Desktop-এর নতুন সুবিধা কীভাবে ব্যবহার করবেন বা চেহারার সেটিং কোথায়, উত্তরে আপনার নিজের স্ক্রিনের নামগুলো আপনার ভাষায় থাকবে।",
+        "ur": "Berga سے پوچھیں کہ Desktop کی نئی سہولت کیسے استعمال کریں یا ظاہری شکل کی ترتیب کہاں ہے، جواب میں آپ کی اپنی اسکرین کے نام آپ کی زبان میں ہوں گے۔",
+        "gn": "Eporandu Berga-pe mba’éichapa ojeporu peteĩ mba’e pyahu Desktop-pegua térã moõpa oĩ peteĩ ñemboheko Apariencia rehegua, ha ñembohovái oiporu umi téra ehecháva nde pantállape, nde ñe’ẽme."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "In a private automation that only notifies you when there is news, **Test automation savings** shows how many runs could be skipped if the Agent waited for a task to be done. Nothing changes until you review and save.",
