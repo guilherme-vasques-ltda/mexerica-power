@@ -66,6 +66,18 @@ final class OnDeviceDictationUITests: XCTestCase {
         shot("device-dictation-no-microphone")
     }
 
+    /// The offer could not be read when the app opened: it is read before the recording goes anywhere.
+    func testAnOfferThatFailedAtFirstStillKeepsTheTakeHere() throws {
+        try launch("channel-responses.json", hears: "Ship it", status: 500)
+        tap(app.staticTexts["release-planning"])
+        record()
+        try respond("channel-responses.json", says: "0", status: 200)
+        app.buttons["Finish voice input"].tap()
+        let draft = app.descendants(matching: .any).matching(NSPredicate(format: "value == 'Ship it'")).firstMatch
+        XCTAssertTrue(draft.waitForExistence(timeout: 10), "The words did not join the draft")
+        XCTAssertFalse(requests().contains("voice-transcriptions"), "The recording left the iPhone")
+    }
+
     /// A server from before the header keeps the standard dictation, with its own refusal.
     func testAnOlderServerKeepsItsDictation() throws {
         try launch("channel-responses.json", hears: "Ship it", says: nil)
@@ -75,12 +87,12 @@ final class OnDeviceDictationUITests: XCTestCase {
         app.buttons["Cancel voice input"].tap()
     }
 
-    private func launch(_ name: String, hears words: String, says standard: String? = "0", _ arguments: [String] = []) throws {
+    private func respond(_ name: String, says standard: String?, status: Int) throws {
         let fixture = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appending(path: "tests/fixtures/\(name)")
         var responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? [String: Any])
         var headers = ["Content-Type": "application/json"]
         headers["x-mexerica-standard-dictation"] = standard
-        responses["GET /mexerica-voice/capabilities"] = ["status": 200, "headers": headers, "body": [String: Any]()] as [String: Any]
+        responses["GET /mexerica-voice/capabilities"] = ["status": status, "headers": headers, "body": [String: Any]()] as [String: Any]
         if name.hasPrefix("mexerica-home") {
             responses["GET /agent/conversations?pendingDecision=true"] = ["status": 200, "body": ["conversations": [[
                 "sessionId": "task-guide", "teamId": team, "title": "Prepare the guide", "firstMessage": "Prepare the guide",
@@ -91,6 +103,10 @@ final class OnDeviceDictationUITests: XCTestCase {
             ] as [String: Any]], "parents": [Any](), "nextCursor": NSNull(), "hasMore": false] as [String: Any]]
         }
         try JSONSerialization.data(withJSONObject: responses).write(to: live, options: .atomic)
+    }
+
+    private func launch(_ name: String, hears words: String, says standard: String? = "0", status: Int = 200, _ arguments: [String] = []) throws {
+        try respond(name, says: standard, status: status)
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-preview-home", "-preview-no-push",
                                "-mexerica.home.bar.order", "berga,bots,tasks,inbox,areas", "-preview-device-speech", words] + arguments

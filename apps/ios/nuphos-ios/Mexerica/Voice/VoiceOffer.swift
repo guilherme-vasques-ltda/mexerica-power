@@ -74,8 +74,10 @@ final class VoiceOffer {
     /// The provider that turns this sign-in's dictation into text, or nil for the server's own dictation.
     /// Waits for a read already on its way, so a take right after opening the app uses the saved key.
     /// A provider the person picked that cannot be used now is refused, never swapped.
-    func dictationProvider(for token: String) async throws -> String? {
+    /// One that never arrived is asked for again: without it, a server with no dictation would be sent the recording.
+    func dictationProvider(for token: String, consent: Bool) async throws -> String? {
         if session == token, let loading { await loading.value }
+        if consent, session != token || !loaded { await refresh(token: token, consent: consent) }
         let confirmed = account?.token == token
         let chosen = confirmed ? VoiceToText.chosen(for: VoiceToText.account(account?.userID, token: token)) : nil
         let read = session == token && loaded
