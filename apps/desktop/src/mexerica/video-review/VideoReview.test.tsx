@@ -125,6 +125,34 @@ async function mount(playback: ReviewPlayback, capture = false) {
 const waitForSeed = () =>
   act(async () => new Promise<void>((done) => requestAnimationFrame(() => done())))
 
+test('Ctrl+Enter or Cmd+Enter saves the comment and plain Enter does not', async () => {
+  const view = await mount({ mark: () => 1, seek: () => {} })
+  const enter = (keys: object) =>
+    act(async () => {
+      view.host
+        .querySelector('textarea')!
+        .dispatchEvent(
+          new dom.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, ...keys }) as never,
+        )
+    })
+
+  try {
+    await view.click('Video review')
+    for (const keys of [{ ctrlKey: true }, { metaKey: true }]) {
+      await view.click('Add comment')
+      await view.write('First cut')
+      await enter({})
+      assert.ok(view.host.querySelector('textarea'))
+      await enter(keys)
+      assert.equal(view.host.querySelector('textarea'), null)
+    }
+    assert.equal(view.host.querySelectorAll('li').length, 2)
+    await view.click('Add to draft')
+  } finally {
+    await view.close()
+  }
+})
+
 test('comments seek, edit, remove, and append to the existing message without sending', async () => {
   const mark = mock(() => 65.125).mockReturnValueOnce(3.5)
   const seek = mock()

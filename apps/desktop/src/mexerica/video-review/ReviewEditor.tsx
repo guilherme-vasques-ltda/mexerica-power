@@ -45,6 +45,10 @@ export function ReviewEditor({
           value={edit.text}
           disabled={busy}
           onChange={(event) => change({ ...edit, text: event.target.value })}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && (event.metaKey || event.ctrlKey))
+              event.currentTarget.form?.requestSubmit()
+          }}
         />
       </label>
       {edit.image && (
