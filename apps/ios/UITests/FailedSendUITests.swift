@@ -38,6 +38,8 @@ final class FailedSendUITests: XCTestCase {
         XCTAssertTrue(transcript.cells.firstMatch.waitForExistence(timeout: 60), "The conversation did not load")
         let composer = app.textViews.firstMatch
         composer.tap()
+        let focused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: composer)
+        if XCTWaiter.wait(for: [focused], timeout: 5) != .completed { composer.tap() }
         composer.typeText("Restart the crashed pods")
         app.buttons["Send"].firstMatch.tap()
 

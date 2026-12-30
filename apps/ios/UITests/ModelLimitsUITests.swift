@@ -33,6 +33,8 @@ final class ModelLimitsUITests: XCTestCase {
         XCTAssertTrue(transcript.cells.firstMatch.waitForExistence(timeout: 60), "The conversation did not load")
         let composer = app.textViews.firstMatch
         composer.tap()
+        let focused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: composer)
+        if XCTWaiter.wait(for: [focused], timeout: 5) != .completed { composer.tap() }
         composer.typeText("Revise o texto")
         app.buttons["Enviar"].firstMatch.tap()
         let why = transcript.staticTexts.matching(NSPredicate(format: "label CONTAINS 'iPhone e no iPad' OR label CONTAINS 'iPhone nem no iPad' OR label CONTAINS 'iPhone e iPad'")).firstMatch
