@@ -1,6 +1,5 @@
 import { ObjectId } from 'mongodb'
 
-import { agentConversations } from '@/lib/agent/db/shared'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { AppError } from '@/lib/errors'
 
@@ -30,22 +29,6 @@ export async function packageRoutineConnections(turn: RoutineTurn): Promise<stri
   )
 
   return routine?.packageConnections
-}
-
-type RoutinePrincipal = Pick<PreviewMcpClaims, 'sid' | 'tid' | 'own' | 'tky'>
-
-export async function activePackageRoutineScope(claims: RoutinePrincipal) {
-  const current = await agentConversations().findOne(
-    { sessionId: claims.sid, teamId: claims.tid, userId: claims.own },
-    {
-      projection: {
-        'claudeCodePreviewContext.activePackageConnections': 1,
-        'claudeCodePreviewContext.activeTurnKey': 1,
-      },
-    },
-  )
-
-  return current?.claudeCodePreviewContext
 }
 
 export function assertPackageRoutineCaller(

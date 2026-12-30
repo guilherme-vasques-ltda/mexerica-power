@@ -300,21 +300,10 @@ export function toolModulesForRuntime(
 
 export async function previewToolModules(ctx: PreviewToolContext): Promise<PreviewToolModule[]> {
   if (ctx.packageRoutine) {
-    const { webSearchToolModule } = await import('@/mexerica/websearch/tools')
-    const bundle = await botPackageToolModule(ctx)
-    const web = webSearchToolModule(ctx)
+    const { packageRoutineTools } = await import('@/mexerica/bot-packages/routine-tools')
 
     return toolModulesForRuntime(
-      brandModules(
-        markOutsideTools(
-          [
-            onlyTool(bundle, 'read_bot_package'),
-            onlyTool(web, 'web_search'),
-            onlyTool(web, 'web_fetch'),
-          ],
-          ctx,
-        ),
-      ),
+      brandModules(markOutsideTools(await packageRoutineTools(ctx), ctx)),
       ctx.agentRuntime,
     )
   }
