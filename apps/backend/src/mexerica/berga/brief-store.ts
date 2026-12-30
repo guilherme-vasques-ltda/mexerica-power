@@ -79,6 +79,10 @@ export const briefPreferences = () =>
 
 export const briefSignals = () => db().collection<BriefSignal>('mexerica_berga_brief_signals')
 
+/** The announced start and its first receipt identify the agenda across reminder phases. */
+export const meetingAgendaVersion = (signal: BriefSignal & { startsAt: Date }) =>
+  `s.${String(signal._id)}.agenda.${String(signal.startsAt.getTime())}.${String(signal.receivedAt.getTime())}.${String(signal.consentRevision)}`
+
 export async function hasBriefCredential(
   scope: BriefScope,
   accountId: string,

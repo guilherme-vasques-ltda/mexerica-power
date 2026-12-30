@@ -2,7 +2,13 @@
 // A starting-soon alert sets the estimated start, a change voids it, and a cancellation leaves
 // a marker that no reminder may overwrite, whichever of the two arrives first.
 import { DAY, MINUTE } from './brief-policy'
-import { briefSignals, consent, hasBriefCredential, upsertSignal } from './brief-store'
+import {
+  briefSignals,
+  consent,
+  hasBriefCredential,
+  meetingAgendaVersion,
+  upsertSignal,
+} from './brief-store'
 
 import type { BriefScope, BriefSignal } from './brief-store'
 import type { AgentTrigger, ComposioTriggerBinding } from '@/lib/agent/trigger-db'
@@ -101,14 +107,33 @@ async function noteStartingSoon(meeting: Meeting, lead: number) {
     existing.connectedAccountId &&
     previous !== base.credentialId &&
     !(await hasBriefCredential(scope, existing.connectedAccountId, previous))
+  const anchor =
+    existing?.kind === 'meeting' && existing.startsAt
+      ? { ...existing, startsAt: existing.startsAt }
+      : null
   const same = {
     kind: 'meeting' as const,
     consentRevision: base.consentRevision,
     ...(reconnect ? { credentialId: { $ne: previous } } : {}),
-    startsAt: {
-      $gte: new Date(startsAt.getTime() - SAME_START_MS),
-      $lte: new Date(startsAt.getTime() + SAME_START_MS),
-    },
+    $or: [
+      {
+        startsAt: {
+          $gte: new Date(startsAt.getTime() - SAME_START_MS),
+          $lte: new Date(startsAt.getTime() + SAME_START_MS),
+        },
+      },
+      // Delivery timing is just an estimate. Only a source change or expiry can displace an
+      // active draft for this same event, even when the next alert reaches us several minutes late.
+      ...(anchor
+        ? [
+            {
+              startsAt: anchor.startsAt,
+              receivedAt: anchor.receivedAt,
+              'agenda.version': meetingAgendaVersion(anchor),
+            },
+          ]
+        : []),
+    ],
   }
   const confirm = () =>
     briefSignals().updateOne({ ...scope, key, ...same }, { $addToSet: { leads: lead }, $set: base })

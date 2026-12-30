@@ -3,7 +3,7 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 
 import { notFound } from './brief-digest'
-import { briefSignals, readPreferences } from './brief-store'
+import { briefSignals, meetingAgendaVersion, readPreferences } from './brief-store'
 
 import type { BriefWords } from './brief-copy'
 import type { BriefAgendaChange } from './brief-policy'
@@ -21,13 +21,8 @@ function canPrepare(signal: BriefSignal): signal is Meeting {
   )
 }
 
-// The id belongs to this purpose and announced time, across both alert phases and their triggers.
-// receivedAt marks a newly announced start even if a reschedule returns to the old clock time.
-const versionOf = (signal: Meeting) =>
-  `s.${String(signal._id)}.agenda.${signal.startsAt.getTime()}.${signal.receivedAt.getTime()}.${signal.consentRevision}`
-
 const currentAgenda = (signal: Meeting) =>
-  signal.agenda?.version === versionOf(signal) ? signal.agenda : undefined
+  signal.agenda?.version === meetingAgendaVersion(signal) ? signal.agenda : undefined
 
 export function agendaOffer(
   signal: BriefSignal,
@@ -36,7 +31,11 @@ export function agendaOffer(
   if (!canPrepare(signal)) return undefined
   const ready = Boolean(currentAgenda(signal))
 
-  return { id: versionOf(signal), ready, label: words.say(ready ? 'agendaOpen' : 'agendaPrepare') }
+  return {
+    id: meetingAgendaVersion(signal),
+    ready,
+    label: words.say(ready ? 'agendaOpen' : 'agendaPrepare'),
+  }
 }
 
 export async function actOnMeetingAgenda(
@@ -53,7 +52,7 @@ export async function actOnMeetingAgenda(
       !signal ||
       !canPrepare(signal) ||
       signal.consentRevision !== revisions.calendar ||
-      versionOf(signal) !== change.id ||
+      meetingAgendaVersion(signal) !== change.id ||
       (await deps.trigger(signal, scope))?.status !== 'ok'
     )
       throw notFound()

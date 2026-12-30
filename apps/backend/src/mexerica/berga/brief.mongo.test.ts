@@ -234,7 +234,7 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
     )
   })
 
-  test('both phases resume one private, revisioned agenda after a lost response', async () => {
+  test('late reminders resume a private, revisioned agenda after a lost response', async () => {
     const scope = { teamId: team, userId: new ObjectId().toHexString() }
     const first = await triggerFor(scope.userId, 'google-calendar.event_starting_soon', {
       minutesBeforeStart: 15,
@@ -249,6 +249,7 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
     const signal = () => briefSignals().findOne({ ...scope, key: `cal:${account}:agenda` })
 
     await calendarOn(scope)
+    await updateBergaBrief(scope, { preferences: { timeZone: 'America/Phoenix' } }, options(0))
     await noteBergaComposioEvent(first, payload, t0)
     const early = (await bergaBrief(scope, options(1))).items.find(
       (item) => item.kind === 'meeting',
@@ -258,6 +259,7 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
       updateBergaBrief(owner, { meetingAgenda: { id, ...payload } }, options(minute))
 
     expect(early.meetingAgenda).toMatchObject({ ready: false, label: 'Preparar pauta' })
+    expect(early.title).toBe('Reunião às 10:15')
     await updateBergaBrief(scope, { openedId: early.id }, options(1))
     expect((await signal())?.agenda).toBeUndefined()
     await expect(action({ intent: 'open' })).rejects.toMatchObject({ status: 404 })
@@ -290,16 +292,23 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
       conflict: expect.any(String),
     })
     expect(await agentConversations().countDocuments(scope)).toBe(0)
-    await noteBergaComposioEvent(second, payload, at(11.5))
-    const late = (await bergaBrief(scope, options(12))).items.find(
+    // A late redelivery and a T-4 alert arriving at 10:14 disagree with the 10:15 estimate.
+    await noteBergaComposioEvent(first, payload, at(13.5))
+    await noteBergaComposioEvent(second, payload, at(14))
+    const lateAt = 14.5
+    const late = (await bergaBrief(scope, options(lateAt))).items.find(
       (item) => item.kind === 'meeting',
     )!
 
     expect(late.id).not.toBe(early.id)
     expect(late.meetingAgenda).toMatchObject({ id, ready: true, label: 'Abrir pauta' })
-    expect((await bergaBrief(scope, options(12))).meetingAgendaDraft).toBeUndefined()
-    await updateBergaBrief(scope, { preferences: { timeZone: 'America/New_York' } }, options(12))
-    const reopened = await action({ intent: 'open' }, 12)
+    expect((await bergaBrief(scope, options(lateAt))).meetingAgendaDraft).toBeUndefined()
+    await updateBergaBrief(
+      scope,
+      { preferences: { timeZone: 'America/New_York' } },
+      options(lateAt),
+    )
+    const reopened = await action({ intent: 'open' }, lateAt)
 
     expect(reopened.meetingAgendaDraft).toMatchObject({
       id,
@@ -307,29 +316,31 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
       body: saved.body,
       estimate: expect.stringContaining('12:15'),
     })
-    await expect(action({ intent: 'open' }, 12, bobScope)).rejects.toMatchObject({ status: 404 })
+    await expect(action({ intent: 'open' }, lateAt, bobScope)).rejects.toMatchObject({
+      status: 404,
+    })
     await expect(
-      action({ intent: 'open' }, 12, { ...scope, teamId: otherTeam }),
+      action({ intent: 'open' }, lateAt, { ...scope, teamId: otherTeam }),
     ).rejects.toMatchObject({ status: 404 })
 
     await personalCredentials().deleteOne({ _id: new ObjectId(second.composio!.credentialId) })
-    await expect(action({ intent: 'open' }, 12)).rejects.toMatchObject({ status: 404 })
+    await expect(action({ intent: 'open' }, lateAt)).rejects.toMatchObject({ status: 404 })
     const replacement = await triggerFor(scope.userId, 'google-calendar.event_starting_soon', {
       minutesBeforeStart: 4,
     })
 
-    await noteBergaComposioEvent(replacement, payload, at(12))
-    const newOffer = (await bergaBrief(scope, options(13))).items.find(
+    await noteBergaComposioEvent(replacement, payload, at(14.75))
+    const newOffer = (await bergaBrief(scope, options(15))).items.find(
       (item) => item.kind === 'meeting',
     )!.meetingAgenda
 
     expect(newOffer?.id).not.toBe(id)
     expect(newOffer?.ready).toBe(false)
-    await expect(action({ intent: 'open' }, 13)).rejects.toMatchObject({ status: 404 })
-    await updateBergaBrief(scope, { preferences: { calendar: false } }, options(12))
+    await expect(action({ intent: 'open' }, 15)).rejects.toMatchObject({ status: 404 })
+    await updateBergaBrief(scope, { preferences: { calendar: false } }, options(15))
     expect(await signal()).toBeNull()
     await calendarOn(scope)
-    await expect(action({ intent: 'open' }, 12)).rejects.toMatchObject({ status: 404 })
+    await expect(action({ intent: 'open' }, 15)).rejects.toMatchObject({ status: 404 })
   })
 
   test('a new announcement, cancellation or unknown start cannot resume an old agenda', async () => {
@@ -342,7 +353,7 @@ describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
     const unknown = await triggerFor(scope.userId, 'google-calendar.event_starting_soon')
     const eventId = { event_id: 'agenda-rescheduled' }
     const payload = event('google-calendar.event_starting_soon', eventId)
-    const options = (minute: number) => ({ now: at(minute), language, deps: noGit })
+    const options = (minute: number): BriefOptions => ({ now: at(minute), language, deps: noGit })
     const offer = async (minute: number) =>
       (await bergaBrief(scope, options(minute))).items.find((item) => item.kind === 'meeting')
         ?.meetingAgenda
