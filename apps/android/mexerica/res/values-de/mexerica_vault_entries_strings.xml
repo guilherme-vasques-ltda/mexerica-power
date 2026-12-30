@@ -18,7 +18,7 @@
     <string name="mexerica_vault_entries_new_type">Neues %1$s</string>
     <string name="mexerica_vault_entries_title_hint">Wird nur auf deinen Geräten angezeigt.</string>
     <string name="mexerica_vault_entries_alias_hint">Optional. Dieser Name wird dem Agenten angezeigt; Persönliche Daten weglassen.</string>
-    <string name="mexerica_vault_entries_bot_hint">Wird dem Agenten angezeigt, wenn du diesen Artikel teilen.</string>
+    <string name="mexerica_vault_entries_bot_hint">Wird dem Agenten angezeigt, wenn du dieses Element teilst.</string>
     <string name="mexerica_vault_entries_masked_hint">Versteckt. Nie an die KI gesendet.</string>
     <string name="mexerica_vault_entries_keep">Lässt du das Feld leer, um den gespeicherten Wert beizubehalten</string>
     <string name="mexerica_vault_entries_choose_file">Wähle eine Datei…</string>

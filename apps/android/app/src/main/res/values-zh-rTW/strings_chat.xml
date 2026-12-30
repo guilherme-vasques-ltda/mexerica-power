@@ -56,7 +56,7 @@
     <string name="chat_plan_approvals">核准</string>
     <string name="chat_plan_request_changes">要求變更</string>
     <string name="chat_plan_reject">拒絕</string>
-    <string name="chat_plan_still_drafting">Agent 仍在草擬此計畫。步驟、成本與風險都完成後即可核准。</string>
+    <string name="chat_plan_still_drafting">智慧體仍在草擬此計畫。步驟、成本與風險都完成後即可核准。</string>
     <string name="chat_plan_change_prompt">需要修改什麼？</string>
     <string name="chat_memory_recalled">已回想記憶 · %1$d</string>
     <string name="chat_personal_recall_unavailable">這次我未能查詢你的個人記憶。</string>
@@ -92,7 +92,7 @@
     <string name="chat_share_copied">已複製</string>
     <string name="chat_share_copy_link">複製連結</string>
     <string name="chat_menu_copy_task_id">複製工作 ID</string>
-    <string name="chat_menu_copy_bot_id">複製BotID</string>
+    <string name="chat_menu_copy_bot_id">複製智慧體 ID</string>
     <string name="chat_share_link">分享連結</string>
     <string name="chat_share_retry">重試分享</string>
     <string name="chat_share_general_access">一般存取權</string>

@@ -93,7 +93,7 @@
     <string name="chat_share_copied">Skopiowano</string>
     <string name="chat_share_copy_link">Skopiuj link</string>
     <string name="chat_menu_copy_task_id">Skopiuj identyfikator zlecenia</string>
-    <string name="chat_menu_copy_bot_id">Skopiuj identyfikator Agent</string>
+    <string name="chat_menu_copy_bot_id">Skopiuj identyfikator Agenta</string>
     <string name="chat_share_link">Udostępnij link</string>
     <string name="chat_share_retry">Ponów udostępnianie</string>
     <string name="chat_share_general_access">Ogólny dostęp</string>

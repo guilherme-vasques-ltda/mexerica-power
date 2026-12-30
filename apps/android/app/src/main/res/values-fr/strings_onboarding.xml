@@ -5,7 +5,7 @@
     <string name="onboarding_continue">Continuer</string>
     <string name="onboarding_next">Suivant</string>
     <string name="onboarding_app_title">Conversations, Travaux et Boîte de réception</string>
-    <string name="onboarding_app_detail">Les Agents sont des coéquipiers qui se souviennent de votre travail, seuls ou avec votre équipe dans un canal. Les Travaux servent à confier des demandes ponctuelles à Claude Code, Codex ou Grok Build. Tout ce qui vous attend arrive dans votre Boîte de réception.</string>
+    <string name="onboarding_app_detail">Les Agents sont des coéquipiers qui se souviennent de votre travail, que vous soyez seul ou avec votre équipe dans un canal. Les Travaux servent à confier des demandes ponctuelles à Claude Code, Codex ou Grok Build. Tout ce qui vous attend arrive dans votre Boîte de réception.</string>
     <string name="onboarding_app_tab_bots">Conversations</string>
     <string name="onboarding_app_tab_tasks">Travaux</string>
     <string name="onboarding_app_tab_inbox">Boîte de réception</string>

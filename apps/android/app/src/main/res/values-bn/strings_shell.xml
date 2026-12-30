@@ -101,13 +101,13 @@
     <string name="shell_workspace_rejected">টিম অনুরোধ প্রত্যাখ্যাত।</string>
     <string name="shell_workspace_conflict">টিম অনুরোধে দ্বন্দ্ব আছে। রিফ্রেশ করুন।</string>
     <string name="shell_workspace_unconfirmed">ফলাফল নিশ্চিত করা যায়নি।</string>
-    <string name="shell_bot_no_runtime">এই টিমে এখনো কোনো AI ইঞ্জিন নেই। আগে একটি যোগ করুন।</string>
-    <string name="shell_bot_chat_failed">এজেন্ট তৈরি হয়েছে, কিন্তু চ্যাট খোলেনি।</string>
+    <string name="shell_bot_no_runtime">এই টিমে এখনো কোনো AI ইঞ্জিন নেই। Runtimes পেজে একটি যোগ করুন, তারপর আপনার এজেন্ট তৈরি করুন।</string>
+    <string name="shell_bot_chat_failed">এজেন্ট তৈরি হয়েছে, কিন্তু তার চ্যাট খোলেনি। আবার চেষ্টা করুন।</string>
     <string name="shell_bot_create_failed">এই এজেন্ট তৈরি করা যায়নি। আবার চেষ্টা করুন।</string>
     <string name="shell_chat_fallback_title">চ্যাট</string>
     <string name="shell_rename_failed">এই কাজের নাম বদলানো যায়নি।</string>
     <string name="shell_action_failed">কাজটি ব্যর্থ হয়েছে। রিফ্রেশ করে আবার চেষ্টা করুন।</string>
-    <string name="shell_bot_now_chat_failed">এটি এখন এজেন্ট, কিন্তু চ্যাট খোলেনি।</string>
+    <string name="shell_bot_now_chat_failed">এটি এখন এজেন্ট, কিন্তু তার চ্যাট খোলা যায়নি। আবার চেষ্টা করতে কথোপকথন থেকে এটি খুলুন।</string>
     <string name="shell_watch_refresh_failed">অবস্থা রিফ্রেশ করা যায়নি।</string>
     <string name="shell_watch_saved_refresh_failed">পরিবর্তন সংরক্ষিত, কিন্তু অবস্থা রিফ্রেশ হয়নি।</string>
     <string name="shell_watch_update_failed">অবস্থা আপডেট করা যায়নি।</string>
@@ -116,7 +116,7 @@
     <string name="shell_unlink_failed">কাজ আলাদা করা যায়নি।</string>
     <string name="shell_task_list_interrupted">জবের তালিকা রিফ্রেশ বিঘ্নিত হয়েছে।</string>
     <string name="shell_inbox_empty_title">আপনি সব ধরা হয়েছে</string>
-    <string name="shell_inbox_empty_body">কোনো এজেন্ট বা জবের সিদ্ধান্ত লাগলে এখানে দেখা যায়।</string>
+    <string name="shell_inbox_empty_body">কোনো এজেন্ট বা জবের আপনার সিদ্ধান্ত দরকার হলে তা এখানে দেখা যায়। উত্তর দিলে তা ইনবক্স থেকে সরে যায়।</string>
     <string name="shell_inbox_no_team_body">টিমে যোগ দিলে অনুরোধ এখানে দেখাবে।</string>
     <string name="shell_inbox_no_team_title">এখনো কোনো টিম নেই</string>
     <string name="shell_clear">মুছে ফেলুন</string>
