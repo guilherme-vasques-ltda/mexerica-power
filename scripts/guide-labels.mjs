@@ -12,7 +12,14 @@ export const OUTPUT = new URL('backend/src/mexerica/berga/guide-labels.json', ro
 
 /** Each guide file and the headings whose labels are kept. */
 export const SECTIONS = {
-  'client-surfaces': ['Find an Appearance setting on Desktop'],
+  'automations-calendar-loops': [
+    'Test automation savings',
+    'Email when a private routine finishes',
+    'Use a time range in a new Google Calendar event',
+  ],
+  'bots-sessions-tasks': ['Attach files to an answer', 'Quoting part of a message (Desktop)'],
+  'client-surfaces': ['Find an Appearance setting on Desktop', 'Locate an unread reply on Desktop'],
+  'memories-and-skills': ['Review a skill update on Desktop'],
 }
 
 const read = (path) => readFileSync(new URL(path, root), 'utf8')
