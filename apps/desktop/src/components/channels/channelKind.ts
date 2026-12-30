@@ -5,7 +5,7 @@ import { api } from '../../api'
 import { isConversationUnavailable } from '../../api/errors'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
-import { keepKind, keptKind } from '../../mexerica/opening/kept'
+import { forgetKind, keepKind, keptKind } from '../../mexerica/opening/kept'
 
 import { afterFailedCheck } from './channelKindRetry'
 
@@ -32,6 +32,8 @@ function seen(teamId: string, sessionId: string): boolean | undefined {
 }
 
 const failures = new Map<string, number>()
+// With the chat already on screen, the question waits for the connection without hurry.
+const ASK_AGAIN_MS = 15_000
 
 /**
  * Whether a session is a channel: from what is cached or an opening before kept, else from its detail.
@@ -66,7 +68,14 @@ export function useIsChannel(
           if (live) setAttempt((n) => n + 1)
         },
         (err: unknown) => {
-          if (kept && !isConversationUnavailable(err)) return
+          const refused = isConversationUnavailable(err)
+
+          if (kept && !refused) {
+            if (live) retry = window.setTimeout(() => setAttempt((n) => n + 1), ASK_AGAIN_MS)
+
+            return
+          }
+          if (refused) forgetKind(sessionId)
           const { tries, givenUp, delayMs } = afterFailedCheck(err, failures.get(sessionId) ?? 0)
 
           failures.set(sessionId, tries)
