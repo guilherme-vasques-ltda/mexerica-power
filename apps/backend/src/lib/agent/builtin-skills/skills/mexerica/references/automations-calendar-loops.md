@@ -174,6 +174,14 @@ A scheduled automation can look at your own data first and wake the Agent only i
 - **If a read fails:** the Agent is not woken. After 3 failures in a row the automation is paused, you get one notice, and the editor says it was paused; fix the check and turn the automation on again.
 - **Loops:** this kind of check is for scheduled automations (Triggers) only; Loops do not use it.
 
+### Test automation savings
+
+In the Desktop Calendar, edit an enabled scheduled automation in a private task. When **Notify only when there is news** is on and there is no active check, **Test automation savings** opens a short section where you choose one of your open tasks and allow one read of whether it is done at each scheduled time. A finished or repeating task cannot be chosen, because it never moves to **Done** again. The automation still runs and uses AI. Manual runs and earlier history are outside the test.
+
+The first scheduled run records a starting point. The next runs compare whether a move to **Done** would wake the Agent with the run's own result. A run with no reliable result, one combined with another message, or one whose check cannot read the task stays outside the comparison. The test stops collecting after 20 scheduled runs or 30 days. Changing the automation, sharing its conversation, or losing access to the task stops the test.
+
+The report counts how many comparable runs the check would have left quiet. It cannot predict a bill. If the check would have missed a run with news, keep the current settings. Once the history includes both a matching run with news and a matching quiet run, **Fill in check for review** fills the regular check editor with your task. If that task is already done, choose the next open one first: a check on a finished task would never wake the Agent. Review the rule and give permission to save it there. A saved check starts from a new starting point. **Discard test** removes the test and its history at any time without editing the automation. Saving any edit, or pausing the automation, ends the test: discard it to start another. The section is hidden when the server has checks by reads switched off or does not support trials.
+
 ### What an automation can do alone
 
 When a scheduled automation runs with nobody there, a step that needs your permission is skipped and the Agent goes on with the rest. In **Edit**, under **What this automation can do alone**, the owner can allow just what that automation needs, instead of turning on full access for the whole Agent.

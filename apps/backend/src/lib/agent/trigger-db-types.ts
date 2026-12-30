@@ -10,6 +10,7 @@ import type { TriggerPrecheck, TriggerPrecheckState } from '@/mexerica/trigger-p
 import type { TriggerCredentialMode } from './trigger-credential-access'
 import type { PayloadFilter } from './trigger-payload-filter'
 import type { ScheduledGate } from '@/mexerica/scheduled-gate'
+import type { SavingsTrial } from '@/mexerica/scheduled-gate/trial/model'
 import type { ObjectId } from 'mongodb'
 
 export const TRIGGER_TYPES = ['cron', 'webhook', 'composio', 'place'] as const
@@ -133,6 +134,8 @@ export type AgentTrigger = {
   notifyMode?: NotifyMode
   /** Mexerica (MEP-1768): how the latest runs in `news` mode ended, oldest first. */
   newsRuns?: NewsRun[]
+  /** Owner-only evidence for a task completion check, separate from the active gate. */
+  savingsTrial?: SavingsTrial
   /** Idempotency key for automation callers: create with the same key returns the existing trigger. */
   dedupeKey?: string
   /**

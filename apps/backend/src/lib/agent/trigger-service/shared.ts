@@ -212,6 +212,7 @@ export function serializeTrigger(
     dedupeKey: _dedupeKey,
     archiveEpoch: _archiveEpoch,
     runNowRequests: _runNowRequests,
+    savingsTrial: _savingsTrial,
     executionCredentialAccess: _executionCredentialAccess,
     precheck: rawPrecheck,
     ...rest

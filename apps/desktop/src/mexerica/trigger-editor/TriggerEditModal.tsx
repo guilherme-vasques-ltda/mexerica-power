@@ -34,6 +34,7 @@ import { triggerQuery, useUpdateTrigger } from './queries'
 import { RehearseButton } from './RehearseButton'
 import { ReserveField } from './ReserveField'
 import { RunTriggerButton } from './RunTriggerButton'
+import { SavingsTrialPanel } from './SavingsTrialPanel'
 import { TriggerExpiryFields } from './TriggerExpiryFields'
 import { TriggerInstructions } from './TriggerInstructions'
 import { TriggerItemJobsField } from './TriggerItemJobsField'
@@ -376,6 +377,15 @@ function TriggerEditForm({
                 until={trigger.reserveUntil}
                 outcome={trigger.reserveOutcome}
                 onChange={(reserve) => setDraft({ ...draft, reserve })}
+              />
+            )}
+            {gate.shown && (
+              <SavingsTrialPanel
+                teamId={teamId}
+                userId={trigger.userId}
+                triggerId={trigger.id}
+                disabled={changed}
+                onReview={(taskId) => gate.reviewTrial(taskId)}
               />
             )}
             {gate.fields}

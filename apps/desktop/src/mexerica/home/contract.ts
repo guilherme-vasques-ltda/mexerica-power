@@ -1,12 +1,15 @@
 import { personalReadRequest } from '../trigger-editor/personalReadContract.ts'
+import { savingsTrialRequest } from '../trigger-editor/savingsTrialRequest.ts'
 import { goalRequest } from '../goals/contract.ts'
 import { PERMISSION_KINDS } from '../trigger-editor/automationAction.ts'
-import { MAX_SECTIONS, MAX_SECTION_NAME, MAX_SESSION_ID } from './sections.ts'
+import { checkedSections, SECTION_ID } from './checkedSections.ts'
+import { MAX_SESSION_ID } from './sections.ts'
 
 import type { GoalOperation } from '../goals/contract.ts'
 import type { HeldDecision } from '../held-messages/contract.ts'
 import type { PersonalReadOperation } from '../trigger-editor/personalReadContract.ts'
 import type { AutomationAction } from '../trigger-editor/automationAction.ts'
+import type { SavingsTrialOperation } from '../trigger-editor/savingsTrialRequest.ts'
 import type { NewCheck } from '../one-time-checks/contract.ts'
 import type { BotSection } from './sections.ts'
 
@@ -15,6 +18,7 @@ import type { BotSection } from './sections.ts'
 
 export type HomeOperation =
   | PersonalReadOperation
+  | SavingsTrialOperation
   | GoalOperation
   | { kind: 'capabilities' }
   | { kind: 'sections' }
@@ -52,7 +56,6 @@ export type HomeHttpRequest = {
 }
 
 const SEGMENT = /^[\w.:-]{1,128}$/u
-const SECTION_ID = /^[\w-]{1,64}$/u
 const LOOP_ID = /^[a-f\d]{24}$/u
 
 function loopPath(base: string, loopId: unknown): string {
@@ -160,37 +163,6 @@ function checkedGateDraft(value: unknown): Record<string, unknown> {
   return draft
 }
 
-function checkedSections(value: unknown): BotSection[] {
-  if (!Array.isArray(value) || value.length > MAX_SECTIONS) throw new Error('Invalid sections')
-
-  return value.map((entry: unknown) => {
-    const section = entry as Partial<BotSection> | null
-
-    if (
-      !section ||
-      typeof section.id !== 'string' ||
-      !SECTION_ID.test(section.id) ||
-      typeof section.name !== 'string' ||
-      section.name.length === 0 ||
-      section.name.length > MAX_SECTION_NAME ||
-      typeof section.collapsed !== 'boolean' ||
-      !Array.isArray(section.sessionIds) ||
-      section.sessionIds.length > 500 ||
-      section.sessionIds.some(
-        (id) => typeof id !== 'string' || id.length === 0 || id.length > MAX_SESSION_ID,
-      )
-    )
-      throw new Error('Invalid sections')
-
-    return {
-      id: section.id,
-      name: section.name,
-      collapsed: section.collapsed,
-      sessionIds: section.sessionIds,
-    }
-  })
-}
-
 /** Main's only way from an operation to an authenticated route; anything else throws. */
 export function homeRequest(teamId: string, op: HomeOperation): HomeHttpRequest {
   if (typeof teamId !== 'string' || !SEGMENT.test(teamId)) throw new Error('Invalid id')
@@ -263,6 +235,10 @@ export function homeRequest(teamId: string, op: HomeOperation): HomeHttpRequest 
       return { method: 'DELETE', path: checkPath(base, unchecked.checkId) }
     case 'gateReadsStatus':
       return { method: 'GET', path: gatePath(base, unchecked.triggerId) }
+    case 'savingsTrial':
+    case 'startSavingsTrial':
+    case 'discardSavingsTrial':
+      return savingsTrialRequest(`${gatePath(base, unchecked.triggerId)}/trial`, unchecked)
     case 'personalRoutineReads':
       return personalReadRequest(base, unchecked.request)
     case 'automationPermissions':
