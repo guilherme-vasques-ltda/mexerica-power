@@ -213,6 +213,13 @@ export async function writeDatabase(
       // It watches a member's own connection in this team, which does not move with it.
       if (trigger.triggerType === 'composio') exclusions.push(accountEventTriggerExclusion(trigger))
       else if (trigger.triggerType === 'place') exclusions.push(placeTriggerExclusion(trigger))
+      else if (trigger.packageConnections !== undefined)
+        exclusions.push({
+          category: 'package-routine',
+          sourceId: String(trigger._id),
+          reason: 'The transfer does not carry the package routine’s connection limits',
+          nextAction: 'Install the Agent package on the destination to add its routines',
+        })
       else triggers.write(portableSchemas.trigger.parse(trigger))
     }
   }

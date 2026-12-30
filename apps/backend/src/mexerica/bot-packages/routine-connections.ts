@@ -1,6 +1,7 @@
 import { ObjectId } from 'mongodb'
 
 import { agentTriggers } from '@/lib/agent/trigger-db'
+import { validRoutineConnections } from '@/lib/claude-code-preview/mcp-token-paths'
 import { AppError } from '@/lib/errors'
 
 import type { PreviewMcpClaims } from '@/lib/claude-code-preview/mcp-token'
@@ -19,16 +20,24 @@ export async function packageRoutineConnections(turn: RoutineTurn): Promise<stri
 
   if (!id || !ObjectId.isValid(id)) return
   const routine = await agentTriggers().findOne(
-    {
-      _id: new ObjectId(id),
-      targetSessionId: turn.sessionId,
-      teamId: turn.teamId,
-      userId: turn.userId,
-    },
-    { projection: { packageConnections: 1 } },
+    { _id: new ObjectId(id) },
+    { projection: { packageConnections: 1, targetSessionId: 1, teamId: 1, userId: 1 } },
   )
 
-  return routine?.packageConnections
+  if (routine?.packageConnections === undefined) return
+  if (
+    !validRoutineConnections(routine.packageConnections) ||
+    routine.targetSessionId !== turn.sessionId ||
+    routine.teamId !== turn.teamId ||
+    routine.userId !== turn.userId
+  )
+    throw new AppError(
+      403,
+      'routine_connection_scope_invalid',
+      'This turn cannot use these connections',
+    )
+
+  return routine.packageConnections
 }
 
 export function assertPackageRoutineCaller(

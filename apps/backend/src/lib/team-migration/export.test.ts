@@ -244,6 +244,37 @@ test('an automation by place stays behind and is listed to recreate', async () =
   }
 })
 
+test('package routines stay behind rather than copying their schedules without limits', async () => {
+  const routine = new ObjectId()
+
+  records.agent_triggers!.push({
+    _id: routine,
+    teamId,
+    userId: String(userId),
+    targetSessionId: 's',
+    name: 'SCOPED-PACKAGE',
+    triggerType: 'cron',
+    cronExpression: '0 9 * * *',
+    messageTemplate: 'Read public pages',
+    packageConnections: [],
+    enabled: false,
+    createdAt: now,
+    updatedAt: now,
+  })
+  const archive = await exportTeam(teamId)
+
+  try {
+    const entries = unzipSync(readFileSync(archive.path))
+
+    expect(Buffer.from(entries['work/triggers.ndjson']!).toString()).not.toContain('SCOPED-PACKAGE')
+    expect(JSON.parse(Buffer.from(entries['not-migrated.json']!).toString())).toContainEqual(
+      expect.objectContaining({ category: 'package-routine', sourceId: String(routine) }),
+    )
+  } finally {
+    archive.dispose()
+  }
+})
+
 test('personal dashboards and their panels stay out of a team export', async () => {
   const dashboard = (name: string, visibility?: 'personal') => ({
     _id: new ObjectId(),

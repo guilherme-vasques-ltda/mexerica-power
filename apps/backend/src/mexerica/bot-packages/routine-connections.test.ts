@@ -9,28 +9,18 @@ const actor = { sessionId: 'session', teamId: 'team', userId: 'owner' }
 const emptyId = new ObjectId()
 const namedId = new ObjectId()
 const legacyId = new ObjectId()
+const invalidId = new ObjectId()
 const rows = [
-  { ...actor, _id: emptyId, packageConnections: [] },
-  { ...actor, _id: namedId, packageConnections: ['gmail'] },
-  { ...actor, _id: legacyId },
+  { ...actor, targetSessionId: actor.sessionId, _id: emptyId, packageConnections: [] },
+  { ...actor, targetSessionId: actor.sessionId, _id: namedId, packageConnections: ['gmail'] },
+  { ...actor, targetSessionId: actor.sessionId, _id: legacyId },
+  { ...actor, targetSessionId: actor.sessionId, _id: invalidId, packageConnections: null },
 ]
 
 useTriggerDb({
   agentTriggers: () =>
     ({
-      findOne: async (query: {
-        _id: ObjectId
-        targetSessionId: string
-        teamId: string
-        userId: string
-      }) =>
-        rows.find(
-          (row) =>
-            query._id.equals(row._id) &&
-            query.targetSessionId === row.sessionId &&
-            query.teamId === row.teamId &&
-            query.userId === row.userId,
-        ),
+      findOne: async ({ _id }: { _id: ObjectId }) => rows.find((row) => _id.equals(row._id)),
     }) as never,
 })
 
@@ -48,7 +38,20 @@ test('scheduled, manual and recovered turns keep their exact scope and owner', a
     await packageRoutineConnections({ ...actor, automationId: legacyId.toHexString() }),
   ).toBeUndefined()
   for (const key of ['sessionId', 'teamId', 'userId'] as const)
-    expect(await packageRoutineConnections({ ...manual, [key]: 'other' })).toBeUndefined()
+    await expect(packageRoutineConnections({ ...manual, [key]: 'other' })).rejects.toMatchObject({
+      status: 403,
+      code: 'routine_connection_scope_invalid',
+    })
+  await expect(
+    packageRoutineConnections({
+      ...actor,
+      userId: 'other',
+      scheduledTriggerId: emptyId.toHexString(),
+    }),
+  ).rejects.toMatchObject({ status: 403, code: 'routine_connection_scope_invalid' })
+  await expect(
+    packageRoutineConnections({ ...actor, automationId: invalidId.toHexString() }),
+  ).rejects.toMatchObject({ status: 403, code: 'routine_connection_scope_invalid' })
 })
 
 test('the running routine does not accept old grants and its grant cannot outlive the turn', () => {

@@ -69,6 +69,8 @@ test.each<Partial<AgentTrigger>>([
   { triggerType: 'webhook' },
   { cronExpression: '' },
   { credentialMode: 'selected' },
+  { credentialMode: 'all', packageConnections: [] },
+  { credentialMode: 'all', packageConnections: ['gmail'] },
   { personalReads: true },
   { itemJobs: true },
   { expiresAt: now },
