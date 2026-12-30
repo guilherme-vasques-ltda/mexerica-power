@@ -623,6 +623,32 @@
         "ur": "ڈائریکٹر کی **سرگرمی** میں ہر جانچ اب بتاتی ہے کہ وہ کیوں چھوڑی گئی یا ادھوری رہی: خاموشی کے اوقات، فوکس موڈ، اے آئی کی حد یا خرابی۔ ملے ہوئے جابز وہیں سے کھولے جا سکتے ہیں۔",
         "gn": "Director **Tembiaporã**-pe, káda jehechajey he’i ko’ág̃a mba’érepa ojehejarei térã noñemohu’ãi: aravo kirirĩháme, modo Enfoque, IA límite térã jejavy. Umi tembiapo ojuhúva ikatu gueteri ojepe’a upépe."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "An Agent that needs fal.ai uses the key you saved in **Settings** → **Image creation**, with one tap to allow it. Mexerica Motion no longer asks you to paste it again.",
+        "pt-BR": "O Agente que precisa da fal.ai usa a chave que você salvou em **Configurações** → **Criação de imagens**, com um toque para permitir. O Mexerica Motion não pede mais para colar a chave de novo.",
+        "pt-PT": "O Agente que precisa da fal.ai usa a chave que guardou em **Definições** → **Criação de imagens**, com um toque para permitir. O Mexerica Motion já não pede para colar a chave outra vez.",
+        "es": "El Agente que necesita fal.ai usa la clave que guardaste en **Configuración** → **Creación de imágenes**, con un toque para permitirlo. Mexerica Motion ya no te pide pegarla otra vez.",
+        "es-AR": "El Agente que necesita fal.ai usa la clave que guardaste en **Configuración** → **Creación de imágenes**, con un toque para permitirlo. Mexerica Motion ya no te pide pegarla de nuevo.",
+        "fr": "Un Agent qui a besoin de fal.ai utilise la clé enregistrée dans **Paramètres** → **Création d’images**, après un simple clic pour l’autoriser. Mexerica Motion ne vous demande plus de la coller à nouveau.",
+        "it": "Un Agente che ha bisogno di fal.ai usa la chiave salvata in **Impostazioni** → **Creazione di immagini**, con un tocco per consentirlo. Mexerica Motion non chiede più di incollarla di nuovo.",
+        "de": "Ein Agent, der fal.ai braucht, verwendet den Schlüssel aus **Einstellungen** → **Bilderstellung**, sobald du es mit einem Klick erlaubst. Mexerica Motion bittet dich nicht mehr, ihn erneut einzufügen.",
+        "pl": "Agent, który potrzebuje fal.ai, używa klucza zapisanego tutaj: **Ustawienia** → **Tworzenie obrazów**, po jednym kliknięciu zgody. Mexerica Motion nie prosi już o ponowne wklejenie klucza.",
+        "ru": "Агент, которому нужен fal.ai, использует ключ из раздела **Настройки** → **Создание изображений** после одного нажатия для разрешения. Mexerica Motion больше не просит вставить его снова.",
+        "uk": "Агент, якому потрібен fal.ai, використовує ключ із розділу **Налаштування** → **Створення зображень** після одного натискання для дозволу. Mexerica Motion більше не просить вставити його знову.",
+        "id": "Agen yang memerlukan fal.ai memakai kunci yang Anda simpan di **Pengaturan** → **Pembuatan gambar**, dengan satu ketukan untuk mengizinkan. Mexerica Motion tidak lagi meminta Anda menempelkannya lagi.",
+        "ja": "fal.ai が必要なエージェントは、**設定** → **画像作成**に保存したキーを、ワンタップの許可で使えます。Mexerica Motion がキーの貼り付けをもう一度求めることはなくなりました。",
+        "ko": "fal.ai가 필요한 에이전트는 한 번 눌러 허용하면 **설정** → **이미지 생성**에 저장한 키를 사용합니다. Mexerica Motion이 키를 다시 붙여넣으라고 요청하지 않습니다.",
+        "zh-CN": "需要 fal.ai 的智能体会使用你在**设置** → **图片创建**中保存的密钥，只需点一下允许。Mexerica Motion 不再要求你重新粘贴密钥。",
+        "zh-TW": "需要 fal.ai 的智慧體會使用你在**設定** → **圖片建立**中儲存的金鑰，只需點一下允許。Mexerica Motion 不再要求你重新貼上金鑰。",
+        "th": "เอเจนต์ที่ต้องใช้ fal.ai จะใช้คีย์ที่คุณบันทึกไว้ใน **การตั้งค่า** → **การสร้างรูปภาพ** โดยแตะอนุญาตครั้งเดียว Mexerica Motion ไม่ขอให้วางคีย์ซ้ำอีกแล้ว",
+        "hi": "जिस एजेंट को fal.ai चाहिए, वह **सेटिंग्स** → **छवि निर्माण** में सहेजी गई आपकी कुंजी का उपयोग करता है, बस एक टैप से अनुमति दें। Mexerica Motion अब कुंजी दोबारा चिपकाने को नहीं कहता।",
+        "bn": "যে এজেন্টের fal.ai দরকার, সেটি **সেটিংস** → **ছবি তৈরি**-তে সংরক্ষিত আপনার কী ব্যবহার করে, এক ট্যাপে অনুমতি দিলেই। Mexerica Motion আর কী আবার পেস্ট করতে বলে না।",
+        "ur": "جس ایجنٹ کو fal.ai چاہیے وہ **ترتیبات** ← **تصویر سازی** میں محفوظ کی گئی آپ کی کلید استعمال کرتا ہے، بس ایک ٹیپ سے اجازت دیں۔ Mexerica Motion اب کلید دوبارہ پیسٹ کرنے کو نہیں کہتا۔",
+        "gn": "Agente oikotevẽva fal.ai oiporu pe clave reñongatuva'ekue **Ñemboheko** → **Ta’anga japo**-pe, peteĩ jepokópe reheja hag̃ua. Mexerica Motion ndojeruréi véima emboja jey hag̃ua."
+      }
     }
   ]
 }
