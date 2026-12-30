@@ -42,6 +42,7 @@ const { createRoot } = await import('react-dom/client')
 const { CurrentUserContext } = await import('../../hooks/useCurrentUser')
 const { queryClient } = await import('../../lib/query/client')
 const { readDismissed } = await import('./attention')
+const { attentionQuery } = await import('./queries')
 const { useAttention } = await import('./useAttention')
 
 const failed = (key: string): BergaAttentionItem => ({
@@ -88,10 +89,12 @@ async function setup(teamId: string, initial: BergaAttentionItem[]) {
     api: {
       mexericaBerga: async (team: string, op: { kind: string }) => {
         assert.equal(op.kind, 'attention', 'Undo can only read notices')
+        const items = team === teamId ? latest : []
+
         await hold
         if (!online) throw new Error('Offline')
 
-        return { ok: true, value: { items: team === teamId ? latest : [] } }
+        return { ok: true, value: { items } }
       },
     },
   })
@@ -186,6 +189,28 @@ test('the new occurrence shows and the resolved notice stays dismissed', () =>
     assert.deepEqual(view.items(), [aAgain])
     assert.equal(notes[1]?.title, 'This notice is no longer available.')
     assert.deepEqual(readDismissed('person', 'resolved'), [a.key])
+  }))
+
+test('an Undo does not join a poll that started before the notice was resolved', () =>
+  run('old-poll', [a], async (view) => {
+    const read = Promise.withResolvers<void>()
+
+    view.holdReads(read.promise)
+    const poll = queryClient
+      .fetchQuery({ ...attentionQuery('old-poll', 'person'), staleTime: 0 })
+      .catch(() => null)
+
+    await Promise.resolve()
+    view.holdReads(Promise.resolve())
+    view.update([aAgain])
+    await view.dismiss(a)
+    await view.undo(notes[0]!)
+    read.resolve()
+    await poll
+    await settle()
+
+    assert.deepEqual(view.items(), [aAgain])
+    assert.deepEqual(readDismissed('person', 'old-poll'), [a.key])
   }))
 
 test('switching accounts cancels an Undo waiting for a fresh read', () =>

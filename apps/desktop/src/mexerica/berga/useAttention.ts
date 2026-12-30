@@ -77,7 +77,11 @@ export function useAttention(teamId: string) {
         if (receipt.current !== current || current.id !== id) return
         try {
           // Read again so a resolved item, or a new occurrence with its own key, isn't restored.
-          const items = await queryClient.fetchQuery({ ...attentionQuery(teamId, userId), ...NOW })
+          const query = attentionQuery(teamId, userId)
+
+          await queryClient.cancelQueries({ queryKey: query.queryKey, exact: true })
+          if (receipt.current !== current) return
+          const items = await queryClient.fetchQuery({ ...query, ...NOW })
 
           if (receipt.current !== current) return
           if (!items.some((item) => item.key === key)) {
