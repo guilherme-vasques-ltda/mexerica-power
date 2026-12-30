@@ -76,7 +76,7 @@ async function privateConversations(viewer: ControlViewer, ids: string[]) {
   return new Map(
     rooms
       .filter((room) => privateAppTask(room, { ...viewer, sessionId: room.sessionId }, links))
-      .map((room) => [room.sessionId, room.title?.trim() || '']),
+      .map((room) => [room.sessionId, (room.title || '').trim()]),
   )
 }
 
@@ -105,6 +105,7 @@ async function recordedConsultations(
               $switch: {
                 branches: corrections.map(({ from, until, revision }) => ({
                   case: { $and: [{ $gt: ['$signals.at', from] }, { $lt: ['$signals.at', until] }] },
+                  // eslint-disable-next-line unicorn/no-thenable -- MongoDB's $switch requires this key.
                   then: revision,
                 })),
                 default: null,
@@ -185,18 +186,18 @@ export async function readCorrectionHistory(viewer: ControlViewer) {
   }
 }
 
+const missingConsultation = () => new AppError(404, 'not_found', 'Consultation unavailable')
+
 export async function reviewCorrectionConsultation(
   viewer: ControlViewer,
   revision: number,
   sessionId: string,
 ) {
-  const missing = () => new AppError(404, 'not_found', 'Consultation unavailable')
-
-  if (!usesNativeHistory(viewer)) throw missing()
+  if (!usesNativeHistory(viewer)) throw missingConsultation()
   const versions = await controls().history(viewer)
   const window = versions.find((row) => row.revision === revision)?.consultationWindow
 
-  if (!window) throw missing()
+  if (!window) throw missingConsultation()
   const settings = await preferences(viewer)
 
   if (
@@ -205,7 +206,7 @@ export async function reviewCorrectionConsultation(
     settings.temporaryTasks.includes(sessionId) ||
     !(await privateConversations(viewer, [sessionId])).has(sessionId)
   )
-    throw missing()
+    throw missingConsultation()
   const result = await attributionEvents().updateMany(
     {
       ...evidence(viewer),
@@ -215,5 +216,5 @@ export async function reviewCorrectionConsultation(
     { $addToSet: { reviewedCorrections: revision } },
   )
 
-  if (!result.matchedCount) throw missing()
+  if (!result.matchedCount) throw missingConsultation()
 }

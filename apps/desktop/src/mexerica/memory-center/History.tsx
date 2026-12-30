@@ -9,15 +9,12 @@ import { locale, t } from '../../i18n'
 import { leaveSettings } from '../settings-link/leaveGuard'
 
 import { ReadStatus } from './Controls'
+import { memoryOriginLabel } from './labels'
 import { useCenterRead, useCenterWrite } from './queries'
 
-import type { CenterCommand, Governance } from './contract'
-import type { Owner } from './queries'
 import type { AgentMemoryScope } from '../../api'
-
-export function origin(value: Governance['origin']) {
-  return { saved: t('Saved'), legacy: t('Legacy'), human: t('Human'), review: t('Reviews') }[value]
-}
+import type { CenterCommand } from './contract'
+import type { Owner } from './queries'
 
 export function History({
   owner,
@@ -42,12 +39,14 @@ export function History({
     }
   }, [])
 
+  const isHistoryOpen = () => live.current
+
   async function open(revision: number, sessionId: string) {
-    if (!live.current) return
+    if (!isHistoryOpen()) return
     setOpening(true)
     const latest = await versions.refetch()
 
-    if (!live.current) return
+    if (!isHistoryOpen()) return
     setOpening(false)
     const row = latest.data?.history.find((item) => item.revision === revision)
 
@@ -68,7 +67,7 @@ export function History({
       {versions.data.history.map(({ revision, at, text, origin: source, consultations }) => (
         <li key={revision} className="space-y-1 rounded-lg bg-surface-sunken p-2.5">
           <div className="text-xs text-secondary">
-            {origin(source)} · {new Date(at).toLocaleString(locale)}
+            {memoryOriginLabel(source)} · {new Date(at).toLocaleString(locale)}
           </div>
           <p className="whitespace-pre-wrap break-words">{text}</p>
           {scope === 'personal' && Boolean(consultations?.length) && (

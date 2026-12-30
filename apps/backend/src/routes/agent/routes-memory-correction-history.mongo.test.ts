@@ -17,6 +17,13 @@ import { agent } from '@/routes/agent'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { AgentMemoryRecord } from '@/lib/agent/memory-native/types'
 import type { MemoryAttributionEvent } from '@/lib/agent/memory-slots/attribution-types'
+import type { MemoryHistoryItem } from '@/lib/agent/memory-slots/types-records'
+
+type HistoryResponse = {
+  history: (Omit<MemoryHistoryItem, 'consultationWindow'> & {
+    consultations?: { sessionId: string; title: string; at: string; reviewed: boolean }[]
+  })[]
+}
 
 const user = new ObjectId()
 const team = new ObjectId()
@@ -38,6 +45,7 @@ const call = (path: string, method = 'GET', body?: unknown) =>
 
 const query = `teamId=${teamId}&scope=personal`
 const getHistory = (id: string, params = query) => call(`memories/${id}/history?${params}`)
+const readHistory = async (id: string) => (await (await getHistory(id)).json()) as HistoryResponse
 const manage = async (id: string, body: unknown) =>
   expect((await call(`memories/${id}/manage?${query}`, 'POST', body)).status).toBe(200)
 const correct = (id: string, revision: number, text: string) =>
@@ -164,6 +172,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Conversations before a personal 
 
     await evidence(memory, privateWork)
     const latest = new Date('2026-01-03')
+
     await evidence(memory, privateWork, latest)
     await evidence(memory, shared)
     await evidence(memory, invited)
@@ -209,7 +218,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Conversations before a personal 
     await evidence(memory, privateWork, nextRead)
     await Bun.sleep(5)
     await correct(memory, 2, '10 days')
-    const { history } = await (await getHistory(memory)).json()
+    const { history } = await readHistory(memory)
 
     expect(history).toEqual([
       {
@@ -238,9 +247,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Conversations before a personal 
     await evidence(memory, sessionId)
     await correct(memory, 0, 'Fallback is queued')
     const noPointers = async () =>
-      expect((await (await getHistory(memory)).json()).history[0]).not.toHaveProperty(
-        'consultations',
-      )
+      expect((await readHistory(memory)).history[0]).not.toHaveProperty('consultations')
 
     expect((await call(pref, 'PUT', { revision: 0, paused: true })).status).toBe(200)
     await noPointers()
@@ -269,7 +276,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Conversations before a personal 
 
     await evidence(memory, sessionId)
     await correct(memory, 4, 'Call on Wednesday')
-    expect((await (await getHistory(memory)).json()).history).toEqual([
+    expect((await readHistory(memory)).history).toEqual([
       { revision: 4, text: 'Call on Tuesday', at: opened.toISOString(), origin: 'saved' },
       { revision: 3, text: 'Call on Monday', at: opened.toISOString(), origin: 'saved' },
     ])
@@ -298,7 +305,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Conversations before a personal 
     } finally {
       failure.mockRestore()
     }
-    expect((await (await getHistory(memory)).json()).history[0].consultations[0].title).toBe(
+    expect((await readHistory(memory)).history[0]?.consultations?.[0]?.title).toBe(
       'Thursday delivery',
     )
   })
@@ -310,9 +317,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Conversations before a personal 
     await evidence(memory, sessionId)
     await correct(memory, 0, 'Return by August')
     const collection = attributionEvents()
-    const stalled = spyOn(collection, 'aggregate').mockReturnValueOnce({
-      toArray: () => new Promise<never>(() => {}),
-    } as ReturnType<typeof collection.aggregate>)
+    const cursor = collection.aggregate([])
+    const toArray = spyOn(cursor, 'toArray').mockImplementationOnce(
+      () =>
+        new Promise<never>(() => {
+          // Simulate an unresponsive database.
+        }),
+    )
+    const aggregate = spyOn(collection, 'aggregate').mockReturnValueOnce(cursor)
     const useStalled = spyOn(attribution, 'attributionEvents').mockReturnValueOnce(collection)
 
     try {
@@ -326,7 +338,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Conversations before a personal 
         consultationsUnavailable: true,
       })
     } finally {
-      stalled.mockRestore()
+      toArray.mockRestore()
+      aggregate.mockRestore()
       useStalled.mockRestore()
     }
   })

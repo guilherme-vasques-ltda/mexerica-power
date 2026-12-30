@@ -8,14 +8,15 @@ import { locale, t } from '../../i18n'
 import { DetailBlock } from '../../views/memories/DetailBlocks'
 
 import { Expiry } from './Controls'
-import { History, origin } from './History'
 import { expiration, localTime } from './dates'
 import { needsCheck } from './freshness'
+import { History } from './History'
+import { memoryOriginLabel } from './labels'
 import { useCenterWrite } from './queries'
 
+import type { AgentMemoryItem, AgentMemoryScope } from '../../api'
 import type { CenterCommand, Governance, MemoryChange } from './contract'
 import type { Owner } from './queries'
-import type { AgentMemoryItem, AgentMemoryScope } from '../../api'
 
 type Props = {
   owner: Owner
@@ -174,7 +175,8 @@ export function GovernancePanel(props: Props) {
   return (
     <DetailBlock label={t('Origin and confidence')}>
       <p>
-        {origin(governance.origin)} · {confidence[governance.confidence]} · v{governance.revision}
+        {memoryOriginLabel(governance.origin)} · {confidence[governance.confidence]} · v
+        {governance.revision}
       </p>
       {until && (
         <p className="text-secondary">
