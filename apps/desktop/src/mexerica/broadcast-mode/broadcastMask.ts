@@ -232,6 +232,7 @@ export function maskBroadcastText(doc: Document, options: MaskBroadcastOptions =
   const stopWatching = watchBroadcastText(doc, root, customTerms, queueBlock, () => {
     if (!disposed && dirtyQueue.size > 0 && timer === null) timer = setTimeout(flush, debounceMs)
   })
+
   flush()
 
   return () => {
