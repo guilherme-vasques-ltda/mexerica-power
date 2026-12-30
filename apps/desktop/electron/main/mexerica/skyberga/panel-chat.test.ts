@@ -106,6 +106,19 @@ test('the crop and the question about it are one message, and a crop alone still
   assert.deepEqual(parts(1), [{ type: 'data-attachment', data: part }])
 })
 
+test('an explicitly uncaptioned crop does not wait for or take the next question', async () => {
+  const { chat, turns, parts } = setup()
+
+  chat.attach(place, part, true)
+  await Promise.resolve()
+  assert.equal(turns.length, 1)
+  assert.deepEqual(parts(0), [{ type: 'data-attachment', data: part }])
+  chat.ask(place, 'outra pergunta')
+  turns[0]!.end()
+  await settle()
+  assert.deepEqual(parts(1), [{ type: 'text', text: 'outra pergunta' }])
+})
+
 test('words that never arrived go back to the box, and those that did are not offered again', async () => {
   const { chat, turns, replies, back } = setup()
 

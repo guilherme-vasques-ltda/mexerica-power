@@ -189,8 +189,8 @@ export function createDesktopSession(state: PanelState) {
     transport: async () => (await import('../../../atlas/misc')).postFileTransfer,
     // A crop leaves with the session paused, when `live` is empty.
     host: (grant) => (usable(grant) && runtime.controller.signalFor(grant) ? active() : null),
-    accept: (place, part) => {
-      chat.attach(place, part)
+    accept: (place, part, cropOnly) => {
+      chat.attach(place, part, cropOnly)
       state.cropTaken?.()
     },
   })

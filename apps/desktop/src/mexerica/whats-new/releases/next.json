@@ -831,6 +831,32 @@
         "ur": "پروجیکٹ کا جو اصول آپ لکھ رہے ہیں، وہ کام دیکھتے وقت بھی باقی رہتا ہے۔ اور جب پروجیکٹس لوڈ نہ ہو سکیں تو فہرست خالی دکھنے کے بجائے یہ بتاتی ہے۔",
         "gn": "Pe tembiaporã rembipota rehaíva opyta rehecha aja umi tembiapo. Ha ndaikatúiramo oñemyenyhẽ umi tembiaporã, pe lista he’i, ndojehechaukái nandi."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "Skyberga no longer waits for a question when you choose to send only the crop.",
+        "pt-BR": "A Skyberga não espera mais por uma pergunta quando você escolhe enviar só o recorte.",
+        "pt-PT": "A Skyberga já não espera por uma pergunta quando escolhe enviar só o recorte.",
+        "es": "Skyberga ya no espera una pregunta cuando eliges enviar solo el recorte.",
+        "es-AR": "Skyberga ya no espera una pregunta cuando elegís enviar solo el recorte.",
+        "fr": "Skyberga n’attend plus de question quand vous choisissez d’envoyer uniquement la capture.",
+        "it": "Skyberga non aspetta più una domanda quando scegli di inviare solo il ritaglio.",
+        "de": "Skyberga wartet nicht mehr auf eine Frage, wenn du nur den Ausschnitt sendest.",
+        "pl": "Skyberga nie czeka już na pytanie, gdy wysyłasz tylko wycinek ekranu.",
+        "ru": "Skyberga больше не ждёт вопроса, если вы отправляете только фрагмент экрана.",
+        "uk": "Skyberga більше не чекає на запитання, якщо ви надсилаєте лише фрагмент екрана.",
+        "id": "Skyberga tidak lagi menunggu pertanyaan saat Anda memilih untuk hanya mengirim cuplikan layar.",
+        "ja": "切り取った画像だけを送るとき、Skyberga は質問を待たなくなりました。",
+        "ko": "화면에서 잘라낸 부분만 보내기로 하면 Skyberga가 더 이상 질문을 기다리지 않습니다.",
+        "zh-CN": "如果只发送截取的画面，Skyberga 不再等待您提问。",
+        "zh-TW": "如果只傳送擷取的畫面，Skyberga 不再等待您提問。",
+        "th": "Skyberga ไม่รอคำถามอีกต่อไปเมื่อคุณเลือกส่งเฉพาะภาพส่วนที่ตัดมา",
+        "hi": "जब आप सिर्फ़ स्क्रीन का काटा हुआ हिस्सा भेजते हैं, तो Skyberga अब सवाल का इंतज़ार नहीं करता।",
+        "bn": "আপনি শুধু স্ক্রিনের কাটা অংশটি পাঠাতে চাইলে Skyberga আর কোনো প্রশ্নের জন্য অপেক্ষা করে না।",
+        "ur": "جب آپ صرف اسکرین کا تراشا ہوا حصہ بھیجتے ہیں تو Skyberga اب کسی سوال کا انتظار نہیں کرتا۔",
+        "gn": "Remondose ramo ta’anga pehẽnte, Skyberga noha’arõvéima peteĩ porandu."
+      }
     }
   ]
 }
