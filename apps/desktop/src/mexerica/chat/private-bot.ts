@@ -7,7 +7,7 @@ import type { AgentConversation } from '../../api/agent-types'
 
 export type Chat = AgentConversation & { generalAccess?: string; participantIds?: string[] }
 
-function privateOwner(row: Chat, teamId: string, userId: string) {
+export function privateOwner(row: Chat, teamId: string, userId: string) {
   return (
     row.teamId === teamId &&
     row.isOwner === true &&

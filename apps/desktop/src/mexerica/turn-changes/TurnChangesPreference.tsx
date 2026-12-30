@@ -2,6 +2,8 @@
 import { Switch } from '../../components/ui/Switch.tsx'
 import { t } from '../../i18n/index.ts'
 
+import { DeliverablesReviewPreference } from '../projects-area/deliverables/DeliverablesReviewPreference'
+
 import { setTurnChangesEnabled, useTurnChangesEnabled } from './preference.ts'
 
 /** Appearance group: whether the worktree panel "What the Bot changed" is available. */
@@ -16,6 +18,7 @@ export function TurnChangesPreference() {
         <span className="text-[13px] text-main">{description}</span>
         <Switch label={description} checked={enabled} onChange={setTurnChangesEnabled} />
       </div>
+      <DeliverablesReviewPreference />
     </fieldset>
   )
 }

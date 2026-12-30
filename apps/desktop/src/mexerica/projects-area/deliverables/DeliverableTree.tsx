@@ -3,12 +3,11 @@ import { ChevronRight, Folder, Minus } from 'lucide-react'
 import { Checkbox } from '../../../components/ui/checkbox'
 import { t } from '../../../i18n'
 
-import { KIND_ICONS, authorName, folderLabel, kindLabel, updatedLabel } from './labels'
+import { KIND_ICONS, folderLabel, kindLabel, updatedLabel } from './labels'
 import { StatusBadge } from './StatusBadge'
 
 import type { DeliverableSummary } from './contract'
 import type { ReactNode } from 'react'
-import type { TeamMember } from '../../../types/team'
 
 function byFolder(items: DeliverableSummary[]) {
   const folders = new Map<string, DeliverableSummary[]>()
@@ -31,16 +30,14 @@ function byFolder(items: DeliverableSummary[]) {
 /** Every deliverable grouped by folder, each row opening its page. */
 export function DeliverableTree({
   items,
-  currentUserId,
-  members,
+  authorOf,
   onOpen,
   selected,
   onSelect,
   actionFor,
 }: {
   items: DeliverableSummary[]
-  currentUserId: string
-  members: TeamMember[]
+  authorOf: (item: DeliverableSummary) => string
   onOpen: (id: string) => void
   selected: ReadonlySet<string>
   onSelect: (ids: string[], on: boolean) => void
@@ -65,7 +62,7 @@ export function DeliverableTree({
           <ul className="overflow-hidden rounded-xl border border-line-control bg-surface-sheet">
             {rows.map((item, index) => {
               const Icon = KIND_ICONS[item.kind]
-              const author = authorName(item.source, currentUserId, members)
+              const author = authorOf(item)
               const when = updatedLabel(item.updatedAt)
               const action = actionFor(item)
 
@@ -87,7 +84,7 @@ export function DeliverableTree({
                     <button
                       type="button"
                       onClick={() => onOpen(item.id)}
-                      className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left outline-none after:absolute after:inset-0 focus-visible:after:ring-1 focus-visible:after:ring-inset focus-visible:after:ring-line-focus"
+                      className="flex min-w-0 flex-1 items-center gap-3 py-3 ps-4 text-start outline-none after:absolute after:inset-0 focus-visible:after:ring-1 focus-visible:after:ring-inset focus-visible:after:ring-line-focus"
                     >
                       <Icon className="size-4 shrink-0 text-secondary" aria-hidden />
                       <span className="min-w-0 flex-1">

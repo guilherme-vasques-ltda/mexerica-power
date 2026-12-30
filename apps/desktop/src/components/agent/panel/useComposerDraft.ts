@@ -1,10 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useLayoutEffect, useRef } from 'react'
 
+import { takeDraftLinks, usePendingDraftLinks } from '../../../mexerica/draft-links/pendingLinks.ts'
 import { readReviewDraft, restoreReviewDraft } from '../../../mexerica/mention/reviewerDraft.ts'
+
 import { isImageAttachmentPath } from './attachments.ts'
 import { loadComposerDraft, saveComposerDraft } from './composerDrafts.ts'
-import { restoreEditorText } from './composerSerialize.ts'
+import { insertMentionIntoEditor, restoreEditorText } from './composerSerialize.ts'
 import { mentionedChipOffsets } from './draftMentionSpans.ts'
 import { mentionedChips } from './messageMentionText.ts'
 
@@ -14,7 +16,11 @@ import type { ComposerState } from './useComposerState'
 const SAVE_DELAY_MS = 250
 
 /** Keep the unsent text and attachments of each conversation's composer across switches and reloads. */
-export function useComposerDraft(state: ComposerState, draftKey: string | undefined) {
+export function useComposerDraft(
+  state: ComposerState,
+  draftKey: string | undefined,
+  readOnlyDraftKey?: string,
+) {
   const {
     editListenerRef,
     filePaths,
@@ -34,6 +40,7 @@ export function useComposerDraft(state: ComposerState, draftKey: string | undefi
   > | null>(null)
   const activeKey = useRef<string | undefined>(undefined)
   const loadedOnce = useRef(false)
+  const pendingLinks = usePendingDraftLinks(draftKey ?? readOnlyDraftKey)
 
   function flush() {
     window.clearTimeout(timer.current)
@@ -110,6 +117,28 @@ export function useComposerDraft(state: ComposerState, draftKey: string | undefi
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftKey])
+
+  useEffect(() => {
+    if (!pendingLinks) return
+    if (!draftKey) {
+      if (readOnlyDraftKey) takeDraftLinks(readOnlyDraftKey)
+
+      return
+    }
+    const frame = window.requestAnimationFrame(() => {
+      const editor = ref.current
+
+      if (!editor || activeKey.current !== draftKey) return
+      const existing = new Set(readText().split(/\s+/u))
+
+      for (const link of takeDraftLinks(draftKey)) {
+        if (!existing.has(link)) insertMentionIntoEditor(editor, link, { appendToEnd: true })
+      }
+      syncEmpty()
+    })
+
+    return () => window.cancelAnimationFrame(frame)
+  }, [draftKey, pendingLinks, readOnlyDraftKey, readText, ref, syncEmpty])
 
   useEffect(() => {
     if (restoredAttachments.current) {

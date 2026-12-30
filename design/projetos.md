@@ -83,3 +83,11 @@ Em servidor compatível, **Fluxos de trabalho** tem pesquisa por nome, revisão 
 - No computador, **Wiki** também fica nos projetos compartilhados. Filtre só notas e decisões ativas. **Citada por** conta o conjunto visível inteiro e mostra quatro itens antes de **Mostrar tudo**. **Para conferir** aponta versões alteradas. A confirmação preserva o autor, o texto e a ordem da nota.
 - Antes de esquecer ou apagar uma nota compartilhada, mostrar o texto e pedir confirmação. Cancelar não altera a nota. Se o servidor entregar notas sem dados de citação, manter a edição de texto e ocultar as ações de citação.
 - As decisões com condições são editadas no histórico de decisões. Na lista de notas, podem ser citadas e consultadas, sem receber acréscimos de texto livre.
+
+### Buscar e levar entregáveis à conversa
+
+Na lista de Entregáveis, **Buscar por título ou autor** funciona junto dos filtros. Cada palavra pode estar no título ou no nome visível de quem criou a entrega, em qualquer ordem e sem exigir acentos. Quando a conversa do Agente não aparece para a pessoa, a linha usa **Agente**.
+
+A seleção visível oferece **Juntar ao rascunho** nos servidores que permitem citações. O diálogo lista as entregas e deixa escolher uma conversa privada do mesmo projeto. A disponibilidade da conversa e das entregas é conferida novamente em **Abrir conversa**. Os links são acrescentados ao fim do rascunho sem repetir os que já estão lá. Texto digitado e anexos permanecem. O envio é sempre da pessoa. **Baixar versões aprovadas** usa o pacote com as versões fixas.
+
+Em **Configurações → Aparência → Projetos**, o interruptor **Buscar e preparar rascunhos a partir de entregáveis** vem ligado.

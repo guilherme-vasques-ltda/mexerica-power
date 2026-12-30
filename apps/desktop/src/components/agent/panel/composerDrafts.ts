@@ -1,5 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { scopePendingDraftLinks } from '../../../mexerica/draft-links/pendingLinks.ts'
 import { parseReviewDraft } from '../../../mexerica/mention/reviewerDraft.ts'
+
 import { parseMentionSpans } from './draftMentionSpans.ts'
 import { parseMentions } from './messageMentionText.ts'
 
@@ -203,6 +205,7 @@ export function newChatDraftKey(teamId: string | undefined, surface: string): st
 export function claimComposerDrafts(userId: string, storage = defaultStorage()): void {
   const store = read(storage)
 
+  scopePendingDraftLinks(userId)
   if (store.owner === userId) return
   unsaved.clear()
   unsavedOwner = userId
@@ -211,6 +214,7 @@ export function claimComposerDrafts(userId: string, storage = defaultStorage()):
 }
 
 export function clearComposerDrafts(storage = defaultStorage()): void {
+  scopePendingDraftLinks()
   unsaved.clear()
   unsavedOwner = null
   try {

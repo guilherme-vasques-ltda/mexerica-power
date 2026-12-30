@@ -15,15 +15,23 @@ import { ProjectPageFrame } from '../../projects/PageFrame'
 import { openProjectPage } from '../../projects/project-page'
 import { useServerProject } from '../../projects/queries'
 
+import { useTeamConversations } from '../useTeamConversations'
+
 import { ApprovedPackage } from './ApprovedPackage'
 import { isDeliverableMissing } from './client'
 import { CreateDeliverable } from './CreateDeliverable'
+import { DeliverablesDraft } from './DeliverablesDraft'
+import { DeliverablesNoResults } from './DeliverablesNoResults'
+import { DeliverablesSearch } from './DeliverablesSearch'
+import { DeliverablesSkeleton } from './DeliverablesSkeleton'
 import { DeliverablesZipBar } from './DeliverablesZipBar'
 import { DeliverableTrashButton } from './DeliverableTrash'
 import { DeliverableTree } from './DeliverableTree'
 import { DeliverableSummaryAction } from './DeliverySummary'
 import { downloadDeliverablesZip } from './downloadZip'
-import { kindOptions, statusOptions } from './labels'
+import { authorName, kindOptions, statusOptions } from './labels'
+import { useDeliverableReviewEnabled } from './listPreference'
+import { deliverableAgentNames, searchDeliverables } from './listSearch'
 import {
   clearGroupDeliverablesFilter,
   groupDeliverablesFilter,
@@ -45,6 +53,8 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
   const { area, onClose } = useProjectPageHome(teamId)
   const { project } = useServerProject(teamId, projectId)
   const members = useTeamMembers(teamId)
+  const review = useDeliverableReviewEnabled()
+  const [search, setSearch] = useState('')
   const [kind, setKind] = useState('')
   const [status, setStatus] = useState('')
   const [creating, setCreating] = useState(false)
@@ -63,12 +73,17 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
     queryClient,
   )
   const all = list.data ?? []
-  const visible = groupFilter
+  const inGroup = groupFilter
     ? all.filter(
         (item) => item.source.sessionId && groupFilter.sessionIds.includes(item.source.sessionId),
       )
     : all
-  const filterActive = Boolean(kind || status)
+  const sessions = useTeamConversations(teamId, review && list.isSuccess)
+  const agentNames = deliverableAgentNames(review ? sessions : undefined)
+  const authorOf = (item: DeliverableSummary) =>
+    authorName(item.source, userId, members, agentNames)
+  const visible = review ? searchDeliverables(inGroup, search, authorOf) : inGroup
+  const filterActive = Boolean(kind || status || (review && search.trim()))
   const selectedVisible = visible.filter((item) => selected.has(item.id))
   const zipName = `${project?.name ?? t('Deliverables')}.zip`
   const isEmptyFirstUse = list.isSuccess && all.length === 0 && !filterActive && !groupFilter
@@ -173,6 +188,7 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
         !isEmptyFirstUse &&
         (list.isLoading || all.length > 0 || filterActive || groupFilter) && (
           <div className="mb-4 flex flex-wrap items-center gap-2">
+            {review && <DeliverablesSearch search={search} change={setSearch} />}
             <AppSelect
               size="sm"
               className="w-[170px]"
@@ -198,8 +214,24 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
                 zipName={zipName}
               />
             )}
+            {review && list.isSuccess && selectedVisible.length > 0 && (
+              <DeliverablesDraft
+                key={JSON.stringify([
+                  teamId,
+                  userId,
+                  projectId,
+                  selectedVisible.map(({ id }) => id),
+                ])}
+                teamId={teamId}
+                projectId={projectId}
+                userId={userId}
+                items={selectedVisible}
+                sessions={sessions}
+                onRefresh={() => void list.refetch()}
+              />
+            )}
             {(list.isLoading || list.isSuccess) && (
-              <div className="sm:ml-auto">
+              <div className="sm:ms-auto">
                 <DeliverablesZipBar
                   selectedCount={selectedVisible.length}
                   totalCount={list.isSuccess ? visible.length : 0}
@@ -238,33 +270,20 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
           />
         </div>
       )}
-      {list.isSuccess &&
-        !isEmptyFirstUse &&
-        visible.length === 0 &&
-        (groupFilter ? (
-          <p role="status" className="text-[13px] text-secondary">
-            {t('No deliverables from this group.')}
-          </p>
-        ) : (
-          <p role="status" className="flex flex-wrap items-center gap-2 text-[13px] text-secondary">
-            {t('No deliverables match these filters.')}
-            <Button
-              size="xs"
-              variant="ghost"
-              onClick={() => {
-                setKind('')
-                setStatus('')
-              }}
-            >
-              {t('Clear filters')}
-            </Button>
-          </p>
-        ))}
+      {list.isSuccess && !isEmptyFirstUse && visible.length === 0 && (
+        <DeliverablesNoResults
+          emptyGroup={Boolean(groupFilter && inGroup.length === 0)}
+          clear={() => {
+            setSearch('')
+            setKind('')
+            setStatus('')
+          }}
+        />
+      )}
       {list.isSuccess && visible.length > 0 && (
         <DeliverableTree
           items={visible}
-          currentUserId={userId}
-          members={members}
+          authorOf={authorOf}
           selected={selected}
           onSelect={selectMany}
           onOpen={(id) => openDeliverablesPage(teamId, projectId, id)}
@@ -272,29 +291,5 @@ export function DeliverablesPage({ teamId, projectId }: { teamId: string; projec
         />
       )}
     </ProjectPageFrame>
-  )
-}
-
-function DeliverablesSkeleton() {
-  return (
-    <div role="status" className="animate-pulse space-y-6 motion-reduce:animate-none">
-      <span className="sr-only">{t('Loading…')}</span>
-      {[0, 1].map((section) => (
-        <div key={section} className="space-y-2">
-          <div className="h-3.5 w-28 rounded bg-surface-muted" />
-          <div className="overflow-hidden rounded-xl border border-line-control">
-            {[0, 1, 2].map((row) => (
-              <div key={row} className="flex items-center gap-3 px-4 py-3">
-                <div className="size-4 rounded bg-surface-muted" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-3.5 w-2/5 rounded bg-surface-muted" />
-                  <div className="h-3 w-1/4 rounded bg-surface-muted" />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
   )
 }

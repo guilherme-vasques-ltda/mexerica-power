@@ -94,6 +94,7 @@ mock.module('../i18n/index.ts', { namedExports: { t: (message: string) => messag
 mock.module('../components/agent/panel/composerSerialize.ts', {
   namedExports: {
     focusAtEndSoon: assert.fail,
+    insertMentionIntoEditor: assert.fail,
     readEditorText: () => '',
     renumberImageRefs: assert.fail,
     restoreEditorText: mock.fn(),
