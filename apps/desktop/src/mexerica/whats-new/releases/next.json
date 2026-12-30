@@ -417,32 +417,6 @@
       }
     },
     {
-      "kind": "fixed",
-      "text": {
-        "en": "With your own server, **Settings** → **Updates** now says that the app does not look for updates and takes you to the download. Before, the button there did nothing.",
-        "pt-BR": "Com servidor próprio, **Configurações** → **Atualizações** agora avisa que o app não procura atualizações e leva você ao download. Antes, o botão dali não fazia nada.",
-        "pt-PT": "Com servidor próprio, **Definições** → **Atualizações** avisa agora que a aplicação não procura atualizações e leva-o à transferência. Antes, esse botão não fazia nada.",
-        "es": "Con un servidor propio, **Configuración** → **Actualizaciones** ahora avisa de que la app no busca actualizaciones y te lleva a la descarga. Antes, ese botón no hacía nada.",
-        "es-AR": "Con un servidor propio, **Configuración** → **Actualizaciones** ahora avisa que la app no busca actualizaciones y te lleva a la descarga. Antes, ese botón no hacía nada.",
-        "fr": "Avec votre propre serveur, **Paramètres** → **Mises à jour** indique maintenant que l’application ne cherche pas de mises à jour et vous mène au téléchargement. Avant, ce bouton ne faisait rien.",
-        "it": "Con un proprio server, **Impostazioni** → **Aggiornamenti** ora avvisa che l’app non cerca aggiornamenti e ti porta al download. Prima quel pulsante non faceva nulla.",
-        "de": "Mit eigenem Server sagt **Einstellungen** → **Aktualisierungen** jetzt, dass die App nicht nach Updates sucht, und führt dich zum Download. Vorher tat die Schaltfläche dort nichts.",
-        "pl": "Przy własnym serwerze **Ustawienia** → **Aktualizacje** informują teraz, że aplikacja nie szuka aktualizacji, i prowadzą do pobrania. Wcześniej ten przycisk nic nie robił.",
-        "ru": "С собственным сервером раздел **Настройки** → **Обновления** теперь сообщает, что приложение не ищет обновления, и ведёт к загрузке. Раньше эта кнопка ничего не делала.",
-        "uk": "Із власним сервером розділ **Налаштування** → **Оновлення** тепер повідомляє, що застосунок не шукає оновлень, і веде до завантаження. Раніше ця кнопка нічого не робила.",
-        "id": "Dengan server sendiri, **Pengaturan** → **Pembaruan** kini memberi tahu bahwa aplikasi tidak mencari pembaruan dan membawa Anda ke unduhan. Sebelumnya, tombol itu tidak melakukan apa pun.",
-        "ja": "独自のサーバーを使用している場合、**設定** → **アップデート** に、アプリがアップデートを確認しないことが表示され、ダウンロードへ移動できるようになりました。以前は、そこのボタンを押しても何も起きませんでした。",
-        "ko": "자체 서버를 사용하면 이제 **설정** → **업데이트**에서 앱이 업데이트를 찾지 않는다고 알려 주고 다운로드로 안내합니다. 이전에는 그 버튼을 눌러도 아무 일도 일어나지 않았습니다.",
-        "zh-CN": "使用自己的服务器时，**设置** → **更新** 现在会说明应用不会查找更新，并带您前往下载。以前，那里的按钮没有任何作用。",
-        "zh-TW": "使用自己的伺服器時，**設定** → **更新** 現在會說明應用程式不會尋找更新，並帶您前往下載。以前，那裡的按鈕沒有任何作用。",
-        "th": "เมื่อใช้เซิร์ฟเวอร์ของตัวเอง **การตั้งค่า** → **อัปเดต** จะแจ้งว่าแอปไม่ค้นหาอัปเดตและพาคุณไปยังหน้าดาวน์โหลด ก่อนหน้านี้ปุ่มนั้นไม่ทำงานใดๆ",
-        "hi": "अपने सर्वर के साथ, **सेटिंग्स** → **अद्यतन** अब बताता है कि ऐप अपडेट नहीं खोजता और आपको डाउनलोड तक ले जाता है। पहले वहाँ का बटन कुछ नहीं करता था।",
-        "bn": "নিজস্ব সার্ভার থাকলে **সেটিংস** → **আপডেট** এখন জানায় যে অ্যাপটি আপডেট খোঁজে না এবং আপনাকে ডাউনলোডে নিয়ে যায়। আগে সেখানকার বোতামটি কিছুই করত না।",
-        "ur": "اپنے سرور کے ساتھ، **ترتیبات** → **اپڈیٹس** اب بتاتا ہے کہ ایپ اپ ڈیٹس تلاش نہیں کرتی اور آپ کو ڈاؤن لوڈ تک لے جاتا ہے۔ پہلے وہاں کا بٹن کچھ نہیں کرتا تھا۔",
-        "gn": "Nde servidor teéva reheve, **Ñemboheko** → **Ñembopyahu** he'i ko'ág̃a pe app ndohekaiha ñembopyahu ha nderaha pe descarga-pe. Yma, upe votõ ndojapói mba'eve."
-      }
-    },
-    {
       "kind": "new",
       "text": {
         "en": "Before updating a skill from GitHub, **Review skill update** shows your instructions and the new ones side by side, and lists the files changed here. Choose **Keep my version** to leave everything as it is. Your edits are replaced only if you confirm.",
@@ -466,6 +440,32 @@
         "bn": "GitHub থেকে নেওয়া কোনো Skill আপডেট করার আগে **আপডেট পর্যালোচনা করুন** আপনার নির্দেশনা আর নতুনটি পাশাপাশি দেখায়, আর এখানে বদলানো ফাইলগুলোর তালিকা দেয়। কিছু না বদলাতে **আমার সংস্করণ রাখুন** বেছে নিন। আপনার সম্পাদনা কেবল আপনি নিশ্চিত করলেই প্রতিস্থাপিত হয়।",
         "ur": "GitHub کی کسی Skill کو اپ ڈیٹ کرنے سے پہلے **اپ ڈیٹ کا جائزہ لیں** آپ کی ہدایات اور نئی ہدایات ساتھ ساتھ دکھاتا ہے، اور یہاں تبدیل کی گئی فائلوں کی فہرست دیتا ہے۔ سب کچھ ویسا ہی رکھنے کے لیے **میرا ورژن برقرار رکھیں** منتخب کریں۔ آپ کی ترامیم صرف آپ کی تصدیق پر بدلی جاتی ہیں۔",
         "gn": "Embopyahu mboyve peteĩ Skill oúva GitHub-gui, **Ehecha ñembopyahu** ohechauka nde instruccionkuéra ha umi ipyahúva ojoykére, ha omoĩ lista umi archivo oñemoambuéva ko’ápe. Eiporavo **Eheja che versión** eheja hag̃ua opa mba’e oĩháicha. Umi remoambuéva oñemyengovia remoneĩ ramo añoite."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "With your own server, **Settings** → **Updates** now says that the app does not look for updates and takes you to the download. Before, the button there did nothing.",
+        "pt-BR": "Com servidor próprio, **Configurações** → **Atualizações** agora avisa que o app não procura atualizações e leva você ao download. Antes, o botão dali não fazia nada.",
+        "pt-PT": "Com servidor próprio, **Definições** → **Atualizações** avisa agora que a aplicação não procura atualizações e leva-o à transferência. Antes, esse botão não fazia nada.",
+        "es": "Con un servidor propio, **Configuración** → **Actualizaciones** ahora avisa de que la app no busca actualizaciones y te lleva a la descarga. Antes, ese botón no hacía nada.",
+        "es-AR": "Con un servidor propio, **Configuración** → **Actualizaciones** ahora avisa que la app no busca actualizaciones y te lleva a la descarga. Antes, ese botón no hacía nada.",
+        "fr": "Avec votre propre serveur, **Paramètres** → **Mises à jour** indique maintenant que l’application ne cherche pas de mises à jour et vous mène au téléchargement. Avant, ce bouton ne faisait rien.",
+        "it": "Con un proprio server, **Impostazioni** → **Aggiornamenti** ora avvisa che l’app non cerca aggiornamenti e ti porta al download. Prima quel pulsante non faceva nulla.",
+        "de": "Mit eigenem Server sagt **Einstellungen** → **Aktualisierungen** jetzt, dass die App nicht nach Updates sucht, und führt dich zum Download. Vorher tat die Schaltfläche dort nichts.",
+        "pl": "Przy własnym serwerze **Ustawienia** → **Aktualizacje** informują teraz, że aplikacja nie szuka aktualizacji, i prowadzą do pobrania. Wcześniej ten przycisk nic nie robił.",
+        "ru": "С собственным сервером раздел **Настройки** → **Обновления** теперь сообщает, что приложение не ищет обновления, и ведёт к загрузке. Раньше эта кнопка ничего не делала.",
+        "uk": "Із власним сервером розділ **Налаштування** → **Оновлення** тепер повідомляє, що застосунок не шукає оновлень, і веде до завантаження. Раніше ця кнопка нічого не робила.",
+        "id": "Dengan server sendiri, **Pengaturan** → **Pembaruan** kini memberi tahu bahwa aplikasi tidak mencari pembaruan dan membawa Anda ke unduhan. Sebelumnya, tombol itu tidak melakukan apa pun.",
+        "ja": "独自のサーバーを使用している場合、**設定** → **アップデート** に、アプリがアップデートを確認しないことが表示され、ダウンロードへ移動できるようになりました。以前は、そこのボタンを押しても何も起きませんでした。",
+        "ko": "자체 서버를 사용하면 이제 **설정** → **업데이트**에서 앱이 업데이트를 찾지 않는다고 알려 주고 다운로드로 안내합니다. 이전에는 그 버튼을 눌러도 아무 일도 일어나지 않았습니다.",
+        "zh-CN": "使用自己的服务器时，**设置** → **更新** 现在会说明应用不会查找更新，并带您前往下载。以前，那里的按钮没有任何作用。",
+        "zh-TW": "使用自己的伺服器時，**設定** → **更新** 現在會說明應用程式不會尋找更新，並帶您前往下載。以前，那裡的按鈕沒有任何作用。",
+        "th": "เมื่อใช้เซิร์ฟเวอร์ของตัวเอง **การตั้งค่า** → **อัปเดต** จะแจ้งว่าแอปไม่ค้นหาอัปเดตและพาคุณไปยังหน้าดาวน์โหลด ก่อนหน้านี้ปุ่มนั้นไม่ทำงานใดๆ",
+        "hi": "अपने सर्वर के साथ, **सेटिंग्स** → **अद्यतन** अब बताता है कि ऐप अपडेट नहीं खोजता और आपको डाउनलोड तक ले जाता है। पहले वहाँ का बटन कुछ नहीं करता था।",
+        "bn": "নিজস্ব সার্ভার থাকলে **সেটিংস** → **আপডেট** এখন জানায় যে অ্যাপটি আপডেট খোঁজে না এবং আপনাকে ডাউনলোডে নিয়ে যায়। আগে সেখানকার বোতামটি কিছুই করত না।",
+        "ur": "اپنے سرور کے ساتھ، **ترتیبات** → **اپڈیٹس** اب بتاتا ہے کہ ایپ اپ ڈیٹس تلاش نہیں کرتی اور آپ کو ڈاؤن لوڈ تک لے جاتا ہے۔ پہلے وہاں کا بٹن کچھ نہیں کرتا تھا۔",
+        "gn": "Nde servidor teéva reheve, **Ñemboheko** → **Ñembopyahu** he'i ko'ág̃a pe app ndohekaiha ñembopyahu ha nderaha pe descarga-pe. Yma, upe votõ ndojapói mba'eve."
       }
     },
     {
