@@ -35,7 +35,7 @@ python3 ficha.py --pasta ../dados-de-teste --empresa LOJA-A --registrar ficha.js
 python3 ficha.py --pasta ../dados-de-teste --empresa LOJA-A --historico
 ```
 
-O primeiro comando grava uma ficha fictícia. O segundo lê as versões. Use o primeiro só após revisar conteúdo, autorização e destino. O identificador do campo deve refletir o fato e o período de efeito. Use outro identificador para período futuro, mantendo o atual. A versão anterior é zero ao criar. Na correção do mesmo fato use a versão exibida, sem apagar o registro anterior. Um conflito impede o lote inteiro. Use o histórico para recompor o passado ou aplicar fatos futuros. Marque vínculos encerrados e registre a data. A retenção e o descarte incluem cópias de segurança e devem seguir as regras do responsável.
+O primeiro comando grava uma ficha fictícia em arquivo local, separado das memórias do aplicativo. A pessoa pode rodá-lo depois de revisar conteúdo, autorização e destino; o Agente não grava essa ficha. O segundo comando lê as versões. O identificador do campo deve refletir o fato e o período de efeito. Use outro identificador para período futuro, mantendo o atual. A versão anterior é zero ao criar. Na correção do mesmo fato use a versão exibida, sem apagar o registro anterior. Um conflito impede o lote inteiro. Use o histórico para recompor o passado ou aplicar fatos futuros. Marque vínculos encerrados e registre a data. A retenção e o descarte incluem cópias de segurança e devem seguir as regras do responsável.
 
 ## Monitor público
 

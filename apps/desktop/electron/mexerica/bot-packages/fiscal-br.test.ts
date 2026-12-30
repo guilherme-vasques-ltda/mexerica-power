@@ -46,6 +46,27 @@ test('the first conversation and guide ship with the commands they describe', ()
   }
 })
 
+test('company notes are returned to the person, not written to personal or team memory', () => {
+  const bot = manifest.bots[0]!
+
+  assert.match(bot.memories.join('\n'), /sem gravar nas memórias pessoais ou da equipe/u)
+  assert.match(bot.instructions, /A mesma conversa mistura históricos/u)
+  assert.match(bot.instructions, /Não grave em memória pessoal ou da equipe/u)
+  assert.match(bot.commands.find((command) => command.key === 'memoria')!.prompt, /Não grave/u)
+  assert.match(read('empresa-br/memoria.md'), /Não grave fatos fiscais nas memórias/u)
+  for (const [path, value] of Object.entries(files))
+    assert.doesNotMatch(strFromU8(value), /\b(?:save_memory|notebook_save)\b/u, path)
+})
+
+test('routines about company deadlines say what could not be checked when data is missing', () => {
+  for (const key of ['vencimentos', 'memoria', 'fechamento']) {
+    const routine = manifest.bots[0]!.schedules.find((item) => item.key === key)!
+
+    assert.match(routine.prompt, /Não consegui conferir seus prazos ou pendências/u, key)
+    assert.match(routine.prompt, /Não diga que não há nada a vencer/u, key)
+  }
+})
+
 test('the state and capital directories each include all 27 jurisdictions with links', () => {
   const states =
     'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ')
