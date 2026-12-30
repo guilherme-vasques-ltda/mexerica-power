@@ -168,6 +168,7 @@ test('an answer edited while confirmation loads is not removed', async () => {
 
   conversation = () => {
     started.resolve()
+
     return pending.promise
   }
   const waiting = read()
@@ -207,6 +208,7 @@ test('a result taken before an account change does not remove drafts on the new 
 
   conversation = () => {
     started.resolve()
+
     return pending.promise
   }
   const waiting = read()

@@ -40,21 +40,18 @@ export async function pruneClosedDrafts(
   signal: AbortSignal,
 ) {
   const current = () =>
-    !signal.aborted &&
-    !accountLeft() &&
-    accountScoped('') === snapshot.scope &&
-    navigator.onLine !== false
+    !signal.aborted && !accountLeft() && accountScoped('') === snapshot.scope && navigator.onLine
 
   if (!current()) return
   const listed = new Map(pending.map((conversation) => [conversation.sessionId, conversation]))
   const confirmations = new Map<string, AgentConversation | undefined>()
-  const missing: Array<{
+  const missing: {
     kind: 'words' | 'files'
     key: string
     id: string
     session: string
     heldAs: string
-  }> = []
+  }[] = []
 
   const awaiting = (id: string, session: string, heldAs: string) =>
     answerStillSending(heldAs) || answerStillSending(`mexerica-topic:${session}:${id}`)

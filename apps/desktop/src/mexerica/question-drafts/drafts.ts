@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { accountLeft, accountScoped } from '../../app/accountStorage.ts'
 
-import { dropKeptAnswers, keepAnswer, keptChanges, onKeptElsewhere } from './kept.ts'
+import { dropKeptAnswers, keepAnswer, keptChanges, keptSnapshot, onKeptElsewhere } from './kept.ts'
 
 import type { QuestionState } from '../../components/agent/panel/decisionFormModel.ts'
 import type { UnsentPlace } from '../../views/inbox/unsentAnswers.ts'
@@ -150,7 +150,7 @@ export function settleRevisedDraft(
   const held = latestDraft(place)
 
   if (!place || held?.place.of === place.of) return false
-  if (!accountScoped('')) {
+  if (!keptSnapshot()) {
     if (held) putDraft({ place, states: OUTDATED })
 
     return false
