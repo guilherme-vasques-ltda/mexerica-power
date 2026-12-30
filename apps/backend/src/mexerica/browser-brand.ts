@@ -33,7 +33,7 @@ export const browserCopy = {
     appFallback: 'Um app',
     wantsAccess: (app: string) => `<b>${app}</b> quer se conectar à sua conta do Mexerica.`,
     scope: (scope: string) =>
-      `Permissão: <b>${scope}</b> — conversar com o agente do Mexerica em seu nome.`,
+      `Permissão: <b>${scope}</b> — conversar com o Agente, responder a perguntas, aprovar ações em seu nome e iniciar trabalhos que podem agir sem pedir confirmação.`,
     returnsHere: 'O código volta para um app <b>neste computador</b>.',
     returnsTo: (host: string) => `O código vai para <b>${host}</b>.`,
     unverified: 'App não verificado. Só continue se você iniciou esta conexão.',

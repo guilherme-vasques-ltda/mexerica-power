@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { db } from '@/lib/db'
 import { verifyEmailOtp } from '@/lib/email-otp'
 import { AppError } from '@/lib/errors'
@@ -8,6 +9,7 @@ import { clearAvatarReview, deleteUserAvatars } from '@/lib/identity/avatar-uplo
 import { signInWithPassword } from '@/lib/identity/password'
 import { users } from '@/lib/identity/shared'
 import { deleteAllPersonalCredentials } from '@/lib/personal-credentials'
+import { setAsideSignIns } from '@/mexerica/credential-ends'
 import { endConnectionsOf } from '@/mexerica/external-mcp/store'
 import { ownsSharedTeam } from '@/mexerica/team-data/origin/account-teams'
 import { endLiveCallsOf } from '@/mexerica/voice/live-calls'
@@ -63,7 +65,9 @@ export async function requestAccountDeletion(user: NuphosUser, input: unknown) {
 /** What a deletion ends as soon as it is asked for. */
 export async function endAccountUse(userId: string) {
   endLiveCallsOf(userId)
-  // Stop acting as this member at GitHub / Linear right away.
+  // Stop acting as this member at GitHub / Linear right away. With an eraser to try again, a
+  // sign-in the service did not end is kept for it.
+  if (config.mexericaAccountErasure.mode === 'erase') await setAsideSignIns(userId)
   await deleteAllPersonalCredentials(userId)
   await endConnectionsOf(userId)
   await clearAvatarReview(userId)

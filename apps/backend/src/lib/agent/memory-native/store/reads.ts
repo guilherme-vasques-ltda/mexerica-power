@@ -79,3 +79,35 @@ export async function getMemoryRecord(
     ...LIVE_RECORD_FILTER,
   })
 }
+
+/** Current guidance for a conversation, with the same recall scope as playbook search. */
+export async function listPublishedGuidance({
+  teamId,
+  userId,
+  conversationId,
+  limit,
+}: {
+  teamId: string
+  userId: string
+  conversationId: string
+  limit: number
+}) {
+  const viewer = await playbookScope(teamId, { userId, conversationId })
+  const rows = await playbookRows({ ...viewer, status: 'active' })
+    .project<Pick<AgentTeamMemory, '_id' | 'gene' | 'revision'>>({ gene: 1, revision: 1 })
+    .sort({ updatedAt: -1 })
+    .limit(limit)
+    .toArray()
+
+  return rows.map(({ _id, gene, revision }) => ({
+    id: _id.toHexString(),
+    revision,
+    clauses: [
+      gene.title,
+      ...gene.triggerSignals,
+      ...gene.investigationPath.flatMap(({ action, check }) => [action, check]),
+      ...gene.traps,
+      ...gene.doNotUseWhen,
+    ],
+  }))
+}

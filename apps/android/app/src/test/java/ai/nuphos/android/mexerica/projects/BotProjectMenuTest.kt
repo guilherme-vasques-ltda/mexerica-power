@@ -117,7 +117,7 @@ class BotProjectMenuTest {
     /** Opens the menu of [row] and says whether it offers a project. */
     private fun offers(row: String): Boolean {
         compose.onNodeWithTag("chat-row:$row").performTouchInput { longClick() }
-        compose.waitUntil(20_000) { compose.onAllNodesWithText("Pin Bot").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(20_000) { compose.onAllNodesWithText("Pin Agent").fetchSemanticsNodes().isNotEmpty() }
         return compose.onAllNodesWithText("Project").fetchSemanticsNodes().isNotEmpty()
     }
 
@@ -139,7 +139,7 @@ class BotProjectMenuTest {
     @Test fun aTeammatesBot() = assertEquals(false, offers("c2"))
 
     @Test fun aRefusedMoveSaysWhy() {
-        refusal = "Bots other people talk to can only join projects the whole team sees."
+        refusal = "Agents other people talk to can only join projects the whole team sees."
         offers("fresh")
         choose()
         compose.waitUntil(20_000) { compose.onAllNodesWithText(refusal!!).fetchSemanticsNodes().isNotEmpty() }

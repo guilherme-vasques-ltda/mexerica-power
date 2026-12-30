@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { redactTokenShapesSync } from '@/lib/secrets/scan'
-import { decodedText } from '@/mexerica/secrets/decoded-text'
+import { decodedText, fieldPrefix, maskedObject } from '@/mexerica/secrets/decoded-text'
 import { onlyOpensKey, pendingKeyStart, wordContext } from '@/mexerica/secrets/pending-key'
 
 import { redactSignedTokens } from './mcp-token'
@@ -160,12 +160,17 @@ function heldBack(emit: (text: string, metadata?: PreviewTextMetadata) => void) 
   }
 }
 
-function mapStrings(value: unknown): unknown {
-  if (typeof value === 'string') return redactTokenShapesSync(value)
-  if (Array.isArray(value)) return value.map(mapStrings)
+function mapStrings(value: unknown, prefix = ''): unknown {
+  if (typeof value === 'string') return redactTokenShapesSync(prefix + value).slice(prefix.length)
+  if (Array.isArray(value)) return value.map((item) => mapStrings(item, prefix))
   if (!value || typeof value !== 'object') return value
 
-  return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, mapStrings(inner)]))
+  return maskedObject(
+    Object.entries(value).map(([key, inner]) => [
+      redactTokenShapesSync(key),
+      mapStrings(inner, fieldPrefix(key)),
+    ]),
+  )
 }
 
 // Tool calls and runtime snapshots carry command lines and terminal output,

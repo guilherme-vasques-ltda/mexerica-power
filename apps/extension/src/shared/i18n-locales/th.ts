@@ -197,6 +197,7 @@ export const TH: Record<MessageKey, string> = {
   aboutOpensInBrowser: 'เปิดในเบราว์เซอร์',
   aboutLinkDocumentation: 'เอกสาร',
   aboutLinkWebsite: 'เว็บไซต์',
+  aboutLinkSupport: 'ติดต่อฝ่ายสนับสนุน',
   aboutLinkTerms: 'ข้อกำหนดการให้บริการ',
   aboutLinkPrivacy: 'นโยบายความเป็นส่วนตัว',
   aboutLinkSecurity: 'ความปลอดภัย',

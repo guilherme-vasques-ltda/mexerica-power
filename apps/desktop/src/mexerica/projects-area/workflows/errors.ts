@@ -3,6 +3,9 @@ import { t } from '../../../i18n/index.ts'
 
 import {
   isAutomationNotStopped,
+  isConfirmationOff,
+  isConfirmationRequestInvalid,
+  isConfirmationSourceInvalid,
   isRepairBusy,
   isRepairChanged,
   isRepairConversationShared,
@@ -34,11 +37,30 @@ function repairProblem(error: unknown): string | null {
 }
 
 /** Says in words why a workflow action failed; anything unexpected goes through toast.apiError. */
-export function notifyWorkflowError(error: unknown, fallbackTitle: string): void {
+export function notifyWorkflowError(
+  error: unknown,
+  fallbackTitle: string,
+  typedInput = false,
+): void {
   const repair = repairProblem(error)
 
   if (repair) {
     toast.error(repair)
+
+    return
+  }
+  if (isConfirmationSourceInvalid(error)) {
+    toast.error(fallbackTitle, t('Check the webhook, event and timeout'))
+
+    return
+  }
+  if (isConfirmationRequestInvalid(error)) {
+    toast.error(fallbackTitle, t('Check the request and try again.'))
+
+    return
+  }
+  if (isConfirmationOff(error)) {
+    toast.error(fallbackTitle)
 
     return
   }
@@ -90,5 +112,9 @@ export function notifyWorkflowError(error: unknown, fallbackTitle: string): void
 
     return
   }
-  toast.apiError(fallbackTitle, error)
+  toast.apiError(
+    fallbackTitle,
+    error,
+    typedInput ? { fallback: t('Check your connection and try again.') } : undefined,
+  )
 }

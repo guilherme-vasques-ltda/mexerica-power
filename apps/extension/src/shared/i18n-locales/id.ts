@@ -204,6 +204,7 @@ export const ID: Record<MessageKey, string> = {
   aboutOpensInBrowser: 'Terbuka di browser',
   aboutLinkDocumentation: 'Dokumentasi',
   aboutLinkWebsite: 'Situs web',
+  aboutLinkSupport: 'Hubungi dukungan',
   aboutLinkTerms: 'Ketentuan layanan',
   aboutLinkPrivacy: 'Kebijakan privasi',
   aboutLinkSecurity: 'Keamanan',

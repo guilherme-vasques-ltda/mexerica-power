@@ -14,6 +14,7 @@ import {
   revokeReadsGateState,
 } from '@/mexerica/scheduled-gate/reads/state'
 import { assertReadsHolder, revokeReadsConsent } from '@/mexerica/scheduled-gate/reads/validate'
+import { assertQuoteTarget } from '@/mexerica/item-jobs/quote-target'
 import { assertItemJobsTarget } from '@/mexerica/item-jobs/target'
 import { parsePlaceStart } from '@/mexerica/place-automations/place'
 import { assertAgentKeepsStopPoints, assertStopPointsTarget } from '@/mexerica/stop-points/points'
@@ -22,7 +23,7 @@ import { parseTriggerPrecheck } from '@/mexerica/trigger-precheck'
 import { assertRepairRevision, repairInTime, repairMark } from '@/mexerica/trigger-repair-write'
 
 import { assertTriggerAccess } from '../trigger-access'
-import { agentTriggers, triggerConfigRevisionFilter } from '../trigger-db'
+import { agentTriggers, triggerConfigRevisionFilter, triggerScheduleSince } from '../trigger-db'
 import { changedBy, writeTrigger } from '../trigger-history'
 import { parsePayloadFilters } from '../trigger-payload-filter'
 
@@ -78,6 +79,11 @@ export async function updateTrigger(
   await assertStopPointsTarget(patch.stopPoints, trigger.targetSessionId)
   await assertItemJobsTarget(patch.itemJobs, trigger.targetSessionId)
   assertAgentKeepsStopPoints(actor, trigger.stopPoints, patch.stopPoints)
+  if (patch.requireQuote === true)
+    await assertQuoteTarget(trigger, actor, patch.itemJobs ?? trigger.itemJobs)
+  const requireQuote =
+    patch.itemJobs === false ? false : (patch.requireQuote ?? trigger.requireQuote ?? false)
+  const quoteChanged = requireQuote !== (trigger.requireQuote ?? false)
 
   const nextName =
     typeof patch.name === 'string' && patch.name.trim()
@@ -201,6 +207,7 @@ export async function updateTrigger(
   const filtersChanged =
     JSON.stringify(nextFilters ?? []) !== JSON.stringify(trigger.payloadFilters ?? [])
   const enabledChanged = nextEnabled !== trigger.enabled
+  const scheduleChanged = cronChanged || timeZoneChanged || enabledChanged
   const expiresAtChanged =
     patch.expiresAt !== undefined && patch.expiresAt?.getTime() !== trigger.expiresAt?.getTime()
   const timeoutChanged =
@@ -211,6 +218,25 @@ export async function updateTrigger(
     JSON.stringify(patch.stopPoints) !== JSON.stringify(trigger.stopPoints ?? [])
   const itemJobsChanged =
     patch.itemJobs !== undefined && patch.itemJobs !== (trigger.itemJobs ?? false)
+  const reserveChanged =
+    patch.reserve !== undefined &&
+    JSON.stringify(trigger.reserve ?? null) !== JSON.stringify(patch.reserve)
+
+  if (
+    reserveChanged &&
+    (trigger.triggerType !== 'cron' ||
+      actorId !== trigger.userId ||
+      (typeof actor !== 'string' && actor.agentCaller))
+  )
+    throw new AppError(403, 'forbidden', 'Only the owner may defer a schedule')
+  if (reserveChanged && patch.reserve && trigger.personalReads)
+    throw new AppError(409, 'invalid_request', 'This private schedule uses a different balance')
+  if (
+    reserveChanged &&
+    patch.reserve &&
+    ((patch.itemJobs ?? trigger.itemJobs) || nextPrecheck || nextGate?.kind === 'exec')
+  )
+    throw new AppError(409, 'invalid_request', 'This schedule cannot wait for a balance reset')
   const notifyModeChanged =
     patch.notifyMode !== undefined && patch.notifyMode !== (trigger.notifyMode ?? 'always')
   const substantiveChanged =
@@ -222,7 +248,9 @@ export async function updateTrigger(
     timeoutChanged ||
     stopPointsChanged ||
     itemJobsChanged ||
+    quoteChanged ||
     notifyModeChanged ||
+    reserveChanged ||
     filtersChanged ||
     webhookAuthModeChanged ||
     webhookSigningSecretChanged ||
@@ -279,6 +307,8 @@ export async function updateTrigger(
       ...(timeoutChanged && patch.timeoutSeconds ? { timeoutSeconds: patch.timeoutSeconds } : {}),
       ...(stopPointsChanged && patch.stopPoints?.length ? { stopPoints: patch.stopPoints } : {}),
       ...(itemJobsChanged && patch.itemJobs ? { itemJobs: true } : {}),
+      ...(quoteChanged && requireQuote ? { requireQuote: true } : {}),
+      ...(reserveChanged ? { reserve: patch.reserve } : {}),
       ...(notifyModeChanged ? { notifyMode: patch.notifyMode } : {}),
       ...(filtersChanged && nextFilters?.length ? { payloadFilters: nextFilters } : {}),
       ...(webhookAuthModeChanged && nextWebhookAuthMode
@@ -289,6 +319,11 @@ export async function updateTrigger(
       ...(composioChanged && nextComposio ? { composio: nextComposio } : {}),
       ...(placeChanged && nextPlace ? { place: nextPlace } : {}),
     }
+
+    // On the first edit of a legacy row, keep the previous conservative bound.
+    if (trigger.triggerType === 'cron' && (scheduleChanged || !trigger.scheduleEffectiveAt))
+      $set.scheduleEffectiveAt = scheduleChanged ? $set.updatedAt : triggerScheduleSince(trigger)
+
     const updated: AgentTrigger = {
       ...trigger,
       ...$set,
@@ -300,6 +335,7 @@ export async function updateTrigger(
     if (timeoutChanged && patch.timeoutSeconds === null) delete updated.timeoutSeconds
     if (stopPointsChanged && !patch.stopPoints?.length) delete updated.stopPoints
     if (itemJobsChanged && !patch.itemJobs) delete updated.itemJobs
+    if (quoteChanged && !requireQuote) delete updated.requireQuote
     if (webhookSigningSecretCleared) delete updated.webhookSigningSecret
     if (gateChanged && !nextGate) delete updated.scheduledGate
     if (precheckChanged && !nextPrecheck) delete updated.precheck
@@ -310,8 +346,17 @@ export async function updateTrigger(
     const update: UpdateFilter<AgentTrigger> = { $set }
     const $unset: Record<string, true> = {}
 
+    if (trigger.reserveWait) {
+      $unset.reserveWait = true
+      delete updated.reserveWait
+      updated.reserveOutcome = {
+        status: 'cancelled',
+        slot: trigger.reserveWait.slot,
+      }
+      $set.reserveOutcome = updated.reserveOutcome
+    }
     // A missed-run marker belongs to the schedule it was raised for.
-    if (cronChanged || timeZoneChanged || enabledChanged) $unset.missedRunAt = true
+    if (scheduleChanged) $unset.missedRunAt = true
     // The reason it was paused for, which its owner has now acted on.
     if (enabledChanged && nextEnabled) $unset.executionAuthorizationError = true
     const armed = humanArmUpdate(actor, enabledChanged && nextEnabled)
@@ -322,6 +367,7 @@ export async function updateTrigger(
     if (timeoutChanged && patch.timeoutSeconds === null) $unset.timeoutSeconds = true
     if (stopPointsChanged && !patch.stopPoints?.length) $unset.stopPoints = true
     if (itemJobsChanged && !patch.itemJobs) $unset.itemJobs = true
+    if (quoteChanged && !requireQuote) $unset.requireQuote = true
     if (precheckChanged && !nextPrecheck) $unset.precheck = true
     if (precheckChanged) $unset.precheckState = true
     if (filtersChanged && !nextFilters?.length) $unset.payloadFilters = true
@@ -388,8 +434,7 @@ export async function updateTrigger(
   if (previousInstanceId && previousInstanceId !== updated.composio?.triggerInstanceId)
     await releaseComposioInstance(trigger.composio, _id)
 
-  const reconcileCron =
-    trigger.triggerType === 'cron' && (cronChanged || timeZoneChanged || enabledChanged)
+  const reconcileCron = trigger.triggerType === 'cron' && scheduleChanged
 
   await reconcileUpdatedCronTrigger({
     _id,

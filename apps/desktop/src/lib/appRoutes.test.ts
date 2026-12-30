@@ -132,6 +132,12 @@ const CASES: { name: string; nav: NavigationSnapshot }[] = [
         '11111111-1111-1111-1111-111111111111/deliverables/33333333-3333-3333-3333-333333333333',
     }),
   },
+  {
+    name: 'project Wiki decision',
+    nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.projects', {
+      filter: '11111111-1111-1111-1111-111111111111/wiki/33333333-3333-3333-3333-333333333333',
+    }),
+  },
   { name: 'schedule', nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.schedule') },
   {
     name: 'personal tasks',

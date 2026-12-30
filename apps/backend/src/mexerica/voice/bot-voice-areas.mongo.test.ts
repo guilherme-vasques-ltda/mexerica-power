@@ -162,7 +162,7 @@ function harness(overrides: Partial<Parameters<typeof memoryDeps>[0]> = {}, sett
       conversation: async (_c, sessionId) => {
         if (!conversations.has(sessionId)) throw new AppError(404, 'not_found', 'Missing fixture')
 
-        return team
+        return { teamId: team }
       },
     },
   } satisfies VoiceRouteDeps & { relay: Pick<RelayDeps, 'slots' | 'conversation'> }

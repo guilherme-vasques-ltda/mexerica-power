@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { refreshSkills } from '@/mexerica/skill-validation/refresh'
 import { createHash } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
@@ -12,12 +14,7 @@ import { skillPackageDigest, SKILL_SCAN_POLICY } from '@/mexerica/skill-validati
 
 import { collectSkillFiles, getBuiltinSkillsDirectory } from './inject'
 import { safeJoinUnder } from './safe-path'
-import {
-  getScopeSyncRevision,
-  getSkillsCacheRoot,
-  isSkillsStoreConfigured,
-  syncScope,
-} from './sync'
+import { getScopeSyncRevision, getSkillsCacheRoot } from './sync'
 
 const FINGERPRINT_FILE = '.merge-fingerprint'
 
@@ -145,12 +142,13 @@ async function materializeMergeTree(
  */
 export async function materializeMergedSkillsDir(
   teamId?: string | null,
+  stale: ReadonlySet<string> = new Set(),
 ): Promise<MergedSkillsResult> {
   const core = await builtinRevision()
   const teamScope = teamId ? `teams/${teamId}` : null
-  const global = await approvedScopePackages('global')
+  const global = await approvedScopePackages('global', stale)
   const team = teamScope
-    ? await approvedScopePackages(teamScope)
+    ? await approvedScopePackages(teamScope, stale)
     : new Map<string, Map<string, Buffer>>()
   const builtinNames = core.map(([name]) => name)
 
@@ -222,26 +220,19 @@ async function removeOtherTrees(teamId: string | null | undefined, keep: string)
   }
 }
 
-export async function syncSharedSkills(teamId?: string | null): Promise<void> {
-  if (isSkillsStoreConfigured()) {
-    // A scope whose sync fails serves its last-cached revision, or builtin skills. Settled, not
-    // Promise.all: a failure must not let the caller read the other scope while it is being written.
-    await Promise.allSettled([
-      syncScope('global'),
-      ...(teamId ? [syncScope(`teams/${teamId}`)] : []),
-    ])
-  }
+export function syncSharedSkills(teamId?: string | null, waitMs?: number) {
+  return refreshSkills(['global', ...(teamId ? [`teams/${teamId}`] : [])], waitMs)
 }
 
 export async function resolveSkillsDirectory(teamId?: string | null): Promise<string> {
-  await syncSharedSkills(teamId)
+  const stale = await syncSharedSkills(teamId)
   const globalRevision = await getScopeSyncRevision('global')
   const teamRevision = teamId ? await getScopeSyncRevision(`teams/${teamId}`) : null
 
   if (!globalRevision && !teamRevision) {
     return getBuiltinSkillsDirectory()
   }
-  const merged = await materializeMergedSkillsDir(teamId)
+  const merged = await materializeMergedSkillsDir(teamId, stale)
 
   return merged.skillNames.length === (await builtinRevision()).length
     ? getBuiltinSkillsDirectory()

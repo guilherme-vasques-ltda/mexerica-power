@@ -5,4 +5,6 @@
     <string name="mexerica_offline_unconfirmed">डिलीवरी अपुष्ट</string>
     <string name="mexerica_offline_not_sent">संदेश नहीं भेजा गया</string>
     <string name="mexerica_offline_try_now">अभी प्रयास करें</string>
+    <string name="mexerica_offline_read">संदेश देखें</string>
+    <string name="mexerica_offline_read_first">पहला लंबित संदेश देखें</string>
 </resources>

@@ -52,7 +52,7 @@ struct BergaHomePage: View {
                 }
                 .layoutPriority(-1)
                 activityPanel(jobs, detailLimit: space.size.height * 0.45)
-                write
+                write.padding(.bottom, 16)
             }
             .frame(maxWidth: 560)
             .padding(.horizontal, 18)

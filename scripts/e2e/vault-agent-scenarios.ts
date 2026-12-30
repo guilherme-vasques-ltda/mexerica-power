@@ -6,7 +6,7 @@ import { readFileSync, statSync } from 'node:fs'
 import { agentLog } from './agent-log.ts'
 import { appDeviceId, backendLog } from './backend-log.ts'
 import { calledTool } from './computer-scenarios.ts'
-import { newTask, send } from './ui.ts'
+import { newTask, openFromSearch, send } from './ui.ts'
 
 import type { Scenario } from './ui.ts'
 
@@ -24,12 +24,7 @@ export const vaultAgentScenarios: Scenario[] = [
       const value = `fictional-e2e-${randomUUID()}`
 
       // This app joins the Vault and saves an item, which goes to this computer.
-      await page
-        .getByRole('button', { name: /^Search/ })
-        .first()
-        .click()
-      await page.getByPlaceholder(/^Search Agents/).fill('User settings')
-      await page.getByRole('option', { name: 'User settings' }).first().click()
+      await openFromSearch(page, 'Settings')
       await page.getByRole('button', { name: 'Vault', exact: true }).click()
       await page.getByRole('button', { name: 'Add this computer' }).click()
       await page.getByRole('textbox', { name: 'Name' }).fill('agent-token')

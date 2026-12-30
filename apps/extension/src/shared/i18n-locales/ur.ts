@@ -202,6 +202,7 @@ export const UR: Record<MessageKey, string> = {
   aboutOpensInBrowser: 'آپ کے براؤزر میں کھلتا ہے',
   aboutLinkDocumentation: 'دستاویزات',
   aboutLinkWebsite: 'ویب سائٹ',
+  aboutLinkSupport: 'سپورٹ سے رابطہ کریں',
   aboutLinkTerms: 'سروس کی شرائط',
   aboutLinkPrivacy: 'رازداری کی پالیسی',
   aboutLinkSecurity: 'سیکورٹی',

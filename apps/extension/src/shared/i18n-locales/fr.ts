@@ -205,6 +205,7 @@ export const FR: Record<MessageKey, string> = {
   aboutOpensInBrowser: 'S’ouvre dans votre navigateur',
   aboutLinkDocumentation: 'Documentation',
   aboutLinkWebsite: 'Site web',
+  aboutLinkSupport: 'Contacter l’assistance',
   aboutLinkTerms: 'Conditions d’utilisation',
   aboutLinkPrivacy: 'Politique de confidentialité',
   aboutLinkSecurity: 'Sécurité',

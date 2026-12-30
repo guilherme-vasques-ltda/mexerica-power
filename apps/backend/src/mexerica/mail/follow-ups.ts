@@ -6,6 +6,7 @@ import { readPreferences } from '../berga/brief-store'
 
 import { getAccount, mailAccounts, owned } from './accounts'
 import { mailErrors } from './errors'
+import { privateDecisionDeadline, validateDecisionLink } from './follow-up-decision'
 import { allowed, canCheck, currentWatch, followUpsEnabled, watchAccount } from './follow-up-guard'
 import { readWatch } from './follow-up-inspect'
 import { gmailId, sourcePeer } from './follow-up-policy'
@@ -113,7 +114,19 @@ async function change(
       current.deadlineVersion === action.reviewedCheck
     )
       for (const evidence of current.deadlineEvidence ?? []) acceptedDeadlines.add(evidence)
-    rest.push({ ...schedule, acceptedDeadlines: [...acceptedDeadlines].slice(-32) })
+    const explicit = action.mode === 'reply' ? action.decisionLink : null
+    const decisionLink =
+      explicit === undefined
+        ? current?.decisionLink
+        : explicit === null
+          ? undefined
+          : await validateDecisionLink(ctx.scope, explicit)
+
+    rest.push({
+      ...schedule,
+      ...(decisionLink ? { decisionLink } : {}),
+      acceptedDeadlines: [...acceptedDeadlines].slice(-32),
+    })
   } else if (action.action === 'snooze') {
     if (!current) throw mailErrors.notFound()
     future(action.until, ctx.now().getTime())
@@ -156,6 +169,15 @@ async function list(ctx: WatchContext) {
         continue
       const { messageId, mode, reference, dueAt, timeZone, nextAt, version, checkedAt } = item
 
+      const decision = interrupt ? await privateDecisionDeadline(ctx.scope, item) : undefined
+
+      if (
+        decision &&
+        (!(await canCheck(ctx)) ||
+          !(await allowed(ctx, row, item.consent)) ||
+          !(await currentWatch(ctx, row, item)))
+      )
+        continue
       result.push({
         accountId: row._id,
         address: row.address,
@@ -167,6 +189,7 @@ async function list(ctx: WatchContext) {
         nextAt,
         version,
         checkedAt,
+        ...decision,
         state: interrupt ? (item.state ?? ('scheduled' as const)) : ('paused' as const),
       })
     }

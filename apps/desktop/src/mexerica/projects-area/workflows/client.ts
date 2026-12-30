@@ -4,6 +4,7 @@
 import { ProjectBridgeError, projectRequest as request } from '../project-bridge.ts'
 
 import { isWorkflowId } from './contract.ts'
+import { parseHandoffPreview } from './parse-recovery.ts'
 import { parseStoppedAutomations } from './parse-repair.ts'
 import {
   parseWorkflow,
@@ -13,6 +14,7 @@ import {
 } from './parse.ts'
 
 import type {
+  HandoffPreviewRequest,
   RecoverAnswer,
   RunDecision,
   StoppedAutomation,
@@ -76,11 +78,30 @@ export async function createWorkflow(
   return workflowAnswer(await request(teamId, { kind: 'createWorkflow', projectId, draft }))
 }
 
+export async function saveWorkflowDraft(
+  teamId: string,
+  projectId: string,
+  workflowId: string,
+  revision: number,
+  draft: WorkflowDraft,
+): Promise<Workflow> {
+  return workflowAnswer(
+    await request(teamId, {
+      kind: 'saveWorkflowDraft',
+      projectId,
+      workflowId: checkedId(workflowId),
+      revision,
+      draft,
+    }),
+  )
+}
+
 export async function setWorkflowEnabled(
   teamId: string,
   projectId: string,
   workflowId: string,
   enabled: boolean,
+  expectedRevision?: number,
 ): Promise<Workflow> {
   return workflowAnswer(
     await request(teamId, {
@@ -88,6 +109,7 @@ export async function setWorkflowEnabled(
       projectId,
       workflowId: checkedId(workflowId),
       enabled,
+      ...(expectedRevision !== undefined ? { expectedRevision } : {}),
     }),
   )
 }
@@ -108,7 +130,13 @@ export async function startWorkflowRun(
   teamId: string,
   projectId: string,
   workflowId: string,
-  options: { automationId?: string } = {},
+  options: {
+    expectedRevision?: number
+    automationId?: string
+    automationRevision?: number
+    confirmationRequest?: string
+    input?: string
+  } = {},
 ): Promise<WorkflowRun> {
   return runAnswer(
     await request(teamId, {
@@ -152,6 +180,26 @@ export async function recoverWorkflowRun(
       ...answer,
     }),
   )
+}
+
+export async function previewWorkflowHandoff(
+  teamId: string,
+  projectId: string,
+  runId: string,
+  answer: HandoffPreviewRequest,
+) {
+  const preview = parseHandoffPreview(
+    await request(teamId, {
+      kind: 'previewWorkflowHandoff',
+      projectId,
+      runId: checkedId(runId),
+      ...answer,
+    }),
+  )
+
+  if (!preview) throw new ProjectBridgeError('Unexpected handoff preview', 0)
+
+  return preview
 }
 
 export async function pauseWorkflowRun(
@@ -205,6 +253,10 @@ export const isRepairConversationShared = hasCode('repair_conversation_shared')
 export const isRepairOff = hasCode('repair_off')
 export const isRepairBusy = hasCode('repair_busy')
 export const isAutomationNotStopped = hasCode('automation_not_stopped')
+
+export const isConfirmationSourceInvalid = hasCode('invalid_confirmation_source')
+export const isConfirmationRequestInvalid = hasCode('invalid_confirmation_request')
+export const isConfirmationOff = hasCode('confirmations_off')
 
 export const isWorkflowCreatorGone = hasCode('workflow_creator_without_access')
 

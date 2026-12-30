@@ -23,6 +23,10 @@ In **Month** on Desktop, a day shows four or more upcoming times of the same aut
 
 Switch from **Week** to **Next 7 days** to see what your Agents and Berga will run from now through the end of the sixth day after today. Choose which Agents to show in the sidebar, including Berga when she has a routine. A routine that runs more than once on a day shows the remaining count and next time in one row. Select a row for the same details as in Week or Day. Paused and past runs are omitted. A Loop shows only its next scheduled check.
 
+### Investigating a stopped automation from the Inbox
+
+Select **Open automation** on a pause notice to read that routine's current state, even if another has the same name. The notice says when and why it stopped. If the routine changed, use its current notice. When your project has an eligible repair workflow, choose it and select **Find the cause** to start the investigation. Opening the notice only reads the case. Changes to the automation or its schedule require approval in the repair workflow.
+
 ## Triggers (Automations)
 
 On Desktop, when People and checks by reads are available, edit a scheduled automation in your own private task. In **Check before waking**, choose **A date in People is today**. Enter the exact label, choose one person or everyone, allow the check and test it. It compares the day and month in the schedule's time zone. The Agent receives only a signal, at most once per matching day for this step. It cannot read a contact or the year through this check. A changed schedule or instruction needs fresh permission. To stop the check from reading and waking the Agent, withdraw consent. Removing the check instead lets the automation run unconditionally.
@@ -45,6 +49,8 @@ Triggers wake an existing Agent or Job conversation automatically without anyone
 
 Open the automation in the conversation's side panel, in **Edit Agent → Automations**, or in its **Automation Calendar** details, then choose **Edit**. The owner can change the name, instructions, expiry, and (for scheduled automations) the schedule and time zone. The preview uses your local time. Saving updates the same automation: its conversation, past runs, failures, and usage stay in place. It does not turn the automation on or off.
 
+When you edit the schedule, time zone or expiry, the preview warns if the first upcoming run falls at or after the expiry. It shows both times in your local time zone. Choose **Adjust schedule** or **Adjust expiry** to go directly to that field and change it yourself.
+
 **Time limit per run** is optional, from **30 seconds to 30 minutes**. **Server default** restores the server's usual behavior. The clock starts when the Agent accepts the run, not while it waits in the queue. The limit applies to new runs that start an Agent turn, not to automations that post to a channel without starting their own turn. When time runs out, the turn stops and the run counts toward the five consecutive failures that pause an automation. Earlier actions are not undone; check what already happened before trying again. The control is hidden when the server is too old to support it.
 
 **Stop and ask me before…** is optional: write up to **10 points, one per line, up to 200 characters each**, such as "Sending the email". When a run reaches one, the Agent is asked to show a card with exactly what it is about to do and wait. The card also appears in your **Inbox** and on your phone. Approve it, refuse it, or write a change, and the work goes on from there. The other points still hold after your answer: the Agent is reminded of them each time the work goes on. If the Agent changes the question while you are reading it, an answer to the old version is not accepted: the card comes back with the new question for you to read and answer. This needs an up-to-date app.
@@ -61,6 +67,7 @@ Open the automation in the conversation's side panel, in **Edit Agent → Automa
 - **When a job fails,** what happens depends on whether it began. If it never started, for example because the AI was offline, a later run tries that item again, up to three jobs for the same version. If it began and stopped partway, or if that cannot be known, the item waits for you, even if it changes at the source: part of the work may be done. Open the job, check it, and choose **Handle again** if you want another.
 - **Stop points go along:** when the automation has **Stop and ask me before…** points, each job a run opens gets the points as they were in that run, in every message of the job and in the helper jobs it opens. They are still a request to the Agent, not a lock.
 - **See and redo:** the automation's editor shows what the last run did, such as "3 new · 1 redone · 12 already handled", and the list of items. **Open** goes to the job. **Handle again** makes the next run that finds the item open a new job for it; **Undo** takes that back.
+- **Private results in the Desktop Calendar:** The automation's owner can open an occurrence and choose **View results** to see the latest 100 items. The date and counts describe the most recent run that recorded items. For example, it may have deferred seven items at the time. **Pending items** shows what still needs work or review among the displayed items. **Completed jobs** shows confirmed completions with no outstanding quote. An opened job can still be in progress. You can open an item or its quote from the same list.
 - **What is kept:** the item's id and version at its source, its job and the dates, never its content. Only you see the list. An item no run has seen for 180 days is forgotten, and deleting the automation deletes its list.
 - **Waiting for a slot (Desktop):** a queued run can show whether this workflow or the team is full. When the app has no confirmed reason, it shows **Queued**. The label disappears when the run moves on. Waiting for a slot is different from waiting for your approval.
 - **Limits:** the Agent chooses the id of each item. If it uses one that changes from run to run, the item can be handled twice. Work the Agent does by itself, without opening a job, is not in the list.
@@ -76,9 +83,19 @@ Uncheck an area to revoke its access immediately. **Manage read access** lists g
 
 The pilot supports Desktop and the selected Mexerica AI route, with no model fallback. Abraçaí, shared conversations, projects, groups, bridges, manual runs, rehearsals and event or place starts have no scheduled read access. Schedules with external conditions, stop points or one job per item cannot use this pilot.
 
+### Require a quote for each order (Desktop)
+
+In the automation's editor, turn on **One job per item** and **Require one quote per order**. The second switch appears when the automation runs in a project where its Agent can create internal deliverables. It starts off. Each new job gets one new internal quote for its own order and keeps the same 20-job limit per run.
+
+The existing list shows work and quote status on their own lines. **Waiting** means the job is still under way. **Delivered** means **Open quote** can open the exact saved revision, even if the deliverable has a newer edit. **Quote missing** means the job finished and the check found no matching quote. **Unconfirmed** means the app could not verify it, for example if access changed or a version was removed. Use **Check job** to investigate. A report that says “quote created” helps you check the job and does not confirm a version. The app checks your access again when opening.
+
+A blocked automation that never started creates no work to check. A missing quote does not fail the work or repeat it. If you decide to try again, **Handle again** asks the next run to open a new job for that item. Review the quote before you choose to approve, export or send it.
+
 ### Try your next automation runs in a private Agent chat (Desktop)
 
 When you ask for the same automation agenda twice, Desktop may offer a weekly summary. **Try once** lets you confirm a preview that reads your Power automation schedule for the next seven days. The preview uses no Agent balance. It shows the next time each enabled scheduled automation runs.
+
+In the optional Desktop trial, only matching requests answered on different local days within a week count. Dismissing the offer hides it for that Agent, account and team on this device for 14 days. You can still schedule it yourself.
 
 After the preview, **Choose a schedule** opens the editor. Check the Agent, instructions, time zone and next run. **Create automation** saves the schedule. If the same routine already exists, Desktop opens it. Future runs may use the Agent’s balance. An Agent running this routine can read names and times in its owner's private internal conversation while access continues. No connector contents are part of the agenda. Turning off chat suggestions hides the offer.
 
@@ -93,6 +110,14 @@ On **Desktop**, open the **Automation calendar** in **Week** or **Day** view and
 - In **Month** view, clicking a day opens that day.
 - **Limit:** each team has a maximum number of active automations. When it is reached, pause or delete one first.
 - On **iPhone**, use **Areas → Automations** (below). On **Android**, ask an Agent in chat to create the automation. This form is only for schedules; webhooks and account events are also set up in chat.
+
+### Drafting a new automation with an Agent
+
+On Desktop, open a new automation from Calendar, select the conversation and use **Ask the Bot** with a goal. Name and instructions can fill the draft. If the Agent proposes a different schedule, check the preview and select **Apply** to replace the time picked in Calendar. For example, asking for Friday updates only when an order is late puts Friday in the schedule and the condition in the instructions. An edited field keeps the person's value. Switching the conversation or time zone discards a suggestion still writing. Review the destination and the next run, then select **Create automation**. Suggestions use the selected conversation's AI in a session without tools and are available when the server enables the feature.
+
+### Copy a scheduled automation on Desktop
+
+Open **Edit** on a scheduled automation you own and choose **Duplicate** when offered. Review the instructions for the new destination, choose a private conversation, and **Save draft**. The copy keeps the schedule, time zone, any future end date, and limits. It starts paused with its own history and permissions. Review which connections its destination uses before you rehearse or turn it on. Routines with separate account restrictions, a check before waking, or private reads cannot be copied with this form.
 
 ### Automations on iPhone
 
@@ -114,6 +139,10 @@ An automation can start **when you arrive** at a place or **when you leave** it,
 - **Pausing:** an automation paused on the iPhone and turned back on from Desktop or Android starts by place again only after you open the app on the iPhone once.
 - **Limits:** up to 20 places, each about 200 meters around the pin. It runs with only what you already allowed: arriving approves nothing.
 - The options are hidden when the server is too old or has them turned off. Exporting a team leaves these automations out and lists them to recreate.
+
+### When a scheduled run is missed
+
+If the scheduler misses a run, the next check can record it in the Automation Calendar and notify the owner after a 15-minute grace period. Editing the name or instructions keeps the missed run eligible for notice, and a new notice uses the saved name. Changing the schedule or time zone, or turning the automation back on, starts counting from that change. You can open the missed occurrence in the calendar to check what happened.
 
 ### Run an automation now
 
@@ -189,7 +218,7 @@ In **Edit**, choose **Insert field** to insert the automation name or start time
 
 - **The Agent has to say so.** Only when the Agent records "nothing new" with a one-line reason is the run quiet. If it does not, you are notified as usual.
 - **What always notifies you:** an error, the time limit, an approval request, a question or a plan waiting for you, and any run in which someone wrote to the Agent. In an Agent's chat, what the Agent posts stays there and notifies as usual.
-- **History:** **Edit** lists the latest five runs since the switch was turned on, as **Ran, with news**, **Ran, nothing new** (with the Agent's reason, which only the automation's owner sees) or **Did not finish**.
+- **Check recent runs on Desktop:** When there are run records, the row in the conversation's **Automations** panel or **Edit Agent → Automations** counts up to five recent runs. **Completed** includes runs with and without news. **Failed** means the run did not finish, and **Unconfirmed** means the result has yet to be recorded. Expand the row to see each run's date and result, newest first. **Edit** also shows the history. The automation's owner can see the Agent's reason when it was recorded.
 - **With Check before waking:** the two add up. That check decides whether the Agent wakes at all; this switch decides whether a run that happened notifies you.
 - **Phones:** iPhone and Android follow the switch, but it is changed on Desktop. It is hidden when the server is too old to support it.
 
@@ -224,6 +253,16 @@ Loops let an Agent schedule a future check on itself when waiting for something 
 - **Change summaries (optional):** a Loop progress report or final note can end with a `## Verdict` (or `## Veredito`) section listing `- ITEM: STATE - short reason` lines; the server stores the previous snapshot (one level deep) and exposes what was added, removed, or changed to Agents and the API. Malformed sections are flagged as a contract violation instead of guessing.
 - **Safety:** waking a loop never approves new actions; normal permission cards still apply. Proposals to pause, resume, or cancel a Loop require explicit confirmation and are refused if the Loop changed after the proposal card was created.
 
+## Goals
+
+On Desktop, open **Goals** in your Agent's details or in **Automation calendar → Loops**. Choose a number to reach, whether to be at or above it or at or below it, and a deadline. For example, choose “at most 5” and Friday evening to track how many orders are late. For the pilot, use your own list in **My tasks** or choose **Manual** and enter each measured value yourself.
+
+- For a task list, the goal counts incomplete, unarchived tasks that have passed their due day or exact due time. You select the list before saving. With a deadline but no due time, a task is late after its due day in your selected time zone. Appointments are left out.
+- The goal checks the list when you save it, at the frequency you chose, when you pick **Check now** and near its deadline. A manual goal waits for the value you enter. Its history keeps the target as it was for each check. You can immediately correct a manual reading to a different value. A missed check keeps the previous dated count without claiming success.
+- **Pause** stops checks. If the list can no longer be read, its last confirmed count stays and the goal pauses. When the schedule was missed and the deadline passed, the final result is **Not verified**.
+- In the **Control tower** overview, see goals that reached their target, stalled across three checks, lost their source or need a closer look after the deadline. Choose **Done** to close a reached goal. You can open **My tasks** to verify the source.
+- Reading a goal wakes no Agent, consumes no AI and sends no messages. Other people in the team do not see the goal. The server switch for Loops also turns off Goals. Editing actions outside the goal still use their normal permissions and approvals.
+
 ## Workflows
 
 A workflow is a short sequence of steps that runs inside one project, with an Agent doing the work and a person approving when needed. On the project page, open **Workflows** to create one from a template with **New workflow**, turn it on or off, start a run with **Start run**, approve a waiting step with **Approve** or **Ask for changes**, pause, resume or cancel runs, and remove a workflow.
@@ -232,13 +271,14 @@ A workflow is a short sequence of steps that runs inside one project, with an Ag
 - **After reading a plugin:** if you asked the Agent, in the same conversation, to read data through Mexerica Plugins and have not written to it since, its next agent steps can only read and say how they ended. The run moves on, but shows no summary from the Agent, because other people of the project can read it. Write to the Agent again to let the next steps work as usual.
 - **Approval:** when a workflow reaches a human approval stage it waits until a person who can see the project and is not a Viewer approves, rejects or cancels the run. A waiting approval costs nothing and holds no running slot; it waits until someone answers or cancels the run.
 - **Controls:** pause, resume or cancel a run at any time. Cancelling also cancels the work that had not started yet: the next steps will not start and the Agent is not woken for them. The step it was on says what happened: **Did not start**, **May still finish** when the Agent was already working, **Finished after the cancel** once it reports (the result and its token usage are kept, and the run stays cancelled), or **No answer** when the step's time runs out. To stop the Agent itself, use **Stop** in its conversation. Resuming a paused run starts its current step again: the Agent is called again right away, and what it reports about the earlier call does not count. Deleting a workflow is refused while it still has runs in progress.
-- **When an agent step fails:** the run stops at that step and waits for a person instead of ending, so what was already done is kept. This happens when the Agent says it cannot finish, when it does not answer in time, when it used up its tries, or when its conversation is no longer available. The run shows **A step failed**, the reason, what the Agent said and the steps already done. Choose one:
+- **When an agent step fails:** the run stops at that step and waits for a person, so what was already done is kept. This happens when the Agent says it cannot finish, when it used up its tries, or when its conversation is no longer available. If an Agent call may already have gone out and no answer arrives in time, the run waits for you even if tries remain. The run shows **A step failed**, the reason, what the Agent said and the steps already done. Choose one:
   - **Try again:** the Agent starts the step over, with all its tries back. Write up to **500 characters** in **Guidance for the Agent** to ask for something different, such as a smaller part. The field appears only for who can also write to that Agent's conversation; others can try again without it. If the step sends or publishes something, check whether it already went out first.
   - **Hand to another Agent:** another of your own Agent conversations in the same project takes over that one step, with all the tries back; the next steps go back to the Agent of the workflow. The window shows the instructions the Agent will get, and you can add guidance. When someone else wrote the workflow, the step does not count as your own request, so the Agent cannot use your Chrome for it. The same goes for a run someone else started or moved on, and for an automation fired by a webhook or by an event of a connected account. The new Agent does not read the other conversation: it gets the instructions of the step, what the run started with and the last result, and is told that part of the step may already be done. Everyone who sees the project reads what it reports. The step says **Handed to another Agent**, and only you see which one. The Agent that had the step can no longer report on it. You cannot hand a step to someone else's Agent; they do that themselves. If the person who took the step can no longer see the project, or becomes a viewer, their Agent is not called: the step fails, and someone else chooses how to go on.
   - **I checked it, go on:** the step is marked **Checked by a person** and the next one starts.
   - **Skip this step:** the next step is told that this one has no result.
   - **Cancel run:** ends the run.
-  - A run that waits like this never ends by itself and counts toward the 20 open runs. A new try spends from the same token limit of the run. A refused approval, a run over its token limit, and a gate check, notice or repair that fails still end the run as **Failed**. An Agent can never make this choice.
+  - A run that waits like this never ends by itself and counts toward the 20 open runs. An Agent can never make this choice.
+- **Token limit:** retrying, resuming and handing over a step all use the same token budget. If the Agent uses the last tokens and cannot finish the step, or if the next step needs to wake an Agent and the budget is empty, the run ends as **Failed**. A successful result that uses exactly the remaining tokens still counts. A run that goes over its limit ends as **Failed**, as does a refused approval or a failed gate check, notice or repair.
 - **Repairing a stopped automation:** the **Stopped automation** template helps when one of your own automations of the project turned itself off after failing several times in a row. **Start run** asks which stopped automation it is for. The Agent first reads its settings and latest runs and reports the likely cause; it changes nothing. Then the run waits for you and shows the automation, how it is now and how it will be. **Turn on** turns it back on with the failure count at zero, and **Leave off** ends the run without changing anything. If the automation was edited meanwhile, the change is shown again before anything happens.
   - **On does not mean fixed:** after you approve, the run waits up to **30 days** for the automation's next run. Only a run that goes to the end shows **Fixed**. If it fails again, you choose **Turn off again** or **Leave on**. If no run finishes in that time, the repair ends as **Not proved** and the automation stays on.
   - **Turning it off again** does not take back what the automation sent or changed meanwhile. If someone edited the automation after the repair, it is left as it is.
@@ -251,6 +291,18 @@ A workflow is a short sequence of steps that runs inside one project, with an Ag
 - **When who created it loses access:** a workflow wakes the Agent of the person who created it, so it runs only while that person sees the project, is not a Viewer and keeps the Agent conversation in the project. After that, a run already open stops at its next agent step as a failed step, and someone else can hand it to an Agent of their own. A new run does not start; create another workflow.
 - **When the project is deleted:** its open runs are cancelled, in about 30 seconds. The workflows are not erased, but none of them starts again.
 - **Server switch:** the server owner can turn Workflows off for the whole server; when off, apps do not show them and their routes answer not found. Agents report finished agent stages and can start an enabled workflow only from the workflow's own conversation; a step handed to another Agent is reported from that Agent's conversation.
+
+
+### Wait for a signed confirmation
+
+- Choose **Wait for a confirmation** in Workflows when the server enables workflow confirmations. Choose a signed webhook that the workflow's owner owns in this team, the expected event, and a time limit. Use the exact order or request reference when starting the run. The same reference can belong to more than one run.
+- The integration sends the order reference, run, step and attempt shown for that run. The first attempt and first round are zero in the delivery contract. Resuming the wait starts a new round. An old notice about order 482 stays with the old round and leaves the new deadline alone. A notice that cannot identify its attempt requires review. Pausing, skipping or cancelling still counts after an external notice arrives.
+- The history shows when a notice arrived and when it was used. A notice can arrive before the step starts if it names the run and the exact upcoming attempt. It must still be valid when the wait starts. The Agent stays at rest during the wait. A separate human approval still needs a person.
+- Use **Resume** to begin a new wait, **Skip this step** after pausing to continue by decision, or **Cancel run** to end it. If a source changes or loses access, confirm its configuration before trying again. An accepted notice never starts a second continuation on retry. For an effect with an uncertain result in a later step, check what happened before repeating it.
+
+- **Create once and reuse (Desktop):** In the project’s **Workflows** list, search by name or choose **New draft**. Add Agent or approval steps and use the arrows to order them. **Review changes** shows the sequence and a place to try an example without running anything. Saving leaves the workflow off. Review it, turn it on and choose **Start run**. Type the period or customer as input so the same sequence can run later with another value.
+- **Ask in the conversation:** In your own conversation in a private project, ask the Agent to find a workflow before saving a new one. Then explicitly ask it to save a draft using only the steps and facts you want to reuse. Keep sensitive material out of the instructions. The draft is off when created and appears in the project’s **Workflows** list.
+- **Edit and copy:** The creator can edit Agent and approval sequences in the project. Review both the previous and the new instructions, even when the step titles match. When starting a workflow, use the revision from the list. If someone changed it, show the current steps and ask the person to review them again. Do not automatically retry a different version. Existing runs keep their original steps. To copy a sequence choose **Duplicate**, then choose a conversation you own. The copy does not inherit the original conversation or its connections. Turn off a workflow to stop new runs. Cancel open runs individually.
 
 ## One-time checks
 
@@ -266,3 +318,11 @@ A one-time check looks at one web address once, at the time you choose, and writ
 - **Limits:** from 30 seconds to 90 days ahead, up to **10 open per conversation** and **30 per person** in each team. Records are kept for 30 days after the set time.
 - **Phones:** the result appears in the conversation on iPhone and Android; scheduling and cancelling are on Desktop.
 - The server administrator can turn one-time checks off.
+
+### Keep balance for urgent work
+
+On Desktop, edit your own scheduled automation. For a flexible read, choose the balance to keep and maximum wait, then save. This is off by default. The editor shows the expected renewal time during a wait. Turn it off and save to cancel. Editing or disabling the schedule cancels a pending wait. Run now and requests you send yourself keep their regular timing.
+
+The pilot covers local agents that ask before acting, with no automatic action grants. Automations that run private reports use the balance of their selected model, so the local reserve is unavailable there. It needs a fresh usage reading for the same account and a renewal before both your deadline and the next occurrence. Without that information the usual schedule applies. If the balance reading is unavailable or still low, the server checks again until the deadline. A change of account or settings cancels the wait. The editor shows a failed or cancelled result next to the original scheduled time. Review that result before retrying.
+
+The server checks the deadline and permissions when it hands the read to the conversation and again before the Agent starts. If another turn holds the conversation past the deadline, the reserved read is skipped. Other messages keep their place.

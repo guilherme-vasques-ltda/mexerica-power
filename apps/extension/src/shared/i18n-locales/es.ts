@@ -202,6 +202,7 @@ export const ES: Record<MessageKey, string> = {
   aboutOpensInBrowser: 'Se abre en tu navegador',
   aboutLinkDocumentation: 'Documentación',
   aboutLinkWebsite: 'Sitio web',
+  aboutLinkSupport: 'Contactar con soporte',
   aboutLinkTerms: 'Términos del servicio',
   aboutLinkPrivacy: 'Política de privacidad',
   aboutLinkSecurity: 'Seguridad',

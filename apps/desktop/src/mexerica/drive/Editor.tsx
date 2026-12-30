@@ -9,12 +9,14 @@ import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui/menu'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
+import { CorrectionCheck } from '../research/CorrectionCheck'
 
 import { DocumentMove } from './DocumentMove'
 import { EditorActions } from './EditorActions'
 import { Conflict } from './EditorHistory'
 import { useEditor } from './EditorSession'
 import { useDriveMove } from './useDriveEnabled'
+import { EditorSourceWatch } from './source-watch/EditorSourceWatch'
 
 import type { EditorProps } from './contract'
 import type { Session } from './EditorSession'
@@ -104,12 +106,32 @@ function Ask({
 function DocumentEditor(props: EditorProps & { storageKey?: string }) {
   const session = useEditor(props, props.storageKey)
   const moves = useDriveMove() && !props.wiki
-  const { editable, draft, edit, locked, conflict } = session
+  const { editable, draft, edit, locked, conflict, dirty, pending, head } = session
+  const { id, ownerId, scope, sequence, version, publishedVersion, grants } = head
   const [preview, setPreview] = useState(!editable)
   const [selection, setSelection] = useState('')
   const editor = useRef<HTMLTextAreaElement>(null)
   const reading = useRef<HTMLDivElement>(null)
   const excerpt = draft.content.includes(selection) || preview ? selection : ''
+  const statement = excerpt.trim()
+  const start = head.content.indexOf(statement)
+  const checkable =
+    Boolean(statement) &&
+    !/[\r\n]/u.test(statement) &&
+    statement.length <= 1_000 &&
+    start >= 0 &&
+    !head.content.includes(statement, start + 1)
+
+  const review =
+    editable &&
+    !dirty &&
+    !pending &&
+    !conflict &&
+    scope === 'personal' &&
+    head.canManage &&
+    sequence !== undefined &&
+    publishedVersion === undefined &&
+    grants.length === 0
 
   function selectPreview() {
     const range = window.getSelection()
@@ -215,6 +237,24 @@ function DocumentEditor(props: EditorProps & { storageKey?: string }) {
             />
           </>
         )}
+        {review && (
+          <CorrectionCheck
+            key={sequence}
+            userId={ownerId}
+            teamId={props.teamId}
+            document={{ id, sequence, version }}
+            agents={props.choices.bots}
+            selection={checkable ? statement : ''}
+          />
+        )}
+        <EditorSourceWatch
+          session={session}
+          teamId={props.teamId}
+          wiki={props.wiki}
+          agents={props.choices.bots}
+          area={() => editor.current}
+          showText={() => setPreview(false)}
+        />
         <Ask choices={props.choices} selection={excerpt} onAsk={props.onAsk} />
       </div>
       {preview ? (

@@ -7,6 +7,7 @@ import type { PersonalRecallItem } from '@/lib/agent/memory-slots/types'
 import type { TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
 
 export { skipAutomaticRecall } from '@/mexerica/memory-guidance'
+export { recallSubject } from '@/mexerica/memory-recall-subject'
 
 type Batch = { key: string; hashes: string[]; at: number; total: number }
 const sent = new WeakMap<TeamSession, Batch>()

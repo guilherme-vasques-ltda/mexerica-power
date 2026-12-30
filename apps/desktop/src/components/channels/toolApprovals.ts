@@ -30,6 +30,8 @@ export type PendingToolApproval = {
   persistent?: true
   /** The server can say it in plain words (MEP-1830). */
   explainable?: true
+  /** Only the persisted request is available; read its call before showing approval. */
+  needsDetails?: true
   timedOut?: true
   /** The server can have the Bot ask again, allowing nothing. */
   askAgain?: true
@@ -38,8 +40,8 @@ export type PendingToolApproval = {
 }
 
 /**
- * The tool approvals a Bot's turn waits on, as its runtime reports them, the
- * oldest first. Each names the tool call it holds, whose title says what it runs.
+ * The runtime's requests and the conversation's records, oldest first. A stored decision takes
+ * precedence over a stale runtime snapshot. Waiting records also survive gaps in the snapshot.
  */
 export function pendingToolApprovals(
   runtimeState: RuntimeExecution | undefined,
@@ -78,11 +80,16 @@ export function pendingToolApprovals(
         ...(byId.get(request.waitId)?.askAgain === true && { askAgain: true as const }),
       }
     })
-  const late = (cards ?? [])
-    .filter((card) => card.status === 'timed_out' && card.canAnswer)
-    .map((card) => expiredApproval(card, tools))
+  const approvals = new Map<string, PendingToolApproval>(live.map((entry) => [entry.waitId, entry]))
 
-  return [...live, ...late].sort((a, b) => a.at - b.at)
+  for (const card of cards ?? []) {
+    if (!card.canAnswer || approvals.has(card.waitId)) continue
+    if (card.status === 'timed_out') approvals.set(card.waitId, expiredApproval(card, tools))
+    if (card.status === 'waiting')
+      approvals.set(card.waitId, { ...recordedApproval(card, tools), needsDetails: true })
+  }
+
+  return [...approvals.values()].sort((a, b) => a.at - b.at)
 }
 
 /** The input as the server's record kept it; the rest is JSON unless it was cut. */
@@ -100,11 +107,11 @@ function recordedInput({ command, input }: NonNullable<AgentApprovalCard['action
   return rest ? { input: rest, command } : { command }
 }
 
-/** A request nobody answered in time, told from what the server kept with its card. */
-export function expiredApproval(
+/** The label a conversation keeps for a request when its runtime is unavailable. */
+function recordedApproval(
   card: AgentApprovalCard,
-  tools: NonNullable<RuntimeExecution['tools']> = [],
-): PendingToolApproval & { timedOut: true } {
+  tools: NonNullable<RuntimeExecution['tools']>,
+): PendingToolApproval {
   const tool = tools.find((candidate) => candidate.id === card.toolCallId)
   const input = card.action && recordedInput(card.action)
   const title = card.action?.title ?? tool?.title
@@ -117,9 +124,17 @@ export function expiredApproval(
     ...(input !== undefined && !isWithheldInput(input) && { input }),
     at: Date.parse(card.askedAt),
     persistent: true,
-    timedOut: true,
+    ...(card.explainable && { explainable: true as const }),
     ...(card.askAgain && { askAgain: true as const }),
   }
+}
+
+/** A request nobody answered in time, told from what the server kept with its card. */
+export function expiredApproval(
+  card: AgentApprovalCard,
+  tools: NonNullable<RuntimeExecution['tools']> = [],
+): PendingToolApproval & { timedOut: true } {
+  return { ...recordedApproval(card, tools), timedOut: true }
 }
 
 /** The ones that still wait: an expired request is over, and is never counted as waiting. */

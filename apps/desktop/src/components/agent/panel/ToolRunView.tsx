@@ -5,7 +5,7 @@ import { useContext, useState } from 'react'
 
 import { t } from '../../../i18n'
 
-import { ApprovalCardsContext } from './decisionAnswers'
+import { approvalForToolPart, ApprovalCardsContext, approvalWaitId } from './decisionAnswers'
 import { disclosureControlClass, LoadingText, ToolElapsedBadge } from './partChrome'
 import { getToolLabel, isCommandTool } from './toolPartUtils'
 import { pendingApproval } from './toolRuns'
@@ -40,19 +40,23 @@ export function ToolRunView({
   const latest = parts[parts.length - 1]
   const cards = useContext(ApprovalCardsContext)
   const attention =
-    parts.findLast(({ toolCallId }) => cards.get(toolCallId)?.status === 'timed_out') ??
+    parts.findLast((part) => approvalForToolPart(cards, part)?.status === 'timed_out') ??
     pendingApproval(
-      parts.filter(
-        ({ toolCallId }) => !cards.has(toolCallId) || cards.get(toolCallId)?.status === 'waiting',
-      ),
+      parts.filter((part) => {
+        const card = approvalForToolPart(cards, part)
+
+        return !card || card.status === 'waiting'
+      }),
     )
   const needsAttention = attention !== undefined
   // A manual fold must not outlive the approval it was made under: each new
   // request clears the override so it opens the run like the first one did.
   const [attentionFor, setAttentionFor] = useState<string | null>(null)
 
-  if (attention && attentionFor !== attention.toolCallId) {
-    setAttentionFor(attention.toolCallId)
+  const attentionId = attention && (approvalWaitId(attention) ?? attention.toolCallId)
+
+  if (attentionId && attentionFor !== attentionId) {
+    setAttentionFor(attentionId)
     setUserOpen(null)
   }
   const open = userOpen ?? needsAttention

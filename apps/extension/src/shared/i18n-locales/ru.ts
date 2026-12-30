@@ -202,6 +202,7 @@ export const RU: Record<MessageKey, string> = {
   aboutOpensInBrowser: 'Откроется в браузере',
   aboutLinkDocumentation: 'Документация',
   aboutLinkWebsite: 'Веб-сайт',
+  aboutLinkSupport: 'Обратиться в поддержку',
   aboutLinkTerms: 'Условия использования',
   aboutLinkPrivacy: 'Политика конфиденциальности',
   aboutLinkSecurity: 'Безопасность',

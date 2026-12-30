@@ -199,6 +199,7 @@ export const GN: Record<MessageKey, string> = {
   aboutOpensInBrowser: 'Ojepe’a nde navegador-pe',
   aboutLinkDocumentation: 'Documentación',
   aboutLinkWebsite: 'Página web',
+  aboutLinkSupport: 'Eñe’ẽ soporte ndive',
   aboutLinkTerms: 'Ñeipuru rehegua',
   aboutLinkPrivacy: 'Privacidad rehegua política',
   aboutLinkSecurity: 'Seguridad rehegua',

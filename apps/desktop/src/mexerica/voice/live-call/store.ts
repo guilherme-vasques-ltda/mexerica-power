@@ -18,18 +18,35 @@ const bridge: CallBridge = {
 let call: LiveCall | null = null
 let state: CallState | null = null
 let last: RelayCallRequest | null = null
+let closing: Promise<void> | undefined
 const listeners = new Set<() => void>()
 
 const notify = () => {
   for (const listener of listeners) listener()
 }
 
+// Keep the server's closing call in view even after the banner is dismissed or a new call is queued.
+function closeCurrent() {
+  const closed = call?.end()
+
+  if (!closed) return closing
+  const joined = Promise.all([closing, closed]).then(() => {
+    if (closing === joined) closing = undefined
+  })
+
+  closing = joined
+
+  return joined
+}
+
 export const liveCalls = {
-  start(request: RelayCallRequest) {
-    call?.end()
+  start(request: RelayCallRequest, destination?: string) {
+    const closed = closeCurrent()
+
     last = request
     const next = new LiveCall({
       request,
+      destination,
       bridge,
       openAudio: openCallAudio,
       onChange: (changed) => {
@@ -42,11 +59,13 @@ export const liveCalls = {
     call = next
     state = next.current
     notify()
-    void next.start()
+    void Promise.resolve(closed).then(() => {
+      if (call === next && state?.phase !== 'ended') void next.start()
+    })
   },
   end(sessionId?: string) {
     if (!call || (sessionId && state?.sessionId !== sessionId)) return
-    call.end()
+    void closeCurrent()
   },
   /** Clears an ended call once the person has seen how it ended. */
   dismiss() {

@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { supportReady } from '../../../../shared/mexerica/support'
 import { api } from '../../../api'
 import { participantsQuery, teamMembersQuery } from '../../../lib/query/team'
+import { sendRequiredReview } from '../../../mexerica/mention/sendRequiredReview'
 import { MODEL_HINT_ATTR, mentionedModelHint } from '../../../mexerica/mention/modelHint'
 import { MentionReadErrors } from '../../../mexerica/groups/ChatReadError'
 import { botOptions } from '../../../mexerica/groups/botOptions'
@@ -55,6 +56,7 @@ export function useComposerMentions(
     teamId: string
     sessionId?: string
     todoist?: TodoistDraftDestination
+    berga?: boolean
     /** A chat's own people and agents: only those people are offered, and not the sender. */
     only?: { agents: ChannelAgent[]; selfId: string }
   },
@@ -97,7 +99,13 @@ export function useComposerMentions(
   const loading = team.isLoading || access.isLoading || chats.isLoading
   const reports = supportReady(useSupportCapabilities())
   const connector = useDraftConnector(editorRef, onEdited, scope?.todoist)
-  const extras = useMentionExtras(scope?.teamId, scope?.sessionId, query, scope?.todoist)
+  const extras = useMentionExtras(
+    scope?.teamId,
+    scope?.sessionId,
+    query,
+    scope?.todoist,
+    scope?.berga,
+  )
   const modelsEnabled = extras.modelsEnabled
   const matches: MentionOption[] =
     query === null || loading
@@ -140,7 +148,7 @@ export function useComposerMentions(
 
       return
     }
-    if (option.kind === 'model' && el) {
+    if ((option.kind === 'model' || option.kind === 'reviewer') && el) {
       // One turn asks for one model: a new pick replaces the earlier chip.
       for (const previous of el.querySelectorAll<HTMLElement>(`[${MODEL_HINT_ATTR}]`))
         previous.remove()
@@ -220,19 +228,35 @@ export function useComposerMentions(
 
     return (text, filePaths, _mentions, options) => {
       const mentions = mentionedChipOffsetsFor(editorRef.current, text)
-      const modelHint = modelsEnabled ? mentionedModelHint(editorRef.current, text) : undefined
+      const editor = editorRef.current
+      const selectedModel = mentionedModelHint(editor, text)
+      const modelHint = modelsEnabled || selectedModel?.required ? selectedModel : undefined
       const ids = [
         ...new Set(mentions.map((mention) => mention.id).filter((id) => !id.startsWith('agent:'))),
       ]
-      const accepted = send(text, filePaths, mentions, {
-        ...options,
-        ...(modelHint ? { modelHint } : {}),
-      })
+      const sendDraft = () =>
+        send(text, filePaths, mentions, {
+          ...options,
+          ...(modelHint?.required ? { mode: 'queue' as const } : {}),
+          ...(modelHint ? { modelHint } : {}),
+        })
+      const accepted = modelHint?.required
+        ? sendRequiredReview(
+            teamId,
+            () =>
+              scope?.berga === true &&
+              options?.mode !== 'computerWait' &&
+              editorRef.current === editor,
+            sendDraft,
+          )
+        : sendDraft()
 
       setQuery(null)
-      // Only a message that went out addresses anyone; a refused send leaves
-      // the chips in the composer and nobody uninvited.
-      if (accepted) offerInvites(ids).catch(() => setUninvited([]))
+      void Promise.resolve(accepted)
+        .then(async (sent) => {
+          if (sent) await offerInvites(ids)
+        })
+        .catch(() => {})
 
       return accepted
     }

@@ -5,7 +5,7 @@ import { beforeEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement, useState } from 'react'
 
-import type { CreateAgentTriggerInput } from '../../api/agent-trigger-types'
+import type { AgentTrigger, CreateAgentTriggerInput } from '../../api/agent-trigger-types'
 import type { PickedSlot } from './CalendarSlots'
 
 const sent: CreateAgentTriggerInput[] = []
@@ -46,6 +46,7 @@ for (const [key, value] of Object.entries(browser))
 
 const { createRoot } = await import('react-dom/client')
 const { CalendarSlots } = await import('./CalendarSlots')
+const { NewAutomationDialog } = await import('./NewAutomationDialog')
 const { NewInCalendar } = await import('./NewInCalendar')
 
 const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)))
@@ -195,6 +196,67 @@ test('with several conversations it waits for the person to choose one', async (
   await click(button('Create automation'))
   assert.equal(sent.length, 0)
   assert.equal(dom.document.querySelector('[role="alert"]')?.textContent, 'Choose a conversation')
+})
+
+test('a copy preserves the schedule, asks for a destination and opens the saved draft', async () => {
+  const container = dom.document.createElement('div')
+  const saved: string[] = []
+  const source: AgentTrigger = {
+    id: 'original',
+    name: 'Loja',
+    userId: 'owner',
+    enabled: true,
+    triggerType: 'cron',
+    cronExpression: '35 12 * * 3',
+    timeZone: 'Europe/Warsaw',
+    messageTemplate: 'Leia os pedidos da Loja.',
+    configRevision: 8,
+    createdAt: '',
+    updatedAt: '',
+  }
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const client = new QueryClient()
+
+  unmount = () => {
+    root.unmount()
+    client.clear()
+  }
+  answer = async () => ({ id: 'copied', enabled: false })
+  await act(async () =>
+    root.render(
+      createElement(
+        QueryClientProvider,
+        { client },
+        createElement(NewAutomationDialog, {
+          teamId: 'team',
+          expression: source.cronExpression!,
+          conversations: [{ sessionId: 'destination', title: 'Estoque' }],
+          copy: { source, destinationsLoading: false, onSaved: (id) => saved.push(id) },
+          onClose: () => {},
+        }),
+      ),
+    ),
+  )
+  await settle()
+  assert.equal(dom.document.querySelector('textarea')?.value, source.messageTemplate)
+  await click(button('Save draft'))
+  assert.equal(sent.length, 0)
+  await click(dom.document.querySelector<HTMLElement>('[role="combobox"]'))
+  const option = [...dom.document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+    (element) => element.textContent?.trim() === 'Estoque',
+  )
+
+  await click(option)
+  await write('textarea', 'Leia os pedidos do Estoque.')
+  await click(button('Save draft'))
+  assert.equal(sent[0]?.timeZone, 'Europe/Warsaw')
+  assert.equal(sent[0]?.cronExpression, '35 12 * * 3')
+  assert.equal(sent[0]?.targetSessionId, 'destination')
+  assert.equal(sent[0]?.messageTemplate, 'Leia os pedidos do Estoque.')
+  assert.deepEqual(sent[0]?.copyFrom, { id: 'original', configRevision: 8 })
+  assert.deepEqual(saved, ['copied'])
 })
 
 test('the empty times are one Tab stop, and the arrows walk through them', async () => {

@@ -193,6 +193,7 @@ export const ZH_CN: Record<MessageKey, string> = {
   aboutOpensInBrowser: '在浏览器中打开',
   aboutLinkDocumentation: '文档',
   aboutLinkWebsite: '网站',
+  aboutLinkSupport: '联系支持团队',
   aboutLinkTerms: '服务条款',
   aboutLinkPrivacy: '隐私政策',
   aboutLinkSecurity: '安全',
