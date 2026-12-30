@@ -2,6 +2,7 @@
 import { beforeEach, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { renderInjectedUserMessages } from '@/lib/agent/pending-message-render'
 import { useModels } from '@/lib/test/doubles/models'
 import { useFileTransferService } from '@/lib/test/doubles/file-transfer-service'
 import { useIdentity } from '@/lib/test/doubles/identity'
@@ -68,7 +69,7 @@ useIdentity({
   getTeamMembership: async (user: string) => user === 'owner',
 })
 const { validateAnswerAttachments } = await import('./validate')
-const { decisionAnswerMessage } = await import('./wake')
+const { decisionAnswerMessage, withAnswerAttachments } = await import('./wake')
 
 beforeEach(() => {
   lookups = []
@@ -240,4 +241,24 @@ test('a queued answer cannot reveal the group after losing the private scope', a
     { type: 'text', text: expect.stringContaining('no longer available') },
   ])
   expect(JSON.stringify(delivered)).not.toContain(one)
+})
+
+test('a direct turn can carry a queued photo answer without changing its retry payload', async () => {
+  const pending = {
+    id: 'answer',
+    renderedText: 'Continue.',
+    source: 'agent.resource' as const,
+    receivedAt: '',
+    actorUserId: 'owner',
+    answerSessionId: conversation.sessionId,
+    answerAttachments: await validateAnswerAttachments(expected),
+  }
+  const readable = await withAnswerAttachments(pending, conversation, 'owner')
+  const refused = await withAnswerAttachments(pending, conversation, 'guest')
+
+  expect(renderInjectedUserMessages([readable])).toContain(
+    `Question 2 attachment 1 is in transfer group ${one}`,
+  )
+  expect(renderInjectedUserMessages([refused])).not.toContain(one)
+  expect(pending.renderedText).toBe('Continue.')
 })

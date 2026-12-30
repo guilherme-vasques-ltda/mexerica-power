@@ -242,7 +242,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       sessionId,
       actorUserId,
     })
-  steered.push(...carriedUserMessages(prepared.carried))
+  steered.push(...carriedUserMessages(prepared.carriedForTurn ?? prepared.carried))
   const automation = automationRun(args, prepared.carried.length > 0)
 
   appendAgentRunPhase(run, 'thinking')
