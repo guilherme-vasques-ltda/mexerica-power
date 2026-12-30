@@ -255,9 +255,10 @@ describe('workflow receipts', () => {
     run.lastOutputStage = 'work'
     run.lastOutputOrigin = { ...origin, attempt: 2, round: 3 }
     const shown = presentRun(run, at, viewer)
+    const excerpt = `${'x'.repeat(511)}…`
 
     expect(shown.lastOutput).toBe(full)
-    expect(shown.receipts[0]?.output).toBe(`${'x'.repeat(511)}…`)
+    expect(shown.receipts[0]?.output).toBe(excerpt)
 
     for (const previous of [
       undefined,
@@ -266,7 +267,7 @@ describe('workflow receipts', () => {
       { stageKey: 'earlier', attempt: 2, round: 3 },
     ]) {
       run.lastOutputOrigin = previous
-      expect(presentRun(run, at, viewer).lastOutput).toBe(shown.receipts[0]?.output)
+      expect(presentRun(run, at, viewer).lastOutput).toBe(excerpt)
     }
   })
 })
