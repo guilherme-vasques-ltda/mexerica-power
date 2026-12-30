@@ -108,6 +108,8 @@ export type AgentConversation = ConversationTaskState & {
   _id?: ObjectId
   sessionId: string // Frontend-generated UUID
   mexericaNextPromptDisabled?: true
+  /** The one weekly agenda offered here, retained even if its Trigger is deleted. */
+  routineAgendaOffer?: ObjectId | 'declined'
   userId: string // Nuphos user id
   teamId?: string
   approvalCards?: ApprovalCard[]

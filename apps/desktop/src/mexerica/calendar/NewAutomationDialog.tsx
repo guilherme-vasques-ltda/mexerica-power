@@ -16,7 +16,7 @@ import { TriggerScheduleFields } from '../trigger-editor/TriggerScheduleFields'
 import { dedupeKeys, newAutomationInput } from './newAutomation'
 import { nextRunLine } from './nextRunLine'
 
-import type { AgentTrigger, CreateAgentTriggerInput } from '../../api/agent-trigger-types'
+import type { AgentTrigger } from '../../api/agent-trigger-types'
 import type { NewAutomationDraft, NewAutomationProblem } from './newAutomation'
 import type { SyntheticEvent } from 'react'
 
@@ -45,17 +45,6 @@ function reportRefusal(error: unknown) {
   else toast.apiError(title, error, { fallback: t('Check your connection and try again.') })
 }
 
-/** The short form of a new scheduled automation; what it wrote stays until it is saved or closed. */
-type SuggestedAutomation = {
-  name: string
-  instructions: string
-  prepare: (
-    input: Omit<CreateAgentTriggerInput, 'dedupeKey'>,
-  ) => Promise<{ dedupeKey: string; existing?: AgentTrigger }>
-  onOpen: (id: string) => void
-  onSaved: () => void
-}
-
 type CopyAutomation = {
   source: AgentTrigger
   onSaved: (id: string) => void
@@ -67,14 +56,12 @@ export function NewAutomationDialog({
   teamId,
   expression,
   conversations,
-  suggested,
   copy,
   onClose,
 }: {
   teamId: string
   expression: string
   conversations: { sessionId: string; title: string }[]
-  suggested?: SuggestedAutomation
   copy?: CopyAutomation
   onClose: () => void
 }) {
@@ -83,10 +70,8 @@ export function NewAutomationDialog({
   const [keyOf] = useState(() => dedupeKeys())
   const [problem, setProblem] = useState<NewAutomationProblem>()
   const [draft, setDraft] = useState<NewAutomationDraft>(() => ({
-    name: copy
-      ? t('Copy of {title}', { title: copy.source.name }).slice(0, 100)
-      : (suggested?.name ?? ''),
-    instructions: copy?.source.messageTemplate ?? suggested?.instructions ?? '',
+    name: copy ? t('Copy of {title}', { title: copy.source.name }).slice(0, 100) : '',
+    instructions: copy?.source.messageTemplate ?? '',
     // With several, the person says which: it will write there on its own.
     sessionId: !copy && conversations.length === 1 ? conversations[0].sessionId : '',
     expression,
@@ -94,7 +79,6 @@ export function NewAutomationDialog({
   }))
   const saving = useRef(false)
   const present = useRef(false)
-  const [preparing, setPreparing] = useState(false)
   const create = useCreateTrigger(teamId)
 
   useEffect(() => {
@@ -135,30 +119,21 @@ export function NewAutomationDialog({
           }
         : result.input
 
-      if (suggested) setPreparing(true)
-      const { dedupeKey, existing } = suggested
-        ? await suggested.prepare(input)
-        : { dedupeKey: keyOf(input), existing: undefined }
+      const made = await create.mutateAsync({ ...input, dedupeKey: keyOf(input) })
 
       if (!present.current) return
-      const made = existing ?? (await create.mutateAsync({ ...input, dedupeKey }))
-
-      if (!present.current) return
-      if (existing) suggested?.onOpen(existing.id)
-      else if (copy) toast.success(t('Copy saved.'))
+      if (copy) toast.success(t('Copy saved.'))
       else toast.success(t('Automation created'), nextRunLine(made))
       onClose()
-      suggested?.onSaved()
       if (copy) copy.onSaved(made.id)
     } catch (error) {
       if (present.current) reportRefusal(error)
     } finally {
       saving.current = false
-      if (present.current) setPreparing(false)
     }
   }
 
-  const busy = preparing || create.isPending
+  const busy = create.isPending
   const next = nextRunLine(
     { triggerType: 'cron', cronExpression: draft.expression, timeZone: draft.zone },
     draft.zone,
@@ -252,11 +227,6 @@ export function NewAutomationDialog({
                 />
                 {next && <p className="text-xs text-secondary">{next}</p>}
               </>
-            )}
-            {suggested && (
-              <p className="text-xs text-secondary">
-                {t('Scheduled runs can use your Bot balance.')}
-              </p>
             )}
             {problem && (
               <p role="alert" className="text-xs text-status-danger">

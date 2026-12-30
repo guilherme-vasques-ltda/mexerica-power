@@ -6,7 +6,7 @@ Parte do design system. Princípios, cores e checklist: [DESIGN.md](../DESIGN.md
 
 Quando a pessoa repete um pedido sobre as próximas automações para o próprio Agente no Desktop, o Power pode oferecer a agenda da semana na conversa. **Experimentar uma vez** abre uma confirmação. **Consultar agenda** lê apenas a agenda de automações do Power para a conta e equipe da conversa. Mostra o próximo horário de cada automação dos próximos sete dias, sem usar a IA ou criar uma automação. Falhas permitem tentar de novo.
 
-Depois da prévia, **Escolher horário** abre o formulário com Agente, pedido e horário sugeridos. A pessoa pode editar e conferir o fuso, a próxima execução e o aviso de saldo. Só **Criar automação** agenda. Quando a mesma rotina já existe, abrir a existente. **Dispensar** fecha a sugestão de leitura. Quem desliga as sugestões do chat deixa de receber a oferta.
+Depois da prévia, **Revisar horário** prepara um único rascunho desligado. O cartão mostra o Agente responsável, o resumo da agenda dos próximos sete dias, a frequência semanal, o horário, o fuso, a próxima execução e a conversa de destino. **Ajustar horário** permite trocar dia, hora e fuso antes de ativar. Só **Ativar rotina** agenda. Se outra janela tiver mudado o horário, mostrar o anterior e o atual e pedir novo aceite. **Não sugerir nesta conversa** guarda a dispensa e deixa o rascunho desligado. Se a pessoa perder acesso ou se o rascunho for excluído, mostrar que ficou indisponível. A oferta requer uma conversa privada com o próprio Agente e um servidor compatível. O resumo aparece na conversa em que a pessoa abriu a revisão, enquanto ela continuar privada e ligada ao mesmo Agente.
 
 ## Caixa de entrada e Calendário no Desktop
 

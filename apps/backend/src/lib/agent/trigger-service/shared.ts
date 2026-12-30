@@ -68,6 +68,8 @@ export type CreateTriggerInput = {
 }
 
 export type UpdateTriggerPatch = {
+  configRevision?: number
+  routineAgendaDecision?: 'accept' | 'decline'
   name?: string
   messageTemplate?: string
   enabled?: boolean

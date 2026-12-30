@@ -31,12 +31,14 @@ export function TriggerScheduleFields({
   expiry,
   onChange,
   invalid,
+  weekly = false,
 }: {
   expression: string
   zone: string
   expiry?: Date
   onChange: (expression: string, zone: string) => void
   invalid: boolean
+  weekly?: boolean
 }) {
   useClockPresentation()
   const initial = parseCron(expression)
@@ -58,18 +60,20 @@ export function TriggerScheduleFields({
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="space-y-1">
-          <p className="text-secondary">{t('Schedule')}</p>
-          <AppSelect
-            value={simple ? 'at-time' : 'custom'}
-            ariaLabel={t('Schedule')}
-            options={scheduleModes}
-            onValueChange={(value) => {
-              setSimple(value === 'at-time')
-              if (value === 'at-time' && !at) onChange('0 9 * * *', zone)
-            }}
-          />
-        </div>
+        {!weekly && (
+          <div className="space-y-1">
+            <p className="text-secondary">{t('Schedule')}</p>
+            <AppSelect
+              value={simple ? 'at-time' : 'custom'}
+              ariaLabel={t('Schedule')}
+              options={scheduleModes}
+              onValueChange={(value) => {
+                setSimple(value === 'at-time')
+                if (value === 'at-time' && !at) onChange('0 9 * * *', zone)
+              }}
+            />
+          </div>
+        )}
         <div className="space-y-1">
           <label htmlFor={zoneId} className="text-secondary">
             {t('Schedule time zone')}
@@ -103,9 +107,11 @@ export function TriggerScheduleFields({
                 aria-label={full}
                 aria-pressed={at.days.includes(value)}
                 onClick={() => {
-                  const days = at.days.includes(value)
-                    ? at.days.filter((day) => day !== value)
-                    : [...at.days, value]
+                  const days = weekly
+                    ? [value]
+                    : at.days.includes(value)
+                      ? at.days.filter((day) => day !== value)
+                      : [...at.days, value]
 
                   if (days.length) onChange(buildCron({ ...at, days }), zone)
                 }}

@@ -1,9 +1,13 @@
 import { ipcRenderer } from 'electron'
 
-import type { createAgentTrigger } from '../agent/triggers'
+import type { chooseRoutineAgenda, createAgentTrigger, readRoutineAgenda } from '../agent/triggers'
 
 /** Creating an automation in the calendar (MEP-1784) running one now (MEP-1780) and its items (MEP-1783). */
 export const agentTriggerActionsApi = {
+  readRoutineAgenda: (...args: Parameters<typeof readRoutineAgenda>) =>
+    ipcRenderer.invoke('agent:readRoutineAgenda', ...args),
+  chooseRoutineAgenda: (...args: Parameters<typeof chooseRoutineAgenda>) =>
+    ipcRenderer.invoke('agent:chooseRoutineAgenda', ...args),
   agentCreateTrigger: (input: Parameters<typeof createAgentTrigger>[0], teamId: string) =>
     ipcRenderer.invoke('agent:createTrigger', input, teamId),
   agentRunTrigger: (triggerId: string, requestId: string, teamId?: string) =>

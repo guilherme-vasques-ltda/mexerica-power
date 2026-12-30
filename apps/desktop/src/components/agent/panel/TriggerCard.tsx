@@ -5,6 +5,7 @@ import { useState } from 'react'
 
 import { api } from '../../../api'
 import { t } from '../../../i18n'
+import { AgendaReview } from '../../../mexerica/routine-suggestion/AgendaReview'
 import { nextRunLine } from '../../../mexerica/calendar/nextRunLine'
 import { sourceScheduleRule, viewerSchedule } from '../../../views/triggers/scheduleDisplay'
 import { ConfirmDialog } from '../../ConfirmDialog'
@@ -58,13 +59,30 @@ export function TriggerCard({
   onOpen?: OpenLink
 }) {
   const info = triggerCardInfo(part)
-  const { trigger, missing, setTrigger } = useTrigger(info?.triggerId ?? null, teamId)
+  const { trigger, missing, setTrigger, reload } = useTrigger(info?.triggerId ?? null, teamId)
   const [busy, setBusy] = useState(false)
   // The transcript is shared, so turning a live trigger on or off asks first.
   const [switching, setSwitching] = useState<boolean | null>(null)
 
   if (!info) return null
   if (!trigger) return <Placeholder missing={missing} />
+  if (trigger.routineAgenda === 'declined') return null
+  if (trigger.routineAgenda === 'review') {
+    if (!teamId || trigger.targetSessionId !== sessionId || trigger.configRevision === undefined)
+      return null
+
+    return (
+      <div className={CARD}>
+        <AgendaReview
+          trigger={trigger}
+          teamId={teamId}
+          botName=""
+          onUpdated={setTrigger}
+          onReload={reload}
+        />
+      </div>
+    )
+  }
 
   const update = async (patch: { enabled: boolean }, failure: string) => {
     setBusy(true)

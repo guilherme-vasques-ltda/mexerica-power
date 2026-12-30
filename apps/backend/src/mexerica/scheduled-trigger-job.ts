@@ -25,7 +25,7 @@ export async function processScheduledTrigger(job: Job, queue: Queue) {
 
   if (!fire) return
 
-  if (!trigger.personalReads)
+  if (!trigger.personalReads && !trigger.routineAgenda)
     void prepareBoxForFire(queue, trigger).catch((error: unknown) => {
       logError('agent.trigger.box_prewake_failed', error, { trigger_id: triggerId })
     })

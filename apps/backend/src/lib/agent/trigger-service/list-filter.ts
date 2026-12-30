@@ -26,6 +26,11 @@ export function triggerListFilter(
     ...(targetSessionId ? {} : { userId: scope.userId }),
     ...liveTriggerShapeFilter,
     ...withoutHiddenSessions('targetSessionId'),
-    ...(targetSessionId ? { targetSessionId } : {}),
+    routineAgenda: { $nin: ['review', 'declined'] as const },
+    ...(targetSessionId
+      ? {
+          $or: [{ targetSessionId }, { routineAgendaBotId: targetSessionId, userId: scope.userId }],
+        }
+      : {}),
   }
 }

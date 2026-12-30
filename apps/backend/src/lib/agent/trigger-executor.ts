@@ -57,6 +57,22 @@ export async function fireTrigger(
   const triggerId = trigger._id.toHexString()
   const { target } = await resolveExecutionAuthorization(trigger)
 
+  if (trigger.routineAgenda) {
+    const { writeWeeklyAgenda } = await import('@/mexerica/routine-agenda/run')
+    const messageId = fireMessageId(
+      triggerId,
+      options.fireId ?? options.scheduledFor?.toISOString() ?? randomUUID(),
+    )
+    const run = writeWeeklyAgenda(trigger, target, messageId, options.runKind === 'scheduled').then(
+      async () => {
+        await recordTriggerRan(triggerId, runDeps(), options.scheduledFor)
+        await recordGoodRun(triggerId, options.scheduledFor)
+      },
+    )
+
+    return { sessionId: target.sessionId, run }
+  }
+
   // Mexerica (MEP-1660): a consented schedule never falls through to a normal Bot turn.
   if (trigger.personalReads && options.runKind === 'scheduled') {
     const slot = options.scheduledFor

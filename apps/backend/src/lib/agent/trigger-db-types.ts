@@ -91,6 +91,10 @@ export type AgentTrigger = {
   executionAuthorizationError?: string
   name: string
   triggerType: TriggerType
+  /** A weekly agenda reviewed in the owner’s private conversation. */
+  routineAgenda?: 'review' | 'declined' | 'accepted'
+  /** The Agente linked to the private channel when this agenda was proposed. */
+  routineAgendaBotId?: string
   cronExpression?: string
   timeZone?: string
   /** When the current cron schedule took effect. Older rows may have only updatedAt. */

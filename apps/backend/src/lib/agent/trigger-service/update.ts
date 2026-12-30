@@ -6,6 +6,8 @@ import { parseComposioTriggerConfig } from '@/lib/composio-triggers'
 import { CRON_TIME_ZONE, isValidCronExpression, isValidTimeZone } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
 
+import { fenceAgendaDestination } from '@/mexerica/routine-agenda/destination'
+import { reviewAgendaUpdate } from '@/mexerica/routine-agenda/review'
 import { parseScheduledGate } from '@/mexerica/scheduled-gate'
 import { assertReadsDestinationPrivate } from '@/mexerica/scheduled-gate/reads/destination'
 import {
@@ -75,6 +77,8 @@ export async function updateTrigger(
   await assertTriggerAccess(trigger, actor, 'manage')
   assertAgentMayArm(actor, patch)
   assertRepairRevision(trigger, repair)
+  const agendaState = await reviewAgendaUpdate(trigger, actor, patch)
+
   await assertTriggerTimeoutTarget(patch.timeoutSeconds, trigger.targetSessionId)
   await assertStopPointsTarget(patch.stopPoints, trigger.targetSessionId)
   await assertItemJobsTarget(patch.itemJobs, trigger.targetSessionId)
@@ -93,7 +97,12 @@ export async function updateTrigger(
     typeof patch.messageTemplate === 'string' && patch.messageTemplate.trim()
       ? patch.messageTemplate.trim()
       : trigger.messageTemplate
-  const nextEnabled = typeof patch.enabled === 'boolean' ? patch.enabled : trigger.enabled
+  const nextEnabled =
+    agendaState === 'review'
+      ? false
+      : typeof patch.enabled === 'boolean'
+        ? patch.enabled
+        : trigger.enabled
 
   // A row stored before Triggers needed a Task has nowhere to run; it stays off.
   if (nextEnabled && !trigger.targetSessionId) {
@@ -261,7 +270,7 @@ export async function updateTrigger(
 
   if (expiresAtChanged && patch.expiresAt) validateExpiresAt(patch.expiresAt)
 
-  if (!nameChanged && !enabledChanged && !substantiveChanged) {
+  if (!nameChanged && !enabledChanged && !substantiveChanged && !agendaState) {
     return serializeTrigger(trigger, {
       exposePrecheckUrl: true,
       exposeReadsGate: trigger.userId === actorId,
@@ -293,6 +302,7 @@ export async function updateTrigger(
     const composioChanged = JSON.stringify(nextComposio) !== JSON.stringify(trigger.composio)
     const $set: Partial<AgentTrigger> & { updatedAt: Date } = {
       updatedAt: new Date(),
+      ...(agendaState ? { routineAgenda: agendaState } : {}),
       ...(nameChanged ? { name: nextName } : {}),
       ...(messageTemplateChanged ? { messageTemplate: nextMessageTemplate } : {}),
       ...(messageTemplateChanged || cronChanged || timeZoneChanged
@@ -381,18 +391,24 @@ export async function updateTrigger(
       : { configRevision: 1 }
     const written = await writeTrigger(
       { before: trigger, after: updated, by: changedBy(actor), ...(reason ? { reason } : {}) },
-      async (session) =>
-        (
-          await agentTriggers().updateOne(
-            {
-              _id,
-              ...triggerConfigRevisionFilter(currentConfigRevision),
-              ...repairInTime(repair),
-            },
-            update,
-            { session },
-          )
-        ).matchedCount > 0,
+      async (session) => {
+        if (trigger.routineAgenda && enabledChanged && nextEnabled)
+          await fenceAgendaDestination(trigger, session)
+
+        return (
+          (
+            await agentTriggers().updateOne(
+              {
+                _id,
+                ...triggerConfigRevisionFilter(currentConfigRevision),
+                ...repairInTime(repair),
+              },
+              update,
+              { session },
+            )
+          ).matchedCount > 0
+        )
+      },
     )
 
     if (!written && startsInstance && nextComposio?.triggerInstanceId !== previousInstanceId)

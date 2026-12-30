@@ -1,10 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
 import { nextCronRuns } from '@/lib/cron'
+import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 import { canCopyAutomation } from '@/mexerica/automation-copy/policy'
 import { BERGA_SOURCE } from '@/mexerica/berga/marker'
 import { quoteCapability } from '@/mexerica/item-jobs/quote-target'
+import { agendaDestination, agendaDestinationOf } from '@/mexerica/routine-agenda/destination'
 import { noteFollowUpEnded } from '@/mexerica/follow-up-end'
 
 import { getConversationBySessionId } from '../db'
@@ -88,7 +90,17 @@ export async function getTrigger(
   const trigger = await findManagedTrigger(parseTriggerId(triggerId))
 
   await assertTriggerAccess(trigger, actor, 'read')
-  const canManage = canManageTrigger(trigger, typeof actor === 'string' ? actor : actor.userId)
+  const scope = typeof actor === 'string' ? { userId: actor, teamId: trigger.teamId } : actor
+  const canManage = canManageTrigger(trigger, scope.userId)
+
+  const agenda = agendaDestinationOf(trigger)
+
+  if (
+    trigger.routineAgenda === 'declined' ||
+    (trigger.routineAgenda === 'review' &&
+      (!canManage || !agenda || !(await agendaDestination(agenda, scope))))
+  )
+    throw new AppError(404, 'agenda_unavailable', 'The weekly agenda is no longer available')
   const target =
     canManage && trigger.targetSessionId
       ? await getConversationBySessionId(trigger.targetSessionId)
@@ -97,14 +109,16 @@ export async function getTrigger(
   return {
     // The secret is shown on create and rotate only; a read would put it in every transcript.
     ...serializeTrigger(trigger, {
-      exposeReadsGate: trigger.userId === (typeof actor === 'string' ? actor : actor.userId),
+      exposeReadsGate: trigger.userId === scope.userId,
     }),
     // As in the list, so a card shows its switch only to whoever may flip it.
     canManage,
     ...(canManage && canCopyAutomation(trigger) ? { canCopy: true as const } : {}),
     ...(await quoteCapability(trigger, actor)),
     // Mexerica (MEP-1780): tells the apps this server runs one press once, paused or not.
-    ...(canManage ? { canRunNow: true as const } : {}),
+    ...(canManage && (!trigger.routineAgenda || trigger.routineAgenda === 'accepted')
+      ? { canRunNow: true as const }
+      : {}),
     ...(!target || target.kind === 'channel' ? { timeoutEditable: false as const } : {}),
   }
 }

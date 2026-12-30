@@ -5,11 +5,14 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
-import type { AgentTrigger } from '../../../api/agent-trigger-types'
+import { atlasError } from '../../../api/errors'
+
+import type { AgentTrigger, UpdateAgentTriggerInput } from '../../../api/agent-trigger-types'
 import type { ToolPart } from './parts'
 
 let target = 'task-1'
 let rule: Partial<AgentTrigger> = {}
+const changes: UpdateAgentTriggerInput[] = []
 const TRIGGER_ID = '6b00eb7166ad4469f8cbc41a'
 const trigger: AgentTrigger = {
   id: TRIGGER_ID,
@@ -32,6 +35,23 @@ mock.module('../../../api', () => ({
   api: {
     ...real.api,
     agentGetTrigger: async () => ({ ...trigger, ...rule, targetSessionId: target }),
+    agentUpdateTrigger: async (_id: string, patch: UpdateAgentTriggerInput) => {
+      changes.push(patch)
+      if (patch.configRevision !== rule.configRevision)
+        throw atlasError({ code: 'trigger_changed', message: 'Review again' })
+      const next: AgentTrigger = {
+        ...trigger,
+        ...rule,
+        targetSessionId: target,
+        enabled: patch.enabled ?? false,
+        routineAgenda: 'accepted',
+        configRevision: (patch.configRevision ?? 0) + 1,
+      }
+
+      rule = next
+
+      return next
+    },
   },
 }))
 
@@ -191,5 +211,44 @@ test('switching a cron Trigger on first names its next day, time and zone', asyn
     assert.match(text, /will run on its schedule again\. Next run: \w+day, \w+ \d+, \d{4}/)
   } finally {
     trigger.enabled = true
+  }
+})
+
+test('a proposal shows the complete review and rejects a stale card without arming its newer version', async () => {
+  changes.length = 0
+  rule = { routineAgenda: 'review', enabled: false, cronExpression: '0 9 * * 1', configRevision: 1 }
+  try {
+    await footer('bot-1', 'bot-1')
+    const card = dom.document.body.lastElementChild as unknown as HTMLElement
+
+    assert.match(
+      card.textContent ?? '',
+      /Responsible.*Job.*Every week.*UTC.*DestinationThis conversation.*Next run:/,
+    )
+    assert.equal(card.querySelector('[role="switch"]'), null)
+    rule = { ...rule, cronExpression: '30 11 * * 5', configRevision: 2 }
+    const accept = () =>
+      Array.from(card.querySelectorAll('button')).find(
+        (el) => el.textContent === 'Activate routine',
+      )
+
+    await act(async () => {
+      accept()?.click()
+    })
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)))
+    assert.match(card.textContent ?? '', /The schedule changed.*Previous schedule:/)
+    assert.match(card.textContent ?? '', /11:30/)
+    assert.equal(changes.length, 1)
+    assert.equal(changes[0]?.configRevision, 1)
+
+    await act(async () => {
+      accept()?.click()
+    })
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)))
+    assert.equal(changes.length, 2)
+    assert.equal(changes[1]?.configRevision, 2)
+    assert.ok(card.querySelector('[role="switch"]'))
+  } finally {
+    rule = {}
   }
 })

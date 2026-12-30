@@ -1,5 +1,9 @@
 {
   "refuses": [
+    "GET /agent/triggers/routine-agenda",
+    "GET /teams/:teamId/agent-triggers/routine-agenda",
+    "POST /agent/triggers/routine-agenda",
+    "POST /teams/:teamId/agent-triggers/routine-agenda",
     "POST /agent/triggers/:triggerId/copy",
     "POST /teams/:teamId/agent-triggers/:triggerId/copy",
     "GET /agent/triggers/:triggerId/items/:itemId/quote",

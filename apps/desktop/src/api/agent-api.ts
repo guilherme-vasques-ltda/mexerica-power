@@ -281,6 +281,10 @@ export const agentApi = {
   agentSetAutoModeBypass: (sessionId: string, bypass: boolean) =>
     window.api.agentSetAutoModeBypass(sessionId, bypass),
   agentGetPlan: (planId: string, teamId?: string) => window.api.agentGetPlan(planId, teamId),
+  readRoutineAgenda: (...args: Parameters<typeof window.api.readRoutineAgenda>) =>
+    window.api.readRoutineAgenda(...args),
+  chooseRoutineAgenda: (...args: Parameters<typeof window.api.chooseRoutineAgenda>) =>
+    window.api.chooseRoutineAgenda(...args),
   agentListTriggers: (teamId?: string, targetSessionId?: string) =>
     window.api.agentListTriggers(teamId, targetSessionId),
   agentGetTrigger: (triggerId: string, teamId?: string) =>

@@ -36,7 +36,7 @@ export async function ownerBotChat(botId: string, owner: string): Promise<string
   return chats.length === 1 ? chats[0]!.sessionId : undefined
 }
 
-function privateBotChat(botId: string, owner: string): Filter<AgentConversation> {
+export function privateBotChat(botId: string, owner: string): Filter<AgentConversation> {
   return {
     userId: owner,
     kind: 'channel',

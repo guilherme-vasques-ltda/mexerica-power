@@ -281,6 +281,17 @@ export type WindowAgentApi = AgentDecisionApi & {
     bypass: boolean,
   ): Promise<{ ok: boolean; bypass: boolean }>
   agentGetPlan(planId: string, teamId?: string): Promise<Plan>
+  readRoutineAgenda(
+    teamId: string,
+    targetSessionId: string,
+    botId: string,
+  ): Promise<import('./agent-trigger-types').RoutineAgendaOffer>
+  chooseRoutineAgenda(
+    teamId: string,
+    targetSessionId: string,
+    botId: string,
+    choice: import('./agent-trigger-types').RoutineAgendaChoice,
+  ): Promise<import('./agent-trigger-types').RoutineAgendaOffer>
   agentListTriggers(teamId?: string, targetSessionId?: string): Promise<AgentTrigger[]>
   agentGetTrigger(triggerId: string, teamId?: string): Promise<AgentTrigger>
   agentUpdateTrigger(

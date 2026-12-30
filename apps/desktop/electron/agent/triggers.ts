@@ -6,6 +6,8 @@ import type {
   AgentTriggerQuote,
   CreateAgentTriggerInput as NewTrigger,
   RunAgentTriggerResult,
+  RoutineAgendaOffer,
+  RoutineAgendaChoice,
   UpdateAgentTriggerInput as TriggerPatch,
 } from '../../src/api/agent-trigger-types'
 
@@ -22,6 +24,25 @@ export async function listAgentTriggers(
   if (targetSessionId) query.set('targetSessionId', targetSessionId)
 
   return callJson<AgentTrigger[]>('GET', `/agent/triggers?${query.toString()}`)
+}
+
+export function readRoutineAgenda(teamId: string, targetSessionId: string, botId: string) {
+  const query = new URLSearchParams({ teamId, targetSessionId, botId })
+
+  return callJson<RoutineAgendaOffer>('GET', `/agent/triggers/routine-agenda?${query}`)
+}
+
+export function chooseRoutineAgenda(
+  teamId: string,
+  targetSessionId: string,
+  botId: string,
+  choice: RoutineAgendaChoice,
+) {
+  return callJson<RoutineAgendaOffer>(
+    'POST',
+    `/agent/triggers/routine-agenda${teamQuery(teamId)}`,
+    { targetSessionId, botId, ...choice },
+  )
 }
 
 export async function getAgentTrigger(triggerId: string, teamId?: string): Promise<AgentTrigger> {

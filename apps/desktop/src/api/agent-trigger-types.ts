@@ -113,6 +113,7 @@ export type AgentTrigger = {
   updatedAt: string
   /** Configuration revision the server supplies for a consent based on this editor. */
   configRevision?: number
+  routineAgenda?: 'review' | 'declined' | 'accepted'
   // Present only on the single-trigger GET and the create POST; stripped from
   // list responses to avoid shipping every secret on every refresh.
   webhookSecret?: string
@@ -164,7 +165,18 @@ export type AgentTriggerWebhookDelivery = {
   at: string
 }
 
+export type RoutineAgendaOffer =
+  | { state: 'available' | 'closed' | 'unavailable' }
+  | { state: 'created'; trigger: AgentTrigger }
+  | { state: 'existing'; triggerId: string }
+
+export type RoutineAgendaChoice =
+  | { action: 'decline' }
+  | { action: 'draft'; name: string; timeZone: string; legacyInstructions: string }
+
 export type UpdateAgentTriggerInput = {
+  configRevision?: number
+  routineAgendaDecision?: 'accept' | 'decline'
   name?: string
   messageTemplate?: string
   cronExpression?: string

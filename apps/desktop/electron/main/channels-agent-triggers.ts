@@ -1,6 +1,12 @@
 import * as agent from '../agent'
 
 export const agentTriggerChannels = {
+  'agent:readRoutineAgenda': (_e: unknown, ...args: Parameters<typeof agent.readRoutineAgenda>) =>
+    agent.readRoutineAgenda(...args),
+  'agent:chooseRoutineAgenda': (
+    _e: unknown,
+    ...args: Parameters<typeof agent.chooseRoutineAgenda>
+  ) => agent.chooseRoutineAgenda(...args),
   'agent:listTriggers': (_e: unknown, teamId?: string, targetSessionId?: string) =>
     agent.listAgentTriggers(teamId, targetSessionId),
   'agent:getTrigger': (_e: unknown, triggerId: string, teamId?: string) =>

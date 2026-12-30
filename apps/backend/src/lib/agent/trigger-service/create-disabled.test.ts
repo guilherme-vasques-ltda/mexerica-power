@@ -90,3 +90,23 @@ test('invalid imported time zones fail before writing a Trigger', async () => {
   expect(documents).toEqual([])
   expect(scheduled).toEqual([])
 })
+
+test('an ordinary create cannot impersonate the conversation agenda proposal', async () => {
+  await expect(
+    createTrigger(
+      {
+        name: 'Digest',
+        triggerType: 'cron',
+        targetSessionId: 'fixture-session',
+        messageTemplate: 'Read the agenda',
+        cronExpression: '0 9 * * 1',
+        timeZone: 'UTC',
+        enabled: true,
+        dedupeKey: 'routine-agenda:fixture-session',
+      },
+      { userId, teamId, source: 'user' },
+    ),
+  ).rejects.toThrow()
+  expect(documents).toEqual([])
+  expect(scheduled).toEqual([])
+})

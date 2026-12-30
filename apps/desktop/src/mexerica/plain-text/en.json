@@ -1219,7 +1219,6 @@
   "Revoke this Bot’s access to this conversation?": "Revoke this Agent’s access to this conversation?",
   "Save a working key for {providers} below to call your Bots.": "Save a working key for {providers} below to call your Agents.",
   "Say the file names in the instructions: the Bot opens them, but does not list the folder.": "Say the file names in the instructions: the Agent opens them, but does not list the folder.",
-  "Scheduled runs can use your Bot balance.": "Scheduled runs can use your Agent balance.",
   "Search Bots": "Search Agents",
   "Search people and Bots": "Search people and Agents",
   "Searches, reads, creates and edits pages and comments in Confluence. What a Bot reads can show up in the groups it is in.": "Searches, reads, creates and edits pages and comments in Confluence. What an Agent reads can show up in the groups it is in.",
