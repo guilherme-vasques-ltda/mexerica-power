@@ -288,7 +288,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a workflow after a plugin read',
 
     // The overview budget is shared by turns on the same connection.
     const scope = { teamId, userId }
-    const { destinations } = (await respond(services, scope, {
+    const fixtureServices = { ...services, connectQuota: async () => 'allowed' as const }
+    const { destinations } = (await respond(fixtureServices, scope, {
       kind: 'connect',
       name: 'Elsewhere',
       target: { provider: 'capy', project: 'project_1' },
