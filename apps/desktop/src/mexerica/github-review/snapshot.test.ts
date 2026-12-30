@@ -11,6 +11,7 @@ const head = 'b'.repeat(40)
 const updated = 'c'.repeat(40)
 const snapshot: ReviewSnapshot = {
   revision: { base, head },
+  capturedAt: 0,
   author: 'octocat',
   title: 'Fix search',
   description: 'Preserves the filter',

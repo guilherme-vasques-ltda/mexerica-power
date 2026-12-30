@@ -12,7 +12,7 @@ import type { GithubPRDetail } from '../../types'
 
 export function useReviewSnapshot(
   pullKey: ReturnType<typeof queryKeys.githubPull>,
-  pullQuery: UseQueryResult<GithubPRDetail>,
+  pullQuery: UseQueryResult<GithubPRDetail | null>,
 ) {
   const client = useQueryClient()
   const queryKey = queryKeys.githubPullReview(pullKey)
@@ -25,13 +25,14 @@ export function useReviewSnapshot(
   const liveConfirmed = pullQuery.isSuccess && pullQuery.isFetchedAfterMount && !pullQuery.isPaused
   const freshness =
     snapshot && (!pullQuery.isFetching || pullQuery.isFetchedAfterMount)
-      ? reviewFreshness(snapshot, liveConfirmed ? pullQuery.data : undefined)
+      ? reviewFreshness(snapshot, liveConfirmed ? (pullQuery.data ?? undefined) : undefined)
       : undefined
 
   async function refresh() {
     setCapture('checking')
     const result = await pullQuery.refetch({ cancelRefetch: false })
-    const next = result.isSuccess && reviewSnapshot(result.data)
+    const next =
+      result.isSuccess && result.data && reviewSnapshot(result.data, result.dataUpdatedAt)
 
     if (!next) {
       setCapture('failed')

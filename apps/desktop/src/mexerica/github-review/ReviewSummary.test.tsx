@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { mock, test } from 'bun:test'
 import { act } from 'react'
 
+import { atlasError } from '../../api/errors.ts'
 import { queryKeys } from '../../lib/query/keys.ts'
 import { renderUi } from '../project-workspaces/ui-test-fixtures.tsx'
 
@@ -93,19 +94,6 @@ let answer: GithubPRDetail | Error = pull
 const opened: string[] = []
 const requested: string[] = []
 
-void mock.module('../../api', () => ({
-  api: {
-    atlasGetGithubPull: async (team: string) => {
-      requested.push(team)
-      if (answer instanceof Error) throw answer
-
-      return answer
-    },
-    appOpenExternal: async (url: string) => {
-      opened.push(url)
-    },
-  },
-}))
 void mock.module('../../views/github-repo/PullRequestConversation', () => ({
   PullRequestConversation: ({ pullRef }: { pullRef: { headSha: string } }) => (
     <p>{pullRef.headSha}</p>
@@ -118,6 +106,7 @@ const { GithubPullRequestView } = await import('../../views/GithubPullRequestVie
 test('keeps the previous review through background changes and errors until an explicit refresh', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const detailKey = queryKeys.githubPull('team-one', 3, repo.fullName, 5)
+  let loaded: string | undefined
   const page = (teamId: string) => (
     <QueryClientProvider client={client}>
       <GithubPullRequestView
@@ -128,7 +117,9 @@ test('keeps the previous review through background changes and errors until an e
         pullNumber={5}
         refreshKey={0}
         onCount={() => {}}
-        onLoaded={() => {}}
+        onLoaded={(title) => {
+          loaded = title
+        }}
       />
     </QueryClientProvider>
   )
@@ -139,7 +130,23 @@ test('keeps the previous review through background changes and errors until an e
     })
   }
 
-  await renderUi(page('team-one'), async ({ body, click, render }) => {
+  const start = () => {
+    Object.assign(window.api, {
+      atlasGetGithubPull: async (team: string) => {
+        requested.push(team)
+        if (answer instanceof Error) throw answer
+
+        return answer
+      },
+      appOpenExternal: async (url: string) => {
+        opened.push(url)
+      },
+    })
+
+    return Promise.resolve(page('team-one'))
+  }
+
+  await renderUi(start, async ({ body, click, render }) => {
     async function expectText(text: string) {
       for (let i = 0; i < 30 && !body.textContent?.includes(text); i += 1)
         await act(async () => {
@@ -162,6 +169,19 @@ test('keeps the previous review through background changes and errors until an e
     await expectText('Manual testing has not been verified.')
     await expectText('Current version')
     assert.equal(requested.length, 2)
+
+    const originalCapture = body.querySelector('time')?.dateTime
+
+    await poll({ ...pull, checks: [{ ...pull.checks[0]!, conclusion: 'failure' }] })
+    await expectText('Current version')
+    await expectText('Passed')
+    assert.equal(body.querySelector('time')?.dateTime, originalCapture)
+    await click('Review again')
+    await expectText('Failed')
+    assert.equal(
+      body.querySelector('time')?.dateTime,
+      new Date(client.getQueryState(detailKey)!.dataUpdatedAt).toISOString(),
+    )
 
     await poll({ ...pull, baseSha: nextBase, body: 'New author description', checks: [] })
     await expectText('This review is out of date.')
@@ -198,11 +218,23 @@ test('keeps the previous review through background changes and errors until an e
     await expectText('Review summary')
     await click('Review summary')
     await expectText('New author description')
+
+    await poll(atlasError({ code: 'pull_forbidden', message: 'Access removed' }))
+    await expectText("Couldn't load from GitHub")
+    assert.ok(!body.textContent?.includes('Keep search filters'))
+    assert.ok(!body.textContent?.includes('New author description'))
+    assert.equal(loaded, '')
+    assert.equal(client.getQueryData(queryKeys.githubPullReview(detailKey)), undefined)
+    await poll(new Error('Network down after access was removed'))
+    await expectText("Couldn't load from GitHub")
+    assert.ok(!body.textContent?.includes('Keep search filters'))
+    await poll(pull)
+    await expectText('Create review summary')
     await act(async () => {
       githubReviewEnabled.set(false)
     })
     assert.ok(!body.textContent?.includes('Review summary'))
-    await expectText(nextHead)
+    await expectText(headSha)
   })
   client.clear()
 })

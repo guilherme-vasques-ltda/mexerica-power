@@ -5,6 +5,7 @@ type Revision = { base: string; head: string }
 
 export type ReviewSnapshot = {
   revision: Revision
+  capturedAt: number
   author: string
   title: string
   description: string | null
@@ -28,13 +29,14 @@ function revisionOf(
   return { base: pull.baseSha.toLowerCase(), head: pull.headSha.toLowerCase() }
 }
 
-export function reviewSnapshot(pull: GithubPRDetail): ReviewSnapshot | null {
+export function reviewSnapshot(pull: GithubPRDetail, capturedAt: number): ReviewSnapshot | null {
   const revision = revisionOf(pull)
 
   if (!revision) return null
 
   return {
     revision,
+    capturedAt,
     author: pull.author,
     title: pull.title,
     description: pull.body?.trim() || null,

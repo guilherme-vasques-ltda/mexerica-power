@@ -116,6 +116,7 @@ export function GithubPullRequestView({
   useEffect(() => onCount(0), [onCount])
   useEffect(() => {
     if (pull) onLoaded(pull.title)
+    else if (pull === null) onLoaded('')
   }, [onLoaded, pull])
 
   if (!pull && (query.isError || query.isPaused)) {

@@ -2,7 +2,7 @@
 import { ExternalLink, TriangleAlert } from 'lucide-react'
 
 import { Button } from '../../components/ui/button'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { openOnGithub } from '../../views/github-repo/openOnGithub'
 import { checkOutcome, sortChecks } from '../../views/github-repo/pullRequestChecks'
 
@@ -11,6 +11,8 @@ import { reviewCompareUrls } from './snapshot'
 import type { useReviewSnapshot } from './useReviewSnapshot'
 
 type Review = ReturnType<typeof useReviewSnapshot>
+
+const captureTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
 
 const CHECK_LABELS = {
   failure: t('Failed'),
@@ -95,6 +97,14 @@ export function ReviewSummary({ review, paused }: { review: Review; paused: bool
               </p>
             )}
             <dl className="flex flex-wrap gap-x-4 gap-y-1 text-secondary">
+              <div className="flex items-baseline gap-1.5">
+                <dt>{t('Date')}</dt>
+                <dd>
+                  <time dateTime={new Date(snapshot.capturedAt).toISOString()}>
+                    {captureTime.format(snapshot.capturedAt)}
+                  </time>
+                </dd>
+              </div>
               <div className="flex items-baseline gap-1.5">
                 <dt>{t('Base commit')}</dt>
                 <dd>

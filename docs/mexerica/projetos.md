@@ -78,9 +78,9 @@ Em janela estreita, aparece uma tela por vez, e **Voltar** sobe um passo.
 
 ## Conferir a versão de um pull request no Desktop
 
-Abra o pull request na área de repositórios do GitHub e, em **Ficha de revisão**, clique em **Criar ficha de revisão**. Ela mostra as versões da proposta e do destino, o título e a descrição da pessoa autora, a lista de arquivos e as verificações que o GitHub informou para a proposta. A ficha indica quando a lista é parcial e quando faltam testes manuais confirmados.
+Abra o pull request na área de repositórios do GitHub e, em **Ficha de revisão**, clique em **Criar ficha de revisão**. Ela mostra a data e a hora da consulta, as versões da proposta e do destino, o título e a descrição da pessoa autora, a lista de arquivos e as verificações que o GitHub informou naquele momento. A ficha indica quando a lista é parcial e quando faltam testes manuais confirmados.
 
-Se uma das versões mudar, a tela avisa que a revisão ficou desatualizada. Compare as diferenças no GitHub ou clique em **Revisar de novo** para consultar a versão atual. Quando a leitura falha, aparece **Não foi possível conferir a versão**. A ficha anterior fica disponível nesta janela até uma nova revisão bem-sucedida ou até o fim da sessão.
+Se uma das versões mudar, a tela avisa que a revisão ficou desatualizada. Compare as diferenças no GitHub ou clique em **Revisar de novo** para consultar a versão atual. Quando a leitura falha, aparece **Não foi possível conferir a versão**. A ficha anterior fica disponível nesta janela até uma nova revisão bem-sucedida, até o fim da sessão ou até o app receber uma resposta de que o pull request não está mais acessível.
 
 Em **Configurações → Aparência → Projetos**, a opção **Mostrar fichas de revisão de pull requests** vem ligada e pode ser desligada neste computador.
 
