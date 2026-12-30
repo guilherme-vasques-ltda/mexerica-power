@@ -643,6 +643,7 @@ struct ChannelView: View {
     private var composer: some View {
         let scope = draftScope
         return VStack(spacing: 6) {
+            KeptChatNote(shown: channel.showsOnlyWords)
             TurnPauseSlot(pauses: channel.turnPauses, namesBot: channel.botId == nil)
             if pausedBox == nil, channel.wakingPostId == nil, !channel.wakeFailed,
                channel.botId == nil || !owns(channel.botId) || store.agentDevicesLoaded || store.agentDevicesError,

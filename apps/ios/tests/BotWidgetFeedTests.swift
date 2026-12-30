@@ -38,6 +38,10 @@ enum BotWidgetFeedTests {
         // The viewer wrote last: the bubble is the Bot's, so it gets no post rather than the viewer's words (#6570).
         let wrote = rows(#"[{"sessionId":"c","kind":"channel","faces":[{"id":"ada","agent":{"avatar":"a"}}],"lastMessage":{"text":"Thanks!","mine":true}}]"#)
         precondition(BotWidgetFeed.bots(team: "t", channels: wrote, bots: bots, asking: []).first { $0.sessionId == "c" }?.lastMessage == nil)
+        // A reserved Bot keeps its name and state, never its words: the system stores what a widget shows.
+        let reserved = rows(#"[{"sessionId":"ada","title":"Ada","avatar":"05-rembrandt","reservedFromBots":true}]"#)
+        let closed = BotWidgetFeed.bots(team: "t", channels: channels, bots: reserved, asking: [])
+        precondition(closed.map(\.name) == ["Ada"] && closed[0].state == .unread && closed[0].lastMessage == nil && closed[0].closed == true)
         // A group chat is never a Bot's chat.
         let group = rows(#"[{"sessionId":"g","kind":"channel","group":true,"faces":[{"id":"ada","agent":{"avatar":"a"}}]}]"#)
         precondition(BotWidgetFeed.bots(team: "t", channels: group, bots: [], asking: []).isEmpty)
