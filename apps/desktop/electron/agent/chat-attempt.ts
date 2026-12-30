@@ -79,7 +79,9 @@ export async function postChatAttempt(
   )
   const path = args.computerWait
     ? `/agent/conversations/${encodeURIComponent(sessionId)}/computer-waits`
-    : '/agent/chat'
+    : args.requiredReview && !shouldResume
+      ? '/agent/review/chat'
+      : '/agent/chat'
 
   try {
     res = await fetch(`${account.api}${path}`, {

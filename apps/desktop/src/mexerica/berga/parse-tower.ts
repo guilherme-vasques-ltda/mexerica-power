@@ -1,5 +1,5 @@
 import { parseLoopProposal, parseProposal } from './parse-proposal.ts'
-import { parseOutcome } from './parse-outcome.ts'
+import { parseOutcome, parseReviewer } from './parse-outcome.ts'
 import { isRaw, list, optional, present, strings, text } from './parse-raw.ts'
 import { parseStepDependencies } from './parse-step-dependencies.ts'
 import { parseUntil } from './parse-until.ts'
@@ -102,6 +102,7 @@ function parseRequest(raw: Raw, enabled: boolean): BergaRequest | null {
     steps: list(raw.steps).map((step) => {
       const outcome = parseOutcome(step.outcome)
       const until = parseUntil(step.until)
+      const reviewer = parseReviewer(step.reviewer)
 
       return optional(
         {
@@ -117,6 +118,7 @@ function parseRequest(raw: Raw, enabled: boolean): BergaRequest | null {
             ? { reasonCode: step.reasonCode }
             : {}),
           ...(outcome ? { outcome } : {}),
+          ...(reviewer ? { reviewer } : {}),
           ...(until ? { until } : {}),
           ...(step.held === true ? { held: true } : {}),
           ...(raw.status === 'running' &&
