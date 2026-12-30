@@ -787,6 +787,44 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     expect(empty.unread).toBe(1)
   })
 
+  test('a selection crossing bold, a link or a list matches the message it was read from', async () => {
+    const sessionId = crypto.randomUUID()
+    const messageId = crypto.randomUUID()
+    const who = { teamId: team, userId: editor }
+
+    await conversation(sessionId, { generalAccess: 'view' })
+    await agentMessages().insertOne({
+      sessionId,
+      messageId,
+      index: 0,
+      userId: editor,
+      role: 'assistant',
+      parts: [
+        {
+          type: 'text',
+          text: 'Trocas em até **12 dias corridos**, segundo a [Política](https://example.com/p).\n\n- Com *comprovante*.',
+        },
+      ],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    try {
+      const select = (text: string) => preview(who, { sessionId, messageId, text })
+
+      for (const text of [
+        'até 12 dias corridos',
+        'dias corridos, segundo a Política.',
+        'Política.\n\nCom comprovante.',
+      ])
+        expect((await select(text)).company).toBeDefined()
+      for (const text of ['até 21 dias corridos', 'https://example.com/p extra'])
+        await expect(select(text)).rejects.toMatchObject({ status: 404 })
+    } finally {
+      await agentConversations().deleteOne({ sessionId })
+      await agentMessages().deleteMany({ sessionId })
+    }
+  })
+
   test('selection is tied to the actual message and audience, survives retry and cannot publish after revocation', async () => {
     const sessionId = crypto.randomUUID()
     const messageId = crypto.randomUUID()

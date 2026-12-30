@@ -13,6 +13,7 @@ import { externalLinks, internal } from './internal-audience'
 import { preferences, digest, settings } from './memory-control/settings'
 import { canSeeProject } from './projects/access'
 import { mongoProjectStore } from './projects/store'
+import { isQuoteAdherentToOriginal } from './quote/text-adherence'
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
 import type { ProjectDoc } from './projects/schema'
 import type { Owner } from './memory-control/settings'
@@ -155,7 +156,12 @@ export async function preview(who: Owner, input: z.infer<typeof selectionSchema>
   if (!post) return unavailable()
   const data = await inspect(who, post)
 
-  if (!normalize(data.text).includes(normalize(text))) return unavailable()
+  // The screen shows the message without its Markdown marks, so bold inside the excerpt still matches.
+  if (
+    !normalize(data.text).includes(normalize(text)) &&
+    !isQuoteAdherentToOriginal(text, [{ type: 'text', text: data.text }])
+  )
+    return unavailable()
   const receiptData = { excerpt: digest(text), expires: Date.now() + 600000, nonce: randomUUID() }
   const receipt = (project?: ProjectDoc) => ({
     post: post._id.toHexString(),
