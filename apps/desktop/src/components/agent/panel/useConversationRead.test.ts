@@ -8,12 +8,14 @@ let visibleSessions: string[] = []
 let visibilityState = 'visible'
 const windowEvents = new EventTarget()
 const documentEvents = new EventTarget()
+let readPosition: () => Promise<unknown> = () => Promise.resolve({})
 const server = new Map<string, { activitySeq: number; readSeq: number }>()
 
 Object.defineProperty(globalThis, 'window', {
   configurable: true,
   value: Object.assign(windowEvents, {
     api: {
+      agentGetConversation: () => readPosition(),
       agentSetVisibleSessions: async (ids: string[]) => {
         visibleSessions = ids
       },
@@ -148,4 +150,48 @@ test('reports visible panes even before their window gains focus', () => {
   documentEvents.dispatchEvent(new Event('visibilitychange'))
   assert.deepEqual(visibleSessions, [])
   reset()
+})
+
+test('captures the first unread reply before acknowledging what the pane shows', async () => {
+  reset()
+  newTurn('opening')
+  newTurn('opening')
+  const position = { messageId: 'reply-1', index: 2 }
+  const detail = { sessionId: 'opening', activitySeq: 2, readSeq: 0, firstUnreadReply: position }
+  const pending = Promise.withResolvers<typeof detail>()
+
+  readPosition = () => pending.promise
+  const received: unknown[] = []
+
+  useConversationRead('opening', true, 'team', () => (reply) => {
+    received.push({ reply, readSeq: server.get('opening')?.readSeq })
+  })
+  await settle()
+  assert.equal(server.get('opening')?.readSeq, 0)
+  pending.resolve(detail)
+  await settle()
+  assert.deepEqual(received, [{ reply: position, readSeq: 0 }])
+  assert.equal(server.get('opening')?.readSeq, 2)
+  reset()
+})
+
+test('a reply position that arrives after leaving is ignored', async () => {
+  reset()
+  newTurn('left')
+  const pending = Promise.withResolvers<unknown>()
+
+  readPosition = () => pending.promise
+  const received: unknown[] = []
+
+  useConversationRead('left', true, 'team', () => (reply) => received.push(reply))
+  reset()
+  pending.resolve({
+    sessionId: 'left',
+    activitySeq: 1,
+    readSeq: 0,
+    firstUnreadReply: { messageId: 'late', index: 0 },
+  })
+  await settle()
+  assert.deepEqual(received, [])
+  assert.equal(server.get('left')?.readSeq, 0)
 })

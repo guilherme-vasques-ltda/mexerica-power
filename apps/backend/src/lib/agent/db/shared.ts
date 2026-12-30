@@ -187,6 +187,7 @@ export type AgentConversation = ConversationTaskState & {
   settingsRevision?: number
   /** Incremented at every assistant turn boundary. Absent means zero. */
   activitySeq?: number
+  mexericaReplyPositions?: { seq: number; messageId: string }[]
   watcherIds?: string[] // Who gets its push notifications; see watch.ts.
   /** The owner's read marker, in `activitySeq` units. Moves back only with a new mark, below. */
   readSeq?: number

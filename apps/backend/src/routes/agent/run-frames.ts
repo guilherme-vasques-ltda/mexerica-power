@@ -58,7 +58,10 @@ export function appendAgentRunFrame(run: AgentRun, frame: string) {
     frameType === AGENT_TURN_PAUSED_EVENT ||
     (frameType === AGENT_TURN_COMPLETE_EVENT && !run.channelWoken && !run.noNews)
   ) {
-    recordConversationActivity(run)
+    recordConversationActivity(
+      run,
+      frameType === AGENT_TURN_COMPLETE_EVENT ? run.storedReplyPosition : undefined,
+    )
   }
   if (frameType === 'tool-approval-request') {
     notifyApprovalRequested(run)
@@ -90,8 +93,8 @@ function changedRuntimeState(run: AgentRun, frame: string): string | undefined {
   return `data: ${JSON.stringify({ ...payload, snapshot: rest })}\n\n`
 }
 
-function recordConversationActivity(run: AgentRun) {
-  run.activityRecorded = bumpConversationActivity(run.sessionId, run.userId).catch(
+function recordConversationActivity(run: AgentRun, replyId?: string) {
+  run.activityRecorded = bumpConversationActivity(run.sessionId, run.userId, replyId).catch(
     (err: unknown) => {
       logError('agent.conversation.activity_bump_failed', err, {
         session_id: run.sessionId,

@@ -198,7 +198,7 @@ export type WindowAgentApi = AgentDecisionApi & {
   agentGetConversation(
     sessionId: string,
     teamId?: string,
-    options?: { tail?: number; runtimeState?: 'omit'; messages?: 'omit' },
+    options?: { tail?: number; runtimeState?: 'omit'; messages?: 'omit'; reopenUnread?: true },
   ): Promise<AgentConversationDetail>
   agentGetConversationMessages(
     sessionId: string,

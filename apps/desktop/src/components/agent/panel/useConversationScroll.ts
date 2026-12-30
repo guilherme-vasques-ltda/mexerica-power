@@ -8,7 +8,12 @@ import { AUTO_SCROLL_BOTTOM_THRESHOLD, EARLIER_MESSAGES_SCROLL_THRESHOLD } from 
 import { useConversationFollowEffects } from './useConversationFollowEffects'
 
 import type { Message, Tab } from './model'
-import type { RefObject, TouchEvent as ReactTouchEvent, WheelEvent as ReactWheelEvent } from 'react'
+import type {
+  KeyboardEvent,
+  RefObject,
+  TouchEvent as ReactTouchEvent,
+  WheelEvent as ReactWheelEvent,
+} from 'react'
 
 export function useConversationScroll({
   tab,
@@ -93,15 +98,22 @@ export function useConversationScroll({
     userScrollIntentVersionRef.current += 1
     autoScrollUntilRef.current = 0
   }, [autoScrollUntilRef, userScrollIntentVersionRef])
-  const lockScrollToHistory = useCallback(() => {
-    const el = ref.current
+  const lockScrollToHistory = useCallback(
+    (force = false) => {
+      const el = ref.current
 
-    handleUserScrollIntent()
-    if (!el || el.scrollHeight <= el.clientHeight) return
-    shouldFollowRef.current = false
-    userLockedScrollRef.current = true
-    setShowJumpToLatest(true)
-  }, [handleUserScrollIntent, ref, setShowJumpToLatest, shouldFollowRef, userLockedScrollRef])
+      handleUserScrollIntent()
+      if (!el || (!force && el.scrollHeight <= el.clientHeight)) return
+      shouldFollowRef.current = false
+      userLockedScrollRef.current = true
+      setShowJumpToLatest(true)
+    },
+    [handleUserScrollIntent, ref, setShowJumpToLatest, shouldFollowRef, userLockedScrollRef],
+  )
+  const handleScrollKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key))
+      handleUserScrollIntent()
+  }
   const handleWheel = useCallback(
     (event: ReactWheelEvent<HTMLDivElement>) => {
       if (event.deltaY < 0) {
@@ -273,6 +285,7 @@ export function useConversationScroll({
     captureEarlierAnchor,
     followLatestOrMarkUnseen,
     handleScroll,
+    handleScrollKey,
     handleWheel,
     handleTouchStart,
     handleTouchMove,

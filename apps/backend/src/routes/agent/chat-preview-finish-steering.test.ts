@@ -46,8 +46,10 @@ describe('finishPreviewTurn with steering segments', () => {
       { id: 'u2', role: 'user', parts: [{ type: 'text', text: '改查 staging' }] },
     ]
 
+    const run = { trace: undefined, streamId: 'stream' } as unknown as AgentRun
+
     await finishPreviewTurn({
-      run: { trace: undefined, streamId: 'stream' } as unknown as AgentRun,
+      run,
       sessionId: 's1',
       teamId: 't1',
       userId: 'u1',
@@ -70,6 +72,7 @@ describe('finishPreviewTurn with steering segments', () => {
     const roles = persisted[0]!.messages.map((message) => message.role)
 
     expect(roles).toEqual(['user', 'assistant', 'user', 'assistant'])
+    expect(run.storedReplyPosition).toBe('a1')
     expect(frames.find((frame) => frame.type === 'atlas-transcript-tail')).toEqual({
       type: 'atlas-transcript-tail',
       messages: persisted[0]!.messages.map((message) => ({

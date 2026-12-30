@@ -2,6 +2,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 
+import { config } from '@/config'
+import { firstUnreadReplyPosition } from '@/mexerica/reopen-unread-reply/position'
 import { pushSignals } from '@/mexerica/push-read/signals'
 import { closeDb, connectDb } from '@/lib/db'
 
@@ -11,7 +13,7 @@ import {
   conversationReadState,
   countUnreadConversations,
 } from './read-state'
-import { agentConversations } from './shared'
+import { agentConversations, agentMessages } from './shared'
 
 const teamId = randomUUID()
 const userId = randomUUID()
@@ -121,5 +123,65 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Task under a Bot has no unread
     expect(await pushSignals.readAt(reply)).toBeNumber()
     expect(await pushSignals.readAt({ ...reply, seq: 2 })).toBeUndefined()
     expect(await state('direct')).toEqual({ activitySeq: 2, readSeq: 1, unread: true })
+  })
+
+  test('the first reply follows the server marker and a missing reply never skips to a later one', async () => {
+    await seed('positions')
+    const sessionId = id('positions')
+    const replyIds = ['$first', 'second', 'third']
+    const scope = { sessionId, userId }
+    const position = async (viewer = userId) =>
+      firstUnreadReplyPosition((await agentConversations().findOne(scope))!, viewer)
+
+    try {
+      for (const [index, messageId] of replyIds.entries()) {
+        await agentMessages().insertOne({
+          ...scope,
+          messageId,
+          index,
+          role: 'assistant',
+          parts: [{ type: 'text', text: messageId }],
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        await bumpConversationActivity(sessionId, userId, messageId)
+      }
+      expect(await position()).toEqual({ messageId: '$first', index: 0 })
+      expect(await position(randomUUID())).toBeUndefined()
+      await markConversationRead(sessionId, userId, teamId, 1)
+      expect(await position()).toEqual({ messageId: 'second', index: 1 })
+      await agentConversations().updateOne(scope, {
+        $set: { mexericaUnreadMark: { seq: 2, version: 1 } },
+      })
+      expect(await position()).toBeUndefined()
+      await agentConversations().updateOne(scope, { $unset: { mexericaUnreadMark: '' } })
+      await agentMessages().deleteOne({ ...scope, messageId: 'second' })
+      expect(await position()).toBeUndefined()
+      await markConversationRead(sessionId, userId, teamId, 2)
+      expect(await position()).toEqual({ messageId: 'third', index: 2 })
+      await markConversationRead(sessionId, userId, teamId, 3)
+      await bumpConversationActivity(sessionId, userId)
+      await bumpConversationActivity(sessionId, userId, 'third')
+      expect(await position()).toBeUndefined()
+    } finally {
+      await agentMessages().deleteMany(scope)
+    }
+  })
+
+  test('turns still count when first-unread-reply recording is switched off', async () => {
+    await seed('positions-off')
+    const sessionId = id('positions-off')
+    const enabled = config.mexericaReopenUnreadReply
+
+    config.mexericaReopenUnreadReply = false
+    try {
+      await bumpConversationActivity(sessionId, userId, 'reply-when-off')
+      const row = await agentConversations().findOne({ sessionId })
+
+      expect(row?.activitySeq).toBe(1)
+      expect(row?.mexericaReplyPositions).toBeUndefined()
+    } finally {
+      config.mexericaReopenUnreadReply = enabled
+    }
   })
 })

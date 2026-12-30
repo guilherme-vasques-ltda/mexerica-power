@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { config } from '@/config'
+import { replyActivityUpdate } from '@/mexerica/reopen-unread-reply/position'
 import { pushSignals } from '@/mexerica/push-read/signals'
 import { withoutHiddenSessions } from '@/lib/identity/token-team-scope'
 import { noNewerMark, unreadMarkField, unreadMarkState } from '@/mexerica/mark-unread/mark'
@@ -89,14 +91,20 @@ export async function underBot(sessionId: string, userId: string): Promise<boole
 }
 
 /** A turn boundary. In a Task under a Bot it is read as it happens, so no surface shows it unread. */
-export async function bumpConversationActivity(sessionId: string, userId: string) {
+export async function bumpConversationActivity(
+  sessionId: string,
+  userId: string,
+  replyId?: string,
+) {
   const filter = { sessionId, userId }
 
   if (!(await underBot(sessionId, userId))) {
     // Capture this turn's sequence atomically. A later lookup may already see another reply.
     const row = await agentConversations().findOneAndUpdate(
       filter,
-      { $inc: { activitySeq: 1 } },
+      config.mexericaReopenUnreadReply && replyId
+        ? replyActivityUpdate(replyId)
+        : { $inc: { activitySeq: 1 } },
       { returnDocument: 'after', projection: { activitySeq: 1, teamId: 1, kind: 1 } },
     )
 

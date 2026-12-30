@@ -15,6 +15,7 @@ import { ChatFollowUps } from '../../../mexerica/mail/ChatFollowUps'
 import { DirectBotPluginPlans } from '../../../mexerica/plugins/ChatPlans'
 import { HistoryExcerpt } from '../../../mexerica/search/HistoryExcerpt'
 import { SpecialistChoice } from '../../../mexerica/specialist-choice/SpecialistChoice'
+import { useReadOpening } from '../../../mexerica/reopen-unread-reply/useReadOpening'
 import { useSearchHistory } from '../../../mexerica/search/historyPage'
 
 import { ChatColumn } from './ChatColumn'
@@ -31,7 +32,6 @@ import { JumpToLatestButton } from './JumpToLatestButton'
 import { computeStatus } from './status'
 import { isShownMessage } from './turnBoundaries'
 import { TurnRail } from './TurnRail'
-import { useConversationRead } from './useConversationRead'
 import { useConversationScroll } from './useConversationScroll'
 import { useJumpToLatest } from './useJumpToLatest'
 import { useTranscriptPageKeys } from './useTranscriptPageKeys'
@@ -73,7 +73,11 @@ export function Conversation({
   const lastMsg = tab.messages.findLast(isShownMessage)
   const currentUserId = useCurrentUser()?.id
   const lastMsgIsOwn = isOwnMessage(lastMsg, currentUserId, tab.foreign)
-  const jump = useJumpToLatest(tab.messages, lastMsg?.id)
+  const {
+    show: showJump,
+    setShow: setShowJump,
+    unseen,
+  } = useJumpToLatest(tab.messages, lastMsg?.id)
   const room = useComposerOverlay(composer)
 
   useLayoutEffect(() => {
@@ -102,6 +106,7 @@ export function Conversation({
     captureEarlierAnchor,
     followLatestOrMarkUnseen,
     handleScroll,
+    handleScrollKey,
     handleWheel,
     handleTouchStart,
     handleTouchMove,
@@ -122,13 +127,23 @@ export function Conversation({
     userScrollIntentVersionRef,
     userLockedScrollRef,
     touchStartYRef,
-    setShowJumpToLatest: jump.setShow,
+    setShowJumpToLatest: setShowJump,
   })
 
-  useConversationRead(tab.sessionId, visible)
+  const onScroll = useReadOpening({
+    tab,
+    teamId,
+    visible,
+    searchOpen: Boolean(history),
+    root: ref,
+    intent: userScrollIntentVersionRef,
+    onLoadEarlier,
+    lockScrollToHistory,
+    handleScroll,
+  })
+
   useChatSwitchShown(tab.sessionId, 'task', visible)
   useTranscriptPageKeys(ref, lockScrollToHistory, handleUserScrollIntent)
-
   useEffect(() => {
     if (!hasRunningTool) return
     const tick = () => setNow(Date.now())
@@ -149,26 +164,25 @@ export function Conversation({
 
   return (
     <div className="relative flex-1 min-h-0">
-      {hasHeaderOverlay && (
+      {onDockToSidebar && (
         <div className="surface-raised absolute right-4 top-3 z-20 flex items-center gap-0.5 rounded-lg bg-agentCanvas p-0.5">
-          {onDockToSidebar && (
-            <button
-              type="button"
-              onClick={onDockToSidebar}
-              className="h-7 w-7 rounded-md text-tertiary hover:text-main hover:bg-state-hover flex items-center justify-center transition-colors"
-              title={t('Move to sidebar')}
-              aria-label={t('Move to sidebar')}
-            >
-              <PanelRightOpen className="h-3.5 w-3.5" strokeWidth={1.8} />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={onDockToSidebar}
+            className="h-7 w-7 rounded-md text-tertiary hover:text-main hover:bg-state-hover flex items-center justify-center transition-colors"
+            title={t('Move to sidebar')}
+            aria-label={t('Move to sidebar')}
+          >
+            <PanelRightOpen className="h-3.5 w-3.5" strokeWidth={1.8} />
+          </button>
         </div>
       )}
       <div
         ref={ref}
         data-quote-scroll-root=""
         tabIndex={-1}
-        onScroll={handleScroll}
+        onScroll={onScroll}
+        onKeyDown={handleScrollKey}
         onWheel={handleWheel}
         onPointerDown={handleUserScrollIntent}
         onTouchStart={handleTouchStart}
@@ -262,10 +276,11 @@ export function Conversation({
         {...{ visible, foreign: tab.foreign, userId: currentUserId, hasEarlier }}
       />
       <JumpToLatestButton
-        unseen={jump.unseen}
-        visible={jump.show || !!history?.page}
+        unseen={unseen}
+        visible={showJump || !!history?.page}
         bottomOffset={room}
         onClick={() => {
+          handleUserScrollIntent()
           history?.dismiss()
           scrollToBottom()
         }}
