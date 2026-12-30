@@ -493,6 +493,7 @@ test('a refreshed import counts confirmed files by Agent key and retries the sam
         : item,
     ),
   }
+
   stage.mockResolvedValueOnce(prepared)
   apply.mockRejectedValueOnce(new Error('response lost'))
   refresh.mockResolvedValueOnce(partial)

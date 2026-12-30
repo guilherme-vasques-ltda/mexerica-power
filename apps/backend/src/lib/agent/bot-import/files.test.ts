@@ -144,6 +144,7 @@ test('records an empty file only after confirmation and skips it on retry', asyn
   const retry = () =>
     importBotFiles(batch, item, manifest.bots[0]!, archive, (next) => {
       saved.push(next.deliveredFiles)
+
       return Promise.resolve()
     })
 
