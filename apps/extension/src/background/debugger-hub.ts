@@ -3,7 +3,9 @@ import { recordDiag } from './diagnostics'
 
 type DetachListener = (tabId: number, reason: string) => void
 
-const attached = new Set<number>()
+const attached = new Map<number, symbol>()
+const attaching = new Map<number, Promise<void>>()
+const detaching = new Map<number, Promise<void>>()
 const listeners = new Set<DetachListener>()
 let installed = false
 let mayAttach: (tabId: number) => Promise<boolean> = async () => true
@@ -31,34 +33,75 @@ export function onDebuggerDetach(fn: DetachListener): () => void {
 }
 
 export function attachedTabIds(): number[] {
-  return [...attached]
+  return [...attached.keys()]
 }
 
 export function isAttached(tabId: number): boolean {
   return attached.has(tabId)
 }
 
-export async function attachDebugger(tabId: number): Promise<void> {
+export function debuggerAttachment(tabId: number): symbol | undefined {
+  return attached.get(tabId)
+}
+
+export type AttachmentCheck = { signal: AbortSignal; mayUse: () => Promise<boolean> }
+
+export async function attachDebugger(tabId: number, check?: AttachmentCheck): Promise<void> {
   installDebuggerListeners()
-  if (!(await mayAttach(tabId))) throw new Error('This tab is not available.')
+  for (;;) {
+    check?.signal.throwIfAborted()
+    const pending = attaching.get(tabId) ?? detaching.get(tabId)
+
+    if (!pending) break
+    await pending.catch(() => {})
+  }
+  const operation = attach(tabId, check).finally(() => attaching.delete(tabId))
+
+  attaching.set(tabId, operation)
+
+  return operation
+}
+
+async function attach(tabId: number, check?: AttachmentCheck) {
+  const allowed = async () =>
+    !check?.signal.aborted &&
+    (await mayAttach(tabId)) &&
+    (!check || (!check.signal.aborted && (await check.mayUse())))
+
+  if (!(await allowed())) throw new Error('This tab is not available.')
+  check?.signal.throwIfAborted()
   if (attached.has(tabId)) return
   try {
     await chrome.debugger.attach({ tabId }, '1.3')
-    attached.add(tabId)
-    recordDiag('info', `Debugger attached to tab ${tabId}`)
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error)
-
-    if (!/already attached/i.test(msg)) throw error
-    attached.add(tabId)
+    if (
+      !(error instanceof Error) ||
+      error.message !== `Another debugger is already attached to the tab with id: ${tabId}.`
+    )
+      throw error
   }
-  if (await mayAttach(tabId)) return
-  await detachDebugger(tabId)
+  attached.set(tabId, Symbol())
+  recordDiag('info', `Debugger attached to tab ${tabId}`)
+  if ((await allowed().catch(() => false)) && !check?.signal.aborted) return
+  await detachDebugger(tabId, true)
   throw new Error('This tab is not available.')
 }
 
-export async function detachDebugger(tabId: number, confirm = false): Promise<void> {
-  if (!attached.has(tabId) && !confirm) return
+export function detachDebugger(tabId: number, confirm = false): Promise<void> {
+  const pending = detaching.get(tabId)
+
+  if (pending) return pending
+  const operation = detach(tabId, confirm).finally(() => detaching.delete(tabId))
+
+  detaching.set(tabId, operation)
+
+  return operation
+}
+
+async function detach(tabId: number, confirm: boolean) {
+  const attachment = attached.get(tabId)
+
+  if (!attachment && !confirm) return
   try {
     await chrome.debugger.detach({ tabId })
   } catch (error) {
@@ -73,14 +116,13 @@ export async function detachDebugger(tabId: number, confirm = false): Promise<vo
       throw error
     }
   }
-  attached.delete(tabId)
+  if (attached.get(tabId) === attachment) attached.delete(tabId)
   recordDiag('info', `Debugger detached from tab ${tabId}`)
 }
 
 export async function detachAllDebuggers(): Promise<void> {
-  const ids = [...attached]
+  const ids = attachedTabIds()
 
-  attached.clear()
-  await Promise.all(ids.map((id) => chrome.debugger.detach({ tabId: id }).catch(() => {})))
+  await Promise.all(ids.map((id) => detachDebugger(id).catch(() => {})))
   if (ids.length > 0) recordDiag('info', `Detached debuggers from ${ids.length} tab(s)`)
 }

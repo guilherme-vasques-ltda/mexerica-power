@@ -120,6 +120,8 @@ type RunningBatch = {
   receivedAt: number
   /** The question it waits on now. Each has its own id, so an old card never answers a new one. */
   asking?: string
+  capture?: AbortController
+  confirmCapture?: () => Promise<boolean>
 }
 const runningBatches = new Map<string, RunningBatch>()
 
@@ -344,11 +346,16 @@ function pushTabsSoon(): void {
   }, 250)
 }
 
+function stopBatch(batch: RunningBatch): void {
+  batch.stopped = true
+  batch.capture?.abort()
+}
+
 function abortTabWork(tabId: number): void {
   for (const batch of runningBatches.values()) {
     if (batch.tabId !== tabId) continue
     batch.released = true
-    batch.stopped = true
+    stopBatch(batch)
   }
   for (const pending of pendingWaits.values()) {
     if (pending.tabId === tabId) pending.settle(false)
@@ -475,7 +482,7 @@ async function refreshBadges(): Promise<void> {
 
 function stopBatches(sessionKey?: string): void {
   for (const batch of runningBatches.values()) {
-    if (sessionKey === undefined || batch.sessionKey === sessionKey) batch.stopped = true
+    if (sessionKey === undefined || batch.sessionKey === sessionKey) stopBatch(batch)
   }
 }
 
@@ -1233,13 +1240,15 @@ async function performBatch(
   const page = stopped() ? null : await lookTab(tabId).catch(() => null)
   const shot =
     page && call.params.includeScreenshot
-      ? await captureTabScreenshot(tabId).catch(() => undefined)
+      ? await captureForCall(call.callId, tabId).catch(() => undefined)
       : undefined
 
   return {
     ok: true,
     data: { tabId, background: tabId !== entry.tabId, ...report, ...(page ? { page } : {}) },
-    ...(shot ? { screenshotBase64: shot, screenshotMimeType: 'image/jpeg' as const } : {}),
+    ...(shot?.url === page?.url && shot
+      ? { screenshotBase64: shot.data, screenshotMimeType: 'image/jpeg' as const }
+      : {}),
   }
 }
 
@@ -1249,6 +1258,33 @@ async function loadTab(tabId: number): Promise<void> {
 
   await chrome.tabs.reload(tabId)
   while (Date.now() < until && (await chrome.tabs.get(tabId)).status !== 'complete') await wait(100)
+}
+
+async function captureForCall(callId: string, tabId: number) {
+  const running = runningBatches.get(callId)
+
+  if (!running || running.stopped) throw new Error('Stopped by the person.')
+  const capture = new AbortController()
+
+  running.capture = capture
+  const result = await captureTabScreenshot(
+    tabId,
+    {
+      signal: capture.signal,
+      mayUse: async () =>
+        !running.stopped &&
+        running.sessionKey === running.entry.sessionKey &&
+        !personHasTab(tabId) &&
+        (tabId === running.entry.tabId ||
+          isSessionManagedTab(running.sessionKey, tabId) ||
+          (await canBorrowTab(tabId))),
+    },
+    AbortSignal.timeout(CUT_AFTER_MS),
+  )
+
+  running.confirmCapture = result.confirm
+
+  return result
 }
 
 async function runSerializedTabOp(
@@ -1288,17 +1324,17 @@ async function runSerializedTabOp(
     }
 
     if (op === 'capture') {
-      const base64 = await captureTabScreenshot(targetTabId)
+      const captured = await captureForCall(call.callId, targetTabId)
 
       return {
         ok: true,
         data: {
           tabId: targetTabId,
           background: isBackgroundTab,
-          url: tabInfo.url,
-          title: tabInfo.title,
+          url: captured.url,
+          title: captured.title,
         },
-        screenshotBase64: base64,
+        screenshotBase64: captured.data,
         screenshotMimeType: 'image/jpeg',
       }
     }
@@ -1343,9 +1379,10 @@ async function runSerializedTabOp(
 
       if ('refused' in step) return step.refused
       const snapshot = await lookTab(targetTabId)
-      const screenshotBase64 = params.includeScreenshot
-        ? await captureTabScreenshot(targetTabId)
+      const captured = params.includeScreenshot
+        ? await captureForCall(call.callId, targetTabId).catch(() => undefined)
         : undefined
+      const screenshotBase64 = captured?.url === snapshot.url ? captured.data : undefined
 
       return {
         ok: true,
@@ -1391,7 +1428,7 @@ function selectPanelSession(entry: PanelEntry, sessionKey: string): void {
   if (sessionKey === entry.sessionKey) return
   for (const run of runningBatches.values()) {
     if (run.entry !== entry) continue
-    run.stopped = true
+    stopBatch(run)
     if (run.asking) resolveWait(run.asking, false)
   }
   for (const wait of pendingWaits.values()) {
@@ -1480,23 +1517,33 @@ chrome.runtime.onConnect.addListener((port) => {
           ok: false,
           error: 'Chrome could not finish this step.',
         }))
-        .finally(() => runningBatches.delete(callId))
-        .then((result) => {
+        .then(async (result) => {
+          const { screenshotBase64: _image, screenshotMimeType: _mime, ...withoutImage } = result
+          const valid = !_image || (await run.confirmCapture?.().catch(() => false))
           const output = run.released
             ? TAB_RELEASED
             : run.sessionKey === entry.sessionKey
-              ? result
+              ? run.stopped
+                ? msg.call.op === 'capture'
+                  ? { ok: false, error: 'Stopped by the person.' }
+                  : withoutImage
+                : valid
+                  ? result
+                  : msg.call.op === 'capture'
+                    ? { ok: false, error: 'Chrome could not finish this step.' }
+                    : withoutImage
               : { ok: false, error: 'The side panel changed conversations.' }
 
           postToPanel(entry, { type: 'call-result', callId, result: output })
         })
+        .finally(() => runningBatches.delete(callId))
 
       return
     }
     if (msg.type === 'cancel-call') {
       const batch = runningBatches.get(msg.callId)
 
-      if (batch) batch.stopped = true
+      if (batch) stopBatch(batch)
       resolveWait(batch?.asking ?? msg.callId, false)
 
       return

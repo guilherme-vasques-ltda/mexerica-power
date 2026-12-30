@@ -59,6 +59,26 @@ test('a tab that stops being allowed while attaching is released', async () => {
   expect(isAttached(903)).toBe(false)
 })
 
+test('recovers an attachment kept by this extension after the worker restarts', async () => {
+  onAttach = () => {
+    throw new Error('Another debugger is already attached to the tab with id: 905.')
+  }
+  await attachDebugger(905)
+  expect(isAttached(905)).toBe(true)
+  await detachDebugger(905)
+  expect(calls).toEqual(['attach', 'detach'])
+})
+
+test('does not claim a target when Chromium refuses to attach', async () => {
+  onAttach = () => {
+    throw new Error('Cannot attach to this target.')
+  }
+  await expect(attachDebugger(906)).rejects.toThrow('Cannot attach to this target.')
+  await detachDebugger(906)
+  expect(isAttached(906)).toBe(false)
+  expect(calls).toEqual(['attach'])
+})
+
 test('the developer tools of the person do not keep a tab from being let go', async () => {
   const debug = (g.chrome as { debugger: Record<string, unknown> }).debugger
 
