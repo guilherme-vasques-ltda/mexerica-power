@@ -102,7 +102,7 @@ const handOver = async (run: WorkflowRun, by: string, sessionId: string, guidanc
     team,
     run._id.toHexString(),
     by,
-    { choice: 'handoff', version: (await read(run)).version, sessionId, guidance },
+    { choice: 'handoff', version: (await read(run)).version, sessionId, guidance, checked: true },
     later(10),
   )
 
@@ -262,7 +262,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another
       team,
       run._id.toHexString(),
       ana,
-      { choice: 'handoff', ...nextAnswer },
+      { choice: 'handoff', ...nextAnswer, checked: true },
       later(10),
     )
 
@@ -335,7 +335,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another
         team,
         run._id.toHexString(),
         by,
-        { choice: 'retry', version, guidance: 'Go on' },
+        { choice: 'retry', version, guidance: 'Go on', checked: true },
         later(20),
       )
 
@@ -389,7 +389,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another
       // Trying again does not wake it either.
       const { version } = await read(run)
 
-      await recover(team, run._id.toHexString(), ana, { choice: 'retry', version }, later(14))
+      await recover(
+        team,
+        run._id.toHexString(),
+        ana,
+        { choice: 'retry', version, checked: true },
+        later(14),
+      )
       await sweepWorkflows(later(15))
       expect(await read(run)).toMatchObject({ status: ends })
       expect(await reminders().countDocuments({ sessionId: biaBot, status: 'pending' })).toBe(0)
@@ -438,12 +444,30 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('handing a failed step to another
         },
       )
       const id = run._id.toHexString()
+
+      if (choice === 'resume') {
+        expect(await codeOf(resumeRun(team, id, later(10), ana))).toBe(
+          'workflow_repeat_check_required',
+        )
+        expect((await read(run)).failure).toBeDefined()
+        expect(await mongoStore.sessionReadAt({ teamId: team, userId: ana }, first)).toBeUndefined()
+        expect(
+          await mongoStore.sessionReadAt({ teamId: team, userId: bia }, biaBot),
+        ).toBeUndefined()
+        expect(await mongoStore.sessionReadAt({ teamId: team, userId: bia }, first)).toBeUndefined()
+
+        return
+      }
       const resumed =
-        choice === 'resume'
-          ? await resumeRun(team, id, later(10), ana)
-          : choice === 'handoff'
-            ? await handOver(run, bia, biaBot)
-            : await recover(team, id, ana, { choice, version: run.version }, later(10))
+        choice === 'handoff'
+          ? await handOver(run, bia, biaBot)
+          : await recover(
+              team,
+              id,
+              ana,
+              { choice, version: run.version, ...(choice === 'retry' ? { checked: true } : {}) },
+              later(10),
+            )
 
       expect(resumed.failure).toBeUndefined()
       expect(await mongoStore.sessionReadAt({ teamId: team, userId: ana }, first)).toEqual(readAt)

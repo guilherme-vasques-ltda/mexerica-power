@@ -3,8 +3,11 @@ import { LoaderCircle, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
 import { sky } from './copy.ts'
+import { StepResultNotice } from './StepResultNotice'
 
 import type { PanelReply } from './desktop-bridge.ts'
+import type { useHudResult } from './useStepResult.ts'
+import type { ReactNode } from 'react'
 
 /** What Skyberga answers to what was asked in the panel. It is said here and in no chat. */
 export function HudReply({ reply, onClose }: { reply: PanelReply; onClose: () => void }) {
@@ -66,5 +69,30 @@ export function HudReply({ reply, onClose }: { reply: PanelReply; onClose: () =>
         </button>
       )}
     </section>
+  )
+}
+
+const ON_ITS_WAY = { id: 'crop', status: 'working', text: '', waiting: 0 } as const
+
+export function HudReplyArea({
+  sending,
+  reply,
+  result,
+}: {
+  sending: boolean
+  reply?: ReactNode
+  result: ReturnType<typeof useHudResult>
+}) {
+  if (sending) return <HudReply reply={ON_ITS_WAY} onClose={() => {}} />
+
+  return (
+    <>
+      {reply}
+      {result.notice && (
+        <div className="w-full max-w-[444px]">
+          <StepResultNotice result={result.notice} panel={{ onClose: result.dismiss }} />
+        </div>
+      )}
+    </>
   )
 }

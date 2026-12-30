@@ -1,4 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type {
+  GroupQuestion,
+  GroupQuestions,
+  ScheduledQuestionInput,
+} from '../../shared/mexerica/group-questions'
 import type { ChannelAgent, ChannelMention } from './agent-types.ts'
 import type {
   GroupBotPauseReceipt,
@@ -22,6 +27,17 @@ import type {
 
 /** Channels: places where people and agents talk. */
 export type WindowChannelsApi = {
+  agentReadGroupQuestions(teamId: string, groupId: string): Promise<GroupQuestions>
+  agentSaveGroupQuestion(
+    teamId: string,
+    groupId: string,
+    input: ScheduledQuestionInput,
+  ): Promise<GroupQuestion>
+  agentStopGroupQuestion(
+    teamId: string,
+    groupId: string,
+    questionId: string,
+  ): Promise<GroupQuestion>
   agentInspectBotMigration(teamId: string): Promise<MigrationPreview | MigrationFailure | null>
   agentStageBotMigration(
     target: BotImportStart,

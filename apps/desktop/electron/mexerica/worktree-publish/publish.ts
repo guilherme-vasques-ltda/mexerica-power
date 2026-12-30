@@ -48,7 +48,7 @@ function validMessage(raw: string | undefined) {
   return message
 }
 
-async function checkReady(ctx: PublishContext, record: StoredWorktree) {
+export async function checkReady(ctx: PublishContext, record: StoredWorktree) {
   ctx.guard()
   if (record.state !== 'ready') throw new GithubGitError('unavailable', 'Worktree is unavailable')
   const status = await ctx.store.readStatus(record)
@@ -66,6 +66,8 @@ async function checkReady(ctx: PublishContext, record: StoredWorktree) {
   if (record.sessionId && workspaceTurnActive(ctx.account, ctx.teamId, record.sessionId))
     throw new GithubGitError('unavailable', 'Wait for the conversation response to finish')
   ctx.guard()
+
+  return status
 }
 
 async function originUrl(ctx: PublishContext, record: StoredWorktree) {

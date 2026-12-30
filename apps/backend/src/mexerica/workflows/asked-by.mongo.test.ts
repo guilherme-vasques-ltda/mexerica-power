@@ -194,7 +194,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('whose request a workflow step is
     await report(failed, 'fail')
     const { version } = await read(failed)
 
-    await recover(team, failed, by, { choice: 'retry', version }, later(4))
+    await recover(team, failed, by, { choice: 'retry', version, checked: true }, later(4))
     await sweepWorkflows(later(5))
     expect(await stepReaches(failed)).toBe(expected)
     await endTurn()

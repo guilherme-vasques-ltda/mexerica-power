@@ -589,6 +589,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
         choices: ['retry', 'handoff', 'skip', 'confirm', 'cancel'],
         canGuide: true,
         canPreviewHandoff: true,
+        repeatRequired: true,
       },
     })
     h.as(CAIO, 'VIEWER')
@@ -625,6 +626,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('workflow routes', () => {
       previousOutput: { state: 'absent' },
       guidance: 'Do not publish',
     })
+    for (const [path, body] of [
+      ['recover', { choice: 'retry', version }],
+      ['recover', { choice: 'handoff', ...handoff }],
+      ['resume', undefined],
+    ] as const) {
+      const unchecked = await h.call('POST', `/${projectA}/workflows/runs/${id}/${path}`, body)
+
+      expect(unchecked.status).toBe(409)
+      expect(await unchecked.json()).toMatchObject({
+        error: { code: 'workflow_repeat_check_required' },
+      })
+    }
     expect((await listed()).failure.version).toBe(version)
     await agentConversations().deleteOne({ sessionId: handoff.sessionId })
     expect((await recover({ choice: 'skip' })).status).toBe(400)

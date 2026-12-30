@@ -1,0 +1,25 @@
+import type { SupportedLanguage } from '@/mexerica/error-copy'
+
+export const deadlineCopy = {
+  en: 'The confirmation deadline passed. Review the run to decide how to continue.',
+  'pt-BR': 'O prazo da confirmação venceu. Confira a execução e decida como continuar.',
+  'pt-PT': 'O prazo da confirmação terminou. Consulte a execução e decida como continuar.',
+  es: 'Venció el plazo de confirmación. Revisa la ejecución y decide cómo continuar.',
+  'es-AR': 'Venció el plazo de confirmación. Revisá la ejecución y decidí cómo seguir.',
+  fr: 'Le délai de confirmation est écoulé. Consultez l’exécution pour décider de la suite.',
+  it: 'Il termine per la conferma è scaduto. Controlla l’esecuzione e decidi come proseguire.',
+  de: 'Die Bestätigungsfrist ist abgelaufen. Prüfe die Ausführung und entscheide, wie es weitergeht.',
+  pl: 'Termin potwierdzenia upłynął. Sprawdź przebieg i zdecyduj, co dalej.',
+  ru: 'Срок подтверждения истёк. Проверьте ход выполнения и решите, что делать дальше.',
+  uk: 'Термін підтвердження минув. Перегляньте перебіг виконання й вирішіть, що робити далі.',
+  hi: 'पुष्टि की समय-सीमा बीत गई। आगे बढ़ने का तरीका तय करने के लिए रन की समीक्षा करें।',
+  bn: 'নিশ্চিতকরণের সময়সীমা পেরিয়ে গেছে। কীভাবে এগোবেন, তা ঠিক করতে কাজটির অগ্রগতি পর্যালোচনা করুন।',
+  ur: 'تصدیق کی مہلت ختم ہو گئی ہے۔ آگے بڑھنے کا فیصلہ کرنے کے لیے عمل درآمد کا جائزہ لیں۔',
+  gn: 'Ñemoneĩ ára ohasáma. Ehecha tembiapo ha eiporavo mba’éichapa resegíta.',
+  id: 'Batas waktu konfirmasi sudah lewat. Tinjau alur yang berjalan untuk menentukan langkah berikutnya.',
+  ja: '確認の期限が過ぎました。実行内容を確認して、次の対応を決めてください。',
+  ko: '확인 기한이 지났습니다. 실행 내역을 검토하고 다음 조치를 결정하세요.',
+  th: 'เลยกำหนดยืนยันแล้ว ตรวจสอบการทำงานเพื่อตัดสินใจว่าจะดำเนินการต่ออย่างไร',
+  'zh-Hans': '确认已超时。查看本次运行并决定如何继续。',
+  'zh-Hant': '確認期限已過。查看這次執行並決定如何繼續。',
+} satisfies Record<SupportedLanguage, string>
