@@ -23,11 +23,15 @@ Object.assign(dom, {
     readImageAttachment: async () => null,
     mexericaDictationAccount: async () => null,
     mexericaAttachmentScope: async () => 'session',
-    mexericaUploadAttachment: async ({ path }: AttachmentUpload): Promise<AttachmentReference> => ({
-      groupId: path,
-      expiresAt: new Date(Date.now() + 60_000).toISOString(),
-      files: [{ fileName: path, status: 'ready', size: 12 }],
-    }),
+    mexericaUploadAttachment: ({ path }: AttachmentUpload) =>
+      new Promise<AttachmentReference>((resolve) => {
+        if (path === 'slow.pdf') return
+        resolve({
+          groupId: path,
+          expiresAt: new Date(Date.now() + 60_000).toISOString(),
+          files: [{ fileName: path, status: 'ready', size: 12 }],
+        })
+      }),
     mexericaCancelAttachment: async () => {},
     onMexericaAttachmentProgress: () => () => {},
   },
@@ -50,13 +54,14 @@ for (const [key, value] of Object.entries(values))
 
 const { createRoot } = await import('react-dom/client')
 
-const place = { teamId: 'team', sessionId: 'conversation', requestId: 'question', revision: 1 }
-const questions = [{ question: 'Deadline?', options: [], multiSelect: false }]
+const place = { teamId: 'team', sessionId: 'conversation', requestId: 'question' }
+let revision = 1
 let box: HTMLElement
 let root: Root
 
 beforeEach(() => {
   answers = []
+  revision = 1
   box = dom.document.createElement('div') as unknown as HTMLElement
   dom.document.body.append(box as never)
   root = createRoot(box)
@@ -73,14 +78,14 @@ afterAll(async () => {
   }
 })
 
-const card = (
+const card = () => (
   <DecisionOptions
-    unsent={{ id: place.requestId, scope: 'question', of: '1' }}
-    questions={questions}
+    unsent={{ id: place.requestId, scope: 'question', of: String(revision) }}
+    questions={[{ question: `Deadline ${revision}?`, options: [], multiSelect: false }]}
     disabled={false}
     typeable
-    files={place}
-    revision={1}
+    files={{ ...place, revision }}
+    revision={revision}
     onSubmit={(answer) => answers.push(answer)}
   />
 )
@@ -93,9 +98,9 @@ const show = (screen: 'conversation' | 'inbox') =>
       <QueryClientProvider client={client}>
         <CurrentUserContext.Provider value={{ id: 'owner' } as UserInfo}>
           <Activity mode={screen === 'conversation' ? 'visible' : 'hidden'}>
-            <section data-screen="conversation">{card}</section>
+            <section data-screen="conversation">{card()}</section>
           </Activity>
-          {screen === 'inbox' && <section data-screen="inbox">{card}</section>}
+          {screen === 'inbox' && <section data-screen="inbox">{card()}</section>}
         </CurrentUserContext.Provider>
       </QueryClientProvider>,
     ),
@@ -172,4 +177,61 @@ test('an answer nobody changed elsewhere is kept as it was, without a notice', a
   expect(on('conversation').querySelector('[contenteditable]')?.textContent).toBe('friday')
   expect(on('conversation').textContent).toContain('first.pdf')
   expect(on('conversation').textContent).not.toContain('Answer draft restored')
+})
+
+test.each([
+  ['inbox', 'conversation'],
+  ['conversation', 'inbox'],
+] as const)(
+  'a file still uploading in the %s can be retried at once in the %s',
+  async (from, to) => {
+    await show('conversation')
+    await show(from)
+    await attach(from, 'slow.pdf')
+    await show(to)
+    expect(on(to).textContent).toContain('slow.pdf')
+    expect([...on(to).querySelectorAll('button')].map((b) => b.textContent)).toContain('Retry')
+  },
+)
+
+test('a question revised after a correction never brings the older answer back', async () => {
+  await answerInBoth()
+  await write('inbox', 'thursday, corrected')
+  revision = 2
+  await show('inbox')
+  await show('conversation')
+  expect(on('conversation').querySelector('[contenteditable]')?.textContent).not.toContain('friday')
+
+  await show('inbox')
+  await write('inbox', 'monday')
+  revision = 3
+  await show('inbox')
+  await write('inbox', 'tuesday')
+  revision = 4
+  await show('inbox')
+  await show('conversation')
+  expect(on('conversation').querySelector('[contenteditable]')?.textContent).toMatch(
+    /^(tuesday)?$/u,
+  )
+})
+
+test('a correction sent as the question changed leaves no older answer behind', async () => {
+  await answerInBoth()
+  await write('inbox', 'thursday, corrected')
+  await click('inbox', 'Send')
+  revision = 2
+  await act(async () => answerFailed(place.requestId, 'decision_changed'))
+  await show('inbox')
+  await show('conversation')
+  expect(on('conversation').querySelector('[contenteditable]')?.textContent).not.toContain('friday')
+})
+
+test('words typed here stay through two versions of the question', async () => {
+  await show('conversation')
+  await write('conversation', 'friday')
+  revision = 2
+  await show('conversation')
+  revision = 3
+  await show('conversation')
+  expect(on('conversation').querySelector('[contenteditable]')?.textContent).toBe('friday')
 })
