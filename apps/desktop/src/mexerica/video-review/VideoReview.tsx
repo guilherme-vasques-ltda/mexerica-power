@@ -4,22 +4,20 @@ import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { accountLeft } from '../../app/accountStorage'
 import { saveClipboardFiles } from '../../components/agent/panel/composerClipboard'
 import { Button } from '../../components/ui/button'
-import { fieldClass } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
-import { copyFrame, frameImage, reviewTime } from './frames'
+import { copyFrame, frameImage } from './frames'
 import { videoReview } from './preference'
-import { fullFrame, ReviewImage } from './ReviewImage'
-
+import { ReviewEditor } from './ReviewEditor'
 import { ReviewNote } from './ReviewNote'
+import { reviewDraft } from './reviewNotes'
 
-import type { Note } from './ReviewNote'
-import type { Crop, ReviewPlayback } from './frames'
+import type { Note } from './reviewNotes'
+import type { ReviewPlayback, ReviewSource } from './frames'
+import type { Edit } from './ReviewEditor'
 import type { VisualizePromptActions } from '../../components/agent/visualize/visualizePromptContext'
 import type { RefObject } from 'react'
-
-type Edit = Note & { frame?: HTMLCanvasElement; crop?: Crop }
 
 export function VideoReview(props: {
   name: string
@@ -63,16 +61,18 @@ function ReviewPanel({
   }, [])
 
   const canContinue = () => active.current && !accountLeft()
+  const sourceOf = (): ReviewSource => playback.current?.source?.() ?? { key: name, label: name }
 
   async function start(capture: boolean) {
     const player = playback.current
     const time = player?.mark()
 
     if (time === undefined || !Number.isFinite(time) || time < 0) return
-    const note = { id: ++nextId.current, time, text: '' }
+    const note = { id: ++nextId.current, time, text: '', source: sourceOf() }
 
     if (!capture) {
       setEdit(note)
+
       return
     }
     setBusy(true)
@@ -96,12 +96,18 @@ function ReviewPanel({
 
   async function save() {
     if (!edit) return
-    const { id, time, frame, crop, image } = edit
+    const { id, time, source, frame, crop, image } = edit
     const text = edit.text.trim()
 
     setBusy(true)
     try {
-      const note = { id, time, text, image: frame && crop ? await frameImage(frame, crop) : image }
+      const note = {
+        id,
+        time,
+        text,
+        source,
+        image: frame && crop ? await frameImage(frame, crop) : image,
+      }
 
       if (!canContinue()) return
       setNotes((previous) =>
@@ -132,15 +138,7 @@ function ReviewPanel({
       const paths = files.length ? await saveClipboardFiles(files) : []
 
       if (!canContinue()) return
-      if (paths.length !== files.length) throw new Error('Incomplete frame attachments')
-      let imageIndex = 0
-      const lines = notes.map(({ time, text, image }) => {
-        const file = image ? paths[imageIndex++].split(/[\\/]/u).at(-1) : undefined
-
-        return [`[${reviewTime(time)}]`, text, file ? `(${file})` : ''].filter(Boolean).join(' ')
-      })
-
-      append([`${t('Video review')} — ${name}`, ...lines].join('\n'), paths)
+      append(reviewDraft(notes, paths), paths)
       setNotes([])
       setExpanded(false)
       onAdded?.()
@@ -150,6 +148,22 @@ function ReviewPanel({
     } finally {
       if (canContinue()) setBusy(false)
     }
+  }
+
+  function seekNote(note: Note) {
+    const source = sourceOf()
+
+    if (
+      source.key !== note.source.key ||
+      source.label !== note.source.label ||
+      note.time < (source.min ?? 0) ||
+      note.time > (source.max ?? Infinity)
+    ) {
+      toast.info(t('Open the version and scene for this comment.'))
+
+      return
+    }
+    playback.current?.seek(note.time)
   }
 
   return (
@@ -192,79 +206,7 @@ function ReviewPanel({
             )}
           </div>
           {edit && (
-            <form
-              className="space-y-2"
-              onSubmit={(event) => {
-                event.preventDefault()
-                if (!busy && (edit.text.trim() || edit.image)) void save()
-              }}
-            >
-              <label className="flex flex-col gap-1 text-xs text-secondary">
-                <span>
-                  {t('Comment')} <bdi dir="ltr">{reviewTime(edit.time)}</bdi>
-                </span>
-                <textarea
-                  autoFocus
-                  rows={2}
-                  className={`${fieldClass} resize-y py-1.5`}
-                  maxLength={2000}
-                  dir="auto"
-                  value={edit.text}
-                  disabled={busy}
-                  onChange={(event) => setEdit({ ...edit, text: event.target.value })}
-                />
-              </label>
-              {edit.image && (
-                <ReviewImage
-                  image={edit.image}
-                  crop={edit.crop}
-                  change={(crop) => setEdit({ ...edit, crop })}
-                  disabled={busy}
-                />
-              )}
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  type="submit"
-                  disabled={busy || !(edit.text.trim() || edit.image)}
-                >
-                  {t('Save')}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => setEdit(undefined)}
-                >
-                  {t('Cancel')}
-                </Button>
-                {edit.frame && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    type="button"
-                    disabled={busy}
-                    aria-pressed={!!edit.crop}
-                    onClick={() => setEdit({ ...edit, crop: edit.crop ? undefined : fullFrame })}
-                  >
-                    {t('Select region')}
-                  </Button>
-                )}
-                {edit.image && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    type="button"
-                    disabled={busy}
-                    onClick={() => setEdit({ id: edit.id, time: edit.time, text: edit.text })}
-                  >
-                    {t('Remove screenshot')}
-                  </Button>
-                )}
-              </div>
-            </form>
+            <ReviewEditor edit={edit} change={setEdit} onSave={() => void save()} busy={busy} />
           )}
           {notes.length > 0 && (
             <>
@@ -273,10 +215,11 @@ function ReviewPanel({
                   <ReviewNote
                     key={note.id}
                     note={note}
-                    seek={() => playback.current?.seek(note.time)}
+                    seek={() => seekNote(note)}
                     edit={() => setEdit(note)}
                     remove={() => setNotes(notes.filter((entry) => entry.id !== note.id))}
                     disabled={busy || !!edit}
+                    showSource={note.source.label !== name}
                   />
                 ))}
               </ul>

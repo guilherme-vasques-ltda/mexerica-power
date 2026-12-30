@@ -31,6 +31,7 @@ const { insertTextIntoEditor, readEditorText } =
   await import('../../components/agent/panel/composerSerialize')
 const { VideoReview } = await import('./VideoReview')
 const { videoReview } = await import('./preference')
+const { reviewDraft } = await import('./reviewNotes')
 
 async function mount(playback: ReviewPlayback, capture = false) {
   const host = document.createElement('div')
@@ -233,4 +234,53 @@ test('the selected region is saved as a local attachment only when added to the 
     await view.close()
     Object.assign(dom.HTMLCanvasElement.prototype, { getContext: context, toBlob })
   }
+})
+
+test('keeps each mark with its displayed version and only seeks within that version and scene', async () => {
+  const before = { key: {}, label: 'Cut · Version 1 · Before', min: 0, max: 6 }
+  const after = { key: {}, label: 'Cut · Version 2 · After', min: 0, max: 8 }
+  let shown = before
+  const seek = mock()
+  const view = await mount({ mark: () => 5, seek, source: () => shown })
+
+  try {
+    await view.click('Video review')
+    await view.click('Add comment')
+    await view.write('Original cut')
+    await view.click('Save')
+    shown = after
+    await view.click('00:05.000')
+    shown = { ...before, max: 4 }
+    await view.click('00:05.000')
+    assert.equal(seek.mock.calls.length, 0)
+    shown = before
+    await view.click('00:05.000')
+    assert.deepEqual(seek.mock.calls, [[5]])
+    shown = after
+    await view.click('Add comment')
+    await view.write('New cut')
+    await view.click('Save')
+    await view.click('Add to draft')
+    await waitForSeed()
+    assert.match(view.draft.text, /Cut · Version 1 · Before\n\[00:05\.000\] Original cut/u)
+    assert.match(view.draft.text, /Cut · Version 2 · After\n\[00:05\.000\] New cut/u)
+  } finally {
+    await view.close()
+  }
+})
+
+test('distinct cuts with the same label stay separate and missing frames cannot be appended', () => {
+  const first = { id: 1, time: 1, text: 'First trim', source: { key: {}, label: 'Cut' } }
+  const second = {
+    id: 2,
+    time: 2,
+    text: 'Second trim',
+    source: { key: {}, label: 'Cut' },
+    image: new Blob(['frame']),
+  }
+  const draft = reviewDraft([first, second], ['/review/frame.png'])
+
+  assert.match(draft, /Cut · Version 1\n\[00:01\.000\] First trim/u)
+  assert.match(draft, /Cut · Version 2\n\[00:02\.000\] Second trim \(frame\.png\)/u)
+  assert.throws(() => reviewDraft([first, second], []), /Incomplete frame attachments/u)
 })

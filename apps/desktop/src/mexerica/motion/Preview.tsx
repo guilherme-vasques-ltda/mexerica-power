@@ -96,11 +96,13 @@ export function Preview({
   start = 0,
   compact = false,
   playback,
+  reviewVersion,
 }: Film & {
   sound?: Blob
   start?: number
   compact?: boolean
   playback?: RefObject<ReviewPlayback | null>
+  reviewVersion?: string
 }) {
   const [playing, setPlaying] = useState(false)
   const [position, setPosition] = useState(poster[start])
@@ -176,6 +178,10 @@ export function Preview({
     },
     seek: (seconds) => seek(Math.min(1, Math.max(0, seconds / plan.segundos))),
     frame: () => canvas.current,
+    source: () => ({
+      key: plan,
+      label: [plan.marca, plan.versao, reviewVersion].filter(Boolean).join(' · '),
+    }),
   }))
 
   return (

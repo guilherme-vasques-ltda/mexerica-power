@@ -7781,6 +7781,7 @@
   "Open the result in this routine’s private history after it runs. The AI can only return text here.": "रूटीन पूरी होने पर उसके निजी इतिहास में नतीजा खोलें। AI यहाँ सिर्फ़ टेक्स्ट दे सकता है।",
   "Open the sign-in page": "साइन-इन पृष्ठ खोलें",
   "Open the topic and check before sending it again, so the work is not done twice.": "दोबारा भेजने से पहले विषय खोलकर जाँचें, ताकि काम दो बार न हो।",
+  "Open the version and scene for this comment.": "इस टिप्पणी वाला संस्करण और दृश्य खोलें।",
   "Open the {site} console → Create app": "{site} कंसोल खोलें → ऐप बनाएं",
   "Open the {tab} tab.": "{tab} टैब खोलें.",
   "Open this channel in Slack": "इस चैनल को Slack में खोलें",

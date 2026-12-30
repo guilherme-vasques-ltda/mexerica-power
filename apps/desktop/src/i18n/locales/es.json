@@ -7781,6 +7781,7 @@
   "Open the result in this routine’s private history after it runs. The AI can only return text here.": "Después de la ejecución, abre el resultado en el historial privado de la rutina. Aquí la IA solo responde con texto.",
   "Open the sign-in page": "Abrir la página de inicio de sesión",
   "Open the topic and check before sending it again, so the work is not done twice.": "Abre el tema y revísalo antes de enviarlo de nuevo, para no repetir el trabajo.",
+  "Open the version and scene for this comment.": "Abre la versión y la escena de este comentario.",
   "Open the {site} console → Create app": "Abre la consola de {site} → Create app",
   "Open the {tab} tab.": "Abre la pestaña {tab}.",
   "Open this channel in Slack": "Abrir este canal en Slack",

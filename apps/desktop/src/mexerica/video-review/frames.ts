@@ -1,10 +1,15 @@
+export type ReviewSource = { key: object | string; label: string; min?: number; max?: number }
+
 export type ReviewPlayback = {
   mark: () => number | undefined
   seek: (time: number) => void
   frame?: () => HTMLCanvasElement | HTMLVideoElement | null
+  source?: () => ReviewSource | undefined
 }
 
 export type Crop = { left: number; top: number; width: number; height: number }
+
+export const fullFrame: Crop = { left: 0, top: 0, width: 1, height: 1 }
 
 export function copyFrame(source: HTMLCanvasElement | HTMLVideoElement): HTMLCanvasElement {
   const width = 'videoWidth' in source ? source.videoWidth : source.width

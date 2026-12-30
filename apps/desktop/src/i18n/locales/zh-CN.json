@@ -7781,6 +7781,7 @@
   "Open the result in this routine’s private history after it runs. The AI can only return text here.": "运行结束后，请在此例程的私密历史记录中打开结果。AI 在这里只能回复文字。",
   "Open the sign-in page": "打开登录页面",
   "Open the topic and check before sending it again, so the work is not done twice.": "再次发送前请先打开话题查看，以免重复执行。",
+  "Open the version and scene for this comment.": "请打开此评论对应的版本和场景。",
   "Open the {site} console → Create app": "打开 {site} 后台 → 创建应用",
   "Open the {tab} tab.": "打开 {tab} 标签页。",
   "Open this channel in Slack": "在 Slack 中打开此频道",

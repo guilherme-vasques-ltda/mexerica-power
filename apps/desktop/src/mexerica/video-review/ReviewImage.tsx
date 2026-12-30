@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { fieldClass } from '../../components/ui/input-group'
 import { t } from '../../i18n'
@@ -6,21 +6,21 @@ import { t } from '../../i18n'
 import type { Crop } from './frames'
 import type { PointerEvent } from 'react'
 
-export const fullFrame: Crop = { left: 0, top: 0, width: 1, height: 1 }
-
-export function useFrameUrl(image: Blob | undefined) {
-  const [url, setUrl] = useState('')
+export function FramePreview({ image, className }: { image: Blob; className: string }) {
+  const ref = useRef<HTMLImageElement>(null)
 
   useEffect(() => {
-    if (!image) return
+    const element = ref.current
+
+    if (!element) return
     const url = URL.createObjectURL(image)
 
-    setUrl(url)
+    element.src = url
 
     return () => URL.revokeObjectURL(url)
   }, [image])
 
-  return image ? url : undefined
+  return <img ref={ref} alt={t('Screenshot')} draggable={false} className={className} />
 }
 
 type Point = { x: number; y: number }
@@ -46,7 +46,6 @@ export function ReviewImage({
   change: (crop: Crop) => void
   disabled: boolean
 }) {
-  const url = useFrameUrl(image)
   const drag = useRef<Point | null>(null)
   const dragTo = (event: PointerEvent<HTMLDivElement>) => {
     const from = drag.current
@@ -60,12 +59,7 @@ export function ReviewImage({
     change({ left: Math.min(from.x, to.x), top: Math.min(from.y, to.y), width, height })
   }
   const imageElement = (
-    <img
-      src={url || undefined}
-      alt={t('Screenshot')}
-      draggable={false}
-      className="block max-h-36 max-w-full rounded-md object-contain"
-    />
+    <FramePreview image={image} className="block max-h-36 max-w-full rounded-md object-contain" />
   )
 
   if (!crop) return imageElement

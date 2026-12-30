@@ -28,6 +28,7 @@ export function CutPlayer({
   range,
   compare,
   playback,
+  reviewVersion,
 }: {
   cut: Cut
   plan: Production
@@ -36,6 +37,7 @@ export function CutPlayer({
   range?: { start: number; end: number }
   compare?: Overlap
   playback?: RefObject<ReviewPlayback | null>
+  reviewVersion?: string
 }) {
   const wide = plan.formato === '16:9'
   const portrait =
@@ -130,6 +132,14 @@ export function CutPlayer({
     },
     seek: move,
     frame: () => (frameReady.current ? canvas.current : null),
+    source: () => ({
+      key: plan,
+      label: [plan.objetivo, reviewVersion, overlay && t('Overlay frames')]
+        .filter(Boolean)
+        .join(' · '),
+      min,
+      max,
+    }),
   }))
 
   function toggle() {

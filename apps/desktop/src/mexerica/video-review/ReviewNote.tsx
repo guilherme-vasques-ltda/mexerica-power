@@ -5,9 +5,9 @@ import { IconButton } from '../../components/ui/icon-button'
 import { t } from '../../i18n'
 
 import { reviewTime } from './frames'
-import { useFrameUrl } from './ReviewImage'
+import { FramePreview } from './ReviewImage'
 
-export type Note = { id: number; time: number; text: string; image?: Blob }
+import type { Note } from './reviewNotes'
 
 export function ReviewNote({
   note,
@@ -15,15 +15,16 @@ export function ReviewNote({
   edit,
   remove,
   disabled,
+  showSource,
 }: {
   note: Note
   seek: () => void
   edit: () => void
   remove: () => void
   disabled: boolean
+  showSource: boolean
 }) {
   const time = reviewTime(note.time)
-  const url = useFrameUrl(note.image)
 
   return (
     <li className="flex items-start gap-1 rounded-md bg-surface-panel p-1">
@@ -37,12 +38,13 @@ export function ReviewNote({
       >
         {time}
       </Button>
-      {url && (
-        <img src={url} alt={t('Screenshot')} className="h-8 w-10 shrink-0 rounded object-cover" />
+      {note.image && (
+        <FramePreview image={note.image} className="h-8 w-10 shrink-0 rounded object-cover" />
       )}
-      <p dir="auto" className="min-w-0 flex-1 whitespace-pre-wrap break-words pt-1 text-xs">
-        {note.text}
-      </p>
+      <div className="min-w-0 flex-1 break-words pt-1 text-xs" dir="auto">
+        {showSource && <p className="text-secondary">{note.source.label}</p>}
+        <p className="whitespace-pre-wrap">{note.text}</p>
+      </div>
       <IconButton
         size="sm"
         icon={<Pencil aria-hidden />}

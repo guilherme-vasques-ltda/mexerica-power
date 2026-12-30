@@ -7781,6 +7781,7 @@
   "Open the result in this routine’s private history after it runs. The AI can only return text here.": "เมื่อทำงานเสร็จ ให้เปิดผลลัพธ์ในประวัติส่วนตัวของกิจวัตร AI ตอบได้เฉพาะข้อความที่นี่",
   "Open the sign-in page": "เปิดหน้าลงชื่อเข้าใช้",
   "Open the topic and check before sending it again, so the work is not done twice.": "เปิดหัวข้อและตรวจดูก่อนส่งอีกครั้ง เพื่อไม่ให้ทำงานซ้ำ",
+  "Open the version and scene for this comment.": "เปิดเวอร์ชันและฉากของความคิดเห็นนี้",
   "Open the {site} console → Create app": "เปิดคอนโซล {site} → Create app",
   "Open the {tab} tab.": "เปิดแท็บ {tab}",
   "Open this channel in Slack": "เปิดช่องนี้ใน Slack",

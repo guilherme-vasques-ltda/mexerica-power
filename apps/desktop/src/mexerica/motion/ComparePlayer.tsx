@@ -20,6 +20,7 @@ export function CompareScene({
   scene,
   close,
   playback,
+  reviewVersion,
 }: {
   cut: Cut
   before: Production
@@ -27,6 +28,7 @@ export function CompareScene({
   scene: number
   close?: () => void
   playback?: ComponentProps<typeof CutPlayer>['playback']
+  reviewVersion?: string
 }) {
   const [after, setAfter] = useState(true)
   const [blending, blend] = useState(false)
@@ -61,6 +63,9 @@ export function CompareScene({
         range={range}
         jump={range}
         playback={playback}
+        reviewVersion={[reviewVersion, after ? t('After') : t('Before')]
+          .filter(Boolean)
+          .join(' · ')}
         compare={
           before.formato === plan.formato
             ? { other: after ? before : plan, blending, blend }
@@ -78,30 +83,14 @@ export function ComparePlayer({
   ...props
 }: ComponentProps<typeof CutPlayer> & { scene: number; before?: Production }) {
   const [comparing, compare] = useState(false)
-  const [resume, setResume] = useState<{ at: number }>()
   const player = useRef<ReviewPlayback>(null)
   const changed = before && comparisonScenes(before, props.plan).includes(scene)
 
   useImperativeHandle(playback, () => ({
     mark: () => player.current?.mark(),
     frame: () => player.current?.frame?.() ?? null,
-    seek: (at) => {
-      if (before && changed && comparing) {
-        const range = compareRange(
-          props.plan.cenas[scene],
-          props.plan.segundos,
-          before.cenas[scene],
-        )
-
-        if (at < range.start || at > range.end) {
-          setResume({ at })
-          compare(false)
-
-          return
-        }
-      }
-      player.current?.seek(at)
-    },
+    source: () => player.current?.source?.(),
+    seek: (at) => player.current?.seek(at),
   }))
 
   if (before && changed && comparing)
@@ -112,13 +101,14 @@ export function ComparePlayer({
         plan={props.plan}
         scene={scene}
         playback={player}
+        reviewVersion={props.reviewVersion}
         close={() => compare(false)}
       />
     )
 
   return (
     <div className="space-y-1">
-      <CutPlayer {...props} playback={player} jump={resume ?? props.jump} />
+      <CutPlayer {...props} playback={player} />
       {changed && (
         <Button size="xs" variant="secondary" onClick={() => compare(true)}>
           {t('Compare versions')}

@@ -36,6 +36,7 @@ export default function MotionStudio(props: Props) {
   const [plan, setPlan] = useState(example)
   const [draft, setDraft] = useState<MotionPlan>()
   const [prior, setPrior] = useState<MotionPlan>()
+  const [revision, setRevision] = useState({ current: 1, prior: 1 })
   const [before, setBefore] = useState(false)
   const [step, setStep] = useState(0)
   const [scene, setScene] = useState(0)
@@ -59,6 +60,10 @@ export default function MotionStudio(props: Props) {
     if (changedScene !== -1) setScene(changedScene)
     setDraft(undefined)
     setPrior(current)
+    setRevision({
+      current: revision.current + 1,
+      prior: before ? revision.prior : revision.current,
+    })
     setPlan(next)
     setBefore(false)
   }
@@ -194,7 +199,13 @@ export default function MotionStudio(props: Props) {
                 </Button>
               </div>
             )}
-            <Preview key={scene} {...film} start={scene} playback={playback} />
+            <Preview
+              key={scene}
+              {...film}
+              start={scene}
+              playback={playback}
+              reviewVersion={`${t('Version')} ${before ? revision.prior : revision.current}`}
+            />
             <VideoReview
               name={current.marca}
               playback={playback}

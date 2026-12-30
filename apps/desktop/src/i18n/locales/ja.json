@@ -7781,6 +7781,7 @@
   "Open the result in this routine’s private history after it runs. The AI can only return text here.": "実行後はルーチンの非公開履歴で結果を開けます。ここでAIが返せるのはテキストのみです。",
   "Open the sign-in page": "サインインページを開く",
   "Open the topic and check before sending it again, so the work is not done twice.": "同じ作業が二重に行われないよう、もう一度送る前にトピックを開いて確認してください。",
+  "Open the version and scene for this comment.": "このコメントを付けたバージョンとシーンを開いてください。",
   "Open the {site} console → Create app": "{site} コンソールを開く → アプリを作成",
   "Open the {tab} tab.": "{tab} タブを開きます。",
   "Open this channel in Slack": "このチャンネルを Slack で開く",
