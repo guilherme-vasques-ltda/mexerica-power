@@ -261,6 +261,32 @@
       }
     },
     {
+      "kind": "improved",
+      "text": {
+        "en": "Undo a dismissal in the Inbox if the notice still needs your attention.",
+        "pt-BR": "Desfaça a dispensa na Caixa de entrada se o aviso ainda precisar da sua atenção.",
+        "pt-PT": "Desfaça a dispensa na Caixa de entrada se o aviso ainda precisar da sua atenção.",
+        "es": "Puedes deshacer el descarte en la bandeja de entrada si el aviso todavía requiere tu atención.",
+        "es-AR": "Podés deshacer el descarte en la bandeja de entrada si el aviso todavía necesita tu atención.",
+        "fr": "Dans la boîte de réception, rétablissez un avis écarté s’il demande encore votre attention.",
+        "it": "Nella posta in arrivo puoi ripristinare un avviso ignorato se richiede ancora la tua attenzione.",
+        "de": "Hole einen ausgeblendeten Hinweis im Posteingang zurück, wenn er noch deine Aufmerksamkeit braucht.",
+        "pl": "Cofnij odrzucenie powiadomienia w skrzynce odbiorczej, jeśli nadal wymaga uwagi.",
+        "ru": "Верните скрытое уведомление во входящие, если оно всё ещё требует внимания.",
+        "uk": "Поверніть приховане сповіщення у вхідні, якщо воно ще потребує уваги.",
+        "id": "Urungkan pengabaian di Kotak Masuk jika pemberitahuan masih perlu perhatian Anda.",
+        "ja": "まだ対応が必要な通知なら、受信ボックスで非表示を取り消せます。",
+        "ko": "아직 확인이 필요한 알림이라면 받은 편지함에서 숨기기를 취소할 수 있습니다.",
+        "zh-CN": "如果收件箱中的通知仍需处理，可以撤销忽略。",
+        "zh-TW": "如果收件匣中的通知仍需處理，可以復原已略過的通知。",
+        "th": "เรียกการแจ้งเตือนที่ปิดไปกลับมาในกล่องขาเข้าได้ หากยังต้องตรวจสอบ",
+        "hi": "अगर सूचना पर अभी भी ध्यान देना है, तो इनबॉक्स में उसे हटाने की कार्रवाई वापस लें।",
+        "bn": "বিজ্ঞপ্তিতে এখনও মনোযোগ দেওয়া দরকার হলে ইনবক্সে সেটি সরানোর কাজটি ফিরিয়ে নিন।",
+        "ur": "اگر اطلاع پر اب بھی توجہ چاہیے تو ان باکس میں اسے ہٹانے کا عمل واپس لیں۔",
+        "gn": "Embojevy pe marandu oñemboykéva mba’eryrúpe, tekotevẽramo gueteri rehecha."
+      }
+    },
+    {
       "kind": "new",
       "text": {
         "en": "In the **Control tower**, use **Goals** to follow a number or a list of yours. In projects, compare a decision before and after the change, then confirm it.",
