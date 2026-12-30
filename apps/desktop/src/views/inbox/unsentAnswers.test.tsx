@@ -475,6 +475,42 @@ for (const [name, surface] of Object.entries(surfaces)) {
   })
 }
 
+for (const [name, surface] of Object.entries(surfaces)) {
+  test(`${name}: a correction made after a failed send is what comes back and what is sent`, async () => {
+    const request = form(`corrected-${name}`)
+
+    await failToSend(surface, request)
+    await tap('Square')
+    await type('Pomar in autumn')
+    await reopen(surface, request)
+    assert.deepEqual(shown(), { picked: ['Square'], words: 'Pomar in autumn', send: true })
+    refusal = undefined
+    await tap('Send')
+    assert.deepEqual(sent[1]?.questions, [{ choices: ['Square'] }, { text: 'Pomar in autumn' }])
+  })
+
+  test(`${name}: a correction being typed stays for review when the Bot changes the question`, async () => {
+    const request = form(`corrected-live-${name}`)
+
+    await failToSend(surface, request)
+    await type('Pomar in autumn')
+    await show(surface, { ...request, revision: 2 })
+    assert.deepEqual(shown(), { ...BLANK, words: 'Pomar in autumn' })
+    assert.equal(sent.length, 1)
+  })
+
+  test(`${name}: a correction discarded after a failed send does not come back`, async () => {
+    const request = form(`corrected-discarded-${name}`)
+
+    await failToSend(surface, request)
+    await type('Pomar in autumn')
+    await reopen(surface, request)
+    await tap('Discard draft')
+    await reopen(surface, request)
+    assert.deepEqual(shown(), BLANK)
+  })
+}
+
 test('a changed question or a change of account invalidates the interrupted draft', async () => {
   const request = form('interrupted')
 

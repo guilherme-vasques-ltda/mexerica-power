@@ -261,6 +261,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "In your private Berga chat, **Ask for advice** compares two to five options from two of your Agents’ perspectives. You review what is sent, get a recommendation with its objections, and record your own decision. Berga can remind you to look at it again.",
+        "pt-BR": "Na conversa privada com o Berga, **Pedir conselho** compara de duas a cinco alternativas pelas perspectivas de dois Agentes seus. Você revisa o que é enviado, recebe uma recomendação com as objeções e registra a sua decisão. O Berga pode lembrar você de revê-la.",
+        "pt-PT": "Na conversa privada com o Berga, **Pedir conselho** compara de duas a cinco alternativas pelas perspetivas de dois Agentes seus. Revê o que é enviado, recebe uma recomendação com as objeções e regista a sua decisão. O Berga pode lembrá-lo de a rever.",
+        "es": "En tu conversación privada con Berga, **Pedir consejo** compara de dos a cinco alternativas desde las perspectivas de dos de tus Agentes. Revisas lo que se envía, recibes una recomendación con sus objeciones y registras tu propia decisión. Berga puede recordarte que la revises.",
+        "es-AR": "En tu conversación privada con Berga, **Pedir consejo** compara de dos a cinco alternativas desde las perspectivas de dos de tus Agentes. Revisás lo que se envía, recibís una recomendación con sus objeciones y registrás tu propia decisión. Berga puede recordarte que la revises.",
+        "fr": "Dans votre conversation privée avec Berga, **Demander conseil** compare de deux à cinq options selon les perspectives de deux de vos Agents. Vous relisez ce qui est envoyé, recevez une recommandation avec ses objections et notez votre propre décision. Berga peut vous rappeler d’y revenir.",
+        "it": "Nella chat privata con Berga, **Chiedi un parere** confronta da due a cinque alternative dalle prospettive di due tuoi Agenti. Rivedi ciò che viene inviato, ricevi una raccomandazione con le obiezioni e registri la tua decisione. Berga può ricordarti di riesaminarla.",
+        "de": "In deinem privaten Chat mit Berga vergleicht **Rat einholen** zwei bis fünf Optionen aus den Perspektiven von zwei deiner Agenten. Du prüfst, was gesendet wird, erhältst eine Empfehlung mit Einwänden und hältst deine eigene Entscheidung fest. Berga kann dich an eine erneute Prüfung erinnern.",
+        "pl": "W prywatnej rozmowie z Berga **Poproś o poradę** porównuje od dwóch do pięciu opcji z perspektyw dwóch twoich Agentów. Sprawdzasz, co zostanie wysłane, dostajesz rekomendację z zastrzeżeniami i zapisujesz własną decyzję. Berga może przypomnieć o ponownym sprawdzeniu.",
+        "ru": "В личном чате с Berga **Попросить совета** сравнивает от двух до пяти вариантов с точек зрения двух ваших Агентов. Вы проверяете, что отправляется, получаете рекомендацию с возражениями и записываете своё решение. Berga может напомнить вернуться к нему.",
+        "uk": "У приватній розмові з Berga **Попросити поради** порівнює від двох до п’яти варіантів із погляду двох ваших Агентів. Ви перевіряєте, що надсилається, отримуєте рекомендацію із запереченнями та записуєте власне рішення. Berga може нагадати переглянути його.",
+        "id": "Di percakapan pribadi dengan Berga, **Minta saran** membandingkan dua sampai lima pilihan dari sudut pandang dua Agen Anda. Anda meninjau yang dikirim, menerima rekomendasi beserta keberatannya, dan mencatat keputusan Anda sendiri. Berga dapat mengingatkan Anda untuk meninjaunya lagi.",
+        "ja": "Berga との個人チャットで **意見を求める** を使うと、2～5個の選択肢をあなたの2つのエージェントの視点から比べられます。送信内容を確認し、反対意見付きの提案を受け取り、自分の決定を記録できます。Berga が見直しの時期を知らせることもできます。",
+        "ko": "Berga와의 비공개 대화에서 **의견 요청**을(를) 사용하면 두 개에서 다섯 개의 선택지를 내 에이전트 두 개의 관점으로 비교합니다. 보낼 내용을 검토하고, 반론이 담긴 추천을 받고, 내 결정을 기록하세요. Berga가 다시 검토하도록 알려 줄 수도 있습니다.",
+        "zh-CN": "在与 Berga 的私聊中，**征求意见** 会从你的两个智能体的视角比较两到五个选项。你可以检查发送的内容，收到附带反对意见的建议，并记录自己的决定。Berga 还可以提醒你重新查看。",
+        "zh-TW": "在與 Berga 的私人對話中，**徵求意見** 會從你的兩個智慧體的觀點比較兩到五個選項。你可以檢查傳送的內容，收到附帶反對意見的建議，並記錄自己的決定。Berga 還可以提醒你重新檢視。",
+        "th": "ในแชทส่วนตัวกับ Berga **ขอคำแนะนำ** จะเปรียบเทียบสองถึงห้าทางเลือกจากมุมมองของเอเจนต์สองตัวของคุณ คุณตรวจทานสิ่งที่จะส่ง รับคำแนะนำพร้อมข้อโต้แย้ง และบันทึกการตัดสินใจของคุณเอง Berga เตือนให้คุณกลับมาทบทวนได้",
+        "hi": "Berga के साथ अपनी निजी चैट में **सलाह माँगें** दो से पाँच विकल्पों की तुलना आपके दो एजेंटों के नज़रिए से करता है। आप भेजी जाने वाली सामग्री जाँचते हैं, आपत्तियों सहित सुझाव पाते हैं और अपना निर्णय दर्ज करते हैं। Berga उसे फिर से देखने की याद दिला सकता है।",
+        "bn": "Berga-র সঙ্গে ব্যক্তিগত চ্যাটে **পরামর্শ চান** আপনার দুটি এজেন্টের দৃষ্টিকোণ থেকে দুই থেকে পাঁচটি বিকল্প তুলনা করে। কী পাঠানো হবে তা আপনি পর্যালোচনা করেন, আপত্তিসহ সুপারিশ পান এবং নিজের সিদ্ধান্ত নথিভুক্ত করেন। Berga আবার দেখার কথা মনে করিয়ে দিতে পারে।",
+        "ur": "Berga کے ساتھ نجی گفتگو میں **مشورہ مانگیں** دو سے پانچ متبادلات کا موازنہ آپ کے دو ایجنٹوں کے نقطۂ نظر سے کرتا ہے۔ آپ بھیجے جانے والے مواد کا جائزہ لیتے ہیں، اعتراضات سمیت سفارش پاتے ہیں اور اپنا فیصلہ درج کرتے ہیں۔ Berga آپ کو اسے دوبارہ دیکھنے کی یاد دلا سکتا ہے۔",
+        "gn": "Nde ñomongeta ñemigua Berga ndive, **Ejerure ñemoñe’ẽ** ombojoja mokõi guive po peve jeporavorã mokõi nde Agente rechaha rupive. Ehecha mba’épa ojeguerahaukáta, ehupyty peteĩ ñemoñe’ẽ iñobjeción-kuéra reheve ha ehai nde decisión tee. Berga ikatu nemomandu’a ehecha jey hag̃ua."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "Notifications from Agents arrive sooner, even with the window hidden, and the app uses less battery while it is idle.",
@@ -339,6 +365,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "In the conversation’s model picker, **Model details** shows how much each model can read at once, whether it accepts images, and its published price for your connection.",
+        "pt-BR": "No seletor de modelos da conversa, **Detalhes do modelo** mostra quanto cada modelo consegue ler de uma vez, se aceita imagens e o preço publicado para a sua conexão.",
+        "pt-PT": "No seletor de modelos da conversa, **Detalhes do modelo** mostra quanto cada modelo consegue ler de uma vez, se aceita imagens e o preço publicado para a sua ligação.",
+        "es": "En el selector de modelos de la conversación, **Detalles del modelo** muestra cuánto puede leer cada modelo de una vez, si acepta imágenes y el precio publicado para tu conexión.",
+        "es-AR": "En el selector de modelos de la conversación, **Detalles del modelo** muestra cuánto puede leer cada modelo de una vez, si acepta imágenes y el precio publicado para tu conexión.",
+        "fr": "Dans le sélecteur de modèles de la conversation, **Détails du modèle** indique ce que chaque modèle peut lire en une fois, s’il accepte les images et le prix publié pour votre connexion.",
+        "it": "Nel selettore dei modelli della conversazione, **Dettagli del modello** mostra quanto ogni modello può leggere in una volta, se accetta immagini e il prezzo pubblicato per la tua connessione.",
+        "de": "In der Modellauswahl der Unterhaltung zeigt **Modelldetails**, wie viel jedes Modell auf einmal lesen kann, ob es Bilder annimmt und welcher Preis für deine Verbindung veröffentlicht ist.",
+        "pl": "W wyborze modelu w rozmowie **Szczegóły modelu** pokazują, ile każdy model może przeczytać naraz, czy przyjmuje obrazy i jaka jest opublikowana cena dla twojego połączenia.",
+        "ru": "В выборе модели в разговоре **Сведения о модели** показывают, сколько модель может прочитать за раз, принимает ли она изображения и какая цена опубликована для вашего подключения.",
+        "uk": "У виборі моделі в розмові **Відомості про модель** показують, скільки модель може прочитати за раз, чи приймає вона зображення та яку ціну опубліковано для вашого підключення.",
+        "id": "Di pemilih model dalam percakapan, **Detail model** menunjukkan seberapa banyak yang bisa dibaca tiap model sekaligus, apakah model menerima gambar, dan harga yang dipublikasikan untuk koneksi Anda.",
+        "ja": "会話のモデル選択で、**モデルの詳細**から、各モデルが一度に読める量、画像に対応しているか、お使いの接続での公表価格を確認できます。",
+        "ko": "대화의 모델 선택기에서 **모델 세부 정보**를 열면 각 모델이 한 번에 읽을 수 있는 양, 이미지 지원 여부, 사용 중인 연결의 공개 가격을 볼 수 있습니다.",
+        "zh-CN": "在对话的模型选择器中，**模型详情**会显示每个模型一次能读取多少内容、是否支持图片，以及您所用连接的公布价格。",
+        "zh-TW": "在對話的模型選擇器中，**模型詳細資料**會顯示每個模型一次能讀取多少內容、是否支援圖片，以及您所用連線的公布價格。",
+        "th": "ในตัวเลือกโมเดลของบทสนทนา **รายละเอียดโมเดล** จะแสดงว่าแต่ละโมเดลอ่านได้มากแค่ไหนในครั้งเดียว รองรับรูปภาพหรือไม่ และราคาที่เผยแพร่สำหรับการเชื่อมต่อของคุณ",
+        "hi": "बातचीत के मॉडल चयन में **मॉडल का विवरण** दिखाता है कि हर मॉडल एक बार में कितना पढ़ सकता है, क्या वह चित्र लेता है और आपके कनेक्शन के लिए प्रकाशित कीमत क्या है।",
+        "bn": "কথোপকথনের মডেল বাছাইয়ে **মডেলের বিবরণ** দেখায় প্রতিটি মডেল একবারে কতটা পড়তে পারে, ছবি নেয় কি না এবং আপনার সংযোগের জন্য প্রকাশিত দাম।",
+        "ur": "گفتگو کے ماڈل کے انتخاب میں **ماڈل کی تفصیلات** دکھاتی ہے کہ ہر ماڈل ایک بار میں کتنا پڑھ سکتا ہے، تصویریں لیتا ہے یا نہیں، اور آپ کے کنکشن کی شائع شدہ قیمت۔",
+        "gn": "Ñemongeta modelo poravohápe, **Modelo rehegua** ohechauka mboýpa káda modelo omoñe'ẽkuaa peteĩ jeýpe, oguerohorýpa ta'anga ha hepy ojekuaaukáva ne joajuhápe g̃uarã."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "When a new message cancels a command that was waiting for your approval, the conversation now shows which command did not run.",
@@ -362,6 +414,32 @@
         "bn": "নতুন বার্তা আপনার অনুমোদনের অপেক্ষায় থাকা কোনো কমান্ড বাতিল করলে, কোন কমান্ডটি চলেনি তা এখন কথোপকথনে দেখা যায়।",
         "ur": "جب نیا پیغام آپ کی منظوری کی منتظر کسی کمانڈ کو منسوخ کرتا ہے، تو اب گفتگو میں نظر آتا ہے کہ کون سی کمانڈ نہیں چلی۔",
         "gn": "Peteĩ mensaje pyahu ombogue jave peteĩ comando oha'arõva ne autorización, ko'ág̃a pe ñemongeta ohechauka mba'e comando-pa noñemboguatái."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "If your answer to an Agent's question could not be sent and you corrected it, the correction is still there when you come back to the question. Before, the old answer came back.",
+        "pt-BR": "Se a sua resposta à pergunta de um Agente não foi enviada e você a corrigiu, a correção continua lá quando você volta à pergunta. Antes, voltava a resposta antiga.",
+        "pt-PT": "Se a sua resposta à pergunta de um Agente não foi enviada e a corrigiu, a correção continua lá quando volta à pergunta. Antes, voltava a resposta antiga.",
+        "es": "Si tu respuesta a la pregunta de un Agente no se pudo enviar y la corregiste, la corrección sigue ahí cuando vuelves a la pregunta. Antes volvía la respuesta anterior.",
+        "es-AR": "Si tu respuesta a la pregunta de un Agente no se pudo enviar y la corregiste, la corrección sigue ahí cuando volvés a la pregunta. Antes volvía la respuesta anterior.",
+        "fr": "Si votre réponse à la question d’un Agent n’a pas pu être envoyée et que vous l’avez corrigée, la correction est toujours là quand vous revenez à la question. Avant, l’ancienne réponse revenait.",
+        "it": "Se la tua risposta alla domanda di un Agente non è stata inviata e l’hai corretta, la correzione è ancora lì quando torni alla domanda. Prima tornava la risposta vecchia.",
+        "de": "Wenn deine Antwort auf die Frage eines Agenten nicht gesendet werden konnte und du sie korrigiert hast, ist die Korrektur noch da, wenn du zur Frage zurückkehrst. Vorher kam die alte Antwort zurück.",
+        "pl": "Jeśli Twoja odpowiedź na pytanie Agenta nie została wysłana i ją poprawisz, poprawka będzie na miejscu, gdy wrócisz do pytania. Wcześniej wracała stara odpowiedź.",
+        "ru": "Если ваш ответ на вопрос Агента не отправился и вы его исправили, исправление останется на месте, когда вы вернётесь к вопросу. Раньше возвращался старый ответ.",
+        "uk": "Якщо ваша відповідь на запитання Агента не надіслалася і ви її виправили, виправлення залишиться на місці, коли ви повернетеся до запитання. Раніше поверталася стара відповідь.",
+        "id": "Jika jawaban Anda atas pertanyaan Agen gagal terkirim lalu Anda memperbaikinya, perbaikan itu tetap ada saat Anda kembali ke pertanyaan. Sebelumnya, jawaban lama yang muncul kembali.",
+        "ja": "エージェントの質問への回答を送信できず、内容を直した場合、質問に戻っても直した内容が残ります。以前は、古い回答に戻っていました。",
+        "ko": "에이전트의 질문에 대한 답을 보내지 못해 내용을 고쳤다면, 질문으로 돌아왔을 때 고친 내용이 그대로 있습니다. 이전에는 예전 답이 다시 나타났습니다.",
+        "zh-CN": "如果你对智能体问题的回答没能发送，而你又做了修改，回到该问题时，修改后的内容仍会保留。以前会变回旧的回答。",
+        "zh-TW": "如果你對智慧體問題的回答沒能送出，而你又做了修改，回到該問題時，修改後的內容仍會保留。以前會變回舊的回答。",
+        "th": "หากส่งคำตอบสำหรับคำถามของเอเจนต์ไม่สำเร็จและคุณแก้ไขคำตอบนั้น สิ่งที่แก้ไขจะยังอยู่เมื่อคุณกลับมาที่คำถาม ก่อนหน้านี้คำตอบเดิมจะกลับมาแทน",
+        "hi": "अगर एजेंट के सवाल पर आपका जवाब नहीं भेजा जा सका और आपने उसे सुधारा, तो सवाल पर लौटने पर सुधार वहीं मिलेगा। पहले पुराना जवाब लौट आता था।",
+        "bn": "এজেন্টের প্রশ্নে আপনার উত্তর পাঠানো না গেলে এবং আপনি তা সংশোধন করলে, প্রশ্নে ফিরে এলে সংশোধনটি সেখানেই থাকবে। আগে পুরোনো উত্তরটি ফিরে আসত।",
+        "ur": "اگر ایجنٹ کے سوال پر آپ کا جواب نہ بھیجا جا سکا اور آپ نے اسے درست کیا، تو سوال پر واپس آنے پر درست کیا ہوا جواب وہیں ملے گا۔ پہلے پرانا جواب واپس آ جاتا تھا۔",
+        "gn": "Nembohovái peteĩ Agente porandúpe ndaikatúiramo oñemondo ha remyatyrõramo, pe remyatyrõva’ekue opyta upépe rejevy jave porandúpe. Yma, pe mbohovái tuja oujey."
       }
     },
     {
