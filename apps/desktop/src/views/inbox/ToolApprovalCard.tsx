@@ -53,9 +53,13 @@ export function ToolApprovalCard({
   const call = details.data?.call
   const asks = whatItAsks(call ?? asked)
   const risk = call ? approvalMarks(call).risk : request.risk
-  const { viewport, article, details: detailsRef, pageScroll, detailsHeight } = useApprovalScroll(
-    !request.approvalTimedOut,
-  )
+  const {
+    viewport,
+    article,
+    details: detailsRef,
+    pageScroll,
+    detailsHeight,
+  } = useApprovalScroll(!request.approvalTimedOut)
   const detailsScroll = detailsHeight !== undefined
   const scrollFocus =
     'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-line-focus'
