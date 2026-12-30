@@ -111,11 +111,17 @@ test('a finished turn shows its last checklist once, under its last answer only'
   assert.equal(container.textContent?.includes('2 steps planned'), false)
 })
 
-test('the turn that is still running has no line yet, and a turn without a list never has one', async () => {
+test('a running checklist shows progress once and an ordinary answer has no work summary', async () => {
   const running = await render(true, messages.slice(0, 3))
 
-  assert.equal(running.textContent?.includes('steps done'), false)
+  const card = running.querySelector('[data-work-outcome]')
+  assert.ok(card)
+  assert.equal(card.closest('[data-message-id]')?.getAttribute('data-message-id'), 'a2')
+  assert.match(card.textContent ?? '', /Working…/)
+  assert.match(card.textContent ?? '', /1 of 2 steps done/)
+  assert.equal(running.querySelector('[data-planned-line]'), null)
   const noPlan = await render(false, messages.slice(3))
 
+  assert.equal(noPlan.querySelector('[data-work-outcome]'), null)
   assert.equal(noPlan.textContent?.includes('step'), false)
 })
