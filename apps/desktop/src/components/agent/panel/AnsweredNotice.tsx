@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 import { useContext, useId, useState } from 'react'
@@ -193,7 +194,11 @@ function AnsweredLine({
                 ))}
               </ul>
               {teamId && (
-                <PushedFiles teamId={teamId} groupIds={files.map((file) => file.groupId)} />
+                <PushedFiles
+                  teamId={teamId}
+                  groupIds={files.map((file) => file.groupId)}
+                  hideDelivered
+                />
               )}
             </div>
           )}

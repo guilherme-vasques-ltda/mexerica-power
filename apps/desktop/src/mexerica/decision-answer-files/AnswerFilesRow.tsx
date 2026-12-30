@@ -1,6 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { File, Paperclip, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
 
+import { api } from '../../api'
+import { isImageAttachmentPath } from '../../components/agent/panel/attachments'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
@@ -35,7 +38,7 @@ export function AnswerFilesRow({
               key={file.id}
               className="surface-muted flex w-full min-w-0 flex-wrap items-center gap-1.5 rounded-lg p-1.5 text-[12px]"
             >
-              <File aria-hidden className="size-3.5 shrink-0 text-tertiary" />
+              <AnswerFilePreview key={file.transferId} path={file.path} />
               <span className="min-w-0 flex-1 break-all" title={file.name}>
                 {number > 0 && `${t('Image')} #${String(number)} · `}
                 {file.name}
@@ -85,5 +88,37 @@ export function AnswerFilesRow({
         {t('Attach files')}
       </Button>
     </div>
+  )
+}
+
+function AnswerFilePreview({ path }: { path: string }) {
+  const [url, setUrl] = useState<string>()
+
+  useEffect(() => {
+    if (!window.api?.readImageAttachment || !isImageAttachmentPath(path)) return
+    let open = true
+
+    void api.readImageAttachment(path).then(
+      (image) => {
+        if (open) setUrl(image?.url)
+      },
+      // The filename and upload controls remain usable without a local preview.
+      () => {},
+    )
+
+    return () => {
+      open = false
+    }
+  }, [path])
+
+  return url ? (
+    <img
+      src={url}
+      alt=""
+      className="size-9 shrink-0 rounded-md border border-line-control object-cover"
+      onError={() => setUrl(undefined)}
+    />
+  ) : (
+    <File aria-hidden className="size-3.5 shrink-0 text-tertiary" />
   )
 }

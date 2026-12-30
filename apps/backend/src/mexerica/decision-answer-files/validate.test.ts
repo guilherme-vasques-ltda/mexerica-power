@@ -40,14 +40,17 @@ const expected = {
   answer: { questions: [{ choices: ['Blue'] }, { attachments: [one] }] },
 }
 let lookups: Filter<FileTransferGroup>[] = []
-let expectedLabel = ''
+const secondLabel = 'mexerica:answer:3:1:request-two'
+let labels: Map<string, string>
 
 useModels({
   fileTransferGroups: () => ({
     findOne: async (filter: Filter<FileTransferGroup>) => {
       lookups.push(filter)
 
-      return filter.label === expectedLabel ? { groupId: one } : null
+      const id = String(filter._id)
+
+      return filter.label === labels.get(id) ? { groupId: id } : null
     },
   }),
 })
@@ -56,7 +59,7 @@ useFileTransferService({
     direction: 'upload',
     groupId,
     status: 'ready',
-    files: [{ fileName: 'reference.png', size: 2048, status: 'ready' }],
+    files: [{ fileName: 'imagem.png', size: groupId === one ? 2048 : 4096, status: 'ready' }],
   }),
 })
 useIdentity({
@@ -67,7 +70,10 @@ const { decisionAnswerMessage } = await import('./wake')
 
 beforeEach(() => {
   lookups = []
-  expectedLabel = 'mexerica:answer:3:1:request-two'
+  labels = new Map([
+    [one, secondLabel],
+    [two, secondLabel],
+  ])
 })
 
 test('the uploaded image resolves only as the file answer to the second question', async () => {
@@ -92,10 +98,10 @@ test('the uploaded image resolves only as the file answer to the second question
       sessionId: 'conversation',
       expiresAt: { $gt: expect.any(Date) },
       status: 'ready',
-      label: expectedLabel,
+      label: secondLabel,
       direction: 'upload',
     },
-    { label: expectedLabel },
+    { label: secondLabel },
   ])
   const delivered = await decisionAnswerMessage(
     {
@@ -112,19 +118,15 @@ test('the uploaded image resolves only as the file answer to the second question
     'owner',
   )
 
-  expect(delivered.parts).toMatchObject([
-    {
-      type: 'text',
-      text: expect.stringContaining(
-        `Question 2 attachment 1 is in transfer group ${two}. If the answer uses [Image #1]`,
-      ),
-    },
-  ])
-  expect(delivered.parts[0]).toMatchObject({
-    text: expect.stringContaining(
-      `Question 2 attachment 2 is in transfer group ${one}. If the answer uses [Image #2]`,
-    ),
-  })
+  const part = delivered.parts[0]
+  const text = part?.type === 'text' ? part.text : ''
+
+  expect(text).toContain(
+    `Question 2 attachment 1 is in transfer group ${two}. If the answer uses [Image #1]`,
+  )
+  expect(text).toContain(
+    `Question 2 attachment 2 is in transfer group ${one}. If the answer uses [Image #2]`,
+  )
 })
 
 test('a file prepared for a different card, revision or question is refused', async () => {
@@ -133,9 +135,68 @@ test('a file prepared for a different card, revision or question is refused', as
     'mexerica:answer:2:1:request-two',
     'mexerica:answer:3:0:request-two',
   ]) {
-    expectedLabel = label
+    labels.set(one, label)
     await expect(validateAnswerAttachments(expected)).rejects.toThrow()
   }
+})
+
+test('identically named images keep their group and question in the Agent message and history', async () => {
+  labels.set(two, 'mexerica:answer:3:0:request-two')
+  const args = {
+    ...expected,
+    request: {
+      ...question,
+      questions: [
+        { question: 'Logo?', options: [] },
+        { question: 'Reference?', options: [] },
+      ],
+    },
+  }
+  const rows = await validateAnswerAttachments({
+    ...args,
+    answer: { questions: [{ attachments: [two] }, { attachments: [one] }] },
+  })
+
+  expect(rows).toMatchObject([
+    { index: 0, part: { groupId: two, files: [{ fileName: 'imagem.png', size: 4096 }] } },
+    { index: 1, part: { groupId: one, files: [{ fileName: 'imagem.png', size: 2048 }] } },
+  ])
+  await expect(
+    validateAnswerAttachments({
+      ...args,
+      answer: { questions: [{ attachments: [one] }, { attachments: [two] }] },
+    }),
+  ).rejects.toThrow()
+
+  const delivered = await decisionAnswerMessage(
+    {
+      id: 'answer',
+      renderedText:
+        'Answer:\n- Logo? → (files attached)\n- Reference? → (files attached)\nContinue.',
+      source: 'agent.resource',
+      receivedAt: '',
+      actorUserId: 'owner',
+      answerSessionId: conversation.sessionId,
+      answerAttachments: rows,
+      metadata: { answeredCard: { options: [[], []] } },
+    },
+    conversation,
+    'owner',
+  )
+
+  const part = delivered.parts[0]
+  const text = part?.type === 'text' ? part.text : ''
+
+  expect(text).toContain(`Question 1 attachment 1 is in transfer group ${two}.`)
+  expect(text).toContain(`Question 2 attachment 1 is in transfer group ${one}.`)
+  expect(delivered.metadata).toMatchObject({
+    answeredCard: {
+      files: [
+        { index: 0, groupId: two, fileName: 'imagem.png' },
+        { index: 1, groupId: one, fileName: 'imagem.png' },
+      ],
+    },
+  })
 })
 
 test('another owner, a shared conversation, choice files and stale revisions cannot trigger a file lookup', async () => {
