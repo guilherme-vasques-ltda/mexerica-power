@@ -78,6 +78,10 @@ O servidor junta os registros que já existem (`GET /berga/history`), sem gravar
 - As tarefas coordenadas não herdam o acesso total do especialista. O servidor restringe as ferramentas de coordenação e recusa outros pedidos de execução que passam pela ponte de permissões. O provedor ainda controla o que seu processo pode acessar sem perguntar. Use uma máquina e uma conta adequadas ao trabalho.
 - A troca de provedor mantém a conversa no Mexerica. O novo modelo recebe um resumo e as mensagens recentes. Arquivos locais podem não estar disponíveis em outra máquina. A importação de históricos externos aceita sessões compatíveis do Claude Code e do Codex.
 
+## Conselho privado
+
+[Como comparar alternativas e guardar uma decisão](conselho-berga.md).
+
 ## Modo Diretor
 
 O **Modo Diretor** amplia as Tarefas paradas. Ele já vem ligado, em **Aprendizado**, e acorda a cada 60 minutos. Você pode trocar o intervalo (de 5 minutos a 1 dia) ou desligar o modo na janela **Modo Diretor**. O servidor ativa o Diretor na primeira vez que você abre a Torre ou os avisos. Ele continua funcionando com o app fechado.

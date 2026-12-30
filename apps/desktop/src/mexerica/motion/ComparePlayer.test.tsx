@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
-import { act } from 'react'
+import { act, createRef } from 'react'
 
 import { parseProduction } from './production'
 import { sambaPlan } from './samba'
@@ -10,6 +10,7 @@ import { sambaPlan } from './samba'
 import type { Cut } from './media/cut'
 import type { Production } from './production'
 import type { WorkingCut } from './revision'
+import type { ReviewPlayback } from '../video-review/frames'
 
 const dom = new Window()
 
@@ -60,6 +61,7 @@ test('A/B switches artwork on one running clock and stops at the transition with
   } as unknown as Cut
   const onScene = mock()
   const click = buttonsIn(container)
+  const playback = createRef<ReviewPlayback>()
 
   try {
     await act(() =>
@@ -71,10 +73,13 @@ test('A/B switches artwork on one running clock and stops at the transition with
           scene={1}
           onScene={onScene}
           jump={{ at: 2 }}
+          playback={playback}
         />,
       ),
     )
     await click('Compare versions')
+    assert.equal(playback.current?.source?.()?.key, plan)
+    assert.match(playback.current?.source?.()?.label ?? '', /After$/u)
     const audio = container.querySelector('audio')
 
     assert.ok(audio)
@@ -87,6 +92,8 @@ test('A/B switches artwork on one running clock and stops at the transition with
     assert.equal(audio.currentTime, 0.6)
     audio.currentTime = 1.6
     await click('A · Before')
+    assert.equal(playback.current?.source?.()?.key, before)
+    assert.match(playback.current?.source?.()?.label ?? '', /Before$/u)
     await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
     assert.deepEqual(draws.at(-1), [1.6, before])
     audio.currentTime = 2.4
