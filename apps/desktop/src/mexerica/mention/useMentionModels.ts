@@ -32,7 +32,7 @@ function optionsToModels(runtimeId: string, state: SessionConfigState | undefine
 }
 
 /** Read once per minute at most, so the @ menu opens with its models already there. */
-export function useMentionModels(teamId: string | undefined, enabled: boolean): MentionModel[] {
+export function useMentionModels(teamId: string | undefined, enabled: boolean) {
   const data = useRuntimeInstancesQuery(teamId).data
   const runtimes = useMemo(() => (enabled ? (data ?? []).filter(usable) : []), [data, enabled])
   const results = useQueries({
@@ -47,9 +47,18 @@ export function useMentionModels(teamId: string | undefined, enabled: boolean): 
   return useMemo(() => {
     const seen = new Set<string>()
     const models: MentionModel[] = []
+    const reviewers: MentionModel[] = []
 
     runtimes.forEach((runtime, index) => {
       for (const model of optionsToModels(runtime.id, results[index]?.data)) {
+        if (
+          runtime.kind === 'local' &&
+          runtime.local?.online &&
+          !runtime.local.shared &&
+          runtime.local.signedIn === true &&
+          runtime.provider !== 'mexerica-engine'
+        )
+          reviewers.push({ ...model, reviewerComputer: runtime.label, required: true })
         const key = `${model.provider}\u0000${model.value}`
 
         if (seen.has(key)) continue
@@ -58,6 +67,6 @@ export function useMentionModels(teamId: string | undefined, enabled: boolean): 
       }
     })
 
-    return models
+    return { models, reviewers }
   }, [runtimes, results])
 }

@@ -1,7 +1,7 @@
 import { isRaw, text } from './parse-raw.ts'
 import { OUTCOME_KINDS } from './step-types.ts'
 
-import type { BergaStepOutcome } from './step-types.ts'
+import type { BergaReviewer, BergaStepOutcome } from './step-types.ts'
 
 export function parseOutcome(value: unknown): BergaStepOutcome | undefined {
   if (!isRaw(value)) return
@@ -14,4 +14,16 @@ export function parseOutcome(value: unknown): BergaStepOutcome | undefined {
   if (!kind || !summary?.trim() || evidence === undefined || remaining === undefined || !at) return
 
   return { kind, summary, evidence, remaining, at }
+}
+
+export function parseReviewer(value: unknown): BergaReviewer | undefined {
+  if (!isRaw(value)) return
+  const requestedModel = text(value.requestedModel)
+
+  if (!requestedModel?.trim()) return
+
+  return {
+    requestedModel,
+    confirmedModel: value.confirmedModel === requestedModel ? requestedModel : null,
+  }
 }

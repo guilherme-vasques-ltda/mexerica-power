@@ -35,6 +35,7 @@ const SECTION_TITLES: Record<MentionOption['kind'], string> = {
   todoist: t('Connectors'),
   dev: t('Mexerica team|support report'),
   model: t('Models'),
+  reviewer: t('Use only this model for one review step'),
   deliverable: t('Deliverables'),
 }
 
@@ -101,11 +102,12 @@ function MentionOptionRow({
         />
       )
     case 'model':
+    case 'reviewer':
       return (
         <Row
           icon={<Cpu size={16} className="shrink-0 text-tertiary" />}
           label={option.model.label}
-          detail={option.model.provider}
+          detail={option.model.reviewerComputer ?? option.model.provider}
         />
       )
     case 'deliverable': {
@@ -144,7 +146,7 @@ export function MentionPicker({
   const headingId = useId()
   // Each kind is contiguous; `index` stays the option's place in the whole list.
   const sections = (
-    ['member', 'device', 'session', 'todoist', 'deliverable', 'model', 'dev'] as const
+    ['member', 'device', 'session', 'todoist', 'deliverable', 'model', 'reviewer', 'dev'] as const
   )
     .map((kind) => ({
       kind,

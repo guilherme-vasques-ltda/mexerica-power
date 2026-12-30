@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 import { closeDb, connectDb, db } from '@/lib/db'
 
 import { contextPolicy, savePolicy } from './context-policy'
+import { listInstructions } from '@/lib/instructions/service'
 import { memoryAllowed, settings, updatePreferences } from './memory-control/settings'
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('context settings', () => {
@@ -51,5 +52,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('context settings', () => {
     expect((await contextPolicy(teamId, editor.userId)).personalInstructions).toBe(false)
     await savePolicy(admin, { field: 'teamInstructions', enabled: false })
     expect((await contextPolicy(teamId, editor.userId)).teamInstructions).toBe(false)
+    expect((await listInstructions(admin)).off).toEqual({ team: true, personal: true })
+    await savePolicy(admin, { field: 'teamInstructions', enabled: true })
+    expect((await listInstructions(admin)).off).toEqual({ team: false, personal: false })
+    expect((await listInstructions(editor)).off).toEqual({ team: false, personal: true })
   })
 })
