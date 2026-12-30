@@ -122,4 +122,19 @@
     <string name="onboarding_try_prompt_github">GitHub যুক্ত। মনোযোগ দরকার এমন তিনটি সাম্প্রতিক pull request বা issue দেখান।</string>
     <string name="onboarding_try_prompt_sentry">Sentry যুক্ত। তিনটি সাম্প্রতিক অমীমাংসিত ত্রুটি দেখান।</string>
     <string name="my_workspace">আমার কর্মক্ষেত্র</string>
+    <string name="onboarding_greeting_box">স্বাগতম! এটি আপনার প্রথম Box, একটি Mexerica কম্পিউটার। এতে বিনামূল্যের AI ট্রায়াল ক্রেডিট আছে, তাই আমাকে একটি ছোট কাজ দিন আর দেখুন একটি এজেন্ট কী করতে পারে।</string>
+    <string name="onboarding_greeting_trial">এই Box সীমিত ট্রায়ালের জন্য। আপনি চালিয়ে যেতে চাইলে আমি আপনার নিজের AI সাবস্ক্রিপশন বা কম্পিউটার সংযুক্ত করতে সাহায্য করতে পারি।</string>
+    <string name="onboarding_greeting_ask">প্রথমে কী চেষ্টা করতে চান?</string>
+    <string name="onboarding_greeting_picked">আপনি বেছে নিয়েছেন: %1$s। নিচে সংযোগ করুন-এ ট্যাপ করুন, তারপর আপনার ট্রায়াল ক্রেডিট দিয়ে একটি ছোট কাজ চেষ্টা করা যাবে, যেমন: %2$s।</string>
+    <string name="onboarding_greeting_google">Google টুলগুলো আপনার নিজের Google অ্যাকাউন্ট দিয়ে সাইন ইন করে।</string>
+    <string name="onboarding_task_gmail">আপনার সাম্প্রতিক ইমেলের সারসংক্ষেপ করা</string>
+    <string name="onboarding_task_google_drive">আপনি সম্প্রতি যে নথিতে কাজ করেছেন তা খোঁজা</string>
+    <string name="onboarding_task_google_calendar">আপনার ক্যালেন্ডারের আসন্ন ইভেন্ট দেখা</string>
+    <string name="onboarding_task_linear">আপনার করণীয় তালিকা দেখা</string>
+    <string name="onboarding_task_jira">আপনাকে দেওয়া টিকিটগুলো দেখা</string>
+    <string name="onboarding_task_asana">আপনার হাতে থাকা কাজগুলো দেখা</string>
+    <string name="onboarding_task_trello">আপনার বোর্ডের সারসংক্ষেপ করা</string>
+    <string name="onboarding_task_plaud">আপনার সাম্প্রতিক রেকর্ডিংয়ের সারসংক্ষেপ করা</string>
+    <string name="onboarding_task_github">সাম্প্রতিক pull request ও issue সম্পর্কে জানানো</string>
+    <string name="onboarding_task_sentry">সম্প্রতি ঘটা ত্রুটিগুলো দেখা</string>
 </resources>

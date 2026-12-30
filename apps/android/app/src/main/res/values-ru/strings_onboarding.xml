@@ -122,4 +122,19 @@
     <string name="onboarding_try_prompt_github">GitHub подключён. Перечисли до трёх последних pull request или задач, требующих внимания.</string>
     <string name="onboarding_try_prompt_sentry">Sentry подключён. Перечисли до трёх недавних нерешённых ошибок.</string>
     <string name="my_workspace">Мое рабочее пространство</string>
+    <string name="onboarding_greeting_box">Добро пожаловать! Это ваш первый Box, компьютер Mexerica. В него входит бесплатный пробный кредит на ИИ: поручите мне небольшую работу и посмотрите, что умеет Агент.</string>
+    <string name="onboarding_greeting_trial">Этот Box предназначен для ограниченного пробного периода. Когда захотите продолжить, я помогу подключить вашу подписку на ИИ или ваш компьютер.</string>
+    <string name="onboarding_greeting_ask">Что хотите попробовать сначала?</string>
+    <string name="onboarding_greeting_picked">Вы выбрали: %1$s. Нажмите «Подключите» ниже, и мы попробуем небольшую работу за счёт пробного кредита, например: %2$s.</string>
+    <string name="onboarding_greeting_google">Для инструментов Google используется ваш собственный аккаунт Google.</string>
+    <string name="onboarding_task_gmail">подвести итог последним письмам</string>
+    <string name="onboarding_task_google_drive">найти документы, над которыми вы недавно работали</string>
+    <string name="onboarding_task_google_calendar">посмотреть ближайшие события в вашем календаре</string>
+    <string name="onboarding_task_linear">посмотреть, что есть в вашем списке дел</string>
+    <string name="onboarding_task_jira">посмотреть, какие заявки назначены вам</string>
+    <string name="onboarding_task_asana">посмотреть, какие задачи сейчас на вас</string>
+    <string name="onboarding_task_trello">кратко описать, что есть на ваших досках</string>
+    <string name="onboarding_task_plaud">подвести итог последним записям</string>
+    <string name="onboarding_task_github">рассказать о последних pull requests и issues</string>
+    <string name="onboarding_task_sentry">посмотреть, какие ошибки возникли недавно</string>
 </resources>

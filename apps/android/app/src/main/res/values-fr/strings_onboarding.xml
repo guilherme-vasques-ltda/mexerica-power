@@ -122,4 +122,19 @@
     <string name="onboarding_try_prompt_github">GitHub est connecté. Veuillez lister jusqu’à trois pull requests ou issues récentes qui nécessitent mon attention.</string>
     <string name="onboarding_try_prompt_sentry">Sentry est connecté. Veuillez lister jusqu’à trois erreurs récentes non résolues.</string>
     <string name="my_workspace">Mon espace de travail</string>
+    <string name="onboarding_greeting_box">Bienvenue ! Voici votre première Box, un ordinateur Mexerica. Elle est fournie avec un crédit d’essai IA gratuit : confiez-moi un petit travail et voyez ce qu’un Agent peut faire.</string>
+    <string name="onboarding_greeting_trial">Cette Box est destinée à un essai limité. Quand vous voudrez continuer, je pourrai vous aider à connecter votre propre abonnement IA ou votre ordinateur.</string>
+    <string name="onboarding_greeting_ask">Que souhaitez-vous essayer en premier ?</string>
+    <string name="onboarding_greeting_picked">Vous avez choisi : %1$s. Touchez Connecter ci-dessous et nous pourrons essayer un petit travail avec votre crédit d’essai, par exemple : %2$s.</string>
+    <string name="onboarding_greeting_google">Les outils Google utilisent votre propre compte Google.</string>
+    <string name="onboarding_task_gmail">résumer vos e-mails récents</string>
+    <string name="onboarding_task_google_drive">retrouver les documents sur lesquels vous avez travaillé récemment</string>
+    <string name="onboarding_task_google_calendar">voir les prochains événements de votre agenda</string>
+    <string name="onboarding_task_linear">voir ce qui figure sur votre liste de choses à faire</string>
+    <string name="onboarding_task_jira">voir quels tickets vous sont attribués</string>
+    <string name="onboarding_task_asana">voir quelles tâches vous attendent</string>
+    <string name="onboarding_task_trello">résumer le contenu de vos tableaux</string>
+    <string name="onboarding_task_plaud">résumer vos enregistrements récents</string>
+    <string name="onboarding_task_github">faire le point sur les pull requests et issues récentes</string>
+    <string name="onboarding_task_sentry">voir quelles erreurs se sont produites récemment</string>
 </resources>
