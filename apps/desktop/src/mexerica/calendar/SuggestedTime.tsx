@@ -23,12 +23,14 @@ export function SuggestedTime({
       <span role="status" className="min-w-0 flex-1 basis-40 [overflow-wrap:anywhere]">
         {title} · {day} · {startTime}–{endTime}
       </span>
-      <Button type="button" size="xs" variant="secondary" disabled={busy} onClick={onApply}>
-        {t('Apply')}
-      </Button>
-      <Button type="button" size="xs" variant="ghost" disabled={busy} onClick={onDismiss}>
-        {t('Dismiss')}
-      </Button>
+      <div className="flex gap-2">
+        <Button type="button" size="xs" variant="secondary" disabled={busy} onClick={onApply}>
+          {t('Apply')}
+        </Button>
+        <Button type="button" size="xs" variant="ghost" disabled={busy} onClick={onDismiss}>
+          {t('Dismiss')}
+        </Button>
+      </div>
     </div>
   )
 }
