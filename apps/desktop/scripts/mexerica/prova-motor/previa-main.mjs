@@ -1,5 +1,4 @@
-import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { app, BrowserWindow, nativeImage, screen, systemPreferences } from 'electron'
@@ -11,14 +10,13 @@ import { startSkybergaInputGuard } from '../../../electron/main/mexerica/skyberg
 import { createLiveController } from '../../../electron/main/skyberga/live/live-controller.ts'
 import { withMicrophonePermission } from '../../../electron/main/skyberga/live/live-audio.ts'
 import { permitsLive } from '../../../electron/main/skyberga/live/live-preferences.ts'
+import { ate, fixtures } from './previa-fixture.mjs'
 
 const raiz = process.env.PROVA_PREVIA
-const helper = path.join(raiz, 'guard.exe')
-const form = path.join(raiz, 'form.exe')
+const { helper, frente, janela, fechar } = fixtures(raiz)
 const relatorio = { host: 'Windows virtual', monitores: 0, casos: [] }
 const saida = path.join(raiz, 'previa.json')
 const guardar = () => writeFileSync(saida, `${JSON.stringify(relatorio)}\n`)
-const filhos = []
 const registro = (nome, estado, inicio) => {
   relatorio.casos.push({
     nome,
@@ -39,51 +37,6 @@ const teste = async (nome, fazer) => {
     return false
   }
 }
-const ate = async (ler, limite = 5000) => {
-  const fim = performance.now() + limite
-  do {
-    const valor = await ler()
-    if (valor) return valor
-    await sleep(75)
-  } while (performance.now() < fim)
-  return null
-}
-const frente = () => ler(helper, ['--surface'])
-function ler(exe, args) {
-  const r = spawnSync(exe, args, { stdio: ['ignore', 'pipe', 'ignore'], timeout: 2300 })
-  if (r.status !== 0 || !r.stdout) return null
-
-  try {
-    return JSON.parse(r.stdout.toString('utf8'))
-  } catch {
-    return null
-  } finally {
-    r.stdout.fill(0)
-  }
-}
-
-async function janela(tipo) {
-  const arquivo = path.join(raiz, `${tipo}.txt`)
-  const processo = spawn(form, [tipo, arquivo], { stdio: 'ignore' })
-  processo.on('error', () => {})
-  filhos.push(processo)
-  const visto = await ate(() => existsSync(arquivo) && readFileSync(arquivo, 'utf8'))
-  if (!visto) throw new Error('fixture')
-  const [id, x, y] = visto.split(',')
-  const click = () => existsSync(`${arquivo}.click`)
-  const entrada = (tipo) =>
-    spawnSync(form, ['input', id, x, y, tipo], { stdio: 'ignore', timeout: 2000 }).status === 0
-  const ver = () =>
-    ate(() => {
-      const atual = frente()
-      return atual?.appPid === processo.pid && atual.windowId === Number(id) && atual.focused
-        ? atual
-        : null
-    })
-
-  return { id, processo, click, entrada, ver }
-}
-
 async function executar() {
   relatorio.monitores = screen.getAllDisplays().length
   const hud = new BrowserWindow({ show: false, width: 160, height: 80 })
@@ -115,9 +68,9 @@ async function executar() {
         throw new Error('fixture')
       })
       try {
-        await open(AbortSignal.timeout(1000), config)
-      } catch {
-        return !opened
+        await open(AbortSignal.timeout(1000), {})
+      } catch (error) {
+        return !opened && error?.code === 'live_mic_permission_denied'
       }
       return false
     })
@@ -308,13 +261,19 @@ async function executar() {
 
 app.setPath('userData', path.join(raiz, 'profile'))
 app.on('window-all-closed', () => {})
-await app.whenReady()
-try {
-  await executar()
-} catch {
-  registro('fixture or process startup', 'falhou')
-} finally {
-  for (const filho of filhos) filho.kill()
+relatorio.etapa = 'main loaded'
+guardar()
+void app.whenReady().then(async () => {
+  relatorio.etapa = 'ready'
   guardar()
-  app.exit(relatorio.casos.some((caso) => caso.estado === 'falhou') ? 1 : 0)
-}
+  try {
+    await executar()
+    relatorio.etapa = 'finished'
+  } catch {
+    registro('fixture or process startup', 'falhou')
+  } finally {
+    fechar()
+    guardar()
+    app.exit(relatorio.casos.some((caso) => caso.estado === 'falhou') ? 1 : 0)
+  }
+})

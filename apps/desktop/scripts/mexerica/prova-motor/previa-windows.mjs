@@ -71,19 +71,36 @@ export async function previaWindows(saida) {
     })
     writeFileSync(
       path.join(raiz, 'package.json'),
-      JSON.stringify({ main: 'app.mjs', type: 'module' }),
+      JSON.stringify({
+        name: 'preview-fixture',
+        version: '1.0.0',
+        main: 'app.mjs',
+        type: 'module',
+      }),
     )
     fase = 'run'
-    ok = stage(electron, [raiz], { timeout: 130_000, env: { ...process.env, PROVA_PREVIA: raiz } })
+    const child = spawnSync(electron, [raiz], {
+      cwd: raiz,
+      stdio: 'ignore',
+      timeout: 110_000,
+      env: { ...process.env, PROVA_PREVIA: raiz },
+    })
+    ok = child.status === 0
+    const launch = child.error?.code === 'ETIMEDOUT' ? 'timeout' : (child.status ?? 'launch failed')
     fase = 'result'
-    resultado = JSON.parse(readFileSync(path.join(raiz, 'previa.json'), 'utf8'))
+    resultado.launch = launch
+    resultado = { ...JSON.parse(readFileSync(path.join(raiz, 'previa.json'), 'utf8')), launch }
   } catch {
     resultado.incompleto = fase
   } finally {
+    try {
+      rmSync(raiz, { recursive: true, force: true, maxRetries: 3 })
+    } catch {
+      resultado.limpeza = 'locked files will be removed with the disposable runner'
+    }
     const texto = JSON.stringify(resultado, null, 2)
     writeFileSync(path.join(saida, 'previa.json'), `${texto}\n`)
     console.log(texto)
-    rmSync(raiz, { recursive: true, force: true, maxRetries: 3 })
   }
 
   return ok && !resultado.incompleto && resultado.casos.every((caso) => caso.estado !== 'falhou')
