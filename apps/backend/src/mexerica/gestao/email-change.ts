@@ -3,14 +3,18 @@ import { createHash } from 'node:crypto'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { recordCompletion } from './audit'
 import { protectedFrom } from './person-actions'
 
 import { config } from '@/config'
+import { withTransaction } from '@/lib/db'
 import { consumeEmailOtp, discardScopedEmailOtp, requestEmailOtp } from '@/lib/email-otp'
 import { resetFromSupport, signOutEverywhere } from '@/lib/identity/password'
 import { users } from '@/lib/identity/shared'
+import { normalizeInviteeEmail } from '@/lib/team-invitations'
 import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
 import { deletionRequests } from '@/mexerica/team-data/origin/account-teams'
+import { teamInvitations } from '@/models'
 
 // Both codes belong to this account and this exact pair of addresses.
 // Neither works at sign-in, nor can the operator finish the change.
@@ -127,7 +131,9 @@ emailChange.post('/password', async (c) => {
   if (c.req.header('sec-fetch-site') !== 'same-origin')
     return c.text('Abra a página do e-mail.', 400)
   try {
-    await resetFromSupport(await c.req.parseBody(), barredFromRecovery)
+    await resetFromSupport(await c.req.parseBody(), barredFromRecovery, (id, session) =>
+      recordCompletion('people.password-changed', id, session),
+    )
 
     return c.text('Senha alterada. Entre novamente com a nova senha.')
   } catch {
@@ -183,18 +189,24 @@ emailChange.post('/', async (c) => {
     if (await barredFromRecovery(id)) return failed()
     await consumeEmailOtp(from, value('oldCode'), scope(id, from, to))
     await consumeEmailOtp(to, value('newCode'), scope(id, from, to))
-    const result = await users().updateOne(
-      { _id: person._id, email: from, ...eligible },
-      {
-        $set: {
-          email: to,
-          updatedAt: new Date(),
-          sessionsInvalidBefore: Math.floor(Date.now() / 1000),
+    await withTransaction(async (session) => {
+      const result = await users().updateOne(
+        { _id: person._id, email: from, ...eligible },
+        {
+          $set: {
+            email: to,
+            updatedAt: new Date(),
+            sessionsInvalidBefore: Math.floor(Date.now() / 1000),
+          },
         },
-      },
-    )
+        { session },
+      )
 
-    if (!result.modifiedCount) return failed()
+      if (!result.modifiedCount) throw new Error('The account changed meanwhile')
+      // Erasing the account looks for invitations by its current address only.
+      await teamInvitations().deleteMany({ inviteeEmail: normalizeInviteeEmail(from) }, { session })
+      await recordCompletion('people.email-changed', id, session)
+    })
   } catch {
     return failed()
   }
