@@ -1403,6 +1403,32 @@
         "ur": "پروجیکٹ کا جو اصول آپ نے ابھی محفوظ نہیں کیا، وہ پروجیکٹ سے نکل کر واپس آنے پر بھی باقی رہتا ہے۔",
         "gn": "Peteĩ tembiaporã rembipota neñongatúiva gueteri nera’arõ resẽrõ tembiaporãgui ha rejevy jave."
       }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "The list of computers no longer jumps while it is open. If another computer connects, it appears at the end and the menu you were reading stays open.",
+        "pt-BR": "A lista de computadores não muda mais de lugar enquanto está aberta. Se outro computador conecta, ele aparece no fim e o menu que você estava lendo continua aberto.",
+        "pt-PT": "A lista de computadores já não muda de lugar enquanto está aberta. Se outro computador se ligar, aparece no fim e o menu que estava a ler continua aberto.",
+        "es": "La lista de ordenadores ya no se mueve mientras está abierta. Si se conecta otro ordenador, aparece al final y el menú que estabas leyendo sigue abierto.",
+        "es-AR": "La lista de computadoras ya no se mueve mientras está abierta. Si se conecta otra computadora, aparece al final y el menú que estabas leyendo sigue abierto.",
+        "fr": "La liste des ordinateurs ne bouge plus tant qu’elle est ouverte. Si un autre ordinateur se connecte, il apparaît à la fin et le menu que vous lisiez reste ouvert.",
+        "it": "L’elenco dei computer non si sposta più mentre è aperto. Se si collega un altro computer, appare in fondo e il menu che stavi leggendo resta aperto.",
+        "de": "Die Liste der Computer springt nicht mehr, solange sie geöffnet ist. Verbindet sich ein weiterer Computer, erscheint er am Ende, und das Menü, das du gerade liest, bleibt offen.",
+        "pl": "Lista komputerów nie przeskakuje już, gdy jest otwarta. Jeśli połączy się inny komputer, pojawi się na końcu, a czytane menu pozostanie otwarte.",
+        "ru": "Список компьютеров больше не сдвигается, пока он открыт. Если подключается ещё один компьютер, он появляется в конце, а открытое меню не закрывается.",
+        "uk": "Список комп’ютерів більше не зсувається, поки він відкритий. Якщо під’єднується ще один комп’ютер, він з’являється в кінці, а відкрите меню не закривається.",
+        "id": "Daftar komputer tidak lagi bergeser saat sedang terbuka. Jika komputer lain terhubung, komputer itu muncul di akhir dan menu yang sedang Anda baca tetap terbuka.",
+        "ja": "コンピューターの一覧が、開いている間に動かなくなりました。別のコンピューターが接続すると一覧の最後に表示され、読んでいたメニューは開いたままです。",
+        "ko": "컴퓨터 목록이 열려 있는 동안 더 이상 움직이지 않습니다. 다른 컴퓨터가 연결되면 목록 끝에 나타나고, 보고 있던 메뉴는 그대로 열려 있습니다.",
+        "zh-CN": "电脑列表打开时不会再跳动。如果有其他电脑连接，它会出现在末尾，您正在看的菜单保持打开。",
+        "zh-TW": "電腦清單開啟時不會再跳動。如果有其他電腦連線，它會出現在最後，您正在看的選單會保持開啟。",
+        "th": "รายการคอมพิวเตอร์จะไม่ขยับอีกขณะที่เปิดอยู่ หากมีคอมพิวเตอร์เครื่องอื่นเชื่อมต่อ เครื่องนั้นจะแสดงที่ท้ายรายการ และเมนูที่คุณกำลังดูจะยังเปิดอยู่",
+        "hi": "कंप्यूटरों की सूची खुली रहने पर अब अपनी जगह से नहीं हिलती। कोई दूसरा कंप्यूटर जुड़ने पर वह अंत में दिखता है और जो मेनू आप पढ़ रहे थे, वह खुला रहता है।",
+        "bn": "কম্পিউটারের তালিকা খোলা থাকলে আর নড়ে না। অন্য কোনো কম্পিউটার যুক্ত হলে সেটি শেষে দেখা যায়, আর আপনি যে মেনু পড়ছিলেন তা খোলা থাকে।",
+        "ur": "کمپیوٹروں کی فہرست کھلی ہو تو اب اپنی جگہ سے نہیں ہلتی۔ کوئی اور کمپیوٹر جڑے تو وہ آخر میں نظر آتا ہے اور جو مینو آپ پڑھ رہے تھے وہ کھلا رہتا ہے۔",
+        "gn": "Umi komputadóra rysýi nomýivéima ojepe’a aja. Ojoajúramo ambue komputadóra, osẽ ipahápe ha pe menú emoñe’ẽva hína opyta ojepe’a."
+      }
     }
   ]
 }
