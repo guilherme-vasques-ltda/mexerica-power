@@ -2,6 +2,10 @@
 import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import { consulted } from './consultation'
+import { pendingRooms } from './pending-rooms'
+import { linkProvider, privateAddressProviderIds, supportsDelivery } from './providers'
+import { requestMessageId, saveReceipts } from './receipts'
 import {
   activeClock,
   bridgeLinks,
@@ -16,8 +20,6 @@ import {
   turnActive,
   unavailable,
 } from './store'
-import { pendingRooms } from './pending-rooms'
-import { linkProvider, privateAddressProviderIds, supportsDelivery } from './providers'
 import { canFetch, checkout } from './turn-deadline'
 import { append, touch } from './turns'
 
@@ -90,23 +92,7 @@ export async function connector(
     ...filter(),
     $expr: { $and: [activeClock, turnActive(id, grant.epoch)] },
   })
-  const recordFetched = async (ids: string[]) => {
-    if (!track || !ids.length) return true
-    const saved = await bridgeLinks().updateOne(
-      {
-        ...filter(),
-        $expr: { $and: [activeClock, ...ids.map((id) => turnActive(id, grant.epoch, 'claimed'))] },
-      },
-      { $currentDate: { 'turns.$[target].fetchedAt': true } },
-      {
-        arrayFilters: [
-          { 'target.id': { $in: ids }, 'target.epoch': grant.epoch, 'target.state': 'claimed' },
-        ],
-      },
-    )
-
-    return saved.modifiedCount > 0
-  }
+  const recordConsultation = (ids: string[]) => !track || consulted(scope, binding, grant, ids)
 
   const claim = async () => {
     const guard = await channelGuard(scope, grant.channel)
@@ -158,7 +144,7 @@ export async function connector(
     async pull() {
       const job = await claim()
 
-      return job && (await recordFetched([job.id])) ? job : null
+      return (await recordConsultation(job ? [job.id] : [])) ? job : null
     },
     async reply(id: string, text: string) {
       const guard = await channelGuard(scope, grant.channel)
@@ -184,7 +170,7 @@ export async function connector(
             },
             sentAt: new Date().toISOString(),
             replyTo: {
-              id: `bridge-request-${turn.id}`,
+              id: requestMessageId(turn.id),
               authorName: 'Mexerica',
               text: channelText(turn.text),
             },
@@ -193,7 +179,7 @@ export async function connector(
           async (session) => {
             if (await dueDeletion(scope.userId, session)) throw unavailable()
             await member(scope, session)
-            const changed = await bridgeLinks().updateOne(
+            const changed = await bridgeLinks().findOneAndUpdate(
               {
                 ...validTurn(id),
                 turns: {
@@ -210,13 +196,17 @@ export async function connector(
               },
               {
                 session,
+                returnDocument: 'after',
                 arrayFilters: [
                   { 'target.id': id, 'target.epoch': grant.epoch, 'target.state': 'claimed' },
                 ],
               },
             )
 
-            if (!changed.matchedCount) throw conflict()
+            if (!changed) throw conflict()
+            const answered = changed.turns.find((item) => item.id === id)
+
+            if (track && answered) await saveReceipts(scope, binding._id, [answered], session)
           },
           async (session) => {
             if (!(await bridgeLinks().findOne(validTurn(id), { session, projection: { _id: 1 } })))
@@ -246,9 +236,10 @@ export async function connector(
         waiting.push(next)
       }
 
-      const handedOver = await recordFetched(waiting.map(({ id }) => id))
+      const result = await view(waiting)
+      const handedOver = await recordConsultation(waiting.map(({ id }) => id))
 
-      return view(handedOver ? waiting : [])
+      return handedOver ? result : view([])
     },
   }
 

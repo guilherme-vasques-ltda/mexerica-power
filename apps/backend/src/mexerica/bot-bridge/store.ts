@@ -19,17 +19,25 @@ import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { ClientSession, Filter } from 'mongodb'
 
 export type Scope = { teamId: string; userId: string }
-export type Grant = { channel: string; epoch: string; kind: 'direct' | 'room'; paused?: true }
+export type Grant = {
+  channel: string
+  epoch: string
+  kind: 'direct' | 'room'
+  paused?: true
+  lastCheckInAt?: Date
+}
 export type Turn = {
   id: string
   request: string
   channel: string
   epoch: string
   text: string
+  createdAt?: Date
   expiresAt: Date
   state: 'pending' | 'claimed' | 'answered' | 'canceled'
   /** Only the first checkout has a lease. A second checkout is final. */
   claimUntil?: Date
+  attempt?: 1 | 2
   answerHash?: string
   noticeAcceptedAt?: Date
   fetchedAt?: Date
@@ -187,12 +195,15 @@ export async function channelGuard(
   }
 }
 
-export function source(scope: Scope, id: string) {
+export function source(scope: Scope, id: string, session?: ClientSession) {
   return bridgeLinks()
-    .aggregate<Link & { mongoNow: Date }>([
-      { $match: { ...live(scope), _id: id, bearer: { $exists: true } } },
-      { $set: { mongoNow: '$$NOW' } },
-    ])
+    .aggregate<Link & { mongoNow: Date }>(
+      [
+        { $match: { ...live(scope), _id: id, bearer: { $exists: true } } },
+        { $set: { mongoNow: '$$NOW' } },
+      ],
+      { session },
+    )
     .next()
 }
 

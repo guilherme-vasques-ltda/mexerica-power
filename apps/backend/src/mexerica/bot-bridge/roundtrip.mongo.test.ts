@@ -23,6 +23,7 @@ import { bridgeLinks } from './store'
 import type { list } from './channel'
 import type { checkInView } from './connector'
 import type { BridgeProvider } from './providers'
+import type { requestReceipts } from './receipts'
 
 process.env.MEXERICA_WEBHOOK_ENCRYPTION_KEY ??= '44'.repeat(32)
 
@@ -35,13 +36,20 @@ const app = new Hono().route(
   }),
 )
 
-function ownerSession(teamId: string, token: string) {
-  return async <T>(op: { kind: string; [key: string]: unknown }) => {
-    const result = await app.request(`${GROK_BRIDGE_PATH}/owner/${teamId}`, {
+function ownerRequest(teamId: string, token: string) {
+  return (op: { kind: string; [key: string]: unknown }) =>
+    app.request(`${GROK_BRIDGE_PATH}/owner/${teamId}`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(op),
     })
+}
+
+function ownerSession(teamId: string, token: string) {
+  const request = ownerRequest(teamId, token)
+
+  return async <T>(op: { kind: string; [key: string]: unknown }) => {
+    const result = await request(op)
 
     expect(result.status, `Owner operation ${op.kind}`).toBe(200)
 
@@ -67,8 +75,10 @@ async function connect(provider: BridgeProvider, credential: string) {
   expect(names, `${provider} discovery`).toContain('check_in')
   expect(names, `${provider} discovery`).toContain('return_directed_reply')
 
+  const callTool = (name: string, args: Record<string, unknown>) =>
+    client.callTool({ name, arguments: args })
   const call = async (name: string, args: Record<string, unknown>) => {
-    const result = await client.callTool({ name, arguments: args })
+    const result = await callTool(name, args)
 
     expect(result.isError, `${provider} ${name}`).not.toBe(true)
 
@@ -77,7 +87,13 @@ async function connect(provider: BridgeProvider, credential: string) {
 
   return {
     close: () => client.close(),
-    checkIn: async () => (await call('check_in', {})) as ReturnType<typeof checkInView>,
+    ping: () => client.ping(),
+    listTools: () => client.listTools(),
+    checkIn: async (roomId?: string) =>
+      (await call('check_in', roomId ? { room_id: roomId } : {})) as ReturnType<typeof checkInView>,
+    blockedRoom: async (roomId: string) =>
+      (await callTool('check_in', { room_id: roomId })).isError,
+    pull: (roomId?: string) => call('pull_directed_message', roomId ? { room_id: roomId } : {}),
     reply: (requestId: string, text: string) =>
       call('return_directed_reply', { request_id: requestId, text }),
   }
@@ -114,35 +130,42 @@ async function pair(
 }
 
 test.skipIf(!process.env.TEST_MONGODB_URI)(
-  'Grok Bot, Muse and Dots each finish two MCP turns, including a lost check-in and reply retry',
+  'Grok Bot, Muse and Dots report contact, wake-ups and individual MCP turns under the authorized context',
   async () => {
     if (config.mongoUri !== process.env.TEST_MONGODB_URI || !config.mongoDb.includes('test'))
       throw new Error('Disposable Mongo required')
     await connectDb()
     const user = await seedUser(`${randomUUID()}@example.invalid`)
-    const team = await seedTeam(user)
+    const otherUser = await seedUser(`${randomUUID()}@example.invalid`)
+    const team = await seedTeam(user, undefined, [otherUser])
     const userId = user.toHexString()
+    const otherId = otherUser.toHexString()
     const teamId = team.toHexString()
     const notices: unknown[] = []
+    let bellStatus: number | undefined = 200
     const webhook = spyOn(outbound, 'pinnedFetch').mockImplementation((_url, init) => {
       notices.push(JSON.parse(String(init?.body)))
 
-      return Promise.resolve(new Response(null, { status: 200 }))
+      return bellStatus === undefined
+        ? Promise.reject(new Error('simulated offline'))
+        : Promise.resolve(new Response(null, { status: bellStatus }))
     })
     const bots: Awaited<ReturnType<typeof pair>>[] = []
 
     try {
-      const owner = ownerSession(teamId, await createUserSession(userId))
+      const token = await createUserSession(userId)
+      const owner = ownerSession(teamId, token)
+      const request = ownerRequest(teamId, token)
+      const teammate = ownerRequest(teamId, await createUserSession(otherId))
       const now = new Date()
-
-      for (const provider of ['grok', 'muse', 'dots'] as const) {
+      const seedChannel = async (title: string) => {
         const channel = randomUUID()
 
         await agentConversations().insertOne({
           teamId,
           userId,
           sessionId: channel,
-          title: provider,
+          title,
           firstMessage: '',
           createdAt: now,
           lastActiveAt: now,
@@ -150,8 +173,183 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
           generalAccess: 'none',
           kind: 'channel',
         })
-        bots.push(await pair(owner, provider, channel))
+
+        return channel
       }
+
+      for (const provider of ['grok', 'muse', 'dots'] as const) {
+        bots.push(await pair(owner, provider, await seedChannel(provider)))
+      }
+      type Bot = Awaited<ReturnType<typeof pair>>
+      const [grok, muse, dots] = bots as [Bot, Bot, Bot]
+      const one = async (bot: Bot) =>
+        (await owner<Awaited<ReturnType<typeof list>>>({ kind: 'list' })).find(
+          (link) => link.id === bot.id,
+        )!
+      const grant = async (bot: Bot, channel = bot.channel) =>
+        (await one(bot)).conversations.find((conversation) => conversation.channel === channel)!
+      const ask = (bot: Bot, text: string, channel = bot.channel) =>
+        owner<{ id: string }>({
+          kind: 'ask',
+          id: bot.id,
+          channel,
+          request: randomUUID(),
+          text,
+        })
+      const receipts = (channel: string, ...requestIds: string[]) =>
+        owner<Awaited<ReturnType<typeof requestReceipts>>>({
+          kind: 'receipts',
+          channel,
+          requestIds,
+        })
+      const forceBell = () =>
+        bridgeLinks().updateOne({ _id: grok.id }, { $set: { 'bell.dueAt': new Date(0) } })
+
+      expect(await owner({ kind: 'capabilities' })).toMatchObject({
+        delivery: 1,
+        requestReceipts: 1,
+      })
+      for (const [status, outcome] of [
+        [200, 'accepted'],
+        [204, 'rejected'],
+        [undefined, 'unreachable'],
+      ] as const) {
+        bellStatus = status
+        expect(
+          await owner<{ ok: true; status: 'scheduled' }>({ kind: 'bell-test', id: grok.id }),
+        ).toEqual({
+          ok: true,
+          status: 'scheduled',
+        })
+        expect((await one(grok)).bell).toMatchObject({
+          test: { status: 'scheduled', scheduledAt: expect.any(String) },
+        })
+        if (notices.length) {
+          await ringDueBells([])
+          expect((await one(grok)).bell).toMatchObject({ test: { status: 'scheduled' } })
+        } else {
+          expect(notices).toHaveLength(0)
+          expect((await one(grok)).bell).not.toHaveProperty('notifiedAt')
+        }
+        await forceBell()
+        await ringDueBells([])
+        expect(notices.at(-1)).toEqual({ event: 'mexerica.message_waiting', waiting: 0 })
+        expect((await one(grok)).bell).toMatchObject({
+          test: { status: outcome, completedAt: expect.any(String) },
+        })
+        expect(await grant(grok)).toMatchObject({ pendingCount: 0, receipts: [] })
+      }
+      expect(notices).toHaveLength(3)
+      await bridgeLinks().updateOne(
+        { _id: grok.id },
+        { $set: { 'bell.hour': { start: new Date(), count: 20 } } },
+      )
+      await owner({ kind: 'bell-test', id: grok.id })
+      await forceBell()
+      await ringDueBells([])
+      expect(notices).toHaveLength(3)
+      expect((await one(grok)).bell).toMatchObject({ test: { status: 'scheduled' } })
+      await bridgeLinks().updateOne({ _id: grok.id }, { $set: { 'bell.hour.start': new Date(0) } })
+      await forceBell()
+      await ringDueBells([])
+      expect(notices).toHaveLength(4)
+      expect((await one(grok)).bell).toMatchObject({ test: { status: 'unreachable' } })
+      notices.length = 0
+      bellStatus = 200
+
+      await bridgeLinks().updateOne({ _id: dots.id }, { $set: { seenAt: new Date(0) } })
+      await dots.client.ping()
+      await dots.client.listTools()
+      expect(Date.parse((await one(dots)).seenAt!)).toBeGreaterThan(0)
+      expect((await grant(dots)).lastCheckInAt).toBeNull()
+      expect((await dots.client.checkIn()).waiting).toEqual([])
+      expect((await grant(dots)).lastCheckInAt).toEqual(expect.any(String))
+
+      const room = await seedChannel('Fixture Room')
+      const separate = await seedChannel('Separate Room')
+
+      for (const channel of [room, separate])
+        await owner({ kind: 'attach', id: dots.id, channel, mode: 'room' })
+      const expired = await ask(dots, 'Fixture expires', room)
+      const privateView = await dots.client.checkIn()
+      const roomId = privateView.pending_rooms?.[0]
+
+      expect(privateView.waiting).toEqual([])
+      expect(privateView.pending_rooms).toHaveLength(1)
+      if (!roomId) throw new Error('Missing private room reference')
+      expect(roomId).not.toBe(room)
+      expect((await grant(dots, room)).lastCheckInAt).toBeNull()
+      expect((await grant(dots, separate)).lastCheckInAt).toBeNull()
+      expect(await dots.client.blockedRoom(randomUUID())).toBe(true)
+      expect(await dots.client.pull(roomId)).toEqual({
+        request: { id: expired.id, question: 'Fixture expires' },
+      })
+      expect((await grant(dots, room)).lastCheckInAt).toEqual(expect.any(String))
+      expect((await grant(dots, separate)).lastCheckInAt).toBeNull()
+      await bridgeLinks().updateOne(
+        { _id: dots.id, 'turns.id': expired.id },
+        { $set: { 'turns.$.expiresAt': new Date(0) } },
+      )
+      expect(await grant(dots, room)).toMatchObject({
+        pendingCount: 0,
+        receipts: [
+          {
+            linkId: dots.id,
+            requestId: expired.id,
+            state: 'expired',
+            fetchedAt: expect.any(String),
+          },
+        ],
+      })
+      expect(await dots.client.pull(roomId)).toEqual({ request: null })
+      const canceled = await ask(dots, 'Fixture canceled', room)
+
+      expect(
+        (await bridgeLinks().findOne({ _id: dots.id }))?.turns.some(
+          (turn) => turn.id === expired.id,
+        ),
+      ).toBe(false)
+      expect(await receipts(room, expired.id)).toMatchObject({
+        receipts: [
+          {
+            requestId: expired.id,
+            linkId: dots.id,
+            state: 'expired',
+            fetchedAt: expect.any(String),
+          },
+        ],
+      })
+      expect(await receipts(separate, expired.id)).toEqual({ receipts: [] })
+      expect(
+        (await teammate({ kind: 'receipts', channel: room, requestIds: [expired.id] })).status,
+      ).toBe(404)
+      expect(
+        (
+          await request({
+            kind: 'receipts',
+            channel: room,
+            requestIds: Array.from({ length: 101 }, () => randomUUID()),
+          })
+        ).status,
+      ).toBe(400)
+      await owner({ kind: 'pause', id: dots.id, channel: room, paused: true })
+      expect(await dots.client.blockedRoom(roomId)).toBe(true)
+      expect(await receipts(room, canceled.id)).toMatchObject({
+        receipts: [{ requestId: canceled.id, state: 'canceled' }],
+      })
+      expect(await grant(dots, room)).toMatchObject({
+        lastCheckInAt: null,
+        pendingCount: 0,
+        recoverableCount: 0,
+      })
+      await agentConversations().updateOne(
+        { userId, sessionId: room },
+        { $set: { participantIds: [otherId] } },
+      )
+      expect(
+        (await request({ kind: 'receipts', channel: room, requestIds: [expired.id] })).status,
+      ).toBe(404)
+      expect(await grant(dots, room)).not.toHaveProperty('receipts')
 
       for (const round of [1, 2]) {
         // Queue all three first. A client that accidentally gets another Bot's mail must fail.
@@ -160,15 +358,16 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         for (const bot of bots) {
           const { name, channel, id } = bot
           const text = `${name} turn ${String(round)}`
-          const ask = { kind: 'ask', id, channel, request: randomUUID(), text }
-          const turn = await owner<{ id: string }>(ask)
+          const sendRequest = { kind: 'ask', id, channel, request: randomUUID(), text }
+          const turn = await owner<{ id: string }>(sendRequest)
 
-          expect(await owner<typeof turn>(ask), `${text} send retry`).toEqual(turn)
+          expect(await owner<typeof turn>(sendRequest), `${text} send retry`).toEqual(turn)
           pending.push({ bot, text, requestId: turn.id })
         }
 
         // Run the actual Grok wake sweep without waiting for the interval between rings.
-        await bridgeLinks().updateOne({ _id: bots[0]!.id }, { $set: { 'bell.dueAt': new Date(0) } })
+        if (round === 1) await owner({ kind: 'bell-test', id: grok.id })
+        await forceBell()
         await ringDueBells([])
         expect(notices).toHaveLength(round)
         expect(notices.at(-1)).toEqual({ event: 'mexerica.message_waiting', waiting: 1 })
@@ -190,7 +389,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
             await bot.client.close()
             await bot.reconnect()
             expect((await bot.client.checkIn()).waiting, `${text} active claim`).toEqual([])
-            const expired = await bridgeLinks().updateOne(
+            const ended = await bridgeLinks().updateOne(
               { _id: id },
               { $set: { 'turns.$[target].claimUntil': new Date(0) } },
               {
@@ -198,7 +397,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
               },
             )
 
-            expect(expired.modifiedCount, `${text} claim expiry`).toBe(1)
+            expect(ended.modifiedCount, `${text} claim expiry`).toBe(1)
             view = await bot.client.checkIn()
             expect(view.waiting, `${text} recovery`).toEqual(expected)
           }
@@ -231,21 +430,101 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         for (const { bot, text, requestId } of pending) {
           const link = links.find(({ id }) => id === bot.id)
 
-          expect(link?.conversations, `${text} delivery report`).toEqual([
-            {
-              channel: bot.channel,
-              kind: 'direct',
-              waiting: false,
-              delivery: {
-                requestId,
-                ...(link?.wake === 'bell' && { noticeAcceptedAt: expect.any(String) }),
-                fetchedAt: expect.any(String),
-                answeredAt: expect.any(String),
-              },
+          expect(link?.conversations[0], `${text} delivery report`).toMatchObject({
+            channel: bot.channel,
+            kind: 'direct',
+            waiting: false,
+            pendingCount: 0,
+            recoverableCount: 0,
+            delivery: {
+              requestId,
+              ...(link?.wake === 'bell' && { noticeAcceptedAt: expect.any(String) }),
+              fetchedAt: expect.any(String),
+              answeredAt: expect.any(String),
             },
-          ])
+          })
         }
       }
+
+      const first = await ask(muse, 'First fixture question')
+      const second = await ask(muse, 'Second fixture question')
+
+      expect((await muse.client.checkIn()).waiting.map((turn) => turn.request_id)).toEqual([
+        first.id,
+        second.id,
+      ])
+      const pickup = (await grant(muse)).receipts?.find(
+        (item) => item.requestId === first.id,
+      )?.fetchedAt
+
+      const lastCheckInAt = (await grant(muse)).lastCheckInAt
+
+      expect(pickup).toEqual(expect.any(String))
+      expect(await muse.client.reply(second.id, 'Second reply')).toEqual({ status: 'applied' })
+      expect((await grant(muse)).lastCheckInAt).toEqual(lastCheckInAt)
+      await bridgeLinks().updateOne(
+        { _id: muse.id, 'turns.id': first.id },
+        { $set: { 'turns.$.claimUntil': new Date(0) } },
+      )
+      const partial = await grant(muse)
+
+      expect(partial).toMatchObject({
+        pendingCount: 1,
+        recoverableCount: 1,
+        waiting: true,
+        delivery: { requestId: second.id },
+      })
+      expect(partial.receipts?.find((item) => item.requestId === first.id)).toMatchObject({
+        state: 'recoverable',
+        attempt: 1,
+        fetchedAt: pickup,
+      })
+      expect(partial.receipts?.find((item) => item.requestId === second.id)).toMatchObject({
+        state: 'answered',
+        answeredAt: expect.any(String),
+      })
+      expect(await muse.client.pull()).toEqual({
+        request: { id: first.id, question: 'First fixture question' },
+      })
+      expect(await muse.client.pull()).toEqual({ request: null })
+      expect(await grant(muse)).toMatchObject({
+        pendingCount: 1,
+        recoverableCount: 0,
+        waiting: false,
+      })
+      expect(await muse.client.reply(first.id, 'First reply')).toEqual({ status: 'applied' })
+      expect(await muse.client.reply(first.id, 'First reply')).toEqual({ status: 'duplicate' })
+      expect(await muse.client.reply(first.id, 'A different reply')).toEqual({ status: 'conflict' })
+      expect((await receipts(muse.channel, first.id, second.id)).receipts).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            requestId: first.id,
+            linkId: muse.id,
+            state: 'answered',
+            attempt: 2,
+            fetchedAt: pickup,
+          }),
+          expect.objectContaining({
+            requestId: second.id,
+            linkId: muse.id,
+            state: 'answered',
+            attempt: 1,
+          }),
+        ]),
+      )
+      expect(JSON.stringify(await receipts(muse.channel, first.id, second.id))).not.toContain(
+        'fixture question',
+      )
+      expect((await grant(dots)).lastCheckInAt).toEqual(expect.any(String))
+      const { credential } = await owner<{ credential: string }>({ kind: 'rotate', id: dots.id })
+
+      await expect(dots.client.ping()).rejects.toThrow()
+      expect((await grant(dots)).lastCheckInAt).toBeNull()
+      await dots.client.close()
+      dots.client = await connect('dots', credential)
+      expect((await grant(dots)).lastCheckInAt).toBeNull()
+      expect(await dots.client.pull()).toEqual({ request: null })
+      expect((await grant(dots)).lastCheckInAt).toEqual(expect.any(String))
     } finally {
       webhook.mockRestore()
       await Promise.all(bots.map((bot) => bot.client.close()))
@@ -253,11 +532,11 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       await agentConversations().deleteMany({ teamId })
       await agentMessages().deleteMany({ userId })
       await messageSearchIndex().deleteMany({ teamId })
-      await userSessions().deleteMany({ userId })
+      await userSessions().deleteMany({ userId: { $in: [userId, otherId] } })
       await teams().deleteOne({ _id: team })
-      await users().deleteOne({ _id: user })
+      await users().deleteMany({ _id: { $in: [user, otherUser] } })
       await closeDb()
     }
   },
-  30_000,
+  90_000,
 )

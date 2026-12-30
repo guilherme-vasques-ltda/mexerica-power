@@ -2,18 +2,20 @@ import { randomUUID } from 'node:crypto'
 
 import { config } from '@/config'
 import { createSealer } from '@/lib/byos/secrets/shared'
-import { pinnedFetch } from '@/lib/net/safe-outbound'
 import { AppError } from '@/lib/errors'
+import { pinnedFetch } from '@/lib/net/safe-outbound'
 import { logError } from '@/lib/observability'
 
 import { webhookKeyEnvs } from '../webhook-secrets'
 
-import { RING_CHECKS, RING_GAP_MS, bellKey, bellUrl, nextStep } from './bell-rules'
+import { recordRing, releaseClaim, rescheduleBell } from './bell-outcome'
+import { RING_GAP_MS, bellKey, bellUrl, nextStep } from './bell-rules'
 import { bridgeLinks, live, member, unavailable } from './store'
 import { canFetch } from './turn-deadline'
 
+import type { Delivery, Due } from './bell-outcome'
 import type { Bell } from './bell-rules'
-import type { Link, Scope } from './store'
+import type { Scope } from './store'
 
 const CLAIM_MS = 60_000
 const TIMEOUT_MS = 10_000
@@ -78,6 +80,8 @@ export async function switchBell(scope: Scope, id: string, on: boolean) {
             'bell.attempts': '',
             'bell.lastAttemptIds': '',
             'bell.test': '',
+            'bell.testResult': '',
+            ...releaseClaim,
           },
         },
   )
@@ -85,17 +89,31 @@ export async function switchBell(scope: Scope, id: string, on: boolean) {
   if (!changed.matchedCount) throw unavailable()
 }
 
-/** Rings now, to try the setup; the usual gap and hourly limit still apply. */
+/** Schedule a test notice. The sweep records its result when Grok responds. */
 export async function testBell(scope: Scope, id: string) {
   await member(scope)
+  const pending = { $eq: ['$bell.testResult.status', 'scheduled'] }
+  const due = {
+    $max: [
+      '$$NOW',
+      { $add: [{ $ifNull: ['$bell.attemptedAt', '$bell.notifiedAt', new Date(0)] }, RING_GAP_MS] },
+    ],
+  }
   const changed = await bridgeLinks().updateOne(
     { ...live(scope), _id: id, bell: { $exists: true }, 'bell.off': { $ne: true } },
     [
       {
         $set: {
-          'bell.dueAt': '$$NOW',
-          'bell.attempts': 0,
+          'bell.dueAt': { $cond: [pending, '$bell.dueAt', due] },
+          'bell.attempts': { $cond: [pending, '$bell.attempts', 0] },
           'bell.test': true,
+          'bell.testResult': {
+            $cond: [
+              pending,
+              '$bell.testResult',
+              { id: randomUUID(), status: 'scheduled', scheduledAt: '$$NOW' },
+            ],
+          },
         },
       },
       { $unset: ['bell.missedAt', 'bell.failed', 'bell.lastAttemptIds'] },
@@ -103,6 +121,8 @@ export async function testBell(scope: Scope, id: string) {
   )
 
   if (!changed.matchedCount) throw unavailable()
+
+  return { ok: true as const, status: 'scheduled' as const }
 }
 
 /** A message now waits: ring soon, unless a ring is already on its way. */
@@ -131,8 +151,6 @@ export async function ringFor(id: string) {
   )
 }
 
-type Delivery = { ok: true } | { ok: false; failed: 'rejected' | 'unreachable' }
-
 /** One POST, with Grok's key and no message content; only 200 counts. */
 export async function ring(bell: Pick<Bell, 'url' | 'key'>, waiting: number): Promise<Delivery> {
   try {
@@ -147,15 +165,13 @@ export async function ring(bell: Pick<Bell, 'url' | 'key'>, waiting: number): Pr
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
 
-    await response.body?.cancel()
+    await response.body?.cancel().catch(() => {})
 
     return response.status === 200 ? { ok: true } : { ok: false, failed: 'rejected' }
   } catch {
     return { ok: false, failed: 'unreachable' }
   }
 }
-
-type Due = Link & { bell: Bell }
 
 async function claimOne(skipTeams: readonly string[]): Promise<Due | null> {
   const claim = randomUUID()
@@ -190,8 +206,6 @@ async function handle(link: Due) {
   const waiting = active.filter((turn) => canFetch(turn, now))
   const ids = waiting.map((turn) => turn.id)
   const step = nextStep(bell, ids, now)
-  const mine = { _id: link._id, 'bell.claim': bell.claim }
-  const release = { 'bell.claim': '', 'bell.claimUntil': '', 'bell.test': '' } as const
 
   if (step === 'settle') {
     // A Bot that fetched and went silent needs a new signal when the first lease ends.
@@ -199,17 +213,17 @@ async function handle(link: Due) {
       .flatMap((turn) => (turn.state === 'claimed' && turn.claimUntil ? [turn.claimUntil] : []))
       .sort((a, b) => a.getTime() - b.getTime())[0]
 
-    await bridgeLinks().updateOne(mine, {
+    await rescheduleBell(link, {
       ...(next && { $set: { 'bell.dueAt': next } }),
-      $unset: { ...release, ...(!next && { 'bell.dueAt': '' as const }), 'bell.attempts': '' },
+      $unset: { ...releaseClaim, ...(!next && { 'bell.dueAt': '' as const }), 'bell.attempts': '' },
     })
 
     return
   }
   if (step === 'missed') {
-    await bridgeLinks().updateOne(mine, {
+    await rescheduleBell(link, {
       $set: { 'bell.missedAt': now },
-      $unset: { ...release, 'bell.dueAt': '' },
+      $unset: { ...releaseClaim, 'bell.dueAt': '' },
     })
 
     return
@@ -217,47 +231,17 @@ async function handle(link: Due) {
   if (step === 'later') {
     const start = bell.hour?.start ?? now
 
-    await bridgeLinks().updateOne(mine, {
+    await rescheduleBell(link, {
       $set: { 'bell.dueAt': new Date(start.getTime() + 3_600_000) },
-      $unset: release,
+      $unset: releaseClaim,
     })
 
     return
   }
-  const sent = await ring(bell, Math.max(waiting.length, 1))
-  const acceptedAt = new Date()
-  const track = sent.ok && ids.length > 0
+  const sent = await ring(bell, waiting.length)
   const attempts = step === 'again' ? 1 : (bell.attempts ?? 0) + 1
-  const sameHour =
-    bell.hour && now.getTime() - bell.hour.start.getTime() < 3_600_000 ? bell.hour : undefined
-  const minutes = RING_CHECKS[Math.min(attempts, RING_CHECKS.length) - 1]!
 
-  await bridgeLinks().updateOne(
-    mine,
-    {
-      $set: {
-        'bell.attempts': attempts,
-        'bell.lastAttemptIds': ids,
-        'bell.dueAt': new Date(now.getTime() + minutes * 60_000),
-        'bell.hour': { start: sameHour?.start ?? now, count: (sameHour?.count ?? 0) + 1 },
-        ...(sent.ok ? { 'bell.notifiedAt': acceptedAt } : { 'bell.failed': sent.failed }),
-        ...(track && { 'turns.$[target].noticeAcceptedAt': acceptedAt }),
-      },
-      $unset: { ...release, ...(sent.ok ? { 'bell.failed': '' } : {}) },
-    },
-    track
-      ? {
-          arrayFilters: [
-            {
-              'target.id': { $in: ids },
-              'target.expiresAt': { $gt: acceptedAt },
-              'target.state': { $ne: 'canceled' },
-              'target.noticeAcceptedAt': { $exists: false },
-            },
-          ],
-        }
-      : undefined,
-  )
+  await recordRing(link, sent, ids, now, attempts)
 }
 
 export async function ringDueBells(skipTeams: readonly string[] = [], limit = 10) {

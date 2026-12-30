@@ -40,6 +40,7 @@ export function checkout(link: Link, turn: Turn, now: Date) {
     $set: {
       'turns.$[target].state': 'claimed' as const,
       'turns.$[target].expiresAt': expiresAt,
+      'turns.$[target].attempt': first ? (1 as const) : (2 as const),
       ...(first && { 'turns.$[target].claimUntil': new Date(now.getTime() + 10 * 60_000) }),
     },
     ...(!first && { $unset: { 'turns.$[target].claimUntil': '' as const } }),
