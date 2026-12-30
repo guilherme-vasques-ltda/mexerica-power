@@ -294,7 +294,7 @@ fun ChannelScreen(
         onOpenBot = { id -> showMembers = false; memberBotId = id }) { showMembers = false }
     val quotas = ai.nuphos.android.ui.agent.rememberRuntimeQuotas(auth.token, session.teamId)
     var desktopBot by remember(session.channelId, store.workspaceRevision) { mutableStateOf<ai.nuphos.android.session.ChatSession?>(null) }
-    var editingBot by remember(session.channelId) { mutableStateOf<ai.nuphos.android.session.ChatSession?>(null) }
+    var editingBot by remember(session.channelId, session.teamId, store.workspaceRevision) { mutableStateOf<ai.nuphos.android.session.ChatSession?>(null) }
     // The Bot's details: this chat's own Bot, or one of yours from a group chat's members.
     val shown = if (detailsOpen) bot else memberBot
     if (shown != null && auth.token != null) {
@@ -348,6 +348,9 @@ fun ChannelScreen(
             title = editingTitle,
             avatar = editingAvatar,
             background = editingBackground,
+            onUploadPhoto = { image ->
+                store.uploadBotPhoto(editing.sessionId, session.teamId, image).also { session.refresh(force = true) }
+            },
             instructions = editingRow?.instructions,
             onSave = { nextTitle, nextFace, nextInstructions ->
                 store.saveBot(editing.sessionId, nextTitle, nextFace, nextInstructions)
