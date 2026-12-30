@@ -80,3 +80,10 @@ export function holdClipboard(
     return state ?? 'unknown'
   }
 }
+
+/** Where the system counts clipboard changes, nothing has to be read. */
+export function holdClipboardCount(count: () => number): () => Promise<ClipboardState> {
+  const held = count()
+
+  return async () => (count() === held ? 'same' : 'changed')
+}

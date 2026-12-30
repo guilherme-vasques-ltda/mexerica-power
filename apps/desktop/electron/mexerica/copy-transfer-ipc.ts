@@ -7,9 +7,10 @@ import { signedIn } from '../account-request.ts'
 import { AtlasHttpError } from '../agent/http.ts'
 import { resolveDownloads } from '../fileTransfer/download.ts'
 import { owner } from '../main/local-ipc-owner.ts'
+import { loadNativeGestures } from '../main/sidebar-gestures.ts'
 import { onPageGone } from '../page-owner.ts'
 
-import { holdClipboard } from './copy-transfer-clipboard.ts'
+import { holdClipboard, holdClipboardCount } from './copy-transfer-clipboard.ts'
 import { copiedFileFormats, removeStaleCopies } from './copy-transfer-files.ts'
 import { supportsTransferClipboard } from './copy-transfer-support.ts'
 import { createTransferClipboard } from './copy-transfer.ts'
@@ -24,7 +25,11 @@ const copy = createTransferClipboard(
     electron.clipboard.write([
       new electron.ClipboardItem(copiedFileFormats(path, process.platform)),
     ]),
-  () => holdClipboard(electron.clipboard),
+  () =>
+    // Reading the content on macOS opens a permission request that blocks the app.
+    process.platform === 'darwin'
+      ? holdClipboardCount(loadNativeGestures().clipboardChangeCount)
+      : holdClipboard(electron.clipboard),
 )
 
 const id = (value: unknown): value is string =>

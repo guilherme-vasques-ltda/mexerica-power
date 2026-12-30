@@ -9,6 +9,7 @@ import { gestureWindow } from './sidebar-gesture-target.ts'
 type NativeGestures = {
   start(callback: (phase: 'begin' | 'end') => void): void
   haptic(): void
+  clipboardChangeCount(): number
 }
 
 let initialized = false
@@ -20,15 +21,20 @@ const targetWindow = () =>
     BrowserWindow.getFocusedWindow(),
   )
 
+export function loadNativeGestures() {
+  const file = app.isPackaged
+    ? path.join(process.resourcesPath, 'native/sidebar-gestures.node')
+    : path.join(app.getAppPath(), 'build/native/sidebar-gestures.node')
+
+  return createRequire(import.meta.url)(file) as NativeGestures
+}
+
 /** AppKit phases are queued into Node; only this app's local events are observed. */
 export function initSidebarGestures() {
   if (initialized || process.platform !== 'darwin') return
   initialized = true
   try {
-    const file = app.isPackaged
-      ? path.join(process.resourcesPath, 'native/sidebar-gestures.node')
-      : path.join(app.getAppPath(), 'build/native/sidebar-gestures.node')
-    const native = createRequire(import.meta.url)(file) as NativeGestures
+    const native = loadNativeGestures()
 
     native.start((phase) => {
       const win = targetWindow()

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { holdClipboard } from './copy-transfer-clipboard.ts'
+import { holdClipboard, holdClipboardCount } from './copy-transfer-clipboard.ts'
 
 type Content = Record<string, string>
 
@@ -113,4 +113,13 @@ test('a clipboard that cannot be read is unknown, never the same', async () => {
   })
 
   assert.equal(await state(), 'unknown')
+})
+
+test('a system that counts clipboard changes needs no reading', async () => {
+  let count = 7
+  const state = holdClipboardCount(() => count)
+
+  assert.equal(await state(), 'same')
+  count++
+  assert.equal(await state(), 'changed')
 })
