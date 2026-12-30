@@ -339,6 +339,32 @@
       }
     },
     {
+      "kind": "new",
+      "text": {
+        "en": "In the conversation’s model picker, **Model details** shows how much each model can read at once, whether it accepts images, and its published price for your connection.",
+        "pt-BR": "No seletor de modelos da conversa, **Detalhes do modelo** mostra quanto cada modelo consegue ler de uma vez, se aceita imagens e o preço publicado para a sua conexão.",
+        "pt-PT": "No seletor de modelos da conversa, **Detalhes do modelo** mostra quanto cada modelo consegue ler de uma vez, se aceita imagens e o preço publicado para a sua ligação.",
+        "es": "En el selector de modelos de la conversación, **Detalles del modelo** muestra cuánto puede leer cada modelo de una vez, si acepta imágenes y el precio publicado para tu conexión.",
+        "es-AR": "En el selector de modelos de la conversación, **Detalles del modelo** muestra cuánto puede leer cada modelo de una vez, si acepta imágenes y el precio publicado para tu conexión.",
+        "fr": "Dans le sélecteur de modèles de la conversation, **Détails du modèle** indique ce que chaque modèle peut lire en une fois, s’il accepte les images et le prix publié pour votre connexion.",
+        "it": "Nel selettore dei modelli della conversazione, **Dettagli del modello** mostra quanto ogni modello può leggere in una volta, se accetta immagini e il prezzo pubblicato per la tua connessione.",
+        "de": "In der Modellauswahl der Unterhaltung zeigt **Modelldetails**, wie viel jedes Modell auf einmal lesen kann, ob es Bilder annimmt und welcher Preis für deine Verbindung veröffentlicht ist.",
+        "pl": "W wyborze modelu w rozmowie **Szczegóły modelu** pokazują, ile każdy model może przeczytać naraz, czy przyjmuje obrazy i jaka jest opublikowana cena dla twojego połączenia.",
+        "ru": "В выборе модели в разговоре **Сведения о модели** показывают, сколько модель может прочитать за раз, принимает ли она изображения и какая цена опубликована для вашего подключения.",
+        "uk": "У виборі моделі в розмові **Відомості про модель** показують, скільки модель може прочитати за раз, чи приймає вона зображення та яку ціну опубліковано для вашого підключення.",
+        "id": "Di pemilih model dalam percakapan, **Detail model** menunjukkan seberapa banyak yang bisa dibaca tiap model sekaligus, apakah model menerima gambar, dan harga yang dipublikasikan untuk koneksi Anda.",
+        "ja": "会話のモデル選択で、**モデルの詳細**から、各モデルが一度に読める量、画像に対応しているか、お使いの接続での公表価格を確認できます。",
+        "ko": "대화의 모델 선택기에서 **모델 세부 정보**를 열면 각 모델이 한 번에 읽을 수 있는 양, 이미지 지원 여부, 사용 중인 연결의 공개 가격을 볼 수 있습니다.",
+        "zh-CN": "在对话的模型选择器中，**模型详情**会显示每个模型一次能读取多少内容、是否支持图片，以及您所用连接的公布价格。",
+        "zh-TW": "在對話的模型選擇器中，**模型詳細資料**會顯示每個模型一次能讀取多少內容、是否支援圖片，以及您所用連線的公布價格。",
+        "th": "ในตัวเลือกโมเดลของบทสนทนา **รายละเอียดโมเดล** จะแสดงว่าแต่ละโมเดลอ่านได้มากแค่ไหนในครั้งเดียว รองรับรูปภาพหรือไม่ และราคาที่เผยแพร่สำหรับการเชื่อมต่อของคุณ",
+        "hi": "बातचीत के मॉडल चयन में **मॉडल का विवरण** दिखाता है कि हर मॉडल एक बार में कितना पढ़ सकता है, क्या वह चित्र लेता है और आपके कनेक्शन के लिए प्रकाशित कीमत क्या है।",
+        "bn": "কথোপকথনের মডেল বাছাইয়ে **মডেলের বিবরণ** দেখায় প্রতিটি মডেল একবারে কতটা পড়তে পারে, ছবি নেয় কি না এবং আপনার সংযোগের জন্য প্রকাশিত দাম।",
+        "ur": "گفتگو کے ماڈل کے انتخاب میں **ماڈل کی تفصیلات** دکھاتی ہے کہ ہر ماڈل ایک بار میں کتنا پڑھ سکتا ہے، تصویریں لیتا ہے یا نہیں، اور آپ کے کنکشن کی شائع شدہ قیمت۔",
+        "gn": "Ñemongeta modelo poravohápe, **Modelo rehegua** ohechauka mboýpa káda modelo omoñe'ẽkuaa peteĩ jeýpe, oguerohorýpa ta'anga ha hepy ojekuaaukáva ne joajuhápe g̃uarã."
+      }
+    },
+    {
       "kind": "fixed",
       "text": {
         "en": "When a new message cancels a command that was waiting for your approval, the conversation now shows which command did not run.",
@@ -677,31 +703,6 @@
       }
     },
     {
-<<<<<<< HEAD
-      "kind": "improved",
-      "text": {
-        "en": "Pointing with Skyberga is much faster on the Mac: the area follows the mouse as you drag, and the crop appears soon after you let go.",
-        "pt-BR": "Apontar com a Skyberga ficou bem mais rápido no Mac: a área acompanha o mouse enquanto você arrasta, e o recorte aparece logo depois que você solta.",
-        "pt-PT": "Apontar com a Skyberga ficou muito mais rápido no Mac: a área acompanha o rato enquanto arrasta, e o recorte aparece logo depois de soltar.",
-        "es": "Señalar con Skyberga es mucho más rápido en el Mac: el área sigue al ratón mientras arrastras y el recorte aparece poco después de soltar.",
-        "es-AR": "Señalar con Skyberga es mucho más rápido en la Mac: el área sigue al mouse mientras arrastrás y el recorte aparece poco después de soltar.",
-        "fr": "Pointer avec Skyberga est bien plus rapide sur Mac : la zone suit la souris pendant que vous la faites glisser, et l’extrait apparaît peu après le relâchement.",
-        "it": "Indicare con Skyberga è molto più veloce sul Mac: l’area segue il mouse mentre trascini e il ritaglio appare poco dopo il rilascio.",
-        "de": "Das Zeigen mit Skyberga ist auf dem Mac viel schneller: Der Bereich folgt der Maus beim Ziehen, und der Ausschnitt erscheint kurz nach dem Loslassen.",
-        "pl": "Wskazywanie ze Skybergą jest na Macu znacznie szybsze: obszar podąża za myszą podczas przeciągania, a wycinek pojawia się tuż po puszczeniu przycisku.",
-        "ru": "Указывать со Skyberga на Mac стало намного быстрее: область следует за мышью при перетаскивании, а фрагмент появляется вскоре после отпускания кнопки.",
-        "uk": "Вказувати зі Skyberga на Mac стало набагато швидше: область рухається за мишею під час перетягування, а фрагмент з’являється невдовзі після відпускання кнопки.",
-        "id": "Menunjuk dengan Skyberga jauh lebih cepat di Mac: area mengikuti mouse saat Anda menyeret, dan potongan gambar muncul segera setelah dilepas.",
-        "ja": "Mac で Skyberga に指し示す操作がずっと速くなりました。ドラッグ中は範囲がマウスに追従し、離すとすぐに切り抜きが表示されます。",
-        "ko": "Mac에서 Skyberga로 가리키기가 훨씬 빨라졌습니다. 드래그하는 동안 영역이 마우스를 따라가고, 놓으면 곧 잘라낸 이미지가 나타납니다.",
-        "zh-CN": "在 Mac 上使用 Skyberga 指向内容快了很多：拖动时区域会跟随鼠标，松开后很快就会显示截图。",
-        "zh-TW": "在 Mac 上使用 Skyberga 指向內容快了很多：拖曳時區域會跟隨滑鼠，放開後很快就會顯示截圖。",
-        "th": "การชี้ด้วย Skyberga บน Mac เร็วขึ้นมาก พื้นที่จะตามเมาส์ขณะที่คุณลาก และภาพที่ตัดจะปรากฏไม่นานหลังจากปล่อย",
-        "hi": "Mac पर Skyberga से दिखाना अब काफ़ी तेज़ है: खींचते समय हिस्सा माउस के साथ चलता है और छोड़ने के थोड़ी ही देर बाद क्रॉप दिखता है।",
-        "bn": "Mac-এ Skyberga দিয়ে দেখানো এখন অনেক দ্রুত: টানার সময় অংশটি মাউসের সঙ্গে চলে, আর ছাড়ার একটু পরেই ক্রপ দেখা যায়।",
-        "ur": "Mac پر Skyberga سے دکھانا اب کافی تیز ہے: گھسیٹتے وقت حصہ ماؤس کے ساتھ چلتا ہے اور چھوڑنے کے تھوڑی دیر بعد کراپ نظر آتا ہے۔",
-        "gn": "Rehechaukávo Skyberga ndive ipya’eve Mac-pe: pe vore oho mouse ndive rembotyryry aja, ha pe ta’anga ojehechauka repoi riremi."
-=======
       "kind": "new",
       "text": {
         "en": "Open a video in a conversation or in **Video studio** and choose **Video review** to comment on a moment, with a screenshot if you want. **Add to draft** puts it all in the message, for you to send.",
@@ -829,7 +830,32 @@
         "bn": "স্ক্রিন শেয়ার করার সময় কোন নাম ও শব্দ লুকানো থাকবে তা বেছে নিন: **সেটিংস** → **গোপনীয়তা**-এ গিয়ে **লুকানোর জন্য নিজের শব্দ** পূরণ করুন। **ব্রডকাস্ট মোড** চালু থাকা পর্যন্ত সেগুলো ঢাকা থাকে।",
         "ur": "اسکرین شیئر کرتے وقت چھپانے کے لیے نام اور اصطلاحات چنیں: **ترتیبات** → **رازداری** میں جائیں اور **چھپانے کے لیے اپنی اصطلاحات** پُر کریں۔ **براڈکاسٹ موڈ** آن رہنے تک وہ ڈھکی رہتی ہیں۔",
         "gn": "Eiporavo umi téra ha ñe’ẽ reñomiséva rehechauka aja nde pantalla: eho **Ñemboheko** → **Privacidad rehegua**-pe ha emyenyhẽ **Ñe’ẽ tee ñemigua**. Oñemo’ã opyta **Modo de difusión rehegua** oñemyandy aja."
->>>>>>> origin/main
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "Pointing with Skyberga is much faster on the Mac: the area follows the mouse as you drag, and the crop appears soon after you let go.",
+        "pt-BR": "Apontar com a Skyberga ficou bem mais rápido no Mac: a área acompanha o mouse enquanto você arrasta, e o recorte aparece logo depois que você solta.",
+        "pt-PT": "Apontar com a Skyberga ficou muito mais rápido no Mac: a área acompanha o rato enquanto arrasta, e o recorte aparece logo depois de soltar.",
+        "es": "Señalar con Skyberga es mucho más rápido en el Mac: el área sigue al ratón mientras arrastras y el recorte aparece poco después de soltar.",
+        "es-AR": "Señalar con Skyberga es mucho más rápido en la Mac: el área sigue al mouse mientras arrastrás y el recorte aparece poco después de soltar.",
+        "fr": "Pointer avec Skyberga est bien plus rapide sur Mac : la zone suit la souris pendant que vous la faites glisser, et l’extrait apparaît peu après le relâchement.",
+        "it": "Indicare con Skyberga è molto più veloce sul Mac: l’area segue il mouse mentre trascini e il ritaglio appare poco dopo il rilascio.",
+        "de": "Das Zeigen mit Skyberga ist auf dem Mac viel schneller: Der Bereich folgt der Maus beim Ziehen, und der Ausschnitt erscheint kurz nach dem Loslassen.",
+        "pl": "Wskazywanie ze Skybergą jest na Macu znacznie szybsze: obszar podąża za myszą podczas przeciągania, a wycinek pojawia się tuż po puszczeniu przycisku.",
+        "ru": "Указывать со Skyberga на Mac стало намного быстрее: область следует за мышью при перетаскивании, а фрагмент появляется вскоре после отпускания кнопки.",
+        "uk": "Вказувати зі Skyberga на Mac стало набагато швидше: область рухається за мишею під час перетягування, а фрагмент з’являється невдовзі після відпускання кнопки.",
+        "id": "Menunjuk dengan Skyberga jauh lebih cepat di Mac: area mengikuti mouse saat Anda menyeret, dan potongan gambar muncul segera setelah dilepas.",
+        "ja": "Mac で Skyberga に指し示す操作がずっと速くなりました。ドラッグ中は範囲がマウスに追従し、離すとすぐに切り抜きが表示されます。",
+        "ko": "Mac에서 Skyberga로 가리키기가 훨씬 빨라졌습니다. 드래그하는 동안 영역이 마우스를 따라가고, 놓으면 곧 잘라낸 이미지가 나타납니다.",
+        "zh-CN": "在 Mac 上使用 Skyberga 指向内容快了很多：拖动时区域会跟随鼠标，松开后很快就会显示截图。",
+        "zh-TW": "在 Mac 上使用 Skyberga 指向內容快了很多：拖曳時區域會跟隨滑鼠，放開後很快就會顯示截圖。",
+        "th": "การชี้ด้วย Skyberga บน Mac เร็วขึ้นมาก พื้นที่จะตามเมาส์ขณะที่คุณลาก และภาพที่ตัดจะปรากฏไม่นานหลังจากปล่อย",
+        "hi": "Mac पर Skyberga से दिखाना अब काफ़ी तेज़ है: खींचते समय हिस्सा माउस के साथ चलता है और छोड़ने के थोड़ी ही देर बाद क्रॉप दिखता है।",
+        "bn": "Mac-এ Skyberga দিয়ে দেখানো এখন অনেক দ্রুত: টানার সময় অংশটি মাউসের সঙ্গে চলে, আর ছাড়ার একটু পরেই ক্রপ দেখা যায়।",
+        "ur": "Mac پر Skyberga سے دکھانا اب کافی تیز ہے: گھسیٹتے وقت حصہ ماؤس کے ساتھ چلتا ہے اور چھوڑنے کے تھوڑی دیر بعد کراپ نظر آتا ہے۔",
+        "gn": "Rehechaukávo Skyberga ndive ipya’eve Mac-pe: pe vore oho mouse ndive rembotyryry aja, ha pe ta’anga ojehechauka repoi riremi."
       }
     }
   ]
