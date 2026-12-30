@@ -47,6 +47,7 @@ class AuthSession(
     private val launchConsent: LaunchConsent = LaunchConsent.preferences(app),
     private val launchLists: LaunchLists = LaunchLists.preferences(app),
     private val launchChats: LaunchChats = LaunchChats.cache(app),
+    private val launchTerms: LaunchTerms = LaunchTerms.preferences(app),
 ) {
     sealed class State {
         data object Restoring : State()
@@ -190,7 +191,10 @@ class AuthSession(
     var legalConsentError: String? by mutableStateOf(null)
         private set
     val legalConsentAccepted: Boolean
-        get() = !legalConsentSupported || (legalConsentStatus?.allAccepted == true)
+        get() = !legalConsentSupported || legalConsentFromDevice || (legalConsentStatus?.allAccepted == true)
+    /** Home opened on the acceptance this device saw the server confirm, and the server has not answered since. */
+    var legalConsentFromDevice by mutableStateOf(false)
+        private set
     private var legalConsentRequest = 0L
     var consentError: String? by mutableStateOf(null)
         private set
@@ -243,6 +247,7 @@ class AuthSession(
         legalConsentStatus = null
         legalConsentSupported = true
         legalConsentLoaded = false
+        legalConsentFromDevice = false
         legalConsentBusy = false
         legalConsentError = null
         profileError = null
@@ -281,7 +286,7 @@ class AuthSession(
                         consentError = app.getString(R.string.shell_auth_ai_access_changed)
                     } else user?.let { launchConsent.remember(current, it.id, result.version) }
                 } else {
-                    launchConsent.clear()
+                    forgetConsents()
                     composerDrafts.clear()
                     onIdentityReset()
                     runtimeSelections.clear()
@@ -295,7 +300,7 @@ class AuthSession(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 if (!matches(expected, current) || request != consentRequest) return@launch
-                if (launchGrant == current && AiAccess.allows(current)) {
+                if ((launchGrant == current || (connectionLost(e) && knownAccepted(current))) && AiAccess.allows(current)) {
                     // Offline launch: Home opened from the consent this device saw accepted stays.
                     unverified = true
                 } else {
@@ -308,6 +313,18 @@ class AuthSession(
             }
         }
     }
+
+    private fun adopted(current: String, result: LegalConsentStatus?) {
+        legalConsentFromDevice = false
+        legalConsentLoaded = true
+        // Null is an older server, which says nothing about the Terms.
+        if (result?.allAccepted == true) user?.let { launchTerms.remember(current, it.id) }
+        else if (result != null) launchTerms.clear()
+    }
+
+    /** The server confirmed this login's Terms and AI consent, and nothing it said since undid them. */
+    private fun knownAccepted(current: String) = legalConsentLoaded && legalConsentAccepted &&
+        user?.let { launchTerms.accepted(current, it.id) && launchConsent.accepted(current, it.id) } == true
 
     fun loadLegalConsent() = loadLegalConsent { LegalConsentApi(it).read() }
 
@@ -328,13 +345,15 @@ class AuthSession(
                     legalConsentSupported = true
                     legalConsentStatus = result
                 }
-                legalConsentLoaded = true
+                adopted(current, result)
             } catch (_: NuphosApi.Failure.Unauthorized) {
                 if (matches(expected, current) && request == legalConsentRequest) signOut(NuphosApi.Failure.Unauthorized.message)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 if (!matches(expected, current) || request != legalConsentRequest) return@launch
-                legalConsentError = app.getString(R.string.shell_auth_consent_load_failed)
+                // Home stays on what the server last confirmed, and is asked about again.
+                if (knownAccepted(current)) unverified = true
+                else legalConsentError = app.getString(R.string.shell_auth_consent_load_failed)
             } finally {
                 if (generation == expected && request == legalConsentRequest) {
                     legalConsentBusy = false
@@ -362,7 +381,7 @@ class AuthSession(
                 if (!matches(expected, current) || request != legalConsentRequest) return@launch
                 legalConsentSupported = true
                 legalConsentStatus = result
-                legalConsentLoaded = true
+                adopted(current, result)
             } catch (_: NuphosApi.Failure.Unauthorized) {
                 if (matches(expected, current) && request == legalConsentRequest) signOut(NuphosApi.Failure.Unauthorized.message)
             } catch (e: Exception) {
@@ -400,14 +419,14 @@ class AuthSession(
                             consentError = app.getString(R.string.shell_auth_ai_access_changed)
                         } else user?.let { launchConsent.remember(current, it.id, result.version) }
                     } else {
-                        launchConsent.clear()
+                        forgetConsents()
                         composerDrafts.clear()
                         onIdentityReset()
                         runtimeSelections.clear()
                         AiAccess.revokeIfCurrent(current, revision)
                     }
                 } else {
-                    launchConsent.clear()
+                    forgetConsents()
                     AiAccess.revoke()
                     consentError = app.getString(R.string.shell_auth_consent_unconfirmed)
                 }
@@ -467,14 +486,16 @@ class AuthSession(
     /** The Terms could not be read and none is known to be pending: there is nothing to accept, only a connection to wait for. */
     val waitingForConnection get() = legalConsentError != null && legalConsentStatus?.allAccepted != false
     private var reconnectingAs: Long? by mutableStateOf(null)
+    private var reconnectingCovers = false
     /** The waiting screen stays while the server is asked again. */
-    val reconnecting get() = reconnectingAs == generation
+    val reconnecting get() = reconnectingAs == generation && reconnectingCovers
 
     /** Asks again for what the missing connection kept from being read. */
     fun reconnect() {
         val current = token ?: return
         val id = user?.id ?: return
-        if (!waitingForConnection || reconnecting) return
+        if (!(waitingForConnection || unverified) || reconnectingAs == generation) return
+        reconnectingCovers = waitingForConnection
         reconnectingAs = generation
         if (unverified) verify(generation, current, id)
         else {
@@ -486,8 +507,11 @@ class AuthSession(
     init {
         scope.launch {
             LegalConsentRefresh.notices.collect { refusedToken ->
-                if (refusedToken == token && (!legalConsentBusy || legalConsentLoaded)) {
+                // Terms already known to be pending stay as they are: a kept message is refused again and again until they are accepted.
+                if (refusedToken == token && legalConsentStatus?.allAccepted != false && (!legalConsentBusy || legalConsentLoaded)) {
                     legalConsentLoaded = false
+                    legalConsentFromDevice = false
+                    launchTerms.clear()
                     loadLegalConsent()
                 }
             }
@@ -503,12 +527,16 @@ class AuthSession(
         if (state is State.SigningIn || (state is State.SignedIn && token != null) || addingFrom != null) return
         val expected = beginIdentity(preserveDrafts = true)
         scope.launch {
-            val (saved, accounts) = withContext(Dispatchers.IO) { tokenStore.read() to tokenStore.accounts }
+            val (saved, accounts, lists) = withContext(Dispatchers.IO) {
+                val saved = tokenStore.read()
+                Triple(saved, tokenStore.accounts, saved?.let(launchLists::read) != null)
+            }
             if (generation != expected) return@launch
             savedAccounts = accounts
             retainKept(accounts.mapNotNull { it.token } + listOfNotNull(saved))
             if (saved == null) {
                 composerDrafts.clear()
+                forgetConsents()
                 state = State.SignedOut(null)
                 return@launch
             }
@@ -521,6 +549,10 @@ class AuthSession(
                 launchGrant = saved
                 consentVersion = AccountApi.AI_CONSENT_VERSION
                 composerDrafts.onIdentity(account.user.id)
+                if (lists && launchTerms.accepted(saved, account.user.id)) {
+                    legalConsentFromDevice = true
+                    legalConsentLoaded = true
+                }
                 state = State.SignedIn(account.user)
                 verify(expected, saved, account.user.id)
                 return@launch
@@ -551,6 +583,17 @@ class AuthSession(
             val revision = AiAccess.revision
             val ai = async { runCatching { AccountApi(saved).consent() } }
             val legal = async { runCatching { LegalConsentApi(saved).read() } }
+            // Except a "no" with Home already open: it covers Home at once, whoever answers first.
+            if (legalConsentLoaded && legalConsentAccepted) {
+                launch {
+                    val no = legal.await().getOrNull()?.takeIf { !it.allAccepted } ?: return@launch
+                    if (matches(expected, saved) && legalRequest == legalConsentRequest) loadLegalConsent { no }
+                }
+                launch {
+                    val no = ai.await().getOrNull()?.takeIf { !it.accepted } ?: return@launch
+                    if (matches(expected, saved) && aiRequest == consentRequest && revision == AiAccess.revision) loadAIConsent { no }
+                }
+            }
             try {
                 val confirmed = NuphosApi.currentUser(saved)
                 if (!matches(expected, saved)) return@launch
@@ -766,8 +809,7 @@ class AuthSession(
     fun onHostResumed() {
         val current = token
         val signedIn = user
-        if (waitingForConnection) reconnect()
-        else if (unverified && current != null && signedIn != null) verify(generation, current, signedIn.id)
+        if (waitingForConnection || (unverified && current != null && signedIn != null)) reconnect()
         else if (state is State.SignedIn) {
             if (!consentBusy) loadAIConsent()
             if (!legalConsentBusy) loadLegalConsent()
@@ -878,12 +920,20 @@ class AuthSession(
         }
     }
 
+    private fun connectionLost(e: Exception) =
+        e is NuphosApi.Failure.Offline || e is NuphosApi.Failure.Unreachable || e is NuphosApi.Failure.TimedOut
+
+    private fun forgetConsents() {
+        launchConsent.clear()
+        launchTerms.clear()
+    }
+
     private fun clearToken() {
         onIdentityReset()
         // Remove BYOK credentials without needing to decrypt a broken keystore.
         app.deleteSharedPreferences("nuphos.voice")
         composerDrafts.clear()
-        launchConsent.clear()
+        forgetConsents()
         token?.let(launchLists::forget)
         token?.let(launchChats::forget)
         tokenStore.clear()

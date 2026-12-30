@@ -51,6 +51,11 @@ struct RootView: View {
         // Off for now (Mexerica/AgeCheck).
         .mexericaAgeCheck()
         #endif
+        .background {
+            #if !NUPHOS_SHARE_EXTENSION
+            if session.unverified, !session.waitingForConnection { Color.clear.modifier(AsksForConnection()) }
+            #endif
+        }
         .background(Theme.canvas.ignoresSafeArea())
         .mexericaVoiceOffer()
         .animation(.easeInOut(duration: 0.25), value: isSignedIn)
@@ -78,8 +83,7 @@ struct RootView: View {
             // A Home painted offline checks its token again once the app is back.
             if phase == .active, leftApp {
                 leftApp = false
-                if session.waitingForConnection { Task { await session.reconnect() } }
-                else if session.unverified { Task { await session.restore() } }
+                Task { await session.reconnect() }
                 #if !NUPHOS_SHARE_EXTENSION
                 // Accepted meanwhile on another device: coming back is enough.
                 if session.legalConsentLoaded, !session.legalConsentAccepted { Task { await session.loadLegalConsent() } }

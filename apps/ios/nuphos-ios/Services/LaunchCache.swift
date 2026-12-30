@@ -25,6 +25,39 @@ enum LaunchCache {
         var pins: [String]? = nil
     }
 
+    /// The server said this sign-in accepted the Terms in force, so a launch opens Home before it
+    /// answers again. Dated, as the lists are, by that answer.
+    struct Terms: Codable {
+        let accountKey: String
+        let userId: String
+        let server: String
+        /// False for a server that asks for no Terms: enough for the car, never to open Home early.
+        var asked = true
+    }
+
+    /// The lists a launch would show.
+    static var hasLists: Bool { directory.map { isFresh($0.appending(path: "\(Agents.self).json")) } ?? false }
+
+    static func terms(token: String, userId: String) -> Terms? {
+        read(Terms.self).flatMap { $0.accountKey == accountKey(token) && $0.userId == userId && $0.server == NuphosAPI.baseURL(for: token).absoluteString ? $0 : nil }
+    }
+
+    static func rememberTerms(token: String, userId: String, asked: Bool = true) {
+        guard !hasEnded(token) else { return }
+        write(Terms(accountKey: accountKey(token), userId: userId, server: NuphosAPI.baseURL(for: token).absoluteString, asked: asked))
+    }
+
+    /// The server has no AI consent for this account: a later launch waits for its answer.
+    static func forgetUser() {
+        guard let directory else { return }
+        try? FileManager.default.removeItem(at: directory.appending(path: "\(User.self).json"))
+    }
+
+    static func forgetTerms() {
+        guard let directory else { return }
+        try? FileManager.default.removeItem(at: directory.appending(path: "\(Terms.self).json"))
+    }
+
     /// The key of the last token asked about, so a list that asks per row hashes the token once.
     private static var lastAccountKey: (token: String, key: String)?
 
@@ -83,16 +116,18 @@ enum LaunchCache {
         }
     }
 
-    /// The account's teams as the server lists them. Leaving one drops what was kept while in it.
+    private struct Teams: Codable { let accountKey: String; let ids: [String] }
+
+    /// The account's teams as the server lists them. Leaving one drops what was kept while in it, and
+    /// so does not knowing which teams the kept chats came from.
     static func keepTeams(_ ids: [String], token: String) {
         guard !hasEnded(token), let directory else { return }
-        let known = chat("teams", token: token).flatMap { try? JSONDecoder().decode([String].self, from: $0) } ?? []
-        let shown = read(Agents.self)?.team.id
-        if !Set(known + [shown].compactMap(\.self)).isSubset(of: ids) {
-            try? FileManager.default.removeItem(at: directory.appending(path: "chats"))
-            if let shown, !ids.contains(shown) { try? FileManager.default.removeItem(at: directory.appending(path: "\(Agents.self).json")) }
+        let known = read(Teams.self).flatMap { $0.accountKey == accountKey(token) ? $0.ids : nil }
+        if known.map({ !Set($0).isSubset(of: ids) }) ?? true { try? FileManager.default.removeItem(at: directory.appending(path: "chats")) }
+        if let shown = read(Agents.self)?.team.id, !ids.contains(shown) {
+            try? FileManager.default.removeItem(at: directory.appending(path: "\(Agents.self).json"))
         }
-        if let data = try? JSONEncoder().encode(ids) { storeChat(data, as: "teams", token: token) }
+        write(Teams(accountKey: accountKey(token), ids: ids))
     }
 
     /// How long a list or a chat is kept after the server last gave it.
@@ -110,7 +145,7 @@ enum LaunchCache {
     static func dropExpired() {
         guard let directory else { return }
         let chats = (try? FileManager.default.contentsOfDirectory(at: directory.appending(path: "chats"), includingPropertiesForKeys: nil)) ?? []
-        for url in chats + [directory.appending(path: "\(Agents.self).json")] { _ = isFresh(url) }
+        for url in chats + ["\(Agents.self)", "\(Terms.self)"].map({ directory.appending(path: "\($0).json") }) { _ = isFresh(url) }
     }
 
     /// Sign-ins closed since the app opened: an answer still on its way to one is not kept.

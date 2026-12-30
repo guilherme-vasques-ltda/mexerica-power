@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import ai.nuphos.android.ui.profile.ConsentScreen
 import ai.nuphos.android.ui.profile.ConsentRecoveryScreen
+import ai.nuphos.android.mexerica.legal.AsksForConnection
 import ai.nuphos.android.mexerica.legal.LegalConsentScreen
 import ai.nuphos.android.mexerica.legal.NoConnectionScreen
 import ai.nuphos.android.data.AccountApi
@@ -53,6 +54,7 @@ fun NuphosRoot(auth: AuthSession) {
     CompositionLocalProvider(LocalAuthSession provides auth) {
         // A request that needs a recent code waits on this dialog (data/StepUp.kt).
         StepUpDialogHost()
+        if (auth.unverified && !auth.waitingForConnection) AsksForConnection(auth)
         Surface(Modifier.fillMaxSize()) {
             val destination = when (auth.state) {
                 AuthSession.State.Restoring -> "restoring"

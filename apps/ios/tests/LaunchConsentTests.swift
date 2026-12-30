@@ -17,6 +17,17 @@ import Foundation
             ("an offline launch checks again on return", anOfflineLaunchChecksAgainOnReturn),
             ("an offline launch waits for the connection and opens Home", anOfflineLaunchWaitsForTheConnection),
             ("pending consent is never taken for a missing connection", pendingConsentIsNotAMissingConnection),
+            ("a kept acceptance opens Home before the server answers", aKeptAcceptanceOpensHomeFirst),
+            ("a kept acceptance opens Home offline and is confirmed later", aKeptAcceptanceOpensHomeOffline),
+            ("Terms asked for cover Home though the user cannot be read", refusedTermsCoverHomeWithoutTheUser),
+            ("AI consent withdrawn covers Home though the user cannot be read", withdrawnAIConsentCoversHomeWithoutTheUser),
+            ("AI consent withdrawn stays known on the next launch", withdrawnAIConsentIsKnownOnTheNextLaunch),
+            ("a refusal with Home open from the device covers it offline", aRefusalCoversHomeOpenedFromTheDevice),
+            ("a kept acceptance needs lists to show, its account and a server that asks", aKeptAcceptanceIsNarrow),
+            ("only the server's yes is kept", onlyTheServersYesIsKept),
+            ("a server without Terms is noted only beside its user", aServerWithoutTermsIsNotedOnlyBesideItsUser),
+            ("a refused session leaves nothing on the device", aRefusedSessionLeavesNothing),
+            ("a launch without an account leaves nothing, unless accounts cannot be read", aLaunchWithoutAnAccountLeavesNothing),
             ("an offline launch without a cached user asks to retry", anOfflineLaunchWithoutACachedUserAsksToRetry),
             ("withdrawn AI consent known first never shows Home", withdrawnAIConsentKnownFirstNeverShowsHome),
             ("withdrawn AI consent that answers last never shows Home", withdrawnAIConsentThatAnswersLastNeverShowsHome),
@@ -129,7 +140,7 @@ import Foundation
     }
 
     /// Alice, last of `accounts`, signed in on an earlier launch; the check of this one is under way.
-    private static func launch(accounts: [String] = ["alice"], cached: Bool = true) async throws -> (AuthSession, Task<Void, Never>) {
+    private static func launch(accounts: [String] = ["alice"], cached: Bool = true, kept: LaunchCache.Terms? = nil) async throws -> (AuthSession, Task<Void, Never>) {
         answersWhenCancelled = false
         Keychain.items = [:]
         LaunchCache.user = nil
@@ -144,6 +155,7 @@ import Foundation
             try await earlier.emailSignIn(email: "\(name)@example.com", credential: "123456", password: false)
         }
         if !cached { LaunchCache.user = nil }
+        LaunchCache.kept = kept
         asked = []
         NuphosAPI.me = { try await ask(me, $0) }
         AccountAPI.consentReply = { token in
@@ -297,6 +309,144 @@ import Foundation
         await again.value
         try check(session.legalConsentError == unreachable && !session.waitingForConnection, "the documents to accept were hidden")
         try check(!home(session), "Home was shown")
+    }
+
+    private static func launchKept(asked asks: Bool = true, user id: String = "u-alice") async throws -> (AuthSession, Task<Void, Never>) {
+        try await launch(kept: .init(token: "alice", userId: id, asked: asks))
+    }
+
+    private static func aKeptAcceptanceOpensHomeFirst() async throws {
+        let (session, restoring) = try await launchKept()
+        try check(home(session) && session.legalConsentFromDevice, "Home waited for the server")
+        try await answer(ai, aiConsent(true))
+        try await answer(legal, legalConsent(true))
+        try await answer(me, user("u-alice"))
+        await restoring.value
+        try check(home(session) && !session.legalConsentFromDevice && !session.unverified, "the server's answer was not adopted")
+    }
+
+    private static func aKeptAcceptanceOpensHomeOffline() async throws {
+        let (session, restoring) = try await launchKept()
+        try await fail(me, offline); try await fail(ai, offline); try await fail(legal, offline)
+        await restoring.value
+        try check(home(session) && session.unverified && !session.waitingForConnection && !session.reconnecting, "Home did not stay open")
+        try check(LaunchCache.kept != nil, "a missing connection dropped the acceptance")
+        let again = Task { await session.reconnect() }
+        try await answer(me, user("u-alice"), nth: 2)
+        try await answer(ai, aiConsent(true), nth: 2)
+        try await request(legal, 2).answer(.failure(offline))
+        await again.value
+        try check(home(session) && session.unverified, "Terms still unread were taken as confirmed")
+        let last = Task { await session.reconnect() }
+        try await answer(me, user("u-alice"), nth: 3)
+        try await answer(ai, aiConsent(true), nth: 3)
+        try await answer(legal, legalConsent(true), nth: 3)
+        await last.value
+        try check(home(session) && !session.unverified && !session.legalConsentFromDevice, "the session was not confirmed")
+    }
+
+    private static func refusedTermsCoverHomeWithoutTheUser() async throws {
+        let (session, restoring) = try await launchKept()
+        try await answer(legal, legalConsent(false))
+        try await until("the Terms cover Home") { !home(session) }
+        try check(session.legalConsentStatus?.allAccepted == false && LaunchCache.kept == nil, "the documents are not shown")
+        try await fail(ai, offline); try await fail(me, offline)
+        await restoring.value
+        try check(!home(session) && !session.waitingForConnection, "the documents were hidden")
+    }
+
+    private static func withdrawnAIConsentCoversHomeWithoutTheUser() async throws {
+        let (session, restoring) = try await launchKept()
+        try await answer(ai, aiConsent(false))
+        try await until("the notice covers Home") { !home(session) }
+        try await fail(legal, offline); try await fail(me, offline)
+        await restoring.value
+        try check(!session.aiConsentAccepted && LaunchCache.user == nil && LaunchCache.kept == nil, "what was kept stayed")
+    }
+
+    private static func withdrawnAIConsentIsKnownOnTheNextLaunch() async throws {
+        let (_, restoring) = try await launch()
+        try await answer(ai, aiConsent(false))
+        try await answer(legal, legalConsent(true))
+        try await answer(me, user("u-alice"))
+        await restoring.value
+        asked = []
+        let later = AuthSession()
+        let again = Task { await later.restore() }
+        try await fail(ai, offline); try await fail(legal, offline); try await fail(me, offline)
+        await again.value
+        try check(!home(later), "Home opened on a consent the server had said was withdrawn")
+    }
+
+    private static func aRefusalCoversHomeOpenedFromTheDevice() async throws {
+        let (session, restoring) = try await launchKept()
+        let refused = Task { await session.legalConsentRefused(token: "alice") }
+        try await request(legal, 2).answer(.failure(offline))
+        await refused.value
+        try check(!home(session) && LaunchCache.kept == nil, "the refusal was ignored")
+        try await fail(ai, offline); try await fail(legal, offline); try await fail(me, offline)
+        await restoring.value
+        try check(!home(session) && session.waitingForConnection, "Home came back without an answer")
+    }
+
+    private static func aKeptAcceptanceIsNarrow() async throws {
+        for (asks, id, lists) in [(false, "u-alice", true), (true, "u-other", true), (true, "u-alice", false)] {
+            LaunchCache.hasLists = lists
+            defer { LaunchCache.hasLists = true }
+            let (session, restoring) = try await launchKept(asked: asks, user: id)
+            try check(!home(session), "Home opened on asked=\(asks) user=\(id) lists=\(lists)")
+            asked.forEach { $0.answer(.failure(offline)) }
+            await restoring.value
+        }
+    }
+
+    private static func onlyTheServersYesIsKept() async throws {
+        for accepted in [true, false] {
+            let (_, restoring) = try await launch()
+            try await answer(ai, aiConsent(true))
+            try await answer(legal, legalConsent(accepted))
+            try await answer(me, user("u-alice"))
+            await restoring.value
+            try check((LaunchCache.kept?.asked == true) == accepted, "an answer of \(accepted) was kept as \(String(describing: LaunchCache.kept))")
+        }
+    }
+
+    private static func aServerWithoutTermsIsNotedOnlyBesideItsUser() async throws {
+        let missing = NuphosAPI.Failure.http(404, message: nil, serverCode: nil)
+        let (session, restoring) = try await launch()
+        try await answer(ai, aiConsent(true))
+        try await fail(legal, missing)
+        try await answer(me, user("u-alice"))
+        await restoring.value
+        try check(LaunchCache.kept?.asked == false, "the car would never open on this server")
+        LaunchCache.kept = nil
+        let again = Task { await session.loadLegalConsent() }
+        try await request(legal, 2).answer(.failure(missing))
+        await again.value
+        try check(LaunchCache.kept == nil, "a 404 without the user was noted")
+    }
+
+    private static func aRefusedSessionLeavesNothing() async throws {
+        let (_, restoring) = try await launchKept()
+        let before = (LaunchCache.clears, ResponseCache.clears)
+        try await fail(me, refused)
+        await restoring.value
+        try check(LaunchCache.clears > before.0 && ResponseCache.clears > before.1 && LaunchCache.kept == nil, "copies stayed after a refused session")
+    }
+
+    private static func aLaunchWithoutAnAccountLeavesNothing() async throws {
+        for readable in [true, false] {
+            let (_, restoring) = try await launch()
+            asked.forEach { $0.answer(.failure(offline)) }
+            await restoring.value
+            Keychain.items = [:]
+            if !readable { Keychain.loadFailure = offline }
+            defer { Keychain.loadFailure = nil }
+            let before = (LaunchCache.clears, ResponseCache.clears)
+            await AuthSession().restore()
+            try check((LaunchCache.clears > before.0) == readable && (ResponseCache.clears > before.1) == readable,
+                      readable ? "copies stayed with nobody signed in" : "accounts that could not be read cost the copies")
+        }
     }
 
     private static func anOfflineLaunchWithoutACachedUserAsksToRetry() async throws {
