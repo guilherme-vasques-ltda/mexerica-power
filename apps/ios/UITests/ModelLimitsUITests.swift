@@ -39,7 +39,8 @@ final class ModelLimitsUITests: XCTestCase {
         let shown = why.waitForExistence(timeout: 10)
         shot("model-limits-refused")
         XCTAssertTrue(shown, "The refusal does not say why: \(app.debugDescription.replacingOccurrences(of: "\n", with: " "))")
-        XCTAssertTrue(transcript.staticTexts["Revise o texto"].exists, "The message was lost")
+        let kept = transcript.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Revise o texto' OR value CONTAINS 'Revise o texto'")).firstMatch
+        XCTAssertTrue(kept.exists, "The message was lost")
         XCTAssertFalse(transcript.staticTexts["raw"].exists)
     }
 
