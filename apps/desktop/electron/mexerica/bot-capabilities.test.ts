@@ -4,19 +4,14 @@ import { test } from 'node:test'
 
 import { sharedBotCapabilities } from './bot-capabilities.ts'
 
-test('features asking together share one read, for a few seconds and within one account', async () => {
-  let at = 0
+test('features asking together share one read, within one account', async () => {
   let asked = 0
   const ask = () => Promise.resolve(++asked)
-  const read = (account: AbortSignal) => sharedBotCapabilities(account, ask, () => at)
   const one = new AbortController().signal
+  const read = (account = one) => sharedBotCapabilities(account, ask)
 
-  assert.deepEqual(await Promise.all([read(one), read(one), read(one)]), [1, 1, 1])
-  at = 4_999
-  assert.equal(await read(one), 1)
-  at = 5_000
-  assert.equal(await read(one), 2)
-  assert.equal(await read(new AbortController().signal), 3)
+  assert.deepEqual(await Promise.all([read(), read(), read()]), [1, 1, 1])
+  assert.deepEqual(await Promise.all([read(), read(new AbortController().signal)]), [2, 3])
 })
 
 test('a failed read is asked again', async () => {

@@ -1,30 +1,18 @@
-// What the server supports. A dozen features ask it within the same second while the app opens, so
-// they share one answer: the one on its way, or the last one for a few seconds.
+// What the server supports. Several features ask it in the same moment while the app opens, so
+// they share the answer on its way. The next one to ask reads again: a write that depends on it
+// must not follow an answer from before the server changed.
 export const BOT_CAPABILITIES_ROUTE = '/agent/bots/capabilities'
-const KEEP_MS = 5_000
 
 // By the account's own signal, so an answer never reaches another account.
-const reads = new WeakMap<AbortSignal, { until: number; answer: Promise<unknown> }>()
+const reads = new WeakMap<AbortSignal, Promise<unknown>>()
 
-export function sharedBotCapabilities<T>(
-  account: AbortSignal,
-  ask: () => Promise<T>,
-  now: () => number = Date.now,
-): Promise<T> {
-  const kept = reads.get(account)
+export function sharedBotCapabilities<T>(account: AbortSignal, ask: () => Promise<T>): Promise<T> {
+  const onItsWay = reads.get(account)
 
-  if (kept && now() < kept.until) return kept.answer as Promise<T>
-  const read = { until: Infinity, answer: ask() }
+  if (onItsWay) return onItsWay as Promise<T>
+  const answer = ask().finally(() => reads.delete(account))
 
-  reads.set(account, read)
-  read.answer.then(
-    () => {
-      read.until = now() + KEEP_MS
-    },
-    () => {
-      if (reads.get(account) === read) reads.delete(account)
-    },
-  )
+  reads.set(account, answer)
 
-  return read.answer
+  return answer
 }
