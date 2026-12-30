@@ -64,7 +64,8 @@ export function readPlan(value: unknown): PlanView | null {
         (step.lastReturn !== undefined &&
           (!step.lastReturn ||
             typeof step.lastReturn.evidence !== 'string' ||
-            (step.lastReturn.reason !== undefined && typeof step.lastReturn.reason !== 'string'))) ||
+            (step.lastReturn.reason !== undefined &&
+              typeof step.lastReturn.reason !== 'string'))) ||
         (step.accepted && !step.evidence?.trim()),
     )
   )
