@@ -247,8 +247,10 @@ export function createStepPlace({
     /** The only place where this step may land. */
     of(index: number, bind = false): Place | null {
       if (bind) place ??= atWindow(here())
-      if (bind && place?.content && !place.draft)
+
+      if (bind && place?.content && !place.draft) {
         return { ...place, draft: draftForShortcut(place, pending.get(app(place.window)), turnId) }
+      }
 
       return place && (feeds(index) ? place : { ...place, content: null })
     },
