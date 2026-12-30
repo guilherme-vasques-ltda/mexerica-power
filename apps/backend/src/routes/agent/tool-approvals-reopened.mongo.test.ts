@@ -220,7 +220,7 @@ test('an app that opens the chat late reads what a waiting card asks, answers it
   expect((await c.answer(card!.waitId, 'allow')).status).toBe(409)
 }, 20_000)
 
-test('a card asked while another waits is stored and can be answered on its own', async () => {
+test('a card asked while another waits is replayed and can be answered on its own', async () => {
   const c = await chat()
   let access: Promise<boolean> | undefined
 
@@ -237,18 +237,31 @@ test('a card asked while another waits is stored and can be answered on its own'
 
     return cards.length === 2 ? cards : null
   })
-  const sent = () =>
-    [...agentRuns.values()]
-      .filter((run) => run.sessionId === c.sessionId)
-      .flatMap(typesOf)
-      .map((frame) => frame.toolCallId)
+  expect(typesOf(c.run).some((frame) => frame.toolCallId === second!.waitId)).toBe(false)
 
   await c.details(first!.waitId)
   expect((await c.answer(first!.waitId, 'reject')).status).toBe(200)
-  await until(async () => (await c.reopen()).activeRun)
-  // No stream ever carried the second one; answering the first says nothing about it.
-  expect(sent()).toContain(first!.waitId)
-  expect(sent()).not.toContain(second!.waitId)
+  // The continuation can close again for the second card before the app looks for a live stream.
+  const replay = await until(() =>
+    [...agentRuns.values()].find(
+      (run) =>
+        run !== c.run &&
+        run.sessionId === c.sessionId &&
+        typesOf(run).some(
+          (frame) => frame.type === 'tool-approval-request' && frame.toolCallId === second!.waitId,
+        ),
+    ),
+  )
+  const frames = typesOf(replay)
+
+  expect(frames).toContainEqual(
+    expect.objectContaining({ type: 'tool-input-available', toolCallId: second!.waitId }),
+  )
+  expect(
+    frames
+      .filter((frame) => frame.type === 'tool-approval-request')
+      .map((frame) => frame.toolCallId),
+  ).toEqual([second!.waitId])
   await until(async () => waitingIn(await c.reopen()).length === 1)
   expect(waitingIn(await c.reopen()).map((card) => card.waitId)).toEqual([second!.waitId])
   // An agent signed in as the person is told no more than before.
