@@ -40,6 +40,22 @@ function wikiSuggestionRequest(
   op: Extract<DriveOperation, { kind: 'wikiSuggestions' | 'suggestWiki' | 'decideWikiSuggestion' }>,
 ): Request {
   switch (op.kind) {
+    case 'sourceWatches':
+      return { method: 'GET', path: watches }
+    case 'sourceWatch':
+      return { method: 'GET', path: `${watches}/${safeId(op.id)}` }
+    case 'createSourceWatch':
+      return { method: 'POST', path: watches, body: op.input }
+    case 'checkSourceWatch':
+      return {
+        method: 'POST',
+        path: `${watches}/${safeId(op.id)}/check`,
+        body: { revision: op.revision },
+      }
+    case 'approveSourceWatch':
+      return { method: 'POST', path: `${watches}/${safeId(op.id)}/approve`, body: op.approval }
+    case 'stopSourceWatch':
+      return { method: 'DELETE', path: `${watches}/${safeId(op.id)}` }
     case 'wikiSuggestions':
       return { method: 'GET', path: `${base}/wiki-suggestions` }
     case 'suggestWiki':
@@ -60,6 +76,7 @@ export function driveRequest(teamId: string, op: DriveOperation): Request {
   const team = safeId(teamId)
   const base = `/agent/teams/${team}/drive`
   const docs = `${base}/documents`
+  const watches = `${base}/source-watches`
 
   if (
     op.kind === 'wikiSuggestions' ||

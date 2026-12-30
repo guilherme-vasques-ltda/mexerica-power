@@ -209,7 +209,7 @@ export async function writeContent(
   content: string,
   retired: string[] = [],
   host?: string,
-  validate?: () => Promise<void>,
+  validate?: (session: ClientSession) => Promise<void>,
 ) {
   const bytes = new TextEncoder().encode(content)
 
@@ -223,11 +223,12 @@ export async function writeContent(
       row.head.fileId = file._id
       if (row.sequence === 1) {
         if (row.approvedSource) await checkCreatedSource(actor, row, content)
-        await validate?.()
+        await validate?.(session)
         await documents().insertOne(row, { session })
 
         return
       }
+      await validate?.(session)
       const updated = await documents().replaceOne(
         { _id: row._id, teamId: actor.teamId, sequence: row.sequence - 1 },
         row,

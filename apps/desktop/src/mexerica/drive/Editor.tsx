@@ -16,6 +16,8 @@ import { EditorActions } from './EditorActions'
 import { Conflict } from './EditorHistory'
 import { useEditor } from './EditorSession'
 import { useDriveMove } from './useDriveEnabled'
+import { revealWatchExcerpt } from './source-watch/position'
+import { SourceWatchAction } from './source-watch/SourceWatch'
 
 import type { EditorProps } from './contract'
 import type { Session } from './EditorSession'
@@ -115,12 +117,22 @@ function DocumentEditor(props: EditorProps & { storageKey?: string }) {
   const statement = excerpt.trim()
   const start = head.content.indexOf(statement)
   const checkable =
-    Boolean(statement) && !/[\r\n]/u.test(statement) && statement.length <= 1_000 &&
-    start >= 0 && head.content.indexOf(statement, start + 1) < 0
+    Boolean(statement) &&
+    !/[\r\n]/u.test(statement) &&
+    statement.length <= 1_000 &&
+    start >= 0 &&
+    head.content.indexOf(statement, start + 1) < 0
 
   const review =
-    editable && !dirty && !pending && !conflict && scope === 'personal' && head.canManage &&
-    sequence !== undefined && publishedVersion === undefined && grants.length === 0
+    editable &&
+    !dirty &&
+    !pending &&
+    !conflict &&
+    scope === 'personal' &&
+    head.canManage &&
+    sequence !== undefined &&
+    publishedVersion === undefined &&
+    grants.length === 0
 
   function selectPreview() {
     const range = window.getSelection()
@@ -234,6 +246,25 @@ function DocumentEditor(props: EditorProps & { storageKey?: string }) {
             document={{ id, sequence, version }}
             agents={props.choices.bots}
             selection={checkable ? statement : ''}
+          />
+        )}
+        {!props.wiki && scope === 'personal' && head.canManage && (
+          <SourceWatchAction
+            teamId={props.teamId}
+            userId={ownerId}
+            currentId={id}
+            agents={props.choices.bots}
+            onRevision={() => {
+              if (!dirty) void session.reload()
+            }}
+            onLocate={(proposal) => {
+              if (dirty || proposal.version !== version || proposal.sequence !== sequence)
+                return false
+              setPreview(false)
+              revealWatchExcerpt(() => editor.current, proposal)
+
+              return true
+            }}
           />
         )}
         <Ask choices={props.choices} selection={excerpt} onAsk={props.onAsk} />

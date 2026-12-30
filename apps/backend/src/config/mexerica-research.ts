@@ -8,6 +8,7 @@ import { bool, boundedInt } from './env'
 export type MexericaResearchSettings = {
   enabled: boolean
   corrections?: boolean
+  driveSourceWatches?: boolean
   /** Searches and page reads one Bot may make in one turn. */
   callsPerTurn: number
   /** Searches and page reads one Bot may make per day (UTC). */
@@ -18,6 +19,7 @@ export function mexericaResearchConfig(): MexericaResearchSettings {
   return {
     enabled: bool('MEXERICA_RESEARCH', true),
     corrections: bool('MEXERICA_RESEARCH_CORRECTIONS', true),
+    driveSourceWatches: bool('MEXERICA_DRIVE_SOURCE_WATCHES', true),
     callsPerTurn: boundedInt('MEXERICA_RESEARCH_CALLS_PER_TURN', 10, { min: 1, max: 100 }),
     callsPerDay: boundedInt('MEXERICA_RESEARCH_CALLS_PER_DAY', 50, { min: 1, max: 1000 }),
   }

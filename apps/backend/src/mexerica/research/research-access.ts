@@ -37,7 +37,7 @@ export function accessPin(access: ResearchAccess): ResearchAccessPin {
   return {
     service: access.service,
     revision: access.revision,
-    grantRevision: access.grantRevision,
+    ...(access.grantRevision && { grantRevision: access.grantRevision }),
     keyRevision: access.key.revision,
   }
 }
@@ -46,7 +46,7 @@ export function matchesAccess(access: ResearchAccess, pin: ResearchAccessPin): b
   return (
     access.service === pin.service &&
     access.revision === pin.revision &&
-    access.grantRevision === pin.grantRevision &&
+    (access.grantRevision ?? null) === (pin.grantRevision ?? null) &&
     access.key.revision === pin.keyRevision
   )
 }
