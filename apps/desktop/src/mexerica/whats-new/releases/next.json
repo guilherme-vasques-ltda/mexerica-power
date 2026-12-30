@@ -263,6 +263,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "For a complete Agent that brings routines, **Connections** → **Agent package** shows which ones are on, off or deleted. It only checks: you turn each one on in that Agent’s automations.",
+        "pt-BR": "No Agente completo que traz rotinas, **Conexões** → **Pacote do Agente** mostra quais estão ligadas, desligadas ou apagadas. É só para conferir: você liga cada uma nas automações daquele Agente.",
+        "pt-PT": "No Agente completo que traz rotinas, **Ligações** → **Pacote do Agente** mostra quais estão ligadas, desligadas ou apagadas. Serve só para conferir: liga cada uma nas automatizações desse Agente.",
+        "es": "En un Agente completo que trae rutinas, **Conexiones** → **Paquete del Agente** muestra cuáles están activadas, desactivadas o eliminadas. Solo sirve para comprobar: activas cada una en las automatizaciones de ese Agente.",
+        "es-AR": "En un Agente completo que trae rutinas, **Conexiones** → **Paquete del Agente** muestra cuáles están activadas, desactivadas o eliminadas. Solo sirve para revisar: activás cada una en las automatizaciones de ese Agente.",
+        "fr": "Pour un Agent complet livré avec des routines, **Connexions** → **Paquet de l’Agent** montre lesquelles sont activées, désactivées ou supprimées. C’est une simple vérification : vous activez chacune dans les automatisations de cet Agent.",
+        "it": "Per un Agente completo che include routine, **Connessioni** → **Pacchetto dell’Agente** mostra quali sono attive, disattivate o eliminate. Serve solo a controllare: attivi ciascuna nelle automazioni di quell’Agente.",
+        "de": "Bei einem vollständigen Agenten mit Routinen zeigt **Verbindungen** → **Agent-Paket**, welche ein- oder ausgeschaltet oder gelöscht sind. Hier prüfst du nur: Jede einzelne schaltest du in den Automatisierungen dieses Agenten ein.",
+        "pl": "W kompletnym Agencie z procedurami **Połączenia** → **Pakiet Agenta** pokazuje, które są włączone, wyłączone lub usunięte. Tu tylko sprawdzasz: każdą włączasz w automatyzacjach tego Agenta.",
+        "ru": "Для готового Агента с рутинами **Соединения** → **Пакет Агента** показывает, какие включены, выключены или удалены. Это только проверка: каждую вы включаете в автоматизациях этого Агента.",
+        "uk": "Для повного Агента з рутинами **Зв'язки** → **Пакет Агента** показує, які ввімкнено, вимкнено або видалено. Це лише перевірка: кожну ви вмикаєте в автоматизаціях цього Агента.",
+        "id": "Untuk Agen lengkap yang membawa rutinitas, **Koneksi** → **Paket Agen** menunjukkan mana yang aktif, nonaktif, atau dihapus. Ini hanya untuk memeriksa: Anda mengaktifkan masing-masing di otomatisasi Agen itu.",
+        "ja": "ルーティン付きの完成済みエージェントでは、**接続** → **エージェントパッケージ**で、どれがオン、オフ、削除済みかを確認できます。ここでは確認だけです。オンにするときは、そのエージェントの自動化で一つずつ行います。",
+        "ko": "루틴이 포함된 완성형 에이전트는 **연결** → **에이전트 패키지**에서 어떤 루틴이 켜져 있는지, 꺼져 있는지, 삭제되었는지 볼 수 있습니다. 확인만 하는 곳이며, 각 루틴은 해당 에이전트의 자동화에서 켭니다.",
+        "zh-CN": "对于自带例行事项的完整智能体，**连接** → **智能体包**会显示哪些已开启、已关闭或已删除。这里只供查看：请在该智能体的自动化中逐个开启。",
+        "zh-TW": "對於自帶例行事項的完整智慧體，**連線** → **智慧體套件**會顯示哪些已開啟、已關閉或已刪除。這裡只供查看：請在該智慧體的自動化中逐一開啟。",
+        "th": "สำหรับเอเจนต์สำเร็จรูปที่มีกิจวัตร **การเชื่อมต่อ** → **แพ็กเกจ เอเจนต์** จะแสดงว่ารายการใดเปิด ปิด หรือถูกลบแล้ว ส่วนนี้มีไว้ตรวจดูเท่านั้น คุณเปิดแต่ละรายการได้ในการทำงานอัตโนมัติของเอเจนต์นั้น",
+        "hi": "दिनचर्या के साथ आने वाले पूरे एजेंट के लिए **कनेक्शन** → **एजेंट पैकेज** दिखाता है कि कौन सी चालू है, बंद है या हटा दी गई है। यह केवल जाँचने के लिए है: हर एक को आप उसी एजेंट के ऑटोमेशन में चालू करते हैं।",
+        "bn": "রুটিনসহ আসা সম্পূর্ণ এজেন্টের জন্য **সংযোগ** → **এজেন্ট প্যাকেজ** দেখায় কোনটি চালু, বন্ধ বা মুছে ফেলা হয়েছে। এটি শুধু দেখার জন্য: প্রতিটি আপনি ওই এজেন্টের অটোমেশনে চালু করেন।",
+        "ur": "معمولات کے ساتھ آنے والے مکمل ایجنٹ کے لیے **کنکشنز** ← **ایجنٹ پیکیج** دکھاتا ہے کہ کون سا آن، آف یا حذف شدہ ہے۔ یہ صرف جانچنے کے لیے ہے: ہر ایک کو آپ اسی ایجنٹ کی خودکار کارروائیوں میں آن کرتے ہیں۔",
+        "gn": "Agente oĩmbáva oguerúva rutina-kuéra, **Umi joajuha** → **Agente paquete** ohechauka mba'éva oñemyendy, oñemboty térã oñemboguete. Péva ehecha hag̃ua añoite: emyendy peteĩteĩ upe Agente rembiapo ijeheguívape."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "In your private Berga chat, **Ask for advice** compares two to five options from two of your Agents’ perspectives. You review what is sent, get a recommendation with its objections, and record your own decision. Berga can remind you to look at it again.",
         "pt-BR": "Na conversa privada com o Berga, **Pedir conselho** compara de duas a cinco alternativas pelas perspectivas de dois Agentes seus. Você revisa o que é enviado, recebe uma recomendação com as objeções e registra a sua decisão. O Berga pode lembrar você de revê-la.",
         "pt-PT": "Na conversa privada com o Berga, **Pedir conselho** compara de duas a cinco alternativas pelas perspetivas de dois Agentes seus. Revê o que é enviado, recebe uma recomendação com as objeções e regista a sua decisão. O Berga pode lembrá-lo de a rever.",

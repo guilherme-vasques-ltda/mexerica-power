@@ -589,3 +589,28 @@ test('the editor switch restores the earlier tabs without changing the Bot', asy
     botSkillsAndCopy.set(true)
   }
 })
+
+test('a section can show another tab, and what was being written in it stays', async () => {
+  const editor = await render({
+    initialTab: 'connections',
+    sections: (tab, openTab) =>
+      tab === 'connections' && (
+        <>
+          <textarea aria-label="Note" />
+          <button onClick={() => openTab('automations')}>Go to automations</button>
+        </>
+      ),
+  })
+  const note = () =>
+    editor.container.querySelector('textarea[aria-label="Note"]') as unknown as HTMLTextAreaElement
+
+  await editor.type(note(), 'Not saved yet')
+  await editor.press('Go to automations')
+  const shown = editor.container.querySelector('[role="tab"][aria-selected="true"]')
+
+  assert.equal(shown?.textContent, 'Automations')
+  assert.equal(dom.document.activeElement, shown)
+  await editor.tab('Connections')
+  assert.equal(note().value, 'Not saved yet')
+  await editor.unmount()
+})

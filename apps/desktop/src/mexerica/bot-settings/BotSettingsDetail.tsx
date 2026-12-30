@@ -137,7 +137,7 @@ export function BotSettingsDetail({
             rows={sessions.isError ? undefined : rows}
             runtimeId={runtime?.value?.id ?? listed.runtimeId}
             initialTab={tab}
-            sections={(place) => (
+            sections={(place, openTab) => (
               <>
                 {place === 'skills' && (
                   <BotSkills
@@ -168,6 +168,7 @@ export function BotSettingsDetail({
                   listed={listed}
                   tab={place}
                   onShowChat={openChat && (() => leaveSettings(openChat))}
+                  onOpenAutomations={() => openTab('automations')}
                 />
               </>
             )}
