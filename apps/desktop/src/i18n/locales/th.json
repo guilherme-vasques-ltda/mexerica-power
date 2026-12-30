@@ -12023,6 +12023,7 @@
   "This conversation has {count} files ({size}), over the limit of 500 files or 200 MB.": "การสนทนานี้มีไฟล์ {count} ไฟล์ ({size}) ซึ่งเกินขีดจำกัด 500 ไฟล์หรือ 200 MB",
   "This conversation is long; its latest reply is not shown here yet.": "บทสนทนานี้ยาว คำตอบล่าสุดยังไม่แสดงที่นี่",
   "This conversation is long; its newest messages may be missing here.": "การสนทนานี้ยาว ข้อความล่าสุดอาจไม่แสดงที่นี่",
+  "This conversation is private. Share it with the team to save excerpts to the Wiki.": "บทสนทนานี้เป็นส่วนตัว แชร์กับทีมเพื่อบันทึกข้อความบางส่วนลงใน Wiki",
   "This conversation is resolved. Write here to open it again.|support chat": "บทสนทนานี้ได้รับการแก้ไขแล้ว เขียนที่นี่เพื่อเปิดอีกครั้ง",
   "This conversation is too long for the model. Start a new one, or choose a model that takes longer conversations.": "บทสนทนานี้ยาวเกินไปสำหรับโมเดล เริ่มบทสนทนาใหม่หรือเลือกโมเดลที่รับบทสนทนายาวกว่านี้ได้",
   "This conversation keeps working as it does today.": "การสนทนานี้ยังใช้งานได้เหมือนเดิม",

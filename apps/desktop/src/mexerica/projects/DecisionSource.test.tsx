@@ -291,6 +291,23 @@ test('coming back to the window keeps the open editor, what was typed and what i
   assert.equal(preview.proposal.summary, undefined)
 })
 
+test('a card keeps its open editor and says so when someone else changes the decision', async () => {
+  await render(1)
+  await click('Edit decision')
+  await fill('Reason', 'New delivery area')
+  assert.doesNotMatch(body.textContent ?? '', /This decision was replaced/)
+  current = { ...before, version: 2 }
+  await act(async () => {
+    await queryClient.invalidateQueries()
+  })
+  await tick()
+  assert.match(body.textContent ?? '', /This decision was replaced/)
+  await click('Preview')
+  assert.ok(
+    calls.some((op) => op.kind === 'decisionPreview' && op.proposal.reason === 'New delivery area'),
+  )
+})
+
 test('a decision picked from the list keeps its editor while the list is read again', async () => {
   await mount(
     <DecisionExplorer
