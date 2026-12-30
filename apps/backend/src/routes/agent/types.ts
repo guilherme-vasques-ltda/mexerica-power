@@ -173,6 +173,8 @@ export type AgentRun = {
   /** The runtime parked this turn on a blocking decision of this kind. */
   awaitingDecision?: string
   approvalPushed?: boolean
+  /** The first visible assistant message saved by this run, for its completion boundary. */
+  storedReplyPosition?: string
   activityRecorded?: Promise<void | import('@/mexerica/push-read/signals').Reply>
   abortController: AbortController
   subscribers: Set<AgentRunSubscriber>

@@ -179,7 +179,7 @@ export const agentChannels = {
     _e: unknown,
     sessionId: string,
     teamId?: string,
-    options?: { tail?: number; runtimeState?: 'omit'; messages?: 'omit' },
+    options?: { tail?: number; runtimeState?: 'omit'; messages?: 'omit'; reopenUnread?: true },
   ) => agent.getConversation(sessionId, teamId, options),
   'agent:getConversationMessages': (
     _e: unknown,

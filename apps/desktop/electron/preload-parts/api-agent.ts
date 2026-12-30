@@ -89,7 +89,7 @@ export const agentApi = {
   agentGetConversation: (
     sessionId: string,
     teamId?: string,
-    options?: { tail?: number; runtimeState?: 'omit'; messages?: 'omit' },
+    options?: { tail?: number; runtimeState?: 'omit'; messages?: 'omit'; reopenUnread?: true },
   ) => ipcRenderer.invoke('agent:getConversation', sessionId, teamId, options),
   agentGetConversationMessages: (
     sessionId: string,

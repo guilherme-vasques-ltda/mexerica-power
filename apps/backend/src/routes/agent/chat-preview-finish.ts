@@ -110,6 +110,9 @@ export async function finishPreviewTurn(args: {
   try {
     const stored = await storeTurn(args, transcriptMessages)
 
+    run.storedReplyPosition = tail.find(
+      ({ role, parts }) => role === 'assistant' && parts.length > 0,
+    )?.id
     args.emit(await storedTranscriptTail(sessionId, userId, teamId, stored, tail.length))
     if (run.idleReplay) run.idleReplay.persisted = true
     if (args.compaction)

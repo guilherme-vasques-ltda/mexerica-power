@@ -98,7 +98,7 @@ export async function pickUpConversationInSlack(
 export async function getConversation(
   sessionId: string,
   teamId?: string,
-  options?: { tail?: number; runtimeState?: 'omit'; messages?: 'omit' },
+  options?: { tail?: number; runtimeState?: 'omit'; messages?: 'omit'; reopenUnread?: true },
 ): Promise<AgentConversationDetail> {
   const params = new URLSearchParams()
 
@@ -106,6 +106,7 @@ export async function getConversation(
   if (options?.tail) params.set('tail', String(options.tail))
   if (options?.runtimeState) params.set('runtimeState', options.runtimeState)
   if (options?.messages) params.set('messages', options.messages)
+  if (options?.reopenUnread) params.set('reopenUnread', 'true')
   // Mexerica: a chat says why a guest Bot did not reply; a server that predates it ignores the ask.
   params.set('replyFailures', 'include')
   const q = params.toString() ? `?${String(params)}` : ''

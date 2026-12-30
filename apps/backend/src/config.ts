@@ -139,6 +139,7 @@ export const config = {
   mexericaBergaStepAdjustments: bool('MEXERICA_BERGA_STEP_ADJUSTMENTS', true),
   mexericaBergaUntil: bool('MEXERICA_BERGA_UNTIL', true),
   mexericaBotStorage: mexericaBotStorageConfig(),
+  mexericaReopenUnreadReply: bool('MEXERICA_REOPEN_UNREAD_REPLY', true),
   mexericaWorkImages: bool('MEXERICA_WORK_IMAGES', true),
   mexericaPages: mexericaPagesConfig(),
   mexericaChannelRouter: mexericaChannelRouterConfig(),

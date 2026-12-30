@@ -33,6 +33,7 @@ import { parseLifecycleParam } from '@/mexerica/conversation-lifecycle/params'
 import { pushSignals } from '@/mexerica/push-read/signals'
 import { nextPromptDetail } from '@/mexerica/next-prompt/policy'
 import { replyFailureLines, wantsReplyFailures } from '@/mexerica/reply-failure/timeline'
+import { firstUnreadReplyPosition } from '@/mexerica/reopen-unread-reply/position'
 import { reservedObserver } from '@/mexerica/reserved-bots/caller'
 import { taskCompletionListing } from '@/mexerica/task-completion/list'
 
@@ -260,6 +261,12 @@ agent.get('/conversations/:sessionId', async (c) => {
 
   return c.json({
     ...conversationForViewer,
+    ...(c.req.query('reopenUnread') === 'true' &&
+    !inherited &&
+    !slackThreadRecord &&
+    !slackThreadLookupFailed
+      ? { firstUnreadReply: await firstUnreadReplyPosition(result.conversation, viewer.id) }
+      : {}),
     ...(await viewerActionFields(result.conversation, viewer.id)),
     lifecycle: await viewerLifecycle(
       result.conversation,
