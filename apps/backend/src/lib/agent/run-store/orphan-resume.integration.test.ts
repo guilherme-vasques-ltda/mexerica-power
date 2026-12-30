@@ -31,7 +31,10 @@ const dataFrames = (text: string): unknown[] =>
     .filter((part) => part.startsWith(dataPrefix))
     .map((part) => JSON.parse(part.slice(dataPrefix.length)) as unknown)
 
-async function firstDataFrame(reader: ReadableStreamDefaultReader<Uint8Array>) {
+const responseReader = (response: Response | null) => response?.body?.getReader()
+type ResponseReader = NonNullable<ReturnType<typeof responseReader>>
+
+async function firstDataFrame(reader: ResponseReader) {
   const decoder = new TextDecoder()
   let text = ''
 
@@ -47,7 +50,7 @@ async function firstDataFrame(reader: ReadableStreamDefaultReader<Uint8Array>) {
 }
 
 describe.skipIf(!client)('a send that waits in the session queue', () => {
-  test('delivers the queued response once across two reconnects and ignores another conversation', async () => {
+  test('delivers the queued response once after reconnecting and ignores another conversation', async () => {
     const { buildPendingUserMessage, enqueuePendingUserMessage, pendingKey } =
       await import('../pending-messages')
     const { takePendingUserMessages } = await import('../pending-queue')
@@ -79,15 +82,13 @@ describe.skipIf(!client)('a send that waits in the session queue', () => {
     const trace = { userId, sessionId, streamId }
     const queueKey = pendingKey(userId, sessionId)
     let release: (() => void) | undefined
-    let firstConnection: ReadableStreamDefaultReader<Uint8Array> | undefined
+    let firstConnection: ResponseReader | undefined
 
     config.redis.enabled = true
     try {
       expect(await enqueuePendingUserMessage(userId, sessionId, item)).toBe(true)
       expect(await client?.llen(queueKey)).toBe(1)
-      firstConnection = (
-        await streamAgentRunFromRedis(userId, streamId, 0, trace)
-      )?.body?.getReader()
+      firstConnection = responseReader(await streamAgentRunFromRedis(userId, streamId, 0, trace))
       if (!firstConnection) throw new Error('Expected a response stream while the send was queued')
 
       // Give the orphan probes time to fail an unregistered stream. The queue must keep this one open.
