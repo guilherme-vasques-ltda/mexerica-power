@@ -27,7 +27,7 @@ function lightboxItem(
   if (kind === 'pdf')
     return { fileName: file.fileName, pdf: { ...source, fileId: file.id, size: file.size } }
 
-  return { url, fileName: file.fileName, video: kind === 'video' }
+  return { id: file.id, url, fileName: file.fileName, video: kind === 'video' }
 }
 
 /** An image from another site, which loads only when the person clicks it. */

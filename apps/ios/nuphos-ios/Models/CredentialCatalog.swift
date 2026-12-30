@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 enum CredentialScope: Identifiable {
@@ -20,7 +21,7 @@ struct CredentialCatalog: Equatable, Sendable {
         /// Key in the selection payload (`awsRoleIds`).
         let selectionKey: String
         let title: String
-        /// Asset catalog image (`Logos/`), the desktop's `CloudLogo` mark.
+        /// What its icon is known by (`ServiceMarks`).
         let logo: String
         let idKey: String
         /// Fields tried in order for the primary label.

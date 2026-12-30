@@ -95,10 +95,11 @@ export function openMessage(key: Buffer, room: string, packet: unknown): string 
   return plain.toString('utf-8')
 }
 
-/** This computer's vault device; its private key never leaves main. */
+/** This computer's vault device, or null when it has none; its private key never leaves main.
+ *  Rejects when the key could not be read, which is not the same as having none. */
 export async function thisPrivateDevice(): Promise<PrivateDevice | null> {
   const { loadDevice } = await import('../vault/vault.ts')
-  const stored = await loadDevice().catch(() => null)
+  const stored = await loadDevice()
 
   if (!stored?.deviceId || !stored.privateKey) return null
   const privateKey = Buffer.from(stored.privateKey, 'base64')

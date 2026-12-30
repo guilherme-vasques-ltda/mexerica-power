@@ -19,19 +19,24 @@ import {
 } from '../../mexerica/bot-bridge/useExternalBots'
 import { BotTopicStrip } from '../../mexerica/bot-topics/BotTopicStrip'
 import { useTopicDecisionRows } from '../../mexerica/bot-topics/TopicDecisions'
+import { TopicResults } from '../../mexerica/bot-topics/TopicResults'
 import { ReplyAnnouncement } from '../../mexerica/chat/ReplyAnnouncement'
 import { useSidechat } from '../../mexerica/bot-topics/useSidechat'
 import { BrowserLive } from '../../mexerica/browser-live/BrowserLive'
 import { QuoteJumpContext, jumpToMessage } from '../../mexerica/chat-quote/jumpToMessage'
 import { QuoteBanner } from '../../mexerica/chat-quote/QuoteBanner'
+import { SpecialistChoice } from '../../mexerica/specialist-choice/SpecialistChoice'
 import { WikiQuotePopover } from '../../mexerica/wiki/WikiQuotePopover'
 import { ChatSummaryButton } from '../../mexerica/chat-summary/ChatSummaryButton'
 import { ChatRewindScope } from '../../mexerica/chat/rewind/ChatRewind'
 import { PanelErrorBoundary } from '../../mexerica/error-recovery/PanelErrorBoundary'
 import { useBotChatPlan } from '../../mexerica/bot-plan/useBotChatPlan'
 import { useRememberBotCommands } from '../../mexerica/bot-settings/useBotCommands'
+import { GroupLeadPause } from '../../mexerica/group-bot-pause/GroupBotPause'
 import { heldMessageRows } from '../../mexerica/held-messages/heldMessageRows'
 import { useHeldMessages } from '../../mexerica/held-messages/useHeldMessages'
+import { useKeptChat } from '../../mexerica/kept-chats/keptChats'
+import { KeptTranscript } from '../../mexerica/kept-chats/KeptTranscript'
 import { GameChat, useGames } from '../../mexerica/games/GameChat'
 import { MotionChat } from '../../mexerica/motion/MotionPost'
 import { useMotionDock } from '../../mexerica/motion/useMotionDock'
@@ -51,6 +56,7 @@ import { ChatTurnPauseSlot } from '../../mexerica/turn-pause/ChatTurnPauseSlot'
 import { BotWhatsappPane } from '../../mexerica/whatsapp/WhatsappPane'
 import { useChatWhereYouLeftOff } from '../../mexerica/where-you-left-off/ChatWhereYouLeftOff'
 import { makeAttachmentTurn } from '../agent/panel/attachments'
+import { JumpToLatestButton } from '../agent/panel/JumpToLatestButton'
 import { ChatColumn } from '../agent/panel/ChatColumn'
 import { Composer } from '../agent/panel/Composer'
 import { composerDraftKey } from '../agent/panel/composerDrafts'
@@ -68,7 +74,6 @@ import { botOfChannel, ownsBot } from './botChannel'
 import { BotDetailsPanel } from './BotDetails'
 import { ChannelEmptyState } from './ChannelEmptyState'
 import { ChannelMessages } from './ChannelMessages'
-import { ReplyingBanner } from './channelParts'
 import { ChannelTitlebar } from './ChannelTitlebar'
 import { GroupBotDetails } from './GroupBotDetails'
 import { OnboardingConnectorActions } from './OnboardingConnectorActions'
@@ -128,7 +133,8 @@ export function ChannelPane({
   /** Opens the settings where the team's computers and their agents are kept. */
   onOpenAgentSettings?: () => void
 }) {
-  const { detail, chat, agents, refresh } = useChannel(teamId, channelId)
+  const { detail, error, chat, agents, refresh } = useChannel(teamId, channelId)
+  const keptMessages = useKeptChat(teamId, channelId, { loaded: detail !== null, error, visible })
   const externalBots = useExternalBots(teamId)
   const bridgeBots = externalBots.links.filter((item) =>
     item.conversations.some((grant) => grant.channel === channelId),
@@ -185,6 +191,7 @@ export function ChannelPane({
   // So does a page that opens this chat to ask something, such as a dashboard panel.
   // And a message that failed comes back to it, also after the chat was left.
   const { seed, consume, giveBack } = useChannelViewSeed(channelId)
+  const composerScope = JSON.stringify([user.id, teamId, channelId])
   const prompt = useLocalPromptSeed(
     seed,
     () => {
@@ -197,7 +204,7 @@ export function ChannelPane({
       consume()
     },
     Boolean(detail && !detail.readOnly),
-    JSON.stringify([teamId, channelId]),
+    composerScope,
   )
   const { access, canOpenTask, earlier } = useBotTaskEntry(teamId, bot, botOwned)
 
@@ -229,7 +236,7 @@ export function ChannelPane({
 
   useBotChatReconcile(teamId, bot, channelId, stored)
   const latest = messages.at(-1)
-  const stickToBottom = useStickToBottom(scrollRef, composer)
+  const { stickToBottom, jump } = useStickToBottom(scrollRef, composer, messages)
   const questions = useBotChatQuestions(
     teamId,
     bot,
@@ -586,6 +593,7 @@ export function ChannelPane({
         onOpenNuphosLink={onOpenNuphosLink}
         onOpenComputers={onOpenAgentSettings}
       />
+      {!bot && <GroupLeadPause agents={agents} />}
       {bot && botOwned && (
         <BotTopicStrip
           teamId={teamId}
@@ -619,62 +627,81 @@ export function ChannelPane({
             />
           )}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <div
-              ref={scrollRef}
-              data-quote-scroll-root=""
-              className="min-h-0 flex-1 overflow-y-auto scrollbar-thin pt-8 selectable"
-            >
-              {/* The column: one box, so its height says when anything below grows, and
+            <div className="relative flex min-h-0 flex-1 flex-col">
+              <div
+                ref={scrollRef}
+                data-quote-scroll-root=""
+                className="min-h-0 flex-1 overflow-y-auto scrollbar-thin pt-8 selectable"
+              >
+                {/* The column: one box, so its height says when anything below grows, and
             the one width every row takes, the composer's own. */}
-              <ChatColumn>
-                {/* A Bot already writing its first message needs no introduction. */}
-                {detail && messages.length === 0 && !preparingFirstReply && !fallbackBot && (
-                  <ChannelEmptyState
-                    faces={detail.faces}
-                    title={title}
-                    bot={Boolean(bot)}
-                    banner={questions.banner}
-                    onOpenEarlier={
-                      earlier && bot ? () => (onOpenTask ?? onOpenSession)(bot) : undefined
-                    }
-                  />
-                )}
-                {detail && (
-                  <QuoteJumpContext.Provider value={jumpToQuoted}>
-                    <VisualizePromptContext.Provider value={prompt.actions}>
-                      <ChatRewindScope
-                        teamId={teamId}
-                        channelId={channelId}
-                        chat={detail}
-                        busy={preparingFirstReply}
-                        onChanged={refresh}
-                      >
-                        <GameChat.Provider value={games.context}>
-                          <MotionChat.Provider value={motion.context}>
-                            <ChannelMessages
-                              messages={messages}
-                              events={events}
-                              agents={agents}
-                              viewerId={user.id}
-                              teamId={teamId}
-                              onOpenBot={openBot}
-                              onOpenNuphosLink={onOpenNuphosLink}
-                              channelId={channelId}
-                              extraRows={timelineRows}
-                              fallbackBot={fallbackBot}
-                              onReply={detail.readOnly ? undefined : handleReply}
-                            />
-                          </MotionChat.Provider>
-                        </GameChat.Provider>
-                      </ChatRewindScope>
-                    </VisualizePromptContext.Provider>
-                  </QuoteJumpContext.Provider>
-                )}
-                {visible && bot && botOwned && detail && !detail.readOnly && (
-                  <BrowserLive team={teamId} session={channelId} name={title} />
-                )}
-                {pluginPlans.pinned}
-              </ChatColumn>
+                <ChatColumn>
+                  {/* A Bot already writing its first message needs no introduction. */}
+                  {detail && messages.length === 0 && !preparingFirstReply && !fallbackBot && (
+                    <ChannelEmptyState
+                      faces={detail.faces}
+                      title={title}
+                      bot={Boolean(bot)}
+                      banner={questions.banner}
+                      onOpenEarlier={
+                        earlier && bot ? () => (onOpenTask ?? onOpenSession)(bot) : undefined
+                      }
+                    />
+                  )}
+                  {keptMessages?.length ? <KeptTranscript messages={keptMessages} /> : null}
+                  {detail && (
+                    <QuoteJumpContext.Provider value={jumpToQuoted}>
+                      <VisualizePromptContext.Provider value={prompt.actions}>
+                        <ChatRewindScope
+                          teamId={teamId}
+                          channelId={channelId}
+                          chat={detail}
+                          busy={preparingFirstReply}
+                          onChanged={refresh}
+                        >
+                          <GameChat.Provider value={games.context}>
+                            <MotionChat.Provider value={motion.context}>
+                              <ChannelMessages
+                                messages={messages}
+                                events={events}
+                                agents={agents}
+                                viewerId={user.id}
+                                teamId={teamId}
+                                onOpenBot={openBot}
+                                onOpenNuphosLink={onOpenNuphosLink}
+                                channelId={channelId}
+                                extraRows={timelineRows}
+                                fallbackBot={fallbackBot}
+                                onReply={detail.readOnly ? undefined : handleReply}
+                              />
+                            </MotionChat.Provider>
+                          </GameChat.Provider>
+                        </ChatRewindScope>
+                      </VisualizePromptContext.Provider>
+                    </QuoteJumpContext.Provider>
+                  )}
+                  {visible && bot && botOwned && detail && !detail.readOnly && (
+                    <BrowserLive team={teamId} session={channelId} name={title} />
+                  )}
+                  {visible && bot && botOwned && detail && !detail.readOnly && (
+                    <SpecialistChoice
+                      teamId={teamId}
+                      userId={user.id}
+                      sessionId={channelId}
+                      agentId={bot}
+                      name={title}
+                      revision={
+                        !bridgeBots.length && latest?.metadata?.sender?.id === bot
+                          ? latest.id
+                          : undefined
+                      }
+                      onOpen={onOpenSession}
+                    />
+                  )}
+                  {pluginPlans.pinned}
+                </ChatColumn>
+              </div>
+              {jump && <JumpToLatestButton {...jump} />}
             </div>
             <WikiQuotePopover
               {...{ teamId, sessionId: channelId, rootRef: scrollRef, externalDirect }}
@@ -703,12 +730,24 @@ export function ChannelPane({
                     <>
                       {leftOff}
                       {botPlan.strip}
+                      {visible &&
+                        bot &&
+                        botOwned &&
+                        detail?.questionsBotId === bot &&
+                        prompt.actions && (
+                          <TopicResults
+                            key={composerScope + bot}
+                            scope={{ teamId, userId: user.id, channelId, bot }}
+                            messages={stored}
+                            onInsert={prompt.actions.insert}
+                          />
+                        )}
                       {replying ? (
-                        replying.excerpt ? (
-                          <QuoteBanner quote={replying} onCancel={() => setReplying(null)} />
-                        ) : (
-                          <ReplyingBanner reply={replying} onCancel={setReplying} />
-                        )
+                        <QuoteBanner
+                          quote={replying}
+                          wholeMessage={!replying.excerpt}
+                          onCancel={() => setReplying(null)}
+                        />
                       ) : grokWaiting ? (
                         <ExternalBotHint bots={bridgeBots} channel={channelId} />
                       ) : (

@@ -8,6 +8,7 @@ import { canEditProject } from '@/mexerica/projects/access'
 import { readProject } from '@/mexerica/projects/service'
 import { agentCallerOf } from '@/mexerica/trigger-guard'
 
+import { saveWorkflowDraft } from './library'
 import {
   canDecideOnRun,
   deleteWorkflow,
@@ -17,11 +18,12 @@ import {
 } from './management'
 import { presentLiveRun, presentWorkflow } from './present'
 import { queueWaits } from './queue-capacity'
-import { mayGuide, recover } from './recovery'
+import { mayGuide, previewHandoff, recover } from './recovery'
 import { stoppedAutomations } from './repair/automation-resume'
 import {
   createBody,
   decideBody,
+  handoffPreviewBody,
   patchBody,
   project,
   recoverBody,
@@ -92,6 +94,8 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     const waits = await queueWaits(who.teamId, list)
 
     return c.json({
+      library: 1,
+      canEdit: canEditProject(doc, who.userId, who.role),
       workflows: list.workflows.map(presentWorkflow),
       runs: await Promise.all(
         list.runs.map(async (row) =>
@@ -147,15 +151,21 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     const { projectId, workflowId } = c.req.valid('param')
     const who = await editable(c, projectId)
 
+    const body = c.req.valid('json')
+    const now = live.now()
+
     return c.json(
       presentWorkflow(
-        await setWorkflowEnabled(
-          who.teamId,
-          projectId,
-          workflowId,
-          c.req.valid('json').enabled,
-          live.now(),
-        ),
+        'enabled' in body
+          ? await setWorkflowEnabled(
+              who.teamId,
+              projectId,
+              workflowId,
+              body.enabled,
+              now,
+              body.expectedRevision,
+            )
+          : await saveWorkflowDraft(who.teamId, projectId, workflowId, who.userId, body, now),
       ),
     )
   })
@@ -175,7 +185,8 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
     async (c) => {
       const { projectId, workflowId } = c.req.valid('param')
       const who = await decideable(c, projectId)
-      const { input, automationId, confirmationRequest } = c.req.valid('json')
+      const { input, automationId, automationRevision, confirmationRequest, expectedRevision } =
+        c.req.valid('json')
 
       return c.json(
         await present(
@@ -186,8 +197,10 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
               projectId,
               workflowId,
               startedBy: who.userId,
+              expectedRevision,
               ...(input === undefined ? {} : { input }),
               ...(confirmationRequest === undefined ? {} : { confirmationRequest }),
+              automationRevision,
               ...(automationId === undefined ? {} : { automationId }),
             },
             live.now(),
@@ -248,6 +261,19 @@ export function createWorkflowRoutes(live: ProjectDeps, on: () => boolean) {
           await recover(who.teamId, runId, who.userId, c.req.valid('json'), live.now()),
         ),
       )
+    },
+  )
+  app.post(
+    '/:projectId/workflows/runs/:runId/handoff-preview',
+    workflowOnly,
+    run,
+    handoffPreviewBody,
+    async (c) => {
+      const { projectId, runId } = c.req.valid('param')
+      const { userId } = await decideable(c, projectId)
+      const workflowRun = await runInProject(c, projectId, runId)
+
+      return c.json(await previewHandoff(workflowRun, userId, c.req.valid('json'), live.now()))
     },
   )
   app.post('/:projectId/workflows/runs/:runId/cancel', workflowOnly, run, async (c) => {

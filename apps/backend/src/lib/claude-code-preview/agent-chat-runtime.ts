@@ -11,9 +11,12 @@ import { matchesCompactionTarget } from '@/mexerica/auto-compaction/policy'
 import { compactionBlocksPrompt, finishRuntimePrompt } from '@/mexerica/auto-compaction/runtime'
 import {
   confirmTopicPromptModel,
-  readTopicModel,
+  readPromptModel,
+  requiringModel,
   topicModelUnavailable,
 } from '@/mexerica/bot-topics/model'
+import { confirmReviewerExecution } from '@/mexerica/berga/reviewer-evidence'
+import { assertActiveReviewer } from '@/mexerica/berga/reviewer-prompt'
 import { computerWaitDeliveryFor } from '@/mexerica/computer-wait/rules'
 import { publicSearchUnavailable } from '@/mexerica/engine/public-search-policy'
 import { captureReplyOrigin } from '@/mexerica/engine/reply-origin'
@@ -31,7 +34,7 @@ import { markBackgroundWorkLost } from './background-work'
 import { openConversationSession } from './open-conversation-session'
 import { sessionMeta } from './openab-acp-session'
 import { pendingTurnDefaults } from './own-session-config'
-import { promptFailure } from './prompt-failure'
+import { promptFailure, restoreNotices } from './prompt-failure'
 import { promptLead } from './prompt-lead'
 import { redactedPromptUpdates } from './redacted-prompt-updates'
 import { materializeRuntimeAttachments } from './runtime-attachments'
@@ -112,16 +115,17 @@ async function promptTurn(
     throw new Error('Conversation id is invalid.')
   }
   await assertConversationRuntimeAvailable(args.conversationId)
-  const [currentAttachment, topicModel] = await Promise.all([
+  const [currentAttachment, { pick: promptModel, strict }] = await Promise.all([
     getConversationPreviewAttachment(args.conversationId, args.teamId),
-    readTopicModel({
+    readPromptModel({
       sessionId: args.conversationId,
       teamId: args.teamId,
       userId: args.conversationOwnerUserId ?? args.userId,
     }),
   ])
 
-  if (topicModel && topicModel.runtimeId !== args.endpoint.runtimeId) throw topicModelUnavailable()
+  if (promptModel && promptModel.runtimeId !== args.endpoint.runtimeId)
+    throw topicModelUnavailable()
   const { compaction, captureCompletionSnapshot: capture } = args
   const compactionTarget = compaction?.target
 
@@ -234,9 +238,9 @@ async function promptTurn(
     activeTurn.client = client
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     nextContext.runtime.defaults = await pendingTurnDefaults(client, session, currentAttachment)
-    if (topicModel) {
-      nextContext.runtime.defaults = { ...nextContext.runtime.defaults, model: topicModel.modelId }
-      nextContext.runtime.requiredModel = topicModel.modelId
+    if (promptModel) {
+      nextContext.runtime.defaults = { ...nextContext.runtime.defaults, model: promptModel.modelId }
+      nextContext.runtime.requiredModel = promptModel.modelId
     }
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     // Even on the same transport a different actor needs fresh credentials and context.
@@ -317,18 +321,26 @@ async function promptTurn(
       fileTouch = prepareFileTouchTurn(session, args, activeTurn, fresh)
     const fileTouchLead = await fileTouch?.lead()
 
-    if (topicModel)
+    const reviewer =
+      strict && promptModel ? await assertActiveReviewer(args, promptModel) : undefined
+
+    if (promptModel)
       await confirmTopicPromptModel(
         client,
         session.openabSessionId,
         { teamId: args.teamId, userId: args.conversationOwnerUserId ?? args.userId },
-        topicModel,
+        promptModel,
         {
-          restore: async () => ({
-            cwd: RUNTIME_CWD,
-            mcpServers: nextContext.mcpServers,
-            ...sessionMeta(nextContext.systemPrompt, nextContext.runtime),
-          }),
+          strict,
+          restore: async () =>
+            requiringModel(
+              {
+                cwd: RUNTIME_CWD,
+                mcpServers: nextContext.mcpServers,
+                ...sessionMeta(nextContext.systemPrompt, nextContext.runtime),
+              },
+              promptModel.modelId,
+            ),
         },
       )
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
@@ -341,19 +353,23 @@ async function promptTurn(
       ).catch(() => {})
       if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     }
-    const { lead, given, instructions } = await promptLead(
-      session,
-      args,
-      fresh,
-      attachments.length > 0,
-    )
+    const putBack: (() => Promise<unknown>)[] = []
+    // A cancelled or refused turn has not delivered the notices consumed by promptLead.
+    let prepared
+    let ready = false
 
-    if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
-    if (args.beforePrompt && !(await args.beforePrompt()))
-      return { stopReason: 'cancelled', unsent: true }
+    try {
+      prepared = await promptLead(session, args, fresh, attachments.length > 0, putBack)
+      if (activeTurn.cancelled || (args.beforePrompt && !(await args.beforePrompt())))
+        return { stopReason: 'cancelled', unsent: true }
+      sending()
+      ready = true
+    } finally {
+      if (!ready) await restoreNotices(session, putBack)
+    }
+    const { lead, given, instructions } = prepared
     let acceptedRules: Promise<void> | undefined
 
-    sending()
     const result = await client
       .prompt(
         session.openabSessionId,
@@ -390,12 +406,14 @@ async function promptTurn(
       )
       .catch(async (error: unknown) => {
         if (isClaudeCut(error)) return { stopReason: CUT_STOP_REASON }
-        throw await promptFailure(error, session, nextContext.runtime.defaults)
+        throw await promptFailure(error, session, nextContext.runtime.defaults, putBack)
       })
       .finally(async () => {
         text.flush()
         await acceptedRules
       })
+
+    if (reviewer && promptModel) await confirmReviewerExecution(reviewer, promptModel, result)
 
     return await finishRuntimePrompt(client, session, result, text.last(), capture)
   } finally {

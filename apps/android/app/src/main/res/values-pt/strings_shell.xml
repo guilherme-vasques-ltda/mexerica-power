@@ -168,6 +168,7 @@
     <string name="shell_inbox_unsnooze">Reativar</string>
     <string name="desktop_fit_window">Ajustar à janela da frente</string>
     <string name="desktop_show_whole">Mostrar toda a área de trabalho</string>
+    <string name="shell_desktop_sharing_stopped">O compartilhamento de tela foi encerrado neste Mac. Aguarde dois minutos para abrir a tela de novo.</string>
     <string name="shell_desktop_permission_screen">No Mac da área de trabalho: Ajustes do Sistema &gt; Privacidade e Segurança &gt; Gravação de Tela. Permita %1$s e reabra o app.</string>
     <string name="shell_desktop_permission_accessibility">No Mac da área de trabalho: Ajustes do Sistema &gt; Privacidade e Segurança &gt; Acessibilidade. Permita %1$s e tente novamente.</string>
     <string name="shell_use_passkey">Usar uma chave de acesso</string>

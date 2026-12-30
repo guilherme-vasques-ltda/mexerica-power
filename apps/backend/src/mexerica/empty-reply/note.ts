@@ -18,8 +18,8 @@ export const isEmptyReplyNote = (message: Noted) =>
 
 /** What the Bot reads, after the line people see. */
 export const EMPTY_REPLY_INSTRUCTION = [
-  'Your last turn here did work but ended without a written answer, so the person who asked sees none.',
+  'Your last turn here did work but ended without a written result. A promise to check is not a result.',
   'Write that answer now, in their language, from what you already did and found.',
-  'Do not run, repeat or undo any action and do not start new work: call a tool only to read a result you no longer have.',
+  'Do not run, repeat or undo any action and do not start new work. Do not call tools. If you lack the result, explain what is missing.',
   'If something failed or is unfinished, say so plainly. You are asked only once.',
 ].join(' ')

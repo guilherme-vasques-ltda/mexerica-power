@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_pages_title">หน้าของฉัน</string>
-    <string name="mexerica_pages_description">หน้าที่ เอเจนต์ ของคุณสร้างและคุณเผยแพร่บนเว็บ</string>
+    <string name="mexerica_pages_description">หน้าที่เอเจนต์ของคุณสร้างและคุณเผยแพร่บนเว็บ</string>
     <string name="mexerica_pages_load_failed">โหลดหน้าของคุณไม่สำเร็จ</string>
-    <string name="mexerica_pages_empty">ยังไม่มีหน้าที่เผยแพร่ ใน Mexerica บนคอมพิวเตอร์ ขอให้ เอเจนต์ สร้างหน้า แล้วเลือก เผยแพร่ บนการ์ดของหน้านั้น</string>
+    <string name="mexerica_pages_empty">ยังไม่มีหน้าที่เผยแพร่ ใน Mexerica บนคอมพิวเตอร์ ขอให้เอเจนต์สร้างหน้า แล้วเลือก เผยแพร่ บนการ์ดของหน้านั้น</string>
     <string name="mexerica_pages_search">ค้นหาหน้า</string>
     <string name="mexerica_pages_no_match">ไม่พบรายการที่ตรงกัน</string>
     <string name="mexerica_pages_usage">หน้าใหม่เดือนนี้ %1$s จาก %2$s</string>
@@ -22,7 +22,7 @@
     <string name="mexerica_pages_delete">ลบหน้า</string>
     <string name="mexerica_pages_delete_title">ลบหน้านี้ออกจากเว็บไหม</string>
     <string name="mexerica_pages_delete_body">ที่อยู่นี้จะใช้ไม่ได้สำหรับทุกคนและนำกลับมาใช้อีกไม่ได้</string>
-    <string name="mexerica_pages_delete_keeps_file">ไฟล์ยังอยู่ใน Drive ของ เอเจนต์</string>
+    <string name="mexerica_pages_delete_keeps_file">ไฟล์ยังอยู่ใน Drive ของเอเจนต์</string>
     <string name="mexerica_pages_changed">หน้านี้มีการเปลี่ยนแปลงระหว่างนั้น ตรวจสอบแล้วลองอีกครั้ง</string>
     <string name="mexerica_pages_monthly_limit">คุณใช้หน้าของเดือนนี้ครบแล้ว</string>
     <string name="mexerica_pages_size">หน้านี้ใหญ่เกินกว่าจะเผยแพร่ได้</string>
@@ -46,11 +46,11 @@
     <string name="mexerica_pages_missing_imports">%1$s (นำเข้าโมดูลเพิ่มเติมจากเว็บ)</string>
     <string name="mexerica_pages_published">เผยแพร่บนเว็บแล้ว</string>
     <string name="mexerica_pages_publish_failed">เผยแพร่หน้าไม่สำเร็จ</string>
-    <string name="mexerica_pages_empty_card">ยังไม่มีหน้าที่เผยแพร่ ขอให้ เอเจนต์ สร้างหน้า แล้วเลือก เผยแพร่ บนการ์ดของหน้านั้น</string>
+    <string name="mexerica_pages_empty_card">ยังไม่มีหน้าที่เผยแพร่ ขอให้เอเจนต์สร้างหน้า แล้วเลือก เผยแพร่ บนการ์ดของหน้านั้น</string>
     <string name="mexerica_pages_outdated_card">ใน Drive มีเวอร์ชันใหม่กว่า อัปเดตได้จากการ์ดในแชต</string>
     <string name="mexerica_pages_renew">ต่ออายุหน้า</string>
     <string name="mexerica_pages_deletion_incomplete">ลบไม่เสร็จ</string>
-    <string name="mexerica_pages_delete_all">หน้าและทุกเวอร์ชันใน Drive ของ เอเจนต์ จะถูกลบถาวร</string>
+    <string name="mexerica_pages_delete_all">หน้าและทุกเวอร์ชันใน Drive ของเอเจนต์จะถูกลบถาวร</string>
     <string name="mexerica_pages_expires">หมดอายุ: %1$s</string>
     <string name="mexerica_pages_expired">หมดอายุแล้ว</string>
 </resources>

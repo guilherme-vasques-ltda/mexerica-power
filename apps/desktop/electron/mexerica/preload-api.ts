@@ -53,6 +53,7 @@ import { sealedPreloadApi } from './sealed-preload'
 import { mcpCallAuditPreloadApi } from './mcp-call-audit-preload'
 import { outsideCheckPreloadApi } from './outside-check-preload'
 import { imagesPreloadApi } from './images-preload'
+import { videoFramePreloadApi } from './video-frame-preload'
 import { publicBotsPreloadApi } from './public-bots-preload'
 import { researchPreloadApi } from './research-preload'
 import { markUnreadPreloadApi } from './mark-unread-preload'
@@ -419,6 +420,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...researchPreloadApi,
     ...outsideCheckPreloadApi,
     ...imagesPreloadApi,
+    ...videoFramePreloadApi,
     ...voiceCostPreloadApi,
     ...transcriptionPreloadApi,
     ...computerUsePreloadApi,

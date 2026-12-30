@@ -200,6 +200,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('official MCP sign-in on MongoDB'
           broadOnly,
           available: false,
           botAccess: true as const,
+          botAccessReview: true as const,
           connections: [],
         })),
       )

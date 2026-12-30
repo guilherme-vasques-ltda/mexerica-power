@@ -1,24 +1,25 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { PanelRightOpen } from 'lucide-react'
-import { Activity, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
 import { emptyNavigation, pageLocationForNavigation } from '../../../lib/appRoutes'
 import { useChatSwitchShown } from '../../../lib/chatSwitchTiming'
 import { BergaInlineProposals } from '../../../mexerica/berga/BergaInlineProposals'
+import { CouncilConversation } from '../../../mexerica/berga/council/CouncilConversation'
 import { BergaVisualGuide } from '../../../mexerica/berga/BergaVisualGuide'
 import { ConversationQuoteScope } from '../../../mexerica/chat-quote/ConversationQuoteScope'
 import { BergaWelcome } from '../../../mexerica/berga/Welcome'
 import { ChatFollowUps } from '../../../mexerica/mail/ChatFollowUps'
 import { DirectBotPluginPlans } from '../../../mexerica/plugins/ChatPlans'
 import { HistoryExcerpt } from '../../../mexerica/search/HistoryExcerpt'
+import { SpecialistChoice } from '../../../mexerica/specialist-choice/SpecialistChoice'
 import { useSearchHistory } from '../../../mexerica/search/historyPage'
 
 import { ChatColumn } from './ChatColumn'
 import { useComposerOverlay } from './composerOverlay'
-import { hidingRetracted } from './composerRecall'
 import { FeedbackCommentDialog } from './conversationBanners'
 import { isOwnMessage } from './conversationFollow'
 import { ConversationMessageList } from './conversationMessageList'
@@ -37,7 +38,6 @@ import { useJumpToLatest } from './useJumpToLatest'
 import { useTranscriptPageKeys } from './useTranscriptPageKeys'
 
 import type { ConversationProps } from './conversationProps'
-import type { Tab } from './model'
 
 const sessionHref = (teamId: string, agentSessionId: string) =>
   pageLocationForNavigation(
@@ -168,6 +168,7 @@ export function Conversation({
       <div
         ref={ref}
         data-quote-scroll-root=""
+        tabIndex={-1}
         onScroll={handleScroll}
         onWheel={handleWheel}
         onPointerDown={handleUserScrollIntent}
@@ -183,7 +184,15 @@ export function Conversation({
           root={ref}
           teamId={teamId}
           onBeforeJump={lockScrollToHistory}
-          {...{ tab, visible, hasEarlier, onLoadEarlier, onQuote }}
+          {...{
+            tab,
+            visible,
+            hasEarlier,
+            onLoadEarlier,
+            onQuote,
+            userId: currentUserId,
+            composer,
+          }}
         >
           <ChatColumn>
             {tab.berga && !tab.messages.length && !tab.streaming && <BergaWelcome />}
@@ -228,8 +237,25 @@ export function Conversation({
                       : undefined
                   }
                 />
+                <CouncilConversation {...berga} sessionId={tab.sessionId} />
                 <BergaVisualGuide {...berga} visible={visible} onAskBerga={onSendPrompt} />
               </>
+            )}
+            {showAddons && teamId && currentUserId && !tab.slackThread && (
+              <SpecialistChoice
+                teamId={teamId}
+                userId={currentUserId}
+                sessionId={tab.sessionId}
+                name={tab.title}
+                revision={
+                  !tab.streaming && lastMsg?.role === 'assistant' && !tab.foreign && !tab.readOnly
+                    ? lastMsg.id
+                    : undefined
+                }
+                onOpen={
+                  onOpenNuphosLink ? (id) => onOpenNuphosLink(sessionHref(teamId, id)) : undefined
+                }
+              />
             )}
             {showAddons && teamId && !tab.slackThread && (
               <DirectBotPluginPlans
@@ -243,7 +269,13 @@ export function Conversation({
           </ChatColumn>
         </ConversationQuoteScope>
       </div>
-      <TurnRail messages={tab.messages} scrollRef={ref} onBeforeJump={lockScrollToHistory} />
+      <TurnRail
+        key={JSON.stringify([teamId, currentUserId, tab.sessionId])}
+        messages={tab.messages}
+        scrollRef={ref}
+        onBeforeJump={lockScrollToHistory}
+        {...{ visible, foreign: tab.foreign, userId: currentUserId, hasEarlier }}
+      />
       <JumpToLatestButton
         unseen={jump.unseen}
         visible={jump.show || !!history?.page}
@@ -264,36 +296,4 @@ export function Conversation({
       )}
     </div>
   )
-}
-
-export function RetainedConversations({
-  tabs,
-  shown,
-  visible,
-  composer,
-  onLoadEarlier,
-  ...props
-}: Omit<ConversationProps, 'tab' | 'onLoadEarlier'> & {
-  tabs: Tab[]
-  shown: Tab | null
-  onLoadEarlier: (tabId: string) => void
-}) {
-  return tabs.map((tab) => (
-    <Activity key={tab.id} mode={tab === shown ? 'visible' : 'hidden'}>
-      <RetainedConversation
-        {...props}
-        tab={tab}
-        visible={visible && tab === shown}
-        composer={tab === shown ? composer : null}
-        onLoadEarlier={() => onLoadEarlier(tab.id)}
-      />
-    </Activity>
-  ))
-}
-
-/** A kept chat as it shows: without the message being taken back. */
-function RetainedConversation({ tab, ...props }: ConversationProps) {
-  const shown = useMemo(() => hidingRetracted(tab), [tab])
-
-  return <Conversation tab={shown} {...props} />
 }

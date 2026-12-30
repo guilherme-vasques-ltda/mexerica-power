@@ -8,10 +8,10 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { ModalBody, ModalFooter } from '../dialog/ModalLayout'
 
-import { ProjectError } from './client'
 import {
   confirmDecision,
   decisionKey,
+  decisionRefused,
   previewDecision,
   refreshProjectWiki,
 } from './decision-queries'
@@ -47,7 +47,9 @@ export function DecisionEditor({
   onClose,
   onSaved,
 }: Props) {
-  const old = current?.decision
+  // What was on screen when it opened: a newer version read meanwhile is compared in the preview.
+  const [opened] = useState(current)
+  const old = opened?.decision
   const [subject, setSubject] = useState(old?.subject ?? initialSubject ?? '')
   const [summary, setSummary] = useState(old?.summary ?? '')
   const [responsible, setResponsible] = useState(old?.responsible ?? '')
@@ -72,7 +74,7 @@ export function DecisionEditor({
         onClose()
       },
       onError: async (error: unknown) => {
-        if (error instanceof ProjectError && (error.status === 403 || error.status === 404)) {
+        if (decisionRefused(error)) {
           onClose()
           await queryClient.invalidateQueries({ queryKey: decisionKey(scope) })
         }
@@ -114,6 +116,8 @@ export function DecisionEditor({
         }
       : edit
 
+  const replaced = current?.version !== opened?.version && !save.isPending
+
   const canPreview =
     Boolean(proposal.subject && proposal.reason) &&
     !operations.some(
@@ -154,6 +158,11 @@ export function DecisionEditor({
       }
     >
       <ModalBody className="space-y-3">
+        {replaced && (
+          <p role="status" className="text-warning">
+            {t('This decision was replaced.')}
+          </p>
+        )}
         {review ? (
           <DecisionReview
             scope={scope}
@@ -188,7 +197,7 @@ export function DecisionEditor({
                   onChange={setResponsible}
                   limit={100}
                 />
-                <DecisionFields before={current} operations={operations} onChange={setOperations} />
+                <DecisionFields before={opened} operations={operations} onChange={setOperations} />
               </>
             )}
             <DecisionInput label={t('Reason')} value={reason} onChange={setReason} limit={300} />

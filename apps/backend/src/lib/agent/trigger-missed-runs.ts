@@ -52,6 +52,7 @@ export function findMissedRun(
     | 'scheduleEffectiveAt'
     | 'lastFiredAt'
     | 'lastRunAt'
+    | 'reserveSlot'
   >,
   now: Date,
   legacyFloor: Date,
@@ -65,6 +66,7 @@ export function findMissedRun(
   )
 
   if (!expected || expected < triggerScheduleSince(trigger)) return null
+  if (trigger.reserveSlot && expected <= trigger.reserveSlot) return null
   if (!trigger.lastFiredAt && expected.getTime() < legacyFloor.getTime()) return null
   const lastFire = trigger.lastFiredAt ?? trigger.lastRunAt
 
@@ -107,6 +109,7 @@ async function claimMissedRun(
       $and: [
         triggerConfigRevisionFilter(trigger.configRevision ?? 0),
         { $or: [{ lastFiredAt: { $exists: false } }, { lastFiredAt: { $lt: expected } }] },
+        { $or: [{ reserveSlot: { $exists: false } }, { reserveSlot: { $lt: expected } }] },
       ],
     },
     entry,
@@ -116,7 +119,7 @@ async function claimMissedRun(
 
   // Only a new entry the history keeps on a Trigger with no marker opens an outage.
   if (!before || before.missedRunAt || anomalyOutcome(before, entry) !== 'added') return false
-  alertMissedRun(trigger, expected, deps.notify)
+  await alertMissedRun(trigger, expected, deps)
 
   return true
 }
@@ -171,6 +174,7 @@ export async function recordDroppedFire(
   fire: DroppedFire,
   deps = runDeps(),
   cause: TriggerRunAnomalyReason = 'did-not-run',
+  missingTool = false,
 ): Promise<void> {
   const { before, entry, opened } = await recordDroppedFireOnce(
     deps.triggers,
@@ -181,7 +185,7 @@ export async function recordDroppedFire(
   // A fire that never started was due at its slot; one cut off started when it arrived.
   const when = cause === 'did-not-run' && fire.dueAt ? entry.at : fire.firedAt
 
-  if (before && opened) alertMissedRun(before, when, deps.notify, cause)
+  if (before && opened) await alertMissedRun(before, when, deps, cause, missingTool)
 }
 
 /**
@@ -195,8 +199,6 @@ export async function sweepMissedTriggerRuns(
   now = new Date(),
   deps: MissedRunSweepDeps = { triggers: agentTriggers(), notify: notifyNudge },
 ): Promise<number> {
-  // A trigger that fired within the grace period cannot have missed a fire that is due
-  // only after it, so only the rest are worth a cron parse.
   const candidates = await deps.triggers
     .find({
       ...liveTriggerShapeFilter,
@@ -211,8 +213,7 @@ export async function sweepMissedTriggerRuns(
   let alerted = 0
 
   for (const trigger of candidates) {
-    // A cron parse takes milliseconds; yielding between rows keeps a long list
-    // from holding the event loop (and every Redis reply behind it) in one go.
+    // Keep long cron lists from blocking the event loop.
     await new Promise((resolve) => setImmediate(resolve))
     try {
       const expected = findMissedRun(trigger, now, legacyFloor)

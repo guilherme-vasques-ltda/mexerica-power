@@ -1,11 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { api } from '../../api'
 import { ApprovalReplyStatus } from '../../components/channels/ApprovalReplyStatus'
+import { NativeApprovalDetails } from '../../components/channels/NativeApprovalDetails'
+import { useRecordedApprovalDetails } from '../../components/channels/useRecordedApprovalDetails'
 import { useToolApproval } from '../../components/channels/useToolApproval'
 import { ToolApprovalDetails } from '../../components/channels/ToolApprovalDetails'
 import { locale, t } from '../../i18n'
 import { ApprovalCard } from '../../mexerica/approvals/ApprovalCard'
 import { ExpiredApprovals } from '../../mexerica/approvals/ExpiredApprovals'
+import { approvalMarks } from '../../mexerica/outside-signals/approval-marks'
 import { saysWhatItAsks, whatItAsks } from '../../mexerica/approvals/what-it-asks'
 import { useApprovalScroll } from '../../mexerica/inbox-approval/useApprovalScroll'
 import { ToolRiskNotice } from '../../mexerica/outside-signals/ToolRiskNotice'
@@ -42,8 +45,15 @@ export function ToolApprovalCard({
     description: request.body,
     input: request.input,
   }
-  const asks = whatItAsks(asked)
-  const { viewport, article, details, pageScroll, detailsHeight } = useApprovalScroll(
+  const details = useRecordedApprovalDetails(
+    teamId,
+    conversation.sessionId,
+    request.approvalNeedsDetails ? waitId : undefined,
+  )
+  const call = details.data?.call
+  const asks = whatItAsks(call ?? asked)
+  const risk = call ? approvalMarks(call).risk : request.risk
+  const { viewport, article, details: detailsRef, pageScroll, detailsHeight } = useApprovalScroll(
     !request.approvalTimedOut,
   )
   const detailsScroll = detailsHeight !== undefined
@@ -97,6 +107,7 @@ export function ToolApprovalCard({
             action={asks.action}
             known={saysWhatItAsks(asks)}
             partial={asks.cut}
+            incomplete={request.approvalNeedsDetails && (!call || typeof call.input === 'string')}
             explain={
               request.approvalExplainable && waitId
                 ? {
@@ -106,10 +117,10 @@ export function ToolApprovalCard({
                   }
                 : undefined
             }
-            beforeDetails={<ToolRiskNotice risk={request.risk} />}
+            beforeDetails={<ToolRiskNotice risk={risk} />}
             wrapDetails={(content) => (
               <div
-                ref={details}
+                ref={detailsRef}
                 tabIndex={detailsScroll ? 0 : undefined}
                 role={detailsScroll ? 'region' : undefined}
                 aria-label={detailsScroll ? t('Details') : undefined}
@@ -134,6 +145,13 @@ export function ToolApprovalCard({
               command={asks.command}
               changes={asks.changes}
             />
+            {details.data?.summary && <NativeApprovalDetails summary={details.data.summary} />}
+            {request.approvalNeedsDetails && !details.data && !reply.result?.ok && (
+              <NativeApprovalDetails
+                loading={!details.isError}
+                onRetry={details.isError ? () => void details.refetch() : undefined}
+              />
+            )}
           </ApprovalCard>
         )}
       </article>

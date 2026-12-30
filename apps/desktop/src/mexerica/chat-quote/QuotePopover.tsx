@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { Quote } from 'lucide-react'
+import { CircleHelp, Quote } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -22,18 +22,22 @@ export function QuotePopover({
   rootRef,
   active,
   onQuote,
+  onAskExcerpt,
   onSave,
+  onSelectProject,
 }: {
   rootRef: RefObject<HTMLElement | null>
   active: boolean
   onSave?: (selection: { messageId: string; text: string }) => void
   onQuote?: (quote: QuoteSelectionTarget) => void
+  onAskExcerpt?: (quote: QuoteSelectionTarget) => void
+  onSelectProject?: (quote: QuoteSelectionTarget) => void
 }) {
   const [candidate, setCandidate] = useState<ReadSelectionResult | null>(null)
   const popoverRef = useRef<HTMLDivElement | null>(null)
   const buttonRef = useRef<HTMLButtonElement | null>(null)
   const settleTimerRef = useRef<number | null>(null)
-  const enabled = active && Boolean(onQuote || onSave)
+  const enabled = active && Boolean(onQuote || onAskExcerpt || onSave || onSelectProject)
   const shown = enabled ? candidate : null
 
   const clearSettleTimer = useCallback(() => {
@@ -115,7 +119,7 @@ export function QuotePopover({
       const activeEl = document.activeElement
 
       if (activeEl instanceof Node && popoverRef.current.contains(activeEl)) {
-        if (activeEl === btn && btn.nextElementSibling) return
+        if (activeEl instanceof Element && activeEl.nextElementSibling) return
         clearSettleTimer()
         setCandidate(null)
 
@@ -154,7 +158,7 @@ export function QuotePopover({
       window.removeEventListener('scroll', onDismiss, true)
       window.removeEventListener('resize', onDismiss)
     }
-  }, [clearSettleTimer, enabled, syncSelection])
+  }, [clearSettleTimer, enabled, rootRef, syncSelection])
 
   useLayoutEffect(() => {
     const el = popoverRef.current
@@ -182,6 +186,12 @@ export function QuotePopover({
     height: window.innerHeight,
   })
 
+  const choose = (action?: (quote: QuoteSelectionTarget) => void) => {
+    action?.({ messageId: shown.messageId, authorName: shown.authorName, text: shown.text })
+    window.getSelection()?.removeAllRanges()
+    setCandidate(null)
+  }
+
   return createPortal(
     <div
       ref={popoverRef}
@@ -193,7 +203,7 @@ export function QuotePopover({
         top: `${String(fallbackPosition.top)}px`,
         left: `${String(fallbackPosition.left)}px`,
       }}
-      className="surface-raised fixed z-50 flex items-center rounded-lg border border-line-control bg-composer p-0.5 shadow-md transition-opacity duration-100 motion-reduce:transition-none"
+      className="surface-raised fixed z-50 flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center rounded-lg border border-line-control bg-composer p-0.5 shadow-md transition-opacity duration-100 motion-reduce:transition-none"
     >
       {onQuote && (
         <button
@@ -201,34 +211,45 @@ export function QuotePopover({
           type="button"
           aria-label={t('Quote')}
           onMouseDown={(event) => event.preventDefault()}
-          onClick={() => {
-            onQuote?.({
-              messageId: shown.messageId,
-              authorName: shown.authorName,
-              text: shown.text,
-            })
-            window.getSelection()?.removeAllRanges()
-            setCandidate(null)
-          }}
+          onClick={() => choose(onQuote)}
           className="flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-main transition-colors hover:bg-state-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-line-focus motion-reduce:transition-none"
         >
           <Quote className="h-3.5 w-3.5 shrink-0 text-secondary" strokeWidth={2} aria-hidden />
           <span>{t('Quote')}</span>
         </button>
       )}
+      {onAskExcerpt && (
+        <button
+          ref={!onQuote ? buttonRef : undefined}
+          type="button"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => choose(onAskExcerpt)}
+          className="flex min-h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-main hover:bg-state-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-line-focus"
+        >
+          <CircleHelp className="size-3.5 shrink-0 text-secondary" aria-hidden />
+          {t('Ask about this excerpt')}
+        </button>
+      )}
       {onSave && (
         <button
           type="button"
-          ref={onQuote ? undefined : buttonRef}
+          ref={onQuote || onAskExcerpt ? undefined : buttonRef}
           className="h-7 rounded-md px-2.5 text-xs font-medium hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-line-focus"
           onMouseDown={(event) => event.preventDefault()}
-          onClick={() => {
-            onSave({ messageId: shown.messageId, text: shown.fullText })
-            window.getSelection()?.removeAllRanges()
-            setCandidate(null)
-          }}
+          onClick={() => choose(() => onSave({ messageId: shown.messageId, text: shown.fullText }))}
         >
           {t('Wiki')}
+        </button>
+      )}
+      {onSelectProject && (
+        <button
+          type="button"
+          ref={onQuote || onAskExcerpt || onSave ? undefined : buttonRef}
+          className="h-7 rounded-md px-2.5 text-xs font-medium hover:bg-state-hover focus-visible:ring-1 focus-visible:ring-line-focus"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => choose(onSelectProject)}
+        >
+          {t('Create project')}
         </button>
       )}
     </div>,

@@ -3,7 +3,8 @@
 // All clients share the session queue. Releasing the active turn starts the next one.
 import { randomUUID } from 'node:crypto'
 
-import { agentMessages, hasBeenAnswered } from '@/lib/agent/db'
+import { agentMessages } from '@/lib/agent/db'
+import { isBerga } from '@/mexerica/berga/marker'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { buildPendingUserMessage, enqueuePendingUserMessage } from '@/lib/agent/pending-messages'
 import {
@@ -33,6 +34,7 @@ import { launchAcceptedChatTurn } from './chat-post-run'
 import { buildSlackBoundTurnPlan, findSlackBoundThread } from './chat-slack-bound'
 import { assertDecisionUnanswered } from './decision-reply'
 import { claimAgentRunForSession, createAgentRun } from './run-registry'
+import { freshSend, isAnsweredResend } from './session-queue-resend'
 import { queuedChatBody } from './session-queue-body'
 import { getFirstUserMessage } from './transcript'
 import { acceptAgentRun } from './turn-start-frame'
@@ -72,17 +74,6 @@ const QUEUED_ID = /^[\w-]{1,128}$/
 // What a direct send can store: its message becomes one Mongo document, capped
 // at 16 MB. A waiting message (inline photos included) sits in Redis until then.
 const MAX_QUEUED_MESSAGE_CHARS = 12_000_000
-
-/** A new message, not a continuation or a reply. */
-function freshSend({ body, ...args }: QueueableChat): boolean {
-  return (
-    !args.readOnlyResume &&
-    !body.resume &&
-    !body.resumeReason &&
-    !body.continueAfterInterruption &&
-    args.clientView.at(-1)?.role === 'user'
-  )
-}
 
 /**
  * The session claim when the message runs now, 'queued' when it waits. Null
@@ -161,11 +152,7 @@ export async function admitQueueableChat(
   let queued: boolean
 
   try {
-    if (
-      release &&
-      !args.context.decisionReplyTo &&
-      (await hasBeenAnswered(sessionId, owner, message.id))
-    ) {
+    if (release && (await isAnsweredResend(args))) {
       release()
 
       return { mode: 'queued' }
@@ -228,8 +215,14 @@ export async function launchQueuedChatTurn(
   const sessionId = conversation.sessionId
   const teamId = conversation.teamId
   const actorUserId = item.actorUserId ?? conversation.userId
-  // Mexerica: said by its owner in a live call, now or while the Bot was busy: their own request.
-  const signedIn = voiceOriginOf(item.metadata) !== undefined && item.chat.signedIn === true
+  // An explicit review choice and a live call keep their server-recorded app provenance.
+  const ownerReview =
+    isBerga(conversation) &&
+    item.source === 'app' &&
+    item.actorUserId === conversation.userId &&
+    item.metadata?.modelHint?.required === true
+  const signedIn =
+    item.chat.signedIn === true && (ownerReview || voiceOriginOf(item.metadata) !== undefined)
 
   if (!teamId) throw new Error('A queued message lost its conversation team.')
   await assertNotBlocked(actorUserId, conversation.userId)

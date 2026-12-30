@@ -30,7 +30,8 @@ export function AgendaSuggestion({
   userId,
   offerId,
   onDismiss,
-}: AgendaScope & { offerId: string; onDismiss: () => void }) {
+  onSaved,
+}: AgendaScope & { offerId: string; onDismiss: () => void; onSaved: () => void }) {
   const [phase, setPhase] = useState<'offer' | 'confirm' | 'preview'>('offer')
   const [schedule, setSchedule] = useState(false)
   const [zone] = useState(viewerTimeZone)
@@ -140,7 +141,7 @@ export function AgendaSuggestion({
               return { existing, dedupeKey }
             },
             onOpen: (id) => showBotTrigger(botId, id),
-            onSaved: onDismiss,
+            onSaved,
           }}
           onClose={() => setSchedule(false)}
         />

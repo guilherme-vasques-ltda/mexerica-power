@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { postAsAgent, wakeChannelAgents } from '@/lib/agent/channel-chat'
 import { agentConversations, agentMessages, getConversationBySessionId } from '@/lib/agent/db'
 import { assertNotGuestChat, guestHiddenPosts, ownRead } from '@/lib/agent/db/bot-guests'
@@ -6,6 +7,7 @@ import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
+import { groupBotPause } from '@/mexerica/group-bot-pause/state'
 
 import { refuseAgentIntoReserved } from './reserved-guard'
 
@@ -54,13 +56,17 @@ export async function readAsBot(c: BotContext, botSessionId: string) {
 
   if (!Number.isInteger(after))
     throw new AppError(400, 'invalid_request', 'after must be a message index')
+  const pause = groupBotPause(channel, bot.sessionId)
   const hidden = await guestHiddenPosts(channel.sessionId, bot.sessionId, bot.userId)
   const docs = await agentMessages()
     .find({
       ...(hidden ? { $nor: hidden } : {}),
       sessionId: channel.sessionId,
       userId: channel.userId,
-      index: { $gt: after },
+      index: {
+        $gt: Math.max(after, (pause?.skipBefore ?? 0) - 1),
+        ...(pause?.paused ? { $lt: pause.paused.from } : {}),
+      },
     })
     .sort({ index: 1 })
     .limit(READ_PAGE + 1)

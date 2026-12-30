@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import type { Decision, DecisionSnapshot } from '@/mexerica/projects/decision'
 import type { HybridVector } from '@/mexerica/memory-hybrid/rank'
+import type { DeadlineCheck } from '@/mexerica/projects/agreements/service'
 import type { Grant } from './access'
 
 export const inputSchema = z
@@ -36,6 +37,7 @@ export type NotebookEntry = Pick<
   /** A project's notebook (MEP-501), read by the project; "me" is sealed by the author's device. */
   audience?: 'project' | 'me'
   projectId?: string
+  deadlineCheck?: DeadlineCheck
   wikiOrigin?: import('../wiki-source').Origin
   contentRevision?: number
   revisionRecordedAtVersion?: number

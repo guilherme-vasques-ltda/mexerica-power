@@ -21,7 +21,7 @@ function notify() {
   for (const listener of listeners) listener()
 }
 
-function subscribe(listener: () => void): () => void {
+export function subscribeBroadcastMode(listener: () => void): () => void {
   listeners.add(listener)
 
   return () => {
@@ -64,5 +64,5 @@ export function toggleBroadcastMode(): void {
 }
 
 export function useBroadcastModeEnabled(): boolean {
-  return useSyncExternalStore(subscribe, getBroadcastMode, () => false)
+  return useSyncExternalStore(subscribeBroadcastMode, getBroadcastMode, () => false)
 }
