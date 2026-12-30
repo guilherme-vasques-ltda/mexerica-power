@@ -22,7 +22,7 @@ import type { SkybergaGrant } from '../../../../../../packages/skyberga/src/v1.3
 import type { DraftCheck } from './step-draft.ts'
 
 export type FakeControl = AxFacts & {
-  automationId?: string
+  automation_id?: string
   /** What was typed into it. */
   value?: string
   /** The control that holds it, by position in the window. */
@@ -212,19 +212,14 @@ export async function fakeSession(
       windowTitle: window.title,
       site: window.site,
       nodes: window.controls.map(
-        (
-          { role, label, title, description, value, inside, row, frame, automationId },
-          index,
-        ) => ({
+        ({ label, title, value, inside, row, frame, ...facts }, index) => ({
+          ...facts,
           index,
           parent_index: inside ?? null,
           depth: inside === undefined ? 0 : 1,
-          role,
           // As the driver does: a field with no name of its own gets what was typed in it.
           label: label ?? value,
-          title: title ?? (role.startsWith('AXText') ? label : undefined),
-          description,
-          ...(automationId && { automation_id: automationId }),
+          title: title ?? (facts.role.startsWith('AXText') ? label : undefined),
           frame: frame ?? { x: 10, y: 10 + (row ?? index) * 30, width: 200, height: 20 },
           element_token: id + ':' + String(index),
         }),

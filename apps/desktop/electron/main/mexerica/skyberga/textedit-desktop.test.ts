@@ -22,7 +22,7 @@ async function atSaveSheet(bundle = 'com.apple.TextEdit') {
       {
         role: 'AXTextField',
         label: 'Save As:',
-        automationId: 'saveAsNameTextField',
+        automation_id: 'saveAsNameTextField',
         inside: 0,
       },
       { role: 'AXButton', label: 'Save', inside: 0 },
@@ -81,7 +81,7 @@ for (const mode of ['unknown app', 'wrong sheet', 'explicit send', 'terminal']) 
           : undefined
     const { run, mac, window, notices, atDesktop } = await atSaveSheet(bundle)
 
-    if (mode === 'wrong sheet') delete window.controls[1]!.automationId
+    if (mode === 'wrong sheet') delete window.controls[1]!.automation_id
     const shortcut = {
       action: 'keys',
       keys: 'cmd+shift+d',
@@ -117,7 +117,7 @@ for (const changed of ['window', 'sheet']) {
       set(next: string) {
         value = next
         if (changed === 'window') window.id++
-        else delete window.controls[1]!.automationId
+        else delete window.controls[1]!.automation_id
       },
     })
     const result = await run([fileName, { action: 'keys', keys: 'cmd+shift+d' }])
