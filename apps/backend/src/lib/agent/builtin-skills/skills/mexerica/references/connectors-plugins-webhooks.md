@@ -217,3 +217,5 @@ A linked GitHub issue wakes its Task on assignment, closing and reopening. A clo
 ### Email commitments in Berga (preview, off by default)
 
 Turn on **Email** in Berga’s notices. With direct Gmail read access, open an eligible one-to-one message and choose **Reminder**, or use the private chat’s follow-up controls. Confirm the condition and the local deadline, and allow reading the selected conversation including Sent. Berga checks even while the app is closed. The private Tower shows the same card on Desktop, iPhone and Android. On Desktop you can edit the schedule and copy a draft. Turning off Email, its notices or the connection ends the watch. See the Berga guide for the difference between replies and numbered approvals.
+
+On Desktop, an official connector account that offers access review lets you change several Agent switches, then choose **Review changes**. Check who gains, loses or keeps access to that account before choosing **Save access**. If the account changed elsewhere, check the current switches again. Access for new Agents remains a separate switch. Older servers save each Agent switch immediately.
