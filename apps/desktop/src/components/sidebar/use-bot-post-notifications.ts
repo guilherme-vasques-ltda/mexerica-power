@@ -6,12 +6,12 @@ import { api } from '../../api'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { toGraphemes } from '../../lib/graphemes'
+import { listPollMs } from '../../mexerica/chat-relist/listPace'
 import { currentVoiceToTextAccount } from '../../mexerica/voice/voice-to-text'
 import { useAgentChanges } from '../channels/agentChanges'
 
 import { agentSessionsQuery } from './agentSessions'
 import { freshBotPosts, seenActivity } from './botPostNotice'
-import { AGENT_SESSIONS_POLL_MS } from './state'
 
 import type { SeenActivity } from './botPostNotice'
 
@@ -28,7 +28,7 @@ export function useBotPostNotifications(teamId: string) {
   useAgentChanges(teamId)
   const { data: rows } = useQuery({
     ...agentSessionsQuery(teamId),
-    refetchInterval: () => (document.hidden ? POLL_MS : AGENT_SESSIONS_POLL_MS),
+    refetchInterval: ({ state }) => (document.hidden ? POLL_MS : listPollMs(teamId, state.data)),
     refetchIntervalInBackground: true,
     // A retry would pause until the window is focused; the next poll is the retry.
     retry: false,

@@ -58,7 +58,7 @@
     <string name="onboarding_tools_monitoring">Monitoramento</string>
     <string name="onboarding_tools_more">AWS, Grafana, bancos de dados e mais de 20 se conectam pelo Mexerica no seu computador.</string>
     <string name="onboarding_notifications_title">Saiba quando seu Agente precisa de você</string>
-    <string name="onboarding_notifications_detail">Acompanhe o trabalho em andamento na Tela de Bloqueio e receba uma notificação quando terminar ou precisar de uma resposta.</string>
+    <string name="onboarding_notifications_detail">Receba uma notificação quando o trabalho do seu Agente terminar ou precisar de uma resposta, e responda direto por ela.</string>
     <string name="onboarding_notifications_date">sexta-feira, 20 de novembro</string>
     <string name="onboarding_notifications_now">agora</string>
     <string name="onboarding_notifications_standup_done">Concluído. 5 pontos principais e 2 tarefas.</string>

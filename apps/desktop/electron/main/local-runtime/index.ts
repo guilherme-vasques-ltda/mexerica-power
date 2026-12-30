@@ -270,7 +270,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       version: () => app.getVersion(),
       state: getUpdaterState,
       ready: readyUpdate,
-      install: installUpdate,
+      install: () => void installUpdate(),
       autoInstall: { read: readAutoInstall, write: writeAutoInstall },
       changed: () => tunnel?.sendStatus(),
     })
@@ -576,7 +576,9 @@ export function initLocalRuntime(): void {
           server: account.api,
         }),
       )
-    else if (previous && leaves(account, previous)) enginePoints?.forget(dataDir())
+    // Starting with nobody signed in: whoever left did so before this began to follow.
+    else if (previous ? leaves(account, previous) : authSession.settled())
+      enginePoints?.forget(dataDir())
     mexericaAi.follow(account.token ? account.userId : null)
     const ready = controller.setUser(userId)
 

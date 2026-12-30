@@ -81,8 +81,8 @@
     <string name="connectors_personal_disconnect_failed">%1$s konnte nicht getrennt werden</string>
     <string name="connectors_personal_google_client">Benötigt einen Google OAuth-Client in den Teameinstellungen.</string>
     <string name="connectors_personal_disconnect_account">%1$s wird getrennt und die Berechtigung beim Anbieter widerrufen. Deine anderen Konten bleiben verbunden. Agenten und Aufträge, die %1$s genutzt haben, müssen ggf. ein anderes Konto wählen.</string>
-    <string name="connectors_personal_disconnect_google">Deine Agenten und deine Aufträge haben keinen Zugriff mehr. Google widerruft die Gewährung, sobald weder Gmail noch Google Drive verbunden sind.</string>
-    <string name="connectors_personal_disconnect_neutral">%1$s ist nicht verbunden. Agenten und Aufträge, die es verwendet haben, verlieren den Zugriff.</string>
+    <string name="connectors_personal_disconnect_google">Deine Agenten und deine Aufträge haben keinen Zugriff mehr. Google widerruft die Berechtigung, sobald weder Gmail noch Google Drive verbunden sind.</string>
+    <string name="connectors_personal_disconnect_neutral">%1$s wird getrennt. Agenten und Aufträge, die es verwendet haben, verlieren den Zugriff.</string>
     <string name="connectors_category_all">Alle</string>
     <string name="connectors_status_connected">Verbunden</string>
     <string name="connectors_available_title">Verfügbar</string>

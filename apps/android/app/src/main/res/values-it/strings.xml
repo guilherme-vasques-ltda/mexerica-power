@@ -39,7 +39,7 @@
     <string name="reply_failed_usage">Limite di utilizzo raggiunto.</string>
     <string name="reply_failed_timeout">L’Agente ha impiegato troppo a rispondere.</string>
     <string name="reply_failed_opencode_config">Mexerica su questo computer non è aggiornato. Aggiorna l’app.</string>
-    <string name="reply_failed_no_model">Nessun modello scelto. Collega un’IA o scegli un modello per questo Agente.</string>
+    <string name="reply_failed_no_model">Nessun modello scelto. Collega un’IA o scegli un modello per questo Agente, quindi invia di nuovo il messaggio.</string>
     <string name="reply_failed_unknown">L’Agente non ha potuto rispondere.</string>
     <string name="reply_failed_chat_model_incompatible">Questo modello non permette di conversare. Scegli un altro modello.</string>
 </resources>

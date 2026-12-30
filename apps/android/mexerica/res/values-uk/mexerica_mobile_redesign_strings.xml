@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mexerica_home_my_agents">Мої агенти</string>
+    <string name="mexerica_home_my_agents">Мої Агенти</string>
     <string name="mexerica_nav_agents">Агенти</string>
     <string name="mexerica_drawer_accounts">Мої акаунти</string>
     <string name="mexerica_drawer_shortcuts">Ярлики</string>

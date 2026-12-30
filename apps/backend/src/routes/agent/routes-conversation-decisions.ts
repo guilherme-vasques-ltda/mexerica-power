@@ -2,13 +2,12 @@
 import { z } from 'zod'
 
 import { agent } from './router'
-import { readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
+import { assertCanAnswer, readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
 
 import { getReadableConversation } from '@/lib/agent/db'
 import { snoozeInputRequest } from '@/lib/agent/db/pending-decision'
 import { answerDecision, dismissDecision } from '@/lib/agent/decision-answer'
 import { answerWithSameScreen } from '@/lib/agent/decision-same-screen'
-import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
@@ -47,8 +46,7 @@ agent.post('/conversations/:sessionId/decisions/:toolCallId/resolve', async (c) 
   const conversation = await getReadableConversation(sessionId, userId, teamId)
 
   if (!conversation) throw new AppError(404, 'not_found', 'Conversation not found')
-  if (!(await canReplyIn(conversation, userId)))
-    throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
+  await assertCanAnswer(conversation, userId)
   const body = resolveBody.safeParse(await c.req.json().catch(() => null))
 
   if (!toolCallId || toolCallId.length > 200 || !body.success)
@@ -105,6 +103,7 @@ agent.post('/conversations/:sessionId/decisions/:requestId/snooze', async (c) =>
   if (!conversation) throw new AppError(404, 'not_found', 'Conversation not found')
   if (conversation.userId !== userId)
     throw new AppError(403, 'forbidden', 'Only the owner can snooze a question in their Inbox')
+  await assertCanAnswer(conversation, userId)
   const body = snoozeBody.safeParse(await c.req.json().catch(() => null))
   const until = body.success && body.data.until ? new Date(body.data.until) : null
   const wait = until ? until.getTime() - Date.now() : 0
@@ -130,8 +129,7 @@ agent.post('/conversations/:sessionId/decisions/:requestId/explain', async (c) =
 
   if (!conversation?.teamId || requestId.length > 200)
     throw new AppError(404, 'not_found', 'Conversation not found')
-  if (!(await canReplyIn(conversation, userId)))
-    throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
+  await assertCanAnswer(conversation, userId)
   const { sender } = await createMessageMetadata(userId, 'nuphos')
 
   await explainDecision({
@@ -170,8 +168,7 @@ agent.post('/conversations/:sessionId/decisions/:requestId/answer', async (c) =>
       !(await resolveBotTopicRoot(conversation)))
   )
     throw new AppError(404, 'not_found', 'Conversation not found')
-  if (!(await canReplyIn(conversation, userId)))
-    throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
+  await assertCanAnswer(conversation, userId)
   const body = answerBody.safeParse(await c.req.json().catch(() => null))
 
   if (!body.success || requestId.length > 200)

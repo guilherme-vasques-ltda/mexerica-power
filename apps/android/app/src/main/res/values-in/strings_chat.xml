@@ -232,4 +232,6 @@
     <string name="chat_trigger_run_paused">Otomatisasi ini dijeda dan tetap dijeda setelah dijalankan.</string>
     <string name="chat_trigger_run_started">Otomatisasi dimulai. Jika Agen sedang sibuk, otomatisasi berjalan begitu Agen senggang.</string>
     <string name="chat_trigger_run_failed">Tidak dapat menjalankan otomatisasi</string>
+    <string name="attachment_ref_image">Gambar %1$d</string>
+    <string name="attachment_ref_video">Video %1$d</string>
 </resources>
