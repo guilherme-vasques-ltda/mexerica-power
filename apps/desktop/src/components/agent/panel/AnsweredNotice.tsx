@@ -176,14 +176,20 @@ function AnsweredLine({
                 options.length > 0 ? 'mt-2' : 'mt-3',
               )}
             >
-              {answer}
+              {answer.replace(/\[Image #(\d+)\]/gu, (reference, n: string) =>
+                files?.[Number(n) - 1] ? `${t('Image')} #${n}` : reference,
+              )}
             </div>
           )}
           {!!files?.length && (
             <div className="mt-2">
               <ul className="space-y-1 break-all text-xs text-secondary">
-                {files.map(({ fileName, groupId }) => (
-                  <li key={groupId}>{fileName}</li>
+                {files.map(({ fileName, groupId }, index) => (
+                  <li key={groupId}>
+                    {answer.includes(`[Image #${String(index + 1)}]`) &&
+                      `${t('Image')} #${String(index + 1)} · `}
+                    {fileName}
+                  </li>
                 ))}
               </ul>
               {teamId && (

@@ -4,10 +4,22 @@ import { File, Paperclip, X } from 'lucide-react'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
+import { photoIds } from './photoText'
+
 import type { AnswerFiles } from './useAnswerFiles'
 
-export function AnswerFilesRow({ index, upload }: { index: number; upload: AnswerFiles }) {
+export function AnswerFilesRow({
+  index,
+  upload,
+  text,
+}: {
+  index: number
+  upload: AnswerFiles
+  text: string
+}) {
   if (!upload.available) return null
+
+  const images = [...new Set(photoIds(text))]
 
   return (
     <div className="flex min-w-0 flex-col items-start gap-1.5">
@@ -16,6 +28,7 @@ export function AnswerFilesRow({ index, upload }: { index: number; upload: Answe
         .map((file) => {
           const expired = upload.expired(file)
           const uploading = file.state === 'uploading'
+          const number = images.indexOf(file.id) + 1
 
           return (
             <div
@@ -24,6 +37,7 @@ export function AnswerFilesRow({ index, upload }: { index: number; upload: Answe
             >
               <File aria-hidden className="size-3.5 shrink-0 text-tertiary" />
               <span className="min-w-0 flex-1 break-all" title={file.name}>
+                {number > 0 && `${t('Image')} #${String(number)} · `}
                 {file.name}
               </span>
               {uploading && (

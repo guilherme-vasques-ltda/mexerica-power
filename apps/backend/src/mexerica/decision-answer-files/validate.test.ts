@@ -71,9 +71,20 @@ beforeEach(() => {
 })
 
 test('the uploaded image resolves only as the file answer to the second question', async () => {
-  const rows = await validateAnswerAttachments(expected)
+  const rows = await validateAnswerAttachments({
+    ...expected,
+    answer: {
+      questions: [
+        { choices: ['Blue'] },
+        { text: 'Use the cut of [Image #1] and the color of [Image #2].', attachments: [two, one] },
+      ],
+    },
+  })
 
-  expect(rows).toMatchObject([{ index: 1, part: { groupId: one } }])
+  expect(rows).toMatchObject([
+    { index: 1, part: { groupId: two } },
+    { index: 1, part: { groupId: one } },
+  ])
   expect(lookups).toMatchObject([
     {
       teamId: expect.anything(),
@@ -84,11 +95,13 @@ test('the uploaded image resolves only as the file answer to the second question
       label: expectedLabel,
       direction: 'upload',
     },
+    { label: expectedLabel },
   ])
   const delivered = await decisionAnswerMessage(
     {
       id: 'answer',
-      renderedText: 'Answer:\n- Color? → Blue\n- Reference? → (files attached)\nContinue.',
+      renderedText:
+        'Answer:\n- Color? → Blue\n- Reference? → Use the cut of [Image #1] and the color of [Image #2].\nContinue.',
       source: 'agent.resource',
       receivedAt: '',
       actorUserId: 'owner',
@@ -102,9 +115,16 @@ test('the uploaded image resolves only as the file answer to the second question
   expect(delivered.parts).toMatchObject([
     {
       type: 'text',
-      text: expect.stringContaining(`Question 2 has an attached file in transfer group ${one}`),
+      text: expect.stringContaining(
+        `Question 2 attachment 1 is in transfer group ${two}. If the answer uses [Image #1]`,
+      ),
     },
   ])
+  expect(delivered.parts[0]).toMatchObject({
+    text: expect.stringContaining(
+      `Question 2 attachment 2 is in transfer group ${one}. If the answer uses [Image #2]`,
+    ),
+  })
 })
 
 test('a file prepared for a different card, revision or question is refused', async () => {

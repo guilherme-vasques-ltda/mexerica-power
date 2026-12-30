@@ -19,12 +19,14 @@ const complete = new Map<string, (value: AttachmentReference) => void>()
 const { DecisionOptions } = await import('./DecisionOptions')
 const { CurrentUserContext } = await import('../../../hooks/useCurrentUser')
 
-test('only the second answer receives files and replacing a file in progress discards it', async () => {
+test('keeps files with their answer and saves inline images in sentence order, including replacement and removal', async () => {
   const dom = new Window()
 
   Object.assign(dom, {
     api: {
       selectLocalFile: async () => selection,
+      getPathForFile: (file: File) => `/local/${file.name}`,
+      readImageAttachment: async () => null,
       mexericaDictationAccount: async () => null,
       mexericaAttachmentScope: async () => 'session',
       mexericaUploadAttachment: async (request: AttachmentUpload) => {
@@ -121,6 +123,102 @@ test('only the second answer receives files and replacing a file in progress dis
     await render(5)
     expect(box.textContent).not.toContain('new.png')
     expect(answers).toHaveLength(1)
+
+    await click('Blue')
+    const editor = box.querySelector<HTMLElement>('[contenteditable]')!
+
+    await act(async () => {
+      editor.textContent = 'Use the cut of and the color of.'
+      editor.dispatchEvent(new dom.Event('input', { bubbles: true }))
+    })
+    async function paste(file: string, caret: string) {
+      await act(async () => {
+        const node = [...editor.childNodes].find(
+          (child) => child.nodeType === dom.Node.TEXT_NODE && child.textContent?.includes(caret),
+        )!
+        const range = dom.document.createRange()
+
+        range.setStart(node, node.textContent!.indexOf(caret) + caret.length)
+        range.collapse(true)
+        dom.getSelection().removeAllRanges()
+        dom.getSelection().addRange(range)
+        const data = new dom.DataTransfer()
+
+        data.items.add(new dom.File(['pixels'], file, { type: 'image/png' }))
+        editor.dispatchEvent(
+          new dom.ClipboardEvent('paste', { clipboardData: data, bubbles: true }),
+        )
+      })
+    }
+
+    // Insert the second instruction's reference first, then complete its upload last.
+    await paste('late.png', 'color of')
+    await paste('first.png', 'cut of')
+    expect(editor.textContent).toMatch(/cut of Image #1 .*color of Image #2/)
+    const late = uploaded.find((item) => item.path === '/local/late.png')!
+    const replaceLate = [...box.querySelectorAll('button')].find(
+      (control) =>
+        control.textContent === 'Replace' &&
+        control.parentElement?.textContent?.includes('late.png'),
+    )!
+
+    selection = ['/local/replacement.png']
+    await act(async () => replaceLate.click())
+    expect(cancelled).toContain(late.uploadId)
+    await finish('/local/late.png', 'late')
+    await finish('/local/first.png', 'first')
+    expect(button('Send')?.disabled ?? true).toBe(true)
+    await finish('/local/replacement.png', 'replacement')
+    expect(editor.querySelectorAll('[data-answer-photo]')[1]?.getAttribute('title')).toBe(
+      'replacement.png',
+    )
+    const select = (all: boolean) => {
+      const range = dom.document.createRange()
+
+      range.selectNodeContents(editor)
+      if (!all) range.collapse(false)
+      dom.getSelection().removeAllRanges()
+      dom.getSelection().addRange(range)
+    }
+    await act(async () => {
+      select(false)
+      const data = new dom.DataTransfer()
+
+      data.setData('text/plain', ' Keep it.')
+      data.setData('text/html', '<strong>Keep it.</strong>')
+      editor.dispatchEvent(new dom.ClipboardEvent('paste', { clipboardData: data, bubbles: true }))
+      editor.dispatchEvent(
+        new dom.KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }),
+      )
+    })
+    expect(answers).toHaveLength(1)
+    expect(editor.querySelector('strong')).toBeNull()
+    select(true)
+    const copied = new dom.DataTransfer()
+
+    editor.dispatchEvent(new dom.ClipboardEvent('copy', { clipboardData: copied, bubbles: true }))
+    expect(copied.getData('text/html')).toBe('')
+    expect(copied.getData('text/plain')).toContain('Keep it.')
+    expect(copied.getData('text/plain')).not.toContain('/local/')
+    await click('Send')
+    expect(answers.at(-1)).toEqual({
+      questions: [
+        { choices: ['Blue'] },
+        {
+          text: 'Use the cut of [Image #1] and the color of [Image #2]. Keep it.',
+          attachments: ['first', 'replacement'],
+        },
+      ],
+    })
+
+    // Removing an inline chip removes the file and closes the numbering gap.
+    await act(async () => {
+      editor.querySelector('[data-answer-photo]')!.remove()
+      editor.dispatchEvent(new dom.Event('input', { bubbles: true }))
+    })
+    expect(editor.textContent).not.toContain('Image #2')
+    await click('Send')
+    expect(answers.at(-1)?.questions?.[1]?.attachments).toEqual(['replacement'])
   } finally {
     await act(async () => root.unmount())
     await dom.happyDOM.close()

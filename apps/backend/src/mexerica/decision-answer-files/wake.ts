@@ -3,6 +3,7 @@ import { getTeamMembership } from '@/lib/identity'
 
 import { privateAnswerConversation } from './scope'
 
+import type { AnswerAttachment } from './validate'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 import type { UIMessage } from 'ai'
@@ -22,12 +23,7 @@ export async function decisionAnswerMessage(
     privateAnswerConversation(conversation, actor) &&
     Boolean(await getTeamMembership(actor, conversation.teamId))
   const instruction = included
-    ? files
-        .map(
-          ({ index, part }) =>
-            `Question ${String(index + 1)} has an attached file in transfer group ${part.groupId}. Pull it with the file-transfer skill.`,
-        )
-        .join(' ')
+    ? attachmentInstructions(files)
     : files.length > 0
       ? 'The files offered with this answer are no longer available to this conversation.'
       : ''
@@ -56,4 +52,19 @@ export async function decisionAnswerMessage(
       },
     ],
   }
+}
+
+// The desktop sends references in their written order, then any unmarked attachments.
+export function attachmentInstructions(files: readonly AnswerAttachment[]) {
+  const numbers = new Map<number, number>()
+
+  return files
+    .map(({ index, part }) => {
+      const number = (numbers.get(index) ?? 0) + 1
+
+      numbers.set(index, number)
+
+      return `Question ${String(index + 1)} attachment ${String(number)} is in transfer group ${part.groupId}. If the answer uses [Image #${String(number)}], it refers to this attachment. Pull it with the file-transfer skill.`
+    })
+    .join(' ')
 }

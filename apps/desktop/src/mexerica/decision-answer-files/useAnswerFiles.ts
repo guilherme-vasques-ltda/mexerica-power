@@ -1,10 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useRef, useState } from 'react'
 
-import { sentDrafts, touchDraft } from './drafts.ts'
+import { interruptDraftUploads, sentDrafts, touchDraft } from './drafts.ts'
+import { orderAnswerFiles } from './photoText.ts'
 
 import { api } from '../../api'
 import { accountScoped } from '../../app/accountStorage'
+import { isImageAttachmentPath } from '../../components/agent/panel/attachments'
 import { clipboardFiles, saveClipboardFiles } from '../../components/agent/panel/composerClipboard'
 import { fileNameFromPath } from '../../components/agent/panel/textUtils'
 import { toast } from '../../components/ui/toast'
@@ -17,7 +19,6 @@ import type {
   DecisionQuestion,
   QuestionState,
 } from '../../components/agent/panel/decisionFormModel'
-import type { ClipboardEvent } from 'react'
 
 export type AnswerFilesPlace = {
   teamId: string
@@ -28,6 +29,8 @@ export type AnswerFilesPlace = {
 export type AnswerFile = {
   index: number
   id: string
+  transferId: string
+  inline?: boolean
   name: string
   path: string
   progress: number
@@ -58,6 +61,7 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
   const files = draft.key === key ? draft.files : (sentDrafts.get(key)?.files ?? [])
   const state = useRef<Draft>({ key, files })
   const active = useRef(new Set<string>())
+  const [preparing, setPreparing] = useState<readonly { key: string; index: number }[]>([])
   const nextExpiry = Math.min(...files.map(expires).filter((at) => at > now))
 
   state.current = { key, files }
@@ -78,12 +82,13 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
 
       if (state.current.key !== key || !active.current.has(uploadId)) return
       change((files) =>
-        files.map((file) => (file.id === uploadId ? { ...file, progress: percent } : file)),
+        files.map((file) => (file.transferId === uploadId ? { ...file, progress: percent } : file)),
       )
     })
 
     return () => {
       unsubscribe()
+      interruptDraftUploads(key, active.current)
       for (const id of active.current.keys()) cancel(id)
       active.current.clear()
     }
@@ -94,25 +99,28 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
     const next = { key, files: update(state.current.files) }
 
     state.current = next
-    if (place && sentDrafts.has(key)) touchDraft(key, place, next.files)
+    if (place) touchDraft(key, place, next.files)
     setDraft(next)
   }
 
   function remove(id: string) {
-    active.current.delete(id)
-    cancel(id)
+    const file = state.current.files.find((item) => item.id === id)
+
+    if (!file || state.current.key !== key) return
+    active.current.delete(file.transferId)
+    cancel(file.transferId)
     change((list) => list.filter((file) => file.id !== id))
   }
 
   async function upload(file: AnswerFile) {
     if (!place || !userId || !key) return
-    active.current.add(file.id)
+    active.current.add(file.transferId)
     try {
       const scope = await window.api.mexericaAttachmentScope(userId)
 
-      if (state.current.key !== key || !active.current.has(file.id)) return
+      if (state.current.key !== key || !active.current.has(file.transferId)) return
       const reference = await window.api.mexericaUploadAttachment({
-        uploadId: file.id,
+        uploadId: file.transferId,
         teamId: place.teamId,
         sessionId: place.sessionId,
         userId,
@@ -121,41 +129,50 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
         answer: { requestId: place.requestId, revision: place.revision, index: file.index },
       })
 
-      if (active.current.has(file.id))
+      if (active.current.has(file.transferId))
         change((list) =>
-          list.map((item) => (item.id === file.id ? { ...item, state: 'ready', reference } : item)),
+          list.map((item) =>
+            item.transferId === file.transferId ? { ...item, state: 'ready', reference } : item,
+          ),
         )
     } catch (error) {
-      if (active.current.has(file.id)) {
+      if (active.current.has(file.transferId)) {
         change((list) =>
-          list.map((item) => (item.id === file.id ? { ...item, state: 'failed' } : item)),
+          list.map((item) =>
+            item.transferId === file.transferId ? { ...item, state: 'failed' } : item,
+          ),
         )
         toast.apiError(t('Upload failed'), error, {
           fallback: t('Check your connection and try again.'),
         })
       }
     } finally {
-      active.current.delete(file.id)
+      active.current.delete(file.transferId)
     }
   }
 
-  function add(index: number, paths: string[]) {
-    if (!key || state.current.key !== key) return
+  function add(index: number, paths: string[], inline = false) {
+    if (!key || state.current.key !== key) return []
     const existing = state.current.files
     const next: AnswerFile[] = [...new Set(paths)]
       .filter((path) => !existing.some((file) => file.index === index && file.path === path))
       .slice(0, MAX_FILES - existing.length)
-      .map((path) => ({
-        index,
-        id: crypto.randomUUID(),
-        name: fileNameFromPath(path),
-        path,
-        state: 'uploading',
-        progress: 0,
-      }))
+      .map((path) => newFile(index, path, inline))
 
     change((list) => [...list, ...next])
     for (const file of next) void upload(file)
+
+    return next
+  }
+
+  function replace(file: AnswerFile, path: string) {
+    if (state.current.key !== key || !state.current.files.some(({ id }) => id === file.id)) return
+    active.current.delete(file.transferId)
+    cancel(file.transferId)
+    const next = { ...newFile(file.index, path, file.inline), id: file.id }
+
+    change((list) => list.map((item) => (item.id === file.id ? next : item)))
+    void upload(next)
   }
 
   async function choose(index: number, replaceId?: string) {
@@ -164,30 +181,51 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
       const paths = await api.selectLocalFile()
 
       if (!paths.length || state.current.key !== key) return
-      if (replaceId) remove(replaceId)
-      add(index, paths)
+      if (!replaceId) {
+        add(index, paths)
+
+        return
+      }
+      const file = state.current.files.find((item) => item.id === replaceId)
+
+      if (!file) return
+      if (file.inline && (paths.length !== 1 || !isImageAttachmentPath(paths[0]!))) {
+        toast.error(t('Could not attach files'))
+
+        return
+      }
+      replace(file, paths[0]!)
     } catch (error) {
       toast.apiError(t('Could not open file picker'), error)
     }
   }
 
-  function paste(index: number, event: ClipboardEvent) {
+  function paste(index: number, clipboard: DataTransfer, stillEditing: () => boolean) {
     if (!key || !window.api?.mexericaUploadAttachment) return
-    const images = clipboardFiles(event.clipboardData).filter((file) =>
-      file.type.startsWith('image/'),
-    )
+    const images = clipboardFiles(clipboard).filter((file) => file.type.startsWith('image/'))
 
     if (!images.length) return
-    event.preventDefault()
-    event.stopPropagation()
-    void saveClipboardFiles(images).then(
-      (paths) => add(index, paths),
-      (error: unknown) => toast.apiError(t('Could not attach files'), error),
-    )
+    const preparation = { key, index }
+
+    setPreparing((pending) => [...pending, preparation])
+
+    return saveClipboardFiles(images)
+      .then(
+        (paths) => (stillEditing() ? add(index, paths, true) : []),
+        (error: unknown) => {
+          if (stillEditing()) toast.apiError(t('Could not attach files'), error)
+
+          return []
+        },
+      )
+      .finally(() => setPreparing((pending) => pending.filter((item) => item !== preparation)))
   }
 
   function missing(index: number) {
-    return files.some((file) => file.index === index && !ready(file, now))
+    return (
+      preparing.some((item) => item.key === key && item.index === index) ||
+      files.some((file) => file.index === index && !ready(file, now))
+    )
   }
 
   function isAnswered(index: number) {
@@ -199,22 +237,24 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
     states: readonly QuestionState[],
     questions: readonly DecisionQuestion[],
   ) {
-    if (!key || !place || !files.length) return answer
+    if (preparing.some((item) => item.key === key)) return undefined
+    if (!key || !place) return answer
     const sentAt = Date.now()
 
     if (files.some((file) => !ready(file, sentAt))) return undefined
     const perQuestion = states.map(({ other, words, picked }, index) => {
-      const attachments = files
-        .filter((file) => file.index === index)
-        .map((file) => file.reference!.groupId)
-      const text = words.trim()
+      const { text, ordered } = orderAnswerFiles(
+        words,
+        files.filter((file) => file.index === index),
+      )
+      const attachments = ordered.map((file) => file.reference!.groupId)
 
       return other || !questions[index]?.options.length
         ? { ...(text ? { text } : {}), ...(attachments.length ? { attachments } : {}) }
         : { choices: picked }
     })
 
-    touchDraft(key, place, files)
+    if (files.length) touchDraft(key, place, files)
 
     return perQuestion.length === 1 ? perQuestion[0] : { questions: perQuestion }
   }
@@ -228,13 +268,27 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
     choose,
     paste,
     remove,
-    retry: (file: AnswerFile) => {
-      remove(file.id)
-      add(file.index, [file.path])
+    discard: () => {
+      for (const file of files) remove(file.id)
+      sentDrafts.delete(key)
     },
+    retry: (file: AnswerFile) => replace(file, file.path),
     isAnswered,
     missing,
     withFiles,
+  }
+}
+
+function newFile(index: number, path: string, inline?: boolean): AnswerFile {
+  return {
+    index,
+    id: crypto.randomUUID(),
+    transferId: crypto.randomUUID(),
+    name: fileNameFromPath(path),
+    path,
+    state: 'uploading',
+    progress: 0,
+    inline,
   }
 }
 

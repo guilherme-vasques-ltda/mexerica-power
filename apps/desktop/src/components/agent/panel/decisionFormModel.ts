@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { stripPhotoMarkers } from '../../../mexerica/decision-answer-files/photoText.ts'
+
 import type { DecisionAnswer } from '../../../api/agent-chat-types.ts'
 
 /** One question of a decision card: its choices, and whether several may be picked. */
@@ -114,7 +116,7 @@ export function keepWords(
     return {
       picked: [],
       other: typeable && (blank.other || (typed.other && Boolean(chosen))),
-      words: typed.words,
+      words: stripPhotoMarkers(typed.words),
     }
   })
 }

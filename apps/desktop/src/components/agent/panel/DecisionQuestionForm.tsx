@@ -2,8 +2,10 @@
 import clsx from 'clsx'
 import { Check } from 'lucide-react'
 
+import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n'
 import { AnswerFilesRow } from '../../../mexerica/decision-answer-files/AnswerFilesRow'
+import { stripPhotoMarkers } from '../../../mexerica/decision-answer-files/photoText'
 import { Button } from '../../ui/button'
 
 import { AnswerField } from './AnswerField'
@@ -23,15 +25,19 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
   const states = values.map((state, index) =>
     upload.available && !questions[index]?.options.length ? { ...state, other: true } : state,
   )
-  const update = (index: number, state: QuestionState) => setStates(replaceAt(states, index, state))
+  const update = useStableCallback((index: number, state: QuestionState) =>
+    setStates(replaceAt(states, index, state)),
+  )
   const answered = (state: QuestionState, index: number) =>
-    !upload.missing(index) && (isAnswered(state) || upload.isAnswered(index))
+    !upload.missing(index) &&
+    (isAnswered({ ...state, words: stripPhotoMarkers(state.words) }) || upload.isAnswered(index))
   const left = states.filter((state, index) => !answered(state, index)).length
   const several = questions.length > 1
   // Return in a field sends the card once every question is answered, and does nothing before.
   const send = (next: QuestionState[]) => {
     if (disabled || !next.every(answered)) return
-    const answer = upload.withFiles(formAnswer(next), next, questions)
+    const plain = next.map((state) => ({ ...state, words: stripPhotoMarkers(state.words) }))
+    const answer = upload.withFiles(formAnswer(plain), next, questions)
 
     if (answer) onSubmit(answer, next)
   }
@@ -84,13 +90,10 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
               {!typeable && reply && hint}
             </div>
             {state.other && typeable && (
-              <div
-                data-card-answer-field
-                onPaste={
-                  reply && upload.available ? (event) => upload.paste(index, event) : undefined
-                }
-              >
+              <div data-card-answer-field>
                 <AnswerField
+                  key={asked}
+                  photos={reply && upload.available ? { ...upload, index } : undefined}
                   text={state.words}
                   onText={(words) => update(index, { ...state, words })}
                   onSend={(words) => send(replaceAt(states, index, { ...state, words }))}
@@ -103,7 +106,7 @@ export function DecisionQuestionForm(props: DecisionFormProps & { upload: Answer
                   onDictating={(on) => setDictating(on ? index : undefined)}
                   voiceTeamId={voiceTeamId}
                 />
-                {reply && <AnswerFilesRow index={index} upload={upload} />}
+                {reply && <AnswerFilesRow index={index} upload={upload} text={state.words} />}
               </div>
             )}
           </fieldset>
