@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { X } from 'lucide-react'
+import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { accountLeft, accountScoped } from '../../app/accountStorage'
@@ -30,9 +30,11 @@ export function ExcerptQuestion({ teamId, sessionId, title, excerpt, onClose, on
   const [question, setQuestion] = useState('')
   const [latest, setLatest] = useState<AnsweredQuestion | null>(null)
   const [pending, setPending] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
   const request = useRef<string | undefined>(undefined)
   const card = useRef<HTMLElement>(null)
   const heading = useId()
+  const panel = useId()
   const field = useRef<HTMLTextAreaElement>(null)
   const resultArea = useRef<HTMLDivElement>(null)
   const account = useRef(accountScoped(''))
@@ -53,10 +55,11 @@ export function ExcerptQuestion({ teamId, sessionId, title, excerpt, onClose, on
   useLayoutEffect(() => {
     if (
       latest &&
+      !collapsed &&
       (document.activeElement === document.body || card.current?.contains(document.activeElement))
     )
       (field.current ?? resultArea.current)?.focus({ preventScroll: true })
-  }, [latest])
+  }, [latest, collapsed])
 
   const ask = async () => {
     const asked = question.trim()
@@ -101,7 +104,7 @@ export function ExcerptQuestion({ teamId, sessionId, title, excerpt, onClose, on
       ref={card}
       aria-labelledby={heading}
       data-quote-ignore=""
-      className="sticky bottom-3 z-10 mx-4 my-3 max-h-[60vh] max-w-[34rem] overflow-auto rounded-[14px] border border-line-control bg-surface-raised shadow-[var(--surface-shadow)] sm:mx-auto"
+      className="sticky bottom-3 z-10 mx-4 my-3 flex max-h-[min(52vh,calc(100%_-_1.5rem))] max-w-[34rem] flex-col overflow-hidden rounded-[14px] border border-line-control bg-surface-raised shadow-[var(--surface-shadow)] sm:mx-auto"
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || event.nativeEvent.isComposing) return
         event.preventDefault()
@@ -109,16 +112,33 @@ export function ExcerptQuestion({ teamId, sessionId, title, excerpt, onClose, on
         onClose()
       }}
     >
-      <div className="flex items-center justify-between gap-2 px-4 pt-3">
-        <h2 id={heading} className="text-sm font-semibold text-main">
+      <div className="flex shrink-0 items-center gap-1 px-3 py-2">
+        <h2 id={heading} className="min-w-0 flex-1 text-sm font-semibold text-main">
           {t('Ask about this excerpt')}
         </h2>
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          aria-label={collapsed ? t('Reopen') : t('Collapse')}
+          aria-expanded={!collapsed}
+          aria-controls={panel}
+          onClick={() => setCollapsed((wasCollapsed) => !wasCollapsed)}
+        >
+          {collapsed ? (
+            <ChevronUp aria-hidden className="size-4" />
+          ) : (
+            <ChevronDown aria-hidden className="size-4" />
+          )}
+        </Button>
         <Button type="button" variant="ghost" size="xs" aria-label={t('Close')} onClick={onClose}>
           <X aria-hidden className="size-4" />
         </Button>
       </div>
       <form
-        className="flex flex-col gap-3 p-4"
+        id={panel}
+        hidden={collapsed}
+        className={collapsed ? 'hidden' : 'flex min-h-0 flex-col gap-3 overflow-auto p-4'}
         onSubmit={(event) => {
           event.preventDefault()
           void ask()

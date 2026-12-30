@@ -11,7 +11,7 @@ import type {
 } from '../../../shared/mexerica/chat-summary'
 
 test('a temporary question can be cancelled and retried before explicitly adding the answer', async () => {
-  const dom = new Window()
+  const dom = new Window({ width: 375, height: 640 })
 
   for (const [key, value] of Object.entries({
     window: dom,
@@ -78,6 +78,7 @@ test('a temporary question can be cancelled and retried before explicitly adding
     })
     const field = dom.document.querySelector('aside textarea')
     const composer = dom.document.querySelector('textarea[aria-label="Message"]')
+    const card = dom.document.querySelector('aside')
 
     assert.ok(field?.form)
     assert.ok(composer)
@@ -86,7 +87,9 @@ test('a temporary question can be cancelled and retried before explicitly adding
     const buttons = () => [...dom.document.querySelectorAll('button')]
     const click = (label: string) =>
       act(async () => {
-        const button = buttons().find((item) => item.textContent === label)
+        const button = buttons().find(
+          (item) => item.textContent === label || item.getAttribute('aria-label') === label,
+        )
 
         assert.ok(button, label)
         button.click()
@@ -122,10 +125,17 @@ test('a temporary question can be cancelled and retried before explicitly adding
     await submit()
     assert.equal(requests[2]?.question, 'When?')
     assert.equal(requests[2]?.previous, undefined)
+    await click('Collapse')
+    assert.equal(form.hidden, true)
+    assert.equal(stopped.includes(sent[2]!), false)
+    assert.ok(card?.querySelector('[aria-label="Reopen"][aria-expanded="false"]'))
     await act(async () => composer.focus())
     assert.equal(dom.document.activeElement, composer)
     await act(async () => pending[2]({ text: 'After 30 days', revision: 42 }))
     assert.equal(dom.document.activeElement, composer)
+    await click('Reopen')
+    assert.equal(form.hidden, false)
+    assert.match(dom.document.body.textContent ?? '', /After 30 days/)
     assert.equal(field.value, '')
     assert.match(dom.document.body.textContent ?? '', /Each question may use your balance/)
     await type('Does this include weekends?')

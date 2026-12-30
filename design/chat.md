@@ -110,7 +110,7 @@ O botão de lista ao lado da conversa abre **Meus pedidos**. A pessoa pode busca
 
 ### Tirar dúvida sobre um trecho no Desktop
 
-A seleção de texto em uma conversa de trabalho oferece **Tirar dúvida sobre o trecho** quando o servidor oferece a consulta. O cartão na conversa mostra o trecho escolhido e avisa que a consulta pode consumir saldo. A caixa de mensagem continua disponível enquanto o cartão está aberto. A pessoa pode cancelar enquanto espera ou fechar com Esc dentro do cartão. **Juntar ao rascunho** acrescenta a resposta no fim do texto que já estava sendo escrito. A conversa só recebe a resposta se a pessoa enviar o rascunho.
+A seleção de texto em uma conversa de trabalho oferece **Tirar dúvida sobre o trecho** quando o servidor oferece a consulta. O cartão mostra o trecho e avisa que a consulta pode consumir saldo. O cartão fica acima da caixa de mensagem, inclusive em janela estreita. O corpo do cartão rola e mantém os controles do cabeçalho visíveis. **Recolher** mantém o botão **Reabrir** e conserva a consulta e a resposta sem tirar o foco da caixa de mensagem. A pessoa pode cancelar enquanto espera ou fechar com Esc dentro do cartão. **Juntar ao rascunho** acrescenta a resposta no fim do texto que já estava sendo escrito. A conversa só recebe a resposta se a pessoa enviar o rascunho.
 
 Quando a resposta oferece **Pergunta de acompanhamento**, a IA recebe o mesmo trecho, a última pergunta com a resposta e a nova dúvida. O aviso de saldo aparece antes de cada envio. Cancelar ou perder a conexão conserva a resposta anterior e o texto ainda digitado. Mudar de conversa ou perder acesso ao trecho encerra a consulta. Com um servidor anterior, o cartão continua aceitando a primeira pergunta.
 
