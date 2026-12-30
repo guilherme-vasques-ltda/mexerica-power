@@ -93,6 +93,14 @@ Na etapa concluída de um Bot, clique em **Ver resultado** para ler o resumo e a
 
 **Resultado retido** preserva a privacidade. Uma etapa também pode ter terminado sem texto ou sem um registro disponível, especialmente em execuções antigas. Um cancelamento continua valendo se o Bot responder depois. Se precisar repetir uma parte, confira os novos resultados antes de aprovar. Quando as etapas originais estiverem indisponíveis, clique em **Tentar de novo**.
 
+## Conferir a versão de um pull request no Desktop
+
+Abra o pull request na área de repositórios do GitHub e, em **Ficha de revisão**, clique em **Criar ficha de revisão**. Ela mostra os commits da base e da origem, o título e a descrição da pessoa autora, os arquivos devolvidos pelo GitHub e as verificações informadas para o commit da origem. A ficha indica quando a lista é parcial e quando faltam testes manuais confirmados.
+
+Se um dos commits mudar, a tela avisa que a revisão ficou desatualizada. Compare os commits que mudaram no GitHub ou clique em **Revisar de novo** para consultar a versão atual. Quando a leitura falha, aparece **Não foi possível conferir a versão**. A ficha anterior fica disponível nesta janela até uma nova revisão bem-sucedida ou até o fim da sessão.
+
+Em **Configurações → Aparência → Projetos**, a opção **Mostrar fichas de revisão de pull requests** vem ligada e pode ser desligada neste computador.
+
 ## Pela CLI
 
 ```bash

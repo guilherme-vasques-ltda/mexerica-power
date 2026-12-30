@@ -16,6 +16,15 @@ export const queryKeys = {
   engineOffer: (userId: string | undefined) => ['user', userId, 'engine-offer'] as const,
   botTemplates: () => ['bot-templates'] as const,
   team: (teamId: string) => ['team', teamId] as const,
+  githubPull: (teamId: string, installationId: number, repository: string, number: number) =>
+    [
+      ...queryKeys.team(teamId),
+      accountScoped('github-pull'),
+      installationId,
+      repository,
+      number,
+    ] as const,
+  githubPullReview: (pull: readonly (string | number)[]) => [...pull, 'review-summary'] as const,
   voiceRequests: (teamId: string | undefined, userId: string, sessionId: string) =>
     [...queryKeys.team(teamId ?? ''), 'voice-requests', userId, sessionId] as const,
   teamResources: (teamId: string) =>

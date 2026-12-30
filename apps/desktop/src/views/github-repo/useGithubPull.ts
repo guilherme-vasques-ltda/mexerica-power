@@ -1,9 +1,27 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { queryOptions, useQuery } from '@tanstack/react-query'
 
 import { api } from '../../api'
-import { useSlowPoll } from '../../hooks/useSlowPoll'
+import { useWorkspaceTab } from '../../hooks/useWorkspaceTab'
+import { STALE_MS } from '../../lib/query/client'
+import { queryKeys } from '../../lib/query/keys'
+import { useRefreshKey } from '../../lib/query/tabQuery'
 
-import type { GithubPRDetail, GithubRepository } from '../../types'
+import type { GithubRepository } from '../../types'
+
+function githubPullQuery(
+  teamId: string,
+  installationId: number,
+  repo: GithubRepository,
+  pullNumber: number,
+) {
+  const [owner] = repo.fullName.split('/')
+
+  return queryOptions({
+    queryKey: queryKeys.githubPull(teamId, installationId, repo.fullName, pullNumber),
+    queryFn: () => api.atlasGetGithubPull(teamId, installationId, owner, repo.name, pullNumber),
+  })
+}
 
 export function useGithubPull(
   teamId: string,
@@ -12,39 +30,15 @@ export function useGithubPull(
   pullNumber: number,
   refreshKey: number,
 ) {
-  const [pull, setPull] = useState<GithubPRDetail | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const reqRef = useRef(0)
-  const [owner] = repo.fullName.split('/')
-  const repoName = repo.name
-
-  const load = useCallback(
-    (background: boolean) => {
-      const req = ++reqRef.current
-
-      api
-        .atlasGetGithubPull(teamId, installationId, owner, repoName, pullNumber)
-        .then((detail) => {
-          if (req !== reqRef.current) return
-          setError(null)
-          setPull(detail)
-        })
-        .catch((reason: unknown) => {
-          if (req !== reqRef.current || background) return
-          setError(String(reason instanceof Error ? reason.message : reason))
-        })
-    },
-    [teamId, installationId, owner, repoName, pullNumber],
-  )
-
-  useEffect(() => {
-    load(false)
-  }, [load, refreshKey])
-  useSlowPoll(() => {
-    if (pull && !error) load(true)
+  const { isActive } = useWorkspaceTab()
+  const options = githubPullQuery(teamId, installationId, repo, pullNumber)
+  const query = useQuery({
+    ...options,
+    refetchInterval: isActive ? STALE_MS : false,
+    refetchOnMount: 'always',
   })
 
-  const reload = useCallback(() => load(true), [load])
+  useRefreshKey(query, refreshKey)
 
-  return { pull, error, reload }
+  return { query, queryKey: options.queryKey }
 }

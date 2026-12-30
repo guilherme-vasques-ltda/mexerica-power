@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { createPortal } from 'react-dom'
 
@@ -150,7 +151,7 @@ export function GithubView({
 
       {nav.view === 'pull' && (
         <GithubPullRequestView
-          key={`${String(nav.installation.installationId)}:${nav.repo.fullName}:${String(nav.prNumber)}`}
+          key={`${teamId}:${String(nav.installation.installationId)}:${nav.repo.fullName}:${String(nav.prNumber)}`}
           teamId={teamId}
           installation={nav.installation}
           repo={nav.repo}

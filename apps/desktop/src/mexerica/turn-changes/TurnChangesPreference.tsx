@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Switch } from '../../components/ui/Switch.tsx'
 import { t } from '../../i18n/index.ts'
+import { GithubReviewPreference } from '../github-review/GithubReviewPreference'
 
 import { setTurnChangesEnabled, useTurnChangesEnabled } from './preference.ts'
 
@@ -16,6 +17,7 @@ export function TurnChangesPreference() {
         <span className="text-[13px] text-main">{description}</span>
         <Switch label={description} checked={enabled} onChange={setTurnChangesEnabled} />
       </div>
+      <GithubReviewPreference />
     </fieldset>
   )
 }

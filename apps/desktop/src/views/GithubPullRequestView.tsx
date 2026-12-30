@@ -5,6 +5,9 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { Button } from '../components/ui/button'
 import { t } from '../i18n'
+import { githubReviewEnabled } from '../mexerica/github-review/preference'
+import { ReviewSummary, ReviewSummaryNotice } from '../mexerica/github-review/ReviewSummary'
+import { useReviewSnapshot } from '../mexerica/github-review/useReviewSnapshot'
 import { filesDrawnAtOnce } from '../mexerica/turn-changes/useDrawnNearScreen'
 
 import { ChangedFile } from './github-repo/ChangedFile'
@@ -96,14 +99,18 @@ export function GithubPullRequestView({
   onCount,
   onLoaded,
 }: Props) {
-  const [tab, setTab] = useState<'conversation' | 'files'>('conversation')
-  const { pull, error, reload } = useGithubPull(
+  const [selectedTab, setTab] = useState<'conversation' | 'files' | 'review'>('conversation')
+  const showReview = githubReviewEnabled.use()
+  const tab = selectedTab === 'review' && !showReview ? 'conversation' : selectedTab
+  const { query, queryKey } = useGithubPull(
     teamId,
     installation.installationId,
     repo,
     pullNumber,
     refreshKey,
   )
+  const pull = query.data
+  const review = useReviewSnapshot(queryKey, query)
   const status = useMemo(() => (pull ? pullRequestStatus(pull) : null), [pull])
 
   useEffect(() => onCount(0), [onCount])
@@ -111,10 +118,20 @@ export function GithubPullRequestView({
     if (pull) onLoaded(pull.title)
   }, [onLoaded, pull])
 
-  if (error) {
+  if (!pull && (query.isError || query.isPaused)) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 text-center">
-        <div className="text-[12.5px] text-error">{error}</div>
+        <p role="alert" className="text-[12.5px] text-secondary">
+          {t("Couldn't load from GitHub")}
+        </p>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={query.isPaused}
+          onClick={() => void query.refetch()}
+        >
+          {t('Retry')}
+        </Button>
         <Button
           variant="secondary"
           size="sm"
@@ -136,6 +153,11 @@ export function GithubPullRequestView({
 
   const activityCount = status.timeline.length
   const drawnAtOnce = filesDrawnAtOnce(pull.files)
+  const tabs = {
+    conversation: t('Conversation ({count})', { count: activityCount }),
+    files: t('Files changed ({count})', { count: pull.changedFiles }),
+    ...(showReview ? { review: t('Review summary') } : {}),
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -161,28 +183,44 @@ export function GithubPullRequestView({
             </div>
           </div>
           <div className="mt-3 flex items-center gap-1 overflow-x-auto scrollbar-thin">
-            {(['conversation', 'files'] as const).map((value) => (
+            {(Object.keys(tabs) as (keyof typeof tabs)[]).map((value) => (
               <button
                 key={value}
                 type="button"
+                aria-pressed={tab === value}
                 onClick={() => setTab(value)}
                 className={clsx(
-                  'h-7 shrink-0 whitespace-nowrap rounded-md px-2.5 text-[12px] capitalize transition-colors',
+                  'h-7 shrink-0 whitespace-nowrap rounded-md px-2.5 text-[12px] transition-colors',
+                  value !== 'review' && 'capitalize',
                   tab === value
                     ? 'bg-surface-sunken text-main'
                     : 'text-tertiary hover:text-secondary',
                 )}
               >
-                {value === 'conversation'
-                  ? t('Conversation ({count})', { count: activityCount })
-                  : t('Files changed ({count})', { count: pull.changedFiles })}
+                {tabs[value]}
               </button>
             ))}
           </div>
+          {showReview && (
+            <ReviewSummaryNotice
+              review={review}
+              repository={repo.fullName}
+              onReviewAgain={
+                tab === 'review' || query.isPaused || review.capture === 'checking'
+                  ? undefined
+                  : () => {
+                      setTab('review')
+                      void review.refresh()
+                    }
+              }
+            />
+          )}
         </div>
       </div>
 
-      {tab === 'conversation' ? (
+      {tab === 'review' ? (
+        <ReviewSummary review={review} paused={query.isPaused} />
+      ) : tab === 'conversation' ? (
         <PullRequestConversation
           pull={pull}
           status={status}
@@ -192,7 +230,7 @@ export function GithubPullRequestView({
             number: pull.number,
             headSha: pull.headSha,
           }}
-          onChanged={reload}
+          onChanged={() => void query.refetch()}
         />
       ) : (
         <div className="flex min-h-0 flex-1">
