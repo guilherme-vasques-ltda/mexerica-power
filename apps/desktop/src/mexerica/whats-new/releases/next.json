@@ -391,6 +391,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "If your answer to an Agent's question could not be sent and you corrected it, the correction is still there when you come back to the question. Before, the old answer came back.",
+        "pt-BR": "Se a sua resposta à pergunta de um Agente não foi enviada e você a corrigiu, a correção continua lá quando você volta à pergunta. Antes, voltava a resposta antiga.",
+        "pt-PT": "Se a sua resposta à pergunta de um Agente não foi enviada e a corrigiu, a correção continua lá quando volta à pergunta. Antes, voltava a resposta antiga.",
+        "es": "Si tu respuesta a la pregunta de un Agente no se pudo enviar y la corregiste, la corrección sigue ahí cuando vuelves a la pregunta. Antes volvía la respuesta anterior.",
+        "es-AR": "Si tu respuesta a la pregunta de un Agente no se pudo enviar y la corregiste, la corrección sigue ahí cuando volvés a la pregunta. Antes volvía la respuesta anterior.",
+        "fr": "Si votre réponse à la question d’un Agent n’a pas pu être envoyée et que vous l’avez corrigée, la correction est toujours là quand vous revenez à la question. Avant, l’ancienne réponse revenait.",
+        "it": "Se la tua risposta alla domanda di un Agente non è stata inviata e l’hai corretta, la correzione è ancora lì quando torni alla domanda. Prima tornava la risposta vecchia.",
+        "de": "Wenn deine Antwort auf die Frage eines Agenten nicht gesendet werden konnte und du sie korrigiert hast, ist die Korrektur noch da, wenn du zur Frage zurückkehrst. Vorher kam die alte Antwort zurück.",
+        "pl": "Jeśli Twoja odpowiedź na pytanie Agenta nie została wysłana i ją poprawisz, poprawka będzie na miejscu, gdy wrócisz do pytania. Wcześniej wracała stara odpowiedź.",
+        "ru": "Если ваш ответ на вопрос Агента не отправился и вы его исправили, исправление останется на месте, когда вы вернётесь к вопросу. Раньше возвращался старый ответ.",
+        "uk": "Якщо ваша відповідь на запитання Агента не надіслалася і ви її виправили, виправлення залишиться на місці, коли ви повернетеся до запитання. Раніше поверталася стара відповідь.",
+        "id": "Jika jawaban Anda atas pertanyaan Agen gagal terkirim lalu Anda memperbaikinya, perbaikan itu tetap ada saat Anda kembali ke pertanyaan. Sebelumnya, jawaban lama yang muncul kembali.",
+        "ja": "エージェントの質問への回答を送信できず、内容を直した場合、質問に戻っても直した内容が残ります。以前は、古い回答に戻っていました。",
+        "ko": "에이전트의 질문에 대한 답을 보내지 못해 내용을 고쳤다면, 질문으로 돌아왔을 때 고친 내용이 그대로 있습니다. 이전에는 예전 답이 다시 나타났습니다.",
+        "zh-CN": "如果你对智能体问题的回答没能发送，而你又做了修改，回到该问题时，修改后的内容仍会保留。以前会变回旧的回答。",
+        "zh-TW": "如果你對智慧體問題的回答沒能送出，而你又做了修改，回到該問題時，修改後的內容仍會保留。以前會變回舊的回答。",
+        "th": "หากส่งคำตอบสำหรับคำถามของเอเจนต์ไม่สำเร็จและคุณแก้ไขคำตอบนั้น สิ่งที่แก้ไขจะยังอยู่เมื่อคุณกลับมาที่คำถาม ก่อนหน้านี้คำตอบเดิมจะกลับมาแทน",
+        "hi": "अगर एजेंट के सवाल पर आपका जवाब नहीं भेजा जा सका और आपने उसे सुधारा, तो सवाल पर लौटने पर सुधार वहीं मिलेगा। पहले पुराना जवाब लौट आता था।",
+        "bn": "এজেন্টের প্রশ্নে আপনার উত্তর পাঠানো না গেলে এবং আপনি তা সংশোধন করলে, প্রশ্নে ফিরে এলে সংশোধনটি সেখানেই থাকবে। আগে পুরোনো উত্তরটি ফিরে আসত।",
+        "ur": "اگر ایجنٹ کے سوال پر آپ کا جواب نہ بھیجا جا سکا اور آپ نے اسے درست کیا، تو سوال پر واپس آنے پر درست کیا ہوا جواب وہیں ملے گا۔ پہلے پرانا جواب واپس آ جاتا تھا۔",
+        "gn": "Nembohovái peteĩ Agente porandúpe ndaikatúiramo oñemondo ha remyatyrõramo, pe remyatyrõva’ekue opyta upépe rejevy jave porandúpe. Yma, pe mbohovái tuja oujey."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "The first reply in a conversation left idle comes sooner, because its AI starts as you begin to write. You also see sooner that an Agent is working, and large file changes open much faster.",
