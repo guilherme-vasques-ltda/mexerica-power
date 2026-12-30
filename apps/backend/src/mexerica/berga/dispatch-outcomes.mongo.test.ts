@@ -95,9 +95,9 @@ async function report(
   status: TaskStatus,
   summary: string,
   data?: Record<string, unknown>,
+  at = new Date(),
 ) {
   const reportId = id()
-  const at = new Date()
 
   await taskReports().insertOne({
     _id: reportId,
@@ -250,6 +250,203 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA step outcomes', () => {
       expect(turns[0]!.text).toContain('"status":"blocked"')
     },
   )
+
+  test('keeps an unverified completion in review until recovery reads verified evidence', async () => {
+    const view = await dispatchBerga(actor, 'review-before-dependent', [
+      ...one(INBOX),
+      { botId: AGENDA, title: 'Send the quote', prompt: 'Use the checked prices.', dependsOn: [0] },
+    ])
+    const task = (await requestOf()).steps[0]!
+    const reportId = await report(task.sessionId, INBOX, 'done', 'Price list saved.', {
+      outcome: 'done',
+      evidence: ' ',
+    })
+
+    await deliverTaskReport(reportId)
+    await recoverBergaDispatch()
+    let doc = (await bergaRequests().findOne({ _id: view.id }))!
+
+    expect(doc.status).toBe('running')
+    expect(doc.steps[0]).toMatchObject({ status: 'ready', reasonCode: 'missing_outcome', reportId })
+    expect(doc.steps[0]!.finishedAt).toBeUndefined()
+    expect(doc.steps[1]!.status).toBe('pending')
+    const [listed] = await listBergaRequests(scope)
+
+    expect(listed?.steps[1]?.blockedBy).toEqual([0])
+    expect(started).toHaveLength(1)
+    expect(turns).toHaveLength(0)
+
+    const review = await report(task.sessionId, INBOX, 'ready', 'Still reviewing.')
+
+    await deliverTaskReport(review)
+    expect((await requestOf()).steps[0]).toMatchObject({
+      status: 'ready',
+      reasonCode: 'missing_outcome',
+      reportId,
+    })
+
+    const verified = await report(
+      task.sessionId,
+      INBOX,
+      'done',
+      'Checked the quote against the list.',
+      {
+        outcome: 'done',
+        evidence: 'Confirmed freight and unit prices on page 2.',
+      },
+    )
+
+    await Promise.all([recoverBergaDispatch(), deliverTaskReport(verified)])
+    doc = await requestOf()
+    expect(doc.steps[0]).toMatchObject({ status: 'done', outcome: { reportId: verified } })
+    expect(doc.steps[0]!.reasonCode).toBeUndefined()
+    expect(doc.steps[1]!.status).toBe('running')
+    expect(started).toHaveLength(2)
+    expect(turns).toHaveLength(0)
+
+    const next = await report(doc.steps[1]!.sessionId, AGENDA, 'done', 'Quote completed.', {
+      outcome: 'done',
+      evidence: 'Checked the sums.',
+    })
+
+    await Promise.all([deliverTaskReport(next), recoverBergaDispatch()])
+    await recoverBergaDispatch()
+    expect((await requestOf()).status).toBe('done')
+    expect(turns).toHaveLength(1)
+  })
+
+  test.each([
+    ['blocked', 'blocked', 'skipped', 'failed', 1],
+    ['expiry', 'failed', 'skipped', 'failed', 1],
+    ['stop', 'stopped', 'stopped', 'stopped', 0],
+  ] as const)(
+    'ends a review on %s without releasing its dependent',
+    async (end, first, next, status, notices) => {
+      const view = await dispatchBerga(actor, `review-${end}`, [
+        ...one(INBOX),
+        { botId: AGENDA, title: 'Dependent step', prompt: 'After the review.', dependsOn: [0] },
+      ])
+      const task = (await requestOf()).steps[0]!
+      const missing = await report(task.sessionId, INBOX, 'done', 'The estimate is ready.')
+
+      await deliverTaskReport(missing)
+      if (end === 'blocked') {
+        const blocked = await report(task.sessionId, INBOX, 'blocked', 'Missing freight quote.')
+
+        await deliverTaskReport(blocked)
+      } else if (end === 'expiry') {
+        await bergaRequests().updateOne(
+          { _id: view.id },
+          { $set: { deadlineAt: new Date(Date.now() - 1000) } },
+        )
+        await recoverBergaDispatch()
+      } else {
+        await stopBerga(scope, view.id)
+      }
+      const doc = await requestOf()
+
+      expect(doc.status).toBe(status)
+      expect(doc.steps.map((step) => step.status)).toEqual([first, next])
+      expect(doc.steps[0]!.reasonCode).toBeUndefined()
+      expect(doc.steps[0]!.finishedAt).toBeInstanceOf(Date)
+      expect(started).toHaveLength(1)
+      expect(turns).toHaveLength(notices)
+
+      if (end !== 'blocked') {
+        const late = await report(task.sessionId, INBOX, 'done', 'Freight confirmed too late.', {
+          outcome: 'done',
+          evidence: 'Received the freight quote.',
+        })
+
+        await deliverTaskReport(late)
+        expect((await requestOf()).status).toBe(status)
+        expect(turns).toHaveLength(notices)
+      }
+    },
+  )
+
+  test('late waiting and verified completion cannot reopen an expired one-step review', async () => {
+    const view = await dispatchBerga(actor, 'expired-review-late', one(INBOX))
+    const task = (await requestOf()).steps[0]!
+    const unverified = await report(task.sessionId, INBOX, 'done', 'The estimate is ready.')
+
+    await deliverTaskReport(unverified)
+    await bergaRequests().updateOne(
+      { _id: view.id },
+      { $set: { deadlineAt: new Date(Date.now() - 1000) } },
+    )
+    await recoverBergaDispatch()
+    expect((await requestOf()).status).toBe('failed')
+    expect(turns).toHaveLength(1)
+
+    const waiting = await report(task.sessionId, INBOX, 'waiting', 'Waiting for confirmation.')
+
+    await deliverTaskReport(waiting)
+    expect((await requestOf()).steps[0]).toMatchObject({ status: 'failed', reportId: unverified })
+
+    const done = await report(task.sessionId, INBOX, 'done', 'Freight confirmed too late.', {
+      outcome: 'done',
+      evidence: 'Received the freight quote.',
+    })
+
+    await deliverTaskReport(done)
+    const after = await requestOf()
+
+    expect(after.status).toBe('failed')
+    expect(after.steps[0]).toMatchObject({ status: 'failed', reportId: unverified })
+    expect(after.steps[0]!.outcome).toBeUndefined()
+    expect(turns).toHaveLength(1)
+  })
+
+  test('a replay of the earlier unverified report is not held after a verified outcome', async () => {
+    await dispatchBerga(actor, 'replay-unverified-after-outcome', one(INBOX))
+    const task = (await requestOf()).steps[0]!
+    const unverified = await report(
+      task.sessionId,
+      INBOX,
+      'done',
+      'Initial estimate.',
+      undefined,
+      new Date(Date.now() - 1000),
+    )
+
+    await recoverBergaDispatch()
+    expect((await requestOf()).steps[0]).toMatchObject({
+      reasonCode: 'missing_outcome',
+      reportId: unverified,
+    })
+    const verified = await report(task.sessionId, INBOX, 'done', 'Estimate confirmed.', {
+      outcome: 'done',
+      evidence: 'Checked the freight quote.',
+    })
+
+    await deliverTaskReport(verified)
+    await deliverTaskReport(unverified)
+    const after = await requestOf()
+
+    expect(after.status).toBe('done')
+    expect(after.steps[0]!.outcome?.reportId).toBe(verified)
+    expect(after.steps[0]!.heldReport).toBeUndefined()
+    expect((await listBergaRequests(scope))[0]?.steps[0]?.held).toBeUndefined()
+    expect(turns).toHaveLength(1)
+  })
+
+  test('an intentional ready report retains its current behavior', async () => {
+    await dispatchBerga(actor, 'intentional-review', one(INBOX))
+    const task = (await requestOf()).steps[0]!
+    const intentional = await report(task.sessionId, INBOX, 'ready', 'Draft ready for the person.')
+
+    await deliverTaskReport(intentional)
+    const missing = await report(task.sessionId, INBOX, 'done', 'No evidence supplied.')
+
+    await deliverTaskReport(missing)
+    const doc = await requestOf()
+
+    expect(doc.status).toBe('done')
+    expect(doc.steps[0]).toMatchObject({ status: 'ready', reportId: intentional })
+    expect(doc.steps[0]!.reasonCode).toBeUndefined()
+    expect(turns).toHaveLength(1)
+  })
 
   test('a step that stops talking without reporting never becomes done', async () => {
     await dispatchBerga(actor, 'quiet-never-done', one(INBOX))

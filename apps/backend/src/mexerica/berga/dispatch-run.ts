@@ -2,19 +2,21 @@ import { agentConversations } from '@/lib/agent/db/shared'
 
 import { setStep } from './dispatch-claims'
 import { deliverResult, finalStatus } from './dispatch-deliver'
-import { stopTask } from './dispatch-deps'
+import { stepField, stopTask } from './dispatch-deps'
 import { parkPaused } from './dispatch-slots'
 import { checkProgress, startStep } from './dispatch-step'
 import {
   activeDispatch,
   bergaRequests,
   dependenciesOf,
+  isAwaitingOutcome,
+  isCrashed,
   isLive,
   isSatisfied,
-  isTerminal,
+  isSettled,
   LIMITS,
 } from './dispatch-store'
-import { isCrashed, isSettled, settleCrashedStep } from './run-crash'
+import { settleCrashedStep } from './run-crash'
 import { endIfOverdue, endRepeat } from './until/state'
 
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'
@@ -23,13 +25,17 @@ async function expire(doc: BergaRequestDoc) {
   const reason = 'Timed out: the request passed its time limit.'
 
   for (const step of doc.steps) {
-    if (isCrashed(step)) await settleCrashedStep(doc, step)
-    if (isTerminal(step.status)) continue
+    if (isCrashed(step)) {
+      await settleCrashedStep(doc, step)
+      continue
+    }
+    if (isSettled(step)) continue
     if (step.repeat?.attempts.length) {
       await endRepeat(doc, step, 'time')
       continue
     }
-    const unconfirmed = isLive(step) && step.prepared ? await stopTask(doc, step) : undefined
+    const shouldStop = step.prepared && (isLive(step) || isAwaitingOutcome(step))
+    const unconfirmed = shouldStop ? await stopTask(doc, step) : undefined
 
     await setStep(doc, step, [step.status], {
       status: step.status === 'pending' ? 'skipped' : 'failed',
@@ -44,13 +50,18 @@ async function moveStep(doc: BergaRequestDoc, step: StoredStep) {
   const after = dependenciesOf(doc, step)
   const waiting = step.status === 'pending' || step.status === 'starting'
 
-  if (step.status === 'pending' && after.some((dep) => !isSatisfied(dep.status) && isSettled(dep)))
+  if (step.status === 'pending' && after.some((dep) => !isSatisfied(dep) && isSettled(dep)))
     return setStep(doc, step, ['pending'], {
       status: 'skipped',
       reason: 'A step it depends on did not finish.',
     })
-  if (waiting && after.every((dep) => isSatisfied(dep.status))) return startStep(doc, step)
-  if (step.status === 'running' || step.status === 'waiting' || isCrashed(step))
+  if (waiting && after.every(isSatisfied)) return startStep(doc, step)
+  if (
+    step.status === 'running' ||
+    step.status === 'waiting' ||
+    isCrashed(step) ||
+    isAwaitingOutcome(step)
+  )
     return checkProgress(doc, step)
 
   return false
@@ -71,7 +82,17 @@ async function moveRepeats(doc: BergaRequestDoc) {
 async function settle(doc: BergaRequestDoc) {
   if (doc.steps.every(isSettled)) {
     await bergaRequests().updateOne(
-      { _id: doc._id, status: 'running', pausedAt: { $exists: false } },
+      {
+        _id: doc._id,
+        status: 'running',
+        pausedAt: { $exists: false },
+        ...Object.fromEntries(
+          doc.steps.flatMap((step) => [
+            [stepField(step.index, 'status'), step.status],
+            [stepField(step.index, 'reasonCode'), step.reasonCode ?? null],
+          ]),
+        ),
+      },
       { $set: { status: finalStatus(doc.steps, false), updatedAt: new Date() } },
     )
 
