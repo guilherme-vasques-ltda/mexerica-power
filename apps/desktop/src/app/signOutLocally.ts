@@ -13,9 +13,10 @@ const KEPT = ['nuphos.agent.composerDrafts.v1', PHRASES_KEY]
 
 /**
  * What this window keeps of the account it signs out of: drafts, the terms it
- * hides while sharing the screen, what the next opening would show and the analytics identity. Runs before the main process signs out,
- * which reloads every window. Returns how to put it all back if that sign-out
- * fails and the account stays signed in.
+ * hides while sharing the screen, what the next opening would show and the
+ * analytics identity. Runs before the main process signs out, which reloads
+ * every window. Returns how to put it all back if that sign-out fails and the
+ * account stays signed in.
  */
 export function signOutLocally(everyAccount = false): (user: UserInfo) => void {
   // Best effort, like the stores themselves: storage that throws never blocks a sign-out.

@@ -180,12 +180,13 @@ export function useWorkspaceTeams(a: Args) {
     const retryTimer = backendRetryTimerRef
 
     const kept = keptTeams()
-    const scope = selectScope(workspaceStore.getState())?.teamId
 
-    // Shown until the listing answers. Only that one drops the tabs of a team that is gone.
-    if (kept.some((team) => team.id === scope)) {
-      setTeams(kept)
-      setTeamsLoaded(true)
+    if (!workspaceStore.getState().teamsKnown) {
+      workspaceActions.showKeptTeams(kept.map((team) => team.id))
+      if (workspaceStore.getState().teamsKnown) {
+        setTeams(kept)
+        setTeamsLoaded(true)
+      }
     }
     void loadTeams()
 
@@ -194,7 +195,15 @@ export function useWorkspaceTeams(a: Args) {
       tokens.current++
       if (retryTimer.current != null) window.clearTimeout(retryTimer.current)
     }
-  }, [loadTeams, loadTeamsTokenRef, backendRetryTimerRef, setTeams, setTeamsLoaded, workspaceStore])
+  }, [
+    loadTeams,
+    loadTeamsTokenRef,
+    backendRetryTimerRef,
+    setTeams,
+    setTeamsLoaded,
+    workspaceActions,
+    workspaceStore,
+  ])
 
   // Removal by another admin reaches this account only as `forbidden` on the
   // team's polls. Listing the teams again drops the lost team's tabs, and their

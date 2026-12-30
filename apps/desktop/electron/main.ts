@@ -221,7 +221,9 @@ function startDeferredStartup() {
   void routeBackendSocketsThroughSystemProxy(session.defaultSession, apiUrl())
     .catch(() => {})
     .then(() => shown)
-    .then(initLocalRuntime)
+    .then(() => {
+      if (!quitting) initLocalRuntime()
+    })
   applyAppIcon(readAppIcon())
   setDockBadge(0)
   void installTray(showMainWindow).catch((err: unknown) => {
