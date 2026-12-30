@@ -607,7 +607,7 @@ Long conversations already use the marks along the right side: each mark is one 
 
 ## Quoting part of a message (Desktop)
 
-In an Agent reply, double-click a short inline code highlight, such as `FEIRA-2026-SUL`, to select the whole highlight. Spaces and punctuation inside the highlight are included. Use the usual Copy command when you want to copy it. You can also drag to select any part of the text before quoting it.
+In an Agent reply, double-click a short inline code highlight, such as `FEIRA-2026-SUL`, to select the whole highlight. Spaces and punctuation inside the highlight are included. Use the usual Copy command when you want to copy it. This needs an updated Desktop app. In an older one, a double-click may select only part of the highlight, so drag over it instead. You can always drag to select any part of the text before quoting it.
 
 In a channel, the automatic reply preview skips lines quoted with > when the author added their own words. If the whole message is a quote, it says **Excerpt quoted by {name}** and keeps the words between quotation marks. On Desktop, use **Expand** in the draft to check the exact excerpt. **Collapse** keeps the draft and the selection.
 
