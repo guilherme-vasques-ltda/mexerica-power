@@ -199,7 +199,6 @@ async function retryStep(doc: BergaRequestDoc, step: StoredStep) {
 
 /** A crashed step: back to running once its Task runs again; until then it waits as failed. */
 async function followCrash(doc: BergaRequestDoc, step: StoredStep, task: AgentConversation) {
-  if (!isCrashed(step)) return
   const crashedAt = step.crashedAt?.getTime()
 
   if (crashedAt === undefined || task.userId !== doc.userId || task.teamId !== doc.teamId)
@@ -222,23 +221,22 @@ export async function checkProgress(doc: BergaRequestDoc, step: StoredStep) {
   if (doc.pausedAt && !step.repeat) return false
   const task = await getConversationBySessionId(step.sessionId)
 
-  if (!task || task.archivedAt || task.parentSessionId !== step.botId)
+  if (
+    !task ||
+    task.archivedAt ||
+    task.parentSessionId !== step.botId ||
+    task.userId !== doc.userId ||
+    task.teamId !== doc.teamId
+  )
     return setStep(doc, step, [step.status], {
       status: 'failed',
       reason: 'The job was archived or moved before it reported.',
     })
+  if (isCrashed(step)) return followCrash(doc, step, task)
+  if (step.repeat) return checkRepeat(doc, step, task)
   const report = task.taskReport
 
-  if (step.repeat) {
-    if (isCrashed(step)) return (await followCrash(doc, step, task)) ?? false
-
-    return checkRepeat(doc, step, task)
-  }
-  if (report && report.id !== step.reportId)
-    return ingestReport(doc, step, { ...report, status: report.status })
-  const crashed = await followCrash(doc, step, task)
-
-  if (crashed !== undefined) return crashed
+  if (report && report.id !== step.reportId) return ingestReport(doc, step, report)
   if (step.status !== 'running' || !(await hasStopped(doc, step, task))) return false
   if (!step.retriedAt) return retryStep(doc, step)
 

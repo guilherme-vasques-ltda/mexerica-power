@@ -121,6 +121,8 @@ const requestOf = async () => (await bergaRequests().findOne({ userId: USER }))!
 /** What report_task records for a Task under a Bot, as the native tool does. */
 async function report(taskId: string, botId: string, status: TaskStatus, summary: string) {
   const reportId = id()
+  const data =
+    status === 'done' ? { outcome: 'done', evidence: 'Checked the original source.' } : undefined
 
   await taskReports().insertOne({
     _id: reportId,
@@ -131,11 +133,16 @@ async function report(taskId: string, botId: string, status: TaskStatus, summary
     reportId,
     status,
     summary,
+    ...(data ? { data } : {}),
     createdAt: new Date(),
   })
   await agentConversations().updateOne(
     { sessionId: taskId },
-    { $set: { taskReport: { id: reportId, status, summary, at: new Date() } } },
+    {
+      $set: {
+        taskReport: { id: reportId, status, summary, ...(data ? { data } : {}), at: new Date() },
+      },
+    },
   )
 
   return reportId

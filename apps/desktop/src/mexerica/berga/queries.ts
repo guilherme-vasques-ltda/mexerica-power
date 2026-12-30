@@ -32,6 +32,8 @@ export const bergaKeys = {
   capabilities: (teamId: string, userId: string) =>
     [...bergaKeys.all(teamId, userId), 'capabilities'] as const,
   tower: (teamId: string, userId: string) => [...bergaKeys.all(teamId, userId), 'tower'] as const,
+  adjustments: (teamId: string, userId: string, id: string) =>
+    [...bergaKeys.all(teamId, userId), 'adjustments', id] as const,
   attention: (teamId: string, userId: string) =>
     [...bergaKeys.all(teamId, userId), 'attention'] as const,
   brief: (teamId: string, userId: string) => [...bergaKeys.all(teamId, userId), 'brief'] as const,

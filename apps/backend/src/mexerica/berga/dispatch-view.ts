@@ -23,6 +23,7 @@ export type BergaRequestView = {
   updatedAt: string
   originSessionId: string
   canStop: boolean
+  canInspectAdjustments?: true
   steps: {
     index: number
     botId: string

@@ -5,7 +5,7 @@ import { getTeamMembership } from '@/lib/identity'
 
 import { resultText } from './dispatch-brief'
 import { bergaDispatchDeps, isBergaOrigin, reasonOf, requestMarks } from './dispatch-deps'
-import { bergaRequests, isSatisfied, LIMITS } from './dispatch-store'
+import { bergaRequests, isAwaitingOutcome, isSatisfied, LIMITS } from './dispatch-store'
 import { BERGA_NAME } from './marker'
 
 import type { BergaRequestDoc, BergaRequestStatus, StoredStep } from './dispatch-store'
@@ -14,7 +14,7 @@ import type { AgentConversation } from '@/lib/agent/db'
 export function finalStatus(steps: StoredStep[], stopped: boolean): BergaRequestStatus {
   if (stopped) return 'stopped'
 
-  return steps.every((step) => isSatisfied(step.status)) ? 'done' : 'failed'
+  return steps.every(isSatisfied) ? 'done' : 'failed'
 }
 
 async function botNames(doc: BergaRequestDoc) {
@@ -145,6 +145,9 @@ export async function deliverLate(id: string, sessionId: string, reportId: strin
   const step = doc?.steps.find((candidate) => candidate.sessionId === sessionId)
 
   if (!doc || !step || doc.status === 'running' || doc.status === 'stopped') return
+  // A pre-upgrade request may already have closed with a missing outcome.
+  // Do not rewrite its result as failed while the old review remains unresolved.
+  if (doc.steps.some(isAwaitingOutcome)) return
   const status = finalStatus(doc.steps, false)
 
   if (status !== doc.status)

@@ -26,6 +26,56 @@ const MAX_TEXT_LENGTH = 100_000
 // A draft too long for storage stays here until the app reloads. Cut short,
 // it would come back with half a pasted-text block in it.
 const unsaved = new Map<string, ComposerDraft>()
+let unsavedOwner: string | null = null
+const draftListeners = new Set<() => void>()
+let draftRevision = 0
+
+function draftsChanged() {
+  draftRevision++
+  for (const listener of draftListeners) listener()
+}
+
+function storageChanged(event: StorageEvent) {
+  if (event.key === null || event.key === STORAGE_KEY) draftsChanged()
+}
+
+export function subscribeComposerDrafts(listener: () => void) {
+  if (!draftListeners.size) window.addEventListener('storage', storageChanged)
+  draftListeners.add(listener)
+
+  return () => {
+    draftListeners.delete(listener)
+    if (!draftListeners.size) window.removeEventListener('storage', storageChanged)
+  }
+}
+
+export function composerDraftRevision() {
+  return draftRevision
+}
+
+/** The sidebar shares one set of keys per team and never receives the draft contents. */
+export function composerTextDraftKeys(
+  userId: string | undefined,
+  teamId: string,
+  storage = defaultStorage(),
+): ReadonlySet<string> {
+  const keys = new Set<string>()
+
+  if (!userId || !teamId) return keys
+  const store = read(storage)
+
+  if (store.owner !== userId) return keys
+  const index = (key: string, draft: ComposerDraft) => {
+    if (!key.startsWith(`${teamId}:`)) return
+    if (draft.text.trim()) keys.add(key)
+    else keys.delete(key)
+  }
+
+  for (const [key, draft] of Object.entries(store.drafts)) index(key, draft)
+  if (unsavedOwner === userId) for (const [key, draft] of unsaved) index(key, draft)
+
+  return keys
+}
 
 export function composerDraftPending() {
   const raw = localStorage.getItem(STORAGE_KEY)
@@ -151,23 +201,27 @@ export function claimComposerDrafts(userId: string, storage = defaultStorage()):
 
   if (store.owner === userId) return
   unsaved.clear()
+  unsavedOwner = userId
   write(storage, { owner: userId, drafts: {} })
+  draftsChanged()
 }
 
 export function clearComposerDrafts(storage = defaultStorage()): void {
   unsaved.clear()
+  unsavedOwner = null
   try {
     storage?.removeItem(STORAGE_KEY)
   } catch {
     // Blocked storage has nothing to clear.
   }
+  draftsChanged()
 }
 
 export function loadComposerDraft(key: string, storage = defaultStorage()): ComposerDraft | null {
   const store = read(storage)
 
   if (!store.owner) return null
-  const draft = unsaved.get(key) ?? store.drafts[key]
+  const draft = (unsavedOwner === store.owner ? unsaved.get(key) : undefined) ?? store.drafts[key]
 
   return draft
     ? {
@@ -197,10 +251,19 @@ export function saveComposerDraft(
   const empty = !draft.text.trim() && draft.filePaths.length === 0
   const tooLong = draft.text.length > MAX_TEXT_LENGTH
 
-  unsaved.delete(key)
+  if (unsavedOwner !== store.owner) {
+    unsaved.clear()
+    unsavedOwner = store.owner
+  }
+  const hadUnsaved = unsaved.delete(key)
+
   if (tooLong && !empty) unsaved.set(key, draft)
   if (empty || tooLong) {
-    if (!(key in drafts)) return
+    if (!(key in drafts)) {
+      if (hadUnsaved || !empty) draftsChanged()
+
+      return
+    }
     delete drafts[key]
   } else {
     drafts[key] = { ...draft, updatedAt: now }
@@ -210,6 +273,7 @@ export function saveComposerDraft(
     .slice(0, MAX_DRAFTS)
 
   write(storage, { owner: store.owner, drafts: Object.fromEntries(kept) })
+  draftsChanged()
 }
 
 /** A draft written by another window while this one waits for a connector. */
