@@ -4,7 +4,8 @@ import { expect, mock, test } from 'bun:test'
 
 import { createOriginalMcp } from '../mcp'
 
-type Trigger = { project: string; routine: string; requestId: string }
+type Project = keyof typeof sessions
+type Trigger = { project: Project; routine: string; requestId: string }
 type Receipt = Trigger & { sessionId: string }
 type Delivery = { state: 'accepted'; receipt: Receipt } | { state: 'refused' | 'uncertain' }
 type Work = Trigger & {
@@ -19,7 +20,7 @@ const sessions = {
 }
 
 function testRoutines(trigger: (work: Trigger) => Promise<Delivery> | Delivery) {
-  const projects = new Map<string, { routine: string; paused: boolean }>()
+  const projects = new Map<Project, { routine: string; paused: boolean }>()
   const requests = new Map<string, Work>()
   const active = (work: Work) => {
     const project = projects.get(work.project)
@@ -35,7 +36,7 @@ function testRoutines(trigger: (work: Trigger) => Promise<Delivery> | Delivery) 
       !['triggering', 'uncertain'].includes(work.state) ||
       work.project !== receipt.project ||
       work.routine !== receipt.routine ||
-      !receipt.sessionId
+      sessions[work.project].id !== receipt.sessionId
     )
       return false
     work.sessionId = receipt.sessionId
@@ -44,10 +45,15 @@ function testRoutines(trigger: (work: Trigger) => Promise<Delivery> | Delivery) 
     return true
   }
   const mcp = createOriginalMcp((token) => {
-    const session = Object.values(sessions).find((candidate) => candidate.credential === token)
-    const authenticated = [...requests.values()].filter((work) => work.sessionId === session?.id)
+    const binding = Object.entries(sessions).find(([, session]) => session.credential === token)
 
-    if (!session || !authenticated.some(active)) return
+    if (!binding) return
+    const [project, session] = binding
+    const authenticated = [...requests.values()].filter(
+      (work) => work.project === project && work.sessionId === session.id,
+    )
+
+    if (!authenticated.some(active)) return
 
     return {
       pull: () => null,
@@ -78,18 +84,18 @@ function testRoutines(trigger: (work: Trigger) => Promise<Delivery> | Delivery) 
   })
 
   return {
-    bind(project: string, routine: string) {
+    bind(project: Project, routine: string) {
       if (projects.has(project)) return false
       projects.set(project, { routine, paused: false })
 
       return true
     },
-    pause(project: string) {
+    pause(project: Project) {
       const current = projects.get(project)
 
       if (current) current.paused = true
     },
-    async dispatch(project: string, requestId: string) {
+    async dispatch(project: Project, requestId: string) {
       const previously = requests.get(requestId)
 
       if (previously)
@@ -148,7 +154,7 @@ test('a Claude routine identifies a session, waits for the MCP reply, and never 
     if (work.requestId === refused) return { state: 'refused' }
     if (work.requestId === uncertain) return { state: 'uncertain' }
 
-    return { state: 'accepted', receipt: { ...work, sessionId: sessions.orchard.id } }
+    return { state: 'accepted', receipt: { ...work, sessionId: sessions[work.project].id } }
   })
   const lab = testRoutines(trigger)
 
@@ -209,4 +215,51 @@ test('a Claude routine identifies a session, waits for the MCP reply, and never 
     [{ project: orchard, routine: 'orchard-routine', requestId: first }],
     [{ project: orchard, routine: 'orchard-routine', requestId: uncertain }],
   ])
+})
+
+test('a Claude routine rejects another project’s session on both trigger and late confirmation', async () => {
+  const orchardRequest = randomUUID()
+  const wrongSession = randomUUID()
+  const gardenRequest = randomUUID()
+  const uncertain = randomUUID()
+  const trigger = mock((work: Trigger): Delivery => {
+    if (work.requestId === uncertain) return { state: 'uncertain' }
+    const sessionId =
+      work.requestId === wrongSession ? sessions.orchard.id : sessions[work.project].id
+
+    return { state: 'accepted', receipt: { ...work, sessionId } }
+  })
+  const lab = testRoutines(trigger)
+
+  expect(lab.bind('orchard', 'orchard-routine')).toBe(true)
+  expect(lab.bind('garden', 'garden-routine')).toBe(true)
+  expect(await lab.dispatch('orchard', orchardRequest)).toBe('accepted')
+  expect(await lab.dispatch('garden', wrongSession)).toBe('uncertain')
+  expect(await lab.dispatch('garden', uncertain)).toBe('uncertain')
+
+  const gardenReceipt = {
+    project: 'garden',
+    routine: 'garden-routine',
+    requestId: uncertain,
+  } as const
+
+  expect(lab.confirm({ ...gardenReceipt, sessionId: sessions.orchard.id })).toBe(false)
+  expect(await lab.rpc(sessions.orchard.credential, 'check_in')).toMatchObject({
+    body: { result: { structuredContent: { waiting: [{ request_id: orchardRequest }] } } },
+  })
+  expect((await lab.rpc(sessions.garden.credential, 'check_in')).status).toBe(401)
+
+  expect(await lab.dispatch('garden', gardenRequest)).toBe('accepted')
+  expect(lab.confirm({ ...gardenReceipt, sessionId: sessions.garden.id })).toBe(true)
+  expect(await lab.rpc(sessions.garden.credential, 'check_in')).toMatchObject({
+    body: {
+      result: {
+        structuredContent: { waiting: [{ request_id: uncertain }, { request_id: gardenRequest }] },
+      },
+    },
+  })
+  expect(await lab.rpc(sessions.orchard.credential, 'check_in')).toMatchObject({
+    body: { result: { structuredContent: { waiting: [] } } },
+  })
+  expect(trigger).toHaveBeenCalledTimes(4)
 })

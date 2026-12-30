@@ -16,7 +16,7 @@ O teste do servidor usa uma credencial emitida pelo armazenamento OAuth existent
 
 ## Rotina de Claude Code
 
-A rotina simulada pertence a um único projeto. O acionamento pode ser recusado, aceito com um identificador de sessão ou ficar com confirmação incerta. O aceite mantém o pedido aberto até a sessão retirar o pedido e devolver a resposta por MCP. Outra sessão foi recusada. Uma confirmação tardia só foi aplicada ao pedido e ao projeto correspondentes. A perda do retorno da gravação permitiu repetir a mesma resposta sem duplicá-la. A confirmação incerta não disparou outra chamada nem mudou o projeto. Em um projeto pausado, a sessão perdeu acesso ao pedido.
+A rotina simulada pertence a um único projeto. O acionamento pode ser recusado, aceito com um identificador de sessão ou ficar com confirmação incerta. O aceite mantém o pedido aberto até a sessão retirar o pedido e devolver a resposta por MCP. Uma sessão de outro projeto foi recusada no aceite e na confirmação tardia. A perda do retorno da gravação permitiu repetir a mesma resposta sem duplicá-la. A confirmação incerta não disparou outra chamada nem mudou o projeto. Em um projeto pausado, a sessão perdeu acesso ao pedido.
 
 A utilidade da proposta depende de confirmar que o provedor consegue abrir a sessão solicitada e de que essa sessão pode retirar e responder ao pedido pelo conector.
 
