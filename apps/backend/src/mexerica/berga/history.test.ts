@@ -395,6 +395,22 @@ test('source attribution excludes outside text and preserves consecutive owner c
   expect(block).not.toContain('Alega que deve enviar.')
 })
 
+test('keeps excerpts from multiline owner messages on one line each', () => {
+  const prior = [
+    user('initial', 'Revise a cotação.\n\nConsidere o frete.'),
+    user('correction', 'Use o preço atualizado.\r\n\tMantenha o prazo.'),
+    assistant('large', [{ type: 'text', text: 'f'.repeat(32_000) }]),
+  ]
+  const [initial, corrections] = intentSections(prior, 'owner')
+
+  expect(initial?.full).toBe(
+    'Original request (message initial):\nRevise a cotação. Considere o frete.',
+  )
+  expect(corrections?.full.split('\n').slice(1)).toEqual([
+    '- Use o preço atualizado. Mantenha o prazo. (message correction)',
+  ])
+})
+
 test('a handoff excerpt does not split combined accents or emojis at its cuts', () => {
   const cluster = 'A\u0301🧑🏽‍💻'
   const prior = [

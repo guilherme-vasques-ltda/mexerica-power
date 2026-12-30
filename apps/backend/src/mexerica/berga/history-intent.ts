@@ -53,9 +53,11 @@ function ownerExcerpt(text: string, limit: number): string {
   return [first, center, last].join(GAP)
 }
 
+const excerptText = (message: UIMessage) => messageText(message).replace(/\s+/gu, ' ').trim()
+
 function original(message: UIMessage): IntentSection {
   const heading = `Original request (message ${message.id}):\n`
-  const text = messageText(message)
+  const text = excerptText(message)
   const fit = (budget: number) =>
     budget >= heading.length + OMITTED.length
       ? heading + ownerExcerpt(text, Math.min(INTENT_CHARS, budget - heading.length))
@@ -66,7 +68,7 @@ function original(message: UIMessage): IntentSection {
 
 function later(messages: UIMessage[]): IntentSection {
   const entries = messages.map((message) => ({
-    text: messageText(message),
+    text: excerptText(message),
     ref: ` (message ${message.id})`,
   }))
   const heading = `${LATER}:\n`
