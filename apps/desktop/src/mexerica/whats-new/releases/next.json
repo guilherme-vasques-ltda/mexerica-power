@@ -133,6 +133,32 @@
     {
       "kind": "new",
       "text": {
+        "en": "Leave yourself a note that appears once when you return to a conversation after 30 minutes away.",
+        "pt-BR": "Deixe uma nota para você: ela aparece uma vez quando você volta à conversa após 30 minutos fora.",
+        "pt-PT": "Deixa uma nota para ti: aparece uma vez quando voltas à conversa após 30 minutos de ausência.",
+        "es": "Déjate una nota que aparece una vez al volver a la conversación tras 30 minutos de ausencia.",
+        "es-AR": "Dejate una nota que aparece una vez al volver a la conversación tras 30 minutos de ausencia.",
+        "fr": "Laissez-vous une note qui s’affiche une seule fois à votre retour dans une conversation après 30 minutes d’absence.",
+        "it": "Lasciati una nota che compare una sola volta quando rientri nella conversazione dopo 30 minuti di assenza.",
+        "de": "Hinterlasse dir eine Notiz, die einmal erscheint, wenn du nach 30 Minuten zur Unterhaltung zurückkehrst.",
+        "pl": "Zostaw sobie notatkę, która pojawi się raz, gdy wrócisz do rozmowy po 30 minutach nieobecności.",
+        "ru": "Оставьте себе заметку: она появится один раз, когда вы вернётесь в разговор после 30 минут отсутствия.",
+        "uk": "Залиште собі нотатку: вона з’явиться один раз, коли ви повернетеся до розмови після 30 хвилин відсутності.",
+        "id": "Tinggalkan catatan untuk diri sendiri yang muncul sekali saat Anda kembali ke percakapan setelah 30 menit.",
+        "ja": "会話を離れてから30分以上経って戻ったときに、一度だけ表示される自分用のメモを残せます。",
+        "ko": "나에게 메모를 남기면 30분 이상 지난 뒤 대화로 돌아올 때 한 번 표시됩니다.",
+        "zh-CN": "给自己留条便笺，离开会话满 30 分钟后返回时，它只会显示一次。",
+        "zh-TW": "留一則備註給自己，離開對話滿 30 分鐘後返回時，備註只會顯示一次。",
+        "th": "ฝากโน้ตไว้ให้ตัวเอง โน้ตจะแสดงครั้งเดียวเมื่อกลับมาที่การสนทนาหลังจากออกไป 30 นาที",
+        "hi": "अपने लिए एक नोट छोड़ें, जो बातचीत से 30 मिनट दूर रहने के बाद लौटने पर एक बार दिखेगा।",
+        "bn": "নিজের জন্য একটি নোট রাখুন। ৩০ মিনিট দূরে থাকার পর কথোপকথনে ফিরলে এটি একবার দেখা যাবে।",
+        "ur": "اپنے لیے ایک نوٹ چھوڑیں۔ گفتگو سے 30 منٹ دور رہنے کے بعد واپسی پر یہ ایک بار دکھائی دے گا۔",
+        "gn": "Eheja ndéve g̃uarã peteĩ nota. Ojekuaáta peteĩ jeýnte ejevy vove ñomongetápe 30 minuto rire."
+      }
+    },
+    {
+      "kind": "new",
+      "text": {
         "en": "On your own Mac, **See space** opens the **Maintenance Agent**. It shows what takes space and removes only the idle caches and builds you approve there. You can also ask Berga what fills it.",
         "pt-BR": "No seu próprio Mac, **Ver espaço** abre o **Agente Manutenção**. Ele mostra o que ocupa espaço e só remove os caches e compilações parados que você aprovar ali. Você também pode perguntar ao Berga o que enche o Mac.",
         "pt-PT": "No teu próprio Mac, **Ver espaço** abre o **Agente Manutenção**. Mostra o que ocupa espaço e só remove os caches e compilações parados que aprovares ali. Também podes perguntar ao Berga o que enche o Mac.",

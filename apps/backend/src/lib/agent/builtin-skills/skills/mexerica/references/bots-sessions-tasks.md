@@ -399,6 +399,10 @@ When the person comes back to a Job, an Agent chat or a group after 30 minutes o
 
 It uses only what the app already has: no AI writes it and nothing extra is spent. A part with nothing to say is left out, and with nothing new there is no card. It goes away when the person dismisses it, writes a message or a turn starts, and a dismissed card returns only with something new. The time of the last visit stays on this device, per account. Turn it off in **Settings → Appearance → Where you left off** (on by default). iPhone and Android do not have it.
 
+### A reminder when you return
+
+On Desktop, choose **Remind on return** in a conversation's header. Write a note and save it. It stays on that computer, separately for each account and server, and is never sent to the Agent. It appears once above the message box when you return to a focused window after at least 30 minutes away, even with no new messages. Use the same button to edit or remove a pending note. Signing out or deleting the conversation removes it; a deletion made elsewhere takes effect here when the app confirms it. Nothing is shown while Broadcast mode is on. Turn off the feature in **Settings → Appearance → Return reminders**.
+
 ## Summarize conversation (Desktop)
 
 Use **Copy** for the whole summary or select text to copy just that part. Both actions check that the source messages are still available and unchanged.
