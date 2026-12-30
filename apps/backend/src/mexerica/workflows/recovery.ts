@@ -17,6 +17,7 @@ import { ownInProject, stepRoom } from './step-bot'
 import { movedBy, saveTransition } from './transition-write'
 
 import type { RecoverChoice, StageFailure } from './policy'
+import type { RepeatMode } from './repeat-client'
 import type { WorkflowRun } from './store'
 
 export type RecoverAnswer = {
@@ -67,6 +68,7 @@ async function prepareRecovery(
   userId: string,
   answer: RecoverAnswer,
   now: Date,
+  mode: RepeatMode,
   preview = false,
 ) {
   if (isRepairPrivate(run, userId))
@@ -77,7 +79,7 @@ async function prepareRecovery(
     )
   if (run.version !== answer.version)
     throw new AppError(409, 'conflict', 'The run changed; try again')
-  const repeating = answer.choice === 'retry' || answer.choice === 'handoff'
+  const repeating = mode === 'confirm' && (answer.choice === 'retry' || answer.choice === 'handoff')
   const failure = repeating ? await recoveryFailure(run) : run.failure
 
   const guidance = answer.guidance?.trim()
@@ -113,8 +115,16 @@ export async function previewHandoff(
   userId: string,
   answer: HandoffAnswer,
   now: Date,
+  mode: RepeatMode = 'confirm',
 ) {
-  const state = await prepareRecovery(run, userId, { choice: 'handoff', ...answer }, now, true)
+  const state = await prepareRecovery(
+    run,
+    userId,
+    { choice: 'handoff', ...answer },
+    now,
+    mode,
+    true,
+  )
   const stage = run.definitionSnapshot.stages[state.stageIndex]
 
   if (stage?.kind !== 'agent_step') throw new AppError(409, 'illegal_transition', 'Not a Bot step')
@@ -134,9 +144,10 @@ export async function recover(
   userId: string,
   answer: RecoverAnswer,
   now = new Date(),
+  mode: RepeatMode = 'confirm',
 ): Promise<WorkflowRun> {
   const run = await getWorkflowRun(teamId, runId)
-  const state = await prepareRecovery(run, userId, answer, now)
+  const state = await prepareRecovery(run, userId, answer, now, mode)
   const said = answer.choice === 'confirm' ? run.failure?.said : undefined
   const receipts =
     answer.choice === 'confirm' && run.failure
@@ -146,7 +157,7 @@ export async function recover(
   return saveTransition(run, state, now, {
     ...movedBy(run, userId),
     failureExcerpt:
-      answer.choice === 'retry' || answer.choice === 'handoff'
+      mode === 'confirm' && (answer.choice === 'retry' || answer.choice === 'handoff')
         ? await saveFailureExcerpt(run, state)
         : undefined,
     receipts,
@@ -165,6 +176,7 @@ export type RunViewer = {
   canDecide: boolean
   canGuide?: boolean
   recoveryFailure?: StageFailure
+  repeatMode?: RepeatMode
 }
 
 /** What a viewer reads of a failed step, and which answers are theirs to give. */
@@ -182,7 +194,10 @@ export function failureView(run: WorkflowRun, viewer: RunViewer) {
     at: at.toISOString(),
     version: run.version,
     ...(viewer.canDecide && !hidden ? { canPreviewHandoff: true } : {}),
-    ...(viewer.canDecide && !hidden && repeatRequired(run, failure)
+    ...(viewer.repeatMode !== 'legacy-desktop' &&
+    viewer.canDecide &&
+    !hidden &&
+    repeatRequired(run, failure)
       ? { repeatRequired: true as const }
       : {}),
     choices: [

@@ -138,7 +138,7 @@ export async function presentLiveRun(
         )
       : null
 
-  const failure = await recoveryFailure(run)
+  const failure = viewer.repeatMode === 'legacy-desktop' ? run.failure : await recoveryFailure(run)
   const canGuide = viewer.canDecide && failure ? await mayGuide(run, viewer.userId) : false
 
   return presentRun(
