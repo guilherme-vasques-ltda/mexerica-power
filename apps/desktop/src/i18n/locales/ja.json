@@ -9519,6 +9519,7 @@
   "Sales & support": "営業・サポート",
   "Sales calls": "営業電話",
   "Sales correction enabled by {name} on {date}.": "{name} が {date} に売上データの修正を有効にしました。",
+  "Sales correction is on.": "売上データの修正が有効です。",
   "Sales development (SDR)": "インサイドセールス（SDR）",
   "Sales|role": "営業",
   "Same as Berga": "Berga と同じ",

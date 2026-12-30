@@ -9519,6 +9519,7 @@
   "Sales & support": "การขายและบริการลูกค้า",
   "Sales calls": "โทรขาย",
   "Sales correction enabled by {name} on {date}.": "{name} เปิดใช้การแก้ไขยอดขายเมื่อ {date}",
+  "Sales correction is on.": "เปิดใช้การแก้ไขข้อมูลยอดขายแล้ว",
   "Sales development (SDR)": "พัฒนาการขาย (SDR)",
   "Sales|role": "ฝ่ายขาย",
   "Same as Berga": "เหมือน Berga",
