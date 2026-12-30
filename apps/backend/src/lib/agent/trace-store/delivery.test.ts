@@ -65,7 +65,9 @@ test('events retain session ownership and conversation deletion purges both coll
   span.end()
   await flushTraceWrites()
   await purgeConversationTraces('session')
-  expect(headers.find((row) => row.kind === 'end')).toMatchObject({
+  expect(
+    headers.find((row) => row.kind === 'end' && row.spanId === span.context.spanId),
+  ).toMatchObject({
     sessionId: 'session',
     teamId: 'team',
   })
