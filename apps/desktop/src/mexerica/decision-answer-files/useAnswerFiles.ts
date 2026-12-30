@@ -71,7 +71,7 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
   state.current = current
 
   useLayoutEffect(() => {
-    lifetime.current = key ? Symbol() : undefined
+    lifetime.current = key ? Symbol('answer file editor') : undefined
     if (place) forgetOlderFiles(place)
 
     return () => {
@@ -180,6 +180,7 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
 
   function replace(file: AnswerFile, path: string) {
     const sameAttempt = state.current.files.some((item) => item.transferId === file.transferId)
+
     if (state.current.key !== key || !sameAttempt) return
     active.current.delete(file.transferId)
     cancel(file.transferId)
@@ -286,7 +287,7 @@ export function useAnswerFiles(place?: AnswerFilesPlace) {
     remove,
     discard: () => {
       for (const file of files) remove(file.id)
-      if (lifetime.current) lifetime.current = Symbol()
+      if (lifetime.current) lifetime.current = Symbol('answer file editor')
       deleteDraft(key)
     },
     retry: (file: AnswerFile) => replace(file, file.path),

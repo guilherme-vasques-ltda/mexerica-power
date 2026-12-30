@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
 
 import { useModels } from '@/lib/test/doubles/models'
 import { useFileTransferService } from '@/lib/test/doubles/file-transfer-service'
@@ -48,7 +49,8 @@ useModels({
     findOne: async (filter: Filter<FileTransferGroup>) => {
       lookups.push(filter)
 
-      const id = String(filter._id)
+      if (!(filter._id instanceof ObjectId)) return null
+      const id = filter._id.toHexString()
 
       return filter.label === labels.get(id) ? { groupId: id } : null
     },
@@ -178,7 +180,13 @@ test('identically named images keep their group and question in the Agent messag
       actorUserId: 'owner',
       answerSessionId: conversation.sessionId,
       answerAttachments: rows,
-      metadata: { answeredCard: { options: [[], []] } },
+      metadata: {
+        version: 1,
+        sender: { type: 'user', id: 'owner', displayName: 'Owner' },
+        source: 'nuphos',
+        sentAt: '2026-01-01T00:00:00.000Z',
+        answeredCard: { options: [[], []] },
+      },
     },
     conversation,
     'owner',

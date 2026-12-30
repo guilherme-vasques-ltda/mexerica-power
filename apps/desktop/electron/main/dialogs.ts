@@ -93,6 +93,7 @@ export async function savePastedAttachments(payload: PastedAttachmentPayload): P
 
   for (const file of files) {
     const baseName = safePastedFileName(file.name, file.type, out.length)
+
     out.push(await writePastedFile(dir, baseName, new Uint8Array(file.bytes)))
   }
 
