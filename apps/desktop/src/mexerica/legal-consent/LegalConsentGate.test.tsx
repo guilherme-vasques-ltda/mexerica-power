@@ -137,6 +137,7 @@ test('starting without the acceptance shows only the screen', async () => {
   const root = await open()
 
   assert.ok(cover())
+  assert.equal(draft(), null)
   await acceptBoth()
   assert.equal(cover(), null)
   assert.ok(draft())
@@ -320,6 +321,14 @@ test('with Chats kept it opens with no internet, and is asked again when it retu
 
   assert.ok(field)
   assert.equal(cover(), null)
+  // Another team, with nothing kept, does not cover what is already open.
+  keptRows = []
+  await act(async () => {
+    dom.dispatchEvent(new dom.Event('online'))
+  })
+  assert.equal(cover(), null)
+  assert.equal(draft(), field)
+  keptRows = [{}]
   offline = false
   await act(async () => {
     dom.dispatchEvent(new dom.Event('online'))
