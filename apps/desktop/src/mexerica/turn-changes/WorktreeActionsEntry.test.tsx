@@ -33,7 +33,7 @@ test('the entry button opens the panel and hides when the preference is off', as
       return Promise.resolve()
     }),
     async ({ click }) => {
-      await click('Changes in this copy')
+      await click('What the Agent changed')
       assert.equal(opened, 1)
     },
   )
@@ -47,7 +47,7 @@ test('the entry button opens the panel and hides when the preference is off', as
     async ({ body }) => {
       assert.equal(
         [...body.querySelectorAll('button')].some(
-          (button) => button.textContent?.trim() === 'Changes in this copy',
+          (button) => button.textContent?.trim() === 'What the Agent changed',
         ),
         false,
       )

@@ -144,7 +144,7 @@ export function WorktreeActions({
               onClick={() => void run(onChanges)}
             >
               <FileDiff className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden />
-              {t('Changes in this copy')}
+              {t('What the Bot changed')}
             </Button>
           )}
           <Button

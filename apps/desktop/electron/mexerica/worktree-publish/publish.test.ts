@@ -165,7 +165,8 @@ test('sending refuses an unconfirmed commit or a changed destination even if the
   await confirmCommit(ctx, { id: record.id, step: 'commit', message: 'Prepare catalogue' })
   const expectedHead = git(record.worktreeRoot, 'rev-parse', 'HEAD')
   const unchangedRemote = () => assert.equal(git(bare, 'for-each-ref'), '')
-  const changed = (error: unknown) => error instanceof GithubGitError && error.kind === 'selection-changed'
+  const changed = (error: unknown) =>
+    error instanceof GithubGitError && error.kind === 'selection-changed'
 
   await assert.rejects(
     publishStep(ctx, { id: record.id, step: 'push', expectedTarget: 'acme/app' }),
@@ -322,7 +323,12 @@ test('refuses to push when an earlier commit contains a secret file', async (t) 
   git(record.worktreeRoot, 'add', 'later.txt')
   git(record.worktreeRoot, 'commit', '-m', 'Later')
   await assert.rejects(
-    () => publishStep(context(store, { bare }), { id: record.id, step: 'push', ...approvedTarget(record) }),
+    () =>
+      publishStep(context(store, { bare }), {
+        id: record.id,
+        step: 'push',
+        ...approvedTarget(record),
+      }),
     (error: unknown) => {
       assert.ok(error instanceof GithubGitError)
       assert.equal(error.kind, 'secret-files')
@@ -344,7 +350,12 @@ test('refuses to push a removed secret file from a folder with an accented name'
   git(record.worktreeRoot, 'rm', '-r', 'configuração')
   git(record.worktreeRoot, 'commit', '-m', 'Remove env')
   await assert.rejects(
-    () => publishStep(context(store, { bare }), { id: record.id, step: 'push', ...approvedTarget(record) }),
+    () =>
+      publishStep(context(store, { bare }), {
+        id: record.id,
+        step: 'push',
+        ...approvedTarget(record),
+      }),
     (error: unknown) => {
       assert.ok(error instanceof GithubGitError)
       assert.equal(error.kind, 'secret-files')
@@ -358,7 +369,12 @@ test('refuses to push a removed secret file from a folder with an accented name'
 
 test('looks at the files a merge adds, not the ones already in the base branch', async (t) => {
   const { root, bare, store, record } = await fixture(t)
-  const push = () => publishStep(context(store, { bare }), { id: record.id, step: 'push', ...approvedTarget(record) })
+  const push = () =>
+    publishStep(context(store, { bare }), {
+      id: record.id,
+      step: 'push',
+      ...approvedTarget(record),
+    })
 
   await writeFile(path.join(root, '.env.local'), 'SECRET_VALUE=1\n')
   git(root, 'add', '.')
@@ -390,7 +406,12 @@ test('looks at the files a merge adds, not the ones already in the base branch',
 
 test('looks at base branch commits the remote does not have yet', async (t) => {
   const { root, bare, store, record } = await fixture(t)
-  const push = () => publishStep(context(store, { bare }), { id: record.id, step: 'push', ...approvedTarget(record) })
+  const push = () =>
+    publishStep(context(store, { bare }), {
+      id: record.id,
+      step: 'push',
+      ...approvedTarget(record),
+    })
 
   git(root, 'push', bare, 'main')
   await writeFile(path.join(root, '.env'), 'SECRET_VALUE=1\n')
@@ -442,7 +463,12 @@ test('cancelling before push preserves the commit saved by the previous step', a
 
   controller.abort()
   await assert.rejects(
-    () => publishStep(context(store), { id: record.id, step: 'push', ...approvedTarget(record) }, controller.signal),
+    () =>
+      publishStep(
+        context(store),
+        { id: record.id, step: 'push', ...approvedTarget(record) },
+        controller.signal,
+      ),
     (error: unknown) => error instanceof GithubGitError && error.kind === 'cancelled',
   )
   assert.equal(git(record.worktreeRoot, 'rev-parse', 'HEAD'), committed.sha)
@@ -608,7 +634,11 @@ exec '${realGit}' "$@"
     await confirmCommit(context(store), { id: record.id, step: 'commit', message: 'Feature' })
     process.env.PATH = `${bin}:${originalPath}`
     try {
-      await publishStep(context(store, { bare, token: TOKEN }), { id: record.id, step: 'push', ...approvedTarget(record) })
+      await publishStep(context(store, { bare, token: TOKEN }), {
+        id: record.id,
+        step: 'push',
+        ...approvedTarget(record),
+      })
       const argv = await readFile(log, 'utf8')
 
       assert.ok(!argv.includes(TOKEN))
@@ -630,7 +660,12 @@ exec '${realGit}' "$@"
       )
       await chmod(wrapper, 0o755)
       await assert.rejects(
-        () => publishStep(context(store, { bare, token: TOKEN }), { id: record.id, step: 'push', ...approvedTarget(record) }),
+        () =>
+          publishStep(context(store, { bare, token: TOKEN }), {
+            id: record.id,
+            step: 'push',
+            ...approvedTarget(record),
+          }),
         (error: unknown) => {
           assert.ok(error instanceof GithubGitError)
           assert.equal(error.kind, 'auth')

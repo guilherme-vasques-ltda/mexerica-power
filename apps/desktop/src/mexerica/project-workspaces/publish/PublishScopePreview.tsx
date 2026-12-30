@@ -22,7 +22,10 @@ export function PublishScopePreview({
     <div className="space-y-2">
       {preview.target && (
         <p className="text-secondary">
-          GitHub: <code dir="ltr" className="break-all text-main">{preview.target}</code>
+          GitHub:{' '}
+          <code dir="ltr" className="break-all text-main">
+            {preview.target}
+          </code>
         </p>
       )}
       <p className="text-secondary">{t('Commits already saved: {count}', { count: savedCount })}</p>

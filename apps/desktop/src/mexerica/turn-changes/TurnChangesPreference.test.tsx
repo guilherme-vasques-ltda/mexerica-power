@@ -15,7 +15,7 @@ beforeEach(() => {
 
 test('the Appearance switch starts on and saves the local preference', async () => {
   await renderUi(<TurnChangesPreference />, async ({ body, click }) => {
-    const phrase = 'Shows changes in an isolated copy.'
+    const phrase = 'Shows what the Agent changed in each job.'
     const control = body.querySelector('[role="switch"]')
 
     assert.equal(body.querySelector('legend')?.textContent, 'Projects')

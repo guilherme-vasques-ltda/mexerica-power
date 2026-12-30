@@ -4,10 +4,10 @@ import { t } from '../../i18n/index.ts'
 
 import { setTurnChangesEnabled, useTurnChangesEnabled } from './preference.ts'
 
-/** Appearance group: whether the worktree panel "Changes in this copy" is available. */
+/** Appearance group: whether the worktree panel "What the Bot changed" is available. */
 export function TurnChangesPreference() {
   const enabled = useTurnChangesEnabled()
-  const description = t('Shows changes in an isolated copy.')
+  const description = t('Shows what the Bot changed in each task.')
 
   return (
     <fieldset className="mt-8">

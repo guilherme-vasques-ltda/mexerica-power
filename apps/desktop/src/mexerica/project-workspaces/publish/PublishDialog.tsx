@@ -60,7 +60,8 @@ export function PublishDialog({
   const finished = STEPS.every((step) => states[step] === 'done')
   const outsideSelection = error?.kind === 'selection-outside-folder' ? error : null
   const missingTarget = preview !== null && !preview.target
-  const needsPreview = failed || error?.kind === 'selection-changed' || outsideSelection !== null || missingTarget
+  const needsPreview =
+    failed || error?.kind === 'selection-changed' || outsideSelection !== null || missingTarget
   const selection =
     preview?.selection.scope === 'all' && (!includeAll || !preview.fileCount)
       ? preview.savedSelection
@@ -129,7 +130,9 @@ export function PublishDialog({
           id: record.id,
           step,
           message: summary,
-          ...(step === 'commit' ? { selection } : { expectedHead: head, expectedTarget: preview.target }),
+          ...(step === 'commit'
+            ? { selection }
+            : { expectedHead: head, expectedTarget: preview.target }),
         })
 
         if (step === 'commit') head = result.sha ?? head
@@ -229,7 +232,9 @@ export function PublishDialog({
     >
       <ModalBody className="flex flex-col gap-4 text-[12.5px]">
         {missingTarget && (
-          <p className="text-secondary">{t('This folder is not connected to a GitHub repository.')}</p>
+          <p className="text-secondary">
+            {t('This folder is not connected to a GitHub repository.')}
+          </p>
         )}
         {preview ? (
           <PublishScopePreview

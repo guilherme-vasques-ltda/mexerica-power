@@ -75,7 +75,12 @@ test('a copy with no confirmed destination cannot start the send steps', async (
   const calls: string[] = []
 
   await renderUi(
-    <PublishDialog record={record} teamId="team" suggestedMessage="Review updates" onClose={() => {}} />,
+    <PublishDialog
+      record={record}
+      teamId="team"
+      suggestedMessage="Review updates"
+      onClose={() => {}}
+    />,
     async ({ body }) => {
       await flush()
       assert.match(body.textContent ?? '', /This folder is not connected to a GitHub repository/)

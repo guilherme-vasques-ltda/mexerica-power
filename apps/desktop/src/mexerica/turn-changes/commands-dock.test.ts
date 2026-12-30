@@ -33,7 +33,7 @@ test('opens a turn-changes dock tab in the conversation or the current session',
 
   assert.equal(opened[0].tab.active, 'team.turn-changes')
   assert.deepEqual(opened[0].tab.turnChanges, { worktreeId })
-  assert.equal(opened[0].tab.restoredTitle, 'Changes in this copy')
+  assert.equal(opened[0].tab.restoredTitle, 'What the Agent changed')
   assert.deepEqual(opened[0].options, { openDock: true })
   assert.equal(opened[1].session, 'session-1')
   assert.deepEqual(opened[1].tab.turnChanges, { worktreeId })

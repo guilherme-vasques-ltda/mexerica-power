@@ -118,8 +118,8 @@ function TurnChangesPanelBody({
 
   if (!enabled) {
     return (
-      <section aria-label={t('Changes in this copy')} className="min-w-0 flex-1 p-4 text-main">
-        <h2 className="text-sm font-semibold">{t('Changes in this copy')}</h2>
+      <section aria-label={t('What the Bot changed')} className="min-w-0 flex-1 p-4 text-main">
+        <h2 className="text-sm font-semibold">{t('What the Bot changed')}</h2>
         <p className="mt-3 text-[13px] text-secondary">
           {t('This panel is turned off in Settings.')}
         </p>
@@ -131,14 +131,14 @@ function TurnChangesPanelBody({
 
   return (
     <section
-      aria-label={t('Changes in this copy')}
+      aria-label={t('What the Bot changed')}
       className="flex min-w-0 flex-1 flex-col overflow-hidden p-4 text-main"
     >
       <header className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <FileDiff className="h-4 w-4 shrink-0 text-tertiary" aria-hidden strokeWidth={1.8} />
-            <h2 className="truncate text-sm font-semibold">{t('Changes in this copy')}</h2>
+            <h2 className="truncate text-sm font-semibold">{t('What the Bot changed')}</h2>
           </div>
           <Button
             type="button"
