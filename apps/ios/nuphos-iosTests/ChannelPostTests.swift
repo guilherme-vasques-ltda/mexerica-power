@@ -305,17 +305,17 @@ enum ChannelPostTests {
         func note(_ reason: String, _ viewer: BotPresence.Viewer, resetsAt: String? = nil) -> String? {
             BotPresence(state: "offline", reason: reason, resetsAt: resetsAt).note(viewer, now: now)
         }
-        let asleep = "The computer this Bot runs on is asleep or disconnected."
-        #expect(note("computer_offline", owner) == "\(asleep) Wake or reconnect the computer, or reopen Mexerica after an update. You can also switch this Bot to a Box or another runtime.")
-        #expect(note("computer_offline", mate) == "\(asleep) Ask Mia to reconnect this Bot.")
-        #expect(note("computer_offline", .init(owner: false)) == "\(asleep) Ask the Bot’s owner to fix this.")
-        #expect(note("sign_in_required", owner) == "This Bot is signed out on its computer. Sign in again on its computer, or switch this Bot to another runtime.")
-        #expect(note("sign_in_required", mate) == "This Bot is signed out on its computer. Ask Mia to sign this Bot in again.")
-        #expect(note("usage_limit", mate, resetsAt: "2026-11-18T18:20:00.000Z") == "This Bot ran out of usage. It can reply again in 3h 20m.")
-        #expect(note("usage_limit", owner) == "This Bot ran out of usage. It can reply again once its usage resets.")
-        #expect(note("runtime_deleted", owner) == "This Bot’s runtime was deleted. Switch this Bot to another runtime.")
-        #expect(note("runtime_disabled", mate) == "This Bot’s runtime was turned off. Ask Mia to switch this Bot to another runtime.")
-        #expect(note("owner_removed", mate) == "This Bot’s owner left the team. It needs a new owner before it can reply.")
+        let asleep = "The computer this Agent runs on is asleep or disconnected."
+        #expect(note("computer_offline", owner) == "\(asleep) Wake or reconnect the computer, or reopen Mexerica after an update. You can also switch this Agent to a Box or another runtime.")
+        #expect(note("computer_offline", mate) == "\(asleep) Ask Mia to reconnect this Agent.")
+        #expect(note("computer_offline", .init(owner: false)) == "\(asleep) Ask the Agent’s owner to fix this.")
+        #expect(note("sign_in_required", owner) == "This Agent is signed out on its computer. Sign in again on its computer, or switch this Agent to another runtime.")
+        #expect(note("sign_in_required", mate) == "This Agent is signed out on its computer. Ask Mia to sign this Agent in again.")
+        #expect(note("usage_limit", mate, resetsAt: "2026-11-18T18:20:00.000Z") == "This Agent ran out of usage. It can reply again in 3h 20m.")
+        #expect(note("usage_limit", owner) == "This Agent ran out of usage. It can reply again once its usage resets.")
+        #expect(note("runtime_deleted", owner) == "This Agent’s runtime was deleted. Switch this Agent to another runtime.")
+        #expect(note("runtime_disabled", mate) == "This Agent’s runtime was turned off. Ask Mia to switch this Agent to another runtime.")
+        #expect(note("owner_removed", mate) == "This Agent’s owner left the team. It needs a new owner before it can reply.")
         for presence in [BotPresence(state: "online"), BotPresence(state: "busy"), BotPresence(state: "offline", reason: "a_reason_this_build_does_not_know")] {
             #expect(presence.note(owner, now: now) == nil)
         }
