@@ -6,7 +6,7 @@ import { t } from '../../../i18n'
 
 import { ConfirmationDetails } from './ConfirmationDetails'
 import { confirmationStatusLabel, runDateLabel, stageStateLabel } from './labels'
-import { isOpenRun } from './model'
+import { isOpenRun, receiptMatchesProof } from './model'
 import { stageStates } from './stage-state'
 
 import type { WorkflowReceipt, WorkflowRun, WorkflowStage } from './model'
@@ -79,7 +79,15 @@ function missingText(receipt?: WorkflowReceipt): string {
 }
 
 /** Expand inside the step, without changing the run or requesting the result again. */
-function StepResult({ receipt, children }: { receipt?: WorkflowReceipt; children: ReactNode }) {
+function StepResult({
+  receipt,
+  output,
+  children,
+}: {
+  receipt?: WorkflowReceipt
+  output?: string | null
+  children: ReactNode
+}) {
   const when = receipt && (
     <time dateTime={receipt.at} className="text-[12px] tabular-nums text-tertiary">
       {runDateLabel(receipt.at)}
@@ -113,7 +121,7 @@ function StepResult({ receipt, children }: { receipt?: WorkflowReceipt; children
           dir="auto"
           className="mt-1.5 max-h-40 overflow-y-auto whitespace-pre-wrap break-words text-[12.5px] leading-relaxed text-secondary"
         >
-          {receipt.output}
+          {output || receipt.output}
         </p>
       </Collapsible.Panel>
     </Collapsible.Root>
@@ -137,10 +145,11 @@ export function StageLine({
     | 'setAside'
     | 'stepBots'
     | 'receipts'
+    | 'proof'
     | 'confirmationWait'
     | 'confirmationHistory'
   > &
-    Partial<Pick<WorkflowRun, 'stageDeadlineAt'>>
+    Partial<Pick<WorkflowRun, 'stageDeadlineAt' | 'lastOutput'>>
   /** The titles of the person's own Bot conversations, by id. */
   botNames?: Readonly<Record<string, string | undefined>>
 }) {
@@ -216,7 +225,18 @@ export function StageLine({
                 highlighted ? 'text-main' : 'text-secondary',
               )}
             >
-              {showReceipt ? <StepResult receipt={receipt}>{label}</StepResult> : label}
+              {showReceipt ? (
+                <StepResult
+                  receipt={receipt}
+                  output={
+                    receipt && receiptMatchesProof(run.proof, receipt) ? run.lastOutput : undefined
+                  }
+                >
+                  {label}
+                </StepResult>
+              ) : (
+                label
+              )}
               {(wait !== undefined || history.length > 0) && (
                 <ConfirmationDetails wait={wait} deadline={run.stageDeadlineAt} history={history} />
               )}

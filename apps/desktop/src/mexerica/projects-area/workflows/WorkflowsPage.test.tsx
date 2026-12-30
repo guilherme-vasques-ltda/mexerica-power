@@ -1523,6 +1523,24 @@ test('the approval identifies the original step and leaves the earlier check out
     const waiting = runs[0]
 
     assert.ok(waiting)
+    const text = `${'x'.repeat(620)}\nConfira as importações pendentes antes de aprovar.`
+    const proof = { stageKey: verify.key, attempt: 1, round: 2, status: 'recorded' as const }
+
+    waiting.proof = proof
+    waiting.lastOutput = text
+    waiting.receipts = [
+      ...(waiting.receipts ?? []).slice(0, 1),
+      { ...proof, at, output: `${'x'.repeat(511)}…` },
+    ]
+    await act(() => queryClient.invalidateQueries())
+    const approvalDetails = () =>
+      button(view.container, 'Aprovar')?.parentElement?.parentElement?.querySelector('details')
+
+    await settle(() => Boolean(approvalDetails()), 'full proof')
+    assert.match(approvalDetails()?.querySelector('summary')?.textContent ?? '', /Conferir vagas/u)
+    assert.equal(approvalDetails()?.querySelector('p')?.textContent, text)
+    assert.doesNotMatch(first.parentElement?.textContent ?? '', /Confira as importações/u)
+
     waiting.proof = undefined
     waiting.receipts = []
     await act(() => queryClient.invalidateQueries())
@@ -1530,7 +1548,10 @@ test('the approval identifies the original step and leaves the earlier check out
       () => (view.container.textContent ?? '').includes('Origem do resultado não verificada'),
       'run without proof provenance',
     )
-    assert.doesNotMatch(view.container.textContent ?? '', /Código pronto|PR-1/u)
+    assert.doesNotMatch(
+      view.container.textContent ?? '',
+      /Código pronto|PR-1|Confira as importações/u,
+    )
   } finally {
     await view.close()
   }

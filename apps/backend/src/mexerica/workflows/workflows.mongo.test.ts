@@ -419,11 +419,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Workflows', () => {
 
     expect(rerun.receipts?.map((step) => step.stageKey)).toEqual(['a'])
     expect(rerun.pendingEffectKey).not.toEqual(oldKey)
-    await report(rerun.pendingEffectKey!, '39 confirmed', 9)
-    const done = await decide(teamA, id, userA, 'approve', true, later(10))
+    const full = `${'x'.repeat(620)}\n39 confirmed, pending the final import.`
 
-    expect(done.receipts?.map((step) => step.output)).toEqual(['42 entries', '39 confirmed'])
-    expect(presentRun(done, later(10), { userId: userA, canDecide: true }).proof).toMatchObject({
+    await report(rerun.pendingEffectKey!, full, 9)
+    const done = await decide(teamA, id, userA, 'approve', true, later(10))
+    const completed = presentRun(done, later(10), { userId: userA, canDecide: true })
+
+    expect(done.receipts?.map((step) => step.output)).toEqual(['42 entries', `${'x'.repeat(511)}…`])
+    expect(completed.lastOutput).toBe(full)
+    expect(completed.proof).toMatchObject({
       stageKey: 'b',
       attempt: 0,
       round: 1,

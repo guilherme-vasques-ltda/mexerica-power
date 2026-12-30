@@ -6,7 +6,7 @@ import { AppError } from '@/lib/errors'
 
 import { getWorkflowRun } from './management'
 import { RECOVER_CHOICES } from './policy'
-import { recordReceipt } from './receipts'
+import { recordReceipt, stageOrigin } from './receipts'
 import { recoverRun } from './recover'
 import { onlyOwnerReads } from './repair/audience'
 import { isRepairPrivate } from './repair/view'
@@ -105,7 +105,13 @@ export async function recover(
   return saveTransition(run, result.state, now, {
     ...movedBy(run, userId),
     receipts,
-    ...(said && run.failure ? { lastOutput: said, lastOutputStage: run.failure.stageKey } : {}),
+    ...(said && run.failure
+      ? {
+          lastOutput: said,
+          lastOutputStage: run.failure.stageKey,
+          lastOutputOrigin: stageOrigin(run),
+        }
+      : {}),
   })
 }
 

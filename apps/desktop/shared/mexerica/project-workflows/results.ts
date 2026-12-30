@@ -32,3 +32,16 @@ export type WorkflowReceipt = {
   completion?: Completion
   at: string
 } & ({ status: 'recorded'; output: string } | { status: 'withheld' | 'empty'; output: null })
+
+export function receiptMatchesProof(proof: WorkflowProof | null | undefined, row: WorkflowReceipt) {
+  return (
+    proof !== null &&
+    proof !== undefined &&
+    'attempt' in proof &&
+    row.stageKey === proof.stageKey &&
+    row.attempt === proof.attempt &&
+    row.round === proof.round &&
+    row.status === proof.status &&
+    row.completion === proof.completion
+  )
+}

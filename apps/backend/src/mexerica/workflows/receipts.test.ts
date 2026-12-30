@@ -241,4 +241,32 @@ describe('workflow receipts', () => {
       lastVerdict: null,
     })
   })
+
+  test('the latest verified result preserves a qualification beyond the receipt excerpt', () => {
+    const full = `${'x'.repeat(620)}\nUse these numbers only after the final imports.`
+    const run = running()
+
+    run.attempt = 2
+    run.round = 3
+    run.receipts = accept(run, full)
+    run.stageIndex = 1
+    run.status = 'waiting_approval'
+    run.lastOutput = full
+    run.lastOutputStage = 'work'
+    run.lastOutputOrigin = { ...origin, attempt: 2, round: 3 }
+    const shown = presentRun(run, at, viewer)
+
+    expect(shown.lastOutput).toBe(full)
+    expect(shown.receipts[0]?.output).toBe(`${'x'.repeat(511)}…`)
+
+    for (const previous of [
+      undefined,
+      { ...origin, attempt: 2, round: 2 },
+      { ...origin, attempt: 1, round: 3 },
+      { stageKey: 'earlier', attempt: 2, round: 3 },
+    ]) {
+      run.lastOutputOrigin = previous
+      expect(presentRun(run, at, viewer).lastOutput).toBe(shown.receipts[0]?.output)
+    }
+  })
 })

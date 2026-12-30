@@ -232,6 +232,7 @@ export async function reportAgentResult(
   )
 
   if (!result.ok) return run
+  const origin = stageOrigin(run)
   const receipts = recordStep(run, result.state, outcome, summary, now)
   const { failure } = result.state
   // What a failed step said is kept with its failure: the output of the step before it still counts.
@@ -251,6 +252,7 @@ export async function reportAgentResult(
       : {
           lastOutput: text,
           lastOutputStage: run.definitionSnapshot.stages[run.stageIndex]?.key,
+          lastOutputOrigin: origin,
         }
   // The next steps may read what it said, and someone else may have written in that turn.
   const mark = text === undefined ? {} : await askMark(stepRoom(run))
@@ -268,7 +270,7 @@ export async function reportAgentResult(
       ...mark,
       receipts,
       lastVerdict: report.lastVerdict,
-      lastVerdictOrigin: report.lastVerdict ? stageOrigin(run) : undefined,
+      lastVerdictOrigin: report.lastVerdict ? origin : undefined,
     }),
     { returnDocument: 'after' },
   )

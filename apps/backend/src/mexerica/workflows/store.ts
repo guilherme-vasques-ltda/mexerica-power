@@ -63,6 +63,7 @@ export type WorkflowRun = {
   lastOutput?: string
   /** The step `lastOutput` came from; absent on runs older than this field. */
   lastOutputStage?: string
+  lastOutputOrigin?: StageOrigin
   lastVerdict?: LoopVerdictRecord
   lastVerdictOrigin?: StageOrigin
   tokens: number

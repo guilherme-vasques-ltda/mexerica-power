@@ -1,5 +1,5 @@
 // The review uses the nearest Agent step in the run's original order.
-import type { StageReceipt } from './receipts'
+import type { StageOrigin, StageReceipt } from './receipts'
 import type { WorkflowRun } from './store'
 
 function isCurrentReceipt(run: WorkflowRun, row: StageReceipt) {
@@ -31,6 +31,14 @@ export function visibleReceipts(run: WorkflowRun) {
   )
 }
 
+function sameOrigin(origin: StageOrigin | undefined, receipt: StageReceipt) {
+  return (
+    origin?.stageKey === receipt.stageKey &&
+    origin.attempt === receipt.attempt &&
+    origin.round === receipt.round
+  )
+}
+
 export function presentProof(run: WorkflowRun, rows: readonly StageReceipt[]) {
   const empty = { proof: null, lastOutput: null, lastVerdict: null, verdictOrigin: null }
   const stage = run.definitionSnapshot.stages
@@ -57,20 +65,22 @@ export function presentProof(run: WorkflowRun, rows: readonly StageReceipt[]) {
   }
 
   const { attempt, round, completion, status } = receipt
-  const { lastVerdict, lastVerdictOrigin } = run
+  const { lastOutput, lastOutputStage, lastOutputOrigin, lastVerdict, lastVerdictOrigin } = run
+  const output =
+    status === 'recorded' && lastOutputStage === stageKey && sameOrigin(lastOutputOrigin, receipt)
+      ? (lastOutput ?? receipt.output)
+      : receipt.output
   const verifiedVerdict =
     status === 'recorded' &&
     completion !== 'confirmed' &&
-    lastVerdictOrigin?.stageKey === stageKey &&
-    lastVerdictOrigin.attempt === attempt &&
-    lastVerdictOrigin.round === round &&
+    sameOrigin(lastVerdictOrigin, receipt) &&
     lastVerdict?.recordedAt === receipt.at.toISOString()
       ? lastVerdict
       : null
 
   return {
     proof: { stageKey, attempt, round, status, ...(completion ? { completion } : {}) },
-    lastOutput: receipt.output ?? '',
+    lastOutput: output ?? '',
     // The earlier snapshot and its diff may belong to a different step or attempt.
     lastVerdict: verifiedVerdict && {
       recordedAt: verifiedVerdict.recordedAt,

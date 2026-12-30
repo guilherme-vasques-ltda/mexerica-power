@@ -1,5 +1,7 @@
 import { t } from '../../../i18n'
 
+import { receiptMatchesProof } from './model'
+
 import type { WorkflowProof, WorkflowRun, WorkflowVerdictItem } from './model'
 
 function resultStatus(status: WorkflowProof['status']): string {
@@ -51,17 +53,7 @@ export function RunResult({ run, approval = false }: { run: WorkflowRun; approva
   const step = run.stages?.find((stage) => stage.key === proof.stageKey)?.title
 
   if (!step) return null
-  const receipt =
-    'attempt' in proof
-      ? run.receipts?.find(
-          (row) =>
-            row.stageKey === proof.stageKey &&
-            row.attempt === proof.attempt &&
-            row.round === proof.round &&
-            row.status === proof.status &&
-            row.completion === proof.completion,
-        )
-      : undefined
+  const receipt = run.receipts?.find((row) => receiptMatchesProof(proof, row))
   const verdict =
     receipt?.status === 'recorded' &&
     receipt.completion !== 'confirmed' &&
@@ -90,9 +82,9 @@ export function RunResult({ run, approval = false }: { run: WorkflowRun; approva
           </summary>
           <p
             dir="auto"
-            className="mt-1.5 whitespace-pre-wrap break-words leading-relaxed text-secondary"
+            className="mt-1.5 max-h-40 overflow-y-auto whitespace-pre-wrap break-words leading-relaxed text-secondary"
           >
-            {receipt.output}
+            {run.lastOutput || receipt.output}
           </p>
         </details>
       ) : (

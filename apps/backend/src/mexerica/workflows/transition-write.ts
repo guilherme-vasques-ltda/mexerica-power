@@ -11,7 +11,7 @@ import type { WorkflowRun } from './store'
 import type { LoopVerdictRecord } from '@/mexerica/loops/verdict'
 import type { UpdateFilter } from 'mongodb'
 
-type TransitionExtra = Pick<WorkflowRun, 'lastVerdictOrigin'> & {
+type TransitionExtra = Pick<WorkflowRun, 'lastOutputOrigin' | 'lastVerdictOrigin'> & {
   tokens?: number
   lastOutput?: string
   lastOutputStage?: string
@@ -55,6 +55,7 @@ export function transitionUpdate(
     ...(extra.tokens === undefined ? {} : { tokens: extra.tokens }),
     ...(extra.lastOutput === undefined ? {} : { lastOutput: extra.lastOutput }),
     ...(extra.lastOutputStage === undefined ? {} : { lastOutputStage: extra.lastOutputStage }),
+    ...(extra.lastOutputOrigin ? { lastOutputOrigin: extra.lastOutputOrigin } : {}),
     ...(extra.receipts ? { receipts: extra.receipts } : {}),
     ...(extra.confirmationReceipts ? { confirmationReceipts: extra.confirmationReceipts } : {}),
     ...(extra.lastVerdict ? { lastVerdict: extra.lastVerdict } : {}),
@@ -64,6 +65,7 @@ export function transitionUpdate(
   }
   const unset: Record<string, ''> = {}
 
+  if (extra.lastOutput !== undefined && !extra.lastOutputOrigin) unset.lastOutputOrigin = ''
   if (extra.lastVerdict === null) {
     unset.lastVerdict = ''
     unset.lastVerdictOrigin = ''

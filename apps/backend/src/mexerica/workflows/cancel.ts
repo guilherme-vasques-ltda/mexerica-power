@@ -107,7 +107,11 @@ export async function recordLateResult(
         ...(receipts ? { receipts } : {}),
         ...(late.output === undefined
           ? {}
-          : { lastOutput: late.output ?? '', lastOutputStage: origin?.stageKey }),
+          : {
+              lastOutput: late.output ?? '',
+              lastOutputStage: origin?.stageKey,
+              lastOutputOrigin: origin,
+            }),
         ...(late.lastVerdict && origin
           ? { lastVerdict: late.lastVerdict, lastVerdictOrigin: origin }
           : {}),
