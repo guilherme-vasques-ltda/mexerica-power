@@ -681,9 +681,10 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       })
       grok = await pair(owner, 'grok', channel)
       const link = { _id: grok.id }
+      const links = bridgeLinks()
 
       // Existing Grok links may predate the provider field.
-      await bridgeLinks().updateOne(link, { $unset: { provider: '' } })
+      await links.updateOne(link, { $unset: { provider: '' } })
       const ask = {
         kind: 'ask',
         id: grok.id,
@@ -697,10 +698,10 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
         this: Collection,
         ...args: Parameters<typeof update>
       ) {
-        const [filter, pipeline] = args
+        const [, pipeline] = args
 
         if (
-          filter._id === link._id &&
+          this.collectionName === links.collectionName &&
           Array.isArray(pipeline) &&
           pipeline.some((stage) => stage.$set?.['bell.dueAt'])
         )
@@ -716,7 +717,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       } finally {
         failing.mockRestore()
       }
-      const rolledBack = await bridgeLinks().findOne(link)
+      const rolledBack = await links.findOne(link)
 
       expect(rolledBack?.turns).toEqual([])
       expect(rolledBack?.bell?.dueAt).toBeUndefined()
@@ -726,7 +727,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(webhook).not.toHaveBeenCalled()
 
       const retried = await owner<{ id: string }>(ask)
-      const scheduled = await bridgeLinks().findOne(link)
+      const scheduled = await links.findOne(link)
 
       expect(scheduled?.turns).toMatchObject([{ id: retried.id, request: ask.request }])
       expect(scheduled?.bell?.dueAt).toBeInstanceOf(Date)
