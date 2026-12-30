@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Dashboards domain types — mirror the backend serialization in
 // apps/backend/src/routes/dashboards.ts. Dashboards are Grafana-style
 // blank canvases; every panel is a stored JS script that re-executes on one of
@@ -57,6 +58,7 @@ export type DashboardPanelOutput =
       value: number
       unit: 'usd' | 'count' | 'percent'
       deltaPct?: number
+      betterWhen?: 'higher' | 'lower'
       sublabel?: string
     }
   | {
@@ -206,6 +208,7 @@ export type CreatePanelInput = {
 }
 
 export type UpdatePanelInput = {
+  expectedUpdatedAt?: string
   title?: string
   kind?: DashboardPanelKind
   code?: string

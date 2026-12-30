@@ -12,23 +12,54 @@ import org.junit.Test
 
 class NewGroupChatTest {
     private class Fake(var members: List<TeamMember> = emptyList(), var refuse: String? = null) : NewGroupChat.Transport {
+        var noticed = emptySet<String>()
         var roster: Set<String>? = null
         val retried = mutableListOf<Triple<String, List<String>, List<String>>>()
         override suspend fun present(chat: String) = roster ?: made.flatMap { it.second + it.third }.toSet()
-        override suspend fun add(chat: String, people: List<String>, bots: List<String>) {
+        override suspend fun add(chat: String, people: List<String>, bots: List<String>, confirmed: Set<String>) {
+            noticed = confirmed
             retried += Triple(chat, people, bots)
             roster = roster.orEmpty() + people + bots
         }
         val made = mutableListOf<Triple<String, List<String>, List<String>>>()
         override suspend fun members() = members
-        override suspend fun create(title: String, people: List<String>, bots: List<String>): String? {
+        override suspend fun create(title: String, people: List<String>, bots: List<String>, confirmed: Set<String>): String? {
             refuse?.let { throw IllegalStateException(it) }
+            noticed = confirmed
             made += Triple(title, people, bots); return "chat-${made.size}"
         }
     }
     private val bots = listOf(AgentConversation("bot-b", title = "Orbit"), AgentConversation("bot-a", title = "Atlas"))
     private val members = listOf(TeamMember("me", "Me"), TeamMember("u2", "Lena Park", "lena@example.com"),
         TeamMember("u1", "Omar Diaz", "omar@example.com"), TeamMember("gone", "Gone", removedAt = "2026-01-01T00:00:00Z"))
+
+    @Test fun onlySelectedPublicGuestsCarryTheNoticeThroughRetry() = runBlocking {
+        val fake = Fake().apply { roster = setOf("bot-a") }
+        val state = NewGroupChat(fake, "me", bots)
+        val team = ai.nuphos.android.model.TeamDirectoryMember("other", "Riley", bots = listOf(
+            ai.nuphos.android.model.TeamDirectoryBot("guest", "Atlas", public = true),
+            ai.nuphos.android.model.TeamDirectoryBot("private"),
+            ai.nuphos.android.model.TeamDirectoryBot("solo", public = true, reserved = true)))
+        state.loadGuests { listOf(team, team.copy(id = "me")) }
+        assertEquals(listOf("guest", "solo"), state.guests("riley").map { it.sessionId })
+        state.toggle("bot-a")
+        state.toggle("solo")
+        assertTrue(state.incompatible)
+        state.toggle("solo")
+        state.toggle("guest")
+        assertNull(state.create())
+        assertEquals(setOf("guest"), fake.noticed)
+        assertTrue(fake.made.single().second.isEmpty())
+        fake.noticed = emptySet()
+        assertEquals("chat-1", state.create())
+        assertEquals(setOf("guest"), fake.noticed)
+        assertEquals(listOf("guest"), fake.retried.single().third)
+        BotActions.addBot("test", "team", "chat", "guest", noticed = true) { _, _, _, _, body ->
+            assertEquals(JsonValue.obj("sessionId" to JsonValue.Str("guest"), "ownerReadsNoticed" to JsonValue.Bool(true)), body)
+            "{}"
+        }
+        Unit
+    }
 
     @Test fun aNameIsCutAt200WithoutSplittingACharacter() {
         assertEquals("a".repeat(200), NewGroupChat.cut("a".repeat(250)))

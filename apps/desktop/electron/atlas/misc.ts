@@ -33,8 +33,9 @@ export async function getFileTransfer<T>(
   teamId: string,
   sessionId: string | undefined,
   suffix: string,
+  options?: Parameters<typeof call>[3],
 ): Promise<T> {
-  return call<T>('GET', `${fileTransferBase(teamId, sessionId)}${suffix}`)
+  return call<T>('GET', `${fileTransferBase(teamId, sessionId)}${suffix}`, undefined, options)
 }
 
 export async function listFileTransferDownloads(

@@ -4,7 +4,7 @@
 // Node refuses to spawn that way (EINVAL).
 // Usage: node windows-npm-opencode-turn.ts <agent-cli-find module> <acp-shim.mjs>
 import { spawn } from 'node:child_process'
-import { mkdtempSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { createInterface } from 'node:readline'
@@ -24,13 +24,35 @@ if (!cli || cli.toLowerCase().endsWith('.cmd')) throw new Error('no spawnable Op
 
 // Desktop's shimEnv: an empty home of its own, so no login; OpenCode's free models need none.
 const home = mkdtempSync(path.join(os.tmpdir(), 'mexerica-opencode-home-'))
+// A teammate returns after the original OpenCode installation was removed.
+// Mexerica keeps the conversation root fixed while the provider's HOME changes.
+const session = { env: { NUPHOS_SESSION_ID: 'conversation', NUPHOS_SESSION_ACTOR: 'teammate' } }
+const root = path.join(
+  home,
+  'users',
+  '0'.repeat(24),
+  'openab-home-opencode',
+  '.mexerica',
+  'session-homes',
+)
+const removed = path.join(home, 'removed')
+const current = path.join(home, 'current')
+
+mkdirSync(current)
+const { agentEnv } = await import(pathToFileURL(path.resolve(shimPath)).href)
+const previous = agentEnv('opencode', session, { HOME: removed, MEXERICA_SESSION_HOMES_ROOT: root })
+const link = path.join(previous.XDG_DATA_HOME, 'opencode')
+
+realpathSync(link)
+rmSync(removed, { recursive: true })
 const shim = spawn(process.execPath, [path.resolve(shimPath), 'opencode'], {
   env: {
     ...process.env,
-    HOME: home,
-    USERPROFILE: home,
+    HOME: current,
+    USERPROFILE: current,
+    MEXERICA_SESSION_HOMES_ROOT: root,
     NUPHOS_AGENT_EXECUTABLE: cli,
-    NUPHOS_AGENT_HOME: home,
+    NUPHOS_AGENT_HOME: current,
     OPENCODE_CONFIG_CONTENT: JSON.stringify({ model: process.env.OPENCODE_MODEL }),
   },
   stdio: ['pipe', 'pipe', 'inherit'],
@@ -78,7 +100,14 @@ async function request(method: string, params: unknown): Promise<Record<string, 
 }
 
 await request('initialize', { protocolVersion: 1, clientCapabilities: {} })
-const { sessionId } = await request('session/new', { cwd: home, mcpServers: [] })
+const { sessionId } = await request('session/new', {
+  cwd: home,
+  mcpServers: [],
+  _meta: { 'ai.nuphos/session': session },
+})
+
+if (realpathSync(link) !== realpathSync(path.join(current, '.local', 'share', 'opencode')))
+  throw new Error('OpenCode did not reconnect the conversation to the current installation')
 const { stopReason } = await request('session/prompt', {
   sessionId,
   prompt: [{ type: 'text', text: 'Reply with the single word pong and nothing else.' }],

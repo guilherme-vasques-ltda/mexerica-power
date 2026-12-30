@@ -97,11 +97,13 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
             // The poll does not read the runtimes, so read them once on opening and on each return,
             // as the Tasks page does: a runtime added elsewhere then replaces the first-runtime prompt.
             store.refreshRuntimes()
+            val changes = store.listChanges()
+            changes?.let { launch { it.follow() } }
             while (true) {
                 store.loadChannels()
                 // The agent list too, as iOS polls it: its runtime states are what a Bot's row reads for its dots.
                 store.reload()
-                delay(3_000)
+                if (changes != null) changes.pause { store.listsBusy() } else delay(3_000)
             }
         }
     }

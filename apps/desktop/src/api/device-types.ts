@@ -84,6 +84,7 @@ export type LocalAgentState = {
   available: boolean
   /** This computer lists it; one it does not is only read, so its own sign-in can be offered. */
   adopted: boolean
+  terminalOffer?: string
   online: boolean
   error?: string
   cli: AgentCliStatus | null

@@ -326,13 +326,9 @@ struct MyStorageTests {
             check(service.needsAddress ? service.fits(address: service.placeExample.replacingOccurrences(of: "…", with: "0123456789abcdef0123456789abcdef."))
                                        : MyStorageForm.validRegion(service.placeExample), "\(service)'s example looks like its address or region")
             check(!service.keyIdExample.isEmpty, "\(service) has an access key example")
-            let folder = URL(fileURLWithPath: "nuphos-ios/Assets.xcassets/\(service.asset).imageset")
-            let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-            check(files.contains("Contents.json") && files.contains { $0.hasPrefix(service.asset + ".") }, "\(service) has its logo")
-            for svg in files where svg.hasSuffix(".svg") {
-                let text = (try? String(contentsOf: folder.appendingPathComponent(svg), encoding: .utf8)) ?? ""
-                check(!text.contains("currentColor") && !text.contains("1em"), "\(svg) draws the same in light and dark at a fixed size")
-            }
+            let files = (try? FileManager.default.contentsOfDirectory(atPath: "nuphos-ios/Assets.xcassets/Brands/brand-\(service.rawValue).imageset")) ?? []
+            check(Set(files) == (service == .r2 || service == .aws ? [] : ["Contents.json", "\(service.rawValue).png"]),
+                  "\(service) has its logo, the same in light and dark, unless it is one of ours")
         }
         check(MyStorageForm.validBucket(StorageService.bucketExample), "the bucket example is a valid name")
         check(StorageService.example("team-files") == "Example: team-files", "the example reads as one")

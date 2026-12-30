@@ -15,7 +15,7 @@
     <string name="computer_access_empty">Nenhum computador que gere nesta equipa.</string>
     <string name="computer_access_help">Enquanto controla o ecrã de um computador pelo telemóvel, o Agente pausa. Parar um turno corta de imediato o acesso dele a esse computador.</string>
     <string name="computer_access_screen">Ver o ecrã</string>
-    <string name="computer_access_screen_body">O Agente pode ver o que está neste ecrã e ler as janelas. Capturas de ecrã podem levar o que está no ecrã de volta para o chat.</string>
+    <string name="computer_access_screen_body">O Agente pode ver o que está neste ecrã e ler as janelas. As capturas de ecrã podem levar o que está no ecrã de volta para o chat.</string>
     <string name="computer_access_apps">Abrir e usar apps</string>
     <string name="computer_access_apps_body">O Agente pode clicar e escrever em apps neste computador. Pode agir em seu nome no que estiver aberto.</string>
     <string name="computer_access_terminal">Usar o terminal</string>

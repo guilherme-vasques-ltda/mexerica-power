@@ -13,6 +13,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import okio.BufferedSink
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -123,7 +124,14 @@ class MailApi(
     override suspend fun reopen(id: String, revision: Int) =
         call<Draft>("POST", listOf("drafts", id, "reopen"), json(Revision(revision))).draft
     override suspend fun send(id: String, revision: Int, digest: String): MailSendResult =
-        decode(execute(sender, request("POST", listOf("drafts", id, "send"), json(Send(revision, digest)))) { it.readUtf8() })
+        decode(execute(sender, request("POST", listOf("drafts", id, "send"), oneShot(json(Send(revision, digest))))) { it.readUtf8() })
+
+    private fun oneShot(body: RequestBody) = object : RequestBody() {
+        override fun contentType() = body.contentType()
+        override fun contentLength() = body.contentLength()
+        override fun isOneShot() = true
+        override fun writeTo(sink: BufferedSink) = body.writeTo(sink)
+    }
 
     private inline fun <reified T> json(body: T): RequestBody = Http.json.encodeToString(body).toRequestBody(Http.jsonMedia)
 

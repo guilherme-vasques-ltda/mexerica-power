@@ -9,7 +9,7 @@
     <string name="mexerica_vault_card_reveal">मूल्यों को प्रकट करें</string>
     <string name="mexerica_vault_card_hide">मान छिपाएँ</string>
     <string name="mexerica_vault_card_exists">इस नाम का एक रहस्य पहले से मौजूद है; बचत इसके सभी उपकरणों पर इसके मूल्य को प्रतिस्थापित कर देती है।</string>
-    <string name="mexerica_vault_card_no_target">इस एजेंट के कंप्यूटर पर डेस्कटॉप सेटिंग्स › वॉल्ट चालू करें।</string>
+    <string name="mexerica_vault_card_no_target">यह एजेंट जिस कंप्यूटर पर चलता है, उस पर डेस्कटॉप ऐप की सेटिंग्स › वॉल्ट में वॉल्ट चालू करें, फिर दोबारा कोशिश करें।</string>
     <string name="mexerica_vault_card_footer">चैट या एआई में कभी नहीं दिखाया गया।</string>
     <string name="mexerica_vault_card_cancel">रद्द करें</string>
     <string name="mexerica_vault_card_save">सहेजें</string>

@@ -30,6 +30,8 @@ export type ChannelAgent = AgentFace & {
   ownerId: string
   ownerName?: string
   externalLinkId?: string
+  groupPause?: { paused: boolean; canPause: boolean }
+  groupLead?: true
 }
 
 /** Whether an agent can reply now, as the server works it out (#3308). */
@@ -43,6 +45,7 @@ export type BotPresence =
         | 'runtime_deleted'
         | 'runtime_disabled'
         | 'computer_offline'
+        | 'agent_unavailable'
         | 'sign_in_required'
         | 'usage_limit'
       resetsAt?: string

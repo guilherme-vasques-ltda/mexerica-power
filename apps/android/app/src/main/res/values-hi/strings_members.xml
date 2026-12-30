@@ -53,4 +53,5 @@
     <string name="mex_team_call">बुलाएँ</string>
     <string name="mex_team_local_language">भाषा सिर्फ़ इस डिवाइस पर सहेजी गई है।</string>
     <string name="mex_team_admin_rule">सिर्फ़ मौजूदा एडमिन ही एडमिन का ऐक्सेस दे सकता है।</string>
+    <string name="mex_guest_notice">जब तक एजेंट इस चैट में है, उसका मालिक यहाँ पोस्ट की गई बातें पढ़ सकता है। यहाँ यह केवल जवाब और प्रतिक्रिया देता है, मालिक के खातों, फ़ाइलों या टूल के बिना।</string>
 </resources>

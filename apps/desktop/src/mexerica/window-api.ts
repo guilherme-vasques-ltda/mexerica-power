@@ -3,6 +3,7 @@
 import type { BrowserProfilesApi } from '../../shared/mexerica/browser-profiles'
 import type { AgentCredentialsWindowApi } from '../../shared/mexerica/agent-credentials'
 import type { ApprovalDefaultWindowApi } from '../../shared/mexerica/approval-default'
+import type { VideoFrameWindowApi } from '../../shared/mexerica/video-frame'
 import type { ComputerUseWindowApi } from '../../shared/mexerica/computer-use'
 import type { TerminalKeyWindowApi } from '../../shared/mexerica/terminal-key'
 import type { CheckpointsWindowApi } from '../../shared/mexerica/turn-undo-screen'
@@ -28,6 +29,8 @@ import type { InstructionReviewWindowApi } from '../../shared/mexerica/instructi
 import type { InstructionVersionsWindowApi } from '../../shared/mexerica/instruction-versions'
 import type { BotTopicsWindowApi } from '../../shared/mexerica/bot-topics'
 import type { LegalConsentWindowApi } from '../../shared/mexerica/legal-consent'
+import type { KeptChatsWindowApi } from '../../shared/mexerica/kept-chats'
+import type { OpeningWindowApi } from '../../shared/mexerica/opening'
 import type { MemoryLimit } from '../../shared/mexerica/machine-memory'
 import type { McpIconWindowApi } from '../../shared/mexerica/mcp-icons'
 import type {
@@ -171,10 +174,13 @@ export type MexericaWindowApi = BrowserProfilesApi &
   ResearchWindowApi &
   OutsideCheckWindowApi &
   ImagesWindowApi &
+  VideoFrameWindowApi &
   VoiceCostWindowApi &
   TranscriptionWindowApi &
   ComputerUseWindowApi &
   LegalConsentWindowApi &
+  OpeningWindowApi &
+  KeptChatsWindowApi &
   SupportWindowApi & {
     /** MEP-997: a machine's RAM limit for new sessions; whoever manages it may. */
     mexericaSetMemoryLimit(

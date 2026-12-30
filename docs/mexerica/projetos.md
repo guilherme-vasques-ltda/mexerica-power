@@ -11,6 +11,8 @@ Esta página trata do projeto da equipe, que fica no servidor. A [memória de pr
 
 ## Criar e editar
 
+No Desktop, selecione um trecho em uma conversa particular sua e escolha **Criar projeto**. Dê nome ao projeto, descreva o objetivo e revise as decisões. **Adicionar outro** volta à conversa para marcar mais um trecho, e **Remover** tira uma decisão do rascunho. Confira **Só eu** antes de criar. A conversa do novo Agente abre com o objetivo e as decisões confirmadas. O histórico, os anexos e os participantes ficam na conversa de origem.
+
 - **Desktop:** em **Tarefas → Adicionar projeto → Projeto do GitHub**, ou na engrenagem do grupo do projeto.
 - **Android e iPhone:** em **Tarefas → Projetos**.
 
@@ -93,9 +95,11 @@ Na etapa concluída de um Bot, clique em **Ver resultado** para ler o resumo e a
 
 **Resultado retido** preserva a privacidade. Uma etapa também pode ter terminado sem texto ou sem um registro disponível, especialmente em execuções antigas. Um cancelamento continua valendo se o Bot responder depois. Se precisar repetir uma parte, confira os novos resultados antes de aprovar. Quando as etapas originais estiverem indisponíveis, clique em **Tentar de novo**.
 
+Na Caixa de entrada, **Precisa de atenção** indica **Resultado retido** quando a aprovação revisa uma etapa cujo resultado foi retido. Use **Abrir fluxo de trabalho** para conferir a execução.
+
 ## Preservar um comentário na revisão
 
-Em **Gerenciar worktree → O que o Agente mudou**, clique em uma linha para comentar. **Atualizar** preserva o campo quando a comparação continua igual. Se o trecho ficar indisponível ou a comparação mudar, copie o texto em **Rascunhos** e escolha em qual linha quer colá-lo. O texto fica no painel aberto. Use **Adicionar comentário** para colocar o comentário no campo de mensagem antes de enviar.
+Em **Gerenciar worktree → O que o Agente mudou**, clique em uma linha para comentar. Com Shift, estenda a seleção sem limpar o que você já escreveu. **Atualizar** preserva o campo quando a comparação continua igual. Se o trecho ficar indisponível ou a comparação mudar, copie o texto em **Rascunhos** e escolha em qual linha quer colá-lo. O texto fica no painel aberto. Use **Adicionar comentário** para colocar o comentário no campo de mensagem antes de enviar.
 
 ## Pela CLI
 
