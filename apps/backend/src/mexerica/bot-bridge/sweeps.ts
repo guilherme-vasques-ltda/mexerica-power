@@ -51,3 +51,32 @@ export async function startBridgeSweeps(options: SweepOptions): Promise<() => vo
     for (const stop of stops) stop()
   }
 }
+
+export function retryBridgeStartup(
+  start: () => Promise<() => void>,
+  retryMs = TICK_MS,
+): () => void {
+  let stopped = false
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let stop: (() => void) | undefined
+  const attempt = () => {
+    void start().then(
+      (started) => {
+        if (stopped) started()
+        else stop = started
+      },
+      (error: unknown) => {
+        if (stopped) return
+        logError('Bot bridge startup failed', error)
+        timer = setTimeout(attempt, retryMs)
+      },
+    )
+  }
+
+  attempt()
+  return () => {
+    stopped = true
+    clearTimeout(timer)
+    stop?.()
+  }
+}
