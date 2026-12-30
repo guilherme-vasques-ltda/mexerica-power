@@ -7,7 +7,7 @@ import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-s
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { runClaudeCodePreviewPrompt } from './agent-chat-runtime'
-import { agentHostAway } from './openab-acp-connect'
+import { agentHostAway, OpenAbConnectError } from './openab-acp-connect'
 import { OpenAbConnectionLostError, OpenAbRpcError } from './openab-acp-errors'
 import { classifyPreviewInterruption } from './preview-transcript'
 import { OpenAbTimeoutError, RuntimeStateProbeError, turnDiagnostics } from './turn-diagnostics'
@@ -54,6 +54,7 @@ const replacement = {
 } as unknown as TeamPreviewClient
 let acquire: ReturnType<typeof spyOn>
 
+let retracted = false
 let workLost: string | null = null
 
 useAgentDb({
@@ -61,7 +62,16 @@ useAgentDb({
   markConversationWorkLost: async (_id: string, _team: string, reason: string) => {
     workLost = reason
   },
-  consumeConversationRetracted: async () => false,
+  consumeConversationRetracted: async () => {
+    const pending = retracted
+
+    retracted = false
+
+    return pending
+  },
+  markConversationRetracted: async () => {
+    retracted = true
+  },
   consumeConversationWorkLost: async () => {
     const pending = workLost
 
@@ -86,6 +96,7 @@ useSessionExecutionState({
   },
 })
 beforeEach(() => {
+  retracted = false
   calls.length = 0
   loaded = false
   prompted = undefined
@@ -320,12 +331,12 @@ for (const [name, error, diagnostics] of [
 
 test('an agent host the probe finds away fails the turn as away, which the queue waits out', async () => {
   const { AppError } = await import('@/lib/errors')
-  const { OpenAbConnectError } = await import('./openab-acp-connect')
 
   for (const away of [
     new AppError(409, 'runtime_offline', 'The computer running this agent is offline.'),
     new OpenAbConnectError('OpenAB ACP connection failed'),
   ]) {
+    retracted = false
     calls.length = 0
     probeError = away
     expect(await run().catch((cause: unknown) => cause)).toBe(away)
@@ -349,4 +360,32 @@ test('a disconnect before the prompt can be retried without sending twice', asyn
   expect(calls).not.toContain('prompt')
   await run()
   expect(calls.filter((entry) => entry === 'prompt')).toHaveLength(1)
+})
+
+for (const failure of [
+  new OpenAbConnectError('connection closed'),
+  new OpenAbRpcError('Session busy', -32001),
+]) {
+  test(`resending preserves both pending notices after ${failure.message}`, async () => {
+    workLost = 'session_lost'
+    retracted = true
+    promptError = failure
+    await expect(runFresh()).rejects.toThrow()
+    promptError = undefined
+    expect(await runFresh()).toEqual({ stopReason: 'end_turn' })
+    expect(prompted).toContain('your background work is gone')
+    expect(prompted).toContain('Disregard that message')
+    expect(workLost).toBeNull()
+    expect(retracted).toBe(false)
+  })
+}
+
+test('an accepted prompt losing its transport is not treated as unsent', async () => {
+  workLost = 'session_lost'
+  retracted = true
+  promptError = new OpenAbConnectionLostError('closed', true)
+  await expect(runFresh()).rejects.toBe(promptError)
+  expect(agentHostAway(promptError)).toBe(false)
+  expect(workLost).toBeNull()
+  expect(retracted).toBe(false)
 })

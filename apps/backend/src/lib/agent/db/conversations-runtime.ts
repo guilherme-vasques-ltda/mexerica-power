@@ -244,6 +244,14 @@ export async function keepFirstSessionPick(
   )
 }
 
+// Reinstate only a consumed mark. A newer retraction keeps its own timestamp.
+export async function markConversationRetracted(sessionId: string, teamId: string): Promise<void> {
+  await agentConversations().updateOne(
+    { sessionId, teamId, claudeCodePreviewRetractedAt: { $exists: false } },
+    { $set: { claudeCodePreviewRetractedAt: new Date() } },
+  )
+}
+
 /** Reads and clears a retraction's mark atomically: whether the runtime holds a taken-back prompt. */
 export async function consumeConversationRetracted(
   sessionId: string,

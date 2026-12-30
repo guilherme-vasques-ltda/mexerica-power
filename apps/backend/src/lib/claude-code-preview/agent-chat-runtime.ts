@@ -353,11 +353,13 @@ async function promptTurn(
       ).catch(() => {})
       if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     }
+    const putBack: (() => Promise<unknown>)[] = []
     const { lead, given, instructions } = await promptLead(
       session,
       args,
       fresh,
       attachments.length > 0,
+      putBack,
     )
 
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
@@ -402,7 +404,7 @@ async function promptTurn(
       )
       .catch(async (error: unknown) => {
         if (isClaudeCut(error)) return { stopReason: CUT_STOP_REASON }
-        throw await promptFailure(error, session, nextContext.runtime.defaults)
+        throw await promptFailure(error, session, nextContext.runtime.defaults, putBack)
       })
       .finally(async () => {
         text.flush()
