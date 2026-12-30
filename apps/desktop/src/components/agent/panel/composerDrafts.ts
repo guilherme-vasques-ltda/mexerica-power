@@ -172,15 +172,18 @@ function encodeDraft({ filePaths, deferredPreviewPaths, ...draft }: StoredDraft)
   }
 }
 
-function write(storage: Storage | undefined, store: DraftStore): void {
+function write(storage: Storage | undefined, store: DraftStore): boolean {
   try {
     const drafts = Object.fromEntries(
       Object.entries(store.drafts).map(([key, draft]) => [key, encodeDraft(draft)]),
     )
 
     storage?.setItem(STORAGE_KEY, JSON.stringify({ owner: store.owner, drafts }))
+
+    return true
   } catch {
     // Quota or blocked storage: a draft is a convenience, never an error.
+    return false
   }
 }
 
@@ -242,6 +245,8 @@ export function loadComposerDraft(key: string, storage = defaultStorage()): Comp
     : null
 }
 
+export const storedDraftText = (key: string) => read(defaultStorage()).drafts[key]?.text
+
 /** An empty draft removes the entry, so a sent message never comes back. */
 export function saveComposerDraft(
   key: string,
@@ -277,7 +282,8 @@ export function saveComposerDraft(
     .sort(([, a], [, b]) => b.updatedAt - a.updatedAt)
     .slice(0, MAX_DRAFTS)
 
-  write(storage, { owner: store.owner, drafts: Object.fromEntries(kept) })
+  if (!write(storage, { owner: store.owner, drafts: Object.fromEntries(kept) }) && !empty)
+    unsaved.set(key, draft)
   draftsChanged()
 }
 

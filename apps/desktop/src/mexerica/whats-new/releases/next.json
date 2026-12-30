@@ -703,6 +703,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "A message sent at the moment the server restarts is no longer left without an answer. The app keeps it and sends it again by itself.",
+        "pt-BR": "Uma mensagem enviada bem na hora em que o servidor reinicia não fica mais sem resposta. O app guarda a mensagem e a envia de novo sozinho.",
+        "pt-PT": "Uma mensagem enviada no momento em que o servidor reinicia já não fica sem resposta. A app guarda-a e volta a enviá-la sozinha.",
+        "es": "Un mensaje enviado justo cuando el servidor se reinicia ya no se queda sin respuesta. La app lo guarda y lo vuelve a enviar sola.",
+        "es-AR": "Un mensaje enviado justo cuando el servidor se reinicia ya no queda sin respuesta. La app lo guarda y lo vuelve a enviar sola.",
+        "fr": "Un message envoyé au moment où le serveur redémarre ne reste plus sans réponse. L’app le garde et le renvoie toute seule.",
+        "it": "Un messaggio inviato proprio mentre il server si riavvia non resta più senza risposta. L’app lo conserva e lo invia di nuovo da sola.",
+        "de": "Eine Nachricht, die genau beim Neustart des Servers gesendet wird, bleibt nicht mehr ohne Antwort. Die App behält sie und sendet sie von selbst noch einmal.",
+        "pl": "Wiadomość wysłana w chwili ponownego uruchamiania serwera nie zostaje już bez odpowiedzi. Aplikacja zachowuje ją i sama wysyła ponownie.",
+        "ru": "Сообщение, отправленное в момент перезапуска сервера, больше не остаётся без ответа. Приложение сохраняет его и само отправляет ещё раз.",
+        "uk": "Повідомлення, надіслане в мить перезапуску сервера, більше не лишається без відповіді. Застосунок зберігає його і сам надсилає ще раз.",
+        "id": "Pesan yang dikirim tepat saat server dimulai ulang tidak lagi dibiarkan tanpa jawaban. Aplikasi menyimpannya dan mengirimnya lagi sendiri.",
+        "ja": "サーバーの再起動と同時に送ったメッセージが、返事のないまま残ることはなくなりました。アプリが保管し、自動でもう一度送ります。",
+        "ko": "서버가 다시 시작되는 순간에 보낸 메시지가 더 이상 답 없이 남지 않습니다. 앱이 메시지를 보관했다가 알아서 다시 보냅니다.",
+        "zh-CN": "在服务器重启的那一刻发送的消息不再得不到回复。应用会保留它，并自动重新发送。",
+        "zh-TW": "在伺服器重新啟動的那一刻傳送的訊息，不會再得不到回覆。應用程式會保留它，並自動重新傳送。",
+        "th": "ข้อความที่ส่งในจังหวะที่เซิร์ฟเวอร์เริ่มใหม่จะไม่ถูกทิ้งไว้โดยไม่มีคำตอบอีก แอปจะเก็บข้อความไว้และส่งใหม่ให้เอง",
+        "hi": "सर्वर के फिर से शुरू होते समय भेजा गया संदेश अब बिना जवाब के नहीं रहता। ऐप उसे रख लेता है और अपने आप दोबारा भेज देता है।",
+        "bn": "সার্ভার আবার চালু হওয়ার মুহূর্তে পাঠানো বার্তা আর উত্তর ছাড়া পড়ে থাকে না। অ্যাপ সেটি রেখে দেয় এবং নিজেই আবার পাঠায়।",
+        "ur": "سرور کے دوبارہ شروع ہوتے وقت بھیجا گیا پیغام اب جواب کے بغیر نہیں رہتا۔ ایپ اسے محفوظ رکھتی ہے اور خود دوبارہ بھیج دیتی ہے۔",
+        "gn": "Peteĩ marandu reguerahaukáva pe servidor oñepyrũ jave jey ndopytavéima ñembohovái’ỹre. App oñongatu ha omondo jey ijehegui."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "With OpenCode 2, an Agent schedules work only with Mexerica’s automations, where you can see and stop it. It no longer creates OpenCode’s own automations or opens separate OpenCode sessions.",
