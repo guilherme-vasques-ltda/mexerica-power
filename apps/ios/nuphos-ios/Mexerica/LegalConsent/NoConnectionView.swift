@@ -1,0 +1,67 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+#if !NUPHOS_SHARE_EXTENSION
+import SwiftUI
+
+/// The app could not ask the server whether the Terms were accepted. Says what is missing, as Desktop
+/// does, and opens the app by itself once the server answers.
+struct NoConnectionView: View {
+    private static let askAgain: Duration = .seconds(15)
+
+    @Environment(AuthSession.self) private var session
+    @Environment(\.scenePhase) private var scenePhase
+    let user: NuphosUser
+    @State private var showAccount = false
+    private let network = MexericaOfflineSend.shared
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                Image("figurinha-berga-pensando")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 84, height: 84)
+                    .accessibilityHidden(true)
+                Text(network.online ? "Could not reach the server" : "You are offline")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(Theme.heading)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("no-connection.title")
+                Text(network.online
+                    ? "Check your internet connection and try again."
+                    : "Mexerica opens by itself when the internet comes back.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.body)
+                Button { Task { await session.reconnect() } } label: {
+                    Text("Try again")
+                        .opacity(session.reconnecting ? 0 : 1)
+                        .overlay { if session.reconnecting { ProgressView() } }
+                }
+                .buttonStyle(.bordered)
+                .disabled(session.reconnecting)
+                .padding(.top, 4)
+                Button("Manage my account") { showAccount = true }
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Theme.muted)
+                    .frame(minHeight: 44)
+            }
+            .multilineTextAlignment(.center)
+            .padding(24)
+            .frame(maxWidth: 420)
+            .frame(maxWidth: .infinity)
+        }
+        .defaultScrollAnchor(.center)
+        .background(Theme.canvas)
+        .onAppear { network.watchNetwork() }
+        .onChange(of: network.online) { _, online in
+            if online { Task { await session.reconnect() } }
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            while (try? await Task.sleep(for: Self.askAgain)) != nil {
+                Task { await session.reconnect() }
+            }
+        }
+        .sheet(isPresented: $showAccount) { ProfileSheet(user: user) }
+    }
+}
+#endif

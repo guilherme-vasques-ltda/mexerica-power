@@ -235,6 +235,55 @@ class LaunchVerifyTest {
         assertEquals(6, asked.size)
     }
 
+    @Test fun anOfflineLaunchWaitsForTheConnectionAndOpensHome() {
+        launch()
+        answer(ME, OFFLINE)
+        until("waiting") { auth.waitingForConnection }
+        auth.reconnect()
+        auth.reconnect()
+        assertTrue(auth.reconnecting)
+        answer(ME, OFFLINE, nth = 2)
+        until("still waiting") { !auth.reconnecting }
+        assertTrue(auth.waitingForConnection)
+        assertEquals("one retry at a time", 2, count(ME))
+        for (nth in 1..2) { answer(AI, OFFLINE, nth = nth); answer(LEGAL, OFFLINE, nth = nth) }
+        auth.reconnect()
+        answer(AI, 200, ai(true), nth = 3)
+        answer(LEGAL, 200, legal(true), nth = 3)
+        answer(ME, 200, user(), nth = 3)
+        until("Home") { home && !auth.reconnecting }
+        assertFalse(auth.waitingForConnection)
+    }
+
+    @Test fun comingBackOfflineNeverAsksForWhatWasAccepted() {
+        launch()
+        answer(AI, 200, ai(true))
+        answer(LEGAL, 200, legal(true))
+        answer(ME, 200, user())
+        until("Home") { home }
+        auth.onHostResumed()
+        answer(AI, OFFLINE, nth = 2)
+        answer(LEGAL, OFFLINE, nth = 2)
+        until("waiting") { auth.waitingForConnection }
+        auth.reconnect()
+        answer(AI, 200, ai(true), nth = 3)
+        answer(LEGAL, 200, legal(true), nth = 3)
+        until("Home again") { home && !auth.reconnecting }
+    }
+
+    @Test fun pendingConsentIsNotAMissingConnection() {
+        launch()
+        answer(AI, 200, ai(true))
+        answer(LEGAL, 200, legal(false))
+        answer(ME, 200, user())
+        until("pending") { auth.legalConsentLoaded }
+        auth.loadLegalConsent()
+        answer(LEGAL, OFFLINE, nth = 2)
+        until("the failure") { auth.legalConsentError != null }
+        assertFalse(auth.waitingForConnection)
+        assertFalse(home)
+    }
+
     @Test fun withdrawnAiConsentKnownWithTheUserNeverShowsHome() {
         launch()
         answer(LEGAL, 200, legal(true))

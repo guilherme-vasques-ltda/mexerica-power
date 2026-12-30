@@ -133,17 +133,6 @@ fun LegalConsentScreen(user: NuphosUser) {
                         )
                     }
                 }
-            } else if (auth.legalConsentError != null) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        auth.legalConsentError.orEmpty(),
-                        color = MaterialTheme.colorScheme.error,
-                        textAlign = TextAlign.Center,
-                    )
-                    OutlinedButton(onClick = { auth.loadLegalConsent() }, enabled = !auth.legalConsentBusy) {
-                        Text(stringResource(R.string.mexerica_legal_try_again))
-                    }
-                }
             } else {
                 CircularProgressIndicator(Modifier.padding(24.dp))
             }
