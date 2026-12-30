@@ -150,7 +150,7 @@ struct AgentPage: View {
             .task(id: store.selectedTeam?.id) { await loadInvitations() }
             // A runtime that joined while the app was away shows when it comes back.
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { Task { await store.loadRuntimes() }; Task { await loadInvitations() } }
+                if phase == .active { store.listChanges.touch(); Task { await store.loadRuntimes() }; Task { await loadInvitations() } }
             }
             .onChange(of: store.teamsPhase) { _, phase in if phase == .loaded { openPushTarget() } }
             .onChange(of: PushNotifications.shared.pendingTarget) { _, _ in openPushTarget() }
