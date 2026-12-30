@@ -23,6 +23,11 @@ const { values: opcoes } = parseArgs({
 })
 const pasta = path.resolve(opcoes.saida)
 
+if (process.env.GITHUB_ACTIONS === 'true' && process.platform === 'win32' && !opcoes.motor) {
+  const { previaWindows } = await import('./previa-windows.mjs')
+  process.exit(await previaWindows(pasta))
+}
+
 mkdirSync(pasta, { recursive: true })
 const registro = path.join(pasta, 'chamadas.log')
 const recebidoPeloAlvo = path.join(pasta, 'alvo.log')
