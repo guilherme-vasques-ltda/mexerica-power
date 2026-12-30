@@ -47,6 +47,7 @@ export function prepararLeituraSpark(packageId: string, args: Record<string, unk
   if (packageId !== (calendar ? 'agenda' : 'triagem-email')) return invalid()
   if (consulta !== 'triagem' && dias !== undefined) return invalid()
   const scope = `${conta}:${pastaOuCalendario}`
+
   if (consulta === 'eventos') {
     if (!inicio || !fim || fim < inicio || Date.parse(fim) - Date.parse(inicio) > 7 * 86_400_000)
       return invalid()
