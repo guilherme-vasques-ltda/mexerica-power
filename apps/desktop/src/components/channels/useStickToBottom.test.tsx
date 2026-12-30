@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { test } from 'bun:test'
@@ -33,7 +34,7 @@ async function chat(during: (scroller: HTMLElement, render: () => Promise<void>)
   const Chat = ({ n }: { n: number }) => {
     const ref = useRef<HTMLDivElement>(null)
 
-    useStickToBottom(ref, null)
+    useStickToBottom(ref, null, [])
 
     return createElement('div', { ref }, createElement('div', null, String(n)))
   }

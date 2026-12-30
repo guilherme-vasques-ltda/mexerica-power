@@ -13,4 +13,5 @@
     <string name="berga_follow_up_busy">Email is busy right now. Try again in a moment.</string>
     <string name="berga_next_check">Next check</string>
     <string name="berga_last_check">Checked</string>
+    <string name="berga_check_deadline">Check deadline</string>
 </resources>

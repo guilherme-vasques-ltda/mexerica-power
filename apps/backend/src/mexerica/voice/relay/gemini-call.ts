@@ -1,3 +1,5 @@
+import { withContentRule } from '../../agent-prompt/content-rule'
+
 import { RELAY_RATE } from './protocol'
 import { geminiOperatorInstructions, instructions } from './requests'
 import { startGeminiLive } from './upstream/gemini-live'
@@ -23,9 +25,11 @@ export const startGeminiCall = async ({ ticket, who, ...session }: GeminiCallOpt
     voice: ticket.voice,
     languageCode: ticket.language,
     inputRate: RELAY_RATE,
-    instruction: ticket.bot
-      ? geminiOperatorInstructions(ticket.language, await who, ticket.places)
-      : instructions(ticket.language),
+    instruction: withContentRule(
+      ticket.bot
+        ? geminiOperatorInstructions(ticket.language, await who, ticket.places)
+        : instructions(ticket.language),
+    ),
     functions: ticket.bot,
     places: ticket.places,
   })

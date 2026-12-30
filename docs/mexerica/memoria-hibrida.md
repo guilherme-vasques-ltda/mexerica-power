@@ -54,3 +54,52 @@ O campo interno `hybridVector` guarda a identificação do modelo, o hash do tre
 O campo fica fora das respostas, dos backups de bot e do arquivo de migração da equipe. A aplicação descarta vetores inválidos ou de outro modelo e recalcula quando o texto muda. A edição e o esquecimento invalidam a cópia correspondente. A expiração, a pausa e a ocultação retiram o registro da busca sem exigir apagar a memória original. Não há armazenamento permanente dos vetores das perguntas.
 
 Veja o [ensaio reproduzível](../../apps/backend/scripts/memory-eval/README.md) para medir acertos, consultas sem resposta e custo de inicialização em uma réplica isolada de teste.
+
+## Continuação de assunto em trabalho privado
+
+No Power, `MEXERICA_MEMORY_RECALL_SUBJECT` vem ligado. Defina `false` no servidor para voltar à
+seleção automática pela pergunta original. A continuação atende afirmações diretas como «Sobre a
+campanha Aurora.» e perguntas em português sobre aprovação, prazo, responsabilidade e orçamento.
+Usa o nome completo de um cliente, projeto ou campanha. Em seguimentos como «E quem aprova?»,
+consulta até três mensagens humanas do mesmo dono, no mesmo trabalho privado, dentro de 15 minutos.
+Uma pergunta direta com outro nome passa a usar esse novo assunto. Se a pergunta diz «desse
+projeto», a referência exige um projeto ao longo de toda a sequência.
+
+A busca compara o tipo e o nome completo no título e no texto da lembrança. Referências ambíguas,
+nomes incompletos e registros que misturam entidades ficam de fora. A checagem considera até 128
+candidatos autorizados, priorizando termos específicos da pergunta antes da data. Os resultados por
+palavras e por sentido usam os mesmos registros conferidos. A pergunta original continua no
+codificador. Se só houver uma lembrança pertinente, ela ocupa uma vaga. A outra fica livre.
+
+Consultas comuns continuam pela busca original. Uma continuação reconhecida sem assunto recente
+e confirmado, inclusive quando o histórico está indisponível, usa só os perfis fixos autorizados.
+O mesmo vale quando há mais de um assunto possível, falta um registro do assunto certo ou a
+checagem do registro falha. Os controles de
+memória, consentimento, visibilidade e os limites de dois resultados relevantes e seis perfis
+continuam em vigor. Nomes só em palavras-chave, sufixos com pontuação que deixam a identificação
+incerta e menções em falas repassadas não confirmam um assunto.
+
+### Ensaio local
+
+`routes-memories-recall.mongo.test.ts` usa MongoDB e a seleção automática real. Compara 30 conversas
+sintéticas em cinco situações e mais 12 perguntas sobre nomes compostos. Cada conversa roda pela
+busca por palavras e pelo fluxo híbrido, com um codificador determinístico local. A métrica é a
+presença da lembrança correta entre as duas relevantes, além da presença de outro assunto.
+
+| Situação                                                          | Antes | Com o assunto |
+| ----------------------------------------------------------------- | ----- | ------------- |
+| Pergunta curta com um assunto, acerto entre as duas primeiras     | 4/6   | 6/6           |
+| Troca explícita, acerto entre as duas primeiras                   | 6/6   | 6/6           |
+| Outro assunto apareceu em casos com alvo definido                 | 18/18 | 0/18          |
+| Pergunta sobre dois assuntos possíveis trouxe lembrança relevante | 6/6   | 0/6           |
+| Correção ou retirada ficou fora                                   | 6/6   | 6/6           |
+| Restrições de privacidade impediram a seleção                     | 6/6   | 6/6           |
+| Nome composto, acerto entre as duas primeiras                     | 0/12  | 12/12         |
+| Outro assunto no ensaio com nomes compostos, busca por palavras   | 9/12  | 0/12          |
+| Outro assunto no ensaio com nomes compostos, busca híbrida        | 12/12 | 0/12          |
+
+Os testes adicionais incluem duas rodadas admitidas na mesma sessão, ausência do alvo, títulos
+parecidos, nomes que também são de pessoas e quatro lembranças do mesmo cliente com assuntos
+separados, incluindo o prazo mais antigo. Os números medem o conjunto sintético, com o resultado
+do codificador simulado e sem chamada paga. A qualidade das respostas e a latência em produção
+ficam fora desse ensaio.

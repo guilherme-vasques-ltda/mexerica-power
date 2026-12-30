@@ -29,7 +29,7 @@ export const BERGA_TEAM_DATA: TeamDataEntry[] = [
   personal('mexerica_berga_proposals', 'Bot and handoff proposals, answers and receipts'),
   personal(
     'mexerica_berga_specialist_receipts',
-    'Private specialist handoff receipts and return addresses',
+    'Choices made on private specialist suggestions, without the text',
   ),
   personal(
     'mexerica_berga_brief_preferences',

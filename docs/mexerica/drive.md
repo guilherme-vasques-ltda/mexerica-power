@@ -69,3 +69,23 @@ Um agendamento individual do dono pode consultar a memória da equipe enquanto e
 O número da versão aumenta em toda gravação. Para evitar uma cópia permanente a cada pausa, salvamentos automáticos pessoais do mesmo autor substituem o rascunho automático anterior por até 15 minutos a partir do início da janela. A numeração do histórico pode pular. Mantêm-se até 20 revisões automáticas anteriores. Publicar ou comentar protege a versão. Gravações manuais e edições de bot também são preservadas. Ao atingir o limite de 1.000 revisões anteriores, duplique o documento para continuar. Essa proteção evita descartar decisões humanas por falta de espaço na linha do MongoDB.
 
 Consulte a [arquitetura, contratos, decisões e guia de testes](drive-arquitetura.md).
+
+## Conferir resultados de uma página publicada
+
+Em **Configurações → Você → Minhas páginas → Conferências de páginas**, selecione uma página aberta por link e escolha **Acompanhar resultados**. Registre o objetivo, diga como mede e se espera que o número aumente ou diminua. Escolha de duas a seis páginas públicas semelhantes da mesma equipe que já estavam no ar no início do período.
+
+As conferências ficam pendentes em Minhas páginas 14 e 28 dias após a data da revisão publicada. Em cada retorno, preencha as contagens que você tem autorização para consultar, usando a mesma medida e os intervalos mostrados na tela. Deixe um campo sem medição em branco. Digite zero quando a contagem medida for zero.
+
+Quando chega o prazo, o Berga deixa um aviso privado na Caixa de entrada da equipe com o botão **Minhas páginas**. O aviso respeita Foco, horário de silêncio e Não perturbe. Se a publicação mudar ou sair do ar, a Caixa retira o lembrete e o histórico continua em Minhas páginas.
+
+Escolha **Revisar** para comparar a variação da página com a média das páginas semelhantes. Páginas que mudaram ficam de fora. A comparação exige cobertura dos dois períodos, uma base maior que zero e pelo menos duas páginas comparáveis, cobrindo metade ou mais das páginas selecionadas. Uma revisão da página que já mudou fica sem conclusão. Um indício de melhora não diz o que causou a mudança. Salve a sua decisão para consultar no histórico privado.
+
+Se o resultado mudar antes de salvar, escolha **Revisar** de novo. As medidas e a decisão digitadas continuam no formulário enquanto você confere a nova comparação.
+
+Este recurso está disponível no Desktop com um servidor compatível. O administrador pode desligá-lo com `MEXERICA_PAGE_OUTCOMES=false`.
+
+## Comparar duas propostas de Página no Desktop
+
+Quando seu Agente oferecer duas propostas privadas para a mesma Página, clique em **Comparar propostas** no cartão. Abra A e B e escolha a opção que quer aproveitar. Por exemplo, escolha B, volte a ver A e escreva “Use B com a foto de A”. Se nenhuma servir, deixe a escolha em branco e diga o que deve mudar.
+
+Clique em **Preparar resposta privada** para conferir o rascunho com as duas versões na conversa com o Agente. Você decide quando enviá-lo. Se o preparo falhar e surgir uma terceira versão, tente novamente no mesmo cartão para continuar com A e B e sua observação. Se uma versão ficar indisponível, peça um novo par ao Agente. Publicar continua sendo um passo separado. A comparação depende dos comentários privados de Páginas estarem ativos no servidor.

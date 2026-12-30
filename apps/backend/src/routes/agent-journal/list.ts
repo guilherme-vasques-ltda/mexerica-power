@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { agentConversations } from '@/lib/agent/db'
 import { fetchDirectoryUsers } from '@/lib/agent/directory'
 import { MUTATING_TOOL_NAMES } from '@/lib/agent/journal-capture'
@@ -13,6 +14,7 @@ import {
   LIST_MAX_CONVERSATIONS,
   assertJournalSessionsReadable,
   journalConversationTitle,
+  journalRetention,
   normalizeJournalRange,
 } from '@/routes/agent-journal/shared'
 
@@ -236,6 +238,7 @@ export function registerAgentJournalListRoute(agentJournal: Hono<{ Variables: Au
         }
       }),
       users,
+      ...journalRetention(),
       nextCursor: hasMore ? `${page.at(-1)!.lastTs}~${page.at(-1)!._id}` : null,
     })
   })

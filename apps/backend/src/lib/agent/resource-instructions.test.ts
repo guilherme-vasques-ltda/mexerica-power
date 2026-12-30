@@ -28,13 +28,10 @@ test('a Slack channel wake says it is a Slack channel and that any tool use star
   expect(text.length).toBeLessThan(400)
 })
 
-test('specialist handoffs and Berga reports keep the right conversation and give no approval', () => {
-  const handoff = resourceInstructions('mexerica:specialist')
+test('a Berga report keeps the original conversation and gives no approval', () => {
   const report = resourceInstructions('berga')
 
-  expect(handoff).toContain('Answer here.')
-  expect(handoff).toContain('no extra permissions or approval')
   expect(report).toContain('original conversation')
   expect(report).toContain('no additional permissions or approval')
-  expect(handoff + report).not.toContain('GitHub')
+  expect(report).not.toContain('GitHub')
 })

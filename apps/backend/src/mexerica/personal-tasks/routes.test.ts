@@ -21,7 +21,7 @@ const itemId = '58510431-106f-42d6-82f3-e21a93e12cf3'
 const fields = { title: 'Orçamento fictício', listId: 'inbox', priority: 'high', due: null }
 const op = (at = now) => `${String(at)}-${crypto.randomUUID()}`
 
-function harness() {
+function harness(ownsNote?: () => Promise<boolean>) {
   const records = new Map<
     string,
     NonNullable<Awaited<ReturnType<PersonalTasksRepository['read']>>>
@@ -39,6 +39,8 @@ function harness() {
   }
   let allowed = true
   let blocks = true
+  let completionNotices = false
+  let notes = true
   const service = () => createPersonalTasksService(repository, 'test-fingerprint-key', () => now)
   const app = () => {
     const app = new Hono<{ Variables: TeamAuthVariables }>()
@@ -62,6 +64,9 @@ function harness() {
       createPersonalTasksRoutes({
         enabled: () => allowed,
         blocks: () => blocks,
+        completionNotices: () => completionNotices,
+        notesEnabled: () => notes,
+        ownsNote,
         server: 'test',
         service: service(),
       }),
@@ -88,6 +93,12 @@ function harness() {
     blocksOff: () => {
       blocks = false
     },
+    notesOff: () => {
+      notes = false
+    },
+    setCompletionNotices: (on: boolean) => {
+      completionNotices = on
+    },
     records,
   }
 }
@@ -101,6 +112,67 @@ const create = (overrides: Record<string, unknown> = {}) => ({
 })
 
 describe('private personal tasks', () => {
+  test('disabling Notes hides and blocks meeting links without reading the note', async () => {
+    const noteId = crypto.randomUUID()
+    let reads = 0
+    const h = harness(async () => {
+      reads += 1
+
+      return true
+    })
+    const features = async () =>
+      ((await (await h.request('/capability')).json()) as { features: string[] }).features
+
+    expect(await features()).toContain('meetingTasks')
+    h.notesOff()
+    expect(await features()).not.toContain('meetingTasks')
+    expect((await h.request(`/meeting-links/${noteId}`)).status).toBe(404)
+    expect(
+      (await h.request('/apply', create({ meetingStep: { noteId, stepId: 'a'.repeat(64) } })))
+        .status,
+    ).toBe(404)
+    expect((await h.request('/apply', create())).status).toBe(200)
+    expect(reads).toBe(0)
+  })
+
+  test('completion notice follows the exact task across retries and stays private', async () => {
+    const h = harness()
+    const apply = (change: Record<string, unknown>, headers?: Record<string, string>) =>
+      h.request('/apply', { opId: op(), id: itemId, ...change }, headers)
+    const watch = { kind: 'item.completion_notice', enabled: true, baseRev: 1 }
+    const read = async (headers?: Record<string, string>) =>
+      (await (await h.reconnect()('/snapshot', undefined, headers)).json()) as Snapshot
+
+    expect((await h.request('/apply', create())).status).toBe(200)
+    expect((await apply(watch)).status).toBe(409)
+    h.setCompletionNotices(true)
+    expect((await apply(watch, { limited: '1' })).status).toBe(404)
+    expect((await apply(watch)).status).toBe(200)
+    expect((await read()).completionNotices).toEqual([{ taskId: itemId }])
+
+    const opId = op()
+    const complete = { kind: 'item.complete', opId, baseRev: 1 }
+    const answers = await Promise.all([apply(complete), apply(complete)])
+
+    expect(answers.map(({ status }) => status)).toEqual([200, 200])
+    const snapshot = await read()
+
+    expect(snapshot.completionNotices).toEqual([
+      { taskId: itemId, completedAt: new Date(now).toISOString() },
+    ])
+    expect(
+      (await read({ actor: second, 'X-Mexerica-Expected-User': second })).completionNotices,
+    ).toBeUndefined()
+    expect((await read({ workspace: second })).completionNotices).toBeUndefined()
+    h.setCompletionNotices(false)
+    expect((await read()).completionNotices).toBeUndefined()
+    h.setCompletionNotices(true)
+    expect(
+      (await apply({ ...watch, enabled: false, baseRev: snapshot.items[0]?.rev })).status,
+    ).toBe(200)
+    expect((await apply(complete)).status).toBe(200)
+    expect((await read()).completionNotices).toBeUndefined()
+  })
   test('the mounted teams API requires authentication even for the capability', async () => {
     const app = new Hono()
 

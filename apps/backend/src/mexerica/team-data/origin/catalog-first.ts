@@ -59,10 +59,7 @@ export const FIRST_HALF: Record<string, [team: Fate, account: Fate]> = {
   ],
   agent_events: [by('team-chats'), pending('D(conversationId in C)')],
   agent_instructions: [by('team-content'), by('account-personal')],
-  agent_journal: [
-    pending('WORM: no physical removal without an approved retention rule'),
-    pending('WORM: no physical removal without an approved retention rule'),
-  ],
+  agent_journal: [by('team-journal'), by('account-journal')],
   agent_journal_seal: [
     pending('Seal per conversation; the __global__ marker stays'),
     pending('Seal per conversation'),

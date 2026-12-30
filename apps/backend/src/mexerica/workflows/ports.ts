@@ -73,7 +73,7 @@ export function resetStageRunners(): void {
 /** The one place a claimed stage meets its runner. `started` means its result comes later. */
 export function runStage(
   run: WorkflowRun,
-  stage: Exclude<StageDef, { kind: 'human_approval' }>,
+  stage: Exclude<StageDef, { kind: 'human_approval' | 'confirmation_wait' }>,
   effectKey: string,
 ): Promise<AgentRunnerResult> {
   switch (stage.kind) {

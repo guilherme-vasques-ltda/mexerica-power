@@ -1,8 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { verifyConversationChain } from '@/lib/journal'
+import { chainOf } from '@/mexerica/agent-journal/chain'
 
 import { eventFromDoc } from './append'
 
 import type { AuditEvent, JournalDoc } from '@/lib/journal'
+import type { ChainStart, ErasedLink } from '@/mexerica/agent-journal/chain'
 
 export const COMPLIANCE_EXPORT_SCHEMA_VERSION = 1 as const
 
@@ -25,6 +28,10 @@ export type ComplianceSessionEvidence = {
     lastAnchorAt: string | null
     level: ComplianceIntegrityLevel
     violations: { seq: number; code: string; message: string }[]
+    /** The last event past the retention period, when the chain no longer starts at seq 1. */
+    startsAfter?: ChainStart
+    /** Links of events erased with their person. */
+    erased?: ErasedLink[]
   }
   /** Complete, redacted, hash-covered chain. contentHot is intentionally excluded. */
   events: AuditEvent[]
@@ -74,20 +81,21 @@ export function buildComplianceSession(input: {
   lastAnchorAt: string | null
 }): ComplianceSessionEvidence {
   const docs = [...input.docs].sort((a, b) => a.seq - b.seq)
-  const events = docs.map(eventFromDoc)
-  const verification = verifyConversationChain(events)
+  const { docs: kept, erased, startsAfter } = chainOf(docs)
+  const events = kept.map(eventFromDoc)
+  const verification = verifyConversationChain(events, { resumeFrom: startsAfter, erased })
   const firstViolationSeq = Math.min(
     ...verification.violations.map((violation) => violation.seq),
     Number.POSITIVE_INFINITY,
   )
-  let verifiedThroughSeq = 0
+  let verifiedThroughSeq = startsAfter?.seq ?? 0
 
-  for (const event of events) {
-    if (event.seq >= firstViolationSeq || event.seq !== verifiedThroughSeq + 1) break
-    verifiedThroughSeq = event.seq
+  for (const { seq } of docs) {
+    if (seq >= firstViolationSeq || seq !== verifiedThroughSeq + 1) break
+    verifiedThroughSeq = seq
   }
   const contentDivergenceCount = input.contentDivergenceCount
-  const tail = events.at(-1)
+  const tail = docs.at(-1)
   const sealed = !!tail && input.sealedThrough >= tail.seq
   // The export does not yet carry the segment manifest and external anchor
   // proof needed for an auditor to verify inclusion independently. Preserve
@@ -102,7 +110,7 @@ export function buildComplianceSession(input: {
     ownerUserId: input.ownerUserId,
     actors: [...new Set(events.map((event) => event.actor.userId).filter(Boolean))],
     firstEventAt: events[0]?.ts ?? null,
-    lastEventAt: tail?.ts ?? null,
+    lastEventAt: events.at(-1)?.ts ?? null,
     integrity: {
       chainOk: verification.ok,
       contentDivergenceCount,
@@ -113,6 +121,8 @@ export function buildComplianceSession(input: {
       lastAnchorAt: input.lastAnchorAt,
       level,
       violations: verification.violations,
+      ...(startsAfter ? { startsAfter } : {}),
+      ...(erased.length ? { erased } : {}),
     },
     events,
   }

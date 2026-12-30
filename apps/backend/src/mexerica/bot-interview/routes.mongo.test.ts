@@ -10,6 +10,7 @@ import { createUserSession, userSessions } from '@/lib/identity/sessions'
 import { users } from '@/lib/identity/shared'
 import { requireAuth } from '@/middleware/auth'
 
+import { CONTENT_RULE } from '../agent-prompt/content-rule'
 import { BOT_INTERVIEW_TEAM_DATA } from '../team-data/bot-interview-data'
 
 import { createBotInterviewRoutes } from './routes'
@@ -158,6 +159,20 @@ describe.skipIf(!hasMongo)('Bot interviews with real sessions and MongoDB', () =
     expect(asked[0]?.text).toBe(sample.prompt)
     expect(asked[0]?.system).toContain(RULES)
     expect((await call('GET', bot)).json.supported).toBe(true)
+  })
+
+  test('a case is told the content rule when it is on', async () => {
+    const was = config.mexericaAgentContentRule
+    const bot = await makeBot()
+    const { asked, settled, start } = await signIn(ana)
+
+    config.mexericaAgentContentRule = true
+    try {
+      await settled(bot, (await start(bot)).id)
+    } finally {
+      config.mexericaAgentContentRule = was
+    }
+    expect(asked[0]?.system).toContain(CONTENT_RULE)
   })
 
   test('a verdict belongs to the instructions that answered', async () => {

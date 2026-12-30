@@ -98,6 +98,10 @@ Em **Ajustes de avisos**, escolha as fontes, o horário de silêncio e o modo Fo
 
 O horário da reunião é estimado pela antecedência do gatilho. Os avisos de e-mail podem sugerir que você confira uma renovação. Eles não comprovam uma cobrança e não fazem pagamentos.
 
+No Desktop, abra **Torre de controle → Para você** e escolha **Responder** em um aviso opcional. Escreva **Agora não** para deixar só aquele aviso de lado. Se escrever **Não quero**, o Berga mostra o assunto e pede confirmação antes de ocultar avisos opcionais semelhantes. Respostas ambíguas, citações e relatos sobre outra pessoa não criam preferência. Avisos obrigatórios continuam visíveis e as permissões para agir são independentes.
+
+Use **Ajustes de avisos → O que o Berga aprendeu → Desfazer** para voltar a ver os avisos do assunto. No iPhone e no Android, você também pode desfazer a preferência na Torre. O servidor anuncia a opção de responder no cartão e a habilita por padrão. Para desativar novas respostas escritas, configure `MEXERICA_BERGA_NOTICE_REPLIES=false`.
+
 ## Operação do servidor
 
 O Desktop mostra as entradas quando o servidor anuncia a versão 1 em `GET /teams/:teamId/berga/capabilities` (exibe **Tarefas paradas** quando `autopilot: 1` está anunciado, libera o envio assistido com `autopilotAssisted: 1`, exibe **Agenda** com `autopilotSchedule: 1`, libera **Respostas automáticas limitadas** com `autopilotAuto: 1` e exibe **Regras** com `autopilotRules: 1`; exibe **Modo Diretor** com `director: 1` e as lições com `directorLessons: 1`; as variáveis `MEXERICA_BERGA_AUTOPILOT_SCHEDULER=false`, `MEXERICA_BERGA_AUTOPILOT_AUTO=false` e `MEXERICA_BERGA_DIRECTOR=false` desligam cada recurso globalmente no servidor). Para delegar, habilite a fila Redis e o processamento nativo de tarefas. Se a fila estiver desligada, o servidor recusa a delegação antes de criar o pedido. A recuperação usa o processamento dos relatórios de tarefas.
@@ -107,28 +111,3 @@ Para testar, use uma equipe de teste com dois especialistas próprios. Abra a To
 ### Quando uma etapa espera pelo limite de uso
 
 Na Torre do computador, **Limite de uso atingido** indica que uma etapa delegada está aguardando disponibilidade. Abra o pedido para identificar o especialista. Não precisa repetir o pedido. Uma pergunta que depende de você tem prioridade. O aviso sai na atualização seguinte à retomada. O Power não muda de serviço por causa desse aviso.
-
-## Continuar com um especialista
-
-No Desktop, o Berga e uma conversa individual com um Agente seu podem sugerir um especialista disponível. Por exemplo, ao perguntar ao Inbox como negociar um prazo, a conversa pode sugerir Vendas e explicar o motivo.
-
-- **Continuar aqui** dispensa a sugestão para o pedido atual.
-- **Consultar e voltar** deixa o Inbox responsável e traz a resposta para a conversa dele.
-- **Continuar com Vendas** abre um trabalho privado com Vendas após **Enviar e abrir**. **Voltar para Inbox** leva à origem.
-
-Nos dois caminhos que consultam outro Agente, revise o pedido, os fatos necessários e as pendências no campo de texto. Retire o que for privado antes de enviar. O campo é o conteúdo que o especialista recebe. **Cancelar** ou Esc fecha a revisão. Anexos e histórico ficam na origem. Acesso revogado ou falha mantém você na mesma conversa. O administrador do servidor pode desligar as sugestões.
-
-### Permissões do protótipo
-
-| Caso                                                                                               | Resultado                                               |
-| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| Agente próprio, privado, disponível e na equipe atual                                              | Aparece se houver um único especialista para o assunto. |
-| Agente reservado, público, indisponível, de outra equipe ou de outra pessoa                        | Fica fora da sugestão.                                  |
-| Pedido que menciona uma conta externa, tem anexo, resposta citada ou contém um segredo reconhecido | Continua na conversa de origem.                         |
-| Grupo ou conversa ligada a canal externo                                                           | Fica fora do fluxo de repasse.                          |
-| Acesso retirado durante a revisão ou pedido de origem alterado                                     | A confirmação é recusada antes de enviar.               |
-| Trabalho já criado com o especialista                                                              | Pode voltar à origem e não oferece outro repasse.       |
-
-Uma boa sugestão é Inbox → Vendas para discutir estratégia de negociação. Uma sugestão inadequada seria escolher Vendas automaticamente com dois especialistas igualmente pertinentes ou quando a tarefa depende de uma conta externa cujo acesso não foi verificado.
-
-O protótipo se limita ao Desktop e cobre indícios de negociação, agendamento e faturamento nos pedidos em português, espanhol ou inglês. Para decidir se vale ampliá-lo, compare os dois caminhos com pedidos fictícios. Conte os fatos que a pessoa precisou digitar novamente e as sugestões inadequadas. Avance se houver menos repetição e nenhuma exposição indevida. Um ensaio automatizado verifica o conteúdo e a navegação, mas a comparação com pessoas continua pendente.

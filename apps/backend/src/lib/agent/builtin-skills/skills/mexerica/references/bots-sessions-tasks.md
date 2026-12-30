@@ -1,10 +1,5 @@
 # Agents, Sessions, Group Chats, Jobs, Inbox, Context & Archived
 
-
-On Desktop, a private conversation with Berga or your own Agent can suggest one available specialist for a clear request. For example, ask Inbox for help with a negotiation and it may suggest Vendas. **Continue here** dismisses that suggestion. **Consult and return** sends the text you approve and brings the result to Inbox. **Continue with Vendas** opens a private job with Vendas after **Send and open**. Review the request, necessary facts, and open questions before sending. The specialist receives the text field, without attachments or conversation history. **Cancel** closes the review. **Back to Inbox** returns from the private job.
-
-The server checks your team membership and the specialist again before sending. Group conversations, other members’ Agents, unavailable and reserved Agents, and requests that need access to an external account are outside this Desktop pilot. If access changes or the request fails, you stay in the original conversation. A server administrator can turn the feature off.
-
 ## Agents vs Jobs
 
 - **On iPhone and iPad**, open an Agent's direct chat to see whether it is replying, working on something else, or waiting for you. Tap the task line to open a delegated job or its project. Tap the centered **+** above the message field or swipe left in the chat to search the Agent’s options. The **+** inside the field adds attachments. A subtask can still be working after its parent stops. In a project, tap the Agent to return to its chat or a job to read its progress.
@@ -13,6 +8,7 @@ The server checks your team membership and the specialist again before sending. 
 - **Screen readers (Desktop):** The message field names its conversation. When a reply finishes in a visible chat, the screen reader announces the conversation name and “Reply finished” without moving focus or reading the reply aloud.
 
 - **Agent:** a persistent teammate with its own name, Mexeriquinha face, standing instructions, memory, private 1:1 chat, optional triggers, and connections. Best for ongoing roles (support, sales, scheduling, finance, content).
+- **Import an Agent from a ZIP**. The new Agent starts with Full Access off and no accounts selected. Review its instructions and choose the connections it needs. Its bundled skills stay with that Agent. Personal skills already installed stay in your library. If the file format is newer than the server supports, ask the administrator to update the server or request a compatible export. Desktop shows both versions. If skill or file setup fails, Mexerica can undo the new Agent and its skills together if they are unchanged. Files already delivered can remain. Retry the same import to resume it. A new copy creates another Agent.
 - **Agent details (Desktop)** open from the Agent’s face or name at the top of its chat, or with Cmd/Ctrl + I. In a group, select the Agent’s face or name on its message. For your own Agent, **Instructions** opens that editor tab directly. Expand **Start conversations** or **Advanced settings** for more controls when available.
 - **Move your Agent to another computer (Desktop):** in the Agent’s details or **Edit Agent → General**, use the row that shows where it runs. Pick the other computer and then its AI, even if the AI is the same. The model row changes the model.
 - **Change your own Agent (Desktop):** the pencil in the Agent's details, **Edit Agent** in its sidebar menu, and **Settings → Agent settings** all open the same page for that Agent. Only its owner can change it. When you close the editor opened from Agent details, keyboard focus returns to the control you used. Press Esc again to close Agent details and return to the Agent's name.
@@ -57,11 +53,16 @@ Running several conversation reads as one batch is not available to people or Ag
 - In **Jobs**, tap **Unread** to see new messages and **All** to return. If projects are available, use the adjacent menu to group jobs by project or status.
 - In **Conversations**, tap **+** to create an Agent or group. If private conversations are available, you can start one here too.
 - In a chat, tap **+** next to the message field to take a photo, choose photos or files, or paste an attachment. You can do this with the keyboard closed. Type to see **Send**.
+- **Draft (Desktop).** A titled conversation in the list or among pinned conversations shows **Draft** while it is inactive and has text left to send in the current account and team on this computer. Open the conversation to read or finish the message. Sending it or deleting the text removes the mark. A send that is refused leaves the draft available. Empty space and attachments alone do not count. A pending approval keeps its existing indication.
 - A reply can show a checklist, figures, a status list or a draft right in the conversation. Wait for the draft to finish before copying it.
 
 ## Commands on Desktop
 
 Type `/` in the message box to see the actions offered here. `/new` starts a job. `/fork` branches a saved Agent or job. `/model` opens model selection where available. `/mapa` opens Architecture for a process map, `/tela` opens Designs for a clickable prototype and `/memories` opens team memories. Where supported, `/compact` shortens the conversation context and `/auto-compact` controls automatic compaction. Menu actions and connected accounts depend on this conversation.
+
+## Stopping with a screen reader on Desktop
+
+Choose **Stop** in a conversation. The screen reader announces the request and then whether the stop was confirmed, even if the agent had not started writing. If the request fails or Mexerica can only stop the turn here, the notification says what happened. The announcements leave the message box where you were writing and stay with the conversation where you pressed Stop.
 
 ## Sending with no internet
 
@@ -69,12 +70,15 @@ When there is no internet, or it drops before the server has your message, press
 
 **An Agent's main chat and group chats do not keep messages this way.** There the app says it could not send the message and puts the text and files back in the message box. It does not try again by itself: send the message again when the internet is back. What came back is not saved like a queued message: if you close the app before sending it, it can be lost. On Desktop, a job that a teammate shared with you or that is linked to Slack also needs internet: you cannot send until it is back, and what you wrote stays in the message box.
 
+In the conversation's queue on Desktop, when you're already writing, you can click **Move up** or **Take back** on a queued message and keep typing at the same spot. If you selected a word, typing replaces that word.
+
 For the messages that wait under **Queued on this device**:
 
 - **Nothing is lost:** you can leave the conversation or close the app. When the app is open and has internet again, it sends what was waiting by itself, in order, one message at a time in each conversation. On Android the system can also send it with the app closed. A message is delivered once, even if the app had to try several times.
 - **Large files go on from where they stopped:** only the parts the server does not have yet are sent again. The percentage shown is how much is really there. A server may ask for a file again from the start if more than 24 hours passed.
 - **What each status means:** **Waiting for connection** has not been sent; **Delivery unconfirmed** was sent but the answer did not come back, and the app checks again by itself; **Message not sent** was refused, or waited more than 24 hours, and only goes if you ask.
 - **When the AI is not ready (Desktop):** a message the AI cannot take yet, for example while the conversation is moving to another computer, waits in the same place as **Waiting for the AI to be ready**. The app tries again by itself for about a minute and a half, in order, and you can **Cancel** meanwhile. If the AI is still not ready, the message stays there with a notice, and **Try now** sends it again. The phone apps also try again by themselves. With an older server, Desktop asks you to send it again.
+- **Read what is waiting:** the heading shows how many messages are still on this device. Choose **View first pending message** to read the oldest, or **View message** to expand a specific message and its file names. This works without internet and does not send the message.
 - **Your choices:** **Try now** sends at once; **Cancel** deletes the message and the copies of its files from this device. If a message with **Delivery unconfirmed** had already arrived, Cancel does not take it back from the conversation.
 - **Whose messages:** they belong to the account, team and conversation where they were written. Another account never sends them, and signing out deletes them from the device. If your session ends by itself, they wait for you to sign in to the same account again; on iPhone and Android they are deleted after 30 days without that sign-in.
 - **Limits:** up to 20 messages waiting in each conversation. Answers to an Agent's approval or question cards, live voice and videos sent for the Agent to watch still need internet when you send them.
@@ -86,6 +90,8 @@ This works in the Desktop, iPhone and Android apps, and is on for everyone. On a
 If Desktop cannot confirm what happened to a message or the reply took too long, select **Refresh conversation** when offered. This checks the open conversation for a saved reply without sending the message again or starting a new job. Desktop can still follow a reply already in progress. A missing reply does not mean your message was rejected, and a slow reply does not mean the Agent’s computer is offline.
 
 When you ask an Agent about a dashboard panel, the question goes after the text already waiting in that chat, including messages that failed to send. Opening the chat this way does not send anything.
+
+On Desktop, a dashboard indicator can show the change from a comparison period. It shows **Improved** or **Worsened** when the panel defines whether a higher or lower value is better. For example, lower spending and more completed orders can both be improvements. An unchanged value says **No change**. With no previous period to compare, the panel shows the current value by itself.
 
 ## A job that ends without an answer
 
@@ -116,6 +122,8 @@ In a job, if 30 seconds pass after you send and the AI has shown nothing yet (no
 
 **Stop and switch AI** only shows for a message you sent from this window that can be given back whole, where you can change the model: not for a message that quotes another one or asks for a subtask model, and not after reloading the app. Someone who can only read the job sees the notice without buttons. It does not show while a question or approval is waiting, a message is queued, the request is being retried, or in runs started by an automation. Phones, the CLI and the Chrome extension do not have it yet.
 
+**When an AI is out of usage (Desktop):** messages waiting for that AI are kept, not lost. Above the message box, the conversation says they are sent when the usage renews, and in how long when the AI reports it. To send them sooner, move the conversation to another AI.
+
 In a chat with an Agent, the same notice appears under the **Thinking…** line, 30 seconds after your message, if no Agent answering it has shown anything or posted. It has only **Keep waiting**: a message sent in a chat cannot be taken back, so there is no stop button there. Several Agents share one notice, and someone who can only read the chat sees it without the button.
 
 ## Topics with the same Agent (Desktop)
@@ -129,6 +137,8 @@ Each topic uses the same Agent’s identity and standing instructions, not a cop
 Before the first message of a topic, you can pick another model or connection in the model picker under the message box; it changes only that topic. After the first message the topic keeps its model. If the model you were using is no longer available, Mexerica asks you to choose one. A message is never answered by a different model than the one of the topic: if that model cannot be used, the message is not sent and its text returns to the message box. Stopping while the model is still being checked does the same. Where the Agent runs on an older version that cannot guarantee the model, the first message of a topic with a chosen model is refused until the Agent is updated: update the Mexerica app on the Agent’s computer, or ask a team administrator when the Agent uses the team’s AI, and send it again. On a server that has not been updated, **+** asks for the model, and instructions just for that topic, before opening it. To start work from the main chat, try `/sidechat rode com o Opus 5.5 uma análise XYZ`. The name must match a model on one of your available connections. If the choice is unclear or unavailable, choose a connection and model before sending. If the model is refused, the task is not sent: your text stays where you typed it and the new topic stays empty. After other errors, Mexerica may not know whether the task arrived. Your text stays too, so open the topic and check before sending it again, or the work may be done twice. Choosing a model here does not switch the main chat or any other topic.
 
 While you stay in the main conversation, a topic can send a short result, ask the Agent for a specific detail or ask you to decide. Check the topic name on each decision before answering. Your answer goes back to that topic, even if you answer a newer question first. The Agent can provide information but cannot make a human decision for you. These exchanges do not send the whole conversation or grant permission to run a tool.
+
+On Desktop, choose **Quote topic results** in the private main conversation. Select the received results you want, review the topic titles and excerpts, then choose **Add to draft**. The quotes appear after anything you already wrote. Edit them and use the regular **Send** button when you are ready. Questions and decisions stay in their own exchanges. The server needs to support the feature and an administrator can turn it off.
 
 Automatic replies to information questions require a compatible built-in provider or a Claude Code connection that supports answering without tools. If the Agent cannot reply automatically, select **Reply** on the exact question in the main conversation and send a short text answer (up to 600 characters, without attachments). Once saved in the main chat, your reply returns to that topic under your name, without starting a new turn in the main chat. It is information, not permission or approval.
 
@@ -177,13 +187,15 @@ For a built-in provider, both the server and the connected Desktop must support 
 
 ## Group Chats & Adding People
 
+**Reading earlier messages on Desktop.** In a group or Agent conversation, scroll up to read earlier messages. The down arrow counts new messages while you read. Select it to return to the latest message and follow new replies. When editing a message with an input method, use Escape to dismiss its suggestions. Press Escape again to cancel editing.
+
 In a group, you can see when an Agent is working on a reply to that group even if someone else owns it. This indicator never shares the Agent's private messages, tools or work in other chats. It stops while the Agent waits for an answer or approval. An older server may show the indicator only to people who can open the Agent's own conversation.
 
 - **Agent groups:** combine multiple people and Agents in one channel. Everyone in the group sees each message, and each Agent decides whether to reply. Supports targeted **Reply**, `@mentions`, group photo, and external Agents (private groups only, text-only when addressed).
 - **New Group Chat:** even with just one Agent and no name, this starts a separate group. For a private conversation, open the Agent itself. A sidebar section only organizes your shortcuts. It never invites anyone. Desktop shows the people and Agents you pick before you create the group. If some invitations fail, check the names and choose **Retry** to add only the missing members to the same group. **Open chat** opens the group as it stands.
 - **Who answers:** with a compatible server, use **@** on Desktop to find the Agent by its owner. Choose **Call Agent** to ask for a response or **Mention only** to refer to it without starting a turn. Replying to an Agent also addresses it. Older versions use text names. If two people or two Agents have the same name, pick the intended recipient from the menu. For a general message the server can choose which Agents to call. Otherwise all available Agents can receive it.
 - **Leave chat (Desktop):** the sidebar menu shows who will take over the group and its message history if you own it. The first other person to join takes over. If you are the last person, the chat will be archived. You can cancel before leaving.
-- **Guest Agents (Desktop):** you can make your own Agent public, for your team only: check **Public** when you create it or in **Edit Agent**. Teammates can then add it to their chats, in **Members** or **New Group Chat**, without you there. Before adding it, the app tells them that you, the Agent’s owner, can read what is posted in the chat while the Agent is in it; you read those chats, without writing, under **Teammates’ chats** in the Agent’s summary. Nothing from before it joined or after it leaves is shown to you or to the Agent. A guest Agent can only reply and react: it has none of your accounts, files, tools, memory or conversations. That holds even when you are in the chat too, in your own group chat included, for as long as it was a teammate who added it. To have your Agent work there as your own, remove it in **Members** and add it yourself. It answers people, not other Agents, up to a daily limit per Agent (20 unless the server administrator changed it), and only while it runs on Claude Code with its computer on; otherwise the chat shows why it could not reply, and you are told in your own chat with the Agent. If it says the app on the Agent’s computer needs an update, update Mexerica on the computer where the Agent runs; the Agent answers as a guest again after that. When you uncheck **Public**, your guest Agent leaves groups you are absent from. It stays in groups you participate in and in teammates’ direct chats. Desktop shows **Inactive · Private** there because it can no longer respond as a guest. Earlier messages remain in the chat. Only a person can add a teammate’s Agent, never another Agent, and only in the Desktop app for now. The server administrator can turn public Agents off; then the option does not show. Its replies carry a **Guest in this chat** label; point at it to read why the Agent is there and who can read the chat. When another Agent spoke right before it, a line says that Agent **passed the turn**. Replies posted before the server was updated have no label, and iPhone and Android do not show the label or the line yet.
+- **Guest Agents (Desktop):** you can make your own Agent public, for your team only: check **Public** when you create it or in **Edit Agent**. Teammates can then add it to their chats, in **Members** or **New Group Chat**, without you there. Before adding it, the app tells them that you, the Agent’s owner, can read what is posted in the chat while the Agent is in it; you read those chats, without writing, under **Teammates’ chats** in the Agent’s summary. Nothing from before it joined or after it leaves is shown to you or to the Agent. A guest Agent can only reply and react: it has none of your accounts, files, tools, memory or conversations. That holds even when you are in the chat too, in your own group chat included, for as long as it was a teammate who added it. To have your Agent work there as your own, remove it in **Members** and add it yourself. It answers people, not other Agents, up to a daily limit per Agent (20 unless the server administrator changed it), and only while it runs on Claude Code with its computer on; otherwise the chat shows why it could not reply, and you are told in your own chat with the Agent. If it says the app on the Agent’s computer needs an update, update Mexerica on the computer where the Agent runs; the Agent answers as a guest again after that. When you uncheck **Public**, your guest Agent leaves groups you are absent from. It stays in groups you participate in and in teammates’ direct chats. Desktop shows **Inactive · Private** there because it can no longer respond as a guest. Earlier messages remain in the chat. Only a person can add a teammate’s Agent. On iPhone and Android, select the public Agent next to its owner’s name in **Members** or **New Group Chat**. Read the notice and confirm each Agent separately. Cancelling leaves it out. For a new group, the invitation waits until you choose **Create**. The server administrator can turn public Agents off; then the option does not show. Its replies carry a **Guest in this chat** label; point at it to read why the Agent is there and who can read the chat. When another Agent spoke right before it, a line says that Agent **passed the turn**. Replies posted before the server was updated have no label, and iPhone and Android do not show the label or the line yet.
 - **Adding people & access levels:** click **Add people** (on a Job) or **Members** (in a group). Roles:
   - **Owner**
   - **Can view** (read-only)
@@ -310,7 +322,7 @@ A person can let one of their Agents write to them first. It is **off** for ever
 
 - **Helper jobs & background jobs:** Agents can delegate background work to child sessions that inherit their permissions and report back when done.
 - **Fork (`/fork`):** from `/` slash commands or **More actions**, **Fork job** / **Fork Agent** (or **Continue in an isolated copy** when applicable) branches a conversation without altering the original.
-- **Job plan:** structured multi-step plan card with **Approve**, **Approve step**, **Request changes**, **Pause**, **Resume**, **Cancel plan**, **Evidence**, and **Expected outcome**. Everyone who can read the job sees its plan; approving a plan does not auto-trigger an Agent.
+- **Job plan (Desktop):** open **Job plan** from the job summary. The owner can approve the plan and review the evidence for each step in order. Choose **Accept step** to continue or **Request changes** to return the evidence. With an up-to-date server, you can add an optional reason in one line (up to 300 characters). Everyone who can read the job can see the plan, including the **Last returned evidence** and its reason. A new return replaces that record. Use **Submit evidence** to send fresh evidence before the step can be accepted. Approving the plan does not start an Agent.
 - **Shared tasks (human-to-human 1:1):** separate **Shared tasks** area to assign tasks directly between two people in a team (**Assigned to me**, **Assigned by me**, **Closed**, with Start, Complete, Cancel, and History). Visible only to the assigner and assignee.
 
 ### Private OpenAI text jobs (server preview)
@@ -418,6 +430,14 @@ With **Enter starts a new line**, use **Command+Enter** on Mac, iPhone, or iPad,
 
 The on-screen keyboard on phones and tablets works as before. In the Chrome extension, if that panel is already following a reply, finish the current reply before sending another message; the multiline shortcut does not stop the reply. This setting does not change the terminal's keyboard.
 
+### Attach files to an answer
+
+A recovered draft can contain a document by itself. **Discard draft** removes it along with other attachments in that answer. If a transfer was interrupted when the question became unavailable, use **Retry** on that file when it comes back. File selections that return after leaving the question do not start an upload.
+
+Use the thumbnails in the file list to tell images with the same name apart. Replacing or removing an image changes only that attachment. Open an answered question in the conversation to see its files. Their names stay with the answer when the temporary files are no longer available.
+
+On Desktop, open a private question that accepts a free answer in the conversation or Inbox. Choose **Attach files** under the question you want to answer, or paste an image at the spot where it belongs in the answer. For example, write “Use the cut from” before pasting the first image, then add “and the color from” before the second. The images follow the order of the sentence. Replacing an image keeps it in place, and removing it updates the numbers. Review the file name and wait for it to be ready. Remove or replace it before sending. A failed file stays in that question so you can retry it without redoing the other answers. A question that permits an attachment can be answered with just the file. Attachments do not belong to ordinary messages, approvals or requests for credentials. If the Agent changes the question while the files are uploading, review the new question and add the files again. The answer and its files remain associated in the original private conversation. Files use the same expiry rules as other conversation attachments. Older servers do not offer this control.
+
 ## Inbox ("Needs your reply")
 
 - **Links on iPhone, iPad and Android:** tap a link in an Agent's question or a Markdown document to open it just like a link in a chat. Conversations and plans open in Mexerica. Opening a link does not answer the question.
@@ -493,6 +513,14 @@ Search (**⌘K** / **Ctrl+K**) also finds words inside messages, not only Agent 
 - **Indexing older messages…:** right after a server update, older messages are still being added. The search already works, but some older results may be missing until it finishes.
 - On an older server, the **Messages** filter shows nothing and the rest of search works as before.
 
+## Ask an Agent to find a passage
+
+Name the conversation and tell the Agent which words to look for. For a date range, give the dates and time zone, for example the previous week in São Paulo. Search uses when each message was written, with the start included and the end excluded. It shows the most recent matches first, even if an older conversation was reopened today.
+
+Ask the Agent to open a match before using it as a decision. It can read nearby messages, including a later condition such as “only on the annual plan” that does not repeat the search words. The excerpts show where text was left out. If two proposals disagree, ask the Agent to cite the conversation and the time of each proposal.
+
+The Agent checks access and the message version again when it opens a match. If the message changed or was removed, it can search again. From a group, the Agent cannot search private conversations. Search covers stored message text in eligible conversations. A server administrator can switch passage search off.
+
 ## Search messages (iPhone and Android)
 
 Open **Search** in the bottom bar and type a word or phrase. Besides Agents, jobs and the Inbox, it finds words inside messages, in the **Messages** group; pick the **Messages** filter to see only them. Each result shows the conversation, who sent the message, an excerpt with your words marked, and when. Tap it to open the conversation right at that message, even an old one.
@@ -510,6 +538,8 @@ On Desktop, **All / Unread** is below **Active / Snoozed / Done** and only appli
 
 Hover over a pinned Agent or focus it with the keyboard to preview its latest message and status without opening or reading the conversation. Press Esc to close the preview. When a collapsed Job or project hides several statuses, a failure takes precedence over a Job that is still working.
 
+On Desktop, if a pinned Agent asks for your input while you are looking at the sidebar, its background briefly changes color. The Agent stays where it is, and the request is in the Inbox. Requests that are already waiting when you open the sidebar or switch teams are in the Inbox too.
+
 ## Search documents, files, memories, skills and notes (Desktop)
 With **2 characters or more**, Search (**⌘K** / **Ctrl+K**) also looks in the places below. Each one that finds something gets its own group and a filter with how many it found. **Show all** or the filter lists up to **20**; a **+** after the number means there are more.
 
@@ -524,7 +554,7 @@ With **2 characters or more**, Search (**⌘K** / **Ctrl+K**) also looks in the 
 
 The little fruit next to the status looks around while the Agent thinks. Its segments turn as the Agent works, light up while content loads and open as a visual takes shape. A moving leaf means the Agent is waiting for another job. When you need to answer, the fruit holds still. The words beside it explain what to do. If you prefer less motion, turn on reduced motion on your computer.
 
-In a chart, choose **Table** to check the numbers, sort rows or copy them. A dash means there is no value for that point. Choose **Chart** to return to the plot.
+In a chart, choose **Table** to check the numbers, sort rows or copy them. A dash means there is no value for that point. Choose **Chart** to return to the plot. In conversation tables with a filter, typing “sao paulo” finds “São Paulo”. The table and its export keep the original spelling.
 
 When an Agent asks to create an image, check the request and maximum cost before you confirm. During creation and after delivery you can reopen **Details** to see the request. A little sunrise holds the place for the finished image. If you use the separate image studio with previews enabled, the latest preview stays visible until the next one is ready. If the studio cannot open the list of images, **Retry** reloads the list without creating another image.
 
@@ -613,3 +643,33 @@ A single-Agent export can carry instructions, skills and routines. Routines arri
 ### Numbers and charts in Desktop replies
 
 Choose the number on an indicator to quote it in an editable conversation. The draft stays in place. The person decides when to send. To compare two inline line, bar or area charts in one answer, use unique YYYY-MM-DD values for both date axes. Point to a date or move with the keyboard. The other chart only highlights a matching day. If an enlarged video has sound but no picture, the viewer says so. Use the existing download action if available.
+
+### Check the initial request and an image in the Work summary (Desktop)
+
+Open the work summary and choose **View initial request** to read the full visible text of the first request in your own work. This works while the transcript shows only its recent messages. If the first message or its author cannot be verified, the app says that the request is unavailable. **Where you left off** shows the latest request instead. Under **Outputs**, choose **View** for an image preview or choose the file name to download it. Escape returns to the summary. An unavailable or expired image leaves the summary open.
+
+In the Desktop Work summary, **Image album** gathers confirmed, unexpired image deliveries from your own Work and its direct sub-tasks. It groups by source, marks new, unseen images on that computer, and loads additional pages on request. **Open conversation** links to the source. Images an Agent only read stay outside the album. This requires Work image albums to be enabled on the server.
+
+### Retomar uma resposta no computador
+
+Ao sair de uma pergunta comum e voltar enquanto a mesma janela estiver aberta, procure “Rascunho de resposta recuperado”. Confira as opções e o texto antes de enviar. Você pode descartar o preenchimento e começar de novo. Uma nova versão da pergunta não recupera a cópia anterior. Se a pergunta mudar enquanto você digita, o texto fica no campo para revisão. As escolhas são limpas e o envio exige uma nova ação. A recuperação não inclui senhas ou aprovações e não funciona depois de fechar a janela.
+
+### Reencontrar um pedido no computador
+
+Abra **Meus pedidos** no botão de lista ao lado da conversa. Digite uma palavra, abra a mensagem original ou copie o texto integral. Se o pedido estiver antes do trecho carregado, volte à conversa e carregue as mensagens anteriores.
+
+### Dúvida rápida sobre um trecho no computador
+
+Em uma conversa de trabalho, selecione texto de uma mensagem já salva e escolha **Tirar dúvida sobre o trecho**. A consulta abre em um cartão na conversa, e você pode continuar usando a caixa de mensagem enquanto espera. Apenas o trecho e a pergunta vão à IA da conversa, em uma consulta isolada sem ferramentas. A consulta pode consumir saldo e está sujeita às regras de retenção da IA conectada. A Mexerica não guarda a consulta no histórico nem na memória do Agente. Feche o cartão para dispensar a consulta ou escolha **Juntar ao rascunho** para editar e enviar depois. O recurso depende de uma IA conectada que aceite consultas isoladas. Se a mensagem mudou ou deixou de estar disponível, selecione um trecho válido de novo.
+
+Se o campo **Pergunta de acompanhamento** aparecer, é possível aprofundar a resposta no mesmo cartão. A IA recebe o trecho escolhido, a última pergunta e resposta, e a nova pergunta. Cada pergunta pode consumir saldo. Use **Recolher** para deixar a consulta seguir enquanto trabalha e **Reabrir** para ver a resposta. Ao cancelar uma consulta, a resposta anterior e o que você digitou ficam no cartão. **Juntar ao rascunho** insere a resposta que está visível.
+
+### Escolher outro Agente no computador
+
+Para participar do ensaio no computador, abra **Configurações → Este computador → Aparência** e ligue **Testar sugestões de especialistas** para a equipe atual. A opção começa desligada. A sugestão aparece quando um Agente propõe consultar um especialista seu, ou depois da resposta dele a um pedido seu sobre negociação, agendamento ou faturamento que só um especialista seu atende. Há no máximo uma por pedido. Você pode ficar onde está, conferir e autorizar a consulta ou abrir a conversa do especialista com um rascunho. No caso da consulta, a resposta retorna à origem. Se a sugestão veio do seu pedido, você edita o texto da consulta antes e só ele é enviado. Para continuar no especialista, escreva apenas as informações que ele deve receber, revise o texto e escolha **Abrir com rascunho**. O texto permanece editável e só é enviado quando você clicar em enviar. Na conversa do especialista, **Voltar para** leva à conversa de origem. Abrir o rascunho preserva as regras de consulta que você já autorizou. A sugestão depende do especialista estar disponível e pertencer à sua conta. Se duas sugestões estiverem pendentes para a mesma conversa, confira os trabalhos na Torre. Grupos, anexos, respostas citadas, links, senhas e pedidos que citam uma conta externa ficam sem sugestão automática. O administrador do servidor pode desligar as sugestões por assunto.
+
+### Keep one public source current
+
+In an Agent's **Web research** settings, on Desktop and a supported server, save a public HTTPS page address without a query or fragment and choose the minimum time between reads and how long the copy is valid. Ask the Agent to read its monitored source in your private conversation. That read can refresh the copy when the interval has passed. **Check now** in the settings requests a direct read, at most once every five minutes. These reads send no key and do not spend credit on Exa or Firecrawl. They do not start a job or read in the background. The last attempt and the last successful read appear separately.
+
+When reading the saved address, use the recorded timestamp rather than the page's publication date. A temporary failure can keep the previous copy. If so, state that it may be out of date beside any claim supported by it, and cite the recorded date and link. For a recommendation or decision that needs current confirmation, use a read that requires a current copy. Tell the person when it fails and do not invent the missing information. The sources card records the copy used by that reply, even when a later read succeeds. **Remove** deletes the saved reference and its copy from future reads. Losing access, a page becoming private, or a page being removed blocks reuse of its old copy.

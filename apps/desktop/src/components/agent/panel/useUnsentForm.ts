@@ -1,9 +1,16 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useState } from 'react'
 
 import { useStableCallback } from '../../../hooks/useStableCallback'
+import {
+  forgetDraft,
+  forgetOutdatedDraft,
+  readDraft,
+  rememberDraft,
+} from '../../../mexerica/question-drafts/drafts'
 import { holdAnswer, unsentStates } from '../../../views/inbox/unsentAnswers'
 
-import { blankStates, clickOptions, dropsAnswer, keepWords } from './decisionFormModel'
+import { blankStates, clickOptions, keepWords } from './decisionFormModel'
 import { useChangeNotice } from './useQuestionChange'
 
 import type { DecisionAnswer } from '../../../api/agent-chat-types'
@@ -12,9 +19,9 @@ import type { DecisionQuestion, QuestionState } from './decisionFormModel'
 
 /**
  * Where a question's form stands, and `onSubmit`, which holds the form as it is sent. It opens with
- * the answer that could not be sent, if there is one. Once the Bot changes the question, nothing is
- * picked any more and no key answers: the words typed stay in their field, without the caret, for
- * the person to read the question again and send them. An answer that had failed is let go whole.
+ * the answer that could not be sent, if there is one. A revision discards all saved answers and picks.
+ * While the same card is open, keep only words the person is actively editing, without focus or
+ * shortcut submission. They must review them again. Never transfer words across accounts or cards.
  */
 export function useUnsentForm({
   questions,
@@ -39,38 +46,46 @@ export function useUnsentForm({
   // `first` is what it last opened with, by itself; `kept` while that is an answer that failed.
   const [form, setForm] = useState(() => {
     const kept = unsentStates(unsent)
-    const first = kept ?? blankStates(questions, typeable)
+    const draft = kept ? undefined : readDraft(unsent)
+    const first = kept ?? draft ?? blankStates(questions, typeable)
 
     return {
       questions,
       revision,
+      place: unsent?.of,
+      scope: unsent?.scope,
+      restored: Boolean(draft),
       kept: kept && unsent?.of,
       first,
       states: first,
       opened: 0,
-      lost: false,
+      started: false,
     }
   })
-  const dropped = form.kept !== undefined && unsent !== undefined && form.kept !== unsent.of
 
-  if (dropped || (revision !== undefined && revision !== form.revision)) {
+  const changedPlace = unsent?.of !== form.place
+
+  if (changedPlace || (revision !== undefined && revision !== form.revision)) {
     const first =
-      form.kept === undefined
+      form.scope === unsent?.scope && form.kept === undefined && !form.restored
         ? keepWords(form.states, form.questions, questions, typeable, dictating)
         : blankStates(questions, typeable)
 
     setForm({
       questions,
-      revision: revision ?? form.revision,
+      revision,
+      place: unsent?.of,
+      scope: unsent?.scope,
+      restored: false,
       kept: undefined,
       first,
       states: first,
       opened: form.opened + 1,
-      lost: dropsAnswer(form.states, first),
+      started: form.states.some(({ picked, words }) => picked.length > 0 || words.trim() !== ''),
     })
   }
-  const { box, changed, onAnswering } = useChangeNotice<HTMLDivElement>(form.opened, form.lost)
-  const reopened = form.opened > 0 || form.kept !== undefined
+  const { box, changed, onAnswering } = useChangeNotice<HTMLDivElement>(form.opened, form.started)
+  const reopened = form.opened > 0 || form.kept !== undefined || form.restored
   const settle = useStableCallback(() => {
     // The card's option keys rest while the words are in their field, as while they are typed.
     onTyping?.(clickOptions(questions) !== undefined && form.first[0]?.other && !closesWords)
@@ -80,7 +95,19 @@ export function useUnsentForm({
     if (reopened) settle()
   }, [reopened, form.opened, settle])
 
+  const draftPlace = useStableCallback(() => forgetOutdatedDraft(unsent))
+
+  useEffect(() => draftPlace(), [form.place, draftPlace])
+
   return {
+    restored: form.restored,
+    discard: () => {
+      forgetDraft(unsent)
+      onTyping?.(false)
+      const first = blankStates(questions, typeable)
+
+      setForm((now) => ({ ...now, states: first, first, restored: false }))
+    },
     box,
     changed,
     setDictating,
@@ -89,9 +116,11 @@ export function useUnsentForm({
     states: form.states,
     setStates: (states: QuestionState[]) => {
       onAnswering()
-      setForm((now) => ({ ...now, states }))
+      rememberDraft(unsent, states)
+      setForm((now) => ({ ...now, states, restored: false }))
     },
     onSubmit: (answer: DecisionAnswer, states?: QuestionState[]) => {
+      forgetDraft(unsent)
       holdAnswer(unsent, states)
       onSubmit(answer)
     },

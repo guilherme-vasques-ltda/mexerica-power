@@ -57,6 +57,7 @@ export type MexericaBotStorageSettings = {
   /** A person may make a public link of a Drive file, document or folder (MEP-2214). On unless turned off. */
   publicLinks?: boolean
   reviews?: boolean
+  wikiSuggestions?: boolean
 }
 
 export type ManagedBucket = {
@@ -110,6 +111,7 @@ const OFF: MexericaBotStorageSettings = {
   botDeletion: false,
   publicLinks: false,
   reviews: false,
+  wikiSuggestions: false,
 }
 
 export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
@@ -147,5 +149,6 @@ export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
     botDeletion: bool('MEXERICA_BOT_DELETION', true),
     publicLinks: bool('MEXERICA_DRIVE_PUBLIC_LINKS', true),
     reviews: bool('MEXERICA_DRIVE_REVIEWS', true),
+    wikiSuggestions: bool('MEXERICA_WIKI_SUGGESTIONS', true),
   }
 }

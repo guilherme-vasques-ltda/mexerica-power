@@ -17,6 +17,7 @@ const keys = [
   'MEXERICA_VOICE_SILENCE_MAX_SECONDS',
   'MEXERICA_VOICE_GEMINI_BOT',
   'MEXERICA_VOICE_BERGA',
+  'MEXERICA_VOICE_REQUESTS',
   'MEXERICA_VOICE_SETTINGS_V2',
   'MEXERICA_VOICE_BOT_VOICE',
   'MEXERICA_VOICE_AUDIO_TOOLS',
@@ -75,9 +76,18 @@ describe('mexericaVoiceConfig', () => {
       audioTools: false,
       audioToolsDailyLimit: 20,
       berga: false,
+      requests: false,
       cost: false,
       places: false,
     })
+  })
+
+  test('voice request history follows voice by default and can be switched off', () => {
+    process.env.MEXERICA_VOICE = 'true'
+    delete process.env.MEXERICA_VOICE_REQUESTS
+    expect(mexericaVoiceConfig().requests).toBe(true)
+    process.env.MEXERICA_VOICE_REQUESTS = 'false'
+    expect(mexericaVoiceConfig().requests).toBe(false)
   })
 
   test('the voice cost screen is on with voice by default and has a switch to turn it off', () => {

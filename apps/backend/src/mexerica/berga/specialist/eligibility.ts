@@ -7,6 +7,7 @@ import { isProjectBot } from '@/mexerica/projects/bot-marker'
 import { isVerifiedOwnerHumanMessage } from '../autopilot-excerpt'
 import { record } from '../history-parts'
 import { isBerga } from '../marker'
+import { proposals } from '../proposal-store'
 import { routingSources } from '../routing-candidates'
 import { routeLocale } from '../routing-text'
 import { catalogBerga } from '../routing-catalog'
@@ -102,7 +103,25 @@ export async function latestRequest(scope: BergaScope, origin: Origin) {
     .join('\n')
     .trim()
 
-  return (await safeExcerpt(text)) ? { messageId: message.messageId, text } : undefined
+  return (await safeExcerpt(text))
+    ? { messageId: message.messageId, text, sentAt: message.createdAt }
+    : undefined
+}
+
+/** The Agent's own proposal for this request is the offer the person sees, answered or not. */
+export async function alreadyProposed(scope: BergaScope, origin: Origin, since: Date) {
+  return Boolean(
+    await proposals().findOne(
+      {
+        ...scope,
+        'action.kind': 'handoff',
+        originSessionId: origin.bot.sessionId,
+        originChannelId: origin.channelId ?? { $exists: false },
+        createdAt: { $gte: since },
+      },
+      { projection: { _id: 1 } },
+    ),
+  )
 }
 
 export const specialistCatalog = { catalogBerga }

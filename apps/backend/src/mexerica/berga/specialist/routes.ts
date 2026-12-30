@@ -23,12 +23,9 @@ const locale = z
 const session = zv('param', z.object({ sessionId: segment }))
 const choice = z.object({ id: z.string().regex(/^[a-f0-9]{64}$/u), botId: segment, locale })
 const answer = z.discriminatedUnion('action', [
-  choice.extend({ action: z.literal('dismiss') }).strict(),
+  choice.extend({ action: z.enum(['dismiss', 'continue']) }).strict(),
   choice
-    .extend({
-      action: z.enum(['continue', 'consult']),
-      reviewed: z.string().min(1).max(MAX_EXCERPT),
-    })
+    .extend({ action: z.literal('consult'), reviewed: z.string().min(1).max(MAX_EXCERPT) })
     .strict(),
 ])
 

@@ -256,7 +256,9 @@ async function remembered(run: () => Promise<void>) {
 
     return set.mock.calls
       .map(([, value]) => value as unknown)
-      .filter((value) => value && typeof value === 'object' && 'states' in value)
+      .filter(
+        (value) => value && typeof value === 'object' && 'states' in value && 'failed' in value,
+      )
   } finally {
     set.mockRestore()
   }
@@ -451,5 +453,84 @@ test('a secret is never kept, and its card comes back empty', async () => {
     assert.deepEqual(kept, [])
     assert.equal(box.querySelector('input')?.value, '')
     assert.ok(!box.innerHTML.includes('hunter2'))
+  }
+})
+
+for (const [name, surface] of Object.entries(surfaces)) {
+  test(`${name}: an interrupted draft returns with words and picks until discarded`, async () => {
+    const request = form(`draft-${name}`)
+
+    await reopen(surface, request)
+    await fill()
+    await reopen(surface, request, { ...HERE, session: 'another' })
+    assert.deepEqual(shown(), BLANK)
+    await reopen(surface, request)
+    assert.deepEqual(shown(), FILLED)
+    assert.match(box.textContent ?? '', /Answer draft restored/)
+    assert.equal(sent.length, 0)
+    await tap('Discard draft')
+    assert.deepEqual(shown(), BLANK)
+    await reopen(surface, request)
+    assert.deepEqual(shown(), BLANK)
+  })
+}
+
+test('a changed question or a change of account invalidates the interrupted draft', async () => {
+  const request = form('interrupted')
+
+  await reopen(inInbox, request)
+  await fill()
+  await reopen(inInbox, { ...request, revision: 2 })
+  assert.deepEqual(shown(), BLANK)
+  await reopen(inInbox, request)
+  assert.deepEqual(shown(), BLANK)
+  await fill()
+  setStorageAccount('bia@server')
+  await reopen(inInbox, request)
+  assert.deepEqual(shown(), BLANK)
+  setStorageAccount('ana@server')
+  await reopen(inInbox, request)
+  assert.deepEqual(shown(), BLANK)
+})
+
+test('a live revision clears picks and its stored draft while keeping the current editor for review', async () => {
+  const request = form('interrupted-while-open')
+
+  await reopen(inInbox, request)
+  await fill()
+  await show(inInbox, { ...request, revision: 2 })
+  assert.deepEqual(shown(), { ...BLANK, words: FILLED.words })
+  assert.equal(sent.length, 0)
+  await reopen(inInbox, { ...request, revision: 2 })
+  assert.deepEqual(shown(), BLANK)
+  await reopen(inInbox, request)
+  assert.deepEqual(shown(), BLANK)
+})
+
+test('an answer sent from another surface clears the draft', async () => {
+  const request = form('draft-cross-surface')
+
+  await reopen(inInbox, request)
+  await fill()
+  await act(async () => {
+    await inbox.answerDecision(HERE.team, HERE.session, request.id, { text: 'Final' })
+    inbox.settleAnswers([])
+  })
+  await reopen(inInbox, request)
+  assert.deepEqual(shown(), BLANK)
+})
+
+test('changing account and revision at once cannot transfer live typing', async () => {
+  const request = form('active-account')
+
+  await reopen(inInbox, request)
+  await fill()
+  setStorageAccount('bia@server')
+  try {
+    await show(inInbox, { ...request, revision: 2 })
+    assert.deepEqual(shown(), BLANK)
+    assert.equal(sent.length, 0)
+  } finally {
+    setStorageAccount('ana@server')
   }
 })

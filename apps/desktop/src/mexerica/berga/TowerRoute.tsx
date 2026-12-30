@@ -31,6 +31,7 @@ export function TowerRoute({ ctx }: { ctx: PageContext }) {
       teamId={teamId}
       userId={ctx.currentUserId}
       onOpenConversation={ctx.onOpenConversation}
+      onOpenAdjustment={ctx.onOpenConversationWithDraft}
       onOpenInbox={() => ctx.onSelectActive('team.inbox')}
     />
   )

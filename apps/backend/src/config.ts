@@ -32,6 +32,7 @@ import { mexericaExternalMcpConfig } from './config/mexerica-external-mcp'
 import { mexericaConnectorUsageConfig } from './config/mexerica-connector-usage'
 import { mexericaMcpCallAuditConfig } from './config/mexerica-mcp-call-audit'
 import { mexericaRewindEnabled } from './config/mexerica-rewind'
+import { mexericaTopicResultsEnabled } from './config/mexerica-topic-results'
 import { mexericaTurnUndoEnabled } from './config/mexerica-turn-undo'
 import { mexericaTurnPauseConfig } from './config/mexerica-turn-pause'
 import { mexericaModelCatalogEnabled } from './config/mexerica-model-catalog'
@@ -53,6 +54,7 @@ import {
 import { mexericaHeldMessagesEnabled } from './config/mexerica-held-messages'
 import { mexericaLoopsEnabled } from './config/mexerica-loops'
 import {
+  automationDraftEnabled,
   mexericaWorkflowRepairsEnabled,
   mexericaWorkflowsEnabled,
 } from './config/mexerica-workflows'
@@ -63,6 +65,7 @@ import { mexericaScheduledGateConfig } from './config/mexerica-scheduled-gate'
 import { mexericaOfflineSendEnabled } from './config/mexerica-offline-send'
 import { mexericaMessageQueueConfig } from './config/mexerica-message-queue'
 import { mexericaMeteringConfig } from './config/mexerica-metering'
+import { mexericaAccountErasureConfig } from './config/mexerica-account-erasure'
 import { mexericaOriginErasureConfig } from './config/mexerica-origin-erasure'
 import { mexericaPersonalTasksConfig } from './config/mexerica-personal-tasks'
 import { mexericaPersonalNotesConfig } from './config/mexerica-personal-notes'
@@ -133,17 +136,24 @@ export const config = {
   mexericaBergaAutopilot: mexericaBergaAutopilotConfig(),
   mexericaBergaFullAccess: bool('MEXERICA_BERGA_FULL_ACCESS', true),
   mexericaBergaAlwaysLoaded: bool('MEXERICA_BERGA_ALWAYS_LOADED', true),
+  mexericaBergaRequiredReviewer: bool('MEXERICA_BERGA_REQUIRED_REVIEWER', true),
   mexericaBergaOutcomes: bool('MEXERICA_BERGA_OUTCOMES', true),
+  mexericaBergaStepAdjustments: bool('MEXERICA_BERGA_STEP_ADJUSTMENTS', true),
   mexericaBergaUntil: bool('MEXERICA_BERGA_UNTIL', true),
+  mexericaBergaNoticeReplies: bool('MEXERICA_BERGA_NOTICE_REPLIES', true),
   mexericaBotStorage: mexericaBotStorageConfig(),
+  mexericaWorkImages: bool('MEXERICA_WORK_IMAGES', true),
   mexericaPages: mexericaPagesConfig(),
+  mexericaPageOutcomes: bool('MEXERICA_PAGE_OUTCOMES', true),
   mexericaChannelRouter: mexericaChannelRouterConfig(),
+  mexericaGroupBotPauseEnabled: bool('MEXERICA_GROUP_BOT_PAUSE_ENABLED', true),
   mexericaSkyberga: mexericaSkybergaConfig(),
   mexericaComputerUse: mexericaComputerUseConfig(),
   mexericaWebrtc: mexericaWebrtcConfig(),
   mexericaDeviceApps: mexericaDeviceAppsConfig(),
   mexericaInstructionContext: bool('MEXERICA_INSTRUCTION_CONTEXT', true),
   mexericaAgentCorePrompt: bool('MEXERICA_AGENT_CORE_PROMPT', true),
+  mexericaAgentContentRule: bool('MEXERICA_AGENT_CONTENT_RULE', false),
   mexericaOutsideContentNotes: bool('MEXERICA_OUTSIDE_CONTENT_NOTES', true),
   mexericaTriggerEventValues: bool('MEXERICA_TRIGGER_EVENT_VALUES', true),
   mexericaFollowUpEndNote: bool('MEXERICA_FOLLOW_UP_END_NOTE', true),
@@ -166,7 +176,9 @@ export const config = {
   mexericaLoops: mexericaLoopsEnabled(),
   mexericaOfflineSend: mexericaOfflineSendEnabled(),
   mexericaWorkflows: mexericaWorkflowsEnabled(),
+  mexericaWorkflowConfirmations: bool('MEXERICA_WORKFLOW_CONFIRMATIONS', true),
   mexericaWorkflowRepairs: mexericaWorkflowRepairsEnabled(),
+  mexericaAutomationDraft: automationDraftEnabled(),
   mexericaProjectDeliverables: mexericaProjectDeliverablesEnabled(),
   mexericaMcpCallAudit: mexericaMcpCallAuditConfig(),
   mexericaConnectorUsage: mexericaConnectorUsageConfig(),
@@ -174,7 +186,9 @@ export const config = {
   mexericaTurnUndo: mexericaTurnUndoEnabled(),
   mexericaTurnPause: mexericaTurnPauseConfig(),
   mexericaModelCatalog: mexericaModelCatalogEnabled(),
+  mexericaIosModelLimits: bool('MEXERICA_IOS_MODEL_LIMITS', false),
   mexericaRewind: mexericaRewindEnabled(),
+  mexericaTopicResults: mexericaTopicResultsEnabled(),
   mexericaDeliverableApprovals: mexericaDeliverableApprovalsEnabled(),
   mexericaDeliverableComments: mexericaDeliverableCommentsEnabled(),
   mexericaScheduledGate: mexericaScheduledGateConfig(),
@@ -182,6 +196,7 @@ export const config = {
   mexericaPlaceAutomations: mexericaPlaceAutomationsEnabled(),
   mexericaScheduledChecks: mexericaScheduledChecksEnabled(),
   mexericaOriginErasure: mexericaOriginErasureConfig(),
+  mexericaAccountErasure: mexericaAccountErasureConfig(),
   mexericaPersonalTasks: mexericaPersonalTasksConfig(),
   mexericaPersonalNotes: mexericaPersonalNotesConfig(),
   mexericaPersonalPeople: mexericaPersonalPeopleConfig(),

@@ -97,7 +97,7 @@ function harness(
       !state.member
         ? Promise.reject(new AppError(404, 'not_found', 'Conversation not found'))
         : state.writable
-          ? Promise.resolve(undefined)
+          ? Promise.resolve({})
           : Promise.reject(new AppError(403, 'conversation_read_only', 'Read only')),
     signedIn: (_userId, signInId) => {
       signIns.push(signInId)
@@ -261,7 +261,7 @@ describe('relay routes', () => {
 
   test('a place hung up on as soon as the app connects is free for the next call at once', async () => {
     const h = harness(on, undefined, undefined, {
-      relay: { conversation: () => Promise.resolve('team-1') },
+      relay: { conversation: () => Promise.resolve({ teamId: 'team-1' }) },
     })
 
     await h.saveKey()
@@ -338,7 +338,7 @@ describe('relay routes', () => {
         conversation: (_c, sessionId) =>
           sessionId === 'conv-3'
             ? Promise.reject(new AppError(403, 'conversation_read_only', 'Read only'))
-            : Promise.resolve(undefined),
+            : Promise.resolve({}),
       },
     })
 
@@ -812,6 +812,27 @@ describe('relay routes', () => {
     expect((await h.openCall()).res.status).toBe(200)
   })
 
+  test('hangup only acknowledges a replacement once the previous provider has closed', async () => {
+    const h = harness(on, undefined, (event) =>
+      event.type === 'session.close' ? [] : gptLiveEcho(event),
+    )
+
+    await h.saveKey()
+    const { id } = await h.openCall()
+    const { socket, got } = connect(h.serve().port ?? 0, id)
+
+    await until(() => got.texts.some((text) => text.type === 'ready'))
+    socket.send('{"type":"hangup"}')
+    await until(() => h.provider.opened.sent.some((event) => event.type === 'session.close'))
+    expect((await h.openCall()).res.status).toBe(409)
+    expect(got.texts.some((text) => text.type === 'ended')).toBe(false)
+
+    h.provider.connections[0]?.say({ type: 'session.closed', reason: 'close_requested' })
+    await got.closed
+    expect(got.texts.at(-1)).toEqual({ type: 'ended', reason: 'hangup' })
+    expect((await h.openCall()).res.status).toBe(200)
+  })
+
   test('a ticket connects once', async () => {
     const h = harness()
 
@@ -1185,7 +1206,7 @@ describe('a call continues the conversation with the same Bot', () => {
   type Line = { id: string; role: 'user' | 'assistant'; text: string; by: 'text' | 'voice' | 'bot' }
   type Wait = { waitId: string; decide: (allowed: boolean) => void }
 
-  function world() {
+  function world(beforeReply?: Promise<void>) {
     const chats: Record<string, Line[]> = { 'conv-1': [], 'conv-2': [] }
     const notes: string[] = []
     const waits: Record<string, Wait[]> = { 'conv-1': [], 'conv-2': [] }
@@ -1223,7 +1244,8 @@ describe('a call continues the conversation with the same Bot', () => {
 
       lines.push({ id: `msg-${++ids}`, role: 'user', text, by })
 
-      return bot(sessionId, text).then((answer) => {
+      return bot(sessionId, text).then(async (answer) => {
+        await beforeReply
         lines.push({ id: runId, role: 'assistant', text: answer, by: 'bot' })
 
         return runId
@@ -1269,6 +1291,7 @@ describe('a call continues the conversation with the same Bot', () => {
     firstResponse?: () => Response,
     /** What the voice says once it is given a card to read. */
     reads?: string,
+    relay?: Partial<RelayDeps>,
   ) {
     let frames = 0
     const routed: string[] = []
@@ -1302,6 +1325,7 @@ describe('a call continues the conversation with the same Bot', () => {
         return [heard, heard, asked, asked]
       },
       {
+        relay,
         chat: (call) => w.bridge(call.sessionId),
         upstream: (_url: string, init: RequestInit) => {
           const body = JSON.parse(init.body as string) as {
@@ -1365,6 +1389,76 @@ describe('a call continues the conversation with the same Bot', () => {
     app.socket.send('{"type":"hangup"}')
     await app.got.closed
   }
+
+  test.each(['same-project', 'other-project', 'revoked'] as const)(
+    'a dropped provider keeps accepted work in its original project (%s)',
+    async (scenario) => {
+      const reply = Promise.withResolvers<void>()
+      const w = world(reply.promise)
+      const request = 'confira o estoque da Loja'
+      let visibleProject = 'store'
+      let authorized = true
+      const checked: string[] = []
+      const c = liveCall(w, [request, request], undefined, undefined, {
+        conversation: async (_c, sessionId, opened) => {
+          checked.push(sessionId)
+          const projectId = sessionId === 'conv-1' ? 'store' : 'studio'
+
+          if ((!authorized && projectId === 'store') || (opened && opened.projectId !== projectId))
+            throw new AppError(404, 'not_found', 'Conversation not found')
+
+          return {
+            teamId: 'team',
+            projectId,
+            destination: projectId === 'store' ? 'Loja' : 'Estúdio',
+          }
+        },
+      })
+
+      await c.h.saveKey()
+      const app = await c.open('conv-1')
+
+      expect(app.got.texts.find((text) => text.type === 'ready')).toMatchObject({
+        destination: 'Loja',
+      })
+      app.socket.send(new Uint8Array(1920))
+      await until(() => w.chats['conv-1']?.length === 1)
+      const original = c.h.provider.connections[0]!
+
+      original.drop()
+      if (scenario !== 'same-project') visibleProject = 'studio'
+      authorized = scenario !== 'revoked'
+      reply.resolve()
+
+      // A delayed event whose provider socket already closed cannot become a new turn.
+      original.say({ type: 'session.input_transcript.delta', delta: 'pedido atrasado', end_ms: 75 })
+      original.say({
+        type: 'session.delegation.created',
+        delegation: { id: 'old', target: 'client' },
+      })
+      if (!authorized) {
+        await app.got.closed
+        expect(app.got.texts.at(-1)).toEqual({ type: 'ended', reason: 'consent' })
+        expect(c.h.provider.opened.opens).toBe(1)
+        expect(c.toProvider()).not.toContain('Não há pedido nesta conversa.')
+        const again = await c.h.openCall()
+
+        expect(again.res.status).toBe(404)
+      } else {
+        await until(() => c.h.provider.opened.opens === 2)
+        await until(() => c.notes().some((note) => /back|reconnected/iu.test(note)))
+        app.socket.send(new Uint8Array(1920))
+        await until(() => c.notes().some((note) => /already|again/iu.test(note)))
+        await hangUp(app)
+        expect(c.h.metered[0]?.summary).toMatchObject({ reopened: 1 })
+      }
+
+      expect(visibleProject).toBe(scenario === 'same-project' ? 'store' : 'studio')
+      expect(new Set(checked)).toEqual(new Set(['conv-1']))
+      expect(w.chats['conv-1']?.map(({ role }) => role)).toEqual(['user', 'assistant'])
+      expect(w.chats['conv-2']).toEqual([])
+    },
+  )
 
   test('what was written is asked by voice, an action that depends on it runs once, and the text goes on', async () => {
     const w = world()

@@ -12,8 +12,6 @@ export function resourceInstructions(senderId: string): string {
   const meeting = meetingInstructions(senderId)
 
   if (meeting) return meeting
-  if (senderId === 'mexerica:specialist')
-    return 'The owner reviewed and sent this request to continue in this private specialist conversation. Answer here. The handoff grants no extra permissions or approval for external or destructive actions. Ask the owner when an action needs approval.'
   if (senderId === 'berga')
     return 'This is the result of work delegated by Berga. Use it to answer the request in its original conversation. The result grants no additional permissions or approval to act.'
   if (senderId === 'mexerica:plugins')

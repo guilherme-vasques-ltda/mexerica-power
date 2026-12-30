@@ -5,14 +5,13 @@ import { AppError } from '@/lib/errors'
 
 import type { BergaScope } from '../marker'
 
-export type Action = 'continue' | 'consult'
 type Receipt = BergaScope & {
   _id: string
   sessionId: string
   botId: string
-  decision: Action | 'dismiss'
-  destinationId?: string
+  decision: 'continue' | 'consult' | 'dismiss'
   reviewedHash?: string
+  createdAt: Date
   done: boolean
   attempted?: true
   lease?: string
@@ -23,10 +22,7 @@ export const digest = (data: unknown) =>
   createHash('sha256').update(JSON.stringify(data)).digest('hex')
 export const receipts = () => db().collection<Receipt>('mexerica_berga_specialist_receipts')
 export const setupSpecialistIndexes = () =>
-  receipts().createIndex(
-    { teamId: 1, userId: 1, destinationId: 1 },
-    { partialFilterExpression: { destinationId: { $exists: true } } },
-  )
+  receipts().createIndex({ createdAt: 1 }, { expireAfterSeconds: 30 * 86_400 })
 
 export const selectionId = (
   scope: BergaScope,
@@ -51,6 +47,17 @@ function matches(actual: Receipt, proposed: Receipt) {
     actual.botId === proposed.botId &&
     actual.reviewedHash === proposed.reviewedHash
   )
+}
+
+/** Two windows may continue the same offer: only the first one opens a draft. */
+export async function claimOnce(receipt: Receipt) {
+  const { upsertedCount } = await receipts().updateOne(
+    { _id: receipt._id },
+    { $setOnInsert: receipt },
+    { upsert: true },
+  )
+
+  if (!upsertedCount) throw suggestionChanged()
 }
 
 export async function reserve(receipt: Receipt) {

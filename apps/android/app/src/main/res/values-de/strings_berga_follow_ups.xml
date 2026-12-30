@@ -13,4 +13,5 @@
     <string name="berga_follow_up_busy">E-Mail ist gerade ausgelastet. Versuche es gleich noch einmal.</string>
     <string name="berga_next_check">Nächste Kontrolle</string>
     <string name="berga_last_check">Geprüft</string>
+    <string name="berga_check_deadline">Frist prüfen</string>
 </resources>

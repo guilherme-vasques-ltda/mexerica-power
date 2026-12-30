@@ -1,11 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { api } from '../../api'
 import { ApprovalReplyStatus } from '../../components/channels/ApprovalReplyStatus'
+import { NativeApprovalDetails } from '../../components/channels/NativeApprovalDetails'
+import { useRecordedApprovalDetails } from '../../components/channels/useRecordedApprovalDetails'
 import { useToolApproval } from '../../components/channels/useToolApproval'
 import { ToolApprovalDetails } from '../../components/channels/ToolApprovalDetails'
 import { locale } from '../../i18n'
 import { ApprovalCard } from '../../mexerica/approvals/ApprovalCard'
 import { ExpiredApprovals } from '../../mexerica/approvals/ExpiredApprovals'
+import { approvalMarks } from '../../mexerica/outside-signals/approval-marks'
 import { saysWhatItAsks, whatItAsks } from '../../mexerica/approvals/what-it-asks'
 
 import { InboxAuthor } from './InboxAuthor'
@@ -40,7 +43,13 @@ export function ToolApprovalCard({
     description: request.body,
     input: request.input,
   }
-  const asks = whatItAsks(asked)
+  const details = useRecordedApprovalDetails(
+    teamId,
+    conversation.sessionId,
+    request.approvalNeedsDetails ? waitId : undefined,
+  )
+  const call = details.data?.call
+  const asks = whatItAsks(call ?? asked)
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -81,6 +90,7 @@ export function ToolApprovalCard({
             action={asks.action}
             known={saysWhatItAsks(asks)}
             partial={asks.cut}
+            incomplete={request.approvalNeedsDetails && (!call || typeof call.input === 'string')}
             explain={
               request.approvalExplainable && waitId
                 ? {
@@ -102,8 +112,15 @@ export function ToolApprovalCard({
               input={asks.details}
               command={asks.command}
               changes={asks.changes}
-              risk={request.risk}
+              risk={call ? approvalMarks(call).risk : request.risk}
             />
+            {details.data?.summary && <NativeApprovalDetails summary={details.data.summary} />}
+            {request.approvalNeedsDetails && !details.data && !reply.result?.ok && (
+              <NativeApprovalDetails
+                loading={!details.isError}
+                onRetry={details.isError ? () => void details.refetch() : undefined}
+              />
+            )}
           </ApprovalCard>
         )}
       </article>

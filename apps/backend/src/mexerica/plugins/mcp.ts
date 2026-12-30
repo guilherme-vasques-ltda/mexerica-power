@@ -15,27 +15,16 @@ import {
   validateTarget,
 } from './mcp-common'
 import { agentState } from './mcp-paradev-agent'
+import { t3RunId, t3State, t3Status } from './mcp-t3-status'
 import { createMcpTransport } from './mcp-transport'
 
 import type { Adapter, Remote } from './adapter'
 import type { McpTransport } from './mcp-transport'
 
-// A T3 run id embeds its thread id percent-encoded (`run:thread:mcp%3Alaunch%3A…:ordinal:1`).
-const t3RunId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_:%.-]{0,255}$/)
 const t3Run = z.object({
   threadId: idSchema,
   runId: t3RunId.nullish(),
   status: z.string().nullable(),
-})
-const t3Read = z.object({
-  thread: z.object({
-    threadId: idSchema,
-    projectId: idSchema,
-    status: z.string(),
-    latestRunId: t3RunId.nullish(),
-    pendingRequestCount: z.number().int().nonnegative().optional(),
-  }),
-  items: z.array(z.object({ type: z.string(), text: z.string().nullable() })),
 })
 
 function t3Remote(value: unknown, expectedId?: string): Remote {
@@ -43,7 +32,7 @@ function t3Remote(value: unknown, expectedId?: string): Remote {
 
   if (expectedId && row.threadId !== expectedId) throw new Error('MCP thread mismatch')
 
-  return { id: row.threadId, runId: row.runId ?? undefined, status: state(row.status) }
+  return { id: row.threadId, runId: row.runId ?? undefined, ...t3State(row.status) }
 }
 
 /** Server-only adapters: explicit tool names; no MCP tools are exposed to the assistant. */
@@ -90,30 +79,13 @@ export function createT3Adapter(transport: McpTransport = createMcpTransport()):
       requireId(remote.id)
       validateTarget(target, 't3')
       const client = await connect(target, token, transport)
-      const row = parse(
-        t3Read,
-        await client.call('t3_thread_read', { threadId: remote.id, limit: 20 }),
-      )
+      const row = await client.call('t3_thread_read', {
+        threadId: remote.id,
+        limit: 20,
+        runLimit: 20,
+      })
 
-      if (row.thread.threadId !== remote.id || row.thread.projectId !== target.project)
-        throw new Error('MCP thread mismatch')
-
-      return {
-        id: remote.id,
-        runId: row.thread.latestRunId ?? undefined,
-        status: row.thread.pendingRequestCount ? 'waiting' : state(row.thread.status),
-        ...(includeResult
-          ? {
-              summary: summary(
-                row.items
-                  .filter((item) => item.type === 'assistant_message')
-                  .map((item) => item.text ?? '')
-                  .join('\n'),
-                token,
-              ),
-            }
-          : {}),
-      }
+      return t3Status(row, target, remote, token, includeResult)
     },
     async followUp(target, token, remote, prompt, requestId) {
       requireId(remote.id)
@@ -124,15 +96,22 @@ export function createT3Adapter(transport: McpTransport = createMcpTransport()):
       return await dispatch(
         client,
         't3_thread_send',
-        { threadId: remote.id, message: prompt, mode: 'auto', clientRequestId: requestId },
-        remote,
-        (value) => t3Remote(value, remote.id),
+        { threadId: remote.id, message: prompt, mode: 'queue', clientRequestId: requestId },
+        { id: remote.id, runId: remote.runId, status: 'unknown' },
+        (value) => {
+          const sent = t3Remote(value, remote.id)
+
+          if (!sent.runId || sent.runId === remote.runId) throw new Error('MCP run not confirmed')
+
+          return sent
+        },
       )
     },
     async stop(target, token, remote) {
       requireId(remote.id)
-      if (remote.runId && !t3RunId.safeParse(remote.runId).success)
-        throw new Rejected('Invalid run identifier')
+      const run = t3RunId.safeParse(remote.runId)
+
+      if (!run.success) throw new Rejected('Invalid run identifier')
       validateTarget(target, 't3')
       const client = await connect(target, token, transport)
 
@@ -140,9 +119,15 @@ export function createT3Adapter(transport: McpTransport = createMcpTransport()):
       return await dispatch(
         client,
         't3_thread_interrupt',
-        { threadId: remote.id, ...(remote.runId ? { runId: remote.runId } : {}) },
-        remote,
-        (value) => t3Remote(value, remote.id),
+        { threadId: remote.id, runId: run.data },
+        { id: remote.id, runId: run.data, status: 'unknown' },
+        (value) => {
+          const stopped = t3Remote(value, remote.id)
+
+          if (stopped.runId && stopped.runId !== run.data) throw new Error('MCP run mismatch')
+
+          return { ...stopped, runId: run.data }
+        },
       )
     },
   }

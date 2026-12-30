@@ -73,6 +73,7 @@ export function createTestOutlook(address: string) {
     uploads: [] as { url: string; range: string; bytes: number }[],
     uploadUrl: UPLOAD,
     uploadOk: true,
+    isDraft: true,
     /** Runs once Outlook has a part of a file. */
     uploaded: async (): Promise<unknown> => undefined,
     /** `lost`: it did what was asked, and the answer never came. */
@@ -129,6 +130,7 @@ export function createTestOutlook(address: string) {
   function draftStep(id: string, method: string, step: string, body: Asked['body']) {
     const draft = drafts.get(id)!
 
+    if (method === 'GET') return { status: 200, data: { isDraft: state.isDraft } }
     if (method === 'DELETE') {
       drafts.delete(id)
 

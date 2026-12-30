@@ -8,6 +8,7 @@ import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 
+import { proposals } from '../proposal-store'
 import { machine, routingTeam, useMachines } from '../routing-test-support'
 
 import { specialistCatalog } from './eligibility'
@@ -127,44 +128,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Reviewed specialist handoff', ()
     return { id: suggestion.id, botId: suggestion.botId, locale: 'pt-BR' }
   }
 
-  test('Inbox to Vendas sends only approved text, once, with a durable return to Inbox', async () => {
-    const { source, chat, target } = await fixtures({ direct: true })
-    const sent: { id: string; text: string; destination: string }[] = []
+  test('Continuing with Vendas starts nothing, opens one draft and never receives the text', async () => {
+    const { chat, target } = await fixtures({ direct: true })
+    const before = await agentConversations().countDocuments({ teamId })
 
-    specialistDelivery.start = async (data, task, text) => {
-      expect(data).not.toHaveProperty('speaksIn')
-      expect(task.parentSessionId).toBe(target.sessionId)
-      expect(task.generalAccess).toBe('none')
-      expect(task.instructions).toContain(sell.instructions)
-      expect(task.instructions).not.toContain('Caderno49')
-      sent.push({ id: data.messageId, text, destination: data.targetSessionId })
-
-      return { status: 'started', run: Promise.resolve(undefined) }
+    specialistDelivery.consult = async () => {
+      throw new Error('unexpected delivery')
     }
-    const choice = { ...(await offer(chat)), action: 'continue' as const, reviewed: edited }
+    const choice = { ...(await offer(chat)), action: 'continue' as const }
 
-    expect(sent).toHaveLength(0)
+    expect(choice.botId).toBe(target.sessionId)
     expect(await receipts().findOne(scope)).toBeNull()
-    await Promise.allSettled([
+    const answers = await Promise.allSettled([
       answerSpecialist(scope, chat.sessionId, choice),
       answerSpecialist(scope, chat.sessionId, choice),
     ])
-    const answer = await answerSpecialist(scope, chat.sessionId, choice)
 
-    expect(sent).toHaveLength(1)
-    expect(sent[0]?.text).toBe(edited)
-    expect(answer.destinationId).toBe(sent[0]?.destination)
-    expect(
-      await agentConversations().countDocuments({ ...scope, parentSessionId: target.sessionId }),
-    ).toBe(1)
-    expect(await specialistView(scope, answer.destinationId!, 'pt-BR')).toEqual({
-      origin: { sessionId: chat.sessionId, name: source.title },
-    })
-    expect(await receipts().findOne(scope)).not.toHaveProperty('reviewed')
-    expect(JSON.stringify(await receipts().findOne(scope))).not.toContain('Caderno49')
-    expect(
-      await answerSpecialist(scope, answer.destinationId!, choice).catch((err) => err.code),
-    ).toBe('specialist_suggestion_changed')
+    expect(answers.filter(({ status }) => status === 'fulfilled')).toHaveLength(1)
+    expect(await agentConversations().countDocuments({ teamId })).toBe(before)
+    expect(JSON.stringify(await receipts().find(scope).toArray())).not.toContain('Caderno49')
+    expect(await specialistView(scope, chat.sessionId, 'pt-BR')).toEqual({ answered: true })
   }, 25_000)
 
   test('Consultation from Berga uses the existing result delivery and stays in the origin', async () => {
@@ -183,12 +166,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Reviewed specialist handoff', ()
     }
     const choice = { ...(await offer(chat)), action: 'consult' as const, reviewed: edited }
 
-    expect(await answerSpecialist(scope, chat.sessionId, choice)).toEqual({
-      destinationId: undefined,
-    })
+    await answerSpecialist(scope, chat.sessionId, choice)
     await answerSpecialist(scope, chat.sessionId, choice)
     expect(calls).toBe(1)
-    expect(await specialistView(scope, chat.sessionId, 'pt-BR')).toEqual({})
+    expect(await specialistView(scope, chat.sessionId, 'pt-BR')).toEqual({ answered: true })
   })
 
   test('A tied suggestion stays quiet and foreign, public and reserved candidates stay out', async () => {
@@ -217,15 +198,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Reviewed specialist handoff', ()
     expect(await specialistView(scope, chat.sessionId, 'pt-BR')).toEqual({})
     await message(chat.sessionId, prompt, 4)
     await agentConversations().updateOne({ sessionId: chat.sessionId }, { $set: { group: true } })
-    expect(await specialistView(scope, chat.sessionId, 'pt-BR')).toEqual({ origin: undefined })
+    expect(await specialistView(scope, chat.sessionId, 'pt-BR')).toEqual({})
     expect(await receipts().countDocuments(scope)).toBe(0)
   })
 
   test('Revocation during review and suspected secrets fail before delivery', async () => {
     const { chat, target } = await fixtures()
-    const choice = { ...(await offer(chat)), action: 'continue' as const, reviewed: edited }
+    const choice = { ...(await offer(chat)), action: 'consult' as const, reviewed: edited }
 
-    specialistDelivery.start = async () => {
+    specialistDelivery.consult = async () => {
       throw new Error('unexpected delivery')
     }
 
@@ -242,36 +223,78 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Reviewed specialist handoff', ()
     await expect(answerSpecialist(scope, chat.sessionId, choice)).rejects.toMatchObject({
       code: 'specialist_suggestion_changed',
     })
+    const { reviewed: _reviewed, ...rest } = choice
+
+    await expect(
+      answerSpecialist(scope, chat.sessionId, { ...rest, action: 'continue' }),
+    ).rejects.toMatchObject({ code: 'specialist_suggestion_changed' })
     expect(await receipts().countDocuments(scope)).toBe(0)
   })
 
-  test('Dismiss suppresses the same request and a failed send retries the same destination', async () => {
+  test('Dismiss suppresses the same request and an unconfirmed consultation repeats only its own text', async () => {
     const { chat } = await fixtures()
 
     await answerSpecialist(scope, chat.sessionId, { ...(await offer(chat)), action: 'dismiss' })
-    expect(await specialistView(scope, chat.sessionId, 'pt-BR')).toEqual({})
+    expect(await specialistView(scope, chat.sessionId, 'pt-BR')).toEqual({ answered: true })
     await message(chat.sessionId, 'Precisamos negociar prazo de segunda.', 2)
 
-    const ids: string[] = []
+    const keys: string[] = []
 
-    specialistDelivery.start = async (data) => {
-      ids.push(data.targetSessionId)
-      if (ids.length === 1) throw new Error('Fictitious transport failure')
+    specialistDelivery.consult = async (_actor, key) => {
+      keys.push(key)
+      if (keys.length === 1) throw new Error('Fictitious transport failure')
 
-      return { status: 'started', run: Promise.resolve(undefined) }
+      return {} as Awaited<ReturnType<typeof original.consult>>
     }
-    const choice = { ...(await offer(chat)), action: 'continue' as const, reviewed: edited }
+    const choice = { ...(await offer(chat)), action: 'consult' as const, reviewed: edited }
 
-    await expect(answerSpecialist(scope, chat.sessionId, choice)).rejects.toThrow(
-      'Fictitious transport failure',
-    )
-    const { destinationId } = await answerSpecialist(scope, chat.sessionId, choice)
+    await expect(answerSpecialist(scope, chat.sessionId, choice)).rejects.toMatchObject({
+      code: 'specialist_unconfirmed',
+    })
+    await expect(
+      answerSpecialist(scope, chat.sessionId, { ...choice, reviewed: 'Negociar outro prazo.' }),
+    ).rejects.toMatchObject({ code: 'specialist_suggestion_changed' })
+    await answerSpecialist(scope, chat.sessionId, choice)
+    expect(keys).toHaveLength(2)
+    expect(new Set(keys).size).toBe(1)
+  })
 
-    if (!destinationId) throw new Error('Expected a specialist conversation')
-    expect(ids).toEqual([destinationId, destinationId])
-    expect(await agentConversations().countDocuments({ ...scope, sessionId: destinationId })).toBe(
-      1,
-    )
+  test("The Agent's own proposal for the request leaves no second offer", async () => {
+    const { source, target, chat } = await fixtures({ direct: true })
+    const choice = { ...(await offer(chat)), action: 'continue' as const }
+    const proposal = {
+      ...scope,
+      _id: randomUUID(),
+      locale: 'pt-BR',
+      originSessionId: source.sessionId,
+      originChannelId: chat.sessionId,
+      action: {
+        kind: 'handoff' as const,
+        botId: target.sessionId,
+        title: 'Vendas',
+        prompt: 'Negociar',
+      },
+      name: target.title,
+      newBotId: randomUUID(),
+      createdAt: new Date(now.getTime() + 1000),
+      expiresAt: new Date(now.getTime() + 86_400_000),
+    }
+
+    await proposals().insertOne(proposal)
+    try {
+      expect(await specialistView(scope, chat.sessionId, 'pt-BR')).toEqual({})
+      await expect(answerSpecialist(scope, chat.sessionId, choice)).rejects.toMatchObject({
+        code: 'specialist_suggestion_changed',
+      })
+      // An older proposal belongs to an earlier request.
+      await proposals().updateOne(
+        { _id: proposal._id },
+        { $set: { createdAt: new Date(now.getTime() - 1000) } },
+      )
+      expect((await offer(chat)).botId).toBe(target.sessionId)
+    } finally {
+      await proposals().deleteOne({ _id: proposal._id })
+    }
   })
 
   test('A pre-delivery failure permits revision or dismissal and an uncertain delivery keeps the same text', async () => {
@@ -280,9 +303,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Reviewed specialist handoff', ()
       _id: randomUUID(),
       sessionId: randomUUID(),
       botId: randomUUID(),
+      createdAt: now,
       done: false,
     }
-    const choice = { ...base, decision: 'continue' as const, reviewedHash: 'first' }
+    const choice = { ...base, decision: 'consult' as const, reviewedHash: 'first' }
     const prepared = await reserve(choice)
     const failed = new Error('Fictitious failure')
 
@@ -307,7 +331,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Reviewed specialist handoff', ()
 
   test('The HTTP route refuses an agent caller and extra content fields', async () => {
     const { chat } = await fixtures()
-    const choice = { ...(await offer(chat)), action: 'continue', reviewed: edited }
+    const choice = { ...(await offer(chat)), action: 'consult', reviewed: edited }
     const app = new Hono<{ Variables: TeamAuthVariables }>()
 
     app.onError(errorHandler)
@@ -329,6 +353,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Reviewed specialist handoff', ()
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ...choice, attachments: [] }),
+        })
+      ).status,
+    ).toBe(400)
+    // The text of a continuation stays on the computer: the server refuses to receive it.
+    expect(
+      (
+        await app.request(`/${chat.sessionId}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...choice, action: 'continue' }),
         })
       ).status,
     ).toBe(400)

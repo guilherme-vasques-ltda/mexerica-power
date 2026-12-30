@@ -7,6 +7,7 @@ import { db } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 import { logError, logEvent } from '@/lib/observability'
 import { claimRun } from '@/lib/redis'
+import { stampJournalRetention } from '@/mexerica/agent-journal/retention'
 import { stampTraceRetention } from '@/mexerica/agent-traces/retention'
 
 import { originErasurePass } from './origin/run'
@@ -256,6 +257,9 @@ export function startMexericaDataErasure() {
       await originErasurePass()
       await stampTraceRetention().catch((error: unknown) => {
         logError('mexerica.trace_retention.failed', error)
+      })
+      await stampJournalRetention().catch((error: unknown) => {
+        logError('mexerica.journal_retention.failed', error)
       })
     } catch (error) {
       logError('mexerica.data_erasure.sweep_failed', error)
