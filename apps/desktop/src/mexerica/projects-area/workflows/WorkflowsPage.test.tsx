@@ -1763,6 +1763,71 @@ test('only a viewer who can act can skip a paused confirmation with the displaye
   }
 })
 
+test('reuse fills the instructions from this workflow without starting until confirmed', async () => {
+  library = true
+  workflows = [makeWorkflow(w1, 'Feira', { revision: 2 }), makeWorkflow(w2, 'Outra feira')]
+  runs = [
+    makeRun(runActive, w2, { input: 'Outro fluxo' }),
+    makeRun(runWaiting, w1, { input: null }),
+    makeRun(runDone, w1, { input: 'Preparar para abril', status: 'completed' }),
+    makeRun(runFailed, w1, { input: 'Preparar para março', status: 'failed' }),
+  ]
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Iniciar execução') !== undefined, 'start button')
+    await click(button(view.container, 'Iniciar execução'))
+    const dialog = view.container.querySelector('[data-modal]')
+
+    assert.ok(dialog)
+    assert.equal(dialog.querySelector('textarea')?.value, '')
+    await click(button(dialog, 'Reusar instruções'))
+    assert.equal(dialog.querySelector('textarea')?.value, 'Preparar para abril')
+    assert.equal(
+      ops.some((op) => op.kind === 'startWorkflowRun'),
+      false,
+    )
+    await write(dialog, 'Preparar para maio')
+    await click(button(dialog, 'Iniciar execução'))
+    assert.deepEqual(
+      ops.find((op) => op.kind === 'startWorkflowRun'),
+      {
+        kind: 'startWorkflowRun',
+        projectId,
+        workflowId: w1,
+        expectedRevision: 2,
+        input: 'Preparar para maio',
+      },
+    )
+    assert.equal(runs.find((run) => run.id === runDone)?.input, 'Preparar para abril')
+  } finally {
+    await view.close()
+  }
+})
+
+test('reuse is absent when the only visible input belongs to another workflow', async () => {
+  library = true
+  workflows = [makeWorkflow(w1, 'Feira'), makeWorkflow(w2, 'Outra feira')]
+  runs = [makeRun(runActive, w2, { input: 'Outro fluxo' }), makeRun(runWaiting, w1)]
+  const view = await mount()
+
+  try {
+    await settle(() => button(view.container, 'Iniciar execução') !== undefined, 'start button')
+    await click(button(view.container, 'Iniciar execução'))
+    const dialog = view.container.querySelector('[data-modal]')
+
+    assert.ok(dialog)
+    assert.equal(button(dialog, 'Reusar instruções'), undefined)
+    await click(button(dialog, 'Iniciar execução'))
+    assert.deepEqual(
+      ops.find((op) => op.kind === 'startWorkflowRun'),
+      { kind: 'startWorkflowRun', projectId, workflowId: w1, expectedRevision: 1 },
+    )
+  } finally {
+    await view.close()
+  }
+})
+
 test('the run dialog keeps the reviewed version across a refresh from another window', async () => {
   library = true
   workflows = [makeWorkflow(w1, 'Feira', { revision: 2 })]

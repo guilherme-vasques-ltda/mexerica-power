@@ -258,6 +258,8 @@ On Desktop, open **Goals** in your Agent's details or in **Automation calendar â
 
 A workflow is a short sequence of steps that runs inside one project, with an Agent doing the work and a person approving when needed. On the project page, open **Workflows** to create one from a template with **New workflow**, turn it on or off, start a run with **Start run**, approve a waiting step with **Approve** or **Ask for changes**, pause, resume or cancel runs, and remove a workflow.
 
+- **Reuse instructions (Desktop workflow library):** Open **Start run** and choose **Reuse instructions** to fill the empty field with the latest instructions you can see on this workflow. Edit or clear them, then choose **Start run**. The workflow definition and previous runs stay the same.
+
 - **Stages:** an **agent step** wakes the project conversation and asks the Agent to do a piece of work; a **human approval** waits for a person to approve or reject; a **gate check** watches an outside condition before moving on; and a **notice** posts a message in the conversation without waking the Agent.
 - **After reading a plugin:** if you asked the Agent, in the same conversation, to read data through Mexerica Plugins and have not written to it since, its next agent steps can only read and say how they ended. The run moves on, but shows no summary from the Agent, because other people of the project can read it. Write to the Agent again to let the next steps work as usual.
 - **Approval:** when a workflow reaches a human approval stage it waits until a person who can see the project and is not a Viewer approves, rejects or cancels the run. A waiting approval costs nothing and holds no running slot; it waits until someone answers or cancels the run.

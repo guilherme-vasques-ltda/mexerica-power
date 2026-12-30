@@ -76,6 +76,8 @@ Na Wiki ou no cartão do Berga, **Conferir entregáveis** aparece na decisão pu
 
 ### Rascunhos de fluxos
 
+Na biblioteca de fluxos do Desktop, **Reusar instruções** preenche o campo vazio da janela **Iniciar execução** com as últimas instruções visíveis do mesmo fluxo. A pessoa pode editar ou apagar o texto e só inicia ao confirmar. O atalho some quando há um rascunho e fica fora das janelas de conserto e de espera por confirmação.
+
 Em servidor compatível, **Fluxos de trabalho** tem pesquisa por nome, revisão e sequência de etapas em texto. O editor mostra a ordem com números, campos e botões com nome acessível para mover. A prévia abaixo do editor compara os títulos e as instruções anteriores com os novos, inclusive quando apenas o texto mudou. Ela diz que nada é executado. **Salvar rascunho** mantém o fluxo desligado. **Duplicar** pede uma conversa própria, sem aproveitar a conexão do original. **Iniciar execução** oferece entrada opcional para reutilizar a sequência sem alterar suas etapas.
 
 ## Wiki do projeto

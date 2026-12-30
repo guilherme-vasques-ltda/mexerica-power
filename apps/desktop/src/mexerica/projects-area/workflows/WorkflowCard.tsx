@@ -226,7 +226,8 @@ export function WorkflowCard({
       </article>
       {launch && !repairs && !waitsForConfirmation && (
         <RunInputModal
-          name={workflow.name}
+          workflow={workflow}
+          history={runs}
           starting={start.isPending}
           onStart={(input) => start.mutate(input ? { input } : {})}
           onClose={() => setLaunch(undefined)}
