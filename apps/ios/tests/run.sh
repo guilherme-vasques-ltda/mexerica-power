@@ -9,7 +9,7 @@ escolhe() { TIPO="$1" SDK=$(xcrun --sdk iphonesimulator --show-sdk-version) node
 const { execSync } = require("child_process"), j = (k) => JSON.parse(execSync("xcrun simctl list -j " + k, { maxBuffer: 1e8 }))
 const order = (a, b) => a.localeCompare(b, undefined, { numeric: true }), minor = (v) => v.split(".").slice(0, 2).join(".")
 const re = new RegExp(process.env.TIPO)
-const rs = j("runtimes").runtimes.filter((r) => r.isAvailable && r.identifier.includes("SimRuntime.iOS") && order(minor(r.version), process.env.SDK) <= 0)
+const rs = j("runtimes").runtimes.filter((r) => r.isAvailable && r.identifier.includes("SimRuntime.iOS") && order(minor(r.version), process.env.SDK) <= 0 && (!process.env.MAIOR || r.version.split(".")[0] === process.env.MAIOR))
   .filter((r) => r.supportedDeviceTypes.some((d) => re.test(d.name))).sort((a, b) => order(a.version, b.version))
 const r = rs.at(-1), d = r.supportedDeviceTypes.filter((d) => re.test(d.name)).at(-1)
 console.log(d.identifier, r.identifier)'; }
@@ -18,7 +18,9 @@ liga() { local d; d=$(escolhe "$1"); U=$(xcrun simctl create ensaio $d) && xcrun
   xcrun simctl spawn "$U" launchctl list | grep com.apple.Preferences | awk '$1 ~ /^[0-9]+$/{f=1} END{exit !f}' || { echo "ENSAIO a checagem de app aberto nao funciona"; exit 1; }
   xcrun simctl io "$U" screenshot "$W/t.png" >/dev/null 2>&1 && [ -s "$W/t.png" ] || { echo "ENSAIO sem foto da tela"; exit 1; }
   xcrun simctl terminate "$U" com.apple.Preferences; echo "ENSAIO simulador $d ok"; }
-liga '^iPhone 17 Pro$'
+if [ -n "${MAIOR:-}" ]; then export MAIOR; xcrun simctl list runtimes | sed 's/^/ENSAIO sistemas /'
+  xcrun simctl list runtimes | grep -q "iOS $MAIOR\." || { xcodebuild -downloadPlatform iOS -buildVersion "$BAIXA" > "$W/baixa.log" 2>&1; echo "ENSAIO baixou iOS $BAIXA: $? $(tail -1 "$W/baixa.log" | cut -c1-160)"; }; fi
+liga "${APARELHO:-^iPhone 17 Pro\$}"
 monta() { local n=$1 sha st k a; xcrun simctl shutdown "$U" 2>/dev/null; sha=$(eval echo \$SHA_$n)
   git fetch -q --depth 1 origin "$sha" && git worktree add -q --detach "$W/$n" "$sha" && python3 "$T/ensaio-prepara.py" "$W/$n" || { echo "ENSAIO $n preparo falhou"; exit 1; }
   ( cd "$W/$n/apps/ios" && xcodebuild build -project nuphos-ios.xcodeproj -scheme nuphos-ios -configuration Release -destination 'generic/platform=iOS Simulator' \
