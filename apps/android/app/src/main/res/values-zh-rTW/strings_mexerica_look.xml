@@ -49,4 +49,5 @@
     <string name="mexerica_look_move_down">下移</string>
     <string name="mexerica_look_security">安全性</string>
     <string name="mexerica_look_remove">移除%1$s</string>
+    <string name="mexerica_search_add_draft_title">將搜尋內容加到草稿中？</string>
 </resources>

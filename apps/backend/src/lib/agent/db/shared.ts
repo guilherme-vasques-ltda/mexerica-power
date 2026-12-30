@@ -69,6 +69,8 @@ export type ConversationPreviewContext = {
   handoffEpoch?: number
   ownerRequestId?: string
   directTurnNonce?: string
+  /** The signed-in owner chose this reviewer for the active Berga turn. */
+  requiredReviewer?: import('@/mexerica/berga/reviewer-pick').ReviewerPick
   /** Mexerica: text the owner did not send from their signed-in app joined that turn. */
   unsignedText?: true
   /** Origin of that active turn; conversation-principal writes that must come

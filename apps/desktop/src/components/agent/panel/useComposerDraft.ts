@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 
 import { takeDraftLinks, usePendingDraftLinks } from '../../../mexerica/draft-links/pendingLinks.ts'
+import { readReviewDraft, restoreReviewDraft } from '../../../mexerica/mention/reviewerDraft.ts'
 
 import { isImageAttachmentPath } from './attachments.ts'
 import { loadComposerDraft, saveComposerDraft } from './composerDrafts.ts'
@@ -54,6 +55,7 @@ export function useComposerDraft(
     const attachments = restoredAttachments.current ?? { filePaths, deferredPreviewPaths }
     const mentions = mentionedChips(ref.current)
     const mentionSpans = mentionedChipOffsets(ref.current)
+    const reviewer = readReviewDraft(ref.current)
 
     pending.current = {
       key,
@@ -66,6 +68,7 @@ export function useComposerDraft(
         }),
         ...(mentions.length > 0 && { mentions }),
         ...(mentionSpans.length > 0 && { mentionSpans }),
+        ...(reviewer && { reviewer }),
       },
     }
     window.clearTimeout(timer.current)
@@ -93,6 +96,7 @@ export function useComposerDraft(
         draft?.mentions,
         draft?.mentionSpans,
       )
+      if (draft?.reviewer) restoreReviewDraft(el, draft.reviewer)
       const restored = {
         filePaths: draft?.filePaths ?? [],
         deferredPreviewPaths: draft?.deferredPreviewPaths,

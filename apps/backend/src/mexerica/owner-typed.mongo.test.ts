@@ -352,6 +352,45 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(await hasPendingUserMessage(OWNER, BERGA, waiting)).toBe(true)
     })
 
+    test('concurrent steers leave a required reviewer queued for its own turn', async () => {
+      const metadata = {
+        ...(await createMessageMetadata(OWNER, 'nuphos')),
+        modelHint: { runtimeId: 'computer-b', model: 'reviewer-b', required: true as const },
+      }
+      const pending = buildPendingUserMessage({
+        renderedText: 'Review this',
+        actorUserId: OWNER,
+        source: 'app',
+        metadata,
+      })
+
+      await enqueuePendingUserMessage(OWNER, BERGA, {
+        ...pending,
+        chat: {
+          streamId: 'review-stream',
+          message: { id: pending.id, role: 'user', parts: [], metadata },
+          signedIn: true,
+          locale: 'pt-BR',
+          localTools: false,
+        },
+      })
+      const attempts = await Promise.allSettled(
+        ['one', 'two'].map((group) =>
+          reserveForSteer({ userId: OWNER, sessionId: BERGA }, OWNER, pending.id, group),
+        ),
+      )
+
+      for (const result of attempts)
+        expect(result).toMatchObject({
+          status: 'rejected',
+          reason: { code: 'runtime_steering_unavailable' },
+        })
+      expect(await waitingIds()).toEqual([pending.id])
+      expect((await listPendingUserMessages(OWNER, BERGA))[0]?.metadata?.modelHint).toEqual(
+        metadata.modelHint,
+      )
+    })
+
     test('a message the owner typed in the app and left waiting is still pushed in', async () => {
       const waiting = {
         id: randomUUID(),

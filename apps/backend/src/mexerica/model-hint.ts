@@ -9,7 +9,7 @@ export const MODEL_HINT_MODEL_MAX = 500
 export const MODEL_HINT_RUNTIME_MAX = 256
 export const MODEL_HINT_LABEL_MAX = 200
 
-export type ModelHint = { model: string; runtimeId?: string; label?: string }
+export type ModelHint = { model: string; runtimeId?: string; label?: string; required?: true }
 
 export type MessageHintMetadata = { modelHint?: ModelHint }
 
@@ -27,6 +27,7 @@ export function parseModelHint(value: unknown): ModelHint | undefined {
 
   return {
     model: hint.model.trim(),
+    ...(hint.required === true ? { required: true as const } : {}),
     ...(hint.runtimeId ? { runtimeId: hint.runtimeId.trim() } : {}),
     ...(hint.label ? { label: hint.label.trim() } : {}),
   }
@@ -64,9 +65,9 @@ export function modelHintBlock(hint: ModelHint): string {
     ...(hint.runtimeId ? { runtimeId: clean(hint.runtimeId) } : {}),
   }
 
-  return [
-    '<nuphos_model_hint>',
-    `The person asked for the model ${JSON.stringify(name)} (${JSON.stringify(choice)}) for the subtasks of this request: pass it as the step's model when you delegate. This applies above the delegation guide and remains subject to the team's permissions. If it is refused or unavailable, say so in plain words and follow the delegation guide. It never changes this conversation's own model.`,
-    '</nuphos_model_hint>',
-  ].join('\n')
+  const ask = hint.required
+    ? `For this request the person requires ${JSON.stringify(name)} (${JSON.stringify(choice)}) for exactly one delegated review step. Pass both model and runtimeId to berga_delegate. If it cannot start, explain why and ask the person what to do. A report or route alone does not confirm a model.`
+    : `The person asked for the model ${JSON.stringify(name)} (${JSON.stringify(choice)}) for the subtasks of this request: pass it as the step's model when you delegate. This applies above the delegation guide and remains subject to the team's permissions. If it is refused or unavailable, say so in plain words and follow the delegation guide. It never changes this conversation's own model.`
+
+  return ['<nuphos_model_hint>', ask, '</nuphos_model_hint>'].join('\n')
 }

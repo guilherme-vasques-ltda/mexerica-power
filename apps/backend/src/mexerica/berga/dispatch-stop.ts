@@ -1,7 +1,14 @@
 import { logError } from '@/lib/observability'
 
 import { bergaDispatchDeps, botActor, reasonOf, stepField } from './dispatch-deps'
-import { bergaRequests, clip, isLive, isTerminal, LIMITS } from './dispatch-store'
+import {
+  bergaRequests,
+  clip,
+  isAwaitingOutcome,
+  isLive,
+  isTerminal,
+  LIMITS,
+} from './dispatch-store'
 
 import type { BergaRequestDoc, BergaScope, StoredStep } from './dispatch-store'
 
@@ -9,7 +16,7 @@ import type { BergaRequestDoc, BergaScope, StoredStep } from './dispatch-store'
 async function stopStep(doc: BergaRequestDoc, scope: BergaScope, step: StoredStep) {
   let reason = step.prepared ? 'Stopped on request.' : 'Stopped before it started.'
 
-  if (isLive(step) && step.prepared) {
+  if (step.prepared && (isLive(step) || isAwaitingOutcome(step))) {
     try {
       await bergaDispatchDeps.stopThread(botActor(doc, step.botId), step.sessionId)
     } catch (error) {
@@ -25,6 +32,7 @@ async function stopStep(doc: BergaRequestDoc, scope: BergaScope, step: StoredSte
         [stepField(step.index, 'finishedAt')]: new Date(),
         updatedAt: new Date(),
       },
+      ...(isAwaitingOutcome(step) ? { $unset: { [stepField(step.index, 'reasonCode')]: '' } } : {}),
     },
   )
   if (!step.prepared && step.route)
@@ -47,5 +55,5 @@ export async function stopRequest(doc: BergaRequestDoc, scope: BergaScope) {
 
   if (stopped?.status !== 'stopped') return
   for (const step of stopped.steps)
-    if (!isTerminal(step.status)) await stopStep(stopped, scope, step)
+    if (!isTerminal(step.status) || isAwaitingOutcome(step)) await stopStep(stopped, scope, step)
 }
