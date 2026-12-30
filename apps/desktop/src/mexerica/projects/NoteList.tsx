@@ -80,7 +80,7 @@ export function NoteList({
       {wiki && (
         <div className="flex flex-wrap items-center gap-2">
           <input
-            className={fieldClass + ' min-w-0 flex-1'}
+            className={fieldClass + ' h-8 min-w-0 flex-1'}
             type="search"
             aria-label={t('Search notes')}
             placeholder={t('Search notes')}

@@ -428,12 +428,12 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
 "$test_dir/team-members-tests"
 
 # The share sheet suggesting only the listed Bots (#5840), the store and the session it keeps (#3525), a kept chat the list shows changed (#5791), the runtimes it reloads, a chat moved between them (#4214), a run over that the conversation still names (#5248), the archived read Retry repeats (#5470), a model picked during a reply that outlives the app (#5613), the pins a cold start shows before the favorites are read, a pinned Bot whose Task's only question is snoozed (#6646), a queued message taken back that a read in flight must not bring back, a team that removed this account, which the store leaves (#6813), a send kept on the device when its connection drops (MEP-725), and what a chat waits for before its messages, with what they name. Analytics and AuthSession are stand-ins in the tests.
-for store_test in BotShareListingTests ChannelListCatchUpTests ChatReopenTests RuntimeReloadTests RuntimeMoveTests EndedRunTests RuntimePollTests ArchivedRetryTests PendingModelTests LaunchPinsTests PinStateSnoozeTests QueueTakeBackTests RemovedTeamTests TurnPauseLiveTests VoiceMarkRowsTests OfflineSendChatTests RewindSessionTests ReplyFailureOffersTests; do
+for store_test in BotShareListingTests ChannelListCatchUpTests ChatReopenTests RuntimeReloadTests RuntimeMoveTests EndedRunTests RuntimePollTests ListChangesTests ArchivedRetryTests PendingModelTests LaunchPinsTests PinStateSnoozeTests QueueTakeBackTests RemovedTeamTests TurnPauseLiveTests VoiceMarkRowsTests OfflineSendChatTests RewindSessionTests ReplyFailureOffersTests; do
 swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk/System/iOSSupport/System/Library/Frameworks" \
   -I "$macos_sdk/System/iOSSupport/usr/lib/swift" -L "$macos_sdk/System/iOSSupport/usr/lib/swift" -parse-as-library -default-isolation MainActor \
   "${chat_sources[@]}" \
   BotAvatars/BotWidgetSnapshot.swift BotAvatars/SingleTilde.swift \
-  nuphos-ios/Services/AgentStore.swift nuphos-ios/Mexerica/Home/BotJobState.swift \
+  nuphos-ios/Services/AgentStore.swift nuphos-ios/Mexerica/ListChanges/ListChanges.swift nuphos-ios/Mexerica/Home/BotJobState.swift \
   nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefault.swift nuphos-ios/Mexerica/ApprovalDefault/ApprovalDefaultModel.swift \
   nuphos-ios/Services/UIEventLog.swift nuphos-ios/Mexerica/TurnLatency.swift \
   nuphos-ios/Services/Chat/ChatSession.swift nuphos-ios/Mexerica/OfflineSend/ChatSession+OfflineSend.swift \

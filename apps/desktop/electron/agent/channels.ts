@@ -187,10 +187,14 @@ export async function resolveChannelAttachment(
   channelId: string,
   teamId: string,
   groupId: string,
+  account?: SignedIn,
 ): Promise<FileTransferGroup> {
   return callJson(
     'GET',
     `${at(channelId)}/attachments/${encodeURIComponent(groupId)}${teamQuery(teamId)}`,
+    undefined,
+    account ? 15_000 : undefined,
+    account,
   )
 }
 

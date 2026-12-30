@@ -547,6 +547,32 @@
       }
     },
     {
+      "kind": "fixed",
+      "text": {
+        "en": "**Incognito** no longer shows an error on its own when you come back to the app. It speaks only when you open it.",
+        "pt-BR": "O **Incógnito** não mostra mais um erro sozinho quando você volta ao app. Ele só avisa quando você o abre.",
+        "pt-PT": "O **Incógnito** já não mostra um erro sozinho quando volta à app. Só avisa quando o abre.",
+        "es": "El modo **Incógnito** ya no muestra un error por su cuenta cuando vuelves a la app. Solo avisa cuando lo abres.",
+        "es-AR": "El modo **Incógnito** ya no muestra un error por su cuenta cuando volvés a la app. Solo avisa cuando lo abrís.",
+        "fr": "Le mode **Incognito** n’affiche plus d’erreur tout seul quand vous revenez dans l’app. Il ne vous prévient que lorsque vous l’ouvrez.",
+        "it": "La modalità **Incognito** non mostra più un errore da sola quando torni nell’app. Ti avvisa solo quando la apri.",
+        "de": "**Inkognito** zeigt nicht mehr von selbst einen Fehler, wenn du zur App zurückkehrst. Es meldet sich nur, wenn du es öffnest.",
+        "pl": "**Incognito** nie pokazuje już samo błędu, gdy wracasz do aplikacji. Informuje tylko wtedy, gdy je otworzysz.",
+        "ru": "**Инкогнито** больше не показывает ошибку само по себе, когда вы возвращаетесь в приложение. Оно сообщает о ней, только когда вы его открываете.",
+        "uk": "**Інкогніто** більше не показує помилку саме по собі, коли ви повертаєтеся до застосунку. Воно повідомляє про неї, лише коли ви його відкриваєте.",
+        "id": "**Penyamaran** tidak lagi menampilkan kesalahan sendiri saat Anda kembali ke aplikasi. Pesannya hanya muncul saat Anda membukanya.",
+        "ja": "アプリに戻ったときに、**シークレット** が勝手にエラーを表示しなくなりました。お知らせするのは、開いたときだけです。",
+        "ko": "앱으로 돌아왔을 때 **시크릿**이 저절로 오류를 표시하지 않습니다. 직접 열 때만 알려 줍니다.",
+        "zh-CN": "回到应用时，**无痕** 不再自行显示错误。只有在您打开它时才会提示。",
+        "zh-TW": "回到應用程式時，**無痕** 不再自行顯示錯誤。只有在您開啟它時才會提示。",
+        "th": "**โหมดไม่ระบุตัวตน** จะไม่แสดงข้อผิดพลาดเองเมื่อคุณกลับมาที่แอปอีกต่อไป และจะแจ้งเฉพาะเมื่อคุณเปิดใช้เท่านั้น",
+        "hi": "ऐप पर लौटने पर **गुप्त** अब अपने आप त्रुटि नहीं दिखाता। यह तभी बताता है जब आप इसे खोलते हैं।",
+        "bn": "অ্যাপে ফিরে এলে **ছদ্মবেশ** আর নিজে থেকে ত্রুটি দেখায় না। আপনি এটি খুললেই শুধু জানায়।",
+        "ur": "ایپ پر واپس آنے پر **Incognito** اب خود سے خرابی نہیں دکھاتا۔ یہ صرف تب بتاتا ہے جب آپ اسے کھولتے ہیں۔",
+        "gn": "**Incognito** ndohechaukavéima jejavy ijeheguiete rejujey jave app-pe. Oikuaauka reipe’a jave añoite."
+      }
+    },
+    {
       "kind": "improved",
       "text": {
         "en": "The app opens faster: it no longer waits for the server to confirm the Terms and your teams before showing your conversations, and this computer’s Agents start right after.",
@@ -622,6 +648,110 @@
         "bn": "Mac-এ Skyberga প্যানেলের সব বার্তা এখন বাংলায়: কী করছে, কেন থেমেছে, Live এবং উত্তর। এর অনেকগুলো এতদিন ইংরেজিতে ছিল।",
         "ur": "Mac پر Skyberga پینل کے تمام پیغامات اب اردو میں ہیں: کیا ہو رہا ہے، کام کیوں رکا، Live اور جوابات۔ ان میں سے کئی اب تک انگریزی میں تھے۔",
         "gn": "Mac-pe, opa marandu Skyberga panel-pegua oĩ ko’ág̃a guaraníme: mba’épa ojapo, mba’érepa opyta, Live ha ñembohovái. Heta oĩ gueteri kuri inglés-pe."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "With OpenCode, an Agent no longer stops to ask for your approval just to answer you. What needs your approval still asks.",
+        "pt-BR": "Com o OpenCode, um Agente não para mais para pedir sua autorização só para responder. O que precisa da sua autorização continua pedindo.",
+        "pt-PT": "Com o OpenCode, um Agente já não para para pedir a sua autorização só para responder. O que precisa da sua autorização continua a pedi-la.",
+        "es": "Con OpenCode, un Agente ya no se detiene a pedir tu autorización solo para responderte. Lo que necesita tu autorización la sigue pidiendo.",
+        "es-AR": "Con OpenCode, un Agente ya no se detiene a pedir tu autorización solo para responderte. Lo que necesita tu autorización la sigue pidiendo.",
+        "fr": "Avec OpenCode, un Agent ne s’arrête plus pour demander votre autorisation juste pour vous répondre. Ce qui nécessite votre autorisation la demande toujours.",
+        "it": "Con OpenCode, un Agente non si ferma più a chiedere la tua autorizzazione solo per risponderti. Ciò che richiede la tua autorizzazione continua a chiederla.",
+        "de": "Mit OpenCode hält ein Agent nicht mehr an, um deine Freigabe nur für eine Antwort einzuholen. Was deine Freigabe braucht, fragt weiterhin danach.",
+        "pl": "Z OpenCode Agent nie zatrzymuje się już, by prosić o Twoją zgodę tylko po to, żeby odpowiedzieć. To, co wymaga Twojej zgody, nadal o nią prosi.",
+        "ru": "С OpenCode Агент больше не останавливается, чтобы спросить разрешение просто на ответ. Там, где ваше разрешение нужно, он по-прежнему спрашивает.",
+        "uk": "З OpenCode Агент більше не зупиняється, щоб просити дозвіл лише на відповідь. Там, де ваш дозвіл потрібен, він і далі запитує.",
+        "id": "Dengan OpenCode, Agen tidak lagi berhenti untuk meminta persetujuan Anda hanya untuk menjawab. Hal yang memerlukan persetujuan Anda tetap memintanya.",
+        "ja": "OpenCode を使うエージェントが、返信するだけのために承認を求めて止まることはなくなりました。承認が必要な操作では、これまでどおり確認します。",
+        "ko": "OpenCode를 사용하는 에이전트가 답변만 하려고 승인을 요청하며 멈추는 일이 없어졌습니다. 승인이 필요한 작업은 계속 승인을 요청합니다.",
+        "zh-CN": "使用 OpenCode 时，智能体不会再仅仅为了回复你而停下来请求授权。需要你授权的操作仍会请求授权。",
+        "zh-TW": "使用 OpenCode 時，智慧體不會再只為了回覆你而停下來請求授權。需要你授權的操作仍會請求授權。",
+        "th": "เมื่อใช้ OpenCode เอเจนต์จะไม่หยุดเพื่อขอการอนุมัติจากคุณเพียงเพื่อตอบอีกต่อไป สิ่งที่ต้องได้รับการอนุมัติจากคุณยังคงขอเหมือนเดิม",
+        "hi": "OpenCode के साथ, एजेंट अब सिर्फ़ जवाब देने के लिए आपकी मंज़ूरी माँगने को नहीं रुकता। जिसके लिए आपकी मंज़ूरी चाहिए, वह अब भी माँगी जाती है।",
+        "bn": "OpenCode ব্যবহার করলে এজেন্ট এখন আর শুধু উত্তর দেওয়ার জন্য আপনার অনুমোদন চাইতে থামে না। যে কাজে আপনার অনুমোদন দরকার, তা এখনও চাওয়া হয়।",
+        "ur": "OpenCode کے ساتھ، ایجنٹ اب صرف جواب دینے کے لیے آپ کی منظوری مانگنے کو نہیں رکتا۔ جس کام کے لیے آپ کی منظوری چاہیے، وہ اب بھی مانگی جاتی ہے۔",
+        "gn": "OpenCode ndive, Agente ndopytavéima ojerure hag̃ua ne autorización ombohovái hag̃uánte. Umi mba’e oikotevẽva ne autorización ojerure gueteri."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "A computer with a very long name can now be added to the **Vault**. The app shortens the name for you.",
+        "pt-BR": "Um computador com nome muito comprido agora entra no **Cofre**. O app encurta o nome para você.",
+        "pt-PT": "Um computador com um nome muito comprido já entra no **Cofre**. A app encurta o nome por si.",
+        "es": "Un ordenador con un nombre muy largo ya se puede añadir a la **Bóveda**. La app acorta el nombre por ti.",
+        "es-AR": "Una computadora con un nombre muy largo ya se puede agregar a la **Bóveda**. La app acorta el nombre por vos.",
+        "fr": "Un ordinateur au nom très long peut maintenant être ajouté au **Coffre**. L’app raccourcit le nom pour vous.",
+        "it": "Un computer con un nome molto lungo ora si può aggiungere alla **Volta**. L’app accorcia il nome per te.",
+        "de": "Ein Computer mit einem sehr langen Namen lässt sich jetzt zum **Tresor** hinzufügen. Die App kürzt den Namen für dich.",
+        "pl": "Komputer o bardzo długiej nazwie można teraz dodać do **Skarbca**. Aplikacja sama skróci nazwę.",
+        "ru": "Компьютер с очень длинным именем теперь можно добавить в **Хранилище**. Приложение само сократит имя.",
+        "uk": "Комп’ютер із дуже довгою назвою тепер можна додати до **Сховища**. Застосунок сам скоротить назву.",
+        "id": "Komputer dengan nama yang sangat panjang kini bisa ditambahkan ke **Vault**. Aplikasi memendekkan namanya untuk Anda.",
+        "ja": "名前がとても長いコンピューターも **ボールト** に追加できるようになりました。名前はアプリが短くします。",
+        "ko": "이름이 아주 긴 컴퓨터도 이제 **보관함**에 추가할 수 있습니다. 앱이 이름을 알아서 줄입니다.",
+        "zh-CN": "名称很长的电脑现在也可以添加到 **保险库**。应用会自动缩短名称。",
+        "zh-TW": "名稱很長的電腦現在也可以加入 **保險庫**。應用程式會自動縮短名稱。",
+        "th": "คอมพิวเตอร์ที่มีชื่อยาวมากเพิ่มลงใน **ห้องนิรภัย** ได้แล้ว แอปจะย่อชื่อให้คุณ",
+        "hi": "बहुत लंबे नाम वाला कंप्यूटर अब **तिजोरी** में जोड़ा जा सकता है। ऐप नाम को अपने आप छोटा कर देता है।",
+        "bn": "খুব লম্বা নামের কম্পিউটারও এখন **ভল্ট**-এ যোগ করা যায়। অ্যাপ নিজেই নামটি ছোট করে দেয়।",
+        "ur": "بہت لمبے نام والا کمپیوٹر اب **والٹ** میں شامل کیا جا سکتا ہے۔ ایپ خود نام چھوٹا کر دیتی ہے۔",
+        "gn": "Peteĩ komputadóra héra puku etereíva ikatúma oike **Bóveda**-pe. App omombyky chupe héra."
+      }
+    },
+    {
+      "kind": "fixed",
+      "text": {
+        "en": "A message sent at the moment the server restarts is no longer left without an answer. The app keeps it and sends it again by itself.",
+        "pt-BR": "Uma mensagem enviada bem na hora em que o servidor reinicia não fica mais sem resposta. O app guarda a mensagem e a envia de novo sozinho.",
+        "pt-PT": "Uma mensagem enviada no momento em que o servidor reinicia já não fica sem resposta. A app guarda-a e volta a enviá-la sozinha.",
+        "es": "Un mensaje enviado justo cuando el servidor se reinicia ya no se queda sin respuesta. La app lo guarda y lo vuelve a enviar sola.",
+        "es-AR": "Un mensaje enviado justo cuando el servidor se reinicia ya no queda sin respuesta. La app lo guarda y lo vuelve a enviar sola.",
+        "fr": "Un message envoyé au moment où le serveur redémarre ne reste plus sans réponse. L’app le garde et le renvoie toute seule.",
+        "it": "Un messaggio inviato proprio mentre il server si riavvia non resta più senza risposta. L’app lo conserva e lo invia di nuovo da sola.",
+        "de": "Eine Nachricht, die genau beim Neustart des Servers gesendet wird, bleibt nicht mehr ohne Antwort. Die App behält sie und sendet sie von selbst noch einmal.",
+        "pl": "Wiadomość wysłana w chwili ponownego uruchamiania serwera nie zostaje już bez odpowiedzi. Aplikacja zachowuje ją i sama wysyła ponownie.",
+        "ru": "Сообщение, отправленное в момент перезапуска сервера, больше не остаётся без ответа. Приложение сохраняет его и само отправляет ещё раз.",
+        "uk": "Повідомлення, надіслане в мить перезапуску сервера, більше не лишається без відповіді. Застосунок зберігає його і сам надсилає ще раз.",
+        "id": "Pesan yang dikirim tepat saat server dimulai ulang tidak lagi dibiarkan tanpa jawaban. Aplikasi menyimpannya dan mengirimnya lagi sendiri.",
+        "ja": "サーバーの再起動と同時に送ったメッセージが、返事のないまま残ることはなくなりました。アプリが保管し、自動でもう一度送ります。",
+        "ko": "서버가 다시 시작되는 순간에 보낸 메시지가 더 이상 답 없이 남지 않습니다. 앱이 메시지를 보관했다가 알아서 다시 보냅니다.",
+        "zh-CN": "在服务器重启的那一刻发送的消息不再得不到回复。应用会保留它，并自动重新发送。",
+        "zh-TW": "在伺服器重新啟動的那一刻傳送的訊息，不會再得不到回覆。應用程式會保留它，並自動重新傳送。",
+        "th": "ข้อความที่ส่งในจังหวะที่เซิร์ฟเวอร์เริ่มใหม่จะไม่ถูกทิ้งไว้โดยไม่มีคำตอบอีก แอปจะเก็บข้อความไว้และส่งใหม่ให้เอง",
+        "hi": "सर्वर के फिर से शुरू होते समय भेजा गया संदेश अब बिना जवाब के नहीं रहता। ऐप उसे रख लेता है और अपने आप दोबारा भेज देता है।",
+        "bn": "সার্ভার আবার চালু হওয়ার মুহূর্তে পাঠানো বার্তা আর উত্তর ছাড়া পড়ে থাকে না। অ্যাপ সেটি রেখে দেয় এবং নিজেই আবার পাঠায়।",
+        "ur": "سرور کے دوبارہ شروع ہوتے وقت بھیجا گیا پیغام اب جواب کے بغیر نہیں رہتا۔ ایپ اسے محفوظ رکھتی ہے اور خود دوبارہ بھیج دیتی ہے۔",
+        "gn": "Peteĩ marandu reguerahaukáva pe servidor oñepyrũ jave jey ndopytavéima ñembohovái’ỹre. App oñongatu ha omondo jey ijehegui."
+      }
+    },
+    {
+      "kind": "improved",
+      "text": {
+        "en": "With OpenCode 2, an Agent schedules work only with Mexerica’s automations, where you can see and stop it. It no longer creates OpenCode’s own automations or opens separate OpenCode sessions.",
+        "pt-BR": "Com o OpenCode 2, um Agente só agenda trabalho pelas automações do Mexerica, onde você vê e pode parar. Ele não cria mais automações do próprio OpenCode nem abre sessões separadas nele.",
+        "pt-PT": "Com o OpenCode 2, um Agente só agenda trabalho pelas automações do Mexerica, onde o pode ver e parar. Já não cria automações do próprio OpenCode nem abre sessões separadas nele.",
+        "es": "Con OpenCode 2, un Agente solo programa trabajo con las automatizaciones de Mexerica, donde puedes verlo y detenerlo. Ya no crea automatizaciones propias de OpenCode ni abre sesiones aparte en él.",
+        "es-AR": "Con OpenCode 2, un Agente solo programa trabajo con las automatizaciones de Mexerica, donde podés verlo y detenerlo. Ya no crea automatizaciones propias de OpenCode ni abre sesiones aparte en él.",
+        "fr": "Avec OpenCode 2, un Agent ne planifie du travail qu’avec les automatisations de Mexerica, où vous pouvez le voir et l’arrêter. Il ne crée plus d’automatisations propres à OpenCode et n’y ouvre plus de sessions séparées.",
+        "it": "Con OpenCode 2, un Agente programma il lavoro solo con le automazioni di Mexerica, dove puoi vederlo e fermarlo. Non crea più automazioni proprie di OpenCode né vi apre sessioni separate.",
+        "de": "Mit OpenCode 2 plant ein Agent Arbeit nur noch über die Automatisierungen von Mexerica, wo du sie siehst und stoppen kannst. Er erstellt keine eigenen Automatisierungen in OpenCode mehr und öffnet dort keine separaten Sitzungen.",
+        "pl": "Z OpenCode 2 Agent planuje pracę tylko przez automatyzacje Mexerica, gdzie możesz ją zobaczyć i zatrzymać. Nie tworzy już własnych automatyzacji OpenCode ani nie otwiera w nim osobnych sesji.",
+        "ru": "С OpenCode 2 Агент планирует работу только через автоматизации Mexerica, где вы её видите и можете остановить. Он больше не создаёт автоматизации самого OpenCode и не открывает в нём отдельные сеансы.",
+        "uk": "З OpenCode 2 Агент планує роботу лише через автоматизації Mexerica, де ви її бачите й можете зупинити. Він більше не створює автоматизацій самого OpenCode і не відкриває в ньому окремих сеансів.",
+        "id": "Dengan OpenCode 2, Agen hanya menjadwalkan pekerjaan lewat otomatisasi Mexerica, tempat Anda bisa melihat dan menghentikannya. Agen tidak lagi membuat otomatisasi milik OpenCode atau membuka sesi terpisah di sana.",
+        "ja": "OpenCode 2 を使うエージェントが作業を予約するときは、確認も停止もできる Mexerica の自動化だけを使います。OpenCode 自体の自動化を作ったり、別のセッションを開いたりすることはなくなりました。",
+        "ko": "OpenCode 2를 사용하는 에이전트는 이제 직접 보고 멈출 수 있는 Mexerica 자동화로만 작업을 예약합니다. OpenCode 자체 자동화를 만들거나 별도 세션을 열지 않습니다.",
+        "zh-CN": "使用 OpenCode 2 时，智能体只通过 Mexerica 的自动化安排工作，你可以在那里查看和停止。它不再创建 OpenCode 自带的自动化，也不再在其中打开单独的会话。",
+        "zh-TW": "使用 OpenCode 2 時，智慧體只透過 Mexerica 的自動化安排工作，你可以在那裡查看和停止。它不再建立 OpenCode 自帶的自動化，也不再在其中開啟單獨的工作階段。",
+        "th": "เมื่อใช้ OpenCode 2 เอเจนต์จะตั้งเวลางานผ่านระบบอัตโนมัติของ Mexerica เท่านั้น ซึ่งคุณดูและหยุดได้ เอเจนต์จะไม่สร้างระบบอัตโนมัติของ OpenCode เองหรือเปิดเซสชันแยกใน OpenCode อีก",
+        "hi": "OpenCode 2 के साथ, एजेंट अब काम सिर्फ़ Mexerica के ऑटोमेशन से शेड्यूल करता है, जहाँ आप उसे देख और रोक सकते हैं। वह अब OpenCode के अपने ऑटोमेशन नहीं बनाता और उसमें अलग सत्र नहीं खोलता।",
+        "bn": "OpenCode 2 ব্যবহার করলে এজেন্ট এখন শুধু Mexerica-র অটোমেশন দিয়ে কাজের সময় ঠিক করে, যেখানে আপনি তা দেখতে ও থামাতে পারেন। এটি আর OpenCode-এর নিজস্ব অটোমেশন তৈরি করে না বা সেখানে আলাদা সেশন খোলে না।",
+        "ur": "OpenCode 2 کے ساتھ، ایجنٹ اب کام صرف Mexerica کی آٹومیشنز سے شیڈول کرتا ہے، جہاں آپ اسے دیکھ اور روک سکتے ہیں۔ وہ اب OpenCode کی اپنی آٹومیشنز نہیں بناتا اور نہ اس میں الگ سیشن کھولتا ہے۔",
+        "gn": "OpenCode 2 ndive, Agente omohenda tembiapo Mexerica automatización rupive añoite, upépe ikatu rehecha ha rejoko. Ndojapovéima OpenCode automatización tee ha ndoipe’avéima upépe ambue sesión."
       }
     }
   ]

@@ -46,6 +46,12 @@ A pessoa confere a proposta, seleciona as alterações e escolhe **Aplicar rotei
 
 Para testar, rode `node --test electron/mexerica/bot-packages/bot-packages.test.ts` em `apps/desktop` após gerar `files.json`. Confira também a leitura dos exemplos no Estúdio.
 
+## Contabilidade Brasil
+
+Com `CONTABILIDADE_BRASIL_ENABLED`, o catálogo mostra o Conta. A própria busca encontra “fiscal” e “DRE”. O pacote de conteúdo em português do Brasil traz os guias fiscais, os comandos e as quatro rotinas opcionais. O arquivo `skills/normas/virada.md` registra a data de consulta e as fontes da transição. Para revisá-lo, confira a norma e o início dos efeitos, preserve regras históricas, atualize as versões do guia e do pacote e gere `files.json` novamente.
+
+Use `/demo` para conferir os três exemplos de `skills/conferir/demo.md`. O servidor oferece `conferir_conta` apenas ao pacote e aos seus trabalhos. A ferramenta recebe os totais mensais em centavos e devolve os cálculos sem consultar sistemas. Em um servidor sem a ferramenta, o guia explica a conferência manual. A revisão independente usa trabalhos sob demanda quando disponíveis. Rotinas só preparam rascunhos. A gravação de memória exige a participação do dono.
+
 ## Atualização
 
 A versão nova troca skills e comandos e atualiza instruções e notas que a pessoa não mudou. O que ela editou ou apagou fica como está. Rotina nova chega desligada; as que já existem não mudam. Nome, rosto, conversas e memória do Bot não são tocados.

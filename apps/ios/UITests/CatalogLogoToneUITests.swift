@@ -67,6 +67,8 @@ final class CatalogLogoToneUITests: XCTestCase {
         for (name, _, _, _) in Self.logos {
             XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 10), "\(name) is not listed")
         }
+        // The last row starts at the end of the screen, where its logo is not drawn.
+        app.swipeUp()
     }
 
     private struct Colours { var white = 0, black = 0, blue = 0 }

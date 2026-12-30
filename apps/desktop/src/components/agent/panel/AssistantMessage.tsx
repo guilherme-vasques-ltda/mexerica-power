@@ -158,6 +158,7 @@ export const AssistantMessage = memo(
             key={partKey}
             streaming={isStreamingTail}
             visualize
+            selectInlineCode
             teamId={teamId}
             currentUrl={currentUrl}
             onLinkClick={onOpenNuphosLink}

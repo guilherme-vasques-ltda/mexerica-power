@@ -69,6 +69,7 @@
     <string name="chats_presence_usage">Kuota habis</string>
     <string name="chats_presence_unavailable">Tidak tersedia</string>
     <string name="chats_presence_note">%1$s %2$s</string>
+    <string name="chats_presence_why_tool">Komputer terhubung, tetapi alat tidak tersedia.</string>
     <string name="chats_presence_why_computer">Komputer tempat Agen ini berjalan sedang tidur atau terputus.</string>
     <string name="chats_presence_why_sign_in">Agen ini sudah keluar di komputernya.</string>
     <string name="chats_presence_why_usage">Kuota Agen ini habis.</string>
