@@ -43,6 +43,8 @@ import type { ClientSession, Document, Filter } from 'mongodb'
  */
 export type InputRequest = ExplicitUserDecision & {
   id: string
+  /** Reuse key of an unchanged ordinary question within its own authenticated turn. */
+  privateClarificationKey?: string
   /** The secret a `credential` request asks for, so its secure card finds it. */
   secretName?: string
   /** The details a `credential` request asks for in one card, and the site they are entered on. */
@@ -203,7 +205,11 @@ export async function updateInputRequest(
       $set: set,
       $inc: { 'inputRequests.$.revision': 1 },
       // Mexerica (MEP-1808): an explanation is about the question as it was. One asked for stays asked.
-      $unset: { 'inputRequests.$.explain.text': '', 'inputRequests.$.explain.written': '' },
+      $unset: {
+        'inputRequests.$.explain.text': '',
+        'inputRequests.$.explain.written': '',
+        'inputRequests.$.privateClarificationKey': '',
+      },
     },
   )
 

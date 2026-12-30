@@ -299,6 +299,14 @@ export function toolModulesForRuntime(
 }
 
 export async function previewToolModules(ctx: PreviewToolContext): Promise<PreviewToolModule[]> {
+  if (ctx.packageRoutine) {
+    const { packageRoutineTools } = await import('@/mexerica/bot-packages/routine-tools')
+
+    return toolModulesForRuntime(
+      brandModules(markOutsideTools(await packageRoutineTools(ctx), ctx)),
+      ctx.agentRuntime,
+    )
+  }
   if (coordinatesOnly(ctx.bergaRole)) {
     return toolModulesForRuntime(
       brandModules(

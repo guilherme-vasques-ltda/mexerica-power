@@ -47,8 +47,10 @@ const APP_OF_ID = `function run([id]) {
 
 /** `shown` is missing when macOS did not say it. */
 type InstalledApp = { path: string; name: string; shown?: string }
+type BundleInfo = [id: string, displayName: string, bundleName: string]
 
 const withoutSuffix = (name: string) => name.replace(/\.app$/i, '')
+const contentsPlist = (path: string) => join(path, 'Contents', 'Info.plist')
 
 /** `open` refuses at once, but answers "opened" only when the app finishes starting. */
 const OPEN_TIMEOUT_MS = 3000
@@ -85,7 +87,7 @@ export function createQuickApps(options: Options) {
 
   let shown: { paths: string; names: readonly string[] } | undefined
 
-  async function shownNames(paths: readonly string[]): Promise<readonly string[]> {
+  async function shownNames(paths: readonly string[]) {
     const key = paths.join('\n')
 
     if (shown?.paths === key) return shown.names
@@ -132,13 +134,23 @@ export function createQuickApps(options: Options) {
     return apps.filter((app) => files.has(nameKey(app.name)))
   }
 
-  async function infoOf(path: string, key: 'CFBundleIdentifier' | 'CFBundleDisplayName') {
-    const plist = join(path, 'Contents', 'Info.plist')
+  async function infoOf(
+    plist: string,
+    key: 'CFBundleIdentifier' | 'CFBundleDisplayName' | 'CFBundleName',
+  ) {
     const value = await run('/usr/bin/plutil', ['-extract', key, 'raw', '-o', '-', plist]).catch(
       () => '',
     )
 
     return value.trim()
+  }
+
+  async function bundleInfo(plist: string): Promise<BundleInfo> {
+    return Promise.all([
+      infoOf(plist, 'CFBundleIdentifier'),
+      infoOf(plist, 'CFBundleDisplayName'),
+      infoOf(plist, 'CFBundleName'),
+    ])
   }
 
   /** Null when no app has this bundle id; throws when macOS does not answer. */
@@ -156,30 +168,33 @@ export function createQuickApps(options: Options) {
   }
 
   /** What is known of one app, or `ambiguous` when nobody could tell its name on the screen. */
-  async function identify(
-    bundleId: string,
-    app: Omit<InstalledApp, 'path'> & { path?: string },
-  ): Promise<ResolvedQuickApp | 'ambiguous'> {
+  function identify(
+    [bundleId, declared, bundleName]: BundleInfo,
+    app: Omit<InstalledApp, 'path'>,
+  ): ResolvedQuickApp | null {
     // A renamed app keeps the name it says of itself, which macOS then no longer shows.
-    const declared = app.path ? await infoOf(app.path, 'CFBundleDisplayName') : ''
+    const names = [app.name, app.shown ?? '', declared, bundleName]
+
     const said = app.shown ?? declared
     const shown = said || app.name
+    const protectedApps = [...systemApps, ...options.protectedApps()]
     const found = {
       name: app.name,
       ...(shown === app.name ? {} : { shown }),
       ...(!declared || declared === app.name || declared === shown ? {} : { declared }),
+      ...(!bundleName || [app.name, shown, declared].includes(bundleName) ? {} : { bundleName }),
       bundleId,
-      sensitive: [app.name, shown, declared].some(
+      sensitive: names.some(
         (appName) =>
-          matchesProtectedApp([...systemApps, ...options.protectedApps()], { bundleId, appName }) ||
+          matchesProtectedApp(protectedApps, { bundleId, appName }) ||
           isSensitiveApp({ bundleId, name: appName }) ||
           bank.test(normalize(appName)),
       ),
-      ownApp: isOwnApp({ bundleId, name: app.name }),
+      ownApp: names.some((name) => isOwnApp({ bundleId, name })),
     }
     const known = said || found.sensitive || found.ownApp || bundleId.startsWith('com.apple.')
 
-    return known ? found : 'ambiguous'
+    return known ? found : null
   }
 
   return {
@@ -188,27 +203,40 @@ export function createQuickApps(options: Options) {
       const wanted = withoutSuffix(name.normalize('NFC').trim())
 
       if (platform !== 'darwin' || !APP_NAME.test(wanted)) return null
-      const matches = new Map<string, InstalledApp>()
+      const [app, ...others] = await find(wanted)
 
-      for (const app of await find(wanted)) {
-        const bundleId = await infoOf(app.path, 'CFBundleIdentifier')
+      if (!app) return null
+      const plist = contentsPlist(app.path)
+      const checked = others.length ? await infoOf(plist, 'CFBundleIdentifier') : null
 
-        if (!BUNDLE_ID.test(bundleId)) return 'ambiguous'
-        if (!matches.has(bundleId)) matches.set(bundleId, app)
+      if (checked !== null && !BUNDLE_ID.test(checked)) return 'ambiguous'
+      for (const other of others) {
+        if ((await infoOf(contentsPlist(other.path), 'CFBundleIdentifier')) !== checked)
+          return 'ambiguous'
       }
-      if (matches.size > 1) return 'ambiguous'
-      const [match] = matches
+      const info = await bundleInfo(plist)
 
-      if (!match) return null
+      if (!BUNDLE_ID.test(info[0]) || (checked !== null && info[0] !== checked)) return 'ambiguous'
 
-      return identify(...match)
+      return identify(info, app) ?? 'ambiguous'
     },
     /** An app named by bundle id, held to the same names as one asked for by name. */
     async resolveBundle(bundleId: string): Promise<ResolvedQuickApp | 'ambiguous' | null> {
       if (platform !== 'darwin' || !BUNDLE_ID.test(bundleId) || !bundleId.includes('.')) return null
-      const app = await locate(bundleId).catch(() => ({ name: bundleId }))
+      const app = await locate(bundleId).catch(() => ({ path: '', name: bundleId }))
 
-      return app && identify(bundleId, app)
+      if (!app) return null
+      let info: BundleInfo = ['', '', '']
+
+      if (app.path) {
+        info = await bundleInfo(contentsPlist(app.path))
+        if (!info.some(Boolean)) info = await bundleInfo(join(app.path, 'Info.plist'))
+      }
+      const [foundId, declared, bundleName] = info
+
+      if (foundId && foundId.toLowerCase() !== bundleId.toLowerCase()) return 'ambiguous'
+
+      return identify([foundId || bundleId, declared, bundleName], app) ?? 'ambiguous'
     },
     async running(app: ResolvedQuickApp): Promise<boolean> {
       if (platform !== 'darwin' || !BUNDLE_ID.test(app.bundleId)) return false

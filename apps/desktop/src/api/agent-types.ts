@@ -161,6 +161,8 @@ export type AgentConversation = AgentDecisionCardState & {
   canMarkUnread?: true
   /** Every open question, oldest first; Desktop resolves each by id after a reply or dismissal. */
   inputRequests?: AgentInputRequest[]
+  /** Ordinary questions still open on the server, including ones with a reply in the queue. */
+  openAnswerRequestIds?: string[]
   botOnboarding?: 'pending' | 'active' | 'completed' | 'started'
   /** Someone asked who can sign this conversation's agent in; their message waits for it. */
   signInRequest?: AgentSignInRequest

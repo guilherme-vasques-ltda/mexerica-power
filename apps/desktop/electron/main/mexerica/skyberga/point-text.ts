@@ -3,17 +3,15 @@
 // and nothing is clicked. When it cannot, the request goes on to the conversation.
 import { randomUUID } from 'node:crypto'
 
-import { pointOps } from '../../skyberga/live/live-point.ts'
+import { pointTextOps } from './point-text-ink.ts'
 import { sameSurface } from './safety-gate.ts'
 import { effectiveQuickSettings } from './settings-wire.ts'
 import { findWhere, parseWhere } from './where.ts'
 
-import type { InkOp } from '../../../../../../packages/skyberga/src/v1.5.ts'
 import type { createDesktopSession } from './desktop-session.ts'
 
-/** Long enough to read the arrow and move the hand there. */
+/** Long enough to find the words and move the hand there. */
 export const POINT_MS = 6000
-const PADDING = 6
 
 type Core = Pick<
   NonNullable<ReturnType<typeof createDesktopSession>>,
@@ -61,20 +59,9 @@ export async function pointAtText(core: Core, text: string): Promise<boolean> {
   const ticket = await core.ink.issue(grant, turnId)
 
   if (!ticket || ticket.windowId !== admitted.surface.windowId) return false
-  const ops = found.flatMap(({ text: note, rect }) => {
-    const [box, arrow] = pointOps(
-      {
-        x: rect.x - frame.x - PADDING,
-        y: rect.y - frame.y - PADDING,
-        width: rect.width + PADDING * 2,
-        height: rect.height + PADDING * 2,
-      },
-      ticket.frameSize,
-      Array.from(note).slice(0, 40).join(''),
-    ) as [InkOp & { op: 'box' }, InkOp]
+  const ops = pointTextOps(found, frame, ticket.frameSize, asked.circle)
 
-    return [asked.circle ? { ...box, op: 'ellipse' as const } : box, arrow]
-  })
+  if (!ops.length) return false
   const drawn = await core.ink.submit({ ...ticket, ops }, grant, turnId, POINT_MS)
 
   return drawn.ok

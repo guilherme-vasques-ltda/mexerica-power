@@ -13,6 +13,7 @@ import { pressLocks } from './press-lock.ts'
 import { matchesProtectedApp, normalize } from './surface-policy.ts'
 
 import type { Pressed } from './press-lock.ts'
+import type { ResolvedQuickApp } from './quick-runner-types.ts'
 import type { ApprovalLock } from '../../../../../../packages/skyberga/src/v1.3.ts'
 
 export type ConfirmReason = ApprovalLock
@@ -154,4 +155,10 @@ export function confirmReason(facts: ConfirmFacts): ConfirmReason | null {
     return 'payment'
 
   return null
+}
+
+export function appOpenLocked({ name, shown, declared, bundleName, bundleId }: ResolvedQuickApp) {
+  return [name, shown, declared, bundleName].some(
+    (appName) => appName && confirmReason({ appName, bundleId }),
+  )
 }

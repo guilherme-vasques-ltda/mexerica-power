@@ -77,6 +77,13 @@ export async function setupTriggerIndexes(): Promise<void> {
         partialFilterExpression: { 'reserveWait.until': { $exists: true } },
       },
     )
+    await c.createIndex(
+      { 'routineReconnect.dispatchAfter': 1 },
+      {
+        name: 'trigger_reconnect_dispatch',
+        partialFilterExpression: { 'routineReconnect.dispatchAfter': { $exists: true } },
+      },
+    )
     // Idempotent automation: one trigger per dedupeKey. Partial so the vast
     // majority of rows (no key) stay out of the index.
     await c.createIndex(

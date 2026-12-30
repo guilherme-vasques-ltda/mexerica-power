@@ -4,7 +4,7 @@ import { crc32, inflateRawSync } from 'node:zlib'
 
 import { AppError } from '@/lib/errors'
 import { isMigration } from '@/mexerica/bot-migration/contract'
-import { hasTokenShape, pause } from '@/mexerica/secrets/long-text'
+import { hasTokenShape, pacer } from '@/mexerica/secrets/long-text'
 
 import { BUNDLE_LIMITS, BUNDLE_VERSION, botBundleSchema, bundlePath } from './manifest'
 
@@ -223,6 +223,7 @@ async function checkAsset(
 
 export async function readBotBundle(input: Uint8Array): Promise<BotBundleArchive> {
   const queued: string[] = []
+  const pause = pacer()
   const checkSecret: Check = (text, prose = true) => {
     if (prose && KEYED_VALUE.test(text)) secretBearing()
     queued.push(text)
@@ -288,7 +289,7 @@ export async function readBotBundle(input: Uint8Array): Promise<BotBundleArchive
   }
   outside.push(new TextDecoder().decode(bytes.subarray(from)))
   queued.push(outside.join('\n'))
-  for (const text of queued) if (await hasTokenShape(text)) secretBearing()
+  for (const text of queued) if (await hasTokenShape(text, pause)) secretBearing()
 
   return {
     digest: createHash('sha256').update(bytes).digest('hex'),
