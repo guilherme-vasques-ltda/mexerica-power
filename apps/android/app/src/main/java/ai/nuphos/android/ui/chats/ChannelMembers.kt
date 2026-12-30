@@ -104,9 +104,11 @@ internal fun ChannelMembersSheet(members: ChannelMembers, title: String, agents:
     // The person or Bot a request is changing: its row shows a spinner, as on iOS.
     var pending by remember { mutableStateOf<String?>(null) }
     val swipes = remember { ConversationRowInteractions() }
+    var guest by remember(members) { mutableStateOf<ai.nuphos.android.model.TeammateBot?>(null) }
     LaunchedEffect(members) { members.load() }
     LaunchedEffect(members, page) {
         if (page == MembersPage.AddPeople) members.load()
+        if (page == MembersPage.AddBot) members.loadTeammateBots()
     }
     LaunchedEffect(members.left) { if (members.left) onLeft() }
     // Each failure once, with Retry; the retry outlives the snackbar it came from.
@@ -129,6 +131,13 @@ internal fun ChannelMembersSheet(members: ChannelMembers, title: String, agents:
     fun add(id: String, action: suspend () -> Unit) = run(id) {
         action()
         if (members.failure == null && members.sharing.needsComputer == null) page = MembersPage.Members
+    }
+    guest?.let { bot ->
+        GuestAlert(bot.name, onDismiss = { guest = null }) {
+            guest = null
+            if (pending == null && !members.busy && bot in members.teammateBots)
+                add(bot.sessionId) { members.addBot(bot.sessionId, noticed = true) }
+        }
     }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = sheetColor()) {
@@ -165,6 +174,19 @@ internal fun ChannelMembersSheet(members: ChannelMembers, title: String, agents:
                                         Name(bot.displayTitle)
                                         bot.presence?.takeIf { it.tag.first != BotPresence.Tone.Ready }?.let { PresenceTag(it) }
                                         if (pending == bot.sessionId) Spinner() else AddMark(add)
+                                    }
+                                }
+                            }
+                            val guests = members.teammateBots.filter { bot ->
+                                (!bot.reserved || agents.isEmpty()) && agents.none { it.sessionId == bot.sessionId }
+                            }
+                            if (guests.isNotEmpty()) Group(null) {
+                                guests.forEachIndexed { index, bot ->
+                                    if (index > 0) RowDivider(Grouped.avatar + Grouped.gap)
+                                    Line(enabled = pending == null && !members.busy, onClick = { guest = bot }) {
+                                        AgentAvatar(bot.sessionId, null, Grouped.avatar)
+                                        Name(bot.name)
+                                        if (pending == bot.sessionId) Spinner() else AddMark(stringResource(R.string.chats_members_add, bot.name))
                                     }
                                 }
                             }
@@ -450,4 +472,12 @@ private fun PresenceTag(presence: BotPresence) {
         Box(Modifier.size(6.dp).background(color, CircleShape))
         Text(word, style = IosText.caption, color = LocalMuted.current, maxLines = 1)
     }
+}
+
+@Composable
+internal fun GuestAlert(name: String, onDismiss: () -> Unit, confirm: () -> Unit) {
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(name) },
+        text = { Text(stringResource(R.string.mex_guest_notice)) },
+        confirmButton = { TextButton(onClick = confirm) { Text(stringResource(R.string.chats_members_add_bot)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }

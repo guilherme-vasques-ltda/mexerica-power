@@ -510,7 +510,7 @@ class AgentStore(
         }
     }
 
-    /** The viewer's own Bots that may join a group chat: only a Bot's owner may add it. */
+    /** The viewer's own Bots that may join a group chat: guests come from the directory. */
     val addableBots: List<AgentConversation> get() = bots.filter { it.isOwner == true && it.readOnly != true && it.archivedAt == null }
 
     /**
@@ -518,7 +518,7 @@ class AgentStore(
      * Throws only when no chat was made, so the sheet keeps its name and picks. Once it exists
      * the chat opens anyway, saying when anyone could not be added. Null if the workspace moved on.
      */
-    suspend fun createGroupChat(title: String, people: List<String>, bots: List<String>): String? {
+    suspend fun createGroupChat(title: String, people: List<String>, bots: List<String>, confirmed: Set<String> = emptySet()): String? {
         val team = selectedTeam?.id ?: return null
         if (disposed || !hasAiAccess()) return null
         val workspace = workspaceRevision
@@ -527,21 +527,21 @@ class AgentStore(
             selectedTeam?.id == team && workspaceRevision == workspace
         val chat = BotActions.createChannel(token, team, group = true, title = title)
         if (!current()) return null
-        addGroupMembers(team, chat, people, bots)
+        addGroupMembers(team, chat, people, bots, confirmed)
         if (!current()) return null
         loadChannels()
         return chat.takeIf { current() }
     }
 
     /** The roster read after these writes decides who is missing, including on uncertain replies. */
-    suspend fun addGroupMembers(team: String, chat: String, people: List<String>, bots: List<String>) {
+    suspend fun addGroupMembers(team: String, chat: String, people: List<String>, bots: List<String>, confirmed: Set<String> = emptySet()) {
         if (disposed || !hasAiAccess() || selectedTeam?.id != team) return
         if (people.isNotEmpty()) try {
             ai.nuphos.android.data.SessionSharingApi(token, team, chat).invite(people, grantComputerUse = false)
         } catch (e: CancellationException) { throw e } catch (_: Exception) { /* Read back below. */ }
         for (bot in bots) try {
             if (disposed || !hasAiAccess() || selectedTeam?.id != team) return
-            BotActions.addBot(token, team, chat, bot)
+            BotActions.addBot(token, team, chat, bot, noticed = bot in confirmed)
         } catch (e: CancellationException) { throw e } catch (_: Exception) { /* Read back below. */ }
     }
 

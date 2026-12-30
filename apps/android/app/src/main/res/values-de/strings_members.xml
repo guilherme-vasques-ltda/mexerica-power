@@ -53,4 +53,5 @@
     <string name="mex_team_call">Rufen</string>
     <string name="mex_team_local_language">Sprache nur auf diesem Gerät gespeichert.</string>
     <string name="mex_team_admin_rule">Nur aktuelle Administratoren können Adminrechte vergeben.</string>
+    <string name="mex_guest_notice">Der Besitzer des Agenten kann lesen, was in diesem Chat gepostet wird, solange der Agent dabei ist. Hier antwortet und reagiert er nur, ohne die Konten, Dateien oder Werkzeuge seines Besitzers.</string>
 </resources>

@@ -53,4 +53,5 @@
     <string name="mex_team_call">بلائیں</string>
     <string name="mex_team_local_language">زبان صرف اس آلے پر محفوظ کی گئی ہے۔</string>
     <string name="mex_team_admin_rule">صرف موجودہ منتظم ہی منتظم کے اختیارات دے سکتا ہے۔</string>
+    <string name="mex_guest_notice">جب تک ایجنٹ اس چیٹ میں ہے، اس کا مالک یہاں پوسٹ کی گئی باتیں پڑھ سکتا ہے۔ یہاں یہ صرف جواب اور ردعمل دیتا ہے، مالک کے اکاؤنٹس، فائلوں یا ٹولز کے بغیر۔</string>
 </resources>

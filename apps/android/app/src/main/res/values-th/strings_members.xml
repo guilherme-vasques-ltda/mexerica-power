@@ -53,4 +53,5 @@
     <string name="mex_team_call">เรียก</string>
     <string name="mex_team_local_language">บันทึกภาษาไว้ในอุปกรณ์นี้เท่านั้น</string>
     <string name="mex_team_admin_rule">เฉพาะผู้ดูแลระบบปัจจุบันเท่านั้นที่ให้สิทธิ์ผู้ดูแลระบบได้</string>
+    <string name="mex_guest_notice">เจ้าของ เอเจนต์ อ่านสิ่งที่โพสต์ในแชตนี้ได้ตราบที่ เอเจนต์ ยังอยู่ในแชต ที่นี่ เอเจนต์ ทำได้แค่ตอบและแสดงความรู้สึก โดยไม่ใช้บัญชี ไฟล์ หรือเครื่องมือของเจ้าของ</string>
 </resources>
