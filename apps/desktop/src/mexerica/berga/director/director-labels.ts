@@ -61,6 +61,29 @@ export function wakeNoteLabel(note: string, listed: boolean): string {
   }
 }
 
+/** Why a job is on the list, or nothing when the verdict beside it already says it. */
+export function reasonLabel(reason: string): string {
+  switch (reason) {
+    case 'decision':
+      return t('Waiting for your answer')
+    case 'failed':
+      return t('Finished with an error')
+    case 'blocked':
+      return t('Blocked')
+    case 'stalled':
+      return t('Stopped')
+    case 'model_needs_you':
+      return t('Needs your decision')
+    case 'proposal':
+      return t('proposed a next step')
+    case 'finished':
+    case 'checked':
+      return ''
+    default:
+      return reason
+  }
+}
+
 export function verdictLabel(verdict: DirectorVerdict): string {
   switch (verdict) {
     case 'unblocked':

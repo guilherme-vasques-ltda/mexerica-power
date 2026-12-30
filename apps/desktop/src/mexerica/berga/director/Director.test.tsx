@@ -225,7 +225,11 @@ test('Director activity explains known check reasons and preserves notes and par
       outcome: 'summarized',
       note: 'daily_limit',
       looked: 3,
-      items: [{ sessionId: 's1', title: 'Review the draft', verdict: 'needs_you' }],
+      items: [
+        { sessionId: 's1', title: 'Review the draft', verdict: 'needs_you', reason: 'decision' },
+        { sessionId: 's2', title: 'Close the month', verdict: 'finished', reason: 'finished' },
+        { sessionId: 's3', title: 'Old job', verdict: 'needs_you', reason: 'a later reason' },
+      ],
     },
     { id: '4', at, kind: 'wake', via: 'schedule', outcome: 'summarized', note: 'usage_limit' },
     { id: '5', at, kind: 'wake', via: 'schedule', outcome: 'skipped', note: 'no_model' },
@@ -255,7 +259,14 @@ test('Director activity explains known check reasons and preserves notes and par
     undefined,
   ])
   assert.match(rows[2].textContent ?? '', /Scheduled check: summarized.*looked at 3 jobs/)
-  assert.match(rows[2].textContent ?? '', /Needs you.*Review the draft/)
+  assert.deepEqual(
+    [...rows[2].querySelectorAll('ul > li')].map((line) => line.textContent),
+    [
+      'Needs youReview the draft · Waiting for your answer',
+      'FinishedClose the month',
+      'Needs youOld job · a later reason',
+    ],
+  )
   await shown.press('Review the draft')
   assert.equal(opened.at(-1), 's1')
   await shown.unmount()
