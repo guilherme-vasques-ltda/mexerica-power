@@ -1732,6 +1732,7 @@
   "Check now": "ตรวจสอบตอนนี้",
   "Check now|director": "ตรวจตอนนี้",
   "Check recent private conversations for parts that may still need an answer.": "ตรวจดูบทสนทนาส่วนตัวล่าสุดเพื่อหาส่วนที่อาจยังต้องการคำตอบ",
+  "Check results": "ผลการตรวจสอบ",
   "Check results for {step}": "ผลการตรวจสอบขั้นตอน {step}",
   "Check skills installed from GitHub for updates": "ตรวจหาอัปเดตของทักษะที่ติดตั้งจาก GitHub",
   "Check statement": "ตรวจสอบข้อความ",
