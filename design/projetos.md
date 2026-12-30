@@ -16,7 +16,7 @@ A lista restaura o filtro, a abertura de **Pronto** e o cartão que estava visí
 
 ## Revisão de pull request no Desktop
 
-Na proposta do GitHub, cada parecer de outra versão traz **Revisão de uma versão anterior** e **Comparar alterações**. O link abre no GitHub a diferença até a versão atual. Revisão descartada, versão não verificada e ausência de revisões têm textos próprios. O resumo só conta aprovações da versão atual se o histórico estiver completo. **Aprovar** e **Mesclar** conferem a versão de novo antes de gravar e pedem uma nova decisão se ela mudou.
+Na proposta do GitHub, cada parecer de outra versão traz **Revisão de uma versão anterior** e **Comparar alterações**. O link abre no GitHub a diferença até a versão atual. Revisão descartada, versão não verificada e ausência de revisões têm textos próprios. O resumo só conta aprovações da versão atual se o histórico estiver completo. Se a página carregar uma nova versão, o texto da revisão continua no campo. Depois de conferir as mudanças, escolha **Confirmar versão atual** para liberar **Aprovar**, **Pedir alterações** e **Mesclar**. O aplicativo confere a versão novamente no GitHub antes de gravar.
 
 ## No chat
 
