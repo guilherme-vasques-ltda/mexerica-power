@@ -204,6 +204,22 @@ test('Wiki calls request only published data and omit grants, history and commen
   })
 })
 
+test('a Wiki search with no match and a wrong field both say what to try next', async () => {
+  const { open, service } = fixture()
+  const run = (await open()).handlers(ctx)
+
+  service.listBotDocuments.mockResolvedValueOnce([])
+  expect((await run.wiki_search!({ query: 'return policy' })).structuredContent).toMatchObject({
+    documents: [],
+    hint: expect.stringContaining('one key word'),
+  })
+  const wrong = await run.wiki_read!({ documentId: 'doc' })
+
+  expect(wrong.isError).toBe(true)
+  expect(JSON.stringify(wrong)).toContain('documentId')
+  expect(service.readBotDocument).not.toHaveBeenCalled()
+})
+
 test('only the bot identity reaches the service for private and shared documents', async () => {
   const { open, service } = fixture()
   const run = (await open()).handlers(ctx)

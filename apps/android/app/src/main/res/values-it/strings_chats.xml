@@ -71,6 +71,7 @@
     <string name="chats_presence_usage">Fuori uso</string>
     <string name="chats_presence_unavailable">Non disponibile</string>
     <string name="chats_presence_note">%1$s %2$s</string>
+    <string name="chats_presence_why_tool">Il computer è connesso, ma lo strumento non è disponibile.</string>
     <string name="chats_presence_why_computer">Il computer su cui viene eseguito l’Agente è inattivo o disconnesso.</string>
     <string name="chats_presence_why_sign_in">Questo Agente è disconnesso sul suo computer.</string>
     <string name="chats_presence_why_usage">Questo Agente ha esaurito l\'utilizzo.</string>

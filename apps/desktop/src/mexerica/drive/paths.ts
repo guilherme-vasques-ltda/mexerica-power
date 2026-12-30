@@ -102,7 +102,7 @@ export function driveRequest(teamId: string, op: DriveOperation): Request {
     return wikiSuggestionRequest(base, op)
   switch (op.kind) {
     case 'reviewRequests':
-      return { method: 'GET', path: `${base}/reviews` }
+      return { method: 'GET', path: `${base}/reviews?recover=true` }
     case 'review':
       return { method: 'GET', path: `${docs}/${safeId(op.id)}/review` }
     case 'reviewAction': {

@@ -682,6 +682,20 @@ class AgentStore(
         }
     }
 
+    /** What the server says of the workspace's conversations, which paces the lists' refresh; null with none to read. */
+    internal fun listChanges(): ai.nuphos.android.mexerica.listchanges.ListChanges? {
+        val team = selectedTeam ?: return null
+        if (disposed || !hasAiAccess()) return null
+        val api = ChannelSession.Api(token, team.id, "")
+        return ai.nuphos.android.mexerica.listchanges.ListChanges { opened, changed -> api.changes(8_000, opened, changed) }
+    }
+
+    /** Something here moves on without the server announcing each step. */
+    internal fun listsBusy(now: Double = RuntimeObservation.now()): Boolean =
+        phase != Phase.Loaded || (conversations + channels + bots).any { row ->
+            row.activeRun != null && row.activeRun != JsonValue.Null || historyObservation(row)?.kind(now) != null
+        }
+
     private var inbox: Pair<String, OpenQuestions>? = null
 
     /** The workspace's open questions: the Inbox page and its badge, dropped with the workspace. */

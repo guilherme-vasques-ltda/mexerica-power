@@ -33,10 +33,16 @@ enum ServiceMarksTests {
             }
             check(ServiceMarks.known(id) != nil, "\(id) shows an icon of ours")
         }
-        for slug in ["slackbot", "discordbot", "cloudflare_api_key", "azure_devops", "connect-storage-r2"] {
+        for slug in ["slackbot", "discordbot", "cloudflare_api_key", "azure_devops", "amazon_connect", "notion_mcp", "canva", "connect-storage-r2",
+                     "microsoft_teams", "microsoft_word", "one_drive", "sharepoint_graph", "hubspot", "zoom", "salesforce_agentforce", "zoho_survey"] {
             check(ServiceMarks.needsPermission(slug), "\(slug) goes by its brand")
         }
-        for slug in ["canvas", "google-calendar", "outlook"] { check(!ServiceMarks.needsPermission(slug), "\(slug) is another brand") }
+        for slug in ["canvas", "google-calendar", "stripe", "zoominfo", "zoho_mail", "metabase", "alpha_vantage", "vantage_mcp"] {
+            check(!ServiceMarks.needsPermission(slug), "\(slug) is another brand")
+        }
+        check(ServiceMarks.known("outlook") == .mail && ServiceMarks.known("microsoft_teams") == .chat && ServiceMarks.known("excel") == .table
+              && ServiceMarks.known("microsoft_powerpoint") == .slides, "a Microsoft service shows what it is for")
+        for slug in ["harvest", "google_maps"] { check(images.contains(ServiceMarks.brandAsset(slug) + ".imageset"), "\(slug) has its current icon") }
         check(BotAvatars.runtimeMark("claude-code") == "mx-kind-ai" && BotAvatars.runtimeMark("codex") == "logo-openai"
               && BotAvatars.runtimeMark("future") == nil, "the mark on a face")
         check(ServiceMarks.brandAsset("logo-official-trello") == ServiceMarks.brandAsset("logo-trello"), "one icon per brand")

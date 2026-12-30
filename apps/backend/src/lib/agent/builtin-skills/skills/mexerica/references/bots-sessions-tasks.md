@@ -71,7 +71,7 @@ Type `/` in the message box to see the actions offered here. `/new` starts a job
 
 Choose **Stop** in a conversation. The screen reader announces the request and then whether the stop was confirmed, even if the agent had not started writing. If the request fails or Mexerica can only stop the turn here, the notification says what happened. The announcements leave the message box where you were writing and stay with the conversation where you pressed Stop.
 
-If a tool ignores Stop and keeps sending updates, Mexerica tries to end its process after about 30 seconds. Repeating Stop does not extend that time. The deadline applies only to the current reply. Actions already completed stay in effect.
+If a tool ignores Stop and keeps sending updates, Mexerica tries to end its process after about 30 seconds. This needs an updated Desktop app or Mexerica CLI on the computer the Agent runs on. An older one may keep waiting for the tool. Repeating Stop does not extend that time. The deadline applies only to the current reply. Actions already completed stay in effect.
 
 ## Sending with no internet
 
@@ -606,6 +606,8 @@ Choose **Copy** to keep your version before leaving the chat. Reopening the repl
 Long conversations already use the marks along the right side: each mark is one of your requests, hovering shows a preview and clicking jumps to it. In long documents and deliverables, a small map button at the top-right lists the headings and jumps to the section you choose. The map appears only when there are 3 or more headings, highlights where you are reading, and never moves your scroll position when new content arrives. Arrow keys move, Enter jumps and Esc closes. Turn it off in **Settings → Appearance → Documents** (on by default).
 
 ## Quoting part of a message (Desktop)
+
+In an Agent reply, double-click a short inline code highlight, such as `FEIRA-2026-SUL`, to select the whole highlight. Spaces and punctuation inside the highlight are included. Use the usual Copy command when you want to copy it. This needs an updated Desktop app. In an older one, a double-click may select only part of the highlight, so drag over it instead. You can always drag to select any part of the text before quoting it.
 
 In a channel, the automatic reply preview skips lines quoted with > when the author added their own words. If the whole message is a quote, it says **Excerpt quoted by {name}** and keeps the words between quotation marks. On Desktop, use **Expand** in the draft to check the exact excerpt. **Collapse** keeps the draft and the selection.
 

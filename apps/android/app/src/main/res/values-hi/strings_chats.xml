@@ -71,6 +71,7 @@
     <string name="chats_presence_usage">उपयोग से बाहर</string>
     <string name="chats_presence_unavailable">अनुपलब्ध</string>
     <string name="chats_presence_note">%1$s %2$s</string>
+    <string name="chats_presence_why_tool">कंप्यूटर जुड़ा है, लेकिन टूल उपलब्ध नहीं है।</string>
     <string name="chats_presence_why_computer">यह एजेंट जिस कंप्यूटर पर चलता है वह निष्क्रिय है या डिस्कनेक्ट हो गया है।</string>
     <string name="chats_presence_why_sign_in">यह एजेंट अपने कंप्यूटर पर साइन आउट है।</string>
     <string name="chats_presence_why_usage">इस एजेंट की उपयोग सीमा खत्म हो गई है।</string>

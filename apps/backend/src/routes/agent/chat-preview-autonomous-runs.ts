@@ -11,6 +11,7 @@ import {
 } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { logError } from '@/lib/observability'
 import { withoutCompactionReplies } from '@/mexerica/auto-compaction/handed-on'
+import { callsById } from '@/mexerica/dispatched-tool/repeated-id'
 import { observeRunProof } from '@/mexerica/run-proof/observe'
 import { createTurnRepeatGuard } from '@/mexerica/turn-guards/frames'
 
@@ -52,6 +53,7 @@ export const autonomous = createClaudeCodeAutonomousUpdateHandler({
       sessionId: context.conversationId,
     })
     const tools = createPreviewToolLog()
+    const calls = callsById(context.provider)
     const journal = journalTurnTools(
       {
         userId: context.userId,
@@ -94,6 +96,7 @@ export const autonomous = createClaudeCodeAutonomousUpdateHandler({
         })
       },
       handleTool: (toolUpdate) => {
+        calls.tool(toolUpdate)
         repeats.tool(toolUpdate)
         proof.tool(toolUpdate)
         handlePreviewToolUpdate(state.emit, tools, toolUpdate)
@@ -105,6 +108,7 @@ export const autonomous = createClaudeCodeAutonomousUpdateHandler({
       toolSteps: tools.list,
       proof: proof.parts,
       knownTool: (toolCallId) => tools.states.get(toolCallId),
+      asked: calls.asked,
     }
   },
 })

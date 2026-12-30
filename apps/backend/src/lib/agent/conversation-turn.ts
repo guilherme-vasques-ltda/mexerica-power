@@ -398,7 +398,6 @@ export async function runTurn(
         const limited = outOfUsageUntilReset(error) && !fresh.some((message) => message.answers)
         // Only an unbroken run of offline tries counts; out of usage waits for its reset.
         const offlineSince = offline ? (head.offlineSince ?? new Date().toISOString()) : undefined
-        const requeued = { ...head, offlineSince }
         const usage = limited && {
           until: await usageResetsAtOf(target).catch((): undefined => undefined),
         }
@@ -407,7 +406,10 @@ export async function runTurn(
         taken = []
         await unmarkRead?.()
         if (data.deferRequeue) throwDeferredRefusal(error, usage ? usage.until : undefined)
-        await requeueTurnQueue(data.userId, data.targetSessionId, rest, requeued, usage)
+        await requeueTurnQueue(data.userId, data.targetSessionId, rest, head, {
+          usage,
+          offlineSince,
+        })
         // A channel that woke it says why, once per post, however often it retries.
         if (limited)
           for (const channelId of new Set(fresh.flatMap((m) => channelIdOf(m) ?? [])))

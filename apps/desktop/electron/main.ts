@@ -30,6 +30,7 @@ import { runtimeDesktops } from './runtime-desktop'
 import { runtimeTerminals } from './runtime-terminal'
 import { localTerminals } from './local-terminal'
 import { stopTerminalBrowser } from './mexerica/terminal-browser.ts'
+import { cleanExpiredClipboardFiles } from './mexerica/copy-transfer-ipc.ts'
 import { registerAppProtocolHandler, registerAppScheme } from './main/app-protocol'
 import { routeFetchThroughChromium } from './main/chromium-fetch'
 import { accountsChannels } from './main/channels-accounts'
@@ -308,6 +309,7 @@ app
   .whenReady()
   .then(async () => {
     if (!(await instanceLock)) return
+    cleanExpiredClipboardFiles()
     routeFetchThroughChromium(net)
     registerAppProtocolHandler()
     registerOwnProcesses(() => app.getAppMetrics().map((metric) => metric.pid))

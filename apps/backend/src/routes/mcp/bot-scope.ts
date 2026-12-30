@@ -4,7 +4,6 @@ import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { getTeamMembership } from '@/lib/identity'
 import { toolError } from '@/lib/mcp/protocol'
 
-import type { AgentConversation } from '@/lib/agent/db'
 import type { ToolHandler } from '@/lib/mcp/protocol'
 import { refuseSessionCredentials } from '@/mexerica/mcp-person-decisions'
 
@@ -83,13 +82,6 @@ export function agentTools(tools: Record<string, ToolHandler>): Record<string, T
   }
 }
 
-/** Only an answer to a question: a credential ask and a tool approval widen the Bot and stay with a person. */
-const mayAnswer = (session: AgentConversation | null, requestId: string) => {
-  const request = session?.inputRequests?.find((candidate) => candidate.id === requestId)
-
-  return Boolean(request && request.category !== 'credential')
-}
-
 export function botTools(tools: Record<string, ToolHandler>, botSessionId: string) {
   return Object.fromEntries(
     Object.entries(tools)
@@ -113,10 +105,7 @@ export function botTools(tools: Record<string, ToolHandler>, botSessionId: strin
             return toolError(
               'A Bot token starts Tasks on its Bot’s own agent and mode, with no webhook.',
             )
-          if (requestId && !mayAnswer(session, requestId))
-            return toolError(
-              'A Bot token answers questions only, not approvals or credential asks.',
-            )
+          if (requestId) return toolError('Only the person answers this request, in the app.')
 
           return tool(!session ? { ...args, parent_session_id: botSessionId } : args)
         },

@@ -111,7 +111,7 @@ enum VoiceToTextChoice {
 
     /// Whether this iPhone's recognizer hears the language asked for, by language and script. Without a
     /// recognizer for the iPhone's language, Apple's falls back to the keyboard's dictation language.
-    static func sameLanguage(_ heard: Locale, _ asked: Locale) -> Bool {
+    nonisolated static func sameLanguage(_ heard: Locale, _ asked: Locale) -> Bool {
         let heard = Locale.Language(identifier: heard.language.maximalIdentifier)
         let asked = Locale.Language(identifier: asked.language.maximalIdentifier)
         return heard.languageCode == asked.languageCode && heard.script == asked.script
