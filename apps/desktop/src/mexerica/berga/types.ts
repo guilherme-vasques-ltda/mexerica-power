@@ -9,6 +9,7 @@ import type {
   AutopilotSettingsPatch,
 } from './autopilot-types.ts'
 import type { DelegationGuideOperation } from '../delegation-guide/contract.ts'
+import type { TopicOperation } from '../specialist-choice/topic-contract.ts'
 import type { DirectorOperation } from './director/director-types.ts'
 import type { AloneOperation } from '../act-alone/types.ts'
 import type { HistoryOperation } from './history/history-types.ts'
@@ -196,6 +197,7 @@ export type MissedRequestChange =
   { enabled: boolean } | { id: string; conversationId: string; choice: MissedRequestChoice }
 
 export type BergaOperation =
+  | TopicOperation
   | { kind: 'capabilities' }
   | { kind: 'chat'; locale?: string }
   | { kind: 'tower'; cursor?: string }
