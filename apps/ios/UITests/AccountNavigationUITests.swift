@@ -126,7 +126,33 @@ final class AccountNavigationUITests: XCTestCase {
         XCTAssertTrue(app.accountEntry.waitForExistence(timeout: 5))
     }
 
-    private func launchPreview() -> XCUIApplication {
+    func testDeletionPromisesEverythingOnlyWhenTheServerErasesIt() {
+        continueAfterFailure = false
+        let before = NSPredicate(format: "label BEGINSWITH %@", "Within 30 days of your request, your account is disabled and anonymized")
+        for erases in [false, true] {
+            let app = launchPreview(deletion: ["request": NSNull(), "fullErasure": erases, "appleEndsByHand": true])
+            app.openSettings()
+            let deletion = app.buttons["Delete account"]
+            for _ in 0..<8 where !deletion.isHittable { app.swipeUp() }
+            deletion.tap()
+            XCTAssertTrue(app.navigationBars["Delete account"].waitForExistence(timeout: 5))
+            XCTAssertEqual(app.staticTexts["What is deleted"].waitForExistence(timeout: 5), erases)
+            XCTAssertEqual(app.staticTexts.matching(before).firstMatch.exists, !erases)
+            shot("deletion-\(erases ? "all" : "today")-top")
+            let request = app.buttons["Request permanent deletion"]
+            var apple = false
+            for page in 1...8 where !request.isHittable {
+                app.swipeUp()
+                apple = apple || app.staticTexts["End Mexerica’s access in your Apple Account"].exists
+                shot("deletion-\(erases ? "all" : "today")-\(page)")
+            }
+            XCTAssertTrue(request.isHittable)
+            XCTAssertEqual(apple, erases)
+            app.terminate()
+        }
+    }
+
+    private func launchPreview(deletion: [String: Any]? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         let fixture = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "tests/fixtures/channel-responses.json")
@@ -139,6 +165,7 @@ final class AccountNavigationUITests: XCTestCase {
         teamsBody["teams"] = teams
         teamsEntry["body"] = teamsBody
         responses["GET /teams"] = teamsEntry
+        if let deletion { responses["GET /auth/account-deletion"] = ["status": 200, "body": deletion] }
         let responseFile = FileManager.default.temporaryDirectory.appending(path: "account-\(UUID().uuidString).json")
         try! JSONSerialization.data(withJSONObject: responses).write(to: responseFile)
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": responseFile.path]
